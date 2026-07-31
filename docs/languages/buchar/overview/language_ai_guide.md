@@ -12,7 +12,9 @@ derived from compile/runtime cases.
 - `;` separates simple statements and declarations. A trailing `;` is accepted.
 - `:` opens a block and `::` closes it. Indentation is conventional only.
 - `#` starts a line comment; newlines do not terminate statements by themselves.
-- `let` declares an immutable value; `var` declares mutable storage.
+- `let` declares an immutable value; `var` declares mutable storage; `expr`
+  declares a symbolic expression. One keyword per kind — a declaration's first
+  token says what it is.
 - Declaration initialization and assignment use `=`; tuple inference uses `:=`.
 - Function return types use `->`; integer division is `//`.
 - Collection indices are zero-based. Multidimensional indices are comma-separated.
@@ -138,7 +140,7 @@ def show(value: int) -> void:
 ### Inferred symbolic-style function
 
 ```buchar
-let product(x, y) = x * y;
+expr product(x, y) = x * y;
 let result: float = product(3.0, 4.0);
 ```
 
@@ -359,12 +361,12 @@ implemented. A set cannot currently be a set key.
 ```buchar
 let force: quantity[newton] = 5.0;
 var forces: quantity[newton, 3];
-let product(x, y) = x * y;
+expr product(x, y) = x * y;
 ```
 
-A symbolic declaration is never annotated: `expression[D]` and bare `expr` are
-internal type surfaces, not spellings you may write after `let name(...)`.
-Ordinary numeric execution should use `float` or a concrete
+A symbolic declaration is never annotated, and there is no type that names one:
+`expr` is a declaration keyword, not a type, and `expression[D]` no longer
+exists. Ordinary numeric execution uses `float` or a concrete
 dimension/`quantity[D]` type.
 
 ### View type — type/semantic surface
@@ -651,12 +653,12 @@ A symbolic declaration is an AST tree of symbols, not a typed value, so it takes
 refused by the grammar:
 
 ```buchar
-let dl(l) = l - L0;             # correct
-let dl(l): meter = l - L0;      # error: refused at the ':'
-let dl(l: meter) = l - L0;      # error: refused at the ':'
+expr dl(l) = l - L0;             # correct
+expr dl(l): meter = l - L0;      # error: refused at the ':'
+expr dl(l: meter) = l - L0;      # error: refused at the ':'
 ```
 
-A formal is dimensionally polymorphic by construction — `let sq(x) = x*x;` is
+A formal is dimensionally polymorphic by construction — `expr sq(x) = x*x;` is
 `meter^2` for a `meter` and `second^2` for a `second` — so an annotation could
 only ever name one instantiation. The dimension is instead **inferred from the
 body under the actual arguments** and checked where the result is used:
@@ -664,7 +666,7 @@ body under the actual arguments** and checked where the result is used:
 ```buchar
 let L0: meter  = 5.;
 let L: meter   = 5.2;
-let dl(l)      = l - L0;
+expr dl(l)      = l - L0;
 var dln: meter = dl(L);         # 0.2 [meter] — the one place a dimension is checked
 var bad: second = dl(L);        # error: declared as second, evaluates to meter
 ```
@@ -674,7 +676,7 @@ expression is** — bound to a slot, printed, compared, returned, or passed as a
 argument. Plain `float` expressions work too; dimensions are not required:
 
 ```buchar
-let f(x) = x + 1.;
+expr f(x) = x + 1.;
 print(f(0.5));                  # 1.5
 ```
 
@@ -711,8 +713,8 @@ using SI:
     let k: newton / meter = 10.;
     let x: meter = 4.;
 
-    let energy(xx) = k * xx * xx;                # 10*4*4 = 160
-    let force(xx)  = @simplify(@d[xx](energy)); # 2*k*xx =  80
+    expr energy(xx) = k * xx * xx;                # 10*4*4 = 160
+    expr force(xx)  = @simplify(@d[xx](energy)); # 2*k*xx =  80
 
     let e1: joule  = energy(x);
     let f1: newton = force(x);
@@ -736,13 +738,13 @@ its formals be captured by whatever carries those names there, so it is an
 error:
 
 ```buchar
-let a(x, y) = x + y;
+expr a(x, y) = x + y;
 print(@text(@d[x](a)));   # reference   - ok
 print(@text(a(p, q)));    # application - ok
 print(@text(a * 3.));     # error: 'a' cannot stand here as a plain symbol
 ```
 
-Names resolve lexically. Two sibling blocks may each declare `let h(t) = ...`,
+Names resolve lexically. Two sibling blocks may each declare `expr h(t) = ...`,
 and an ordinary `let`/`var`/parameter of the same name hides an outer symbolic
 declaration, making the name an ordinary captured symbol again.
 
@@ -757,8 +759,8 @@ that works without dimensions, because it consumes the symbolic call before name
 and type resolution:
 
 ```buchar
-let energy(k, x) = (1/2)*k*x^2;
-let force(k, x) = -@d[x](energy(k,x));
+expr energy(k, x) = (1/2)*k*x^2;
+expr force(k, x) = -@d[x](energy(k,x));
 let force_text: string = @text[mode=plain](force(k, x));
 print(force_text);                      # -k * x
 ```
@@ -769,7 +771,7 @@ print(force_text);                      # -k * x
 
 ```buchar
 using SI:
-    let force(xx) = @simplify(@d[xx](energy));
+    expr force(xx) = @simplify(@d[xx](energy));
     print(@text[mode=plain](force(x)));   # 2 * k * x
     print(@text[mode=units](force(x)));   # 2 * k * x [newton]
 ::
@@ -838,18 +840,18 @@ Each diagnoses the other's position and names it as the repair, so you cannot ge
 this wrong quietly.
 
 ```buchar
-let energy(k, x) = (1/2)*k*x^2;
+expr energy(k, x) = (1/2)*k*x^2;
 
 # value position: saves and keeps, so the declaration is unaffected
-let force(k, x) = @snapshot[file="local/tmp/force.buex"](-@d[x](energy(k, x)));
+expr force(k, x) = @snapshot[file="local/tmp/force.buex"](-@d[x](energy(k, x)));
 
 # statement position: saves and produces nothing
 @save[file="local/tmp/energy.buex"](energy);
 
 # read it back; the operands bind the saved formals
-let again(k, x)  = @load[file="local/tmp/force.buex"](k, x);
-let renamed(a, b) = @load[file="local/tmp/force.buex"](a, b);      # renames
-let applied(t)    = @load[file="local/tmp/force.buex"](2, t + 1);  # substitutes
+expr again(k, x)  = @load[file="local/tmp/force.buex"](k, x);
+expr renamed(a, b) = @load[file="local/tmp/force.buex"](a, b);      # renames
+expr applied(t)    = @load[file="local/tmp/force.buex"](2, t + 1);  # substitutes
 ```
 
 **A `.buex` file is ordinary BUCHAR source** — a module holding the expression as
@@ -861,7 +863,7 @@ module force;
 let _buex_version: int = 1;
 let _buex_key: string = "M(N-1,Sk,Sx)";
 
-let force(k, x) = -k * x;
+expr force(k, x) = -k * x;
 ```
 
 That is the whole format. It is written by the same renderer `@text` uses and read
@@ -898,9 +900,9 @@ Rules worth knowing:
 ### Substituting symbols — `@substitute`
 
 ```buchar
-let energy(k, x)            = 1/2*k*x^2;
-let energy_polar(k, R, phi) = @substitute[x = R*phi](energy);
-let torque(k, R, phi)       = -@d[phi](energy_polar);
+expr energy(k, x)            = 1/2*k*x^2;
+expr energy_polar(k, R, phi) = @substitute[x = R*phi](energy);
+expr torque(k, R, phi)       = -@d[phi](energy_polar);
 ```
 
 `@substitute[a = <expression>, ...]` replaces named symbols. The operand is a

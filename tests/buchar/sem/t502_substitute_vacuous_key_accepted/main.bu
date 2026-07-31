@@ -13,13 +13,13 @@
 # technique exists to prevent — so vacuity is unavoidable and means nothing. Note
 # that a weaker "at least one key must bind" rule would also fail here, because
 # the first term binds none.
-let a(x, y) = x + y;
-let b(x, y) = x - y;
-let u(A, B) = A + B^2;
+expr a(x, y) = x + y;
+expr b(x, y) = x - y;
+expr u(A, B) = A + B^2;
 
 # du/dx directly, and then by the chain rule spelled out term by term.
-let ux1(x, y) = @d[x](u(a(x, y), b(x, y)));
-let ux2(x, y) =
+expr ux1(x, y) = @d[x](u(a(x, y), b(x, y)));
+expr ux2(x, y) =
     @substitute[A = a(x, y), B = b(x, y)](@d[A](u))*@d[x](a(x, y)) +
     @substitute[A = a(x, y), B = b(x, y)](@d[B](u))*@d[x](b(x, y));
 

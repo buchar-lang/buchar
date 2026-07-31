@@ -1,5 +1,5 @@
 # The mirror image: `@snapshot` keeps what it saves, so as a statement of its
 # own the result would be discarded. The diagnostic names `@save`.
-let energy(k, x) = (1/2)*k*x^2;
+expr energy(k, x) = (1/2)*k*x^2;
 @snapshot[file="local/tmp/buchar_save_sink/z.buex"](energy);
 print(1);

@@ -108,7 +108,6 @@ public:
     if (node_type_matches(node,"TupleLiteralASTNode")) { exec_TupleLiteralASTNode(node); return; }
     if (node_type_matches(node,"StringLiteralASTNode")) { exec_StringLiteralASTNode(node); return; }
     if (node_type_matches(node,"DynArrayConstructorASTNode")) { exec_DynArrayConstructorASTNode(node); return; }
-    if (node_type_matches(node,"ExpressionTypeASTNode")) { exec_ExpressionTypeASTNode(node); return; }
     if (node_type_matches(node,"IdentifierASTNode")) { exec_IdentifierASTNode(node); return; }
     if (node_type_matches(node,"ListConstructorASTNode")) { exec_ListConstructorASTNode(node); return; }
     if (node_type_matches(node,"MemberExprASTNode")) { exec_MemberExprASTNode(node); return; }
@@ -136,11 +135,11 @@ public:
     if (node_type_matches(node,"UsesDeclarationASTNode")) { exec_UsesDeclarationASTNode(node); return; }
     if (node_type_matches(node,"ConversionRuleASTNode")) { exec_ConversionRuleASTNode(node); return; }
     if (node_type_matches(node,"DefFunctionDeclASTNode")) { exec_DefFunctionDeclASTNode(node); return; }
+    if (node_type_matches(node,"ExpressionDeclASTNode")) { exec_ExpressionDeclASTNode(node); return; }
     if (node_type_matches(node,"FieldDeclASTNode")) { exec_FieldDeclASTNode(node); return; }
     if (node_type_matches(node,"ShowDeclASTNode")) { exec_ShowDeclASTNode(node); return; }
     if (node_type_matches(node,"ForASTNode")) { exec_ForASTNode(node); return; }
     if (node_type_matches(node,"GroupedValueDeclASTNode")) { exec_GroupedValueDeclASTNode(node); return; }
-    if (node_type_matches(node,"LetSymbolicDeclASTNode")) { exec_LetSymbolicDeclASTNode(node); return; }
     if (node_type_matches(node,"IfASTNode")) { exec_IfASTNode(node); return; }
     if (node_type_matches(node,"LetValueDeclASTNode")) { exec_LetValueDeclASTNode(node); return; }
     if (node_type_matches(node,"VarValueDeclASTNode")) { exec_VarValueDeclASTNode(node); return; }
@@ -262,7 +261,7 @@ public:
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_dynarray_construct(C_, node, "ARGS");
   }
 
-  void exec_ExpressionTypeASTNode(const ::bucle::ast::BaseASTNode& node) {
+  void exec_ExpressionDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
   }
 
@@ -280,10 +279,6 @@ public:
 
   void exec_GroupedValueDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_grouped_value_decl(C_, node, "NAMES", "TYPE", "VALUES");
-  }
-
-  void exec_LetSymbolicDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
   }
 
   void exec_IdentifierASTNode(const ::bucle::ast::BaseASTNode& node) {

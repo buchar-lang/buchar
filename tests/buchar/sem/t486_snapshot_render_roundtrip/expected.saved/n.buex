@@ -3,4 +3,4 @@ module n;
 let _buex_version: int = 1;
 let _buex_key: string = "M(N-2,Sk,Sx)";
 
-let n(k, x) = -2 * k * x;
+expr n(k, x) = -2 * k * x;

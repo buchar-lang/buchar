@@ -89,20 +89,20 @@ void LetValueDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDe
 
 }
 
-LetSymbolicDeclASTNode::LetSymbolicDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> FORMALS, std::unique_ptr<::bucle::ast::BaseASTNode> RESULT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> BODY)
-    : NAME(std::move(NAME)), FORMALS(std::move(FORMALS)), RESULT_TYPE(std::move(RESULT_TYPE)), BODY(std::move(BODY)) {}
+ExpressionDeclASTNode::ExpressionDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> FORMALS, std::unique_ptr<::bucle::ast::BaseASTNode> BODY)
+    : NAME(std::move(NAME)), FORMALS(std::move(FORMALS)), BODY(std::move(BODY)) {}
 
-void LetSymbolicDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+void ExpressionDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
         "NAME",
         {}, {},
         [](void* obj, void* ValuePtr) {
             auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<LetSymbolicDeclASTNode*>(obj)->NAME;
+            auto& fieldPtr = static_cast<ExpressionDeclASTNode*>(obj)->NAME;
             fieldPtr = std::move(incoming);
         },
         [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<LetSymbolicDeclASTNode*>(obj)->NAME;
+            auto& fieldPtr = static_cast<ExpressionDeclASTNode*>(obj)->NAME;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;
@@ -115,28 +115,11 @@ void LetSymbolicDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::Fiel
         {}, {},
         [](void* obj, void* ValuePtr) {
             auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<LetSymbolicDeclASTNode*>(obj)->FORMALS;
+            auto& fieldPtr = static_cast<ExpressionDeclASTNode*>(obj)->FORMALS;
             fieldPtr = std::move(incoming);
         },
         [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<LetSymbolicDeclASTNode*>(obj)->FORMALS;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-    _fields.push_back({
-        "RESULT_TYPE",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<LetSymbolicDeclASTNode*>(obj)->RESULT_TYPE;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<LetSymbolicDeclASTNode*>(obj)->RESULT_TYPE;
+            auto& fieldPtr = static_cast<ExpressionDeclASTNode*>(obj)->FORMALS;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;
@@ -149,11 +132,11 @@ void LetSymbolicDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::Fiel
         {}, {},
         [](void* obj, void* ValuePtr) {
             auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<LetSymbolicDeclASTNode*>(obj)->BODY;
+            auto& fieldPtr = static_cast<ExpressionDeclASTNode*>(obj)->BODY;
             fieldPtr = std::move(incoming);
         },
         [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<LetSymbolicDeclASTNode*>(obj)->BODY;
+            auto& fieldPtr = static_cast<ExpressionDeclASTNode*>(obj)->BODY;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;
@@ -693,7 +676,7 @@ void UnitDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescri
 void registerDeclarationNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<LetValueDeclASTNode>("LetValueDeclASTNode");
-    reg->add<LetSymbolicDeclASTNode>("LetSymbolicDeclASTNode");
+    reg->add<ExpressionDeclASTNode>("ExpressionDeclASTNode");
     reg->add<VarValueDeclASTNode>("VarValueDeclASTNode");
     reg->add<GroupedValueDeclASTNode>("GroupedValueDeclASTNode");
     reg->add<DefFunctionDeclASTNode>("DefFunctionDeclASTNode");

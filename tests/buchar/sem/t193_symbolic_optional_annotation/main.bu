@@ -4,8 +4,8 @@ dim area = meter * meter;
 using SI:
     let a: meter = 3.;
     let b: meter = 4.;
-    let prod_annotated(x, y) = x * y;
-    let prod_bare(x, y)            = x * y;
+    expr prod_annotated(x, y) = x * y;
+    expr prod_bare(x, y)            = x * y;
     let s1: area = prod_annotated(a, b);
     let s2: area = prod_bare(a, b);
     print(s1);

@@ -83,7 +83,7 @@ void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s);
 // Check dimension arithmetic for UnaryOpASTNode (-/+) on a quantity operand.
 void hook_buchar_quantity_unary_op(::bucle::sem::SemOpState& s);
 
-// Type-check LetSymbolicDeclASTNode: resolve formals to quantity types and
+// Type-check ExpressionDeclASTNode: resolve formals to quantity types and
 // verify the body's inferred dimension matches the -> annotation (Decision C2).
 void hook_buchar_check_let_symbolic_decl(::bucle::sem::SemOpState& s);
 
@@ -147,7 +147,6 @@ void hook_buchar_resolve_array_constructor(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_dynarray_constructor(::bucle::sem::SemOpState& s);
 void hook_buchar_reject_bare_array(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_fixed_string_type(::bucle::sem::SemOpState& s);
-void hook_buchar_resolve_expression_type(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_rules(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_rebase(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_show(::bucle::sem::SemOpState& s);

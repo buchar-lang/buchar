@@ -587,15 +587,6 @@
         }
       ]
     },
-    "ExpressionTypeASTNode": {
-      "mode": "expr",
-      "steps": [
-        {
-          "op": "buchar_lower_noop",
-          "args": {}
-        }
-      ]
-    },
     "UsingDeclASTNode": {
       "mode": "stmt",
       "steps": [
@@ -788,7 +779,7 @@
         }
       ]
     },
-    "LetSymbolicDeclASTNode": {
+    "ExpressionDeclASTNode": {
       "mode": "stmt",
       "steps": [
         {

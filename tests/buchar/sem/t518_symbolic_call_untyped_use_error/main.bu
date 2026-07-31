@@ -6,6 +6,6 @@ basedim SI = meter kilogram second;
 
 using SI:
     let a: meter = 5.;
-    let cmp(xx) = xx > a;
+    expr cmp(xx) = xx > a;
     print(cmp(a));
 ::

@@ -15,11 +15,11 @@
 # `goal = structure` is the third value and the only one that returns an
 # `^`-bearing form: @canonical and @expand both expand, and @text renders the
 # *un*simplified input, so without it the pre-3-2H spelling is unreachable.
-let cubic(a, b, c, d, x) = a*x^3. + b*x^2. + c*x + d;
-let square(x, y)         = (x + y)^2.;
-let conj(x)              = (x + 1.) * (x - 1.);
-let recip(x)             = 1. / x^3.;
-let half(x)              = x^0.5;
+expr cubic(a, b, c, d, x) = a*x^3. + b*x^2. + c*x + d;
+expr square(x, y)         = (x + y)^2.;
+expr conj(x)              = (x + 1.) * (x - 1.);
+expr recip(x)             = 1. / x^3.;
+expr half(x)              = x^0.5;
 
 # Horner: three multiplies and three adds instead of two powers. Every goal
 # agrees, so all three print the same nesting.

@@ -910,7 +910,7 @@ static void lower_module_program(
         for (std::size_t i = 0; i < count; ++i)
           lower_global_value(names[i], item, fallbackType, values[i]);
 
-      } else if (node_type_is(*item, "LetSymbolicDeclASTNode")) {
+      } else if (node_type_is(*item, "ExpressionDeclASTNode")) {
         // Symbolic declarations are Expression-typed (opaque AST pointers
         // resolved by the Symbolic VM at use sites, not addressable storage)
         // and already lower to a no-op (buchar_lower_noop) inside function
@@ -2953,7 +2953,7 @@ static bool body_has_symbolic_op(const ::bucle::ast::BaseASTNode* n) {
       std::string tn;
       ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node.nodeTypeId(), tn);
       // Symbolic operator node names start with "Sym" but exclude the
-      // declaration node itself (SymbolicDeclASTNode / LetSymbolicDeclASTNode).
+      // declaration node itself (SymbolicDeclASTNode / ExpressionDeclASTNode).
       const std::size_t colon = tn.rfind("::");
       const std::string bare = (colon == std::string::npos) ? tn : tn.substr(colon + 2);
       if (bare.rfind("Sym", 0) == 0 && bare.find("Decl") == std::string::npos &&
@@ -3111,7 +3111,7 @@ static void lower_symbolic_call(
   // Locate the declaration node carrying FORMALS and BODY.
   const ::bucle::ast::BaseASTNode* declNode = nullptr;
   for (const auto& [nd, sy] : C.S->resolvedSymbol) {
-    if (sy == calleeSym && nd && node_type_is(*nd, "LetSymbolicDeclASTNode")) {
+    if (sy == calleeSym && nd && node_type_is(*nd, "ExpressionDeclASTNode")) {
       declNode = nd;
       break;
     }

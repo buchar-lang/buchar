@@ -1174,7 +1174,7 @@
               {
                 "op": "match_node_type",
                 "args": {
-                  "nodeType": "LetSymbolicDeclASTNode"
+                  "nodeType": "ExpressionDeclASTNode"
                 }
               }
             ]
@@ -2446,28 +2446,6 @@
           ]
         },
         {
-          "name": "expression_type_resolve",
-          "control": "continue",
-          "match": {
-            "all": [
-              {
-                "op": "match_node_type",
-                "args": {
-                  "nodeType": "ExpressionTypeASTNode"
-                }
-              }
-            ]
-          },
-          "steps": [
-            {
-              "op": "hook_call",
-              "args": {
-                "fn": "hook_buchar_resolve_expression_type"
-              }
-            }
-          ]
-        },
-        {
           "name": "tuple_type_resolve",
           "control": "continue",
           "match": {
@@ -3263,7 +3241,7 @@
               {
                 "op": "match_node_type",
                 "args": {
-                  "nodeType": "LetSymbolicDeclASTNode"
+                  "nodeType": "ExpressionDeclASTNode"
                 }
               }
             ]

@@ -1130,29 +1130,16 @@ getOrCreateSymbolicExprType(::bucle::sem::Context& sem) {
     return sem.createType(::bucle::sem::TypeKind::SymbolicExpr, "expr_var");
 }
 
-// Returns the singleton bare Expression type (no params), creating it on first call.
-static const ::bucle::sem::Type*
-getOrCreateBareExpressionType(::bucle::sem::Context& sem) {
-    for (const auto& t : sem.types)
-        if (t && t->kind == ::bucle::sem::TypeKind::Expression && t->params.empty())
-            return t.get();
-    return sem.createType(::bucle::sem::TypeKind::Expression, "expr");
-}
-
 // Resolve a PrimitiveTypeASTNode whose name is a declared dimension (B1).
-// Also handles the 'expr' keyword → bare TypeKind::Expression (SEX-2a).
 // Called after set_type_from_scalar_field already ran; overrides error result.
+// BUCHAR/1-8: the 'expr' branch that used to stand here is gone with the `expr`
+// type surface. A symbolic expression is not a typed value, so no program can
+// name one; TypeKind::Expression is now reachable only from an `expr`
+// declaration, where hook_buchar_check_let_symbolic_decl builds it.
 void hook_buchar_resolve_primitive_as_dim(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     std::string n;
     s.currentNode->getField("name", n);
-
-    if (n == "expr") {
-        s.sem.resolvedType[s.currentNode] = getOrCreateBareExpressionType(s.sem);
-        ::bucle::sem::helpers::setValueCategory(s.sem, s.currentNode,
-            ::bucle::sem::ValueCategory::RValue);
-        return;
-    }
 
     auto it = s.sem.dimVectors.find(n);
     if (it == s.sem.dimVectors.end()) return;  // not a dim name, leave as-is
@@ -1582,10 +1569,10 @@ void hook_buchar_check_let_symbolic_decl(::bucle::sem::SemOpState& s) {
     }
 
     // --- Build TypeKind::Expression type: params[0]=result, params[1..n]=formals ---
-    // BUCHAR/1-6: params[0] is always null. A symbolic declaration states no
-    // result dimension — RESULT_TYPE is refused by the grammar — so the slot
-    // survives only to keep the params[1..n] formal layout (and the
-    // `params.size() - 1` arity every reader computes) unchanged. The
+    // BUCHAR/1-6: params[0] is always null. An expression declaration states no
+    // result dimension, and since BUCHAR/1-8 there is no RESULT_TYPE child left
+    // to read one from — the slot survives only to keep the params[1..n] formal
+    // layout (and the `params.size() - 1` arity every reader computes). The
     // declaration-time dimension check that used to live here is gone with it:
     // it ran only when every formal was typed, which is no longer expressible,
     // and the initialisation slot is now the single place a dimension is checked.
@@ -1601,7 +1588,7 @@ void hook_buchar_check_let_symbolic_decl(::bucle::sem::SemOpState& s) {
         auto symIt = s.sem.resolvedSymbol.find(nameNode);
         if (symIt != s.sem.resolvedSymbol.end() && symIt->second) {
             const_cast<::bucle::sem::Symbol*>(symIt->second)->declaredType = exprTy;
-            // SEX-3: map the LetSymbolicDeclASTNode itself so call-site inference
+            // SEX-3: map the ExpressionDeclASTNode itself so call-site inference
             // can find BODY and FORMALS via a reverse scan of resolvedSymbol.
             s.sem.resolvedSymbol[s.currentNode] = symIt->second;
         }
@@ -3315,21 +3302,6 @@ void hook_buchar_resolve_fixed_string_type(::bucle::sem::SemOpState& s) {
         return;
     }
     s.sem.resolvedType[s.currentNode] = type;
-}
-
-// Resolve `expression[D]` type.
-void hook_buchar_resolve_expression_type(::bucle::sem::SemOpState& s) {
-    if (!s.currentNode) return;
-    const ::bucle::ast::BaseASTNode* dimNode = nullptr;
-    s.currentNode->getField("DIM_EXPR", dimNode);
-    DimResult dr = evalDimResult(dimNode, s);
-    const ::bucle::sem::Type* dimTy = ensureQuantityType(s.sem, dr);
-    // Build Expression type with result dim as params[0].
-    auto* exprTy = s.sem.createType(::bucle::sem::TypeKind::Expression, "expression");
-    exprTy->params.push_back(dimTy);
-    s.sem.resolvedType[s.currentNode] = exprTy;
-    ::bucle::sem::helpers::setValueCategory(s.sem, s.currentNode,
-        ::bucle::sem::ValueCategory::RValue);
 }
 
 // Evaluate a constant-foldable factor expression in a conversion rule RHS.
@@ -6141,11 +6113,11 @@ const ::bucle::sem::Type* buchar_infer_symbolic_call_type(
     // states no dimension of its own, so body inference under the actual argument
     // types is the only way to answer this question — one inference site, which is
     // what makes the answer the same wherever the call stands.
-    // Body inference path: find the LetSymbolicDeclASTNode via reverse scan.
+    // Body inference path: find the ExpressionDeclASTNode via reverse scan.
     const ::bucle::ast::BaseASTNode* declNode = nullptr;
     for (const auto& [nd, sy] : sem.resolvedSymbol) {
         if (sy == sym && nd != sym->declNode
-            && fwd_nmatch(*nd, "LetSymbolicDeclASTNode")) {
+            && fwd_nmatch(*nd, "ExpressionDeclASTNode")) {
             declNode = nd;
             break;
         }
@@ -6298,10 +6270,10 @@ static void check_forward_refs_walk(
         return;
     }
 
-    // let symbolic declarations — same pattern over FORMALS, RESULT_TYPE, BODY.
-    if (fwd_nmatch(node, "LetSymbolicDeclASTNode")) {
+    // expression declarations — same pattern over FORMALS and BODY.
+    if (fwd_nmatch(node, "ExpressionDeclASTNode")) {
         fwd_stamp_and_walk(node, sem, nextOrder, inProgress, "NAME",
-                           {"FORMALS", "RESULT_TYPE", "BODY"}, reservedValueNames);
+                           {"FORMALS", "BODY"}, reservedValueNames);
         return;
     }
 
@@ -6578,9 +6550,6 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_fixed_string_type",
         &hook_buchar_resolve_fixed_string_type);
-    ::bucle::sem::registerSemStateHook(
-        "buchar", "hook_buchar_resolve_expression_type",
-        &hook_buchar_resolve_expression_type);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_declare_rules",
         &hook_buchar_declare_rules);

@@ -3,4 +3,4 @@ module q;
 let _buex_version: int = 1;
 let _buex_key: string = "M(N0.5,P(Sy,N-1),Sx)";
 
-let q(x, y) = x / (y * 2);
+expr q(x, y) = x / (y * 2);

@@ -11,10 +11,10 @@ let a: int   = 3;
 let b: int   = 4;
 let c: float = 1.5;
 
-let konst(x) = 7.;          # d/dx -> 0            : number literal root
-let lin(x)   = a * x;       # d/dx -> a            : identifier root
-let sum2(x)  = a*x + b*x;   # d/dx -> a + b        : operation root
-let wave(x)  = sin(c) * x;  # d/dx -> sin(c)       : call root
+expr konst(x) = 7.;          # d/dx -> 0            : number literal root
+expr lin(x)   = a * x;       # d/dx -> a            : identifier root
+expr sum2(x)  = a*x + b*x;   # d/dx -> a + b        : operation root
+expr wave(x)  = sin(c) * x;  # d/dx -> sin(c)       : call root
 
 let r1: int   = @d[x](konst(x));
 let r2: int   = @simplify(@d[x](lin(x)));

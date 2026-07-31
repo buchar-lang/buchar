@@ -3076,67 +3076,7 @@ static const ::bucle::ast::assembler::Instr g_code_type_expr_45[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_type_expr_49[] = {
-{
-  ::bucle::ast::assembler::Op::Pop,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Create,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "ExpressionTypeASTNode",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::SetNode,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "DIM_EXPR",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Push,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-}
-};
-static const ::bucle::ast::assembler::Instr g_code_type_expr_57[] = {
-{
-  ::bucle::ast::assembler::Op::Create,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "PrimitiveTypeASTNode",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Set,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "name",
-  { ::bucle::ast::assembler::ValueKind::Literal, "expr", true }
-},
-{
-  ::bucle::ast::assembler::Op::Push,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-}
-};
-static const int g_pred_type_expr_0[] = {2011, 1, 2012, 2, 2013, 3, 2014, 4, 2015, 5, 2016, 6, 2017, 7, 2018, 8, 2019, 9, 2020, 10, 2021, 11, 2022, 12, 2023, 13, 2024, 15, 2025, 22, 2026, 26, 2027, 30, 2028, 34, 2029, 38, 2030, 42, 2031, 46, 2032, 50, 2033, 54, 2034, 57, 10, 58, 11, 58, 2000, 58};
+static const int g_pred_type_expr_0[] = {2011, 1, 2012, 2, 2013, 3, 2014, 4, 2015, 5, 2016, 6, 2017, 7, 2018, 8, 2019, 9, 2020, 10, 2021, 11, 2022, 12, 2023, 13, 2024, 15, 2025, 22, 2026, 26, 2027, 30, 2028, 34, 2029, 38, 2030, 42, 2031, 46, 2032, 50, 10, 53, 11, 53, 2000, 53};
 struct _Node_type_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3155,7 +3095,7 @@ struct _Node_type_expr {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_type_expr g_nodes_type_expr[] = {
-  { 5, 0, 1, 2, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_type_expr_0, 27, -1, "<identifier>, <number>, '(', 'bool', 'void', 'int', 'int8', 'int16', 'int32', 'int64', 'uint8', 'uint16', 'uint32', 'uint64', 'float', 'string', 'tuple', 'array', 'dynarray', 'view', 'ref', 'list', 'set', 'expression', 'quantity', 'def', 'expr'", 1 },
+  { 5, 0, 1, 2, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_type_expr_0, 25, -1, "<identifier>, <number>, '(', 'bool', 'void', 'int', 'int8', 'int16', 'int32', 'int64', 'uint8', 'uint16', 'uint32', 'uint64', 'float', 'string', 'tuple', 'array', 'dynarray', 'view', 'ref', 'list', 'set', 'quantity', 'def'", 1 },
   { 1, 2011, -1, -1, g_code_type_expr_1, (int)(sizeof(g_code_type_expr_1)/sizeof(g_code_type_expr_1[0])), -1, "'bool'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2012, -1, 3, g_code_type_expr_2, (int)(sizeof(g_code_type_expr_2)/sizeof(g_code_type_expr_2[0])), -1, "'void'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2013, -1, 4, g_code_type_expr_3, (int)(sizeof(g_code_type_expr_3)/sizeof(g_code_type_expr_3[0])), -1, "'int'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
@@ -3201,18 +3141,13 @@ static const _Node_type_expr g_nodes_type_expr[] = {
   { 1, 2008, 44, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 45, -1, nullptr, 0, 41, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2009, -1, -1, g_code_type_expr_45, (int)(sizeof(g_code_type_expr_45)/sizeof(g_code_type_expr_45[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2031, 47, 50, nullptr, 0, -1, "'expression'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2031, 47, 50, nullptr, 0, -1, "'quantity'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2008, 48, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 49, -1, nullptr, 0, 4, "<dim_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2009, -1, -1, g_code_type_expr_49, (int)(sizeof(g_code_type_expr_49)/sizeof(g_code_type_expr_49[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2032, 51, 54, nullptr, 0, -1, "'quantity'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2008, 52, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 53, -1, nullptr, 0, 4, "<dim_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 37, "<quantity_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2033, 55, 57, nullptr, 0, -1, "'def'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2000, 56, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2032, 51, 53, nullptr, 0, -1, "'def'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2000, 52, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 42, "<def_type_spec_rhs>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2034, -1, 58, g_code_type_expr_57, (int)(sizeof(g_code_type_expr_57)/sizeof(g_code_type_expr_57[0])), -1, "'expr'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 4, "<dim_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -3541,14 +3476,14 @@ struct _Node_def_type_spec_rhs {
 };
 static const _Node_def_type_spec_rhs g_nodes_def_type_spec_rhs[] = {
   { 1, 2001, 1, 3, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2035, 2, -1, nullptr, 0, -1, "'->'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2033, 2, -1, nullptr, 0, -1, "'->'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_def_type_spec_rhs_2, (int)(sizeof(g_code_def_type_spec_rhs_2)/sizeof(g_code_def_type_spec_rhs_2[0])), 41, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 4, -1, g_code_def_type_spec_rhs_3, (int)(sizeof(g_code_def_type_spec_rhs_3)/sizeof(g_code_def_type_spec_rhs_3[0])), 41, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2010, 5, 6, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 4, -1, g_code_def_type_spec_rhs_5, (int)(sizeof(g_code_def_type_spec_rhs_5)/sizeof(g_code_def_type_spec_rhs_5[0])), 41, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, 7, -1, g_code_def_type_spec_rhs_6, (int)(sizeof(g_code_def_type_spec_rhs_6)/sizeof(g_code_def_type_spec_rhs_6[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2001, 8, -1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2035, 9, -1, nullptr, 0, -1, "'->'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2033, 9, -1, nullptr, 0, -1, "'->'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_def_type_spec_rhs_9, (int)(sizeof(g_code_def_type_spec_rhs_9)/sizeof(g_code_def_type_spec_rhs_9[0])), 41, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 

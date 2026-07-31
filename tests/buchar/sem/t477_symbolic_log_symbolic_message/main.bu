@@ -4,8 +4,8 @@
 # rewrites a node's children before the node itself, so `@simplify` folds, then
 # `@text` becomes an ordinary string literal, and only then does `@log` read it.
 # By the time `@log` runs, its operand is a plain string.
-let energy(k, x) = (1/2)*k*x^2;
-let force(k, x) = -@d[x](energy(k, x));
+expr energy(k, x) = (1/2)*k*x^2;
+expr force(k, x) = -@d[x](energy(k, x));
 
 @log("force        = " + @text(force(k, x)));
 @log("force + force = " + @text(@simplify(force(k, x) + force(k, x))));

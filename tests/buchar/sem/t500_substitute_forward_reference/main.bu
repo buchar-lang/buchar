@@ -10,5 +10,5 @@ print(@text(polar(k, R, phi)));
 print(@text(polar(k, 2., t)));
 print(@text(@simplify(@d[phi](polar(k, R, phi)))));
 
-let polar(k, R, phi) = @substitute[x = R*phi](energy);
-let energy(k, x)     = 1/2*k*x^2;
+expr polar(k, R, phi) = @substitute[x = R*phi](energy);
+expr energy(k, x)     = 1/2*k*x^2;

@@ -5,9 +5,9 @@
 # That is the whole external use: an equivalence test the language can state.
 # @simplify deliberately does NOT do this — it ranks candidates by evaluation
 # cost — which is why the two operators exist rather than one.
-let binom(x, y)  = (x + y)^2;
-let poly(x, y)   = x^2 + 2.*x*y + y^2;
-let shuffled(x, y) = y^2 + x*y + x^2 + x*y;
+expr binom(x, y)  = (x + y)^2;
+expr poly(x, y)   = x^2 + 2.*x*y + y^2;
+expr shuffled(x, y) = y^2 + x*y + x^2 + x*y;
 
 # Three spellings of one expression. All three canonical forms must be the
 # same string; @simplify's answers are allowed to differ, and do. Since 3-2H
@@ -25,8 +25,8 @@ print(@text(@canonical(binom(x, y) - poly(x, y))));
 # Atoms are canonicalised inside, so two spellings of one call agree and can
 # therefore cancel. Without that, `sin(x + x)` and `sin(2*x)` would be two
 # unrelated opaque factors.
-let a1(x) = sin(x + x);
-let a2(x) = sin(2. * x);
+expr a1(x) = sin(x + x);
+expr a2(x) = sin(2. * x);
 print(@text(@canonical(a1(x))));
 print(@text(@simplify(a1(x) - a2(x))));
 

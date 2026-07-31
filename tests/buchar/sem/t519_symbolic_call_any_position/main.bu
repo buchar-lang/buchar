@@ -15,7 +15,7 @@ using SI:
     let force: newton = 5.;
     let d: meter = 3.;
     let lim: joule = 10.;
-    let work(dist) = force * dist;
+    expr work(dist) = force * dist;
 
     let bound: joule = work(d);
     print(bound);                 # 15 [joule]  — the one position that always worked

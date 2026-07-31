@@ -1,6 +1,6 @@
 # `mode=units` on an operand that is still symbolic. `f` is never applied to
 # typed quantities here, so it has no single dimension and the unit suffix is a
 # positioned error rather than a guess.
-let f(x) = x * x;
+expr f(x) = x * x;
 let s: string = @text[mode=units](f(x));
 print(s);

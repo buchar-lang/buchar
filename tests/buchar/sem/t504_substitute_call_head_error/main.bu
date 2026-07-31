@@ -6,6 +6,6 @@
 # Pattern rewriting (`sin(x) -> y`) is a different feature, not a fuller version
 # of this one: a parameter key is a plain identifier, so the grammar cannot even
 # spell a pattern.
-let wave(k, x) = sin(k*x);
+expr wave(k, x) = sin(k*x);
 
 print(@text(@substitute[sin = 1.](wave)));

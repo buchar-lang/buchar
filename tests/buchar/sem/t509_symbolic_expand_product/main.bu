@@ -9,9 +9,9 @@
 # An `@expand` that left the insides of a call as written was implemented and
 # removed: `simplify()` has normalised call arguments since 3-1, so the weaker
 # reading was unobservable. `sin(a + a)` below documents that.
-let prod(x, y, a, b) = (x + y) * (a + b);
-let cube(x, y)       = (x + y)^3.;
-let opaque(x, y, a)  = (x + y) * sin(a + a);
+expr prod(x, y, a, b) = (x + y) * (a + b);
+expr cube(x, y)       = (x + y)^3.;
+expr opaque(x, y, a)  = (x + y) * sin(a + a);
 
 print(@text(@expand(prod(x, y, a, b))));
 print(@text(@expand(cube(x, y))));

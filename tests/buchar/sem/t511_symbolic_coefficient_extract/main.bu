@@ -3,8 +3,8 @@
 # `@coefficient[x]` is the first power, `@coefficient[x:n]` the n-th, and
 # `@coefficient[x:2, y]` a mixed product — the same `x:n` surface `@d` already
 # uses, so this needed no grammar, AST or validator work.
-let quad(a, b, c, x)   = a*x^2. + b*x + c;
-let two(a, b, c, x, y) = a*x*y + b*x*y + a*x + c;
+expr quad(a, b, c, x)   = a*x^2. + b*x + c;
+expr two(a, b, c, x, y) = a*x*y + b*x*y + a*x + c;
 
 print(@text(@coefficient[x:2](quad(a, b, c, x))));
 print(@text(@coefficient[x](quad(a, b, c, x))));

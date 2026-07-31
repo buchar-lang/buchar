@@ -284,7 +284,7 @@ void buildScopeTree(const BaseASTNode& node, DeclScope& scope, VM& C) {
     // `def` parameter and a `for` variable, which belong to the scope their own
     // construct opens — the same split `collect_decls` makes.
     const std::string kind = nodeTypeName(node);
-    if (kind == "LetSymbolicDeclASTNode") {
+    if (kind == "ExpressionDeclASTNode") {
         const std::string name = declaredName(node);
         if (!name.empty() && childOf(node, "BODY")) {
             SymbolicDecl decl;
@@ -1433,8 +1433,14 @@ bool writeBuex(const BaseASTNode& at, const SaveSpec& spec,
 
     // The metadata declarations carry explicit types because a BUCHAR value
     // `let` requires one — `let a = 1;` is not a declaration in this language,
-    // `let a: int = 1;` is. Only a *symbolic* `let` infers, which is why the
-    // payload below needs no annotation.
+    // `let a: int = 1;` is.
+    //
+    // BUCHAR/1-8: the payload is an `expr` declaration. A `.buex` file is BUCHAR
+    // surface syntax that this compiler writes and reads back, so the keyword
+    // change is a change to the *file format* — an older file saying
+    // `let f(x) = …` no longer parses, and the checked-in fixture had to be
+    // rewritten with it. kBuexVersion is what would carry a compatibility story
+    // if one is ever wanted; today the format is write-and-read-by-the-same-build.
     out << "module " << moduleName << ";\n\n";
     out << "let " << kVersionDecl << ": int = " << kBuexVersion << ";\n";
     out << "let " << kKeyDecl << ": string = " << quoteText(buexKey(term))
@@ -1443,7 +1449,7 @@ bool writeBuex(const BaseASTNode& at, const SaveSpec& spec,
         out << "let " << kSavedDecl << ": string = "
             << quoteText(localFieldText("%Y-%m-%d %H:%M:%S")) << ";\n";
     }
-    out << "\nlet " << declName << "(" << formalList << ") = "
+    out << "\nexpr " << declName << "(" << formalList << ") = "
         << renderText(term) << ";\n";
     out.flush();
     return out.good();
@@ -1535,7 +1541,7 @@ bool readBuexDecls(const BaseASTNode& root, const std::string& file,
                 out.key = scalarOf(*value, "text");
                 sawKey  = true;
             }
-        } else if (kind == "LetSymbolicDeclASTNode") {
+        } else if (kind == "ExpressionDeclASTNode") {
             ++payloads;
             if (payloads == 1) {
                 out.body = childOf(*item, "BODY");
@@ -2103,7 +2109,7 @@ void rewrite(BaseASTNode& node, VM& C, const DeclScope* scope,
     // Descending into a symbolic declaration makes it the enclosing one for
     // everything below, which is how `@snapshot` inside a body learns whose
     // formals it is saving.
-    if (isNodeType(node, "LetSymbolicDeclASTNode")) enclosingDecl = &node;
+    if (isNodeType(node, "ExpressionDeclASTNode")) enclosingDecl = &node;
 
     const bool isProgram  = isNodeType(node, "ProgramASTNode");
     const bool isSeqItem  = isNodeType(node, "SequenceItemASTNode");

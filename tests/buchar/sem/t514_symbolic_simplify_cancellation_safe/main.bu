@@ -15,10 +15,10 @@
 # expm1 and log1p are the exception that proves the rule. They are cheaper
 # *and* safer, so both goals take them — which is why this phase added them to
 # BUCHAR's builtins: an identity is useless without a callee to rewrite to.
-let hav(x)  = 1. - cos(x);
-let dif(x)  = sqrt(x + 1.) - sqrt(x);
-let em(x)   = exp(x) - 1.;
-let lg(x)   = ln(1. + x);
+expr hav(x)  = 1. - cos(x);
+expr dif(x)  = sqrt(x + 1.) - sqrt(x);
+expr em(x)   = exp(x) - 1.;
+expr lg(x)   = ln(1. + x);
 
 print(@text(@simplify[goal = accuracy](hav(x))));
 print(@text(@simplify[goal = speed](hav(x))));

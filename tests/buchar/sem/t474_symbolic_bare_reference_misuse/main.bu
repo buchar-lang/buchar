@@ -4,6 +4,6 @@
 # what binds them (`@d[x](a)`). Read anywhere else it would splice the body into
 # the surrounding expression and let the formals be captured by whatever carries
 # those names at the use site — here `x` and `y` — so it is rejected instead.
-let a(x, y) = x + y;
+expr a(x, y) = x + y;
 
 print(@text(a * 3.));

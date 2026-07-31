@@ -4,17 +4,17 @@
 # and a declaration's body is read in the scope it was written in.
 #   sq(t)     = t*t      -> @d[t] -> 2*t
 #   line(t)   = 3*t      -> @d[t] -> 3
-#   shadowed: the local `let g: int = 7` hides the global `let g(u) = u*u`,
+#   shadowed: the local `let g: int = 7` hides the global `expr g(u) = u*u`,
 #             so `g` inside @simplify is the value 7, not a spliced body.
-let g(u) = u * u;
+expr g(u) = u * u;
 
 def slope_sq() -> string:
-    let h(t) = t * t;
+    expr h(t) = t * t;
     return @text(@simplify(@d[t](h)));
 ::
 
 def slope_line() -> string:
-    let h(t) = 3. * t;
+    expr h(t) = 3. * t;
     return @text(@simplify(@d[t](h)));
 ::
 

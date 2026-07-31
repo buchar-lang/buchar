@@ -3,4 +3,4 @@ module p;
 let _buex_version: int = 1;
 let _buex_key: string = "P(Sx,N6)";
 
-let p(x) = (x^2)^3;
+expr p(x) = (x^2)^3;

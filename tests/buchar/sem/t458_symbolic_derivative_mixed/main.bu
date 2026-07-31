@@ -16,10 +16,10 @@ using SI:
     let a: meter = 2.;
     let b: meter = 5.;
 
-    let g(xx, yy) = c * xx * xx * yy;
-    let gx(xx, yy) = @simplify(@d[xx](g));
-    let gxy(xx, yy) = @simplify(@d[xx, yy](g));
-    let gxx(xx, yy) = @simplify(@d[xx:2](g));
+    expr g(xx, yy) = c * xx * xx * yy;
+    expr gx(xx, yy) = @simplify(@d[xx](g));
+    expr gxy(xx, yy) = @simplify(@d[xx, yy](g));
+    expr gxx(xx, yy) = @simplify(@d[xx:2](g));
 
     let w0: joule = g(a, b);
     let w1: jpm   = gx(a, b);

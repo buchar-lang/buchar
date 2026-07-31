@@ -3,4 +3,4 @@ module force;
 let _buex_version: int = 1;
 let _buex_key: string = "M(N-1,Sk,Sy)";
 
-let force(k, x) = -k * x;
+expr force(k, x) = -k * x;

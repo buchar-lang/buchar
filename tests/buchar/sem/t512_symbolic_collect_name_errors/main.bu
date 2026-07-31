@@ -8,8 +8,8 @@
 # (DG-3-E3), which asks about the name's *kind* rather than its presence.
 #
 # A name that occurs nowhere is deliberately NOT an error; t510 covers that.
-let poly(a, b, x) = a*x^2. + b*x;
-let called(x)     = sin(x) + 1.;
+expr poly(a, b, x) = a*x^2. + b*x;
+expr called(x)     = sin(x) + 1.;
 
 print(@text(@collect[x, x](poly(a, b, x))));
 print(@text(@coefficient[x:2, x](poly(a, b, x))));

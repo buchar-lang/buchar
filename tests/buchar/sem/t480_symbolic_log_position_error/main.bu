@@ -7,5 +7,5 @@
 # result is an effect: none of these emit a line next to the diagnostic saying
 # they should not be there.
 let x: int = @log("in a declaration initialiser");
-let g(v) = @log("inside a symbolic expression") + v;
+expr g(v) = @log("inside a symbolic expression") + v;
 print(x);

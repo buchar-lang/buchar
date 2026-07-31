@@ -49,9 +49,15 @@ statement or on the following line.
 
 ```
 def   = executable algorithm (statement body)
-let   = immutable value or symbolic expression declaration
+let   = immutable value
 var   = mutable value
+expr  = symbolic expression (an AST tree of symbols)
 ```
+
+Each declaration keyword names exactly one kind of thing, and the first token of
+a declaration says which. `let` used to cover both an immutable value and a
+symbolic expression, leaving the reader to tell them apart by a `(` several
+tokens later; `expr` (BUCHAR/1-8) ended that.
 
 ### Runtime functions
 
@@ -72,16 +78,17 @@ let name: type = expr;
 ### Immutable symbolic expression
 
 ```buchar
-let name(formal, ...) = expr;
+expr name(formal, ...) = expr;
 ```
 
-The parentheses after `name` are the syntactic discriminator: presence of `(...)`
-means symbolic expression binding; absence means value binding.
+The `expr` keyword is the discriminator: a declaration's kind is settled by its
+first token, not by a `(` further along the line. The formal list is mandatory —
+an expression with no formals is a value, and `let` declares those.
 
 A symbolic expression is an **AST tree of symbols, not a typed value**. It
 therefore carries no annotation on either side: neither a result type nor a
 formal type, and both spellings are refused by the grammar. A formal is
-dimensionally polymorphic by construction — `let sq(x) = x*x;` is `meter^2` for
+dimensionally polymorphic by construction — `expr sq(x) = x*x;` is `meter^2` for
 a `meter` and `second^2` for a `second` — so a result annotation could only ever
 name the dimension of one instantiation, written at the site of a definition
 that has many.
@@ -91,8 +98,8 @@ argument dimensions**, and it is checked in exactly one place: the `var`/`let`
 slot it initialises.
 
 ```buchar
-let L0: meter = 5.;
-let dl(l)     = l - L0;      # an expression: no ': meter', no 'l: meter'
+let L0: meter  = 5.;
+expr dl(l)     = l - L0;     # an expression: no ': meter', no 'l: meter'
 var dln: meter = dl(L);      # the one place a dimension is checked
 ```
 
@@ -109,11 +116,14 @@ var name: type = expr;
 ### Rebindable symbolic expression (milestone 2)
 
 ```buchar
-var name(formal, ...) = expr;
+var expr name(formal, ...) = expr;
 ```
 
 Partial application via `@eval` can rebind a subset of free variables, producing
-a new symbolic expression. This is a future plan, not current accepted syntax.
+a new symbolic expression. This is a future plan, not current accepted syntax —
+the grammar has never had a rebindable form, and the spelling above is
+provisional: `expr` is the declaration keyword, so a mutable one has to say both
+that it is an expression and that it is rebindable.
 
 ### Type-inferred declarations
 
@@ -414,7 +424,7 @@ def speed(d: length, t: time) -> length / time:
     return d / t;
 ::
 
-let kinetic_energy(m: mass, v: length / time) -> energy =
+expr kinetic_energy(m: mass, v: length / time) -> energy =
     0.5 * m * v * v;
 ```
 
@@ -474,7 +484,7 @@ generation, and not a general-purpose CAS.
 ### Declaration
 
 ```buchar
-let energy(x, v) -> expr =
+expr energy(x, v) -> expr =
     (1/2) * k * x^2 + (1/2) * m * v^2;
 ```
 
@@ -501,7 +511,7 @@ the use site — silently, with no diagnostic — so it is a source-located erro
 naming both repairs:
 
 ```buchar
-let a(x, y) = x + y;
+expr a(x, y) = x + y;
 
 print(@text(@d[x](a)));     # reference: legal, differentiates a's body
 print(@text(a(p, q)));      # application: legal
@@ -509,7 +519,7 @@ print(@text(a * 3.));       # error: 'a' cannot stand here as a plain symbol
 ```
 
 Names are resolved **lexically**, in the scope where they stand. Two sibling
-blocks may each declare `let h(t) = ...`; an ordinary value, parameter or
+blocks may each declare `expr h(t) = ...`; an ordinary value, parameter or
 function declaration hides an outer symbolic declaration of the same name, in
 which case the name is an ordinary captured symbol again; and a declaration's
 body is read in the scope it was written in, not the scope that references it.
@@ -691,7 +701,7 @@ module force;
 let _buex_version: int = 1;
 let _buex_key: string = "M(N-1,Sk,Sx)";
 
-let force(k, x) = -k * x;
+expr force(k, x) = -k * x;
 ```
 
 That is the entire format, and it is a format only in the sense that a
@@ -730,8 +740,8 @@ an open term and is the documented contract rather than a defect.
 `@substitute[a = x + 1, b = y](expr)` replaces named symbols by expressions:
 
 ```buchar
-let energy(k, x)            = 1/2*k*x^2;
-let energy_polar(k, R, phi) = @substitute[x = R*phi](energy);   # 1/2*k*(R*phi)^2
+expr energy(k, x)            = 1/2*k*x^2;
+expr energy_polar(k, R, phi) = @substitute[x = R*phi](energy);   # 1/2*k*(R*phi)^2
 ```
 
 The operand is a **bare declaration reference**, the same position `@d` uses, so
@@ -1104,7 +1114,7 @@ The cost of running early is that the VM cannot see types. `@units`,
 `@dimension`, and `@eval`'s numeric-versus-symbolic rule therefore cannot be
 built in this stage; they need a second, post-typing invocation. Everything
 algebraic — differentiation, simplification, substitution, expansion — needs
-only structure. What the VM needs to know about `let f(x, v) = ...` is which
+only structure. What the VM needs to know about `expr f(x, v) = ...` is which
 names are its formals, and that is in the declaration node.
 
 ---

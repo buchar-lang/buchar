@@ -39,7 +39,6 @@ The exact field list is in `languages/buchar/ast/buchar_ast.json`.
 * `FixedStringTypeASTNode`
 * `QuantityTypeASTNode`
 * `QuantityArrayTypeASTNode`
-* `ExpressionTypeASTNode`
 * `TupleTypeASTNode`
 * `DefTypeSpecASTNode`
 * `ArrayTypeASTNode`
@@ -66,7 +65,7 @@ The exact field list is in `languages/buchar/ast/buchar_ast.json`.
 ## Declarations
 
 * `LetValueDeclASTNode`
-* `LetSymbolicDeclASTNode`
+* `ExpressionDeclASTNode`
 * `VarValueDeclASTNode`
 * `GroupedValueDeclASTNode`
 * `DefFunctionDeclASTNode`

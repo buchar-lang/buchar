@@ -18,7 +18,8 @@ the exact assembler snippets and generated AST fields.
 | `<module_decl>` | `module Name;` | `ModuleDeclarationASTNode` |
 | `<initialization_block>` | module initialization block | `InitializationBlockASTNode` |
 | `<finalization_block>` | module finalization block | `FinalizationBlockASTNode` |
-| `<let_decl>` | immutable value or symbolic declaration | `LetValueDeclASTNode`, `GroupedValueDeclASTNode`, `TupleUnpackASTNode`, or `LetSymbolicDeclASTNode` |
+| `<let_decl>` | immutable value declaration | `LetValueDeclASTNode`, `GroupedValueDeclASTNode`, or `TupleUnpackASTNode` |
+| `<expr_decl>` | symbolic expression declaration | `ExpressionDeclASTNode` |
 | `<var_decl>` | mutable value or tuple declaration | `VarValueDeclASTNode`, `GroupedValueDeclASTNode`, or `TupleUnpackASTNode` |
 | `<def_decl>` | runtime function | `DefFunctionDeclASTNode` |
 | `<basedim_decl>` | base dimension declaration | `BasedimDeclASTNode` |

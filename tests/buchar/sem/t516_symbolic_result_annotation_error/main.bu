@@ -1,6 +1,6 @@
 # BUCHAR/1-6: a symbolic declaration states no result dimension. The annotation
 # named the dimension of the result for one particular argument, at the site of a
-# definition that is polymorphic in its formals — `let sq(x) = x*x` is meter^2
+# definition that is polymorphic in its formals — `expr sq(x) = x*x` is meter^2
 # for a meter and second^2 for a second. Refused by the grammar, at the ':'.
 basedim SI = meter kilogram second;
 dim newton = kilogram * meter / second^2;
@@ -8,7 +8,7 @@ dim joule  = newton * meter;
 
 using SI:
     let force: newton = 5.;
-    let work(dist): joule = force * dist;
+    expr work(dist): joule = force * dist;
     let w: joule = work(3.);
     print(w);
 ::

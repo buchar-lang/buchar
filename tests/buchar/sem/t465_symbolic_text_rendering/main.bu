@@ -2,17 +2,17 @@
 # normalised term algebra — subtraction from `+ (-1)*`, division from `^-1`,
 # unary minus from a -1 coefficient — and emits only the parentheses that are
 # needed to preserve meaning.
-let sub(a, b)    = a - b;
-let neg(a, b)    = -a * b;
-let dv(a, b)     = a / b;
-let dvp(a, b, c) = a / (b * c);
-let pw(x)        = x^2;
-let pwsum(a, b)  = (a + b)^2;
-let pwpw(x)      = (x^2)^3;
-let cal(x)       = sin(x) + cos(x)*2.;
-let mixed(a,b,c) = (a + b) * c - a / b;
-let coeff(k, x)  = -2. * k * x;
-let dup(x)       = x + x;
+expr sub(a, b)    = a - b;
+expr neg(a, b)    = -a * b;
+expr dv(a, b)     = a / b;
+expr dvp(a, b, c) = a / (b * c);
+expr pw(x)        = x^2;
+expr pwsum(a, b)  = (a + b)^2;
+expr pwpw(x)      = (x^2)^3;
+expr cal(x)       = sin(x) + cos(x)*2.;
+expr mixed(a,b,c) = (a + b) * c - a / b;
+expr coeff(k, x)  = -2. * k * x;
+expr dup(x)       = x + x;
 
 print(@text(sub(a,b)));
 print(@text(neg(a,b)));

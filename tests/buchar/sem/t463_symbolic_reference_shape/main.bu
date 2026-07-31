@@ -13,9 +13,9 @@ using SI:
     let x: meter = 2.;
     let v: speed = 3.;
 
-    let energy(xx, vv) = 0.5 * k * xx^2 + 0.5 * m * vv^2;
-    let force(xx, vv) = @simplify(-@d[xx](energy));
-    let kappa(xx, vv) = @simplify(@d[xx:2](energy));
+    expr energy(xx, vv) = 0.5 * k * xx^2 + 0.5 * m * vv^2;
+    expr force(xx, vv) = @simplify(-@d[xx](energy));
+    expr kappa(xx, vv) = @simplify(@d[xx:2](energy));
 
     let e1: joule = energy(x, v);
     let f1: newton = force(x, v);

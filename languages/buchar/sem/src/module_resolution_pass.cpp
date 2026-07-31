@@ -496,7 +496,7 @@ bool is_module_level_declaration(const ::bucle::ast::BaseASTNode& n) {
          node_is(n, "DefFunctionDeclASTNode")  ||
          node_is(n, "LetValueDeclASTNode")     ||
          node_is(n, "VarValueDeclASTNode")     ||
-         node_is(n, "LetSymbolicDeclASTNode")  ||
+         node_is(n, "ExpressionDeclASTNode")  ||
          node_is(n, "GroupedValueDeclASTNode") ||
          node_is(n, "TypeDeclASTNode");   // 5-11b Stage 2: record / alias type decls
 }
@@ -614,7 +614,7 @@ bool validate_module_structure(const std::string&               moduleName,
       // (Decision 3 = A, confirmed 2026-06-07).
       if (node_is(*item, "LetValueDeclASTNode")    ||
           node_is(*item, "VarValueDeclASTNode")    ||
-          node_is(*item, "LetSymbolicDeclASTNode") ||
+          node_is(*item, "ExpressionDeclASTNode") ||
           node_is(*item, "GroupedValueDeclASTNode")) {
         sem.unitInitSet.insert(moduleName);
         sem.unitFinalSet.insert(moduleName);
@@ -687,12 +687,16 @@ void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
                         ::bucle::sem::SymbolKind::Variable, item,
                         get_child(*item, "TYPE"));
 
-      } else if (node_is(*item, "LetSymbolicDeclASTNode")) {
+      } else if (node_is(*item, "ExpressionDeclASTNode")) {
         const std::string name = get_ident_text(get_child(*item, "NAME"));
+        // BUCHAR/1-8: no type node to hand over. The declaration never named a
+        // result type — RESULT_TYPE was already always null after 1-6 removed the
+        // annotation, and 1-8 removed the child itself — so this passes the null
+        // the call already received.
         if (is_exported_name(name))
           inject_export(us, sem, moduleName, name,
                         ::bucle::sem::SymbolKind::Variable, item,
-                        get_child(*item, "RESULT_TYPE"));
+                        nullptr);
 
       } else if (node_is(*item, "DefFunctionDeclASTNode")) {
         const std::string name = get_ident_text(get_child(*item, "NAME"));

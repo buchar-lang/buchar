@@ -19,11 +19,11 @@
 # default. `(x+y)^2` keeps its factored shape but spells the square as a
 # multiplication, because `^` lowers to a pow() call on the ordinary
 # expression path. `@simplify[goal = structure]` returns the pre-3-2H answers.
-let diff(x, y)  = x - y;
-let sum(x, y)   = x + y;
-let sq(x, y)    = (x + y)^2;
-let prod(x, y)  = x * (y + 1.) - x * y;
-let quot(x, y)  = x / y;
+expr diff(x, y)  = x - y;
+expr sum(x, y)   = x + y;
+expr sq(x, y)    = (x + y)^2;
+expr prod(x, y)  = x * (y + 1.) - x * y;
+expr quot(x, y)  = x / y;
 
 # Cancels to zero. Every one of these was wrong or accidental before 3-2F.
 print(@text(@simplify(diff(x, y) - diff(x, y))));

@@ -1,3 +1,3 @@
 # A missing saved file is a positioned error naming the resolved path.
-let force(k, x) = @load[file="local/tmp/buchar_save_sink/absent.buex"](k, x);
+expr force(k, x) = @load[file="local/tmp/buchar_save_sink/absent.buex"](k, x);
 print(@text(force(k, x)));

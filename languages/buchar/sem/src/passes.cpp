@@ -229,7 +229,7 @@ static bool buchar_collect_decls_process(
       return true;
   }
   // rule: declare_let_symbolic
-  if (nmatch(node, "LetSymbolicDeclASTNode")) {
+  if (nmatch(node, "ExpressionDeclASTNode")) {
       { static constexpr bool kMut_NAME = false;
       ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::Variable, encl, true, &kMut_NAME); }
       return true;
@@ -557,10 +557,6 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "FixedStringTypeASTNode")) {
       hook_buchar_resolve_fixed_string_type(_s);
   }
-  // rule: expression_type_resolve
-  if (nmatch(node, "ExpressionTypeASTNode")) {
-      hook_buchar_resolve_expression_type(_s);
-  }
   // rule: tuple_type_resolve
   if (nmatch(node, "TupleTypeASTNode")) {
       hook_buchar_resolve_tuple_type(_s);
@@ -681,7 +677,7 @@ static bool buchar_resolve_types_process(
       hook_buchar_validate_no_pq_assign_in_show(_s);
   }
   // rule: let_symbolic_decl_check
-  if (nmatch(node, "LetSymbolicDeclASTNode")) {
+  if (nmatch(node, "ExpressionDeclASTNode")) {
       hook_buchar_check_let_symbolic_decl(_s);
   }
   // rule: symbolic_op_check

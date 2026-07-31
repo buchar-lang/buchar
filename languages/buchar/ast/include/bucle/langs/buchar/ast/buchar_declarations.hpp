@@ -36,19 +36,17 @@ public:
     BUCHAR_ACCEPT()
 };
 
-class LetSymbolicDeclASTNode : public ::bucle::ast::ReflectableASTNode<LetSymbolicDeclASTNode> {
+class ExpressionDeclASTNode : public ::bucle::ast::ReflectableASTNode<ExpressionDeclASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> NAME;
     std::unique_ptr<::bucle::ast::BaseASTNode> FORMALS;
-    std::unique_ptr<::bucle::ast::BaseASTNode> RESULT_TYPE;
     std::unique_ptr<::bucle::ast::BaseASTNode> BODY;
 public:
-    LetSymbolicDeclASTNode() : NAME(nullptr), FORMALS(nullptr), RESULT_TYPE(nullptr), BODY(nullptr) {}
-    LetSymbolicDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> FORMALS, std::unique_ptr<::bucle::ast::BaseASTNode> RESULT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> BODY);
+    ExpressionDeclASTNode() : NAME(nullptr), FORMALS(nullptr), BODY(nullptr) {}
+    ExpressionDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> FORMALS, std::unique_ptr<::bucle::ast::BaseASTNode> BODY);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const ::bucle::ast::BaseASTNode* get_NAME() const noexcept { return NAME.get(); }
     const ::bucle::ast::BaseASTNode* get_FORMALS() const noexcept { return FORMALS.get(); }
-    const ::bucle::ast::BaseASTNode* get_RESULT_TYPE() const noexcept { return RESULT_TYPE.get(); }
     const ::bucle::ast::BaseASTNode* get_BODY() const noexcept { return BODY.get(); }
 
     BUCHAR_ACCEPT()

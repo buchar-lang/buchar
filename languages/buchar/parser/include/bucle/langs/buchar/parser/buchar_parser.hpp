@@ -198,6 +198,7 @@ private:
   int parse_simple_stmt();
   int parse_var_decl();
   int parse_let_decl();
+  int parse_expr_decl();
   int parse_stmt_seq();
   int parse_stmt_seq_body();
   int parse_after_simple();

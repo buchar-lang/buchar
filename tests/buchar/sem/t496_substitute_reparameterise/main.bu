@@ -16,9 +16,9 @@
 # No implicit simplification: `energy_polar` renders with the shape it was
 # written in and the subtree swapped in, while `torque` is simplified because
 # `@d` simplifies its own result.
-let energy(k, x)            = 1/2*k*x^2;
-let energy_polar(k, R, phi) = @substitute[x = R*phi](energy);
-let torque(k, R, phi)       = -@d[phi](energy_polar);
+expr energy(k, x)            = 1/2*k*x^2;
+expr energy_polar(k, R, phi) = @substitute[x = R*phi](energy);
+expr torque(k, R, phi)       = -@d[phi](energy_polar);
 
 print(@text(energy_polar(k, R, phi)));
 print(@text(@simplify(energy_polar(k, R, phi))));

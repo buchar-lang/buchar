@@ -17,8 +17,8 @@ using SI:
     let x: meter = 4.;
     let t: second = 2.;
 
-    let energy(xx) = k * xx * xx;
-    let force(xx) = @simplify(@d[xx](energy));
+    expr energy(xx) = k * xx * xx;
+    expr force(xx) = @simplify(@d[xx](energy));
 
     # plain and units render the identical expression; only the suffix differs.
     print(@text[mode=plain](force(x)));
@@ -27,11 +27,11 @@ using SI:
 
     # unnamed compound: no dim is declared for kg*m/s, so the coherent
     # base-dimension formula is used.
-    let mom(mm, pp, qq) = mm * pp / qq;
+    expr mom(mm, pp, qq) = mm * pp / qq;
     let mass: kilogram = 5.;
     print(@text[mode=units](mom(mass, x, t)));
 
     # a concrete dimensionless quantity prints [dimensionless].
-    let ratio(u, v) = u / v;
+    expr ratio(u, v) = u / v;
     print(@text[mode=units](ratio(x, x)));
 ::

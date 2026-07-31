@@ -1,5 +1,5 @@
 # Ordinary BUCHAR source is not a saved expression. Because the metadata is
 # carried as declarations rather than as a comment header, this is a question
 # about the parsed file rather than a guess about its name.
-let force(k, x) = @load[file="tests/buchar/sem/t491_load_not_buex_error/plain.buex"](k, x);
+expr force(k, x) = @load[file="tests/buchar/sem/t491_load_not_buex_error/plain.buex"](k, x);
 print(@text(force(k, x)));

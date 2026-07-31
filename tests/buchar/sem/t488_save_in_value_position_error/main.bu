@@ -1,5 +1,5 @@
 # `@save` produces no value, so it cannot stand in a declaration's body. The
 # diagnostic names its sibling: `@snapshot` is what saves and keeps.
-let energy(k, x) = (1/2)*k*x^2;
-let force(k, x) = @save[file="local/tmp/buchar_save_sink/z.buex"](energy(k, x));
+expr energy(k, x) = (1/2)*k*x^2;
+expr force(k, x) = @save[file="local/tmp/buchar_save_sink/z.buex"](energy(k, x));
 print(1);

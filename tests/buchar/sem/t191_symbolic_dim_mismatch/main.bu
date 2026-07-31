@@ -4,7 +4,7 @@ dim area = meter * meter;
 using SI:
     let a: meter = 3.;
     let b: meter = 4.;
-    let prod(x, y) = x * y;
+    expr prod(x, y) = x * y;
     let s: meter = prod(a, b);
     print(s);
 ::

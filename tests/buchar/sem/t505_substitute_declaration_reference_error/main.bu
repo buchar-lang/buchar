@@ -7,7 +7,7 @@
 # This is the rule that makes t496's reparameterisation safe: introducing new free
 # symbols is fine precisely because the one way to introduce them ACCIDENTALLY is
 # refused here.
-let energy(k, x) = 1/2*k*x^2;
-let other(t)     = 2.*t;
+expr energy(k, x) = 1/2*k*x^2;
+expr other(t)     = 2.*t;
 
 print(@text(@substitute[x = other](energy)));

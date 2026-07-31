@@ -423,26 +423,6 @@
             PUSH RD
         }
     ,
-    // Symbolic form: let name(formals) = body;
-    '(' : {
-            POP RA;                    // RA = IdentifierASTNode (the name)
-            CREATE RB LetSymbolicDeclASTNode;
-            SETNODEB NAME RA;
-            PUSH RB
-        }
-    <formal_list> ')' : {
-            POP RA;                    // RA = formals head
-            POP RB;                    // RB = LetSymbolicDeclASTNode
-            SETNODEB FORMALS RA;
-            PUSH RB
-        }
-    '=' <expr> : {
-            POP RA;                    // RA = body expression
-            POP RB;                    // RB = LetSymbolicDeclASTNode
-            SETNODEB BODY RA;
-            PUSH RB
-        }
-    ,
     // Type-inferred immutable value: let name := expr;
     ':=' : {
             POP RA;                    // RA = IdentifierASTNode (the name)
@@ -469,14 +449,48 @@
     <type_expr> '=' <expr> <source_unit_opt> : { }
     ;
 
-// BUCHAR/1-6: a symbolic declaration has no result annotation. After the closing
-// ')' of the formal list, '=' introduces the body directly, so
-// `let work(dist): joule = ...` fails here, at the ':'. The annotation was a
-// category error: it named the dimension of the result for one particular
-// argument, at the site of a definition that is polymorphic in its formals. The
-// dimension of a symbolic call is inferred from its body under the actual
+// ── expression declaration ────────────────────────────────────────────────────
+// BUCHAR/1-8: a symbolic expression has its own keyword.
+//
+//     expr name(formal, ...) = body;
+//
+// This used to be a branch of <let_decl_fork>, which made `let` declare two
+// unrelated things — an immutable value and a symbolic expression — and left the
+// reader to tell them apart by a '(' several tokens further on. The keyword
+// settles it at the first token, and the let fork loses a branch.
+//
+// BUCHAR/1-6: there is no result annotation and no formal annotation. A symbolic
+// expression is an AST tree of symbols, not a typed value; it is dimensionally
+// polymorphic in its formals (`expr sq(x) = x*x;` is meter^2 for a meter and
+// second^2 for a second), so an annotation could only ever name one
+// instantiation. The dimension is inferred from the body under the actual
 // argument dimensions and checked exactly once, against the var/let slot it
-// initialises. RESULT_TYPE stays a vestigial child of LetSymbolicDeclASTNode.
+// initialises.
+//
+// The shape mirrors <def_decl> ('keyword' <ident> then the parenthesised list),
+// and the three assembler actions are the ones this rule had inside the let
+// fork, unchanged — the emitted AST is identical apart from the node's name.
+
+<expr_decl> =
+    'expr' <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (the name)
+            CREATE RB ExpressionDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    '(' <formal_list> ')' : {
+            POP RA;                    // RA = formals head
+            POP RB;                    // RB = ExpressionDeclASTNode
+            SETNODEB FORMALS RA;
+            PUSH RB
+        }
+    '=' <expr> : {
+            POP RA;                    // RA = body expression
+            POP RB;                    // RB = ExpressionDeclASTNode
+            SETNODEB BODY RA;
+            PUSH RB
+        }
+    ;
 
 // ── let declaration ───────────────────────────────────────────────────────────
 
@@ -491,7 +505,15 @@
         }
     <tuple_decl_value_tail>
     ,
-    <ident> <let_decl_fork>
+    // BUCHAR/1-8: `cut` after the name. Once `let <ident>` is seen the second
+    // alternative is the only one left (the first starts with '('), so
+    // committing here costs no language. It buys the diagnostic for the old
+    // spelling: with the symbolic branch moved out to <expr_decl>, nothing in
+    // <let_decl_fork> starts with '(', and without the cut `let f(x) = x + 1.;`
+    // soft-failed, was swallowed by panic-mode recovery, and came back as the
+    // assignment `x = x + 1.` — a silent change of meaning with no syntax error
+    // at all. The cut turns that into a positioned failure at the '('.
+    <ident> cut <let_decl_fork>
     ;
 
 <let_decl> =
@@ -862,6 +884,7 @@
     // keep their mandatory terminator.
     , <let_decl> ';'
     , <var_decl> ';'
+    , <expr_decl> ';'
     , <def_decl>
     , <stmt>
     ;

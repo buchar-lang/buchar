@@ -132,7 +132,6 @@ feasible to replace them with proper generated output.
 | `hook_buchar_resolve_static_array_type` | `resolve_types` | `StaticArrayTypeASTNode` | Builds `TypeKind::StaticArray` with element type and `arrayDims` |
 | `hook_buchar_resolve_subscript_type` | `resolve_types` | `SubscriptASTNode` | Sets result type to `StaticArray.params[0]` (element type), category `LValue` |
 | `hook_buchar_resolve_quantity_array_type` | `resolve_types` | `QuantityArrayTypeASTNode` | Builds fixed-size physical quantity array type |
-| `hook_buchar_resolve_expression_type` | `resolve_types` | `ExpressionTypeASTNode` | Builds symbolic expression type |
 | `hook_buchar_resolve_tuple_type` | `resolve_types` | `TupleTypeASTNode` | Builds `TypeKind::Tuple` from element types |
 | `hook_buchar_resolve_tuple_literal_type` | `resolve_types` | `TupleLiteralASTNode` | Resolves tuple literal type from element types |
 | `hook_buchar_resolve_tuple_unpack_types` | `resolve_types` | `TupleUnpackASTNode` | Propagates element types to unpack target symbols |
@@ -143,7 +142,7 @@ feasible to replace them with proper generated output.
 | `hook_buchar_resolve_primitive_as_dim` | `resolve_types` | `PrimitiveTypeASTNode` | Overrides float/int type with quantity type when identifier is a declared dimension |
 | `hook_buchar_propagate_formal_type` | `resolve_types` | `FormalParamASTNode` | Propagates symbolic expression formal parameter type |
 | `hook_buchar_set_for_var_int_type` | `resolve_types` | `ForASTNode` | Sets for-loop iteration variable to `int` type |
-| `hook_buchar_check_let_symbolic_decl` | `resolve_types` | `LetSymbolicDeclASTNode` | Validates symbolic expression declaration |
+| `hook_buchar_check_let_symbolic_decl` | `resolve_types` | `ExpressionDeclASTNode` | Validates symbolic expression declaration |
 | `hook_buchar_declare_basedim` | `collect_decls` | `BasedimDeclASTNode` | Registers dimensional system and base dimensions |
 | `hook_buchar_declare_dim` | `collect_decls` | `DimDeclASTNode` | Registers derived dimension and alias |
 | `hook_buchar_declare_prefix` | `collect_decls` | `PrefixDeclASTNode` | Registers SI-style prefix name and scale factor |

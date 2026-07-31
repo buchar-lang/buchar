@@ -334,7 +334,7 @@ namespace {
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
-    hook.mode = "expr";
+    hook.mode = "stmt";
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
@@ -342,7 +342,7 @@ namespace {
       step.args = ::nlohmann::json::parse("{}");
       hook.steps.push_back(std::move(step));
     }
-    package.nodeHooks["ExpressionTypeASTNode"] = std::move(hook);
+    package.nodeHooks["ExpressionDeclASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
@@ -391,18 +391,6 @@ namespace {
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["GroupedValueDeclASTNode"] = std::move(hook);
-  }
-  {
-    ::bucle::lower::LoweringNodeHook hook;
-    hook.mode = "stmt";
-    hook.hook = "";
-    {
-      ::bucle::lower::LoweringInstruction step;
-      step.op = "buchar_lower_noop";
-      step.args = ::nlohmann::json::parse("{}");
-      hook.steps.push_back(std::move(step));
-    }
-    package.nodeHooks["LetSymbolicDeclASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;

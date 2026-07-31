@@ -1,6 +1,6 @@
 # Symbolic VM (3-2D): `@snapshot` writes the expression to a `.buex` file and
 # *keeps* it, so it can stand inside a declaration. The declaration is unchanged
 # by the save -- that is the whole difference from `@save`.
-let energy(k, x) = (1/2)*k*x^2;
-let force(k, x) = @snapshot[file="local/tmp/buchar_save_sink/force.buex"](-@d[x](energy(k, x)));
+expr energy(k, x) = (1/2)*k*x^2;
+expr force(k, x) = @snapshot[file="local/tmp/buchar_save_sink/force.buex"](-@d[x](energy(k, x)));
 print(@text(force(k, x)));

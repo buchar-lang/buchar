@@ -2,7 +2,7 @@
 # to read, the dimensionless body is inferred as float — the type its f64
 # expansion actually produces — so it binds, prints, and takes part in
 # arithmetic. `let r: float = f(v)` was rejected outright before this phase.
-let f(x) = x + 1.;
+expr f(x) = x + 1.;
 let v: float = 0.5;
 
 let r: float = f(v);

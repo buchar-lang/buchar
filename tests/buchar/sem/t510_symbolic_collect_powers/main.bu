@@ -8,9 +8,9 @@
 #
 # The grouped coefficient stays a sum — it is NOT redistributed. That is what
 # makes this the precursor of Horner form (3-2H).
-let quad(a, b, c, x)  = a*x^2. + b*x + c;
-let share(a, b, c, x) = a*x + b*x + c;
-let two(a, b, c, x, y) = a*x*y + b*x*y + a*x + c;
+expr quad(a, b, c, x)  = a*x^2. + b*x + c;
+expr share(a, b, c, x) = a*x + b*x + c;
+expr two(a, b, c, x, y) = a*x*y + b*x*y + a*x + c;
 
 print(@text(@collect[x](quad(a, b, c, x))));
 print(@text(@collect[x](share(a, b, c, x))));

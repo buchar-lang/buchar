@@ -3,7 +3,7 @@
 # parameter chain and rewrites a nested `@` before it evaluates the operator that
 # holds it, so by the time `@substitute` reads its spec the value is already
 # ordinary AST. The same mechanism behind `@log(@text(...))`.
-let energy(k, x) = 1/2*k*x^2;
+expr energy(k, x) = 1/2*k*x^2;
 
 # A nested @simplify in the spec value.
 print(@text(@substitute[a = @simplify(2.*x + 3.*x)](a^2)));

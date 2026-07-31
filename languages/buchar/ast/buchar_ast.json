@@ -220,12 +220,6 @@
           ]
         },
         {
-          "name": "ExpressionTypeASTNode",
-          "fields": [
-            { "name": "DIM_EXPR", "kind": "child" }
-          ]
-        },
-        {
           "name": "TupleTypeASTNode",
           "fields": [
             { "name": "ELEMENTS", "kind": "child" }
@@ -405,11 +399,10 @@
           ]
         },
         {
-          "name": "LetSymbolicDeclASTNode",
+          "name": "ExpressionDeclASTNode",
           "fields": [
             { "name": "NAME",        "kind": "child" },
             { "name": "FORMALS",     "kind": "child" },
-            { "name": "RESULT_TYPE", "kind": "child" },
             { "name": "BODY",        "kind": "child" }
           ]
         },

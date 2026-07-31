@@ -13,8 +13,8 @@ using SI:
     let c: newton / meter = 3.;
     let x: meter = 2.;
 
-    let slope(xx) = @simplify(@d[xx](curve));
-    let curve(xx) = @simplify(c * xx * xx);
+    expr slope(xx) = @simplify(@d[xx](curve));
+    expr curve(xx) = @simplify(c * xx * xx);
 
     let a1: newton = slope(x);
     let a2: joule  = curve(x);

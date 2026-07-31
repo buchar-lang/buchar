@@ -11,8 +11,8 @@ using SI:
     let b: second   = 2.;
     let m: kilogram = 5.;
 
-    let speed(p, q)      = p / q;
-    let mom(mm, pp, qq)  = mm * pp / qq;
+    expr speed(p, q)      = p / q;
+    expr mom(mm, pp, qq)  = mm * pp / qq;
 
     print(@text[mode=units](speed(a, b)));
     print(@text[mode=units](mom(m, a, b)));

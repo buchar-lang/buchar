@@ -1,8 +1,8 @@
 # A saved file holds exactly one expression, so a second save to the same path
 # is a conflict rather than an append -- the opposite of `@log`, where appending
 # is the point.
-let energy(k, x) = (1/2)*k*x^2;
-let momentum(m, v) = m*v;
+expr energy(k, x) = (1/2)*k*x^2;
+expr momentum(m, v) = m*v;
 @save[file="local/tmp/buchar_save_sink/dup.buex"](energy);
 @save[file="local/tmp/buchar_save_sink/dup.buex"](momentum);
 print(1);
