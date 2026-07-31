@@ -1,0 +1,55 @@
+# Symbolic VM (3-2H): @simplify[goal = ...] and the rewrites all goals want.
+#
+# The goal names a *ranking criterion*, not a rewrite set. Every candidate
+# shape below is generated whatever the goal says, and the goal supplies only
+# the order that picks a winner — which is why a rewrite that does not pay at a
+# given site is simply not chosen, with no rule anywhere saying so.
+#
+# Horner nesting and strength reduction are the rewrites both numeric goals
+# take, because neither is a trade: nesting is fewer operations *and* backward
+# stable, and `x*x` is fewer operations at identical accuracy. `^` is not free
+# on the ordinary expression path — a constant integer exponent lowers to a
+# pow() libm call there, and only a `derive` body strength-reduces during
+# lowering — so spelling the square as a multiplication is worth an operator.
+#
+# `goal = structure` is the third value and the only one that returns an
+# `^`-bearing form: @canonical and @expand both expand, and @text renders the
+# *un*simplified input, so without it the pre-3-2H spelling is unreachable.
+let cubic(a, b, c, d, x) = a*x^3. + b*x^2. + c*x + d;
+let square(x, y)         = (x + y)^2.;
+let conj(x)              = (x + 1.) * (x - 1.);
+let recip(x)             = 1. / x^3.;
+let half(x)              = x^0.5;
+
+# Horner: three multiplies and three adds instead of two powers. Every goal
+# agrees, so all three print the same nesting.
+print(@text(@simplify(cubic(a, b, c, d, x))));
+print(@text(@simplify[goal = speed](cubic(a, b, c, d, x))));
+
+# Strength reduction, and the negative and half powers with it. A negative
+# exponent already rendered as division before this phase; what is new is that
+# the repeated multiplication underneath it is no longer a pow() call.
+print(@text(@simplify(square(x, y))));
+print(@text(@simplify(recip(x))));
+print(@text(@simplify(half(x))));
+
+# The discriminating case, and the reason the parameter exists at all.
+# `x^2 - 1` is one operation cheaper than `(x+1)*(x-1)` and loses every
+# significant digit at x ≈ ±1. Speed takes the cheaper form, accuracy refuses
+# it, and neither is wrong — only the call site knows which it wanted.
+print(@text(@simplify[goal = speed](conj(x))));
+print(@text(@simplify[goal = accuracy](conj(x))));
+
+# `structure` is exactly what @simplify meant before 3-2H, which is what makes
+# it the migration path: these three lines are the old goldens verbatim.
+print(@text(@simplify[goal = structure](square(x, y))));
+print(@text(@simplify[goal = structure](conj(x))));
+print(@text(@simplify[goal = structure](recip(x))));
+
+# An omitted goal is `accuracy`, so these two agree.
+print(@text(@simplify(conj(x))));
+print(@text(@simplify[goal = accuracy](conj(x))));
+
+# Idempotent under every goal: re-ranking a winner reproduces it.
+print(@text(@simplify(@simplify(cubic(a, b, c, d, x)))));
+print(@text(@simplify[goal = structure](@simplify[goal = structure](square(x, y)))));

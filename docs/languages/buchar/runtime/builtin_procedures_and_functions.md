@@ -19,6 +19,8 @@ lowered through the builtin function map in `languages/buchar/lowering/buchar_lo
 * `exp`
 * `ln`
 * `log10`
+* `expm1`
+* `log1p`
 * `abs`
 * `min`
 * `max`

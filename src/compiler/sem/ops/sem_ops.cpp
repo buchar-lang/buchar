@@ -550,6 +550,8 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::Exp:       kindName = "Exp";       break;
     case BuiltinKind::Ln:        kindName = "Ln";        break;
     case BuiltinKind::Log10:     kindName = "Log10";     break;
+    case BuiltinKind::Expm1:     kindName = "Expm1";     break;
+    case BuiltinKind::Log1p:     kindName = "Log1p";     break;
     case BuiltinKind::Min:       kindName = "Min";       break;
     case BuiltinKind::Max:       kindName = "Max";       break;
     default: break;

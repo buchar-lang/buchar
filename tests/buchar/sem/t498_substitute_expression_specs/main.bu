@@ -6,6 +6,9 @@
 # of lines below meaningful: the first shows exactly what was substituted, the
 # second what `@simplify` then makes of it. Composing the two beats a `simplify`
 # switch parameter, because only one of the two answers is ever wanted at a time.
+#
+# The second answer is a Horner nesting in `y` since 3-2H — the substituted
+# expression is a quadratic in `y`, and nesting it is one operation cheaper.
 print(@text(@substitute[a = x + 1, b = y](a + a*b + b^2)));
 print(@text(@simplify(@substitute[a = x + 1, b = y](a + a*b + b^2))));
 

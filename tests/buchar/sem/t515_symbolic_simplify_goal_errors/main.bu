@@ -1,0 +1,22 @@
+# Symbolic VM (3-2H): every way of misspelling `goal`, and none of them needed
+# a line of validation code.
+#
+# `goal` reuses the enum-valued named slot @text[mode = ...] introduced, so the
+# whole surface is enforced by the generic validator from the signature table:
+# the accepted words, the '=' binder, the once-only rule, and the rejection of
+# an unknown key. @simplify declares no positional slot, so there is nowhere
+# for an unmatched name to fall through to — which is what turns a typo into an
+# error rather than into a silently ignored parameter, exactly as for @log.
+let e(x) = (x + 1.) * (x - 1.);
+
+# Not one of the three accepted words.
+print(@text(@simplify[goal = fastest](e(x))));
+
+# The right word in the wrong shape: the slot requires '= value'.
+print(@text(@simplify[goal](e(x))));
+
+# Once only, even though both words are individually valid.
+print(@text(@simplify[goal = speed, goal = accuracy](e(x))));
+
+# A misspelled key, which no positional slot absorbs.
+print(@text(@simplify[gaol = speed](e(x))));

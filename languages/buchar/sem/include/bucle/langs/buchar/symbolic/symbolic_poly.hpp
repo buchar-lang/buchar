@@ -88,26 +88,15 @@ TermPtr fromPoly(const Poly& p);
 // assumptions above) iff their canonical forms have the same canonicalKey.
 TermPtr canonicalForm(const TermPtr& t);
 
-// The form to hand to the numerical back end: the cheaper of the structural
-// simplify() and the canonical form, by operationCount. This is `@simplify`.
+// `@simplify` itself lives in symbolic_rewrite: choosing a spelling is a
+// different question from deciding equality, and BUCHAR/3-2H made the split
+// physical. The prediction recorded here when the two-candidate comparison
+// first shipped held — the *shape* survived, "generate candidates and rank by
+// cost", and only the candidate set and the cost model grew. What did not
+// survive is the assumption that one cost model can rank for every caller; see
+// symbolic_rewrite's Goal.
 //
-// Choosing rather than always expanding is what keeps `(x + y)^2` and
-// `3 * (x + y)` intact while still collapsing `(x + y) - (x + y)` to zero: an
-// expansion that cancels always wins on cost, and an expansion that merely
-// redistributes always loses. A tie keeps the structural form, so whatever
-// factoring the programmer wrote survives unless expanding it actually pays.
-//
-// Provisional by design: BUCHAR/3-2H replaces the two-candidate comparison with
-// a real cost-directed rewriter (Horner nesting, common-subexpression
-// extraction, cancellation-avoiding identities). The *shape* of this function —
-// generate candidates, rank by cost — is the part meant to survive.
-TermPtr simplifyForEvaluation(const TermPtr& t);
-
-// Rough count of the floating-point operations evaluating `t` would cost, used
-// to rank candidate forms. Not a benchmark and not meant to be one: it has to
-// order two spellings of one expression, which needs only that a multiply beat a
-// libm call and that expansion be visibly more expensive than not expanding.
-int operationCount(const TermPtr& t);
+// This unit stays the decision procedure and keeps no opinion about output.
 
 // ── Views of the polynomial (BUCHAR/3-2G) ────────────────────────────────────
 //

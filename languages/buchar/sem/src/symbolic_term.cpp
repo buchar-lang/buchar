@@ -617,6 +617,12 @@ TermPtr builtinDerivative(const std::string& fn, const TermPtr& x) {
     if (fn == "ln")   return makeDiv(makeNum(1.0), x);
     if (fn == "sqrt") return makeDiv(makeNum(1.0),
                                      makeMul({ makeNum(2.0), makeCall("sqrt", { x }) }));
+    // The accuracy pair. Their derivatives are written in the ordinary
+    // functions rather than in themselves — d/dx expm1(x) really is exp(x), not
+    // expm1(x) — because the whole point of the pair is a small *value*, and a
+    // derivative that no longer cancels has nothing left to preserve.
+    if (fn == "expm1") return makeCall("exp", { x });
+    if (fn == "log1p") return makeDiv(makeNum(1.0), makeAdd({ makeNum(1.0), x }));
     return nullptr;
 }
 

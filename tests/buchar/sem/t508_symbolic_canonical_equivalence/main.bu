@@ -10,7 +10,10 @@ let poly(x, y)   = x^2 + 2.*x*y + y^2;
 let shuffled(x, y) = y^2 + x*y + x^2 + x*y;
 
 # Three spellings of one expression. All three canonical forms must be the
-# same string; @simplify's answers are allowed to differ, and do.
+# same string; @simplify's answers are allowed to differ, and do. Since 3-2H
+# @simplify also spells the square as a multiplication — `^` lowers to a pow()
+# call on the ordinary expression path — which is a second way the two
+# operators' answers are permitted to diverge.
 print(@text(@canonical(binom(x, y))));
 print(@text(@canonical(poly(x, y))));
 print(@text(@canonical(shuffled(x, y))));

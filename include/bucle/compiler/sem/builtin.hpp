@@ -61,6 +61,13 @@ enum class BuiltinKind {
   Exp,
   Ln,
   Log10,
+  // Accuracy-preserving companions of Exp and Ln. exp(x)-1 and ln(1+x) both
+  // lose their significant digits to cancellation as x approaches zero, which
+  // is exactly where they are usually wanted; expm1/log1p are the libm
+  // functions that do not. A rewriter that knows the identity is useless
+  // without a callee to rewrite *to*, which is why these are builtins.
+  Expm1,
+  Log1p,
   Min,     // two-argument: f64 × f64 → f64
   Max      // two-argument: f64 × f64 → f64
 };

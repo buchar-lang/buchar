@@ -1653,7 +1653,11 @@ void hook_buchar_propagate_formal_type(::bucle::sem::SemOpState& s) {
 static const std::unordered_set<std::string>& mathFnsRequiringDimensionless() {
     static const std::unordered_set<std::string> s = {
         "sin", "cos", "tan", "asin", "acos", "atan", "atan2",
-        "exp", "ln", "log", "log2", "log10"
+        "exp", "ln", "log", "log2", "log10",
+        // expm1(x) is exp(x)-1 and log1p(x) is ln(1+x): both add a bare 1 to a
+        // dimensioned argument, so they are no more dimensionally admissible
+        // than the functions they abbreviate.
+        "expm1", "log1p"
     };
     return s;
 }

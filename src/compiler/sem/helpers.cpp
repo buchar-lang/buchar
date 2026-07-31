@@ -419,6 +419,8 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "Exp")       return BuiltinKind::Exp;
   if (value == "Ln")        return BuiltinKind::Ln;
   if (value == "Log10")     return BuiltinKind::Log10;
+  if (value == "Expm1")     return BuiltinKind::Expm1;
+  if (value == "Log1p")     return BuiltinKind::Log1p;
   if (value == "Min")       return BuiltinKind::Min;
   if (value == "Max")       return BuiltinKind::Max;
   return BuiltinKind::None;

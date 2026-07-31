@@ -13,8 +13,8 @@ families, `float`, and `string`.
 
 The builtin table maps BUCHAR names such as `print`, `input`, `int`, `float`,
 `str`, `bool`, `len`, `sqrt`, `sin`, `cos`, `tan`, `exp`, `ln`, `log10`,
-`abs`, `min`, `max`, `round`, `floor`, `ceil`, and `trunc` to semantic builtin
-IDs and return-type rules.
+`expm1`, `log1p`, `abs`, `min`, `max`, `round`, `floor`, `ceil`, and `trunc` to
+semantic builtin IDs and return-type rules.
 
 ## Operator Typing
 

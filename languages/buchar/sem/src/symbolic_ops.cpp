@@ -6,6 +6,8 @@
 
 #include <bucle/langs/buchar/symbolic/symbolic_ops.hpp>
 
+#include <bucle/langs/buchar/symbolic/symbolic_rewrite.hpp>
+
 #include <algorithm>
 #include <cstddef>
 #include <string>
@@ -133,8 +135,19 @@ const std::vector<OperatorSig>& table() {
         // `@simplify` and `@canonical` share one engine and differ in what they
         // do with it: the canonical form decides equality, and `@simplify` uses
         // it as an oracle while returning whichever form evaluates cheaper.
-        op("simplify",  algebraicResult(), 1, 1, {},
-           "simplify for numerical evaluation: the cheapest equivalent form"),
+        //
+        // `goal` names the criterion, not a rewrite set (BUCHAR/3-2H, DG-3-G).
+        // Two correct spellings of one expression can disagree about which is
+        // better — `(x + 1) * (x - 1)` is one operation dearer than `x^2 - 1`
+        // and keeps every digit at `x ≈ ±1` — and only the call site knows which
+        // it wants. The enum values are taken from the rewriter rather than
+        // spelled again here, so what the validator offers and what the
+        // evaluator accepts cannot drift.
+        op("simplify",  algebraicResult(), 1, 1,
+           { named("goal", BinderRule::RequireEq, /*required*/false,
+                   RangeRule::Forbidden, goalSpellings()) },
+           "simplify for numerical evaluation; 'goal' is 'accuracy' (default), "
+           "'speed', or 'structure' to keep the written shape"),
         op("expand",    algebraicResult(), 1, 1, {},
            "expand products and powers over sums, leaving atoms as written"),
         op("factor",    algebraicResult(), 1, 1, {}, "factor into a product of terms"),

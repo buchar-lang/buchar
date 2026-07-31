@@ -8,6 +8,7 @@
 
 #include <bucle/langs/buchar/symbolic/symbolic_ops.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_poly.hpp>
+#include <bucle/langs/buchar/symbolic/symbolic_rewrite.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_term.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_validate.hpp>
 
@@ -924,6 +925,14 @@ TextMode readTextMode(const BaseASTNode& symNode) {
                                                          : TextMode::Plain;
 }
 
+// `@simplify[goal = ...]`, read through the same two-shape enum mechanism.
+// An absent parameter is the documented default, and an unrecognised word
+// cannot reach here — validation restricted the spelling to the table's enum.
+Goal readGoal(const BaseASTNode& symNode) {
+    const std::string spelling = enumParamSpelling(symNode, "goal");
+    return spelling.empty() ? defaultGoal() : goalFromSpelling(spelling);
+}
+
 // Consume every enum-valued parameter, turning its identifier into an inert
 // string literal.
 //
@@ -1730,11 +1739,11 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
     // The two faces of the 3-2F decision layer, and the only difference between
     // them is whether the answer is chosen or fixed. `@canonical` always returns
     // the expanded normal form, because deciding equality is what it is for.
-    // `@simplify` returns whichever candidate evaluates cheaper, because
-    // preparing an expression for the numerical back end is what *it* is for —
-    // and the expanded form is usually the worse of the two.
+    // `@simplify` ranks candidate spellings and returns the one its goal
+    // prefers, because preparing an expression for the numerical back end is
+    // what *it* is for — and the expanded form is usually the worst of them.
     if (opName == "simplify") {
-        out = AlgebraicResult{ simplifyForEvaluation(operand) };
+        out = AlgebraicResult{ simplifyForGoal(operand, readGoal(symNode)) };
         return Eval::Ok;
     }
 

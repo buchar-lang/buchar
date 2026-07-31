@@ -11,6 +11,14 @@
 # that merely redistributes always loses. `(x+y)^2` and `3*(x+y)` therefore
 # survive intact — expanding them would cost more operations and, in the first
 # case, introduce a cancellation hazard at x = -y.
+#
+# Two answers below moved in 3-2H and both moves are the goal parameter's
+# default (`accuracy`) doing its job; see t513 and t514 for the goal itself.
+# `(x+1)*(x-1)` is no longer expanded: `x^2 - 1` is one operation cheaper and
+# loses every significant digit at x ≈ ±1, and accuracy outranks cost by
+# default. `(x+y)^2` keeps its factored shape but spells the square as a
+# multiplication, because `^` lowers to a pow() call on the ordinary
+# expression path. `@simplify[goal = structure]` returns the pre-3-2H answers.
 let diff(x, y)  = x - y;
 let sum(x, y)   = x + y;
 let sq(x, y)    = (x + y)^2;

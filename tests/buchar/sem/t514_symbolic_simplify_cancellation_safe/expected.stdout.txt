@@ -1,0 +1,15 @@
+2 * sin(0.5 * x) * sin(0.5 * x)
+-cos(x) + 1
+1 / (sqrt(x + 1) + sqrt(x))
+sqrt(x + 1) - sqrt(x)
+expm1(x)
+expm1(x)
+log1p(x)
+log1p(x)
+sqrt(a) - sqrt(b)
+5e-08
+5.02914e-08
+1e-13
+9.99201e-14
+5e-27
+0

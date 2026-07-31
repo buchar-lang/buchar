@@ -283,6 +283,8 @@
               "Exp": "exp",
               "Ln": "log",
               "Log10": "log10",
+              "Expm1": "expm1",
+              "Log1p": "log1p",
               "Abs": "buchar_abs_i64",
               "AbsReal": "fabs",
               "Min": "fmin",

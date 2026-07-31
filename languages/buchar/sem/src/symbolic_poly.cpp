@@ -26,17 +26,6 @@ namespace {
 constexpr std::size_t kMaxMonomials     = 512;
 constexpr double      kMaxExpandExponent = 12.0;
 
-// Cost weights. Only their order matters, not their absolute size: a libm call
-// must outweigh several multiplies, and a division must outweigh a multiply.
-constexpr int kCallCost = 10;
-constexpr int kPowCost  = 10;
-constexpr int kDivCost  = 3;
-
-// A power is cheap to inline as repeated multiplication only for a small integer
-// exponent; beyond that the back end emits a pow() call and the exponent stops
-// mattering.
-constexpr double kMaxInlinePower = 4.0;
-
 bool isIntegerValue(double v) {
     return std::isfinite(v) && v == std::floor(v);
 }
@@ -298,57 +287,6 @@ TermPtr fromPoly(const Poly& p) {
 TermPtr canonicalForm(const TermPtr& t) {
     if (!t) return nullptr;
     return fromPoly(toPoly(t));
-}
-
-int operationCount(const TermPtr& t) {
-    if (!t) return 0;
-    switch (t->kind) {
-        case TermKind::Num:
-        case TermKind::Sym:
-            return 0;
-
-        case TermKind::Add:
-        case TermKind::Mul: {
-            int n = static_cast<int>(t->args.size()) - 1;
-            for (const auto& a : t->args) n += operationCount(a);
-            return n;
-        }
-
-        case TermKind::Pow: {
-            const int inner = operationCount(t->args[0]);
-            if (isNum(t->args[1]) && isIntegerValue(t->args[1]->number)) {
-                const double e = t->args[1]->number;
-                const double magnitude = std::abs(e);
-                if (magnitude <= kMaxInlinePower) {
-                    const int muls = (magnitude >= 1.0)
-                                         ? static_cast<int>(magnitude) - 1 : 0;
-                    return inner + muls + (e < 0.0 ? kDivCost : 0);
-                }
-            }
-            return inner + operationCount(t->args[1]) + kPowCost;
-        }
-
-        case TermKind::Call: {
-            int n = kCallCost;
-            for (const auto& a : t->args) n += operationCount(a);
-            return n;
-        }
-    }
-    return 0;
-}
-
-TermPtr simplifyForEvaluation(const TermPtr& t) {
-    if (!t) return nullptr;
-
-    const TermPtr structural = simplify(t);
-    const TermPtr expanded = canonicalForm(t);
-    if (!expanded) return structural;
-
-    // Strictly cheaper wins. A tie keeps the structural form, which is the one
-    // that preserves whatever factoring the programmer wrote — and it is what
-    // makes this idempotent: re-running on either winner reproduces it.
-    return (operationCount(expanded) < operationCount(structural)) ? expanded
-                                                                   : structural;
 }
 
 // ── Views of the polynomial (BUCHAR/3-2G) ────────────────────────────────────

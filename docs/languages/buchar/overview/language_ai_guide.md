@@ -476,9 +476,12 @@ let up = ceil(3.2);
 let root = sqrt(9.0);
 let trig = sin(pi) + cos(0.0) + tan(0.0);
 let logs = exp(1.0) + ln(e) + log10(100.0);
+let safe = expm1(1.e-13) + log1p(1.e-13);
 ```
 
-`pi` and `e` are values, not callable functions.
+`pi` and `e` are values, not callable functions. `expm1(x)` is `exp(x) - 1` and
+`log1p(x)` is `ln(1 + x)`, computed without forming the difference or sum that
+would cost the answer its digits near zero; `@simplify` rewrites into them.
 
 ### String operations
 
@@ -898,14 +901,13 @@ Both run on one engine and differ in whether the answer is chosen or fixed.
 @text(@canonical((x + y)^2))              # 2 * x * y + x^2 + y^2
 @text(@canonical(x^2 + 2.*x*y + y^2))     # 2 * x * y + x^2 + y^2
 
-# @simplify ranks the expanded form against the structural one by operation
-# count and keeps the cheaper: expansion that cancels wins, expansion that
-# merely redistributes loses.
+# @simplify generates candidate spellings — structural, expanded, and Horner —
+# and returns the one its goal ranks first: expansion that cancels wins,
+# expansion that merely redistributes loses.
 @simplify((x + y) - (x + y))     # 0
 @simplify(x * (y + 1.) - x * y)  # x
-@simplify((x + 1.) * (x - 1.))   # x^2 - 1
-@simplify((x + y)^2)             # (x + y)^2    — unchanged, expanding costs more
-@simplify(3. * (x + y))          # 3 * (x + y)  — unchanged
+@simplify((x + y)^2)             # (x + y) * (x + y)  — expanding costs more
+@simplify(3. * (x + y))          # 3 * (x + y)        — unchanged
 ```
 
 The Symbolic VM prepares expressions for **numerical evaluation**, so speed and
@@ -913,6 +915,35 @@ accuracy rank above readability — expanding `(x + y)^2` would add operations a
 a cancellation hazard at `x ≈ -y`. Atoms are canonicalised inside, so
 `sin(x + x)` and `sin(2*x)` are the same atom and cancel. Functional identities
 are out of reach: `sin(x)^2 + cos(x)^2` is unchanged (needs BUCHAR-3-2I).
+
+### `@simplify[goal = ...]` — which criterion ranks the candidates
+
+Two correct spellings can disagree about which is better and only the call site
+knows which it wants, so the criterion is a parameter (BUCHAR-3-2H).
+
+```buchar
+@simplify[goal = speed]((x + 1.) * (x - 1.))      # x * x - 1
+@simplify[goal = accuracy]((x + 1.) * (x - 1.))   # (x - 1) * (x + 1)
+@simplify[goal = structure]((x + 1.) * (x - 1.))  # x^2 - 1
+
+# Both numeric goals nest and strength-reduce; neither is a trade-off.
+@simplify(a*x^3. + b*x^2. + c*x + d)   # ((a * x + b) * x + c) * x + d
+@simplify(1. / x^3.)                   # 1 / (x * x * x)
+@simplify(x^0.5)                       # sqrt(x)
+
+# Only `accuracy` pays an operation to keep the digits.
+@simplify[goal = accuracy](1. - cos(x))               # 2 * sin(0.5*x) * sin(0.5*x)
+@simplify[goal = accuracy](sqrt(x + 1.) - sqrt(x))    # 1 / (sqrt(x + 1) + sqrt(x))
+@simplify(exp(x) - 1.)                                # expm1(x)  — cheaper AND safer
+@simplify(ln(1. + x))                                 # log1p(x)  — likewise
+```
+
+`accuracy` is the default: at `x = 1e-13`, `1 - cos(x)` evaluates to exactly `0`
+and the half-angle form to the correct `5e-27`. `goal` names a **criterion, not
+a rewrite set** — every candidate is generated whatever the goal says, so a
+rewrite that does not pay at a site is simply not chosen. `structure` is the
+only spelling that returns an `^`-bearing form (`@canonical`/`@expand` expand,
+`@text` renders the *un*simplified input) and reproduces pre-3-2H output.
 
 ### `@expand`, `@collect`, `@coefficient` — evaluated
 

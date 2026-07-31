@@ -423,9 +423,11 @@ specifier requires an explicit declared physical quantity type.
   is expected is a type error.
 - A declared `-> resultDimType` that does not match the inferred dimension is a
   compile error.
-- Transcendental math builtins such as `sin`, `cos`, `tan`, `exp`, `ln`, and
-  `log10` require dimensionless arguments. `sqrt` supports physical quantities
-  by producing rational exponents.
+- Transcendental math builtins such as `sin`, `cos`, `tan`, `exp`, `ln`,
+  `log10`, `expm1`, and `log1p` require dimensionless arguments. `expm1` and
+  `log1p` add a bare 1 to their argument, so they are no more admissible on a
+  dimensioned value than the functions they abbreviate. `sqrt` supports physical
+  quantities by producing rational exponents.
 
 ### SI standard library
 
@@ -544,7 +546,9 @@ spelled `@integrate`.
 | `@integrate[x](expr)` | Indefinite integral w.r.t. `x` |
 | `@integrate[x = a..b](expr)` | Definite integral from `a` to `b` |
 | `@solve[x, y](e1, e2)` | Solve an equation or system for the unknowns |
-| `@simplify(expr)` | Simplify for numerical evaluation: the cheapest equivalent form |
+| `@simplify(expr)` | Simplify for numerical evaluation; `goal = accuracy` |
+| `@simplify[goal=speed](expr)` | Same, ranked by operation count instead |
+| `@simplify[goal=structure](expr)` | Same algebra, written shape preserved (`^` kept) |
 | `@expand(expr)` | Expand products and powers over sums |
 | `@factor(expr)` | Factorisation |
 | `@canonical(expr)` | Expanded canonical normal form; equal expressions render alike |
@@ -776,21 +780,71 @@ state.
 @text(@canonical(x^2 + 2.*x*y + y^2))     # 2 * x * y + x^2 + y^2  — equal
 ```
 
-**`@simplify` consults it and then chooses.** It ranks the expanded form against
-the structurally simplified one by an operation count and keeps the cheaper. An
-expansion that *cancels* always wins; an expansion that merely redistributes
-always loses:
+**`@simplify` consults it and then chooses.** It generates candidate spellings —
+the structural form, the expanded form, and the expanded form re-nested as a
+Horner polynomial — and returns the one its goal ranks first. An expansion that
+*cancels* always wins; an expansion that merely redistributes always loses:
 
 ```buchar
-@simplify((x + y) - (x + y))     # 0            — expansion cancels, so it wins
-@simplify(x * (y + 1.) - x * y)  # x            — likewise
-@simplify((x + 1.) * (x - 1.))   # x^2 - 1      — two operations instead of three
-@simplify((x + y)^2)             # (x + y)^2    — expansion costs more; unchanged
-@simplify(3. * (x + y))          # 3 * (x + y)  — likewise
+@simplify((x + y) - (x + y))     # 0                  — expansion cancels, so it wins
+@simplify(x * (y + 1.) - x * y)  # x                  — likewise
+@simplify((x + y)^2)             # (x + y) * (x + y)  — expansion costs more; unchanged
+@simplify(3. * (x + y))          # 3 * (x + y)        — likewise
 ```
 
 A tie keeps the structural form, so whatever factoring the programmer wrote
 survives unless expanding actually pays. Both operators are idempotent.
+
+#### `goal`: which criterion ranks the candidates (BUCHAR-3-2H)
+
+Two correct spellings of one expression can disagree about which is better, and
+the compiler cannot settle it because the answer depends on what the caller is
+optimising for. `(x + 1) * (x - 1)` is one operation dearer than `x^2 - 1` and
+keeps every significant digit at `x ≈ ±1`. Neither is wrong.
+
+| `goal` | Ranks by | Use |
+|---|---|---|
+| `accuracy` *(default)* | least cancellation risk, then fewest operations | numerical code |
+| `speed` | fewest operations, then least risk | when the domain is known safe |
+| `structure` | operation count only, no presentation rewrites | reading, and pre-3-2H output |
+
+```buchar
+@simplify[goal = speed]((x + 1.) * (x - 1.))      # x * x - 1
+@simplify[goal = accuracy]((x + 1.) * (x - 1.))   # (x - 1) * (x + 1)
+@simplify[goal = structure]((x + 1.) * (x - 1.))  # x^2 - 1
+```
+
+**`goal` names a criterion, not a rewrite set.** Every candidate and every
+identity is generated whatever the goal says; the goal supplies only the order
+that picks a winner. So a rewrite that does not pay at a given site is not
+applied, with no rule anywhere saying so — `sqrt(u) - sqrt(v)` rationalises when
+its numerator folds to a constant and is left alone when it does not.
+
+**What both numeric goals do.** Horner re-nesting (`a*x^3 + b*x^2 + c*x + d`
+becomes `((a*x + b)*x + c)*x + d`) and strength reduction (`x^2` becomes `x*x`,
+`x^0.5` becomes `sqrt(x)`, `1/x^3` becomes `1/(x*x*x)`). Neither is a trade:
+nesting is fewer operations *and* backward stable, and multiplication is fewer
+operations at identical accuracy. `^` is not free — a constant integer exponent
+lowers to a `pow()` libm call on the ordinary expression path, and only a
+`derive` body strength-reduces during lowering.
+
+**What only `accuracy` takes**, because each costs an operation:
+
+```buchar
+1. - cos(x)                # → 2 * sin(0.5*x) * sin(0.5*x)
+sqrt(x + 1.) - sqrt(x)     # → 1 / (sqrt(x + 1) + sqrt(x))
+```
+
+At `x = 1e-13`, `1 - cos(x)` evaluates to exactly `0` and the half-angle form to
+the correct `5e-27`. `exp(x) - 1 → expm1(x)` and `ln(1. + x) → log1p(x)` are
+cheaper *and* safer, so every goal takes them; BUCHAR-3-2H added `expm1` and
+`log1p` to the builtins for exactly this reason.
+
+**`structure` is the only spelling that returns an `^`-bearing form.**
+`@canonical` and `@expand` both expand and `@text` renders the *un*simplified
+input, so without it the pre-3-2H output would be unreachable. It is not named
+`readability`: readability is a distant third criterion, and what the value
+states is a fact about shape.
 
 **Atoms are canonicalised inside.** A call's arguments and a power's base and
 exponent are canonicalised before the call or power becomes an opaque factor, so
@@ -1053,8 +1107,11 @@ Current standard library modules:
 - `si_prefixes` — SI prefix declarations used by `si_units`.
 
 Built-in intrinsics (always available, no import required): `sqrt`, `sin`, `cos`,
-`tan`, `exp`, `ln`, `log10`, `abs`, `min`, `max`, `pi`, `e`. These are
-materialised by the compiler in the same model as PASCALLI/BUBAS.
+`tan`, `exp`, `ln`, `log10`, `expm1`, `log1p`, `abs`, `min`, `max`, `pi`, `e`.
+These are materialised by the compiler in the same model as PASCALLI/BUBAS.
+`expm1(x)` is `exp(x) - 1` and `log1p(x)` is `ln(1 + x)`, computed without
+forming the difference or the sum that would cost the answer its digits near
+zero; `@simplify` rewrites into them (BUCHAR-3-2H).
 
 ---
 

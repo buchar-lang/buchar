@@ -1,0 +1,63 @@
+# Symbolic VM (3-2H): the accuracy identities, and proof that they buy digits.
+#
+# Cancellation risk cannot be scored in the abstract — `x^2 - 1` is ruinous at
+# x ≈ ±1 and harmless everywhere else — so the rewriter never asks "is this
+# expression risky". It ranks two spellings of the *same* expression, summing
+# over every sign-mixed sum the largest total degree among its summands, on the
+# reasoning that degree measures how much amplification happened before the
+# subtraction. That is the difference between annihilating two cubes of a
+# shared variable and subtracting a constant from a variable.
+#
+# Each identity below costs an operation and is therefore refused under
+# `goal = speed` and taken under `goal = accuracy`. Nothing in the rewriter
+# says so: both goals generate both spellings and the ranking decides.
+#
+# expm1 and log1p are the exception that proves the rule. They are cheaper
+# *and* safer, so both goals take them — which is why this phase added them to
+# BUCHAR's builtins: an identity is useless without a callee to rewrite to.
+let hav(x)  = 1. - cos(x);
+let dif(x)  = sqrt(x + 1.) - sqrt(x);
+let em(x)   = exp(x) - 1.;
+let lg(x)   = ln(1. + x);
+
+print(@text(@simplify[goal = accuracy](hav(x))));
+print(@text(@simplify[goal = speed](hav(x))));
+print(@text(@simplify[goal = accuracy](dif(x))));
+print(@text(@simplify[goal = speed](dif(x))));
+
+# Cheaper and safer, so the goal makes no difference.
+print(@text(@simplify[goal = accuracy](em(x))));
+print(@text(@simplify[goal = speed](em(x))));
+print(@text(@simplify[goal = accuracy](lg(x))));
+print(@text(@simplify[goal = speed](lg(x))));
+
+# The conjugate rewrite has to earn its place at each site. `sqrt(a) - sqrt(b)`
+# rationalises to `(a - b) / (sqrt(a) + sqrt(b))`, which moves the subtraction
+# but does not remove it — the numerator cancels exactly as badly as the input
+# did — so the ranking declines it and the written form survives. Above, the
+# numerator folded to 1 and it was taken. One rule, two outcomes, no special
+# case for either.
+print(@text(@simplify[goal = accuracy](sqrt(a) - sqrt(b))));
+
+# ── The payoff, in digits rather than in shapes ──────────────────────────────
+#
+# The same three expressions evaluated at arguments where the cancellation
+# actually bites. These are captured constants rather than formals, so each
+# @simplify result materialises into an ordinary expression and is folded by
+# the back end exactly as written.
+let big: float  = 1.e14;
+let tiny: float = 1.e-13;
+
+# 1/(2*sqrt(1e14)) = 5e-8 exactly. The speed spelling subtracts two 1e7-sized
+# square roots and keeps about three significant digits of the answer.
+print(@simplify[goal = accuracy](sqrt(big + 1.) - sqrt(big)));
+print(@simplify[goal = speed](sqrt(big + 1.) - sqrt(big)));
+
+# exp(1e-13) - 1 = 1.00000000000005e-13. Forming the difference loses the tail.
+print(@simplify[goal = accuracy](em(tiny)));
+print(@simplify[goal = structure](em(tiny)));
+
+# 1 - cos(1e-13) = 5e-27. cos(1e-13) rounds to exactly 1., so the speed
+# spelling does not merely lose digits — it returns zero.
+print(@simplify[goal = accuracy](hav(tiny)));
+print(@simplify[goal = speed](hav(tiny)));

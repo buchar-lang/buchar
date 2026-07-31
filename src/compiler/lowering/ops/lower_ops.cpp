@@ -1624,6 +1624,20 @@ static void emit_std_function(LoweringContext& C,
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       break;
     }
+    case Bk::Expm1: {
+      const std::string fn = getFn("Expm1");
+      if (fn.empty()) break;
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      break;
+    }
+    case Bk::Log1p: {
+      const std::string fn = getFn("Log1p");
+      if (fn.empty()) break;
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      break;
+    }
     case Bk::Min: {
       if (items.size() < 2) break;
       ValueId a1 = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
