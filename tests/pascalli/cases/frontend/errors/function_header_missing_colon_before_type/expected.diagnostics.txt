@@ -1,0 +1,5 @@
+tests/pascalli/cases/frontend/errors/function_header_missing_colon_before_type/main.pas:2:12: error: Unexpected token. Expected <unit_sequence>, got 'integer'. While matching rule: start.
+function F integer; // grammar requires ':' before type
+-----------^~~~~~~
+  got token: id=<id>, lexeme='integer'
+Failed to parse: tests/pascalli/cases/frontend/errors/function_header_missing_colon_before_type/main.pas

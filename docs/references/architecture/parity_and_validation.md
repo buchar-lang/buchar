@@ -5,15 +5,11 @@ validation paths used to prove it.
 
 ## Source Files
 
-* `tests/harness/python/run_sem.py`
-* `tests/harness/python/sem_common.py`
-* `tests/harness/python/update_golden_sem.py`
-* `tests/harness/python/bubas_frontend.py`
-* `tests/harness/python/bubas_compile.py`
-* `tests/buchar/harness/run_compile.py`
-* `tests/pascalli/sem/`
-* `tests/bubas/compile/`
-* `tests/buchar/sem/`
+* `tests/harness/test.py`
+* `tests/harness/bucle_harness/`
+* `tests/pascalli/cases/compile/`
+* `tests/bubas/cases/compile/`
+* `tests/buchar/cases/compile/`
 * `docs/cli/compile.md`
 * `src/compiler/sem/execution.cpp`
 * `src/compiler/dyn-lower/execution.cpp`
@@ -22,14 +18,14 @@ validation paths used to prove it.
 ## Contract
 
 For supported parity cases, dynamic and hardcoded compilation must produce
-identical results across the observable pipeline:
+identical results across the observations selected by the harness. The common
+behavioral baseline is:
 
 ```text
-AST + semantic analysis
--> semantic dump
--> BIR
--> LLVM IR
--> executable stdout
+frontend tokens / AST / diagnostics
+-> compile outcome / diagnostics
+-> runtime outcome / diagnostics
+-> executable stdout and declared side effects
 ```
 
 The implementation path may differ, but the compiler meaning and generated
@@ -39,28 +35,29 @@ artifacts must match.
 
 | Language | Primary command | Compared observations |
 | --- | --- | --- |
-| PASCALLI | `python tests/harness/python/test.py pascalli sem` | semantic dump, BIR, LLVM IR, executable stdout |
-| BUBAS | `python tests/harness/python/test.py bubas compile` | compilation in both modes and executable stdout; `compile_only` skips execution |
-| BUCHAR | `python tests/buchar/harness/run_compile.py` | compile success/diagnostics, runtime exit/log diagnostics, executable stdout |
+| PASCALLI | `python tests/harness/test.py run pascalli compile --strategy parity` | compile/runtime outcome and executable stdout |
+| BUBAS | `python tests/harness/test.py run bubas compile --strategy parity` | compile/runtime outcome and executable stdout |
+| BUCHAR | `python tests/harness/test.py run buchar compile --strategy parity` | compile/runtime outcome, compile log, saved files, and executable stdout |
 
 Query live totals, marker classes, skips, and numbered-suite high-water marks
 with [Live Repository Inventory](../development/live_repository_inventory.md).
 
-`harness.skip` excludes a directory from discovery. Other marker meanings are
-language-specific and documented in each language's validation reference.
+`harness.skip` excludes a directory from discovery. The shared markers are
+`compile_only`, `expect_error`, and `expect_runtime_error`.
 
-## PASCALLI Compared Outputs
+## Optional Deep Outputs
 
-For each active PASCALLI case, the harness compiles both modes and compares:
+Add `--deep` to a compile command to compare semantic, BIR, and LLVM artifacts
+in addition to the behavioral baseline:
 
 ```text
-tests/pascalli/sem/
+python tests/harness/test.py run pascalli compile --strategy parity --deep
 ```
 
 | Tag | Source |
 |---|---|
 | `sem` | `bucle compile --print-sem --emit ll` stdout section |
-| `bir` | emitted `.bir` file |
+| `bir` | `--print-bir` stdout section |
 | `ll` | emitted `.ll` file |
 | `stdout` | stdout from the emitted executable |
 
@@ -73,29 +70,30 @@ expected.ll
 expected.stdout.txt
 ```
 
-If dynamic and hardcoded outputs differ, mismatch files are written under the
-case-local `_mismatch_sem` directory.
+Existing deep goldens are checked when present. Without a golden, the deep
+artifacts are still compared between hardcoded and dynamic modes. Deep golden
+updates use `python tests/harness/test.py update <language> compile --deep` and
+retain the rule that parity must pass before any golden is written.
 
 ## Harness Commands
 
 The harness internally runs commands equivalent to:
 
 ```text
-bucle compile --mode dynamic --language pascalli --syntax languages/pascalli/grammar/pascalli.bgsyn --emit ll --print-sem --output-dir <tmp> main.pas
-bucle compile --mode dynamic --language pascalli --syntax languages/pascalli/grammar/pascalli.bgsyn --emit bir --output-dir <tmp> main.pas
+bucle compile --mode dynamic --language pascalli --syntax languages/pascalli/grammar/pascalli.bgsyn --emit ll --print-sem --print-bir --output-dir <tmp> main.pas
 bucle compile --mode dynamic --language pascalli --syntax languages/pascalli/grammar/pascalli.bgsyn --emit exe --output-dir <tmp> main.pas
 
-bucle compile --mode hardcoded --language pascalli --emit ll --print-sem --output-dir <tmp> main.pas
-bucle compile --mode hardcoded --language pascalli --emit bir --output-dir <tmp> main.pas
+bucle compile --mode hardcoded --language pascalli --emit ll --print-sem --print-bir --output-dir <tmp> main.pas
 bucle compile --mode hardcoded --language pascalli --emit exe --output-dir <tmp> main.pas
 ```
 
-The actual executable path is discovered by `sem_common.py`. It can also be
+The actual executable path is discovered by the shared process helper. It can also be
 overridden with environment variables such as `BUCLE` or `BUCLE_EXE`.
 
-BUBAS and BUCHAR do not currently compare semantic, BIR, or LLVM IR golden
-files. Their harnesses prove the observations listed in the table above; do not
-generalize PASCALLI's four-artifact coverage to those languages.
+Use `--strategy hardcoded` for the complete backward-consistency pass during a
+campaign. Use `--strategy campaign --parity-case <case>` to run every case in
+hardcoded mode and repeat only selected new or changed cases in dynamic mode.
+Every newly supported case still requires parity before its golden is accepted.
 
 ## Build Validation
 

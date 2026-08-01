@@ -21,5 +21,5 @@ bucle gen --language buchar
 bucle submit --language buchar --what sem
 ```
 
-Then run compile parity validation through `tests/buchar/harness/run_compile.py`.
+Then run compile parity validation through `tests/harness/test.py`.
 Never leave a semantic rule present in only one path.

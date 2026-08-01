@@ -1,5 +1,0 @@
-# The recorded key is what the file says it holds; the expression is what it
-# holds. A hand edit that changes one without the other is caught here rather
-# than silently changing what the program means.
-expr force(k, x) = @load[file="tests/buchar/sem/t493_load_checksum_drift_error/force.buex"](k, x);
-print(@text(force(k, x)));

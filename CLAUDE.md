@@ -262,14 +262,40 @@ cmake --build --preset "build-clang-cl-release-(buchar/dev)"
 ```
 
 Start with the narrowest relevant test, then broaden when shared infrastructure
-is touched. Primary language harnesses:
+is touched. Primary language harness control panel:
 
 ```powershell
-python tests/harness/python/test.py pascalli sem
-python tests/harness/python/test.py bubas frontend
-python tests/harness/python/test.py bubas compile
-python tests/buchar/harness/run_compile.py
+python tests/harness/test.py run <language> <frontend|compile> `
+  --strategy <hardcoded|dynamic|parity|campaign> --jobs auto
 ```
+
+Use the strategies as follows:
+
+- `hardcoded`: complete backward-consistency suite during a campaign.
+- `campaign`: complete hardcoded suite plus repeatable focused
+  `--parity-case <case>` selections.
+- `parity`: complete hardcoded/dynamic gate before completing a campaign.
+- `dynamic`: focused dynamic-pipeline diagnosis only.
+
+New or changed cases must pass parity before their goldens are accepted.
+Golden updates enforce this automatically:
+
+```powershell
+python tests/harness/test.py update <language> <frontend|compile> `
+  --case <case> --write-missing
+```
+
+Add `--deep` when semantic tables, BIR, and LLVM IR are relevant. Run aggregate
+timing diagnostics and scoped regeneration idempotence with:
+
+```powershell
+python tests/harness/test.py diagnose
+python tests/harness/test.py idempotence --language <language>
+```
+
+Start with the narrowest relevant case, use campaign mode during partial
+implementation, and run complete parity when shared infrastructure is touched
+or the campaign is completed.
 
 Validation obligations by change type:
 

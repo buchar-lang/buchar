@@ -6,7 +6,7 @@ error, or runtime-error files.
 ## Case Layout
 
 ```text
-tests/buchar/sem/tNN_name/
+tests/buchar/cases/compile/tNN_name/
   main.bu
   expected.stdout.txt
   expected.error.txt          optional
@@ -29,7 +29,7 @@ its runtime log is compared with `expected.runtime_error.txt` when present.
 
 Run the harness-case, marker, skip, and high-water commands in
 [Live Repository Inventory](../../../references/development/live_repository_inventory.md)
-with `$caseRoot = 'tests/buchar/sem'` and `$mainFile = 'main.bu'`.
+with `$caseRoot = 'tests/buchar/cases/compile'` and `$mainFile = 'main.bu'`.
 
 Raw marker counts overlap. In particular, `expect_error` and
 `expected.error.txt` may both be present in the same directory. The harness also
@@ -45,5 +45,5 @@ intentional and both hardcoded and dynamic outputs already match.
 Use a case filter when updating:
 
 ```text
-python tests/buchar/harness/run_compile.py --write-golden <case-filter>
+python tests/harness/test.py run buchar compile --strategy parity --write-golden <case-filter>
 ```

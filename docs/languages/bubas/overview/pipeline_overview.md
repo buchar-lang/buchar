@@ -29,8 +29,8 @@ BUBAS source
 * `languages/bubas/lowering/src/bubas_lower_ops.cpp`
 * `languages/bubas/lowering/src/bubas_runtime.cpp`
 * `languages/bubas/runtime/bubas_runtime.cpp`
-* `tests/harness/python/test.py`
-* `tests/harness/python/bubas_compile.py`
+* `tests/harness/test.py`
+* `tests/harness/bucle_harness/languages/behavior.py`
 
 ## Provider and Frontend
 
@@ -80,4 +80,4 @@ is `languages/bubas/lowering/src/bubas_runtime.cpp`. The separate
 external-linking scenarios.
 
 Both dynamic and hardcoded BUBAS compile modes are validated by
-`python tests/harness/python/test.py bubas compile`.
+`python tests/harness/test.py run bubas compile --strategy parity`.

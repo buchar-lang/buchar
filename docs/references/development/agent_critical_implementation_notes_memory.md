@@ -24,13 +24,13 @@ file paths/behaviour against current code before relying on a detail.
   pattern it rewrites **every** golden (CRLF→LF churn on Windows). Pass a
   substring pattern (`run_compile.py <name> --write-golden`) to scope both which
   cases run and which goldens are written; after a no-pattern run,
-  `git checkout -- tests/buchar/sem/` to drop the churn. The BUCHAR harness stores
+  `git checkout -- tests/buchar/cases/compile/` to drop the churn. The BUCHAR harness stores
   only stdout/error goldens and checks dynamic==hardcoded live (no `.ll`/`.bir`
   goldens).
 - **A handful of error goldens embed raw numeric token IDs** (`got token:
   id=NNNN`). Tokens are generated from grammar terminal literals, so adding or
   removing **any** lexer terminal renumbers the table and breaks exactly those
-  goldens (find with `grep -rln "id=20" tests/buchar/sem/`) — regenerate just
+  goldens (find with `grep -rln "id=20" tests/buchar/cases/compile/`) — regenerate just
   them, confirming the only delta is the number.
 
 ### BUCLE core (all languages)

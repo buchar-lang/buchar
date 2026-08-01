@@ -1,5 +1,0 @@
-tests/pascalli/cases/errors/synerr_predict_while_missing_do/main.pas:7:5: error: Unexpected token. Expected 'do', got 'x'. While matching rule: while_statement.
-    x := x - 1
-----^
-  got token: id=<id>, lexeme='x'
-Failed to parse: tests/pascalli/cases/errors/synerr_predict_while_missing_do/main.pas

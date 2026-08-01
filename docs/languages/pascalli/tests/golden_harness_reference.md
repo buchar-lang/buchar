@@ -2,14 +2,14 @@
 
 ## Sources of Truth
 
-* `tests/harness/python/run_sem.py`
-* `tests/harness/python/update_golden_sem.py`
-* `tests/harness/python/sem_common.py`
-* `tests/pascalli/sem/`
+* `tests/harness/test.py`
+* `tests/harness/bucle_harness/languages/behavior.py`
+* `tests/harness/bucle_harness/deep.py`
+* `tests/pascalli/cases/compile/`
 
 ## Frontend Case Layout
 
-Frontend parser cases live under `tests/pascalli/cases/`.
+Frontend parser cases live under `tests/pascalli/cases/frontend/`.
 
 Smoke cases usually contain:
 
@@ -30,7 +30,7 @@ the semantic harness.
 
 ## Full Pipeline Case Layout
 
-Each semantic harness case is a directory under `tests/pascalli/sem/` containing:
+Each semantic harness case is a directory under `tests/pascalli/cases/compile/` containing:
 
 * `main.pas`
 * `expected.sem.txt`
@@ -45,17 +45,17 @@ Optional files:
 
 Obtain live totals, marker classes, skips, and the highest test number with
 [Live Repository Inventory](../../../references/development/live_repository_inventory.md),
-using `$caseRoot = 'tests/pascalli/sem'` and `$mainFile = 'main.pas'`.
+using `$caseRoot = 'tests/pascalli/cases/compile'` and `$mainFile = 'main.pas'`.
 
 ## Golden Update
 
 Use the update script when intentional behavior changes alter expected output:
 
 ```powershell
-python tests/harness/python/test.py pascalli sem --update --force
+python tests/harness/test.py update pascalli compile --force
 ```
 
-The direct `python tests/harness/python/update_golden_sem.py` command remains a
+The direct `python tests/harness/test.py update pascalli compile` command remains a
 compatibility entry point. Only update goldens after confirming the behavior
 change is intentional and dynamic and hardcoded outputs agree.
 

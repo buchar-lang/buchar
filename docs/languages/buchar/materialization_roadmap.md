@@ -9,7 +9,7 @@ from language design into working compiler behavior.
 2. `docs/todo.md` for active implementation phases and risks.
 3. `languages/buchar/grammar/`, `ast/buchar_ast.json`, `sem/buchar_sem.json`,
    and `lowering/buchar_lower.json` for current compiler contracts.
-4. `tests/buchar/sem/` and `tests/buchar/harness/run_compile.py` for accepted
+4. `tests/buchar/cases/compile/` and `tests/harness/test.py` for accepted
    executable behavior.
 
 ## Feature Materialization Checklist

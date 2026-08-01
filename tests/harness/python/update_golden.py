@@ -1,23 +1,30 @@
 #!/usr/bin/env python3
+"""Compatibility wrapper for PASCALLI frontend golden updates."""
 
 import argparse
+import pathlib
+import subprocess
 import sys
 
-from pascalli_frontend import CASES_ROOT, update_main
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Update or bootstrap Pascalli golden snapshots.")
-    parser.add_argument(
-        "path",
-        nargs="?",
-        default=str(CASES_ROOT),
-        help="case dir or parent (default: tests/pascalli/cases)",
-    )
-    parser.add_argument("--write-missing", action="store_true", help="write snapshots only if missing")
-    parser.add_argument("--force", action="store_true", help="overwrite existing snapshots")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("path", nargs="?")
+    parser.add_argument("--write-missing", action="store_true")
+    parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
-    return update_main(args.path, write_missing=args.write_missing, force=args.force)
+    command = [sys.executable, str(ROOT / "tests" / "harness" / "test.py"),
+               "update", "pascalli", "frontend"]
+    if args.path:
+        command += ["--case", pathlib.Path(args.path).resolve().name]
+    if args.write_missing:
+        command.append("--write-missing")
+    if args.force:
+        command.append("--force")
+    return subprocess.run(command, cwd=ROOT).returncode
 
 
 if __name__ == "__main__":

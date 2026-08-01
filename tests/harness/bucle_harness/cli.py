@@ -1,0 +1,240 @@
+"""Command-line interface for the unified test control panel."""
+
+import argparse
+import copy
+import sys
+
+from .commands.diagnose import SUITES as DIAGNOSTIC_SUITES, run as run_diagnostics
+from .legacy import run_idempotence
+from .model import CaseRun
+from .reporting import print_summary
+from .scheduler import resolve_jobs, run_cases
+
+
+LANGUAGES = ("pascalli", "bubas", "buchar")
+SUITES = ("frontend", "compile", "all")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Unified control panel for BUCLE language tests."
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    run = commands.add_parser("run", help="run language test suites")
+    run.add_argument("language", choices=(*LANGUAGES, "all"))
+    run.add_argument("suite", choices=SUITES)
+    run.add_argument("--strategy", choices=("parity", "hardcoded", "dynamic",
+                                              "campaign"), default="parity")
+    run.add_argument("--case", action="append", default=[],
+                     help="exact case name or suite-relative path; repeatable")
+    run.add_argument("--filter", action="append", default=[],
+                     help="case-path substring; repeatable")
+    run.add_argument("--parity-case", action="append", default=[],
+                     help="exact parity case for campaign strategy; repeatable")
+    run.add_argument("--jobs", default="1",
+                     help="parallel case jobs: positive integer or 'auto'")
+    run.add_argument("--fail-fast", action="store_true")
+    run.add_argument("--timings", action="store_true")
+    run.add_argument("--deep", action="store_true",
+                     help="also compare semantic, BIR, and LLVM artifacts")
+
+    update = commands.add_parser("update", help="update language golden files")
+    update.add_argument("language", choices=LANGUAGES)
+    update.add_argument("suite", choices=("frontend", "compile"))
+    update.add_argument("--case", action="append", default=[],
+                        help="exact case name or suite-relative path; repeatable")
+    update.add_argument("--filter", action="append", default=[],
+                        help="case-path substring; repeatable")
+    update.add_argument("--write-missing", action="store_true",
+                        help="create missing golden files")
+    update.add_argument("--force", action="store_true",
+                        help="overwrite existing golden files")
+    update.add_argument("--jobs", default="1",
+                        help="parallel case jobs: positive integer or 'auto'")
+    update.add_argument("--fail-fast", action="store_true")
+    update.add_argument("--timings", action="store_true")
+    update.add_argument("--deep", action="store_true",
+                        help="also update semantic, BIR, and LLVM goldens")
+
+    diagnose = commands.add_parser("diagnose", help="measure test harness time")
+    diagnose.add_argument(
+        "suite",
+        nargs="*",
+        choices=tuple(DIAGNOSTIC_SUITES),
+    )
+
+    idempotence = commands.add_parser(
+        "idempotence", help="check generation idempotence and Dev/Stable parity"
+    )
+    idempotence.add_argument(
+        "--language", action="append", choices=LANGUAGES, dest="languages"
+    )
+    return parser
+
+
+def run_command(args: argparse.Namespace) -> int:
+    if args.language == "all" and (args.case or args.filter or args.parity_case):
+        print("Case selection requires one language; run each selected language "
+              "explicitly.", file=sys.stderr)
+        return 2
+
+    languages = LANGUAGES if args.language == "all" else (args.language,)
+    ok = True
+    for language in languages:
+        suites = ("frontend", "compile") if args.suite == "all" else (args.suite,)
+        for suite in suites:
+            adapter = _suite_adapter(language, suite)
+            if adapter is None:
+                continue
+            suite_args = copy.copy(args)
+            suite_args.language = language
+            suite_args.suite = suite
+            result = run_migrated(suite_args, adapter)
+            ok = result == 0 and ok
+    return 0 if ok else 1
+
+
+def _suite_adapter(language: str, suite: str):
+    if suite == "frontend":
+        if language == "buchar":
+            from .languages.buchar_frontend import ADAPTER
+        elif language == "bubas":
+            from .languages.bubas_frontend import ADAPTER
+        else:
+            from .languages.pascalli_frontend import ADAPTER
+        return ADAPTER
+    if language == "buchar":
+        from .languages.buchar import ADAPTER
+    elif language == "bubas":
+        from .languages.bubas import ADAPTER
+    else:
+        from .languages.pascalli import ADAPTER
+    return ADAPTER
+
+
+def run_migrated(args: argparse.Namespace, adapter) -> int:
+
+    if args.strategy != "campaign" and args.parity_case:
+        print("--parity-case requires --strategy campaign", file=sys.stderr)
+        return 2
+    if args.strategy == "campaign" and (args.case or args.filter):
+        print("campaign strategy always runs the full hardcoded suite; use "
+              "--parity-case to select its focused parity cases", file=sys.stderr)
+        return 2
+    if args.strategy == "campaign" and not args.parity_case:
+        print("campaign strategy requires at least one --parity-case",
+              file=sys.stderr)
+        return 2
+
+    exact_cases = [] if args.strategy == "campaign" else args.case
+    filters = [] if args.strategy == "campaign" else args.filter
+    cases = adapter.discover_cases(exact_cases, filters)
+    if not cases:
+        print(f"No {args.language.upper()} {args.suite} cases selected.",
+              file=sys.stderr)
+        return 1
+
+    found = {case.name for case in cases}
+    found.update(case.path.relative_to(adapter.cases_root).as_posix()
+                 for case in cases)
+    missing = sorted(set(exact_cases) - found)
+    if missing:
+        print(f"Unknown {args.language.upper()} cases: {', '.join(missing)}",
+              file=sys.stderr)
+        return 2
+
+    parity_cases = set(args.parity_case)
+    if args.strategy == "campaign":
+        missing_parity = sorted(parity_cases - found)
+        if missing_parity:
+            print(f"Unknown {args.language.upper()} parity cases: "
+                  f"{', '.join(missing_parity)}",
+                  file=sys.stderr)
+            return 2
+
+    runs = []
+    for case in cases:
+        relative = case.path.relative_to(adapter.cases_root).as_posix()
+        if args.strategy == "parity":
+            modes = ("hardcoded", "dynamic")
+        elif args.strategy == "hardcoded":
+            modes = ("hardcoded",)
+        elif args.strategy == "dynamic":
+            modes = ("dynamic",)
+        else:
+            modes = (("hardcoded", "dynamic")
+                     if case.name in parity_cases or relative in parity_cases
+                     else ("hardcoded",))
+        runs.append(CaseRun(case, modes, args.deep and args.suite == "compile"))
+
+    try:
+        jobs = resolve_jobs(args.jobs)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    summary = run_cases(runs, adapter.run_case, jobs, args.fail_fast)
+    print_summary(summary, args.timings)
+    return 0 if summary.passed else 1
+
+
+def update_command(args: argparse.Namespace) -> int:
+    if not args.write_missing and not args.force:
+        print("update requires --write-missing or --force", file=sys.stderr)
+        return 2
+    adapter = _suite_adapter(args.language, args.suite)
+    if adapter is None:
+        print(f"{args.language.upper()} has no {args.suite} suite.",
+              file=sys.stderr)
+        return 2
+    if not hasattr(adapter, "update_case"):
+        print(f"{args.language.upper()} {args.suite} does not support updates.",
+              file=sys.stderr)
+        return 2
+    cases = adapter.discover_cases(args.case, args.filter)
+    if not cases:
+        print(f"No {args.language.upper()} {args.suite} cases selected.",
+              file=sys.stderr)
+        return 1
+    found = {case.name for case in cases}
+    found.update(case.path.relative_to(adapter.cases_root).as_posix()
+                 for case in cases)
+    missing = sorted(set(args.case) - found)
+    if missing:
+        print(f"Unknown {args.language.upper()} cases: {', '.join(missing)}",
+              file=sys.stderr)
+        return 2
+    try:
+        jobs = resolve_jobs(args.jobs)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    runs = [CaseRun(case, ("hardcoded", "dynamic"), args.deep)
+            for case in cases]
+
+    def update_one(case_run: CaseRun):
+        return adapter.update_case(case_run, args.write_missing, args.force)
+
+    summary = run_cases(runs, update_one, jobs, args.fail_fast)
+    print_summary(summary, args.timings)
+    return 0 if summary.passed else 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+
+    if args.command == "run":
+        return run_command(args)
+    if args.command == "update":
+        return update_command(args)
+    if args.command == "diagnose":
+        return run_diagnostics(args.suite)
+    if args.command == "idempotence":
+        return run_idempotence(args.languages or list(LANGUAGES))
+    parser.error(f"unknown command: {args.command}")
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

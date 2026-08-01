@@ -28,6 +28,10 @@ filelist.txt
 # Other binary files 
 *.vsix
 
+# Python interpreter caches
+__pycache__/
+*.py[cod]
+
 # Directories to ignore anywhere in the repository
 .backup/
 .codex/

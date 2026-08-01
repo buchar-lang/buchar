@@ -61,7 +61,7 @@ Run the generator and promote to stable:
 bucle gen --language buchar
 bucle submit --language buchar --what sem
 cmake --build --preset "build-clang-cl-release-(buchar/stable)"
-python tests/buchar/harness/run_compile.py
+python tests/harness/test.py run buchar compile --strategy parity
 ```
 
 The generator produces:

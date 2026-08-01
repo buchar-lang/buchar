@@ -12,7 +12,7 @@ This page summarizes the current state from the language tree and tests. Treat
   generated hardcoded/dynamic outputs.
 * Lowering package generation from `languages/buchar/lowering/buchar_lower.json`
   with shared and language-owned Tier-C operations.
-* Hardcoded and dynamic compile parity harness in `tests/buchar/harness/run_compile.py`.
+* Hardcoded and dynamic compile parity harness in `tests/harness/test.py`.
 * Primitive declarations, expressions, calls, control flow, tuples, grouped
   declarations, strings, records and type aliases, function-typed values,
   selected math builtins, physical dimensions, unit declarations, imports,
@@ -46,7 +46,7 @@ This page summarizes the current state from the language tree and tests. Treat
 
 ## Known Validation Shape
 
-Regression cases live in `tests/buchar/sem/`. The compile harness compiles each
+Regression cases live in `tests/buchar/cases/compile/`. The compile harness compiles each
 active case in hardcoded and dynamic mode and compares applicable goldens.
 Query live totals, marker classes, skips, and highest test numbers with
 [Live Repository Inventory](../../../references/development/live_repository_inventory.md).

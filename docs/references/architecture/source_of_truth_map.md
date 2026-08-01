@@ -21,7 +21,7 @@ For the exact schema-v2 workflow, read
 * `src/compiler/dyn-lower/`
 * `src/gen/`
 * `languages/*/manifest.json`
-* `tests/harness/python/`
+* `tests/harness/`
 
 ## Pipeline Ownership
 
@@ -33,7 +33,7 @@ For the exact schema-v2 workflow, read
 | Semantic analysis | AST and semantic contract | `bucle::sem::Context` | `languages/<lang>/sem/<lang>_sem.json`, `src/compiler/sem/`, language sem hooks | semantic JSON interpreter | native C++ passes, including generated sem C++ in Dev mode |
 | AST -> BIR lowering | AST and `sem::Context` | `bir::Module` | `languages/<lang>/lowering/`, `src/compiler/dyn-lower/`, `src/compiler/lowering/`, `src/gen/emit_lower_package.cpp` | lowering package interpreter / registered dynamic lowerer | registered AST -> BIR lowerer |
 | BIR -> LLVM lowering | `bir::Module` | LLVM IR / object / executable | `src/compiler/lowering/bir_to_llvm.cpp`, `src/compiler/backend/` | shared backend | shared backend |
-| Parity validation | test cases | language-specific artifact/diagnostic comparisons | PASCALLI/BUBAS unified harness modules under `tests/harness/python/`; `tests/buchar/harness/run_compile.py` | one side of comparison | one side of comparison |
+| Parity validation | test cases | shared behavioral, frontend, and optional deep comparisons | `tests/harness/test.py`, `tests/harness/bucle_harness/`, and `tests/<lang>/cases/` | one side of comparison | one side of comparison |
 
 ## Artifact Ownership
 
@@ -46,7 +46,7 @@ For the exact schema-v2 workflow, read
 | AST definitions | `languages/<lang>/ast/<lang>_ast.json` | `out/generated/languages/<lang>/ast` | AST generation plus parse/print path |
 | Semantic contract | `languages/<lang>/sem/<lang>_sem.json` | `out/generated/languages/<lang>/sem` — **two generated files**: `passes.cpp` (hardcoded pass driver, runs on every compilation) and `package.cpp` (C++ package struct, used by dynamic interpreter) | dynamic semantic interpreter and generated sem build; BUCHAR sem rules added to JSON must be regenerated to take effect in hardcoded path |
 | Lowering contract | `languages/<lang>/lowering/<lang>_lower.json` | `out/generated/languages/<lang>/lowering` | dynamic lowering interpreter and generated lower build |
-| Semantic helper behavior | `src/compiler/sem/`, `include/bucle/compiler/sem/` | generated sem passes may call helpers | `run_sem.py` parity harness |
+| Semantic helper behavior | `src/compiler/sem/`, `include/bucle/compiler/sem/` | generated sem passes may call helpers | unified compile harness with `--strategy parity --deep` |
 | Lowering opcode behavior | `src/compiler/dyn-lower/`, `include/bucle/compiler/lowering/ops/` (Tier A only), `languages/<lang>/lowering/` (Tier C), `src/gen/emit_lower_package.cpp` | generated lowering C++ | dynamic/hardcoded compile comparison. Core allowlists in `validator.cpp` contain only language-agnostic ops. BUBAS and BUCHAR Tier C ops live in their language trees and are dispatched via `registerLangOpcodeDispatcher` (dynamic) and directly in generated `GeneratedLowerer` classes (hardcoded). |
 | BIR data model | `include/bucle/compiler/bir/`, `src/compiler/bir/` | textual BIR dumps | `bucle compile --emit bir` |
 | LLVM backend | `src/compiler/lowering/`, `src/compiler/backend/` | `.ll`, `.bc`, `.obj`, `.exe` | `bucle compile --emit ll|bc|obj|exe` |

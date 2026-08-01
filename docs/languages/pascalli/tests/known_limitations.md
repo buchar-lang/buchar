@@ -4,8 +4,8 @@
 
 * `docs/todo.md`
 * `docs/done.md`
-* `tests/pascalli/sem/*/harness.skip`
-* `tests/harness/python/run_sem.py`
+* `tests/pascalli/cases/compile/*/harness.skip`
+* `tests/harness/test.py`
 
 ## Current Planned Limitations
 
@@ -22,7 +22,7 @@ cannot produce the full sem/BIR/LL/stdout artifact set.
 
 List current skipped cases and totals with
 [Live Repository Inventory](../../../references/development/live_repository_inventory.md),
-using `$caseRoot = 'tests/pascalli/sem'` and `$mainFile = 'main.pas'`. Every
+using `$caseRoot = 'tests/pascalli/cases/compile'` and `$mainFile = 'main.pas'`. Every
 active case participates in semantic, BIR, LLVM IR, and stdout parity.
 
 ## Runtime and ABI Decisions

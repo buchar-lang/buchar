@@ -460,5 +460,5 @@ python tests/<lang>/harness/update_golden.py --write-missing
 python tests/<lang>/harness/run_parse.py
 
 # Run PASCALLI regression harness (after any infrastructure change)
-python tests/harness/python/run_sem.py
+python tests/harness/test.py run pascalli compile --strategy parity
 ```

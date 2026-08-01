@@ -15,7 +15,7 @@ equivalent.
 * `languages/bubas/lowering/bubas_lower.json`
 * `languages/bubas/lowering/src/dynamic_lowerer.cpp`
 * `languages/bubas/lowering/src/bubas_lower_ops.cpp`
-* `tests/harness/python/run_sem.py`
+* `tests/harness/bucle_harness/deep.py`
 
 ## Parity Principle
 
@@ -116,4 +116,4 @@ The current parity harness compares:
 * executable stdout
 
 Because BIR is one of the compared artifacts, lowering differences are caught
-by `tests/harness/python/run_sem.py` for covered Pascalli cases.
+by the unified compile harness with `--strategy parity --deep`.

@@ -89,9 +89,9 @@ hardcoded paths through `bucle`, not through language-specific cut CLIs.
 | --- | --- |
 | docs only | `python tests/docs/validate_agent_docs.py`; `git diff --check` |
 | lexer/parser | `bucle lex` or `bucle parse` for the affected language |
-| PASCALLI semantic/lowering | `bucle compile --print-sem` and `python tests/harness/python/test.py pascalli sem --filter <case>` |
-| BUBAS lowering/runtime | `python tests/harness/python/test.py bubas compile --filter <case>` |
-| BUCHAR semantic/lowering/runtime | `python tests/buchar/harness/run_compile.py <case>` |
+| PASCALLI semantic/lowering | `bucle compile --print-sem` and `python tests/harness/test.py run pascalli compile --strategy parity --filter <case>` |
+| BUBAS lowering/runtime | `python tests/harness/test.py run bubas compile --strategy parity --filter <case>` |
+| BUCHAR semantic/lowering/runtime | `python tests/harness/test.py run buchar compile --strategy parity --filter <case>` |
 | generic lowering | `bucle compile --print-bir --emit bir` and the affected language parity harness |
 | BIR-to-LLVM | `bucle compile --emit ll` |
 | object/linking | `bucle compile --emit obj` or `--emit exe` |

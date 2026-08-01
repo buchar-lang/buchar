@@ -105,14 +105,15 @@ BIR meaning, not reinterpret source-language semantics.
 
 | Purpose | Path |
 | --- | --- |
-| Pascalli parser/semantic harness docs | `tests/harness/python/README.md` |
-| Unified PASCALLI frontend/parity harness | `python tests/harness/python/test.py pascalli frontend|sem` |
-| Unified BUBAS frontend/compile harness | `python tests/harness/python/test.py bubas frontend|compile` |
+| Language harness docs | `tests/harness/README.md` |
+| Unified language control panel | `python tests/harness/test.py run <language> <frontend|compile>` |
+| Campaign check | `python tests/harness/test.py run <language> compile --strategy campaign --parity-case <case> --jobs auto` |
+| Timing diagnostics | `python tests/harness/test.py diagnose` |
 | Pascalli direct parity compatibility entry | `tests/harness/python/run_sem.py` |
 | Pascalli direct golden compatibility entry | `tests/harness/python/update_golden_sem.py` |
-| Shared semantic harness helpers | `tests/harness/python/sem_common.py` |
+| Shared harness implementation | `tests/harness/bucle_harness/` |
 | BUBAS compatibility wrappers | `tests/bubas/harness/` |
-| BUCHAR compile/error/runtime parity harness | `tests/buchar/harness/run_compile.py` |
+| BUCHAR compatibility entry | `tests/buchar/harness/run_compile.py` |
 | Windows scripts | `src/scripts/windows/`, `tests/buchar/scripts/windows/` |
 
 Use the narrowest harness that covers the modified pipeline stage first, then

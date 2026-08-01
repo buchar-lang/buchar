@@ -24,6 +24,7 @@ Artifacts submitted per language:
   BUCHAR:   all (schema-v2 factory reset)
 """
 
+import argparse
 import json
 import pathlib
 import subprocess
@@ -124,14 +125,27 @@ def submit_artifact(lang: str, artifact: str) -> tuple[bool, str]:
     return True, ""
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Check generation idempotence and Dev/Stable equivalence."
+    )
+    parser.add_argument(
+        "--language", action="append", choices=tuple(SAFE_ARTIFACTS),
+        dest="languages", help="check only this language; repeatable",
+    )
+    args = parser.parse_args(argv)
+    selected = {
+        language: SAFE_ARTIFACTS[language]
+        for language in (args.languages or list(SAFE_ARTIFACTS))
+    }
+
     overall_ok = True
     snapshots: dict[str, dict] = {}
 
     # ── Two-cycle idempotence check ─────────────────────────────────────────
     for cycle in range(1, 3):
         print(f"\n--- Cycle {cycle} ---")
-        for lang, artifacts in SAFE_ARTIFACTS.items():
+        for lang, artifacts in selected.items():
             print(f"\n  [{lang}]", flush=True)
 
             ok, msg = gen_all(lang)
@@ -172,7 +186,7 @@ def main() -> int:
 
     # ── Dev/Stable equivalence check (after final gen) ─────────────────────
     print(f"\n--- Dev/Stable equivalence (gen output vs stable tree) ---")
-    for lang, artifacts in SAFE_ARTIFACTS.items():
+    for lang, artifacts in selected.items():
         errors = check_index_matches_stable(lang, artifacts)
         if errors:
             print(f"  [FAIL] {lang}:")

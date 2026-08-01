@@ -1,20 +1,29 @@
 #!/usr/bin/env python3
+"""Compatibility wrapper for BUBAS compile checks and golden updates."""
 
 import argparse
+import pathlib
+import subprocess
 import sys
 
-from bubas_compile import run_main, update_main
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run or update BUBAS compile parity checks.")
-    parser.add_argument("pattern", nargs="?", help="case-name fragment")
-    parser.add_argument("--write-golden", action="store_true", help="capture/update stdout goldens")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("pattern", nargs="?")
+    parser.add_argument("--write-golden", action="store_true")
     args = parser.parse_args()
-
+    command = [sys.executable, str(ROOT / "tests" / "harness" / "test.py"),
+               "update" if args.write_golden else "run", "bubas", "compile"]
     if args.write_golden:
-        return update_main(args.pattern)
-    return run_main(args.pattern)
+        command.append("--force")
+    else:
+        command += ["--strategy", "parity"]
+    if args.pattern:
+        command += ["--filter", args.pattern]
+    return subprocess.run(command, cwd=ROOT).returncode
 
 
 if __name__ == "__main__":

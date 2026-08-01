@@ -15,8 +15,8 @@ facts, BIR, LLVM IR, and executable behavior.
 * `include/bucle/compiler/sem/execution.hpp`
 * `include/bucle/compiler/dyn-lower/execution.hpp`
 * `CMakeLists.txt`
-* `tests/harness/python/run_sem.py`
-* `tests/harness/python/sem_common.py`
+* `tests/harness/bucle_harness/languages/behavior.py`
+* `tests/harness/bucle_harness/deep.py`
 
 ## CLI Ownership
 

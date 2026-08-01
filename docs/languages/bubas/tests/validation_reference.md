@@ -2,20 +2,19 @@
 
 ## Sources of Truth
 
-* `tests/harness/python/test.py`
-* `tests/harness/python/run_bubas_frontend.py`
-* `tests/harness/python/run_bubas_compile.py`
-* `tests/harness/python/bubas_frontend.py`
-* `tests/harness/python/bubas_compile.py`
+* `tests/harness/test.py`
+* `tests/harness/bucle_harness/languages/bubas_frontend.py`
+* `tests/harness/bucle_harness/languages/bubas.py`
+* `tests/harness/bucle_harness/languages/behavior.py`
 * `tests/bubas/cases/`
-* `tests/bubas/compile/`
+* `tests/bubas/cases/compile/`
 
 ## Primary Harness
 
 BUBAS has two test tiers matching the Pascalli harness model:
 
-* frontend lexer/parser snapshot tests under `tests/bubas/cases`;
-* full compile parity tests under `tests/bubas/compile`.
+* frontend lexer/parser snapshot tests under `tests/bubas/cases/frontend`;
+* full compile parity tests under `tests/bubas/cases/compile`.
 
 Use the frontend tier for fast grammar, token, AST-shape, and parser stability
 checks. Use the compile tier as the authoritative behavior harness for currently
@@ -26,13 +25,13 @@ implemented BUBAS features.
 Run:
 
 ```powershell
-python tests/harness/python/test.py bubas frontend
+python tests/harness/test.py run bubas frontend --strategy parity
 ```
 
 Optional filter:
 
 ```powershell
-python tests/harness/python/test.py bubas frontend --filter t09
+python tests/harness/test.py run bubas frontend --strategy parity --filter t09
 ```
 
 The frontend harness discovers `tests/bubas/cases/**/main.bas`, runs lex and
@@ -42,7 +41,7 @@ snapshots.
 Update frontend goldens with:
 
 ```powershell
-python tests/harness/python/test.py bubas frontend --update --force
+python tests/harness/test.py update bubas frontend --force
 ```
 
 ## Compile Harness
@@ -50,20 +49,20 @@ python tests/harness/python/test.py bubas frontend --update --force
 Run:
 
 ```powershell
-python tests/harness/python/test.py bubas compile
+python tests/harness/test.py run bubas compile --strategy parity
 ```
 
 Optional filter:
 
 ```powershell
-python tests/harness/python/test.py bubas compile --filter t10
+python tests/harness/test.py run bubas compile --strategy parity --filter t10
 ```
 
-The compile harness discovers `tests/bubas/compile/**/main.bas` except
+The compile harness discovers `tests/bubas/cases/compile/**/main.bas` except
 directories that contain `harness.skip`. Obtain live totals, marker classes,
 skips, and the highest test number with
 [Live Repository Inventory](../../../references/development/live_repository_inventory.md),
-using `$caseRoot = 'tests/bubas/compile'` and `$mainFile = 'main.bas'`.
+using `$caseRoot = 'tests/bubas/cases/compile'` and `$mainFile = 'main.bas'`.
 
 For every active case, it compiles both modes:
 
@@ -84,7 +83,7 @@ here.
 Update compile stdout goldens with:
 
 ```powershell
-python tests/harness/python/test.py bubas compile --update
+python tests/harness/test.py update bubas compile --force
 ```
 
 Temporary outputs are written under `local/tmp/bubas_compile_harness`.

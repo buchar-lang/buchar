@@ -1,0 +1,26 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+
+-- parsing: tests/pascalli/cases/frontend/smoke/function_forward_and_use/main.pas --
+-- Full AST --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
+|- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=ForwardFunc, role=program_name)
+|- declarations: pascalli::SequenceItemASTNode(TOK_FUNCTION)
+|  |- item: pascalli::VarDeclarationBlockASTNode(TOK_VAR)
+|  |  +- variables: pascalli::SequenceItemASTNode(TOK_FUNCTION)
+|  |     +- item: pascalli::VarDeclarationItemASTNode(TOK_SEMI)
+|  |        |- identifiers: pascalli::SequenceItemASTNode(TOK_COLON)
+|  |        |  +- item: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_declaration)
+|  |        +- type: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
+|  +- next: pascalli::SequenceItemASTNode(TOK_BEGIN)
+|     +- item: pascalli::FunctionDeclarationASTNode(TOK_FUNCTION)
+|        |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=F, role=function_name)
+|        |- parameters: pascalli::ParamDeclarationBlockASTNode(TOK_COLON)
+|        |- returntype: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
+|        +- implementation: pascalli::SequenceItemASTNode(TOK_SEMI)
+|           +- item: pascalli::StringASTNode(TOK_SEMI, text=forward)
++- main: pascalli::CompoundStatementASTNode(TOK_BEGIN)
+   +- statements: pascalli::SequenceItemASTNode(TOK_END)
+      +- item: pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+         |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_assignment_lhs)
+         +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=0, text=0)

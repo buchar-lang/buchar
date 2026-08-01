@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t491_load_not_buex_error\main.bu:4:21: error: 'tests/buchar/cases/compile/t491_load_not_buex_error/plain.buex' is not a saved expression: it declares no '_buex_version'
+expr force(k, x) = @load[file="tests/buchar/cases/compile/t491_load_not_buex_error/plain.buex"](k, x);
+--------------------^

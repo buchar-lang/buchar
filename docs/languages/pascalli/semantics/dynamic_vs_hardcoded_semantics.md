@@ -8,7 +8,7 @@
 * `languages/pascalli/sem/src/module_resolution_pass.cpp`
 * `src/compiler/sem/execution.cpp`
 * `src/compiler/sem/interpreter.cpp`
-* `tests/harness/python/run_sem.py`
+* `tests/harness/test.py`
 
 ## Intended Parity
 

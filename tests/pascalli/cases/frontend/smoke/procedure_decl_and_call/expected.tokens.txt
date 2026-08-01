@@ -1,0 +1,20 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+
+-- lexing reference output: tests/pascalli/cases/frontend/smoke/procedure_decl_and_call/main.pas --
+   1:   1:  1  Keyword     id=<id> (TOK_PROGRAM)  lexeme="program"
+   1:   1:  9  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="ProcCall"
+   1:   1: 17  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:   2:  1  Keyword     id=<id> (TOK_PROCEDURE)  lexeme="procedure"
+   1:   2: 11  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="P"
+   1:   2: 12  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:   3:  1  Keyword     id=<id> (TOK_BEGIN)  lexeme="begin"
+   1:   4:  1  Keyword     id=<id> (TOK_END)  lexeme="end"
+   1:   4:  4  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:   5:  1  Keyword     id=<id> (TOK_BEGIN)  lexeme="begin"
+   1:   6:  3  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="P"
+   1:   6:  4  Terminal    id=<id> (TOK_LPAREN)  lexeme="("
+   1:   6:  5  Terminal    id=<id> (TOK_RPAREN)  lexeme=")"
+   1:   7:  1  Keyword     id=<id> (TOK_END)  lexeme="end"
+   1:   7:  4  Terminal    id=<id> (TOK_DOT)  lexeme="."
+   1:   7:  4  EOF         id=<id> (TK_EOF)

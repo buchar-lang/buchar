@@ -10,8 +10,8 @@ equivalent.
 * `include/bucle/compiler/sem/ops/sem_ops.hpp`
 * `src/compiler/sem/ops/sem_ops.cpp`
 * `src/gen/emit_sem_passes.cpp`
-* `tests/harness/python/run_sem.py`
-* `tests/harness/python/sem_common.py`
+* `tests/harness/bucle_harness/languages/behavior.py`
+* `tests/harness/bucle_harness/deep.py`
 
 ## Parity Principle
 
@@ -67,7 +67,7 @@ Owned objects must be restored before raw pointer containers.
 
 ## Validation Harness
 
-`tests/harness/python/run_sem.py` compares dynamic and hardcoded results for
+The unified compile harness compares dynamic and hardcoded results for
 Pascalli semantic cases.
 
 Compared artifacts:

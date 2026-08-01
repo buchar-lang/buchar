@@ -8,7 +8,7 @@ This document describes how runtime helpers appear around BIR.
 * `src/compiler/backend/runtime/llvm_runtime.cpp`
 * `src/cli/cmd/compile_engine.cpp`
 * `include/bucle/compiler/bir/module.hpp`
-* Pascalli BIR goldens under `tests/pascalli/sem/*/expected.bir`
+* Pascalli BIR goldens under `tests/pascalli/cases/compile/*/expected.bir`
 
 ## Runtime Helper Forms
 

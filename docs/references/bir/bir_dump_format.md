@@ -10,7 +10,7 @@ and semantic parity goldens.
 * `include/bucle/compiler/bir/printer.hpp`
 * `src/compiler/bir/printer.cpp`
 * `src/cli/cmd/compile_engine.cpp`
-* `tests/pascalli/sem/*/expected.bir`
+* `tests/pascalli/cases/compile/*/expected.bir`
 
 ## Module Format
 

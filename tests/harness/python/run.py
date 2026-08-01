@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
+"""Compatibility wrapper for PASCALLI frontend checks."""
 
+import pathlib
+import subprocess
 import sys
 
-from pascalli_frontend import run_main
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
 
 
 if __name__ == "__main__":
-    pattern = sys.argv[1] if len(sys.argv) > 1 else None
-    sys.exit(run_main(pattern))
+    command = [sys.executable, str(ROOT / "tests" / "harness" / "test.py"),
+               "run", "pascalli", "frontend", "--strategy", "parity"]
+    if len(sys.argv) > 1:
+        command += ["--filter", sys.argv[1]]
+    sys.exit(subprocess.run(command, cwd=ROOT).returncode)

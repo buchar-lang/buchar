@@ -1,0 +1,41 @@
+"""Shared data model for language test execution."""
+
+from dataclasses import dataclass, field
+import pathlib
+
+
+@dataclass(frozen=True)
+class CaseSpec:
+    language: str
+    suite: str
+    name: str
+    path: pathlib.Path
+    exclusive: bool = False
+
+
+@dataclass(frozen=True)
+class CaseRun:
+    case: CaseSpec
+    modes: tuple[str, ...]
+    deep: bool = False
+
+
+@dataclass
+class CaseResult:
+    case: CaseSpec
+    passed: bool
+    summary: str
+    details: list[str] = field(default_factory=list)
+    timings: dict[str, float] = field(default_factory=dict)
+    operations: dict[str, int] = field(default_factory=dict)
+
+
+@dataclass
+class RunSummary:
+    results: list[CaseResult]
+    elapsed: float
+    stopped_early: bool = False
+
+    @property
+    def passed(self) -> bool:
+        return bool(self.results) and all(result.passed for result in self.results)

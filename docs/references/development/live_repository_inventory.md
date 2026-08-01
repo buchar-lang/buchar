@@ -10,7 +10,7 @@ are evidence for that phase, not the live inventory.
 Set the suite root and main filename, then run:
 
 ```powershell
-$caseRoot = (Resolve-Path -LiteralPath 'tests/buchar/sem').Path
+$caseRoot = (Resolve-Path -LiteralPath 'tests/buchar/cases/compile').Path
 $mainFile = 'main.bu'
 $allCases = @(Get-ChildItem -LiteralPath $caseRoot -Recurse -Filter $mainFile |
   Where-Object { $_.DirectoryName -notmatch '[\\/][^\\/]*_mismatch[^\\/]*($|[\\/])' })
@@ -28,11 +28,12 @@ Other suites:
 
 | Suite | `$caseRoot` | `$mainFile` |
 | --- | --- | --- |
-| PASCALLI frontend | `tests/pascalli/cases` | `main.pas` |
-| PASCALLI semantics | `tests/pascalli/sem` | `main.pas` |
-| BUBAS frontend | `tests/bubas/cases` | `main.bas` |
-| BUBAS compile | `tests/bubas/compile` | `main.bas` |
-| BUCHAR compile | `tests/buchar/sem` | `main.bu` |
+| PASCALLI frontend | `tests/pascalli/cases/frontend` | `main.pas` |
+| PASCALLI compile | `tests/pascalli/cases/compile` | `main.pas` |
+| BUBAS frontend | `tests/bubas/cases/frontend` | `main.bas` |
+| BUBAS compile | `tests/bubas/cases/compile` | `main.bas` |
+| BUCHAR compile | `tests/buchar/cases/compile` | `main.bu` |
+| BUCHAR frontend | `tests/buchar/cases/frontend` | `main.bu` |
 
 Classify active cases with harness precedence:
 
@@ -101,7 +102,7 @@ Harness discovery code remains authoritative:
 
 ```powershell
 rg -n "def discover_cases|harness.skip|compile_only|expected\\." `
-  tests/harness/python tests/buchar/harness --glob '*.py'
+  tests/harness/bucle_harness --glob '*.py'
 ```
 
 ## Canonical language JSON

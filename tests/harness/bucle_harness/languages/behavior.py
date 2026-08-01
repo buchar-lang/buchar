@@ -1,0 +1,337 @@
+"""Reusable BUCHAR-style behavioral compile adapter."""
+
+from dataclasses import dataclass, field
+import pathlib
+import shutil
+import subprocess
+import time
+
+from ..model import CaseResult, CaseRun, CaseSpec
+from ..deep import GOLDENS as DEEP_GOLDENS, collect as collect_deep
+from ..process import LANGUAGES_DIR, ROOT, find_bucle, norm_text, run_process
+
+
+@dataclass(frozen=True)
+class BehaviorConfig:
+    language: str
+    extension: str
+    cases_root: pathlib.Path
+    grammar: pathlib.Path
+    timeout: int = 5
+
+
+@dataclass
+class ModeResult:
+    mode: str
+    compile_rc: int
+    compile_output: str
+    runtime_rc: int | None = None
+    program_output: str = ""
+    timed_out: bool = False
+    timings: dict[str, float] = field(default_factory=dict)
+    operations: dict[str, int] = field(default_factory=dict)
+    deep_artifacts: dict[str, str] = field(default_factory=dict)
+
+
+class BehaviorAdapter:
+    def __init__(self, config: BehaviorConfig):
+        self.config = config
+        self.tmp_root = (ROOT / "local" / "tmp" / "unified_harness"
+                         / config.language / "compile")
+
+    @property
+    def cases_root(self) -> pathlib.Path:
+        return self.config.cases_root
+
+    def discover_cases(self, exact_cases: list[str],
+                       filters: list[str]) -> list[CaseSpec]:
+        discovered = []
+        exact = set(exact_cases)
+        main_name = f"main.{self.config.extension}"
+        for source in self.config.cases_root.rglob(main_name):
+            if any(parent.name.startswith("_") for parent in source.parents):
+                continue
+            case_dir = source.parent
+            if (case_dir / "harness.skip").exists():
+                continue
+            relative = case_dir.relative_to(self.config.cases_root).as_posix()
+            if exact and case_dir.name not in exact and relative not in exact:
+                continue
+            if filters and not any(value in relative for value in filters):
+                continue
+            discovered.append(CaseSpec(self.config.language, "compile",
+                                       case_dir.name, case_dir))
+        return sorted(discovered, key=lambda case: case.path.as_posix())
+
+    def _compile_command(self, mode: str, source: pathlib.Path,
+                         output_dir: pathlib.Path) -> list[str]:
+        command = [
+            find_bucle(), "compile", "--mode", mode,
+            "--language", self.config.language,
+            "--emit", "exe", "--output-dir", str(output_dir),
+            "--languages-dir", str(LANGUAGES_DIR),
+        ]
+        if mode == "dynamic":
+            command += ["--syntax", str(self.config.grammar)]
+        command.append(str(source))
+        return command
+
+    def _run_mode(self, case: CaseSpec, mode: str,
+                  deep: bool = False) -> ModeResult:
+        source = case.path / f"main.{self.config.extension}"
+        relative = case.path.relative_to(self.config.cases_root)
+        output_dir = self.tmp_root / mode / relative
+        compile_phase = f"{mode} compilation"
+        started = time.perf_counter()
+        if output_dir.exists():
+            shutil.rmtree(output_dir)
+        output_dir.mkdir(parents=True, exist_ok=True)
+        compile_result = run_process(self._compile_command(mode, source, output_dir))
+        result = ModeResult(
+            mode,
+            compile_result.returncode,
+            norm_text(compile_result.stdout + compile_result.stderr),
+            timings={compile_phase: time.perf_counter() - started},
+            operations={compile_phase: 1},
+        )
+        if deep and compile_result.returncode == 0:
+            deep_phase = f"{mode} deep artifacts"
+            deep_result = collect_deep(
+                self.config.language, self.config.grammar, source,
+                output_dir / "deep", mode,
+            )
+            result.timings[deep_phase] = deep_result.seconds
+            result.operations[deep_phase] = 1
+            if deep_result.returncode != 0:
+                result.compile_rc = deep_result.returncode
+                result.compile_output = deep_result.diagnostics
+            else:
+                result.deep_artifacts = deep_result.artifacts
+        if compile_result.returncode != 0 or (case.path / "compile_only").exists():
+            return result
+
+        executable = output_dir / "main.exe"
+        if not executable.exists():
+            result.runtime_rc = -1
+            result.program_output = f"exe not found: {executable}\n"
+            return result
+        stdin_path = case.path / "stdin.txt"
+        stdin_text = stdin_path.read_text(encoding="utf-8") if stdin_path.exists() else None
+        run_started = time.perf_counter()
+        result.operations["program execution"] = 1
+        try:
+            run_result = run_process([str(executable)], stdin_text=stdin_text,
+                                     timeout=self.config.timeout)
+            result.runtime_rc = run_result.returncode
+            result.program_output = norm_text(
+                run_result.stdout if run_result.returncode == 0
+                else run_result.stdout + run_result.stderr
+            )
+        except subprocess.TimeoutExpired:
+            result.timed_out = True
+        finally:
+            result.timings["program execution"] = time.perf_counter() - run_started
+        return result
+
+    @staticmethod
+    def _read(path: pathlib.Path) -> str:
+        return norm_text(path.read_text(encoding="utf-8"))
+
+    def _compare_golden(self, case: CaseSpec, filename: str, actual: str,
+                        label: str, details: list[str]) -> bool:
+        path = case.path / filename
+        if not path.exists():
+            details.append(f"[SKIP] no {filename} for {label}")
+            return True
+        expected = self._read(path)
+        if actual == expected:
+            return True
+        details += [f"{label} differs from {filename}",
+                    f"expected: {expected!r}", f"got:      {actual!r}"]
+        return False
+
+    def _validate_mode(self, case: CaseSpec, result: ModeResult,
+                       details: list[str], deep: bool = False) -> bool:
+        expect_compile_error = ((case.path / "expect_error").exists()
+                                or (case.path / "expected.error.txt").exists())
+        expect_runtime_error = (case.path / "expect_runtime_error").exists()
+        if expect_compile_error:
+            if result.compile_rc == 0:
+                details.append(f"{result.mode} unexpectedly compiled")
+                return False
+            return self._compare_golden(case, "expected.error.txt",
+                                        result.compile_output,
+                                        f"{result.mode} compiler diagnostics", details)
+        if result.compile_rc != 0:
+            details.append(f"{result.mode} compilation failed: "
+                           f"{result.compile_output.strip()}")
+            return False
+        ok = True
+        if deep:
+            for artifact, filename in DEEP_GOLDENS.items():
+                ok = self._compare_golden(
+                    case, filename, result.deep_artifacts.get(artifact, ""),
+                    f"{result.mode} {artifact}", details,
+                ) and ok
+        if (case.path / "compile_only").exists():
+            return ok
+        if expect_runtime_error:
+            if result.runtime_rc in (None, 0):
+                details.append(f"{result.mode} expected a nonzero runtime exit")
+                return False
+            return (self._compare_golden(case, "expected.runtime_error.txt",
+                                         result.program_output,
+                                         f"{result.mode} runtime diagnostics", details)
+                    and ok)
+        if result.timed_out:
+            return ok
+        if result.runtime_rc != 0:
+            details.append(f"{result.mode} execution failed: "
+                           f"{result.program_output.strip()}")
+            return False
+        return (self._compare_golden(case, "expected.stdout.txt",
+                                     result.program_output,
+                                     f"{result.mode} stdout", details)
+                and ok)
+
+    @staticmethod
+    def _validate_parity(case: CaseSpec, results: dict[str, ModeResult],
+                         details: list[str], deep: bool = False) -> bool:
+        if set(results) != {"hardcoded", "dynamic"}:
+            return True
+        hardcoded = results["hardcoded"]
+        dynamic = results["dynamic"]
+        expect_compile_error = ((case.path / "expect_error").exists()
+                                or (case.path / "expected.error.txt").exists())
+        compile_only = (case.path / "compile_only").exists()
+        if hardcoded.compile_rc != dynamic.compile_rc:
+            details.append("hardcoded and dynamic compiler exit codes differ")
+            return False
+        if expect_compile_error:
+            if hardcoded.compile_output != dynamic.compile_output:
+                details.append("hardcoded and dynamic compiler diagnostics differ")
+                return False
+            return True
+        if deep and hardcoded.deep_artifacts != dynamic.deep_artifacts:
+            details.append("hardcoded and dynamic deep artifacts differ")
+            return False
+        if compile_only:
+            return True
+        if hardcoded.timed_out != dynamic.timed_out:
+            details.append("only one compilation mode timed out")
+            return False
+        if hardcoded.timed_out:
+            return True
+        if hardcoded.runtime_rc != dynamic.runtime_rc:
+            details.append("hardcoded and dynamic runtime exit codes differ")
+            return False
+        if hardcoded.program_output != dynamic.program_output:
+            details.append("hardcoded and dynamic program output differs")
+            return False
+        return True
+
+    def run_case(self, case_run: CaseRun) -> CaseResult:
+        started = time.perf_counter()
+        results = {mode: self._run_mode(case_run.case, mode, case_run.deep)
+                   for mode in case_run.modes}
+        details: list[str] = []
+        passed = all(self._validate_mode(case_run.case, result, details,
+                                         case_run.deep)
+                     for result in results.values())
+        passed = self._validate_parity(case_run.case, results, details,
+                                       case_run.deep) and passed
+
+        timings: dict[str, float] = {}
+        operations: dict[str, int] = {}
+        for result in results.values():
+            for phase, seconds in result.timings.items():
+                timings[phase] = timings.get(phase, 0.0) + seconds
+            for phase, count in result.operations.items():
+                operations[phase] = operations.get(phase, 0) + count
+        measured = sum(timings.values())
+        timings["results and golden comparison"] = max(
+            0.0, time.perf_counter() - started - measured
+        )
+        operations["results and golden comparison"] = 1
+
+        markers = []
+        if (case_run.case.path / "compile_only").exists():
+            markers.append("compile-only")
+        elif ((case_run.case.path / "expect_error").exists()
+              or (case_run.case.path / "expected.error.txt").exists()):
+            markers.append("expected-error")
+        elif (case_run.case.path / "expect_runtime_error").exists():
+            markers.append("expected-runtime-error")
+        suffix = f" ({'; '.join([','.join(case_run.modes), *markers])})"
+        return CaseResult(case_run.case, passed, suffix, details, timings, operations)
+
+    @staticmethod
+    def _write(path: pathlib.Path, content: str, write_missing: bool,
+               force: bool, details: list[str]) -> None:
+        if path.exists() and not force:
+            details.append(f"kept {path.name} (use --force to overwrite)")
+            return
+        if not path.exists() and not (write_missing or force):
+            details.append(f"skipped missing {path.name}")
+            return
+        path.write_text(content, encoding="utf-8")
+        details.append(f"wrote {path.name}")
+
+    def update_case(self, case_run: CaseRun, write_missing: bool,
+                    force: bool) -> CaseResult:
+        started = time.perf_counter()
+        results = {mode: self._run_mode(case_run.case, mode, case_run.deep)
+                   for mode in case_run.modes}
+        case = case_run.case
+        details: list[str] = []
+        expect_compile_error = ((case.path / "expect_error").exists()
+                                or (case.path / "expected.error.txt").exists())
+        expect_runtime_error = (case.path / "expect_runtime_error").exists()
+        compile_only = (case.path / "compile_only").exists()
+
+        if expect_compile_error:
+            passed = all(result.compile_rc != 0 for result in results.values())
+        else:
+            passed = all(result.compile_rc == 0 for result in results.values())
+            if passed and not compile_only and expect_runtime_error:
+                passed = all(result.runtime_rc not in (None, 0)
+                             for result in results.values())
+            elif passed and not compile_only:
+                passed = all(result.timed_out or result.runtime_rc == 0
+                             for result in results.values())
+        if not passed:
+            details.append("compile/runtime outcome does not match the case markers")
+        passed = self._validate_parity(case, results, details,
+                                       case_run.deep) and passed
+
+        if passed:
+            hardcoded = results["hardcoded"]
+            if expect_compile_error:
+                self._write(case.path / "expected.error.txt",
+                            hardcoded.compile_output, write_missing, force, details)
+            elif expect_runtime_error:
+                self._write(case.path / "expected.runtime_error.txt",
+                            hardcoded.program_output, write_missing, force, details)
+            elif not compile_only and not hardcoded.timed_out:
+                self._write(case.path / "expected.stdout.txt",
+                            hardcoded.program_output, write_missing, force, details)
+            if case_run.deep:
+                for artifact, filename in DEEP_GOLDENS.items():
+                    self._write(case.path / filename,
+                                hardcoded.deep_artifacts.get(artifact, ""),
+                                write_missing, force, details)
+
+        timings: dict[str, float] = {}
+        operations: dict[str, int] = {}
+        for result in results.values():
+            for phase, seconds in result.timings.items():
+                timings[phase] = timings.get(phase, 0.0) + seconds
+            for phase, count in result.operations.items():
+                operations[phase] = operations.get(phase, 0) + count
+        measured = sum(timings.values())
+        timings["results and golden comparison"] = max(
+            0.0, time.perf_counter() - started - measured
+        )
+        operations["results and golden comparison"] = 1
+        return CaseResult(case, passed, " (golden update; parity)", details,
+                          timings, operations)

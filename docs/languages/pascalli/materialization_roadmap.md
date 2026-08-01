@@ -119,9 +119,9 @@ Fill:
 
 Validation sources:
 
-* `tests/harness/python/run_sem.py`
-* `tests/harness/python/update_golden_sem.py`
-* `tests/pascalli/sem/`
+* `tests/harness/test.py`
+* `tests/harness/bucle_harness/`
+* `tests/pascalli/cases/compile/`
 
 ## Phase 6: Formatter Documentation
 

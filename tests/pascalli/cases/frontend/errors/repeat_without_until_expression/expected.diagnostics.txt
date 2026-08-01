@@ -1,0 +1,5 @@
+tests/pascalli/cases/frontend/errors/repeat_without_until_expression/main.pas:5:3: error: Unexpected token. Expected <statement>, got 'until'. While matching rule: repeat_statement.
+  until 
+--^~~~~
+  got token: id=<id>, lexeme='until'
+Failed to parse: tests/pascalli/cases/frontend/errors/repeat_without_until_expression/main.pas

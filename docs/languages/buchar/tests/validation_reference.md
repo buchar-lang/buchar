@@ -6,7 +6,7 @@ BUCHAR validation lives under `tests/buchar/`.
 
 Run the harness-case, marker, skip, and high-water commands in
 [Live Repository Inventory](../../../references/development/live_repository_inventory.md)
-with `$caseRoot = 'tests/buchar/sem'` and `$mainFile = 'main.bu'`.
+with `$caseRoot = 'tests/buchar/cases/compile'` and `$mainFile = 'main.bu'`.
 Raw marker files may overlap; the live classifier applies harness precedence.
 
 ## Compile Parity Harness
@@ -14,10 +14,10 @@ Raw marker files may overlap; the live classifier applies harness precedence.
 Run:
 
 ```text
-python tests/buchar/harness/run_compile.py
+python tests/harness/test.py run buchar compile --strategy parity
 ```
 
-The harness discovers `tests/buchar/sem/**/main.bu`, compiles each case in both
+The harness discovers `tests/buchar/cases/compile/**/main.bu`, compiles each case in both
 hardcoded and dynamic mode through `bucle compile --language buchar`, runs the
 executables unless the case has `compile_only`, compares hardcoded and dynamic
 stdout, then compares with `expected.stdout.txt` when present.
@@ -41,7 +41,7 @@ omitted after the golden exists.
 To write or refresh an expected-error golden:
 
 ```text
-python tests/buchar/harness/run_compile.py --write-golden <case-filter>
+python tests/harness/test.py run buchar compile --strategy parity --write-golden <case-filter>
 ```
 
 ## Expected Runtime Errors
@@ -75,7 +75,7 @@ compare semantic dumps, BIR files, or LLVM IR files.
 The harness accepts an optional substring filter:
 
 ```text
-python tests/buchar/harness/run_compile.py t64
+python tests/harness/test.py run buchar compile --strategy parity t64
 ```
 
 ## Parse and Lex Scripts

@@ -1,0 +1,16 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+
+-- parsing: tests/buchar/cases/frontend/smoke/minimal/main.bu --
+-- Full AST --
+buchar::ProgramASTNode(TK_EOF)
++- decls: buchar::SequenceItemASTNode(TK_IDENTIFIER)
+   |- item: buchar::LetValueDeclASTNode(TOK_COLON)
+   |  |- name: buchar::IdentifierASTNode(TK_IDENTIFIER, name=answer, role=)
+   |  |- type: buchar::PrimitiveTypeASTNode(TOK_INT, name=int)
+   |  +- value: buchar::NumberLiteralASTNode(TK_NUMBER, value=42, text=42)
+   +- next: buchar::SequenceItemASTNode(TK_EOF)
+      +- item: buchar::CallASTNode(TOK_LPAREN)
+         |- callee: buchar::IdentifierASTNode(TK_IDENTIFIER, name=print, role=func_callee)
+         +- args: buchar::ArgItemASTNode(TOK_RPAREN)
+            +- value: buchar::IdentifierASTNode(TK_IDENTIFIER, name=answer, role=)

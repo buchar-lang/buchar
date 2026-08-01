@@ -1,0 +1,4 @@
+tests/pascalli/cases/frontend/errors/missing_semicolon_after_var_item/main.pas:5:1: error: Syntax error (unexpected 'end' while matching compound_statement_end_forking)
+end.
+^~~
+Failed to parse: tests/pascalli/cases/frontend/errors/missing_semicolon_after_var_item/main.pas

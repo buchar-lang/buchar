@@ -1,88 +1,17 @@
 #!/usr/bin/env python3
+"""Compatibility wrapper for PASCALLI compile checks."""
 
 import pathlib
+import subprocess
 import sys
 
-from sem_common import (
-    CASES_ROOT,
-    collect_case_outputs,
-    discover_cases,
-    dump_mismatch,
-    mismatch_dir,
-    read_text_file,
-    sem_expected_paths,
-    unified_diff,
-)
 
-
-def compare_to_expected(case_dir: pathlib.Path,
-                        mode: str,
-                        tag: str,
-                        expected_path: pathlib.Path,
-                        actual: str) -> bool:
-    if not expected_path.exists():
-        print(f"[SKIP] {case_dir} [{mode}] no {expected_path.name}; run update_golden_sem.py to create it.")
-        return True
-
-    expected = read_text_file(expected_path)
-    diff = unified_diff(f"{case_dir.name}/{mode}/{tag}", expected, actual)
-    if not diff:
-        return True
-
-    print(diff)
-    return False
-
-
-def run_case(case_dir: pathlib.Path) -> bool:
-    ok_all = True
-    expected = sem_expected_paths(case_dir)
-
-    dyn_ok, dyn_outputs, dyn_errors, _ = collect_case_outputs(case_dir, "dynamic")
-    if not dyn_ok:
-        print(f"[FAIL] {case_dir} [dynamic] compile/run failed")
-        for key, value in dyn_errors.items():
-            if value:
-                print(value.strip())
-        return False
-
-    hard_ok, hard_outputs, hard_errors, _ = collect_case_outputs(case_dir, "hardcoded")
-    if not hard_ok:
-        print(f"[FAIL] {case_dir} [hardcoded] compile/run failed")
-        for key, value in hard_errors.items():
-            if value:
-                print(value.strip())
-        return False
-
-    for tag in ["sem", "bir", "ll", "stdout"]:
-        ok_all &= compare_to_expected(case_dir, "dynamic", tag, expected[tag], dyn_outputs[tag])
-        ok_all &= compare_to_expected(case_dir, "hardcoded", tag, expected[tag], hard_outputs[tag])
-        if dump_mismatch(case_dir, tag, dyn_outputs[tag], hard_outputs[tag]):
-            print(f"[FAIL] {case_dir} [{tag}] dynamic != hardcoded")
-            ok_all = False
-
-    if ok_all:
-        mm = mismatch_dir(case_dir)
-        if mm.exists():
-            for child in mm.iterdir():
-                child.unlink()
-            mm.rmdir()
-
-    return ok_all
-
-
-def main():
-    pattern = sys.argv[1] if len(sys.argv) > 1 else None
-    if not CASES_ROOT.exists():
-        print(f"No semantic cases found at {CASES_ROOT}.", file=sys.stderr)
-        sys.exit(0)
-
-    ok_all = True
-    for case_dir in sorted(discover_cases(CASES_ROOT, pattern)):
-        ok_all &= run_case(case_dir)
-
-    print("OK" if ok_all else "FAIL")
-    sys.exit(0 if ok_all else 1)
+ROOT = pathlib.Path(__file__).resolve().parents[3]
 
 
 if __name__ == "__main__":
-    main()
+    command = [sys.executable, str(ROOT / "tests" / "harness" / "test.py"),
+               "run", "pascalli", "compile", "--strategy", "parity", "--deep"]
+    if len(sys.argv) > 1:
+        command += ["--filter", sys.argv[1]]
+    sys.exit(subprocess.run(command, cwd=ROOT).returncode)

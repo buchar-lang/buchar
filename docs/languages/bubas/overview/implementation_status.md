@@ -11,7 +11,7 @@ active harness and `docs/todo.md` determine remaining work.
 * `docs/todo.md`
 * `languages/bubas/`
 * `tests/bubas/`
-* `tests/harness/python/test.py`
+* `tests/harness/test.py`
 * `tests/bubas/harness/run_parse.py`
 * `tests/bubas/harness/run_compile.py`
 * `tests/bubas/fmt/run_fmt.py`
@@ -22,7 +22,7 @@ active harness and `docs/todo.md` determine remaining work.
 | --- | --- | --- |
 | grammar and AST | implemented | BUBAS-1/2/3 in `docs/done.md`, `languages/bubas/grammar/`, `languages/bubas/ast/bubas_ast.json` |
 | generated frontend and tool wiring | implemented | BUBAS-4 in `docs/done.md`, `languages/bubas/tools/bubas/` |
-| parser harness | implemented | BUBAS-5 in `docs/done.md`, `tests/harness/python/test.py bubas frontend` |
+| parser harness | implemented | BUBAS-5 in `docs/done.md`, unified BUBAS frontend suite |
 | dynamic lowering bootstrap | implemented | BUBAS-6 BIR-infra in `docs/done.md` |
 | simple statements | implemented | BUBAS-6 BIR-1 in `docs/done.md` |
 | `IF THEN` | implemented | BUBAS-6 BIR-2 in `docs/done.md` |
@@ -40,7 +40,7 @@ Query frontend and compile totals, marker classes, skipped/compile-only cases,
 and highest test numbers with
 [Live Repository Inventory](../../../references/development/live_repository_inventory.md).
 Use `$mainFile = 'main.bas'` and the roots `tests/bubas/cases` and
-`tests/bubas/compile`. Enumerate formatter cases directly with:
+`tests/bubas/cases/compile`. Enumerate formatter cases directly with:
 
 ```powershell
 Get-ChildItem -LiteralPath tests/bubas/fmt -Directory |
@@ -51,20 +51,20 @@ Get-ChildItem -LiteralPath tests/bubas/fmt -Directory |
 
 | Topic | Status | Source |
 | --- | --- | --- |
-| string arrays and slices | inspect live skipped tests | `tests/bubas/compile/**/harness.skip` |
+| string arrays and slices | inspect live skipped tests | `tests/bubas/cases/compile/**/harness.skip` |
 
 ## Validation Expectation
 
 After BUBAS parser changes:
 
 ```text
-python tests/harness/python/test.py bubas frontend
+python tests/harness/test.py run bubas frontend --strategy parity
 ```
 
 After BUBAS lowering or runtime changes:
 
 ```text
-python tests/harness/python/test.py bubas compile
+python tests/harness/test.py run bubas compile --strategy parity
 ```
 
 After BUBAS formatter changes:

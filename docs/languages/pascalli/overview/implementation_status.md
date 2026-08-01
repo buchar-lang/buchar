@@ -11,8 +11,7 @@ follow-up work.
 * `docs/todo.md`
 * `languages/pascalli/`
 * `tests/pascalli/`
-* `tests/harness/python/test.py`
-* `tests/harness/python/run_sem.py`
+* `tests/harness/test.py`
 
 ## Completed Areas
 
@@ -22,11 +21,11 @@ follow-up work.
 | AST contract and registration | implemented | `languages/pascalli/ast/pascalli_ast.json`, `languages/pascalli/ast/src/registry.cpp` |
 | Semantic package and generated passes | implemented | `languages/pascalli/sem/pascalli_sem.json`, `languages/pascalli/sem/src/passes.cpp` |
 | Semantic bridge/unit pass | implemented | `languages/pascalli/sem/src/module_resolution_pass.cpp`, L9/L9b entries in `docs/done.md` |
-| Dynamic semantic parity | implemented for covered cases | `tests/harness/python/run_sem.py`, L9b entry in `docs/done.md` |
+| Dynamic semantic parity | implemented for covered cases | unified `--strategy parity --deep`, L9b entry in `docs/done.md` |
 | AST-to-BIR lowering package | implemented | `languages/pascalli/lowering/pascalli_lower.json`, `languages/pascalli/lowering/src/package.cpp` |
 | Hardcoded lowerer | implemented | `languages/pascalli/lowering/src/lowering_engine.cpp`, `languages/pascalli/interface/src/lowering_entrypoint.cpp` |
 | Runtime helper use | implemented for current features | `src/compiler/backend/runtime/llvm_runtime.cpp`, `languages/pascalli/lowering/` |
-| Units and linkage | implemented | L9b entry in `docs/done.md`, `tests/pascalli/sem/uses_*` |
+| Units and linkage | implemented | L9b entry in `docs/done.md`, `tests/pascalli/cases/compile/uses_*` |
 | Source formatter | implemented | FMT-1/FMT-2/FMT-4 in `docs/done.md`, `languages/pascalli/fmt/`, `tests/pascalli/fmt/` |
 
 ## Feature Completion Highlights
@@ -41,7 +40,7 @@ follow-up work.
   multi-file EXE compilation, and dynamic/hardcoded parity
 
 The semantic harness currently contains broad feature coverage under
-`tests/pascalli/sem/`, including arrays, records, pointers, enums, sets,
+`tests/pascalli/cases/compile/`, including arrays, records, pointers, enums, sets,
 strings, subranges, units, procedures, functions, parameters, loops, branches,
 and I/O cases. Query live totals, skips, and the highest test number with
 [Live Repository Inventory](../../../references/development/live_repository_inventory.md).
@@ -60,10 +59,10 @@ For any semantic, lowering, BIR, LLVM, or runtime change that could affect
 Pascalli, run the focused case first, then:
 
 ```text
-python tests/harness/python/test.py pascalli sem
+python tests/harness/test.py run pascalli compile --strategy parity
 ```
 
 The harness compares dynamic and hardcoded semantic dumps, BIR, LLVM IR, and
 executable stdout for every active case. The direct
-`python tests/harness/python/run_sem.py` command remains available as a
+`python tests/harness/test.py run pascalli compile --strategy parity` command remains available as a
 compatibility entry point.

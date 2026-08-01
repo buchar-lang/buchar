@@ -1,0 +1,112 @@
+# Unified Language Test Harness
+
+`tests/harness/test.py` is the control panel for PASCALLI, BUBAS, and BUCHAR.
+It owns frontend snapshots, behavioral compile checks, dynamic/hardcoded
+parity, focused campaign runs, parallel scheduling, golden updates, timing
+diagnostics, and scoped regeneration idempotence.
+
+## Case layout
+
+Every language uses the same directory shape:
+
+```text
+tests/<language>/cases/
+  frontend/
+    smoke/
+    errors/
+  compile/
+```
+
+Frontend cases can assert tokens, AST, full diagnostics, offending lexeme, and
+source location. Compile cases can assert compile success or diagnostics,
+runtime success or diagnostics, stdout, stdin-driven behavior, and
+compile-only behavior. BUCHAR additionally supports compile-log and saved-file
+goldens.
+
+## Run strategies
+
+Run the full hardcoded regression suite when only backward consistency is
+needed:
+
+```powershell
+python tests/harness/test.py run buchar compile --strategy hardcoded --jobs auto
+```
+
+Require full parity for a language suite:
+
+```powershell
+python tests/harness/test.py run pascalli frontend --strategy parity --jobs auto
+python tests/harness/test.py run bubas compile --strategy parity --jobs auto
+python tests/harness/test.py run buchar compile --strategy parity --jobs auto
+```
+
+During a campaign, run every case in hardcoded mode and repeat only the new or
+changed cases in dynamic mode:
+
+```powershell
+python tests/harness/test.py run buchar compile --strategy campaign `
+  --parity-case t501_new_case --parity-case t502_changed_case --jobs auto
+```
+
+Focused checks accept repeatable exact `--case` selectors or substring
+`--filter` selectors. `--fail-fast` stops scheduling after the first reported
+failure. `--jobs` accepts a positive integer or `auto`; output remains in
+deterministic discovery order.
+
+## Golden updates
+
+Updates always run hardcoded and dynamic modes first. A parity failure prevents
+the golden from being written.
+
+```powershell
+python tests/harness/test.py update pascalli frontend --case minimal --force
+python tests/harness/test.py update bubas compile --case t01_let_print --force
+python tests/harness/test.py update buchar compile --case t01_hello_int --force
+```
+
+Use `--write-missing` to create absent goldens without overwriting existing
+ones. Use `--force` to overwrite existing goldens. Both selectors support
+repeatable `--case` and `--filter` options.
+
+## Timing diagnostics
+
+Run all language suites and regeneration idempotence sequentially, with suite
+and phase times reported in seconds:
+
+```powershell
+python tests/harness/test.py diagnose
+```
+
+Select individual rows when investigating a campaign:
+
+```powershell
+python tests/harness/test.py diagnose buchar-compile pascalli-compile
+```
+
+Direct runs also accept `--timings`; their table separates hardcoded
+compilation, dynamic compilation, program execution, result/golden comparison,
+and wall-clock elapsed time.
+
+Use `--deep` on a compile run when semantic tables, BIR, and LLVM IR matter.
+This optional layer compares all three artifacts between modes and checks any
+corresponding goldens already present in the case.
+
+Regeneration idempotence can be scoped by language:
+
+```powershell
+python tests/harness/test.py idempotence --language buchar
+```
+
+The idempotence command retains its existing mutation contract: it performs
+generate-and-submit cycles and may synchronize indexed generated files into
+the Stable language trees.
+
+## Compatibility entry points
+
+The former scripts under `tests/harness/python/` and
+`tests/buchar/harness/run_compile.py` remain as thin forwarding shims. New
+documentation and automation should call `tests/harness/test.py` directly.
+
+Generator-specific regression scripts remain under `tests/harness/python/`;
+they are not language-case runners and are outside the control-panel adapter
+layer.

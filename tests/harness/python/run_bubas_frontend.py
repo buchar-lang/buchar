@@ -1,22 +1,36 @@
 #!/usr/bin/env python3
+"""Compatibility wrapper for BUBAS frontend checks and golden updates."""
 
 import argparse
+import pathlib
+import subprocess
 import sys
 
-from bubas_frontend import CASES_ROOT, run_main, update_main
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run or update BUBAS frontend snapshots.")
-    parser.add_argument("path_or_filter", nargs="?", default=None)
-    parser.add_argument("--update", action="store_true", help="update snapshots")
-    parser.add_argument("--write-missing", action="store_true", help="write missing snapshots")
-    parser.add_argument("--force", action="store_true", help="overwrite existing snapshots")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("path_or_filter", nargs="?")
+    parser.add_argument("--update", action="store_true")
+    parser.add_argument("--write-missing", action="store_true")
+    parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
-
-    if args.update or args.write_missing or args.force:
-        return update_main(args.path_or_filter or str(CASES_ROOT), args.write_missing, args.force)
-    return run_main(args.path_or_filter)
+    command = [sys.executable, str(ROOT / "tests" / "harness" / "test.py"),
+               "update" if args.update else "run", "bubas", "frontend"]
+    if args.update:
+        if args.path_or_filter:
+            command += ["--case", pathlib.Path(args.path_or_filter).resolve().name]
+        if args.write_missing:
+            command.append("--write-missing")
+        if args.force:
+            command.append("--force")
+    else:
+        command += ["--strategy", "parity"]
+        if args.path_or_filter:
+            command += ["--filter", args.path_or_filter]
+    return subprocess.run(command, cwd=ROOT).returncode
 
 
 if __name__ == "__main__":

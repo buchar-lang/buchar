@@ -3,14 +3,15 @@
 ## Sources of Truth
 
 * `tests/bubas/cases/`
-* `tests/bubas/compile/`
-* `tests/harness/python/bubas_frontend.py`
-* `tests/harness/python/bubas_compile.py`
-* `tests/harness/python/test.py`
+* `tests/bubas/cases/compile/`
+* `tests/harness/test.py`
+* `tests/harness/bucle_harness/languages/bubas_frontend.py`
+* `tests/harness/bucle_harness/languages/bubas.py`
+* `tests/harness/bucle_harness/languages/behavior.py`
 
 ## Frontend Case Layout
 
-Frontend parser cases live under `tests/bubas/cases/smoke/<case>/`.
+Frontend parser cases live under `tests/bubas/cases/frontend/smoke/<case>/`.
 
 Each case contains:
 
@@ -23,7 +24,7 @@ the compile harness.
 
 ## Compile Case Layout
 
-Compile parity cases live under `tests/bubas/compile/<case>/`.
+Compile parity cases live under `tests/bubas/cases/compile/<case>/`.
 
 Normal runtime cases contain:
 
@@ -40,7 +41,7 @@ Special marker files:
 
 Run [Live Repository Inventory](../../../references/development/live_repository_inventory.md)
 for both BUBAS roots. Use `$mainFile = 'main.bas'` and set `$caseRoot` to
-`tests/bubas/cases` or `tests/bubas/compile`. Its marker listing reports current
+`tests/bubas/cases` or `tests/bubas/cases/compile`. Its marker listing reports current
 `harness.skip` and `compile_only` cases.
 
 ## Updating Goldens
@@ -48,13 +49,13 @@ for both BUBAS roots. Use `$mainFile = 'main.bas'` and set `$caseRoot` to
 Frontend goldens:
 
 ```powershell
-python tests/harness/python/test.py bubas frontend --update --force
+python tests/harness/test.py update bubas frontend --force
 ```
 
 Compile stdout goldens:
 
 ```powershell
-python tests/harness/python/test.py bubas compile --update
+python tests/harness/test.py update bubas compile --force
 ```
 
 Only update goldens after confirming the behavior change is intentional and both

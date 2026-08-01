@@ -45,7 +45,7 @@ For every new BUBAS lowering feature:
 Use:
 
 ```powershell
-python tests/harness/python/test.py bubas compile
+python tests/harness/test.py run bubas compile --strategy parity
 ```
 
 The remaining compile-test work from `docs/todo.md` is string arrays and

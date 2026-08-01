@@ -71,4 +71,4 @@ optional and last, plus broader BUCLE runtime ownership and BUCHAR-preparation
 questions.
 
 For day-to-day compiler development, Pascalli is the safest reference language
-for validating shared infrastructure changes with `tests/harness/python/run_sem.py`.
+for validating shared infrastructure changes with `tests/harness/test.py`.

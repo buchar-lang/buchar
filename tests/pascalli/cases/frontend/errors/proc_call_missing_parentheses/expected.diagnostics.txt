@@ -1,0 +1,5 @@
+tests/pascalli/cases/frontend/errors/proc_call_missing_parentheses/main.pas:7:1: error: Unexpected token. Expected <after_ident_statement_forking>, got 'end'. While matching rule: statement.
+end.
+^~~
+  got token: id=<id>, lexeme='end'
+Failed to parse: tests/pascalli/cases/frontend/errors/proc_call_missing_parentheses/main.pas

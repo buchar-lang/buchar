@@ -1,0 +1,5 @@
+# `@load` of a checked-in `.buex` -- the case that proves a real compile boundary
+# is crossed, and the only one that can observe renderer or grammar drift: this
+# file was written by an earlier compiler run and committed.
+expr force(k, x) = @load[file="tests/buchar/cases/compile/t485_load_fixture/force.buex"](k, x);
+print(@text(force(k, x)));

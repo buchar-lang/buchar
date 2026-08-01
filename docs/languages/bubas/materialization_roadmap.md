@@ -129,8 +129,8 @@ Validation sources:
 
 * `tests/bubas/harness/run_parse.py`
 * `tests/bubas/harness/run_compile.py`
-* `tests/bubas/cases/smoke/` (parse case inputs and AST/token goldens)
-* `tests/bubas/compile/` (compile case inputs and stdout goldens)
+* `tests/bubas/cases/frontend/smoke/` (parse case inputs and AST/token goldens)
+* `tests/bubas/cases/compile/` (compile case inputs and stdout goldens)
 
 ## Phase 6: Formatter Documentation
 

@@ -126,9 +126,9 @@
         //"--print-bir",
         //"--output-dir", "out/ir",
         "--emit", "exe",
-        "${workspaceFolder}/tests/buchar/sem/t177_missing_dot_def/main.bu"
+        "${workspaceFolder}/tests/buchar/cases/compile/t177_missing_dot_def/main.bu"
         //"${workspaceFolder}/examples/buchar/05_compute_pi_with_accuracy/main.bu"
-        //"${workspaceFolder}/tests/pascalli/sem/uses_basic/main.pas"
+        //"${workspaceFolder}/tests/pascalli/cases/compile/uses_basic/main.pas"
         //"${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.025.pas"
       ],
       "cwd": "${workspaceFolder}",
@@ -162,7 +162,7 @@
         "--print-ast",
         //"--verbosity", "2",
         "${workspaceFolder}/local/playground/pascalli/experimento_mortale.pas"
-        //"${workspaceFolder}/tests/pascalli/sem/var_param_basic/main.pas"
+        //"${workspaceFolder}/tests/pascalli/cases/compile/var_param_basic/main.pas"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,
@@ -194,8 +194,8 @@
         "compile",
         "--output-dir", "out/ir",
         "--emit", "exe",
-        //"${workspaceFolder}/tests/buchar/sem/t195_cut_let_typed_missing_semi/main.bu"
-        //"${workspaceFolder}/tests/buchar/sem/t20_symbolic_decl/main.bu"
+        //"${workspaceFolder}/tests/buchar/cases/compile/t195_cut_let_typed_missing_semi/main.bu"
+        //"${workspaceFolder}/tests/buchar/cases/compile/t20_symbolic_decl/main.bu"
         //"${workspaceFolder}/local/playground/buchar/dimensions_mortale/main4.bu"
         "${workspaceFolder}/local/playground/buchar/experimento_mortale/main19.bu"        
         //"${workspaceFolder}/examples/buchar/05_compute_pi_with_accuracy/main.bu"

@@ -192,7 +192,7 @@ Full explanation and fix pattern:
 
 ## Harness Failure Triage
 
-For `tests/harness/python/run_sem.py`:
+For `python tests/harness/test.py run pascalli compile --strategy parity --deep`:
 
 * A semantic dump mismatch usually points to semantic pass/context parity.
 * A BIR mismatch with matching semantic output usually points to lowering.
@@ -201,5 +201,5 @@ For `tests/harness/python/run_sem.py`:
 * A stdout mismatch with matching IR usually points to runtime behavior, object
   emission, linking, or undefined behavior in generated code.
 
-For `tests/bubas/harness/run_compile.py`, compare the hardcoded and dynamic
-temporary output trees under `local/tmp/bubas_compile_harness` after a failure.
+For behavioral failures, re-run one exact case with `--strategy parity
+--timings`; temporary outputs are under `local/tmp/unified_harness/<language>`.

@@ -4,7 +4,7 @@ This page is the current concept reference for BUCHAR physical dimensions,
 units, unit-system scopes, and conversion display. It consolidates the older
 physical-units concept notes and reflects the implementation in
 `languages/buchar/stdlib/`, BUCHAR semantic hooks, lowering, and the
-`tests/buchar/sem/` parity cases.
+`tests/buchar/cases/compile/` parity cases.
 
 ## Source Files
 
@@ -392,7 +392,7 @@ Current regression coverage includes:
 * display-only assignment rejection inside `show`;
 * `.dim`, `.unit`, `.baseunit`, `.basemag`, `.mag[...]`, and `.view[...]`;
 * direct stdlib bridge conversions among the supported systems;
-* dynamic == hardcoded parity through `tests/buchar/harness/run_compile.py`.
+* dynamic == hardcoded parity through `tests/harness/test.py`.
 
 ## Current Boundaries
 

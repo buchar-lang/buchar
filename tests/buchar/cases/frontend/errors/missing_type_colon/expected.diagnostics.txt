@@ -1,0 +1,5 @@
+tests/buchar/cases/frontend/errors/missing_type_colon/main.bu:1:12: error: Unexpected token. Expected <let_decl_fork>, got 'int'. While matching rule: let_decl_tail.
+let answer int = 42;
+-----------^~~
+  got token: id=<id>, lexeme='int'
+Failed to parse: tests/buchar/cases/frontend/errors/missing_type_colon/main.bu

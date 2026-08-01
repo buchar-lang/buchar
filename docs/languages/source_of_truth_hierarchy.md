@@ -124,20 +124,19 @@ BUBAS also has a separate C runtime source:
 
 Pascalli semantic/compile parity:
 
-* `tests/pascalli/sem/`
-* `tests/harness/python/test.py` (`pascalli sem`)
-* `tests/harness/python/run_sem.py`
-* `tests/harness/python/update_golden_sem.py`
+* `tests/pascalli/cases/compile/`
+* `tests/harness/test.py` (`run pascalli compile`)
+* `tests/harness/bucle_harness/languages/pascalli.py`
 
 BUBAS parse and compile:
 
-* `tests/bubas/cases/smoke/` (parse case inputs and AST/token goldens)
-* `tests/bubas/compile/` (compile case inputs and stdout goldens)
+* `tests/bubas/cases/frontend/smoke/` (parse case inputs and AST/token goldens)
+* `tests/bubas/cases/compile/` (compile case inputs and stdout goldens)
 * `tests/bubas/harness/run_parse.py`
 * `tests/bubas/harness/run_compile.py`
 
-The unified primary commands are `python tests/harness/python/test.py bubas
-frontend` and `python tests/harness/python/test.py bubas compile`; scripts under
+The unified primary commands are `python tests/harness/test.py run bubas
+frontend --strategy parity` and `python tests/harness/test.py run bubas compile --strategy parity`; scripts under
 `tests/bubas/harness/` are compatibility wrappers.
 
 BUBAS fmt:
@@ -152,8 +151,8 @@ Pascalli fmt:
 
 BUCHAR compile parity:
 
-* `tests/buchar/sem/`
-* `tests/buchar/harness/run_compile.py`
+* `tests/buchar/cases/compile/`
+* `tests/harness/test.py` (`run buchar compile`)
 * `tests/buchar/scripts/windows/`
 
 Query current totals, marker classes, skips, and highest test numbers with

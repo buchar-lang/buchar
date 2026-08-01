@@ -76,10 +76,10 @@ targeted submits for narrow changes.
 
 Use the narrowest relevant harness first:
 
-* Pascalli: `python tests/harness/python/test.py pascalli sem --filter <filter>`
-* BUBAS parse: `python tests/harness/python/test.py bubas frontend --filter <filter>`
-* BUBAS compile: `python tests/harness/python/test.py bubas compile --filter <filter>`
-* BUCHAR compile/diagnostics: `python tests/buchar/harness/run_compile.py <filter>`
+* Pascalli: `python tests/harness/test.py run pascalli compile --strategy parity --filter <filter>`
+* BUBAS parse: `python tests/harness/test.py run bubas frontend --strategy parity --filter <filter>`
+* BUBAS compile: `python tests/harness/test.py run bubas compile --strategy parity --filter <filter>`
+* BUCHAR compile/diagnostics: `python tests/harness/test.py run buchar compile --strategy parity <filter>`
 
 Broaden validation if the change touches shared infrastructure or runtime.
 

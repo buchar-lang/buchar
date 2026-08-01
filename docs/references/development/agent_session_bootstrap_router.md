@@ -70,7 +70,7 @@ For `@<name>[<params>](<operands>)` and symbolic `let` declarations:
 ```powershell
 rg -n -F -- '<op-or-hook>' languages/buchar/sem/src --glob 'symbolic_*.cpp'
 rg -n -F -- '<op-or-hook>' languages/buchar/sem/buchar_sem.json `
-  languages/buchar/interface/src tests/buchar/sem
+  languages/buchar/interface/src tests/buchar/cases/compile
 rg --files languages/buchar/sem | rg 'symbolic'
 ```
 
@@ -87,8 +87,8 @@ Inspect in order:
 6. Live cases found by source spelling or diagnostic:
 
 ```powershell
-rg -n -F -- '@<name>' tests/buchar/sem --glob 'main.bu'
-rg -n -F -- '<diagnostic>' tests/buchar/sem --glob 'expected*.txt'
+rg -n -F -- '@<name>' tests/buchar/cases/compile --glob 'main.bu'
+rg -n -F -- '<diagnostic>' tests/buchar/cases/compile --glob 'expected*.txt'
 ```
 
 Contracts:
@@ -184,14 +184,16 @@ acceptance; an active expected-error case proves rejection behavior.
 ## Validation routes
 
 ```powershell
-python tests/harness/python/test.py pascalli sem --filter <case>
-python tests/harness/python/test.py bubas frontend --filter <case>
-python tests/harness/python/test.py bubas compile --filter <case>
-python tests/buchar/harness/run_compile.py <case>
+python tests/harness/test.py run pascalli compile --strategy parity --filter <case>
+python tests/harness/test.py run bubas frontend --strategy parity --filter <case>
+python tests/harness/test.py run bubas compile --strategy parity --filter <case>
+python tests/harness/test.py run buchar compile --strategy parity --filter <case>
 ```
 
-Remove the case filter for the full suite. Dynamic/hardcoded results must remain
-equivalent. PASCALLI, BUBAS, and BUCHAR compare language-specific artifact sets.
+Remove the case filter for the full suite. Use `--strategy hardcoded` for a fast
+backward-consistency pass, `--strategy campaign --parity-case <case>` during a
+campaign, and `--deep` when semantic/BIR/LLVM observations are relevant.
+Dynamic/hardcoded meaning must remain equivalent.
 
 Only release presets are permitted. Experimental inputs belong under
 `local/playground/`; emitted artifacts belong under `local/` or `out/`.

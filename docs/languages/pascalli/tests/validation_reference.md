@@ -2,21 +2,20 @@
 
 ## Sources of Truth
 
-* `tests/harness/python/test.py`
-* `tests/harness/python/run.py`
-* `tests/harness/python/update_golden.py`
-* `tests/harness/python/run_sem.py`
-* `tests/harness/python/sem_common.py`
-* `tests/harness/python/update_golden_sem.py`
-* `tests/pascalli/sem/`
+* `tests/harness/test.py`
+* `tests/harness/bucle_harness/languages/pascalli_frontend.py`
+* `tests/harness/bucle_harness/languages/pascalli.py`
+* `tests/harness/bucle_harness/languages/behavior.py`
+* `tests/harness/bucle_harness/deep.py`
+* `tests/pascalli/cases/compile/`
 * `docs/todo.md`
 
 ## Primary Harness
 
 Pascalli has two useful test tiers:
 
-* frontend lexer/parser snapshot tests under `tests/pascalli/cases`;
-* full semantic/compile parity tests under `tests/pascalli/sem`.
+* frontend lexer/parser snapshot tests under `tests/pascalli/cases/frontend`;
+* full semantic/compile parity tests under `tests/pascalli/cases/compile`.
 
 Use the frontend tier for fast grammar, token, AST-shape, and parser diagnostic
 checks. Use the semantic tier as the authoritative validation for implemented
@@ -27,13 +26,13 @@ language behavior.
 Run:
 
 ```powershell
-python tests/harness/python/test.py pascalli frontend
+python tests/harness/test.py run pascalli frontend --strategy parity
 ```
 
 Optional filter:
 
 ```powershell
-python tests/harness/python/test.py pascalli frontend --filter <case-name-fragment>
+python tests/harness/test.py run pascalli frontend --strategy parity --filter <case-name-fragment>
 ```
 
 The frontend harness discovers `tests/pascalli/cases/**/main.pas`, runs lex and
@@ -43,7 +42,7 @@ cases, and checks stable error facts for error cases.
 Update frontend goldens with:
 
 ```powershell
-python tests/harness/python/test.py pascalli frontend --update --write-missing
+python tests/harness/test.py update pascalli frontend --write-missing
 ```
 
 ## Full Pipeline Harness
@@ -51,19 +50,19 @@ python tests/harness/python/test.py pascalli frontend --update --write-missing
 Run:
 
 ```powershell
-python tests/harness/python/test.py pascalli sem
+python tests/harness/test.py run pascalli compile --strategy parity
 ```
 
 Optional filter:
 
 ```powershell
-python tests/harness/python/test.py pascalli sem --filter <case-name-fragment>
+python tests/harness/test.py run pascalli compile --strategy parity --filter <case-name-fragment>
 ```
 
-The harness discovers `tests/pascalli/sem/**/main.pas` except directories that
+The harness discovers `tests/pascalli/cases/compile/**/main.pas` except directories that
 contain `harness.skip`. Obtain live totals, marker classes, and the highest test
 number with [Live Repository Inventory](../../../references/development/live_repository_inventory.md),
-using `$caseRoot = 'tests/pascalli/sem'` and `$mainFile = 'main.pas'`.
+using `$caseRoot = 'tests/pascalli/cases/compile'` and `$mainFile = 'main.pas'`.
 
 ## What It Compares
 
@@ -110,6 +109,6 @@ not validated until dynamic and hardcoded outputs match in this harness.
 The direct scripts remain valid compatibility entry points:
 
 ```powershell
-python tests/harness/python/run_sem.py
-python tests/harness/python/update_golden_sem.py
+python tests/harness/test.py run pascalli compile --strategy parity
+python tests/harness/test.py update pascalli compile
 ```

@@ -19,7 +19,7 @@ After lowering changes, run:
 bucle gen --language buchar
 bucle submit --language buchar --what lowering
 cmake --build --preset "build-clang-cl-release-(buchar/stable)"
-python tests/buchar/harness/run_compile.py
+python tests/harness/test.py run buchar compile --strategy parity
 ```
 
 Use the release/stable or release/dev presets required by the active workflow.

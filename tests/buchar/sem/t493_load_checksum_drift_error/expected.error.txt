@@ -1,5 +1,0 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t493_load_checksum_drift_error\main.bu:4:21: error: 'tests/buchar/sem/t493_load_checksum_drift_error/force.buex' does not hold what it says it holds: its recorded key is 'M(N-1,Sk,Sy)' and its expression keys as 'M(N-1,Sk,Sx)'. The file was edited by hand, or written by a compiler that renders expressions differently
-expr force(k, x) = @load[file="tests/buchar/sem/t493_load_checksum_drift_error/force.buex"](k, x);
---------------------^

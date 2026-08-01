@@ -6,7 +6,7 @@
 * `languages/pascalli/lowering/src/lowering_engine.cpp`
 * `languages/pascalli/lowering/src/dynamic_lowerer.cpp`
 * `src/compiler/lowering/ops/lower_ops.cpp`
-* `tests/harness/python/run_sem.py`
+* `tests/harness/test.py`
 
 ## Parity Design
 

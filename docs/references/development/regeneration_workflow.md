@@ -134,7 +134,7 @@ Use `--dry-run --force` to review potential overwrites on an established tree.
 3. Run `bucle gen sem --language <lang>`.
 4. Submit `sem` if stable sources must change.
 5. Rebuild.
-6. Run `python tests/harness/python/run_sem.py` or a filtered case.
+6. Run `python tests/harness/test.py run pascalli compile --strategy parity` or a filtered case.
 
 ### Lowering Package Change
 
