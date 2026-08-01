@@ -1,0 +1,17 @@
+# BUCHAR/1-5: the invariant that keeps a directly compiled module from emitting a
+# spurious `<module>_init`.
+#
+# 1-4 gave `validate_module_structure` a second call site (the root file), so a
+# *directly compiled* module now populates `unitInitSet` where previously it did
+# not. The emission gate is `anyGlobalCreated || unitInitSet.count(module)`, so a
+# global that sem admits but lowering declines would leave the first disjunct
+# false while the second is true — an empty `<module>_init` where none belonged.
+#
+# It cannot happen silently: a global whose type lowering cannot store is a hard
+# positioned lowering error, so no such compile succeeds. This case pins that.
+# t315 covers the neighbouring *imported* path, which fails earlier and in
+# semantics with a different message; this is the root-file path 1-4 opened.
+module direct_nonstorable;
+
+var t: dynarray[int, 3] = [1, 2, 3];
+var w: view[int, 3] = view[int, ..](t);
