@@ -1,70 +1,42 @@
-// Example Buchar grammar (.bgsyn)
+// BUCLE grammar example (.bgsyn)
 
-#include "modules/blocks.bgsyn"
+#include "modules/common.bgsyn"
+
+/* Grammar block comments may be nested.
+   /* nested comment */
+*/
 
 <start> =
-    <sequence> '.' ;
-
-<identifier> =
-    $ : {
-        CREATE RA IdentifierASTNode;
-        SETA identifier $;
-        PUSH RA;
-    }
+    predict!
+    recover(';', '.') <statement_list> '.'
     ;
 
-<number> =
-    # : {
-        CREATE RA NumberASTNode;
-        SETA value #;
-        PUSH RA;
-    }
+<statement_list> =
+    <statement> [nl <statement>]*
+    ,
+    empty
     ;
 
-<string> =
-    @ : {
-        LOG Point 1;
-        CREATE RA StringASTNode;
-        LOG Point 2;
-        SETA text @;
-        LOG Point 3;
-        PUSH RA;
-        LOG Point 4;
+<statement> =
+    'let' cut $ '=' <value> : {
+        CREATE RA LetStatementASTNode;
+        SETA NAME $;
+        POP RB;
+        SETNODEA VALUE RB;
+        PUSH RA
     }
     ;
 
 <value> =
-    <number>
+    # : {
+        CREATE RA NumberLiteralASTNode;
+        SETA VALUE #;
+        PUSH RA
+    }
     ,
-    <string>
-    ;
-
-<sequence> =
-    <value>
-    [   
-        ','  <value>
-    ]* : {
-        CREATE RA SequenceASTNode;
-        POP RA value;
-        SETA identifier RA;
-        PUSH RA;
-    }
-
-<something_or_empty> =
-    'something' : {
-        CREATE RA SomethingASTNode;
-        PUSH RA;
-    },
-    empty : {
-        CREATE RA EmptyASTNode;
-        PUSH RA;
+    @ : {
+        CREATE RA StringLiteralASTNode;
+        SETA VALUE @;
+        PUSH RA
     }
     ;
-
-<conditional_repetition> = 
-    [ <items_to_repeat_or_skip> ]?
-    ;
-
-<compulsory_repetition> = 
-    [ <items_to_repeat_ar_least_once> ]+
-    ;    

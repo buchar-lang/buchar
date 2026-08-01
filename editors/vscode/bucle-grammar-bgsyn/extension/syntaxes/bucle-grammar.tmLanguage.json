@@ -2,147 +2,267 @@
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   "name": "BUCLE Grammar",
   "scopeName": "source.bgsyn",
-  "fileTypes": ["bgsyn"],
+  "fileTypes": [
+    "bgsyn"
+  ],
   "patterns": [
     { "include": "#comments" },
     { "include": "#preprocessor" },
-    { "include": "#strings" },
-    { "include": "#action-block-after-colon" },
-    { "include": "#opt-group-quantifier-after-bracket" },
-    { "include": "#rule-def-angle" },
-    { "include": "#nonterminal-angle" },
+    { "include": "#action-block" },
+    { "include": "#terminals" },
+    { "include": "#rule-definition" },
+    { "include": "#nonterminal" },
+    { "include": "#grammar-keywords" },
     { "include": "#placeholders" },
-    { "include": "#regex" },
     { "include": "#operators" }
   ],
   "repository": {
     "comments": {
       "patterns": [
-        { "name": "comment.line.double-slash.bgsyn", "match": "//.*$" },
-        { "name": "comment.block.bgsyn", "begin": "/\\*", "end": "\\*/" }
+        { "include": "#line-comment" },
+        { "include": "#block-comment" }
       ]
     },
-
+    "line-comment": {
+      "name": "comment.line.double-slash.bgsyn",
+      "begin": "//",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.comment.bgsyn" }
+      },
+      "end": "$"
+    },
+    "block-comment": {
+      "name": "comment.block.bgsyn",
+      "begin": "/\\*",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.comment.begin.bgsyn" }
+      },
+      "end": "\\*/",
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.comment.end.bgsyn" }
+      },
+      "patterns": [
+        { "include": "#block-comment" }
+      ]
+    },
     "preprocessor": {
       "patterns": [
         {
           "name": "meta.preprocessor.include.bgsyn",
-          "match": "^\\s*#\\s*include\\b\\s*(?:<([^>]+)>|\"([^\"]+)\")",
+          "begin": "(?i)(#)(include)\\b",
+          "beginCaptures": {
+            "1": { "name": "punctuation.definition.directive.bgsyn" },
+            "2": { "name": "keyword.control.import.include.bgsyn" }
+          },
+          "end": "$",
+          "patterns": [
+            {
+              "name": "string.quoted.other.include.path.bgsyn",
+              "match": "<[^>\\r\\n]*>"
+            },
+            {
+              "name": "string.quoted.double.include.path.bgsyn",
+              "match": "\"[^\"\\r\\n]*\""
+            }
+          ]
+        },
+        {
+          "name": "meta.preprocessor.directive.bgsyn",
+          "match": "(?i)(#)([A-Za-z_][A-Za-z0-9_]*)\\b",
           "captures": {
-            "0": { "name": "keyword.control.import.include.bgsyn" },
-            "1": { "name": "string.quoted.other.include.path.bgsyn" },
-            "2": { "name": "string.quoted.double.include.path.bgsyn" }
+            "1": { "name": "punctuation.definition.directive.bgsyn" },
+            "2": { "name": "keyword.control.directive.bgsyn" }
           }
         }
       ]
     },
-
-    "strings": {
+    "terminals": {
       "patterns": [
-        { "name": "string.quoted.single.terminal.empty.bgsyn", "match": "\\bempty\\b" },
         {
-          "name": "string.quoted.single.bgsyn",
+          "name": "string.quoted.single.terminal.bgsyn",
           "begin": "'",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.bgsyn" }
+          },
           "end": "'",
-          "patterns": [{ "match": "\\\\.", "name": "constant.character.escape.bgsyn" }]
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.bgsyn" }
+          }
         },
         {
-          "name": "string.quoted.double.bgsyn",
+          "name": "string.quoted.double.terminal.bgsyn",
           "begin": "\"",
-          "end": "\"",
-          "patterns": [{ "match": "\\\\.", "name": "constant.character.escape.bgsyn" }]
-        }
-      ]
-    },
-
-    "regex": {
-      "patterns": [
-        {
-          "name": "string.regexp.bgsyn",
-          "begin": "/",
-          "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.bgsyn" } },
-          "end": "/[imsuy]*",
-          "endCaptures": { "0": { "name": "punctuation.definition.string.end.bgsyn" } },
-          "patterns": [
-            { "match": "\\\\/", "name": "constant.character.escape.bgsyn" },
-            { "match": "\\\\[nrt0\\\\/\\[\\](){}.?*+|^$-]", "name": "constant.character.escape.bgsyn" },
-            { "name": "constant.other.character-class.bgsyn", "match": "\\[[^\\]\\n]*\\]" }
-          ]
-        }
-      ]
-    },
-
-    "rule-def-angle": {
-      "patterns": [
-        {
-          "name": "meta.rule.definition.bgsyn",
-          "begin": "^\\s*(<([A-Za-z_][\\w\\-.]*)>)\\s*(=)",
           "beginCaptures": {
-            "1": { "name": "entity.name.type.nonterminal.definition.bgsyn" },
-            "2": { "name": "entity.name.type.nonterminal.inner.bgsyn" },
-            "3": { "name": "keyword.operator.definition.equals.bgsyn" }
+            "0": { "name": "punctuation.definition.string.begin.bgsyn" }
           },
-          "end": "(?=^\\s*<[^>]+>\\s*=|\\Z)",
-          "patterns": [
-            { "include": "#comments" },
-            { "include": "#strings" },
-            { "include": "#regex" },
-            { "include": "#nonterminal-angle" },
-            { "include": "#placeholders" },
-            { "include": "#action-block-after-colon" },
-            { "include": "#opt-group-quantifier-after-bracket" },
-            { "include": "#operators" }
-          ]
+          "end": "\"",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.bgsyn" }
+          }
         }
       ]
     },
-
-    "nonterminal-angle": {
-      "name": "variable.other.nonterminal.reference.bgsyn",
-      "match": "<[A-Za-z_][\\w\\-.]*>"
+    "rule-definition": {
+      "name": "meta.rule.definition.bgsyn",
+      "match": "^\\s*(<)([^>\\r\\n]+)(>)\\s*(=)",
+      "captures": {
+        "1": { "name": "punctuation.definition.nonterminal.begin.bgsyn" },
+        "2": { "name": "entity.name.function.rule.bgsyn" },
+        "3": { "name": "punctuation.definition.nonterminal.end.bgsyn" },
+        "4": { "name": "keyword.operator.definition.bgsyn" }
+      }
     },
-
+    "nonterminal": {
+      "name": "meta.nonterminal.reference.bgsyn",
+      "match": "(<)([^>\\r\\n]+)(>)",
+      "captures": {
+        "1": { "name": "punctuation.definition.nonterminal.begin.bgsyn" },
+        "2": { "name": "variable.other.nonterminal.bgsyn" },
+        "3": { "name": "punctuation.definition.nonterminal.end.bgsyn" }
+      }
+    },
+    "grammar-keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.predict.mandatory.bgsyn",
+          "match": "(?i:\\bpredict\\b!)"
+        },
+        {
+          "name": "keyword.control.predict.bgsyn",
+          "match": "(?i:\\bpredict\\b)"
+        },
+        {
+          "name": "keyword.control.commit.bgsyn",
+          "match": "(?i:\\bcut\\b)"
+        },
+        {
+          "name": "keyword.control.recovery.bgsyn",
+          "match": "(?i:\\brecover\\b)"
+        },
+        {
+          "name": "constant.language.empty.bgsyn",
+          "match": "(?i:\\bempty\\b)"
+        },
+        {
+          "name": "constant.language.newline.bgsyn",
+          "match": "(?i:\\bnl\\b)"
+        }
+      ]
+    },
     "placeholders": {
       "name": "constant.language.placeholder.bgsyn",
       "match": "\\$|#|@"
     },
-
     "operators": {
       "patterns": [
-        { "name": "keyword.operator.separator.alt.bgsyn", "match": "," },
+        { "name": "keyword.operator.alternative.bgsyn", "match": "," },
         { "name": "punctuation.terminator.rule.bgsyn", "match": ";" },
-        { "name": "keyword.operator.group.bgsyn", "match": "\\(|\\)|\\[|\\]|\\{|\\}" },
-        { "name": "keyword.operator.arrow.bgsyn", "match": "->|\\u2192" },
-        { "name": "keyword.operator.quantifier.bgsyn", "match": "\\?|\\*|\\+" },
-        { "name": "keyword.operator.assignment.bgsyn", "match": "=" },
-        { "name": "punctuation.delimiter.colon.bgsyn", "match": ":" }
+        { "name": "punctuation.separator.action.bgsyn", "match": ":" },
+        { "name": "punctuation.separator.period.bgsyn", "match": "\\." },
+        { "name": "keyword.operator.definition.bgsyn", "match": "=" },
+        { "name": "keyword.operator.quantifier.bgsyn", "match": "\\*|\\+|\\?" },
+        { "name": "keyword.operator.predict.mandatory.bgsyn", "match": "!" },
+        { "name": "punctuation.section.optional.begin.bgsyn", "match": "\\[" },
+        { "name": "punctuation.section.optional.end.bgsyn", "match": "\\]" },
+        { "name": "punctuation.section.group.begin.bgsyn", "match": "\\(" },
+        { "name": "punctuation.section.group.end.bgsyn", "match": "\\)" }
       ]
     },
-
-    "action-block-after-colon": {
-      "name": "meta.block.action.bgsyn",
-      "begin": ":(?:\\s*)\\{",
-      "beginCaptures": { "0": { "name": "punctuation.separator.action.bgsyn" } },
+    "action-block": {
+      "name": "meta.embedded.block.ast-assembler.bgsyn",
+      "begin": "\\{",
+      "beginCaptures": {
+        "0": { "name": "punctuation.section.embedded.begin.bgsyn" }
+      },
       "end": "\\}",
-      "endCaptures": { "0": { "name": "keyword.operator.group.bgsyn" } },
+      "endCaptures": {
+        "0": { "name": "punctuation.section.embedded.end.bgsyn" }
+      },
       "patterns": [
-        { "include": "#comments" },
-        { "include": "#strings" },
-        { "include": "#assembler" }
+        { "include": "#assembler-line-comment" },
+        { "include": "#assembler-strings" },
+        { "include": "#assembler-create" },
+        { "include": "#assembler-set" },
+        { "include": "#assembler-opcodes" },
+        { "include": "#assembler-registers" },
+        { "include": "#assembler-modes" },
+        { "include": "#assembler-node-types" },
+        { "include": "#placeholders" },
+        { "include": "#assembler-numbers" },
+        { "include": "#assembler-punctuation" }
       ]
     },
-
-    "opt-group-quantifier-after-bracket": {
-      "name": "keyword.operator.group.bgsyn",
-      "match": "(?<=\\])(\\?|\\*|\\+)"
+    "assembler-line-comment": {
+      "name": "comment.line.double-slash.ast-assembler.bgsyn",
+      "begin": "//",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.comment.ast-assembler.bgsyn" }
+      },
+      "end": "$"
     },
-
-    "assembler": {
+    "assembler-strings": {
       "patterns": [
         {
-          "name": "keyword.control.opcode.bgsyn",
-          "match": "\\b(CREATE|POP|PUSH|PUSHTOKEN|POPTOKENA|POPTOKENB|POPTOKENC|DUP|SETA|SETB|SETC|SETNODEA|SETNODEB|SETNODEC|LOG|LOGINDENT|LOGSTACK|LOGREG|LOGREGALL)\\b"
+          "name": "string.quoted.single.ast-assembler.bgsyn",
+          "begin": "'",
+          "end": "'"
+        },
+        {
+          "name": "string.quoted.double.ast-assembler.bgsyn",
+          "begin": "\"",
+          "end": "\""
         }
+      ]
+    },
+    "assembler-create": {
+      "name": "meta.instruction.create.ast-assembler.bgsyn",
+      "match": "\\b(?i:(CREATE))\\b(\\s+)(?i:(R[ABCD]))\\b(\\s+)([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": { "name": "keyword.control.opcode.ast-assembler.bgsyn" },
+        "3": { "name": "variable.language.register.ast-assembler.bgsyn" },
+        "5": { "name": "entity.name.type.node.ast-assembler.bgsyn" }
+      }
+    },
+    "assembler-set": {
+      "name": "meta.instruction.set.ast-assembler.bgsyn",
+      "match": "\\b(?i:(SET(?:NODE)?[ABCD]))\\b(\\s+)([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": { "name": "keyword.control.opcode.ast-assembler.bgsyn" },
+        "3": { "name": "variable.other.field.ast-assembler.bgsyn" }
+      }
+    },
+    "assembler-opcodes": {
+      "name": "keyword.control.opcode.ast-assembler.bgsyn",
+      "match": "(?i:\\b(?:CREATE|PUSH|POP|SETA|SETB|SETC|SETD|SETNODEA|SETNODEB|SETNODEC|SETNODED|PUSHTOKEN|POPTOKENA|POPTOKENB|POPTOKENC|POPTOKEND|DUP|SWAP|OVER|LOG|LOGINDENT|LOGSTACK|LOGREG|LOGREGALL)\\b)"
+    },
+    "assembler-registers": {
+      "name": "variable.language.register.ast-assembler.bgsyn",
+      "match": "(?i:\\bR[ABCD]\\b)"
+    },
+    "assembler-modes": {
+      "patterns": [
+        {
+          "name": "storage.modifier.token-ownership.ast-assembler.bgsyn",
+          "match": "(?i:\\b(?:ADOPT|COPY)\\b)"
+        },
+        {
+          "name": "constant.language.log-indent.ast-assembler.bgsyn",
+          "match": "(?i:\\b(?:UP|DOWN|RESET)\\b)"
+        }
+      ]
+    },
+    "assembler-node-types": {
+      "name": "entity.name.type.node.ast-assembler.bgsyn",
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*ASTNode\\b"
+    },
+    "assembler-numbers": {
+      "name": "constant.numeric.integer.ast-assembler.bgsyn",
+      "match": "\\b[0-9]+\\b"
+    },
+    "assembler-punctuation": {
+      "patterns": [
+        { "name": "punctuation.terminator.instruction.ast-assembler.bgsyn", "match": ";" },
+        { "name": "punctuation.separator.arguments.ast-assembler.bgsyn", "match": "," }
       ]
     }
   }

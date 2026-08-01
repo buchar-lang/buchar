@@ -6,6 +6,7 @@
       "*/"
     ]
   },
+  "wordPattern": "[A-Za-z_][A-Za-z0-9_]*",
   "brackets": [
     [
       "{",
@@ -35,11 +36,19 @@
     },
     {
       "open": "\"",
-      "close": "\""
+      "close": "\"",
+      "notIn": [
+        "string",
+        "comment"
+      ]
     },
     {
       "open": "'",
-      "close": "'"
+      "close": "'",
+      "notIn": [
+        "string",
+        "comment"
+      ]
     }
   ],
   "surroundingPairs": [

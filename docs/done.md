@@ -1,5 +1,178 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## VS Code BUCLE Grammar package 0.3.0 — lexer parity
+
+**Commit:** pending (2026-08-01)
+
+Revised `bucle-grammar-bgsyn` against the canonical `makeSyntaxSpec()` lexer
+configuration and the AST Assembler compiler. The TextMate grammar now mirrors
+the actual BGSYN token model: case-insensitive grammar controls, nested block
+comments, immediate `#name` directives, quoted terminals without invented
+escape semantics, angle-delimited nonterminals, placeholders, punctuation, and
+non-nesting `{ ... }` code blocks.
+
+AST Assembler blocks now have embedded scopes for the complete current opcode
+set, all four registers, node types, field operands, token ownership modes,
+log-indent modes, literals, and comments. Legacy regex-literal and arrow scopes
+were removed because neither construct exists in the canonical syntax lexer.
+The extension metadata, documentation, snippets, example, and installer now
+target version 0.3.0.
+
+### Files changed
+
+- `editors/vscode/bucle-grammar-bgsyn/extension/package.json`
+- `editors/vscode/bucle-grammar-bgsyn/extension/.vscodeignore` (new)
+- `editors/vscode/bucle-grammar-bgsyn/extension/syntaxes/bucle-grammar.tmLanguage.json`
+- `editors/vscode/bucle-grammar-bgsyn/extension/language-configuration.json`
+- `editors/vscode/bucle-grammar-bgsyn/extension/snippets/bucle-grammar.json`
+- `editors/vscode/bucle-grammar-bgsyn/extension/examples/example.bgsyn`
+- `editors/vscode/bucle-grammar-bgsyn/extension/README.md`
+- `editors/vscode/bucle-grammar-bgsyn/install_to_vsc.bat`
+- `docs/todo.md`
+- `docs/done.md`
+
+### Generated files regenerated
+
+- `editors/vscode/bucle-grammar-bgsyn/extension/bucle-grammar-bgsyn-0.3.0.vsix`
+  (ignored installation artifact; 6,378 bytes; SHA-256
+  `3B9E9847AF485DD6ECE6EBAA1137EF0AE44210CCC74021039BAA9CEF85F26A6B`)
+
+### Validated
+
+- Parsed all extension JSON files.
+- Loaded and exercised the grammar with VS Code's bundled `vscode-textmate`
+  and `vscode-oniguruma` engines; asserted directive, rule, nonterminal,
+  grammar-control, placeholder, AST Assembler, terminal, and punctuation
+  scopes, nested-comment behavior, and code-block scope termination.
+- Tokenized all 24 canonical `.bgsyn` files (6,497 lines) under `languages/`
+  without an unterminated TextMate region.
+- Packaged with `vsce` 3.9.2 and confirmed the VSIX embeds the current grammar
+  byte-for-byte, reports version 0.3.0, and excludes examples and nested VSIX
+  artifacts.
+- `git diff --check` passed.
+
+### Remaining risk
+
+The package was validated with VS Code's actual tokenizer but was not installed
+or visually inspected in a new Extension Development Host. The prior 0.2.1
+VSIX remains alongside 0.3.0 for rollback; the installer selects 0.3.0.
+
+## VS Code BUCHAR package 0.2.1 — TextMate tokenizer repair
+
+**Commit:** pending (2026-08-01)
+
+The installed 0.2.0 package loaded, but VS Code's tokenizer applied only the
+early comment/string rules. Two TextMate defects caused the loss of colouring:
+
+1. The `expr` declaration used an unbounded region whose nested `\G` rule
+   interfered with the child scanner and whose `;` end was consumed by the
+   punctuation rule. Once opened, the symbolic meta scope leaked into following
+   runtime statements.
+2. The final group-punctuation character classes compiled under .NET but made
+   VS Code's combined Oniguruma scanner produce no matches. Explicit escaped
+   alternations now match `(` / `[` and `)` / `]`.
+
+The `expr` rule is now bounded to the grammar-determined header
+`expr name(formals)`: it scopes the keyword, symbolic declaration name, formal
+names, commas, and parentheses, closes at the mandatory `)`, and leaves the body
+to ordinary expression and Symbolic VM rules. Version 0.2.1 carries the repair.
+
+### Files changed
+
+- `editors/vscode/buchar-language-bu/extension/syntaxes/buchar.tmLanguage.json`
+- `editors/vscode/buchar-language-bu/extension/package.json`
+- `editors/vscode/buchar-language-bu/extension/README.md`
+- `editors/vscode/buchar-language-bu/install_to_vsc.bat`
+- `docs/done.md`
+
+### Generated files regenerated
+
+- `editors/vscode/buchar-language-bu/extension/buchar-language-bu-0.2.1.vsix`
+  (ignored installation artifact; 7,095 bytes; SHA-256
+  `FA8878224FEFDF2D4AA5896BA56AFC24B2BE1FB41436B14E1A9860F94C50E96C`)
+
+### Validated
+
+- Inspected `local/tmp/screenshot_2026-08-01.png` and confirmed the partial-rule
+  symptom.
+- Confirmed the installed 0.2.0 grammar was byte-identical to the packaged
+  grammar, ruling out installation corruption.
+- Tokenized a complete representative sequence with VS Code's bundled
+  `vscode-textmate` and `vscode-oniguruma`: runtime declarations, types,
+  assignments, the `expr` header and formal, nested `@simplify(@d...)`, the
+  following `if`, builtins, numbers, punctuation, and `::` all received their
+  intended scopes.
+- Confirmed the `if` after the symbolic declaration does not retain
+  `meta.declaration.function.symbolic.buchar`.
+- Extension JSON parsed, `vsce package` produced the eight-file VSIX, and
+  `git diff --check` passed.
+
+### Remaining risk
+
+The corrected package was validated with VS Code's actual tokenizer but was not
+installed or visually inspected in a new Extension Development Host. The user
+must replace installed 0.2.0 with 0.2.1 and reload the VS Code window.
+
+## VS Code BUCHAR package — symbolic/runtime colouring
+
+**Commit:** pending (2026-08-01)
+
+Revised the original `buchar-language-bu` TextMate package against the current
+BUCHAR lexer, modular grammar, Symbolic VM signature table, and language guide.
+Runtime `def` declarations retain ordinary function scopes, while compile-time
+`expr` declarations use directive/preprocessor scopes and generic
+`@name[parameters](operands)` calls use dedicated symbolic-function and sigil
+scopes. This follows the grammar boundary: the extension colours syntax shape,
+while the compiler's signature table remains the authority for recognised
+operator names and contracts.
+
+The package was also brought to current syntax: `::` is the block terminator,
+`.` is member access, `dynarray`, `ref`, `own`, `where`, `at`, and `with` are
+covered, and removed `expression` / `..<` spellings are no longer presented as
+current syntax. Runtime builtins, constants, declaration names, member calls,
+bracket pairing, indentation, snippets, and the smoke example were refreshed.
+
+### Files changed
+
+- `editors/vscode/buchar-language-bu/extension/package.json`
+- `editors/vscode/buchar-language-bu/extension/.vscodeignore` (new)
+- `editors/vscode/buchar-language-bu/extension/syntaxes/buchar.tmLanguage.json`
+- `editors/vscode/buchar-language-bu/extension/language-configuration.json`
+- `editors/vscode/buchar-language-bu/extension/snippets/buchar.json`
+- `editors/vscode/buchar-language-bu/extension/examples/example.bu`
+- `editors/vscode/buchar-language-bu/extension/README.md`
+- `editors/vscode/buchar-language-bu/install_to_vsc.bat`
+- `docs/done.md`
+
+### Generated files regenerated
+
+- `editors/vscode/buchar-language-bu/extension/buchar-language-bu-0.2.0.vsix`
+  (ignored installation artifact; SHA-256
+  `EBA11229BD1ED998856E25E6BF8B4016E100157EDA1A07D9739342895819C109`)
+
+### Validated
+
+- All extension JSON parsed successfully.
+- Every TextMate regex and language-configuration regex compiled under .NET.
+- Focused capture checks distinguished runtime `def`, symbolic `expr`, nested
+  `@simplify(@d...)`, and comparison operators.
+- Every keyword in `buchar_lexspec.cpp` is represented in the TextMate grammar.
+- The refreshed `examples/example.bu` parsed successfully with the current
+  release Buchar parser.
+- `vsce package --allow-missing-repository --no-rewrite-relative-links` created
+  the eight-file, 7,224-byte VSIX and reported its contents.
+- `git diff --check` passed.
+
+### Remaining risk
+
+TextMate highlighting is lexical, not semantic: it deliberately colours any
+well-shaped `@identifier` as a Symbolic VM call and leaves recognition and
+contract errors to the compiler. Themes may map the standard scopes differently;
+the README supplies an optional explicit contrast palette. The package was not
+validated with VS Code's actual TextMate/Oniguruma engine or visually inspected
+in an Extension Development Host during this phase. Version 0.2.1 closes the
+resulting tokenizer defect in the next entry.
+
 ## BUCHAR/1-5 — direct-compile `unitInitSet`: the risk was already closed
 
 **Commit:** pending (2026-08-01)

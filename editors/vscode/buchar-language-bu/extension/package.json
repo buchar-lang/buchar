@@ -1,8 +1,8 @@
 {
   "name": "buchar-language-bu",
   "displayName": "BUCHAR Language",
-  "description": "Syntax highlighting for BUCHAR source files (.bu).",
-  "version": "0.1.0",
+  "description": "Grammar-aware syntax highlighting for BUCHAR source and symbolic-expression files.",
+  "version": "0.2.1",
   "publisher": "nbcf",
   "engines": {
     "vscode": "^1.85.0"
@@ -21,7 +21,8 @@
           "bu"
         ],
         "extensions": [
-          ".bu"
+          ".bu",
+          ".buex"
         ],
         "configuration": "./language-configuration.json"
       }
@@ -39,9 +40,5 @@
         "path": "./snippets/buchar.json"
       }
     ]
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://example.com/nbcf/buchar-language-bu"
   }
 }

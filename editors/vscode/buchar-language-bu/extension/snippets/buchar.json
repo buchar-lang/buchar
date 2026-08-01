@@ -3,8 +3,8 @@
     "prefix": "def",
     "body": [
       "def ${1:name}(${2:arg}: ${3:int}) -> ${4:void}:",
-      "    ${5:return void;}",
-      "."
+      "    ${5:return;}",
+      "::"
     ],
     "description": "Insert a BUCHAR function declaration"
   },
@@ -27,7 +27,7 @@
     "body": [
       "if ${1:condition}:",
       "    ${2:statement;}",
-      "."
+      "::"
     ],
     "description": "Insert an if block"
   },
@@ -36,8 +36,22 @@
     "body": [
       "type ${1:Name} = record:",
       "    ${2:field}: ${3:type} = ${4:value};",
-      "."
+      "::"
     ],
     "description": "Insert a BUCHAR record type declaration"
+  },
+  "Symbolic expression": {
+    "prefix": "expr",
+    "body": [
+      "expr ${1:name}(${2:x}) = ${3:body};"
+    ],
+    "description": "Insert a compile-time symbolic expression declaration"
+  },
+  "Symbolic derivative": {
+    "prefix": "@d",
+    "body": [
+      "@d[${1:x}](${2:expression})"
+    ],
+    "description": "Insert a Symbolic VM derivative operator"
   }
 }

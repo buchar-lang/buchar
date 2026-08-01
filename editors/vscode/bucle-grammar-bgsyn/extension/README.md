@@ -1,40 +1,35 @@
 # BUCLE Grammar (BGSYN)
 
-Syntax highlighting for **BUCLE grammar description** files with the **`.bgsyn`** extension.
+Syntax highlighting and snippets for BUCLE grammar description files with the
+`.bgsyn` extension. Version 0.3.0 follows the canonical lexer in
+`src/compiler/frontend/syntax/syntax_specs.cpp`.
 
-## Supported syntax features
+## Highlighted syntax
 
-- **Includes**: `#include "modules/blocks.bgsyn"`
-- **Nonterminal definitions** with angle brackets: `<name> = ... ;`
-- **Nonterminal references** anywhere in expressions: `<identifier>`
-- **Terminals**: single-quoted and double-quoted strings
-- **Placeholders**: `$` (identifier), `#` (number), `@` (string) — highlighted as language constants
-- **EBNF-ish operators**: `,` (alternative), `[]` (optional), `()` / `{}` for grouping and repetition, `? * +`
-- **Action blocks** after `:`: `{ ... }` blocks containing **AST Assembler** instructions
-  - Opcodes: `CREATE POP PUSH DUP SETA SETB SETC SETNODEA SETNODEB SETNODEC LOG LOGINDENT LOGSTACK LOGREG LOGREGALL`
-  - Registers: `RA RB RC`
-  - AST classes: `*ASTNode`
-  - Fields: `IDENT`, `VALUE`, `NEXT`, etc.
-  - Directions: `UP`, `DOWN` (e.g., `LOGINDENT UP`)
+- `//` line comments and nested `/* ... */` block comments.
+- `#include "file"`, `#include <file>`, and generic `#name` directives.
+- Rule definitions such as `<statement> = ... ;` and nonterminal references.
+- Single- and double-quoted terminals. BGSYN terminal delimiters do not process
+  backslash escapes.
+- Grammar controls: `empty`, `nl`, `cut`, `recover`, `predict`, and `predict!`.
+- Placeholders: `$` (identifier), `#` (number), and `@` (string).
+- Grammar punctuation and quantifiers: `, ; : . = [ ] ( ) * + ? !`.
+- `{ ... }` AST Assembler blocks, including all current opcodes, registers
+  `RA` through `RD`, token ownership modes, node types, fields, and log-indent
+  modes.
 
-> ```json
-> {
->   "files.associations": {
->     "*.syn": "bucle-grammar",
->     "*.syn_mod": "bucle-grammar"
->   }
-> }
-> ```
+The extension intentionally does not colour regex literals, arrows, or braces
+as grammar grouping operators because those constructs are not part of the
+canonical BGSYN lexer specification.
 
-## Dev run
-1. Open this folder in VS Code.
-2. Press **F5** to launch the Extension Development Host.
-3. Open a `*.bgsyn` file (or `examples/example.bgsyn`) and verify the highlighting.
+## Development
 
-## Package a VSIX
-```bash
-npm i -g @vscode/vsce
-vsce package
-code --install-extension bucle-grammar-bgsyn-*.vsix
+Open the `extension` directory in VS Code and press F5 to launch an Extension
+Development Host. Open `examples/example.bgsyn` to inspect the scopes.
+
+To package and install the extension:
+
+```powershell
+vsce package --allow-missing-repository --no-rewrite-relative-links
+code --install-extension .\bucle-grammar-bgsyn-0.3.0.vsix --force
 ```
-

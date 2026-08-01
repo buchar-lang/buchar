@@ -21,6 +21,20 @@
       "    ${1:INSTR}",
       "}"
     ],
-    "description": "Attach an action block"
+    "description": "Attach an AST Assembler code block"
+  },
+  "Mandatory prediction": {
+    "prefix": "predict!",
+    "body": [
+      "predict!"
+    ],
+    "description": "Insert a mandatory predictive fork"
+  },
+  "Recovery boundary": {
+    "prefix": "recover",
+    "body": [
+      "recover('${1:;}', '${2:.}') ${3:<rule>}"
+    ],
+    "description": "Insert a panic-mode recovery boundary"
   }
 }

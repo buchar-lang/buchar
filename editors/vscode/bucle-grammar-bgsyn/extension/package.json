@@ -1,8 +1,8 @@
 {
   "name": "bucle-grammar-bgsyn",
   "displayName": "BUCLE Grammar (BGSYN)",
-  "description": "Syntax highlighting for BUCLE grammar description files (.bgsyn).",
-  "version": "0.2.1",
+  "description": "Lexer-aligned syntax highlighting and snippets for BUCLE grammar description files (.bgsyn).",
+  "version": "0.3.0",
   "publisher": "nbcf",
   "engines": {
     "vscode": "^1.85.0"
@@ -38,9 +38,5 @@
         "path": "./snippets/bucle-grammar.json"
       }
     ]
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://example.com/nbcf/bucle-grammar-bgsyn"
   }
 }

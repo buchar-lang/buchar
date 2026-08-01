@@ -1,26 +1,91 @@
 # BUCHAR Language
 
-Syntax highlighting for **BUCHAR** source files with the **`.bu`** extension.
+Grammar-aware syntax highlighting for BUCHAR **`.bu`** source files and
+Symbolic VM **`.buex`** expression modules.
 
-## Supported syntax features
+## Runtime and compile-time colour model
 
-- `#` line comments and `/* ... */` block comments
-- String literals, numeric literals, booleans, and symbolic `@...` forms
-- Declaration keywords such as `module`, `import`, `let`, `var`, `def`, `type`, `record`, `basedim`, `dim`, `unit`, and `rules`
-- Control keywords such as `if`, `else`, `while`, `for`, `match`, `case`, `return`, `break`, and `continue`
-- Primitive, collection, function, quantity, and expression type keywords
-- Common BUCHAR operators, statement terminators, and block terminators
+BUCHAR has two visibly different code systems, and this extension gives each a
+different family of TextMate scopes:
 
-## Dev run
+| Source construct | Meaning | Primary TextMate scope |
+| --- | --- | --- |
+| `def f(...)` | Runtime function declaration | `entity.name.function.buchar` |
+| `expr f(...) = ...;` | Compile-time symbolic declaration | `entity.name.function.preprocessor.symbolic.buchar` |
+| `@d[x](f)` | Compile-time Symbolic VM operator | `support.function.builtin.symbolic.buchar` |
+| `@` | Symbolic VM sigil | `punctuation.definition.function.symbolic.buchar` |
+| `print(...)` | Runtime builtin call | `support.function.builtin.buchar` |
+
+The distinction is structural. The grammar accepts one generic Symbolic VM
+form, `@name[parameters](operands)`, so every operator keeps the symbolic colour
+without duplicating the compiler's operator table in this extension. The
+compiler remains responsible for deciding whether a name is a recognised
+operator and whether its parameters and operands are valid.
+
+Current Symbolic VM names include `d`, `integrate`, `series`, `solve`,
+`simplify`, `expand`, `factor`, `canonical`, `collect`, `coefficient`,
+`substitute`, `eval`, `text`, `latex`, `units`, `dimension`, `snapshot`, `save`,
+`load`, and `log`.
+
+Most VS Code themes already render the standard function, preprocessor, and
+support-function scopes differently. For stronger and predictable contrast,
+add this optional palette to user settings:
+
+```json
+"editor.tokenColorCustomizations": {
+  "textMateRules": [
+    {
+      "scope": "keyword.control.directive.symbolic.buchar",
+      "settings": { "foreground": "#C586C0", "fontStyle": "bold" }
+    },
+    {
+      "scope": "entity.name.function.preprocessor.symbolic.buchar",
+      "settings": { "foreground": "#DCDCAA", "fontStyle": "italic" }
+    },
+    {
+      "scope": [
+        "punctuation.definition.function.symbolic.buchar",
+        "support.function.builtin.symbolic.buchar"
+      ],
+      "settings": { "foreground": "#4EC9B0", "fontStyle": "bold" }
+    }
+  ]
+}
+```
+
+## Supported syntax
+
+- Nested `/* ... */` block comments and `#` line comments
+- Strings, numeric literals, booleans, and builtin constants
+- Runtime declarations, function names, type names, modules, dimensions, and
+  units
+- Dedicated `expr` declaration names and formal parameters
+- Generic Symbolic VM `@name` operators, including future operator names
+- Primitive, collection, quantity, reference, and function types
+- Runtime builtins, user calls, member calls, and properties
+- Current operators, `;` statement terminators, and `::` block terminators
+- Bracket pairing and BUCHAR block indentation
+
+## Install
+
+Install the prepared package from this directory:
+
+```powershell
+code --install-extension buchar-language-bu-0.2.1.vsix --force
+```
+
+The repository-level `install_to_vsc.bat` performs that command when the VSIX is
+present and otherwise falls back to copying the unpacked extension.
+
+## Develop and package
 
 1. Open this folder in VS Code.
 2. Press **F5** to launch the Extension Development Host.
-3. Open a `*.bu` file or `examples/example.bu`.
+3. Open `examples/example.bu` and use **Developer: Inspect Editor Tokens and
+   Scopes** to inspect the runtime/symbolic distinction.
 
-## Package a VSIX
+Create the installation package with:
 
-```bash
-npm i -g @vscode/vsce
-vsce package
-code --install-extension buchar-language-bu-*.vsix
+```powershell
+vsce package --allow-missing-repository --no-rewrite-relative-links --out buchar-language-bu-0.2.1.vsix
 ```
