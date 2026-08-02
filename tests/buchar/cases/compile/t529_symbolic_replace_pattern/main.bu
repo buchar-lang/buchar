@@ -1,0 +1,58 @@
+# Symbolic VM (3-2I): @replace, the syntactic pattern matcher.
+#
+# The surface follows @solve's rather than @substitute's, and for a grammatical
+# reason (DG-3-K): a symbolic parameter key is a single identifier terminal, so
+# a pattern cannot be written as one. What can hold a pattern is an operand, and
+# `==` is the lowest-precedence expression operator, so a whole rule is one
+# ordinary expression with no grammar of its own. The brackets therefore carry
+# the pattern variables and the operands after the first carry the rules.
+#
+# @replace is deliberately syntactic: it matches the term as *written*, and it
+# neither simplifies its subject nor its result. That is what makes it compose
+# over @simplify rather than inside it — a pattern written against the shape the
+# programmer can see must not be tried against a canonicalised one.
+expr pair(x, y)   = sin(x) + cos(y);
+expr square(x)    = sin(x)*sin(x);
+expr sum3(x, y, z) = x + y + z;
+
+# A literal pattern binds nothing and matches only itself. Note the `0 +`: no
+# implicit simplify, on either side of the operator.
+print(@text(@replace(pair(x, y), sin(x) == 0.)));
+
+# A pattern variable matches any subterm, wherever the shape occurs.
+print(@text(@replace[A](pair(x, y), sin(A) == A)));
+print(@text(@replace[A](pair(x, y), cos(A) == A^2.)));
+
+# A repeat occurrence must agree with what the first one bound, compared by
+# canonical key rather than by pointer.
+print(@text(@replace[A](square(x), A*A == A^2.)));
+print(@text(@replace[A](pair(x, y), A + A == 2.*A)));
+
+# Rules are tried in written order and the first match wins, so this pair is
+# not commutative and is not meant to be.
+print(@text(@replace[A](pair(x, y), sin(A) == 1., sin(A) == 2.)));
+
+# Single-pass and non-repeating — Wolfram's ReplaceAll, not ReplaceRepeated.
+# A rule whose replacement re-creates its own pattern terminates because the
+# instantiated replacement is never walked again.
+print(@text(@replace[A](pair(x, y), sin(A) == sin(A))));
+print(@text(@replace[A](pair(x, y), sin(A) == sin(sin(A)))));
+
+# The term is matched as written, and `x + y + z` is `(x + y) + z`. Binding A to
+# a whole subtree is what the operator is for; the alternative would be to
+# canonicalise first, which is what @simplify is for.
+print(@text(@replace[A, B](sum3(x, y, z), A + B == A * B)));
+
+# Composition, in the documented direction: @simplify decides the shape of what
+# @replace produced. The reverse order is a different question and gives a
+# different answer, which is the point of keeping the two operators separate.
+print(@text(@simplify(@replace[A](pair(x, y), sin(A) == A))));
+
+# A pattern that matches nothing returns the operand unchanged — not an error,
+# for the reason a vacuous @substitute key is not (DG-3-E3): whether a shape
+# occurs is a computed property of the operand, not a statement of intent.
+print(@text(@replace[A](pair(x, y), tan(A) == A)));
+print(@text(@replace[A](pair(x, y), sin(A)*cos(A) == 0.)));
+
+# Idempotent where the rule removes its own pattern.
+print(@text(@replace[A](@replace[A](pair(x, y), sin(A) == A), sin(A) == A)));

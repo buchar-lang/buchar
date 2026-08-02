@@ -1,0 +1,44 @@
+# Symbolic VM (3-2I): the matcher's deliberate limits, pinned rather than only
+# described.
+#
+# `Add` and `Mul` are n-ary and unordered, so matching them in full generality
+# is associative-commutative matching: exponential in the worst case, and its
+# failure mode is a compile that does not finish. What the matcher does instead
+# is a single first-fit pass — the pattern's arguments are tried
+# most-constrained-first, and each takes the first still-unclaimed subject
+# argument it matches, with no backtracking.
+#
+# These are limits, not defects, and they will be experienced as surprises by
+# someone who expects a CAS. That is exactly why they have a case: a limit
+# nobody wrote down is rediscovered as a bug report.
+expr sum3(x, y, z) = x + sin(y) + z;
+expr pair(x, y)    = x + y;
+expr prod(x, y)    = x * y * z;
+
+# THE AC LIMIT. Both `sin(y)` and `z` are summands of this expression, and the
+# rule still does not fire: as written the term is `(x + sin(y)) + z`, so the
+# two are not siblings. Reassociating to bring them together is the search this
+# matcher does not do.
+print(@text(@replace[A](sum3(x, y, z), sin(A) + z == A)));
+
+# The same shape at a depth where the two parts *are* siblings does fire, which
+# is what makes the limit structural rather than arbitrary.
+print(@text(@replace[A](sum3(x, y, z), x + sin(A) == A)));
+
+# ARITY MUST AGREE. A two-argument pattern against a two-argument node, where
+# one argument happens to be the nested sum, binds the whole subtree.
+print(@text(@replace[A, B](sum3(x, y, z), A + B == A * B)));
+
+# MOST-CONSTRAINED-FIRST. The ground `sin(x)` claims its match before the
+# variable `A` can absorb it, which is the ordering heuristic that lets a single
+# greedy pass succeed here at all.
+print(@text(@replace[A](sin(y) + sin(x), sin(A) + sin(x) == A)));
+
+# NO BACKTRACKING, and this is the honest failure. `A + A` cannot match a sum of
+# two different summands, so the whole rule declines rather than trying another
+# assignment.
+print(@text(@replace[A](pair(x, y), A + A == 2.*A)));
+
+# Products behave the same way, for the same reason.
+print(@text(@replace[A, B](prod(x, y), A * B == A^B)));
+print(@text(@replace[A](prod(x, y), A * A == A^2.)));

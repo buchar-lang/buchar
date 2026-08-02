@@ -1,0 +1,13 @@
+0 + cos(y)
+x + cos(y)
+sin(x) + y^2
+sin(x)^2
+sin(x) + cos(y)
+1 + cos(y)
+sin(x) + cos(y)
+sin(sin(x)) + cos(y)
+(x + y) * z
+cos(y) + x
+sin(x) + cos(y)
+sin(x) + cos(y)
+x + cos(y)

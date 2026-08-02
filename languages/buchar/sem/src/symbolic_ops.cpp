@@ -173,6 +173,26 @@ const std::vector<OperatorSig>& table() {
            { positional(BinderRule::RequireEq, true, true) },
            "substitute values for the named symbols"),
 
+        // `@replace` is `@substitute` generalised from a symbol to a shape, and
+        // its surface follows `@solve`'s rather than `@substitute`'s for a
+        // grammatical reason (BUCHAR/3-2I, DG-3-K): a parameter key is a single
+        // identifier terminal, so a pattern cannot be written as one. What can
+        // hold a pattern is an operand, and `==` is the lowest-precedence
+        // expression operator, so a whole rule is one ordinary expression. The
+        // brackets therefore carry the pattern variables — bare, repeatable,
+        // exactly `@solve`'s slot — and the operands after the first carry the
+        // rules.
+        //
+        // The one irregularity, stated because it is the only place the
+        // operand list is not uniform: operand 1 is the expression being
+        // rewritten and operands 2..n are the rules.
+        op("replace", algebraicResult(), 1, 64,
+           { positional(BinderRule::RequireNone, /*required*/false,
+                        /*repeatable*/true) },
+           "rewrite by pattern; the bracketed names are the pattern variables "
+           "and the operands after the first are 'pattern == replacement' "
+           "rules: '@replace[A](e, sin(A)^2. == 1. - cos(A)^2.)'"),
+
         op("eval", evaluatedResult(), 1, 1,
            { positional(BinderRule::RequireEq, true, true) },
            "evaluate; a proper subset of free variables yields a new symbolic "

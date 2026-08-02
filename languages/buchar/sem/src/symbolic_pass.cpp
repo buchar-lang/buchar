@@ -6,6 +6,7 @@
 
 #include <bucle/langs/buchar/symbolic/symbolic_pass.hpp>
 
+#include <bucle/langs/buchar/symbolic/symbolic_match.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_ops.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_poly.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_rewrite.hpp>
@@ -859,6 +860,87 @@ bool readSubstitutions(const BaseASTNode& symNode, const TermPtr& operand, VM& C
         const TermPtr value = termFromAst(*p.value, C, env, Position::Value);
         if (!value) return false;
         out.emplace(p.key, value);
+    }
+    return true;
+}
+
+// ── `@replace`: reading pattern variables and rewrite rules ──────────────────
+
+// The bracketed names. A repeatable slot accepts a key twice by construction, so
+// the duplicate is caught here exactly as `@collect`'s is; and unlike
+// `@collect`, a name that names nothing in the operand is not merely accepted
+// but expected — a pattern variable's whole job is to stand for something the
+// operand has and the rule does not name.
+bool readPatternVariables(const BaseASTNode& symNode, VM& C,
+                          std::set<std::string>& out) {
+    for (const auto& p : readParams(symNode)) {
+        if (!out.insert(p.key).second) {
+            C.error(symNode, "'@replace' names the pattern variable '" + p.key +
+                             "' twice; each variable may appear once");
+            return false;
+        }
+    }
+    return true;
+}
+
+// Read `pattern == replacement` out of one rule operand.
+//
+// The `==` is not a comparison here and is not evaluated as one: it is the
+// spelling a rewrite rule has, chosen because it is the lowest-precedence
+// expression operator and therefore lets a whole rule be one operand with no
+// grammar of its own (DG-3-K). Saying so in the diagnostic matters — a reader
+// who thinks it is a comparison will expect a boolean.
+bool readRewriteRule(const BaseASTNode& ruleNode, const std::set<std::string>& vars,
+                     VM& C, Env& env, Rule& out) {
+    if (!isNodeType(ruleNode, "BinaryOpASTNode") ||
+        scalarOf(ruleNode, "op") != "==") {
+        C.error(ruleNode, "each operand of '@replace' after the first must be a "
+                          "rewrite rule written 'pattern == replacement'");
+        return false;
+    }
+
+    const BaseASTNode* lhs = childOf(ruleNode, "LHS");
+    const BaseASTNode* rhs = childOf(ruleNode, "RHS");
+    if (!lhs || !rhs) return false;
+
+    // Both sides are read in the site's `env` and in value position, for the
+    // reason `@substitute`'s spec values are: a rule may mention the enclosing
+    // declaration's formals and any captured constant, but a bare symbolic
+    // declaration name would splice a body whose formals this site would
+    // capture, and that is refused with the existing reference-position
+    // diagnostic rather than silently.
+    out.pattern = termFromAst(*lhs, C, env, Position::Value);
+    if (!out.pattern) return false;
+    out.replacement = termFromAst(*rhs, C, env, Position::Value);
+    if (!out.replacement) return false;
+
+    // A bare variable matches every subterm at the first node it is tried, so
+    // the rule would replace the whole expression and nothing else could ever be
+    // reached. It is always a mistake, and it has an exact repair.
+    if (out.pattern->kind == TermKind::Sym &&
+        vars.count(out.pattern->name) != 0) {
+        C.error(ruleNode, "the pattern '" + out.pattern->name +
+                          "' is a bare pattern variable, so it matches the whole "
+                          "expression; use '@substitute[" + out.pattern->name +
+                          " = ...]' to bind a symbol");
+        return false;
+    }
+
+    // A variable the pattern never binds cannot be instantiated, so the
+    // replacement would carry a free symbol that looks like a value and is not.
+    // Unlike a vacuous @substitute key (DG-3-E3), this is a statement of intent
+    // that cannot be satisfied by any operand whatsoever, so it is an error.
+    std::set<std::string> patternSymbols;
+    std::set<std::string> replacementSymbols;
+    collectSymbols(out.pattern, patternSymbols);
+    collectSymbols(out.replacement, replacementSymbols);
+    for (const auto& name : replacementSymbols) {
+        if (vars.count(name) == 0) continue;          // an ordinary free symbol
+        if (patternSymbols.count(name) != 0) continue;
+        C.error(ruleNode, "the pattern variable '" + name + "' occurs in the "
+                          "replacement but not in the pattern, so nothing would "
+                          "bind it");
+        return false;
     }
     return true;
 }
@@ -1825,6 +1907,36 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         // the programmer wrote with the subtrees swapped in, and `@simplify`
         // composes over it — the same division of labour `@text` observes.
         out = AlgebraicResult{ substituteSymbols(operand, bindings) };
+        return Eval::Ok;
+    }
+
+    if (opName == "replace") {
+        // No stage guard, for `@substitute`'s reason: no observable effect and
+        // no resolved type, so it is correct in whichever stage reaches it.
+        std::set<std::string> vars;
+        if (!readPatternVariables(symNode, C, vars)) return Eval::Failed;
+
+        if (operands.size() < 2) {
+            C.error(symNode, "'@replace' needs at least one rewrite rule: write "
+                             "'@replace[A](expr, pattern == replacement)'");
+            return Eval::Failed;
+        }
+
+        std::vector<Rule> rules;
+        rules.reserve(operands.size() - 1);
+        for (std::size_t i = 1; i < operands.size(); ++i) {
+            Rule rule;
+            if (!readRewriteRule(*operands[i], vars, C, env, rule))
+                return Eval::Failed;
+            rules.push_back(std::move(rule));
+        }
+
+        // No implicit simplify, on either side of the operator. The subject is
+        // matched as written so a pattern meets the shape the programmer sees,
+        // and the result is returned as rewritten so `@simplify` composes over
+        // `@replace` rather than deciding for it — the same division of labour
+        // `@substitute` and `@text` already observe.
+        out = AlgebraicResult{ applyRules(operand, rules, vars) };
         return Eval::Ok;
     }
 

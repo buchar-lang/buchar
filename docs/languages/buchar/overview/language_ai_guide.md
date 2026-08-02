@@ -956,6 +956,45 @@ Rules worth knowing:
   leaves and `R` and `phi` arrive as the new declaration's formals. That is the
   point of it.
 
+### Rewriting by shape — `@replace`
+
+`@substitute` generalised from a symbol to a shape. The bracketed names are the
+**pattern variables**; the operands after the first are `pattern == replacement`
+**rules**, tried in written order with the first match winning.
+
+```buchar
+expr pair(x, y) = sin(x) + cos(y);
+
+@text(@replace[A](pair(x, y), sin(A) == A))        # x + cos(y)
+@text(@replace(pair(x, y), sin(x) == 0.))          # 0 + cos(y)  — no implicit simplify
+@text(@replace[A](pair(x, y), sin(A) == 1., sin(A) == 2.))   # 1 + cos(y)
+```
+
+The surface follows `@solve`'s rather than `@substitute`'s because a parameter
+key is a single identifier, so a pattern cannot be one — `@replace[sin(A) = A]`
+does not parse. The `==` is punctuation that already exists, not a comparison,
+and is never evaluated as one.
+
+Rules worth knowing:
+
+- **Syntactic, over the term as written.** No implicit simplify on either side,
+  so it composes over `@simplify`: `@simplify(@replace[...](e, r))`. Note that
+  `x + y + z` is `(x + y) + z`, so `A + B` binds `A` to the nested sum.
+- **Single-pass and non-repeating** — `ReplaceAll`, not `ReplaceRepeated`. A
+  replacement is never descended into, so `sin(A) == sin(sin(A))` terminates and
+  no two rules can oscillate.
+- **A repeat variable must agree with itself**, by canonical key: `A + A`
+  matches `sin(x) + sin(x)` and refuses `sin(x) + cos(y)`.
+- **Sums and products match by first fit, no backtracking, exact arity.** This
+  is the AC-matching refusal: in `x + sin(y) + z`, the rule `sin(A) + z == A`
+  does *not* fire, because as written the term is `(x + sin(y)) + z` and the two
+  summands are not siblings. Reach for `@simplify` when the question is
+  algebraic.
+- **Five errors, none of them satisfiable by any operand**: an operand that is
+  not a `pattern == replacement` rule, no rule at all, a bare pattern variable as
+  a pattern (use `@substitute`), a replacement variable the pattern never binds,
+  and a variable named twice. A rule that merely *matches nothing* is accepted.
+
 ### `@simplify` and `@canonical` — evaluated
 
 Both run on one engine and differ in whether the answer is chosen or fixed.
@@ -978,8 +1017,21 @@ Both run on one engine and differ in whether the answer is chosen or fixed.
 The Symbolic VM prepares expressions for **numerical evaluation**, so speed and
 accuracy rank above readability — expanding `(x + y)^2` would add operations and
 a cancellation hazard at `x ≈ -y`. Atoms are canonicalised inside, so
-`sin(x + x)` and `sin(2*x)` are the same atom and cancel. Functional identities
-are out of reach: `sin(x)^2 + cos(x)^2` is unchanged (needs BUCHAR-3-2I).
+`sin(x + x)` and `sin(2*x)` are the same atom and cancel.
+
+The Pythagorean identity is applied by the same layer, so all three of
+`@simplify`, `@canonical` and `@expand` see it:
+
+```buchar
+@simplify(sin(x)^2. + cos(x)^2.)            # 1
+@simplify(a*sin(x)^2. + a*cos(x)^2. + b)    # a + b
+@simplify(sin(2.*x)^2. + cos(x + x)^2.)     # 1  — same atom
+@simplify(sin(x)^2. + 2.*cos(x)^2.)         # unchanged — not the identity
+```
+
+It is a monomial-map lookup, not a `@replace` rule: the second line has three
+summands, which is the AC-matching the matcher refuses. Only an exponent of
+exactly `2` participates.
 
 ### `@simplify[goal = ...]` — which criterion ranks the candidates
 

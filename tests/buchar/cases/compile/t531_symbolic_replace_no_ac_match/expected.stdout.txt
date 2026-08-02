@@ -1,0 +1,7 @@
+x + sin(y) + z
+y + z
+(x + sin(y)) * z
+y
+x + y
+(x * y)^z
+x * y * z

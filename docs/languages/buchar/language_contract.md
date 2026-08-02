@@ -621,6 +621,8 @@ spelled `@integrate`.
 | `@collect[x, y](expr)` | Group by the powers of the named symbols |
 | `@coefficient[x:2, y](expr)` | The coefficient of one power product |
 | `@substitute[x=a, y=b](expr)` | Explicit symbolic substitution |
+| `@replace[A](expr, sin(A) == A)` | Rewrite by pattern; bracketed names are the pattern variables |
+| `@replace[A, B](expr, r1, r2)` | Same, with several rules tried in written order |
 | `@series[x=p, order=n](expr)` | Taylor expansion |
 | `@eval[a=2., b=-5.](expr)` | Named evaluation / partial application |
 | `@text(expr)` | Symbolic expression → plain-text string |
@@ -820,6 +822,79 @@ to stay uniform, because varying it per term is the error the technique exists t
 prevent. The cost is that a misspelled key is a silent no-op, which is what every
 CAS does; `@text` makes the result inspectable.
 
+### Rewriting by shape: the `@replace` rule
+
+Since BUCHAR-3-2I the VM also **evaluates `@replace`**, which is `@substitute`
+generalised from a symbol to a shape.
+
+```buchar
+expr pair(x, y) = sin(x) + cos(y);
+
+@replace[A](pair(x, y), sin(A) == A)          # x + cos(y)
+@replace(pair(x, y), sin(x) == 0.)            # 0 + cos(y)   — no implicit simplify
+@replace[A](pair(x, y), sin(A) == 1., sin(A) == 2.)   # 1 + cos(y)   — first rule wins
+```
+
+**The surface follows `@solve`'s, and the reason is grammatical.** A symbolic
+parameter key is a single identifier terminal, so a pattern cannot be written as
+a key — `@replace[sin(A) = A]` has no production. What *can* hold a pattern is an
+operand, and `==` is the lowest-precedence expression operator, so a whole rule
+is one ordinary expression needing no grammar of its own. The brackets therefore
+carry the **pattern variables** and the operands after the first carry the
+**rules**. This is the one operator whose operand list is not uniform: operand 1
+is the expression being rewritten, operands 2..n are the rules.
+
+The `==` is not a comparison and is never evaluated as one. It is punctuation
+that already parses.
+
+**Matching is syntactic, over the term as written.** `@replace` neither
+simplifies its subject nor its result, which is what makes it compose *over*
+`@simplify` rather than inside it: a pattern written against the shape the
+programmer can see must not be tried against a canonicalised one. A consequence
+worth internalising is that `x + y + z` is `(x + y) + z`, so `A + B` binds `A` to
+the whole nested sum.
+
+**Matching is simultaneous, single-pass and non-repeating** — Wolfram's
+`ReplaceAll`, not `ReplaceRepeated`, and the discipline `@substitute` settled on.
+At each node the rules are tried in written order, the first match wins, and the
+instantiated replacement is **not** descended into. No rule ever sees its own
+output or another rule's, so termination is structural rather than a step limit
+and no pair of rules can oscillate however they are written.
+
+A pattern variable matches any subterm the first time and must agree with itself
+thereafter, compared by canonical key: `A + A` matches `sin(x) + sin(x)` and
+refuses `sin(x) + cos(y)`.
+
+**Sums and products are matched by first fit, without backtracking, and that is
+a permanent limit.** `Add` and `Mul` are n-ary and unordered, so matching them in
+full generality is associative-commutative matching — exponential in the worst
+case, with a compile that does not finish as its failure mode. Instead the
+pattern's arguments are tried most-constrained-first (those containing no pattern
+variable first, each group in canonical-key order) and each claims the first
+still-unclaimed subject argument it matches. Arity must agree exactly. So:
+
+```buchar
+expr sum3(x, y, z) = x + sin(y) + z;
+
+@replace[A](sum3(x, y, z), sin(A) + z == A)   # unchanged — see below
+@replace[A](sum3(x, y, z), x + sin(A) == A)   # y + z
+```
+
+Both `sin(y)` and `z` are summands of the first expression and the rule still
+does not fire, because as written the term is `(x + sin(y)) + z` and the two are
+not siblings. Reassociating to bring them together is the search this matcher
+does not do. Use `@simplify` when an algebraic answer is wanted; `@replace`
+answers a syntactic question.
+
+Five things are errors rather than silent no-ops, because none of them can be
+satisfied by any operand whatsoever: an operand after the first that is not a
+`pattern == replacement` rule; no rule at all; a **bare pattern variable** as a
+pattern (it matches everything, and `@substitute` is the operator for binding a
+symbol); a pattern variable occurring in a replacement but in no pattern (nothing
+would bind it); and a pattern variable named twice. A rule that simply **matches
+nothing** is accepted and does nothing, for the reason a vacuous `@substitute`
+key is: whether a shape occurs is a computed property of the operand.
+
 ### Simplification and canonical form: the `@simplify` / `@canonical` rule
 
 Since BUCHAR-3-2F the VM also **evaluates `@canonical`**, and `@simplify` is
@@ -925,12 +1000,33 @@ deliberately not one more: exponents of a common base add, and `(b^p)^q` is
 precondition. Division is inside the polynomial view (`x / y` is `x * y^-1`), so
 `x / y - x / y` is `0` and `x * y / y` is `x`.
 
-Two limits are deliberate. **Functional identities are out of reach**:
-`sin(x)^2 + cos(x)^2` is unchanged, because recognising it needs a pattern
-matcher rather than a normal form (BUCHAR-3-2I). And a subexpression that would
-expand past an internal budget is taken as an atom instead, which leaves the
-result *equal* to the input and merely less normalised — the failure mode
-degrades the normalisation, never the meaning.
+**Functional identities.** Since BUCHAR-3-2I the decision layer also applies the
+Pythagorean identity, so `sin(u)^2 + cos(u)^2` is `1` to `@simplify`,
+`@canonical` and `@expand` alike:
+
+```buchar
+@simplify(sin(x)^2. + cos(x)^2.)                  # 1
+@simplify(a*sin(x)^2. + a*cos(x)^2. + b)          # a + b
+@simplify(sin(2.*x)^2. + cos(x + x)^2.)           # 1   — same atom
+@simplify(sin(x)^2. + 2.*cos(x)^2.)               # unchanged — not the identity
+```
+
+It is **not** implemented with the `@replace` matcher, and the reason is the
+limit that section describes: finding those two summands among the summands of a
+larger sum is associative-commutative matching. Over the monomial map it is a
+lookup — erase `R*sin(u)^2` and `R*cos(u)^2` when they share a remainder *and* a
+coefficient, add `R` — which is exactly why the second line above reduces and a
+matcher could not have reduced it. It lives in the decision layer rather than in
+`@simplify` alone because `@canonical` is the equality test, and an equality test
+that cannot decide this identity is wrong about a class of expressions rather
+than merely conservative about them. Only an exponent of exactly `2`
+participates: `sin(u)^4 + cos(u)^4` is a different identity and would have to
+earn its own rule.
+
+One limit remains deliberate: a subexpression that would expand past an internal
+budget is taken as an atom instead, which leaves the result *equal* to the input
+and merely less normalised — the failure mode degrades the normalisation, never
+the meaning.
 
 ### Reading the expansion: `@expand`, `@collect`, `@coefficient`
 

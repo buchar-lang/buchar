@@ -75,7 +75,33 @@ struct Poly {
 // exponent) cause an oversized subexpression to be taken as an atom as well;
 // the result is still *equal* to the input, just less canonical. That is the
 // deliberate failure mode — degrade the normalisation, never the meaning.
+//
+// Since BUCHAR/3-2I this entry point also applies the functional identities
+// below, so every consumer of the polynomial view agrees about what is equal to
+// what. See reduceFunctionalIdentities.
 Poly toPoly(const TermPtr& t);
+
+// The built-in identity table (BUCHAR/3-2I, decision gate DG-3-L option B).
+//
+// WHY IT IS HERE AND NOT IN THE MATCHER. `sin(u)^2 + cos(u)^2 → 1` looks like a
+// pattern-matching problem and is not one: finding those two summands among the
+// summands of a larger sum is associative-commutative matching, which is
+// exponential in general and explicitly out of scope for symbolic_match. Over
+// the monomial map it is a lookup — erase `R*sin(u)^2` and `R*cos(u)^2` when
+// they share a remainder and a coefficient, and add `R` — which is why
+// `a*sin(x)^2 + a*cos(x)^2 + b` reduces here and could not there.
+//
+// WHY IT IS IN THE DECISION LAYER RATHER THAN THE PRESENTATION LAYER. Because
+// the question it answers is "are these equal", not "how should this be
+// spelled". `@canonical` is documented as the equality test, and an equality
+// test that cannot see the Pythagorean identity is wrong about a class of
+// expressions rather than merely conservative about them. `@expand` follows it,
+// as the note above requires anything changing the canonical form to consider.
+//
+// Applied to a fixed point: each reduction removes two monomials and adds one,
+// so the map strictly shrinks and the loop terminates, and a second call finds
+// nothing left to do — which is what keeps `@simplify` idempotent.
+void reduceFunctionalIdentities(Poly& p);
 
 // Rebuild a term. The result is passed through simplify() on the way out so it
 // obeys exactly the ordering and placement conventions every other term in the

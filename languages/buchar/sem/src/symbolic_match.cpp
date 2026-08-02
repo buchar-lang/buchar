@@ -1,0 +1,185 @@
+// =============================================
+// File: languages\buchar\sem\src\symbolic_match.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+#include <bucle/langs/buchar/symbolic/symbolic_match.hpp>
+
+#include <algorithm>
+#include <cstddef>
+#include <map>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace bucle::langs::buchar::symbolic {
+
+namespace {
+
+bool isPatternVariable(const TermPtr& t, const std::set<std::string>& vars) {
+    return t && t->kind == TermKind::Sym && vars.count(t->name) != 0;
+}
+
+// True when `t` contains a pattern variable anywhere. Used to order a sum's or
+// product's arguments most-constrained-first: an argument with no variable in it
+// can only match one thing, so letting it choose before a variable does is what
+// keeps the single greedy pass from spending its one chance badly.
+bool containsVariable(const TermPtr& t, const std::set<std::string>& vars) {
+    if (!t) return false;
+    if (isPatternVariable(t, vars)) return true;
+    for (const auto& a : t->args)
+        if (containsVariable(a, vars)) return true;
+    return false;
+}
+
+// The argument order the greedy pass walks: ground patterns first, then those
+// carrying variables, each group ordered by canonical key. Both halves are
+// content-determined, so the two compilation modes cannot disagree about which
+// assignment was found (rule P6).
+std::vector<TermPtr> constrainedOrder(const std::vector<TermPtr>& args,
+                                      const std::set<std::string>& vars) {
+    std::vector<TermPtr> out = args;
+    std::stable_sort(out.begin(), out.end(),
+                     [&](const TermPtr& a, const TermPtr& b) {
+                         const bool va = containsVariable(a, vars);
+                         const bool vb = containsVariable(b, vars);
+                         if (va != vb) return !va;
+                         return canonicalKey(a) < canonicalKey(b);
+                     });
+    return out;
+}
+
+bool matchArgsInOrder(const std::vector<TermPtr>& pattern,
+                      const std::vector<TermPtr>& subject,
+                      const std::set<std::string>& vars,
+                      std::map<std::string, TermPtr>& bindings) {
+    if (pattern.size() != subject.size()) return false;
+    for (std::size_t i = 0; i < pattern.size(); ++i)
+        if (!matchTerm(pattern[i], subject[i], vars, bindings)) return false;
+    return true;
+}
+
+// First-fit assignment for the two unordered kinds. Each pattern argument claims
+// the first still-unclaimed subject argument it matches; a claim is never given
+// back. See the header for why the search stops there.
+bool matchUnordered(const TermPtr& pattern, const TermPtr& subject,
+                    const std::set<std::string>& vars,
+                    std::map<std::string, TermPtr>& bindings) {
+    if (pattern->args.size() != subject->args.size()) return false;
+
+    const std::vector<TermPtr> patternArgs = constrainedOrder(pattern->args, vars);
+    const std::vector<TermPtr> subjectArgs = constrainedOrder(subject->args, vars);
+    std::vector<bool> claimed(subjectArgs.size(), false);
+
+    for (const auto& p : patternArgs) {
+        bool matched = false;
+        for (std::size_t i = 0; i < subjectArgs.size() && !matched; ++i) {
+            if (claimed[i]) continue;
+            // Match into a copy: a partial match must not leave a binding behind
+            // for the next candidate to trip over.
+            std::map<std::string, TermPtr> trial = bindings;
+            if (!matchTerm(p, subjectArgs[i], vars, trial)) continue;
+            bindings = std::move(trial);
+            claimed[i] = true;
+            matched = true;
+        }
+        if (!matched) return false;
+    }
+    return true;
+}
+
+} // namespace
+
+bool matchTerm(const TermPtr& pattern, const TermPtr& subject,
+               const std::set<std::string>& vars,
+               std::map<std::string, TermPtr>& bindings) {
+    if (!pattern || !subject) return false;
+
+    // A pattern variable matches anything the first time and itself thereafter.
+    // Consistency is decided by canonicalKey rather than by pointer, so two
+    // structurally equal subterms built at different sites still agree.
+    if (isPatternVariable(pattern, vars)) {
+        const auto it = bindings.find(pattern->name);
+        if (it == bindings.end()) {
+            bindings.emplace(pattern->name, subject);
+            return true;
+        }
+        return canonicalKey(it->second) == canonicalKey(subject);
+    }
+
+    if (pattern->kind != subject->kind) return false;
+
+    switch (pattern->kind) {
+        case TermKind::Num:
+            // Exact comparison: these are compiler-synthesised constants written
+            // in the source, not measurements, and a pattern that meant "near"
+            // would have to say how near.
+            return pattern->number == subject->number;
+
+        case TermKind::Sym:
+            return pattern->name == subject->name;
+
+        case TermKind::Call:
+            if (pattern->name != subject->name) return false;
+            // A call's arguments are positional, so they match in order however
+            // the surrounding sum or product behaves.
+            return matchArgsInOrder(pattern->args, subject->args, vars, bindings);
+
+        case TermKind::Pow:
+            return matchArgsInOrder(pattern->args, subject->args, vars, bindings);
+
+        case TermKind::Add:
+        case TermKind::Mul:
+            return matchUnordered(pattern, subject, vars, bindings);
+    }
+    return false;
+}
+
+TermPtr applyRules(const TermPtr& t, const std::vector<Rule>& rules,
+                   const std::set<std::string>& vars) {
+    if (!t || rules.empty()) return t;
+
+    // Rules are tried in the order they were written, and the first match wins.
+    // Written order is a rule the caller controls, unlike any ordering this unit
+    // could invent, and it is the one a reader of the call site expects.
+    for (const auto& rule : rules) {
+        std::map<std::string, TermPtr> bindings;
+        if (!matchTerm(rule.pattern, t, vars, bindings)) continue;
+        // The replacement is instantiated and handed back without being walked:
+        // this is where "a rule never sees its own output" is enforced.
+        return substituteSymbols(rule.replacement, bindings);
+    }
+
+    if (t->args.empty()) return t;
+
+    // No rule applied here, so try the children. Terms are structurally shared,
+    // so a subtree nothing matched is handed back by pointer rather than rebuilt
+    // — a `@replace` that matches nothing returns its operand's identity, not an
+    // equal copy.
+    std::vector<TermPtr> args;
+    args.reserve(t->args.size());
+    bool changed = false;
+    for (const auto& a : t->args) {
+        TermPtr rewritten = applyRules(a, rules, vars);
+        changed = changed || (rewritten != a);
+        args.push_back(std::move(rewritten));
+    }
+    if (!changed) return t;
+
+    // Rebuilt through the plain constructors, which do not normalise. `@replace`
+    // changes the shapes its rules name and nothing else; `@simplify` remains
+    // the only operator that decides what an expression should look like.
+    switch (t->kind) {
+        case TermKind::Add:  return makeAdd(std::move(args));
+        case TermKind::Mul:  return makeMul(std::move(args));
+        case TermKind::Pow:  return makePow(args[0], args[1]);
+        case TermKind::Call: return makeCall(t->name, std::move(args));
+        case TermKind::Num:
+        case TermKind::Sym:  break;   // no arguments; handled above
+    }
+    return t;
+}
+
+} // namespace bucle::langs::buchar::symbolic

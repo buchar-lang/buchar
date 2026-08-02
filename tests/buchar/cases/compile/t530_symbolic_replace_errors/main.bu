@@ -1,0 +1,28 @@
+# Symbolic VM (3-2I): the five checks @replace makes that the generic validator
+# cannot.
+#
+# The signature table can say "one repeatable bare parameter, one to sixty-four
+# operands" and no more. Everything below is a property of what the operands
+# *contain*, which only the evaluator can see.
+expr pair(x, y) = sin(x) + cos(y);
+
+# A rule is spelled `pattern == replacement`. The `==` is not a comparison here
+# and is not evaluated as one — it is the lowest-precedence expression operator,
+# which is what lets a whole rule be one operand.
+print(@text(@replace[A](pair(x, y), sin(A))));
+
+# An operator with no rule would be the identity, which is never what was meant.
+print(@text(@replace[A](pair(x, y))));
+
+# A bare pattern variable matches the whole expression at the first node it is
+# tried, so nothing below it could ever be reached. The repair is exact.
+print(@text(@replace[A](pair(x, y), A == 1.)));
+
+# A variable the pattern never binds cannot be instantiated, so the replacement
+# would carry a free symbol that looks like a value and is not. Unlike a vacuous
+# @substitute key, this cannot be satisfied by any operand whatsoever.
+print(@text(@replace[A, B](pair(x, y), sin(A) == B)));
+
+# A repeatable slot accepts a key twice by construction, so the duplicate is the
+# operator's own check — exactly as @collect's is.
+print(@text(@replace[A, A](pair(x, y), sin(A) == A)));

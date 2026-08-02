@@ -247,10 +247,84 @@ std::vector<TermPtr> powerFactors(const Monomial& m) {
     return factors;
 }
 
+// The single-argument call `name(u)` an atom stands for, or null when the atom
+// is anything else. A trigonometric identity is about the *function*, so this is
+// the only thing it needs to look at.
+TermPtr callArgumentOf(const TermPtr& atom, const char* name) {
+    if (!atom || atom->kind != TermKind::Call || atom->name != name ||
+        atom->args.size() != 1)
+        return nullptr;
+    return atom->args.front();
+}
+
+// One Pythagorean reduction, or false when the map has none left.
+//
+// The pair must share *everything but* the trigonometric factor: the same
+// remaining monomial and the same coefficient. That is what makes
+// `a*sin(x)^2 + a*cos(x)^2` reduce to `a` while `a*sin(x)^2 + b*cos(x)^2` is
+// left alone, which is correct — the second is not 1 by any reading.
+//
+// Only an exponent of exactly 2 participates. `sin(u)^4 + cos(u)^4` is not the
+// identity and must not be treated as one, and a half-angle or fourth-power
+// rewrite is a different rule that would have to earn its own place.
+bool reduceOnce(Poly& p) {
+    for (const auto& [monomial, coefficient] : p.terms) {
+        for (const auto& [atom, exponent] : monomial) {
+            if (exponent != 2.0) continue;
+            const TermPtr argument = callArgumentOf(atom.term, "sin");
+            if (!argument) continue;
+
+            // Copies, taken before anything is erased: `monomial` and `atom` are
+            // references into the nodes about to be destroyed.
+            const Monomial victim = monomial;
+            const double   coeff  = coefficient;
+
+            Monomial rest = victim;
+            rest.erase(atom);
+
+            const TermPtr cosTerm = makeCall("cos", { argument });
+            const Atom cosAtom{ cosTerm, canonicalKey(cosTerm) };
+            // A monomial already carrying `cos(u)^2` beside `sin(u)^2` is the
+            // product `sin(u)^2 * cos(u)^2`, which is not the identity and whose
+            // partner would be itself.
+            if (rest.count(cosAtom) != 0) continue;
+
+            Monomial partner = rest;
+            partner.emplace(cosAtom, 2.0);
+
+            const auto it = p.terms.find(partner);
+            if (it == p.terms.end() || it->second != coeff) continue;
+
+            p.terms.erase(victim);
+            p.terms.erase(partner);
+            addInto(p, rest, coeff);
+            return true;
+        }
+    }
+    return false;
+}
+
 } // namespace
 
+void reduceFunctionalIdentities(Poly& p) {
+    // Each reduction removes two monomials and adds at most one, so the map
+    // strictly shrinks and this cannot spin. Restarting rather than continuing
+    // is deliberate: the remainder just added may itself be half of another
+    // pair, as in `sin(x)^2*sin(y)^2 + sin(x)^2*cos(y)^2 + cos(x)^2`.
+    while (reduceOnce(p)) {
+    }
+}
+
 Poly toPoly(const TermPtr& t) {
-    return toPolyImpl(t);
+    Poly p = toPolyImpl(t);
+    // Applied at the public entry rather than inside the recursion: the internal
+    // product and power paths would pay for it at every step and cannot benefit,
+    // while every *consumer* of the view — canonicalForm, @collect,
+    // @coefficient, and the 3-2H Horner candidate — asks an algebraic question
+    // and must get the same answer. Subterms taken as atoms are reduced too,
+    // because atomTermFor canonicalises them through this same entry.
+    reduceFunctionalIdentities(p);
+    return p;
 }
 
 TermPtr fromPoly(const Poly& p) {

@@ -1,0 +1,52 @@
+# Symbolic VM (3-2I): the built-in identity table, and why it is not a customer
+# of the pattern matcher (DG-3-L).
+#
+# `sin(u)^2 + cos(u)^2 -> 1` looks like a pattern-matching problem and is not
+# one. Finding those two summands among the summands of a larger sum is
+# associative-commutative matching, which t531 pins as out of scope. Over the
+# 3-2F monomial map it is a lookup instead — erase `R*sin(u)^2` and `R*cos(u)^2`
+# when they share a remainder and a coefficient, and add `R` — which is why the
+# second line below reduces and a matcher could not have reduced it.
+#
+# It lives in the DECISION layer rather than the presentation layer, so
+# @canonical sees it too. @canonical is documented as the equality test, and an
+# equality test that cannot decide the Pythagorean identity is wrong about a
+# class of expressions rather than merely conservative about them.
+expr one(x)         = sin(x)^2. + cos(x)^2.;
+expr scaled(a, b, x) = a*sin(x)^2. + a*cos(x)^2. + b;
+expr renamed(x)     = sin(2.*x)^2. + cos(x + x)^2.;
+expr weighted(x)    = sin(x)^2. + 2.*cos(x)^2.;
+expr product(x)     = sin(x)^2. * cos(x)^2.;
+expr fourth(x)      = sin(x)^4. + cos(x)^4.;
+
+# Every face of the decision layer agrees, which is the point of putting the
+# rule there rather than in @simplify alone.
+print(@text(@simplify(one(x))));
+print(@text(@canonical(one(x))));
+print(@text(@expand(one(x))));
+print(@text(@simplify[goal = structure](one(x))));
+
+# The map form handles a shared remainder and a trailing summand together.
+print(@text(@simplify(scaled(a, b, x))));
+
+# Atoms are canonicalised before they become atoms, so `sin(2*x)` and
+# `cos(x + x)` are recognised as the same argument. Without that they would be
+# two unrelated factors and nothing would cancel.
+print(@text(@simplify(renamed(x))));
+
+# NOT the identity, and none of these may be treated as one. Different
+# coefficients do not sum to 1; a product is not a sum; and a fourth power is a
+# different identity that would have to earn its own rule.
+print(@text(@simplify[goal = structure](weighted(x))));
+print(@text(@simplify[goal = structure](product(x))));
+print(@text(@simplify[goal = structure](fourth(x))));
+
+# @canonical is now an equivalence test over this class: two spellings of the
+# same value render alike, which is what @text(@canonical(a)) vs
+# @text(@canonical(b)) was sold as in 3-2F.
+print(@text(@canonical(one(x))));
+print(@text(@canonical(1.)));
+
+# Idempotent, which the reduction's own termination argument requires: each
+# reduction shrinks the monomial map, so a second pass finds nothing to do.
+print(@text(@simplify(@simplify(scaled(a, b, x)))));

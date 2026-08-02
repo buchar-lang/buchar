@@ -15,6 +15,7 @@ if(TARGET bucle_lang_buchar)
     ${BUCLE_LANG_DIR}/buchar/sem/src/symbolic_term.cpp
     ${BUCLE_LANG_DIR}/buchar/sem/src/symbolic_poly.cpp
     ${BUCLE_LANG_DIR}/buchar/sem/src/symbolic_rewrite.cpp
+    ${BUCLE_LANG_DIR}/buchar/sem/src/symbolic_match.cpp
     ${BUCLE_LANG_DIR}/buchar/sem/src/symbolic_pass.cpp
     ${BUCLE_LANG_DIR}/buchar/lowering/src/lower_hooks.cpp
     ${BUCLE_LANG_DIR}/buchar/lowering/src/buchar_runtime.cpp
