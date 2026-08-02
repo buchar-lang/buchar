@@ -1,0 +1,22 @@
+# Symbolic VM (3-2J Stage 2): what @series rejects.
+#
+# The signature table already requires the `x = p` slot and the named `order`
+# slot, and t453 pins the missing-parameter case. Everything below is a property
+# of what the parameters and the operand *contain*, which only the evaluator can
+# see.
+expr f(x)    = sin(x);
+expr pole(x) = 1./x;
+
+# The order is read as a literal, not folded: this stage runs before types are
+# resolved and has no constant folding to call on. The rule is deliberately
+# syntactic, and it is the same rule `@d[x:2]` uses for its colon count.
+print(@text(@series[x = 0., order = n](f)));
+print(@text(@series[x = 0., order = -1.](f)));
+print(@text(@series[x = 0., order = 1.5](f)));
+
+# An expansion point mentioning the expansion variable is not a point.
+print(@text(@series[x = x, order = 2](f)));
+
+# A coefficient that has no limit fails the whole expansion rather than
+# producing a series with a plausible-looking hole in it.
+print(@text(@series[x = 0., order = 2](pole)));

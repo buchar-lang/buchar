@@ -548,6 +548,87 @@ TermPtr simplifyMul(const std::vector<TermPtr>& rawArgs) {
     return makeMul(std::move(out));
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Numeric folding of a builtin call (BUCHAR/3-2J Stage 1).
+//
+// WHY THIS IS SIMPLIFY'S BUSINESS AND NOT ONE OPERATOR'S. BUCHAR runs no
+// middle-end LLVM pass pipeline — `OptLevel` reaches only
+// `llvm::CodeGenOptLevel`, and the math declarations carry no purity attributes
+// — so nothing downstream will ever fold this. A `cos(0.)` left standing in a
+// materialised expression is a real `call double @cos(double 0.0)` on every
+// evaluation of the model. `@simplify`'s contract is to prepare an expression
+// for numerical evaluation, which obliges it to fold, independently of who
+// asked. It also removes an inconsistency rather than adding a rule:
+// simplifyPow already folds Num^Num through std::pow, so `2.^0.5` folds today
+// while `sqrt(2.)` does not.
+//
+// The inspection path is unaffected: makeCall stays a plain constructor, and
+// neither `@text` nor `@replace` performs an implicit simplify, so
+// `@text(@substitute[x = 0](sin(x)))` still shows `sin(0)`.
+//
+// TWO GUARDS, both load-bearing.
+//
+// Only this language's math builtins fold, and the set is taken from BUCHAR's
+// own `builtinFns` map in `buchar_sem.json` rather than from any wider list of
+// mathematical names. A user function's Call term is structurally identical to
+// a builtin's, so folding `f(0.)` would invent an answer for code the VM has
+// never seen. (`asin`/`acos`/`atan`/`log`/`log2` appear in the semantic
+// dimensionless-argument check but are *not* in `builtinFns`, so a call to one
+// is an ordinary unresolved function here and deliberately does not fold.)
+//
+// A non-finite or NaN result does not fold. `ln(0.)`, `sqrt(-1.)` and
+// `exp(1000.)` stay standing, so a domain error remains *visible* in rendered
+// output instead of silently becoming `-inf` or `nan` inside a numerical model.
+// That is the whole point of the toolset: surface the mistake, do not bake it in.
+//
+// The value builtins `pi` and `e` are Sym leaves and are deliberately NOT
+// resolved to doubles. Folding them would be actively harmful: `sin(pi)` would
+// become 1.2246467991473532e-16 rather than 0, which is worse than leaving it
+// symbolic and would defeat every exact test downstream — including limitAt's
+// indeterminate detection, which is why it declines a point it cannot evaluate
+// exactly rather than guessing.
+// Three outcomes rather than two, because "this is not a builtin" and "this is
+// a builtin evaluated outside its domain" are different facts and one caller
+// needs to tell them apart: limitAt treats the second as evidence that direct
+// evaluation is unsound, and the first as nothing at all.
+enum class Fold { NotBuiltin, OutsideDomain, Value };
+
+Fold foldBuiltinCall(const std::string& fn, const std::vector<TermPtr>& args,
+                     double& out) {
+    for (const auto& a : args)
+        if (!a || a->kind != TermKind::Num) return Fold::NotBuiltin;
+
+    const double x = args.empty() ? 0.0 : args.front()->number;
+    double v = 0.0;
+
+    if (args.size() == 1) {
+        if      (fn == "sin")   v = std::sin(x);
+        else if (fn == "cos")   v = std::cos(x);
+        else if (fn == "tan")   v = std::tan(x);
+        else if (fn == "exp")   v = std::exp(x);
+        else if (fn == "ln")    v = std::log(x);
+        else if (fn == "log10") v = std::log10(x);
+        else if (fn == "expm1") v = std::expm1(x);
+        else if (fn == "log1p") v = std::log1p(x);
+        else if (fn == "sqrt")  v = std::sqrt(x);
+        else if (fn == "abs")   v = std::fabs(x);
+        else if (fn == "round") v = std::round(x);
+        else if (fn == "floor") v = std::floor(x);
+        else if (fn == "ceil")  v = std::ceil(x);
+        else if (fn == "trunc") v = std::trunc(x);
+        else return Fold::NotBuiltin;
+    } else if (args.size() == 2 && (fn == "min" || fn == "max")) {
+        const double y = args[1]->number;
+        v = (fn == "min") ? std::fmin(x, y) : std::fmax(x, y);
+    } else {
+        return Fold::NotBuiltin;
+    }
+
+    if (!std::isfinite(v)) return Fold::OutsideDomain;
+    out = v;
+    return Fold::Value;
+}
+
 TermPtr simplifyPow(const TermPtr& rawBase, const TermPtr& rawExponent) {
     const TermPtr base = simplify(rawBase);
     const TermPtr exponent = simplify(rawExponent);
@@ -596,6 +677,9 @@ TermPtr simplify(const TermPtr& t) {
             std::vector<TermPtr> args;
             args.reserve(t->args.size());
             for (const auto& a : t->args) args.push_back(simplify(a));
+            double folded = 0.0;
+            if (foldBuiltinCall(t->name, args, folded) == Fold::Value)
+                return makeNum(folded);
             return makeCall(t->name, std::move(args));
         }
     }
@@ -705,6 +789,368 @@ TermPtr differentiate(const TermPtr& t, const std::string& var, std::string& err
         }
     }
     return nullptr;
+}
+
+// ── Limits ───────────────────────────────────────────────────────────────────
+
+namespace {
+
+// How many times L'Hôpital's rule may be applied before the attempt is declared
+// unresolved. Not a correctness parameter — the rule is sound however often it
+// is applied — but a termination guarantee, because `0/0` can reproduce itself
+// forever and a compiler may not hang on a source file.
+//
+// The number is not arbitrary. One round is needed per ORDER OF VANISHING of the
+// denominator, and asQuotient's common denominator for the k-th derivative of a
+// quotient grows with k: the fourth derivative of `sin(x)/x` sits over `x^5`, so
+// it needs five. A cap tight enough to be a "sanity" limit would reject ordinary
+// expansions. This is a runaway guard, and 24 differentiations of a term this
+// stage can hold is instant.
+constexpr int kMaxLHopital = 24;
+
+bool isNonFiniteNum(const TermPtr& t) {
+    return t && t->kind == TermKind::Num && !std::isfinite(t->number);
+}
+
+TermPtr productOf(const std::vector<TermPtr>& factors) {
+    if (factors.empty())      return makeNum(1.0);
+    if (factors.size() == 1)  return factors.front();
+    return makeMul(factors);
+}
+
+// Would evaluating this term run into a value the algebra silently swallows?
+//
+// This is the whole reason limits are an operator rather than a substitution.
+// simplifyPow folds `0^-1` to `+inf` (std::pow's answer), and simplifyMul
+// annihilates on a zero coefficient *before* it has looked at whether another
+// factor is infinite — so `sin(0) * 0^-1` simplifies to `0`, and the evidence
+// that the expression was indeterminate is gone by the time anyone can inspect
+// the result. The scan therefore runs on the substituted-but-UNSIMPLIFIED term,
+// which is the last moment the hazard is still visible.
+//
+// Two hazards, matching the two ways the algebra can produce a non-finite value:
+// a builtin evaluated outside its domain, and a negative power of something that
+// vanishes. They are reported separately because they have different repairs and
+// a single message for both would misdescribe one of them — `ln(x)` at 0 is not
+// a `0 * infinity` form and telling its author to write a quotient is advice
+// that cannot be followed. The offending function is named for the same reason.
+struct Hazard {
+    bool        domain      = false;  // a builtin applied outside its domain
+    bool        wildArgument = false; // a builtin whose ARGUMENT has no finite value
+    bool        nonFinite   = false;  // a vanishing divisor, or an infinity
+    std::string fn;                   // the builtin, when either flag is set
+
+    bool any() const { return domain || wildArgument || nonFinite; }
+};
+
+void scanHazards(const TermPtr& t, Hazard& out) {
+    if (!t) return;
+
+    if (isNonFiniteNum(t)) out.nonFinite = true;
+
+    if (t->kind == TermKind::Pow && isNum(t->args[1]) && t->args[1]->number < 0.0
+        && isNumValue(simplify(t->args[0]), 0.0))
+        out.nonFinite = true;
+
+    if (t->kind == TermKind::Call) {
+        std::vector<TermPtr> args;
+        args.reserve(t->args.size());
+        for (const auto& a : t->args) args.push_back(simplify(a));
+
+        // A call whose argument diverges is a different fact from a call
+        // applied outside its domain, and conflating them misdescribes both:
+        // `sin(1/x)` at 0 is not a misuse of `sin`, it is `sin` of something
+        // that has no finite value. The distinction is what makes the
+        // diagnostic actionable — one says fix the point, the other says the
+        // inner expression is the problem.
+        bool argumentDiverges = false;
+        for (const auto& a : args) if (isNonFiniteNum(a)) argumentDiverges = true;
+
+        if (argumentDiverges) {
+            out.wildArgument = true;
+            if (out.fn.empty()) out.fn = t->name;
+        } else {
+            double v = 0.0;
+            if (foldBuiltinCall(t->name, args, v) == Fold::OutsideDomain) {
+                out.domain = true;
+                if (out.fn.empty()) out.fn = t->name;
+            }
+        }
+    }
+
+    for (const auto& a : t->args) scanHazards(a, out);
+}
+
+// Evaluate one half of a quotient at the point. Each half is simplified on its
+// own, which is exactly what keeps the `0 * inf` interaction from arising: the
+// two values only ever meet after both are known.
+TermPtr valueAt(const TermPtr& t, const std::string& var, const TermPtr& point) {
+    return simplify(substituteSymbols(t, { { var, point } }));
+}
+
+// Split a denominator factor into its base and positive exponent: `x^3` → (x, 3),
+// a bare `x` → (x, 1). splitQuotient has already made the exponent positive.
+std::pair<TermPtr, double> denominatorPower(const TermPtr& f) {
+    if (f->kind == TermKind::Pow && isNum(f->args[1]))
+        return { f->args[0], f->args[1]->number };
+    return { f, 1.0 };
+}
+
+// Write `t` as a single numerator over a single denominator.
+//
+// WHY THIS IS NEEDED AT ALL, since splitQuotient already exists: every
+// derivative of a quotient is a *sum* of quotients — d(sin(x)/x) is
+// `cos(x)/x - sin(x)/x^2` — and splitQuotient reports no denominator for an Add.
+// Without this, L'Hopital would apply to a bare quotient and to nothing else, so
+// `@series` of any quotient would fail at every order above the zeroth. This is
+// therefore the minimum for the stated scope rather than an extension of it.
+//
+// The common denominator is the LCM over distinct bases (the greatest exponent
+// each base carries), NOT the product of the summands' denominators. That
+// distinction is not tidiness: L'Hopital must be applied once per order of
+// vanishing, so a denominator inflated from `x^5` to `x^15` by blind
+// multiplication would need three times as many rounds and would hit the
+// termination cap on an expansion that is perfectly ordinary.
+//
+// Nothing is cancelled and no factorisation happens — this is cross
+// multiplication, not rational normal form, which stays out of scope.
+void asQuotient(const TermPtr& t, TermPtr& num, TermPtr& den) {
+    if (t->kind != TermKind::Add) {
+        std::vector<TermPtr> n;
+        std::vector<TermPtr> d;
+        splitQuotient(t, n, d);
+        num = productOf(n);
+        den = productOf(d);
+        return;
+    }
+
+    // Each summand's numerator, and its denominator as base → exponent.
+    std::vector<TermPtr> numerators;
+    std::vector<std::map<std::string, std::pair<TermPtr, double>>> denominators;
+    std::map<std::string, std::pair<TermPtr, double>> common;
+
+    for (const auto& summand : t->args) {
+        std::vector<TermPtr> n;
+        std::vector<TermPtr> d;
+        splitQuotient(summand, n, d);
+        numerators.push_back(productOf(n));
+
+        std::map<std::string, std::pair<TermPtr, double>> powers;
+        for (const auto& f : d) {
+            const auto [base, exponent] = denominatorPower(f);
+            const std::string key = canonicalKey(base);
+            auto it = powers.find(key);
+            if (it == powers.end()) powers.emplace(key, std::make_pair(base, exponent));
+            else it->second.second += exponent;
+
+            auto c = common.find(key);
+            if (c == common.end()) common.emplace(key, std::make_pair(base, exponent));
+            else c->second.second = std::max(c->second.second, powers.at(key).second);
+        }
+        denominators.push_back(std::move(powers));
+    }
+
+    if (common.empty()) {
+        num = t;
+        den = makeNum(1.0);
+        return;
+    }
+
+    std::vector<TermPtr> denFactors;
+    for (const auto& [key, entry] : common) {
+        (void)key;
+        denFactors.push_back(entry.second == 1.0
+            ? entry.first
+            : makePow(entry.first, makeNum(entry.second)));
+    }
+    den = simplify(productOf(denFactors));
+
+    // Each summand is scaled by whatever the common denominator has that the
+    // summand's own denominator lacks.
+    std::vector<TermPtr> scaled;
+    for (std::size_t i = 0; i < numerators.size(); ++i) {
+        std::vector<TermPtr> factors{ numerators[i] };
+        for (const auto& [key, entry] : common) {
+            const auto it = denominators[i].find(key);
+            const double have = (it == denominators[i].end()) ? 0.0 : it->second.second;
+            const double need = entry.second - have;
+            if (need <= 0.0) continue;
+            factors.push_back(need == 1.0 ? entry.first
+                                          : makePow(entry.first, makeNum(need)));
+        }
+        scaled.push_back(productOf(factors));
+    }
+    num = simplify(makeAdd(std::move(scaled)));
+}
+
+} // namespace
+
+TermPtr limitAt(const TermPtr& t, const std::string& var, const TermPtr& point,
+                std::string& error) {
+    if (!t || !point) return nullptr;
+
+    // A point that mentions the variable is not a point. Left unchecked it would
+    // quietly produce a shift of zero and a coefficient evaluated at the wrong
+    // place, which is the kind of wrong answer that survives review.
+    if (referencesSymbol(point, var)) {
+        error = "the point mentions '" + var + "' itself";
+        return nullptr;
+    }
+
+    const TermPtr substituted = substituteSymbols(t, { { var, point } });
+    Hazard hazard;
+    scanHazards(substituted, hazard);
+    if (!hazard.any()) return simplify(substituted);
+
+    // Something in there evaluates to a non-finite value. Write it as a single
+    // quotient and find out which of the three cases it is.
+    TermPtr num;
+    TermPtr den;
+    asQuotient(t, num, den);
+
+    if (hazard.domain) {
+        // A domain error is not an indeterminate form and L'Hopital has nothing
+        // to say about it. Naming the function is the whole diagnostic: the
+        // author has to change the expression or the point, and needs to know
+        // which call went out of range.
+        error = "'" + hazard.fn + "' is evaluated outside its domain there";
+        return nullptr;
+    }
+
+    if (hazard.wildArgument) {
+        error = "the argument of '" + hazard.fn +
+                "' has no finite value there, so the call has no limit";
+        return nullptr;
+    }
+
+    if (isNumValue(den, 1.0)) {
+        // A non-finite value with nothing under the bar: a product of the
+        // `0 * infinity` form. The first cut does not rewrite a product into a
+        // quotient, and says so rather than guessing — naming the repair,
+        // because writing it as a quotient is usually a one-line change.
+        error = "it does not evaluate to a finite value at that point, and it is "
+                "not a quotient, so L'Hopital's rule does not apply; if this is a "
+                "'0 * infinity' form, write it as a quotient";
+        return nullptr;
+    }
+
+    for (int applied = 0; applied <= kMaxLHopital; ++applied) {
+        const TermPtr nv = valueAt(num, var, point);
+        const TermPtr dv = valueAt(den, var, point);
+
+        const bool zeroOverZero = isNumValue(nv, 0.0) && isNumValue(dv, 0.0);
+        const bool infOverInf   = isNonFiniteNum(nv) && isNonFiniteNum(dv);
+
+        if (!zeroOverZero && !infOverInf) {
+            // Determinate, if we can see both halves. A denominator that
+            // vanishes against a numerator that does not is a genuine pole, and
+            // saying "it diverges" is the useful answer for a numerical model.
+            if (isNumValue(dv, 0.0)) {
+                error = "it diverges: the denominator vanishes at that point and "
+                        "the numerator does not";
+                return nullptr;
+            }
+            // Anything else we cannot classify — a denominator that is neither
+            // provably zero nor a finite value, typically because the point
+            // involves a symbolic constant the algebra cannot evaluate exactly.
+            // Declining beats guessing.
+            if (isNonFiniteNum(nv) || isNonFiniteNum(dv)) {
+                error = "it does not evaluate to a finite value at that point";
+                return nullptr;
+            }
+            return simplify(makeDiv(nv, dv));
+        }
+
+        if (applied == kMaxLHopital) break;
+
+        // L'Hopital: differentiate the halves separately, never as a quotient.
+        const TermPtr dnum = differentiate(num, var, error);
+        if (!dnum) return nullptr;
+        const TermPtr dden = differentiate(den, var, error);
+        if (!dden) return nullptr;
+        num = simplify(dnum);
+        den = simplify(dden);
+    }
+
+    error = "L'Hopital's rule did not resolve it within " +
+            std::to_string(kMaxLHopital) + " applications";
+    return nullptr;
+}
+
+// ── Taylor series ────────────────────────────────────────────────────────────
+
+TermPtr taylorSeries(const TermPtr& t, const std::string& var,
+                     const TermPtr& point, int order, std::string& error) {
+    if (!t || !point) return nullptr;
+    if (referencesSymbol(point, var)) {
+        error = "the expansion point mentions '" + var + "' itself";
+        return nullptr;
+    }
+
+    // `(x - p)`, built rather than simplified. simplify() would sort the two
+    // summands canonically and render the shift as `-p + x`, which is correct
+    // and unreadable in the one place a series has to be read. An expansion
+    // about zero is the one case that must not keep the subtraction, so it is
+    // taken by testing the point rather than by normalising the difference.
+    const TermPtr origin = simplify(point);
+    const TermPtr shift = isNumValue(origin, 0.0)
+        ? makeSym(var)
+        : makeSub(makeSym(var), origin);
+
+    std::vector<TermPtr> summands;
+    TermPtr derivative = t;
+    double factorial = 1.0;
+
+    for (int k = 0; k <= order; ++k) {
+        if (k > 0) factorial *= static_cast<double>(k);
+
+        // The k-th coefficient is the LIMIT of the k-th derivative at p, not its
+        // value there. That is the textbook definition, and taking it literally
+        // is what gives a removable singularity the right answer instead of a
+        // silent zero — see limitAt.
+        const TermPtr coefficient = limitAt(derivative, var, point, error);
+        if (!coefficient) return nullptr;
+
+        // A vanishing coefficient contributes nothing, and dropping it is not
+        // cosmetic: an undropped `0 * (x - p)^k` would materialise the symbol
+        // `x` into ordinary AST even where the expansion does not depend on it,
+        // and name resolution would then report an identifier the programmer
+        // never wrote.
+        if (!isNumValue(coefficient, 0.0)) {
+            // One FLAT product, so splitQuotient puts `k!` under the bar and
+            // negativeSummand can still see a leading negative coefficient and
+            // render the summand as a subtraction. A nested Mul would defeat
+            // both, because neither helper looks through one — a coefficient of
+            // `-sin(p)` is itself a Mul, and leaving it nested renders the sum
+            // as `... + -sin(p) * ...` instead of `... - sin(p) * ...`.
+            std::vector<TermPtr> factors;
+            if (coefficient->kind == TermKind::Mul)
+                factors.assign(coefficient->args.begin(), coefficient->args.end());
+            else if (!isNumValue(coefficient, 1.0))
+                factors.push_back(coefficient);
+            if (k == 1)      factors.push_back(shift);
+            else if (k >  1) factors.push_back(makePow(shift, makeNum(k)));
+            if (factorial != 1.0)
+                factors.push_back(makePow(makeNum(factorial), makeNum(-1.0)));
+            summands.push_back(productOf(factors));
+        }
+
+        if (k == order) break;
+        const TermPtr next = differentiate(derivative, var, error);
+        if (!next) return nullptr;
+        // Simplifying between orders is what stops the product rule growing the
+        // intermediate terms factorially — the same reason `@d` does it.
+        derivative = simplify(next);
+    }
+
+    if (summands.empty())     return makeNum(0.0);
+    if (summands.size() == 1) return summands.front();
+
+    // Deliberately NOT simplify()d: sortCanonically would reorder the sum out of
+    // ascending degree, and a truncated series whose terms are shuffled is
+    // unreadable for the one job it has — being checked by eye. `@simplify`
+    // composes over this and owns the numeric-shape decision, with a goal.
+    return makeAdd(std::move(summands));
 }
 
 } // namespace bucle::langs::buchar::symbolic

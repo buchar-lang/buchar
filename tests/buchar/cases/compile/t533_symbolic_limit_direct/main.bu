@@ -1,0 +1,38 @@
+# Symbolic VM (3-2J Stage 1): @limit where direct evaluation is enough, and the
+# builtin folding that makes it possible.
+#
+# Folding a builtin call at a numeric argument is `simplify`'s business rather
+# than this operator's, and the reason is the back end: BUCHAR runs no
+# middle-end LLVM pass pipeline, so nothing downstream will ever fold it. A
+# `cos(0.)` left standing in a materialised expression is a real
+# `call double @cos(double 0.0)` on every evaluation of the model.
+expr f(x)       = sin(x);
+expr scaled(k, x) = k * cos(x);
+expr poly(x)    = x^2. + 3.*x + 2.;
+
+# A point where nothing is singular: substitute and evaluate.
+print(@text(@limit[x = 0.](f)));
+print(@text(@limit[x = 2.](poly)));
+
+# A symbolic point folds nothing, because there is nothing to fold. This is the
+# same answer a `method = symbolic` switch would have produced, arrived at
+# because it is correct rather than because it was asked for.
+print(@text(@limit[x = a](f)));
+
+# Free symbols other than the limit variable survive untouched.
+print(@text(@limit[x = 0.](scaled)));
+
+# The folding is now visible through every operator that normalises, which is
+# the point of putting it in `simplify` rather than in one evaluator.
+print(@text(@simplify(cos(0.))));
+print(@text(@simplify(sqrt(4.) + exp(0.))));
+
+# ...and a builtin evaluated outside its domain is deliberately NOT folded, so
+# the mistake stays visible in the output instead of becoming a silent -inf
+# buried in a numerical model.
+print(@text(@simplify(ln(0.))));
+print(@text(@simplify(sqrt(-1.))));
+
+# `@substitute` still performs no implicit simplify, so the inspection path is
+# unchanged: this is how a reader checks what a derivation actually produced.
+print(@text(@substitute[x = 0.](sin(x))));

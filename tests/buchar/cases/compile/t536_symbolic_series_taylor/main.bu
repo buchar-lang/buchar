@@ -1,0 +1,46 @@
+# Symbolic VM (3-2J Stage 2): @series, the truncated Taylor expansion.
+#
+# The k-th coefficient is the LIMIT of the k-th derivative at the point, not its
+# value there. Taking the textbook definition literally is what gives a
+# removable singularity the right answer instead of a silent zero, and it is why
+# this operator never has to change again: whatever @limit later learns, @series
+# inherits without an edit.
+expr f(x)     = sin(x);
+expr g(x)     = exp(2.*x);
+expr sinc(x)  = sin(x)/x;
+expr c(x)     = cos(x);
+
+# Maclaurin expansions. The zero coefficients are dropped rather than emitted as
+# `0 * x^k`, which is load-bearing and not cosmetic — see t455.
+print(@text(@series[x = 0., order = 5](f)));
+print(@text(@series[x = 0., order = 4](c)));
+print(@text(@series[x = 0., order = 3](g)));
+
+# Order 0 is the value at the point, and order 1 is the tangent line.
+print(@text(@series[x = 0., order = 0](f)));
+print(@text(@series[x = 0., order = 1](f)));
+
+# A symbolic point folds nothing and renders as the textbook form. Note `(x - p)`
+# rather than `-p + x`: the shift is built rather than normalised, because
+# canonical ordering is correct and unreadable in the one place a series has to
+# be read by eye.
+print(@text(@series[x = p, order = 2](f)));
+
+# Expansion about a point that is not the origin.
+print(@text(@series[x = 1., order = 2](f)));
+
+# THE ACCEPTANCE CASE. `sin(x)/x` near zero is catastrophically wrong evaluated
+# directly and is the reason the whole two-stage phase exists. Each coefficient
+# needs L'Hopital's rule, applied once per order of vanishing of the common
+# denominator — the fourth derivative sits over `x^5`.
+print(@text(@series[x = 0., order = 4](sinc)));
+
+# ...and the second half of the same workflow: @series produces the expansion,
+# @simplify chooses the numerical shape for it, with a goal. Horner nesting plus
+# strength reduction, from an expression that could not be evaluated at all at
+# the point it is expanded about.
+print(@text(@simplify[goal = speed](@series[x = 0., order = 4](sinc))));
+
+# @series composes over itself and over the other rewriting operators, because
+# its result is an ordinary expression and nothing about it is special.
+print(@text(@expand(@series[x = 0., order = 2](g))));

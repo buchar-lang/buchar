@@ -1090,25 +1090,66 @@ name-taking operators reject a duplicate name and a name that occurs only as a
 callee (`@collect[sin](sin(x) + 1)`); a name occurring nowhere is accepted and
 matches nothing.
 
-### Not evaluated yet — parse + shape-check only
+### `@limit` and `@series` — evaluated
 
 ```buchar
-let integrated = @integrate[x](expression);
-let series = @series[x = p, order = 3](expression);
-let solved = @solve[x, y](e1, e2);
-let factored = @factor(expression);
-let latex_form = @latex(expression);
-let units_form = @units(expression);
-let dimension_form = @dimension(expression);
+expr sinc(x) = sin(x)/x;
+
+print(@text(@limit[x = 0.](sinc)));                    # 1
+print(@text(@series[x = 0., order = 5](sin(x))));      # x - x^3 / 6 + x^5 / 120
+print(@text(@series[x = p, order = 2](sin(x))));
+# sin(p) + cos(p) * (x - p) - sin(p) * (x - p)^2 / 2
 ```
 
-### Integration, series, and evaluation — parse + shape-check only
+`@limit[x = a](expr)` evaluates at a point. It is not substitution: it detects
+`0/0` and `infinity/infinity` and resolves them by L'Hôpital's rule, so a
+removable singularity gets its true value. Substituting instead would return
+`0` for `sin(x)/x` at `0` — the algebra folds `0^-1` to `+inf` and then
+annihilates it against the zero — which is why this is an operator.
+
+It **declines rather than guessing**, and the diagnostic says which case it hit:
+a pole (`1/x` at `0`), a domain error (`ln(x)` at `0`, naming the call), a call
+whose argument diverges (`sin(1/x)` at `0`), a `0 * infinity` product that is not
+written as a quotient, or a point that mentions the limit variable. A guessed
+limit compiles into a numerical model and is never seen again.
+
+`@series[x = p, order = n](expr)` is the truncated Taylor expansion, and each
+coefficient is the **limit** of the corresponding derivative at `p` — the
+definition taken literally, which is what lets it expand `sin(x)/x` about `0`
+at all. Terms ascend in degree, `k!` stays an explicit divisor, and zero
+coefficients are dropped. There is no implicit simplify: `@series` produces the
+expansion and `@simplify` chooses the numerical shape for it, with a goal.
+
+```buchar
+print(@text(@simplify[goal = speed](@series[x = 0., order = 4](sinc))));
+# (0.008333333333333333 * x * x - 0.16666666666666666) * x * x + 1
+```
+
+That pair is the intended workflow: an expression that cannot be evaluated at
+the point it matters, replaced by one that is accurate *and* cheaper.
+
+Out of scope in this cut, each with a diagnostic rather than a wrong answer:
+one-sided limits (`from = above|below` is where the surface will go), limits at
+infinity, and rewriting a `0 * infinity` product into a quotient.
+
+There is no `method = numeric|symbolic` switch, deliberately. A symbolic point
+already folds nothing — `@series[x = p, ...]` above is proof — so the switch
+could only change the answer where the point is numeric, and there the unfolded
+form is the pessimised one: BUCHAR runs no middle-end optimiser, so a `cos(0.)`
+left in a materialised expression is a real libm call on every evaluation. When
+you want to *see* the unevaluated shape, that is what `@substitute` and `@text`
+are for — and being a string, the result cannot reach the back end at all.
+
+### Not evaluated yet — parse + shape-check only
 
 ```buchar
 let indefinite = @integrate[x](expression);
 let definite = @integrate[x = 0 .. 1](expression);
 let solved = @solve[x, y](eq1, eq2);
-let series = @series[x = 0, order = 5](expression);
+let factored = @factor(expression);
+let latex_form = @latex(expression);
+let units_form = @units(expression);
+let dimension_form = @dimension(expression);
 let evaluated = @eval[x=2, y=3](expression);
 ```
 

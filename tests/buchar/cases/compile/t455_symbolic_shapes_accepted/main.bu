@@ -1,11 +1,18 @@
 # Every accepted notation. All of these pass signature-table shape validation.
-# The Symbolic VM evaluates '@d' and '@simplify' (3-1) and '@substitute' (3-2E),
-# so s1-s4, s8 and s10 are eliminated silently and leave no diagnostic; the
-# remaining operators are recognised but deferred to 3-2 and say so. The golden is
-# therefore also the ledger of which operators still await evaluation.
+# The Symbolic VM evaluates '@d' and '@simplify' (3-1), '@substitute' (3-2E) and
+# '@series' (3-2J), so s1-s4, s7, s8 and s10 are eliminated silently and leave no
+# diagnostic; the remaining operators are recognised but deferred to 3-2 and say
+# so. The golden is therefore also the ledger of which operators still await
+# evaluation.
 #
 # s8 binds symbols that actually occur in its operand: '@substitute' refuses a key
 # that would replace nothing, so a shape-only spelling is no longer enough here.
+#
+# s7 is worth keeping exactly as written. Its expansion variable 'x' is declared
+# NOWHERE, so it is also the case that pins '@series' dropping zero coefficients:
+# the expansion of a constant is that constant, and an undropped `0 * (x - p)`
+# would materialise 'x' into ordinary AST and be reported as an unknown
+# identifier — an error this case must not acquire.
 let a: int = 1;
 let b: int = 2;
 let p: int = 3;

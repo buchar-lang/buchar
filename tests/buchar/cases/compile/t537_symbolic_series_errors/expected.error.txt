@@ -1,0 +1,17 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t537_symbolic_series_errors\main.bu:13:14: error: the order in '@series[order = ...]' must be a non-negative integer literal
+print(@text(@series[x = 0., order = n](f)));
+-------------^
+<repo>\tests\buchar\cases\compile\t537_symbolic_series_errors\main.bu:14:14: error: the order in '@series[order = ...]' must be a non-negative integer literal
+print(@text(@series[x = 0., order = -1.](f)));
+-------------^
+<repo>\tests\buchar\cases\compile\t537_symbolic_series_errors\main.bu:15:14: error: the order in '@series[order = ...]' must be a non-negative integer literal, got 1.5
+print(@text(@series[x = 0., order = 1.5](f)));
+-------------^
+<repo>\tests\buchar\cases\compile\t537_symbolic_series_errors\main.bu:18:14: error: '@series[x = x, order = 2]' cannot be computed: the expansion point mentions 'x' itself
+print(@text(@series[x = x, order = 2](f)));
+-------------^
+<repo>\tests\buchar\cases\compile\t537_symbolic_series_errors\main.bu:22:14: error: '@series[x = 0, order = 2]' cannot be computed: it diverges: the denominator vanishes at that point and the numerator does not
+print(@text(@series[x = 0., order = 2](pole)));
+-------------^

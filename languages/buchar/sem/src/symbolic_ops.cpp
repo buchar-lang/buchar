@@ -127,6 +127,21 @@ const std::vector<OperatorSig>& table() {
              named("order", BinderRule::RequireEq, true) },
            "Taylor expansion about a point to a given order"),
 
+        // `@limit` exists as an operator, rather than as folding hidden inside
+        // `@series`, because the two questions it answers are both first-class:
+        // "what is my model's value at this point" and "does it blow up there".
+        //
+        // No `from = above|below` slot in this cut, deliberately (BUCHAR/3-2J
+        // Stage 1). A parameter that is validated but changes no answer reads as
+        // a bug; when a one-sided case arrives, this is where the named enum
+        // slot goes, and that surface costs no grammar. The recorded spelling
+        // `@limit[x = a..+]` was checked and does NOT parse — the range tail is
+        // `'..' <expr>`, so a bare direction marker is not expressible.
+        op("limit", algebraicResult(), 1, 1,
+           { positional(BinderRule::RequireEq, true, false) },
+           "the limit at a point; resolves '0/0' and 'infinity/infinity' by "
+           "L'Hopital's rule and reports a pole rather than guessing"),
+
         op("solve", algebraicResult(), 1, 64,
            { positional(BinderRule::RequireNone, true, true) },
            "solve an equation or system for the given unknowns"),

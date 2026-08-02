@@ -623,7 +623,8 @@ spelled `@integrate`.
 | `@substitute[x=a, y=b](expr)` | Explicit symbolic substitution |
 | `@replace[A](expr, sin(A) == A)` | Rewrite by pattern; bracketed names are the pattern variables |
 | `@replace[A, B](expr, r1, r2)` | Same, with several rules tried in written order |
-| `@series[x=p, order=n](expr)` | Taylor expansion |
+| `@limit[x=p](expr)` | Limit at a point; resolves `0/0` and `inf/inf` by L'Hôpital, reports a pole |
+| `@series[x=p, order=n](expr)` | Truncated Taylor expansion; coefficients are limits, `k!` explicit, ascending degree |
 | `@eval[a=2., b=-5.](expr)` | Named evaluation / partial application |
 | `@text(expr)` | Symbolic expression → plain-text string |
 | `@text[mode=plain](expr)` | Same; `@text(expr)` is the shorthand |
@@ -1378,7 +1379,11 @@ Features exercised:
   `array`/`dynarray`) are implemented — see BUCHAR-5/5-23 in `docs/done.md`
   and the AI guide. Lifetime is deliberately unchecked (DG-5-S). Explicit
   copy/view semantics for the remaining collection kinds — milestone 2.
-- `@series`, `@int` (integration) — milestone 2.
+- `@integrate` (integration) — milestone 2. `@series` is implemented
+  (BUCHAR/3-2J), together with `@limit`, on which its coefficients are defined.
+  One-sided limits, limits at infinity, and `0 * infinity` products written as
+  products rather than quotients remain out of scope and are declined with a
+  positioned diagnostic.
 - Complex numbers — deferred; assess need after milestone 1.
 - Tensor types — deferred.
 - I/O beyond string formatting — milestone 2.

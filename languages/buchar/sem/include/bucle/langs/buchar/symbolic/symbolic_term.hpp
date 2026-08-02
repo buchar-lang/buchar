@@ -199,6 +199,51 @@ TermPtr simplify(const TermPtr& t);
 // numeric constant (the general rule needs d(e)*ln(b), which is deferred).
 TermPtr differentiate(const TermPtr& t, const std::string& var, std::string& error);
 
+// The limit of `t` as `var` approaches `point` (BUCHAR/3-2J Stage 1).
+//
+// WHY THIS IS NOT SUBSTITUTION. Substituting and simplifying gives the wrong
+// answer, silently, on exactly the expressions that matter: `sin(x)/x` at 0
+// becomes `sin(0) * 0^-1`, simplifyPow folds `0^-1` to `+inf`, and simplifyMul
+// annihilates on the zero coefficient before the infinity is ever multiplied —
+// producing `0` where the answer is `1`. Removable singularities like that are
+// the catastrophic-cancellation sites a numerical model most needs rewritten,
+// so getting them wrong would fail at the one place this is most wanted.
+//
+// The indeterminate form is therefore detected on the substituted but
+// UNSIMPLIFIED term, which is the last point at which it is still visible, and
+// resolved by L'Hopital's rule applied to the numerator and denominator
+// separately (never as a quotient, so the two values only meet once both are
+// known).
+//
+// Returns nullptr and writes `error` when the limit is not determined: a pole,
+// a domain error, a `0 * infinity` product that is not written as a quotient, a
+// point the algebra cannot evaluate exactly, or a repeated application of
+// L'Hopital that does not terminate. Declining is deliberate — a guessed limit
+// compiles into a numerical model and is never seen again.
+//
+// One-sided approach and limits at infinity are out of scope in this cut.
+TermPtr limitAt(const TermPtr& t, const std::string& var, const TermPtr& point,
+                std::string& error);
+
+// Truncated Taylor expansion of `t` about `point` to `order`, in the variable
+// `var`: the sum over k of f-k-th(point) / k! * (var - point)^k.
+//
+// The k-th coefficient is the LIMIT of the k-th derivative at the point rather
+// than its value there — the textbook definition taken literally, which is what
+// gives `sin(x)/x` about 0 the series `1 - x^2/6 + x^4/120` instead of a silent
+// zero. The consequence worth stating: whatever `limitAt` later learns, this
+// function inherits without being edited.
+//
+// The result is deliberately NOT simplified as a whole. Terms ascend in degree,
+// `k!` stays an explicit divisor, and zero coefficients are dropped; an operator
+// whose output shape is its product imposes that shape itself. `@simplify`
+// composes over the result and owns the numeric-shape decision, with a goal.
+//
+// Returns nullptr and writes `error` when a derivative or a coefficient limit is
+// not expressible.
+TermPtr taylorSeries(const TermPtr& t, const std::string& var,
+                     const TermPtr& point, int order, std::string& error);
+
 } // namespace bucle::langs::buchar::symbolic
 
 #endif // LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SYMBOLIC_SYMBOLIC_TERM_HPP

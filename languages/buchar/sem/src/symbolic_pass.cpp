@@ -763,29 +763,65 @@ std::vector<const BaseASTNode*> readOperands(const BaseASTNode& symNode) {
     return out;
 }
 
-// `@d[x:2]`, `@coefficient[x:2]` — the count must be a non-negative integer
-// literal. Anything else would need constant folding, which is a typed-stage
-// capability this stage does not have. A bare `[x]` means 1 in both operators.
+// A count written as a literal in a parameter position. Anything else would
+// need constant folding, which is a typed-stage capability this stage does not
+// have, so the rule is deliberately syntactic.
 //
-// One function rather than two because the rule is the same and only the noun
-// differs; `what` names it so the diagnostic reads as the operator's own.
-bool readColonCount(const ParamBinding& p, const BaseASTNode& at, VM& C,
-                    const std::string& op, const std::string& what, int& out) {
-    out = 1;
-    if (p.binder != "colon") return true;
-    const std::string where = "the " + what + " in '@" + op + "[" + p.key + ": ...]'";
-    if (!p.value || !isNodeType(*p.value, "NumberLiteralASTNode")) {
+// Shared by the `:` binder (`@d[x:2]`) and the `=` binder (`@series[order = 3]`)
+// because the rule is identical and only the spelling differs; `where` names the
+// site so each diagnostic still reads as its own operator's.
+bool readCountLiteral(const BaseASTNode* value, const BaseASTNode& at, VM& C,
+                      const std::string& where, int& out) {
+    if (!value || !isNodeType(*value, "NumberLiteralASTNode")) {
         C.error(at, where + " must be a non-negative integer literal");
         return false;
     }
     double v = 0.0;
-    p.value->getField("value", v);
+    value->getField("value", v);
     if (v < 0.0 || std::floor(v) != v) {
         C.error(at, where + " must be a non-negative integer literal, got " + numText(v));
         return false;
     }
     out = static_cast<int>(v);
     return true;
+}
+
+// `@d[x:2]`, `@coefficient[x:2]` — a bare `[x]` means 1 in both operators.
+bool readColonCount(const ParamBinding& p, const BaseASTNode& at, VM& C,
+                    const std::string& op, const std::string& what, int& out) {
+    out = 1;
+    if (p.binder != "colon") return true;
+    return readCountLiteral(p.value, at, C,
+                            "the " + what + " in '@" + op + "[" + p.key + ": ...]'",
+                            out);
+}
+
+// The parameters that fell to the operator's positional slot, in written order.
+//
+// `@series` is the first operator to mix a positional slot with a named one, so
+// the evaluator has to reproduce the validator's matching rule rather than
+// assume every parameter is positional: an exact named slot wins, and whatever
+// is left over is positional. Testing `key != "order"` at the call site would
+// work today and would be a latent bug the next time an operator grows a second
+// named slot.
+std::vector<ParamBinding> readPositionalParams(const BaseASTNode& symNode,
+                                               const OperatorSig& sig) {
+    std::vector<ParamBinding> out;
+    for (const auto& p : readParams(symNode)) {
+        bool named = false;
+        for (const auto& slot : sig.slots)
+            if (!slot.name.empty() && slot.name == p.key) { named = true; break; }
+        if (!named) out.push_back(p);
+    }
+    return out;
+}
+
+// The value of a named parameter, or nullptr when it is absent.
+const BaseASTNode* namedParamValue(const BaseASTNode& symNode,
+                                   const std::string& key) {
+    for (const auto& p : readParams(symNode))
+        if (p.key == key) return p.value;
+    return nullptr;
 }
 
 bool readOrder(const ParamBinding& p, const BaseASTNode& at, VM& C, int& out) {
@@ -1893,6 +1929,55 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
             }
         }
         out = AlgebraicResult{ result };
+        return Eval::Ok;
+    }
+
+    // `@limit` and `@series` share their expansion-point machinery: both take a
+    // single `variable = point` parameter, and both read the point in the site's
+    // `env` and in value position, for the reason `@substitute`'s spec values
+    // are — a point may mention the enclosing declaration's formals, but a bare
+    // symbolic-declaration name would splice a body whose formals this site
+    // would capture, and that is refused with the existing diagnostic.
+    if (opName == "limit" || opName == "series") {
+        const OperatorSig* sig = findOperator(opName);
+        if (!sig) return Eval::Failed;
+
+        const std::vector<ParamBinding> positional =
+            readPositionalParams(symNode, *sig);
+        // Validation has already required exactly one positional parameter with
+        // an '=' binder, which the grammar cannot produce without a value.
+        if (positional.size() != 1 || !positional.front().value) return Eval::Failed;
+
+        const ParamBinding& at = positional.front();
+        const TermPtr point = termFromAst(*at.value, C, env, Position::Value);
+        if (!point) return Eval::Failed;
+
+        std::string err;
+
+        if (opName == "limit") {
+            const TermPtr value = limitAt(operand, at.key, point, err);
+            if (!value) {
+                C.error(symNode, "'@limit[" + at.key + " = " + renderText(point) +
+                                 "]' is not determined: " + err);
+                return Eval::Failed;
+            }
+            out = AlgebraicResult{ value };
+            return Eval::Ok;
+        }
+
+        int order = 0;
+        if (!readCountLiteral(namedParamValue(symNode, "order"), symNode, C,
+                              "the order in '@series[order = ...]'", order))
+            return Eval::Failed;
+
+        const TermPtr value = taylorSeries(operand, at.key, point, order, err);
+        if (!value) {
+            C.error(symNode, "'@series[" + at.key + " = " + renderText(point) +
+                             ", order = " + std::to_string(order) +
+                             "]' cannot be computed: " + err);
+            return Eval::Failed;
+        }
+        out = AlgebraicResult{ value };
         return Eval::Ok;
     }
 

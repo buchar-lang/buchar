@@ -1,0 +1,37 @@
+# Symbolic VM (3-2J Stage 1): what @limit declines, and why declining is the
+# feature.
+#
+# A guessed limit compiles into a numerical model and is never seen again. Every
+# case below is one the operator could have answered with something
+# plausible-looking; each instead names what went wrong and, where there is one,
+# the repair.
+expr pole(x)  = 1./x;
+expr logx(x)  = ln(x);
+expr prod(x)  = x*ln(x);
+expr osc(x)   = sin(1./x);
+
+# A genuine pole. "It diverges" is the useful answer for a numerical model —
+# more useful than the +inf the raw algebra would have produced.
+print(@text(@limit[x = 0.](pole)));
+
+# A domain error is not an indeterminate form, and L'Hopital has nothing to say
+# about it. The diagnostic names the offending call rather than suggesting a
+# repair that cannot be applied.
+print(@text(@limit[x = 0.](logx)));
+
+# `x * ln(x)` is a `0 * infinity` form, but the domain error is the more precise
+# fact about it and is what gets reported: the operator names `ln` rather than
+# describing the shape of the product. Recorded here because the true limit IS
+# 0 and the plain algebra happens to return 0 by annihilation — the right answer
+# for the wrong reason, which is not something to build on.
+print(@text(@limit[x = 0.](prod)));
+
+# A non-finite subterm that is NOT under a bar, so there is no quotient for
+# L'Hopital to work on. `sin(1/x)` has no limit at 0 — it oscillates — and this
+# is the branch that says so rather than inventing a value.
+print(@text(@limit[x = 0.](osc)));
+
+# A point that mentions the limit variable is not a point. Unchecked this would
+# quietly evaluate at the wrong place — the kind of wrong answer that survives
+# review.
+print(@text(@limit[x = x](pole)));

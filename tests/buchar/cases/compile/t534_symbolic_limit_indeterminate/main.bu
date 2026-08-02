@@ -1,0 +1,39 @@
+# Symbolic VM (3-2J Stage 1): the indeterminate forms, and why @limit exists.
+#
+# Substituting and simplifying gives the WRONG answer here, silently. Putting
+# x = 0 into sin(x)/x yields `sin(0) * 0^-1`; simplifyPow folds `0^-1` to +inf
+# (std::pow's answer), and simplifyMul annihilates on the zero coefficient
+# before the infinity is ever multiplied — so the algebra returns 0 where the
+# answer is 1, and the evidence that anything was indeterminate is gone.
+#
+# @limit therefore detects the form on the substituted but UNSIMPLIFIED term,
+# which is the last moment it is still visible, and resolves it by L'Hopital's
+# rule applied to the numerator and denominator separately.
+expr sinc(x)    = sin(x)/x;
+expr versine(x) = (1. - cos(x))/(x*x);
+expr expo(x)    = expm1(x)/x;
+expr logs(x)    = log1p(x)/x;
+expr ratio(x)   = (x^2. - 1.)/(x - 1.);
+expr cubic(x)   = (x^3. - 1.)/(x - 1.);
+
+# The four removable singularities a numerical model actually meets. Each is a
+# catastrophic-cancellation site near the point, which is exactly why getting
+# them right matters more than getting them at all.
+print(@text(@limit[x = 0.](sinc)));
+print(@text(@limit[x = 0.](versine)));
+print(@text(@limit[x = 0.](expo)));
+print(@text(@limit[x = 0.](logs)));
+
+# Polynomial 0/0 at a point that is not the origin.
+print(@text(@limit[x = 1.](ratio)));
+print(@text(@limit[x = 1.](cubic)));
+
+# The same expression away from its singularity is an ordinary evaluation, and
+# takes the direct path.
+print(@text(@limit[x = 1.](sinc)));
+
+# This is the defect the operator was built around, kept as a golden so it
+# cannot come back: the plain substitute-then-simplify route still returns 0,
+# and @limit returns 1 for the same expression at the same point.
+print(@text(@simplify(@substitute[x = 0.](sin(x)/x))));
+print(@text(@limit[x = 0.](sinc)));
