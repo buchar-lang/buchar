@@ -1,0 +1,20 @@
+# BUCHAR/1-7: a `def` reads a `let` declared at program top level.
+#
+# Before 1-7 this compiled silently and printed uninitialised memory: the def
+# lowering path *copied* the caller's slot map instead of clearing it, so `c`
+# still resolved to a slot — but to a BIR ValueId owned by `main`, which the
+# backend materialised as a fresh, never-stored `alloca` inside `g`.
+#
+# A program's top level is now program-lifetime storage, exactly like a module's:
+# `a` and `c` become file-private BIR globals, and `g` reads `c` through the same
+# symToGlobal path that already served module globals. The initializers are still
+# lowered in place, in declaration order, so only the storage moved.
+let a: int = 3;
+let c: int = 99;
+
+def g() -> int:
+    return c;
+::
+
+print(g());
+print(a);

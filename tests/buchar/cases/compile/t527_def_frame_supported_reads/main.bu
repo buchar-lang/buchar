@@ -1,0 +1,35 @@
+# BUCHAR/1-7: the shapes that were verified working before the repair and must
+# stay working after it. The 1-7 rule rejects exactly one thing — a value read
+# from a frame that does not own it — so each of these has to remain legal.
+#
+#   1. a parameter: `take` reads its own frame's storage;
+#   2. a parameter *shadowing* an outer name: `shadow`'s `c` is its own, which is
+#      why t411/t444/t476 only appeared to read a top-level value;
+#   3. reads in main, where the program-level values actually live;
+#   4. a value declared inside the def itself, including inside a nested block
+#      scope, whose enclosing frame is that def.
+let c: int = 99;
+
+def take(v: int) -> int:
+    return v + 1;
+::
+
+def shadow(c: int) -> int:
+    return c * 2;
+::
+
+def own_local() -> int:
+    var acc: int = 0;
+    var i: int = 0;
+    while i < 3:
+        var step: int = i + 1;
+        acc = acc + step;
+        i = i + 1;
+    ::
+    return acc;
+::
+
+print(take(c));
+print(shadow(c));
+print(own_local());
+print(c + 1);

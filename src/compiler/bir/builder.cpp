@@ -312,6 +312,26 @@ ValueId Builder::global_addr(const std::string& name, Type* ptrTy) {
   return emit(std::move(I)).id;
 }
 
+ValueId Builder::global_addr_hoisted(const std::string& name, Type* ptrTy,
+                                     BasicBlock* targetBB, std::size_t& idx) {
+  // Same address value as global_addr, but inserted into the entry block at the
+  // hoist index rather than appended at the current point — mirrors
+  // store_null_hoisted, and for the same reason: a cached address must be mapped
+  // before every use, and later hoisted allocas insert *ahead* of anything
+  // appended earlier, which would otherwise leave the address defined after the
+  // instruction that reads it (BUCHAR/1-7 promoted top-level values).
+  // GlobalAddr lowers to an LLVM constant, so its position is free.
+  Instr I;
+  I.op = Op::GlobalAddr;
+  I.hasResult = true;
+  I.ty = ptrTy;
+  I.callee = name;
+  I.id = fresh();
+  targetBB->insts.insert(targetBB->insts.begin() + static_cast<std::ptrdiff_t>(idx), I);
+  ++idx;
+  return I.id;
+}
+
 ValueId Builder::call_indirect_v(Type* fnTy, ValueId fnPtr, const std::vector<ValueId>& args) {
   Instr I;
   I.op = Op::CallIndirect;

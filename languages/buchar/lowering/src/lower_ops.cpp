@@ -553,6 +553,289 @@ struct DeferredGlobalInit {
   const ::bucle::sem::Type* dynArraySemTy = nullptr;
 };
 
+// Static storage for top-level `let`/`var`/grouped value declarations, shared by
+// the two files that have a top level: a `module` file (lower_module_program) and
+// a program (impl_buchar_lower_program).
+//
+// The two differ only in policy, not in mechanism:
+//
+//   | | module file | program |
+//   |---|---|---|
+//   | linkage | exported unless `_`-prefixed | file-private (never exported) |
+//   | init site | deferred into `<module>_init` | inline in `main`, in place |
+//   | release site | `<module>_final` | end of `main` |
+//   | unstorable type | hard positioned error | declines; caller keeps a local |
+//
+// BUCHAR/1-7: a program's top level is *program-lifetime* storage, exactly like a
+// module's, so a `def` reads it through the same C.symToGlobal path that already
+// served module globals. Promotion moves only storage — the initializer is still
+// lowered where it was written, so program order and any dependence on an earlier
+// statement are preserved. A program's globals cross no module boundary, which is
+// why this needs neither the generic `quantity` of BUCHAR-2-2 nor `derive` from
+// BUCHAR-3-3: nothing here is exported.
+struct GlobalValueLowerer {
+  Context& C;
+  std::string ownerLabel;     // module name; empty for a program
+  bool isModule = true;
+  std::vector<DeferredGlobalInit> deferred;
+  bool anyGlobalCreated = false;
+
+  GlobalValueLowerer(Context& c, std::string label, bool module)
+      : C(c), ownerLabel(std::move(label)), isModule(module) {}
+
+  // A program declares its globals *inside* `main`, so every top-level use is in
+  // the frame being lowered right now and its slot can be primed here — the same
+  // Op::GlobalAddr caching ensure_slot performs on first read. Priming matters
+  // because not every use goes through ensure_slot: the assignment paths look the
+  // slot up directly, and an unprimed global silently lowered to nothing.
+  // A module lowers each `def` as its own frame later, so it must leave slots
+  // alone and let ensure_slot materialise the address per frame.
+  bool primeSlots() const { return !isModule; }
+
+  // Classify a top-level value declaration's resolved type for static storage:
+  // 0 = scalar (data-section foldable candidate),
+  // 1 = ARC-pointer collection (string / list / set / dynarray — a single owning
+  //     heap pointer: runtime construction then one arc_release),
+  // 2 = fixed-string inline storage (never ARC-managed),
+  // 3 = value-composite inline storage (static array / tuple / record),
+  // -1 = no static storage. A borrowed descriptor (`view`, `ref`) belongs to the
+  //     frame it borrows into and must stay a local; a Function value is a
+  //     first-class reference this phase does not store statically.
+  static int storage_class(const ::bucle::sem::Type* semType) {
+    if (!semType) return -1;
+    switch (semType->kind) {
+      case ::bucle::sem::TypeKind::Integer:
+      case ::bucle::sem::TypeKind::Real:
+      case ::bucle::sem::TypeKind::Boolean:
+      case ::bucle::sem::TypeKind::Char:
+      case ::bucle::sem::TypeKind::Byte:
+      case ::bucle::sem::TypeKind::Shortint:
+      case ::bucle::sem::TypeKind::Word:
+      case ::bucle::sem::TypeKind::Longword:
+      case ::bucle::sem::TypeKind::Enum:
+        return 0;
+      case ::bucle::sem::TypeKind::String:
+      case ::bucle::sem::TypeKind::List:
+      case ::bucle::sem::TypeKind::HashSet:
+      case ::bucle::sem::TypeKind::DynArray:
+        return 1;
+      case ::bucle::sem::TypeKind::FixedString:
+        return 2;
+      case ::bucle::sem::TypeKind::StaticArray:
+      case ::bucle::sem::TypeKind::Tuple:
+      case ::bucle::sem::TypeKind::Record:
+        return 3;
+      case ::bucle::sem::TypeKind::Subrange:
+        return storage_class(semType->subrangeBase);
+      default:
+        return -1;
+    }
+  }
+
+  // Decision 2 = A: try to read a literal/constant-foldable scalar value out
+  // of sem's constValue side table (populated for number/bool literals — see
+  // buchar_sem.json's number_literal/bool_literal typing rules; string
+  // literals are deliberately absent, which keeps strings out of this path).
+  bool fold_const_init(const ::bucle::ast::BaseASTNode* valueNode,
+                       ::bucle::bir::Type* scalarBirType,
+                       ::bucle::bir::GlobalInit& out) {
+    if (!valueNode || !C.S) return false;
+    auto it = C.S->constValue.find(valueNode);
+    if (it == C.S->constValue.end()) return false;
+    const auto& cv = it->second;
+    using CK = ::bucle::sem::ConstValue::Kind;
+    using GK = ::bucle::bir::GlobalInitKind;
+    if (cv.kind == CK::Int && scalarBirType == C.B.typeI64()) {
+      out.kind = GK::I64; out.i64Value = cv.intValue; return true;
+    }
+    if (cv.kind == CK::Real && scalarBirType == C.B.typeF64()) {
+      out.kind = GK::F64; out.f64Value = cv.realValue; return true;
+    }
+    if (cv.kind == CK::Bool && scalarBirType == C.B.typeI1()) {
+      out.kind = GK::Bool; out.boolValue = cv.boolValue; return true;
+    }
+    return false;
+  }
+
+  // Create the BIR global for one `name [: type] = value` binding and register it
+  // for cross-function resolution (C.symToGlobal — consulted by ensure_slot in
+  // core lower_ops.cpp). Returns false when the type has no static storage: a
+  // module reports that as a hard error, a program falls back to a frame local.
+  bool lower_value(const ::bucle::ast::BaseASTNode* nameNode,
+                   const ::bucle::ast::BaseASTNode* declNode,
+                   const ::bucle::sem::Type* fallbackType,
+                   const ::bucle::ast::BaseASTNode* valueNode) {
+    if (!nameNode || !C.S) return false;
+    auto symIt = C.S->resolvedSymbol.find(nameNode);
+    if (symIt == C.S->resolvedSymbol.end() || !symIt->second) return false;
+    const auto* sym = symIt->second;
+    const ::bucle::sem::Type* semType =
+        sym->declaredType ? sym->declaredType : fallbackType;
+
+    const int cls = storage_class(semType);
+    if (cls < 0) {
+      if (isModule)
+        set_lower_error(C, declNode,
+            "module '" + ownerLabel + "': global '" + sym->name +
+            "' has a type that is not yet supported for cross-module storage "
+            "(5-11 supports scalar, string, fixed-string, list, set, dynarray, and "
+            "value-composite — static array / tuple / record — globals)");
+      return false;
+    }
+
+    const bool isArcPtr        = (cls == 1);
+    const bool isFixed         = (cls == 2);
+    const bool isValueComposite = (cls == 3);
+    // A value-composite global needs its *inline* aggregate BIR type: sem_to_bir
+    // decays a top-level static array to a bare pointer, which would under-size
+    // the global storage and let store_static_array_literal overflow into the
+    // next global. sem_to_bir_inline preserves the full [N x elem] / struct type.
+    ::bucle::bir::Type* birType =
+        isValueComposite ? sem_to_bir_inline(C, semType) : sem_to_bir(C, semType);
+
+    // PU-B: look up source unit scale factor for this declaration node.
+    double srcScale = 1.0;
+    if (C.S) {
+      auto scaleIt = C.S->sourceUnitScales.find(declNode);
+      if (scaleIt != C.S->sourceUnitScales.end())
+        srcScale = scaleIt->second;
+    }
+
+    ::bucle::bir::GlobalInit init;
+    // A program never folds an initializer into a static initializer: its
+    // declaration is lowered in place by impl_buchar_lower_value_decl, which owns
+    // every per-type and per-initializer-form rule (ARC retain on a borrowed read,
+    // whole-static-array copy, record field defaults, …). Folding would make the
+    // global `isConstant` and then have that path store into it. The global starts
+    // zero/null and the declaration writes it, exactly as an alloca would be.
+    bool folded = isModule && !isArcPtr && !isFixed && !isValueComposite
+               && fold_const_init(valueNode, birType, init);
+    if (folded && srcScale != 1.0) {
+      using GK = ::bucle::bir::GlobalInitKind;
+      if (init.kind == GK::F64) init.f64Value *= srcScale;
+      else folded = false; // non-f64 constant with scale: fall to deferred path
+    }
+
+    // DG-FS6-C: a fixed-string global whose initializer is a string literal is
+    // folded into an inline static initializer (length + payload + terminator) —
+    // no runtime construction code. Non-literal initializers fall through to the
+    // deferred checked-init thunk below. Fixed strings are never ARC-managed.
+    if (isModule && isFixed && valueNode) {
+      std::string tn;
+      ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(valueNode->nodeTypeId(), tn);
+      if (tn.find("StringLiteralASTNode") != std::string::npos) {
+        std::string text;
+        valueNode->getFieldStr("text", text);
+        init.kind = ::bucle::bir::GlobalInitKind::FixedString;
+        init.strValue = text;
+        folded = true;
+      }
+    }
+
+    // A program's global is never exported: `main` is the only entry point and no
+    // importer can name it, so it stays file-private (P5 gives it InternalLinkage
+    // only for a unit; a program module is not a unit, and an unexported global in
+    // a program BIR module is unreachable from outside by construction).
+    ::bucle::bir::Global& global =
+        C.B.createGlobal(sym->name, birType, !sym->isMutable && folded, init);
+    C.symToGlobal[sym] = &global;
+    anyGlobalCreated = true;
+    if (isModule && is_exported_name(sym->name))
+      C.M.exportedGlobals.insert(sym->name);
+    if (primeSlots() && C.currentFn && !C.currentFn->blocks.empty())
+      C.slots[sym] = C.B.global_addr_hoisted(
+          global.name, C.B.typePtr(birType), &C.currentFn->blocks.front(),
+          C.allocaInsertIdx);
+
+    const bool isDynArray =
+        isArcPtr && semType && semType->kind == ::bucle::sem::TypeKind::DynArray;
+    if (!folded)
+      deferred.push_back({&global, birType, valueNode, isArcPtr,
+                          isFixed ? semType : nullptr, srcScale,
+                          isValueComposite ? semType : nullptr,
+                          isDynArray ? semType : nullptr});
+    return true;
+  }
+
+  // Emit one deferred initializer at the current insertion point — global_addr
+  // (constant address; valid for the function's whole lifetime, mirrors how
+  // ensure_slot caches it) followed by the lowered initializer expression.
+  void emit_init(const DeferredGlobalInit& d) {
+    ValueId ptr = C.B.global_addr(d.global->name, C.B.typePtr(d.birType));
+    if (!d.valueNode || !C.lowerExprCallback) return;
+    // DG-FS6-C: a non-literal fixed-string global initializer is a checked
+    // init (ARC/fixed -> fixed, capacity-validated) into the global storage.
+    if (d.fixedSemTy) {
+      ::bucle::lower::ops::impl_initialize_fixed_string(
+          C, ptr, d.fixedSemTy, d.valueNode,
+          "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
+          "buchar_fixed_string_from_arc");
+      return;
+    }
+    // 5-11b Stage 1b-2: a value-composite (POD static array / tuple / record)
+    // global is constructed directly into its inline storage — mirroring the
+    // local value-decl path: a static-array literal stores element-by-element;
+    // otherwise lower the initializer first, then bulk-copy from its address
+    // (record construct / aggregate rvalue) via impl_copy_aggregate, or store
+    // the SSA struct value directly (a tuple literal, which it declines).
+    if (d.aggregateSemTy) {
+      if (d.aggregateSemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
+        store_static_array_literal(C, ptr, d.aggregateSemTy, d.valueNode);
+        return;
+      }
+      if (d.valueNode && C.lowerExprCallback) C.lowerExprCallback(d.valueNode);
+      if (!::bucle::lower::ops::impl_copy_aggregate(C, d.aggregateSemTy, ptr,
+                                                    d.valueNode)) {
+        auto vit = C.val.find(d.valueNode);
+        if (vit != C.val.end() && vit->second != kNoValue)
+          C.B.store_ty(d.birType, ptr, vit->second);
+      }
+      return;
+    }
+    // 5-11c G3: a dynarray global — an array literal does not self-construct as
+    // a dynarray, so build it through the shared construct_dynarray_value helper
+    // (same path as a local dynarray decl) and store the owning i8* pointer.
+    if (d.dynArraySemTy) {
+      ValueId arr =
+          construct_dynarray_value(C, d.dynArraySemTy, d.valueNode, d.birType);
+      C.B.store_ty(d.birType, ptr, arr);
+      return;
+    }
+    C.lowerExprCallback(d.valueNode);
+    auto it = C.val.find(d.valueNode);
+    if (it != C.val.end() && it->second != kNoValue) {
+      ValueId val = it->second;
+      if (d.sourceUnitScale != 1.0) {
+        ValueId factorV = C.B.const_f64(d.sourceUnitScale);
+        val = C.B.mul_f64(val, factorV);
+      }
+      C.B.store_ty(d.birType, ptr, val);
+    }
+  }
+
+  void emit_all_inits() { for (const auto& d : deferred) emit_init(d); }
+
+  // Emit ARC releases for every ARC-owning global, symmetric with construction.
+  // A single arc_release drops the owning reference; the ARC finaliser frees the
+  // collection's buffer and any element ARC leaves. An inline value-composite
+  // global owning ARC leaves releases those leaves via the per-type destroy
+  // witness. POD aggregates own nothing → aggregate_arc_op is a no-op.
+  void emit_all_releases() {
+    for (const auto& d : deferred) {
+      if (d.isArcPtr) {
+        ValueId ptr = C.B.global_addr(d.global->name, C.B.typePtr(d.birType));
+        C.B.arc_release(C.B.load_ty(d.birType, ptr));
+        continue;
+      }
+      if (d.aggregateSemTy &&
+          ::bucle::sem::helpers::transitivelyOwnsArc(d.aggregateSemTy)) {
+        ValueId ptr = C.B.global_addr(d.global->name, C.B.typePtr(d.birType));
+        aggregate_arc_op(C, ptr, d.aggregateSemTy, /*op=destroy*/ 2);
+      }
+    }
+  }
+};
+
 // Lower a `module Name;` file: the program never gets a `main`. The BIR
 // module is marked isUnit so bir_to_llvm.cpp applies InternalLinkage (P5) to
 // every def function not named in exportedFunctions; non-`_`-prefixed `def`
@@ -577,252 +860,19 @@ static void lower_module_program(
   C.M.isUnit = true;
   predeclare_external_function_stubs(C);
 
-  std::vector<DeferredGlobalInit> deferredInits;
-  // Whether this module created at least one global. The importer emits
-  // `<module>_init`/`_final` calls whenever the module has a value declaration
-  // (validate_module_structure widened unitInit/FinalSet), but that set is only
-  // populated during *import* resolution — it is empty when the module is
-  // compiled standalone as a unit, so gating synthesis on it alone left the
-  // lifecycle functions undefined (link error). Gate on this flag too.
-  bool anyGlobalCreated = false;
+  // The shared static-storage machinery, in module policy: exported linkage,
+  // deferred initialization into `<module>_init`, releases in `<module>_final`,
+  // and a hard positioned error for a type with no static storage.
+  GlobalValueLowerer globals(C, moduleName, /*isModule=*/true);
 
-  // Classify a module-level value declaration's resolved type for global
-  // storage purposes: 0 = scalar (data-section foldable candidate),
-  // 1 = ARC-pointer collection (string / list / set — a single owning heap
-  // pointer: runtime construction in `<module>_init` + arc_release in
-  // `<module>_final`; 5-11b Stage 1b adds list/set to the string case),
-  // 2 = fixed-string inline storage,
-  // -1 = unsupported (value-composite globals — static array / tuple / record /
-  // dynarray — are Stage 1b-2; their inline/default-alloc storage is not yet
-  // built).
-  std::function<int(const ::bucle::sem::Type*)> classify =
-      [&](const ::bucle::sem::Type* semType) -> int {
-    if (!semType) return -1;
-    switch (semType->kind) {
-      case ::bucle::sem::TypeKind::Integer:
-      case ::bucle::sem::TypeKind::Real:
-      case ::bucle::sem::TypeKind::Boolean:
-      case ::bucle::sem::TypeKind::Char:
-      case ::bucle::sem::TypeKind::Byte:
-      case ::bucle::sem::TypeKind::Shortint:
-      case ::bucle::sem::TypeKind::Word:
-      case ::bucle::sem::TypeKind::Longword:
-      case ::bucle::sem::TypeKind::Enum:
-        return 0;
-      case ::bucle::sem::TypeKind::String:
-      case ::bucle::sem::TypeKind::List:      // 5-11b Stage 1b: ARC-owning heap
-      case ::bucle::sem::TypeKind::HashSet:   // pointer — same construct+release
-      case ::bucle::sem::TypeKind::DynArray:  // 5-11c G3: dynarray is an i8* ARC ptr
-        return 1;                             // path as a string global
-      case ::bucle::sem::TypeKind::FixedString:
-        return 2; // inline static storage (FS-6 / DG-FS6-C); never ARC-managed
-      // 5-11b Stage 1b-2 / Stage 4: value-composite (address-only) globals —
-      // static array, tuple, record — get inline global storage populated by a
-      // deferred init (store_static_array_literal / impl_copy_aggregate). POD
-      // leaves need no release; ARC-leaf-owning aggregates are destroyed once at
-      // `<mod>_final` via emit_aggregate_arc_walk(Destroy) — see emit_deferred_releases.
-      case ::bucle::sem::TypeKind::StaticArray:
-      case ::bucle::sem::TypeKind::Tuple:
-      case ::bucle::sem::TypeKind::Record:
-        return 3;
-      case ::bucle::sem::TypeKind::Subrange:
-        return classify(semType->subrangeBase);
-      default:
-        return -1;
-    }
-  };
-
-  // Decision 2 = A: try to read a literal/constant-foldable scalar value out
-  // of sem's constValue side table (populated for number/bool literals — see
-  // buchar_sem.json's number_literal/bool_literal typing rules; string
-  // literals are deliberately absent, which keeps strings out of this path).
-  auto fold_const_init = [&](const ::bucle::ast::BaseASTNode* valueNode,
-                             ::bucle::bir::Type* scalarBirType,
-                             ::bucle::bir::GlobalInit& out) -> bool {
-    if (!valueNode || !C.S) return false;
-    auto it = C.S->constValue.find(valueNode);
-    if (it == C.S->constValue.end()) return false;
-    const auto& cv = it->second;
-    using CK = ::bucle::sem::ConstValue::Kind;
-    using GK = ::bucle::bir::GlobalInitKind;
-    if (cv.kind == CK::Int && scalarBirType == C.B.typeI64()) {
-      out.kind = GK::I64; out.i64Value = cv.intValue; return true;
-    }
-    if (cv.kind == CK::Real && scalarBirType == C.B.typeF64()) {
-      out.kind = GK::F64; out.f64Value = cv.realValue; return true;
-    }
-    if (cv.kind == CK::Bool && scalarBirType == C.B.typeI1()) {
-      out.kind = GK::Bool; out.boolValue = cv.boolValue; return true;
-    }
-    return false;
-  };
-
-  // Create the BIR global for one `name [: type] = value` binding, register
-  // it for cross-function/cross-module resolution (C.symToGlobal — consulted
-  // by ensure_slot in core lower_ops.cpp), and queue runtime construction
-  // when the initializer cannot be folded.
   auto lower_global_value = [&](const ::bucle::ast::BaseASTNode* nameNode,
                                 const ::bucle::ast::BaseASTNode* declNode,
                                 const ::bucle::sem::Type* fallbackType,
                                 const ::bucle::ast::BaseASTNode* valueNode) {
-    if (!nameNode || !C.S) return;
-    auto symIt = C.S->resolvedSymbol.find(nameNode);
-    if (symIt == C.S->resolvedSymbol.end() || !symIt->second) return;
-    const auto* sym = symIt->second;
-    const ::bucle::sem::Type* semType = sym->declaredType ? sym->declaredType : fallbackType;
-
-    const int cls = classify(semType);
-    if (cls < 0) {
-      set_lower_error(C, declNode,
-          "module '" + moduleName + "': global '" + sym->name +
-          "' has a type that is not yet supported for cross-module storage "
-          "(5-11 supports scalar, string, fixed-string, list, set, dynarray, and "
-          "value-composite — static array / tuple / record — globals)");
-      return;
-    }
-
-    const bool isArcPtr        = (cls == 1);
-    const bool isFixed         = (cls == 2);
-    const bool isValueComposite = (cls == 3);
-    // A value-composite global needs its *inline* aggregate BIR type: sem_to_bir
-    // decays a top-level static array to a bare pointer, which would under-size
-    // the global storage and let store_static_array_literal overflow into the
-    // next global. sem_to_bir_inline preserves the full [N x elem] / struct type.
-    ::bucle::bir::Type* birType =
-        isValueComposite ? sem_to_bir_inline(C, semType) : sem_to_bir(C, semType);
-
-    // PU-B: look up source unit scale factor for this declaration node.
-    double srcScale = 1.0;
-    if (C.S) {
-      auto scaleIt = C.S->sourceUnitScales.find(declNode);
-      if (scaleIt != C.S->sourceUnitScales.end())
-        srcScale = scaleIt->second;
-    }
-
-    ::bucle::bir::GlobalInit init;
-    bool folded = !isArcPtr && !isFixed && !isValueComposite
-               && fold_const_init(valueNode, birType, init);
-    if (folded && srcScale != 1.0) {
-      using GK = ::bucle::bir::GlobalInitKind;
-      if (init.kind == GK::F64) init.f64Value *= srcScale;
-      else folded = false; // non-f64 constant with scale: fall to deferred path
-    }
-
-    // DG-FS6-C: a fixed-string global whose initializer is a string literal is
-    // folded into an inline static initializer (length + payload + terminator) —
-    // no module-init construction code. Non-literal initializers fall through to
-    // the deferred checked-init thunk below. Fixed strings are never ARC-managed.
-    if (isFixed && valueNode) {
-      std::string tn;
-      ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(valueNode->nodeTypeId(), tn);
-      if (tn.find("StringLiteralASTNode") != std::string::npos) {
-        std::string text;
-        valueNode->getFieldStr("text", text);
-        init.kind = ::bucle::bir::GlobalInitKind::FixedString;
-        init.strValue = text;
-        folded = true;
-      }
-    }
-
-    ::bucle::bir::Global& global =
-        C.B.createGlobal(sym->name, birType, !sym->isMutable && folded, init);
-    C.symToGlobal[sym] = &global;
-    anyGlobalCreated = true;
-    if (is_exported_name(sym->name))
-      C.M.exportedGlobals.insert(sym->name);
-
-    const bool isDynArray =
-        isArcPtr && semType && semType->kind == ::bucle::sem::TypeKind::DynArray;
-    if (!folded)
-      deferredInits.push_back({&global, birType, valueNode, isArcPtr,
-                               isFixed ? semType : nullptr, srcScale,
-                               isValueComposite ? semType : nullptr,
-                               isDynArray ? semType : nullptr});
+    (void)globals.lower_value(nameNode, declNode, fallbackType, valueNode);
   };
-
-  // Emit deferred-init thunks at the top of `<module>_init` — global_addr
-  // (constant address; valid for the function's whole lifetime, mirrors how
-  // ensure_slot caches it) followed by the lowered initializer expression.
-  auto emit_deferred_inits = [&]() {
-    for (const auto& d : deferredInits) {
-      ValueId ptr = C.B.global_addr(d.global->name, C.B.typePtr(d.birType));
-      if (!d.valueNode || !C.lowerExprCallback) continue;
-      // DG-FS6-C: a non-literal fixed-string global initializer is a checked
-      // init (ARC/fixed -> fixed, capacity-validated) into the global storage.
-      if (d.fixedSemTy) {
-        ::bucle::lower::ops::impl_initialize_fixed_string(
-            C, ptr, d.fixedSemTy, d.valueNode,
-            "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
-            "buchar_fixed_string_from_arc");
-        continue;
-      }
-      // 5-11b Stage 1b-2: a value-composite (POD static array / tuple / record)
-      // global is constructed directly into its inline storage — mirroring the
-      // local value-decl path: a static-array literal stores element-by-element;
-      // otherwise lower the initializer first, then bulk-copy from its address
-      // (record construct / aggregate rvalue) via impl_copy_aggregate, or store
-      // the SSA struct value directly (a tuple literal, which it declines).
-      if (d.aggregateSemTy) {
-        if (d.aggregateSemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
-          store_static_array_literal(C, ptr, d.aggregateSemTy, d.valueNode);
-          continue;
-        }
-        if (d.valueNode && C.lowerExprCallback) C.lowerExprCallback(d.valueNode);
-        if (!::bucle::lower::ops::impl_copy_aggregate(C, d.aggregateSemTy, ptr,
-                                                      d.valueNode)) {
-          auto vit = C.val.find(d.valueNode);
-          if (vit != C.val.end() && vit->second != kNoValue)
-            C.B.store_ty(d.birType, ptr, vit->second);
-        }
-        continue;
-      }
-      // 5-11c G3: a dynarray global — an array literal does not self-construct as
-      // a dynarray, so build it through the shared construct_dynarray_value helper
-      // (same path as a local dynarray decl) and store the owning i8* pointer.
-      if (d.dynArraySemTy) {
-        ValueId arr =
-            construct_dynarray_value(C, d.dynArraySemTy, d.valueNode, d.birType);
-        C.B.store_ty(d.birType, ptr, arr);
-        continue;
-      }
-      C.lowerExprCallback(d.valueNode);
-      auto it = C.val.find(d.valueNode);
-      if (it != C.val.end() && it->second != kNoValue) {
-        ValueId val = it->second;
-        if (d.sourceUnitScale != 1.0) {
-          ValueId factorV = C.B.const_f64(d.sourceUnitScale);
-          val = C.B.mul_f64(val, factorV);
-        }
-        C.B.store_ty(d.birType, ptr, val);
-      }
-    }
-  };
-
-  // Emit ARC releases at the end of `<module>_final` for every ARC-owning
-  // heap-pointer global (string / list / set) — symmetric with the construction
-  // in `<module>_init`. A single arc_release drops the owning reference; the
-  // ARC finaliser frees the collection's buffer and any element ARC leaves.
-  auto emit_deferred_releases = [&]() {
-    for (const auto& d : deferredInits) {
-      // A single ARC-pointer global (string / list / set / dynarray): one
-      // arc_release drops the owning reference; the ARC finaliser frees the
-      // collection's buffer and any element ARC leaves.
-      if (d.isArcPtr) {
-        ValueId ptr = C.B.global_addr(d.global->name, C.B.typePtr(d.birType));
-        C.B.arc_release(C.B.load_ty(d.birType, ptr));
-        continue;
-      }
-      // 5-11b Stage 4: an inline value-composite global owning ARC leaves
-      // (tuple[string,int], record/static-array owning ARC) releases those leaves
-      // once here via the per-type destroy witness (op 2). POD aggregates own
-      // nothing → aggregate_arc_op is a no-op (empty witness name).
-      if (d.aggregateSemTy &&
-          ::bucle::sem::helpers::transitivelyOwnsArc(d.aggregateSemTy)) {
-        ValueId ptr = C.B.global_addr(d.global->name, C.B.typePtr(d.birType));
-        aggregate_arc_op(C, ptr, d.aggregateSemTy, /*op=destroy*/ 2);
-      }
-    }
-  };
+  auto emit_deferred_inits    = [&]() { globals.emit_all_inits(); };
+  auto emit_deferred_releases = [&]() { globals.emit_all_releases(); };
 
   // Emit a void function for an initialization/finalization block (or a
   // synthetic empty one — see below), saving and restoring the full lowering
@@ -919,14 +969,14 @@ static void lower_module_program(
       } else if (node_type_is(*item, "InitializationBlockASTNode")) {
         C.M.exportedFunctions.insert(moduleName + "_init");
         const std::function<void()> prelude =
-            deferredInits.empty() ? std::function<void()>{} : emit_deferred_inits;
+            globals.deferred.empty() ? std::function<void()>{} : emit_deferred_inits;
         lower_section_fn(moduleName + "_init", child_field(*item, "BODY"), prelude, {});
         initEmitted = true;
 
       } else if (node_type_is(*item, "FinalizationBlockASTNode")) {
         C.M.exportedFunctions.insert(moduleName + "_final");
         const std::function<void()> epilogue =
-            deferredInits.empty() ? std::function<void()>{} : emit_deferred_releases;
+            globals.deferred.empty() ? std::function<void()>{} : emit_deferred_releases;
         lower_section_fn(moduleName + "_final", child_field(*item, "BODY"), {}, epilogue);
         finalEmitted = true;
 
@@ -960,17 +1010,17 @@ static void lower_module_program(
   // already widened unitInitSet/unitFinalSet to cover this — Decision 3 = A).
   // Synthesize empty section functions when no explicit block supplied one.
   if (!initEmitted &&
-      (anyGlobalCreated || (C.S && C.S->unitInitSet.count(moduleName)))) {
+      (globals.anyGlobalCreated || (C.S && C.S->unitInitSet.count(moduleName)))) {
     C.M.exportedFunctions.insert(moduleName + "_init");
     const std::function<void()> prelude =
-        deferredInits.empty() ? std::function<void()>{} : emit_deferred_inits;
+        globals.deferred.empty() ? std::function<void()>{} : emit_deferred_inits;
     lower_section_fn(moduleName + "_init", nullptr, prelude, {});
   }
   if (!finalEmitted &&
-      (anyGlobalCreated || (C.S && C.S->unitFinalSet.count(moduleName)))) {
+      (globals.anyGlobalCreated || (C.S && C.S->unitFinalSet.count(moduleName)))) {
     C.M.exportedFunctions.insert(moduleName + "_final");
     const std::function<void()> epilogue =
-        deferredInits.empty() ? std::function<void()>{} : emit_deferred_releases;
+        globals.deferred.empty() ? std::function<void()>{} : emit_deferred_releases;
     lower_section_fn(moduleName + "_final", nullptr, {}, epilogue);
   }
 }
@@ -1035,21 +1085,88 @@ void impl_buchar_lower_program(
   if (C.S)
     call_unit_lifecycle_fns(C, C.S->unitInitNames, C.S->unitInitSet, "_init");
 
+  // BUCHAR/1-7: a program's top level is program-lifetime storage, exactly like a
+  // module's. Every top-level `let`/`var`/grouped value becomes a file-private
+  // BIR global, so a `def` reads it through the same C.symToGlobal path that
+  // already served module globals — a program and a module now mean the same
+  // thing by the same mechanism.
+  //
+  // Only the *storage* moves. Each initializer is still lowered inline, right
+  // here at its declaration point, so program order and any dependence on an
+  // earlier statement are preserved (a module instead defers its inits into
+  // `<module>_init`, which it can because sem guarantees its values precede any
+  // section body).
+  //
+  // A type with no static storage — a borrowed `view`/`ref` descriptor, a
+  // Function value — declines and keeps an ordinary frame local, so every program
+  // that worked before still does. Reading one of those from a `def` is what the
+  // identifier-read net in impl_buchar_lower_identifier still reports.
+  GlobalValueLowerer globals(C, /*ownerLabel=*/std::string(), /*isModule=*/false);
+
+  auto promote_top_level_value = [&](const ::bucle::ast::BaseASTNode* item) {
+    bool created = false;
+    if (node_type_is(*item, "LetValueDeclASTNode") ||
+        node_type_is(*item, "VarValueDeclASTNode")) {
+      // Only a declaration that *states* its initial value is promoted. Default
+      // construction for an initializer-less declaration (`var a: dynarray[int,3];`,
+      // `var l: list[int];`, a record's field defaults) lives in the local
+      // value-decl path and is per-type; the global path knows only how to lower a
+      // stated initializer, and a null ARC global would segfault on first use.
+      // Widening this means giving GlobalValueLowerer the same default-construction
+      // vocabulary, not relaxing the test.
+      if (child_field(*item, "VALUE"))
+        created = globals.lower_value(child_field(*item, "NAME"), item, nullptr,
+                                      child_field(*item, "VALUE"));
+    } else if (node_type_is(*item, "GroupedValueDeclASTNode")) {
+      const auto* typeNode = child_field(*item, "TYPE");
+      const ::bucle::sem::Type* fallbackType = nullptr;
+      if (typeNode && C.S) {
+        auto tit = C.S->resolvedType.find(typeNode);
+        if (tit != C.S->resolvedType.end()) fallbackType = tit->second;
+      }
+      const auto names  = collect_sequence_items(child_field(*item, "NAMES"));
+      const auto values = collect_sequence_items(child_field(*item, "VALUES"));
+      const std::size_t count = std::min(names.size(), values.size());
+      // All-or-nothing: a grouped declaration shares one type, so either every
+      // name is promoted or none is, and the group falls back to locals together.
+      if (count > 0 &&
+          GlobalValueLowerer::storage_class(
+              fallbackType ? fallbackType : nullptr) >= 0) {
+        created = true;
+        for (std::size_t i = 0; i < count; ++i)
+          created = globals.lower_value(names[i], item, fallbackType, values[i])
+                    && created;
+      }
+    }
+    // The declaration itself is always lowered afterwards, promoted or not: with
+    // the slot primed to the global's address, impl_buchar_lower_value_decl
+    // initializes program-lifetime storage using exactly the rules it already
+    // applies to a local. What promotion records here is the release bookkeeping
+    // (globals.deferred), because emit_scope_releases deliberately skips
+    // global-backed symbols.
+    (void)created;
+  };
+
   // Walk DECLS (SequenceItemASTNode ITEM/NEXT chain).
   // Declarations (let/var/def) use lowerStmtCallback; expression statements
   // (top-level calls like print(x)) use lowerExprCallback.
   std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
   const auto* cur = child_field(node, declsField);
   while (cur && seen.insert(cur).second) {
-    lower_item(C, child_field(*cur, "ITEM"));
+    if (!C.lowerError.empty()) break;   // halt on first fatal lowering error
+    const auto* item = child_field(*cur, "ITEM");
+    if (item) promote_top_level_value(item);   // storage class, before the decl
+    lower_item(C, item);
     cur = child_field(*cur, "NEXT");
   }
 
   if (!has_terminator(C.B.BB)) {
     // Release the program body's own ARC-owning locals at exit (5-12B Slice B0);
-    // module-global-backed vars are skipped (symToGlobal) — those belong to their
-    // unit's `_final`, run just below.
+    // a global-backed var is skipped there (symToGlobal) — an imported unit's
+    // belongs to its `_final`, run just below, and this program's own promoted
+    // globals are released immediately after, which is this frame's `_final`.
     ::bucle::lower::ops::emit_scope_releases(C, nullptr);
+    globals.emit_all_releases();
     // Run each imported module's `finalization:` section in reverse DFS order
     // (gated by unitFinalSet) before returning from `main`.
     if (C.S)
@@ -1116,6 +1233,24 @@ static void append_list_elements(
     Context& C, ValueId lst, const ::bucle::sem::Type* elemSemTy,
     const std::vector<const ::bucle::ast::BaseASTNode*>& elems);
 
+// BUCHAR/1-7: the storage a value declaration should initialize into. A promoted
+// top-level value already has one — the address of its BIR global, created and
+// primed by GlobalValueLowerer before this declaration is lowered — so every
+// initialization path below writes into program-lifetime storage instead of a
+// fresh alloca, with no other behavioural difference. That is what makes
+// promotion a change of *storage* only: all the per-type and per-initializer-form
+// rules (ARC retain on a borrowed read, whole-static-array copy by value, record
+// field defaults, dynarray construction) stay in this one place and are shared by
+// both storage classes rather than duplicated for globals.
+//
+// Gated on symToGlobal, not merely "has a slot", so an ordinary local can never
+// accidentally reuse unrelated storage.
+static ValueId promoted_slot(Context& C, const ::bucle::sem::Symbol* sym) {
+  if (!sym || !C.symToGlobal.count(sym)) return kNoValue;
+  auto it = C.slots.find(sym);
+  return it != C.slots.end() ? it->second : kNoValue;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // impl_buchar_lower_value_decl
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1159,7 +1294,8 @@ void impl_buchar_lower_value_decl(
       && !semType->params.empty()) {
     ::bucle::bir::Type* elemTy = sem_to_bir(C, semType->params[0]);
     long long total = semType->arraySize > 0 ? semType->arraySize : 1;
-    ValueId slot = C.B.alloca_array_const(elemTy, total,
+    ValueId slot = promoted_slot(C, sym);
+    if (slot == kNoValue) slot = C.B.alloca_array_const(elemTy, total,
                                           &C.currentFn->blocks.front(),
                                           C.allocaInsertIdx);
     C.slots[sym] = slot;
@@ -1279,7 +1415,8 @@ void impl_buchar_lower_value_decl(
   // via isArcOwning.
   if (semType && semType->kind == ::bucle::sem::TypeKind::List) {
     auto* ptrTy = C.B.typePtr(C.B.typeI8());
-    ValueId slot = C.B.alloca_ty_hoisted(ptrTy, &C.currentFn->blocks.front(),
+    ValueId slot = promoted_slot(C, sym);
+    if (slot == kNoValue) slot = C.B.alloca_ty_hoisted(ptrTy, &C.currentFn->blocks.front(),
                                           C.allocaInsertIdx);
     C.slots[sym] = slot;
     // 5-22: hoisted null-init so an untaken-branch / pre-decl slot reads null.
@@ -1316,7 +1453,8 @@ void impl_buchar_lower_value_decl(
   // Hoist alloca into the entry block at the tracked insertion index so that
   // variable declarations after control-flow statements (while/for/if) still
   // produce valid IR (allocas must precede any branch or phi).
-  ValueId slot = C.B.alloca_ty_hoisted(birType, &C.currentFn->blocks.front(),
+  ValueId slot = promoted_slot(C, sym);
+  if (slot == kNoValue) slot = C.B.alloca_ty_hoisted(birType, &C.currentFn->blocks.front(),
                                         C.allocaInsertIdx);
   C.slots[sym] = slot;
 
@@ -1436,7 +1574,8 @@ void impl_buchar_lower_grouped_value_decl(
         && !semType->params.empty()) {
       ::bucle::bir::Type* elemTy = sem_to_bir(C, semType->params[0]);
       long long total = semType->arraySize > 0 ? semType->arraySize : 1;
-      ValueId slot = C.B.alloca_array_const(elemTy, total,
+      ValueId slot = promoted_slot(C, sym);
+      if (slot == kNoValue) slot = C.B.alloca_array_const(elemTy, total,
                                             &C.currentFn->blocks.front(),
                                             C.allocaInsertIdx);
       C.slots[sym] = slot;
@@ -1483,7 +1622,8 @@ void impl_buchar_lower_grouped_value_decl(
     // list branch in impl_buchar_lower_value_decl.
     if (semType && semType->kind == ::bucle::sem::TypeKind::List) {
       auto* ptrTy = C.B.typePtr(C.B.typeI8());
-      ValueId slot = C.B.alloca_ty_hoisted(ptrTy, &C.currentFn->blocks.front(),
+      ValueId slot = promoted_slot(C, sym);
+      if (slot == kNoValue) slot = C.B.alloca_ty_hoisted(ptrTy, &C.currentFn->blocks.front(),
                                             C.allocaInsertIdx);
       C.slots[sym] = slot;
       // 5-22: hoisted null-init so an untaken-branch / pre-decl slot reads null.
@@ -1509,7 +1649,8 @@ void impl_buchar_lower_grouped_value_decl(
 
     ::bucle::bir::Type* birType = sem_to_bir(C, semType);
 
-    ValueId slot = C.B.alloca_ty_hoisted(
+    ValueId slot = promoted_slot(C, sym);
+    if (slot == kNoValue) slot = C.B.alloca_ty_hoisted(
         birType, &C.currentFn->blocks.front(), C.allocaInsertIdx);
     C.slots[sym] = slot;
     // 5-22: hoisted null-init so an untaken-branch / pre-decl string slot reads null.
@@ -1670,8 +1811,21 @@ void impl_buchar_lower_def_fn(
   auto* savedBB    = C.B.BB;
   auto  savedRS    = C.resultSlot;
   auto* savedRT    = C.resultType;
-  auto  savedSlots = C.slots;
+  // BUCHAR/1-7: a `def` body is a *new frame*, so the caller's slot map must be
+  // moved aside and cleared, not copied — exactly as lower_section_fn does for
+  // module init/final. A slot is a BIR ValueId owned by the function that
+  // created it; inheriting one across the frame boundary made the backend
+  // materialise a fresh, never-stored `alloca` here and silently return
+  // uninitialised memory. This also fixed a module global read *before* this
+  // `def` was lowered: ensure_slot caches the global's Op::GlobalAddr into
+  // C.slots, so the copy carried the caller's address value into this frame.
+  // With the map cleared, ensure_slot re-materialises the global address here.
+  // An outer *local* has no storage in this frame at all; that is rejected in
+  // semantics (hook_buchar_check_cross_frame_read) and caught again by the
+  // identifier-read net in impl_buchar_lower_identifier.
+  auto  savedSlots = std::move(C.slots);
   auto  savedAllocaIdx = C.allocaInsertIdx;
+  C.slots.clear();
   C.allocaInsertIdx = 0;
 
   C.currentFn = fn;
@@ -3392,6 +3546,37 @@ void impl_buchar_lower_identifier(
         return;
       }
     }
+
+    // BUCHAR/1-7 safety net. This is BUCHAR's sole identifier-read funnel, and in
+    // BUCHAR every stored value is materialised by its own declaration — either a
+    // slot in this frame or a BIR global. A value symbol that has neither would
+    // fall through to the generic ensure_slot, whose alloca fallback exists for
+    // languages that materialise variables on first use (PASCALLI var sections).
+    // Here that fallback fabricates storage nothing ever wrote, which is precisely
+    // the silent corruption 1-7 closed.
+    //
+    // Since a program's top level is promoted to program-lifetime storage, the
+    // only value that still reaches this point is one whose type cannot be given
+    // static storage — a borrowed `view`/`ref` descriptor, which belongs to the
+    // frame it borrows into, or a Function value. Those keep an ordinary frame
+    // local, so reading one from another frame is reported here rather than
+    // silently returning garbage. Recommending a module would be wrong: a module
+    // declines the same types (t522).
+    if (sit != C.S->resolvedSymbol.end() && sit->second) {
+      const auto* sym = sit->second;
+      const bool storedValue =
+          sym->kind == ::bucle::sem::SymbolKind::Variable ||
+          sym->kind == ::bucle::sem::SymbolKind::Constant ||
+          sym->kind == ::bucle::sem::SymbolKind::Parameter;
+      if (storedValue && !C.slots.count(sym) && !C.symToGlobal.count(sym)) {
+        set_lower_error(C, &node,
+            "'" + sym->name + "' has a type that cannot be given program-lifetime "
+            "storage (a borrowed view/ref descriptor belongs to the frame it "
+            "borrows into), so it stays a local of the frame that declares it and "
+            "cannot be read here; pass it as a parameter");
+        return;
+      }
+    }
   }
   ::bucle::lower::ops::impl_load_symbol_value(C, node, roleField, addrRole, inputFns);
 }
@@ -4010,7 +4195,8 @@ static void lower_dynarray_decl_init(Context& C, const ::bucle::sem::Symbol* sym
                                      const ::bucle::ast::BaseASTNode* valNode,
                                      const ::bucle::ast::BaseASTNode* typeNode) {
   ::bucle::bir::Type* birType = sem_to_bir(C, semType);
-  ValueId slot = C.B.alloca_ty_hoisted(birType, &C.currentFn->blocks.front(),
+  ValueId slot = promoted_slot(C, sym);
+  if (slot == kNoValue) slot = C.B.alloca_ty_hoisted(birType, &C.currentFn->blocks.front(),
                                         C.allocaInsertIdx);
   C.slots[sym] = slot;
   // 5-22: hoisted null-init so an untaken-branch / pre-decl slot reads null.
@@ -4492,7 +4678,8 @@ static void emit_set_decl_init(Context& C, const ::bucle::sem::Symbol* sym,
                                const ::bucle::sem::Type* semType,
                                const ::bucle::ast::BaseASTNode* valNode) {
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
-  ValueId slot = C.B.alloca_ty_hoisted(ptrTy, &C.currentFn->blocks.front(),
+  ValueId slot = promoted_slot(C, sym);
+  if (slot == kNoValue) slot = C.B.alloca_ty_hoisted(ptrTy, &C.currentFn->blocks.front(),
                                         C.allocaInsertIdx);
   C.slots[sym] = slot;
   // 5-22: hoisted null-init so an untaken-branch / pre-decl slot reads null.

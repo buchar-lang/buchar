@@ -1,0 +1,19 @@
+# BUCHAR/1-7: the boundary of top-level promotion.
+#
+# A program's top-level values become program-lifetime storage (t523-t525), but a
+# `view` is a borrowed descriptor — it belongs to the frame it borrows into, so it
+# cannot be given static storage and keeps an ordinary frame local. Reading one
+# from a `def` is therefore still rejected, and rejected *positioned*, rather than
+# falling through to the generic ensure_slot fallback that would fabricate a fresh
+# never-stored alloca and return uninitialised memory.
+#
+# The remedy is a parameter, not a module: a module declines the same type (t522),
+# so the diagnostic must not recommend one.
+var d: dynarray[int, 3] = [1, 2, 3];
+var v: view[int, 3] = view[int, 1..3](d);
+
+def first() -> int:
+    return v[0];
+::
+
+print(first());

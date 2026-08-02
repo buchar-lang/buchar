@@ -1,0 +1,22 @@
+# BUCHAR/1-7: a module global read from a `def` must not depend on where that
+# `def` sits in the file.
+#
+# `ensure_slot` caches a global's Op::GlobalAddr into the lowering slot map, so
+# before 1-7 a read in `main` *before* the def was lowered poisoned the copied
+# map exactly like a local: the def inherited main's address ValueId and the
+# backend fabricated a fresh alloca for it. The def-first ordering happened to
+# work, which is why every existing module test passed.
+#
+# Both orderings are pinned here: `c` is read in main first, then through `g`
+# declared after that read, then read again. Clearing the slot map on def entry
+# makes ensure_slot re-materialise the global address in the def's own frame.
+import store;
+
+print(c);
+
+def g() -> int:
+    return c;
+::
+
+print(g());
+print(c);

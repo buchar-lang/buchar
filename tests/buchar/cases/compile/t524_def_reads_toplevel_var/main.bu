@@ -1,0 +1,18 @@
+# BUCHAR/1-7: the mutable counterpart of t523 — a `def` both reads and writes a
+# program top-level `var`, and the write is visible to `main` afterwards.
+#
+# The write direction matters independently: an assignment target resolves through
+# the same identifier path as a read, but the assignment lowering looks its slot up
+# directly rather than through ensure_slot. A promoted global therefore has its
+# slot primed at the declaration, or `counter = counter + 1` would silently lower
+# to nothing.
+var counter: int = 0;
+
+def bump() -> int:
+    counter = counter + 1;
+    return counter;
+::
+
+print(bump());
+print(bump());
+print(counter);

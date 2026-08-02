@@ -128,6 +128,33 @@ def double(n: int) -> int:
 let result: int = double(21);
 ```
 
+### A `def` and the file's top-level values
+
+There are no closures, but a `let`/`var` at the top level of the file has
+*program* lifetime, so a `def` may read and write it. This holds in a program and
+in a `module` file alike:
+
+```buchar
+let factor: int = 3;
+var calls: int = 0;
+
+def scale(n: int) -> int:
+    calls = calls + 1;      # write is visible to the program afterwards
+    return n * factor;      # read sees the top-level value
+::
+
+print(scale(7));            # 21
+print(calls);               # 1
+```
+
+The initializer still runs where it is written, in declaration order, so a
+top-level value may depend on a statement above it. The same applies through
+`expr`: a symbolic expression is expanded into the calling frame, and a leaf it
+captures resolves to that top-level storage wherever it is expanded.
+
+A **`view`** (or `ref`) is the exception — it borrows into the frame that declares
+it, so it stays a frame local and a `def` cannot read it. Pass it as a parameter.
+
 ### Void function and empty return
 
 ```buchar

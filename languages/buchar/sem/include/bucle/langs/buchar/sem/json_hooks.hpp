@@ -120,6 +120,10 @@ void hook_buchar_check_where_bool(::bucle::sem::SemOpState& s);
 // Report a use of an undeclared identifier (unresolved in value position).
 void hook_buchar_check_unknown_identifier(::bucle::sem::SemOpState& s);
 
+// Reject a read of a value symbol that lives in another call frame's storage —
+// typically a `def` reading a program-level `let`/`var` (BUCHAR/1-7).
+void hook_buchar_check_cross_frame_read(::bucle::sem::SemOpState& s);
+
 // Reject structural mutation of the iterated collection inside a foreach body or
 // predicate (BUCHAR/5-11D).
 void hook_buchar_check_foreach_structural_mutation(::bucle::sem::SemOpState& s);

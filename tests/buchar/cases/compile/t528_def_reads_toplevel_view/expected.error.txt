@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t528_def_reads_toplevel_view\main.bu:16:12: error: 'v' has a type that cannot be given program-lifetime storage (a borrowed view/ref descriptor belongs to the frame it borrows into), so it stays a local of the frame that declares it and cannot be read here; pass it as a parameter
+    return v[0];
+-----------^

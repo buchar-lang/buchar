@@ -4120,6 +4120,262 @@ void hook_buchar_check_unknown_identifier(::bucle::sem::SemOpState& s) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_check_cross_frame_read  (BUCHAR/1-7, DG-1-G = C)
+//
+// BUCHAR has no closures: a `def` body is lowered into its own BIR function with
+// its own stack frame. A value symbol declared in a *different* frame therefore
+// has no storage the callee can reach. Until 1-7 that read was silent — the
+// lowering slot map was copied across the frame boundary, so the symbol still
+// resolved to a slot, but to a BIR ValueId owned by another function, which the
+// backend materialised as a fresh, never-stored `alloca`. The call returned
+// uninitialised memory with no diagnostic and exit 0.
+//
+// Per SG1 the rule itself is semantic and is reported here, before any BIR or
+// LLVM emission; `impl_buchar_lower_identifier` keeps a lowering-side net for
+// the paths semantics cannot see (a symbolic body is re-lowered at its call site
+// *after* the semantic package has run).
+//
+// The classification below is the extension point, deliberately named rather
+// than implied — 2-2 and 3-3 relax this rule by moving a symbol into an existing
+// category, not by rewriting the check.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// How a value symbol's storage is reachable from the frame that reads it.
+enum class BucharFrameReach {
+    NotAValue,     // function / type / dimension / builtin — no frame storage
+    NoStorage,     // symbolic `expr` (TypeKind::Expression): expanded at the use
+                   // site, never stored, so no frame owns it. BUCHAR-3-3
+                   // (`derive`) widens this to trans-modular symbolic procedures.
+    OwnFrame,      // declared inside the reading frame (param, local, block-local)
+    ModuleGlobal,  // program-lifetime storage: a module file's top-level value,
+                   // or one imported from a module. BUCHAR-2-2 adds the generic
+                   // `quantity` here — today a `quantity` is only well-formed
+                   // inside its `using` scope and so cannot be module-level.
+    ForeignFrame   // another frame's stack storage — the only rejected case
+};
+
+// The nearest enclosing Routine scope, i.e. the call frame `scope` belongs to.
+// nullptr means file top level — `main` for a program, no frame at all for a
+// module file (whose top-level values are BIR globals).
+static const ::bucle::sem::Scope* buchar_enclosing_frame(
+        const ::bucle::sem::Scope* scope) {
+    while (scope && scope->kind != ::bucle::sem::ScopeKind::Routine)
+        scope = scope->parent;
+    return scope;
+}
+
+// The scope a node was analysed in (build_scopes records this for every node).
+static const ::bucle::sem::Scope* buchar_scope_of_node(
+        ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* node) {
+    auto it = sem.owningScope.find(node);
+    return it != sem.owningScope.end() ? it->second : nullptr;
+}
+
+// Classify `sym` as read from the frame `useFrame` (nullptr = file top level,
+// i.e. `main`). Taking the frame rather than the reading node lets the symbolic
+// path ask the same question about a template leaf that will be re-lowered into
+// a *different* frame than the one it was written in.
+static BucharFrameReach buchar_frame_reach_from(
+        ::bucle::sem::Context& sem,
+        const ::bucle::sem::Scope* useFrame,
+        const ::bucle::sem::Symbol* sym) {
+    (void)sem;
+    if (!sym) return BucharFrameReach::NotAValue;
+
+    // Only stored values occupy a frame. Functions, type names, dimension names
+    // and builtins are resolved by name and are frame-independent.
+    if (sym->kind != ::bucle::sem::SymbolKind::Variable &&
+        sym->kind != ::bucle::sem::SymbolKind::Constant &&
+        sym->kind != ::bucle::sem::SymbolKind::Parameter)
+        return BucharFrameReach::NotAValue;
+
+    // A symbolic `expr` name is an AST template expanded at each use site
+    // (impl_buchar_lower_identifier leaves it unlowered), so it occupies no
+    // storage in any frame. Its *leaves* are ordinary reads, classified on their
+    // own by buchar_check_symbolic_capture against the expanding frame.
+    if (sym->declaredType &&
+        sym->declaredType->kind == ::bucle::sem::TypeKind::Expression)
+        return BucharFrameReach::NoStorage;
+
+    // Imported from a module: backed by an external BIR global, reachable from
+    // any frame (predeclare_external_function_stubs → C.symToGlobal).
+    if (sym->isExternal) return BucharFrameReach::ModuleGlobal;
+
+    const ::bucle::sem::Scope* declFrame = buchar_enclosing_frame(sym->scope);
+    if (declFrame == useFrame) return BucharFrameReach::OwnFrame;
+
+    // Declared outside every routine — a file's top level. Both file kinds give
+    // that program-lifetime static storage: a module exports it, a program keeps
+    // it file-private (BUCHAR/1-7, GlobalValueLowerer). Either way it is reachable
+    // from any frame in the file through C.symToGlobal.
+    //
+    // Lowering, not semantics, decides which *types* can be stored statically —
+    // a borrowed `view`/`ref` descriptor cannot, and keeps a frame local. That is
+    // a lowering capability limit rather than a scope rule, so it is reported by
+    // the identifier-read net in impl_buchar_lower_identifier, which is also what
+    // keeps the two layers from having to duplicate the classification.
+    if (!declFrame) return BucharFrameReach::ModuleGlobal;
+
+    // Declared inside some routine, read from a different one.
+    return BucharFrameReach::ForeignFrame;
+}
+
+static BucharFrameReach buchar_frame_reach(
+        ::bucle::sem::Context& sem,
+        const ::bucle::ast::BaseASTNode* useNode,
+        const ::bucle::sem::Symbol* sym) {
+    return buchar_frame_reach_from(
+        sem, buchar_enclosing_frame(buchar_scope_of_node(sem, useNode)), sym);
+}
+
+// The ExpressionDeclASTNode of a symbolic `expr` symbol. hook_buchar_declare_let_symbolic
+// maps the declaration node itself onto the symbol (in addition to its NAME
+// node), so a reverse scan finds it — same lookup buchar_infer_symbolic_call_type
+// uses for body inference.
+static const ::bucle::ast::BaseASTNode* buchar_symbolic_decl_node(
+        ::bucle::sem::Context& sem, const ::bucle::sem::Symbol* sym) {
+    for (const auto& [nd, sy] : sem.resolvedSymbol) {
+        if (sy == sym && nd != sym->declNode
+            && fwd_nmatch(*nd, "ExpressionDeclASTNode"))
+            return nd;
+    }
+    return nullptr;
+}
+
+// A symbolic expression is an AST template: at each call site its body is
+// substituted and re-lowered *into the calling frame*. A body leaf that is
+// neither a formal nor a substituted argument is therefore read from the caller's
+// frame, not from wherever the `expr` was written. Expanding a template that
+// captures a program-level value inside a `def` is the symbolic instance of 1-7.
+//
+// Reported here, at the call site, so the message points at the expansion the
+// programmer wrote. The lowering net in impl_buchar_lower_identifier still stands
+// behind this: the actual expansion happens after the semantic package runs.
+static void buchar_check_symbolic_capture(
+        ::bucle::sem::Context& sem,
+        const ::bucle::ast::BaseASTNode* useNode,
+        const ::bucle::sem::Symbol* exprSym,
+        const ::bucle::sem::Scope* useFrame,
+        std::unordered_set<const ::bucle::sem::Symbol*>& visited) {
+    if (!exprSym || !visited.insert(exprSym).second) return;
+    const ::bucle::ast::BaseASTNode* declNode =
+        buchar_symbolic_decl_node(sem, exprSym);
+    if (!declNode) return;
+
+    // The declaration's own formals are replaced by the actual arguments, so
+    // they are never read from the caller's frame.
+    std::unordered_set<const ::bucle::sem::Symbol*> formals;
+    const ::bucle::ast::BaseASTNode* formal = nullptr;
+    declNode->getField("FORMALS", formal);
+    while (formal) {
+        auto fit = sem.resolvedSymbol.find(formal);
+        if (fit != sem.resolvedSymbol.end() && fit->second)
+            formals.insert(fit->second);
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        formal->getField("NEXT", next);
+        formal = next;
+    }
+
+    const ::bucle::ast::BaseASTNode* body = nullptr;
+    declNode->getField("BODY", body);
+    if (!body) return;
+
+    struct LeafVisitor : ::bucle::ast::BaseASTNode::IVisitor {
+        ::bucle::sem::Context* sem = nullptr;
+        const ::bucle::ast::BaseASTNode* useNode = nullptr;
+        const ::bucle::sem::Scope* useFrame = nullptr;
+        const ::bucle::sem::Symbol* exprSym = nullptr;
+        const std::unordered_set<const ::bucle::sem::Symbol*>* formals = nullptr;
+        std::unordered_set<const ::bucle::sem::Symbol*>* visited = nullptr;
+
+        ::bucle::ast::BaseASTNode::VisitCtl::Action pre(
+                const ::bucle::ast::BaseASTNode& node, int) override {
+            if (!fwd_nmatch(node, "IdentifierASTNode"))
+                return ::bucle::ast::BaseASTNode::VisitCtl::Continue;
+            auto it = sem->resolvedSymbol.find(&node);
+            if (it == sem->resolvedSymbol.end() || !it->second)
+                return ::bucle::ast::BaseASTNode::VisitCtl::Continue;
+            const ::bucle::sem::Symbol* leaf = it->second;
+            if (formals->count(leaf))
+                return ::bucle::ast::BaseASTNode::VisitCtl::Continue;
+
+            // A nested symbolic call expands into the same caller frame — follow it.
+            if (leaf->declaredType &&
+                leaf->declaredType->kind == ::bucle::sem::TypeKind::Expression) {
+                buchar_check_symbolic_capture(*sem, useNode, leaf, useFrame, *visited);
+                return ::bucle::ast::BaseASTNode::VisitCtl::Continue;
+            }
+
+            // Classify the leaf as read from the *caller's* frame, which is where
+            // the substituted body will actually be lowered.
+            if (buchar_frame_reach_from(*sem, useFrame, leaf) ==
+                BucharFrameReach::ForeignFrame) {
+                ::bucle::sem::helpers::addDiagnostic(*sem, useNode,
+                    "symbolic expression '" + exprSym->name + "' reads '" +
+                    leaf->name + "', which is declared in another call frame and "
+                    "has no storage here; pass it as a formal of '" +
+                    exprSym->name + "', or declare it in a module so it becomes a "
+                    "module-level value");
+            }
+            return ::bucle::ast::BaseASTNode::VisitCtl::Continue;
+        }
+    };
+
+    LeafVisitor v;
+    v.sem = &sem;
+    v.useNode = useNode;
+    v.useFrame = useFrame;
+    v.exprSym = exprSym;
+    v.formals = &formals;
+    v.visited = &visited;
+    body->traverse(v);
+}
+
+void hook_buchar_check_cross_frame_read(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode || !fwd_nmatch(*s.currentNode, "IdentifierASTNode")) return;
+
+    auto sit = s.sem.resolvedSymbol.find(s.currentNode);
+    if (sit == s.sem.resolvedSymbol.end() || !sit->second) return;
+    const ::bucle::sem::Symbol* sym = sit->second;
+
+    // The declaration's own NAME node carries a resolvedSymbol too; it declares
+    // storage rather than reading it, so it is never a cross-frame read.
+    if (sym->declNode == s.currentNode) return;
+
+    const ::bucle::sem::Scope* useFrame =
+        buchar_enclosing_frame(buchar_scope_of_node(s.sem, s.currentNode));
+
+    // A symbolic `expr` name occupies no storage itself, but expanding it inside
+    // a `def` drags its free leaves into that frame — check those instead. The
+    // callee role is deliberately *not* skipped here: `scaled(v)` is exactly the
+    // expansion site.
+    if (sym->declaredType &&
+        sym->declaredType->kind == ::bucle::sem::TypeKind::Expression) {
+        if (!useFrame) return;   // expanded at file top level — main's own frame
+        std::unordered_set<const ::bucle::sem::Symbol*> visited;
+        buchar_check_symbolic_capture(s.sem, s.currentNode, sym, useFrame, visited);
+        return;
+    }
+
+    // Structural identifiers name no storage: a callee, an argument keyword, a
+    // record field. Same exclusion set as hook_buchar_check_unknown_identifier.
+    std::string role;
+    s.currentNode->getField("role", role);
+    if (role == "func_callee" || role == "procedure_callee" || role == "arg_name"
+        || role == "field_name")
+        return;
+
+    if (buchar_frame_reach(s.sem, s.currentNode, sym) !=
+        BucharFrameReach::ForeignFrame)
+        return;
+
+    ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+        "'" + sym->name + "' is declared in another call frame and has no "
+        "storage here; pass it as a parameter, or declare it in a module so it "
+        "becomes a module-level value");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // hook_buchar_check_where_bool  (BUCHAR/5-17C)
 //
 // Require the optional foreach `where <expr>` predicate to type as `bool`. Runs
@@ -6489,6 +6745,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_unknown_identifier",
         &hook_buchar_check_unknown_identifier);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_check_cross_frame_read",
+        &hook_buchar_check_cross_frame_read);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_foreach_structural_mutation",
         &hook_buchar_check_foreach_structural_mutation);

@@ -69,6 +69,43 @@ def name(param: type, ...) -> returnType:
 .
 ```
 
+#### Frames and top-level storage
+
+BUCHAR has no closures. A `def` body is a call frame of its own, so it can read
+and write only:
+
+- its **parameters** and its own locals, including those of any block nested
+  inside it;
+- **top-level values** — a `let`/`var` at the top level of the file. These have
+  program lifetime, not frame lifetime.
+
+A program's top level and a `module` file's top level mean the same thing
+(BUCHAR/1-7): both give their `let`/`var` declarations program-lifetime storage,
+so a `def` may read and write them. A module additionally *exports* its
+top-level values to importers; a program's stay private to the file.
+
+```buchar
+let factor: int = 3;
+var calls: int = 0;
+
+def scale(n: int) -> int:
+    calls = calls + 1;     # a write is visible to the program afterwards
+    return n * factor;     # and a read sees the top-level value
+::
+```
+
+Only the *storage class* is program-wide — the initializer still runs where it is
+written, in declaration order, so a top-level value may depend on a statement
+above it. This also reaches through a symbolic expansion: an `expr` body is
+substituted and lowered into the *calling* frame, and a leaf it captures resolves
+to the same top-level storage wherever the expansion stands.
+
+**The one exception is a borrowed descriptor.** A `view` (and a `ref`) refers into
+storage owned by the frame it borrows into, so it cannot be given program-lifetime
+storage and stays a frame local. Reading one from inside a `def` is rejected with
+a source-positioned diagnostic; pass it as a parameter instead. A module declines
+the same types, so moving it there does not help.
+
 ### Immutable value
 
 ```buchar

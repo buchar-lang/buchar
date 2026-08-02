@@ -1,0 +1,3 @@
+module store;
+
+var c: int = 99;

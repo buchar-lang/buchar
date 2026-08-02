@@ -1,0 +1,19 @@
+# BUCHAR/1-7: the symbolic instance. A symbolic expression is an AST template, not
+# a function — at each call site its body is substituted and re-lowered *into the
+# calling frame*. A body leaf that is neither a formal nor a substituted argument
+# is therefore read from the caller's frame.
+#
+# `scaled` captures `mass`, a program-level value, and is expanded inside `apply`.
+# That read used to reach `apply`'s frame, where `mass` had no storage. With the
+# top level promoted to program-lifetime storage the capture resolves through
+# symToGlobal like any other global read, so the expansion means the same thing
+# wherever it stands — which is the whole point of a symbolic expression.
+let mass: float = 2.;
+expr scaled(x) = mass * x;
+
+def apply(v: float) -> float:
+    return scaled(v);
+::
+
+print(apply(3.));
+print(scaled(4.));

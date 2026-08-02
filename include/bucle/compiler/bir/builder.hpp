@@ -131,6 +131,10 @@ struct Builder {
   // Produce a pointer value holding the address of a named global.
   // ptrTy should be typePtr(<global's value type>).
   ValueId global_addr(const std::string& name, Type* ptrTy);
+  // Hoisted global address: same value, inserted into the entry block at the
+  // hoist index so it precedes every later hoisted alloca and every use.
+  ValueId global_addr_hoisted(const std::string& name, Type* ptrTy,
+                              BasicBlock* targetBB, std::size_t& idx);
   // Emit an indirect call through a function pointer.
   // fnTy must be TypeKind::Function (the callee's signature, not the ptr).
   // fnPtr is ops[0]; args follow in ops[1..].

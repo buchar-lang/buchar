@@ -760,6 +760,10 @@ static bool buchar_fixup_recursive_call_types_process(
   if (nmatch(node, "IdentifierASTNode")) {
       hook_buchar_check_unknown_identifier(_s);
   }
+  // rule: cross_frame_read_check
+  if (nmatch(node, "IdentifierASTNode")) {
+      hook_buchar_check_cross_frame_read(_s);
+  }
   return true;
 }
 

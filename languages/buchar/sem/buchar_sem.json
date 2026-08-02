@@ -3517,6 +3517,28 @@
               }
             }
           ]
+        },
+        {
+          "name": "cross_frame_read_check",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "IdentifierASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_check_cross_frame_read"
+              }
+            }
+          ]
         }
       ]
     }
