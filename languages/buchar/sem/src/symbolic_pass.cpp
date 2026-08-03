@@ -1933,6 +1933,36 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         return Eval::Ok;
     }
 
+    // `@expand`'s named inverse (BUCHAR/3-2K), and the only rewriting operator
+    // that can fail.
+    //
+    // DECLINING IS AN ERROR, not a silent return of the operand. The two are
+    // indistinguishable in the result — both hand back what was passed in — so a
+    // silent decline would leave the reader unable to tell "this is irreducible"
+    // from "this engine does not factor that", which is the difference between a
+    // fact about the expression and a fact about the compiler.
+    //
+    // An operand that is PROVABLY finished is not a decline, and factorForm
+    // reports the two separately for that reason: a single monomial is already a
+    // product, and a polynomial of total degree at most one has no non-trivial
+    // factorisation over any ring. So `@factor(x + y)` succeeds and returns its
+    // operand, while `@factor(x^2. + 1.)` is an error.
+    if (opName == "factor") {
+        TermPtr factored;
+        if (factorForm(operand, factored) == FactorOutcome::Declined) {
+            C.error(symNode,
+                    "'@factor' found no factorisation of '" + renderText(operand) +
+                    "' within the supported scope: numeric content, a common "
+                    "monomial factor, univariate square-free and rational-root "
+                    "factorisation, and the two-term difference of squares and "
+                    "sum or difference of cubes. Full multivariate factorisation "
+                    "is permanently out of scope (BUCHAR-3-2K)");
+            return Eval::Failed;
+        }
+        out = AlgebraicResult{ factored };
+        return Eval::Ok;
+    }
+
     // The quotient structure: two operators that read it and one that creates
     // it (BUCHAR/3-2S). No stage guard, for `@substitute`'s reason — no
     // observable effect and no resolved type, so they are correct in whichever

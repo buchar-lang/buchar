@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <iterator>
 #include <map>
 #include <string>
 #include <utility>
@@ -493,6 +494,694 @@ TermPtr coefficientOf(const TermPtr& t,
         addInto(out, rest, coeff);
     }
     return fromPoly(out);
+}
+
+// ── Factoring (BUCHAR/3-2K) ──────────────────────────────────────────────────
+
+namespace {
+
+// Budgets. Since this phase `@factor` also runs inside every `@simplify` as one
+// of the ranked candidates, so each search below is bounded by a constant rather
+// than by the size of the input. Exceeding a bound abandons the search, which
+// costs a factorisation and never an answer.
+constexpr int       kMaxFactorDegree      = 16;          // univariate degree
+constexpr int       kMaxFactorDepth       = 8;           // recursive splits
+constexpr long long kMaxDivisorSearch     = 1000000LL;   // |c0| and |cn|
+constexpr double    kMaxExactInteger      = 1e15;        // safely below 2^53
+constexpr long long kExactGuard           = 1LL << 45;   // product headroom
+
+// ── Exact integer arithmetic ─────────────────────────────────────────────────
+//
+// Everything in the univariate path is done over `long long` and every step is
+// checked, because the point of this operator is that its output re-expands to
+// its input. A factorisation computed in floating point would not: it is exactly
+// why `x^2. - 2.` is declined instead of acquiring two irrational factors.
+
+long long gcdOf(long long a, long long b) {
+    while (b != 0) {
+        const long long r = a % b;
+        a = b;
+        b = r;
+    }
+    return a < 0 ? -a : a;
+}
+
+long long absOf(long long a) {
+    return a < 0 ? -a : a;
+}
+
+bool safeMul(long long a, long long b, long long& out) {
+    if (a == 0 || b == 0) {
+        out = 0;
+        return true;
+    }
+    if (absOf(a) > kExactGuard / absOf(b)) return false;
+    out = a * b;
+    return true;
+}
+
+// A Poly coefficient as an exact integer, or false when it is not one. This
+// single guard is what keeps `0.3*x + 0.6*y` out of the content rule: 0.3 is not
+// exact in binary, so a content of 0.3 would not multiply back.
+bool asExactInteger(double v, long long& out) {
+    if (!isIntegerValue(v) || std::abs(v) > kMaxExactInteger) return false;
+    out = static_cast<long long>(v);
+    return true;
+}
+
+// ── Content and the common monomial ──────────────────────────────────────────
+
+// The GCD of the coefficients, negated when every one of them is. A content of
+// magnitude 1 is not extracted even when the sign could be: `-x - y` factored as
+// `-1 * (x + y)` is a factorisation in name only.
+double numericContent(const Poly& p) {
+    long long g = 0;
+    bool allNegative = true;
+    for (const auto& [monomial, coefficient] : p.terms) {
+        (void)monomial;
+        long long v = 0;
+        if (!asExactInteger(coefficient, v)) return 1.0;
+        if (coefficient > 0.0) allNegative = false;
+        g = gcdOf(g, absOf(v));
+    }
+    if (g <= 1) return 1.0;
+    return allNegative ? -static_cast<double>(g) : static_cast<double>(g);
+}
+
+Poly scaleCoefficients(const Poly& p, double divisor) {
+    Poly out;
+    for (const auto& [monomial, coefficient] : p.terms)
+        out.terms.emplace(monomial, coefficient / divisor);
+    return out;
+}
+
+// The least exponent each atom carries across every monomial. An atom missing
+// from one monomial has exponent zero there, so its minimum is zero and it is
+// not extracted — which is the entire rule, with no separate test for "occurs
+// everywhere". A negative minimum is extracted too, so `1./x + x` factors as
+// `x^-1 * (1 + x^2)`; that is the same common denominator `@together` computes,
+// reached from the other side.
+Monomial commonMonomial(const Poly& p) {
+    if (p.terms.empty()) return {};
+    Monomial least = p.terms.begin()->first;
+    for (auto it = std::next(p.terms.begin());
+         it != p.terms.end() && !least.empty(); ++it) {
+        Monomial next;
+        for (const auto& [atom, exponent] : least) {
+            const double shared = std::min(exponent, exponentOf(it->first, atom));
+            if (shared != 0.0) next.emplace(atom, shared);
+        }
+        least = std::move(next);
+    }
+    return least;
+}
+
+// Dividing by a common monomial is a bijection on the monomial set, so distinct
+// keys stay distinct and no coefficient can collide.
+Poly divideByMonomial(const Poly& p, const Monomial& divisor) {
+    if (divisor.empty()) return p;
+    Poly out;
+    for (const auto& [monomial, coefficient] : p.terms) {
+        Monomial rest = monomial;
+        for (const auto& [atom, exponent] : divisor) {
+            const double remaining = exponentOf(monomial, atom) - exponent;
+            rest.erase(atom);
+            if (remaining != 0.0) rest.emplace(atom, remaining);
+        }
+        out.terms.emplace(std::move(rest), coefficient);
+    }
+    return out;
+}
+
+// The highest total degree of any monomial. This is what decides that an operand
+// is provably finished rather than declined: over any ring a polynomial of total
+// degree at most one has no non-trivial factorisation.
+double totalDegree(const Poly& p) {
+    double best = 0.0;
+    for (const auto& [monomial, coefficient] : p.terms) {
+        (void)coefficient;
+        double degree = 0.0;
+        for (const auto& [atom, exponent] : monomial) {
+            (void)atom;
+            degree += exponent;
+        }
+        best = std::max(best, degree);
+    }
+    return best;
+}
+
+// ── Univariate integer polynomials ───────────────────────────────────────────
+//
+// Represented as a coefficient vector indexed by power, so `v[i]` multiplies
+// `x^i`. The zero polynomial has degree -1.
+
+int polyDegree(const std::vector<long long>& v) {
+    for (std::size_t i = v.size(); i-- > 0;)
+        if (v[i] != 0) return static_cast<int>(i);
+    return -1;
+}
+
+void trimPoly(std::vector<long long>& v) {
+    const int degree = polyDegree(v);
+    v.resize(static_cast<std::size_t>(degree < 0 ? 1 : degree + 1));
+}
+
+// Divide out the integer content and force a positive leading coefficient. Every
+// factor produced below is primitive in this sense, which by Gauss's lemma makes
+// their product primitive too — so the constant left over at the end is ±1.
+void makePrimitive(std::vector<long long>& v) {
+    const int degree = polyDegree(v);
+    if (degree < 0) {
+        v.assign(1, 0);
+        return;
+    }
+    v.resize(static_cast<std::size_t>(degree) + 1);
+    long long g = 0;
+    for (const long long c : v) g = gcdOf(g, absOf(c));
+    if (g == 0) g = 1;
+    const bool negate = v.back() < 0;
+    for (auto& c : v) {
+        c /= g;
+        if (negate) c = -c;
+    }
+}
+
+bool polyMul(const std::vector<long long>& a, const std::vector<long long>& b,
+             std::vector<long long>& out) {
+    const int da = polyDegree(a);
+    const int db = polyDegree(b);
+    if (da < 0 || db < 0) {
+        out.assign(1, 0);
+        return true;
+    }
+    out.assign(static_cast<std::size_t>(da + db) + 1, 0);
+    for (int i = 0; i <= da; ++i)
+        for (int j = 0; j <= db; ++j) {
+            long long product = 0;
+            if (!safeMul(a[static_cast<std::size_t>(i)],
+                         b[static_cast<std::size_t>(j)], product))
+                return false;
+            long long& slot = out[static_cast<std::size_t>(i + j)];
+            if (absOf(slot) > kExactGuard - absOf(product)) return false;
+            slot += product;
+        }
+    return true;
+}
+
+std::vector<long long> polyDerivative(const std::vector<long long>& v) {
+    const int degree = polyDegree(v);
+    if (degree < 1) return std::vector<long long>(1, 0);
+    std::vector<long long> out(static_cast<std::size_t>(degree), 0);
+    for (int i = 1; i <= degree; ++i)
+        out[static_cast<std::size_t>(i - 1)] =
+            v[static_cast<std::size_t>(i)] * static_cast<long long>(i);
+    return out;
+}
+
+// Division in Z[x], false when `b` does not divide `a` there. Exactness is the
+// point: an inexact division is not a factorisation.
+bool polyDivExact(const std::vector<long long>& a, const std::vector<long long>& b,
+                  std::vector<long long>& quotient) {
+    const int da = polyDegree(a);
+    const int db = polyDegree(b);
+    if (db < 0 || da < db) return false;
+
+    std::vector<long long> rest(a.begin(),
+                                a.begin() + static_cast<std::ptrdiff_t>(da) + 1);
+    quotient.assign(static_cast<std::size_t>(da - db) + 1, 0);
+    for (int i = da - db; i >= 0; --i) {
+        const long long lead = rest[static_cast<std::size_t>(i + db)];
+        if (lead == 0) continue;
+        if (lead % b[static_cast<std::size_t>(db)] != 0) return false;
+        const long long factor = lead / b[static_cast<std::size_t>(db)];
+        quotient[static_cast<std::size_t>(i)] = factor;
+        for (int j = 0; j <= db; ++j) {
+            long long product = 0;
+            if (!safeMul(factor, b[static_cast<std::size_t>(j)], product))
+                return false;
+            rest[static_cast<std::size_t>(i + j)] -= product;
+        }
+    }
+    for (int i = 0; i < db; ++i)
+        if (rest[static_cast<std::size_t>(i)] != 0) return false;
+    return true;
+}
+
+// The pseudo-remainder of a by b: lc(b)^(da-db+1) * a, reduced. Scaling by the
+// leading coefficient is what keeps the whole Euclidean chain in the integers.
+bool polyPseudoRemainder(std::vector<long long> a, const std::vector<long long>& b,
+                         std::vector<long long>& out) {
+    const int db = polyDegree(b);
+    if (db < 0) return false;
+    const long long lead = b[static_cast<std::size_t>(db)];
+
+    int da = polyDegree(a);
+    while (da >= db) {
+        const long long top = a[static_cast<std::size_t>(da)];
+        for (auto& c : a)
+            if (!safeMul(c, lead, c)) return false;
+        for (int j = 0; j <= db; ++j) {
+            long long product = 0;
+            if (!safeMul(top, b[static_cast<std::size_t>(j)], product))
+                return false;
+            a[static_cast<std::size_t>(da - db + j)] -= product;
+        }
+        const int next = polyDegree(a);
+        if (next >= da) return false;          // no progress: abandon
+        da = next;
+        if (da < 0) break;
+    }
+    trimPoly(a);
+    out = std::move(a);
+    return true;
+}
+
+// gcd in Z[x] by the primitive Euclidean algorithm: take the primitive part
+// after every remainder, which is what stops the coefficients growing through
+// the chain. False when any step leaves the exact range — the caller then simply
+// does not split, which loses a factorisation and never invents one.
+bool polyGcd(std::vector<long long> a, std::vector<long long> b,
+             std::vector<long long>& out) {
+    makePrimitive(a);
+    makePrimitive(b);
+    while (polyDegree(b) >= 0) {
+        std::vector<long long> remainder;
+        if (!polyPseudoRemainder(a, b, remainder)) return false;
+        a = std::move(b);
+        makePrimitive(remainder);
+        b = std::move(remainder);
+        if (polyDegree(b) < 0) break;
+    }
+    out = std::move(a);
+    return true;
+}
+
+std::vector<long long> divisorsOf(long long n) {
+    std::vector<long long> out;
+    for (long long d = 1; d * d <= n; ++d) {
+        if (n % d != 0) continue;
+        out.push_back(d);
+        if (d != n / d) out.push_back(n / d);
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
+// Is p/q a root of v? Answered by synthetic division rather than by evaluation:
+// v = (q*x - p) * b must hold with b integral, and every step below either
+// divides exactly or fails. Nothing is evaluated in floating point.
+bool dividesByRoot(const std::vector<long long>& v, long long p, long long q,
+                   std::vector<long long>& b) {
+    const int n = polyDegree(v);
+    if (n < 1) return false;
+    if (v[static_cast<std::size_t>(n)] % q != 0) return false;
+
+    b.assign(static_cast<std::size_t>(n), 0);
+    b[static_cast<std::size_t>(n - 1)] = v[static_cast<std::size_t>(n)] / q;
+    for (int i = n - 1; i >= 1; --i) {
+        long long carried = 0;
+        if (!safeMul(p, b[static_cast<std::size_t>(i)], carried)) return false;
+        const long long total = v[static_cast<std::size_t>(i)] + carried;
+        if (total % q != 0) return false;
+        b[static_cast<std::size_t>(i - 1)] = total / q;
+    }
+    long long constant = 0;
+    if (!safeMul(p, b[0], constant)) return false;
+    return v[0] == -constant;
+}
+
+// The rational root theorem: p divides the constant term, q the leading one.
+// Candidates are tried in a content-determined order (ascending q, then
+// ascending |p|, positive before negative), so the factorisation both
+// compilation modes synthesise is byte-identical (rule P6).
+bool findRationalRoot(const std::vector<long long>& v, long long& rootP,
+                      long long& rootQ, std::vector<long long>& quotient) {
+    const int n = polyDegree(v);
+    if (n < 1) return false;
+
+    const long long constant = absOf(v[0]);
+    const long long leading = absOf(v[static_cast<std::size_t>(n)]);
+    // A zero constant term means x itself is a factor, which the common-monomial
+    // step has already taken out — so reaching here with one is impossible, and
+    // the guard is for the recursive callers rather than for the operator.
+    if (constant == 0 || leading == 0) return false;
+    if (constant > kMaxDivisorSearch || leading > kMaxDivisorSearch) return false;
+
+    for (const long long q : divisorsOf(leading))
+        for (const long long magnitude : divisorsOf(constant)) {
+            if (gcdOf(magnitude, q) != 1) continue;
+            for (const long long p : { magnitude, -magnitude })
+                if (dividesByRoot(v, p, q, quotient)) {
+                    rootP = p;
+                    rootQ = q;
+                    return true;
+                }
+        }
+    return false;
+}
+
+// One univariate polynomial, split as far as the rules go. Two rules, tried in
+// this order because the first is cheap and the second is the fallback:
+//
+//   a rational root gives a linear factor and a quotient of lower degree;
+//   otherwise gcd(v, v') is a proper divisor exactly when v has a repeated
+//   factor, which is the square-free split — it catches `(x^2 + 1)^2`, which no
+//   rational root can see, without any of the machinery a full factorisation
+//   would need.
+//
+// Both branches strictly lower the degree of what recurses, so this terminates
+// on structure and the depth bound is only there for a pathological input.
+void splitInteger(const std::vector<long long>& v, int depth,
+                  std::vector<std::vector<long long>>& out) {
+    std::vector<long long> work = v;
+    makePrimitive(work);
+    const int degree = polyDegree(work);
+    if (degree <= 1 || degree > kMaxFactorDegree || depth >= kMaxFactorDepth) {
+        out.push_back(std::move(work));
+        return;
+    }
+
+    long long p = 0;
+    long long q = 0;
+    std::vector<long long> quotient;
+    if (findRationalRoot(work, p, q, quotient)) {
+        out.push_back({ -p, q });                 // the linear factor q*x - p
+        splitInteger(quotient, depth + 1, out);
+        return;
+    }
+
+    std::vector<long long> shared;
+    if (polyGcd(work, polyDerivative(work), shared)) {
+        const int sharedDegree = polyDegree(shared);
+        std::vector<long long> rest;
+        if (sharedDegree >= 1 && sharedDegree < degree &&
+            polyDivExact(work, shared, rest)) {
+            splitInteger(shared, depth + 1, out);
+            splitInteger(rest, depth + 1, out);
+            return;
+        }
+    }
+    out.push_back(std::move(work));
+}
+
+bool lessByDegreeThenCoefficients(const std::vector<long long>& a,
+                                  const std::vector<long long>& b) {
+    const int da = polyDegree(a);
+    const int db = polyDegree(b);
+    if (da != db) return da < db;
+    for (int i = da; i >= 0; --i) {
+        const long long ca = a[static_cast<std::size_t>(i)];
+        const long long cb = b[static_cast<std::size_t>(i)];
+        if (ca != cb) return ca < cb;
+    }
+    return false;
+}
+
+TermPtr termFromCoefficients(const Atom& variable, const std::vector<long long>& v) {
+    Poly p;
+    const int degree = polyDegree(v);
+    for (int i = 0; i <= degree; ++i) {
+        const long long c = v[static_cast<std::size_t>(i)];
+        if (c == 0) continue;
+        Monomial m;
+        if (i > 0) m.emplace(variable, static_cast<double>(i));
+        p.terms.emplace(std::move(m), static_cast<double>(c));
+    }
+    return fromPoly(p);
+}
+
+// The univariate view: one atom, non-negative integer exponents, exact integer
+// coefficients. Anything else is not converted, which is how a fractional or
+// symbolic exponent stays out of the integer path rather than being rounded into
+// it.
+bool univariateCoefficients(const Poly& p, Atom& variable,
+                            std::vector<long long>& out) {
+    bool named = false;
+    int degree = 0;
+    for (const auto& [monomial, coefficient] : p.terms) {
+        long long value = 0;
+        if (monomial.size() > 1 || !asExactInteger(coefficient, value)) return false;
+        if (monomial.empty()) continue;
+
+        const Atom& atom = monomial.begin()->first;
+        const double exponent = monomial.begin()->second;
+        if (!isIntegerValue(exponent) || exponent < 1.0 ||
+            exponent > static_cast<double>(kMaxFactorDegree))
+            return false;
+        if (!named) {
+            variable = atom;
+            named = true;
+        } else if (variable.key != atom.key) {
+            return false;
+        }
+        degree = std::max(degree, static_cast<int>(exponent));
+    }
+    if (!named) return false;
+
+    out.assign(static_cast<std::size_t>(degree) + 1, 0);
+    for (const auto& [monomial, coefficient] : p.terms) {
+        const std::size_t power =
+            monomial.empty() ? 0u
+                             : static_cast<std::size_t>(monomial.begin()->second);
+        out[power] = static_cast<long long>(coefficient);
+    }
+    return true;
+}
+
+// The whole univariate attempt, or false when it found nothing or could not
+// verify what it found. The verification is not paranoia: every step above
+// discards integer content through makePrimitive, and re-multiplying the factors
+// is a cheaper way to be certain the product is the input than proving each step
+// preserved it. `leftover` absorbs the ±1 Gauss's lemma leaves behind.
+bool factorUnivariate(const Atom& variable, const std::vector<long long>& coefficients,
+                      std::vector<TermPtr>& out, double& leftover) {
+    std::vector<std::vector<long long>> parts;
+    splitInteger(coefficients, 0, parts);
+    if (parts.size() < 2) return false;
+
+    std::vector<long long> product{ 1 };
+    for (const auto& part : parts) {
+        std::vector<long long> next;
+        if (!polyMul(product, part, next)) return false;
+        product = std::move(next);
+    }
+
+    const int expected = polyDegree(coefficients);
+    if (polyDegree(product) != expected || expected < 0) return false;
+    const long long lead = product[static_cast<std::size_t>(expected)];
+    if (lead == 0 ||
+        coefficients[static_cast<std::size_t>(expected)] % lead != 0)
+        return false;
+    const long long scale = coefficients[static_cast<std::size_t>(expected)] / lead;
+    for (int i = 0; i <= expected; ++i) {
+        long long check = 0;
+        if (!safeMul(scale, product[static_cast<std::size_t>(i)], check)) return false;
+        if (check != coefficients[static_cast<std::size_t>(i)]) return false;
+    }
+
+    // Repeated factors become one power. Ordering is by degree then coefficients,
+    // both content-determined, so the product reads low degree first.
+    std::sort(parts.begin(), parts.end(), lessByDegreeThenCoefficients);
+    for (std::size_t i = 0; i < parts.size();) {
+        std::size_t run = i + 1;
+        while (run < parts.size() && parts[run] == parts[i]) ++run;
+        const TermPtr base = termFromCoefficients(variable, parts[i]);
+        const std::size_t multiplicity = run - i;
+        out.push_back(multiplicity == 1
+                          ? base
+                          : makePow(base, makeNum(static_cast<double>(multiplicity))));
+        i = run;
+    }
+    leftover = static_cast<double>(scale);
+    return true;
+}
+
+// ── The two-term special forms ───────────────────────────────────────────────
+
+// The k-th root of a monomial with its coefficient: `4*x^2` is `(2*x)^2`. The
+// coefficient test is exact — the root multiplied back out must reproduce the
+// coefficient bit for bit — so `0.25*x^2` is a square and `2*x^2` is not.
+bool nthRootOfMonomial(const Monomial& m, double coefficient, int k,
+                       Monomial& root, double& rootCoefficient) {
+    const double magnitude = std::abs(coefficient);
+    double r = (k == 2) ? std::sqrt(magnitude) : std::cbrt(magnitude);
+    double back = r;
+    for (int i = 1; i < k; ++i) back *= r;
+    if (back != magnitude) return false;
+
+    Monomial out;
+    for (const auto& [atom, exponent] : m) {
+        const double reduced = exponent / static_cast<double>(k);
+        if (!isIntegerValue(reduced) || reduced < 1.0) return false;
+        out.emplace(atom, reduced);
+    }
+    root = std::move(out);
+    rootCoefficient = r;
+    return true;
+}
+
+Poly monomialPoly(const Monomial& m, double coefficient) {
+    Poly p;
+    addInto(p, m, coefficient);
+    return p;
+}
+
+Poly addPolys(const Poly& a, const Poly& b) {
+    Poly out = a;
+    for (const auto& [monomial, coefficient] : b.terms)
+        addInto(out, monomial, coefficient);
+    return out;
+}
+
+// `a^2 - b^2 -> (a - b)*(a + b)`, `a^3 -+ b^3 -> (a -+ b)*(a^2 +- a*b + b^2)`.
+//
+// These are patterns, not searches, which is why they are not contradicted by
+// the multivariate refusal above: recognising `E^2 - p^2*c^2` reads the shape of
+// two monomials and never factors a polynomial in two variables. Both terms
+// negative is not matched — the content rule only pulls a sign out when it also
+// pulls a magnitude, so `-x^3 - y^3` declines rather than growing a rule for a
+// case the sign convention could have removed.
+bool splitTwoTermForm(const Poly& p, Poly& left, Poly& right) {
+    if (p.terms.size() != 2) return false;
+
+    const auto first = p.terms.begin();
+    const auto second = std::next(first);
+    const bool firstNegative = first->second < 0.0;
+    const bool secondNegative = second->second < 0.0;
+    if (firstNegative && secondNegative) return false;
+
+    // The positive term leads; a difference puts the negated one second.
+    const auto& hi = firstNegative ? *second : *first;
+    const auto& lo = firstNegative ? *first : *second;
+    const bool difference = firstNegative || secondNegative;
+
+    Monomial rootA;
+    Monomial rootB;
+    double coefficientA = 0.0;
+    double coefficientB = 0.0;
+
+    if (difference &&
+        nthRootOfMonomial(hi.first, hi.second, 2, rootA, coefficientA) &&
+        nthRootOfMonomial(lo.first, lo.second, 2, rootB, coefficientB)) {
+        const Poly a = monomialPoly(rootA, coefficientA);
+        const Poly b = monomialPoly(rootB, coefficientB);
+        left  = addPolys(a, monomialPoly(rootB, -coefficientB));
+        right = addPolys(a, b);
+        return true;
+    }
+
+    if (!nthRootOfMonomial(hi.first, hi.second, 3, rootA, coefficientA) ||
+        !nthRootOfMonomial(lo.first, lo.second, 3, rootB, coefficientB))
+        return false;
+
+    const Poly a = monomialPoly(rootA, coefficientA);
+    const Poly b = monomialPoly(rootB, difference ? -coefficientB : coefficientB);
+    Poly square;
+    Poly cross;
+    Poly other;
+    if (!multiplyPolys(a, a, square) || !multiplyPolys(a, b, cross) ||
+        !multiplyPolys(b, b, other))
+        return false;
+
+    left  = addPolys(a, b);
+    right = addPolys(addPolys(square, scaleCoefficients(cross, -1.0)), other);
+    return true;
+}
+
+// ── The pipeline ─────────────────────────────────────────────────────────────
+
+// Append every factor of `p` to `out`, reporting whether any rule applied.
+//
+// The answer is reported rather than inferred from how many factors came back,
+// because the two differ: `x^2. + 2.*x + 1.` factors as the single term
+// `(x + 1)^2`, and counting would read that one element as "nothing found".
+bool collectFactors(const Poly& p, int depth, std::vector<TermPtr>& out) {
+    Poly work = p;
+    bool found = false;
+
+    const double content = numericContent(work);
+    if (content != 1.0) {
+        out.push_back(makeNum(content));
+        work = scaleCoefficients(work, content);
+        found = true;
+    }
+
+    const Monomial common = commonMonomial(work);
+    if (!common.empty()) {
+        for (const auto& [atom, exponent] : common)
+            out.push_back(exponent == 1.0 ? atom.term
+                                          : makePow(atom.term, makeNum(exponent)));
+        work = divideByMonomial(work, common);
+        found = true;
+    }
+
+    // What is left after a full extraction is the constant 1, which is a factor
+    // of everything and belongs in no product.
+    if (work.terms.size() == 1 && work.terms.begin()->first.empty() &&
+        work.terms.begin()->second == 1.0)
+        return found;
+
+    if (work.terms.size() > 1 && depth < kMaxFactorDepth) {
+        Atom variable;
+        std::vector<long long> coefficients;
+        if (univariateCoefficients(work, variable, coefficients)) {
+            std::vector<TermPtr> parts;
+            double leftover = 1.0;
+            if (factorUnivariate(variable, coefficients, parts, leftover)) {
+                if (leftover != 1.0) out.push_back(makeNum(leftover));
+                out.insert(out.end(), parts.begin(), parts.end());
+                return true;
+            }
+        }
+
+        Poly left;
+        Poly right;
+        if (splitTwoTermForm(work, left, right)) {
+            collectFactors(left, depth + 1, out);
+            collectFactors(right, depth + 1, out);
+            return true;
+        }
+    }
+
+    out.push_back(fromPoly(work));
+    return found;
+}
+
+} // namespace
+
+FactorOutcome factorForm(const TermPtr& t, TermPtr& out) {
+    if (!t) {
+        out = nullptr;
+        return FactorOutcome::Declined;
+    }
+
+    const Poly p = toPoly(t);
+    // A single monomial is already a product, and the empty polynomial is zero.
+    // Neither is a decline: both are decided answers.
+    if (p.terms.size() <= 1) {
+        out = fromPoly(p);
+        return FactorOutcome::AlreadyFactored;
+    }
+
+    std::vector<TermPtr> factors;
+    if (collectFactors(p, 0, factors) && !factors.empty()) {
+        // Flat, like every other product in the engine: a factor that is itself a
+        // product is spliced rather than nested, so a later pass walks one level.
+        std::vector<TermPtr> flat;
+        flat.reserve(factors.size());
+        for (const auto& factor : factors) {
+            if (factor->kind == TermKind::Mul)
+                flat.insert(flat.end(), factor->args.begin(), factor->args.end());
+            else
+                flat.push_back(factor);
+        }
+        out = (flat.size() == 1) ? flat.front() : makeMul(std::move(flat));
+        return FactorOutcome::Factored;
+    }
+
+    out = fromPoly(p);
+    return (totalDegree(p) <= 1.0) ? FactorOutcome::AlreadyFactored
+                                   : FactorOutcome::Declined;
 }
 
 } // namespace bucle::langs::buchar::symbolic

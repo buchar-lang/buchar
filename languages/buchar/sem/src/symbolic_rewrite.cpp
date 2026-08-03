@@ -480,8 +480,19 @@ TermPtr simplifyForGoal(const TermPtr& t, Goal goal) {
     TermPtr best = present(structural, goal);
     if (!expanded) return best;
 
+    // The factored candidate (BUCHAR/3-2K). It enters the ranking rather than
+    // being applied as a rewrite because factoring is not an improvement by
+    // itself: `(x + 1) * (x - 1)` is one operation dearer than `x^2 - 1` and
+    // keeps every digit at `x` near ±1, so which of the two is wanted is exactly
+    // what the goal decides. A declined factorisation contributes no candidate —
+    // there is nothing to rank, and no diagnostic channel here to report it
+    // through; `@factor` is where a decline is worth saying out loud.
+    TermPtr factored;
+    if (factorForm(t, factored) != FactorOutcome::Factored) factored = nullptr;
+
     const TermPtr candidates[] = { present(expanded, goal),
-                                   present(hornerOf(toPoly(t), 0), goal) };
+                                   present(hornerOf(toPoly(t), 0), goal),
+                                   present(factored, goal) };
     for (const auto& candidate : candidates)
         if (candidate && better(candidate, best, goal)) best = candidate;
     return best;

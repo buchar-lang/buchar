@@ -1178,7 +1178,9 @@ Three things to know before they surprise you:
   `@numerator(x / 2.)` is `0.5 * x`, because `simplify` folded `2.^-1` into the
   coefficient first. Likewise `@together(x/2. + y/3.)` has nothing to combine.
 - **`@together` does not reduce.** `@together(x/y + x^2./y)` is `(x^2 + x) / y`;
-  cancelling the shared `x` needs polynomial GCD, which is `@factor`'s job.
+  cancelling a factor shared with the denominator needs polynomial GCD, which
+  `@factor` does not do either — `@factor(@together(x/y + x^2./y))` is
+  `x * (x + 1) / y`, factored but still not reduced.
 - **They read the simplified form, not the shape you wrote.** This is the one
   place they differ from `@substitute` and `@text`, and it is not a preference:
   `a / b` is stored as `a * b^-1`, so on the written shape `(a/b) * (c/d)` has no
@@ -1190,13 +1192,55 @@ bottom-up (it combines a sum under a reciprocal, inside a call, or beside a
 factor), leaves a sum with no denominators alone rather than wrapping it as
 `(x + y) / 1`, and is undone by `@expand`.
 
+### `@factor` — the operator that is allowed to fail
+
+`@expand`'s named inverse, and the only rewriting operator that can decline.
+Expansion is total; factoring is a search that can come back empty. Full
+multivariate factorisation (Hensel lifting) is **permanently out of scope**, and
+could not be built here anyway — the monomial map's coefficients are `double`,
+so there is no exact integer domain to lift in. Four rules, and they are the
+whole list:
+
+```buchar
+print(@text(@factor(6.*x + 9.*y)));            # 3 * (2 * x + 3 * y)
+print(@text(@factor(a*sin(x) + b*sin(x))));    # sin(x) * (a + b)
+print(@text(@factor(0.5*m*v^2. + m*g*h)));     # m * (0.5 * v^2 + g * h)
+print(@text(@factor(x^3. - 6.*x^2. + 11.*x - 6.)));  # (x - 3) * (x - 2) * (x - 1)
+print(@text(@factor(x^4. + 2.*x^2. + 1.)));    # (x^2 + 1)^2
+print(@text(@factor(x^2. - y^2.)));            # (-y + x) * (x + y)
+```
+
+Numeric content (integral coefficients only — `0.3` is not exact in binary, so
+`0.3*x + 0.6*y` gets none), the common monomial (least exponent per atom, and an
+*atom* is anything the polynomial view cannot look inside, which is why `sin(x)`
+comes out), univariate square-free plus rational roots over an exact integer
+coefficient vector, and the two-term difference of squares and sum or difference
+of cubes.
+
+Two things to know before they surprise you:
+
+- **A decline is an error, not a quiet return.** `@factor(x^2. + 1.)` fails the
+  compile. It has to: a decline and an already-factored expression both return
+  the operand, so a silent decline would leave you unable to tell *this is
+  irreducible* from *this engine does not factor that*. `x^2. - 2.` declines for
+  the same reason it looks like it should not — its factors are irrational and
+  would not re-expand to the input.
+- **Being provably finished is not a decline.** `@factor(x + y)` and
+  `@factor(3.*x)` succeed and return themselves: total degree one has no
+  non-trivial factorisation over any ring, and a monomial is already a product.
+
+`@factor` is also one of `@simplify`'s **ranked candidates**, so factoring
+happens where it pays and nowhere else — `@simplify(a*x + b*x)` is `x * (a + b)`
+(one operation saved) while `@simplify(6.*x + 9.*y)` is left alone (factoring
+would cost one). `@simplify(x^2. - 1.)` is `(x - 1) * (x + 1)` under the default
+`accuracy` goal and `x * x - 1` under `goal = speed`.
+
 ### Not evaluated yet — parse + shape-check only
 
 ```buchar
 let indefinite = @integrate[x](expression);
 let definite = @integrate[x = 0 .. 1](expression);
 let solved = @solve[x, y](eq1, eq2);
-let factored = @factor(expression);
 let latex_form = @latex(expression);
 let units_form = @units(expression);
 let dimension_form = @dimension(expression);

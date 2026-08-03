@@ -1,0 +1,87 @@
+# Symbolic VM (3-2K): @factor, and the four rules it is made of.
+#
+# Factoring is the inverse of a map that is neither injective nor surjective, so
+# unlike @expand it is a search that can come back empty. The scope is therefore
+# stated rather than discovered, and it is not a budget: full multivariate
+# factorisation is Hensel lifting, and a monomial map's coefficients are
+# `double`, so there is no exact integer domain to lift in. What is here is what
+# survives floating-point coefficients. t542 pins the other side — what happens
+# when none of it applies.
+
+# 1. The numeric content: the GCD of integral coefficients.
+print(@text(@factor(6.*x + 9.*y)));
+
+# Only INTEGRAL coefficients participate. 0.3 is not exact in binary, so a
+# content of 0.3 would not multiply back — and an answer that does not re-expand
+# to its input is not a factorisation. Nothing is extracted, and the operand is
+# returned rather than declined: total degree one is provably finished, so this
+# line is a success and not a quieter version of t542.
+print(@text(@factor(0.3*x + 0.6*y)));
+
+# 2. The common monomial: the least exponent each atom carries. An atom missing
+# from one monomial has exponent zero there, so its minimum is zero and it is
+# not extracted — that is the whole rule, with no separate "occurs everywhere".
+print(@text(@factor(x^2.*y + x*y^2.)));
+print(@text(@factor(4.*x^2. + 6.*x)));
+
+# An atom is whatever the polynomial view cannot look inside, so this rule is
+# not restricted to symbols — and pulling a libm call out of a sum is the
+# largest single saving in the file.
+print(@text(@factor(a*sin(x) + b*sin(x))));
+
+# What physical expressions actually factor into, and why the rule pays: one
+# multiply removed, and the shape now says what the physics says.
+expr energy(m, v, g, h) = 0.5*m*v^2. + m*g*h;
+print(@text(@factor(energy(m, v, g, h))));
+
+# 3. Univariate rational roots, over an exact integer coefficient vector.
+print(@text(@factor(x^2. - 3.*x + 2.)));
+print(@text(@factor(x^3. - 6.*x^2. + 11.*x - 6.)));
+print(@text(@factor(2.*x^2. - 3.*x + 1.)));
+
+# A repeated root becomes one power rather than two equal factors.
+print(@text(@factor(x^2. + 2.*x + 1.)));
+
+# The square-free split: gcd(p, p') is a proper divisor exactly when p has a
+# repeated factor, so `(x^2 + 1)^2` is found even though it has no rational root
+# at all — and none of Hensel lifting was needed to find it.
+print(@text(@factor(x^4. + 2.*x^2. + 1.)));
+
+# 4. The two-term special forms are patterns, not searches, which is why they
+# work multivariately where nothing else here does.
+print(@text(@factor(x^2. - y^2.)));
+print(@text(@factor(4.*x^2. - 9.*y^2.)));
+print(@text(@factor(x^3. - y^3.)));
+print(@text(@factor(x^3. + 8.)));
+
+# Applied to a fixed point, so a difference of fourth powers splits twice and
+# stops at the sum of squares, which has no real factorisation.
+print(@text(@factor(x^4. - y^4.)));
+
+# A PROVABLY FINISHED operand is not a decline and is not an error. Over any
+# ring a polynomial of total degree at most one has no non-trivial
+# factorisation, and a single monomial is already a product.
+print(@text(@factor(x + y)));
+print(@text(@factor(x + 1.)));
+print(@text(@factor(3.*x)));
+
+# @expand is the named inverse and undoes it exactly.
+print(@text(@expand(@factor(x^2. - 3.*x + 2.))));
+
+# Idempotent: factoring a factored expression is the same expression.
+print(@text(@factor(@factor(6.*x + 9.*y))));
+
+# Since this phase the factored form is also one of @simplify's ranked
+# candidates, so factoring happens where it PAYS and nowhere else. It is not a
+# rewrite applied on sight: pulling `3` out of `6*x + 9*y` costs an operation
+# and is declined by the ranking, while pulling `x` out of `a*x + b*x` saves one
+# and is taken.
+print(@text(@simplify(6.*x + 9.*y)));
+print(@text(@simplify(a*x + b*x)));
+
+# The headline accuracy case, and the reason the candidate is ranked rather than
+# applied: `(x - 1) * (x + 1)` is one operation DEARER than `x^2 - 1` and keeps
+# every digit near x = 1, so only the goal can decide. Under `accuracy` the
+# factored form wins; under `speed` the operation count does.
+print(@text(@simplify(x^2. - 1.)));
+print(@text(@simplify[goal = speed](x^2. - 1.)));

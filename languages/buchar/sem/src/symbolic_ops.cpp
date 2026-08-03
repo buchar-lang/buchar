@@ -165,7 +165,16 @@ const std::vector<OperatorSig>& table() {
            "'speed', or 'structure' to keep the written shape"),
         op("expand",    algebraicResult(), 1, 1, {},
            "expand products and powers over sums, leaving atoms as written"),
-        op("factor",    algebraicResult(), 1, 1, {}, "factor into a product of terms"),
+        // The one rewriting operator that can fail, and it says so rather than
+        // returning its operand unchanged (BUCHAR/3-2K). The scope is stated in
+        // the summary because it is not a budget but a boundary: full
+        // multivariate factorisation is Hensel lifting, and a Poly's
+        // coefficients are `double`, so there is no exact domain to lift in.
+        op("factor",    algebraicResult(), 1, 1, {},
+           "factor into a product: numeric content, a common monomial, "
+           "univariate square-free and rational roots, and the two-term "
+           "difference of squares and sum or difference of cubes; reports when "
+           "it found none rather than returning the operand silently"),
         op("canonical", algebraicResult(), 1, 1, {},
            "expanded canonical normal form; equal expressions render alike"),
 

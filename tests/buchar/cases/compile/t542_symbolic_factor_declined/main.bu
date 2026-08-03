@@ -1,0 +1,39 @@
+# Symbolic VM (3-2K): what @factor declines, and why the decline is loud.
+#
+# A declined factorisation and an already-factored expression return the SAME
+# thing — the operand — so a silent decline would leave the reader unable to
+# tell "this is irreducible" from "this engine does not factor that". Those are
+# a fact about the expression and a fact about the compiler, and they are not
+# interchangeable. So a decline is a positioned error, exactly as @limit's is.
+#
+# t541 pins the other side, including the operands that are PROVABLY finished
+# and therefore succeed while returning themselves unchanged.
+
+# Irreducible over the rationals. The engine does not claim to have proved that
+# — it says only that no rule it has applied, which is the honest statement.
+print(@text(@factor(x^2. + 1.)));
+
+# Reducible over the REALS, as `(x - sqrt(2)) * (x + sqrt(2))`, and refused for
+# that reason rather than despite it: the factors are irrational, so the answer
+# would not re-expand to its input. An inexact factorisation is a wrong answer
+# wearing a right answer's shape.
+print(@text(@factor(x^2. - 2.)));
+
+# Degree 4 with no rational root and no repeated factor. This one IS a product
+# of two irreducible quadratics over the rationals, and finding it is precisely
+# the Hensel lifting that is out of scope — so this is the boundary itself, not
+# an accident of the implementation.
+print(@text(@factor(x^4. + 1.)));
+
+# A sum of squares has no real factorisation, so the two-term rule matches the
+# difference and not this.
+print(@text(@factor(x^2. + y^2.)));
+
+# Genuinely multivariate with nothing shared: no content, no common monomial,
+# not univariate, and not a two-term special form. Total degree 2, so it is not
+# covered by the degree-one carve-out either.
+print(@text(@factor(a*x + b*y)));
+
+# Univariate, degree 2, irreducible. The rational root theorem searched every
+# candidate and found none.
+print(@text(@factor(x^2. + x + 1.)));

@@ -616,7 +616,7 @@ spelled `@integrate`.
 | `@simplify[goal=speed](expr)` | Same, ranked by operation count instead |
 | `@simplify[goal=structure](expr)` | Same algebra, written shape preserved (`^` kept) |
 | `@expand(expr)` | Expand products and powers over sums |
-| `@factor(expr)` | Factorisation |
+| `@factor(expr)` | Factor into a product; reports when it found no factorisation |
 | `@canonical(expr)` | Expanded canonical normal form; equal expressions render alike |
 | `@collect[x, y](expr)` | Group by the powers of the named symbols |
 | `@coefficient[x:2, y](expr)` | The coefficient of one power product |
@@ -1179,11 +1179,13 @@ round-trip for `1/3.` in any case. The same applies to `@together`:
 `x/2. + y/3.` has no denominators left to combine.
 
 Third, `@together` produces a **common** denominator, not a **reduced** rational
-form. Cancelling a factor shared by a sum and the denominator needs polynomial
-GCD, which is `@factor`'s territory (BUCHAR-3-2K):
+form. Cancelling a factor shared by the numerator sum and the denominator needs
+polynomial GCD, which `@factor` (BUCHAR-3-2K) does **not** do either — it
+factors the numerator and leaves the quotient standing:
 
 ```buchar
-@together(x/y + x^2./y)       # (x^2 + x) / y   — the common x is not cancelled
+@together(x/y + x^2./y)             # (x^2 + x) / y  — the common x is not cancelled
+@factor(@together(x/y + x^2./y))    # x * (x + 1) / y — factored, still not reduced
 ```
 
 The common denominator is the **LCM** of the summands' denominators, not their
@@ -1199,6 +1201,86 @@ performs:
 reciprocal, inside a call argument, or beside a factor — and a sum with nothing
 under a bar is returned unchanged rather than wrapped as `(x + y) / 1`.
 `@expand` is its named inverse and undoes it.
+
+### `@factor`, and the operator that is allowed to fail
+
+Since BUCHAR-3-2K the VM also **evaluates `@factor`**, `@expand`'s named
+inverse. It is the only rewriting operator that can decline, and the scope of
+what it attempts is part of the contract rather than an implementation budget.
+
+**Why the scope is stated.** Expansion is total: every expression has exactly
+one expanded form and distribution computes it. Factoring inverts a map that is
+neither injective nor surjective, so it is a search that can come back empty —
+`x^2. + 1.` has no factorisation over the rationals, `x^2. - 2.` has one only
+over the reals, and `x^4. + 1.` is irreducible over the rationals but splits
+over the reals. Full multivariate factorisation is square-free decomposition
+followed by Hensel lifting and a recombination that is exponential in the number
+of modular factors — a computer-algebra subsystem in its own right, and
+**permanently out of scope**. There is a second reason it could not be built
+here in any case: the monomial map's coefficients and exponents are `double`, so
+there is no exact integer domain to lift in.
+
+**Four rules, and they are the whole list** — precisely what survives
+floating-point coefficients, each either guarded on exact integers or a pure
+structural pattern:
+
+```buchar
+@factor(6.*x + 9.*y)              # 3 * (2 * x + 3 * y)   — numeric content
+@factor(0.3*x + 0.6*y)            # 0.3 * x + 0.6 * y     — 0.3 is not exact: no content
+@factor(x^2.*y + x*y^2.)          # x * y * (x + y)       — common monomial
+@factor(a*sin(x) + b*sin(x))      # sin(x) * (a + b)      — an atom is not only a symbol
+@factor(x^3. - 6.*x^2. + 11.*x - 6.)   # (x - 3) * (x - 2) * (x - 1)
+@factor(x^2. + 2.*x + 1.)         # (x + 1)^2             — a repeat becomes a power
+@factor(x^4. + 2.*x^2. + 1.)      # (x^2 + 1)^2           — the square-free split
+@factor(x^2. - y^2.)              # (-y + x) * (x + y)    — difference of squares
+@factor(x^3. + 8.)                # (x + 2) * (-2 * x + x^2 + 4)   — sum of cubes
+@factor(x^4. - y^4.)              # (-y + x) * (x + y) * (x^2 + y^2)
+```
+
+The numeric content is the GCD of **integral** coefficients only; a content of
+`0.3` would not multiply back, and an answer that does not re-expand to its
+input is not a factorisation. The common monomial is the least exponent each
+atom carries, so an atom missing from one monomial is simply not extracted — and
+because an atom is whatever the polynomial view cannot look inside, the rule
+pulls `sin(x)` out of a sum as readily as `x`. The univariate path runs over an
+exact integer coefficient vector and verifies itself by re-multiplication. The
+two-term forms are patterns rather than searches, which is why they work
+multivariately where nothing else here does: recognising `E^2. - p^2.*c^2.`
+reads the shape of two monomials and never factors a polynomial in two
+variables.
+
+**A decline is an error.** A declined factorisation and an already-factored
+expression return the same thing — the operand — so a silent decline would leave
+the reader unable to tell *this is irreducible* from *this engine does not factor
+that*, which are a fact about the expression and a fact about the compiler.
+
+```buchar
+@factor(x^2. + 1.)   # error: '@factor' found no factorisation of 'x^2 + 1'
+                     # within the supported scope: ...
+```
+
+**Being provably finished is not a decline.** Over any ring a polynomial of
+total degree at most one has no non-trivial factorisation, and a single monomial
+is already a product, so these succeed and return their operand:
+
+```buchar
+@factor(x + y)       # x + y
+@factor(3.*x)        # 3 * x
+```
+
+`@factor` is also one of **`@simplify`'s ranked candidates**, not a rewrite
+applied on sight — factoring is not an improvement by itself. Pulling `3` out of
+`6.*x + 9.*y` costs an operation and the ranking declines it; pulling `x` out of
+`a*x + b*x` saves one and it is taken; and `(x - 1) * (x + 1)` is one operation
+dearer than `x^2. - 1.` while keeping every digit near `x = 1`, so which of those
+two is wanted is exactly what `goal` decides:
+
+```buchar
+@simplify(6.*x + 9.*y)              # 6 * x + 9 * y     — factoring would cost an op
+@simplify(a*x + b*x)                # x * (a + b)
+@simplify(x^2. - 1.)                # (x - 1) * (x + 1) — accuracy
+@simplify[goal = speed](x^2. - 1.)  # x * x - 1         — speed
+```
 
 The remaining operators in the table are recognised but not yet evaluated, and
 say so in a message distinct from *unknown operator* — the spelling is right,

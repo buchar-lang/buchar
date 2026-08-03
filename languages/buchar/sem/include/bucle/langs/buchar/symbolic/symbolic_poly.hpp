@@ -166,6 +166,54 @@ TermPtr collectBySymbols(const TermPtr& t, const std::vector<std::string>& names
 // nothing, so an absent power product yields 0.
 TermPtr coefficientOf(const TermPtr& t, const std::map<std::string, double>& powers);
 
+// ── Factoring (BUCHAR/3-2K) ──────────────────────────────────────────────────
+//
+// `@expand`'s named inverse, and the one operator here that is allowed to fail.
+//
+// WHAT IS IN SCOPE, AND WHY THAT IS THE WHOLE LIST. Expansion is total: every
+// expression has exactly one expanded form and toPoly computes it by
+// distribution. Factoring is the inverse of a map that is neither injective nor
+// surjective, so it is a search that can come back empty. Full multivariate
+// factorisation over the integers is square-free decomposition followed by
+// Hensel lifting and a combinatorial recombination that is exponential in the
+// number of modular factors — a computer-algebra subsystem in its own right,
+// permanently out of scope. There is a second reason it could not be built here
+// even if it were wanted: a Poly's coefficients and exponents are `double`, so
+// there is no exact integer domain to lift in. What is implemented is exactly
+// what survives floating-point coefficients, each step either guarded on exact
+// integers or a pure structural pattern:
+//
+//   - the numeric content: the GCD of integral coefficients;
+//   - the common monomial factor: the least exponent each atom carries;
+//   - univariate square-free and rational-root factorisation, over an exact
+//     integer coefficient vector, verified by re-multiplication;
+//   - the two-term special forms, difference of squares and difference or sum
+//     of cubes, which are patterns rather than searches and therefore work
+//     multivariately where nothing else here does.
+//
+// WHY THREE OUTCOMES RATHER THAN A TERM. A factorisation that was not found and
+// an operand that was already factored return the same thing — the input — and
+// the caller must be able to tell them apart. `@factor` turns Declined into a
+// positioned error, because a silent return would leave the reader unable to
+// distinguish "this is irreducible" from "this engine does not factor that";
+// simplifyForGoal turns it into no candidate at all. AlreadyFactored is not a
+// decline but a decided answer: a single monomial is already a product, and a
+// polynomial of total degree at most one has no non-trivial factorisation over
+// any ring, so `@factor(x + y)` succeeds and returns its operand.
+enum class FactorOutcome {
+    Factored,          // `out` is a product of two or more non-trivial factors
+    AlreadyFactored,   // `out` is the operand, and that is provably the answer
+    Declined           // `out` is the operand, and no rule could decide
+};
+
+// The result is assembled by hand and deliberately NOT passed through
+// simplify(), for collectBySymbols' reason: simplify() orders a product's
+// factors by canonical key, and the reading order here — numeric content, then
+// the common monomial, then the polynomial factors — is what the operator is
+// for. Determinism is unaffected; every ordering below is content-determined
+// (rule P6).
+FactorOutcome factorForm(const TermPtr& t, TermPtr& out);
+
 } // namespace bucle::langs::buchar::symbolic
 
 #endif // LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SYMBOLIC_SYMBOLIC_POLY_HPP
