@@ -1,0 +1,93 @@
+# Symbolic VM (3-2L): @integrate[x], and the rule table it is made of.
+#
+# Integration is the one calculus operation in this engine that is a SEARCH
+# rather than a structural recursion. Differentiation maps each node kind to one
+# rule and always answers; antidifferentiation inverts a map that is neither
+# injective nor surjective, so it can come back empty for an integrand that has a
+# perfectly good antiderivative this table does not know. t545 pins that side.
+#
+# There is no constant of integration. `C` could not be bound at the call site,
+# and materialising a free symbol the programmer never wrote would be reported by
+# name resolution as an unknown identifier.
+
+# 1. Linearity, and the power rule over the polynomial view.
+print(@text(@integrate[x](2.*x + 3.)));
+print(@text(@integrate[x](x^3.)));
+
+# A factor free of the variable comes out; a constant integrand becomes `k * x`.
+# The second line is the case every other rule would otherwise have to exclude.
+print(@text(@integrate[x](5.*x)));
+print(@text(@integrate[x](k)));
+
+# The power rule is not restricted to integer exponents. Only -1 is excluded,
+# and it is excluded because it has its own rule, below.
+print(@text(@integrate[x](x^0.5)));
+
+# Going through the POLYNOMIAL VIEW rather than walking the term is what makes
+# these two work at all: expansion is toPoly's job, and the structural arms would
+# otherwise see a power of a sum and a product of two variable factors.
+print(@text(@integrate[x]((x + 1.)^2.)));
+print(@text(@integrate[x](x*(x + 1.))));
+
+# 2. `1/u`, and the deliberate absence of an absolute value. `ln(u)`, not
+# `ln(|u|)`: BUCHAR has no symbolic absolute value in the term algebra, and
+# inventing one for this rule alone would be a language feature smuggled in as an
+# integration rule. Standard CAS behaviour, stated rather than hidden.
+print(@text(@integrate[x](1./x)));
+print(@text(@integrate[x](1./(3.*x + 1.))));
+
+# 3. The linear-argument chain rule. The divisor is the coefficient of the
+# variable, which may be a symbol that cannot be PROVEN non-zero — `k` here. That
+# is the standard assumption, and the only one that keeps the useful case
+# expressible; someone who meant `k = 0` wrote a constant and gets rule 1.
+print(@text(@integrate[x](exp(x))));
+print(@text(@integrate[x](sin(2.*x + 1.))));
+print(@text(@integrate[x](cos(x))));
+print(@text(@integrate[x](exp(k*x))));
+
+# The base of a power may be linear too, which is the same chain rule in the
+# other arm. It needs a NON-integer or negative exponent to be reached: with a
+# non-negative integer exponent the polynomial view can expand the base, so rule
+# 1 takes it first.
+print(@text(@integrate[x]((2.*x + 1.)^-2.)));
+print(@text(@integrate[x]((3.*x + 1.)^0.5)));
+
+# Which arm answers is observable, and harmlessly so. `(2x + 1)^3` goes to the
+# polynomial arm and comes back expanded and WITHOUT the `1/8` that
+# `(2x + 1)^4 / 8` carries. Both are antiderivatives of the same integrand:
+# antiderivatives are determined only up to a constant, and this operator returns
+# one of them rather than a distinguished one. Differentiating either recovers
+# the integrand, which is the only property the verification net checks — and the
+# only one that is actually true.
+print(@text(@integrate[x]((2.*x + 1.)^3.)));
+
+# 4. Integration by parts, for a polynomial times one of those calls.
+#
+# TERMINATION IS STRUCTURAL, not budgeted. Each round differentiates the
+# polynomial factor, which lowers its degree, so the recursion is bounded by the
+# degree it had on entry. That is why there is no fuel counter here and why
+# limitAt needs one: L'Hopital can reproduce its own input, and this cannot.
+print(@text(@integrate[x](x*exp(x))));
+print(@text(@integrate[x](x*sin(x))));
+
+# Degree two needs two rounds, and the answer is the alternating sum by-parts
+# actually produces. It is spelled flat rather than as `-(-2*cos(x) - ...)`
+# because simplify() deliberately leaves `(-1) * (a + b)` standing (the 3-2F
+# limitation), and an operator whose output shape is its product imposes that
+# shape itself — the same rule @collect and @series follow.
+print(@text(@integrate[x](x^2.*sin(x))));
+
+# 5. THE ANSWER IS VERIFIED BY DIFFERENTIATION before it is returned, which is
+# what @factor does when it verifies by re-multiplication. These two lines show
+# the round trip the verification performs internally.
+print(@text(@d[x](@integrate[x](x^2.*sin(x)))));
+print(@text(@simplify(@d[x](@integrate[x](2.*x + 3.)))));
+
+# 6. Composition. @integrate returns an ordinary expression, so @simplify ranks
+# its spelling afterwards exactly as it does for anything else.
+print(@text(@simplify(@integrate[x](x*(x + 1.)))));
+
+# A physical expression: work is the integral of force over distance, and a
+# linear spring integrates to the energy law rather than to a lookup.
+expr force(k, x) = k*x;
+print(@text(@integrate[x](force(k, x))));

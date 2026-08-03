@@ -609,8 +609,9 @@ spelled `@integrate`.
 | `@d[x](expr)` | Partial derivative of `expr` w.r.t. `x` |
 | `@d[x:n](expr)` | `n`-th partial derivative w.r.t. `x` |
 | `@d[x:2, y:3](expr)` | Mixed partial derivative |
-| `@integrate[x](expr)` | Indefinite integral w.r.t. `x` |
+| `@integrate[x](expr)` | Indefinite integral w.r.t. `x`; no constant of integration |
 | `@integrate[x = a..b](expr)` | Definite integral from `a` to `b` |
+| `@integrate[y = 0..x, x = 0..1](expr)` | Iterated integral; left to right is innermost first |
 | `@solve[x, y](e1, e2)` | Solve an equation or system for the unknowns |
 | `@simplify(expr)` | Simplify for numerical evaluation; `goal = accuracy` |
 | `@simplify[goal=speed](expr)` | Same, ranked by operation count instead |
@@ -1580,11 +1581,17 @@ Features exercised:
   `array`/`dynarray`) are implemented — see BUCHAR-5/5-23 in `docs/done.md`
   and the AI guide. Lifetime is deliberately unchecked (DG-5-S). Explicit
   copy/view semantics for the remaining collection kinds — milestone 2.
-- `@integrate` (integration) — milestone 2. `@series` is implemented
-  (BUCHAR/3-2J), together with `@limit`, on which its coefficients are defined.
-  One-sided limits, limits at infinity, and `0 * infinity` products written as
-  products rather than quotients remain out of scope and are declined with a
-  positioned diagnostic.
+- `@series` is implemented (BUCHAR/3-2J), together with `@limit`, on which its
+  coefficients are defined. One-sided limits, limits at infinity, and
+  `0 * infinity` products written as products rather than quotients remain out
+  of scope and are declined with a positioned diagnostic.
+- `@integrate` is implemented (BUCHAR/3-2L): linearity, the power rule, `1/u`,
+  and `exp`, `sin` and `cos` at a linear argument, with integration by parts for
+  a polynomial times one of those, and iterated integrals over a variable
+  region. Anything outside that table is declined with a positioned diagnostic
+  rather than approximated — numeric quadrature is deliberately not a silent
+  fallback (DG-3-H), and an explicit `method = numeric` opt-in is a later,
+  separately gated phase.
 - Complex numbers — deferred; assess need after milestone 1.
 - Tensor types — deferred.
 - I/O beyond string formatting — milestone 2.

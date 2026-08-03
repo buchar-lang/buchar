@@ -1,11 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t455_symbolic_shapes_accepted\main.bu:25:16: error: symbolic operator '@integrate' is recognised but not implemented yet: its signature is declared and its shape is checked, but the Symbolic VM has no evaluator for it (BUCHAR-3-2)
-let s5: int = @integrate[x](f);
----------------^
-<repo>\tests\buchar\cases\compile\t455_symbolic_shapes_accepted\main.bu:26:16: error: symbolic operator '@integrate' is recognised but not implemented yet: its signature is declared and its shape is checked, but the Symbolic VM has no evaluator for it (BUCHAR-3-2)
-let s6: int = @integrate[x = a..b](f);
----------------^
-<repo>\tests\buchar\cases\compile\t455_symbolic_shapes_accepted\main.bu:29:16: error: symbolic operator '@solve' is recognised but not implemented yet: its signature is declared and its shape is checked, but the Symbolic VM has no evaluator for it (BUCHAR-3-2)
+<repo>\tests\buchar\cases\compile\t455_symbolic_shapes_accepted\main.bu:34:16: error: symbolic operator '@solve' is recognised but not implemented yet: its signature is declared and its shape is checked, but the Symbolic VM has no evaluator for it (BUCHAR-3-2)
 let s9: int = @solve[x, y](a, b);
 ---------------^

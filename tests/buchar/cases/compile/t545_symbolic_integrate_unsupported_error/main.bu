@@ -1,0 +1,61 @@
+# Symbolic VM (3-2L): what @integrate refuses, and why each refusal is a
+# positioned error rather than a quiet answer.
+#
+# DECLINING IS THE POINT OF DG-3-H. The tempting fallback is numeric quadrature
+# when everything is a number, and it would not even cost a runtime call:
+# `@integrate[x = 0..1](exp(-x^2.))` has numeric bounds and no free symbols, so
+# quadrature would fold to a literal double at compile time. It is refused
+# anyway, because it would silently change the KIND of answer the operator
+# returns — @text would show a number where the reader expects a formula, and the
+# approximation error would be invisible at the call site. An explicit
+# `method = numeric, points = n` opt-in is a later, separately gated phase.
+#
+# Every message names the supported scope, in @factor's voice, because a decline
+# must let the reader tell "this has no elementary antiderivative" from "this
+# engine does not integrate that". They are different facts.
+
+# 1. NO RULE. A product of two calls is a genuine search — this one happens to
+# have the elementary answer -cos(2x)/4, and the engine still says it did not
+# find one rather than pretending the boundary is mathematics.
+print(@text(@integrate[x](sin(x)*cos(x))));
+
+# The Gaussian, which genuinely has no elementary antiderivative. The message is
+# the same, and that is deliberate: the engine cannot tell these two apart, and a
+# message claiming it could would be a lie.
+print(@text(@integrate[x](exp(-1.*x^2.))));
+
+# A linear argument is the precondition of the chain rule, not decoration.
+print(@text(@integrate[x](sin(x^2.))));
+
+# A builtin outside the table. `tan` differentiates INTO the table but does not
+# integrate back into it — its antiderivative needs `ln(cos(u))` — so the
+# integration table is deliberately shorter than the differentiation one.
+print(@text(@integrate[x](tan(x))));
+
+# A power whose base is not linear.
+print(@text(@integrate[x](1./(x^2. + 1.))));
+
+# 2. A BOUND THAT DIVERGES. The definite integral is evaluated through limitAt,
+# so `1/x` over `0..1` is refused by the machinery @limit already had: `ln` is
+# evaluated outside its domain at 0. Nothing here had to know that separately.
+print(@text(@integrate[x = 0. .. 1.](1./x)));
+
+# 3. A BOUND WITHOUT A RANGE. The signature table cannot express "a range, or
+# nothing at all" — `RangeRule::Allowed` with `BinderRule::NoneOrEq` also admits
+# `[x = a]`, which names a bound without saying which end it is — so the
+# evaluator is the only place left to refuse it.
+print(@text(@integrate[x = 1.](2.*x)));
+
+# 4. MIXED BOUNDED AND UNBOUNDED. Meaningful (integrate definitely over one
+# variable and indefinitely over another) and unreadable, because nothing in the
+# notation says which result the remaining variable belongs to.
+print(@text(@integrate[x, y = 0. .. 1.](x + y)));
+
+# 5. A BOUND MENTIONING A VARIABLE ALREADY INTEGRATED OUT. The mirror of the case
+# t544 accepts: `[y = 0..x, x = 0..1]` is a triangle, and `[x = 0..1, y = 0..x]`
+# reads `x` after it is gone. Left unchecked it would silently treat a bound
+# residue as a constant.
+print(@text(@integrate[x = 0. .. 1., y = 0. .. x](x + y)));
+
+# 6. The same variable twice.
+print(@text(@integrate[x, x](x)));

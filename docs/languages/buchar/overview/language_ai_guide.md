@@ -1235,11 +1235,40 @@ happens where it pays and nowhere else — `@simplify(a*x + b*x)` is `x * (a + b
 would cost one). `@simplify(x^2. - 1.)` is `(x - 1) * (x + 1)` under the default
 `accuracy` goal and `x * x - 1` under `goal = speed`.
 
+### `@integrate` — antidifferentiation that declines rather than approximating
+
+```buchar
+print(@text(@integrate[x](2.*x + 3.)));            # 3 * x + x^2
+print(@text(@integrate[x](1./(3.*x + 1.))));       # ln(3 * x + 1) / 3
+print(@text(@integrate[x](x*exp(x))));             # exp(x) * x - exp(x)
+print(@text(@integrate[x = 0. .. 2.](2.*x + 3.))); # 10
+```
+
+The supported table is linearity, the power rule, `1/u`, and `exp`, `sin` and
+`cos` at a **linear** argument, plus integration by parts for a polynomial times
+one of those. There is **no constant of integration** — `C` could not be bound at
+the call site, and materialising a symbol you never wrote would be reported as an
+unknown identifier.
+
+- **A decline is an error, not a quiet answer.** `@integrate[x](sin(x)*cos(x))`
+  fails with a positioned diagnostic naming the scope, even though that integrand
+  has an elementary antiderivative. Numeric quadrature is deliberately **not** a
+  silent fallback (DG-3-H): it would fold to a literal at compile time and cost no
+  runtime call, but it would change what the operator *returns* from a formula to
+  an approximation with unstated error, invisibly.
+- **Every answer is verified by differentiation** before it is returned, the way
+  `@factor` verifies by re-expansion. A rule-table slip becomes a decline, never a
+  wrong formula compiled into your model.
+- **Iterated integrals** repeat the slot, applied left to right = innermost
+  first. A bound may be a function of a variable integrated *later*, which is what
+  makes a non-rectangular region expressible:
+  `@integrate[y = 0. .. x, x = 0. .. 1.](x + y)` is `0.5`, the integral over the
+  triangle. The reverse — a bound naming a variable already integrated out — is an
+  error.
+
 ### Not evaluated yet — parse + shape-check only
 
 ```buchar
-let indefinite = @integrate[x](expression);
-let definite = @integrate[x = 0 .. 1](expression);
 let solved = @solve[x, y](eq1, eq2);
 let latex_form = @latex(expression);
 let units_form = @units(expression);

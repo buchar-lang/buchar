@@ -1,0 +1,77 @@
+# Symbolic VM (3-2L): @integrate[x = a..b], and the iterated integral.
+#
+# The definite integral is the indefinite one evaluated at the bounds, and it is
+# evaluated THROUGH limitAt rather than through substituteSymbols. That is 3-2J's
+# lesson applied rather than relearned: substituting a bound into `-1/x` at 0
+# hits the same simplifyPow/simplifyMul path that once returned `0` for
+# `sin(x)/x`. It costs nothing in the ordinary case — limitAt returns
+# simplify(substituted) outright when nothing hazardous is in there — and it
+# means @integrate inherits every honest decline @limit already knows. t545 pins
+# one of those.
+#
+# `..` is the only range in the operator grammar and this is the only operator
+# that reads it, which is what `RangeRule::Allowed` exists for.
+
+# 1. A definite integral of a polynomial folds to a number.
+print(@text(@integrate[x = 0. .. 2.](2.*x + 3.)));
+print(@text(@integrate[x = 0. .. 1.](x^2.)));
+
+# The bounds are ordinary expressions, not literals: anything the site's scope
+# can name is legal on either end, read in value position exactly as @limit's
+# point is.
+print(@text(@integrate[x = a .. b](2.*x)));
+print(@text(@integrate[x = 0. .. 2.*c](x)));
+
+# 2. The bounds compose with the rule table, so a by-parts answer evaluates the
+# same way. `[x*exp(x) - exp(x)]` from 0 to 1 is `(e - e) - (0 - 1)`, which is
+# exactly 1 — and it is exact rather than approximate because nothing here
+# approximates. That is DG-3-H's whole point.
+print(@text(@integrate[x = 0. .. 1.](x*exp(x))));
+
+# A symbolic bound leaves a symbolic answer. Neither half of the operator is
+# obliged to produce a number.
+print(@text(@integrate[x = 0. .. t](exp(x))));
+print(@text(@integrate[x = 0. .. t](cos(x))));
+
+# 3. ITERATED INTEGRALS. The slot is repeatable, and the variables are applied
+# LEFT TO RIGHT, which is innermost first — matching both the reading order of
+# `dy dx` and @d[x:2, y:3]'s existing convention, so this needs no rule of its
+# own to remember.
+print(@text(@integrate[y = 0. .. 1., x = 0. .. 1.](x + y)));
+
+# 4. A BOUND MAY BE A FUNCTION OF A VARIABLE INTEGRATED LATER, which is what
+# makes an integral over a non-rectangular region expressible. It needs no
+# machinery: an unresolved identifier in a bound becomes the same free symbol the
+# integrand carries, so the term algebra integrates over `y`, evaluates at
+# `y = x` and `y = 0`, and only then integrates the residue over `x`.
+#
+# The triangle 0 <= y <= x <= 1: the integral of (x + y) over it is 1/2.
+print(@text(@integrate[y = 0. .. x, x = 0. .. 1.](x + y)));
+
+# The area of a quarter disc, done as an iterated integral of 1 over
+# 0 <= y <= sqrt(1 - x^2) would need a non-linear antiderivative, so here is the
+# triangle again with a different integrand — the region is the point, not the
+# integrand.
+print(@text(@integrate[y = 0. .. x, x = 0. .. 2.](1.)));
+
+# The reverse ordering is a different region and a different answer, which is the
+# check that "left to right is innermost first" is actually being honoured rather
+# than coincidentally agreeing.
+print(@text(@integrate[x = 0. .. y, y = 0. .. 1.](x)));
+
+# 5. Indefinite and definite are the same engine, so an unbounded iterated
+# integral is also legal — the bounds are all-or-nothing, not all-or-one.
+print(@text(@integrate[x, y](x*y)));
+
+# 6. The result is an ordinary expression and composes with everything else.
+print(@text(@simplify(@integrate[x = 0. .. 1.](x*exp(x)))));
+
+# It also materialises into ordinary AST, so it can stand in a declaration and be
+# type-checked like anything else. The type it materialises AS follows the value,
+# not the operator: an answer that lands on a whole number becomes an integer
+# literal, which is the engine's general numeric-materialisation rule rather than
+# anything integration does — `@simplify(2.*3.)` behaves the same way.
+let whole: int = @integrate[x = 0. .. 3.](2.*x);
+let fractional: float = @integrate[x = 0. .. 3.](x);
+print(whole);
+print(fractional);

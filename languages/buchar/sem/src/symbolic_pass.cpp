@@ -6,6 +6,7 @@
 
 #include <bucle/langs/buchar/symbolic/symbolic_pass.hpp>
 
+#include <bucle/langs/buchar/symbolic/symbolic_integral.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_match.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_ops.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_poly.hpp>
@@ -790,6 +791,13 @@ struct ParamBinding {
     std::string key;
     std::string binder;
     const BaseASTNode* value = nullptr;
+    // The closed-range tail, `a..b`. `value` is the lower bound and `upper` the
+    // upper one; both are null unless `isRange` is set. Only `@integrate` reads
+    // them today, but they are read here rather than in that operator's arm
+    // because the grammar attaches them to every parameter uniformly, and a
+    // second reader would be a second place for the field names to drift.
+    bool isRange = false;
+    const BaseASTNode* upper = nullptr;
 };
 
 std::vector<ParamBinding> readParams(const BaseASTNode& symNode) {
@@ -799,6 +807,8 @@ std::vector<ParamBinding> readParams(const BaseASTNode& symNode) {
         b.key = scalarOf(*p, "key_name");
         b.binder = scalarOf(*p, "binder");
         b.value = childOf(*p, "VALUE");
+        b.isRange = scalarOf(*p, "is_range") == "true";
+        b.upper = childOf(*p, "UPPER");
         out.push_back(b);
     }
     return out;
@@ -2033,6 +2043,106 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
                 result = simplify(result);
             }
         }
+        out = AlgebraicResult{ result };
+        return Eval::Ok;
+    }
+
+    // `@integrate` (BUCHAR/3-2L, decision gate DG-3-H). The one operator whose
+    // parameter may carry a closed range, and the reason `RangeRule::Allowed`
+    // exists at all.
+    //
+    // The variables are applied LEFT TO RIGHT, which is innermost first: it
+    // matches both the reading order of `dy dx` and `@d[x:2, y:3]`'s existing
+    // convention, so an iterated integral needs no rule of its own to remember.
+    if (opName == "integrate") {
+        const OperatorSig* sig = findOperator(opName);
+        if (!sig) return Eval::Failed;
+
+        const std::vector<ParamBinding> vars = readPositionalParams(symNode, *sig);
+        // Validation has already required at least one positional parameter.
+        if (vars.empty()) return Eval::Failed;
+
+        // The signature table cannot express "a range, or nothing at all":
+        // `RangeRule::Allowed` with `BinderRule::NoneOrEq` also admits
+        // `@integrate[x = a]`, which names a bound without saying which end it
+        // is. Refusing it here is the only place left to refuse it.
+        const bool ranged = vars.front().isRange;
+        for (const auto& v : vars) {
+            if (!v.isRange && v.binder == "eq") {
+                C.error(symNode, "'@integrate[" + v.key + " = ...]' needs a "
+                                 "range: write '" + v.key + " = a..b' for a "
+                                 "definite integral, or a bare '" + v.key +
+                                 "' for an indefinite one");
+                return Eval::Failed;
+            }
+            // All bounded or none. The mixed form is meaningful — integrate
+            // over one variable definitely and another indefinitely — and
+            // unreadable, because nothing in the notation says which result the
+            // remaining variable belongs to.
+            if (v.isRange != ranged) {
+                C.error(symNode, "'@integrate' cannot mix bounded and unbounded "
+                                 "variables: '" + v.key + "' is written " +
+                                 (v.isRange ? "with" : "without") +
+                                 " a range while another is not; give every "
+                                 "variable a range 'a..b' or none of them");
+                return Eval::Failed;
+            }
+        }
+
+        std::vector<std::string> integrated;
+        TermPtr result = operand;
+        for (const auto& v : vars) {
+            if (std::find(integrated.begin(), integrated.end(), v.key)
+                != integrated.end()) {
+                C.error(symNode, "'@integrate' integrates over '" + v.key +
+                                 "' twice; each variable may appear once");
+                return Eval::Failed;
+            }
+
+            std::string err;
+            if (!v.isRange) {
+                result = integrateTerm(result, v.key, err);
+            } else {
+                // The grammar cannot produce a range without both ends.
+                if (!v.value || !v.upper) return Eval::Failed;
+                // Bounds are read in the site's `env` and in value position, for
+                // the reason `@limit`'s point is: a bound may mention the
+                // enclosing declaration's formals, but a bare symbolic
+                // declaration name would splice a body whose formals this site
+                // would capture.
+                const TermPtr lower = termFromAst(*v.value, C, env, Position::Value);
+                if (!lower) return Eval::Failed;
+                const TermPtr upper = termFromAst(*v.upper, C, env, Position::Value);
+                if (!upper) return Eval::Failed;
+
+                // A bound may mention a variable integrated LATER — that is what
+                // makes an iterated integral over a variable region expressible,
+                // and it works unaided because an unresolved identifier becomes
+                // the same free Sym the integrand carries. It may not mention one
+                // integrated EARLIER: that variable is already gone, and reading
+                // it here would silently treat a bound residue as a constant.
+                for (const auto& done : integrated) {
+                    if (!referencesSymbol(lower, done) &&
+                        !referencesSymbol(upper, done)) continue;
+                    C.error(symNode, "the bounds of '" + v.key + "' mention '" +
+                                     done + "', which '@integrate' has already "
+                                     "integrated out; the variables are applied "
+                                     "left to right, innermost first, so a bound "
+                                     "may mention a variable integrated later "
+                                     "but never one integrated earlier");
+                    return Eval::Failed;
+                }
+                result = definiteIntegral(result, v.key, lower, upper, err);
+            }
+
+            if (!result) {
+                C.error(symNode, "'@integrate[" + v.key + "]' cannot be "
+                                 "computed: " + err);
+                return Eval::Failed;
+            }
+            integrated.push_back(v.key);
+        }
+
         out = AlgebraicResult{ result };
         return Eval::Ok;
     }

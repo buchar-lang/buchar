@@ -118,9 +118,18 @@ const std::vector<OperatorSig>& table() {
            "partial derivative; `@d[x]` first order, `@d[x:2]` n-th, "
            "`@d[x:2, y:3]` mixed"),
 
+        // The only row whose parameter may carry a closed range, and therefore
+        // the reason `RangeRule::Allowed` exists. The slot is repeatable for
+        // `@d`'s reason: applied left to right, which is innermost first, so an
+        // iterated integral needs no notation of its own. A bound may mention a
+        // variable integrated later — `@integrate[y = 0. .. x, x = 0. .. 1.]` is
+        // an integral over a triangle — but never one integrated earlier, and
+        // the evaluator says so.
         op("integrate", algebraicResult(), 1, 1,
            { positional(BinderRule::NoneOrEq, true, true, RangeRule::Allowed) },
-           "integral; `@integrate[x]` indefinite, `@integrate[x = a..b]` definite"),
+           "integral; `@integrate[x]` indefinite, `@integrate[x = a..b]` "
+           "definite, repeated for an iterated integral; reports when it finds "
+           "no antiderivative rather than approximating one"),
 
         op("series", algebraicResult(), 1, 1,
            { positional(BinderRule::RequireEq, true, false),
