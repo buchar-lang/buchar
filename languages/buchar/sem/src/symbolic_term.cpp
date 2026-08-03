@@ -127,6 +127,22 @@ bool isNumValue(const TermPtr& t, double v) {
     return isNum(t) && t->number == v;
 }
 
+// See the header for why these are shared and why the first does not recurse.
+bool divergesAt(const TermPtr& t) {
+    if (!t) return false;
+    if (t->kind == TermKind::Num) return !std::isfinite(t->number);
+    return t->kind == TermKind::Pow && isNum(t->args[1])
+        && t->args[1]->number < 0.0 && isNumValue(simplify(t->args[0]), 0.0);
+}
+
+bool containsDivergence(const TermPtr& t) {
+    if (!t) return false;
+    if (divergesAt(t)) return true;
+    for (const auto& a : t->args)
+        if (containsDivergence(a)) return true;
+    return false;
+}
+
 std::string canonicalKey(const TermPtr& t) {
     if (!t) return "?";
     switch (t->kind) {
@@ -609,6 +625,30 @@ TermPtr simplifyAdd(const std::vector<TermPtr>& rawArgs);
 TermPtr simplifyMul(const std::vector<TermPtr>& rawArgs);
 TermPtr simplifyPow(const TermPtr& base, const TermPtr& exponent);
 
+// ── The finite-fold discipline (BUCHAR/3-2T) ─────────────────────────────────
+//
+// simplify() may not fabricate a value that is not a number. A fold whose
+// arithmetic leaves the reals declines and leaves the term standing, which is
+// not a new rule here but the one foldBuiltinCall below already applies: it
+// refuses to fold `sqrt(-1.)` for exactly this reason, so a domain error stays
+// visible instead of becoming a `nan` buried in a numerical model. simplifyPow
+// simply never got the same discipline, and the cost was a wrong answer rather
+// than an ugly one — `0^-1` folded to `+inf` (std::pow's answer), and a
+// materialised `inf` reaches generated code as an INTEGER literal, because the
+// literal's `text` decides int-versus-real downstream and "inf" contains no '.'.
+//
+// A declined fold is always safe to leave standing: the node re-simplifies to
+// itself, so the fixpoint needs no special case and idempotence is structural.
+TermPtr foldFinite(double v) {
+    return std::isfinite(v) ? makeNum(v) : nullptr;
+}
+
+bool anyDiverges(const std::vector<TermPtr>& xs) {
+    for (const auto& x : xs)
+        if (divergesAt(x)) return true;
+    return false;
+}
+
 // Order children deterministically. Dynamic and hardcoded mode must synthesise
 // byte-identical trees (rule P6), so "whatever order the recursion produced" is
 // not acceptable — the order has to be a function of the terms themselves.
@@ -631,23 +671,33 @@ TermPtr simplifyAdd(const std::vector<TermPtr>& rawArgs) {
     }
 
     // Collect like terms: group by the non-numeric part, sum the coefficients.
+    // A summand whose arithmetic would leave the reals declines to be collected
+    // and stands on its own (3-2T): `1e308 + 1e308` is not `inf`.
     double constant = 0.0;
     std::vector<std::string> order;                 // first-seen order, then sorted
+    std::vector<TermPtr> standing;                  // declined to be collected
     std::map<std::string, std::pair<double, TermPtr>> groups;
     for (const auto& a : flat) {
         auto [coeff, rest] = splitCoefficient(a);
-        if (!rest) { constant += coeff; continue; }
+        if (!std::isfinite(coeff)) { standing.push_back(a); continue; }
+        if (!rest) {
+            if (!std::isfinite(constant + coeff)) standing.push_back(a);
+            else                                  constant += coeff;
+            continue;
+        }
         const std::string key = canonicalKey(rest);
         auto it = groups.find(key);
         if (it == groups.end()) {
             groups.emplace(key, std::make_pair(coeff, rest));
             order.push_back(key);
+        } else if (!std::isfinite(it->second.first + coeff)) {
+            standing.push_back(a);
         } else {
             it->second.first += coeff;
         }
     }
 
-    std::vector<TermPtr> out;
+    std::vector<TermPtr> out = std::move(standing);
     for (const auto& key : order) {
         const auto& [coeff, rest] = groups.at(key);
         if (coeff == 0.0) continue;                  // x - x vanishes
@@ -677,9 +727,20 @@ TermPtr simplifyMul(const std::vector<TermPtr>& rawArgs) {
     std::vector<std::string> order;
     std::map<std::string, std::pair<TermPtr, std::vector<TermPtr>>> powers;
     for (const auto& a : flat) {
-        if (a->kind == TermKind::Num) {
+        // A numeric factor merges into the coefficient unless the product
+        // would leave the reals, in which case it declines and is collected
+        // like any other factor: `1e200 * 1e200` stands as `1e200^2`, not `inf`.
+        if (a->kind == TermKind::Num && std::isfinite(coeff * a->number)) {
             coeff *= a->number;
-            if (coeff == 0.0) return makeNum(0.0);   // annihilate early
+            // Zero annihilates a product — but only a product of NUMBERS.
+            // `0 * (1/0)` is not zero, and returning zero for it is how the
+            // evidence that anything was indeterminate used to disappear
+            // (3-2T). The scan runs only on this branch, which is terminal and
+            // rare, so the ordinary path costs exactly what it did before.
+            if (coeff == 0.0) {
+                if (!anyDiverges(flat)) return makeNum(0.0);
+                continue;   // decline: the zero stays an ordinary coefficient
+            }
             continue;
         }
         // Collect like bases: `x * x^2` becomes `x^3`.
@@ -802,8 +863,13 @@ TermPtr simplifyPow(const TermPtr& rawBase, const TermPtr& rawExponent) {
     if (isNumValue(base, 1.0)) return makeNum(1.0);
     if (isNumValue(base, 0.0) && isNum(exponent) && exponent->number > 0.0)
         return makeNum(0.0);
-    if (isNum(base) && isNum(exponent))
-        return makeNum(std::pow(base->number, exponent->number));
+    // `0^-1` and `1e200^2` decline rather than folding to `+inf` (3-2T): the
+    // power stands, and stays recognisable to divergesAt.
+    if (isNum(base) && isNum(exponent)) {
+        if (const TermPtr folded = foldFinite(std::pow(base->number, exponent->number)))
+            return folded;
+        return makePow(base, exponent);
+    }
 
     // (b^p)^q → b^(p*q)
     if (base->kind == TermKind::Pow)
@@ -972,25 +1038,21 @@ namespace {
 // stage can hold is instant.
 constexpr int kMaxLHopital = 24;
 
-bool isNonFiniteNum(const TermPtr& t) {
-    return t && t->kind == TermKind::Num && !std::isfinite(t->number);
-}
-
 TermPtr productOf(const std::vector<TermPtr>& factors) {
     if (factors.empty())      return makeNum(1.0);
     if (factors.size() == 1)  return factors.front();
     return makeMul(factors);
 }
 
-// Would evaluating this term run into a value the algebra silently swallows?
+// Would evaluating this term run into a value the algebra cannot report?
 //
 // This is the whole reason limits are an operator rather than a substitution.
-// simplifyPow folds `0^-1` to `+inf` (std::pow's answer), and simplifyMul
-// annihilates on a zero coefficient *before* it has looked at whether another
-// factor is infinite — so `sin(0) * 0^-1` simplifies to `0`, and the evidence
-// that the expression was indeterminate is gone by the time anyone can inspect
-// the result. The scan therefore runs on the substituted-but-UNSIMPLIFIED term,
-// which is the last moment the hazard is still visible.
+// The scan runs on the substituted-but-UNSIMPLIFIED term, and that is still the
+// right moment even now that simplify no longer destroys the evidence (3-2T):
+// `sin(0) * 0^-1` used to simplify to `0` outright, and today it simplifies to
+// a standing `0 / 0` instead — honest, but still not something to differentiate.
+// Reading the form before normalisation is what lets the operator name WHICH of
+// the three cases it is, which a normalised term no longer distinguishes.
 //
 // Two hazards, matching the two ways the algebra can produce a non-finite value:
 // a builtin evaluated outside its domain, and a negative power of something that
@@ -1010,11 +1072,7 @@ struct Hazard {
 void scanHazards(const TermPtr& t, Hazard& out) {
     if (!t) return;
 
-    if (isNonFiniteNum(t)) out.nonFinite = true;
-
-    if (t->kind == TermKind::Pow && isNum(t->args[1]) && t->args[1]->number < 0.0
-        && isNumValue(simplify(t->args[0]), 0.0))
-        out.nonFinite = true;
+    if (divergesAt(t)) out.nonFinite = true;
 
     if (t->kind == TermKind::Call) {
         std::vector<TermPtr> args;
@@ -1028,7 +1086,7 @@ void scanHazards(const TermPtr& t, Hazard& out) {
         // diagnostic actionable — one says fix the point, the other says the
         // inner expression is the problem.
         bool argumentDiverges = false;
-        for (const auto& a : args) if (isNonFiniteNum(a)) argumentDiverges = true;
+        for (const auto& a : args) if (divergesAt(a)) argumentDiverges = true;
 
         if (argumentDiverges) {
             out.wildArgument = true;
@@ -1203,7 +1261,16 @@ TermPtr limitAt(const TermPtr& t, const std::string& var, const TermPtr& point,
         const TermPtr dv = valueAt(den, var, point);
 
         const bool zeroOverZero = isNumValue(nv, 0.0) && isNumValue(dv, 0.0);
-        const bool infOverInf   = isNonFiniteNum(nv) && isNonFiniteNum(dv);
+        // "Has no finite value", not "is a non-finite number" (3-2T). Two
+        // separate reasons the narrow test fails here, and each one alone would
+        // be enough: simplify no longer folds a divergent half to `+inf`, it
+        // leaves a standing `0^-1`; and after a single round of L'Hopital a half
+        // is a PRODUCT containing such a power (`-1 * 0^-2`) rather than a bare
+        // one. Testing for the folded number classified `(1/x)/(1/x^2)` as
+        // determinate and divided two garbage terms into an answer of 1.
+        const bool wildNum      = containsDivergence(nv);
+        const bool wildDen      = containsDivergence(dv);
+        const bool infOverInf   = wildNum && wildDen;
 
         if (!zeroOverZero && !infOverInf) {
             // Determinate, if we can see both halves. A denominator that
@@ -1218,7 +1285,7 @@ TermPtr limitAt(const TermPtr& t, const std::string& var, const TermPtr& point,
             // provably zero nor a finite value, typically because the point
             // involves a symbolic constant the algebra cannot evaluate exactly.
             // Declining beats guessing.
-            if (isNonFiniteNum(nv) || isNonFiniteNum(dv)) {
+            if (wildNum || wildDen) {
                 error = "it does not evaluate to a finite value at that point";
                 return nullptr;
             }
@@ -1267,6 +1334,14 @@ TermPtr taylorSeries(const TermPtr& t, const std::string& var,
 
     for (int k = 0; k <= order; ++k) {
         if (k > 0) factorial *= static_cast<double>(k);
+        // `order` has no upper bound of its own, and 171! is not representable.
+        // Declining beats emitting `1/inf`, which simplify would then fold to a
+        // zero coefficient and silently drop the term (3-2T).
+        if (!std::isfinite(factorial)) {
+            error = "the order is too high: " + std::to_string(k) +
+                    "! is not a representable number";
+            return nullptr;
+        }
 
         // The k-th coefficient is the LIMIT of the k-th derivative at p, not its
         // value there. That is the textbook definition, and taking it literally

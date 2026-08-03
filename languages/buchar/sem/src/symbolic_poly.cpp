@@ -75,8 +75,10 @@ bool multiplyPolys(const Poly& a, const Poly& b, Poly& out) {
     if (a.terms.size() * b.terms.size() > kMaxMonomials) return false;
     Poly acc;
     for (const auto& [ma, ca] : a.terms)
-        for (const auto& [mb, cb] : b.terms)
+        for (const auto& [mb, cb] : b.terms) {
+            if (!std::isfinite(ca * cb)) return false;   // 3-2T, as above
             addInto(acc, multiplyMonomials(ma, mb), ca * cb);
+        }
     out = std::move(acc);
     return true;
 }
@@ -134,13 +136,19 @@ bool raiseMonomial(const Monomial& m, double coeff, double n, Poly& out) {
                        || (m.size() <= 1 && coeff == 1.0);
     if (!licensed) return false;
 
+    // A coefficient that leaves the reals declines through the same channel an
+    // unlicensed exponent uses, so the caller falls back to an atom (3-2T):
+    // `(1e200*x)^2` stays a power instead of becoming `inf * x^2`.
+    const double raised = std::pow(coeff, n);
+    if (!std::isfinite(raised)) return false;
+
     Monomial scaled;
     for (const auto& [atom, exponent] : m) {
         const double e = exponent * n;
         if (e != 0.0) scaled.emplace(atom, e);
     }
     Poly p;
-    addInto(p, scaled, std::pow(coeff, n));
+    addInto(p, scaled, raised);
     out = std::move(p);
     return true;
 }
@@ -316,6 +324,18 @@ void reduceFunctionalIdentities(Poly& p) {
 }
 
 Poly toPoly(const TermPtr& t) {
+    // A term containing an infinity has NO polynomial view, and this is the one
+    // place that can say so (BUCHAR/3-2T). `0^-1` would otherwise enter as an
+    // ordinary opaque atom, and the representation then draws two conclusions it
+    // is only entitled to draw about finite values: zero annihilates it, so
+    // `0 * (1/0)` reduced to `0`, and an identical atom cancels against it, so
+    // `(1/0)/(1/0)` reduced to `1`. Both are wrong, and the second is worse for
+    // looking right. The view is refused wholesale rather than repaired factor
+    // by factor: an empty term set cannot represent an infinity, so there is no
+    // repair — and refusing here rather than inside the recursion keeps it to
+    // one linear scan per public entry, on a path @expand and @canonical share.
+    if (containsDivergence(t)) return atomPoly(t);
+
     Poly p = toPolyImpl(t);
     // Applied at the public entry rather than inside the recursion: the internal
     // product and power paths would pay for it at every step and cannot benefit,

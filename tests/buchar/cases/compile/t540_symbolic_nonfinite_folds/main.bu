@@ -1,0 +1,50 @@
+# Symbolic VM (3-2T): simplify may not fabricate a value that is not a number.
+#
+# The rule is not new here — `foldBuiltinCall` has always refused to fold
+# `sqrt(-1.)` so that a domain error stays visible instead of becoming a `nan`
+# buried in a numerical model. simplifyPow simply never got the same discipline,
+# and the cost was a wrong answer rather than an ugly one.
+
+# `0^-1` no longer folds to `+inf` (std::pow's answer). The division stands, and
+# stands recognisably: a later stage can still see that this is an infinity,
+# which a folded `inf` had already stopped being.
+print(@text(@simplify(1./0.)));
+
+# THE DEFECT. A zero coefficient annihilates a product of NUMBERS; it does not
+# annihilate an infinity. simplifyMul used to return on `coeff == 0.0` before it
+# had looked at the remaining factors, so all three of these returned `0` and
+# the evidence that anything was indeterminate was gone.
+print(@text(@simplify(@substitute[x = 0.](sin(x)/x))));
+print(@text(@simplify(0. * (1./0.))));
+
+# The polynomial view had its OWN copy of both mistakes, reached through
+# @simplify's expansion candidate rather than through simplifyMul: zero is the
+# empty polynomial, so it absorbed every other factor, and `0^-1` entered as an
+# ordinary opaque atom, so an identical one cancelled against it. That made
+# `(1/0)/(1/0)` reduce to `1` — wrong, and worse than the `nan` it replaced for
+# looking right. A term containing an infinity is now refused the view outright.
+print(@text(@simplify((1./0.)/(1./0.))));
+
+# The precedent this phase generalises, unchanged.
+print(@text(@simplify(sqrt(-1.))));
+print(@text(@simplify(ln(0.))));
+
+# Overflow is the same defect wearing different clothes: a fold to `inf` is a
+# fold to something that is not a number, however it got there.
+print(@text(@simplify(1.0e308 * 1.0e308)));
+
+# What must NOT change: ordinary annihilation. A zero coefficient against
+# finite factors still collapses the product, which is the hot path the guard
+# had to stay off — it runs only once the coefficient has already reached zero.
+print(@text(@simplify(0. * x * sin(y))));
+print(@text(@simplify(x - x)));
+print(@text(@simplify((x + 1.) * 0.)));
+
+# Materialising may not change the value it materialises. The term algebra is
+# entirely doubles, so a declined division emits real literals: `1 / 0` with
+# integer lexemes would be an integer trap, where the language's own answer for
+# this expression is the IEEE one.
+let direct := 1./0.;
+let viaOp  := @simplify(1./0.);
+print(direct);
+print(viaOp);

@@ -779,6 +779,14 @@ declaration, making the name an ordinary captured symbol again.
 `xx`), folds constants, and combines like bases (`xx * xx` → `xx^2`). It does
 not expand sums — that is `@expand`'s job, and `@expand` is not implemented yet.
 
+It **never folds to a value that is not a number** (BUCHAR/3-2T). `1./0.` stays
+`1 / 0` rather than becoming `inf`, `1.0e308 * 1.0e308` stays a product rather
+than overflowing to one, and a zero coefficient annihilates a product of numbers
+but not an infinity — so `0. * (1./0.)` is `0 / 0`, not `0`. This is the rule
+that already kept `sqrt(-1.)` and `ln(0.)` standing, applied everywhere: a
+mistake stays visible in the output instead of being baked into a numerical
+model as a plausible-looking constant.
+
 ### `@text` — evaluated, compiles to a string literal
 
 `@text` renders a symbolic expression at compile time. It is the one operator
@@ -1103,9 +1111,11 @@ print(@text(@series[x = p, order = 2](sin(x))));
 
 `@limit[x = a](expr)` evaluates at a point. It is not substitution: it detects
 `0/0` and `infinity/infinity` and resolves them by L'Hôpital's rule, so a
-removable singularity gets its true value. Substituting instead would return
-`0` for `sin(x)/x` at `0` — the algebra folds `0^-1` to `+inf` and then
-annihilates it against the zero — which is why this is an operator.
+removable singularity gets its true value. Substituting instead reports the
+*form* — `@simplify(@substitute[x = 0.](sin(x)/x))` is `0 / 0` — because a form
+is not a value, and turning one into the other is what needs a limit. Before
+BUCHAR/3-2T that same route returned `0` **silently**, which is the sharper
+reason this is an operator.
 
 It **declines rather than guessing**, and the diagnostic says which case it hit:
 a pole (`1/x` at `0`), a domain error (`ln(x)` at `0`, naming the call), a call

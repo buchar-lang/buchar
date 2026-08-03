@@ -108,6 +108,33 @@ bool isNum(const TermPtr& t);
 // these are compiler-synthesised constants, not measurements).
 bool isNumValue(const TermPtr& t, double v);
 
+// Does this term denote an infinity? (BUCHAR/3-2T.)
+//
+// The two ways the algebra can arrive at one: a non-finite number, and a
+// negative power of something that vanishes. Both are needed, because simplify
+// declines to fold `0^-1` — a fold to `+inf` is a fold to a value that is not a
+// number, and the standing power is the honest shape.
+//
+// Deliberately not recursive: it asks whether a term IS an infinity, not whether
+// it CONTAINS one. `sin(1/x)` at 0 is a bounded function of a divergent
+// argument, which is a different fact with a different repair, and limitAt keeps
+// the two apart under separate arms for exactly that reason.
+//
+// Shared rather than private because three separate layers must agree on what an
+// infinity is, and encoding the answer three times is how they drift: simplify
+// refuses to annihilate against one, the polynomial view refuses to represent
+// one, and materialisation refuses to compile one.
+bool divergesAt(const TermPtr& t);
+
+// Does an infinity occur ANYWHERE in this tree? The companion question, and a
+// genuinely different one: `-1 * 0^-2` is not itself an infinity by the rule
+// above — it is a product — but it has no finite value, and a caller deciding
+// whether an expression can be evaluated has to ask this one. limitAt needs it
+// because after a round of L'Hopital every half is a product rather than a bare
+// power, and the polynomial view needs it because it must refuse a term it
+// cannot represent before, not after, it starts cancelling.
+bool containsDivergence(const TermPtr& t);
+
 // A canonical structural string. Two terms compare equal iff their keys match.
 // Used to collect like terms, to order Add/Mul children deterministically, and
 // to make the whole engine's output stable across runs (a parity requirement:

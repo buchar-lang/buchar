@@ -941,6 +941,41 @@ Horner polynomial — and returns the one its goal ranks first. An expansion tha
 A tie keeps the structural form, so whatever factoring the programmer wrote
 survives unless expanding actually pays. Both operators are idempotent.
 
+#### Neither may produce a value that is not a number (BUCHAR-3-2T)
+
+An arithmetic fold whose result leaves the reals **declines**, and the
+expression stands:
+
+```buchar
+@text(@simplify(1./0.))               # 1 / 0            — not `inf`
+@text(@simplify(0. * (1./0.)))        # 0 / 0            — not `0`
+@text(@simplify((1./0.)/(1./0.)))     # 0 / 0            — not `1`, not `nan`
+@text(@simplify(1.0e308 * 1.0e308))   # 1e+308 * 1e+308  — not `inf`
+@text(@simplify(sqrt(-1.)))           # sqrt(-1)         — the original precedent
+```
+
+This is one rule with three enforcement points, because three layers can each
+draw a conclusion that is only valid for finite values:
+
+1. a numeric fold that overflows or divides by zero declines and leaves the
+   node standing;
+2. a zero coefficient annihilates a product of **numbers**, never an infinity —
+   so `0 * (1/0)` is a form, not a zero;
+3. the polynomial view refuses a term containing an infinity altogether, since
+   an empty term set cannot represent one — otherwise zero absorbs it and an
+   identical one cancels against it.
+
+The consequence to design around: **an indeterminate form is reported as a
+form.** `@simplify(@substitute[x = 0.](sin(x)/x))` is `0 / 0`, and turning that
+into `1` is `@limit`'s job, not `@simplify`'s. A form is not a value.
+
+Materialising may not change the value it materialises, so a declined division
+emits real literals: `let z := 1./0.` and `let z := @simplify(1./0.)` produce
+the same `inf` at runtime rather than integer division by zero. What may *not*
+reach ordinary AST is a non-finite number the VM itself invented; that is a
+positioned error, because it is a value the programmer cannot see in their own
+source.
+
 #### `goal`: which criterion ranks the candidates (BUCHAR-3-2H)
 
 Two correct spellings of one expression can disagree about which is better, and

@@ -1,10 +1,11 @@
 # Symbolic VM (3-2J Stage 1): the indeterminate forms, and why @limit exists.
 #
-# Substituting and simplifying gives the WRONG answer here, silently. Putting
-# x = 0 into sin(x)/x yields `sin(0) * 0^-1`; simplifyPow folds `0^-1` to +inf
-# (std::pow's answer), and simplifyMul annihilates on the zero coefficient
-# before the infinity is ever multiplied — so the algebra returns 0 where the
-# answer is 1, and the evidence that anything was indeterminate is gone.
+# Substituting and simplifying does not give the answer here. Putting x = 0
+# into sin(x)/x yields `sin(0) * 0^-1`, which is the indeterminate form written
+# out: BUCHAR/3-2T made the algebra say so — it declines to fold `0^-1` and
+# declines to annihilate against it, so the route reports `0 / 0` — but a form
+# is not a value, and turning it into 1 is what needs a limit. Until 3-2T the
+# same route returned 0 SILENTLY, which is why this case exists.
 #
 # @limit therefore detects the form on the substituted but UNSIMPLIFIED term,
 # which is the last moment it is still visible, and resolves it by L'Hopital's
@@ -33,7 +34,10 @@ print(@text(@limit[x = 1.](cubic)));
 print(@text(@limit[x = 1.](sinc)));
 
 # This is the defect the operator was built around, kept as a golden so it
-# cannot come back: the plain substitute-then-simplify route still returns 0,
-# and @limit returns 1 for the same expression at the same point.
+# cannot come back. The two answers still differ, and that is correct: the
+# plain substitute-then-simplify route reports the FORM (`0 / 0`, since 3-2T),
+# while @limit resolves it to the VALUE. What must never return is the third
+# answer this line used to give, a bare `0` that looked like a value and was
+# not one.
 print(@text(@simplify(@substitute[x = 0.](sin(x)/x))));
 print(@text(@limit[x = 0.](sinc)));

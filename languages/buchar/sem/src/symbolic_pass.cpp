@@ -523,6 +523,10 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
 struct Synth {
     std::string prefix;
     ::bucle::lex::Token seed;
+    // Force real lexemes for integral values in this subtree. See mulToAst: a
+    // division the algebra declined to fold must not be demoted to integer
+    // arithmetic on the way out (3-2T).
+    bool realLiterals = false;
 };
 
 std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S);
@@ -542,7 +546,9 @@ std::unique_ptr<BaseASTNode> makeNumberNode(double v, const Synth& S) {
     // the shortest round-trip form gives exactly what a programmer would have
     // written — "2" for an integral coefficient, "2.5" for a fractional one — so
     // a derivative that is exactly 0 stays assignable to an `int`.
-    node->setFieldStr("text", numText(v));
+    std::string text = numText(v);
+    if (S.realLiterals && text.find('.') == std::string::npos) text += '.';
+    node->setFieldStr("text", text);
     return node;
 }
 
@@ -591,9 +597,21 @@ std::unique_ptr<BaseASTNode> mulToAst(const TermPtr& t, const Synth& S) {
     std::vector<TermPtr> numerator;
     std::vector<TermPtr> denominator;
     splitQuotient(t, numerator, denominator);
-    auto acc = productToAst(numerator, S);
-    if (denominator.empty()) return acc;
-    return makeBinaryNode("/", std::move(acc), productToAst(denominator, S), S);
+    if (denominator.empty()) return productToAst(numerator, S);
+
+    // A zero denominator can only be here because simplify DECLINED to fold it
+    // (3-2T) — before that, `1/0` folded to `+inf` and never reached this
+    // function. The term algebra is entirely doubles, so emitting the halves
+    // with integer lexemes would turn the language's own IEEE answer into
+    // integer division by zero: `let z := 1./0.` prints `inf`, and
+    // `@simplify(1./0.)` must not print something else. Materialising may not
+    // change the value it materialises.
+    Synth D = S;
+    for (const auto& f : denominator)
+        if (isNumValue(f, 0.0)) { D.realLiterals = true; break; }
+
+    return makeBinaryNode("/", productToAst(numerator, D),
+                          productToAst(denominator, D), D);
 }
 
 std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S) {
@@ -648,6 +666,36 @@ std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S) {
             return node;
         }
     }
+    return nullptr;
+}
+
+// The first non-finite number anywhere in a term, or null (BUCHAR/3-2T).
+//
+// WHAT THIS CATCHES AND WHAT IT DELIBERATELY DOES NOT. It catches a value the
+// Symbolic VM FABRICATED — a number the programmer never wrote and cannot see in
+// their own source. Letting one through is out of all proportion to its
+// likelihood: `makeNumberNode` writes the literal's `text` with `numText`, "inf"
+// contains no '.', and the int-versus-real rule downstream therefore types it as
+// an INTEGER, so `let bad := @simplify(1./0.)` compiled silently and printed
+// -9223372036854775808.
+//
+// It does NOT catch a standing `1/0`, which is what `@simplify(1./0.)` now
+// returns. That division is one the programmer wrote; the operator declined to
+// fold it and handed it back unchanged, so how BUCHAR compiles a literal
+// division by zero is a language question and not this pass's to answer. Trying
+// to answer it here also breaks inspection, because materialisation is the
+// intermediate representation BETWEEN nested operators — the walk materialises
+// innermost-first — so refusing the shape would make `@text(@simplify(1./0.))`
+// an error rather than the rendering of one.
+//
+// 3-2T stopped simplify from fabricating these, so this is a backstop rather
+// than the fix: a non-finite value can still arrive from arithmetic this pass
+// does not own, and nothing that is not a number may reach ordinary AST.
+TermPtr nonFiniteIn(const TermPtr& t) {
+    if (!t) return nullptr;
+    if (t->kind == TermKind::Num && !std::isfinite(t->number)) return t;
+    for (const auto& a : t->args)
+        if (const TermPtr bad = nonFiniteIn(a)) return bad;
     return nullptr;
 }
 
@@ -2164,6 +2212,21 @@ RewriteOutcome materialize(const VMResult& r, const OperatorSig& sig,
                     "result, which the Symbolic VM cannot materialise in value "
                     "position");
         return {};
+    }
+
+    // A number that is not a number may not become ordinary AST (DG-3-N).
+    // Reported as a program error rather than an internal one: the arithmetic
+    // that overflowed is the author's, even though the value is ours.
+    const TermPtr* produced = nullptr;
+    if (const auto* alg = std::get_if<AlgebraicResult>(&r))      produced = &alg->term;
+    else if (const auto* ev = std::get_if<EvaluatedResult>(&r))  produced = &ev->term;
+    if (produced) {
+        if (const TermPtr bad = nonFiniteIn(*produced)) {
+            C.error(at, "'@" + sig.name + "' evaluates to '" + renderText(*produced) +
+                        "', which contains the value '" + numText(bad->number) +
+                        "'; that is not a number and cannot be compiled");
+            return {};
+        }
     }
 
     const Synth S{ nodeTypePrefix(at), at.getToken() };
