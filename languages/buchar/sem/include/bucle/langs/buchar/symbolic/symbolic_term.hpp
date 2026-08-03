@@ -156,6 +156,49 @@ void splitQuotient(const TermPtr& t,
 // counterpart to `positive`: `(-2)*b` → `2*b`, so a sum can emit `a - 2 * b`.
 bool negativeSummand(const TermPtr& t, TermPtr& positive);
 
+// The two halves of splitQuotient's partition, recombined into terms
+// (BUCHAR/3-2S). These are `@numerator` and `@denominator`.
+//
+// THEY PARTITION, THEY NEVER REWRITE. For every term,
+//
+//     numeratorOf(t) / denominatorOf(t)  ==  t
+//
+// and that law is the whole specification: it is what makes
+// `denominatorOf(sin(x))` = 1 and `denominatorOf(1/x + 1/y)` = 1 consequences
+// rather than special cases. A sum has no common denominator until someone
+// computes one, and computing one is togetherForm's job below.
+//
+// WHY THEY SIMPLIFY FIRST, unlike substituteSymbols and the @text renderer,
+// which deliberately observe the shape as written. splitQuotient reads the
+// factors of ONE product node, which is right for the renderer because it
+// recurses and each level splits itself again. An extraction operator answers
+// once, and makeMul does not flatten — so on the term as written
+// `(a/b) * (c/d)` is a Mul of two Muls, neither of which carries a negative
+// exponent, and the honest-looking answer "denominator 1" would be simply
+// wrong. Reading the simplified form costs a stated limitation instead: a
+// numeric divisor has already folded into the coefficient, so
+// `denominatorOf(x / 2)` is 1 and `numeratorOf(x / 2)` is `0.5 * x`.
+TermPtr numeratorOf(const TermPtr& t);
+TermPtr denominatorOf(const TermPtr& t);
+
+// Put every sum over a common denominator: `1/x + 1/y` → `(x + y) / (x * y)`.
+// This is `@together`, and it is what gives the law above something to read —
+// without it, the partition of a sum is honest and useless.
+//
+// The common denominator is the LCM of the summands' denominators, not their
+// product: `1/(x*y) + 1/(y*z)` is `(x + z) / (x*y*z)`, not
+// `(y*z + x*y) / (x*y^2*z)`. The LCM costs one max() over the same
+// base → exponent decomposition simplifyMul already performs, so the worse
+// answer would not have been the cheaper one.
+//
+// A sum with nothing under a bar is returned unchanged rather than wrapped:
+// `togetherForm(x + y)` is `x + y`, not `(x + y) / 1`.
+//
+// NOT a reduced rational form. The numerator is a sum, and cancelling a factor
+// common to a sum and the denominator needs polynomial GCD — that is @factor's
+// territory (BUCHAR/3-2K), so `x/y + x^2/y` is `(x + x^2) / y` and stops there.
+TermPtr togetherForm(const TermPtr& t);
+
 // ── Substitution ─────────────────────────────────────────────────────────────
 
 // Replace free symbols by terms: every Sym whose name is a key of `bindings`

@@ -169,6 +169,25 @@ const std::vector<OperatorSig>& table() {
         op("canonical", algebraicResult(), 1, 1, {},
            "expanded canonical normal form; equal expressions render alike"),
 
+        // Reading the quotient structure, and creating one (BUCHAR/3-2S).
+        //
+        // `@numerator` and `@denominator` partition rather than rewrite:
+        // `@numerator(e) / @denominator(e)` is `e` for every `e`. That law is
+        // why `@denominator(sin(x))` is 1 and why `@denominator(1./x + 1./y)`
+        // is also 1 — a sum has no common denominator until someone computes
+        // one. `@together` is who computes one, and it is in the table beside
+        // them for that reason: shipped apart, the pair reads as broken rather
+        // than as one half of a pair.
+        op("numerator",   algebraicResult(), 1, 1, {},
+           "the numerator of the simplified product form; a sum and a "
+           "non-quotient are each entirely their own numerator"),
+        op("denominator", algebraicResult(), 1, 1, {},
+           "the denominator of the simplified product form; 1 when no factor "
+           "carries a negative exponent"),
+        op("together",    algebraicResult(), 1, 1, {},
+           "put every sum over a common denominator: '1./x + 1./y' becomes "
+           "'(x + y) / (x * y)'"),
+
         // The two readings of the expanded form. `@collect` keeps every power
         // and groups the coefficients; `@coefficient` keeps one power and
         // discards the rest. Both reuse a parameter surface that already

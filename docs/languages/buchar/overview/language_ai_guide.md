@@ -1140,6 +1140,46 @@ left in a materialised expression is a real libm call on every evaluation. When
 you want to *see* the unevaluated shape, that is what `@substitute` and `@text`
 are for — and being a string, the result cannot reach the back end at all.
 
+### `@numerator`, `@denominator`, `@together` — evaluated
+
+```buchar
+expr rate(x, y) = 1./x + 1./y;
+
+print(@text(@numerator((a/b) * (c/d))));      # a * c
+print(@text(@denominator((a/b) * (c/d))));    # b * d
+print(@text(@together(rate)));                # (x + y) / (x * y)
+print(@text(@denominator(@together(rate))));  # x * y
+```
+
+`@numerator` and `@denominator` **partition** the expression; they never rewrite
+it. `@numerator(e) / @denominator(e)` is `e` for every `e`, and that law is the
+whole specification — it is why `@denominator(sin(x))` is `1`, and why
+`@denominator(1./x + 1./y)` is **also** `1`. A sum has no common denominator
+until someone computes one.
+
+`@together` is who computes one, and the composition on the last line above is
+the reason the operators earn their place: **the roots of the denominator are
+the singularities**, so `@text(@denominator(@together(e)))` answers "where does
+my model blow up".
+
+Three things to know before they surprise you:
+
+- **A numeric divisor is invisible.** `@denominator(x / 2.)` is `1` and
+  `@numerator(x / 2.)` is `0.5 * x`, because `simplify` folded `2.^-1` into the
+  coefficient first. Likewise `@together(x/2. + y/3.)` has nothing to combine.
+- **`@together` does not reduce.** `@together(x/y + x^2./y)` is `(x^2 + x) / y`;
+  cancelling the shared `x` needs polynomial GCD, which is `@factor`'s job.
+- **They read the simplified form, not the shape you wrote.** This is the one
+  place they differ from `@substitute` and `@text`, and it is not a preference:
+  `a / b` is stored as `a * b^-1`, so on the written shape `(a/b) * (c/d)` has no
+  top-level negative exponent at all and would report no denominator.
+
+The common denominator is the LCM, so `@together(1./(x*y) + 1./(y*z))` is
+`(x + z) / (x * y * z)` rather than `(y*z + x*y) / (x*y^2*z)`. `@together` works
+bottom-up (it combines a sum under a reciprocal, inside a call, or beside a
+factor), leaves a sum with no denominators alone rather than wrapping it as
+`(x + y) / 1`, and is undone by `@expand`.
+
 ### Not evaluated yet — parse + shape-check only
 
 ```buchar

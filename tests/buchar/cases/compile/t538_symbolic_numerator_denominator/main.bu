@@ -1,0 +1,53 @@
+# Symbolic VM (3-2S): @numerator and @denominator.
+#
+# These PARTITION the product structure, they never rewrite it. The law is
+#
+#     @numerator(e) / @denominator(e)  ==  e     for every e
+#
+# and everything surprising below is a consequence of it rather than a special
+# case. Creating a denominator where a sum has none is @together's job (t539).
+expr q(a, b, c, d)  = (a/b) * (c/d);
+expr sq(a, b)       = (a/b)^2.;
+expr sum2(x, y)     = 1./x + 1./y;
+expr numdiv(x)      = x / 2.;
+expr negexp(x)      = x^-2.;
+expr signed(x, y)   = -x/y;
+
+# The ordinary reading.
+print(@text(@numerator(q)));
+print(@text(@denominator(q)));
+
+# WHY THESE ARE DEFINED OVER THE SIMPLIFIED FORM, and not over the shape as
+# written. `a / b` is built as `a * b^-1` and makeMul does not flatten, so on
+# the written term `(a/b) * (c/d)` is a product of two products and NEITHER
+# carries a negative exponent. Reading the written shape would answer
+# "denominator 1" for both lines above — a wrong answer, not a limitation. The
+# same applies to a raised quotient, which needs the exponent distributed:
+print(@text(@denominator(sq)));
+
+# A non-quotient is entirely its own numerator. This is the law, not a guard.
+print(@text(@numerator(sin(x))));
+print(@text(@denominator(sin(x))));
+
+# THE SURPRISING ONE, and the reason @together exists. A sum has no common
+# denominator until someone computes one, so the whole sum is the numerator and
+# the denominator is 1 — which satisfies the law and tells the reader nothing.
+print(@text(@numerator(sum2)));
+print(@text(@denominator(sum2)));
+
+# THE PRICE OF SIMPLIFYING FIRST, stated rather than discovered: a numeric
+# divisor has already folded into the coefficient before these ever see it, so
+# `x / 2` has no denominator left to report. Recovering `2` from `0.5` is
+# rational reconstruction, which is out of scope (and would not round-trip for
+# `1/3.` anyway).
+print(@text(@numerator(numdiv)));
+print(@text(@denominator(numdiv)));
+
+# A negative exponent is a denominator, which is what makes the law hold for a
+# term that was never written with a division at all.
+print(@text(@numerator(negexp)));
+print(@text(@denominator(negexp)));
+
+# The sign stays on top, where the renderer puts it.
+print(@text(@numerator(signed)));
+print(@text(@denominator(signed)));

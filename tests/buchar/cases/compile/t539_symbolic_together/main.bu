@@ -1,0 +1,55 @@
+# Symbolic VM (3-2S): @together — put a sum over a common denominator.
+#
+# The companion to @numerator/@denominator (t538). Those read the quotient
+# structure; this one creates it, which is what gives them something to read.
+expr sum2(x, y)      = 1./x + 1./y;
+expr lcm2(x, y, z)   = 1./(x*y) + 1./(y*z);
+expr shared(x, y)    = 1./x + y/x;
+expr nocancel(x, y)  = x/y + x^2./y;
+expr poly(x, y)      = x + y;
+expr numeric(x, y)   = x/2. + y/3.;
+expr nested(x, y)    = 1./(1./x + 1./y);
+expr inCall(x, y)    = sin(1./x + 1./y);
+expr scaled(x, y, z) = z * (1./x + 1./y);
+
+# The basic combination, and the composition that answers "where does my model
+# blow up": the roots of THIS are the singularities.
+print(@text(@together(sum2)));
+print(@text(@denominator(@together(sum2))));
+print(@text(@numerator(@together(sum2))));
+
+# THE COMMON DENOMINATOR IS THE LCM, NOT THE PRODUCT. The naive product of the
+# summands' denominators would give `(y*z + x*y) / (x*y^2*z)` here, which is
+# correct and worse. The LCM costs one max() over the same base -> exponent
+# decomposition simplifyMul already performs, so the worse answer would not
+# even have been the cheaper one.
+print(@text(@together(lcm2)));
+
+# A denominator already shared inflates nothing.
+print(@text(@together(shared)));
+
+# NOT A REDUCED RATIONAL FORM. The common factor `x` is not cancelled, because
+# cancelling a factor common to a SUM and the denominator needs polynomial GCD
+# — that is @factor's territory (BUCHAR/3-2K). @together produces a common
+# denominator and stops there.
+print(@text(@together(nocancel)));
+
+# A sum with nothing under a bar is returned unchanged, not wrapped as
+# `(x + y) / 1`.
+print(@text(@together(poly)));
+
+# NUMERIC DIVISORS ARE INVISIBLE, for t538's reason: `x/2. + y/3.` has already
+# folded to `0.5*x + 0.333...*y` before @together sees it, so there is nothing
+# left to combine. Consistent with @denominator, and arguably what a numerical
+# back end wants anyway.
+print(@text(@together(numeric)));
+
+# It is bottom-up, so a sum is combined wherever it stands: under a reciprocal,
+# inside a call argument, or beside a factor.
+print(@text(@together(nested)));
+print(@text(@together(inCall)));
+print(@text(@together(scaled)));
+
+# @expand is the named inverse and undoes it, which is the round-trip that
+# shows @together added structure rather than changed meaning.
+print(@text(@expand(@together(sum2))));

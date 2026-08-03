@@ -258,6 +258,170 @@ bool negativeSummand(const TermPtr& t, TermPtr& positive) {
     return true;
 }
 
+// ── Quotient structure (BUCHAR/3-2S) ─────────────────────────────────────────
+//
+// Reading the two halves apart, and creating them where a sum has none. Both
+// live here rather than in symbolic_poly because a Poly is a monomial map with
+// no notion of a denominator: this is a structural rewrite over the term tree,
+// and splitQuotient — the inverse of makeDiv, just above — is the primitive it
+// is built from.
+
+namespace {
+
+// Recombine one side of the partition. Empty is 1, which is what keeps
+// `numeratorOf(t) / denominatorOf(t) == t` true for a term that has no
+// denominator at all.
+//
+// Distinct from the L'Hopital helper of a similar shape further down, which
+// deliberately does NOT simplify: it rebuilds a product mid-derivation, where
+// normalising early is what loses the indeterminate form. This one is the end
+// of an answer, so it normalises.
+TermPtr quotientSide(std::vector<TermPtr> factors) {
+    if (factors.empty())      return makeNum(1.0);
+    if (factors.size() == 1)  return simplify(factors.front());
+    return simplify(makeMul(std::move(factors)));
+}
+
+// Decompose a denominator factor into base and positive exponent. Every factor
+// splitQuotient produces is either a bare base or `base^e` with e a positive
+// number — it only moves a factor whose exponent is numeric and negative — so
+// the exponent here is always known.
+std::pair<std::string, double> denominatorFactor(const TermPtr& f, TermPtr& base) {
+    auto [b, exponent] = splitPower(f);
+    base = b;
+    return { canonicalKey(b), isNum(exponent) ? exponent->number : 1.0 };
+}
+
+// Rebuild `base^e`, dropping the exponent when it is 1 so the term reads the
+// way the rest of the engine writes it.
+TermPtr poweredFactor(const TermPtr& base, double e) {
+    return (e == 1.0) ? base : makePow(base, makeNum(e));
+}
+
+// The common-denominator combination for one flat sum. Returns nullptr when no
+// summand has a denominator, so the caller can keep the sum it already has.
+TermPtr combineOverCommonDenominator(const std::vector<TermPtr>& summands) {
+    // Keyed by canonicalKey, and iterated as std::map rather than in visit
+    // order. That is not tidiness: dynamic and hardcoded mode must synthesise
+    // byte-identical trees (rule P6), so the common denominator has to be a
+    // function of the terms and not of the order they were met in — the same
+    // requirement sortCanonically exists for.
+    std::map<std::string, TermPtr> bases;
+    std::map<std::string, double>  lcm;
+
+    std::vector<std::vector<TermPtr>>      numerators;
+    std::vector<std::map<std::string, double>> exponents;
+    bool anyDenominator = false;
+
+    for (const auto& s : summands) {
+        std::vector<TermPtr> numerator;
+        std::vector<TermPtr> denominator;
+        splitQuotient(s, numerator, denominator);
+
+        std::map<std::string, double> mine;
+        for (const auto& f : denominator) {
+            TermPtr base;
+            const auto [key, e] = denominatorFactor(f, base);
+            mine[key] += e;
+            bases.emplace(key, base);
+        }
+        // Fold into the LCM only after this summand's own factors are totalled,
+        // so a repeated base contributes its sum here and its maximum there.
+        for (const auto& [key, e] : mine) {
+            const auto it = lcm.find(key);
+            if (it == lcm.end()) lcm.emplace(key, e);
+            else                 it->second = std::max(it->second, e);
+        }
+
+        if (!denominator.empty()) anyDenominator = true;
+        numerators.push_back(std::move(numerator));
+        exponents.push_back(std::move(mine));
+    }
+
+    if (!anyDenominator) return nullptr;
+
+    std::vector<TermPtr> denominatorFactors;
+    denominatorFactors.reserve(lcm.size());
+    for (const auto& [key, e] : lcm)
+        denominatorFactors.push_back(poweredFactor(bases.at(key), e));
+
+    // Each numerator is multiplied by whatever the LCM has that it lacks.
+    std::vector<TermPtr> scaled;
+    scaled.reserve(summands.size());
+    for (std::size_t i = 0; i < summands.size(); ++i) {
+        std::vector<TermPtr> factors = numerators[i];
+        for (const auto& [key, e] : lcm) {
+            const auto it = exponents[i].find(key);
+            const double missing = e - ((it == exponents[i].end()) ? 0.0 : it->second);
+            if (missing == 0.0) continue;
+            factors.push_back(poweredFactor(bases.at(key), missing));
+        }
+        scaled.push_back(quotientSide(std::move(factors)));
+    }
+
+    // simplify() cannot undo this: simplifyMul distributes nothing over a sum,
+    // so the quotient survives normalisation. @expand and @canonical WILL
+    // redistribute it, and that is correct — @expand is the named inverse.
+    return simplify(makeMul({ makeAdd(std::move(scaled)),
+                              makePow(makeMul(std::move(denominatorFactors)),
+                                      makeNum(-1.0)) }));
+}
+
+// Bottom-up: a summand must already be over its own denominator before the sum
+// containing it can be put over a common one.
+TermPtr togetherImpl(const TermPtr& t) {
+    switch (t->kind) {
+        case TermKind::Num:
+        case TermKind::Sym:
+            return t;
+        case TermKind::Add: {
+            std::vector<TermPtr> summands;
+            summands.reserve(t->args.size());
+            for (const auto& a : t->args) summands.push_back(togetherImpl(a));
+            if (const TermPtr combined = combineOverCommonDenominator(summands))
+                return combined;
+            return simplify(makeAdd(std::move(summands)));
+        }
+        case TermKind::Mul: {
+            std::vector<TermPtr> factors;
+            factors.reserve(t->args.size());
+            for (const auto& a : t->args) factors.push_back(togetherImpl(a));
+            return simplify(makeMul(std::move(factors)));
+        }
+        case TermKind::Pow:
+            return simplify(makePow(togetherImpl(t->args[0]),
+                                    togetherImpl(t->args[1])));
+        case TermKind::Call: {
+            std::vector<TermPtr> args;
+            args.reserve(t->args.size());
+            for (const auto& a : t->args) args.push_back(togetherImpl(a));
+            return simplify(makeCall(t->name, std::move(args)));
+        }
+    }
+    return t;
+}
+
+} // namespace
+
+TermPtr numeratorOf(const TermPtr& t) {
+    std::vector<TermPtr> numerator;
+    std::vector<TermPtr> denominator;
+    splitQuotient(simplify(t), numerator, denominator);
+    return quotientSide(std::move(numerator));
+}
+
+TermPtr denominatorOf(const TermPtr& t) {
+    std::vector<TermPtr> numerator;
+    std::vector<TermPtr> denominator;
+    splitQuotient(simplify(t), numerator, denominator);
+    return quotientSide(std::move(denominator));
+}
+
+TermPtr togetherForm(const TermPtr& t) {
+    if (!t) return nullptr;
+    return togetherImpl(simplify(t));
+}
+
 namespace {
 
 // Binding power. A child renders parenthesised when its own precedence is lower

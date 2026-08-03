@@ -620,6 +620,9 @@ spelled `@integrate`.
 | `@canonical(expr)` | Expanded canonical normal form; equal expressions render alike |
 | `@collect[x, y](expr)` | Group by the powers of the named symbols |
 | `@coefficient[x:2, y](expr)` | The coefficient of one power product |
+| `@numerator(expr)` | The numerator of the simplified product form |
+| `@denominator(expr)` | The denominator of the simplified product form; `1` when there is none |
+| `@together(expr)` | Put every sum over a common denominator (the LCM of the summands') |
 | `@substitute[x=a, y=b](expr)` | Explicit symbolic substitution |
 | `@replace[A](expr, sin(A) == A)` | Rewrite by pattern; bracketed names are the pattern variables |
 | `@replace[A, B](expr, r1, r2)` | Same, with several rules tried in written order |
@@ -1080,6 +1083,87 @@ leaf. This is the surviving half of `@substitute`'s rule — it asks about the
 name's *kind*, not its presence. A name that occurs **nowhere** is accepted and
 matches nothing, for the reason `@substitute` settled on: whether a name occurs
 is a computed property of the operand, not a statement of intent.
+
+### The quotient structure: `@numerator`, `@denominator`, `@together`
+
+Since BUCHAR-3-2S the VM also **evaluates `@numerator`, `@denominator` and
+`@together`**. The first two read the quotient structure of an expression; the
+third creates one where a sum has none.
+
+`@numerator` and `@denominator` **partition, they never rewrite**. One law fixes
+their whole behaviour:
+
+```text
+@numerator(e) / @denominator(e)  ==  e        for every e
+```
+
+Everything that looks like a special case below is a consequence of it.
+
+```buchar
+@numerator((a/b) * (c/d))     # a * c
+@denominator((a/b) * (c/d))   # b * d
+@denominator((a/b)^2.)        # b^2
+@denominator(sin(x))          # 1     — a non-quotient is its own numerator
+@denominator(x^-2.)           # x^2   — a negative exponent is a denominator
+```
+
+They are defined over the **simplified** form, which is the one place they
+depart from `@substitute` and `@text`. The term algebra builds `a / b` as
+`a * b^-1` and its product nodes are not flattened on construction, so on the
+expression *as written* `(a/b) * (c/d)` is a product of two products and neither
+carries a negative exponent — reading the written shape would answer
+"denominator 1" for the first two lines above. That is a wrong answer, not a
+limitation, and avoiding it is worth the price stated below.
+
+**Three limitations, stated rather than discovered.**
+
+First, **a sum has no common denominator** until someone computes one, so the
+whole sum is its own numerator:
+
+```buchar
+@numerator(1./x + 1./y)       # 1 / x + 1 / y
+@denominator(1./x + 1./y)     # 1
+```
+
+That satisfies the law and tells the reader nothing, which is exactly why
+`@together` exists:
+
+```buchar
+@together(1./x + 1./y)                  # (x + y) / (x * y)
+@denominator(@together(1./x + 1./y))    # x * y
+```
+
+The second line is the useful composition: **the roots of the denominator are
+the singularities**, so this is how "where does my model blow up" is asked.
+
+Second, **a numeric divisor is invisible**. `simplify` folds `2.^-1` to `0.5`
+and absorbs it into the coefficient before either operator sees the term, so
+`@numerator(x / 2.)` is `0.5 * x` and `@denominator(x / 2.)` is `1`. Recovering
+`2` from `0.5` is rational reconstruction, which is out of scope and would not
+round-trip for `1/3.` in any case. The same applies to `@together`:
+`x/2. + y/3.` has no denominators left to combine.
+
+Third, `@together` produces a **common** denominator, not a **reduced** rational
+form. Cancelling a factor shared by a sum and the denominator needs polynomial
+GCD, which is `@factor`'s territory (BUCHAR-3-2K):
+
+```buchar
+@together(x/y + x^2./y)       # (x^2 + x) / y   — the common x is not cancelled
+```
+
+The common denominator is the **LCM** of the summands' denominators, not their
+product, which costs one `max()` over a decomposition `@simplify` already
+performs:
+
+```buchar
+@together(1./(x*y) + 1./(y*z))   # (x + z) / (x * y * z)
+                                 # not (y*z + x*y) / (x*y^2*z)
+```
+
+`@together` is bottom-up, so a sum is combined wherever it stands — under a
+reciprocal, inside a call argument, or beside a factor — and a sum with nothing
+under a bar is returned unchanged rather than wrapped as `(x + y) / 1`.
+`@expand` is its named inverse and undoes it.
 
 The remaining operators in the table are recognised but not yet evaluated, and
 say so in a message distinct from *unknown operator* — the spelling is right,

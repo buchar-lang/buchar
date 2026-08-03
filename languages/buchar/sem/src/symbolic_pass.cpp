@@ -1885,6 +1885,33 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         return Eval::Ok;
     }
 
+    // The quotient structure: two operators that read it and one that creates
+    // it (BUCHAR/3-2S). No stage guard, for `@substitute`'s reason — no
+    // observable effect and no resolved type, so they are correct in whichever
+    // stage reaches them.
+    //
+    // All three are defined over the SIMPLIFIED form rather than the shape as
+    // written, which is the one place they depart from `@substitute`/`@text`.
+    // The term algebra builds `a / b` as `a * b^-1` and makeMul does not
+    // flatten, so reading the written shape would report NO denominator for
+    // `(a/b) * (c/d)` — a wrong answer rather than an honest limitation. The
+    // price is stated instead: a numeric divisor has already folded into the
+    // coefficient by the time these see it.
+    if (opName == "numerator") {
+        out = AlgebraicResult{ numeratorOf(operand) };
+        return Eval::Ok;
+    }
+
+    if (opName == "denominator") {
+        out = AlgebraicResult{ denominatorOf(operand) };
+        return Eval::Ok;
+    }
+
+    if (opName == "together") {
+        out = AlgebraicResult{ togetherForm(operand) };
+        return Eval::Ok;
+    }
+
     // The two readings of the expanded form: keep every power and group the
     // coefficients, or keep one power and discard the rest.
     if (opName == "collect" || opName == "coefficient") {
