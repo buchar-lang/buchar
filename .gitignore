@@ -11,8 +11,13 @@ compile_commands.json
 CTestTestfile.cmake
 _deps
 CMakeUserPresets.json
+
+
+# Local files
 filelist.txt
 /.git.zip
+.claude/settings.local.json
+.claude/worktrees/
 
 # C++ compiler-generated binaries (safe to delete)
 *.exe
