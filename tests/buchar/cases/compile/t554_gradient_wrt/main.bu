@@ -1,0 +1,60 @@
+# Symbolic VM (3-2P follow-up): `@d[wrt = e]` — the differentiation variable as
+# an EXPRESSION, and a listing of variables as the gradient.
+#
+# `@d[x]` takes a NAME, which is what makes the notation read the way the maths
+# does — and what makes the variable impossible to compute, because a parameter
+# key is a single identifier terminal. `wrt` is the computed form. It is a
+# separate NAMED slot rather than a relaxation of the positional one, for two
+# reasons that both matter:
+#
+#   - the two want OPPOSITE evaluation times inside an `expr` body (see t555);
+#   - `@d[x = a]` on the positional slot is deliberately rejected (t451) and
+#     stays rejected; a named key cannot be confused with it.
+#
+# A listing value makes it the gradient. Deciding on the VALUE rather than on a
+# separate parameter is what lets one surface serve both, and it is what makes
+# a gradient declaration dimension-free: the shape of the answer follows the
+# shape of the argument.
+
+expr r(x, y, z)  = {x, y, z};
+expr f(x, y, z)  = x^2. + y^2. + z^2.;
+
+# 1. A computed SCALAR variable: the expression yields one symbol.
+print(@text(@d[wrt = r(x, y, z)[1]](f)));
+
+# 2. A LISTING of variables: the gradient, in one operator.
+print(@text(@d[wrt = r(x, y, z)](f)));
+print(@text(@d[wrt = {x, y}](x^2. + y^3.)));
+
+# 3. The positional spelling is untouched and still means what it meant.
+print(@text(@d[x](f)));
+print(@text(@d[x:2](f)));
+print(@text(@d[x, y](x^2. * y^2.)));
+
+# 4. A dimension-free gradient DECLARATION. The body names no dimension; the
+# dimension arrives with the argument, which is the whole point of the listing
+# substrate — the same late binding `expr` already does for physical dimensions,
+# applied to COUNT instead.
+expr f2(x, y) = x^2. + y^2.;
+expr grad2(v) = @d[wrt = v](f2);
+expr grad3(v) = @d[wrt = v](f);
+print(@text(grad2({x, y})));
+print(@text(grad3({x, y, z})));
+
+# 5. The gradient is an ordinary listing, so everything that reads one composes.
+print(@text(@length(grad3({x, y, z}))));
+print(@text(@sum(grad3({x, y, z}))));
+print(@text(grad3({x, y, z})[1]));
+
+# 6. RENAMED COORDINATES NEED THE FUNCTION APPLIED FIRST, and this is a real rule
+# rather than a wrinkle. A bare reference to `f` leaves its formals free under
+# THEIR declared names, so differentiating by `p, q, s` correctly gives zero —
+# `f` has no `p` in it. Apply `f` to the new coordinates and the gradient is
+# taken in them.
+print(@text(@d[wrt = r(p, q, s)](f(p, q, s))));
+
+# 7. A listing-valued operator result is a legal `expr` body. It materialises
+# back into the `{...}` surface rather than into any runtime aggregate, so the
+# body stays inspectable and the listing still cannot reach the program.
+expr tab(x) = @table[i = 0..2](i * x);
+print(@text(tab(w)));

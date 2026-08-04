@@ -109,10 +109,13 @@ TermPtr atomTermFor(const TermPtr& t) {
         case TermKind::Sym:
         case TermKind::Add:
         case TermKind::Mul:
+        case TermKind::Listing:
             break;
     }
     // A Sym is already atomic. An Add or Mul reaches here only as a budget
-    // fallback, where preserving the subtree verbatim is the whole point.
+    // fallback, where preserving the subtree verbatim is the whole point — and
+    // a Listing only as toPoly's wholesale refusal, where verbatim is likewise
+    // exactly what is wanted.
     return t;
 }
 
@@ -229,6 +232,15 @@ Poly toPolyImpl(const TermPtr& t) {
 
         case TermKind::Pow:
             return powerPoly(t);
+
+        // Unreachable in practice — toPoly refuses any term containing a listing
+        // before the recursion starts — but stated rather than left to the
+        // fallthrough below, which returns an EMPTY polynomial. An empty Poly
+        // means zero, so a listing arriving here by some future path would not
+        // fail, it would silently become 0. That is precisely the class of
+        // defect 3-2T was about, and one explicit line closes it.
+        case TermKind::Listing:
+            return atomPoly(t);
     }
     return {};
 }
@@ -336,6 +348,16 @@ Poly toPoly(const TermPtr& t) {
     // repair — and refusing here rather than inside the recursion keeps it to
     // one linear scan per public entry, on a path @expand and @canonical share.
     if (containsDivergence(t)) return atomPoly(t);
+
+    // A listing has no polynomial view either, and for the same reason and with
+    // the same repair (BUCHAR/3-2P). It is not an algebraic value: it has no
+    // sum, no product and no degree, so admitting it to the view would let the
+    // representation draw exactly the conclusions it drew about infinities —
+    // `0 * {a, b}` annihilating to `0`, and `{a} / {a}` cancelling to `1`, both
+    // of which are meaningless rather than merely imprecise. Refusing wholesale
+    // at the public entry keeps it to the one linear scan already paid for
+    // above, and preserves the term verbatim as a single opaque atom.
+    if (containsListing(t)) return atomPoly(t);
 
     Poly p = toPolyImpl(t);
     // Applied at the public entry rather than inside the recursion: the internal

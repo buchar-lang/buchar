@@ -156,6 +156,18 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class ListingLiteralASTNode : public ::bucle::ast::ReflectableASTNode<ListingLiteralASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENTS;
+public:
+    ListingLiteralASTNode() : ELEMENTS(nullptr) {}
+    explicit ListingLiteralASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENTS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ELEMENTS() const noexcept { return ELEMENTS.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
 class RefExprASTNode : public ::bucle::ast::ReflectableASTNode<RefExprASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> OPERAND;
 public:

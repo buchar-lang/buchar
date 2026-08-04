@@ -105,6 +105,13 @@ TermPtr makeCall(const std::string& name, std::vector<TermPtr> args) {
     return t;
 }
 
+TermPtr makeListing(std::vector<TermPtr> args) {
+    auto t = std::make_shared<Term>();
+    t->kind = TermKind::Listing;
+    t->args = std::move(args);
+    return t;
+}
+
 TermPtr makeNeg(TermPtr x) {
     return makeMul({ makeNum(-1.0), std::move(x) });
 }
@@ -125,6 +132,18 @@ bool isNum(const TermPtr& t) {
 
 bool isNumValue(const TermPtr& t, double v) {
     return isNum(t) && t->number == v;
+}
+
+bool isListing(const TermPtr& t) {
+    return t && t->kind == TermKind::Listing;
+}
+
+bool containsListing(const TermPtr& t) {
+    if (!t) return false;
+    if (t->kind == TermKind::Listing) return true;
+    for (const auto& a : t->args)
+        if (containsListing(a)) return true;
+    return false;
 }
 
 // See the header for why these are shared and why the first does not recurse.
@@ -151,6 +170,7 @@ std::string canonicalKey(const TermPtr& t) {
         case TermKind::Add:
         case TermKind::Mul:
         case TermKind::Pow:
+        case TermKind::Listing:
         case TermKind::Call: break;
     }
     std::string out;
@@ -158,6 +178,13 @@ std::string canonicalKey(const TermPtr& t) {
         case TermKind::Add:  out = "A("; break;
         case TermKind::Mul:  out = "M("; break;
         case TermKind::Pow:  out = "P("; break;
+        // A listing is ORDERED, and its key must say so. Add and Mul sort their
+        // children before keying because they are commutative; `{a, b}` and
+        // `{b, a}` are different values, so the key is built in argument order
+        // and never sorted. Getting this backwards would make @part(L, 0) and
+        // @part(L, 1) agree whenever the elements happened to sort the other
+        // way, which is a wrong answer rather than a lost optimisation.
+        case TermKind::Listing: out = "L("; break;
         default:             out = "C" + t->name + "("; break;
     }
     for (std::size_t i = 0; i < t->args.size(); ++i) {
@@ -223,6 +250,14 @@ std::string toText(const TermPtr& t) {
                 out += toText(t->args[i]);
             }
             return out + ")";
+        }
+        case TermKind::Listing: {
+            std::string out = "{";
+            for (std::size_t i = 0; i < t->args.size(); ++i) {
+                if (i) out += ", ";
+                out += toText(t->args[i]);
+            }
+            return out + "}";
         }
     }
     return "?";
@@ -413,6 +448,18 @@ TermPtr togetherImpl(const TermPtr& t) {
             for (const auto& a : t->args) args.push_back(togetherImpl(a));
             return simplify(makeCall(t->name, std::move(args)));
         }
+        // A listing has no common denominator of its own — it is not an
+        // arithmetic value — but each element does, so @together maps over it.
+        // This is the one place a listing distributes, and it is safe precisely
+        // because @together's law is per-expression: combining each element over
+        // its own denominator preserves `numerator/denominator == element` for
+        // every element, which is the whole specification.
+        case TermKind::Listing: {
+            std::vector<TermPtr> args;
+            args.reserve(t->args.size());
+            for (const auto& a : t->args) args.push_back(togetherImpl(a));
+            return makeListing(std::move(args));
+        }
     }
     return t;
 }
@@ -515,6 +562,11 @@ int precedenceOf(const TermPtr& t) {
             return leadingNegativeOne(t) ? kPrecUnary : kPrecMul;
         case TermKind::Pow:
             return rendersAsQuotient(t) ? kPrecMul : kPrecPow;
+        // Brace-delimited and therefore self-parenthesising, exactly like a
+        // call's argument list: nothing outside it can bind more tightly than
+        // its own delimiters.
+        case TermKind::Listing:
+            return kPrecAtom;
     }
     return kPrecAtom;
 }
@@ -556,6 +608,20 @@ std::string renderBare(const TermPtr& t) {
                 out += render(t->args[i], kPrecAdd);
             }
             return out + ")";
+        }
+
+        // Renders in the surface spelling, so `@text` round-trips a listing back
+        // to something a programmer could have written. That matters more here
+        // than for the other kinds: a listing cannot be materialised (DG-3-I
+        // stage (i)), so `@text` is the ONLY way to see one, and it is how a
+        // `derive` author inspects what a @table actually built.
+        case TermKind::Listing: {
+            std::string out = "{";
+            for (std::size_t i = 0; i < t->args.size(); ++i) {
+                if (i) out += ", ";
+                out += render(t->args[i], kPrecAdd);
+            }
+            return out + "}";
         }
     }
     return "?";
@@ -611,6 +677,11 @@ TermPtr substituteSymbols(const TermPtr& t,
         case TermKind::Mul:  return makeMul(std::move(args));
         case TermKind::Pow:  return makePow(args[0], args[1]);
         case TermKind::Call: return makeCall(t->name, std::move(args));
+        // Elementwise, and load-bearing rather than incidental: `@table` is
+        // implemented as repeated substitution of the index into the body, so a
+        // listing whose elements did not accept substitution would make every
+        // nested @table produce the same element N times.
+        case TermKind::Listing: return makeListing(std::move(args));
         case TermKind::Num:
         case TermKind::Sym:  break;   // handled above; no args to rebuild
     }
@@ -912,6 +983,17 @@ TermPtr simplify(const TermPtr& t) {
                 return makeNum(folded);
             return makeCall(t->name, std::move(args));
         }
+        // Elementwise, and NOT collapsed. A listing of one element stays a
+        // listing of one element: `@length` must keep answering 1, and a
+        // `derive` written for a general system must not silently degrade to a
+        // scalar when the system happens to have a single equation. Structural
+        // identity is the contract here, not algebraic value.
+        case TermKind::Listing: {
+            std::vector<TermPtr> args;
+            args.reserve(t->args.size());
+            for (const auto& a : t->args) args.push_back(simplify(a));
+            return makeListing(std::move(args));
+        }
     }
     return t;
 }
@@ -1017,6 +1099,20 @@ TermPtr differentiate(const TermPtr& t, const std::string& var, std::string& err
             if (!dinner) return nullptr;
             return makeMul({ outer, dinner });   // chain rule
         }
+
+        // DELIBERATELY DECLINED, not distributed (BUCHAR/3-2P). Mapping
+        // `differentiate` over the elements is one line and would give the
+        // Jacobian for free, which is exactly why the refusal has to be
+        // explicit: elementwise `@d` is a real feature with real consequences
+        // for the shape of `derive`, and it was scheduled separately rather
+        // than arriving as a side effect of adding a term kind. Declining names
+        // the extension so the next reader knows this is a boundary, not an
+        // oversight.
+        case TermKind::Listing:
+            error = "cannot differentiate a listing; '@d' operates on a single "
+                    "expression, so apply it to an element (with '@part') rather "
+                    "than to the listing as a whole";
+            return nullptr;
     }
     return nullptr;
 }

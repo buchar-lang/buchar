@@ -1,0 +1,24 @@
+# Symbolic VM (3-2P follow-up): what `@d[wrt = ...]` refuses.
+#
+# The deferral this surface needs is pinned by t554 case 4; what is pinned here
+# is that deferring never becomes a way to swallow a real mistake. A node
+# postponed to instantiation is marked, and the marking is what lets the
+# "no @ node reaches semantic analysis" assertion stay an assertion.
+
+expr f(x, y, z) = x^2. + y^2. + z^2.;
+
+# 1. The value must be a variable, or a listing of them. An arbitrary expression
+# is not a variable, and naming what it got is what identifies the mistake.
+print(@text(@d[wrt = x + 1.](f)));
+
+# 2. A listing whose elements are not all variables is the same mistake one
+# level down.
+print(@text(@d[wrt = {x, y^2.}](f)));
+
+# 3. The two spellings are alternatives, not halves of a mixed partial. There is
+# no order in which to apply both, so the combination is refused rather than
+# given an invented one.
+print(@text(@d[x, wrt = {y}](f)));
+
+# 4. `@d` still needs a variable from somewhere.
+print(@text(@d(f)));

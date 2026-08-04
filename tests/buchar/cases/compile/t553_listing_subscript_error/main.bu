@@ -1,0 +1,28 @@
+# Symbolic VM (3-2P follow-up): what `r[i]` refuses, and why each refusal is
+# worded the way it is.
+#
+# A formal and a runtime variable are DELIBERATELY indistinguishable inside a
+# symbolic expression — both are plain symbols, because differentiation treats
+# every symbol but the variable as a constant either way. The diagnostic for an
+# unindexable symbol therefore must not assert which one it is looking at; it
+# names both ways a reader can arrive there instead.
+
+expr rv(x, y, z) = {x, y, z};
+
+# 1. A bare reference leaves the formals free, so there is no listing to index.
+# The repair is to apply the expression to one.
+expr pe(r) = 10. * r[2];
+print(@text(@d[q](pe)));
+
+# 2. The index is checked against the listing that is actually there.
+expr over(r) = r[7];
+print(@text(over(rv(a, b, c))));
+
+# 3. Indexing something that is not a listing at all.
+expr scalar(r) = r[1];
+print(@text(scalar(sin(w))));
+
+# 4. A non-constant index. A listing is selected from at compile time, so the
+# index has to be known then — the same rule every listing bound obeys.
+expr dynamic(r) = r[w];
+print(@text(dynamic({a, b})));

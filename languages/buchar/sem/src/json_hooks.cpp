@@ -1505,6 +1505,19 @@ void hook_buchar_check_symbolic_op(::bucle::sem::SemOpState& s) {
     std::string opName;
     s.currentNode->getField("operation_name", opName);
 
+    // The second legitimate survivor, beside `@text[mode=units]` below: an
+    // operator inside an `expr` body that cannot run until the declaration's
+    // formals are bound (`expr grad_of_f(v) = @d[wrt = v](f);`). Such a body is
+    // a TEMPLATE — never lowered, only instantiated — so the operator runs at
+    // each reference instead. The Symbolic VM marks these explicitly, which is
+    // what keeps this an exception with a name rather than a hole: an *unmarked*
+    // `@` node reaching here is still the internal defect it always was.
+    {
+        std::string deferred;
+        s.currentNode->getField("deferred", deferred);
+        if (deferred == "true") return;
+    }
+
     // One exception, and only one (BUCHAR-3-2A): `@text[mode=units]` is *meant*
     // to still be here. Its unit suffix depends on the operand's resolved
     // quantity type, so the first Symbolic VM stage validates it and leaves it

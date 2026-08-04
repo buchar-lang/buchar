@@ -1,0 +1,25 @@
+# Symbolic VM (3-2P): a listing may not leave the VM (DG-3-I stage (i)).
+#
+# A listing is a compile-time value. Under stage (i) it is legal as an operand or
+# parameter of a symbolic operator and nowhere else; `@part` and `@length` are
+# how it reaches the compiled program. Whole-listing materialisation into an
+# `array`/`dynarray`/`tuple` is stage (ii) and is deliberately not this phase.
+#
+# Both refusals below are PROGRAM errors with a named repair, not internal
+# assertions. Getting that right matters more than it looks: before this check
+# existed, `let bad: float = {1., 2.};` compiled clean and printed 0, because the
+# node reached lowering as an unhandled expression and the declaration kept its
+# zero value. That is the silent-wrong-answer shape 3-2T was about, arriving by a
+# different route.
+
+# 1. An operator whose result is a listing, standing where its value would have
+# to become part of the program. The diagnostic names both repairs.
+let escaped: float = @table[i = 0..2](i);
+print(escaped);
+
+# 2. A listing literal written directly in runtime code. This one cannot be
+# caught by the operator machinery at all — no operator is involved — so it is
+# checked by the walk, which is the only place that knows whether a `{...}` is
+# inside something that consumes listings.
+let literal: float = {1., 2.};
+print(literal);

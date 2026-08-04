@@ -1,0 +1,50 @@
+# Symbolic VM (3-2P): `@length` in a declared array extent.
+#
+# This is the case that connects the compile-time listing to the runtime program
+# under DG-3-I stage (i), where a listing itself may NOT materialise. The size of
+# a symbolic system is a compile-time fact, so it can size the storage the
+# numerical model will use even though the system itself stays inside the VM.
+#
+# IT NEEDS NO GRAMMAR CHANGE, and the four reasons are worth recording because
+# each of them had to hold independently:
+#
+#   - `<sym_op>` is an alternative of `<primary_expr>`, and array/dynarray
+#     extents are read with `<primary_expr>` — so this parses;
+#   - the Symbolic VM's rewrite walk iterates every FieldRole::Child descriptor
+#     generically, so it descends into a TYPE node's DIMS chain with no
+#     per-site knowledge;
+#   - `symbolic-eliminate` runs before `build-scopes`, so by the time extents
+#     are folded in `resolve-types` this is an ordinary literal;
+#   - an integral value materialises with the text `3`, not `3.`, so it types as
+#     Integer — which is what an extent requires.
+
+expr F(x) = {x^2., sin(x), 13.};
+
+# 1. A rank-1 array sized by the listing. The extent is the ELEMENT COUNT, so a
+# listing of three elements gives valid indices 0, 1 and 2.
+var v: array[float, @length(F)];
+v[0] = 1.;
+v[1] = 2.;
+v[2] = 4.;
+print(v[0] + v[1] + v[2]);
+
+# 2. A rank-2 array — the shape a Jacobian of the system F in the variables V
+# would be stored in. Both extents come from the VM.
+expr V(x) = {x, x};
+var jac: array[float, @length(F), @length(V)];
+jac[2, 1] = 9.;
+print(jac[2, 1]);
+
+# 3. The size may come from a table rather than from a written listing, which is
+# the case that matters for a generated system: nothing in the source states the
+# number 5, and the array is still sized correctly.
+var samples: array[float, @length(@table[i = 0..4](i))];
+samples[4] = 7.;
+print(samples[4]);
+
+# 4. `@length` is an ordinary compile-time integer, so it is equally usable in
+# value position. Note it has nothing to do with the runtime `len` builtin:
+# `len` asks a runtime question about a runtime value, and this asks a
+# compile-time question about a value that never exists at runtime.
+let n: int = @length(F);
+print(n);

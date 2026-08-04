@@ -366,6 +366,15 @@ TermPtr integrateImpl(const TermPtr& t, const std::string& var, std::string& err
 
         case TermKind::Call:
             return integrateCall(t, var, error);
+
+        // Declined with its own wording rather than through the generic
+        // "no rule for ..." below, which would print the whole listing and
+        // suggest that some rule might one day cover it. Integration is
+        // per-expression by definition; the repair is to pick an element.
+        case TermKind::Listing:
+            error = "cannot integrate a listing; apply '@integrate' to a single "
+                    "expression (use '@part' to select one)";
+            return nullptr;
     }
 
     error = "no rule for '" + renderText(t) + "' in '" + var + "'";

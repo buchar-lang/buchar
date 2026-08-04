@@ -365,7 +365,15 @@ namespace bucle::langs::buchar::lexer {
 		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
 	}
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_RBRACE; d.name="TOK_RBRACE"; d.spelling="}";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_DOT; d.name="TOK_DOT"; d.spelling=".";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
+		::bucle::lex::TerminalDef d; d.id=TK_LBRACE; d.name="TOK_LBRACE"; d.spelling="{";
 		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
 	}
 	{

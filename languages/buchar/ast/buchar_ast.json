@@ -155,6 +155,12 @@
           ]
         },
         {
+          "name": "ListingLiteralASTNode",
+          "fields": [
+            { "name": "ELEMENTS", "kind": "child" }
+          ]
+        },
+        {
           "name": "RefExprASTNode",
           "fields": [
             { "name": "OPERAND", "kind": "child" }
@@ -488,6 +494,7 @@
           "name": "SymbolicASTNode",
           "fields": [
             { "name": "operation_name", "kind": "scalar", "type": "string" },
+            { "name": "deferred",       "kind": "scalar", "type": "string" },
             { "name": "PARAMS",         "kind": "child" },
             { "name": "OPERANDS",       "kind": "child" }
           ]

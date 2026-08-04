@@ -1,0 +1,49 @@
+# Symbolic VM (3-2P): `@sum` and `@product`, compile-time folds.
+#
+# WHY THESE EXIST AT COMPILE TIME AT ALL, which is the whole justification and
+# is not convenience. Assembling a functional — the weak form of a solution is
+# the motivating case — is summing many contributions. The assembled functional
+# must then be DIFFERENTIATED to obtain its tangent form, and `@d` operates on
+# the term algebra. A sum accumulated by a runtime `for` loop is code, not a
+# term, so no later symbolic step could ever see inside it. Folding here is what
+# keeps the whole pipeline symbolic.
+#
+# They share `@table`'s parameter surface exactly, because they ARE `@table`
+# plus a fold — the relationship `@series` already has to `@limit`.
+
+# 1. Ranged form. The result is an ordinary expression, so it materialises and
+# `@simplify` composes over it like anything else.
+print(@text(@sum[i = 1..3](i)));
+print(@text(@product[i = 1..4](i)));
+
+# The summand is an expression in the index, which is the useful case.
+print(@text(@sum[i = 1..3](i * x)));
+print(@text(@product[i = 1..3](x + i)));
+
+# 2. Listing form. With no index, the operand must already be a listing, which
+# is what lets a `@table` result be folded without naming its index twice.
+expr F(x) = {x^2., sin(x), 13.};
+print(@text(@sum(F)));
+print(@text(@product(F)));
+
+print(@text(@sum(@table[i = 1..4](i))));
+
+# 3. THE EMPTY FOLD RETURNS THE IDENTITY rather than a diagnostic: sum {} is 0
+# and product {} is 1. That is what keeps a functional assembled from a
+# possibly-empty set of contributions from needing a special case at every use.
+expr Empty(x) = {};
+print(@text(@sum(Empty)));
+print(@text(@product(Empty)));
+
+# 4. Several indices sum over the whole grid — flat, not nested, because a fold
+# is about to collapse them all anyway.
+print(@text(@sum[i = 0..1, j = 0..1](i * 10. + j)));
+
+# 5. `step` works here for the same reason it works in `@table`: one parameter
+# surface, one implementation.
+print(@text(@sum[t = 0. .. 1., step = 0.5](t)));
+
+# 6. The composition that motivates the phase: assemble symbolically, then
+# differentiate the assembled result. This is the tangent of a small functional,
+# and it is only expressible because the sum was built as a term.
+print(@text(@simplify(@d[x](@sum[i = 1..3](i * x^2.)))));

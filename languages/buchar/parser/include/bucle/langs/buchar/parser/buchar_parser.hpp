@@ -144,6 +144,7 @@ private:
   int parse_slice_upper_opt();
   int parse_slice_dotdot_opt();
   int parse_array_literal_rest();
+  int parse_listing_literal_rest();
   int parse_postfix_suffix();
   int parse_postfix_expr();
   int parse_after_ident_primary();

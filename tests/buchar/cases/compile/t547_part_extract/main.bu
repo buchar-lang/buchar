@@ -1,0 +1,46 @@
+# Symbolic VM (3-2P): `@part` and `@length`, the two operators that READ a
+# listing — and, under DG-3-I stage (i), the only way a listing influences the
+# compiled program at all.
+#
+# WHY THE INDEX IS AN OPERAND AND NOT A PARAMETER. The recorded sketch was
+# `@part[i, j]`, and it does not parse: a symbolic parameter key is a single
+# identifier terminal, so `@part[1]` is not expressible. This is the same
+# constraint DG-3-K hit with `@replace[sin(A) = A]`, and it has the same repair —
+# move the awkward half to the operand list, where an ordinary expression is
+# already allowed.
+
+expr F(x) = {x^2., sin(x), 13.};
+
+# 1. Selection is zero-based, and the result is an ordinary expression that the
+# rest of the algebra treats like any other.
+print(@text(@part(F, 0)));
+print(@text(@part(F, 1)));
+print(@text(@part(F, 2)));
+
+# 2. `@length` returns a compile-time INTEGER, not a listing, so unlike every
+# other listing operator its result materialises into the program normally.
+print(@text(@length(F)));
+
+# 3. Successive indices descend through nested listings, so one call reaches an
+# element of a Jacobian-shaped value.
+print(@text(@part(@table[i = 0..1, j = 0..1](i * 10. + j), 1, 0)));
+
+# A partial index selects a whole row, which is itself a listing. That is legal
+# INSIDE the VM — the refusal is about materialising, not about existing — so it
+# can be handed straight to another operator.
+print(@text(@part(@table[i = 0..1, j = 0..1](i * 10. + j), 1)));
+
+# 4. COMPOSITION IS THE POINT, and it is what makes `@table` usable at all. The
+# rewrite walk evaluates children before parents, so the inner `@table` here is
+# reached while `@length` has not run yet. A listing standing in another
+# operator's operand is not escaping, it is being passed, and the walk knows the
+# difference — so this composes instead of being rejected.
+print(@text(@length(@table[i = 0..4](i))));
+
+# 5. The index of a `@part` may itself be a bound index, which is what lets a
+# listing be walked elementwise by `@sum` rather than by name.
+print(@text(@sum[i = 0..2](@part(F, i))));
+
+# 6. An index must be a compile-time constant, but it need not be a literal: any
+# constant expression the VM can fold is accepted.
+print(@text(@part(F, 1 + 1)));

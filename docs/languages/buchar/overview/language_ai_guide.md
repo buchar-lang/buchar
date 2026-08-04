@@ -1192,6 +1192,105 @@ bottom-up (it combines a sum under a reciprocal, inside a call, or beside a
 factor), leaves a sum with no denominators alone rather than wrapping it as
 `(x + y) / 1`, and is undone by `@expand`.
 
+### `{...}` listings — `@table`, `@sum`, `@product`, `@part`, `@length`
+
+A **listing** is a compile-time sequence of expressions. It is a second kind of
+VM value, not a type — specifically **not** the runtime `list[T]`, which it can
+never become. Write it with braces; `[a, b]` is the runtime array literal and
+means something else.
+
+```buchar
+expr F(x) = {x^2., sin(x), 13.};
+
+print(@text(F));                          # {x^2, sin(x), 13}
+print(@text(@length(F)));                 # 3
+print(@text(@part(F, 1)));                # sin(x)
+print(@text(@sum(F)));                    # sin(x) + x^2 + 13
+print(@text(@table[i = 0..2](i * i)));    # {0, 1, 4}
+print(@text(@sum[i = 1..3](i * x)));      # 6 * x
+print(@text(@product[i = 1..4](i)));      # 24
+```
+
+Ranges are closed at both ends (`0..2` is three elements), and several indices
+build a nested listing — the shape a Jacobian needs:
+
+```buchar
+print(@text(@table[i = 0..1, j = 0..1](i * 10. + j)));  # {{0, 1}, {10, 11}}
+print(@text(@part(@table[i = 0..1, j = 0..1](i * 10. + j), 1, 0)));  # 10
+```
+
+**`@d[wrt = e]` computes the differentiation variable; a listing makes it the
+gradient.** `@d[x]` takes a *name*, so the variable cannot be computed — a
+parameter key is a single identifier terminal.
+
+```buchar
+expr r(x, y, z) = {x, y, z};
+expr f(x, y, z) = x^2. + y^2. + z^2.;
+
+print(@text(@d[wrt = r(x, y, z)[1]](f)));   # 2 * y
+print(@text(@d[wrt = r(x, y, z)](f)));      # {2 * x, 2 * y, 2 * z}
+
+expr grad3(v) = @d[wrt = v](f);             # no dimension in the body
+print(@text(grad3({x, y, z})));             # {2 * x, 2 * y, 2 * z}
+```
+
+Three rules that will otherwise surprise you:
+
+- **Renamed coordinates need the function applied first.** A bare reference
+  leaves formals free under their *declared* names, so
+  `@d[wrt = r(p,q,s)](f)` is `{0, 0, 0}` — correct, `f` has no `p`. Write
+  `@d[wrt = r(p,q,s)](f(p,q,s))` to get `{2*p, 2*q, 2*s}`.
+- **`@d[x, wrt = v]` is refused.** They are alternatives, not halves of a mixed
+  partial.
+- **You cannot pass an expression as an argument.** `expr grad(g, v) = ...;`
+  cannot be called as `grad(f, ...)` — a symbolic expression may only be the
+  whole *operand* of an operator, never a call argument. Fix the function in the
+  body (as `grad3` does) until `derive` (3-3) lands.
+
+**Use `r[i]`, not `@part`, to take a listing apart inside an `expr` body.** This
+is the pattern for writing a symbolic procedure over a vector argument:
+
+```buchar
+expr rv(x, y, z) = {x, y, z};
+expr pe(r)       = 10. * r[2];
+expr norm2(r)    = r[0]*r[0] + r[1]*r[1] + r[2]*r[2];
+
+print(@text(pe(rv(a, b, c))));                    # 10 * c
+print(@text(@simplify(@d[a](norm2(rv(a,b,c)))))); # 2 * a
+```
+
+`expr pe(r) = 10. * @part(r, 2);` **does not work**, and the reason is worth
+knowing because it looks like it should: `@part` is a symbolic operator node, so
+the rewrite walk evaluates it at *declaration* time, when `r` is still a free
+symbol. A subscript is an ordinary node the walk ignores, so it resolves later —
+at the call, once `inlineDeclaration` has bound the formal to a real listing.
+`u[1][0]` and `u[1, 0]` both mean `@part(u, 1, 0)`.
+
+Rules worth knowing before writing any of this:
+
+- **Every bound is a compile-time constant** — a literal, a `let` constant, or
+  arithmetic over them. A `var` is a positioned error, because a listing's size
+  must be known while the program is compiled.
+- **`@length` sizes real storage**, and needs no special syntax:
+  `var jac: array[float, @length(F), @length(V)];` compiles. It is unrelated to
+  the runtime `len` builtin.
+- **A listing may not leave the VM.** `let bad: float = @table[...](i);` and a
+  bare `let lit: float = {1., 2.};` are both errors that name the repair. Use
+  `@part` or `@length` to get a value out.
+- **`@part`'s index is an operand, not a parameter** — `@part(L, 1)`, never
+  `@part[1]`, because a parameter key must be an identifier.
+- **`@d` and `@integrate` decline a listing** rather than distributing over it.
+  Apply them to an element. `@simplify`, `@substitute`, `@replace` and
+  `@together` do map elementwise.
+- **Empty folds give the identity**: `@sum({})` is `0`, `@product({})` is `1`.
+- **`@sum`/`@product` also take a listing with no index** — `@sum(F)` — which is
+  how a `@table` result is folded without naming its index twice.
+
+The reason these are compile-time operators rather than runtime loops: an
+assembled functional has to be **differentiated** afterwards, and `@d` works on
+the term algebra. A sum built by a runtime `for` is code, not a term, so no later
+symbolic step could see inside it.
+
 ### `@factor` — the operator that is allowed to fail
 
 `@expand`'s named inverse, and the only rewriting operator that can decline.

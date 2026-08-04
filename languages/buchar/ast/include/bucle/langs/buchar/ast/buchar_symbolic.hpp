@@ -20,14 +20,16 @@ namespace bucle::langs::buchar::ast {
 
 class SymbolicASTNode : public ::bucle::ast::ReflectableASTNode<SymbolicASTNode> {
     std::string operation_name;
+    std::string deferred;
     std::unique_ptr<::bucle::ast::BaseASTNode> PARAMS;
     std::unique_ptr<::bucle::ast::BaseASTNode> OPERANDS;
 public:
-    SymbolicASTNode() : operation_name(""), PARAMS(nullptr), OPERANDS(nullptr) {}
-    SymbolicASTNode(const std::string& operation_name, std::unique_ptr<::bucle::ast::BaseASTNode> PARAMS, std::unique_ptr<::bucle::ast::BaseASTNode> OPERANDS);
+    SymbolicASTNode() : operation_name(""), deferred(""), PARAMS(nullptr), OPERANDS(nullptr) {}
+    SymbolicASTNode(const std::string& operation_name, const std::string& deferred, std::unique_ptr<::bucle::ast::BaseASTNode> PARAMS, std::unique_ptr<::bucle::ast::BaseASTNode> OPERANDS);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const std::string& get_operation_name() const noexcept { return operation_name; }
+    const std::string& get_deferred() const noexcept { return deferred; }
     const ::bucle::ast::BaseASTNode* get_PARAMS() const noexcept { return PARAMS.get(); }
     const ::bucle::ast::BaseASTNode* get_OPERANDS() const noexcept { return OPERANDS.get(); }
 

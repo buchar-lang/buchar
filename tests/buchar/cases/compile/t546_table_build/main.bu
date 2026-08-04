@@ -1,0 +1,57 @@
+# Symbolic VM (3-2P): `{...}` listings and `@table`, the operator that builds one.
+#
+# A listing is a COMPILE-TIME sequence of expressions. It is not the runtime
+# `list[T]` and cannot become one (DG-3-I stage (i)): it exists so that a
+# symbolic procedure can be written once for a system whose SIZE is not known
+# when the procedure is written. That is the same late-binding move `expr`
+# already makes for dimensions, applied to count instead.
+#
+# The braces are the point of the spelling (DG-3-P option A). `[a, b]` was
+# available and free, and was rejected: it is already the runtime array literal,
+# so one surface would have meant two things distinguished only by whether the
+# Symbolic VM happened to be looking. `{` and `}` occur nowhere else in BUCHAR,
+# so the compile-time/runtime boundary is visible at the character level.
+
+# 1. A listing literal, written directly. `@text` is how a listing is inspected
+# — and the ONLY way, because a listing never materialises into the program.
+expr F(x) = {x^2., sin(x), 13.};
+print(@text(F));
+
+# 2. `@table` evaluates its operand once per index value. The range is CLOSED at
+# both ends, exactly as `@integrate[x = a..b]` is, so `0..2` is three elements.
+print(@text(@table[i = 0..2](i * i)));
+
+# The index is an ordinary symbol inside the body, so it composes with the rest
+# of the algebra rather than being special to this operator.
+print(@text(@table[i = 1..3](i * x + 1.)));
+
+# 3. `step` may be any compile-time constant, including a non-integer one, which
+# is what makes a table of samples over a real interval expressible.
+print(@text(@table[t = 0. .. 1., step = 0.5](t)));
+
+# 4. SEVERAL INDICES BUILD A NESTED LISTING, and this is why the index slot is
+# repeatable rather than why it might as well be. Nesting `@table` inside
+# `@table` CANNOT work: the rewrite walk reaches the inner operator first, while
+# the outer index is still unbound, so the inner result would be a listing with
+# nowhere to go. One operator with two indices builds the nested value directly
+# and never creates the intermediate that could not exist. This is a Jacobian's
+# shape.
+print(@text(@table[i = 0..1, j = 0..1](i * 10. + j)));
+
+# 5. The body may contain other symbolic operators, and they are evaluated with
+# the index BOUND. That ordering is deliberate: `@table`, `@sum` and `@product`
+# are the only operators the rewrite walk does not descend into, precisely
+# because their body has no meaning until they bind the index.
+print(@text(@table[i = 0..2](@d[y](y^2. * i))));
+
+# 6. A bound may be any compile-time constant expression, not just a literal —
+# which is what lets the size of a model be named once and reused.
+let n: int = 2;
+print(@text(@table[i = 0..2 * 1](i)));
+
+# 7. An empty listing is a value, not an error. It is what an unpopulated system
+# of equations looks like before anything fills it, and `@length` answering 0 is
+# more useful than a diagnostic.
+expr Empty(x) = {};
+print(@text(Empty));
+print(@text(@length(Empty)));

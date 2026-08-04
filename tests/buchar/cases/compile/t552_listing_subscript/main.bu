@@ -1,0 +1,57 @@
+# Symbolic VM (3-2P follow-up): `r[i]` selects from a listing.
+#
+# This is the surface that makes a listing usable as an ARGUMENT rather than as
+# a thing you take apart by hand. A symbolic procedure written over a vector —
+# a position, a state, a system of unknowns — needs to name its components
+# without an operator call at every one of them.
+#
+#     expr pe(r) = g * @part(r, 2);      # boilerplate, and worse: it does not work
+#     expr pe(r) = g * r[2];             # this
+#
+# WHY THE SECOND WORKS AND THE FIRST DOES NOT, which is the whole point and is
+# not a matter of taste. `@part(...)` is a SymbolicASTNode, so the rewrite walk
+# evaluates it where it stands — inside an `expr` body that is at DECLARATION
+# time, when `r` is still a free symbol and not a listing at all. A subscript is
+# an ordinary node the walk does not evaluate, so the body is left alone until a
+# reference inlines it, and `inlineDeclaration` binds the formals BEFORE
+# re-reading the body. By the time the subscript is read, `r` IS the listing that
+# was passed.
+#
+# So this is not sugar for `@part`. It is a different resolution time, and the
+# difference is exactly what makes the vector-argument pattern expressible.
+
+expr rv(x, y, z) = {x, y, z};
+
+# 1. The motivating shape: a procedure over a vector formal.
+expr pe(r) = 10. * r[2];
+print(@text(pe(rv(a, b, c))));
+
+# The result is an ordinary expression, so the rest of the algebra composes with
+# it — including differentiation, which is the reason any of this exists.
+print(@text(@simplify(@d[c](pe(rv(a, b, c))))));
+
+# 2. The argument may be any listing, not only a declaration call.
+print(@text(pe({p, q, s})));
+print(@text(pe(@table[i = 1..3](i * i))));
+
+# 3. Nested listings. Chained brackets and a multi-index bracket mean the same
+# thing, applied left to right, exactly as `@part(u, 1, 0)` does.
+expr row(u)  = u[1][0];
+expr cell(u) = u[1, 0];
+print(@text(row(@table[i = 0..1, j = 0..1](i * 10. + j))));
+print(@text(cell(@table[i = 0..1, j = 0..1](i * 10. + j))));
+
+# A single index into a nested listing selects a whole row, which is itself a
+# listing — legal inside the VM, and indexable again.
+expr firstrow(u) = u[1];
+print(@text(firstrow(@table[i = 0..1, j = 0..1](i * 10. + j))));
+
+# 4. The index is any compile-time constant expression, not just a literal.
+expr second(r) = r[1 + 1];
+print(@text(second(rv(a, b, c))));
+
+# 5. A vector-valued procedure composed with a scalar one: the shape a
+# `derive`-style library is built from.
+expr norm2(r) = r[0]*r[0] + r[1]*r[1] + r[2]*r[2];
+print(@text(@simplify(norm2(rv(a, b, c)))));
+print(@text(@simplify(@d[a](norm2(rv(a, b, c))))));

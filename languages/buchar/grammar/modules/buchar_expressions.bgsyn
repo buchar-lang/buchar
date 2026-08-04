@@ -311,6 +311,26 @@
         }
     ;
 
+// Listing-literal remainder after the opening '{'. Left-factored exactly as
+// <array_literal_rest> is, so the empty listing '{}' and the non-empty
+// '{' <expr_sequence> '}' share the '{' prefix. The empty branch leaves
+// ELEMENTS unset, which reads as a listing of length zero — a legal and useful
+// value (`@length({})` is 0, and it is what an unpopulated system of equations
+// looks like before a @table fills it).
+<listing_literal_rest> =
+    '}' : {
+            CREATE RB ListingLiteralASTNode;
+            PUSH RB
+        }
+    ,
+    <expr_sequence> '}' : {
+            POP RA;
+            CREATE RB ListingLiteralASTNode;
+            SETNODEB ELEMENTS RA;
+            PUSH RB
+        }
+    ;
+
 // ── Postfix suffix (one step): function call, member access, or subscript ─────
 // No 'empty' alternative — callers use [<postfix_suffix>]* to loop.
 
@@ -409,6 +429,20 @@
     // without an LL(1) conflict. Both branches leave the finished node on the
     // stack for the postfix chain.
     '[' <array_literal_rest>
+    ,
+    // Compile-time listing literal (BUCHAR/3-2P, DG-3-P option A). Deliberately
+    // NOT the array literal above: a listing is a Symbolic VM value, and the
+    // whole point of a distinct surface is that the compile-time/runtime
+    // distinction is visible at the character level rather than inferred from
+    // whether the VM happens to be looking. '{' and '}' occur nowhere else in
+    // BUCHAR, so this alternative is LL(1) against every other primary.
+    //
+    // The node it builds is legal to *parse* anywhere an expression is; it is
+    // the Symbolic VM that decides where it MEANS anything. A listing that
+    // survives to ordinary semantics is a positioned error (DG-3-I stage (i)),
+    // raised by the sem hook rather than here, so the diagnostic can say what
+    // the repair is.
+    '{' <listing_literal_rest>
     ,
     // Collection constructors (BUCHAR/5-18):
     //   array[T, d1, …, dn](src) / dynarray[T, d1, …, dn](src) — collection

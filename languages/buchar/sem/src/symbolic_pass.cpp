@@ -453,6 +453,103 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
         return makeSym(name);
     }
 
+    // `r[i]`, `r[i, j]` — selection from a listing (BUCHAR/3-2P follow-up).
+    //
+    // WHY THIS IS NOT SUGAR FOR `@part`, even though it means the same thing.
+    // A `@part(...)` is a SymbolicASTNode, so the rewrite walk evaluates it
+    // where it stands — and inside an `expr` body that is at DECLARATION time,
+    // when the formals are still free symbols. `expr pe(r) = g * @part(r, 2);`
+    // therefore fails: `r` is not a listing yet and never will be at that point.
+    //
+    // A subscript is an ordinary node the walk does not evaluate, so the body is
+    // left alone until a reference inlines it — and `inlineDeclaration` binds
+    // the formals *before* re-reading the body, so by the time this arm runs `r`
+    // IS the listing that was passed. That timing difference is the whole reason
+    // the surface exists: it is what lets a symbolic procedure be written over a
+    // vector argument without naming an operator at every component.
+    //
+    //     expr rv(x, y, z) = {x, y, z};
+    //     expr pe(r)       = g * r[2];
+    //     pe(rv(a, b, c))              # g * c
+    //
+    // Indices are applied left to right, so `j[1, 0]` descends into a nested
+    // listing exactly as `@part(j, 1, 0)` does.
+    if (kind == "SubscriptASTNode") {
+        const BaseASTNode* object = childOf(n, "OBJECT");
+        if (!object) return nullptr;
+        TermPtr current = termFromAst(*object, C, env, Position::Value);
+        if (!current) return nullptr;
+
+        for (const BaseASTNode* s = childOf(n, "INDICES"); s; s = childOf(*s, "NEXT")) {
+            const BaseASTNode* item = childOf(*s, "ITEM");
+            if (!item) continue;
+
+            if (!isListing(current)) {
+                // Two different mistakes, and they deserve different repairs. An
+                // unbound formal is the one a reader will actually hit — the
+                // declaration is fine and the *use* is what has to supply a
+                // listing — so it says so rather than claiming the subscript is
+                // wrong.
+                if (current->kind == TermKind::Sym) {
+                    // A formal and a runtime variable are deliberately
+                    // indistinguishable at this stage — both are plain symbols —
+                    // so the message must not assert which one this is. It names
+                    // the two ways a reader can arrive here instead.
+                    C.error(n, "cannot index '" + current->name + "': inside a "
+                               "symbolic expression '" + current->name +
+                               "[i]' selects an element of a listing, and '" +
+                               current->name + "' is a plain symbol here. A "
+                               "formal is bound to a listing only where the "
+                               "expression is applied to one; a runtime array's "
+                               "elements do not exist at compile time");
+                } else {
+                    C.error(n, "'" + renderText(current) + "' is a single "
+                               "expression, not a listing, so it cannot be "
+                               "indexed");
+                }
+                return nullptr;
+            }
+
+            const TermPtr raw = termFromAst(*item, C, env, Position::Value);
+            if (!raw) return nullptr;
+            const TermPtr folded = simplify(raw);
+            if (!isNum(folded) || folded->number < 0.0 ||
+                std::floor(folded->number) != folded->number) {
+                C.error(n, "a listing index must be a non-negative compile-time "
+                           "whole number, but '" + renderText(folded) +
+                           "' is not one");
+                return nullptr;
+            }
+            const std::size_t index = static_cast<std::size_t>(folded->number);
+            if (index >= current->args.size()) {
+                C.error(n, "listing index " + numText(folded->number) +
+                           " is out of range: the listing has " +
+                           std::to_string(current->args.size()) +
+                           " element(s), so the last index is " +
+                           std::to_string(current->args.empty()
+                                              ? 0 : current->args.size() - 1));
+                return nullptr;
+            }
+            current = current->args[index];
+        }
+        return current;
+    }
+
+    if (kind == "ListingLiteralASTNode") {
+        // `{}` is a listing of length zero, not an error: it is what an
+        // unpopulated system of equations looks like before a @table fills it,
+        // and `@length({})` answering 0 is more useful than a diagnostic.
+        std::vector<TermPtr> elements;
+        for (const BaseASTNode* e = childOf(n, "ELEMENTS"); e; e = childOf(*e, "NEXT")) {
+            const BaseASTNode* item = childOf(*e, "ITEM");
+            if (!item) continue;
+            const TermPtr t = termFromAst(*item, C, env, Position::Value);
+            if (!t) return nullptr;
+            elements.push_back(t);
+        }
+        return makeListing(std::move(elements));
+    }
+
     if (kind == "BinaryOpASTNode") {
         const BaseASTNode* lhs = childOf(n, "LHS");
         const BaseASTNode* rhs = childOf(n, "RHS");
@@ -666,6 +763,33 @@ std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S) {
             if (head) node->setField("ARGS", head);
             return node;
         }
+
+        // A listing materialises back into its own SURFACE — `{a, b, c}` — and
+        // never into a runtime aggregate. That distinction is the whole of
+        // DG-3-I stage (i): a ListingLiteralASTNode carries its own rule that it
+        // may stand only in a symbolic operand or an `expr` body, so building
+        // one here cannot leak a listing into the compiled program. Emitting an
+        // ArrayLiteralASTNode instead would be stage (ii), and it needs an
+        // element type, a choice among `tuple`/`array`/`dynarray`, and a rule
+        // for nesting — none of which this phase decides.
+        //
+        // materialize() reaches this only after deciding a listing is at home at
+        // the site; everywhere else it refuses before any AST is built.
+        case TermKind::Listing: {
+            auto node = makeNode("ListingLiteralASTNode", S);
+            std::unique_ptr<BaseASTNode> head;
+            BaseASTNode* tail = nullptr;
+            for (const auto& e : t->args) {
+                auto item = makeNode("SequenceItemASTNode", S);
+                item->setField("ITEM", astFromTerm(e, S));
+                BaseASTNode* raw = item.get();
+                if (!head) head = std::move(item);
+                else tail->setField("NEXT", item);
+                tail = raw;
+            }
+            if (head) node->setField("ELEMENTS", head);
+            return node;
+        }
     }
     return nullptr;
 }
@@ -767,6 +891,10 @@ bool rootIsLegal(const BaseASTNode& root, ResultRule rule) {
                 || isNodeType(root, "IdentifierASTNode")
                 || isNodeType(root, "BinaryOpASTNode")
                 || isNodeType(root, "UnaryOpASTNode")
+                // Reachable only where materialize() has already decided a
+                // listing is at home here (an `expr` body); elsewhere the
+                // listing is refused before any AST is built.
+                || isNodeType(root, "ListingLiteralASTNode")
                 || isNodeType(root, "CallASTNode");
         case ResultRule::StringValue:
             // Exactly one class: ordinary semantics types a StringLiteralASTNode
@@ -884,6 +1012,242 @@ const BaseASTNode* namedParamValue(const BaseASTNode& symNode,
 
 bool readOrder(const ParamBinding& p, const BaseASTNode& at, VM& C, int& out) {
     return readColonCount(p, at, C, "d", "differentiation order", out);
+}
+
+// Is `t` a bare symbol that is a FORMAL of the template we are inside?
+//
+// Such a symbol is a placeholder, not a variable: at declaration time it stands
+// for whatever a reference will pass, and no operator that needs its VALUE can
+// answer yet. Asking this is what separates the two evaluation times an `expr`
+// body needs — see the `wrt` arm of `@d`.
+bool isUnboundFormal(const TermPtr& t, const Env& env) {
+    if (!t || t->kind != TermKind::Sym || !env.enclosingDecl) return false;
+    if (env.subst.count(t->name)) return false;   // already bound: it has a value
+    for (const BaseASTNode* f = childOf(*env.enclosingDecl, "FORMALS"); f;
+         f = childOf(*f, "NEXT"))
+        if (scalarOf(*f, "name") == t->name) return true;
+    return false;
+}
+
+// ── `@table` / `@sum` / `@product`: index ranges (BUCHAR/3-2P) ───────────────
+
+// How many elements one of these operators may produce. Not a correctness
+// parameter — the construction is sound at any size — but a compile-time
+// resource guarantee, and the first one this VM has needed: every operator
+// before these produced an answer no larger than its input, while `@table`'s
+// output size is set by a PARAMETER. `@sum[i = 0..1000000]` would otherwise
+// build a million-summand Add before simplify() ever saw it.
+//
+// Refusing loudly rather than compiling slowly is the 3-2I precedent (the
+// AC-match limit): a bound that is silently exceeded turns into a mysterious
+// hang, and a bound that is reported names both the limit and the number that
+// exceeded it.
+constexpr int kMaxListingElements = 4096;
+
+// A range endpoint or step, as a compile-time constant.
+//
+// THIS IS WHERE "the dimension of the model is fixed at compile time" STOPS
+// BEING A WISH AND BECOMES A RULE. The bound is read as a TERM and required to
+// simplify to a number, which means a literal, a `let`-bound compile-time
+// constant, or any arithmetic over them — and specifically NOT a runtime
+// variable, whose value does not exist yet when this pass runs. Reading it as a
+// term rather than requiring a literal (as readCountLiteral does) is what lets
+// `let n_nodes = 8;` be written once and used as a bound everywhere.
+bool readListingBound(const BaseASTNode* node, const BaseASTNode& at, VM& C,
+                      Env& env, const std::string& what, double& out) {
+    if (!node) {
+        C.error(at, what + " is missing");
+        return false;
+    }
+    const TermPtr t = termFromAst(*node, C, env, Position::Value);
+    if (!t) return false;
+    const TermPtr folded = simplify(t);
+    if (!isNum(folded)) {
+        C.error(at, what + " must be a compile-time constant, but '" +
+                    renderText(folded) + "' is not one; a listing's size has to "
+                    "be known while the program is being compiled, so a bound "
+                    "may use literals and 'let' constants but not a variable");
+        return false;
+    }
+    out = folded->number;
+    return true;
+}
+
+// One index of `@table[i = a..b, step = d]`.
+struct IndexRange {
+    std::string name;
+    double lower = 0.0;
+    double upper = 0.0;
+    double step = 1.0;
+};
+
+// The values this index takes, in order. Separated from the range so the count
+// is known before any element is built, which is what lets the size guard fire
+// before the work rather than after it.
+bool indexValues(const IndexRange& r, const BaseASTNode& at, VM& C,
+                 std::vector<double>& out) {
+    if (r.step == 0.0) {
+        C.error(at, "'step' must not be zero in '@...[" + r.name + " = ...]': "
+                    "a zero step never reaches the end of the range");
+        return false;
+    }
+    // A step pointing away from the upper bound is a mistake with a silent
+    // reading — an empty listing — so it is reported instead. An empty listing
+    // is still expressible as `{}`, which says so on purpose.
+    if ((r.upper - r.lower) != 0.0 && ((r.upper - r.lower) > 0.0) != (r.step > 0.0)) {
+        C.error(at, "'step' runs away from the end of the range in '@...[" +
+                    r.name + " = ...]': the range goes from " + numText(r.lower) +
+                    " to " + numText(r.upper) + " but the step is " +
+                    numText(r.step));
+        return false;
+    }
+
+    // The count is computed rather than discovered by iterating, so the guard
+    // below is checked before anything is allocated.
+    const double span = (r.upper - r.lower) / r.step;
+    const double countReal = std::floor(span + 1e-9) + 1.0;
+    if (countReal > static_cast<double>(kMaxListingElements)) {
+        C.error(at, "'@...[" + r.name + " = " + numText(r.lower) + ".." +
+                    numText(r.upper) + "]' would produce " + numText(countReal) +
+                    " elements, and the limit is " +
+                    std::to_string(kMaxListingElements));
+        return false;
+    }
+
+    const int count = static_cast<int>(countReal);
+    out.reserve(static_cast<std::size_t>(count));
+    // Accumulated as lower + k*step rather than by repeated addition: a repeated
+    // `+= 0.1` drifts, and the index values end up in the emitted expression.
+    for (int k = 0; k < count; ++k)
+        out.push_back(r.lower + static_cast<double>(k) * r.step);
+    return true;
+}
+
+// Read the whole index list of a `@table`-shaped operator.
+bool readIndexRanges(const BaseASTNode& symNode, const OperatorSig& sig,
+                     const std::string& opName, VM& C, Env& env,
+                     std::vector<IndexRange>& out) {
+    const std::vector<ParamBinding> params = readPositionalParams(symNode, sig);
+
+    const BaseASTNode* stepNode = namedParamValue(symNode, "step");
+    if (stepNode && params.size() != 1) {
+        // With several indices there is no answer to "which one does `step`
+        // belong to", and picking one silently would be a guess. The repair is
+        // to nest, which is expressible.
+        C.error(symNode, "'@" + opName + "' accepts 'step' only with a single "
+                         "index; with several indices, write the stepped one as "
+                         "its own '@" + opName + "'");
+        return false;
+    }
+
+    std::set<std::string> seen;
+    for (const auto& p : params) {
+        if (!p.isRange) {
+            C.error(symNode, "'@" + opName + "[" + p.key + " = ...]' needs a "
+                             "range: write '" + p.key + " = a..b'");
+            return false;
+        }
+        // The same reasoning as `@integrate`'s repeated-variable check: two
+        // ranges over one name means the inner one shadows the outer, and the
+        // outer index is then unreachable from the body.
+        if (!seen.insert(p.key).second) {
+            C.error(symNode, "'@" + opName + "' already has an index named '" +
+                             p.key + "'");
+            return false;
+        }
+
+        IndexRange r;
+        r.name = p.key;
+        if (!readListingBound(p.value, symNode, C, env,
+                              "the lower bound of '" + p.key + "'", r.lower))
+            return false;
+        if (!readListingBound(p.upper, symNode, C, env,
+                              "the upper bound of '" + p.key + "'", r.upper))
+            return false;
+        if (stepNode && !readListingBound(stepNode, symNode, C, env,
+                                          "'step'", r.step))
+            return false;
+        out.push_back(r);
+    }
+    return true;
+}
+
+// Evaluate `body` once per index tuple.
+//
+// The index is bound through `env.subst`, which termFromAst consults BEFORE it
+// resolves declarations. That ordering is what makes the binding a real one: an
+// index named `n` shadows a `let n = ...` inside the body for the duration,
+// exactly as a formal parameter does, instead of silently losing to it.
+//
+// `nest` distinguishes the two consumers on one walk: `@table` wants the nested
+// structure the indices describe, while `@sum` and `@product` want every element
+// flat because they are about to fold them all together anyway.
+bool buildTableElements(const BaseASTNode& symNode, const BaseASTNode& body,
+                        const std::vector<IndexRange>& ranges, std::size_t depth,
+                        bool nest, VM& C, Env& env, int& budget,
+                        std::vector<TermPtr>& out) {
+    if (depth == ranges.size()) {
+        if (--budget < 0) {
+            C.error(symNode, "this listing would exceed " +
+                             std::to_string(kMaxListingElements) + " elements");
+            return false;
+        }
+        const TermPtr t = termFromAst(body, C, env, Position::Value);
+        if (!t) return false;
+        out.push_back(simplify(t));
+        return true;
+    }
+
+    const IndexRange& r = ranges[depth];
+    std::vector<double> values;
+    if (!indexValues(r, symNode, C, values)) return false;
+
+    // Saved and restored rather than erased: an outer @table's index of the same
+    // name must survive this one, and a body symbol that merely shares a
+    // spelling with an index must not be left bound afterwards.
+    const auto previous = env.subst.find(r.name);
+    const bool had = (previous != env.subst.end());
+    const TermPtr saved = had ? previous->second : nullptr;
+
+    bool ok = true;
+    for (const double v : values) {
+        env.subst[r.name] = makeNum(v);
+        std::vector<TermPtr> inner;
+        if (!buildTableElements(symNode, body, ranges, depth + 1, nest, C, env,
+                                budget, inner)) {
+            ok = false;
+            break;
+        }
+        if (nest && depth + 1 < ranges.size()) out.push_back(makeListing(std::move(inner)));
+        else for (auto& e : inner) out.push_back(std::move(e));
+    }
+
+    if (had) env.subst[r.name] = saved;
+    else     env.subst.erase(r.name);
+    return ok;
+}
+
+// An index written as an operand of `@part`. Must be a non-negative integer, and
+// the diagnostic reports the value it actually got: an off-by-one in a computed
+// index is the likeliest mistake here, and "got 3" is what identifies it.
+bool readPartIndex(const BaseASTNode& node, const BaseASTNode& at, VM& C,
+                   Env& env, std::size_t limit, std::size_t& out) {
+    double v = 0.0;
+    if (!readListingBound(&node, at, C, env, "a '@part' index", v)) return false;
+    if (v < 0.0 || std::floor(v) != v) {
+        C.error(at, "a '@part' index must be a non-negative whole number, got " +
+                    numText(v));
+        return false;
+    }
+    if (static_cast<std::size_t>(v) >= limit) {
+        C.error(at, "'@part' index " + numText(v) + " is out of range: the "
+                    "listing has " + std::to_string(limit) +
+                    " element(s), so the last index is " +
+                    std::to_string(limit == 0 ? 0 : limit - 1));
+        return false;
+    }
+    out = static_cast<std::size_t>(v);
+    return true;
 }
 
 // ── `@substitute`: binding symbols to expressions ────────────────────────────
@@ -1912,11 +2276,112 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         return Eval::Ok;
     }
 
+    // `@table`, `@sum` and `@product` are answered BEFORE the operand is read as
+    // a term, and that ordering is the whole mechanism rather than an
+    // optimisation: their operand mentions the index, which has no meaning until
+    // this operator binds it. Reading it eagerly here would resolve the index as
+    // a free symbol — or worse, inline a same-named declaration — and the
+    // binding below would then have nothing left to bind.
+    if (opName == "table" || opName == "sum" || opName == "product") {
+        const OperatorSig* sig = findOperator(opName);
+        if (!sig) return Eval::Failed;
+
+        std::vector<IndexRange> ranges;
+        if (!readIndexRanges(symNode, *sig, opName, C, env, ranges))
+            return Eval::Failed;
+
+        // No indices: the folds read an existing listing instead of building
+        // one, which is what lets a `@table` result be summed without naming its
+        // index a second time. `@table` itself has no such form — a table with
+        // nothing to range over is just its own operand.
+        if (ranges.empty()) {
+            if (opName == "table") {
+                C.error(symNode, "'@table' needs at least one index: write "
+                                 "'@table[i = a..b](...)'");
+                return Eval::Failed;
+            }
+            const TermPtr listing =
+                termFromAst(*operands.front(), C, env, Position::Reference);
+            if (!listing) return Eval::Failed;
+            if (!isListing(listing)) {
+                C.error(symNode, "'@" + opName + "' without an index expects a "
+                                 "listing, but '" + renderText(listing) +
+                                 "' is a single expression; add an index range "
+                                 "'@" + opName + "[i = a..b](...)' to build one");
+                return Eval::Failed;
+            }
+            std::vector<TermPtr> elements = listing->args;
+            // The identity of the fold, so an empty listing has the answer its
+            // algebra says it has rather than a diagnostic: sum {} is 0 and
+            // product {} is 1. That is what keeps a functional assembled from a
+            // possibly-empty set of contributions from needing a special case.
+            if (elements.empty())
+                out = AlgebraicResult{ makeNum(opName == "sum" ? 0.0 : 1.0) };
+            else
+                out = AlgebraicResult{ simplify(opName == "sum"
+                                                    ? makeAdd(std::move(elements))
+                                                    : makeMul(std::move(elements))) };
+            return Eval::Ok;
+        }
+
+        int budget = kMaxListingElements;
+        std::vector<TermPtr> elements;
+        if (!buildTableElements(symNode, *operands.front(), ranges, 0,
+                                /*nest=*/opName == "table", C, env, budget,
+                                elements))
+            return Eval::Failed;
+
+        if (opName == "table") {
+            out = AlgebraicResult{ makeListing(std::move(elements)) };
+            return Eval::Ok;
+        }
+        if (elements.empty())
+            out = AlgebraicResult{ makeNum(opName == "sum" ? 0.0 : 1.0) };
+        else
+            out = AlgebraicResult{ simplify(opName == "sum"
+                                                ? makeAdd(std::move(elements))
+                                                : makeMul(std::move(elements))) };
+        return Eval::Ok;
+    }
+
     // The operand root is the one place a bare declaration name means the
     // expression itself: `@d[x](energy)` is the operator binding energy's formal.
     const TermPtr operand =
         termFromAst(*operands.front(), C, env, Position::Reference);
     if (!operand) return Eval::Failed;
+
+    if (opName == "length") {
+        if (!isListing(operand)) {
+            C.error(symNode, "'@length' expects a listing, but '" +
+                             renderText(operand) + "' is a single expression");
+            return Eval::Failed;
+        }
+        out = AlgebraicResult{ makeNum(static_cast<double>(operand->args.size())) };
+        return Eval::Ok;
+    }
+
+    if (opName == "part") {
+        TermPtr current = operand;
+        for (std::size_t i = 1; i < operands.size(); ++i) {
+            if (!isListing(current)) {
+                C.error(symNode, "'@part' has more indices than the listing has "
+                                 "levels: '" + renderText(current) +
+                                 "' is a single expression, not a listing");
+                return Eval::Failed;
+            }
+            std::size_t index = 0;
+            if (!readPartIndex(*operands[i], symNode, C, env,
+                               current->args.size(), index))
+                return Eval::Failed;
+            current = current->args[index];
+        }
+        // The result may itself be a listing — `@part(J, 0)` is a row of a
+        // Jacobian — which is legal inside the VM and refused only if it is what
+        // the whole operator chain ends up materialising. That refusal belongs to
+        // materialize(), not here.
+        out = AlgebraicResult{ current };
+        return Eval::Ok;
+    }
 
     // The two faces of the 3-2F decision layer, and the only difference between
     // them is whether the answer is chosen or fixed. `@canonical` always returns
@@ -2027,21 +2492,94 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
     }
 
     if (opName == "d") {
-        TermPtr result = operand;
-        for (const auto& p : readParams(symNode)) {
-            int order = 1;
-            if (!readOrder(p, symNode, C, order)) return Eval::Failed;
-            for (int i = 0; i < order; ++i) {
+        const OperatorSig* sig = findOperator(opName);
+        if (!sig) return Eval::Failed;
+
+        const std::vector<ParamBinding> positional =
+            readPositionalParams(symNode, *sig);
+        const BaseASTNode* wrtNode = namedParamValue(symNode, "wrt");
+
+        if (!wrtNode && positional.empty()) {
+            C.error(symNode, "'@d' needs a variable: write '@d[x](e)' for a "
+                             "named one, or '@d[wrt = v](e)' to take it from an "
+                             "expression");
+            return Eval::Failed;
+        }
+        // Both spellings at once has no reading. They are not two halves of a
+        // mixed partial — they are two ways of saying the same slot — so the
+        // combination is refused rather than given an invented order.
+        if (wrtNode && !positional.empty()) {
+            C.error(symNode, "'@d' takes either named variables ('@d[x, y]') or "
+                             "'wrt = ...', not both");
+            return Eval::Failed;
+        }
+
+        // Differentiate `t` by `var`, `order` times, simplifying between orders
+        // so the product rule cannot grow the intermediate factorially.
+        const auto derive = [&](TermPtr t, const std::string& var,
+                                int order) -> TermPtr {
+            for (int i = 0; i < order && t; ++i) {
                 std::string err;
-                result = differentiate(result, p.key, err);
-                if (!result) {
-                    C.error(symNode, "'@d[" + p.key + "]' cannot be computed: " + err);
+                t = differentiate(t, var, err);
+                if (!t) {
+                    C.error(symNode, "'@d' cannot differentiate by '" + var +
+                                     "': " + err);
+                    return nullptr;
+                }
+                t = simplify(t);
+            }
+            return t;
+        };
+
+        if (wrtNode) {
+            const TermPtr spec = termFromAst(*wrtNode, C, env, Position::Value);
+            if (!spec) return Eval::Failed;
+
+            // THE SILENT-ZERO GUARD, and the reason `wrt` needs a second
+            // evaluation time at all. In
+            //
+            //     expr grad_of_f(v) = @d[wrt = v](f);
+            //
+            // `v` at declaration time is a free symbol, so differentiating by it
+            // returns 0 — no error, no warning, a wrong answer that compiles.
+            // The variables cannot be known until a reference supplies them, so
+            // the operator waits: the node stays in the template and is
+            // evaluated again at each instantiation, with `v` bound.
+            if (isUnboundFormal(spec, env)) return Eval::Deferred;
+
+            // A listing of variables is the gradient; a single symbol is an
+            // ordinary partial derivative. Deciding on the VALUE rather than on
+            // a separate parameter is what makes one surface serve both, and it
+            // is why `expr grad(f, v) = @d[wrt = v](f);` is dimension-free: the
+            // shape of the answer follows the shape of the argument.
+            std::vector<TermPtr> spec_items =
+                isListing(spec) ? spec->args : std::vector<TermPtr>{ spec };
+
+            std::vector<TermPtr> results;
+            results.reserve(spec_items.size());
+            for (const TermPtr& v : spec_items) {
+                if (!v || v->kind != TermKind::Sym) {
+                    C.error(symNode, "'@d[wrt = ...]' needs a variable or a "
+                                     "listing of variables, but '" +
+                                     renderText(v) + "' is not a variable");
                     return Eval::Failed;
                 }
-                // Simplifying between orders keeps the intermediate terms from
-                // growing factorially through the product rule.
-                result = simplify(result);
+                const TermPtr r = derive(operand, v->name, 1);
+                if (!r) return Eval::Failed;
+                results.push_back(r);
             }
+
+            if (!isListing(spec)) out = AlgebraicResult{ results.front() };
+            else                  out = AlgebraicResult{ makeListing(std::move(results)) };
+            return Eval::Ok;
+        }
+
+        TermPtr result = operand;
+        for (const auto& p : positional) {
+            int order = 1;
+            if (!readOrder(p, symNode, C, order)) return Eval::Failed;
+            result = derive(result, p.key, order);
+            if (!result) return Eval::Failed;
         }
         out = AlgebraicResult{ result };
         return Eval::Ok;
@@ -2317,7 +2855,13 @@ TermPtr evaluateToTerm(const BaseASTNode& symNode, VM& C, Env& env) {
 enum class Rewrite {
     Replace,        // install the node in the parent's owning field
     Erase,          // the operator produced no value: clear the field
-    LeaveStanding   // failed, or deferred to the other stage
+    LeaveStanding,  // failed, or deferred to the other stage
+    // Deliberately postponed to INSTANTIATION: the node stays in the template
+    // body and is marked, so the "no @ node reaches semantic analysis"
+    // assertion can tell an intended survivor from one the VM simply lost.
+    // Distinct from LeaveStanding because that also means "failed", and marking
+    // a failure as legitimate is exactly how a defect would hide.
+    Defer
 };
 
 struct RewriteOutcome {
@@ -2329,7 +2873,8 @@ struct RewriteOutcome {
 // contract on the way. Both failures here are internal defects: the table and
 // its evaluator are written together in this component.
 RewriteOutcome materialize(const VMResult& r, const OperatorSig& sig,
-                           const BaseASTNode& at, VM& C) {
+                           const BaseASTNode& at, VM& C,
+                           bool insideSymbolicOperand, bool inTemplateBody) {
     if (!alternativeMatches(r, sig.result.rule)) {
         C.error(at, "internal error: the Symbolic VM evaluated '@" + sig.name +
                     "' to " + alternativeName(r) + ", but its signature declares "
@@ -2369,6 +2914,49 @@ RewriteOutcome materialize(const VMResult& r, const OperatorSig& sig,
         }
     }
 
+    // A listing cannot become ordinary AST (DG-3-I stage (i)) — but WHERE that
+    // is reported decides whether listings are usable at all.
+    //
+    // The rewrite walk evaluates children before their parents, so in
+    // `@length(@table[i = 0..2](i))` the inner operator is reached first, while
+    // the only consumer that could have accepted its listing has not run yet.
+    // Refusing unconditionally here would therefore reject every composition and
+    // leave `@table` able to produce a value nothing is allowed to read.
+    //
+    // `insideSymbolicOperand` is exactly the missing fact, and the walk has it
+    // for free: a listing standing in another operator's operand is not
+    // escaping, it is being passed. Such a node is LEFT STANDING and the parent
+    // picks it up through termFromAst → evaluateToTerm — the same path a nested
+    // `@` reached by inlining already takes — after which the parent's own
+    // materialisation replaces the whole subtree and the standing node goes away
+    // with it.
+    //
+    // Anywhere else, the listing genuinely has nowhere to go, and that is a
+    // program error reported here and now: one diagnostic, at the operator that
+    // produced the value, naming both repairs.
+    if (produced && containsListing(*produced)) {
+        if (insideSymbolicOperand) return { Rewrite::LeaveStanding, nullptr };
+        // ... and an `expr` body is the other place a listing is at home. Such a
+        // body is never lowered — it is instantiated at each reference — so the
+        // listing is not escaping into the program, it is the declaration's
+        // VALUE. Here it does materialise, into the `{...}` surface, because the
+        // body has to persist as AST for later instantiation; in an operand it
+        // does not, because the parent consumes the term directly. Two contexts,
+        // two mechanisms, one rule about where a listing may be.
+        //
+        // Without this, `expr g(x) = @table[i = 0..2](i * x);` was rejected while
+        // the identical `{0, x, 2 * x}` literal was accepted — an inconsistency
+        // rather than a rule, and it blocked every listing-valued declaration.
+        if (!inTemplateBody) {
+        C.error(at, "'@" + sig.name + "' evaluates to the listing '" +
+                    renderText(*produced) + "', and a listing is a compile-time "
+                    "value that cannot become part of the compiled program; "
+                    "select an element with '@part', or take its size with "
+                    "'@length'");
+        return {};
+        }
+    }
+
     const Synth S{ nodeTypePrefix(at), at.getToken() };
     std::unique_ptr<BaseASTNode> root;
     if (const auto* alg = std::get_if<AlgebraicResult>(&r))      root = astFromTerm(alg->term, S);
@@ -2394,18 +2982,27 @@ RewriteOutcome materialize(const VMResult& r, const OperatorSig& sig,
 // stay put — either because a positioned error was recorded, or because this
 // stage deliberately deferred.
 RewriteOutcome evaluate(const BaseASTNode& symNode, VM& C,
-                        const DeclScope* scope, const BaseASTNode* enclosingDecl) {
+                        const DeclScope* scope, const BaseASTNode* enclosingDecl,
+                        bool insideSymbolicOperand) {
+    const bool inTemplateBody = (enclosingDecl != nullptr);
     Env env;
     env.scope = scope;
     env.enclosingDecl = enclosingDecl;
     VMResult result;
     // Evaluation first: its shape validation is what reports an unknown operator
     // name, so looking the signature up before it would swallow that diagnostic.
-    if (evaluateResult(symNode, C, env, result) != Eval::Ok) return {};
+    const Eval status = evaluateResult(symNode, C, env, result);
+    // Postponed to instantiation rather than failed. Only meaningful inside a
+    // template — everywhere else there is no later binding to wait for, and the
+    // evaluator does not ask for it.
+    if (status == Eval::Deferred && inTemplateBody)
+        return { Rewrite::Defer, nullptr };
+    if (status != Eval::Ok) return {};
 
     const OperatorSig* sig = findOperator(scalarOf(symNode, "operation_name"));
     if (!sig) return {};   // unreachable: shape validation rejects unknown names
-    return materialize(result, *sig, symNode, C);
+    return materialize(result, *sig, symNode, C, insideSymbolicOperand,
+                       inTemplateBody);
 }
 
 // ── The rewrite walk ─────────────────────────────────────────────────────────
@@ -2529,7 +3126,8 @@ bool placementOk(bool statementSlot, const BaseASTNode& symNode, VM& C) {
 // the top-level statement position a name that a symbolic operand list cannot
 // accidentally answer to; see effectPositionOk.
 void rewrite(BaseASTNode& node, VM& C, const DeclScope* scope,
-             bool topLevelChain, const BaseASTNode* enclosingDecl) {
+             bool topLevelChain, const BaseASTNode* enclosingDecl,
+             bool insideSymbolicOperand) {
     const auto sit = C.scopeOf.find(&node);
     if (sit != C.scopeOf.end()) scope = sit->second;
 
@@ -2542,17 +3140,69 @@ void rewrite(BaseASTNode& node, VM& C, const DeclScope* scope,
     const bool isSeqItem  = isNodeType(node, "SequenceItemASTNode");
     const bool isStmtItem = isNodeType(node, "StmtItemASTNode");
 
+    // Everything below a symbolic operator is inside its operand list, and stays
+    // so through the SequenceItem/ArgItem chain that carries it. Threaded rather
+    // than tested at the point of use because the immediate parent of a nested
+    // `@` node is a SequenceItemASTNode, not the operator — so "is my parent
+    // symbolic" cannot be asked locally and has to be carried down, exactly as
+    // `enclosingDecl` already is.
+    if (isNodeType(node, "SymbolicASTNode")) insideSymbolicOperand = true;
+
+    // A `{a, b, c}` written where no symbolic operator will ever read it
+    // (BUCHAR/3-2P). Checked HERE rather than by a semantic hook for a
+    // structural reason: the rule is "is this inside something that consumes
+    // listings", and AST nodes carry no parent pointer, so it is only answerable
+    // where the two enclosing facts are already threaded — which is this walk.
+    //
+    // The two legal homes are an operator's operand and an `expr` declaration
+    // body. The second is legal because such a body is never lowered: it is
+    // inlined at each reference, and the reference is what has to be legal.
+    //
+    // Without this the node reaches lowering as an unhandled expression and the
+    // declaration it initialises silently keeps its zero value —
+    // `let bad: float = {1., 2.};` compiled clean and printed 0, which is the
+    // silent-wrong-answer shape of 3-2T arriving by a different route.
+    if (isNodeType(node, "ListingLiteralASTNode") && !insideSymbolicOperand &&
+        !enclosingDecl) {
+        C.error(node, "a '{...}' listing is a compile-time value and cannot be "
+                      "used as an ordinary expression; it may appear only as the "
+                      "operand of a symbolic '@' operator or as the body of an "
+                      "'expr' declaration");
+        return;
+    }
+
+    // `@table`, `@sum` and `@product` BIND their index, so their body has no
+    // meaning until they run. Descending into it would evaluate a nested
+    // operator against an unbound index — `@table[i = 0..2](@part(F, i))` would
+    // report `i` as a non-constant before the binder ever executed. Their
+    // evaluator reads the body itself, once per index, through termFromAst,
+    // which handles a nested `@` by evaluating it in the environment that has
+    // the index bound.
+    //
+    // Scoped to these three by name because it is their binding that justifies
+    // it: for every other operator the child-first order is what makes nested
+    // operators compose, and must not change.
+    const bool bindsAnIndex =
+        isNodeType(node, "SymbolicASTNode") &&
+        [&] {
+            const std::string op = scalarOf(node, "operation_name");
+            return op == "table" || op == "sum" || op == "product";
+        }();
+
     for (const auto& f : node.getFieldDescriptors()) {
         if (f.role != FieldRole::Child) continue;
 
         BaseASTNode* child = nullptr;
         if (!node.getField(f.name, child) || !child) continue;
 
+        if (bindsAnIndex && fieldNameIs(f.name, "operands")) continue;
+
         const bool childInTopChain =
             (isProgram && fieldNameIs(f.name, "decls")) ||
             (topLevelChain && isSeqItem && fieldNameIs(f.name, "next"));
 
-        rewrite(*child, C, scope, childInTopChain, enclosingDecl);
+        rewrite(*child, C, scope, childInTopChain, enclosingDecl,
+                insideSymbolicOperand);
 
         if (!isNodeType(*child, "SymbolicASTNode")) continue;
 
@@ -2565,13 +3215,23 @@ void rewrite(BaseASTNode& node, VM& C, const DeclScope* scope,
         // would be observed.
         if (!placementOk(statementSlot, *child, C)) continue;
 
-        RewriteOutcome outcome = evaluate(*child, C, scope, enclosingDecl);
+        RewriteOutcome outcome =
+            evaluate(*child, C, scope, enclosingDecl, insideSymbolicOperand);
 
         switch (outcome.action) {
             case Rewrite::LeaveStanding:
                 // Failed, or deferred to the typed stage. A node left standing
                 // has to survive ordinary semantics intact, so consume its enum
                 // parameters before name resolution mistakes one for a variable.
+                if (C.stage == Stage::Untyped && C.clean())
+                    normalizeEnumParams(*child);
+                break;
+
+            case Rewrite::Defer:
+                // Intended survivor: marked so the semantic backstop can tell it
+                // from a node the VM lost. It is re-evaluated by termFromAst at
+                // each instantiation, where the formals are bound.
+                child->setField("deferred", std::string("true"));
                 if (C.stage == Stage::Untyped && C.clean())
                     normalizeEnumParams(*child);
                 break;
@@ -2612,7 +3272,8 @@ bool SymbolicEliminatePass::run(BaseASTNode& root, ::bucle::passes::ASTPassConte
     VM C(*ctx.sem, Stage::Untyped);
     DeclScope* outer = C.newScope(nullptr);
     buildScopeTree(root, *outer, C);
-    rewrite(root, C, outer, /*topLevelChain=*/false, /*enclosingDecl=*/nullptr);
+    rewrite(root, C, outer, /*topLevelChain=*/false, /*enclosingDecl=*/nullptr,
+            /*insideSymbolicOperand=*/false);
     // Report only on diagnostics this pass produced: earlier bridge passes share
     // the same context, and their errors are not this pass's to act on.
     return C.clean();
@@ -2633,7 +3294,8 @@ bool SymbolicRenderPass::run(BaseASTNode& root, ::bucle::passes::ASTPassContext&
     // so the first stage's rewrites are already reflected.
     DeclScope* outer = C.newScope(nullptr);
     buildScopeTree(root, *outer, C);
-    rewrite(root, C, outer, /*topLevelChain=*/false, /*enclosingDecl=*/nullptr);
+    rewrite(root, C, outer, /*topLevelChain=*/false, /*enclosingDecl=*/nullptr,
+            /*insideSymbolicOperand=*/false);
     return C.clean();
 }
 

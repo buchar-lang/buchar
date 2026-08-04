@@ -133,6 +133,14 @@ bool matchTerm(const TermPtr& pattern, const TermPtr& subject,
         case TermKind::Add:
         case TermKind::Mul:
             return matchUnordered(pattern, subject, vars, bindings);
+
+        // Positional, like a Call's arguments and unlike Add/Mul: a listing is
+        // ordered, so `{A, B}` must match `{a, b}` and not `{b, a}`. Routing it
+        // through matchUnordered would have made a pattern variable bind to
+        // whichever element happened to sort first, which is a wrong match
+        // rather than a missed one.
+        case TermKind::Listing:
+            return matchArgsInOrder(pattern->args, subject->args, vars, bindings);
     }
     return false;
 }
@@ -176,6 +184,10 @@ TermPtr applyRules(const TermPtr& t, const std::vector<Rule>& rules,
         case TermKind::Mul:  return makeMul(std::move(args));
         case TermKind::Pow:  return makePow(args[0], args[1]);
         case TermKind::Call: return makeCall(t->name, std::move(args));
+        // Same correctness point as rewriteBottomUp: the fallthrough returns the
+        // ORIGINAL term, so without this case `@replace` would rewrite a
+        // listing's elements and then throw the result away.
+        case TermKind::Listing: return makeListing(std::move(args));
         case TermKind::Num:
         case TermKind::Sym:  break;   // no arguments; handled above
     }

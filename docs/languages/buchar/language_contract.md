@@ -609,6 +609,8 @@ spelled `@integrate`.
 | `@d[x](expr)` | Partial derivative of `expr` w.r.t. `x` |
 | `@d[x:n](expr)` | `n`-th partial derivative w.r.t. `x` |
 | `@d[x:2, y:3](expr)` | Mixed partial derivative |
+| `@d[wrt = e](expr)` | Differentiation variable taken from an expression |
+| `@d[wrt = v](expr)` | `v` a listing of variables: the **gradient**, as a listing |
 | `@integrate[x](expr)` | Indefinite integral w.r.t. `x`; no constant of integration |
 | `@integrate[x = a..b](expr)` | Definite integral from `a` to `b` |
 | `@integrate[y = 0..x, x = 0..1](expr)` | Iterated integral; left to right is innermost first |
@@ -624,6 +626,16 @@ spelled `@integrate`.
 | `@numerator(expr)` | The numerator of the simplified product form |
 | `@denominator(expr)` | The denominator of the simplified product form; `1` when there is none |
 | `@together(expr)` | Put every sum over a common denominator (the LCM of the summands') |
+| `{a, b, c}` | A **listing**: a compile-time sequence of expressions (not the runtime `list[T]`) |
+| `@table[i = a..b](expr)` | Build a listing by evaluating `expr` at each index in the closed range |
+| `@table[i = a..b, step = d](expr)` | Same, with a stride; `d` may be any compile-time constant |
+| `@table[i = a..b, j = c..d](expr)` | Several indices build a **nested** listing (a Jacobian's shape) |
+| `@sum[i = a..b](expr)` | Sum `expr` over the range, at compile time |
+| `@product[i = a..b](expr)` | Multiply `expr` over the range, at compile time |
+| `@sum(L)` / `@product(L)` | Fold an existing listing; empty folds give `0` and `1` |
+| `@part(L, i)` | One element of a listing; `@part(L, i, j)` descends into a nested one |
+| `r[i]`, `r[i, j]` | Select from a listing inside a symbolic expression; resolves when `r` is bound |
+| `@length(L)` | The element count, as a compile-time integer (usable as an array extent) |
 | `@substitute[x=a, y=b](expr)` | Explicit symbolic substitution |
 | `@replace[A](expr, sin(A) == A)` | Rewrite by pattern; bracketed names are the pattern variables |
 | `@replace[A, B](expr, r1, r2)` | Same, with several rules tried in written order |
@@ -1202,6 +1214,176 @@ performs:
 reciprocal, inside a call argument, or beside a factor — and a sum with nothing
 under a bar is returned unchanged rather than wrapped as `(x + y) / 1`.
 `@expand` is its named inverse and undoes it.
+
+### Listings: `{...}`, `@table`, `@sum`, `@product`, `@part`, `@length`
+
+Since BUCHAR-3-2P the VM has a second kind of value beside the expression: a
+**listing**, a compile-time sequence of expressions written `{a, b, c}`.
+
+It exists so a symbolic procedure can be written once for a system whose **size**
+is not known when the procedure is written — a parametric curve or surface, the
+Jacobian of a general nonlinear system, a Wronskian, the assembled weak form of
+a functional. That is the same late-binding move `expr` already makes for
+dimensions, applied to *count* instead: no arity-polymorphic type is needed,
+because the count binds when the listing arrives.
+
+**A listing is not a type, and specifically not the runtime `list[T]`.** It is a
+shape of `expr`. That makes non-interchangeability structural rather than a
+naming convention: a listing never enters the runtime type grammar, so there is
+nothing to confuse. The braces are part of the same guarantee — `[a, b]` was
+available and rejected, because it is already the runtime array literal.
+
+```buchar
+expr F(x) = {x^2., sin(x), 13.};
+
+@length(F)                      # 3     — a compile-time integer
+@part(F, 1)                     # sin(x)
+@sum(F)                         # sin(x) + x^2 + 13
+@table[i = 0..2](i * i)         # {0, 1, 4}
+@table[i = 0..1, j = 0..1](i)   # {{0, 0}, {1, 1}}   — nested
+```
+
+Ranges are **closed at both ends**, exactly as `@integrate[x = a..b]` is, so
+`0..2` is three elements. Several indices build a nested listing rather than a
+flat one, and that is why the index slot is repeatable: nesting `@table` inside
+`@table` *cannot* work, because the rewrite walk reaches the inner operator while
+the outer index is still unbound.
+
+**Every bound is a compile-time constant.** It may be a literal, a `let`
+constant, or arithmetic over them — never a `var`, whose value does not exist
+when the VM runs. This is the rule that makes "the size of the model is fixed at
+compile time" enforceable rather than assumed, and it is what lets `@length`
+size real storage:
+
+```buchar
+var jac: array[float, @length(F), @length(V)];
+```
+
+That works with no grammar change: `<sym_op>` is already a `<primary_expr>`
+alternative, extents are read with `<primary_expr>`, `symbolic-eliminate` runs
+before `build-scopes`, and an integral value materialises as `3` rather than
+`3.`. `@length` is unrelated to the runtime `len` builtin, which asks a runtime
+question about a runtime value.
+
+#### `@d[wrt = ...]` — a computed variable, and the gradient
+
+`@d[x]` takes a **name**, which is what makes the notation read like the
+mathematics — and what makes the variable impossible to compute, since a
+parameter key is a single identifier terminal. `wrt` is the computed form, and a
+listing value makes it the gradient:
+
+```buchar
+expr r(x, y, z) = {x, y, z};
+expr f(x, y, z) = x^2. + y^2. + z^2.;
+
+@d[wrt = r(x, y, z)[1]](f)     # 2 * y            — computed scalar variable
+@d[wrt = r(x, y, z)](f)        # {2*x, 2*y, 2*z}  — the gradient
+```
+
+It is a separate **named** slot rather than a relaxation of the positional one,
+for two reasons that both matter: the two want *opposite* evaluation times inside
+an `expr` body (below), and `@d[x = a]` on the positional slot is deliberately
+rejected and stays rejected.
+
+**A gradient declaration can therefore be dimension-free** — the same late
+binding `expr` already performs for physical dimensions, applied to *count*:
+
+```buchar
+expr grad2(v) = @d[wrt = v](f2);      # nothing here names a dimension
+expr grad3(v) = @d[wrt = v](f3);
+
+grad2({x, y})        # {2*x, 2*y}
+grad3({x, y, z})     # {2*x, 2*y, 2*z}
+```
+
+**How that works, and why it had to.** An `expr` body is a **template**: it is
+never lowered, only instantiated at each reference. The rewrite walk normally
+evaluates `@` operators where they stand, at *declaration* time — which is
+correct for `expr force(xx) = @simplify(@d[xx](energy));`, because `@d[xx]`
+differentiates by the *name* `xx` and must run while `xx` is still free. But
+`@d[wrt = v]` needs `v`'s **value**, and at declaration time `v` is a lone free
+symbol — so it would differentiate by a variable named `v` and return `0`, with
+no diagnostic. The VM therefore **postpones** an operator whose `wrt` is an
+unbound formal until instantiation, when the formals are bound. Such a node is
+marked, so the rule that no `@` node may reach semantic analysis remains an
+assertion rather than acquiring a hole.
+
+**Renamed coordinates need the function applied first.** A bare reference leaves
+a declaration's formals free under *their* declared names, so:
+
+```buchar
+@d[wrt = r(p, q, s)](f)            # {0, 0, 0} — correct: f has no p, q, s
+@d[wrt = r(p, q, s)](f(p, q, s))   # {2*p, 2*q, 2*s}
+```
+
+A listing-valued operator result is also a legal `expr` body — it materialises
+back into the `{...}` surface, never into a runtime aggregate, so the body stays
+inspectable and the listing still cannot reach the compiled program:
+
+```buchar
+expr tab(x) = @table[i = 0..2](i * x);   # body becomes {0, x, 2 * x}
+```
+
+**What is still out of reach:** a fully generic `grad(f, v)` taking the function
+*as an argument*. A symbolic expression may be passed only as the whole operand
+of an operator, never as a call argument — a deliberate rule, because splicing a
+body into a surrounding expression would let its formals be captured silently.
+Lifting it is what `derive` (BUCHAR-3-3) is for.
+
+#### `r[i]` — selecting from a listing argument
+
+A listing becomes useful as an **argument** through subscript notation, which is
+what lets a symbolic procedure be written over a vector without naming an
+operator at every component:
+
+```buchar
+expr rv(x, y, z) = {x, y, z};
+expr pe(r)       = 10. * r[2];
+
+pe(rv(a, b, c))                     # 10 * c
+@d[c](pe(rv(a, b, c)))              # 10
+```
+
+**This is not sugar for `@part`, and the difference is a resolution time rather
+than a spelling.** `@part(...)` is a `SymbolicASTNode`, so the rewrite walk
+evaluates it where it stands — inside an `expr` body that is at *declaration*
+time, when the formals are still free symbols. `expr pe(r) = g * @part(r, 2);`
+therefore fails: `r` is not a listing there and never will be. A subscript is an
+ordinary node the walk does not evaluate, so the body is left alone until a
+reference inlines it, and `inlineDeclaration` binds the formals **before**
+re-reading the body. By then `r` is the listing that was passed.
+
+Indices apply left to right, so `u[1][0]` and `u[1, 0]` mean the same thing and
+match `@part(u, 1, 0)`. A single index into a nested listing selects a whole row,
+which is itself a listing and may be indexed again. The index must be a
+compile-time constant, like every other listing index.
+
+Indexing a symbol that is not a listing is an error. Note that a formal and a
+runtime variable are deliberately indistinguishable inside a symbolic expression
+— both are plain symbols — so that diagnostic names both ways a reader can reach
+it rather than asserting which one applies.
+
+**A listing may not leave the VM.** Under the current cut it is legal as an
+operand or parameter of a `@` operator and nowhere else; `@part` and `@length`
+are how it reaches the compiled program. Both escapes are positioned errors:
+
+```buchar
+let bad: float = @table[i = 0..2](i);   # error: evaluates to a listing
+let lit: float = {1., 2.};              # error: not an ordinary expression
+```
+
+Materialising a whole listing into an `array`, `dynarray` or `tuple` is the
+planned next step and is deliberately not in this cut — it needs an element
+type, a choice among those three targets, and a rule for nesting.
+
+Two operations are **declined rather than distributed**, each with its own
+diagnostic: `@d` over a listing (elementwise differentiation is the Jacobian, a
+separately scheduled feature, not a side effect of adding a value kind) and
+`@integrate` over one. `@simplify`, `@substitute`, `@replace` and `@together`
+*do* map over the elements, because each preserves its own law per element.
+
+An empty listing `{}` is a value, not an error: `@length({})` is `0`, `@sum({})`
+is `0` and `@product({})` is `1`.
 
 ### `@factor`, and the operator that is allowed to fail
 

@@ -1,0 +1,14 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t553_listing_subscript_error\main.bu:14:23: error: cannot index 'r': inside a symbolic expression 'r[i]' selects an element of a listing, and 'r' is a plain symbol here. A formal is bound to a listing only where the expression is applied to one; a runtime array's elements do not exist at compile time
+expr pe(r) = 10. * r[2];
+----------------------^
+<repo>\tests\buchar\cases\compile\t553_listing_subscript_error\main.bu:18:19: error: listing index 7 is out of range: the listing has 3 element(s), so the last index is 2
+expr over(r) = r[7];
+------------------^
+<repo>\tests\buchar\cases\compile\t553_listing_subscript_error\main.bu:22:21: error: 'sin(w)' is a single expression, not a listing, so it cannot be indexed
+expr scalar(r) = r[1];
+--------------------^
+<repo>\tests\buchar\cases\compile\t553_listing_subscript_error\main.bu:27:22: error: a listing index must be a non-negative compile-time whole number, but 'w' is not one
+expr dynamic(r) = r[w];
+---------------------^

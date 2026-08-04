@@ -489,6 +489,29 @@ void ArrayLiteralASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDe
 
 }
 
+ListingLiteralASTNode::ListingLiteralASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENTS)
+    : ELEMENTS(std::move(ELEMENTS)) {}
+
+void ListingLiteralASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "ELEMENTS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ListingLiteralASTNode*>(obj)->ELEMENTS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ListingLiteralASTNode*>(obj)->ELEMENTS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 RefExprASTNode::RefExprASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> OPERAND)
     : OPERAND(std::move(OPERAND)) {}
 
@@ -683,6 +706,7 @@ void registerExpressionNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<MemberExprASTNode>("MemberExprASTNode");
     reg->add<SubscriptASTNode>("SubscriptASTNode");
     reg->add<ArrayLiteralASTNode>("ArrayLiteralASTNode");
+    reg->add<ListingLiteralASTNode>("ListingLiteralASTNode");
     reg->add<RefExprASTNode>("RefExprASTNode");
     reg->add<ArrayConstructorASTNode>("ArrayConstructorASTNode");
     reg->add<DynArrayConstructorASTNode>("DynArrayConstructorASTNode");

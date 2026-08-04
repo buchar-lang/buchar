@@ -36,12 +36,35 @@ namespace bucle::langs::buchar::symbolic {
 // ─────────────────────────────────────────────────────────────────────────────
 
 enum class TermKind {
-    Num,   // numeric literal
-    Sym,   // free symbol (a formal, or a captured constant)
-    Add,   // n-ary sum       — args
-    Mul,   // n-ary product   — args
-    Pow,   // power           — args[0] ^ args[1]
-    Call   // builtin call    — name(args...)
+    Num,     // numeric literal
+    Sym,     // free symbol (a formal, or a captured constant)
+    Add,     // n-ary sum       — args
+    Mul,     // n-ary product   — args
+    Pow,     // power           — args[0] ^ args[1]
+    Call,    // builtin call    — name(args...)
+    // n-ary listing — args. A compile-time sequence of expressions, written
+    // `{a, b, c}` (BUCHAR/3-2P, DG-3-P option A).
+    //
+    // WHY THIS IS A TERM KIND AND NOT A TYPE. The alternative — a `listing[T]`
+    // beside the runtime `list[T]` — would have made non-interchangeability a
+    // naming convention, which is the weakest kind of guarantee. As a term kind
+    // it is structural: a listing is a shape of `expr`, it never enters the
+    // runtime type grammar, and there is therefore nothing to confuse it with.
+    // The `derive` signatures of 3-3 spell it `expr` exactly as they spell a
+    // scalar expression, which is what makes an arity-polymorphic symbolic
+    // procedure writable without an arity-polymorphic type (DG-3-O).
+    //
+    // WHAT IS DELIBERATELY NOT TRUE OF IT. It is not an algebraic operand: it
+    // has no sum, no product, no power and no derivative in this cut. Every
+    // arithmetic site below rejects it explicitly rather than distributing over
+    // it, because a silent elementwise reading is exactly the kind of guess a
+    // compiler for numerical models must not make. `@d` over a listing (the
+    // Jacobian) is a deliberate, separately scheduled extension.
+    //
+    // It also never materialises (DG-3-I stage (i)): a listing is legal inside
+    // the VM and nowhere else, and `astFromTerm` refuses it so the "no symbolic
+    // node reaches BIR" contract cannot be broken by accident.
+    Listing
 };
 
 struct Term;
@@ -95,6 +118,7 @@ TermPtr makeAdd(std::vector<TermPtr> args);
 TermPtr makeMul(std::vector<TermPtr> args);
 TermPtr makePow(TermPtr base, TermPtr exponent);
 TermPtr makeCall(const std::string& name, std::vector<TermPtr> args);
+TermPtr makeListing(std::vector<TermPtr> args);
 
 // Sugar that normalises away the operations the term algebra does not model.
 TermPtr makeNeg(TermPtr x);              // -x     → (-1) * x
@@ -104,6 +128,16 @@ TermPtr makeDiv(TermPtr a, TermPtr b);   // a / b  → a * b^(-1)
 // ── Inspection ───────────────────────────────────────────────────────────────
 
 bool isNum(const TermPtr& t);
+// True when t is a listing. The one predicate the operator evaluators share,
+// so "is this thing a listing" is decided in one place rather than by five
+// separate `kind ==` comparisons that could each be written slightly wrong.
+bool isListing(const TermPtr& t);
+// Does a listing occur ANYWHERE in this tree, including as itself? The question
+// every arithmetic and materialisation site has to ask, and a different one from
+// isListing: `{a, b} + 1` has a listing nested inside an Add, which is not a
+// listing but is equally meaningless, and it must be rejected where it is built
+// rather than surviving as a term nothing downstream can read.
+bool containsListing(const TermPtr& t);
 // True when t is the numeric constant v (within an exact double comparison —
 // these are compiler-synthesised constants, not measurements).
 bool isNumValue(const TermPtr& t, double v);

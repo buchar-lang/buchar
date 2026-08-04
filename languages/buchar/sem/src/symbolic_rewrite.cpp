@@ -73,6 +73,11 @@ TermPtr rewriteBottomUp(const TermPtr& t, const Rule& rule) {
         case TermKind::Mul:  return rule(makeMul(std::move(args)));
         case TermKind::Pow:  return rule(makePow(args[0], args[1]));
         case TermKind::Call: return rule(makeCall(t->name, std::move(args)));
+        // Needed for correctness, not for completeness: the fallthrough below
+        // returns `rule(t)` on the ORIGINAL term, silently discarding the
+        // rewritten `args` computed above. For a listing that would mean
+        // `@simplify` appeared to work while changing nothing inside it.
+        case TermKind::Listing: return rule(makeListing(std::move(args)));
         case TermKind::Num:
         case TermKind::Sym:
             break;
@@ -111,6 +116,14 @@ double degreeOf(const TermPtr& t) {
             const double base = degreeOf(t->args[0]);
             if (isNum(t->args[1])) return base * std::abs(t->args[1]->number);
             return base + 1.0;
+        }
+        // A listing is not multiplied into anything, so it amplifies nothing;
+        // its degree is the worst of its elements, which is what a caller
+        // ranking a whole listing by cancellation risk needs to see.
+        case TermKind::Listing: {
+            double d = 0.0;
+            for (const auto& a : t->args) d = std::max(d, degreeOf(a));
+            return d;
         }
     }
     return 0.0;
@@ -153,6 +166,17 @@ int operationCount(const TermPtr& t) {
 
         case TermKind::Call: {
             int n = callCost(t->name);
+            for (const auto& a : t->args) n += operationCount(a);
+            return n;
+        }
+
+        // The listing itself costs nothing — it is not evaluated, it is a
+        // compile-time container — but its elements each will be, so the cost
+        // of the whole is the sum. That keeps `@simplify`'s candidate ranking
+        // meaningful when it is handed a listing: the winner is the one whose
+        // ELEMENTS are cheapest, which is the only sense the comparison has.
+        case TermKind::Listing: {
+            int n = 0;
             for (const auto& a : t->args) n += operationCount(a);
             return n;
         }

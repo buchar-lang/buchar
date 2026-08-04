@@ -1,0 +1,19 @@
+# Symbolic VM (3-2P): a listing's size must be a COMPILE-TIME fact.
+#
+# This is the case that turns "the dimension of the modelled problem is fixed at
+# compile time" from an assumption into a language rule with a diagnostic. A
+# bound is read as a term and required to fold to a number, so a literal, a
+# `let` constant, or any arithmetic over them is accepted — and a `var`, whose
+# value does not exist when this pass runs, is not.
+#
+# Reading the bound as a TERM rather than requiring a literal is what makes the
+# useful form work: the size of a model can be named once and used everywhere.
+# The refusal below is the other side of exactly that rule.
+
+var n: int = 3;
+
+# The upper bound is a runtime variable, so the number of elements is not known
+# while the program is being compiled. Declining is the only sound answer: the
+# alternative is to guess a size for a value that has none yet.
+let bad: float = @sum[i = 0..n](i);
+print(bad);

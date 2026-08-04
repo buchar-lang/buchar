@@ -113,10 +113,27 @@ std::vector<ParamSlot> persistenceSlots() {
 const std::vector<OperatorSig>& table() {
     static const std::vector<OperatorSig> kOps = {
         // ── calculus ────────────────────────────────────────────────────────
+        // The positional slot takes a NAME, which is what makes `@d[x]` read the
+        // way the notation does — and what makes the variable unable to be
+        // computed, because a parameter key is a single identifier terminal.
+        //
+        // `wrt` is the computed form, and it is a separate NAMED slot rather
+        // than a relaxation of the positional one for two reasons. First, the
+        // two want opposite evaluation times inside an `expr` body: `@d[xx]`
+        // must run while `xx` is still a free symbol, and `@d[wrt = v]` must
+        // wait until `v` is bound to something. Second, `@d[x = a]` on the
+        // positional slot is deliberately rejected and stays rejected — a named
+        // key cannot be confused with it.
+        //
+        // A listing value makes it the gradient. That is the whole point: it is
+        // what lets `expr grad(f, v) = @d[wrt = v](f);` be written once with no
+        // dimension in it, and have the dimension arrive with the argument.
         op("d", algebraicResult(), 1, 1,
-           { positional(BinderRule::NoneOrColon, /*required*/true, /*repeatable*/true) },
+           { positional(BinderRule::NoneOrColon, /*required*/false, /*repeatable*/true),
+             named("wrt", BinderRule::RequireEq, /*required*/false) },
            "partial derivative; `@d[x]` first order, `@d[x:2]` n-th, "
-           "`@d[x:2, y:3]` mixed"),
+           "`@d[x:2, y:3]` mixed; `@d[wrt = e]` takes the variable from an "
+           "expression, and a listing of variables gives the gradient"),
 
         // The only row whose parameter may carry a closed range, and therefore
         // the reason `RangeRule::Allowed` exists. The slot is repeatable for
@@ -154,6 +171,73 @@ const std::vector<OperatorSig>& table() {
         op("solve", algebraicResult(), 1, 64,
            { positional(BinderRule::RequireNone, true, true) },
            "solve an equation or system for the given unknowns"),
+
+        // ── listings (BUCHAR/3-2P) ──────────────────────────────────────────
+        // A listing is a compile-time sequence of expressions, written
+        // `{a, b, c}`. These five rows are its whole surface: two that build one
+        // (`@table`), two that fold one back to a scalar (`@sum`, `@product`),
+        // and two that read one (`@part`, `@length`).
+        //
+        // Why the index slot is REPEATABLE. A Jacobian is a listing of listings,
+        // and nesting `@table` inside `@table` cannot express it: the rewrite
+        // walk evaluates the inner operator first, while the outer index is
+        // still a free symbol, so the inner result is a listing that has to
+        // materialise — and a listing never materialises (DG-3-I stage (i)).
+        // One operator with several indices builds the nested value directly and
+        // never creates the intermediate that could not exist. This is the same
+        // left-to-right, innermost-first convention `@d` and `@integrate` use.
+        op("table", algebraicResult(), 1, 1,
+           { positional(BinderRule::RequireEq, /*required*/true, /*repeatable*/true,
+                        RangeRule::Required),
+             named("step", BinderRule::RequireEq, false) },
+           "build a listing by evaluating the operand at each index in a range; "
+           "'@table[i = a..b](e)' is one listing, "
+           "'@table[i = a..b, j = c..d](e)' a listing of listings"),
+
+        // `@sum` and `@product` share `@table`'s parameter surface exactly,
+        // because they ARE `@table` plus a fold — the relationship `@series`
+        // already has to `@limit`. They also accept a listing operand with no
+        // parameters at all (`@sum(L)`), which is what makes a `@table` result
+        // usable without naming its index a second time.
+        //
+        // These exist so a weak-form functional can be ASSEMBLED at compile
+        // time. That is not convenience: the assembled functional then has to be
+        // differentiated to get its tangent form, and `@d` operates on the term
+        // algebra — a sum accumulated by a runtime loop is code, not a term, and
+        // no later symbolic step could ever see inside it.
+        op("sum", algebraicResult(), 1, 1,
+           { positional(BinderRule::RequireEq, /*required*/false, /*repeatable*/true,
+                        RangeRule::Required),
+             named("step", BinderRule::RequireEq, false) },
+           "sum the operand over a range ('@sum[i = a..b](e)'), or sum the "
+           "elements of a listing ('@sum(L)')"),
+
+        op("product", algebraicResult(), 1, 1,
+           { positional(BinderRule::RequireEq, /*required*/false, /*repeatable*/true,
+                        RangeRule::Required),
+             named("step", BinderRule::RequireEq, false) },
+           "multiply the operand over a range ('@product[i = a..b](e)'), or "
+           "multiply the elements of a listing ('@product(L)')"),
+
+        // The index is an OPERAND, not a parameter, and that is forced rather
+        // than chosen: a parameter key is a single identifier terminal, so
+        // `@part[1]` does not parse — the same constraint DG-3-K hit with
+        // `@replace`. Successive indices descend through nested listings, so
+        // `@part(J, 1, 2)` is one element of a Jacobian.
+        op("part", algebraicResult(), 2, 64, {},
+           "select an element of a listing; '@part(L, i)' is one element, "
+           "'@part(L, i, j)' descends into a nested listing"),
+
+        // Returns an ordinary integer, which is what makes
+        // `array[float, @length(F)]` work with no grammar change: `<sym_op>` is
+        // already a `<primary_expr>` alternative and array extents are read with
+        // `<primary_expr>`, `symbolic-eliminate` runs before `build-scopes`, and
+        // an integral value materialises as `3` rather than `3.` — so by the
+        // time extents are folded this is an ordinary literal. Unrelated to the
+        // runtime `len` builtin, which asks a runtime question about a runtime
+        // value.
+        op("length", algebraicResult(), 1, 1, {},
+           "the number of elements in a listing, as a compile-time integer"),
 
         // ── rewriting ───────────────────────────────────────────────────────
         // `@simplify` and `@canonical` share one engine and differ in what they

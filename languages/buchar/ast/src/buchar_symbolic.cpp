@@ -15,8 +15,8 @@
 
 namespace bucle::langs::buchar::ast {
 
-SymbolicASTNode::SymbolicASTNode(const std::string& operation_name, std::unique_ptr<::bucle::ast::BaseASTNode> PARAMS, std::unique_ptr<::bucle::ast::BaseASTNode> OPERANDS)
-    : operation_name(operation_name), PARAMS(std::move(PARAMS)), OPERANDS(std::move(OPERANDS)) {}
+SymbolicASTNode::SymbolicASTNode(const std::string& operation_name, const std::string& deferred, std::unique_ptr<::bucle::ast::BaseASTNode> PARAMS, std::unique_ptr<::bucle::ast::BaseASTNode> OPERANDS)
+    : operation_name(operation_name), deferred(deferred), PARAMS(std::move(PARAMS)), OPERANDS(std::move(OPERANDS)) {}
 
 void SymbolicASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -33,6 +33,25 @@ void SymbolicASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescri
         },
         [](void* obj, void*& vptr) -> bool {
             vptr = &static_cast<SymbolicASTNode*>(obj)->operation_name;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "deferred",
+        [](void* obj, const std::string& txt) {
+            static_cast<SymbolicASTNode*>(obj)->deferred = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<SymbolicASTNode*>(obj)->deferred;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<SymbolicASTNode*>(obj)->deferred = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<SymbolicASTNode*>(obj)->deferred;
             return true;
         }
     });
