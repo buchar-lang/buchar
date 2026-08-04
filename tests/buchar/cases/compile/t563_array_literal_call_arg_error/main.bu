@@ -1,0 +1,10 @@
+# BUCHAR/1-10 / SG1: a bracket literal passed where a scalar parameter is
+# declared. This was the most severe face of the defect — the untyped literal
+# produced no value, lowering dropped the argument, BIR emitted a call with too
+# few operands, `--verify-bir` accepted it, and LLVM emission crashed the
+# COMPILER. hook_buchar_validate_call_arguments now judges the literal before the
+# generic compatibility test.
+def takes(v: int) -> int:
+    return v;
+::
+print(takes([1, 2, 3]));

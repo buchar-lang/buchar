@@ -1,0 +1,7 @@
+# BUCHAR/1-10, DG-1-10-B / SG1: ragged LENGTHS are legal and are exactly why the
+# inferred target is a nested list (see t564). Mixed DEPTH is a different thing
+# and has no type at all — one list cannot hold both a scalar and a list — so it
+# is a positioned diagnostic. The same distinction 3-2V(c)'s `listingDepth` draws
+# for `{ … }` listings, drawn here for `[ … ]`.
+let bad := [1, [2, 3]];
+print(bad.len);

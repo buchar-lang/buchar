@@ -1,0 +1,9 @@
+# BUCHAR/1-10 / SG1: a bracket literal returned where a scalar is declared.
+# hook_buchar_check_return_type wired only the tuple helper, so this reached
+# lowering untyped and surfaced as `IR verification failed` — raw LLVM standing in
+# for a semantic diagnostic, exactly what SG1 forbids. It is now reported at the
+# literal, before any emission.
+def wrong() -> int:
+    return [1, 2, 3];
+::
+print(wrong());
