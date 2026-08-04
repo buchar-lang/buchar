@@ -60,8 +60,10 @@ Every completed task reports:
 
 - **Files changed**
 - **Generated files regenerated**
-- **Validated**
-- **Remaining risk**
+- **Validated** — builds and tests executed, with their results, including
+  every failure
+- **Remaining risk** — unresolved risk and any deviation from the phase
+  specification
 
 ## Safety and scope
 
@@ -72,8 +74,9 @@ Every completed task reports:
 3. Never edit `out/build/` or finish a fix only in generated output.
 4. Preserve unrelated dirty-worktree changes. No opportunistic refactors,
    renames, reorganizations, or prose cleanup.
-5. Do not stage, commit, push, modify remotes, or change `.codex/`/`.claude/`
-   safety configuration unless explicitly requested.
+5. Do not change `.codex/`/`.claude/` safety configuration unless explicitly
+   requested. Every Git operation, including remote configuration, is governed
+   by `Development and Git safety`, which admits no exception.
 6. Use only release presets:
    - `clang-cl-release (buchar/dev)` / `build-clang-cl-release-(buchar/dev)`
    - `clang-cl-release (buchar/stable)` / `build-clang-cl-release-(buchar/stable)`
@@ -86,6 +89,70 @@ Every completed task reports:
 These constraints are non-negotiable. Editor diagnostics are not a work queue;
 act on them only when they concern the requested task or block its build, test,
 generation, or execution.
+
+## Development and Git safety
+
+The maintainer owns every operation that writes Git refs, history, or remotes.
+Agents own working-tree content only. Identify the canonical repository, the
+integration worktree, and each agent worktree with `git worktree list`; never
+assume a filesystem path.
+
+**Scope of work**
+
+1. Read `docs/todo.md`, the relevant implementation record, and this policy
+   before changing code.
+2. Work only on the assigned development phase. Do not implement later phases
+   or unrelated cleanup.
+3. Work only inside your own assigned worktree. Never edit, build, or run tests
+   in the canonical repository, in the integration worktree, or in another
+   agent's worktree.
+4. Before editing, verify the worktree is clean and based on the current
+   `integration` baseline. If it is dirty, detached, or sitting on `main` or
+   `integration`, stop and report. Never clean, reset, or switch it yourself.
+5. Work only on the dedicated phase branch, named
+   `<agent>/<codebasepart>/<phasecode>`, where `<agent>` is `codex` or
+   `claude`, `<codebasepart>` is `BUCLE`, `PASCALLI`, `BUBAS`, `DOCS`, `MSVSC`,
+   `CLI`, or `OTHER`, and `<phasecode>` is the short alphanumeric code used in
+   `docs/todo.md`, `docs/done.md`, and commit subjects. The maintainer creates
+   the branch before the phase begins.
+6. Never work directly on `main` or `integration`.
+7. Never reuse a completed phase branch for another phase.
+
+**Git operations**
+
+8. Do not create, amend, squash, rebase, merge, cherry-pick, tag, push, or
+   delete Git commits or branches.
+9. The human maintainer exclusively creates phase branches, stages files,
+   creates commits, integrates branches, fetches, and pushes.
+10. Do not discard, overwrite, reset, or clean changes you did not create.
+11. Do not run destructive or ref-writing Git commands, including
+    `reset --hard`, `clean -fd`, forced checkout, force-push, `stash`,
+    `restore`, `checkout -- <path>`, `worktree add/remove/prune`, `remote`,
+    `config`, `gc`, and `reflog expire`.
+12. Leave the worktree uncommitted and ready for human review.
+
+**Change discipline**
+
+13. Preserve existing architecture, naming, formatting, ownership rules, and
+    documented language contracts.
+14. Make the smallest coherent change that fully implements the assigned phase.
+15. Do not introduce compatibility layers, fallback behavior, speculative
+    abstractions, or unrelated refactoring unless the phase contract requires
+    them.
+16. Update implementation, tests, documentation, manifests, and generated
+    metadata when the phase requires them.
+17. Treat parser, AST, semantic analysis, lowering, runtime behavior,
+    diagnostics, and tests as one vertical feature contract.
+
+**Verification and reporting**
+
+18. Before reporting completion, run the builds and tests required by
+    `Build and validation`, including the complete suite when the change
+    affects shared infrastructure or several subsystems.
+19. Never hide failing tests, weaken assertions, or edit expected results
+    merely to make tests pass.
+20. Report completion with the structured summary in
+    `Work tracking and completion`.
 
 ## Dynamic and hardcoded parity
 
