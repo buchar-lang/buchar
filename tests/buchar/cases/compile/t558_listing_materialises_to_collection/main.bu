@@ -1,0 +1,77 @@
+# Symbolic VM (3-2V(c)): DG-3-I stage (ii) — a whole listing becomes a runtime
+# collection.
+#
+# A listing has no runtime type of its own, so materialising one means choosing a
+# shape. The choice is read from the declaration's TYPE **syntax**, because this
+# pass runs at `symbolic-eliminate` — before `build-scopes` and `resolve_types` —
+# so a declared *type* does not exist yet and the type NODES are all there is.
+#
+# Three surfaces reach here by three different routes, and all three are settled
+# in the VM: an operator result, a written `{...}` literal, and a call to a
+# listing-valued `expr`. Routing the third through the VM rather than through
+# `lower_symbolic_call` is what keeps the whole phase sem-only — the call node is
+# gone before dimension inference or lowering ever sees it.
+
+# ── Surface 1: an operator result ───────────────────────────────────────────
+#
+# Note `array[float, 3]` receiving integral terms. The term algebra is doubles,
+# but an integral value renders as `0` with no '.', which the int-versus-real
+# rule downstream types as an INTEGER — so the declared leaf type has to force
+# real lexemes here, reusing 3-2T's `realLiterals` for a new reason.
+var a1: array[float, 3] = @table[i = 0..2](i);
+print(a1[0], a1[1], a1[2]);
+
+var l1: list[int] = @table[i = 0..2](i);
+print(l1.len, l1[2]);
+
+# ── Surface 2: a written listing literal ────────────────────────────────────
+#
+# Nested literals matter more than they look: the walk is child-first, so the
+# inner `{1, 2}` must NOT be materialised before the outer listing has been read
+# as a term. That is one more threaded fact, for the usual reason — the immediate
+# parent of a nested listing is a SequenceItemASTNode, not the listing.
+var a2: array[int, 2, 2] = {{1, 2}, {3, 4}};
+print(a2[1, 0], a2[1, 1]);
+
+var l2: list[float] = {1.5, 2.5};
+print(l2.len, l2[1]);
+
+var t2: tuple[int, int] = {7, 8};
+let (p, q) := t2;
+print(p, q);
+
+var d2: dynarray[int, 2, 2] = {{1, 2}, {3, 4}};
+print(d2[0, 1]);
+
+# ── Surface 3: a call to a listing-valued `expr` ────────────────────────────
+#
+# Arguments are restricted to a variable or a number, and the restriction is not
+# fussiness. `inlineDeclaration` substitutes TERMS, so a formal occurring n times
+# reproduces its argument n times, while `lower_symbolic_call` substitutes a
+# value lowered exactly ONCE. An effectful argument would therefore change
+# meaning on the way through — see t559. 3-2R's statement splicing is what lifts
+# this.
+expr F(x) = {x, 2 * x, 3 * x};
+var n: int = 5;
+var l3: list[int] = F(n);
+print(l3.len, l3[1], l3[2]);
+
+# ── The bare `:=` default: a nested list, and RAGGED is the reason ──────────
+#
+# This is why `array` is not the default. A listing may have rows of different
+# lengths, and no `array[T, n, m]` holds one; nested `list` is the only target
+# general enough. Re-shaping afterwards is the programmer's explicit step through
+# the existing conversion constructors, not an implicit conversion.
+expr diagonal_mischmasch(a) = {{a}, {a + 1, a + 2}, {a + 3, a + 4, a + 5}};
+var rag := diagonal_mischmasch(0);
+print(rag.len, rag[0].len, rag[2].len, rag[2][2]);
+
+# ── A Jacobian into a declared 2x2 array ────────────────────────────────────
+#
+# The motivating case: `@d` over a listing already produces the nested shape a
+# multi-extent array wants, so stage (ii) is what connects the two.
+expr G(u, v) = {u * v, u + v};
+var uu: float = 3.;
+var vv: float = 4.;
+var jac: array[float, 2, 2] = @d[wrt = {uu, vv}](G(uu, vv));
+print(jac[0, 0], jac[0, 1], jac[1, 0], jac[1, 1]);

@@ -1411,18 +1411,46 @@ runtime variable are deliberately indistinguishable inside a symbolic expression
 — both are plain symbols — so that diagnostic names both ways a reader can reach
 it rather than asserting which one applies.
 
-**A listing may not leave the VM.** Under the current cut it is legal as an
-operand or parameter of a `@` operator and nowhere else; `@part` and `@length`
-are how it reaches the compiled program. Both escapes are positioned errors:
+**A listing leaves the VM only into a collection** (BUCHAR/3-2V(c), DG-3-R). It
+has no runtime type of its own, so something must say what shape it takes. A
+declaration's **TYPE syntax** does — read at `symbolic-eliminate`, before
+`build-scopes` and `resolve_types`, where a declared *type* does not yet exist
+and the type nodes are all there is. A scalar slot says nothing, so both escapes
+below remain positioned errors, and `@part`/`@length` remain how a single value
+reaches the compiled program:
 
 ```buchar
 let bad: float = @table[i = 0..2](i);   # error: evaluates to a listing
 let lit: float = {1., 2.};              # error: not an ordinary expression
 ```
 
-Materialising a whole listing into an `array`, `dynarray` or `tuple` is the
-planned next step and is deliberately not in this cut — it needs an element
-type, a choice among those three targets, and a rule for nesting.
+Four targets, three surfaces. `list`, `array`, `dynarray` and `tuple` each
+accept an operator result, a written `{...}` literal, or a call to a
+listing-valued `expr`. The `expr` call is settled **in the VM**, not in
+`lower_symbolic_call`: the call node is rewritten before dimension inference or
+lowering sees it, which is what keeps the whole feature a semantic one.
+
+**With no annotation the target is a nested `list`, and raggedness is why.** A
+listing may have rows of different lengths — `{{a}, {a+1, a+2}}` — and no
+`array[T, n, m]` holds one, so nested `list` is the only default general enough.
+Re-shaping is then the programmer's explicit step through the ordinary
+conversion constructors; BUCHAR has no implicit conversion between collections.
+
+Consequent rules:
+
+- Ragged *lengths* are legal; mixed *depth* is not. `{1, {2, 3}}` has no element
+  type and is refused.
+- A ragged listing into a declared `array`/`dynarray` is refused, since those are
+  rectangular.
+- The leaf scalar comes from the declaration when there is one; otherwise
+  all-integral leaves infer `int` and anything else `float`. A declared `float`
+  forces real lexemes, because an integral term renders without a `.` and would
+  otherwise be typed as an integer.
+- A listing-valued `expr` call admits only a variable or a number as an argument.
+  Inlining substitutes *terms*, so a formal occurring n times reproduces its
+  argument n times, whereas the scalar path substitutes a value lowered exactly
+  once; restricting the argument preserves that guarantee rather than quietly
+  changing it. Statement splicing (3-2R) is what lifts the restriction.
 
 `@integrate` over a listing is **declined rather than distributed**, with its own
 diagnostic. `@simplify`, `@substitute`, `@replace` and `@together` *do* map over

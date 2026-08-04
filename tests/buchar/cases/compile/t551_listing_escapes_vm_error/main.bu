@@ -1,9 +1,11 @@
-# Symbolic VM (3-2P): a listing may not leave the VM (DG-3-I stage (i)).
+# Symbolic VM (3-2P/3-2V(c)): a listing may not leave the VM UNSHAPED.
 #
-# A listing is a compile-time value. Under stage (i) it is legal as an operand or
-# parameter of a symbolic operator and nowhere else; `@part` and `@length` are
-# how it reaches the compiled program. Whole-listing materialisation into an
-# `array`/`dynarray`/`tuple` is stage (ii) and is deliberately not this phase.
+# A listing is a compile-time value with no runtime type of its own. Stage (ii)
+# (3-2V(c)) gave it four ways out — a declared `list`, `array`, `dynarray` or
+# `tuple` type, or the nested-list default of a bare `:=` — so what these two
+# lines still exercise is the case none of them covers: a **scalar** slot, which
+# says nothing about what shape the listing should take. `@part` and `@length`
+# remain the way to get a single value out. See t558 for the shapes that work.
 #
 # Both refusals below are PROGRAM errors with a named repair, not internal
 # assertions. Getting that right matters more than it looks: before this check

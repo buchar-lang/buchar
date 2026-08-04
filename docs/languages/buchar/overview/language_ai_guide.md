@@ -1292,9 +1292,11 @@ Rules worth knowing before writing any of this:
 - **`@length` sizes real storage**, and needs no special syntax:
   `var jac: array[float, @length(F), @length(V)];` compiles. It is unrelated to
   the runtime `len` builtin.
-- **A listing may not leave the VM.** `let bad: float = @table[...](i);` and a
-  bare `let lit: float = {1., 2.};` are both errors that name the repair. Use
-  `@part` or `@length` to get a value out.
+- **A listing leaves the VM only into a collection.** A declared `list`,
+  `array`, `dynarray` or `tuple` says what shape it takes; a scalar slot does
+  not, so `let bad: float = @table[...](i);` and `let lit: float = {1., 2.};`
+  are still errors naming the repair. Use `@part` or `@length` for one value
+  out. See the next section for the shapes.
 - **`@part`'s index is an operand, not a parameter** — `@part(L, 1)`, never
   `@part[1]`, because a parameter key must be an identifier.
 - **`@integrate` declines a listing** rather than distributing over it; apply it
@@ -1312,6 +1314,49 @@ The reason these are compile-time operators rather than runtime loops: an
 assembled functional has to be **differentiated** afterwards, and `@d` works on
 the term algebra. A sum built by a runtime `for` is code, not a term, so no later
 symbolic step could see inside it.
+
+### Getting a whole listing out — into a `list`, `array`, `dynarray` or `tuple`
+
+**The declared type chooses the shape.** Three surfaces all work — an operator
+result, a written `{...}` literal, and a call to a listing-valued `expr`:
+
+```buchar
+expr F(x) = {x, 2 * x, 3 * x};
+var n: int = 5;
+
+var a: array[float, 3]   = @table[i = 0..2](i);   # operator result
+var b: array[int, 2, 2]  = {{1, 2}, {3, 4}};      # written literal
+var c: list[int]         = F(n);                  # expr reference
+var d: tuple[int, int]   = {7, 8};
+```
+
+**With no annotation you get a nested `list`, and the reason is raggedness.** A
+listing may have rows of different lengths, and no `array[T, n, m]` holds one:
+
+```buchar
+expr diagonal_mischmasch(a) = {{a}, {a + 1, a + 2}, {a + 3, a + 4, a + 5}};
+var rag := diagonal_mischmasch(0);   # list[list[int]], lengths 1, 2, 3
+```
+
+Re-shaping afterwards is explicit, through the ordinary conversion constructors
+(`array[int, 3, 2](lst)`, `list[int](tab)`) — BUCHAR has no implicit conversion
+between collections.
+
+Four rules worth knowing before you rely on this:
+
+- **Ragged lengths are fine; mixed DEPTH is not.** `{1, {2, 3}}` has no element
+  type — no `list[T]` holds both an `int` and a `list[int]` — and is a
+  positioned error.
+- **A ragged listing into a declared `array`/`dynarray` is refused**, because
+  those have fixed extents. Declare a `list`, or convert afterwards.
+- **The leaf type comes from the declaration when there is one.**
+  `array[float, 3] = @table[i = 0..2](i)` gives `0. 1. 2.`, not integers. With
+  no annotation, all-integral leaves infer `int` and anything else `float`.
+- **A listing-valued `expr` call takes only a variable or a number as an
+  argument.** Each element of the result repeats its arguments, so an effectful
+  argument would run more than once — `F(bump())` is refused. Bind it to a
+  variable first. (A scalar `expr` call has no such limit: it substitutes a
+  value lowered exactly once.)
 
 ### `@factor` — the operator that is allowed to fail
 

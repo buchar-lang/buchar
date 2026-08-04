@@ -616,6 +616,141 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
 
 // ── Term → AST ───────────────────────────────────────────────────────────────
 
+// ── BUCHAR/3-2V(c): the shape a listing takes on its way out ─────────────────
+//
+// DG-3-R. A listing has no runtime type of its own, so materialising one means
+// choosing a target. The Symbolic VM runs at `symbolic-eliminate`, before
+// `build-scopes` and `resolve_types`, so it cannot read a declared *type* — but
+// it can read the declaration's TYPE **syntax**, which is enough, and that is
+// what the walk classifies and threads down.
+enum class ListingTarget {
+    None,       // no collection context here: a listing may not escape
+    Standing,   // an `expr` body — stays `{...}` for later instantiation (3-2P)
+    Aggregate,  // declared array/dynarray  -> nested ArrayLiteralASTNode
+    ListOf,     // declared list, or no annotation -> nested ListConstructor
+    Tuple,      // declared tuple -> TupleLiteralASTNode
+};
+
+// A chosen target, plus the declared type node it came from. `typeNode` is
+// carried only for `ListOf`, where the constructor has to name an element type
+// and the declaration's own spelling must win over anything inferred.
+struct ListingTargetSpec {
+    ListingTarget kind = ListingTarget::None;
+    const BaseASTNode* typeNode = nullptr;
+    // The declared LEAF scalar type, found by descending the ELEMENT_TYPE chain.
+    // Empty when the declaration names none — the inferred form, or a `tuple`,
+    // whose elements are heterogeneous by construction.
+    std::string leafTypeName;
+};
+
+// The scalar at the bottom of a collection type's ELEMENT_TYPE chain. The guard
+// bounds a malformed or cyclic type rather than trusting the tree.
+std::string leafElementTypeName(const BaseASTNode* t) {
+    for (int guard = 0; t && guard < 16; ++guard) {
+        if (isNodeType(*t, "PrimitiveTypeASTNode")) return scalarOf(*t, "name");
+        t = childOf(*t, "ELEMENT_TYPE");
+    }
+    return {};
+}
+
+// The facts the rewrite walk carries down.
+//
+// Each of these was added by a different phase and threaded as its own
+// parameter; bundling them means the next one is a field rather than a
+// signature change at every call site.
+struct WalkContext {
+    const DeclScope* scope = nullptr;
+    // `node` is a link in the program's own declaration list
+    // (`ProgramASTNode.DECLS` and the `NEXT` chain below it). It exists only to
+    // give the top-level statement position a name that a symbolic operand list
+    // cannot accidentally answer to; see effectPositionOk.
+    bool topLevelChain = false;
+    const BaseASTNode* enclosingDecl = nullptr;
+    bool insideSymbolicOperand = false;
+    ListingTargetSpec listingTarget;
+    // Inside a `{...}` that an ANCESTOR will materialise as a whole. The walk is
+    // child-first, so without this the inner `{1, 2}` of `{{1, 2}, {3, 4}}` is
+    // converted to an array literal before the outer listing has been read as a
+    // term, and the outer read then fails on a node that is no longer a listing.
+    // Threaded rather than tested locally for the usual reason: the immediate
+    // parent of a nested listing is a SequenceItemASTNode, not the listing.
+    bool insideListingLiteral = false;
+};
+
+// Classify a declaration's TYPE syntax into the shape a listing standing in its
+// VALUE must take (BUCHAR/3-2V(c), DG-3-R).
+//
+// SYNTAX, not types: this runs at `symbolic-eliminate`, before `build-scopes`
+// and `resolve_types`, so the type nodes are all that exist — and they are
+// enough. A null TYPE is the inferred (`:=`) form, which takes the nested-list
+// default, because a listing may be RAGGED — `{{a}, {a+1, a+2}}` is legal and
+// no `array[T, n, m]` holds it — so nested `list` is the only target general
+// enough to be a default. Re-shaping afterwards is the programmer's explicit
+// step through the existing conversion constructors.
+ListingTargetSpec classifyListingTarget(const BaseASTNode* typeNode) {
+    if (!typeNode) return { ListingTarget::ListOf, nullptr, {} };
+    const std::string kind = nodeTypeName(*typeNode);
+    const std::string leaf = leafElementTypeName(childOf(*typeNode, "ELEMENT_TYPE"));
+    if (kind == "ListTypeASTNode")  return { ListingTarget::ListOf, typeNode, leaf };
+    if (kind == "TupleTypeASTNode") return { ListingTarget::Tuple, nullptr, {} };
+    if (kind == "ArrayTypeASTNode" || kind == "StaticArrayTypeASTNode"
+        || kind == "DynArrayTypeASTNode")
+        return { ListingTarget::Aggregate, nullptr, leaf };
+    return { ListingTarget::None, nullptr, {} };
+}
+
+// Would this term print as an integer? Used only to pick the leaf type of an
+// INFERRED nested list, where nothing else says what the elements are.
+//
+// Deliberately narrow. `Pow` is excluded even over integral arguments because
+// this algebra spells division as a negative power, so `Mul(1, Pow(2, -1))` is
+// one half; and a `Sym` or `Call` leaf has a type this pass cannot know, where
+// `float` is the safe answer because the term algebra is doubles throughout.
+bool termIsIntegralNumeric(const TermPtr& t) {
+    if (!t) return false;
+    switch (t->kind) {
+        case TermKind::Num:
+            return std::isfinite(t->number) && std::floor(t->number) == t->number;
+        case TermKind::Add:
+        case TermKind::Mul:
+            for (const auto& a : t->args)
+                if (!termIsIntegralNumeric(a)) return false;
+            return !t->args.empty();
+        default:
+            return false;
+    }
+}
+
+// The nesting depth of a listing, or -1 when the depths are not uniform.
+//
+// Ragged LENGTHS are the whole point — `{{a}, {a+1, a+2}}` is a legal listing,
+// and being unable to hold it is exactly why `array[T, n, m]` is not the
+// default target. Mixed DEPTH is a different thing and has no type at all:
+// `{a, {b, c}}` would need one list holding both a scalar and a list.
+int listingDepth(const TermPtr& t, bool& allIntegral) {
+    if (!isListing(t)) {
+        if (!termIsIntegralNumeric(t)) allIntegral = false;
+        return 0;
+    }
+    if (t->args.empty()) return 1;   // `{}` is an empty list, not a scalar
+    int depth = -1;
+    for (const auto& a : t->args) {
+        const int d = listingDepth(a, allIntegral);
+        if (d < 0) return -1;
+        if (depth < 0) depth = d;
+        else if (depth != d) return -1;
+    }
+    return depth + 1;
+}
+
+// The same depth for a listing already known to be uniform, so the first
+// element is representative.
+int uniformListingDepth(const TermPtr& t) {
+    if (!isListing(t)) return 0;
+    if (t->args.empty()) return 1;
+    return uniformListingDepth(t->args.front()) + 1;
+}
+
 // Everything needed to build a node: which language's types to instantiate, and
 // the source position to blame if one of them is later found wanting.
 struct Synth {
@@ -625,6 +760,13 @@ struct Synth {
     // division the algebra declined to fold must not be demoted to integer
     // arithmetic on the way out (3-2T).
     bool realLiterals = false;
+    // BUCHAR/3-2V(c). `listingType` is the declared type node standing at THIS
+    // nesting level, so a declared `list[float]` is not overwritten by an
+    // inferred `list[int]`; it is null for the inferred form, where
+    // `listingLeafIsInt` decides the leaf instead.
+    ListingTarget listing = ListingTarget::Standing;
+    const BaseASTNode* listingType = nullptr;
+    bool listingLeafIsInt = false;
 };
 
 std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S);
@@ -664,6 +806,104 @@ std::unique_ptr<BaseASTNode> makeIdentifierNode(const std::string& name,
 std::unique_ptr<BaseASTNode> makeStringNode(const std::string& text, const Synth& S) {
     auto node = makeNode("StringLiteralASTNode", S);
     node->setFieldStr("text", text);
+    return node;
+}
+
+// The `SequenceItemASTNode { ITEM, NEXT }` chain that every comma-separated
+// literal in the grammar uses — array, tuple and listing alike, which is why
+// the three listing targets differ only in the node wrapped around it.
+// `elemS` is the CHILD synthesis state, since a nested element may take a
+// different target than its parent.
+std::unique_ptr<BaseASTNode> sequenceChainFromTerms(
+    const std::vector<TermPtr>& elems, const Synth& elemS) {
+    std::unique_ptr<BaseASTNode> head;
+    BaseASTNode* tail = nullptr;
+    for (const auto& e : elems) {
+        auto item = makeNode("SequenceItemASTNode", elemS);
+        item->setField("ITEM", astFromTerm(e, elemS));
+        BaseASTNode* raw = item.get();
+        if (!head) head = std::move(item);
+        else tail->setField("NEXT", item);
+        tail = raw;
+    }
+    return head;
+}
+
+// The `ArgItemASTNode { VALUE, NEXT }` chain, positional (NAME stays null).
+std::unique_ptr<BaseASTNode> argChainFromTerms(const std::vector<TermPtr>& args,
+                                               const Synth& elemS) {
+    std::unique_ptr<BaseASTNode> head;
+    BaseASTNode* tail = nullptr;
+    for (const auto& a : args) {
+        auto item = makeNode("ArgItemASTNode", elemS);
+        item->setField("VALUE", astFromTerm(a, elemS));
+        BaseASTNode* raw = item.get();
+        if (!head) head = std::move(item);
+        else tail->setField("NEXT", item);
+        tail = raw;
+    }
+    return head;
+}
+
+// A copy of a `list[...]` / primitive type node.
+//
+// Deliberately narrow: only the shapes this pass can itself emit are cloned, so
+// an unsupported declared type yields null and the caller falls back to the
+// inferred form rather than half-copying something it does not understand.
+std::unique_ptr<BaseASTNode> cloneListTypeNode(const BaseASTNode& t, const Synth& S) {
+    const std::string kind = nodeTypeName(t);
+    if (kind == "PrimitiveTypeASTNode") {
+        auto node = makeNode("PrimitiveTypeASTNode", S);
+        node->setFieldStr("name", scalarOf(t, "name"));
+        return node;
+    }
+    if (kind == "ListTypeASTNode") {
+        const BaseASTNode* inner = childOf(t, "ELEMENT_TYPE");
+        if (!inner) return nullptr;
+        auto cloned = cloneListTypeNode(*inner, S);
+        if (!cloned) return nullptr;
+        auto node = makeNode("ListTypeASTNode", S);
+        node->setField("ELEMENT_TYPE", cloned);
+        return node;
+    }
+    return nullptr;
+}
+
+// `list[list[...[int|float]]]`, `depth` levels of list over the leaf scalar.
+std::unique_ptr<BaseASTNode> inferredListElemType(int depth, const Synth& S) {
+    auto node = makeNode("PrimitiveTypeASTNode", S);
+    node->setFieldStr("name", S.listingLeafIsInt ? "int" : "float");
+    std::unique_ptr<BaseASTNode> acc = std::move(node);
+    for (int i = 0; i < depth; ++i) {
+        auto wrapper = makeNode("ListTypeASTNode", S);
+        wrapper->setField("ELEMENT_TYPE", acc);
+        acc = std::move(wrapper);
+    }
+    return acc;
+}
+
+// `list[T](e1, …, en)` — NOT the `[e1, …, en]` literal, and the difference is
+// load-bearing rather than stylistic. A nested bracket literal against a
+// declared `list[list[T]]` is a live segfault (BUCHAR/1-10), because the list
+// propagate helper does not recurse into inner literals; the constructor
+// self-types through `hook_buchar_resolve_list_constructor` and lowers
+// correctly. Materialising through the working path is what lets this phase
+// land without 1-10 in front of it.
+std::unique_ptr<BaseASTNode> listConstructorFromTerm(const TermPtr& t, const Synth& S) {
+    auto node = makeNode("ListConstructorASTNode", S);
+
+    // The element type is cloned from the declaration when there is one, so a
+    // declared `list[float]` is not overwritten by an inferred `list[int]`.
+    const BaseASTNode* declInner =
+        S.listingType ? childOf(*S.listingType, "ELEMENT_TYPE") : nullptr;
+    std::unique_ptr<BaseASTNode> elemType;
+    if (declInner) elemType = cloneListTypeNode(*declInner, S);
+    if (!elemType) elemType = inferredListElemType(uniformListingDepth(t) - 1, S);
+    node->setField("ELEMENT_TYPE", elemType);
+
+    Synth ES = S;
+    ES.listingType = declInner;
+    node->setField("ARGS", argChainFromTerms(t->args, ES));
     return node;
 }
 
@@ -749,45 +989,54 @@ std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S) {
         case TermKind::Call: {
             auto node = makeNode("CallASTNode", S);
             node->setField("CALLEE", makeIdentifierNode(t->name, "func_callee", S));
-            // ArgItem chain, positional (NAME stays null).
-            std::unique_ptr<BaseASTNode> head;
-            BaseASTNode* tail = nullptr;
-            for (const auto& a : t->args) {
-                auto item = makeNode("ArgItemASTNode", S);
-                item->setField("VALUE", astFromTerm(a, S));
-                BaseASTNode* raw = item.get();
-                if (!head) head = std::move(item);
-                else tail->setField("NEXT", item);
-                tail = raw;
-            }
-            if (head) node->setField("ARGS", head);
+            if (auto args = argChainFromTerms(t->args, S)) node->setField("ARGS", args);
             return node;
         }
 
-        // A listing materialises back into its own SURFACE — `{a, b, c}` — and
-        // never into a runtime aggregate. That distinction is the whole of
-        // DG-3-I stage (i): a ListingLiteralASTNode carries its own rule that it
-        // may stand only in a symbolic operand or an `expr` body, so building
-        // one here cannot leak a listing into the compiled program. Emitting an
-        // ArrayLiteralASTNode instead would be stage (ii), and it needs an
-        // element type, a choice among `tuple`/`array`/`dynarray`, and a rule
-        // for nesting — none of which this phase decides.
+        // A listing takes one of four shapes, chosen by the target the walk
+        // classified from the declaration's TYPE syntax (BUCHAR/3-2V(c),
+        // DG-3-R). `Standing` is 3-2P's stage-(i) behaviour and stays the
+        // default: the listing materialises back into its own surface,
+        // `{a, b, c}`, which carries its own rule that it may stand only in a
+        // symbolic operand or an `expr` body. The other three are stage (ii).
         //
-        // materialize() reaches this only after deciding a listing is at home at
-        // the site; everywhere else it refuses before any AST is built.
+        // materialize() reaches this only after deciding a listing is at home
+        // at the site; everywhere else it refuses before any AST is built.
         case TermKind::Listing: {
-            auto node = makeNode("ListingLiteralASTNode", S);
-            std::unique_ptr<BaseASTNode> head;
-            BaseASTNode* tail = nullptr;
-            for (const auto& e : t->args) {
-                auto item = makeNode("SequenceItemASTNode", S);
-                item->setField("ITEM", astFromTerm(e, S));
-                BaseASTNode* raw = item.get();
-                if (!head) head = std::move(item);
-                else tail->setField("NEXT", item);
-                tail = raw;
+            switch (S.listing) {
+                case ListingTarget::ListOf:
+                    return listConstructorFromTerm(t, S);
+
+                case ListingTarget::Aggregate: {
+                    // Nested array literals are what a multi-extent
+                    // `array[T, n, m]` / `dynarray` slot already accepts.
+                    auto node = makeNode("ArrayLiteralASTNode", S);
+                    if (auto head = sequenceChainFromTerms(t->args, S))
+                        node->setField("ELEMENTS", head);
+                    return node;
+                }
+
+                case ListingTarget::Tuple: {
+                    // Elements drop to Aggregate: a nested tuple ELEMENT type is
+                    // not readable from the outer TupleTypeASTNode here, and the
+                    // tuple propagate helper already recurses into a nested
+                    // ArrayLiteral for a StaticArray slot. A nested `tuple`
+                    // inside a `tuple` is a stated limitation of this phase.
+                    auto node = makeNode("TupleLiteralASTNode", S);
+                    Synth ES = S;
+                    ES.listing = ListingTarget::Aggregate;
+                    if (auto head = sequenceChainFromTerms(t->args, ES))
+                        node->setField("ELEMENTS", head);
+                    return node;
+                }
+
+                case ListingTarget::None:
+                case ListingTarget::Standing:
+                    break;
             }
-            if (head) node->setField("ELEMENTS", head);
+            auto node = makeNode("ListingLiteralASTNode", S);
+            if (auto head = sequenceChainFromTerms(t->args, S))
+                node->setField("ELEMENTS", head);
             return node;
         }
     }
@@ -892,9 +1141,13 @@ bool rootIsLegal(const BaseASTNode& root, ResultRule rule) {
                 || isNodeType(root, "BinaryOpASTNode")
                 || isNodeType(root, "UnaryOpASTNode")
                 // Reachable only where materialize() has already decided a
-                // listing is at home here (an `expr` body); elsewhere the
-                // listing is refused before any AST is built.
+                // listing is at home here — an `expr` body for the first, a
+                // declared collection type for the other three (3-2V(c));
+                // elsewhere the listing is refused before any AST is built.
                 || isNodeType(root, "ListingLiteralASTNode")
+                || isNodeType(root, "ArrayLiteralASTNode")
+                || isNodeType(root, "TupleLiteralASTNode")
+                || isNodeType(root, "ListConstructorASTNode")
                 || isNodeType(root, "CallASTNode");
         case ResultRule::StringValue:
             // Exactly one class: ordinary semantics types a StringLiteralASTNode
@@ -2989,9 +3242,63 @@ struct RewriteOutcome {
 // Turn a VM result into ordinary AST, enforcing the operator's declared result
 // contract on the way. Both failures here are internal defects: the table and
 // its evaluator are written together in this component.
+// Every listing at a given level has the same length. Ragged listings are legal
+// and useful — they are exactly why nested `list` is the default target — but an
+// `array`/`dynarray` has fixed extents and cannot hold one, so the mismatch has
+// to be a positioned error rather than a silent flatten.
+bool listingIsRectangular(const TermPtr& t) {
+    if (!isListing(t) || t->args.empty()) return true;
+    std::size_t len = 0;
+    bool first = true;
+    for (const auto& a : t->args) {
+        if (!isListing(a)) continue;
+        if (first) { len = a->args.size(); first = false; }
+        else if (a->args.size() != len) return false;
+        if (!listingIsRectangular(a)) return false;
+    }
+    return true;
+}
+
+// Prepare `S` to materialise `listing` into `spec`'s shape, or report why it
+// cannot (BUCHAR/3-2V(c)). Shared by all three surfaces, so one listing obeys
+// one rule and produces one diagnostic wherever it stands. `what` names the
+// site so each message still reads as its own.
+bool prepareListingSynth(const TermPtr& listing, const ListingTargetSpec& spec,
+                         const BaseASTNode& at, VM& C, const std::string& what,
+                         Synth& S) {
+    bool allIntegral = true;
+    if (listingDepth(listing, allIntegral) < 0) {
+        C.error(at, what + " '" + renderText(listing) + "' has elements nested to "
+                    "different depths; a collection's element type is the same at "
+                    "every position, so this listing has no runtime type");
+        return false;
+    }
+    if (spec.kind == ListingTarget::Aggregate && !listingIsRectangular(listing)) {
+        C.error(at, what + " '" + renderText(listing) + "' has rows of different "
+                    "lengths; an 'array' or 'dynarray' is rectangular, so declare "
+                    "a 'list' type here (and convert afterwards with "
+                    "'array[T, n, ...](...)' if a fixed shape is wanted)");
+        return false;
+    }
+    // The leaf scalar. A DECLARED type wins outright; only the inferred form
+    // falls back to what the terms look like.
+    //
+    // `realLiterals` is the 3-2T mechanism reused for a new reason: the term
+    // algebra is doubles, but an integral value renders as `1` with no '.', and
+    // the int-versus-real rule downstream then types it as an INTEGER — so
+    // `array[float, 3] = @table[i = 0..2](i)` rejected its own contents.
+    S.listing = spec.kind;
+    S.listingType = spec.typeNode;
+    S.listingLeafIsInt =
+        spec.leafTypeName.empty() ? allIntegral : (spec.leafTypeName != "float");
+    S.realLiterals = !S.listingLeafIsInt;
+    return true;
+}
+
 RewriteOutcome materialize(const VMResult& r, const OperatorSig& sig,
                            const BaseASTNode& at, VM& C,
-                           bool insideSymbolicOperand, bool inTemplateBody) {
+                           bool insideSymbolicOperand, bool inTemplateBody,
+                           const ListingTargetSpec& target) {
     if (!alternativeMatches(r, sig.result.rule)) {
         C.error(at, "internal error: the Symbolic VM evaluated '@" + sig.name +
                     "' to " + alternativeName(r) + ", but its signature declares "
@@ -3048,11 +3355,23 @@ RewriteOutcome materialize(const VMResult& r, const OperatorSig& sig,
     // materialisation replaces the whole subtree and the standing node goes away
     // with it.
     //
-    // Anywhere else, the listing genuinely has nowhere to go, and that is a
-    // program error reported here and now: one diagnostic, at the operator that
-    // produced the value, naming both repairs.
+    // Anywhere else, the listing either takes a declared shape (stage (ii)) or
+    // genuinely has nowhere to go, which is a program error reported here and
+    // now: one diagnostic, at the operator that produced the value.
+    Synth S{ nodeTypePrefix(at), at.getToken() };
     if (produced && containsListing(*produced)) {
         if (insideSymbolicOperand) return { Rewrite::LeaveStanding, nullptr };
+
+        // Stage (ii): a declared collection type at the site says what shape the
+        // listing takes, and the walk read that from the declaration's TYPE
+        // syntax before descending. Restricted to a listing at the ROOT — a
+        // listing buried inside an `Add` is nonsense that must keep failing.
+        if (target.kind != ListingTarget::None && isListing(*produced)) {
+            if (!prepareListingSynth(*produced, target, at, C,
+                                     "'@" + sig.name + "' evaluates to the listing",
+                                     S))
+                return {};
+        }
         // ... and an `expr` body is the other place a listing is at home. Such a
         // body is never lowered — it is instantiated at each reference — so the
         // listing is not escaping into the program, it is the declaration's
@@ -3064,17 +3383,18 @@ RewriteOutcome materialize(const VMResult& r, const OperatorSig& sig,
         // Without this, `expr g(x) = @table[i = 0..2](i * x);` was rejected while
         // the identical `{0, x, 2 * x}` literal was accepted — an inconsistency
         // rather than a rule, and it blocked every listing-valued declaration.
-        if (!inTemplateBody) {
-        C.error(at, "'@" + sig.name + "' evaluates to the listing '" +
-                    renderText(*produced) + "', and a listing is a compile-time "
-                    "value that cannot become part of the compiled program; "
-                    "select an element with '@part', or take its size with "
-                    "'@length'");
-        return {};
+        else if (!inTemplateBody) {
+            C.error(at, "'@" + sig.name + "' evaluates to the listing '" +
+                        renderText(*produced) + "', and a listing is a "
+                        "compile-time value that cannot become part of the "
+                        "compiled program unless something says what shape it "
+                        "takes; declare the target with a 'list', 'array', "
+                        "'dynarray' or 'tuple' type, or select an element with "
+                        "'@part' or its size with '@length'");
+            return {};
         }
     }
 
-    const Synth S{ nodeTypePrefix(at), at.getToken() };
     std::unique_ptr<BaseASTNode> root;
     if (const auto* alg = std::get_if<AlgebraicResult>(&r))      root = astFromTerm(alg->term, S);
     else if (const auto* tx = std::get_if<TextResult>(&r))       root = makeStringNode(tx->text, S);
@@ -3098,13 +3418,11 @@ RewriteOutcome materialize(const VMResult& r, const OperatorSig& sig,
 // whatever the operator produced. A `LeaveStanding` outcome means the node must
 // stay put — either because a positioned error was recorded, or because this
 // stage deliberately deferred.
-RewriteOutcome evaluate(const BaseASTNode& symNode, VM& C,
-                        const DeclScope* scope, const BaseASTNode* enclosingDecl,
-                        bool insideSymbolicOperand) {
-    const bool inTemplateBody = (enclosingDecl != nullptr);
+RewriteOutcome evaluate(const BaseASTNode& symNode, VM& C, const WalkContext& W) {
+    const bool inTemplateBody = (W.enclosingDecl != nullptr);
     Env env;
-    env.scope = scope;
-    env.enclosingDecl = enclosingDecl;
+    env.scope = W.scope;
+    env.enclosingDecl = W.enclosingDecl;
     VMResult result;
     // Evaluation first: its shape validation is what reports an unknown operator
     // name, so looking the signature up before it would swallow that diagnostic.
@@ -3118,8 +3436,8 @@ RewriteOutcome evaluate(const BaseASTNode& symNode, VM& C,
 
     const OperatorSig* sig = findOperator(scalarOf(symNode, "operation_name"));
     if (!sig) return {};   // unreachable: shape validation rejects unknown names
-    return materialize(result, *sig, symNode, C, insideSymbolicOperand,
-                       inTemplateBody);
+    return materialize(result, *sig, symNode, C, W.insideSymbolicOperand,
+                       inTemplateBody, W.listingTarget);
 }
 
 // ── The rewrite walk ─────────────────────────────────────────────────────────
@@ -3242,16 +3560,99 @@ bool placementOk(bool statementSlot, const BaseASTNode& symNode, VM& C) {
 // (`ProgramASTNode.DECLS` and the `NEXT` chain below it). It exists only to give
 // the top-level statement position a name that a symbolic operand list cannot
 // accidentally answer to; see effectPositionOk.
-void rewrite(BaseASTNode& node, VM& C, const DeclScope* scope,
-             bool topLevelChain, const BaseASTNode* enclosingDecl,
-             bool insideSymbolicOperand) {
+// BUCHAR/3-2V(c): may this call's arguments be substituted as SYNTAX?
+//
+// `inlineDeclaration` substitutes TERMS, so a formal occurring n times
+// reproduces its argument n times. `lower_symbolic_call` instead substitutes a
+// value lowered exactly ONCE — verified by running it: `expr G(x) = x*x + x;`
+// with `G(bump())` calls `bump()` a single time even though `x` occurs three
+// times. Materialising a listing here must not quietly change that guarantee,
+// so only arguments whose duplication cannot be observed are admitted: a bare
+// identifier (a variable read) and a numeric literal.
+//
+// THIS RESTRICTION IS TEMPORARY, AND IT LIVES IN ONE PLACE ON PURPOSE. 3-2R's
+// `@compile` introduces statement splicing, which is exactly the machinery that
+// hoists an arbitrary argument into a temporary; when it lands, this predicate
+// is the single thing it replaces.
+bool callArgumentsAreHoistFree(const BaseASTNode& call) {
+    for (const BaseASTNode* a = childOf(call, "ARGS"); a; a = childOf(*a, "NEXT")) {
+        const BaseASTNode* v = childOf(*a, "VALUE");
+        if (!v) continue;
+        if (!isNodeType(*v, "IdentifierASTNode")
+            && !isNodeType(*v, "NumberLiteralASTNode"))
+            return false;
+    }
+    return true;
+}
+
+// Is this symbolic declaration's body a listing? Cheap and syntactic: 3-2P
+// materialises a listing-valued `expr` body back into its `{...}` surface, so
+// the body node itself answers without evaluating anything — which matters,
+// because the caller asks precisely when it must NOT evaluate.
+bool declBodyIsListing(const SymbolicDecl& decl) {
+    const BaseASTNode* body = decl.body();
+    return body && isNodeType(*body, "ListingLiteralASTNode");
+}
+
+// Surfaces 2 and 3 of BUCHAR/3-2V(c): a listing reaching a declared collection
+// slot as something other than an `@` operator's result — a written `{...}`
+// literal, or a call to a listing-valued `expr`. Returns the replacement node,
+// or null when this child is neither (or cannot be materialised).
+//
+// Routing the `expr` call through the VM here, rather than teaching
+// `lower_symbolic_call` to build an aggregate, is what keeps this phase
+// sem-only: the call node is gone before the dimension-inference hook in
+// `json_hooks.cpp` or anything in lowering ever sees it.
+std::unique_ptr<BaseASTNode> materialiseListingValue(BaseASTNode& child, VM& C,
+                                                     const WalkContext& W) {
+    const bool isLiteral = isNodeType(child, "ListingLiteralASTNode");
+    const bool isCall    = isNodeType(child, "CallASTNode");
+    if (!isLiteral && !isCall) return nullptr;
+
+    Env env;
+    env.scope = W.scope;
+    env.enclosingDecl = W.enclosingDecl;
+
+    if (isCall) {
+        // Only a call to a symbolic `expr` can yield a listing; an ordinary
+        // function or record constructor must be left completely alone.
+        const BaseASTNode* callee = childOf(child, "CALLEE");
+        if (!callee) return nullptr;
+        const SymbolicDecl* decl = nullptr;
+        if (!resolveDeclaration(child, scalarOf(*callee, "name"), C, env, decl)
+            || !decl)
+            return nullptr;
+        // Screened BEFORE evaluating, not after: `termFromAst` would report an
+        // argument it cannot read as a term, and a diagnostic about the inside
+        // of an argument would be the wrong story entirely.
+        if (!callArgumentsAreHoistFree(child)) {
+            if (declBodyIsListing(*decl))
+                C.error(child, "a symbolic expression that yields a listing can "
+                               "only be materialised here when every argument is "
+                               "a variable or a number, because each element of "
+                               "the result repeats its arguments; bind the "
+                               "argument to a variable first");
+            return nullptr;
+        }
+    }
+
+    const TermPtr term = termFromAst(child, C, env, Position::Value);
+    if (!term || !isListing(term)) return nullptr;
+
+    Synth S{ nodeTypePrefix(child), child.getToken() };
+    if (!prepareListingSynth(term, W.listingTarget, child, C, "the listing", S))
+        return nullptr;
+    return astFromTerm(term, S);
+}
+
+void rewrite(BaseASTNode& node, VM& C, WalkContext W) {
     const auto sit = C.scopeOf.find(&node);
-    if (sit != C.scopeOf.end()) scope = sit->second;
+    if (sit != C.scopeOf.end()) W.scope = sit->second;
 
     // Descending into a symbolic declaration makes it the enclosing one for
     // everything below, which is how `@snapshot` inside a body learns whose
     // formals it is saving.
-    if (isNodeType(node, "ExpressionDeclASTNode")) enclosingDecl = &node;
+    if (isNodeType(node, "ExpressionDeclASTNode")) W.enclosingDecl = &node;
 
     const bool isProgram  = isNodeType(node, "ProgramASTNode");
     const bool isSeqItem  = isNodeType(node, "SequenceItemASTNode");
@@ -3263,27 +3664,38 @@ void rewrite(BaseASTNode& node, VM& C, const DeclScope* scope,
     // `@` node is a SequenceItemASTNode, not the operator — so "is my parent
     // symbolic" cannot be asked locally and has to be carried down, exactly as
     // `enclosingDecl` already is.
-    if (isNodeType(node, "SymbolicASTNode")) insideSymbolicOperand = true;
+    if (isNodeType(node, "SymbolicASTNode")) {
+        W.insideSymbolicOperand = true;
+        // A listing standing in an operand is being PASSED, not escaping, so it
+        // must be left standing for the parent to consume as a term. Any target
+        // inherited from an enclosing declaration would materialise it too soon.
+        W.listingTarget = {};
+    }
 
-    // A `{a, b, c}` written where no symbolic operator will ever read it
-    // (BUCHAR/3-2P). Checked HERE rather than by a semantic hook for a
-    // structural reason: the rule is "is this inside something that consumes
-    // listings", and AST nodes carry no parent pointer, so it is only answerable
-    // where the two enclosing facts are already threaded — which is this walk.
+    // A `{a, b, c}` written where nothing will ever read it (BUCHAR/3-2P).
+    // Checked HERE rather than by a semantic hook for a structural reason: the
+    // rule is "is this inside something that consumes listings", and AST nodes
+    // carry no parent pointer, so it is only answerable where the enclosing
+    // facts are already threaded — which is this walk.
     //
-    // The two legal homes are an operator's operand and an `expr` declaration
-    // body. The second is legal because such a body is never lowered: it is
-    // inlined at each reference, and the reference is what has to be legal.
+    // The legal homes are an operator's operand, an `expr` declaration body, and
+    // (3-2V(c)) a declaration whose TYPE says what shape the listing takes. The
+    // second is legal because such a body is never lowered: it is inlined at
+    // each reference, and the reference is what has to be legal. The third is
+    // handled in the field loop below, where the literal can be REPLACED in its
+    // parent; a node cannot replace itself.
     //
     // Without this the node reaches lowering as an unhandled expression and the
     // declaration it initialises silently keeps its zero value —
     // `let bad: float = {1., 2.};` compiled clean and printed 0, which is the
     // silent-wrong-answer shape of 3-2T arriving by a different route.
-    if (isNodeType(node, "ListingLiteralASTNode") && !insideSymbolicOperand &&
-        !enclosingDecl) {
+    if (isNodeType(node, "ListingLiteralASTNode") && !W.insideSymbolicOperand &&
+        !W.enclosingDecl && !W.insideListingLiteral &&
+        W.listingTarget.kind == ListingTarget::None) {
         C.error(node, "a '{...}' listing is a compile-time value and cannot be "
-                      "used as an ordinary expression; it may appear only as the "
-                      "operand of a symbolic '@' operator or as the body of an "
+                      "used as an ordinary expression; give the declaration a "
+                      "'list', 'array', 'dynarray' or 'tuple' type, or use it as "
+                      "the operand of a symbolic '@' operator or the body of an "
                       "'expr' declaration");
         return;
     }
@@ -3306,6 +3718,17 @@ void rewrite(BaseASTNode& node, VM& C, const DeclScope* scope,
             return op == "table" || op == "sum" || op == "product";
         }();
 
+    // A value declaration's TYPE syntax decides what shape a listing standing in
+    // its VALUE takes (3-2V(c), DG-3-R). Read here, where TYPE and VALUE are
+    // sibling children, and threaded into the VALUE subtree only.
+    const bool isValueDecl = isNodeType(node, "LetValueDeclASTNode")
+                          || isNodeType(node, "VarValueDeclASTNode");
+    const bool isGroupedDecl = isNodeType(node, "GroupedValueDeclASTNode");
+    const ListingTargetSpec declTarget =
+        (isValueDecl || isGroupedDecl)
+            ? classifyListingTarget(childOf(node, "TYPE"))
+            : ListingTargetSpec{};
+
     for (const auto& f : node.getFieldDescriptors()) {
         if (f.role != FieldRole::Child) continue;
 
@@ -3314,26 +3737,47 @@ void rewrite(BaseASTNode& node, VM& C, const DeclScope* scope,
 
         if (bindsAnIndex && fieldNameIs(f.name, "operands")) continue;
 
-        const bool childInTopChain =
+        WalkContext CW = W;
+        CW.topLevelChain =
             (isProgram && fieldNameIs(f.name, "decls")) ||
-            (topLevelChain && isSeqItem && fieldNameIs(f.name, "next"));
+            (W.topLevelChain && isSeqItem && fieldNameIs(f.name, "next"));
 
-        rewrite(*child, C, scope, childInTopChain, enclosingDecl,
-                insideSymbolicOperand);
+        if (isValueDecl || isGroupedDecl) {
+            const bool valueSlot = fieldNameIs(f.name, "value")
+                                || fieldNameIs(f.name, "values");
+            CW.listingTarget = valueSlot ? declTarget : ListingTargetSpec{};
+        }
+        if (isNodeType(node, "ListingLiteralASTNode")) CW.insideListingLiteral = true;
+
+        rewrite(*child, C, CW);
+
+        // Surfaces 2 and 3 (3-2V(c)): a listing that is not an `@` operator's
+        // result still has to take the declared shape. Handled here rather than
+        // at the child itself because materialising means REPLACING the node in
+        // its parent's field, which only the parent can do.
+        if (CW.listingTarget.kind != ListingTarget::None &&
+            !CW.insideSymbolicOperand && !CW.insideListingLiteral) {
+            if (auto shaped = materialiseListingValue(*child, C, CW)) {
+                if (C.stage == Stage::Typed) eraseSubtreeFacts(*child, C.sem);
+                node.setField(f.name, shaped);
+                continue;
+            }
+        }
 
         if (!isNodeType(*child, "SymbolicASTNode")) continue;
 
+        // `W`, not `CW`: this asks whether THIS node is a link in the top-level
+        // chain, while `CW.topLevelChain` already answers it for the child.
         const bool statementSlot =
             (isStmtItem && fieldNameIs(f.name, "stmt")) ||
-            (topLevelChain && isSeqItem && fieldNameIs(f.name, "item"));
+            (W.topLevelChain && isSeqItem && fieldNameIs(f.name, "item"));
 
         // Position before evaluation: an operator with a side effect standing in
         // the wrong place must not run, because running it is the thing that
         // would be observed.
         if (!placementOk(statementSlot, *child, C)) continue;
 
-        RewriteOutcome outcome =
-            evaluate(*child, C, scope, enclosingDecl, insideSymbolicOperand);
+        RewriteOutcome outcome = evaluate(*child, C, CW);
 
         switch (outcome.action) {
             case Rewrite::LeaveStanding:
@@ -3389,8 +3833,9 @@ bool SymbolicEliminatePass::run(BaseASTNode& root, ::bucle::passes::ASTPassConte
     VM C(*ctx.sem, Stage::Untyped);
     DeclScope* outer = C.newScope(nullptr);
     buildScopeTree(root, *outer, C);
-    rewrite(root, C, outer, /*topLevelChain=*/false, /*enclosingDecl=*/nullptr,
-            /*insideSymbolicOperand=*/false);
+    WalkContext W;
+    W.scope = outer;
+    rewrite(root, C, W);
     // Report only on diagnostics this pass produced: earlier bridge passes share
     // the same context, and their errors are not this pass's to act on.
     return C.clean();
@@ -3411,8 +3856,9 @@ bool SymbolicRenderPass::run(BaseASTNode& root, ::bucle::passes::ASTPassContext&
     // so the first stage's rewrites are already reflected.
     DeclScope* outer = C.newScope(nullptr);
     buildScopeTree(root, *outer, C);
-    rewrite(root, C, outer, /*topLevelChain=*/false, /*enclosingDecl=*/nullptr,
-            /*insideSymbolicOperand=*/false);
+    WalkContext W;
+    W.scope = outer;
+    rewrite(root, C, W);
     return C.clean();
 }
 
