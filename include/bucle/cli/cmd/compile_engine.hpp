@@ -12,6 +12,8 @@
 #include <optional>
 #include <filesystem>
 
+#include <bucle/compiler/backend/llvm/jit.hpp>
+
 namespace bucle::cli::cmd {
 
 enum class CompileMode { Dynamic, Hardcoded };
@@ -54,8 +56,16 @@ struct CompileOptions {
   bool log_ast_engine   = false;
 };
 
+struct CompiledProgram {
+  std::vector<bucle::llvmutil::InMemoryModule> modules;
+};
+
 /// Returns 0 on success; >0 on error (mirrors parse_engine convention).
 int run_compile(const CompileOptions& opt);
+
+/// Compile exactly one main source and all discovered units into owning LLVM
+/// modules without writing an artifact.
+int compile_to_memory(const CompileOptions& opt, CompiledProgram& out);
 
 } // namespace bucle::cli::cmd
 

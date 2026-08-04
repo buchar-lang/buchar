@@ -1,0 +1,37 @@
+// =============================================
+// File: include\bucle\cli\cmd\run_engine.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#ifndef BUCLE_CLI_CMD_RUN_ENGINE_HPP
+#define BUCLE_CLI_CMD_RUN_ENGINE_HPP
+
+#include <bucle/cli/cmd/compile_engine.hpp>
+
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace bucle::cli::cmd {
+
+struct RunOptions {
+  CompileMode mode = CompileMode::Hardcoded;
+  std::string file;
+  std::optional<std::string> language;
+  std::optional<std::filesystem::path> languages_dir;
+  std::optional<std::string> syntax_file;
+  OptLevel opt = OptLevel::O2;
+  bool verify_bir = true;
+  bool verify_llvm = true;
+  std::vector<std::string> ast_passes;
+  std::vector<std::string> bir_passes;
+  int verbosity = 0;
+};
+
+int run_program(const RunOptions& opt);
+
+} // namespace bucle::cli::cmd
+
+#endif // BUCLE_CLI_CMD_RUN_ENGINE_HPP

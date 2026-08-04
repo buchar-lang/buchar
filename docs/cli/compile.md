@@ -129,6 +129,8 @@ bucle compile --language pascalli --mode dynamic \
 
 ## Related commands
 
+* [`run.md`](./run.md) - compile one program and execute it in memory without
+  emitting a compile artifact
 * [`lex.md`](./lex.md) - inspect tokenization
 * [`parse.md`](./parse.md) - inspect AST construction without full code generation
 * [`gen.md`](./gen.md) - generate AST, semantic, lexer, and parser artifacts

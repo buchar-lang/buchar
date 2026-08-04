@@ -18,6 +18,7 @@ class CaseRun:
     case: CaseSpec
     modes: tuple[str, ...]
     deep: bool = False
+    execution: str = "exe"
 
 
 @dataclass

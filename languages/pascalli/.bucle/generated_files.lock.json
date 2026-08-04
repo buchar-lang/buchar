@@ -369,6 +369,16 @@
       "artifact": "tools",
       "dst": "languages/pascalli/tools/pascalli/commands/parse_command.hpp",
       "src": "out/generated/languages/pascalli/tools/pascalli/commands/parse_command.hpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/pascalli/tools/pascalli/commands/run_command.cpp",
+      "src": "out/generated/languages/pascalli/tools/pascalli/commands/run_command.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/pascalli/tools/pascalli/commands/run_command.hpp",
+      "src": "out/generated/languages/pascalli/tools/pascalli/commands/run_command.hpp"
     }
   ],
   "language": "pascalli",

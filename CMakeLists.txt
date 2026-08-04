@@ -34,6 +34,13 @@ llvm_map_components_to_libnames(llvm_libs_bucle
   TargetParser
 )
 
+# ORC/LLJIT is isolated from ordinary artifact emission so only execution
+# consumers acquire the additional JIT libraries.
+llvm_map_components_to_libnames(llvm_libs_bucle_jit
+  OrcJIT
+  native
+)
+
 # =============================
 # Options
 # =============================
@@ -285,6 +292,7 @@ add_library(bucle_cli_cmd_engines
   src/cli/cmd/lex_engine.cpp
   src/cli/cmd/parse_engine.cpp
   src/cli/cmd/compile_engine.cpp
+  src/cli/cmd/run_engine.cpp
   src/cli/cmd/fmt_engine.cpp
 )
 target_include_directories(bucle_cli_cmd_engines PUBLIC ${BUCLE_INCLUDE_DIR})
@@ -416,6 +424,14 @@ target_link_libraries(bucle_llvmutil PUBLIC
   lldCommon 
   lldCOFF
 )
+
+# ---- LLVM ORC in-memory execution ----
+add_library(bucle_jit STATIC
+  ${BUCLE_SRC_DIR}/compiler/backend/llvm/jit.cpp
+)
+target_include_directories(bucle_jit PUBLIC ${BUCLE_INCLUDE_DIR} ${LLVM_INCLUDE_DIRS})
+target_link_libraries(bucle_jit PUBLIC ${llvm_libs_bucle_jit})
+target_link_libraries(bucle_cli_cmd_engines PUBLIC bucle_jit)
 
 
 # =============================
@@ -808,6 +824,18 @@ if(BUCLE_BUILD_TOOLS)
     ${llvm_libs_bucle}
   )
 
+  # run command (always available; uses shared in-memory compile/JIT engines)
+  add_library(cmd_run OBJECT
+    ${BUCLE_SRC_DIR}/tools/bucle/commands/run_command.cpp
+    ${BUCLE_SRC_DIR}/tools/bucle/commands/run_command.hpp
+  )
+  target_include_directories(cmd_run PRIVATE ${BUCLE_INCLUDE_DIR} ${LLVM_INCLUDE_DIRS})
+  target_link_libraries(cmd_run PRIVATE
+    cxxopts
+    bucle_cli_cmd_engines
+    bucle_jit
+  )
+
   # fmt command (always available; uses bucle_fmt + bucle_cli_cmd_engines)
   add_library(cmd_fmt OBJECT
     ${BUCLE_SRC_DIR}/tools/bucle/commands/fmt_command.cpp
@@ -829,6 +857,7 @@ if(BUCLE_BUILD_TOOLS)
     $<$<BOOL:${_ENABLE_PARSE}>:$<TARGET_OBJECTS:cmd_parse>>
     $<$<BOOL:${_ENABLE_SUBMIT}>:$<TARGET_OBJECTS:cmd_submit>>
     $<TARGET_OBJECTS:cmd_compile>
+    $<TARGET_OBJECTS:cmd_run>
     $<TARGET_OBJECTS:cmd_fmt>
   )
   target_include_directories(bucle PRIVATE ${BUCLE_INCLUDE_DIR})

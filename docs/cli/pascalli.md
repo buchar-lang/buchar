@@ -13,6 +13,7 @@ pascalli <command> --help
 * `lex` — tokenize `.pas` files with the built-in Pascalli lexer
 * `parse` — parse `.pas` files and print the AST
 * `compile` — compile `.pas` files through the full BUCLE pipeline
+* `run` — compile one `.pas` program and execute it in memory through ORC/LLJIT
 * `fmt` — format `.pas` files using the built-in Pascalli formatter
 
 ---
@@ -270,6 +271,7 @@ pascalli fmt --indent-width 4 src/main.pas
 
 ## See also
 
+* [`run.md`](./run.md) — shared `run` behavior, options, and harness integration
 * [`compile.md`](./compile.md) — `bucle compile` reference (includes dynamic mode,
   all flags, and detailed pipeline description)
 * [`parse.md`](./parse.md) — `bucle parse` reference (includes dynamic mode)

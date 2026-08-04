@@ -294,6 +294,16 @@
       "artifact": "tools",
       "dst": "languages/buchar/tools/buchar/commands/parse_command.hpp",
       "src": "out/generated/languages/buchar/tools/buchar/commands/parse_command.hpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/buchar/tools/buchar/commands/run_command.cpp",
+      "src": "out/generated/languages/buchar/tools/buchar/commands/run_command.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/buchar/tools/buchar/commands/run_command.hpp",
+      "src": "out/generated/languages/buchar/tools/buchar/commands/run_command.hpp"
     }
   ],
   "language": "buchar",

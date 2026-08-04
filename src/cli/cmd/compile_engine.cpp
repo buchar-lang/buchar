@@ -51,6 +51,7 @@
 // Need complete types for std::unique_ptr<llvm::LLVMContext/Module> in this TU
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
+#include <llvm/IR/Verifier.h>
 
 
 namespace fs = std::filesystem;
@@ -239,7 +240,8 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
                                const std::string&             baseInputPath,
                                const std::filesystem::path&   semanticContractPath = {},
                                const std::filesystem::path&   loweringContractPath = {},
-                               std::vector<std::string>*      outUnitFilePaths = nullptr)
+                               std::vector<std::string>*      outUnitFilePaths = nullptr,
+                               bucle::llvmutil::InMemoryModule* outModule = nullptr)
 {
   // 1) AST passes
   ::bucle::sem::SemanticExecutionOptions semOpt;
@@ -422,6 +424,16 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
     }
   }
 
+  if (outModule) {
+    if (opt.verify_llvm && llvm::verifyModule(*llmod, &llvm::errs())) {
+      llvm::errs() << "IR verification failed.\n";
+      return 9;
+    }
+    *outModule = bucle::llvmutil::InMemoryModule(std::move(llctx),
+                                                 std::move(llmod));
+    return 0;
+  }
+
   // 6) LLVM pipeline + emission
   bucle::llvmutil::EmitOptions eo;
   eo.kind     = toLlEmit(opt.emit);
@@ -481,7 +493,8 @@ static int compile_one_dynamic(const CompileOptions& opt,
 // -------------------------------------------------------------------------------
 // Main compile function: dynamic or hardcoded path
 // -------------------------------------------------------------------------------
-int run_compile(const CompileOptions& opt) {
+static int run_compile_impl(const CompileOptions& opt,
+                            CompiledProgram* inMemoryProgram) {
   if (opt.files.empty()) {
     std::cerr << "No input files.\n";
     return 1;
@@ -506,15 +519,15 @@ int run_compile(const CompileOptions& opt) {
     const auto& spec = provider->lexer_spec();
 
     // --- EXE path: compile main + all used units to .obj, then link together ---
-    if (opt.emit == EmitKind::EXE) {
+    if (opt.emit == EmitKind::EXE || inMemoryProgram) {
       CompileOptions objOpt = opt;
       objOpt.emit = EmitKind::OBJ;
 
       std::vector<std::string> allObjPaths;
       bool anyFailed = false;
 
-      auto parseAndCompileToObj = [&](const std::string& path,
-                                       std::vector<std::string>* outUnitPaths) -> bool {
+      auto parseAndCompile = [&](const std::string& path,
+                                 std::vector<std::string>* outUnitPaths) -> bool {
         std::unique_ptr<bucle::ast::BaseASTNode> root;
         if (!provider->parse_file_with_spec(path, root, spec)) {
           std::cerr << "Failed to parse: " << path << "\n";
@@ -529,20 +542,31 @@ int run_compile(const CompileOptions& opt) {
           std::cout << "-- AST --\n";
           printAST(*root, p);
         }
-        return run_pipeline_on_ast(*root, *opt.language, objOpt, path, {}, {}, outUnitPaths) == 0;
+        bucle::llvmutil::InMemoryModule module;
+        const int status = run_pipeline_on_ast(
+            *root, *opt.language, objOpt, path, {}, {}, outUnitPaths,
+            inMemoryProgram ? &module : nullptr);
+        if (status != 0) return false;
+        if (inMemoryProgram)
+          inMemoryProgram->modules.push_back(std::move(module));
+        return true;
       };
 
       for (const auto& path : opt.files) {
         std::vector<std::string> unitFilePaths;
-        if (!parseAndCompileToObj(path, &unitFilePaths)) { anyFailed = true; continue; }
-        allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(path, objOpt.output_dir, ".obj"));
+        if (!parseAndCompile(path, &unitFilePaths)) { anyFailed = true; continue; }
+        if (!inMemoryProgram)
+          allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(path, objOpt.output_dir, ".obj"));
 
         for (const auto& unitPath : unitFilePaths) {
-          if (!parseAndCompileToObj(unitPath, nullptr)) { anyFailed = true; continue; }
-          allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(unitPath, objOpt.output_dir, ".obj"));
+          if (!parseAndCompile(unitPath, nullptr)) { anyFailed = true; continue; }
+          if (!inMemoryProgram)
+            allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(unitPath, objOpt.output_dir, ".obj"));
         }
       }
 
+      if (inMemoryProgram)
+        return anyFailed || inMemoryProgram->modules.empty() ? (anyFailed ? 4 : 1) : 0;
       if (anyFailed || allObjPaths.empty()) return anyFailed ? 4 : 1;
 
       const std::string exePath =
@@ -704,7 +728,7 @@ int run_compile(const CompileOptions& opt) {
   if (opt.log_ast_engine) codeParser.setAstEngineLogger(&std::cout, bucle::ast::ASTComputer::LogLevel::Ops);
 
   // --- EXE path: compile main + all used units to .obj, then link together ---
-  if (opt.emit == EmitKind::EXE) {
+  if (opt.emit == EmitKind::EXE || inMemoryProgram) {
     const std::string& langKey = opt.language.value_or("");
     if (langKey.empty()) {
       std::cerr << "Error: --language required for exe emit in dynamic mode.\n";
@@ -731,9 +755,15 @@ int run_compile(const CompileOptions& opt) {
         std::cout << "-- AST --\n";
         printAST(*root, p);
       }
-      return run_pipeline_on_ast(*root, langKey, objOpt, path,
-                                  semanticContractPath, loweringContractPath,
-                                  outUnitPaths) == 0;
+      bucle::llvmutil::InMemoryModule module;
+      const int status = run_pipeline_on_ast(
+          *root, langKey, objOpt, path, semanticContractPath,
+          loweringContractPath, outUnitPaths,
+          inMemoryProgram ? &module : nullptr);
+      if (status != 0) return false;
+      if (inMemoryProgram)
+        inMemoryProgram->modules.push_back(std::move(module));
+      return true;
     };
 
     // Unit files need the hardcoded pipeline: the dynamic JSON sem passes don't
@@ -744,7 +774,8 @@ int run_compile(const CompileOptions& opt) {
     for (const auto& path : opt.files) {
       std::vector<std::string> unitFilePaths;
       if (!parseAndCompileDyn(path, &unitFilePaths)) { anyFailed = true; continue; }
-      allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(path, objOpt.output_dir, ".obj"));
+      if (!inMemoryProgram)
+        allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(path, objOpt.output_dir, ".obj"));
 
       for (const auto& unitPath : unitFilePaths) {
         if (!haveUnitProvider) {
@@ -758,13 +789,21 @@ int run_compile(const CompileOptions& opt) {
         }
         CompileOptions hcOpt = objOpt;
         hcOpt.mode = CompileMode::Hardcoded;  // unit files always via hardcoded sem
-        if (run_pipeline_on_ast(*unitRoot, langKey, hcOpt, unitPath) != 0) {
+        bucle::llvmutil::InMemoryModule module;
+        if (run_pipeline_on_ast(*unitRoot, langKey, hcOpt, unitPath, {}, {},
+                                nullptr,
+                                inMemoryProgram ? &module : nullptr) != 0) {
           anyFailed = true; continue;
         }
-        allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(unitPath, objOpt.output_dir, ".obj"));
+        if (inMemoryProgram)
+          inMemoryProgram->modules.push_back(std::move(module));
+        else
+          allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(unitPath, objOpt.output_dir, ".obj"));
       }
     }
 
+    if (inMemoryProgram)
+      return anyFailed || inMemoryProgram->modules.empty() ? (anyFailed ? 4 : 1) : 0;
     if (anyFailed || allObjPaths.empty()) return anyFailed ? 4 : 1;
     const std::string exePath =
         bucle::cli::fsutil::deriveOutputPath(opt.files[0], opt.output_dir, ".exe");
@@ -777,6 +816,21 @@ int run_compile(const CompileOptions& opt) {
     rc |= compile_one_dynamic(opt, codeParser, path, semanticContractPath, loweringContractPath);
   }
   return rc;
+}
+
+int run_compile(const CompileOptions& opt) {
+  return run_compile_impl(opt, nullptr);
+}
+
+int compile_to_memory(const CompileOptions& opt, CompiledProgram& out) {
+  out.modules.clear();
+  if (opt.files.size() != 1) {
+    std::cerr << "Run requires exactly one input file.\n";
+    return opt.files.empty() ? 1 : 2;
+  }
+  const int status = run_compile_impl(opt, &out);
+  if (status != 0) out.modules.clear();
+  return status;
 }
 
 } // namespace bucle::cli::cmd

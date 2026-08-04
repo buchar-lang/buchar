@@ -38,6 +38,9 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--timings", action="store_true")
     run.add_argument("--deep", action="store_true",
                      help="also compare semantic, BIR, and LLVM artifacts")
+    run.add_argument("--execution", choices=("exe", "jit"), default="exe",
+                     help="execute programs as emitted executables or through "
+                          "'bucle run' ORC/LLJIT (default: exe)")
 
     update = commands.add_parser("update", help="update language golden files")
     update.add_argument("language", choices=LANGUAGES)
@@ -166,7 +169,8 @@ def run_migrated(args: argparse.Namespace, adapter) -> int:
             modes = (("hardcoded", "dynamic")
                      if case.name in parity_cases or relative in parity_cases
                      else ("hardcoded",))
-        runs.append(CaseRun(case, modes, args.deep and args.suite == "compile"))
+        runs.append(CaseRun(case, modes, args.deep and args.suite == "compile",
+                            args.execution))
 
     try:
         jobs = resolve_jobs(args.jobs)
