@@ -4835,11 +4835,18 @@ void impl_buchar_lower_array_construct(
   ValueId buf = C.B.alloca_array_const(elemBir, total,
                                        &C.currentFn->blocks.front(),
                                        C.allocaInsertIdx);
+  auto args = collect_sequence_items(child_field(node, argumentsField));
   // Zero-init an ARC-element buffer so the later decl copy-in sees valid slots.
-  if (::bucle::sem::helpers::transitivelyOwnsArc(elemSemTy))
+  // BUCHAR/1-10: also zero-init when there are NO arguments. Sem treats the
+  // no-argument form as a default-zero target
+  // (buchar_check_collection_ctor_conversion returns early on argCount == 0), but
+  // nothing filled the buffer, so a POD-element `array[int, 3]()` handed the decl
+  // copy whatever the stack held — a silent wrong answer, not a crash. A source
+  // argument always covers the whole buffer (the conversion is length-guarded), so
+  // the memset is confined to the case that needs it.
+  if (::bucle::sem::helpers::transitivelyOwnsArc(elemSemTy) || args.empty())
     C.B.memset(buf, C.B.const_i64(0), C.B.size_of_ty(sem_to_bir_inline(C, semTy)));
 
-  auto args = collect_sequence_items(child_field(node, argumentsField));
   if (const ::bucle::sem::Type* srcColl =
           buchar_single_collection_arg_type(C, args, elemSemTy)) {
     const ::bucle::sem::Type* srcElem =

@@ -1,0 +1,45 @@
+# BUCHAR/1-10, DG-1-10-B: `:=` means infer, and a bracket literal is the one
+# initializer with no self-type to read. It now infers list[list[…[T]]] from its
+# own nesting — one list level per depth — mirroring 3-2V(c)'s whole-listing
+# materialisation, including why the target is a nested `list` and never an
+# `array[T, n, m]`: rows may be ragged.
+let nested := [[1, 2], [3, 4, 5]];
+print(nested.len);        # 2
+print(nested[0].len);     # 2
+print(nested[1].len);     # 3
+print(nested[1][2]);      # 5
+
+# One level infers list[T] as before.
+let flat := [10, 20, 30];
+print(flat.len);          # 3
+print(flat[1]);           # 20
+
+# Three levels.
+let deep := [[[1, 2]], [[3], [4, 5]]];
+print(deep.len);          # 2
+print(deep[1][1][1]);     # 5
+
+# Mixed numeric leaves unify to float when any leaf is real — the same tolerance
+# buchar_list_elem_compatible already grants a DECLARED list, so the inferred and
+# annotated forms accept the same programs and produce the same values.
+var declared: list[float] = [1, 2.5, 3];
+let inferred := [1, 2.5, 3];
+print(declared[0]);       # 1
+print(inferred[0]);       # 1
+print(inferred[1]);       # 2.5
+print(inferred[2]);       # 3
+
+# An inferred list is ARC-owned and released at scope exit like any other.
+def branch(x: int) -> void:
+    if x > 0:
+        let a := [x, x + 1];
+        print(a.len);     # 2
+        print(a[1]);
+    else:
+        let b := [x];
+        print(b.len);     # 1
+    ::
+    return;
+::
+branch(5);
+branch(-2);

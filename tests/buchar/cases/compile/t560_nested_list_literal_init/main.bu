@@ -1,0 +1,52 @@
+# BUCHAR/1-10: a NESTED bracket literal against a declared list[list[T]].
+# `buchar_propagate_list_literal_expected_type` now claims inner literals the way
+# the tuple helper always claimed its own, so each inner literal is typed and
+# `impl_buchar_lower_list_construct` builds a real list for it. Before this the
+# inner literal kept a null resolvedType, lowering produced no value, and an
+# uninitialised slot was appended into an element-ARC list whose runtime marker
+# deep-cloned through the garbage pointer — a segfault from three ordinary lines.
+#
+# Ragged rows are the point: no array[T, n, m] holds this, which is why a nested
+# list is the right target.
+var outer: list[list[int]] = [[1, 2], [3, 4, 5]];
+print(outer.len);         # 2
+print(outer[0].len);      # 2
+print(outer[1].len);      # 3
+print(outer[0][0]);       # 1
+print(outer[1][2]);       # 5
+
+# The same claim runs on an assignment RHS.
+outer = [[7], [8, 9]];
+print(outer.len);         # 2
+print(outer[0][0]);       # 7
+print(outer[1][1]);       # 9
+
+# An empty inner list is a list too, not a scalar.
+var holes: list[list[int]] = [[1], []];
+print(holes[1].len);      # 0
+
+# A grouped declaration shares the same helper.
+var p, q: list[list[int]] = [[1, 2]], [[3, 4]];
+print(p[0][1]);           # 2
+print(q[0][0]);           # 3
+
+# A list-returning function may now return a bracket literal: this reached
+# lowering untyped before, emitting `ret void` against a pointer-returning
+# signature and failing IR verification (SG1).
+def make() -> list[int]:
+    return [11, 22, 33];
+::
+var r: list[int] = make();
+print(r.len);             # 3
+print(r[2]);              # 33
+
+# And a bracket literal may be passed as an argument, which previously produced a
+# BIR call with the argument dropped entirely and crashed LLVM emission.
+def total(v: list[int]) -> int:
+    var sum: int = 0;
+    for i in range(v.len):
+        sum = sum + v[i];
+    ::
+    return sum;
+::
+print(total([4, 5, 6]));  # 15

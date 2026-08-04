@@ -1,0 +1,7 @@
+# BUCHAR/1-10 / SG1: a bracket literal in a slot no propagate helper claims.
+# `buchar_types_compatible` treats a null `actual` as compatible — load-bearing,
+# since many node kinds legitimately carry no resolvedType — so this used to
+# compile clean and silently leave the scalar at its default. The fourth arm
+# reports it at the literal instead, without touching the null policy.
+let bad: float = [1., 2.];
+print(bad);

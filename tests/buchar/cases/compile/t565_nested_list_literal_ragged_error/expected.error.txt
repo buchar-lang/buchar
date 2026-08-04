@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t565_nested_list_literal_ragged_error\main.bu:6:22: error: cannot infer a type for this literal: its elements nest to different depths, so no list holds them; a list element is either a value or a list, never both
+let bad := [1, [2, 3]];
+---------------------^

@@ -1,0 +1,36 @@
+# BUCHAR/1-10 Slice C: the no-argument `array[T, n]()` form.
+# Semantics has always treated it as a default-zero target
+# (buchar_check_collection_ctor_conversion returns early on argCount == 0), but
+# impl_buchar_lower_array_construct zero-initialised the buffer only when the
+# element type transitively owned ARC. A POD-element buffer was therefore handed
+# to the declaration copy as raw stack memory — a silent wrong answer, not a
+# crash, so nothing caught it.
+#
+# `dirty` leaves a recognisable pattern on the stack that `probe` would otherwise
+# read back; without the fix this printed those leftovers instead of zeros.
+def dirty() -> int:
+    var junk: array[int, 8] = [31, 32, 33, 34, 35, 36, 37, 38];
+    return junk[0];
+::
+
+def probe() -> int:
+    var a: array[int, 3] = array[int, 3]();
+    print(a[0]);          # 0
+    print(a[1]);          # 0
+    print(a[2]);          # 0
+    return 0;
+::
+
+print(dirty());           # 31
+print(probe());           # 0
+
+# A source argument still fills the whole buffer, so the memset is confined to
+# the no-argument case and the conversion form is unaffected.
+def convert() -> int:
+    var src: list[int] = [7, 8, 9];
+    var dst: array[int, 3] = array[int, 3](src);
+    print(dst[0]);        # 7
+    print(dst[2]);        # 9
+    return 0;
+::
+print(convert());         # 0

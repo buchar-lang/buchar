@@ -74,6 +74,22 @@ static bool buchar_propagate_list_literal_expected_type(
     const ::bucle::ast::BaseASTNode* valueNode);
 static bool buchar_list_elem_compatible(const ::bucle::sem::Type* argTy,
                                         const ::bucle::sem::Type* elemTy);
+// BUCHAR/1-10: a bracket literal carries no self-type, so a slot no propagate
+// helper claimed must be rejected here rather than let a null `resolvedType`
+// reach lowering — where it becomes a silently dropped call argument, an
+// uninitialised list element, or an `IR verification failed` at a `return`.
+// Returns true when it reported, so the caller skips its generic check.
+static bool buchar_reject_unclaimed_array_literal(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* expected,
+    const ::bucle::ast::BaseASTNode* valueNode);
+// BUCHAR/1-10: infer `list[list[…[T]]]` for a bracket literal standing as the
+// initializer of a type-inferred (`:=`) declaration, and stamp the inferred type
+// on the literal and every nested literal. Null when nothing can be inferred (a
+// diagnostic has then already been reported).
+static const ::bucle::sem::Type* buchar_infer_array_literal_type(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::ast::BaseASTNode* valueNode);
 
 static bool buchar_checked_add(long long lhs, long long rhs, long long& result) {
     if ((rhs > 0 && lhs > std::numeric_limits<long long>::max() - rhs)
@@ -335,6 +351,14 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
                     "plain value; use an explicit function-type annotation");
                 return;
             }
+            // BUCHAR/1-10 (DG-1-10-B): a bracket literal is the one initializer
+            // with no self-type to read, so `:=` must infer one from its shape:
+            // nested `list[list[…[T]]]`, one level per nesting depth. Nested
+            // `list` rather than `array[T, n, m]` because a ragged literal has no
+            // rectangular type — the same reasoning 3-2V(c) settled for `{…}`.
+            // The helper stamps every level, so the lookup below then finds it.
+            if (fwd_nmatch(*valueNode, "ArrayLiteralASTNode"))
+                buchar_infer_array_literal_type(s, valueNode);
             auto vit = s.sem.resolvedType.find(valueNode);
             if (vit != s.sem.resolvedType.end()) t = vit->second;
         }
@@ -452,11 +476,14 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
     // hook_buchar_resolve_symbolic_call on this same node, which phrases the
     // mismatch in terms of the inferred dimension. Running the generic check too
     // would report the same error twice, in weaker words.
+    // BUCHAR/1-10: a bracket literal against a slot no helper claimed (a scalar,
+    // a record, a tuple, …) is a positioned error, not a silent default.
     if (typeNode && valueNode
         && !(fwd_nmatch(*valueNode, "CallASTNode")
              && buchar_callee_is_symbolic_expression(s.sem, *valueNode))
         && !buchar_propagate_tuple_literal_expected_type(s, t, valueNode)
-        && !buchar_propagate_list_literal_expected_type(s, t, valueNode)) {
+        && !buchar_propagate_list_literal_expected_type(s, t, valueNode)
+        && !buchar_reject_unclaimed_array_literal(s, t, valueNode)) {
         auto vit = s.sem.resolvedType.find(valueNode);
         const ::bucle::sem::Type* valueType =
             (vit != s.sem.resolvedType.end()) ? vit->second : nullptr;
@@ -2087,6 +2114,33 @@ static bool buchar_propagate_list_literal_expected_type(
     // Empty literal `[]` → no elements to validate (an empty list).
     for (const auto* elem : collect_seq_items(elemsHead)) {
         if (!elem) continue;
+        // BUCHAR/1-10: a NESTED bracket literal has no self-type either, so it
+        // must be claimed against `T` here — exactly as the tuple helper already
+        // claims its own nested elements. Without this the inner literal keeps a
+        // null `resolvedType`, `impl_buchar_lower_list_construct` self-guards
+        // off and produces no value, and `append_list_elements` then appends an
+        // uninitialised slot into an element-ARC list, whose runtime marker
+        // deep-clones through the garbage pointer: a live segfault.
+        if (fwd_nmatch(*elem, "ArrayLiteralASTNode")) {
+            if (elemTy && elemTy->kind == ::bucle::sem::TypeKind::List) {
+                buchar_propagate_list_literal_expected_type(s, elemTy, elem);
+            } else if (elemTy
+                       && elemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
+                // Mirrors the tuple helper's static-array arm: adopt the declared
+                // element type so the inner literal lowers to the inline [n x T]
+                // buffer, and check leaf count / leaf types at the literal (SG1).
+                buchar_check_static_array_literal(s, elemTy, elem, elem);
+                s.sem.resolvedType[elem] = elemTy;
+            } else {
+                // Any other element type (scalar, record, dynarray, …) has no
+                // bracket-literal construction, so this is a genuine mismatch
+                // that was previously waved through into garbage.
+                s.sem.errors.push_back({elem->getToken().loc, 1,
+                    "list element initializer type does not match '"
+                    + (elemTy ? elemTy->name : std::string("?")) + "'"});
+            }
+            continue;
+        }
         auto it = s.sem.resolvedType.find(elem);
         const ::bucle::sem::Type* elemType =
             (it != s.sem.resolvedType.end()) ? it->second : nullptr;
@@ -2099,6 +2153,44 @@ static bool buchar_propagate_list_literal_expected_type(
     // Type the literal as the declared list so any later reader sees a List
     // rvalue; lowering keys the list-construction path off the declared slot type.
     s.sem.resolvedType[valueNode] = expected;
+    return true;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// buchar_reject_unclaimed_array_literal  (BUCHAR/1-10)
+//
+// The fourth arm. `buchar_types_compatible` treats a null `actual` as compatible
+// — load-bearing across the language, since many node kinds legitimately carry no
+// `resolvedType` — so a bracket literal standing in a slot that neither propagate
+// helper claimed sails through semantics and reaches lowering untyped. What
+// happens next depends only on the site: a scalar slot silently keeps its default,
+// a `return` emits `ret void` against a value-returning signature and fails IR
+// verification, and a call argument is dropped entirely, producing a BIR call with
+// too few operands that crashes LLVM emission. All three are SG1 defects, so the
+// mismatch is reported here, positioned at the literal.
+//
+// Deliberately node-kind-specific rather than a change to the null policy: only an
+// `ArrayLiteralASTNode` is judged, and only against a type no bracket literal can
+// ever build. `error` is excluded so a prior diagnostic does not cascade.
+// ─────────────────────────────────────────────────────────────────────────────
+static bool buchar_reject_unclaimed_array_literal(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* expected,
+    const ::bucle::ast::BaseASTNode* valueNode) {
+    if (!valueNode || !expected) return false;
+    if (!fwd_nmatch(*valueNode, "ArrayLiteralASTNode")) return false;
+    using K = ::bucle::sem::TypeKind;
+    // StaticArray is claimed by buchar_check_static_array_literal at its own
+    // declaration hook; DynArray by the dynarray declaration path; List by the
+    // propagate helper above. Anything else cannot be written as `[ … ]`.
+    if (expected->kind == K::StaticArray || expected->kind == K::DynArray
+        || expected->kind == K::List || expected->kind == K::Error)
+        return false;
+    // ASCII only: every diagnostic reaches an expected.error.txt golden, and no
+    // existing one carries a non-ASCII byte.
+    s.sem.errors.push_back({valueNode->getToken().loc, 1,
+        "a bracket literal cannot initialize '" + expected->name
+        + "': '[...]' builds an array, dynarray, or list"});
     return true;
 }
 
@@ -2170,6 +2262,9 @@ void hook_buchar_resolve_grouped_value_types(::bucle::sem::SemOpState& s) {
         // BUCHAR/LISTLITERALINIT: a bracket-literal initializer against a declared
         // list[T] element of the group is validated (and owned) by the list helper.
         if (buchar_propagate_list_literal_expected_type(s, declaredType, valueNode))
+            continue;
+        // BUCHAR/1-10: …and against any other declared type it is an error.
+        if (buchar_reject_unclaimed_array_literal(s, declaredType, valueNode))
             continue;
         auto vit = s.sem.resolvedType.find(valueNode);
         const ::bucle::sem::Type* valueType =
@@ -2935,6 +3030,149 @@ static const ::bucle::sem::Type* ensureListType(
                              "list<" + elemTy->name + ">");
     t->params.push_back(elemTy);
     return t;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR/1-10, DG-1-10-B: type inference for a bracket literal in the `:=` form.
+//
+// `:=` means infer, so a bracket literal must yield a type from its own shape
+// rather than be excluded. The target is a nested `list`, mirroring 3-2V(c)'s
+// whole-listing materialisation and adopting its governing distinction verbatim.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// The nesting depth of a bracket-literal tree, or -1 when the depths disagree.
+//
+// Mirrors `listingDepth` in symbolic_pass.cpp, and for the same reason: ragged
+// LENGTHS are legal — `[[1], [2, 3]]` is a perfectly good nested list, and being
+// unable to hold one is exactly why nested `list`, not `array[T, n, m]`, is the
+// inferred target. Mixed DEPTH is a different thing and has no type at all:
+// `[1, [2, 3]]` would need a single list holding both a scalar and a list.
+// Leaf expression nodes are collected on the way down, so the element type can be
+// unified from their already-resolved types (this runs post-order, so they exist).
+static int buchar_array_literal_depth(
+    const ::bucle::ast::BaseASTNode* n,
+    std::vector<const ::bucle::ast::BaseASTNode*>& leaves) {
+    if (!n) return -1;
+    if (!fwd_nmatch(*n, "ArrayLiteralASTNode")) {
+        leaves.push_back(n);
+        return 0;
+    }
+    const ::bucle::ast::BaseASTNode* head = nullptr;
+    n->getField("ELEMENTS", head);
+    const auto elems = collect_seq_items(head);
+    if (elems.empty()) return 1;   // `[]` is an empty list, not a scalar
+    int depth = -1;
+    for (const auto* e : elems) {
+        const int d = buchar_array_literal_depth(e, leaves);
+        if (d < 0) return -1;
+        if (depth < 0) depth = d;
+        else if (depth != d) return -1;
+    }
+    return depth + 1;
+}
+
+// The common element type of the collected leaves, or null with `blameOut` set to
+// the leaf that made unification impossible.
+//
+// Identical types unify to themselves. Mixed NUMERIC leaves unify to `float` when
+// any leaf is real and to `int` otherwise — the same numeric tolerance
+// buchar_list_elem_compatible already grants a declared list, so the inferred and
+// annotated forms accept the same programs. Anything else has no common element
+// type; inference stops rather than guess.
+static const ::bucle::sem::Type* buchar_unify_literal_leaf_type(
+    ::bucle::sem::SemOpState& s,
+    const std::vector<const ::bucle::ast::BaseASTNode*>& leaves,
+    const ::bucle::ast::BaseASTNode*& blameOut) {
+    using K = ::bucle::sem::TypeKind;
+    auto isNumeric = [](K k) {
+        return k == K::Integer || k == K::Real || k == K::Longword
+            || k == K::Byte || k == K::Shortint || k == K::Word;
+    };
+    const ::bucle::sem::Type* first = nullptr;
+    const ::bucle::ast::BaseASTNode* disagree = nullptr;
+    bool allNumeric = true;
+    bool anyReal = false;
+    for (const auto* leaf : leaves) {
+        auto it = s.sem.resolvedType.find(leaf);
+        const ::bucle::sem::Type* t =
+            (it != s.sem.resolvedType.end()) ? it->second : nullptr;
+        if (!t || t->kind == K::Error) {
+            blameOut = leaf;
+            return nullptr;
+        }
+        if (isNumeric(t->kind)) {
+            if (t->kind == K::Real) anyReal = true;
+        } else {
+            allNumeric = false;
+        }
+        if (!first) first = t;
+        else if (t != first && !disagree) disagree = leaf;
+    }
+    if (!first) return nullptr;
+    if (!disagree) return first;
+    if (allNumeric)
+        return ::bucle::sem::helpers::ensureBuiltinType(
+            s.sem, anyReal ? "float" : "int");
+    blameOut = disagree;
+    return nullptr;
+}
+
+// Type this literal and every literal nested inside it, one list level per depth.
+// Stamping every level is what matters: `impl_buchar_lower_list_construct`
+// self-guards on `resolvedType` being a List, so an unstamped inner literal would
+// still lower to nothing.
+static void buchar_stamp_nested_list_types(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::ast::BaseASTNode* n,
+    const ::bucle::sem::Type* listTy) {
+    if (!n || !listTy || listTy->kind != ::bucle::sem::TypeKind::List) return;
+    if (!fwd_nmatch(*n, "ArrayLiteralASTNode")) return;
+    s.sem.resolvedType[n] = listTy;
+    ::bucle::sem::helpers::setValueCategory(
+        s.sem, n, ::bucle::sem::ValueCategory::RValue);
+    const ::bucle::sem::Type* inner =
+        listTy->params.empty() ? nullptr : listTy->params[0];
+    const ::bucle::ast::BaseASTNode* head = nullptr;
+    n->getField("ELEMENTS", head);
+    for (const auto* e : collect_seq_items(head))
+        buchar_stamp_nested_list_types(s, e, inner);
+}
+
+static const ::bucle::sem::Type* buchar_infer_array_literal_type(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::ast::BaseASTNode* valueNode) {
+    if (!valueNode || !fwd_nmatch(*valueNode, "ArrayLiteralASTNode"))
+        return nullptr;
+
+    std::vector<const ::bucle::ast::BaseASTNode*> leaves;
+    const int depth = buchar_array_literal_depth(valueNode, leaves);
+    if (depth < 0) {
+        s.sem.errors.push_back({valueNode->getToken().loc, 1,
+            "cannot infer a type for this literal: its elements nest to different "
+            "depths, so no list holds them; a list element is either a value or a "
+            "list, never both"});
+        return nullptr;
+    }
+    if (leaves.empty()) {
+        s.sem.errors.push_back({valueNode->getToken().loc, 1,
+            "cannot infer the element type of an empty literal; annotate the "
+            "declaration instead (for example 'var x: list[int] = [];')"});
+        return nullptr;
+    }
+    const ::bucle::ast::BaseASTNode* blame = nullptr;
+    const ::bucle::sem::Type* leafTy =
+        buchar_unify_literal_leaf_type(s, leaves, blame);
+    if (!leafTy) {
+        s.sem.errors.push_back({(blame ? blame : valueNode)->getToken().loc, 1,
+            "cannot infer a common element type for this literal; annotate the "
+            "declaration instead"});
+        return nullptr;
+    }
+
+    const ::bucle::sem::Type* inferred = leafTy;
+    for (int i = 0; i < depth; ++i) inferred = ensureListType(s.sem, inferred);
+    buchar_stamp_nested_list_types(s, valueNode, inferred);
+    return inferred;
 }
 
 // Element-ARC support gate (follow-up B). Phase B2 supports POD/scalar elements
@@ -5156,6 +5394,9 @@ void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s) {
     // target is validated and owned by the list helper (whole-list value assign).
     if (buchar_propagate_list_literal_expected_type(s, targetType, valueNode))
         return;
+    // BUCHAR/1-10: a bracket-literal RHS against any other target is an error.
+    if (buchar_reject_unclaimed_array_literal(s, targetType, valueNode))
+        return;
     auto valueTypeIt = s.sem.resolvedType.find(valueNode);
     const ::bucle::sem::Type* valueType =
         valueTypeIt == s.sem.resolvedType.end() ? nullptr : valueTypeIt->second;
@@ -5547,6 +5788,15 @@ void hook_buchar_check_return_type(::bucle::sem::SemOpState& s) {
     // tuple return type is fully validated by the propagate helper; when it owns
     // the check, return.
     if (buchar_propagate_tuple_literal_expected_type(s, retType, valueNode))
+        return;
+    // BUCHAR/1-10: the list helper was missing here, so `return [1, 2, 3];` from a
+    // `-> list[int]` function reached lowering untyped and emitted `ret void`
+    // against a pointer-returning signature — an SG1 violation surfacing as
+    // `IR verification failed`. Typing it makes the bracket form lower exactly
+    // like the already-correct `return list[int](1, 2, 3);`.
+    if (buchar_propagate_list_literal_expected_type(s, retType, valueNode))
+        return;
+    if (buchar_reject_unclaimed_array_literal(s, retType, valueNode))
         return;
     auto vit = s.sem.resolvedType.find(valueNode);
     const ::bucle::sem::Type* valueType = (vit != s.sem.resolvedType.end()) ? vit->second : nullptr;
@@ -6188,6 +6438,15 @@ void hook_buchar_validate_call_arguments(::bucle::sem::SemOpState& s) {
         const ::bucle::ast::BaseASTNode* value = args[i];
         if (!value) continue;
         const ::bucle::sem::Type* paramTy = decl->params[paramOffset + i];
+        // BUCHAR/1-10: a bracket-literal argument was the worst face of the
+        // untyped-literal defect — it produced no value, lowering dropped the
+        // argument, and BIR emitted a call with too few operands that
+        // `--verify-bir` accepted and LLVM emission then crashed on. Claim it
+        // against the parameter type (making `f([1,2,3])` lower exactly like
+        // `f(list[int](1,2,3))`), or reject it where no literal can build one.
+        if (buchar_propagate_list_literal_expected_type(s, paramTy, value))
+            continue;
+        if (buchar_reject_unclaimed_array_literal(s, paramTy, value)) continue;
         auto tit = s.sem.resolvedType.find(value);
         const ::bucle::sem::Type* argTy =
             (tit != s.sem.resolvedType.end()) ? tit->second : nullptr;
