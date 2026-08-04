@@ -15,6 +15,7 @@ bucle <command> [options]
 * `lex` — inspect tokenization
 * `parse` — inspect AST construction
 * `compile` — run the full lowering pipeline to BIR / LLVM / executable artifacts
+* `run` — compile one program and execute it in memory through LLVM ORC/LLJIT
 
 ### Preferred workflow
 
@@ -27,6 +28,7 @@ bucle submit --help
 bucle lex --help
 bucle parse --help
 bucle compile --help
+bucle run --help
 ```
 
 ### Command references
@@ -36,6 +38,7 @@ bucle compile --help
 * [`lex.md`](./lex.md)
 * [`parse.md`](./parse.md)
 * [`compile.md`](./compile.md)
+* [`run.md`](./run.md)
 
 ---
 
@@ -51,6 +54,7 @@ operate in hardcoded mode only; no grammar file is required.
 * `lex` — tokenize `.pas` files with the built-in Pascalli lexer
 * `parse` — parse `.pas` files and print the AST
 * `compile` — compile `.pas` files through the full BUCLE pipeline
+* `run` — compile one `.pas` program and execute it in memory
 
 See [`pascalli.md`](./pascalli.md) for the full reference.
 

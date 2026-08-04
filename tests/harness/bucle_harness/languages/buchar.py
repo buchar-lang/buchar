@@ -9,7 +9,8 @@ import time
 
 from ..model import CaseResult, CaseRun, CaseSpec
 from ..deep import GOLDENS as DEEP_GOLDENS, collect as collect_deep
-from ..process import ROOT, find_bucle, norm_text, run_process
+from ..process import (ROOT, find_bucle, norm_text, run_process,
+                       strip_bucle_banner)
 
 
 LANGUAGE = "buchar"
@@ -44,6 +45,7 @@ class ModeResult:
     runtime_rc: int | None = None
     program_output: str = ""
     timed_out: bool = False
+    execution_artifacts_changed: bool = False
     timings: dict[str, float] = field(default_factory=dict)
     operations: dict[str, int] = field(default_factory=dict)
     deep_artifacts: dict[str, str] = field(default_factory=dict)
@@ -98,7 +100,16 @@ def _compile_command(mode: str, source: pathlib.Path,
     return command
 
 
-def _run_mode(case: CaseSpec, mode: str, deep: bool = False) -> ModeResult:
+def _jit_command(mode: str, source: pathlib.Path) -> list[str]:
+    command = [find_bucle(), "run", "--mode", mode, "--language", LANGUAGE]
+    if mode == "dynamic":
+        command += ["--syntax", str(GRAMMAR)]
+    command.append(str(source))
+    return command
+
+
+def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
+              execution: str = "exe") -> ModeResult:
     source = case.path / "main.bu"
     relative = case.path.relative_to(CASES_ROOT)
     output_dir = TMP_ROOT / mode / relative
@@ -139,25 +150,39 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False) -> ModeResult:
     if compile_result.returncode != 0 or (case.path / "compile_only").exists():
         return result
 
-    executable = output_dir / "main.exe"
-    if not executable.exists():
-        result.runtime_rc = -1
-        result.program_output = f"exe not found: {executable}\n"
-        return result
-
     stdin_path = case.path / "stdin.txt"
     stdin_text = stdin_path.read_text(encoding="utf-8") if stdin_path.exists() else None
     run_phase = "program execution"
     run_started = time.perf_counter()
     result.operations[run_phase] = 1
     try:
-        run_result = run_process([str(executable)], stdin_text=stdin_text,
-                                 timeout=EXE_TIMEOUT)
+        if execution == "jit":
+            before = {path.relative_to(output_dir).as_posix()
+                      for path in output_dir.rglob("*") if path.is_file()}
+            run_result = run_process(_jit_command(mode, source),
+                                     stdin_text=stdin_text,
+                                     timeout=EXE_TIMEOUT)
+            after = {path.relative_to(output_dir).as_posix()
+                     for path in output_dir.rglob("*") if path.is_file()}
+            result.execution_artifacts_changed = before != after
+            stdout = strip_bucle_banner(run_result.stdout)
+            compile_lines = len(result.emitted_log.rstrip().splitlines())
+            if compile_lines:
+                stdout = "".join(stdout.splitlines(keepends=True)[compile_lines:])
+        else:
+            executable = output_dir / "main.exe"
+            if not executable.exists():
+                result.runtime_rc = -1
+                result.program_output = f"exe not found: {executable}\n"
+                return result
+            run_result = run_process([str(executable)], stdin_text=stdin_text,
+                                     timeout=EXE_TIMEOUT)
+            stdout = run_result.stdout
         result.runtime_rc = run_result.returncode
         if run_result.returncode == 0:
-            result.program_output = norm_text(run_result.stdout)
+            result.program_output = norm_text(stdout)
         else:
-            result.program_output = norm_text(run_result.stdout + run_result.stderr)
+            result.program_output = norm_text(stdout + run_result.stderr)
     except subprocess.TimeoutExpired:
         result.timed_out = True
     finally:
@@ -230,6 +255,9 @@ def _validate_mode(case: CaseSpec, result: ModeResult,
 
     if result.compile_rc != 0:
         details.append(f"{label} compilation failed: {result.compile_log.strip()}")
+        return False
+    if result.execution_artifacts_changed:
+        details.append(f"{label} JIT execution changed compile artifacts")
         return False
 
     ok = True
@@ -310,7 +338,8 @@ def _validate_parity(case: CaseSpec, results: dict[str, ModeResult],
 
 def run_case(case_run: CaseRun) -> CaseResult:
     started = time.perf_counter()
-    mode_results = {mode: _run_mode(case_run.case, mode, case_run.deep)
+    mode_results = {mode: _run_mode(case_run.case, mode, case_run.deep,
+                                    case_run.execution)
                     for mode in case_run.modes}
     details: list[str] = []
     passed = all(_validate_mode(case_run.case, result, details, case_run.deep)
@@ -340,7 +369,7 @@ def run_case(case_run: CaseRun) -> CaseResult:
     elif (case_run.case.path / "expect_runtime_error").exists():
         markers.append("expected-runtime-error")
     mode_label = ",".join(case_run.modes)
-    suffix = f" ({'; '.join([mode_label, *markers])})"
+    suffix = f" ({'; '.join([mode_label, case_run.execution, *markers])})"
     return CaseResult(case_run.case, passed, suffix, details, timings, operations)
 
 
@@ -377,7 +406,8 @@ def _write_golden(path: pathlib.Path, content: str, write_missing: bool,
 def update_case(case_run: CaseRun, write_missing: bool,
                 force: bool) -> CaseResult:
     started = time.perf_counter()
-    results = {mode: _run_mode(case_run.case, mode, case_run.deep)
+    results = {mode: _run_mode(case_run.case, mode, case_run.deep,
+                               case_run.execution)
                for mode in case_run.modes}
     case = case_run.case
     details: list[str] = []

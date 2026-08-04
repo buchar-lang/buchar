@@ -13,6 +13,7 @@ bubas <command> --help
 * `lex` — tokenize `.bas` files with the built-in BUBAS lexer
 * `parse` — parse `.bas` files and print the AST
 * `compile` — compile `.bas` files through the full BUCLE pipeline
+* `run` — compile one `.bas` program and execute it in memory through ORC/LLJIT
 * `fmt` — format `.bas` files using the built-in BUBAS formatter
 
 ---
@@ -235,6 +236,7 @@ bubas fmt --keyword-case lower src/hello.bas
 
 ## See also
 
+* [`run.md`](./run.md) — shared `run` behavior, options, and harness integration
 * [`compile.md`](./compile.md) — `bucle compile` reference (includes dynamic mode,
   all flags, and detailed pipeline description)
 * [`fmt.md`](./fmt.md) — `bucle fmt` reference (includes `--language` flag and all options)

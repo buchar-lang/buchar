@@ -14,9 +14,11 @@
 #include "../commands/submit_command.hpp"
 #include "../commands/bootstrap_command.hpp"
 #include "../commands/compile_command.hpp"
+#include "../commands/run_command.hpp"
 #include "../commands/fmt_command.hpp"
 
 #include <iostream>
+#include <cstdio>
 #include <vector>
 #include <string>
 
@@ -29,6 +31,7 @@ static void register_all(Registry& reg) {
   reg.add("submit",    &make_submit_command);
   reg.add("bootstrap", &make_bootstrap_command);
   reg.add("compile", &make_compile_command);
+  reg.add("run",     &make_run_command);
   reg.add("fmt",     &make_fmt_command);
 }
 
@@ -43,6 +46,7 @@ int main(int argc, char** argv) {
   //printf("Buchar - BUCHAR's Universal Computational Hammer for Analysis and Research\n");
   //printf("Pascalli - PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation\n");
   printf("Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory\n");
+  std::fflush(stdout);
   Registry reg; register_all(reg);
   if (argc < 2) { print_usage(reg); return 0; }
 

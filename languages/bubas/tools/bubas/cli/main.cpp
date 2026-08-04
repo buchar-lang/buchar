@@ -9,7 +9,9 @@
 #include "../commands/lex_command.hpp"
 #include "../commands/parse_command.hpp"
 #include "../commands/compile_command.hpp"
+#include "../commands/run_command.hpp"
 
+#include <cstdio>
 #include <iostream>
 #include <vector>
 #include <string>
@@ -20,6 +22,7 @@ static void register_all(Registry& reg) {
   reg.add("lex",     &make_lex_command);
   reg.add("parse",   &make_parse_command);
   reg.add("compile", &make_compile_command);
+  reg.add("run",     &make_run_command);
 }
 
 static void print_usage(const Registry& reg) {
@@ -31,6 +34,7 @@ static void print_usage(const Registry& reg) {
 int main(int argc, char** argv) {
   printf("Bubas - BUBAS’s Ultrasimple BUCLE Applied Syntax\n");
   printf("Created as part of the Buchar and Bucle project (c) 1995-2026 North Bohemian Computing Factory\n");
+  std::fflush(stdout);
   Registry reg; register_all(reg);
   if (argc < 2) { print_usage(reg); return 0; }
 

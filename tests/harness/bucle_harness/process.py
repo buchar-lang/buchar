@@ -18,6 +18,15 @@ def norm_text(text: str | None) -> str:
     return ANSI_RE.sub("", text).replace("\r\n", "\n").rstrip() + "\n"
 
 
+def strip_bucle_banner(text: str) -> str:
+    """Remove the fused CLI's two banner lines from captured program output."""
+    lines = text.splitlines(keepends=True)
+    if (len(lines) >= 2 and lines[0].startswith("Bucle - ")
+            and lines[1].startswith("Created as part of the Buchar")):
+        return "".join(lines[2:])
+    return text
+
+
 def find_bucle() -> str:
     configured = (os.environ.get("BUCLE") or os.environ.get("BUCLE_EXE")
                   or os.environ.get("BUCHARDK") or os.environ.get("BUCHARDK_EXE"))

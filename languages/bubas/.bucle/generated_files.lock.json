@@ -224,6 +224,16 @@
       "artifact": "tools",
       "dst": "languages/bubas/tools/bubas/commands/parse_command.hpp",
       "src": "out/generated/languages/bubas/tools/bubas/commands/parse_command.hpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/bubas/tools/bubas/commands/run_command.cpp",
+      "src": "out/generated/languages/bubas/tools/bubas/commands/run_command.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/bubas/tools/bubas/commands/run_command.hpp",
+      "src": "out/generated/languages/bubas/tools/bubas/commands/run_command.hpp"
     }
   ],
   "language": "bubas",

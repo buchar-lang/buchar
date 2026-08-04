@@ -39,6 +39,10 @@ artifacts must match.
 | BUBAS | `python tests/harness/test.py run bubas compile --strategy parity` | compile/runtime outcome and executable stdout |
 | BUCHAR | `python tests/harness/test.py run buchar compile --strategy parity` | compile/runtime outcome, compile log, saved files, and executable stdout |
 
+Add `--execution jit` to perform runtime observations through `bucle run` and
+LLVM ORC/LLJIT instead of launching the emitted executable. Artifact compilation
+and optional deep observations remain active; only the execution backend changes.
+
 Query live totals, marker classes, skips, and numbered-suite high-water marks
 with [Live Repository Inventory](../development/live_repository_inventory.md).
 

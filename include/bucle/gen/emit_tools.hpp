@@ -34,6 +34,8 @@ struct ToolsEmitResult {
 //   {lang}/commands/parse_command.cpp
 //   {lang}/commands/compile_command.hpp
 //   {lang}/commands/compile_command.cpp
+//   {lang}/commands/run_command.hpp
+//   {lang}/commands/run_command.cpp
 bool emit_tools(const ToolsEmitOptions& opt,
                 ToolsEmitResult* result,
                 std::string* err);

@@ -38,6 +38,12 @@ std::string pascal_case(const std::string& text) {
   return out;
 }
 
+std::string upper_case(std::string text) {
+  for (char& ch : text)
+    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+  return text;
+}
+
 bool write_text_file(const fs::path& path, const std::string& body, std::string* err) {
   std::string fsErr;
   if (!::bucle::cli::fsutil::ensure_parent_dir(path, &fsErr)) {
@@ -196,6 +202,35 @@ std::string emit_compile_command_impl(const ToolsEmitOptions& opt) {
   return os.str();
 }
 
+// ---- commands/run_command.hpp ----
+std::string emit_run_command_header(const ToolsEmitOptions& opt) {
+  const std::string relPath = "languages\\" + opt.language + "\\tools\\"
+                              + opt.language + "\\commands\\run_command.hpp";
+  const std::string guard = ::bucle::gen::make_guard(
+      "bucle/langs/" + opt.language + "/tools/run_command.hpp");
+  std::ostringstream os;
+  os << banner(opt, relPath);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::TOOLS_RUN_COMMAND_HEADER,
+         {{"LANG", opt.language}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
+  return os.str();
+}
+
+// ---- commands/run_command.cpp ----
+std::string emit_run_command_impl(const ToolsEmitOptions& opt) {
+  const std::string relPath = "languages\\" + opt.language + "\\tools\\"
+                              + opt.language + "\\commands\\run_command.cpp";
+  std::ostringstream os;
+  os << banner(opt, relPath);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::TOOLS_RUN_COMMAND_IMPL, {
+      {"LANG",        opt.language},
+      {"LANG_UPPER",  upper_case(opt.language)},
+      {"BINARY_NAME", opt.binaryName},
+  });
+  return os.str();
+}
+
 } // namespace
 
 bool emit_tools(const ToolsEmitOptions& opt,
@@ -223,6 +258,8 @@ bool emit_tools(const ToolsEmitOptions& opt,
   const fs::path parCPath  = cmdDir / "parse_command.cpp";
   const fs::path cmpHPath  = cmdDir / "compile_command.hpp";
   const fs::path cmpCPath  = cmdDir / "compile_command.cpp";
+  const fs::path runHPath  = cmdDir / "run_command.hpp";
+  const fs::path runCPath  = cmdDir / "run_command.cpp";
 
   if (!write_text_file(mainPath,  emit_main(opt),                  err)) return false;
   if (!write_text_file(argsPath,  emit_args_header(opt),           err)) return false;
@@ -234,6 +271,8 @@ bool emit_tools(const ToolsEmitOptions& opt,
   if (!write_text_file(parCPath,  emit_parse_command_impl(opt),    err)) return false;
   if (!write_text_file(cmpHPath,  emit_compile_command_header(opt), err)) return false;
   if (!write_text_file(cmpCPath,  emit_compile_command_impl(opt),  err)) return false;
+  if (!write_text_file(runHPath,  emit_run_command_header(opt),     err)) return false;
+  if (!write_text_file(runCPath,  emit_run_command_impl(opt),       err)) return false;
 
   if (result) {
     result->outputs = {
@@ -242,6 +281,7 @@ bool emit_tools(const ToolsEmitOptions& opt,
       lexHPath.string(), lexCPath.string(),
       parHPath.string(), parCPath.string(),
       cmpHPath.string(), cmpCPath.string(),
+      runHPath.string(), runCPath.string(),
     };
   }
   return true;

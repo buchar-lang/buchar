@@ -12,7 +12,7 @@ source text
 -> semantic analysis context
 -> BIR
 -> LLVM IR
--> object / executable
+-> object / executable, or in-memory ORC execution
 ```
 
 Related references:
@@ -34,6 +34,7 @@ Related references:
 * `src/compiler/dyn-lower/`
 * `src/compiler/lowering/bir_to_llvm.cpp`
 * `src/compiler/backend/llvm/pipeline.cpp`
+* `src/compiler/backend/llvm/jit.cpp`
 
 ## Stage Responsibilities
 
@@ -57,7 +58,7 @@ BIR -> LLVM lowering consumes BIR and emits backend artifacts.
 | semantic analysis | AST | `sem::Context` | populate scopes, symbols, types, calls, constants, and value categories |
 | AST -> BIR lowering | AST plus `sem::Context` | `bir::Module` | turn source-oriented AST meaning into execution-oriented BIR |
 | BIR -> LLVM | `bir::Module` | LLVM module | map BIR types, values, blocks, calls, and runtime references to LLVM IR |
-| LLVM pipeline | LLVM module | `.ll`, `.bc`, `.obj`, `.exe`, or `.dll` | verify, optimize where configured, emit, and link |
+| LLVM pipeline | LLVM module | `.ll`, `.bc`, `.obj`, `.exe`, or in-memory code | verify, emit/link, or add program and unit modules to ORC/LLJIT |
 
 ## CLI Ownership
 
@@ -65,7 +66,9 @@ The fused `bucle` CLI is the shared driver for dynamic and hardcoded compile
 modes. Language-specific cut CLIs such as `pascalli` and `buchar` are
 hardcoded entry points and should not expose dynamic compile mode.
 
-`bucle compile` orchestrates the complete path. `bucle lex` and `bucle parse`
+`bucle compile` orchestrates artifact production. `bucle run` reuses the same
+frontend, semantic, BIR, LLVM, runtime-materialization, and unit-compilation
+path, then executes the resulting modules in memory. `bucle lex` and `bucle parse`
 are narrower stage-inspection commands useful for frontend debugging.
 
 ## Mode Parity

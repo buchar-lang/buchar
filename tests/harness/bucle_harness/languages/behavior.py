@@ -8,7 +8,8 @@ import time
 
 from ..model import CaseResult, CaseRun, CaseSpec
 from ..deep import GOLDENS as DEEP_GOLDENS, collect as collect_deep
-from ..process import LANGUAGES_DIR, ROOT, find_bucle, norm_text, run_process
+from ..process import (LANGUAGES_DIR, ROOT, find_bucle, norm_text, run_process,
+                       strip_bucle_banner)
 
 
 @dataclass(frozen=True)
@@ -28,6 +29,7 @@ class ModeResult:
     runtime_rc: int | None = None
     program_output: str = ""
     timed_out: bool = False
+    execution_artifacts_changed: bool = False
     timings: dict[str, float] = field(default_factory=dict)
     operations: dict[str, int] = field(default_factory=dict)
     deep_artifacts: dict[str, str] = field(default_factory=dict)
@@ -76,8 +78,19 @@ class BehaviorAdapter:
         command.append(str(source))
         return command
 
-    def _run_mode(self, case: CaseSpec, mode: str,
-                  deep: bool = False) -> ModeResult:
+    def _jit_command(self, mode: str, source: pathlib.Path) -> list[str]:
+        command = [
+            find_bucle(), "run", "--mode", mode,
+            "--language", self.config.language,
+            "--languages-dir", str(LANGUAGES_DIR),
+        ]
+        if mode == "dynamic":
+            command += ["--syntax", str(self.config.grammar)]
+        command.append(str(source))
+        return command
+
+    def _run_mode(self, case: CaseSpec, mode: str, deep: bool = False,
+                  execution: str = "exe") -> ModeResult:
         source = case.path / f"main.{self.config.extension}"
         relative = case.path.relative_to(self.config.cases_root)
         output_dir = self.tmp_root / mode / relative
@@ -110,22 +123,35 @@ class BehaviorAdapter:
         if compile_result.returncode != 0 or (case.path / "compile_only").exists():
             return result
 
-        executable = output_dir / "main.exe"
-        if not executable.exists():
-            result.runtime_rc = -1
-            result.program_output = f"exe not found: {executable}\n"
-            return result
         stdin_path = case.path / "stdin.txt"
         stdin_text = stdin_path.read_text(encoding="utf-8") if stdin_path.exists() else None
         run_started = time.perf_counter()
         result.operations["program execution"] = 1
         try:
-            run_result = run_process([str(executable)], stdin_text=stdin_text,
-                                     timeout=self.config.timeout)
+            if execution == "jit":
+                before = {path.relative_to(output_dir).as_posix()
+                          for path in output_dir.rglob("*") if path.is_file()}
+                run_result = run_process(
+                    self._jit_command(mode, source), stdin_text=stdin_text,
+                    timeout=self.config.timeout,
+                )
+                after = {path.relative_to(output_dir).as_posix()
+                         for path in output_dir.rglob("*") if path.is_file()}
+                result.execution_artifacts_changed = before != after
+                stdout = strip_bucle_banner(run_result.stdout)
+            else:
+                executable = output_dir / "main.exe"
+                if not executable.exists():
+                    result.runtime_rc = -1
+                    result.program_output = f"exe not found: {executable}\n"
+                    return result
+                run_result = run_process([str(executable)], stdin_text=stdin_text,
+                                         timeout=self.config.timeout)
+                stdout = run_result.stdout
             result.runtime_rc = run_result.returncode
             result.program_output = norm_text(
-                run_result.stdout if run_result.returncode == 0
-                else run_result.stdout + run_result.stderr
+                stdout if run_result.returncode == 0
+                else stdout + run_result.stderr
             )
         except subprocess.TimeoutExpired:
             result.timed_out = True
@@ -165,6 +191,9 @@ class BehaviorAdapter:
         if result.compile_rc != 0:
             details.append(f"{result.mode} compilation failed: "
                            f"{result.compile_output.strip()}")
+            return False
+        if result.execution_artifacts_changed:
+            details.append(f"{result.mode} JIT execution changed compile artifacts")
             return False
         ok = True
         if deep:
@@ -232,7 +261,8 @@ class BehaviorAdapter:
 
     def run_case(self, case_run: CaseRun) -> CaseResult:
         started = time.perf_counter()
-        results = {mode: self._run_mode(case_run.case, mode, case_run.deep)
+        results = {mode: self._run_mode(case_run.case, mode, case_run.deep,
+                                        case_run.execution)
                    for mode in case_run.modes}
         details: list[str] = []
         passed = all(self._validate_mode(case_run.case, result, details,
@@ -262,7 +292,7 @@ class BehaviorAdapter:
             markers.append("expected-error")
         elif (case_run.case.path / "expect_runtime_error").exists():
             markers.append("expected-runtime-error")
-        suffix = f" ({'; '.join([','.join(case_run.modes), *markers])})"
+        suffix = f" ({'; '.join([','.join(case_run.modes), case_run.execution, *markers])})"
         return CaseResult(case_run.case, passed, suffix, details, timings, operations)
 
     @staticmethod
@@ -280,7 +310,8 @@ class BehaviorAdapter:
     def update_case(self, case_run: CaseRun, write_missing: bool,
                     force: bool) -> CaseResult:
         started = time.perf_counter()
-        results = {mode: self._run_mode(case_run.case, mode, case_run.deep)
+        results = {mode: self._run_mode(case_run.case, mode, case_run.deep,
+                                        case_run.execution)
                    for mode in case_run.modes}
         case = case_run.case
         details: list[str] = []
