@@ -1250,6 +1250,74 @@ bool readPartIndex(const BaseASTNode& node, const BaseASTNode& at, VM& C,
     return true;
 }
 
+// ── `@d` over a listing operand: the Jacobian (BUCHAR/3-2V(a), DG-3-Q) ───────
+//
+// The rule is a LAW rather than a convention:
+//
+//     shape(result) = shape(operand) (x) shape(wrt)
+//
+// The result mirrors the OPERAND's structure, with every scalar leaf replaced by
+// the wrt-shaped derivative. So `J[i][j]` is d(F_i)/d(V_j): rows are functions,
+// columns are variables.
+//
+// WHY A LAW AND NOT AN ORDER. It is total, so it reproduces the two cases 3-2P
+// already shipped instead of special-casing them — a scalar operand with a
+// listing `wrt` is exactly the gradient, and a listing operand with a scalar
+// `wrt` is the tangent vector `@d[x](L)` — and it settles nesting with no second
+// rule. The rejected reading, "the leftmost slot is the outermost level", would
+// have given the transpose because the parameter is written left of the operand;
+// it loses because that convention governs REPEATED SLOTS (`@d[x, y]`,
+// `@table[i, j]`), not the rank of a parameter against an operand, and because
+// t549 already sizes a Jacobian's storage `array[float, @length(F), @length(V)]`.
+
+// The number of scalar leaves in a term: one for anything that is not a listing,
+// and the sum over the elements otherwise. Counted rather than assumed, because
+// a listing nests arbitrarily and the size guard below multiplies this.
+std::size_t leafCount(const TermPtr& t) {
+    if (!isListing(t)) return 1;
+    std::size_t n = 0;
+    for (const auto& a : t->args) n += leafCount(a);
+    return n;
+}
+
+// Rebuild `t`'s listing structure with `leaf` applied at every scalar leaf.
+// `path` names the leaf's position for diagnostics ("[1][0]"), and is empty for
+// a scalar operand — which is what keeps the single-expression message exactly
+// as it was. A null return means `leaf` failed and has already reported.
+template <typename LeafFn>
+TermPtr mapListingLeaves(const TermPtr& t, const std::string& path,
+                         LeafFn& leaf) {
+    if (!isListing(t)) return leaf(t, path);
+    std::vector<TermPtr> args;
+    args.reserve(t->args.size());
+    for (std::size_t i = 0; i < t->args.size(); ++i) {
+        TermPtr r = mapListingLeaves(t->args[i],
+                                     path + "[" + std::to_string(i) + "]", leaf);
+        if (!r) return nullptr;
+        args.push_back(std::move(r));
+    }
+    return makeListing(std::move(args));
+}
+
+// The size guard, and the reason `kMaxListingElements` could not simply be
+// reused where it stands. That budget bounds what ONE `@table` produces. `@d` is
+// the first operator that MULTIPLIES two already-legal listings: 4096 functions
+// in 4096 variables is 16M entries, each of which is then simplified — a compile
+// that looks like a hang, which is the failure the 3-2I and 3-2P bounds exist to
+// prevent. Both factors are reported, because "64 x 4096" is what identifies the
+// mistake and a bare limit does not.
+bool checkDerivativeSize(const BaseASTNode& at, VM& C, std::size_t rows,
+                         std::size_t columns) {
+    if (static_cast<double>(rows) * static_cast<double>(columns)
+        <= static_cast<double>(kMaxListingElements))
+        return true;
+    C.error(at, "'@d' would build " + std::to_string(rows) + " x " +
+                std::to_string(columns) + " derivatives, which exceeds the "
+                "limit of " + std::to_string(kMaxListingElements) +
+                " elements in a compile-time listing");
+    return false;
+}
+
 // ── `@substitute`: binding symbols to expressions ────────────────────────────
 
 // Read `@substitute[a = x + 1, b = y]` into the map substituteSymbols wants.
@@ -2516,14 +2584,20 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
 
         // Differentiate `t` by `var`, `order` times, simplifying between orders
         // so the product rule cannot grow the intermediate factorially.
-        const auto derive = [&](TermPtr t, const std::string& var,
-                                int order) -> TermPtr {
+        //
+        // `path` is empty for a scalar operand and names the element otherwise.
+        // Worth the parameter: without it, one declining equation in a system of
+        // nine reports a failure the reader then has to go and find.
+        const auto derive = [&](TermPtr t, const std::string& var, int order,
+                                const std::string& path) -> TermPtr {
             for (int i = 0; i < order && t; ++i) {
                 std::string err;
                 t = differentiate(t, var, err);
                 if (!t) {
-                    C.error(symNode, "'@d' cannot differentiate by '" + var +
-                                     "': " + err);
+                    C.error(symNode, "'@d' cannot differentiate " +
+                                     (path.empty() ? std::string()
+                                                   : "element " + path + " ") +
+                                     "by '" + var + "': " + err);
                     return nullptr;
                 }
                 t = simplify(t);
@@ -2552,11 +2626,13 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
             // a separate parameter is what makes one surface serve both, and it
             // is why `expr grad(f, v) = @d[wrt = v](f);` is dimension-free: the
             // shape of the answer follows the shape of the argument.
-            std::vector<TermPtr> spec_items =
+            const std::vector<TermPtr> spec_items =
                 isListing(spec) ? spec->args : std::vector<TermPtr>{ spec };
 
-            std::vector<TermPtr> results;
-            results.reserve(spec_items.size());
+            // Validated up front rather than inside the map, so a `wrt` that is
+            // not a variable is reported once instead of once per element of the
+            // operand. A NESTED listing of variables has no reading and lands
+            // here too: `wrt` is a flat listing, and its elements are variables.
             for (const TermPtr& v : spec_items) {
                 if (!v || v->kind != TermKind::Sym) {
                     C.error(symNode, "'@d[wrt = ...]' needs a variable or a "
@@ -2564,23 +2640,64 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
                                      renderText(v) + "' is not a variable");
                     return Eval::Failed;
                 }
-                const TermPtr r = derive(operand, v->name, 1);
-                if (!r) return Eval::Failed;
-                results.push_back(r);
             }
+            if (!checkDerivativeSize(symNode, C, leafCount(operand),
+                                     spec_items.size()))
+                return Eval::Failed;
 
-            if (!isListing(spec)) out = AlgebraicResult{ results.front() };
-            else                  out = AlgebraicResult{ makeListing(std::move(results)) };
+            const auto leaf = [&](const TermPtr& e,
+                                  const std::string& path) -> TermPtr {
+                std::vector<TermPtr> row;
+                row.reserve(spec_items.size());
+                for (const TermPtr& v : spec_items) {
+                    const TermPtr r = derive(e, v->name, 1, path);
+                    if (!r) return nullptr;
+                    row.push_back(r);
+                }
+                // The `wrt` SHAPE decides whether a level is added, which is the
+                // second half of the law: a single variable leaves the leaf a
+                // scalar, so `@d[wrt = x](F)` is F's tangent vector rather than a
+                // listing of one-element rows.
+                return isListing(spec) ? makeListing(std::move(row))
+                                       : row.front();
+            };
+
+            const TermPtr result =
+                mapListingLeaves(operand, std::string(), leaf);
+            if (!result) return Eval::Failed;
+            out = AlgebraicResult{ result };
             return Eval::Ok;
         }
 
-        TermPtr result = operand;
+        // Read the orders once, before any differentiation. They do not depend
+        // on the element, so a malformed one is a single diagnostic rather than
+        // one per row.
+        std::vector<std::pair<std::string, int>> steps;
+        steps.reserve(positional.size());
         for (const auto& p : positional) {
             int order = 1;
             if (!readOrder(p, symNode, C, order)) return Eval::Failed;
-            result = derive(result, p.key, order);
-            if (!result) return Eval::Failed;
+            steps.emplace_back(p.key, order);
         }
+        if (!checkDerivativeSize(symNode, C, leafCount(operand), 1))
+            return Eval::Failed;
+
+        // The positional spelling maps too, and that is the law again with a
+        // scalar `wrt`: the result has the operand's shape. Refusing here would
+        // make the two surfaces of one operator accept different operands for no
+        // gain. Mixed partials still apply left to right, now at each leaf.
+        const auto leaf = [&](const TermPtr& e,
+                              const std::string& path) -> TermPtr {
+            TermPtr t = e;
+            for (const auto& s : steps) {
+                t = derive(t, s.first, s.second, path);
+                if (!t) return nullptr;
+            }
+            return t;
+        };
+
+        const TermPtr result = mapListingLeaves(operand, std::string(), leaf);
+        if (!result) return Eval::Failed;
         out = AlgebraicResult{ result };
         return Eval::Ok;
     }

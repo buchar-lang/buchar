@@ -1234,6 +1234,24 @@ expr grad3(v) = @d[wrt = v](f);             # no dimension in the body
 print(@text(grad3({x, y, z})));             # {2 * x, 2 * y, 2 * z}
 ```
 
+**A listing OPERAND differentiates elementwise, and the two together are the
+Jacobian.** One law covers every combination:
+`shape(result) = shape(operand) ⊗ shape(wrt)` — so `J[i][j]` is `∂F_i/∂V_j`,
+**rows are functions and columns are variables**.
+
+```buchar
+expr F(x, y) = {x^2., x*y};
+expr V(x, y) = {x, y};
+
+print(@text(@d[wrt = V(x, y)](F(x, y))));   # {{2 * x, 0}, {y, x}}
+print(@text(@length(@d[wrt = V(x, y)](F(x, y)))));   # 2 — the row count
+print(@text(@d[x](F(x, y))));               # {2 * x, y} — tangent vector
+```
+
+A scalar on either side simply drops that level, which is why the gradient above
+and the tangent vector here are the same rule and not three. Nesting recurses to
+the leaves, and the `wrt` listing stays flat — a listing of *variables*.
+
 Three rules that will otherwise surprise you:
 
 - **Renamed coordinates need the function applied first.** A bare reference
@@ -1279,9 +1297,13 @@ Rules worth knowing before writing any of this:
   `@part` or `@length` to get a value out.
 - **`@part`'s index is an operand, not a parameter** — `@part(L, 1)`, never
   `@part[1]`, because a parameter key must be an identifier.
-- **`@d` and `@integrate` decline a listing** rather than distributing over it.
-  Apply them to an element. `@simplify`, `@substitute`, `@replace` and
-  `@together` do map elementwise.
+- **`@integrate` declines a listing** rather than distributing over it; apply it
+  to an element. `@d`, `@simplify`, `@substitute`, `@replace` and `@together` do
+  map elementwise — `@d` under the law above, which is why it needed a decision
+  rather than a default.
+- **A Jacobian is bounded like any listing.** More than 4096 entries is a
+  positioned error naming both factors, because 4096 rows of derivatives is a
+  compile that looks like a hang.
 - **Empty folds give the identity**: `@sum({})` is `0`, `@product({})` is `1`.
 - **`@sum`/`@product` also take a listing with no index** — `@sum(F)` — which is
   how a `@table` result is folded without naming its index twice.

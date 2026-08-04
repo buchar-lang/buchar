@@ -1,0 +1,25 @@
+# Symbolic VM (3-2V(a)): what `@d` over a listing operand refuses.
+#
+# Two refusals, and they exist for different reasons. One is a BOUND — the
+# Jacobian is the first operator that MULTIPLIES two already-legal listings, so
+# it is the first that can ask for more entries than either operand suggests.
+# The other is a POSITION — an elementwise operator that declines has to say
+# which element declined, or a system of nine equations reports a failure the
+# reader then has to go and find.
+
+# 1. THE SIZE GUARD. `@table[i = 0..63, j = 0..63]` is 4096 leaves, which is
+# exactly what one listing is allowed to hold — and differentiating it by two
+# variables asks for 8192. The bound is reported with BOTH factors, because
+# "4096 x 2" is what identifies the mistake while a bare limit does not.
+#
+# Refusing loudly rather than compiling slowly is the 3-2I and 3-2P precedent:
+# 4096 rows of derivatives, each of them then simplified, is a compile that
+# looks like a hang.
+print(@text(@d[wrt = {x, y}](@table[i = 0..63, j = 0..63](i * x))));
+
+# 2. A leaf with no symbolic derivative names its position. `abs` is the operand
+# element at index 1, and the diagnostic says so instead of reporting a failure
+# somewhere inside a listing. The path is written the way the value is read, so
+# it matches `@part(F, 1)` and `F[1]`.
+expr F(x) = {x^2., abs(x), x};
+print(@text(@d[x](F(x))));

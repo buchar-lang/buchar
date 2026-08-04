@@ -128,12 +128,19 @@ const std::vector<OperatorSig>& table() {
         // A listing value makes it the gradient. That is the whole point: it is
         // what lets `expr grad(f, v) = @d[wrt = v](f);` be written once with no
         // dimension in it, and have the dimension arrive with the argument.
+        //
+        // A listing OPERAND makes it elementwise, and the two combine into the
+        // Jacobian under one law (BUCHAR/3-2V(a), DG-3-Q):
+        // `shape(result) = shape(operand) (x) shape(wrt)`, so `J[i][j]` is
+        // d(F_i)/d(V_j) — rows are functions, columns are variables.
         op("d", algebraicResult(), 1, 1,
            { positional(BinderRule::NoneOrColon, /*required*/false, /*repeatable*/true),
              named("wrt", BinderRule::RequireEq, /*required*/false) },
            "partial derivative; `@d[x]` first order, `@d[x:2]` n-th, "
            "`@d[x:2, y:3]` mixed; `@d[wrt = e]` takes the variable from an "
-           "expression, and a listing of variables gives the gradient"),
+           "expression, a listing of variables gives the gradient, and a listing "
+           "operand differentiates elementwise — the two together are the "
+           "Jacobian"),
 
         // The only row whose parameter may carry a closed range, and therefore
         // the reason `RangeRule::Allowed` exists. The slot is repeatable for

@@ -55,11 +55,14 @@ enum class TermKind {
     // procedure writable without an arity-polymorphic type (DG-3-O).
     //
     // WHAT IS DELIBERATELY NOT TRUE OF IT. It is not an algebraic operand: it
-    // has no sum, no product, no power and no derivative in this cut. Every
-    // arithmetic site below rejects it explicitly rather than distributing over
-    // it, because a silent elementwise reading is exactly the kind of guess a
-    // compiler for numerical models must not make. `@d` over a listing (the
-    // Jacobian) is a deliberate, separately scheduled extension.
+    // has no sum, no product and no power. Every arithmetic site below rejects
+    // it explicitly rather than distributing over it, because a silent
+    // elementwise reading is exactly the kind of guess a compiler for numerical
+    // models must not make. `@d` is the one operation that WAS extended over it
+    // (BUCHAR/3-2V(a), DG-3-Q: `shape(operand) (x) shape(wrt)`, so a listing
+    // operand gives the Jacobian) — and it was extended in the operator, not in
+    // `differentiate()`, so the algebra below still declines a listing on behalf
+    // of `@integrate`, `@limit` and `@series`.
     //
     // It also never materialises (DG-3-I stage (i)): a listing is legal inside
     // the VM and nowhere else, and `astFromTerm` refuses it so the "no symbolic

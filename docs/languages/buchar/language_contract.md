@@ -611,6 +611,8 @@ spelled `@integrate`.
 | `@d[x:2, y:3](expr)` | Mixed partial derivative |
 | `@d[wrt = e](expr)` | Differentiation variable taken from an expression |
 | `@d[wrt = v](expr)` | `v` a listing of variables: the **gradient**, as a listing |
+| `@d[wrt = V](F)` | `F` a listing too: the **Jacobian**, `J[i][j] = ∂F_i/∂V_j` |
+| `@d[x](L)` | A listing operand differentiates elementwise: the tangent vector |
 | `@integrate[x](expr)` | Indefinite integral w.r.t. `x`; no constant of integration |
 | `@integrate[x = a..b](expr)` | Definite integral from `a` to `b` |
 | `@integrate[y = 0..x, x = 0..1](expr)` | Iterated integral; left to right is innermost first |
@@ -1265,7 +1267,7 @@ before `build-scopes`, and an integral value materialises as `3` rather than
 `3.`. `@length` is unrelated to the runtime `len` builtin, which asks a runtime
 question about a runtime value.
 
-#### `@d[wrt = ...]` — a computed variable, and the gradient
+#### `@d[wrt = ...]` — a computed variable, the gradient, and the Jacobian
 
 `@d[x]` takes a **name**, which is what makes the notation read like the
 mathematics — and what makes the variable impossible to compute, since a
@@ -1284,6 +1286,52 @@ It is a separate **named** slot rather than a relaxation of the positional one,
 for two reasons that both matter: the two want *opposite* evaluation times inside
 an `expr` body (below), and `@d[x = a]` on the positional slot is deliberately
 rejected and stays rejected.
+
+**A listing OPERAND is the other half, and one law joins the two**
+(BUCHAR-3-2V(a)):
+
+> `shape(result) = shape(operand) ⊗ shape(wrt)` — the result mirrors the
+> operand's structure, with every scalar leaf replaced by the wrt-shaped
+> derivative.
+
+So `J[i][j]` is `∂F_i/∂V_j`: **rows are functions, columns are variables**.
+
+```buchar
+expr F(x, y) = {x^2., x*y};
+expr V(x, y) = {x, y};
+
+@d[wrt = V(x, y)](F(x, y))     # {{2*x, 0}, {y, x}}   — the Jacobian
+@part(..., 0, 1)               # 0     — d(x^2)/dy, not d(x*y)/dx
+@length(...)                   # 2     — the number of FUNCTIONS
+```
+
+The law is stated rather than an ordering convention because it is **total**, so
+the cases that came first fall out of it instead of being exceptions. A scalar
+operand drops the operand level and leaves the gradient above; a scalar `wrt`
+drops the wrt level and leaves the tangent vector, which is why both `@d`
+spellings accept a listing operand:
+
+```buchar
+@d[wrt = x](F(x, y))        # {2*x, y}     — not {{2*x}, {y}}
+@d[x](F(x, y))              # {2*x, y}     — the positional spelling agrees
+@d[x, y]({x*y, x^2.*y})     # {1, 2*x}     — mixed partials, at each element
+```
+
+Nesting needs no second rule: the map recurses to the leaves, and a ragged
+listing stays ragged rather than being rectangularised. The `wrt` listing itself
+is **flat** — a listing of variables — and a nested one is refused by the same
+diagnostic that refuses any non-variable there.
+
+The alternative reading — *the leftmost slot is the outermost level*, which the
+parameter being written left of the operand suggests — gives the **transpose**.
+It was rejected because that convention governs *repeated slots* (`@d[x, y]`,
+`@table[i, j]`), not the rank of a parameter against an operand, and because a
+Jacobian's storage was already spelled `array[float, @length(F), @length(V)]`.
+
+`@d` is also the first operator that **multiplies** two already-legal listings,
+so it carries its own bound: a result of more than 4096 entries is a positioned
+error naming *both* factors, on the principle that a compile which looks like a
+hang is worse than a refusal.
 
 **A gradient declaration can therefore be dimension-free** — the same late
 binding `expr` already performs for physical dimensions, applied to *count*:
@@ -1376,11 +1424,11 @@ Materialising a whole listing into an `array`, `dynarray` or `tuple` is the
 planned next step and is deliberately not in this cut — it needs an element
 type, a choice among those three targets, and a rule for nesting.
 
-Two operations are **declined rather than distributed**, each with its own
-diagnostic: `@d` over a listing (elementwise differentiation is the Jacobian, a
-separately scheduled feature, not a side effect of adding a value kind) and
-`@integrate` over one. `@simplify`, `@substitute`, `@replace` and `@together`
-*do* map over the elements, because each preserves its own law per element.
+`@integrate` over a listing is **declined rather than distributed**, with its own
+diagnostic. `@simplify`, `@substitute`, `@replace` and `@together` *do* map over
+the elements, because each preserves its own law per element, and since
+BUCHAR-3-2V(a) so does `@d` — under the law below, which is why it is the one
+that needed a decision rather than a default.
 
 An empty listing `{}` is a value, not an error: `@length({})` is `0`, `@sum({})`
 is `0` and `@product({})` is `1`.

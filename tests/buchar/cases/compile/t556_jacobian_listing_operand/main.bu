@@ -1,0 +1,81 @@
+# Symbolic VM (3-2V(a), decision gate DG-3-Q): `@d` over a LISTING OPERAND — the
+# Jacobian.
+#
+# 3-2P shipped one half of this: a listing of VARIABLES in `wrt`, differentiating
+# a scalar, is the gradient (t554). This is the other half, and the rule that
+# joins the two is a LAW rather than a convention:
+#
+#     shape(result) = shape(operand) (x) shape(wrt)
+#
+# The result mirrors the OPERAND's structure, with every scalar leaf replaced by
+# the wrt-shaped derivative. So `J[i][j]` is d(F_i)/d(V_j): rows are functions,
+# columns are variables.
+#
+# WHY A LAW AND NOT AN ORDER. It is total, so the two cases that already shipped
+# fall out of it (sections 3 and 4) instead of being special cases, and nesting
+# needs no second rule. The rejected reading — "the leftmost slot is the
+# outermost level", which the parameter being written left of the operand would
+# suggest — gives the TRANSPOSE. It loses because that convention governs
+# REPEATED SLOTS (`@d[x, y]`, `@table[i, j]`), not the rank of a parameter
+# against an operand, and because t549 already sizes a Jacobian's storage
+# `array[float, @length(F), @length(V)]`.
+
+expr F(x, y) = {x^2., x*y};
+expr V(x, y) = {x, y};
+
+# 1. The Jacobian itself, and the entry that decides the orientation: the row
+# index is the FUNCTION. d(F_0)/d(V_1) is d(x^2)/dy = 0, while d(F_1)/d(V_0) is
+# d(x*y)/dx = y. Under the transpose those two would swap.
+print(@text(@d[wrt = V(x, y)](F(x, y))));
+print(@text(@part(@d[wrt = V(x, y)](F(x, y)), 0, 1)));
+print(@text(@part(@d[wrt = V(x, y)](F(x, y)), 1, 0)));
+
+# 2. A Jacobian is an ordinary nested listing, so everything that reads one
+# composes with it — and an `expr` body may hold it, because such a body is
+# instantiated rather than lowered.
+expr J(x, y) = @d[wrt = V(x, y)](F(x, y));
+print(@text(J(x, y)));
+print(@text(@length(J(x, y))));               # rows: the number of functions
+print(@text(@length(@part(J(x, y), 0))));     # columns: the number of variables
+print(@text(J(x, y)[1][0]));                  # the subscript form agrees
+print(@text(@sum(@part(J(x, y), 1))));
+
+# 3. FIRST DEGENERACY — a scalar operand. The law leaves the operand level out
+# entirely, so this is t554's gradient, unchanged.
+print(@text(@d[wrt = V(x, y)](x^2. + y^2.)));
+
+# 4. SECOND DEGENERACY — a scalar `wrt`. The law leaves the wrt level out, so a
+# vector-valued operand differentiated by one variable is its tangent vector
+# rather than a listing of one-element rows. Both `@d` spellings do this: the
+# positional and the computed surfaces of one operator accept the same operands.
+print(@text(@d[wrt = x](F(x, y))));
+print(@text(@d[x](F(x, y))));
+print(@text(@d[x:2]({x^3., x^2.})));
+print(@text(@d[x, y]({x*y, x^2.*y})));
+
+# 5. NESTING RECURSES TO THE LEAVES, which is what "mirrors the structure" means
+# and is why the law needs no separate rule for it. A ragged listing stays
+# ragged: the operand's shape is reproduced exactly, not rectangularised.
+print(@text(@d[wrt = {x}]({{x^2., x}, {x^3.}})));
+
+# 6. DIMENSION-FREE, the point of the whole listing substrate: the declaration
+# names no count, and the count arrives with the argument — exactly as t554's
+# gradient does. The second call is NON-SQUARE, three functions in two variables,
+# which is where the orientation stops being a matter of taste: 3x2 and 2x3 are
+# not the same value, and only the row-is-a-function reading makes `@length(J)`
+# agree with `@length(G)`.
+expr G(x, y, z) = {x*y, y*z, z*x};
+expr jacG(v)    = @d[wrt = v](G(x, y, z));
+print(@text(jacG({x, y, z})));
+print(@text(jacG({x, z})));
+print(@text(@length(jacG({x, z}))));
+
+# 7. The system may be BUILT rather than written, which is the case that matters
+# for a generated model: nothing below states the number 3.
+expr S(x) = @table[i = 0..2](x^i);
+print(@text(@d[wrt = {x}](S(x))));
+print(@text(@length(@d[wrt = {x}](S(x)))));
+
+# 8. Empty listings stay values rather than becoming errors, on both sides.
+print(@text(@d[wrt = {}](x^2.)));
+print(@text(@d[x]({})));

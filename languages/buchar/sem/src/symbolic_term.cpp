@@ -1100,18 +1100,21 @@ TermPtr differentiate(const TermPtr& t, const std::string& var, std::string& err
             return makeMul({ outer, dinner });   // chain rule
         }
 
-        // DELIBERATELY DECLINED, not distributed (BUCHAR/3-2P). Mapping
-        // `differentiate` over the elements is one line and would give the
-        // Jacobian for free, which is exactly why the refusal has to be
-        // explicit: elementwise `@d` is a real feature with real consequences
-        // for the shape of `derive`, and it was scheduled separately rather
-        // than arriving as a side effect of adding a term kind. Declining names
-        // the extension so the next reader knows this is a boundary, not an
-        // oversight.
+        // STILL DECLINED HERE, and no longer for 3-2P's reason. `@d` over a
+        // listing IS elementwise since 3-2V(a) — but the map lives in the `@d`
+        // arm of `symbolic_pass.cpp`, above this function, precisely so that
+        // this refusal can stay in place for the OTHER callers: the by-parts and
+        // verification steps of `@integrate`, and the L'Hopital and Taylor steps
+        // of `@limit` and `@series`. Each of those differentiates an
+        // intermediate of its own making and would be wrong, not merely
+        // surprising, if handed a listing — a limit of a listing has no meaning
+        // this algebra can supply. Distributing here would give all three a
+        // silent elementwise reading none of them asked for.
         case TermKind::Listing:
-            error = "cannot differentiate a listing; '@d' operates on a single "
-                    "expression, so apply it to an element (with '@part') rather "
-                    "than to the listing as a whole";
+            error = "cannot differentiate a listing here; '@d' maps over the "
+                    "elements of a listing, but the operator that asked for this "
+                    "derivative works on a single expression, so select an "
+                    "element (with '@part') before applying it";
             return nullptr;
     }
     return nullptr;
