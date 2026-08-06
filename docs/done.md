@@ -1,8 +1,195 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
-## BUCHAR/3-2X - `@solve`: the equation solver
+## DOCS/UPDATE-12 - documentation contracts: AI-guide authoring, work tracking, and the BUCHAR guide rewrite
 
 **Commit:** pending (2026-08-06)
+
+Two contracts on one branch. Part A is the AI-guide authoring contract and the
+BUCHAR guide rewrite. Part B restructures the work-tracking documents.
+
+### Part B - work tracking
+
+`docs/todo.md` had reached **1765 lines** while being mandatory reading before
+any code change, so every line was charged to every session. The stated
+hypothesis was that completed-phase wrap-ups caused it. Measurement said
+otherwise: lines strictly inside a `DONE`/`RESOLVED`-marked bullet or heading
+came to **92, about 5%**. The real driver was that `todo.md` carried full phase
+*specifications* — one domain, `BUCHAR-3`, was **657 lines, 37% of the file**.
+Removing stale entries alone would have left 1673 lines and the file would have
+regrown from specification depth.
+
+Result: **1765 → 365 lines (-79%)**, with nothing technical discarded.
+
+Four documents now answer one question each, split by read cost. `todo.md` is
+read every session, so it holds capped queue entries only; `done.md` is searched
+for a named phase and never read whole, so its 16007 lines are free.
+`docs/references/phases/<part>-<code>.md` holds a specification on demand;
+`docs/references/development/phase_index.md` answers which codes are taken.
+
+**The phase index is generated, not written.** Git is the authority because a
+phase *is* its commit: the last 60 commit subjects follow `PART/CODE:` without
+exception, while **230 of 310** `done.md` headings do not follow any single
+convention. The hand-maintained alternative was rejected on measured evidence —
+**44 of the 179** `done.md` entries carrying a **Commit** field still read
+`pending` for work committed long ago. The generator repairs each of those
+silently by preferring the commit it finds, which is the property a third
+hand-written copy could not have.
+
+DT3 is the rule that took the most care. Three different things accumulate
+around a landed phase and only one is disposable: a phase recap (delete —
+`done.md` owns it), a resolved decision gate (move to the owning design
+document), and a **carried-forward finding**, which is a live constraint wearing
+the clothes of closed work. The last is the expensive mistake: "move all
+finished phases away", applied literally, would have deleted the standing
+constraints that bind open work — that a goal ranks candidates rather than
+selecting rewrites, that an operator whose output shape is its product must
+impose that shape itself, that adding a builtin needs three core sites. Those
+were rewritten as constraints on the open phases they bind, under
+*Standing constraints* in `docs/references/phases/buchar-3-2.md`.
+
+Two corrections found on the way, both in the agent policy itself: the
+`<codebasepart>` enumeration omitted **BUCHAR**, although every BUCHAR phase
+branch and commit uses it; and the branch-naming rule never named the commit
+subject form the index depends on. Both are fixed in `AGENTS.md`/`CLAUDE.md`.
+
+**Phase-identity metadata was then exempted from DT5 and repaired.** The first
+cut treated every existing entry as immutable, which left the log accurate but
+unaddressable: **44** entries said `pending` for committed work, **130** carried
+no **Commit** line at all, and only **80 of 310** headings named a phase code.
+The distinction that resolves it is that a heading code, a commit hash, and a
+commit date are *addressing* — they say which commit an entry describes — while
+the body is the record. Git is the authority on the first; nothing is on the
+second.
+
+`tests/docs/sync_done_metadata.py` performs that repair. It never reads an entry
+body, so DT5's immutability is enforced by construction rather than by care, and
+it matches an entry only when its code resolves to exactly one commit.
+
+| | Before | After |
+|---|---|---|
+| `pending` commits | 44 | 19 |
+| Entries with no **Commit** line | 130 | 112 |
+| Headings naming a phase code | 80 | 123 |
+
+The 205 entries left alone are genuinely unmatchable — a heading naming no code
+(`Fast AI booting documentation revision`), or a code no commit subject carries.
+Verified mechanically after the run: **zero non-metadata lines changed**, entry
+count 310 → 310, and record order preserved.
+
+Two findings came out of the repair. Registering a code's first token as an
+alias recovered `3-2E1` and `1-4B`, whose commit subjects carry a
+`follow-up` qualifier the heading omits — but writing that qualified code *into*
+the heading broke the heading's own grammar, so the tool keeps the heading's
+one-token spelling and repairs only the part prefix. And the tool is idempotent:
+a second run reports zero repairs, which is what makes it safe to wire into the
+validator.
+
+DT6 is checked only over the newest 10 `done.md` headings; the unbroken
+conforming run is now 15. Because the log is prepend-only the window walks
+forward by itself.
+
+### Part A - AI-guide authoring
+
+The BUCHAR guide had drifted to **39% prose** against 19% for
+PASCALLI and 20% for BUBAS, and carried all the leakage — phase archaeology,
+design rationale, implementation internals, roadmap sentences — while the other
+two guides measured clean on every check added here. Nothing verified the
+guides, so each phase's author annotated BUCHAR's with that phase's story.
+
+The rewrite also closed a defect that had been recorded twice and fixed
+neither time: **36 declarations spelled `let <name> = <expr>;`**, which does not
+parse — `let_decl_tail` forks on `:` or `:=`, so the bare `=` is a parse error.
+BUCHAR/3-2X recorded nine of them as out-of-scope prose cleanup. The count is
+now **zero**, verified against the whole guide, so the AG6 grammar-truth rule
+landed with the file already conforming rather than as an aspiration.
+
+**Contract.** `docs/references/development/language_ai_guide_authoring.md`
+states AG1-AG8 for every BUCLE language: offline self-containment, snippet-first
+with a prose ceiling, present tense, no roadmap, no rationale or internals,
+grammar truth, fixed skeleton, expected output as snippet comments. It also
+names the three sibling documents that own what the guide must not carry.
+
+**Enforcement.** LA7 in `AGENTS.md` / `CLAUDE.md`, and mechanical checks in
+`tests/docs/validate_agent_docs.py`: phase and decision-gate code patterns,
+roadmap phrases, and the 25% prose ratio. Checks run against prose only —
+fenced blocks and inline code spans are stripped first — so quoting a
+diagnostic the compiler emits stays legal while the same words in a sentence do
+not. The `out of scope` rule is a narrowed regex after a value *going out of
+scope* proved a legitimate lifetime phrase.
+
+**Rewrite.** Prose 605 -> 292 lines (39% -> 22%); snippets retained and grown
+624 -> 804 lines, four missing feature areas added. Total 1518 -> 1327.
+
+**Grammar-truth defects fixed**, all of the class UPDATE-12 identified. The 36
+`let <name> = <expr>;` declarations that do not parse are annotated or `:=`. The
+`Range` section taught `for index in 1 ..< 6`, and `..<` is not a terminal —
+`buchar_expressions.bgsyn` says so in as many words — so the section is gone and
+the `..` closed-bound rule moved into `Principles and rules`. `Keywords` listed
+`expression` and `order`, neither a lexer spelling; both removed. Two keywords
+were filed under the wrong heading in opposite directions: `expr` sat under
+types, where it can never appear, and is now a declaration keyword beside `let`
+and `var`; `record` sat under declarations and is a type.
+
+**Coverage gaps closed against the harness.** A scan of the compile cases found
+four implemented features the guide never mentioned, and one claim in it that
+was false. `with a := 5; b := a + 1:` block scopes (t418, t419), `for v at i, j
+in m:` indexed iteration (t354), `for x in xs where p:` filtering (t350), and
+`for ref x in xs:` mutating iteration (t361) are all executable and now have
+sections. The `ref[T]` type with `ref <lvalue>` (t368), the `ref`/`own`
+parameter modes (t376, t386), and the explicit collection-conversion
+constructors (t389-t399) were likewise absent. The false claim was this phase's
+own: the `for`-header comment in `buchar_statements.bgsyn` still says `at`,
+`where` and `ref` are parsed-and-ignored pending later phases, and the guide was
+edited to match it. The harness proves that comment stale. **The grammar comment
+is the defect that remains**; the guide now follows the cases.
+
+**Symbolic section reduced to examples plus bullets.** Every operator subsection
+is a snippet of uses with the result in a trailing comment, followed by short
+bullets for behaviour a snippet cannot show. It carries 98 bullet lines and 3
+paragraph lines; the paragraphs it replaced ran 6-10 lines each. Unsolicited
+instruction ("Copy this shape rather than inventing one") is gone.
+
+**AG9 added after review: show the likely mistake, do not describe it.** A form
+a reader would plausibly write, carrying the rejection as a trailing comment,
+beats the paragraph that describes the restriction — the worked example is the
+fixed-capacity string, where
+
+```buchar
+var short: string[3] = "123456789";   # error: exceeds capacity 3
+```
+
+replaces three lines of prose about capacity checking, and does it at the exact
+spelling that provokes the diagnostic. The guide now carries 42 such lines, 40
+of them in the symbolic section. Two limits are stated in the contract: the
+rejected form must be one a reader would plausibly write, and the comment says
+what the compiler reports, not why the rule exists. AG9 and AG2 pull together,
+since a demonstrated error is a snippet line rather than a prose line.
+
+The earlier reading of the same instruction — strip every error demonstration —
+was wrong and is reversed here. What was actually unwanted was error spellings
+used as *exposition*, such as three variants of one refusal.
+
+**Ceiling tightened 25% -> 23%** now that restriction prose converts to snippet
+lines. PASCALLI 19.1% and BUBAS 20.9% pass unchanged; BUCHAR sits at 22.0%.
+
+**Validated.** `python tests/docs/validate_agent_docs.py` passes. The new checks
+were calibrated against all three guides before the rewrite: PASCALLI and BUBAS
+pass every one unchanged; BUCHAR tripped six phrases, three patterns and the
+ratio, and now passes.
+
+**Remaining risk.** AG5 and AG6 are not machine-checkable and rest on review.
+Snippet compilation against the real parser is the natural successor and is not
+in this cut, so a future non-parsing snippet is still caught only by eye — and
+the coverage scan above was manual, so a feature with cases but no guide section
+can still appear. The stale `for`-header comment in `buchar_statements.bgsyn` is
+uncorrected: this phase is documentation-only and the comment is compiler
+source. BUCHAR sits at 24% prose against a 25% ceiling, so the next feature to
+need explanation will trip AG2; the contract now states the remedy is to move
+behaviour into a snippet, never to delete it.
+
+## BUCHAR/3-2X - `@solve`: the equation solver
+
+**Commit:** `e50e7dbc` (2026-08-06)
 
 The operator that turns an assembled model into emitted code. With 3-2V(a)'s
 Jacobian already available, `@solve` closes the loop: the tangent solve of a
@@ -185,7 +372,7 @@ the other nine were left alone as out-of-scope prose cleanup.
 
 ## BUCHAR/1-10 - the aggregate-literal helpers do not recurse
 
-**Commit:** pending (2026-08-04)
+**Commit:** `0133cb4d` (2026-08-04)
 
 A user-reachable segfault split out of 3-2V(c), which sidestepped it by
 materialising through `ListConstructorASTNode`. The entry recorded two faces.
@@ -298,7 +485,7 @@ BIR arity check would have caught it earlier.
 
 ## CLI/RUN-COMMAND - In-memory whole-program execution with LLVM ORC/LLJIT
 
-**Commit:** pending (2026-08-04)
+**Commit:** `3644a059` (2026-08-05)
 
 Added `run` to `bucle`, `buchar`, `pascalli`, and `bubas`. The command compiles
 one main source plus discovered units through the existing semantic/BIR/LLVM
@@ -357,7 +544,7 @@ heap-trace linkage are not implemented.
 
 ## BUCHAR/3-2V(c) - DG-3-I stage (ii): materialising a whole listing
 
-**Commit:** pending (2026-08-04)
+**Commit:** `d8f9070d` (2026-08-04)
 
 The last consumer 3-2P left out. A listing has no runtime type of its own, so
 materialising one means choosing a shape — and the roadmap's three open
@@ -472,7 +659,7 @@ compiles.
 
 ## BUCHAR/3-2V(a) - `@d` over a listing operand: the Jacobian
 
-**Commit:** pending (2026-08-04)
+**Commit:** `1fc13e13` (2026-08-04)
 
 The half of 3-2P that was deliberately left out. 3-2P shipped the gradient — a
 listing of *variables* in `wrt`, differentiating a scalar — and declined a
@@ -572,9 +759,9 @@ the size guard counts leaves before simplification, so a Jacobian just under the
 bound whose entries expand under the product rule is still bounded by nothing but
 `simplify` itself — the same exposure every other listing operator has today.
 
-## BUCHAR/3-2P — compile-time listings: `{...}`, `@table`, `@sum`, `@product`, `@part`, `@length`
+## BUCHAR/3-2P - compile-time listings: `{...}`, `@table`, `@sum`, `@product`, `@part`, `@length`
 
-**Commit:** pending (2026-08-03)
+**Commit:** `f59af16f` (2026-08-04)
 
 Landed at the scope the developer selected: the substrate plus the five
 operators, stage (i) containment, and deliberately no `@d`-over-a-listing and no
@@ -841,9 +1028,9 @@ the one path on which the two deferral mechanisms could interact. `@d` and
 `@integrate` decline a listing rather than distributing, by design — 3-2V(a) is
 where that is reconsidered.
 
-## BUCHAR/3-2L — `@integrate`, and the definite integral over a variable region
+## BUCHAR/3-2L - `@integrate`, and the definite integral over a variable region
 
-**Commit:** pending (2026-08-03)
+**Commit:** `b25bd88a` (2026-08-03)
 
 Landed as scoped. Three gate questions were resolved before any edit, and a
 fourth arrived from the developer mid-roadmap and changed the specification.
@@ -969,9 +1156,9 @@ is belt-and-braces rather than load-bearing today and would become load-bearing
 if a future rule broke the degree argument. `ln(u)` carries no absolute value,
 so an antiderivative crossing a zero of `u` is valid only on one side.
 
-## BUCHAR/3-2K — `@factor`, scoped
+## BUCHAR/3-2K - `@factor`, scoped
 
-**Commit:** pending (2026-08-03)
+**Commit:** `b73fcb92` (2026-08-03)
 
 Landed as specified. Two contract questions the roadmap left open were taken to
 a decision gate before any edit, and both answers shaped the implementation
@@ -1084,9 +1271,9 @@ factors the operand's polynomial view and does not walk into call arguments — 
 search rather than reporting one, so a factorisation lost to a coefficient
 overflow is indistinguishable at the surface from one that does not exist.
 
-## BUCHAR/3-2T — `simplify` must not fabricate a non-finite value
+## BUCHAR/3-2T - `simplify` must not fabricate a non-finite value
 
-**Commit:** pending (2026-08-03)
+**Commit:** `85b37b64` (2026-08-03)
 
 Recorded on 2026-08-02 as a deferred half of 3-2J and scheduled a day later. The
 entry described it as an annihilation guard; measuring before scheduling turned
@@ -1204,9 +1391,9 @@ against overflow, on the argument that DG-3-N is the backstop for anything that
 leaks from a path `simplify` does not own; that backstop is now proven by
 construction but not by a test, since no input was found that reaches it.
 
-## BUCHAR/3-2S — `@numerator`, `@denominator`, `@together`
+## BUCHAR/3-2S - `@numerator`, `@denominator`, `@together`
 
-**Commit:** pending (2026-08-03)
+**Commit:** `44572a4d` (2026-08-03)
 
 Split out of 3-2J on 2026-08-02 as a pair of near-free operators, and **widened
 at planning time to three**: `@together` was added on the developer's objection
@@ -1323,9 +1510,9 @@ to be surprised by, and it is mitigated by documentation rather than by code. It
 shares a root cause with 3-2T (`simplifyMul`'s eager annihilation), which
 remains unscheduled.
 
-## BUCHAR/3-2J — `@limit`, `@series`, and folding as a back-end obligation
+## BUCHAR/3-2J - `@limit`, `@series`, and folding as a back-end obligation
 
-**Commit:** pending (2026-08-02)
+**Commit:** `9f01fda7` (2026-08-02)
 
 Objective (7). Planned as one small phase — repeated `differentiate` plus
 `@substitute` at the point — and restructured into two stages on contact,
@@ -1494,9 +1681,9 @@ mathematics requires; the cap of 24 is comfortable for the orders physical code
 uses (`n <= 6`) but is not a proof for arbitrary input. Truncated power-series
 arithmetic remains the recorded upgrade if a case ever needs it.
 
-## BUCHAR/3-2I — the pattern matcher, `@replace`, and the functional identities
+## BUCHAR/3-2I - the pattern matcher, `@replace`, and the functional identities
 
-**Commit:** pending (2026-08-02)
+**Commit:** `50b1b821` (2026-08-02)
 
 Objective (5), and the half of objective (1) that 3-2F left standing. Two
 deliverables that the plan expected to share one mechanism and, on contact, did
@@ -1660,9 +1847,9 @@ returns. Only an exponent of exactly `2` participates in the identity:
 fourth-power rule would have to earn its own place rather than being folded into
 this one.
 
-## BUCHAR/1-7 — a program's top level is program-lifetime storage
+## BUCHAR/1-7 - a program's top level is program-lifetime storage
 
-**Commit:** pending (2026-08-02)
+**Commit:** `a8612901` (2026-08-02)
 
 A `def` that read a `let`/`var` declared at program top level returned
 uninitialised memory: no diagnostic, no crash, exit 0, identical in both modes.
@@ -1803,9 +1990,9 @@ capture walk follows nested symbolic calls with a visited set, so a mutually
 recursive pair terminates, but it reports against the outermost expansion site
 only.
 
-## HARN-3 — Unified, campaign-oriented, parallel language test harness
+## BUCLE/HARN-3 - Unified, campaign-oriented, parallel language test harness
 
-**Commit:** pending (2026-08-01)
+**Commit:** `801eda2d` (2026-08-01)
 
 Replaced the three independent language-case implementations with one Python
 control panel and shared adapters. The common BUCHAR-style behavioral contract
@@ -2091,9 +2278,9 @@ validated with VS Code's actual TextMate/Oniguruma engine or visually inspected
 in an Extension Development Host during this phase. Version 0.2.1 closes the
 resulting tokenizer defect in the next entry.
 
-## BUCHAR/1-5 — direct-compile `unitInitSet`: the risk was already closed
+## BUCHAR/1-5 - direct-compile `unitInitSet`: the risk was already closed
 
-**Commit:** pending (2026-08-01)
+**Commit:** `d5e46f5e` (2026-08-01)
 
 1-4 gave `validate_module_structure` a second call site, so a **directly
 compiled** module now populates `unitInitSet` where it previously did not. The
@@ -2165,9 +2352,9 @@ reintroduce the empty-`_init` scenario, and t522 would catch that — but nothin
 pins the *symbol set* itself, so a spurious `_init` arising by some other route
 would still go unseen. That is the gap the IR channel would close.
 
-## BUCHAR/1-8 — `expr` is a declaration keyword
+## BUCHAR/1-8 - `expr` is a declaration keyword
 
-**Commit:** pending (2026-08-01)
+**Commit:** `96cec19e` (2026-08-01)
 
 `let` declared two unrelated things — an immutable value and a symbolic
 expression — and which one it was depended on a `(` several tokens later. Each
@@ -2266,9 +2453,9 @@ existing "declares no `_buex_version`"/checksum diagnostics; `kBuexVersion` was
 not bumped because the format has no compatibility contract yet. 1-7
 (cross-function capture) is untouched and still silently corrupts.
 
-## BUCHAR/1-6 — The symbolic expression is untyped: one inference site, one check site
+## BUCHAR/1-6 - The symbolic expression is untyped: one inference site, one check site
 
-**Commit:** pending (2026-07-31)
+**Commit:** `dd49834f` (2026-07-31)
 
 A symbolic declaration is an AST tree of symbols, not a typed value. It now
 carries no annotation on either side, its dimension is inferred from the body
@@ -2390,9 +2577,9 @@ direction, but it converts a class of previously-accepted-then-crashing programs
 into compile errors. 1-7 (cross-function capture) is untouched and still silently
 corrupts.
 
-## BUCHAR/3-2H — The numeric-quality rewriter: `@simplify[goal = ...]`
+## BUCHAR/3-2H - The numeric-quality rewriter: `@simplify[goal = ...]`
 
-**Commit:** pending (2026-07-31)
+**Commit:** `d126a0b7` (2026-07-31)
 
 The "present" half of 3-2F. `symbolic_poly` decides whether two expressions are
 equal; this phase decides which spelling of the answer to emit — and establishes
@@ -2601,9 +2788,9 @@ CRLF. PASCALLI sem, BUBAS frontend, BUBAS compile, and
   works. t514 sidesteps it by evaluating at captured constants, which is the
   ordinary expression path this phase's cost model targets anyway.
 
-## BUCHAR/3-2G — Reading the expansion: `@expand`, `@collect`, `@coefficient`
+## BUCHAR/3-2G - Reading the expansion: `@expand`, `@collect`, `@coefficient`
 
-**Commit:** pending (2026-07-30)
+**Commit:** `db4150f4` (2026-07-30)
 
 Three operators, no new algebra: each reads the 3-2F polynomial differently.
 Sem-only, and this time **no generated product at all** — no new translation
@@ -2693,9 +2880,9 @@ grammar reads a param value as an expression, so a negative literal is not a
 `NumberLiteralASTNode` and would need constant folding this stage does not have.
 Relaxing it is a one-line change if a case appears.
 
-## BUCHAR/3-2F — The algebraic decision layer: `@simplify` cancellation and `@canonical`
+## BUCHAR/3-2F - The algebraic decision layer: `@simplify` cancellation and `@canonical`
 
-**Commit:** pending (2026-07-30)
+**Commit:** `51a7adc0` (2026-07-30)
 
 Resolves **DG-3-F as option C**. `@simplify` now decides cancellation correctly,
 and `@canonical` is evaluated: two algebraically equal expressions render as the
@@ -2805,9 +2992,9 @@ expression where neither candidate is good (a deeply nested product that wants
 Horner form) gets the better of two mediocre answers rather than a good one.
 That is 3-2H's job and is scoped there, not a defect here.
 
-## BUCHAR/3-2E1 — Follow-up: `@substitute` accepts a vacuous key (DG-3-E3 reversed)
+## BUCHAR/3-2E1 - Follow-up: `@substitute` accepts a vacuous key (DG-3-E3 reversed)
 
-**Commit:** pending (2026-07-30)
+**Commit:** `3210b4b4` (2026-07-30)
 
 A behaviour-only follow-up to BUCHAR/3-2E, which shipped DG-3-E3 as *error*. A key
 that binds nothing is now **accepted and does nothing**. The `Call`-head and
@@ -2881,7 +3068,7 @@ an open defect.
 
 ## BUCHAR/1-4B - Follow-up: Point the module-structure caret at the offending statement
 
-**Commit:** d39877b78b79162b172615388b20791627401945 (2026-07-30)
+**Commit:** `dbbefd3c` (2026-07-30)
 
 Diagnostics used a default SourceLocation{}, rendering at 1:1 on the module line instead of the statement being rejected. Now 3:1 on print("hi");, one positioned error per offending statement, column tracks indentation.
 
@@ -2891,9 +3078,9 @@ Positioning is root-file only. SemDiagnostic has no path field and the engine in
 
 **Validated** — dev + stable clean; BUCHAR 487/487, only t506's golden moved; PASCALLI sem, BUBAS frontend + compile, validate_agent_docs.py green.
 
-## BUCHAR/1-4 — a directly compiled `module` file is structure-validated (SIGSEGV fix)
+## BUCHAR/1-4 - a directly compiled `module` file is structure-validated (SIGSEGV fix)
 
-**Commit:** pending (2026-07-30)
+**Commit:** `0c80eef2` (2026-07-30)
 
 `module v;` followed by any top-level statement crashed the compiler. It now
 produces the positioned diagnostic that the same file already got when it was
@@ -3020,9 +3207,9 @@ dropped — there is no such bug.
     `Note:`. Out of scope for this bug, but it is what manufactured the evidence
     that sent the original investigation into the parser.
 
-## BUCHAR/3-2E — `@substitute[<specs>](<expr>)`: explicit symbolic substitution
+## BUCHAR/3-2E - `@substitute[<specs>](<expr>)`: explicit symbolic substitution
 
-**Commit:** pending (2026-07-30)
+**Commit:** `d2d22bd1` (2026-07-30)
 
 `@substitute[a = x + 1, b = y](expr)` replaces named free symbols by arbitrary
 expressions at compile time. Gates DG-3-E1..E4 were presented and resolved as
@@ -3135,9 +3322,9 @@ relaxing it is a deletion. An expression substituted into a `Pow` exponent can
 reach `differentiate`'s pre-existing "exponent must be a numeric constant" limit
 by a new route — a known limit, not new behaviour.
 
-## BUCHAR/3-2D — `@snapshot` / `@save` / `@load`: an expression that outlives its compile
+## BUCHAR/3-2D - `@snapshot` / `@save` / `@load`: an expression that outlives its compile
 
-**Commit:** pending (2026-07-29)
+**Commit:** `ee619379` (2026-07-30)
 
 Three operators that carry a Symbolic VM expression across a compile boundary.
 `@snapshot[file="e.buex"](expr)` writes the expression and **keeps** it, so it
@@ -3255,9 +3442,9 @@ stale `.buex` could satisfy an `@load` whose `@save` was deleted.
   goldened case. Captures (free names that are not formals) re-bind lexically at
   the load site, which is the documented contract, not a defect.
 
-## BUCHAR/3-2C — `@log`: the Symbolic VM's first effect operator
+## BUCHAR/3-2C - `@log`: the Symbolic VM's first effect operator
 
-**Commit:** pending (2026-07-29)
+**Commit:** `1a67a5bb` (2026-07-29)
 
 `@log[<specs>](<msg>)` prints a message while compiling and then disappears — no
 value, no AST node, no BIR. Its purpose is watching a slow compile: as the
@@ -3367,9 +3554,9 @@ would land in every `@log` golden. And `@log` fires as the walk reaches it, so a
 compile that later fails still emits the lines that ran before the failure —
 intended, but it means log output is not evidence that a compile succeeded.
 
-## BUCHAR/3-2B — Symbolic name-use discipline: reference position and lexical scope
+## BUCHAR/3-2B - Symbolic name-use discipline: reference position and lexical scope
 
-**Commit:** pending (2026-07-29)
+**Commit:** `fcfacd46` (2026-07-29)
 
 Closes a silent wrong-answer class. A bare identifier matching a symbolic
 declaration was spliced *anywhere* it appeared, so `tan(a*x)` with
@@ -3477,9 +3664,9 @@ copied-count phrases, not every possible prose formulation. Historical
 `.vscode/launch.json` trailing-space change prevents a clean repository-wide
 `git diff --check`.
 
-## BUCHAR/3-2A — `@text[mode=plain|units]`: the Symbolic VM becomes observable
+## BUCHAR/3-2A - `@text[mode=plain|units]`: the Symbolic VM becomes observable
 
-**Commit:** (pending, 2026-07-28)
+**Commit:** `06ed3b3b` (2026-07-29)
 
 `@text` is evaluated at compile time and replaced by an ordinary string literal,
 so a symbolic expression can be printed without any `@` node reaching BIR.
@@ -3559,9 +3746,9 @@ on `dimCanonicalUnit`/`dimVecKeyToDimName` being populated before
 `symbolic-render`; that holds because the pass runs last, but it is an ordering
 assumption, not an assertion.
 
-## BUCHAR/3-1 — Symbolic VM: `@d` and `@simplify` evaluated at compile time
+## BUCHAR/3-1 - Symbolic VM: `@d` and `@simplify` evaluated at compile time
 
-**Commit:** (pending, 2026-07-28)
+**Commit:** `e98dadea` (2026-07-28)
 
 The Symbolic VM stage now exists and eliminates symbolic operator nodes by
 computing their results. `@d` and `@simplify` compile to real code; the
@@ -3666,9 +3853,9 @@ a name declared twice is reported as ambiguous rather than resolved by scope.
 
 ---
 
-## BUCHAR/3-0 — Generic symbolic node + operator signature table
+## BUCHAR/3-0 - Generic symbolic node + operator signature table
 
-**Commit:** (pending, 2026-07-28)
+**Commit:** `a17e9e7d` (2026-07-28)
 
 Replaced the per-operator symbolic frontend with a single generic AST node whose
 operator set is described by data. The Symbolic VM is now one compact layer
@@ -3758,9 +3945,9 @@ The signature table is plain C++ data, not a generated package, so it carries no
 submit-index record; promoting it to JSON is deferred to 3-2 when the operator
 set stabilises.
 
-## BUCHAR/5-23 — N-D strided `view[T, n1…nN]`: slicing and rank reduction
+## BUCHAR/5-23 - N-D strided `view[T, n1…nN]`: slicing and rank reduction
 
-**Commit:** (pending, 2026-07-28)
+**Commit:** `f7c21654` (2026-07-28)
 
 Recorded 2026-07-28. Supersedes the deferred 5-3 residual "`view[T]` slicing",
 whose rank-1 `data[i ..< j]` sketch is dropped in favour of a constructor form
@@ -4215,9 +4402,9 @@ byte-identical: neither has a `View` type, so any golden churn is a defect.
 
 ---
 
-## BUCHAR/SYN-IFELSE — compact `if … else … ::` (implicit then-block close)
+## BUCHAR/SYN-IFELSE - compact `if … else … ::` (implicit then-block close)
 
-**Commit:** (pending, 2026-07-27)
+**Commit:** `145af86f` (2026-07-27)
 
 Grammar-only change to `<if_stmt>` in
 `languages/buchar/grammar/modules/buchar_statements.bgsyn`. The `::` that used to
@@ -4455,9 +4642,9 @@ validated cases. (4) Warning goes to stdout (portable, harness-observable), not
 stderr. **Tier B** (per-site leak tracing via `bir::Instr::dbg`) remains planned,
 gated on the DG-HT.4 source-location spike.
 
-## BUCHAR/5-22/F — block-scoped lifetime residuals (for-in + null-init completeness)
+## BUCHAR/5-22/F - block-scoped lifetime residuals (for-in + null-init completeness)
 
-**Commit:** (pending, 2026-07-27)
+**Commit:** `5a640b2c` (2026-07-27)
 
 Closes the two follow-ups carried by 5-22/A–E and **completes BUCHAR-5/5-22** —
 the block-scoped variable-lifetime contract ("every variable is valid only in
@@ -4496,9 +4683,9 @@ Tests t435 (record-in-branch), t436 (for-in body ARC + borrowed element intact).
 regen idempotence OK (buchar/pascalli/bubas); PASCALLI sem + BUBAS compile green;
 zero PASCALLI/BUBAS churn.
 
-## BUCHAR/5-22/E — per-branch sem scopes + `if`/`match` block-granular release
+## BUCHAR/5-22/E - per-branch sem scopes + `if`/`match` block-granular release
 
-**Commit:** 3e972686 (2026-07-27)
+**Commit:** `25c18289` (2026-07-27)
 
 Each `if`/`else` and `match`/`case`/`else` body gets its own sem `Block` scope, so
 its ARC locals live and die there and are invisible to sibling branches.
@@ -4529,9 +4716,9 @@ Full harness dynamic==hardcoded on dev+stable; regen idempotence + dev==stable O
 PASCALLI sem + BUBAS compile green (zero churn). (Grammar note: the correct
 if/else form is `if C: body :: else: body ::` — two `::`.)
 
-## BUCHAR/5-22/D — early-exit unwind (break/continue free block scopes)
+## BUCHAR/5-22/D - early-exit unwind (break/continue free block scopes)
 
-**Commit:** 77a34a12 (2026-07-27)
+**Commit:** `60997990` (2026-07-27)
 
 `break`/`continue` bypassed the loop's fall-through back-edge release, leaking the
 current iteration's block-scoped ARC locals (continue), or leaking on re-entry of
@@ -4546,9 +4733,9 @@ release-all already equals the correct union given the Phase B/C nulling).
 PASCALLI/BUBAS keep an empty `cleanupStack` → no churn. Tests t427 (continue
 leak), t428 (break unwinds with+loop frames), t429 (return-in-loop move).
 
-## BUCHAR/5-22/C — block-granular ARC release for `with` scopes
+## BUCHAR/5-22/C - block-granular ARC release for `with` scopes
 
-**Commit:** b63316ab (2026-07-27)
+**Commit:** `0ddedc51` (2026-07-27)
 
 `with` (and the bare `with:` scope — a `WithASTNode` with empty BINDINGS) frees
 its ARC bindings/locals on the fall-through `::`, not at function exit.
@@ -4560,9 +4747,9 @@ still-standing whole-function release no-ops. for-in was deferred here (borrowed
 element binding — resolved in Phase F). Tests t425 (sequential withs + code
 after), t426 (with nested in a loop). BUCHAR-only, no regen.
 
-## BUCHAR/5-22/B — per-iteration block-granular ARC release for loops
+## BUCHAR/5-22/B - per-iteration block-granular ARC release for loops
 
-**Commit:** 232fc6df (2026-07-25)
+**Commit:** `e5e781ed` (2026-07-25)
 
 Releases a loop body's ARC-owning locals on each back-edge, not only at function
 exit — closes the per-iteration leak where a fresh ARC value built each iteration
@@ -4576,9 +4763,9 @@ after body, release on the fall-through back-edge). No gating flag (DG-5-Q Optio
 2): a scope with no ARC slots releases nothing → PASCALLI/BUBAS byte-identical.
 Tests t423 (for-range) / t424 (while). No regen, no goldens.
 
-## BUCHAR/5-22/A — scaffold block-granular ARC scope-epilog (behaviour-neutral)
+## BUCHAR/5-22/A - scaffold block-granular ARC scope-epilog (behaviour-neutral)
 
-**Commit:** 21c35104 (2026-07-25)
+**Commit:** `80d280e5` (2026-07-25)
 
 Splits the ARC scope-exit release walk so a later phase can free a single block's
 locals, changing no current behaviour. Core: `emit_scope_releases` delegates to a
@@ -4590,9 +4777,9 @@ flag). `LoweringContext` gains a `cleanupStack` of `{sem::Scope*, isLoop}` frame
 + push/pop helpers (scaffold only; nothing pushes yet). Zero golden churn on all
 three languages. Also recorded the 5-22 plan and DG-5-Q in `docs/todo.md`.
 
-## BUCHAR/5-7B — `with` binding separator `,` → `;`
+## BUCHAR/5-7B - `with` binding separator `,` → `;`
 
-**Commit:** 1788f51c (2026-07-25)
+**Commit:** `fe25fb89` (2026-07-25)
 
 The `with` binding list is sequential (a later binding sees the earlier ones), so
 bindings are separated with `;` (BUCHAR's sequential-composition operator, and
@@ -4602,9 +4789,9 @@ lists). One-token grammar change in `<with_binding_list_opt>`; parser regenerate
 now a parse error. Full BUCHAR harness dynamic==hardcoded on dev + stable;
 idempotence OK.
 
-## PASCALLI/SEM-REGEN — resync generated sem `passes.cpp`
+## PASCALLI/SEM-REGEN - resync generated sem `passes.cpp`
 
-**Commit:** a224c638 (2026-07-25)
+**Commit:** `1d191928` (2026-07-25)
 
 Regenerated + resubmitted PASCALLI to clear leftover generator drift from an
 earlier phase's unfinished idempotence job. Only `sem/src/passes.cpp` changed
@@ -4613,9 +4800,9 @@ child-edge helpers the current generator emits; BUCHAR was already current). No
 canonical input changed. Regen idempotence + dev==stable OK for all three
 languages; PASCALLI sem harness green.
 
-## BUCHAR/5-7 — `with [bindings]:` scope binding
+## BUCHAR/5-7 - `with [bindings]:` scope binding
 
-**Commit:** (pending, 2026-07-25)
+**Commit:** `02b029f0` (2026-07-25)
 
 Introduces the `with` scoped-binding block: `with` opens a fresh block scope; the
 binding list is **optional and may hold several `;`-separated bindings**, each an
@@ -4693,9 +4880,9 @@ is the same deferred change `for`/`while` locals need. Full view-invalidation
 analysis for `with view := …:` remains deferred to BUCHAR-6; the `*_with_view` case
 is deferred with it (needs the un-lowered `view[T]` slice expression).
 
-## BUCHAR/5-12B/ARC-RESIDUALS — close the two Slice B ARC follow-ups
+## BUCHAR/5-12B/ARC-RESIDUALS - close the two Slice B ARC follow-ups
 
-**Commit:** (pending, 2026-07-24)
+**Commit:** `60e51df8` (2026-07-24)
 
 Closes the two orthogonal ARC residuals carried by the 5-12B `own` slices. Both are
 BUCHAR-only (no core change, no `.ll` goldens — the BUCHAR harness is stdout-only).
@@ -4890,9 +5077,9 @@ unconditionally (Slice A no-ARC + Slice B ARC-leaf); top-level ARC collections
   (`value=10.000000` vs `value=10`) surfaced by the rebuild — no file this work
   touched affects the frontend/AST printer.
 
-## BUCHAR/5-12/STATARRAYCALLFIX — Static-array parameter modes (borrow / ref / own)
+## BUCHAR/5-12/STATARRAYCALLFIX - Static-array parameter modes (borrow / ref / own)
 
-**Commit:** ce347bb6 (2026-07-23)
+**Commit:** `a551a469` (2026-07-23)
 
 Closes a pre-existing gap: a top-level `array[T,n]` parameter was broken in every
 mode. A static array decays to a pointer, but the callee prologue bound the
@@ -4940,9 +5127,9 @@ documents for the analogous decayed aggregate.
   are Slice B; this fix makes that case tractable by giving the array modes
   correct addressing.
 
-## BUCHAR/5-12B — `own` parameters: Model B copy-in + scalar/record/tuple support
+## BUCHAR/5-12B - `own` parameters: Model B copy-in + scalar/record/tuple support
 
-**Commit:** 98ee8e9e (2026-07-23)
+**Commit:** `e0a9317b` (2026-07-23)
 
 Wraps up the 5-12 `own` parameter feature (the static-array modes then followed in
 BUCHAR/5-12/STATARRAYCALLFIX, above). Two parts.
@@ -4983,9 +5170,9 @@ deferred with a positioned SG1.
 - **Remaining risk:** Slice B (ARC-leaf aggregates) and Slice C (ARC collections)
   remain open; both extend the same Model-B callee-prologue mechanism.
 
-## BUCHAR/5-18 — Collection retyping / conversion (array ↔ list ↔ set ↔ dynarray)
+## BUCHAR/5-18 - Collection retyping / conversion (array ↔ list ↔ set ↔ dynarray)
 
-**Commit:** (pending, 2026-07-20)
+**Commit:** `338c605b` (2026-07-20)
 
 A collection constructor-call whose single argument is itself a collection is now
 a **conversion**: the source is flattened row-major and each element inserted into
@@ -5049,9 +5236,9 @@ the dynarray-move path are exercised); element-by-element `array`/`dynarray`
 construction is intentionally rejected (use an array literal); numeric-converting
 conversions beyond int↔float scalars.
 
-## BUCHAR/5-12 — `own` independent-value parameters (+ `ParamMode` rename)
+## BUCHAR/5-12 - `own` independent-value parameters (+ `ParamMode` rename)
 
-**Commit:** (pending, 2026-07-19)
+**Commit:** `d31912e4` (2026-07-19)
 
 Phase 5-12 originally scoped two non-default parameter modes (`ref` + `copy`).
 By the time it was scheduled, **`ref x: T` had already landed via the BUCHAR/1-1
@@ -5106,9 +5293,9 @@ no lowering regen (shared `impl_*`); only the grammar was regenerated + submitte
   the BUBAS *frontend* harness has a pre-existing number-formatting golden drift
   (`value=4.000000` vs `4`), untouched by this work.
 
-## BUCHAR/1-1 — `ref[T]` first-class reference type (Stages 1–3)
+## BUCHAR/1-1 - `ref[T]` first-class reference type (Stages 1–3)
 
-**Commit:** (pending, 2026-07-18)
+**Commit:** `d7c344f8` (2026-07-18)
 
 `ref[T]` is now a genuine semantic type: a typed, non-null, non-owning, writable,
 lifetime-checked alias to one existing mutable storage location. Decision gates
@@ -5264,9 +5451,9 @@ because BUCHAR did not report undeclared identifiers in general. That broader ga
 is now closed — see *BUCHAR/undeclared-identifiers* above; a bare `print(i)`
 outside the loop now reports `unknown identifier 'i'`.
 
-## BUCHAR-5/5-11D — Mutable foreach element aliases (`for ref x`)
+## BUCHAR/5-11D - Mutable foreach element aliases (`for ref x`)
 
-**Commit:** (pending, 2026-07-17)
+**Commit:** `b0a83ef8` (2026-07-17)
 
 Gave the `ref` flag (parsed by 5-17B) its semantics: `for ref x in coll` binds a
 mutable alias to the original element slot, so the body can update the source
@@ -5310,9 +5497,9 @@ set) and matches the receiver symbol identity — an alias to the same collectio
 under a different symbol would not be caught. Acceptable for this phase; revisit
 if aliasing analysis is added.
 
-## BUCHAR-5/5-17C — Foreach `where <bool-expr>` filtering + `.select` retirement
+## BUCHAR/5-17C - Foreach `where <bool-expr>` filtering + `.select` retirement
 
-**Commit:** (pending, 2026-07-17)
+**Commit:** `bbc017ad` (2026-07-17)
 
 Gave the `where` clause (parsed by 5-17B) its semantics and lowering, and retired
 the exploratory `.select(predicate)` surface. Loop-level filtering is now
@@ -5354,9 +5541,9 @@ compile parity harness — 338/338 OK (dynamic==hardcoded); hand-run confirms
 a pre-existing expression-grammar property shared with `if`/`while`, not specific
 to `where`. Mutable iteration (`for ref x`) remains 5-11D.
 
-## BUCHAR-5/5-11E — Indexed foreach bindings (`at i, j, k`)
+## BUCHAR/5-11E - Indexed foreach bindings (`at i, j, k`)
 
-**Commit:** (pending, 2026-07-17)
+**Commit:** `1b4a3535` (2026-07-17)
 
 Gave the `at <idx-list>` clause (parsed by 5-17B) its semantics and lowering:
 immutable `int` index bindings exposing the original element position. Scheduled
@@ -5399,9 +5586,9 @@ element+index-in-`where` assurance this phase unblocks. `at` over an integer
 range is rejected (the range value is the element; a separate position index
 would require touching core `impl_lower_for_range`) — revisit only if needed.
 
-## BUCHAR-5/5-17B — Full foreach header grammar/AST + `..<` removal
+## BUCHAR/5-17B - Full foreach header grammar/AST + `..<` removal
 
-**Commit:** (pending, 2026-07-17)
+**Commit:** `6dc4ce79` (2026-07-17)
 
 Extended the BUCHAR `for` header to the full Decided complete syntax surface and
 removed the exploratory Swift-style `..<` range operator. Grammar + AST only:
@@ -5443,9 +5630,9 @@ leaves `i` undeclared) until 5-17C/D/E. Language-description docs
 (`docs/languages/buchar/*concept.md`, `overview/language_ai_guide.md`) still show
 `..<` and need a separate documentation pass.
 
-## BUCHAR-5/5-17A — Lazy foreach iterable descriptor + selected views
+## BUCHAR/5-17A - Lazy foreach iterable descriptor + selected views
 
-**Commit:** (pending, 2026-07-16)
+**Commit:** `6660f8cd` (2026-07-16)
 
 Implemented the approved Option 2 design for robust BUCHAR `for x in <collection>`
 iteration and the first executable `.select(rule)` surface.
@@ -6659,9 +6846,9 @@ storage-focused diagnostic, parity-clean.
 module value-globals without *both* explicit `initialization:`/`finalization:` blocks link
 to undefined `<mod>_init`/`_final`.
 
-## BUCHAR/5-11a — Cross-module non-scalar export diagnostic
+## BUCHAR/5-11a - Cross-module non-scalar export diagnostic
 
-**Commit:** (pending, 2026-07-12)
+**Commit:** `f8e7a5c2` (2026-07-12)
 
 The scalar-only cross-context type-resolution gap (`resolve_external_type` handles only a
 simple named scalar; every composite export got `declaredType == nullptr/Error` and fell through
@@ -6691,9 +6878,9 @@ scalar `scale` still imports); PASCALLI `uses_nonscalar_export_error` (`array[1.
 interface var; `harness.skip` convention, verified manually in both modes). Full `run_compile.py`,
 `run_sem.py`, and `check_regen_idempotence.py` green; no golden churn.
 
-## BUCHAR/5-5 — Sets `set[T]` (ARC open-addressing hash set)
+## BUCHAR/5-5 - Sets `set[T]` (ARC open-addressing hash set)
 
-**Commit:** (pending, 2026-07-12)
+**Commit:** `b577b7de` (2026-07-12)
 
 BUCHAR's `set[T]` — a full hashable set of arbitrary element type — implemented as an
 ARC-managed open-addressing hash table. The two things that made this clean: (1) bifurcating
@@ -6774,9 +6961,9 @@ ArrayLiteral self-typing) → use named vars (t310 does); a sem hook could type 
 `Boolean`/`Char`/`Byte` scalar key leaves are the trivial deferred gap (need a `size_of_ty`
 byte-hash path). Shrink-on-remove deferred; BUCHAR-6 may swap the runtime AoS→SoA.
 
-## BUCHAR/LISTLITERALINIT — bracket-literal initialisation for `list[T]`
+## BUCHAR/LISTLITERALINIT - bracket-literal initialisation for `list[T]`
 
-**Commit:** (pending, 2026-07-10)
+**Commit:** `f324d28c` (2026-07-10)
 
 Closes the last `list` ergonomics gap: `list` had a working call constructor
 (`list[int]()`, `list[int](1,2,3)`) but no bracket-literal initializer, while `array` and
@@ -6828,9 +7015,9 @@ init, grouped decl, assignment value-copy + `[]`-clear, and the SG1 type-mismatc
 (golden is positioned diagnostics only — no LLVM fragments). Empirically probed under
 `local/playground/buchar/listlit/`.
 
-## BUCHAR/DYNARRAYVALUEINIT-B5 — assignment-path ARC value semantics + list content-equality
+## BUCHAR/DYNARRAYVALUEINIT-B5 - assignment-path ARC value semantics + list content-equality
 
-**Commit:** (pending, 2026-07-10)
+**Commit:** `daac76be` (2026-07-10)
 
 The final completing phase of the DYNARRAYVALUEINIT line: closes every remaining
 assignment-path ARC leak/alias and the B4 follow-ups, so ARC value semantics is now
@@ -6885,9 +7072,9 @@ across all languages); dev + stable release presets build clean. Regenerated + s
 the BUCHAR lowering package (JSON map keys). **Deferred (unchanged):** `set` element/field/
 leaf → 5-5 `set[T]`.
 
-## BUCHAR/DYNARRAYVALUEINIT-B3b-DGM — record ARC fields, array-of-ARC & aggregate locals
+## BUCHAR/DYNARRAYVALUEINIT-B3b-DGM - record ARC fields, array-of-ARC & aggregate locals
 
-**Commit:** (pending, 2026-07-10)
+**Commit:** `fdb68377` (2026-07-10)
 
 Completes B3b: **every** aggregate ARC value-semantics site now works via a single
 shared engine. DG-5-M = **M-b** (locked), DG-5-N = **value/clone** (locked).
@@ -7032,9 +7219,9 @@ green. Residual B3b follow-ups: collection-leaf aggregate elements (witness op-0
 deep-clone collection leaves — a Tier B clone name), record-with-ARC (records still
 reject `string` fields), and the two Stage C deferrals.
 
-## BUCHAR/DYNARRAYVALUEINIT-B3b-C — aggregate local slots owning `string`
+## BUCHAR/DYNARRAYVALUEINIT-B3b-C - aggregate local slots owning `string`
 
-**Commit:** (pending, 2026-07-09)
+**Commit:** `38ea7c0a` (2026-07-09)
 
 B3b Stage C (of the DG-5-L.1 staged C → A plan): an aggregate *local slot*
 (Record/Tuple) that transitively owns `string` ARC references is now retained on
@@ -7063,9 +7250,9 @@ double-free). Full `run_compile.py` + `run_sem.py` + `check_regen_idempotence.py
 green. Remaining B3b work: Stage A (aggregate *elements* in `dynarray`/`list` — the
 `{copyin,destroy}` value-witness table + named per-type witnesses + guard lift).
 
-## BUCHAR/DYNARRAYVALUEINIT-B3 — value-collection elements
+## BUCHAR/DYNARRAYVALUEINIT-B3 - value-collection elements
 
-**Commit:** (pending, 2026-07-09)
+**Commit:** `2ad69e7a` (2026-07-09)
 
 `dynarray`/`list` of ARC value collections (`dynarray[list[int]]`,
 `list[dynarray[int,n]]`, nesting) now work: whole-array copy deep-clones each inner
@@ -7125,9 +7312,9 @@ Discipline: core value-semantics helpers Tier B (names caller-supplied), element
 runtime Tier C in `buchar_runtime.cpp`. Dynamic == hardcoded (P6); `run_compile.py` +
 `run_sem.py` + regen-idempotence green.
 
-## BUCHAR/AGGREGATEVALUECOPY — static-array copy-by-value + fixed-string list elements
+## BUCHAR/AGGREGATEVALUECOPY - static-array copy-by-value + fixed-string list elements
 
-**Commit:** (pending, 2026-07-08)
+**Commit:** `3632ed50` (2026-07-09)
 
 **Summary:**
 
@@ -7277,9 +7464,9 @@ checked fixed-string copy for list elements. Records and tuples already worked v
 `impl_copy_aggregate` / the unpack fix above. The in-list operations
 (store/mutate/index-read/independence) were correct throughout.
 
-## BUCHAR/TUPLELITERALTYPING — expected-type propagation into tuple literals
+## BUCHAR/TUPLELITERALTYPING - expected-type propagation into tuple literals
 
-**Commit:** (pending, 2026-07-08)
+**Commit:** `ada70782` (2026-07-08)
 
 **Summary:**
 
@@ -7348,9 +7535,9 @@ tuple element unchanged), `t269_tuple_array_element_wrong_length_error` and
 `check_regen_idempotence.py` green (no gen drift; dev == stable), dev + stable
 release builds clean.
 
-## BUCHAR/TUPLEFIX — inline aggregate tuple elements
+## BUCHAR/TUPLEFIX - inline aggregate tuple elements
 
-**Commit:** (pending, 2026-07-08)
+**Commit:** `9b249821` (2026-07-08)
 
 **Summary:**
 
@@ -7409,9 +7596,9 @@ for a `StaticArray` source (core `bir_type(StaticArray)` is a pointer, so
 `impl_copy_aggregate` currently declines it). Supported form until then: wrap the
 array in a record element.
 
-## BUCHAR/AGGFIX — inline static-array elements in dynarray and record fields
+## BUCHAR/AGGFIX - inline static-array elements in dynarray and record fields
 
-**Commit:** `506070b0` (2026-07-08)
+**Commit:** `32d1e2b2` (2026-07-08)
 
 **Summary:**
 
@@ -7544,9 +7731,9 @@ rank-1 flat-growth `buchar_dynarray_append`/`buchar_dynarray_resize` helpers
 kept from the 5-3 first attempt are now fully superseded by `buchar_list_*`
 and remain unreferenced (materialize-gated dead code; safe to remove later).
 
-## BUCHAR-5-3 — `dynarray` resizable N-D field (core)
+## BUBAS/3 - `dynarray` resizable N-D field (core)
 
-**Commit:** (pending, 2026-07-08)
+**Commit:** `f7535011` (2026-05-20)
 
 **Summary:**
 
@@ -7926,9 +8113,9 @@ regenerated and the indexed stable tree was submitted from canonical JSON inputs
 
 ---
 
-## SYNERR-T — Validation test suite (cut / recover / predict / predict!) ✓ DONE (2026-06-21)
+## BUCLE/SYNERR-T - Validation test suite (cut / recover / predict / predict!) ✓ DONE (2026-06-21)
 
-**Commit:** (pending)
+**Commit:** `b2b1f66a` (2026-06-21)
 
 **Summary:**
 
@@ -7992,9 +8179,9 @@ staleness on ~30 success-path goldens (identical in both modes — zero parity
 breaks; unrelated to SYNERR, untouched here). A separate AST golden refresh, not
 part of this phase.
 
-## SYNERR-4c — predictive dispatch rollout to PASCALLI and BUBAS ✓ DONE (2026-06-20)
+## BUCLE/SYNERR-4c - predictive dispatch rollout to PASCALLI and BUBAS ✓ DONE (2026-06-20)
 
-**Commit:** (pending)
+**Commit:** `970c527d` (2026-06-20)
 
 **Summary:**
 
@@ -8039,9 +8226,9 @@ parallel stable compile resolved on resume).
 **Remaining (later):** DG-D1 "automatic everywhere" (drop the explicit markers; treat
 every disjoint fork as predictive).
 
-## SYNERR-4b — commit-after-predict + surfaced "expected one of" ✓ DONE (2026-06-20)
+## BUCLE/SYNERR-4b - commit-after-predict + surfaced "expected one of" ✓ DONE (2026-06-20)
 
-**Commit:** (pending)
+**Commit:** `ce78a2b0` (2026-06-20)
 
 **Summary:**
 
@@ -8262,9 +8449,9 @@ recovery to PASCALLI/BUBAS by restructuring their statement lists to
 right-recursion (the SYNERR-1 pattern). Pre-existing float-format golden staleness
 on this branch is out of scope and left untouched.
 
-## SYNERR-3 — Panic-mode recovery with sync sets (multiple errors per compile)
+## BUCLE/SYNERR-3 - Panic-mode recovery with sync sets (multiple errors per compile)
 
-**Commit:** (pending)
+**Commit:** `412205cf` (2026-06-20)
 
 **Summary:**
 
@@ -8523,9 +8710,9 @@ semantic infrastructure.
 
 ---
 
-## SYNERR-1 — Optional `;` separator + block-closer changed to `::` (branch `synerr-1`)
+## BUCLE/SYNERR-1 - Optional `;` separator + block-closer changed to `::` (branch `synerr-1`)
 
-**Commit:** (pending — developed in worktree branch `synerr-1`)
+**Commit:** `6b47ca9a` (2026-06-18)
 
 **Summary:**
 
@@ -8596,9 +8783,9 @@ required two coordinated changes:
 
 ---
 
-## SYNERR-2 — Parser cut/commit engine (localized syntax errors)
+## BUCLE/SYNERR-2 - Parser cut/commit engine (localized syntax errors)
 
-**Commit:** (pending)
+**Commit:** `eff61475` (2026-06-18)
 
 **Summary:**
 
@@ -8676,9 +8863,9 @@ SYNERR-5 will regenerate them).
 
 ---
 
-## BUCHAR-SEX-5 — Tests; symbolic-expression phase complete
+## BUBAS/5 - Tests; symbolic-expression phase complete
 
-**Commit:** (pending)
+**Commit:** `140542a0` (2026-05-20)
 
 **Summary:**
 
@@ -8812,9 +8999,9 @@ untyped-formal updates) is the next phase.
 
 ---
 
-## BUCHAR-SEX-3 — Semantic: call-site dimension inference and validation
+## BUBAS/3 - Semantic: call-site dimension inference and validation
 
-**Commit:** (pending)
+**Commit:** `f7535011` (2026-05-20)
 
 **Summary:**
 
@@ -8869,9 +9056,9 @@ lowered to BIR/LLVM.
 
 ---
 
-## BUCHAR-SEX-2 — Semantic: `TypeKind::Expression` layout + `SymbolicExpr` propagation
+## BUCHAR/2 - Semantic: `TypeKind::Expression` layout + `SymbolicExpr` propagation
 
-**Commit:** (pending)
+**Commit:** `9b3805c1` (2026-06-02)
 
 **Summary:** Four semantic hook changes in `json_hooks.cpp` implementing the
 Wolfram-style symbolic type model.
@@ -8904,9 +9091,9 @@ produce meaningful typed values. Until then, a call `energy(x_val, v_val)` produ
 
 ---
 
-## BUCHAR-SEX-1 — Grammar: optional formal types + `expr` keyword + `:` result annotation
+## BUCHAR/1 - Grammar: optional formal types + `expr` keyword + `:` result annotation
 
-**Commit:** (pending)
+**Commit:** `dbbc12e8` (2026-06-17)
 
 **Summary:** Three coordinated grammar changes completing SEX-1.
 (1) `<formal_type_opt>` sub-rule added to `buchar_declarations.bgsyn`; `<formal_list>`
@@ -8974,9 +9161,9 @@ will remain so until rebuilt with the stable preset. Does not affect dev work.
 
 ---
 
-## BUCHAR/PU-I — GravFPS derived mass alias precision
+## BUCHAR/PU-I - GravFPS derived mass alias precision
 
-**Commit:** (pending)
+**Commit:** `ffda598c` (2026-06-17)
 
 **Summary:** Aligned `grav_fps_units.bu` derived mass aliases with the
 higher-precision SI↔GravFPS conversion factors. Updated `pound_mass`,
@@ -9042,9 +9229,9 @@ the generated `getterStr` lambda) now produce full-precision results.
 
 ---
 
-## BUCLE/AST — Infrastructure fix: getField<double> precision via getterAny
+## BUCHAR/PU-H + BUCLE/AST - Infrastructure fix: getField<double> precision via getterAny
 
-**Commit:** (pending)
+**Commit:** `de38bf63` (2026-06-15)
 
 **Summary:** Resolved the structural root cause of the `getField<double>` /
 `std::to_string` precision issue in `ast_kernel.hpp`. Both `getField<double>`
@@ -9268,9 +9455,9 @@ and semantic changes.
 
 ---
 
-## BUCLE/CORE — Dynamic parser error-recovery parity fix
+## BUCLE/CORE - Dynamic parser error-recovery parity fix
 
-**Commit:** (pending)
+**Commit:** `52faaaae` (2026-06-15)
 
 **Summary:** The dynamic (interpretive) parser's failure-path error reporting
 diverged from the generated hardcoded parser's in two ways, producing different
@@ -9521,9 +9708,9 @@ an inherent parser implementation difference, not a semantic issue.
 
 ---
 
-## BUCHAR/PU-G1 — Abstract dimension names + dim-only type annotation enforcement
+## BUCHAR/PU-G1 - Abstract dimension names + dim-only type annotation enforcement
 
-**Commit:** (pending)
+**Commit:** `94da7a74` (2026-06-15)
 
 **Changes:**
 
@@ -9553,9 +9740,9 @@ an inherent parser implementation difference, not a semantic issue.
 
 ---
 
-## BUCHAR-PU/F — Standard library `unit` declarations
+## BUCHAR/5-22/F - Standard library `unit` declarations
 
-**Commit:** (pending)
+**Commit:** `5a640b2c` (2026-07-27)
 
 **Changes:**
 
@@ -9613,9 +9800,9 @@ an import, so this is latent rather than blocking.
 
 ---
 
-## BUCHAR-PU/E — `show SYSTEM:` display-only scope
+## BUCHAR/5-22/E - `show SYSTEM:` display-only scope
 
-**Commit:** (pending)
+**Commit:** `25c18289` (2026-07-27)
 
 **Changes:**
 - `include/bucle/compiler/sem/scope.hpp` — Added `Show` to `ScopeKind` enum.
@@ -9645,9 +9832,9 @@ an import, so this is latent rather than blocking.
 
 ---
 
-## BUCHAR-PU/D — Dot-specifier semantic resolution and lowering
+## BUCHAR/5-22/D - Dot-specifier semantic resolution and lowering
 
-**Commit:** (pending)
+**Commit:** `60997990` (2026-07-27)
 
 **Changes:**
 - `languages/buchar/grammar/modules/buchar_expressions.bgsyn` — Refactored `<postfix_suffix>` member-access alternative from `'.' $` (single alternative) to `'.' <member_access_tail>`. Added new `<member_access_tail>` rule with four LL(1)-distinct alternatives: `$` (identifier member names), `'dim'`, `'unit'`, `'view'` (BUCHAR reserved keywords used as PU-D dot-specifiers). The keyword alternatives use `SETB member_name 'dim'` / `'unit'` / `'view'` literal assignment since there is no `$` terminal in those alternatives.
@@ -9669,9 +9856,9 @@ an import, so this is latent rather than blocking.
 
 ---
 
-## BUCHAR-PU/C — Dot-specifier grammar and AST + `.dimensions(n)` positional form
+## BUCHAR/5-22/C - Dot-specifier grammar and AST + `.dimensions(n)` positional form
 
-**Commit:** (pending)
+**Commit:** `0ddedc51` (2026-07-27)
 
 **Changes:**
 - `languages/buchar/grammar/modules/buchar_expressions.bgsyn` — Extended `<member_call_opt>` with a third branch `'[' <expr_sequence> ']'` that sets `bracket_kind="[]"` and wires `BRACKET_ARGS` on the `MemberExprASTNode`. The `'(' arg_list_body ')'` branch sets `bracket_kind="()"`. Design decision: `()` = positional args, `[]` = association/named args (Wolfram-style).
@@ -9685,9 +9872,9 @@ an import, so this is latent rather than blocking.
 
 ---
 
-## BUCHAR-PU/B — `in` source unit specifier
+## BUCHAR/5-22/B - `in` source unit specifier
 
-**Commit:** (pending)
+**Commit:** `e5e781ed` (2026-07-25)
 
 **Changes:**
 - `languages/buchar/ast/buchar_ast.json` — Added optional `SOURCE_UNIT` child to `VarValueDeclASTNode` and `LetValueDeclASTNode`.
@@ -9706,9 +9893,9 @@ an import, so this is latent rather than blocking.
 
 ---
 
-## BUCHAR-PU/A — `unit` keyword and strict `dim` enforcement
+## BUCHAR/A - `unit` keyword and strict `dim` enforcement
 
-**Commit:** (pending)
+**Commit:** `66408a5a` (2026-06-12)
 
 **Root-cause fix discovered during Phase A:**
 `prefix_decl` grammar used `'=' # ';' : { SETA factor #; }` — the `SETA` ran after `';'` was consumed, so the BGSYN `#` register returned `currentLexeme() = ";"` instead of the number literal. All prefixes were silently stored with scale=1.0, making prefix-based dim expressions appear scale-free. Fix: split the action so `SETA factor #` fires immediately when `#` is consumed (`'=' \n # : { POP RA; SETA factor #; PUSH RA } \n ';'`). This is the same rule as `$` timing: capture registers must be used in the action attached to the terminal that matched them.
@@ -9964,9 +10151,9 @@ Reworked into three cases:
 
 ---
 
-## BUCHAR-DIM4 — Rational exponent grammar and AST
+## BUCHAR/DIM4 - Rational exponent grammar and AST
 
-**Commit:** 27ae3cd
+**Commit:** `8b3c4899` (2026-06-09)
 
 `dim_power` previously accepted only bare positive integer exponents (`^n`).
 Extended to the full signed-rational set.
@@ -10211,9 +10398,9 @@ all three `semantic_registry.generated.cpp` (generated + submitted).
 
 ---
 
-## BUCHAR/LOWER — Fix segfault on void-returning `def` functions
+## BUCHAR/LOWER - Fix segfault on void-returning `def` functions
 
-**Commit:** 1bcb6b6
+**Commit:** `126d91b4` (2026-06-08)
 
 `impl_buchar_lower_def_fn` (`languages/buchar/lowering/src/lower_ops.cpp`)
 decided whether a function needs a return-value slot by comparing
@@ -10705,8 +10892,10 @@ hardcoded and dynamic modes.
 
 ---
 
-## BUCHAR-2a — Physical unit scoping, quantity arrays, and unit conversion
+## BUCHAR/2a - Physical unit scoping, quantity arrays, and unit conversion
 
+
+**Commit:** `3fdb11ec` (2026-06-04)
 **2a-1 (`prefix` + scale factors):** New top-level `prefix NAME = FACTOR;` declaration. `DimNumberASTNode` added for numeric literals in dim expressions. `sem::Type` extended with `scale: double`, `canonicalName: string`, `arraySize: long long`. `evalDimExpr` replaced by `evalDimResult` returning a full `DimResult{vec, scale, canonicalName}`. `hook_buchar_declare_dim` stores scale/name; `hook_buchar_resolve_dim_type` and `hook_buchar_resolve_primitive_as_dim` propagate them. Alias lookup in compound dim results (e.g. `meter/second` → `velocity` if declared). `sem::Context` gains `dimPrefixes`, `dimScales`, `activeDimSystemStack`, `usingInventoryStack`, `conversionRules`.
 
 **2a-2 (`using NAME:`):** Replaces `setbase(SI)`. `UsingDeclASTNode` added. Grammar: `using NAME: <stmt_list> .` in both `<top_decl>` and `<stmt>`. Creates a `Using` scope; `hook_buchar_declare_using_context` pushes onto `activeDimSystemStack` and `usingInventoryStack`. Lowering via `impl_buchar_lower_using` (body pass-through). `ScopeKind::Using` and `ScopeKind::Rebase` added to enum and parser. `TypeKind::PhysicalQuantity` and `TypeKind::Expression` added to core `bir_type` function. t17–t23 updated from `setbase` to `using`.
@@ -11760,8 +11949,10 @@ file-by-file indexed promotion.  Added `bucle bootstrap` for one-time scaffold s
 
 ---
 
-## BUCHAR-1e — var in function bodies, := type inference, callee resolution (commit `12e9ee9`)
+## BUCHAR/1e - var in function bodies, := type inference, callee resolution (commit `12e9ee9`)
 
+
+**Commit:** `259211d1` (2026-06-03)
 Four bugs found while authoring `examples/buchar/04_compute_pi_nmax` and corrected
 in their canonical source-of-truth locations. All changes verified stable under a full
 `bucle gen + submit` regeneration cycle. 25/25 harness cases pass (dynamic == hardcoded).
@@ -11824,8 +12015,10 @@ Handwritten file `lower_ops.cpp`.
 
 ---
 
-## BUCHAR-1d — `int(string)→int` and `float(string)→float` type cast builtins (commit `f167c9d`)
+## BUCHAR/1d - `int(string)→int` and `float(string)→float` type cast builtins (commit `f167c9d`)
 
+
+**Commit:** `e5b2a8b7` (2026-06-03)
 Python-consistent explicit type-cast builtins that convert a string value to a numeric
 type. Motivated by the `03_what_is_your_name` example program and the Python idiom
 `age = int(input("How old are you? "))`.
@@ -11862,8 +12055,10 @@ language, placed in core rather than as Tier C language-specific ops.
 
 ---
 
-## BUCHAR-2 — Physical dimension type system and symbolic expression grammar contract (commit `cf07088`)
+## BUCHAR/2 - Physical dimension type system and symbolic expression grammar contract (commit `cf07088`)
 
+
+**Commit:** `9b3805c1` (2026-06-02)
 Implements the compile-time physical dimension system described in language contract
 Section 6, and the grammar contract for symbolic expression declarations (Section 7).
 The dimension system is entirely a semantic concern: `quantity[D]` is `f64` in BIR.
@@ -11970,8 +12165,10 @@ and hardcoded lowering engine via the standard three-site P3 rule.
 
 ---
 
-## BUCHAR-1c — Variadic `print` and `input()` — Python model (commit `d89b48a`)
+## BUCHAR/1c - Variadic `print` and `input()` — Python model (commit `d89b48a`)
 
+
+**Commit:** `0c819f08` (2026-06-02)
 Extended `print` to accept any number of arguments (space-separated, newline at end)
 and added `input()` / `input("prompt")` as an interactive string-input builtin.
 
@@ -12011,8 +12208,10 @@ its `data` pointer is printed via `printf "%s"` before the read. Dependency orde
 
 ---
 
-## BUCHAR-1b — Let immutability (commit pending)
+## BUCHAR/1b - Let immutability (commit pending)
 
+
+**Commit:** `2eb04847` (2026-06-02)
 **Decision:** Keep `SymbolKind::Variable` with explicit `isMutable = false` for let
 bindings. No new enum value introduced. `"symbolKind": "Let"` remains in the JSON as a
 semantic label; `impl_sem_declare_symbol` enforces the mutability via a new optional
@@ -12053,8 +12252,10 @@ dispatches on the first argument only. This is a pre-existing gap, unrelated to 
 
 ---
 
-## BUCHAR-1a — Strings: ARC-managed, Python model (commit pending)
+## BUCHAR/1a - Strings: ARC-managed, Python model (commit pending)
 
+
+**Commit:** `ef016d5f` (2026-06-02)
 **Scope:** `string` type; string literals; `+` concatenation; `==`/`!=` comparison;
 `len` builtin; polymorphic `print` for strings; ARC-managed object lifetime via
 `BucharString { i64 len, i64 cap, i8* data }`. Dynamic == hardcoded parity verified
@@ -12109,8 +12310,10 @@ Dynamic == hardcoded parity confirmed for all string cases.
 
 ---
 
-## BUCHAR-1 — Core language: types, declarations, control flow (commit pending)
+## BUCHAR/1 - Core language: types, declarations, control flow (commit pending)
 
+
+**Commit:** `dbbc12e8` (2026-06-17)
 **Scope:** `bool`, `int`/`int*`/`uint*`, `float`. `string` deferred. No dimensions,
 no symbolic expressions. First BUCHAR programs compile and produce correct output
 through both dynamic and hardcoded pipelines.
@@ -12774,9 +12977,9 @@ P3 rule compliance — two new ops in all three definition sites:
 
 ---
 
-## BUBAS-5c — Unified expression grammar — complete
+## BUBAS/5c - Unified expression grammar — complete
 
-**Commit:** pre-commit
+**Commit:** `2ab88e6d` (2026-05-23)
 
 **What was built:**
 
@@ -12833,9 +13036,9 @@ as a trailing postfix to allow `"literal"(1 to 3)` and `"literal"[1 to 3]`.
 
 ---
 
-## BUBAS-5b — Number/string type switch refactor — complete
+## BUBAS/5b - Number/string type switch refactor — complete
 
-**Commit:** pre-commit (changes staged, not yet committed)
+**Commit:** `3710fd93` (2026-05-22)
 
 **What was built:**
 
@@ -13035,8 +13238,10 @@ Supporting changes:
 
 ---
 
-## BUBAS-5 — Testing infrastructure — complete
+## BUBAS/5 - Testing infrastructure — complete
 
+
+**Commit:** `140542a0` (2026-05-20)
 **What was built:**
 
 - `tests/bubas/programs/` — 10 hand-written `.bas` programs covering every statement type
@@ -13061,8 +13266,10 @@ Three grammar bugs found and fixed during validation:
 
 ---
 
-## BUBAS-4 — Code generation, wiring, and build system — complete
+## BUBAS/4 - Code generation, wiring, and build system — complete
 
+
+**Commit:** `240e86a2` (2026-05-20)
 **What was built:**
 
 - `bucle gen --language bubas` run successfully; produced all lexer, parser, AST, init,
@@ -13288,8 +13495,10 @@ a pre-pass mechanism in `run_dynamic_pipeline`).
 
 ---
 
-## L9-5 — Integration tests and golden harness
+## PASCALLI/L9/L9-5 - Integration tests and golden harness
 
+
+**Commit:** `b03af2ee` (2026-05-18)
 **Harness limitation discovered:** The `run_sem.py` harness requires identical SEM/BIR/LL outputs from both dynamic and hardcoded compilation modes. The dynamic mode has no `ModuleResolutionPass` equivalent (the JSON sem contract has no `uses` clause support), so dynamic and hardcoded outputs differ for any file with a `uses` clause. Golden-capturing `uses_*` tests in the regular harness would cause `run_sem.py` failures.
 
 **Resolution:** Test directories are prefixed with `_` so `discover_cases` excludes them from the harness. This satisfies "run_sem.py must still pass" while the test files exist for hardcoded-mode manual validation.
@@ -13306,8 +13515,10 @@ a pre-pass mechanism in `run_dynamic_pipeline`).
 
 ---
 
-## L9-4 — Lowering: external symbol declaration
+## PASCALLI/L9/L9-4 - Lowering: external symbol declaration
 
+
+**Commit:** `fc74c117` (2026-05-18)
 **Decision findings:**
 
 - `bir_lowerer.cpp` is the old visitor-based path; the active stable-mode path goes through `lowering_engine.cpp` → `impl_lower_program` → `impl_lower_call_stmt` in `lower_ops.cpp`.
@@ -13330,8 +13541,10 @@ a pre-pass mechanism in `run_dynamic_pipeline`).
 
 ---
 
-## L9-3 — `ModuleResolutionPass`: DFS resolution, parse, symbol injection
+## PASCALLI/L9/L9-3 - `ModuleResolutionPass`: DFS resolution, parse, symbol injection
 
+
+**Commit:** `4235023e` (2026-05-18)
 **New files:**
 
 - `languages/pascalli/sem/include/bucle/langs/pascalli/sem/module_resolution_pass.hpp` — declares `ModuleResolutionPass : public ASTPass`.
@@ -13356,8 +13569,10 @@ a pre-pass mechanism in `run_dynamic_pipeline`).
 
 ---
 
-## L9-2 — BUCLE semantic model: `ScopeKind::Unit`, `Context.unitScopes`, `bindIdentifier`
+## PASCALLI/L9/L9-2 - BUCLE semantic model: `ScopeKind::Unit`, `Context.unitScopes`, `bindIdentifier`
 
+
+**Commit:** `e847926d` (2026-05-18)
 **Files changed:**
 
 - `include/bucle/compiler/sem/scope.hpp` — `Unit` added to `ScopeKind` enum (between `Global` and `Routine`).
@@ -13375,8 +13590,10 @@ a pre-pass mechanism in `run_dynamic_pipeline`).
 
 ---
 
-## L9-1 — Grammar + AST JSON: `uses` clause and `UsesClauseASTNode`
+## PASCALLI/L9/L9-1 - Grammar + AST JSON: `uses` clause and `UsesClauseASTNode`
 
+
+**Commit:** `f7f38c57` (2026-05-18)
 *Commit: post-8f78c81 (L9-1)*
 
 **Goal achieved:** Parser produces `UsesClauseASTNode` for `uses A, B;` and attaches it
@@ -14790,8 +15007,10 @@ for Pascalli since `caseSensitive: true`).
 
 ---
 
-## MDA-0 — Array type aliases
+## PASCALLI/MDA-0 - Array type aliases
 
+
+**Commit:** `8592e3f6` (2026-05-11)
 `impl_sem_declare_type_alias` was silently failing for array type aliases because it
 read `tname` from the TYPE child; `ArrayTypeSpecificationASTNode` has no `tname` field,
 so the function returned early without registering the TypeName symbol.
@@ -14831,8 +15050,10 @@ with correct GEP).
 
 ---
 
-## MDA-1 — Nested array declaration: flat alloca
+## PASCALLI/MDA-1 - Nested array declaration: flat alloca
 
+
+**Commit:** `198a87bc` (2026-05-11)
 `ensure_slot` in `src/compiler/lowering/ops/lower_ops.cpp` called
 `bir_type(C, ty->elementType)` to get the element BIR type, which returns
 `typeI64()` for any non-scalar type (including nested arrays), and multiplied
@@ -14856,8 +15077,10 @@ BIR shows `alloca.ptr(12)`.
 
 ---
 
-## MDA-2/3/4 — Multi-dimensional subscript access
+## PASCALLI/MDA-2/3/4 - Multi-dimensional subscript access
 
+
+**Commit:** `e95b5c6b` (2026-05-11)
 `a[i][j]` (and deeper chains) failed at parse: the grammar only allowed
 `identifier[expr]`, not `expr[expr]`. And `impl_lower_array_access` assumed
 ARRAY_VAR was always a resolved symbol (a named variable), giving wrong results

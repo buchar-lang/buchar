@@ -1293,3 +1293,103 @@ This keeps BUCHAR close to Python where Python is already strong, but adds the m
 [2]: https://docs.python.org/3/library/dataclasses.html "dataclasses — Data Classes — Python 3.14.5 documentation"
 [3]: https://docs.scipy.org/doc/scipy/reference/sparse.html "Sparse arrays (scipy.sparse) — SciPy v1.17.0 Manual"
 [4]: https://docs.scipy.org/doc/scipy/tutorial/sparse.html "Sparse Arrays (scipy.sparse) — SciPy v1.17.0 Manual"
+
+## Resolved decision gates
+
+Gates that are settled and whose reasoning is still load-bearing. The
+outcome of each is recorded with the phase that implemented it in
+`docs/done.md`; what follows is why the option was chosen. Open gates stay
+with their phase in `docs/todo.md` (DT4 in
+`docs/references/development/work_tracking_contract.md`).
+
+### BUCHAR-5 - advanced types and language features
+
+| ID | Decision | Chosen |
+|---|---|---|
+| DG-5-A | Static array size syntax | `array[T,n]` fork |
+| DG-5-B | Set runtime implementation | Open-addressing hash table + per-slot cached hash (D); per-type structural key witness (A); set-eq **is** `==`; float leaves + `set`-typed key leaves excluded (SG1). Confirmed 2026-07-11. |
+| DG-5-C | Matrix type parameter model | Named `storage=S` parameter |
+| DG-5-D | Keyword argument matching | Compile-time name-based reorder |
+| DG-5-E | Module export model | Export all except `_`-prefixed private names |
+| DG-5-F | ARC/lowering model | Opaque ARC pointer in BUCHAR-5; transparent GEP in BUCHAR-6 |
+| DG-5-G | Multidimensional arrays | **Final (2026-07-08):** dynamic `dynarray[T, d1…dn]` mirrors static `array[T, n1…nn]` — sizes-in-type (rank = dim count), declaration-driven default-zero construction, `.rank`/`.dimensions(i)` inspection, per-dimension `.resize(p1…pn)` positional truncate/zero-fill. No rank-1 special case; no `.len`/`.append`/`.capacity` (those are `list[T]`). Bare `dynarray[T]`/`array[T]` are SG1 errors. (Supersedes the earlier `ndarray[T,N]` / rank-in-type / capacity+reshape sketches.) |
+| DG-5-H | Non-default parameter mode keywords | Mutable reference `ref`; independent value `own` |
+| DG-5-I | Record `==` lowering model | Tier C `buchar_lower_binary_op` wrapper over generic `emit_binary_op` (resolved 2026-06-24) |
+| DG-5-K | Whole-dynarray assignment deep-copy: where the collection-copy branch lives | **Resolved 2026-07-09 (done): Tier B — `collectionCloneFns` param on core `impl_lower_assign`; value-semantics helpers promoted to core Tier B, shared by decl + assign.** See `done.md` (BUCHAR/DYNARRAYVALUEINIT) |
+| DG-5-L | Element-ARC ownership representation for `dynarray`/`list` | Value-witness descriptors (locked); DG-5-L.1 mechanism **resolved (done)**: op-dispatch witness `void witness(i64 op, i8* slot)` (BIR globals can't hold a fn-ptr table). Element cases B1/B2/B3/A/B3b-(1) all **done** — see `done.md` |
+| DG-5-M | How collection clone-fn names reach the **core** aggregate copy/scope machinery | **Resolved 2026-07-10: M-b — the per-type witness `__arc_elem_witness_<T>` is the single per-type ARC copy/destroy function; core `impl_copy_aggregate`/scope-exit call it by name convention; the language ensures its emission (Tier B clone names) at every ARC-owning aggregate declaration.** Maximises shared Tier-A/B code + ARC consistency across all aggregates |
+| DG-5-N | Record field ownership model (value/clone vs. reference/share for ARC fields) | **Resolved 2026-07-10: value/clone** — records are value types; `var b = a` deep-clones collection fields, field-read clones (consistent with every other BUCHAR aggregate) |
+| DG-5-O | Mixed `string + <numeric>` `+` semantics | **Resolved 2026-07-14 (5-16, done): (a) auto-stringify.** `<string-like> + <numeric>` / mirror type as `string` in `hook_buchar_string_binary_op` (via `isStringLike`, covering ARC **and** fixed `string[N]` — the operator table's `string` category can't match `FixedString` by name); core Tier-B `impl_emit_binary_op` stringifies the numeric operand (`buchar_cast_i64_to_str`/`_f64_to_str`) and concatenates through the representation-neutral view path. IR leak closed at sem. See `done.md`. |
+| DG-5-P | `dynarray` type identity & runtime-extent representation | **Resolved 2026-07-14 (5-19): rank-only compatibility, no identity refactor.** `dynarray` compat compares `elemTy + dynArrayRank` only (one branch in `buchar_types_compatible`, stops before the extent-bearing `name`); extents are runtime state, never type identity. Existing interning/name kept as-is. `array` keeps full extent equality. The general N-D resize data-migration is already implemented + ARC-correct (`buchar_dynarray_resize_nd`), so data is preserved (no zero-init contract). |
+| DG-5-Q | How the block-scoped ARC epilog (5-22) avoids churning PASCALLI/BUBAS, given the release logic lives in **shared** core control-flow ops | **Resolved 2026-07-25: Option 2 — empty-frame no-ops, no gating flag.** The cleanup-frame push/pop emit no BIR; the release walk emits an `arc_release`/witness-destroy only for an ARC-owning slot, so a block scope with no ARC-owning locals is byte-identical to today for every language. No `blockScopedRelease` flag is carried. **Known contingency (accepted):** if PASCALLI/BUBAS ever declare an ARC-owning local inside a block scope (e.g. a PASCALLI `String` in a `compound` block), that language would begin releasing it at block exit — golden churn and an unrequested block-scoped-release behaviour change. This is accepted as a hypothetical to be solved if/when it appears; the flag (Option 1) is the fallback if it does. |
+| DG-5-R | View descriptor representation + which tier owns strided addressing (5-23) | **Resolved 2026-07-28: Option 1 — split.** — descriptor `{ T* data, [N x i64] shape, [N x i64] stride }` plus subscript/extent as **Tier A** (pure arithmetic, no runtime vocabulary); *construction* as **Tier B**, parameterized with the source's accessor names from `buchar_lower.json` exactly like the existing `dynarray_flat_addr` family, because reading a `dynarray`'s base/shape means its language-owned `BucharDynArray` layout and core must not learn it (LA1). Rank-dependence of the struct is **not** an identity hazard — see the "non-issue" note in 5-23. |
+| DG-5-S | Dangling-view lifetime policy: `dynarray.resize()`/list growth realloc the backing store and BUCHAR has no borrow checker (5-23) | **Resolved 2026-07-28: Option 1 — unchecked (C++ `span` semantics), with the generation counter designed in as the upgrade path.** — `ref[T]` (BUCHAR/1-1) already ships this exact exposure, so no new hazard class is introduced, and the `BucharDynArray` layout change is far cheaper once addressing is proven. |
+| DG-5-T | Is `list[T]` a legal slice source (5-23)? | **Resolved 2026-07-28: exclude.** — `list` is rank-1 so redimensioning is meaningless for it, and doubling-growth `realloc` makes it the most dangling-prone source. A list view is just the rank-1 case, so admitting it later is purely additive. |
+| DG-5-U | Which collection kinds does `view` cover, and which go to `selection` (5-23 vs 5-21)? | **Resolved 2026-07-28: Option 1 — two distinct types, with the source split fixed.** `view` covers **`array` and `dynarray`** only (dense, strided, addressable by `data + Sum idx[k]*stride[k]`). **`list`, `set` and future `sparsearray` belong to `selection[...]`** (5-21) — a list has no rank to reduce and reallocates, a set has no index order, and a sparse structure has no dense stride layout, so all three are index-mapping/lazy iterables rather than strided slices. A unified abstraction was rejected: it would force dispatch onto the dense case, destroying its performance rationale and opposing BUCHAR-6 transparent-GEP. |
+| DG-5-V | Are `view[T, n1…nN]` annotation extents checked (5-23)? | **Resolved 2026-07-28: Option 1 — rank-only compatibility, exactly per DG-5-P**, plus an SG1 *diagnostic* (not a trap, not a compat rule) when every annotation extent and every slice bound is compile-time constant and they disagree. Checking-when-foldable would make type identity depend on constness — the mess DG-5-P was resolved to avoid. |
+| DG-5-W | Is `a..b` closed or half-open (5-23)? | **Resolved 2026-07-28: Option 1 — closed.**, matching the only `..` BUCHAR already ships (`@int[x = a .. b]`, a mathematical closed range). One token must not carry two meanings in one language. Accepts the `0..n-1` full-axis idiom; a separate `..<` remains an additive escape hatch (at the cost of renumbering token ids). |
+
+### DG-3-F (RESOLVED 2026-07-30 as option C) - the algebraic decision layer
+
+**Decision.** Whether `@simplify` and its relatives are built on a canonical
+form, and if so which one. This is the single choice that determines the cost
+of nine of the eleven objectives below, so it is taken once, first.
+
+- **(A) Keep extending ad-hoc rules in `simplify()`.** Cheapest per fix,
+  unbounded growth, and never decides zero. Rejected by the evidence above.
+- **(B) Make `simplify()` itself the normal form** — always distribute, always
+  flatten, always sort, i.e. a fully expanded sorted sum of products. Small
+  diff, decides zero correctly. Costs: exponential blowup on `(a+b)^20`, and it
+  permanently destroys the factored structure that the *stated purpose* of this
+  VM wants preserved. Rejected on the purpose criterion, not on cost.
+- **(C, recommended) A separate canonical form used as a decision procedure,
+  not as the output.** Add a distributed sparse multivariate polynomial —
+  `map<Monomial, double>` with `Monomial = map<AtomId, exponent>` — over
+  *atoms*, where an atom is a `Sym` or any subterm the polynomial view cannot
+  absorb (`sin(x)`, `x^y`, `ln(k)`), each interned by `canonicalKey`. Two
+  partial converters, `toPoly(term)` and `fromPoly(poly)`, both total in the
+  useful direction. Zero-testing, cancellation, `@canonical`, `@expand`,
+  `@collect`, `@coefficient` and cheap `@factor` all fall out of the one
+  structure. `@simplify` then becomes an explicit **two-layer** operator:
+  - *decide* — convert to the canonical form, cancel, fold constants;
+  - *present* — run a cost-directed rewrite back toward a numerically good
+    shape (3-2H), so the expanded form is an intermediate and never the answer.
+
+Recommendation: **(C)**. It is the standard CAS answer, it is the only option
+that separates "are these equal" from "which spelling should we emit", and the
+separation is exactly what BUCHAR's stated purpose requires. Cost is one new
+translation unit (`symbolic_poly.{hpp,cpp}`) beside `symbolic_term`; no
+grammar, AST, lowering, or generation change, and no `bucle gen`/`submit`.
+
+**Resolved as (C) and shipped** — BUCHAR/3-2F, `docs/done.md`. Two corrections
+to the sketch above, both made during implementation and both worth carrying
+forward: the atom is stored *in* the monomial (`Monomial = map<Atom, double>`)
+rather than interned to an id with a side table, which removes a lookup that
+could fail; and `@simplify` reaches the "present" layer already, in its first
+form — it ranks the two available candidates by operation count rather than
+always taking the expansion, which is why no existing `@simplify` golden moved.
+One correction to the cost estimate: the manifest lists handwritten sources, so
+a new translation unit *does* require `bucle gen` + `submit` to regenerate
+`cmake/buchar_init.cmake`.
+
+## Domain renumbering (2026-07-07)
+
+Planned phases were regrouped by domain; phases already committed keep their
+historical numbers. Traceability from the old planning-commit prefixes:
+
+| Old | New | Phase |
+|---|---|---|
+| BUCHAR-3 follow-up | 3-1 | Symbolic VM completion |
+| BUCHAR-4 | 3-2 | Full symbolic operator set + `@eval` |
+| 5-13 | 2-2 | Dimensional polymorphism: generic `quantity` |
+| 5-14 | 3-3 | `derive`: dimension-free symbolic procedures |
+| 5-9 | 7-1 | Linear algebra library |
+| 5-10 | 7-2 | Sparse solver interface |
+| 5-3b | 5-3 (Stage B) | Dynamic N-D arrays merged into `dynarray` |
+
+Phases retained in BUCHAR-5: 5-3 (`dynarray`), 5-4 (lists), 5-5 (sets),
+5-6 (records, done), 5-7 (`with`), 5-8 (`Vector`/`Matrix`), 5-11 (cross-module
+types), 5-12 (`ref`/`own`), 5-15 (for-iterator typing, done), 5-16 (mixed
+string/numeric concat, done), 5-17 (Pythonic for-each over collections/strings),
+5-18 (collection retyping/conversion), 5-19 (runtime-sized `dynarray`, done),
+5-20 (`dynarray` runtime-extent residuals: module globals + expression extents).

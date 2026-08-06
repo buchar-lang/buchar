@@ -11,6 +11,191 @@ def fail(message: str) -> None:
     raise SystemExit(1)
 
 
+FENCE_RE = re.compile(r"^```.*?^```", flags=re.MULTILINE | re.DOTALL)
+INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
+
+
+def guide_prose(text: str) -> str:
+    """Guide text with fenced blocks and inline code spans removed.
+
+    Banned-phrase rules (AG3, AG4) apply to prose the author wrote, not to a
+    diagnostic the compiler emits. Quoting one in a code span stays legal.
+    """
+    return INLINE_CODE_RE.sub(" ", FENCE_RE.sub("", text))
+
+
+def guide_prose_ratio(text: str) -> float:
+    """Share of lines that are non-blank prose outside fenced blocks (AG2)."""
+    lines = text.splitlines()
+    if not lines:
+        return 0.0
+    inside = False
+    prose = 0
+    for line in lines:
+        if line.startswith("```"):
+            inside = not inside
+            continue
+        if not inside and line.strip():
+            prose += 1
+    return prose / len(lines)
+
+
+# AG3 — phase codes and decision-gate codes date a guide and mean nothing to a
+# reader without this repository.
+GUIDE_BANNED_PATTERNS = (
+    (re.compile(r"\b(?:BUCLE|BUCHAR|PASCALLI|BUBAS|DOCS|MSVSC|CLI|OTHER)[-/]\d"),
+     "phase code (AG3)"),
+    (re.compile(r"\bDG-\d"), "decision-gate code (AG3)"),
+    (re.compile(r"\bpre-\d"), "release comparison (AG3)"),
+    # AG4 — scheduling. Narrow enough that "a value going out of scope", which
+    # is ordinary lexical-lifetime prose, stays legal.
+    (re.compile(r"\b(?:is|are|remains?|stays?|permanently|explicitly)\s+"
+                r"out of scope\b"),
+     "roadmap statement (AG4)"),
+)
+
+# AG4 — scheduling language. A guide states what the language does now.
+GUIDE_BANNED_PHRASES = (
+    "not yet",
+    "not implemented",
+    "will be built",
+    "will be added",
+    "will be supported",
+    "for now",
+    "in this cut",
+    "deliberately",
+    "by design",
+    "roadmap",
+    "future work",
+    "todo",
+    # AG9 — prose that defers to the test suite instead of stating behaviour.
+    # A reader without this repository cannot use it, and it usually marks a
+    # place where the behaviour should have been demonstrated in a snippet.
+    "according to the tested",
+    "for the tested",
+    "as tested",
+    "the test suite",
+)
+
+GUIDE_PROSE_CEILING = 0.23
+
+
+# --- Work tracking contract (DT1-DT7) -------------------------------------
+
+# DT1 — a completion marker in todo.md means a phase was left behind after it
+# shipped. Narrow on purpose: the word "done" in ordinary prose is legal.
+TODO_COMPLETION_MARKERS = (
+    (re.compile(r"\*\*DONE\b", re.IGNORECASE), "bold DONE marker"),
+    (re.compile(r"~~"), "struck-through entry"),
+    (re.compile(r"^#{1,6} .*\b(?:DONE|SHIPPED|RESOLVED)\b", re.MULTILINE),
+     "completed phase heading"),
+    (re.compile(r"\*\*Status\.?\*\*\s*Done\b", re.IGNORECASE), "status recap"),
+)
+
+# DT2 — a queue entry is capped; anything longer needs a specification file.
+TODO_ENTRY_CAP = 20
+PHASE_SPEC_DIR = "docs/references/phases/"
+
+# DT6 — most of done.md predates the heading convention, and DT5 forbids
+# rewriting log history, so only the newest entries are checked. done.md is
+# prepend-only, so a fixed depth walks forward over time: legacy headings fall
+# out of range permanently as conforming entries accumulate above them.
+DONE_HEADING_CHECK_DEPTH = 10
+DONE_HEADING_RE = re.compile(
+    r"^(?:BUCLE|BUCHAR|PASCALLI|BUBAS|DOCS|MSVSC|CLI|OTHER)"
+    r"(?:/[^\s]+)?\s+[-—]\s+\S"
+)
+
+
+def check_work_tracking() -> None:
+    todo = ROOT / "docs" / "todo.md"
+    done = ROOT / "docs" / "done.md"
+    if not todo.is_file() or not done.is_file():
+        fail("missing docs/todo.md or docs/done.md")
+
+    todo_text = todo.read_text(encoding="utf-8")
+    for pattern, label in TODO_COMPLETION_MARKERS:
+        match = pattern.search(todo_text)
+        if match:
+            fail(
+                f"docs/todo.md holds completed work ({label}): "
+                f"{match.group(0).strip()} (DT1)"
+            )
+
+    # DT2 — measure each phase entry, which is any heading at ### or deeper.
+    lines = todo_text.splitlines()
+    starts = [
+        (index, len(match.group(1)))
+        for index, line in enumerate(lines)
+        if (match := re.match(r"^(#{1,6}) \S", line))
+    ]
+    for position, (start, depth) in enumerate(starts):
+        if depth < 3:  # only phase entries are capped, not part sections
+            continue
+        end = len(lines)
+        for later_start, later_depth in starts[position + 1:]:
+            if later_depth <= depth:
+                end = later_start
+                break
+        body = lines[start + 1:end]
+        if len(body) <= TODO_ENTRY_CAP:
+            continue
+        if PHASE_SPEC_DIR not in "\n".join(body):
+            fail(
+                f"docs/todo.md entry {lines[start].strip()!r} is "
+                f"{len(body)} lines with no {PHASE_SPEC_DIR} link (DT2)"
+            )
+
+    done_text = done.read_text(encoding="utf-8")
+    entries = re.findall(r"^## (.+)$", done_text, flags=re.MULTILINE)
+    if not entries:
+        fail("docs/done.md has no phase entries (DT5)")
+    commits = len(re.findall(r"^\*\*Commit:\*\*", done_text, flags=re.MULTILINE))
+    if commits == 0:
+        fail("docs/done.md entries carry no Commit field (DT5)")
+    for heading in entries[:DONE_HEADING_CHECK_DEPTH]:
+        if not DONE_HEADING_RE.match(heading):
+            fail(
+                f"docs/done.md heading does not parse as "
+                f"'<PART>/<CODE> - <summary>': {heading!r} (DT6)"
+            )
+
+    # DT7 — the index is generated, so drift means someone edited it or skipped
+    # a regeneration.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    try:
+        import generate_phase_index
+    except ImportError:
+        fail("missing tests/docs/generate_phase_index.py (DT7)")
+    index = ROOT / "docs" / "references" / "development" / "phase_index.md"
+    if not index.is_file():
+        fail("missing docs/references/development/phase_index.md (DT7)")
+    try:
+        generated = generate_phase_index.build()
+    except RuntimeError as error:
+        # No Git available (archive export); the index cannot be verified, but
+        # its absence is already caught above.
+        print(f"NOTE: skipping phase-index freshness check ({error})")
+        return
+    if index.read_text(encoding="utf-8") != generated:
+        fail(
+            "docs/references/development/phase_index.md is stale; regenerate "
+            "with python tests/docs/generate_phase_index.py (DT7)"
+        )
+
+    # DT5 — the same freshness obligation for done.md's phase-identity fields.
+    # A `pending` entry no commit carries is not a repair, so this stays quiet
+    # until the maintainer commits and nobody re-syncs.
+    import sync_done_metadata
+    stale = sync_done_metadata.pending_repairs()
+    if stale:
+        fail(
+            f"docs/done.md phase metadata is stale for {stale} "
+            "entr" + ("y" if stale == 1 else "ies") +
+            "; run python tests/docs/sync_done_metadata.py (DT5)"
+        )
+
+
 agents = (ROOT / "AGENTS.md").read_bytes()
 claude = (ROOT / "CLAUDE.md").read_bytes()
 if agents != claude:
@@ -28,6 +213,8 @@ for heading in required_policy:
     if f"## {heading}" not in policy_text:
         fail(f"agent policy is missing section: {heading}")
 
+check_work_tracking()
+
 critical_rules = (
     "**P1 —",
     "**P2 —",
@@ -41,6 +228,7 @@ critical_rules = (
     "**LA4 —",
     "**LA5 —",
     "**LA6 —",
+    "**LA7 —",
     "**SG1 —",
     "src/compiler/dyn-lower/validator.cpp",
     "src/compiler/dyn-lower/interpreter.cpp",
@@ -89,6 +277,29 @@ for language in ("pascalli", "bubas", "buchar"):
                 f"{guide.relative_to(ROOT)} contains repository-dependent "
                 f"guidance: {dependency}"
             )
+
+    prose = guide_prose(text)
+    for pattern, label in GUIDE_BANNED_PATTERNS:
+        match = pattern.search(prose)
+        if match:
+            fail(
+                f"{guide.relative_to(ROOT)} contains a {label}: "
+                f"{match.group(0)}"
+            )
+    lowered_prose = prose.lower()
+    for phrase in GUIDE_BANNED_PHRASES:
+        if phrase in lowered_prose:
+            fail(
+                f"{guide.relative_to(ROOT)} contains roadmap or rationale "
+                f"language (AG4): {phrase}"
+            )
+
+    ratio = guide_prose_ratio(text)
+    if ratio > GUIDE_PROSE_CEILING:
+        fail(
+            f"{guide.relative_to(ROOT)} is {ratio:.0%} prose, over the "
+            f"{GUIDE_PROSE_CEILING:.0%} ceiling (AG2)"
+        )
 
     lexspecs = list((ROOT / "languages" / language / "lexer" / "src").glob("*lexspec.cpp"))
     spellings = set()

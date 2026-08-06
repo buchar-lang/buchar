@@ -51,10 +51,22 @@ context without expanding routine details.
 
 ## Work tracking and completion
 
-Before multi-step implementation, add a named phase to `docs/todo.md`. When a
-phase is complete and validated, move it to `docs/done.md` with commit hash (or
-`pending`), date, and concise summary. `docs/visions.md` holds rationale, not
-execution steps. Never leave completed phases in `todo.md`.
+Before multi-step implementation, add a named phase to `docs/todo.md`. Choose
+its code from `Codes in use` in
+`docs/references/development/phase_index.md`. When a phase is complete and
+validated, prepend it to `docs/done.md` with commit hash (or `pending`), date,
+and concise summary, then remove it from `docs/todo.md` and regenerate the
+index with `python tests/docs/generate_phase_index.py`.
+
+`docs/todo.md` holds open work only, one capped queue entry per phase; a
+specification longer than that goes to
+`docs/references/phases/<part>-<code>.md`. A resolved decision gate moves to the
+owning design document, never to `todo.md`; a finding that still constrains open
+work stays, rewritten as a constraint rather than as history. `docs/visions.md`
+holds rationale, not execution steps.
+
+Detailed contract:
+`docs/references/development/work_tracking_contract.md`.
 
 Every completed task reports:
 
@@ -111,10 +123,12 @@ assume a filesystem path.
    `integration`, stop and report. Never clean, reset, or switch it yourself.
 5. Work only on the dedicated phase branch, named
    `<agent>/<codebasepart>/<phasecode>`, where `<agent>` is `codex` or
-   `claude`, `<codebasepart>` is `BUCLE`, `PASCALLI`, `BUBAS`, `DOCS`, `MSVSC`,
-   `CLI`, or `OTHER`, and `<phasecode>` is the short alphanumeric code used in
-   `docs/todo.md`, `docs/done.md`, and commit subjects. The maintainer creates
-   the branch before the phase begins.
+   `claude`, `<codebasepart>` is `BUCLE`, `BUCHAR`, `PASCALLI`, `BUBAS`,
+   `DOCS`, `MSVSC`, `CLI`, or `OTHER`, and `<phasecode>` is the short
+   alphanumeric code used in `docs/todo.md`, `docs/done.md`, the commit subject
+   `<part>/<code>: <summary>`, and
+   `docs/references/development/phase_index.md`. The maintainer creates the
+   branch before the phase begins.
 6. Never work directly on `main` or `integration`.
 7. Never reuse a completed phase branch for another phase.
 
@@ -153,6 +167,14 @@ assume a filesystem path.
     merely to make tests pass.
 20. Report completion with the structured summary in
     `Work tracking and completion`.
+
+Promotion is maintainer-owned and runs in no agent worktree. A phase branch
+starts at `integration`, merges back into `integration` with `--no-ff`, is
+validated in the integration worktree, and reaches `main` only by fast-forward.
+Agents perform no step of this and must not anticipate one.
+
+Detailed contract:
+`docs/references/development/git_pipeline.md`.
 
 ## Dynamic and hardcoded parity
 
@@ -234,6 +256,14 @@ the language JSON and regenerate.
 same BIR and executable behavior as the generated hardcoded engine. Correctly
 implemented ops receive no permanent harness skip.
 
+**LA7 — Keep language AI guides offline and snippet-first.** A
+`language_ai_guide.md` serves a reader with no access to this repository. Never
+add a phase code, decision-gate code, roadmap sentence, design rationale, or
+compiler internal to one, and never mention a construct the grammar does not
+accept. Describe behavior in the present tense, carry it in a snippet, and put
+expected output in a trailing comment. Rationale belongs in
+`design_visions_and_plans.md`, status in `implementation_status.md`.
+
 **SG1 — Semantics owns semantic errors.** Type, kind, dimension, and other
 semantic mismatches require source-located diagnostics before LLVM emission.
 Lowering and LLVM verification are not diagnostic fallbacks. Raw LLVM in a
@@ -241,6 +271,8 @@ type-error golden or `IR verification failed` indicates a semantic-pass defect.
 
 Detailed contract:
 `docs/references/architecture/language_generation_contract.md`.
+Guide authoring contract:
+`docs/references/development/language_ai_guide_authoring.md`.
 
 ## Canonical ownership
 
