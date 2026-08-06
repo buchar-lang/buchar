@@ -13,8 +13,15 @@ rg -n -F -- '<prompt term>' docs/todo.md docs/visions.md
 
 - Preserve unrelated dirty files. Before touching a dirty target:
   `git diff -- <path>` and `git diff --cached -- <path>`.
-- Read `docs/todo.md` only for multi-step work.
+- Read `docs/todo.md` only for multi-step work. It carries capped queue entries;
+  open the linked `docs/references/phases/<part>-<code>.md` only for the phase
+  you are working.
 - Search `docs/done.md` only for a named historical phase.
+- Read `docs/references/development/phase_index.md` to choose a phase code or to
+  find which commit carried one. It is generated — never edit it.
+- Writing to `docs/todo.md` or `docs/done.md` is governed by
+  [Work Tracking Contract](work_tracking_contract.md). Read it before adding a
+  phase, closing one, or moving material between the two.
 - Read `docs/visions.md` only for design intent.
 - Never copy live counts or highest test numbers. Use
   [Live Repository Inventory](live_repository_inventory.md).

@@ -15,6 +15,10 @@ agent sessions.
 * [`debugging_pipeline_failures.md`](./debugging_pipeline_failures.md)
 * [`regeneration_workflow.md`](./regeneration_workflow.md)
 * [`validation_commands.md`](./validation_commands.md)
+* [`language_ai_guide_authoring.md`](./language_ai_guide_authoring.md)
+* [`work_tracking_contract.md`](./work_tracking_contract.md)
+* [`phase_index.md`](./phase_index.md) — generated
+* [`git_pipeline.md`](./git_pipeline.md)
 * [`reading_of_small_floats_from_strings.md`](./reading_of_small_floats_from_strings.md)
 
 ## Fast Start
