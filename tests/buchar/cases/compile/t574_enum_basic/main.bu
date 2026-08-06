@@ -1,0 +1,34 @@
+type Direction = enum[North, East, South, West];
+type Heading = Direction;
+type Compass = record:
+    heading: Direction = North;
+::
+
+def advance(value: Direction) -> Direction:
+    return succ(value);
+::
+
+var current: Heading = East;
+var compass: Compass = Compass(heading=current);
+var route: list[Direction] = list[Direction](North, current, advance(current));
+var visited: set[Direction] = set[Direction]();
+visited.add(North);
+visited.add(current);
+visited.add(North);
+
+print(ord(current));
+print(ord(advance(current)));
+print(pred(advance(current)) == current);
+print(ord(route[2]));
+print(visited.len);
+print(visited.contains(East));
+print(visited.contains(West));
+
+match compass.heading:
+    case North:
+        print(10);
+    case East:
+        print(20);
+    else:
+        print(30);
+::

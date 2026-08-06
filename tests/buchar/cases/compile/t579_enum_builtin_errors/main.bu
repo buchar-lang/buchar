@@ -1,0 +1,5 @@
+type Direction = enum[North, South];
+
+let bad_ord: int = ord(1);
+let bad_pred: Direction = pred();
+let bad_succ: Direction = succ(North, South);

@@ -76,6 +76,8 @@ class SymbolicASTNode;
 class SymbolicParamASTNode;
 class TypeDeclASTNode;
 class RecordTypeBodyASTNode;
+class EnumTypeASTNode;
+class EnumValueASTNode;
 class FieldDeclASTNode;
 class AssignmentASTNode;
 class IfASTNode;
@@ -159,6 +161,8 @@ struct IBucharVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::buchar::ast::SymbolicParamASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::TypeDeclASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::RecordTypeBodyASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::EnumTypeASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::EnumValueASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::FieldDeclASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::AssignmentASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::IfASTNode&) = 0;

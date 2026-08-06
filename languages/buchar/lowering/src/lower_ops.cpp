@@ -3521,6 +3521,24 @@ void impl_buchar_lower_identifier(
     // The generic impl_load_symbol_value emits a zero-arg call (Pascal idiom),
     // which is wrong for BUCHAR where a function name is a first-class reference.
     auto sit = C.S->resolvedSymbol.find(&node);
+    // BUCHAR/1-2: enum values are compile-time constants, not stored variables.
+    // The generic identifier loader has the same declNode -> constValue fallback,
+    // but BUCHAR's cross-frame safety net below intentionally runs before that
+    // loader. Materialise enum ordinals here so the net does not misclassify an
+    // unqualified enumerator as missing program-lifetime storage.
+    if (sit != C.S->resolvedSymbol.end() && sit->second
+        && sit->second->kind == ::bucle::sem::SymbolKind::Constant
+        && sit->second->declaredType
+        && sit->second->declaredType->kind == ::bucle::sem::TypeKind::Enum
+        && sit->second->declNode) {
+      auto valueIt = C.S->constValue.find(sit->second->declNode);
+      if (valueIt != C.S->constValue.end()
+          && valueIt->second.kind == ::bucle::sem::ConstValue::Kind::Int) {
+        C.val[&node] = C.B.const_i64(valueIt->second.intValue);
+        return;
+      }
+    }
+
     if (sit != C.S->resolvedSymbol.end() && sit->second &&
         sit->second->kind == ::bucle::sem::SymbolKind::Function) {
       std::string role;

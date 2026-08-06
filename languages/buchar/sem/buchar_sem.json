@@ -96,7 +96,10 @@
       "round": "Round",
       "floor": "Floor",
       "ceil": "Ceil",
-      "trunc": "Trunc"
+      "trunc": "Trunc",
+      "ord": "Ord",
+      "pred": "Pred",
+      "succ": "Succ"
     },
     "valueBuiltins": {
       "pi": "Pi",
@@ -134,6 +137,9 @@
       "Floor": "float",
       "Ceil": "float",
       "Trunc": "int",
+      "Ord": "int",
+      "Pred": "arg0",
+      "Succ": "arg0",
       "Pi": "float",
       "Euler": "float"
     },
@@ -1092,6 +1098,28 @@
                   "kind": "literal",
                   "value": false
                 }
+              }
+            }
+          ]
+        },
+        {
+          "name": "declare_enum_values",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "EnumTypeASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "declare_enum_values",
+              "args": {
+                "valuesField": "VALUES"
               }
             }
           ]
@@ -2066,6 +2094,28 @@
           ]
         },
         {
+          "name": "enum_type_resolve",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "EnumTypeASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "resolve_enum_type_spec",
+              "args": {
+                "valuesField": "VALUES"
+              }
+            }
+          ]
+        },
+        {
           "name": "type_decl_resolve",
           "control": "break_node_rules",
           "match": {
@@ -2905,6 +2955,12 @@
               "args": {
                 "fn": "hook_buchar_record_binary_op"
               }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_enum_binary_op"
+              }
             }
           ]
         },
@@ -2965,6 +3021,12 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_math_fn_dimensionless_check"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_validate_enum_builtin"
               }
             }
           ]

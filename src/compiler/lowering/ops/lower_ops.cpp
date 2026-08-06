@@ -2419,7 +2419,7 @@ std::string impl_ensure_aggregate_elem_witness(LoweringContext& C,
 // list (`collect_key_leaves`), so equality and the hash agree by construction —
 // `contains(x)` cannot disagree with `x == y`.
 //
-// S-2 leaf kinds: Integer (inline i64) and String (runtime string hash/eq), plus
+// S-2 leaf kinds: Integer/Enum (inline i64) and String (runtime string hash/eq), plus
 // Record/Tuple/StaticArray of those. Collection leaves (list/dynarray) recurse via
 // the runtime `*_with(elemWitness)` helpers and are wired in S-2b. `set`, float,
 // and (for now) narrow scalars are unsupported → the witness is not emitted.
@@ -2432,6 +2432,7 @@ static bool set_key_type_supported(const ::bucle::sem::Type* t) {
   if (!t) return false;
   switch (t->kind) {
     case K::Integer:
+    case K::Enum:
     case K::String:
       return true;
     case K::Record:
@@ -2463,6 +2464,7 @@ static void collect_key_leaves(
   if (!semTy || addr == kNoValue) return;
   switch (semTy->kind) {
     case K::Integer:
+    case K::Enum:
     case K::String:
     // Collection leaves (S-2b) are leaves here: the slot holds the ARC pointer;
     // their *contents* are hashed/compared by the runtime `*_with` helpers.

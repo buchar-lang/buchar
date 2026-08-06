@@ -135,6 +135,8 @@ public:
     if (node_type_matches(node,"UsesDeclarationASTNode")) { exec_UsesDeclarationASTNode(node); return; }
     if (node_type_matches(node,"ConversionRuleASTNode")) { exec_ConversionRuleASTNode(node); return; }
     if (node_type_matches(node,"DefFunctionDeclASTNode")) { exec_DefFunctionDeclASTNode(node); return; }
+    if (node_type_matches(node,"EnumTypeASTNode")) { exec_EnumTypeASTNode(node); return; }
+    if (node_type_matches(node,"EnumValueASTNode")) { exec_EnumValueASTNode(node); return; }
     if (node_type_matches(node,"ExpressionDeclASTNode")) { exec_ExpressionDeclASTNode(node); return; }
     if (node_type_matches(node,"FieldDeclASTNode")) { exec_FieldDeclASTNode(node); return; }
     if (node_type_matches(node,"ShowDeclASTNode")) { exec_ShowDeclASTNode(node); return; }
@@ -259,6 +261,14 @@ public:
 
   void exec_DynArrayConstructorASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_dynarray_construct(C_, node, "ARGS");
+  }
+
+  void exec_EnumTypeASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
+  }
+
+  void exec_EnumValueASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
   }
 
   void exec_ExpressionDeclASTNode(const ::bucle::ast::BaseASTNode& node) {

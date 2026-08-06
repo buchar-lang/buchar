@@ -78,6 +78,52 @@ void RecordTypeBodyASTNode::initFieldDescriptors(std::vector<::bucle::ast::Field
 
 }
 
+EnumTypeASTNode::EnumTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> VALUES)
+    : VALUES(std::move(VALUES)) {}
+
+void EnumTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "VALUES",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<EnumTypeASTNode*>(obj)->VALUES;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<EnumTypeASTNode*>(obj)->VALUES;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+EnumValueASTNode::EnumValueASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> IDENT)
+    : IDENT(std::move(IDENT)) {}
+
+void EnumValueASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "IDENT",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<EnumValueASTNode*>(obj)->IDENT;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<EnumValueASTNode*>(obj)->IDENT;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 FieldDeclASTNode::FieldDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> DEFAULT, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT)
     : NAME(std::move(NAME)), TYPE(std::move(TYPE)), DEFAULT(std::move(DEFAULT)), NEXT(std::move(NEXT)) {}
 
@@ -156,6 +202,8 @@ void registerRecordTypeNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<TypeDeclASTNode>("TypeDeclASTNode");
     reg->add<RecordTypeBodyASTNode>("RecordTypeBodyASTNode");
+    reg->add<EnumTypeASTNode>("EnumTypeASTNode");
+    reg->add<EnumValueASTNode>("EnumValueASTNode");
     reg->add<FieldDeclASTNode>("FieldDeclASTNode");
 }
 

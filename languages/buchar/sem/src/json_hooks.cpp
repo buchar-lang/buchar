@@ -1500,6 +1500,56 @@ void hook_buchar_record_binary_op(::bucle::sem::SemOpState& s) {
         ::bucle::sem::helpers::ensureBuiltinType(s.sem, "bool");
 }
 
+// BUCHAR/1-2: enums are ordered only within one nominal declaration. Arithmetic
+// is deliberately absent from the surface; callers must expose the ordinal
+// through ord() first.
+void hook_buchar_enum_binary_op(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
+    const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
+    s.currentNode->getField("LHS", lhsNode);
+    s.currentNode->getField("RHS", rhsNode);
+
+    const auto lit = lhsNode ? s.sem.resolvedType.find(lhsNode)
+                             : s.sem.resolvedType.end();
+    const auto rit = rhsNode ? s.sem.resolvedType.find(rhsNode)
+                             : s.sem.resolvedType.end();
+    const ::bucle::sem::Type* lhsType =
+        lit != s.sem.resolvedType.end() ? lit->second : nullptr;
+    const ::bucle::sem::Type* rhsType =
+        rit != s.sem.resolvedType.end() ? rit->second : nullptr;
+    const bool lhsEnum = lhsType && lhsType->kind == ::bucle::sem::TypeKind::Enum;
+    const bool rhsEnum = rhsType && rhsType->kind == ::bucle::sem::TypeKind::Enum;
+    if (!lhsEnum && !rhsEnum) return;
+
+    std::string oper;
+    s.currentNode->getFieldStr("op", oper);
+    const bool comparison = oper == "==" || oper == "!=" || oper == "<"
+        || oper == "<=" || oper == ">" || oper == ">=";
+
+    if (!comparison) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            "operator '" + oper + "' is not defined for enum operands; "
+            "use ord(...) for ordinal arithmetic");
+        return;
+    }
+
+    if (!lhsEnum || !rhsEnum || lhsType != rhsType) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            "cannot compare enum types '"
+                + (lhsType ? lhsType->name : std::string("<unknown>")) + "' and '"
+                + (rhsType ? rhsType->name : std::string("<unknown>")) + "'");
+    }
+
+    // Keep later semantic checks independent of the generic table's
+    // provisional error type, including on the diagnostic path.
+    s.sem.resolvedType[s.currentNode] =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "bool");
+}
+
 void hook_buchar_quantity_unary_op(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::ast::BaseASTNode* operand = nullptr;
@@ -1882,6 +1932,9 @@ static bool buchar_types_compatible(
     // body. Types are now settled at the call node, so a `SymbolicExpr` arriving
     // here is a genuine inference failure and must not be waved through.
     if (expected->kind != actual->kind) return false;
+    // Enum declarations are nominal. Pointer identity is declaration identity:
+    // aliases preserve it, independently declared enums do not.
+    if (expected->kind == ::bucle::sem::TypeKind::Enum) return false;
     // Physical quantities are compatible when they share the same dimensional
     // vector, scale, and array size — regardless of their surface names.
     // A named unit ('joule') and an anonymous compound ('quantity[kg*m^2*s^-2]')
@@ -3297,6 +3350,7 @@ static const char* buchar_set_key_unsupported_reason(const ::bucle::sem::Type* t
     switch (t->kind) {
         case K::Error:                         // already diagnosed elsewhere
         case K::Integer:
+        case K::Enum:
         case K::String:
             return nullptr;
         case K::Real:
@@ -5862,6 +5916,8 @@ void hook_buchar_resolve_def_type_spec(::bucle::sem::SemOpState& s) {
 // Called postorder on TypeDeclASTNode. If BODY is a RecordTypeBodyASTNode,
 // walks the FIELDS chain (FieldDeclASTNode linked by NEXT), collects each
 // field's name and already-resolved type, and creates a TypeKind::Record type.
+// An EnumTypeASTNode is resolved by the generic enum op first; this hook gives
+// that type the declaration's name and binds it to the TypeName symbol.
 // For plain type aliases (BODY is a resolved type expression), forwards the
 // symbol's declaredType to the resolved type directly.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -5949,6 +6005,18 @@ void hook_buchar_resolve_type_decl(::bucle::sem::SemOpState& s) {
         recTy->fieldTypes = std::move(fieldTypes);
         sym->declaredType = recTy;
         // Store the TypeDeclASTNode so the lowering layer can walk field defaults.
+        sym->declNode = s.currentNode;
+    } else if (bodyTypeName.find("EnumTypeASTNode") != std::string::npos) {
+        auto tyIt = s.sem.resolvedType.find(bodyNode);
+        if (tyIt == s.sem.resolvedType.end() || !tyIt->second
+            || tyIt->second->kind != ::bucle::sem::TypeKind::Enum)
+            return;
+
+        std::string typeName;
+        nameNode->getFieldStr("name", typeName);
+        auto* enumType = const_cast<::bucle::sem::Type*>(tyIt->second);
+        enumType->name = typeName;
+        sym->declaredType = enumType;
         sym->declNode = s.currentNode;
     } else {
         auto tyIt = s.sem.resolvedType.find(bodyNode);
@@ -6077,6 +6145,22 @@ static void validate_reserved_names_walk(
     const std::unordered_set<std::string>& reservedValues,
     const std::unordered_set<std::string>& reservedFunctions) {
 
+    if (fwd_nmatch(node, "EnumTypeASTNode")) {
+        std::unordered_set<std::string> enumerators;
+        const auto* valueItem = fwd_child(node, "VALUES");
+        while (valueItem) {
+            const auto* enumValue = fwd_child(*valueItem, "ITEM");
+            const auto* nameNode = enumValue ? fwd_child(*enumValue, "IDENT") : nullptr;
+            std::string identName;
+            if (nameNode && nameNode->getField("name", identName)
+                && !enumerators.insert(identName).second) {
+                ::bucle::sem::helpers::addDiagnostic(
+                    sem, nameNode, "duplicate enumerator '" + identName + "'");
+            }
+            valueItem = fwd_child(*valueItem, "NEXT");
+        }
+    }
+
     if (fwd_nmatch(node, "LetValueDeclASTNode") ||
         fwd_nmatch(node, "VarValueDeclASTNode")) {
         const auto* nameNode = fwd_child(node, "NAME");
@@ -6095,6 +6179,23 @@ static void validate_reserved_names_walk(
             if (nameNode->getField("name", identName) && reservedFunctions.count(identName))
                 ::bucle::sem::helpers::addDiagnostic(sem, nameNode,
                     "'" + identName + "' is a reserved builtin function and cannot be redeclared");
+        }
+    }
+
+    if (fwd_nmatch(node, "EnumValueASTNode")) {
+        const auto* nameNode = fwd_child(node, "IDENT");
+        if (nameNode) {
+            std::string identName;
+            if (nameNode->getField("name", identName)) {
+                if (reservedValues.count(identName))
+                    ::bucle::sem::helpers::addDiagnostic(sem, nameNode,
+                        "'" + identName
+                            + "' is a reserved builtin constant and cannot be an enumerator");
+                if (reservedFunctions.count(identName))
+                    ::bucle::sem::helpers::addDiagnostic(sem, nameNode,
+                        "'" + identName
+                            + "' is a reserved builtin function and cannot be an enumerator");
+            }
         }
     }
 
@@ -6166,6 +6267,59 @@ void hook_buchar_validate_call(::bucle::sem::SemOpState& s) {
     // No resolved symbol or untyped — report as not callable.
     ::bucle::sem::helpers::addDiagnostic(s.sem, calleeNode,
         "'" + calleeName + "' is not callable");
+}
+
+// BUCHAR/1-2: ord/pred/succ form the complete enum conversion/stepping surface.
+// The generic builtin table determines their result types and generic lowering
+// emits the operations; this hook owns BUCHAR's one-enum-argument contract.
+void hook_buchar_validate_enum_builtin(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const auto callIt = s.sem.resolvedCall.find(s.currentNode);
+    if (callIt == s.sem.resolvedCall.end()) return;
+
+    using Bk = ::bucle::sem::BuiltinKind;
+    const Bk builtin = callIt->second.builtin;
+    if (builtin != Bk::Ord && builtin != Bk::Pred && builtin != Bk::Succ) return;
+
+    std::vector<const ::bucle::ast::BaseASTNode*> values;
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    const ::bucle::ast::BaseASTNode* argument = nullptr;
+    s.currentNode->getField("ARGS", argument);
+    while (argument && seen.insert(argument).second) {
+        const ::bucle::ast::BaseASTNode* value = nullptr;
+        argument->getField("VALUE", value);
+        if (value) values.push_back(value);
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        argument->getField("NEXT", next);
+        argument = next;
+    }
+
+    const char* name = builtin == Bk::Ord ? "ord"
+        : (builtin == Bk::Pred ? "pred" : "succ");
+    const auto* errorType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+    if (values.size() != 1) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            std::string("'") + name + "' expects 1 argument, got "
+                + std::to_string(values.size()));
+        s.sem.resolvedType[s.currentNode] = errorType;
+        return;
+    }
+
+    const auto typeIt = s.sem.resolvedType.find(values.front());
+    const ::bucle::sem::Type* argumentType =
+        typeIt != s.sem.resolvedType.end() ? typeIt->second : nullptr;
+    if (!argumentType || argumentType->kind == ::bucle::sem::TypeKind::Error) {
+        s.sem.resolvedType[s.currentNode] = errorType;
+        return;
+    }
+    if (argumentType->kind == ::bucle::sem::TypeKind::Enum) return;
+
+    ::bucle::sem::helpers::addDiagnostic(
+        s.sem, values.front(),
+        std::string("'") + name + "' requires an enum argument, got '"
+            + argumentType->name + "'");
+    s.sem.resolvedType[s.currentNode] = errorType;
 }
 
 // hook_buchar_validate_typed_call  (BUCHAR-SV-FUNCTYPE)
@@ -6954,6 +7108,9 @@ void registerBucharSemExtensions() {
         "buchar", "hook_buchar_validate_call_arguments",
         &hook_buchar_validate_call_arguments);
     ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_enum_builtin",
+        &hook_buchar_validate_enum_builtin);
+    ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_frame_storage",
         &hook_buchar_check_frame_storage);
     ::bucle::sem::registerSemStateHook(
@@ -6984,6 +7141,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_record_binary_op",
         &hook_buchar_record_binary_op);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_enum_binary_op",
+        &hook_buchar_enum_binary_op);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_quantity_unary_op",
         &hook_buchar_quantity_unary_op);

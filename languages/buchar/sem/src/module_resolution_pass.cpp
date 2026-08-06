@@ -171,7 +171,7 @@ bool read_int_literal(const ::bucle::ast::BaseASTNode* n, long long& out) {
   return true;
 }
 
-// 5-11b Stage 2: resolve a named type (record / alias) to its materialised Type*
+// 5-11b Stage 2: resolve a named type (record / enum / alias) to its materialised Type*
 // by consulting the injected TypeName symbols — first the module currently being
 // extracted (`us`), then every already-resolved unit scope (imports resolve DFS-
 // first, so a cross-module type is present). Reusing the injected symbols as the
@@ -323,6 +323,39 @@ materialize_named_type(const ::bucle::ast::BaseASTNode* typeDeclNode,
           fty ? fty : ::bucle::sem::helpers::ensureBuiltinType(sem, "error"));
     }
     return recTy;
+  }
+
+  // BUCHAR/1-2: materialise the named enum and inject its unqualified ordinal
+  // constants into the unit scope. retainedModuleAsts owns the declaration
+  // nodes, so the generic constant lowering fallback can follow
+  // symbol->declNode to sem.constValue in both compilation modes.
+  if (body && node_is(*body, "EnumTypeASTNode")) {
+    std::vector<std::string> valueNames;
+    std::vector<const ::bucle::ast::BaseASTNode*> valueIdents;
+    for (const auto* valueItem = get_child(*body, "VALUES"); valueItem;
+         valueItem = get_child(*valueItem, "NEXT")) {
+      const auto* enumValue = get_child(*valueItem, "ITEM");
+      if (!enumValue) continue;
+      const auto* ident = get_child(*enumValue, "IDENT");
+      const std::string valueName = get_ident_text(ident);
+      if (valueName.empty()) continue;
+      valueNames.push_back(valueName);
+      valueIdents.push_back(ident);
+    }
+
+    const ::bucle::sem::Type* enumType =
+        ::bucle::sem::helpers::createEnumType(sem, name, valueNames);
+    inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::TypeName,
+                  typeDeclNode, enumType);
+    for (std::size_t i = 0; i < valueNames.size(); ++i) {
+      inject_symbol(us, sem, valueNames[i], ::bucle::sem::SymbolKind::Constant,
+                    valueIdents[i], enumType);
+      ::bucle::sem::ConstValue ordinal;
+      ordinal.kind = ::bucle::sem::ConstValue::Kind::Int;
+      ordinal.intValue = static_cast<long long>(i);
+      sem.constValue[valueIdents[i]] = ordinal;
+    }
+    return enumType;
   }
 
   // Type alias: materialise the aliased type and register it under the name.
@@ -664,7 +697,7 @@ void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
                              ::bucle::sem::Scope* us,
                              ::bucle::sem::Context& sem,
                              const std::string& moduleName) {
-  // 5-11b Stage 2: pre-materialise this module's record / alias type declarations
+  // 5-11b Stage 2: pre-materialise this module's record / enum / alias type declarations
   // (in declaration order) and inject them as TypeName symbols, so the value and
   // function declarations processed below — and cross-module importers — can
   // resolve references to these named types.

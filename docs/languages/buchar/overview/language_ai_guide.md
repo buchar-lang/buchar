@@ -349,6 +349,22 @@ type Count = int;
 let n: Count = 4;
 ```
 
+### Enumeration
+
+```buchar
+type Direction = enum[North, East, South, West];
+type Heading = Direction;
+
+var heading: Heading = East;
+print(ord(heading));                 # 1
+print(pred(heading) == North);       # true
+print(succ(heading) == South);       # true
+print(North < West);                 # true
+```
+
+- Enumerators are unqualified constants; separately declared enums never mix.
+- Use `ord` before arithmetic. `pred`/`succ` do not check the enum bounds.
+
 ### Fixed-capacity string
 
 ```buchar
@@ -587,7 +603,8 @@ Control: `if`, `else`, `while`, `for`, `at`, `where`, `in`, `match`, `case`,
 
 Types/literals: `int`, `int8`, `int16`, `int32`, `int64`, `uint8`, `uint16`,
 `uint32`, `uint64`, `float`, `bool`, `str`, `string`, `void`, `record`, `tuple`,
-`array`, `dynarray`, `view`, `ref`, `list`, `set`, `quantity`, `true`, `false`.
+`enum`, `array`, `dynarray`, `view`, `ref`, `list`, `set`, `quantity`, `true`,
+`false`.
 
 Parameter modes: `ref` (by-reference alias), `own` (independent callee-local
 copy). A parameter with neither is an immutable, non-escaping borrow.

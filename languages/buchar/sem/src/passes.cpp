@@ -218,6 +218,10 @@ static bool buchar_collect_decls_process(
       ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::TypeName, encl, true, &kMut_NAME); }
       return true;
   }
+  // rule: declare_enum_values
+  if (nmatch(node, "EnumTypeASTNode")) {
+      ::bucle::sem::ops::impl_sem_declare_enum_values(_s, "VALUES");
+  }
   // rule: declare_def_function
   if (nmatch(node, "DefFunctionDeclASTNode")) {
       ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::Function, encl, true);
@@ -486,6 +490,10 @@ static bool buchar_resolve_types_process(
       hook_buchar_resolve_def_type_spec(_s);
       return true;
   }
+  // rule: enum_type_resolve
+  if (nmatch(node, "EnumTypeASTNode")) {
+      ::bucle::sem::ops::impl_sem_resolve_enum_type_spec(_s, "VALUES");
+  }
   // rule: type_decl_resolve
   if (nmatch(node, "TypeDeclASTNode")) {
       hook_buchar_resolve_type_decl(_s);
@@ -617,6 +625,7 @@ static bool buchar_resolve_types_process(
       hook_buchar_quantity_binary_op(_s);
       hook_buchar_string_binary_op(_s);
       hook_buchar_record_binary_op(_s);
+      hook_buchar_enum_binary_op(_s);
   }
   // rule: call_type
   if (nmatch(node, "CallASTNode")) {
@@ -626,6 +635,7 @@ static bool buchar_resolve_types_process(
       ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGS", "VALUE");
       hook_buchar_resolve_record_construct(_s);
       hook_buchar_math_fn_dimensionless_check(_s);
+      hook_buchar_validate_enum_builtin(_s);
   }
   // rule: dim_name_type
   if (nmatch(node, "DimNameASTNode")) {

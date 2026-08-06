@@ -530,6 +530,18 @@
           ]
         },
         {
+          "name": "EnumTypeASTNode",
+          "fields": [
+            { "name": "VALUES", "kind": "child" }
+          ]
+        },
+        {
+          "name": "EnumValueASTNode",
+          "fields": [
+            { "name": "IDENT", "kind": "child" }
+          ]
+        },
+        {
           "name": "FieldDeclASTNode",
           "fields": [
             { "name": "NAME",    "kind": "child" },
