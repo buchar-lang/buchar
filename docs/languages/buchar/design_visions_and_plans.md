@@ -1372,6 +1372,63 @@ One correction to the cost estimate: the manifest lists handwritten sources, so
 a new translation unit *does* require `bucle gen` + `submit` to regenerate
 `cmake/buchar_init.cmake`.
 
+### DG-3-W (RESOLVED 2026-08-06 as option A) - symbolic expressions as call arguments
+
+Carried in `docs/todo.md` as *the unnamed 3-2W gate* and named here on
+resolution, so the record has an identifier.
+
+**Decision.** Whether a bare, unapplied `expr` name may be passed as a call
+argument, as in `grad(f, v)`. A reference is legal only as the whole operand of
+a symbolic operator, because that is the one position where the operator itself
+binds the formals; anywhere else, splicing the body in would let those formals
+be captured by whatever carries the same names at the use site, silently. The
+gate was what would *replace* that guarantee. It was held open jointly with
+DG-5-J on the ground that `derive` must answer the same question.
+
+**What measurement changed.** The phase entry described the restriction as the
+one thing standing between the listing substrate and a reusable vector-calculus
+module. It is not. A fully generic two-parameter gradient — generic in the
+*function*, not merely in the coordinates — is writable today, because the
+refusal is about the reference form and not about arguments:
+
+```buchar
+expr grad(g, v) = @d[wrt = v](g);
+grad(f(p, q, s), {p, q, s})    # {2*p, 2*q, 2*s}
+```
+
+Only the unapplied spelling is blocked, and the gain from it is negative rather
+than small. A bare reference leaves the formals free under *their* declared
+names, so `grad(f, v)` would require the caller to know `f`'s formal
+**spelling**, where the applied form requires only its **arity** — a tighter
+coupling, whose failure mode is `{0, 0, 0}` with no diagnostic rather than an
+error. The capability the gate would buy is the weaker of the two forms.
+
+- **(A, chosen) Close it: the restriction stands, and the question is re-homed
+  to `derive`.** No compiler change. An unapplied symbolic argument is a real
+  need, but it needs a construct that knows the arity it binds — a typed `expr`
+  parameter of a `derive`, whose definition-time self-check already assigns each
+  such parameter a formal identity. That is a binding form, not a relaxation of
+  `Position`. Cost: documentation, plus one executable case so the applied form
+  stops being re-derived from the diagnostic.
+- **(B) Capture check at the call site.** Admit `Position::Reference` for call
+  arguments and diagnose when a formal of the referenced declaration collides
+  with a name in scope at the use site. Restores the anti-capture guarantee, but
+  does not touch the actual defect: for a *non-colliding* rename the silent
+  `{0, 0, 0}` survives the check untouched. It buys a capability whose worst
+  failure mode is the one the check does not cover.
+- **(C) An explicit binding form at the call site**, naming which coordinates
+  the reference's formals take. Sound by construction, and it removes the silent
+  capture. But it costs grammar, AST, and regeneration to deliver exactly what
+  `f(x, y, z)` already delivers — new syntax, no new capability.
+
+Resolution: **(A)**. Three phases in a row (3-2P, 3-2V, 3-2X) scoped themselves
+expecting to need this gate and each measured that they did not, which is the
+strongest available evidence that the restriction is not the binding constraint
+it was recorded as. DG-5-J is thereby narrowed rather than answered: `derive`
+still has to define how an `expr` parameter binds, but it does so for a typed
+parameter with a known arity, and it no longer inherits a question about bare
+references in ordinary calls.
+
 ## Domain renumbering (2026-07-07)
 
 Planned phases were regrouped by domain; phases already committed keep their

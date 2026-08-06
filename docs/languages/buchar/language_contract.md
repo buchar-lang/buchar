@@ -1376,11 +1376,26 @@ inspectable and the listing still cannot reach the compiled program:
 expr tab(x) = @table[i = 0..2](i * x);   # body becomes {0, x, 2 * x}
 ```
 
-**What is still out of reach:** a fully generic `grad(f, v)` taking the function
-*as an argument*. A symbolic expression may be passed only as the whole operand
-of an operator, never as a call argument — a deliberate rule, because splicing a
-body into a surrounding expression would let its formals be captured silently.
-Lifting it is what `derive` (BUCHAR-3-3) is for.
+**A generic gradient takes its function as an argument, applied.** The rule
+above is about the *reference* form and not about calls, so a symbolic
+expression passed as an argument in value position is ordinary and legal:
+
+```buchar
+expr f(x, y, z) = x^2. + y^2. + z^2.;
+expr grad(g, v) = @d[wrt = v](g);
+
+grad(f(x, y, z), {x, y, z})   # {2*x, 2*y, 2*z}
+grad(f(p, q, s), {p, q, s})   # {2*p, 2*q, 2*s} — coordinates are the caller's
+```
+
+**What remains out of reach** is narrower: passing the declaration name
+*unapplied*, as `grad(f, v)`, so the callee rather than the caller chooses the
+coordinates. That is refused for the reason the reference rule gives, and it is
+also the weaker form on its own terms — a bare reference leaves the formals free
+under their declared names, so the caller would have to match `f`'s formal
+*spelling* rather than merely its arity, and a mismatch is a silent zero rather
+than a diagnostic. Where an unapplied symbolic argument genuinely belongs is a
+typed parameter of `derive` (BUCHAR-3-3), which knows the arity it is binding.
 
 #### `r[i]` — selecting from a listing argument
 
