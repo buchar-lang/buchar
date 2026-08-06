@@ -1,0 +1,41 @@
+# Symbolic VM (3-2W, closed by analysis): a symbolic expression IS passable as a
+# call argument. What is refused is the bare UNAPPLIED reference (t474, t505),
+# and that distinction is the whole of the rule.
+#
+# The phase entry read the restriction as blocking "a genuinely reusable
+# vector-calculus module", so this case is the measurement that says otherwise:
+# a fully generic two-parameter gradient, taking the function it differentiates
+# as an argument, is writable today. Recorded as an executable case because two
+# earlier phases (3-2V, 3-2X) each had to re-derive it from the diagnostic.
+
+expr f(x, y, z)   = x^2. + y^2. + z^2.;
+expr grad(g, v)   = @d[wrt = v](g);
+
+# 1. Generic in the FUNCTION, not just in the coordinates. `grad` names no `f`;
+# both halves arrive at the call. This is the form `grad3(v) = @d[wrt = v](f)`
+# could not reach, because that one fixes `f` in the body.
+print(@text(grad(f(x, y, z), {x, y, z})));
+
+# 2. THE COORDINATES ARE THE CALLER'S. Applying `f` first is what rebinds its
+# formals, so the gradient is taken in the names the caller chose. The unapplied
+# form cannot do this: a bare reference leaves the formals free under THEIR
+# declared names, and differentiating by `p, q, s` then yields `{0, 0, 0}`
+# (t554 section 6). Passing the function unapplied would therefore make the
+# caller depend on `f`'s formal SPELLING rather than on its arity — a tighter
+# coupling than the applied form, not a looser one.
+print(@text(grad(f(p, q, s), {p, q, s})));
+
+# 3. DIMENSION-FREE, in the same sense t568 section 2 records for `@solve`: the
+# declaration names no count, and the count arrives with the argument. One
+# `grad` serves two arities.
+expr h(a, b) = a * b;
+print(@text(grad(h(u, w), {u, w})));
+
+# 4. The result is an ordinary listing, so everything that reads one composes
+# over a generic gradient exactly as over a fixed one.
+print(@text(@length(grad(f(x, y, z), {x, y, z}))));
+print(@text(grad(f(x, y, z), {x, y, z})[1]));
+
+# 5. The argument need not be a call: any VALUE-position expression works, which
+# is what makes the rule about the reference form rather than about calls.
+print(@text(grad(x^3. * y, {x, y})));
