@@ -16,6 +16,9 @@ lowered through the builtin function map in `languages/buchar/lowering/buchar_lo
 * `sin`
 * `cos`
 * `tan`
+* `asin`
+* `acos`
+* `atan`
 * `exp`
 * `ln`
 * `log10`

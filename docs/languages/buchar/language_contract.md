@@ -489,8 +489,9 @@ specifier requires an explicit declared physical quantity type.
   is expected is a type error.
 - A declared `-> resultDimType` that does not match the inferred dimension is a
   compile error.
-- Transcendental math builtins such as `sin`, `cos`, `tan`, `exp`, `ln`,
-  `log10`, `expm1`, and `log1p` require dimensionless arguments. `expm1` and
+- Transcendental math builtins such as `sin`, `cos`, `tan`, `asin`, `acos`,
+  `atan`, `exp`, `ln`, `log10`, `expm1`, and `log1p` require dimensionless
+  arguments. `expm1` and
   `log1p` add a bare 1 to their argument, so they are no more admissible on a
   dimensioned value than the functions they abbreviate. `sqrt` supports physical
   quantities by producing rational exponents.
@@ -616,7 +617,10 @@ spelled `@integrate`.
 | `@integrate[x](expr)` | Indefinite integral w.r.t. `x`; no constant of integration |
 | `@integrate[x = a..b](expr)` | Definite integral from `a` to `b` |
 | `@integrate[y = 0..x, x = 0..1](expr)` | Iterated integral; left to right is innermost first |
-| `@solve[x, y](e1, e2)` | Solve an equation or system for the unknowns |
+| `@solve[x](e)` | Solve for one unknown; `e` is a residual (`= 0` is implied) |
+| `@solve[x](a == b)` | The same equation written with `==`; dissolved to `a - b` |
+| `@solve[x, y](e1, e2)` | A system: the unknowns are a **set**, one equation per unknown |
+| `@solve[wrt = V](E)` | Unknowns and equations as **listings**; neither states a count |
 | `@simplify(expr)` | Simplify for numerical evaluation; `goal = accuracy` |
 | `@simplify[goal=speed](expr)` | Same, ranked by operation count instead |
 | `@simplify[goal=structure](expr)` | Same algebra, written shape preserved (`^` kept) |
@@ -1461,6 +1465,109 @@ that needed a decision rather than a default.
 An empty listing `{}` is a value, not an error: `@length({})` is `0`, `@sum({})`
 is `0` and `@product({})` is `1`.
 
+### Solving: the `@solve` rule (BUCHAR-3-2X)
+
+`@solve` returns the solution of an equation or a square system, computed at
+compile time. It is the operator that turns an assembled model into emitted
+code: the tangent solve of a Newton step, evaluated symbolically once, is a
+closed-form update with no runtime linear solver in the inner loop.
+
+**An operand is an equation, in either of two spellings.** A bare expression is
+a **residual** — `= 0` is implied, which is how a numerical model states one —
+and `a == b` is dissolved into `a - b` where it is written. The `==` is not a
+comparison and is never evaluated as one; it is the same punctuation `@replace`
+borrows, chosen because it is the lowest-precedence expression operator.
+
+**The `==` reaches exactly as far as the operand it stands in.** It is legal
+directly as an operand and one level inside a listing *written* there
+(`{a == b, c == d}`), and nowhere else. A declaration body is read as a **term**,
+and no term can hold an equation, so `expr eq(x) = x == 1.;` is refused with a
+diagnostic naming the repair. For the same reason a system a `@table` **built**
+is necessarily in residual form: its elements are terms before `@solve` sees
+them.
+
+**Several operands are a system, and a listing operand contributes its
+elements** — recursively, so a grid built by a two-index `@table` is a system of
+its leaves. A solution needs exactly as many equations as unknowns; anything
+else is a positioned error rather than a least-squares answer.
+
+**The unknowns take `@d`'s two slots, for `@d`'s reason.** `@solve[x, y]` names
+them directly and must run while they are free symbols; `@solve[wrt = V]` takes
+them from a listing and must wait until `V` is bound, deferring inside an `expr`
+body exactly as `@d[wrt = v]` does. The two spellings may not be combined. The
+positional slot is a **set**, not an iteration — this is where `@solve` parts
+company with `@d[x, y]` and joins `@collect[x, y]`, since solving twice has no
+meaning.
+
+**The result shape is a law, not a convention**, and it is DG-3-Q's law with the
+solution branches where `@d` has its operand:
+
+```text
+shape(result) = shape(branches) (x) shape(wrt)
+```
+
+The outer level is the branch and the inner one is the unknown, and each
+degeneracy drops its level. So one unknown with one solution is a scalar, a
+quadratic in one unknown is a listing of two roots, a square system is a listing
+of values in the order the unknowns were written, and `@solve[wrt = {x}]` asks a
+listing-shaped question and gets a listing-shaped answer where `@solve[x]` does
+not.
+
+**What it solves**, and the list is chosen by what emitted code gains:
+
+- a **linear system** of n equations in n unknowns, by Cramer's rule over
+  symbolic entries, with the zero test supplied by the `@canonical` decision
+  layer;
+- a **univariate polynomial** of degree 1 or 2, after clearing denominators
+  through `@together` / `@numerator`;
+- an unknown **isolated by inverting a chain** of invertible calls and odd
+  powers, which then hands what it uncovers back to the polynomial path rather
+  than finishing the job itself.
+
+Isolation requires the unknown to occur **exactly once**: peeling strips a layer
+off one occurrence, so `sin(x) + x == 1.` cannot be rearranged into `x = ...` by
+any amount of it. A call enters the inverse table only when its inverse is
+*itself* a builtin — which is why BUCHAR-3-2X added `asin`, `acos` and `atan` to
+the vocabulary — and only when it is injective: `abs`, `floor`, `ceil`, `round`
+and `trunc` are permanently absent, since answering `abs(x) == 3.` with one of
+its two solutions would be the invented answer this operator exists not to give.
+An **odd** power inverts and an even one does not, because `x^2. == 4.` has two
+roots and belongs to the polynomial path, which answers it with both.
+
+**Principal branch only**, stated because it is a real limitation rather than a
+detail: `sin(x) == c` has infinitely many solutions and `@solve` returns
+`asin(c)`. A model whose parameter belongs on another branch gets a silently
+wrong answer, and the reader has to know to look.
+
+Degree 3 and 4 are declined on the purpose criterion rather than on difficulty:
+Cardano's form exists and is numerically worse than the iteration it would
+replace. General nonlinear systems are Groebner-basis territory and are
+permanently out of scope. Numeric root-finding is never a silent fallback, for
+the reason `@integrate` refuses quadrature (DG-3-H): it would change what the
+operator *returns*, from a formula to an approximation with unstated error.
+
+**Every answer is verified by substituting it back**, the discipline `@integrate`
+applies by differentiating and `@factor` by re-multiplying. A rule slip becomes a
+decline rather than a wrong formula compiled into a model, and it is also what
+makes both clearing a denominator and inverting a chain sound without proving
+anything about either: a root that would make that denominator vanish fails the
+check, and so does a peeled layer that was not really invertible at this point.
+A residual that reduces to a pure **number** is judged against a scaled
+tolerance rather than exact zero — `@solve[x](tan(x) - 1.)` answers `atan(1.)`,
+which folds to a double, and `tan(0.7853981633974483) - 1` is `-1.1e-16`; a
+bit-exact round trip through libm is not a property floating point has. A
+residual that is still symbolic must be structurally zero, as before. The stated price is false **negatives** where the
+decision layer cannot prove a correct solution equal to zero — the safe
+direction.
+
+**`@solve` decides; `@simplify` presents.** The results come back simplified
+because elimination must simplify as it goes to bound expression swell, but the
+numerically good spelling is `@simplify[goal = ...]`'s to choose, as everywhere
+else in this operator set. One consequence is worth stating: the
+cancellation-safe rearrangement of the quadratic formula needs the *sign* of `b`,
+which is a branch and not an expression, so no expression-valued operator can
+emit it. That belongs to `@compile` (BUCHAR-3-2R), which materialises statements.
+
 ### `@factor`, and the operator that is allowed to fail
 
 Since BUCHAR-3-2K the VM also **evaluates `@factor`**, `@expand`'s named
@@ -1731,7 +1838,8 @@ Current standard library modules:
 - `si_prefixes` — SI prefix declarations used by `si_units`.
 
 Built-in intrinsics (always available, no import required): `sqrt`, `sin`, `cos`,
-`tan`, `exp`, `ln`, `log10`, `expm1`, `log1p`, `abs`, `min`, `max`, `pi`, `e`.
+`tan`, `asin`, `acos`, `atan`, `exp`, `ln`, `log10`, `expm1`, `log1p`, `abs`,
+`min`, `max`, `pi`, `e`.
 These are materialised by the compiler in the same model as PASCALLI/BUBAS.
 `expm1(x)` is `exp(x) - 1` and `log1p(x)` is `ln(1 + x)`, computed without
 forming the difference or the sum that would cost the answer its digits near

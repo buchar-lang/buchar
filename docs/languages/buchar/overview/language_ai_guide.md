@@ -509,11 +509,14 @@ let down = floor(3.7);
 let up = ceil(3.2);
 let root = sqrt(9.0);
 let trig = sin(pi) + cos(0.0) + tan(0.0);
+let inverse: float = asin(0.5) + acos(0.5) + atan(1.0);
 let logs = exp(1.0) + ln(e) + log10(100.0);
 let safe = expm1(1.e-13) + log1p(1.e-13);
 ```
 
-`pi` and `e` are values, not callable functions. `expm1(x)` is `exp(x) - 1` and
+`pi` and `e` are values, not callable functions. The inverse circular functions
+were added by BUCHAR-3-2X, because `@solve` needs a callee to invert *to* when
+it isolates an unknown out of `sin(x) == c`. `expm1(x)` is `exp(x) - 1` and
 `log1p(x)` is `ln(1 + x)`, computed without forming the difference or sum that
 would cost the answer its digits near zero; `@simplify` rewrites into them.
 
@@ -664,10 +667,10 @@ finalization:
 ## Symbolic syntax
 
 All forms parse and are shape-checked against the operator signature table.
-**`@d`, `@simplify`, `@text`, `@log`, `@snapshot`, `@save` and `@load` are
-evaluated** by the Symbolic VM and compile to real code; the other operators are
-recognised but report *"recognised but not implemented yet"* and arrive with
-BUCHAR-3-2.
+Most operators are **evaluated** by the Symbolic VM and compile to real code;
+four rows are not yet — `@latex`, `@eval`, `@units` and `@dimension` — and they
+report *"recognised but not implemented yet"* rather than failing as unknown
+spellings.
 
 One constraint governs every working example:
 
@@ -1432,10 +1435,65 @@ unknown identifier.
   triangle. The reverse — a bound naming a variable already integrated out — is an
   error.
 
+### `@solve` — equations, systems, and the tangent solve
+
+```buchar
+print(@text(@solve[x](2.*x - 6.)));                        # 3
+print(@text(@solve[x](2.*x == 6.)));                       # 3 — the same equation
+print(@text(@solve[x](x^2. - 4.)));                        # {-2, 2}
+print(@text(@solve[x, y](x + y == 3., x - y == 1.)));      # {2, 1}
+print(@text(@solve[x, y](a*x + b*y - p, c*x + d*y - q)));  # Cramer's rule
+```
+
+An operand is an **equation**: a bare expression is a residual (`= 0` implied),
+and `a == b` is dissolved to `a - b` where it is written. Several operands are a
+system, and a listing operand contributes its elements — so `@solve[wrt = V](E)`
+takes both halves as listings and states no count anywhere:
+
+```buchar
+expr solve_for(vars, eqs) = @solve[wrt = vars](eqs);
+print(@text(solve_for({x, y}, {x + y - 3., x - y - 1.})));   # {2, 1}
+```
+
+- **The result shape is a law**, the one `@d` already obeys:
+  `shape(result) = shape(branches) (x) shape(wrt)`, with each degeneracy dropping
+  its level. One unknown with one solution is a scalar; a quadratic is a listing
+  of two roots, negative branch first; a square system is a listing in the order
+  the unknowns were written.
+- **Two slots, two evaluation times.** `@solve[x]` names an unknown while it is
+  still free; `@solve[wrt = V]` waits until `V` is bound, so it defers inside an
+  `expr` body exactly as `@d[wrt = v]` does. Not both at once. The positional
+  slot is a **set** — solving twice has no meaning — unlike `@d[x, y]`.
+- **`==` reaches exactly as far as the operand it stands in.** A declaration body
+  is read as a term and no term holds an equation, so `expr eq(x) = x == 1.;` is
+  refused; name the **residual** instead. A system a `@table` built is residual
+  by construction for the same reason.
+- **Scope:** linear systems (Cramer's rule, symbolic entries), univariate degree
+  1 and 2 after clearing denominators, and an unknown **isolated by inverting a
+  chain** of calls and odd powers:
+
+  ```buchar
+  print(@text(@solve[t](exp(-t/tau) == 0.5)));   # 0.6931471805599453 * tau
+  print(@text(@solve[x](sin(2.*x + 1.) - c)));   # -0.5 * (-asin(c) + 1)
+  ```
+
+  Isolation needs the unknown to occur **exactly once**, and inverts only
+  injective calls — `abs`, `floor`, `ceil`, `round` and `trunc` are permanently
+  absent, and an even power belongs to the polynomial path, which answers it with
+  *both* roots. **Principal branch only**: `sin(x) == c` returns `asin(c)`.
+  Degree 3 is declined because Cardano's form is numerically *worse* than the
+  iteration it would replace; nonlinear systems need a runtime solver; numeric
+  root-finding is never a silent fallback.
+- **Every answer is verified by substituting it back**, so a rule slip is a
+  decline rather than a wrong formula — and a cleared denominator cannot invent a
+  root.
+- **`@solve` decides, `@simplify` presents.** The cancellation-safe quadratic
+  formula needs the *sign* of `b`, which is a branch and not an expression, so no
+  expression-valued operator can emit it.
+
 ### Not evaluated yet — parse + shape-check only
 
 ```buchar
-let solved = @solve[x, y](eq1, eq2);
 let latex_form = @latex(expression);
 let units_form = @units(expression);
 let dimension_form = @dimension(expression);

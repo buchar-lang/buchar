@@ -416,6 +416,9 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "Sin")       return BuiltinKind::Sin;
   if (value == "Cos")       return BuiltinKind::Cos;
   if (value == "Tan")       return BuiltinKind::Tan;
+  if (value == "Asin")      return BuiltinKind::Asin;
+  if (value == "Acos")      return BuiltinKind::Acos;
+  if (value == "Atan")      return BuiltinKind::Atan;
   if (value == "Exp")       return BuiltinKind::Exp;
   if (value == "Ln")        return BuiltinKind::Ln;
   if (value == "Log10")     return BuiltinKind::Log10;

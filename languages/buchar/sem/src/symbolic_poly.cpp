@@ -401,9 +401,40 @@ TermPtr fromPoly(const Poly& p) {
     return simplify(sum);
 }
 
+// The canonical form, taken to a FIXED POINT rather than in one pass.
+//
+// WHY ONE PASS IS NOT ENOUGH, found by BUCHAR/3-2X. An atom can DISSOLVE: a
+// monomial holding `sqrt(u)` at exponent 2 is opaque to this layer, but
+// fromPoly ends with simplify(), which knows a squared square root is its own
+// argument — so the term coming out contains a polynomial the map going in did
+// not. The measured case is the general quadratic, where `@canonical` returned
+// `-0.25*b^2/a + 0.25*(-4*a*c + b^2)/a + c` and answered `0` when fed its own
+// output. That is not a conservative answer, it is a WRONG one: this function's
+// documented contract is that equal expressions share a canonicalKey, and one
+// pass silently broke it for every expression containing a radical.
+//
+// Bounded rather than unbounded, and the bound is not a guess about termination.
+// Each round either reaches a fixed point or replaces an opaque atom by its
+// contents, which strictly reduces the nesting available to dissolve, so the
+// loop terminates on its own; the counter is a resource guarantee against a
+// pathological input, in the same spirit as kMaxExpandExponent. Two rounds is
+// the common case and costs one extra toPoly on expressions that have no
+// radical in them at all — measured as unobservable beside the expansion itself.
+constexpr int kMaxCanonicalRounds = 4;
+
 TermPtr canonicalForm(const TermPtr& t) {
     if (!t) return nullptr;
-    return fromPoly(toPoly(t));
+
+    TermPtr current = fromPoly(toPoly(t));
+    std::string key = canonicalKey(current);
+    for (int round = 1; round < kMaxCanonicalRounds; ++round) {
+        const TermPtr next = fromPoly(toPoly(current));
+        const std::string nextKey = canonicalKey(next);
+        if (nextKey == key) break;
+        current = next;
+        key = nextKey;
+    }
+    return current;
 }
 
 // ── Views of the polynomial (BUCHAR/3-2G) ────────────────────────────────────
@@ -516,6 +547,46 @@ TermPtr coefficientOf(const TermPtr& t,
         addInto(out, rest, coeff);
     }
     return fromPoly(out);
+}
+
+// ── The univariate view ──────────────────────────────────────────────────────
+//
+// Promoted here from symbolic_integral's anonymous namespace when `@solve`
+// became its second customer (BUCHAR/3-2X). Two copies of "read this as a
+// polynomial in one variable" would have had to agree about which atoms are
+// opaque and which exponents are reported, and that is exactly the kind of
+// agreement that drifts.
+bool asVarPoly(const TermPtr& t, const std::string& var, VarPoly& out) {
+    const std::string varKey = canonicalKey(makeSym(var));
+    const Poly p = toPoly(t);
+
+    for (const auto& [monomial, coefficient] : p.terms) {
+        double degree = 0.0;
+        std::vector<TermPtr> factors{ makeNum(coefficient) };
+
+        for (const auto& [atom, exponent] : monomial) {
+            if (atom.key == varKey) {
+                degree = exponent;
+                continue;
+            }
+            if (referencesSymbol(atom.term, var)) return false;
+            factors.push_back(exponent == 1.0
+                ? atom.term
+                : makePow(atom.term, makeNum(exponent)));
+        }
+
+        const TermPtr part = (factors.size() == 1) ? factors.front()
+                                                   : makeMul(std::move(factors));
+        const auto it = out.find(degree);
+        if (it == out.end()) out.emplace(degree, part);
+        else                 it->second = makeAdd({ it->second, part });
+    }
+
+    for (auto& [degree, coefficient] : out) {
+        (void)degree;
+        coefficient = simplify(coefficient);
+    }
+    return true;
 }
 
 // ── Factoring (BUCHAR/3-2K) ──────────────────────────────────────────────────

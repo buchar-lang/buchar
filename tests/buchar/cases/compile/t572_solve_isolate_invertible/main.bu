@@ -1,0 +1,83 @@
+# Symbolic VM (3-2X): isolating an unknown by INVERTING A CHAIN of calls.
+#
+# The third tier of `@solve`, and the one that pays for itself in model setup
+# rather than in the inner loop: `exp(-t/tau) == 0.5` for `t` is how a half-life,
+# a time constant or a decay threshold is actually written, and answering it at
+# compile time turns a documented constant into an emitted one.
+#
+# WHY IT HANDS BACK TO THE POLYNOMIAL PATH rather than finishing the job.
+# Peeling `sin(2.*x + 1.)` down to `2.*x + 1.` leaves a linear equation, and
+# there is already a correct solver for one. Recognising `a*u + b` here as well
+# would be a second, weaker copy of it, and the two would drift.
+#
+# ONE OCCURRENCE ONLY. Peeling strips a layer off ONE occurrence of the unknown,
+# so an equation naming it twice cannot be rearranged into `x = ...` by any
+# amount of peeling. That is checked before any work is done rather than
+# discovered afterwards — see t571, which pins the refusal.
+
+# 1. The three circular functions, through the inverses this phase added to the
+# builtin vocabulary. `asin`, `acos` and `atan` exist because a solver needs a
+# callee to invert TO: without them the answer below could not be written down.
+print(@text(@solve[x](sin(x) - 0.5)));
+print(@text(@solve[x](cos(x) == 1.)));
+print(@text(@solve[x](tan(x) - 1.)));
+
+# 2. PRINCIPAL BRANCH ONLY, and this is a real limitation rather than a detail.
+# `sin(x) == 0.5` has infinitely many solutions and this is the one in
+# [-pi/2, pi/2]. Every CAS makes that choice; what matters is that it is written
+# down, because a model whose parameter belongs on another branch gets a
+# silently wrong answer otherwise.
+print(@text(@solve[x](sin(x) - c)));
+
+# 3. The exponential pair, which is the case the tier exists for. Solving the
+# same equation for either name is the difference between "how long until half"
+# and "what time constant halves in t".
+print(@text(@solve[t](exp(-t/tau) == 0.5)));
+print(@text(@solve[tau](exp(-t/tau) == 0.5)));
+print(@text(@solve[x](ln(x) - 1.)));
+
+# 4. A CHAIN, peeled outermost first, and then handed to the linear solver for
+# the last step. Nothing here is special-cased: the loop strips layers until
+# what is left is a polynomial.
+print(@text(@solve[x](sin(2.*x + 1.) - c)));
+print(@text(@solve[x](exp(x^3.) - k)));
+print(@text(@solve[x](sqrt(x) - 3.)));
+
+# 5. A CONSTANT FACTOR on the unknown's side divides across before any layer is
+# peeled, and only a factor entirely free of the unknown may move.
+print(@text(@solve[x](2.*sin(x) - 1.)));
+print(@text(@solve[x](k*exp(x) - m)));
+
+# 6. AN ODD POWER inverts; an even one does not. `x^3. - 8.` is `2` because the
+# real cube root is a single value, while `x^2. - 4.` has two roots and belongs
+# to the polynomial path — which answers it properly, with both.
+print(@text(@solve[x](x^3. - 8.)));
+print(@text(@solve[x](x^2. - 4.)));
+
+# 7. POLYNOMIAL FIRST, and the order is load-bearing. Were isolation tried
+# first, the equation above would be peeled to one root and the second silently
+# lost. A residual that is already a polynomial never reaches this tier at all.
+print(@text(@solve[x](x^2. - 5.*x + 6.)));
+
+# 8. The accuracy pair inverts into the accuracy pair rather than into exp/ln.
+# The whole point of `expm1` is a small value near zero, and inverting it as
+# `ln(1. + v)` would throw away the cancellation the pair exists to avoid, at
+# exactly the argument it exists for.
+print(@text(@solve[x](expm1(x) - c)));
+print(@text(@solve[x](log1p(x) - c)));
+
+# 9. Every answer is still verified by substituting it into the ORIGINAL
+# equation, which is what makes the rewrite above safe without proving anything
+# about it. The verification reconstructs `sin(asin(c))`, so the engine had to
+# learn that composition — in the ONE direction that is true: `asin(sin(u))` is
+# NOT `u`, it is `u` folded into the principal interval, and it stays unfolded.
+print(@text(@simplify(sin(asin(c)))));
+print(@text(@simplify(asin(sin(c)))));
+print(@text(@simplify(ln(exp(c)))));
+
+# 10. The new builtins are ordinary runtime functions too, not compile-time-only
+# spellings: they fold at compile time when their argument is constant, and emit
+# a call when it is not.
+print(@text(@simplify(asin(1.))));
+var angle: float = asin(0.5) + acos(0.5) + atan(1.);
+print(angle);

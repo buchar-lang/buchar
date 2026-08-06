@@ -3,16 +3,17 @@
 # correct. The message names no list of what IS evaluated: that list changes
 # every phase, and the set of cases still emitting this diagnostic is the ledger.
 #
-# This case was written against '@integrate' and was repointed at '@solve' when
-# 3-2L implemented it. The diagnostic is the subject here, not the operator, so
-# the case survives its own operator being built as long as one deferred row is
-# left. When the last one is implemented this case has nothing left to pin and
-# should be deleted rather than kept alive artificially.
+# This case was written against '@integrate', repointed at '@solve' when 3-2L
+# implemented it, and repointed again at '@latex' when 3-2X implemented '@solve'.
+# The diagnostic is the subject here, not the operator, so the case survives its
+# own operator being built as long as one deferred row is left. When the last one
+# is implemented this case has nothing left to pin and should be deleted rather
+# than kept alive artificially.
 basedim SI = meter kilogram second;
 
 using SI:
     let x: meter = 2.;
-    expr f(xx) = @solve[xx](xx);
+    expr f(xx) = @latex(xx);
     let r: meter = f(x);
     print(r);
 ::

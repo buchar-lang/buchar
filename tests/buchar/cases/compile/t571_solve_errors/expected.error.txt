@@ -1,0 +1,53 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:15:14: error: '@solve' cannot solve for 'z': it does not occur in the equations. If 'z' names a listing of unknowns, write '@solve[wrt = z(...)](...)'
+print(@text(@solve[z](x + y - 3.)));
+-------------^
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:22:14: error: '@solve' cannot solve for 'V': it does not occur in the equations. If 'V' names a listing of unknowns, write '@solve[wrt = V(...)](...)'
+print(@text(@solve[V](x + y - 3., x - y - 1.)));
+-------------^
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:28:14: error: '@solve' cannot solve for 'f': it does not occur in the equations: it occurs only as the function 'f(...)', and this operator solves for symbols, not calls
+print(@text(@solve[f](f(x) - 3.)));
+-------------^
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:33:14: error: '@solve' cannot solve this: the system has 2 equation(s) and 1 unknown(s); a solution needs exactly as many equations as unknowns
+print(@text(@solve[x](x - 1., x - 2.)));
+-------------^
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:34:14: error: '@solve' cannot solve this: the system has 1 equation(s) and 2 unknown(s); a solution needs exactly as many equations as unknowns
+print(@text(@solve[x, y](x + y - 3.)));
+-------------^
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:40:14: error: '@solve' cannot solve this: the system is not linear in its unknowns, and nonlinear systems need a runtime solver rather than a closed form
+print(@text(@solve[x, y](x*y - 1., x + y - 2.)));
+-------------^
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:51:14: error: '@solve' cannot solve this: the equation is of degree 3 in 'x', and only degree 1 and 2 have a closed form worth emitting
+print(@text(@solve[x](x^3. - 3.*x + 2.)));
+-------------^
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:56:14: error: '@solve' cannot solve this: the discriminant is negative, so the equation has no real solution
+print(@text(@solve[x](x^2. + 1.)));
+-------------^
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:62:14: error: '@solve' cannot solve this: the system is singular, so it has no unique solution
+print(@text(@solve[x, y](x + y - 3., 2.*x + 2.*y - 6.)));
+-------------^
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:66:14: error: '@solve' cannot solve this: the equation does not contain 'x' once it is reduced, so it constrains nothing
+print(@text(@solve[x](x + 1. == 1. + x + 0.*x)));
+-------------^
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:73:14: error: '@solve' cannot solve this: 'x' occurs inside something that cannot be inverted, or occurs more than once, so it cannot be isolated
+print(@text(@solve[x](sin(x) + x - 1.)));
+-------------^
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:80:14: error: '@solve' cannot solve this: 'x' occurs inside something that cannot be inverted, or occurs more than once, so it cannot be isolated
+print(@text(@solve[x](abs(x) - 3.)));
+-------------^
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:85:14: error: '@solve' takes either named unknowns ('@solve[x, y]') or 'wrt = ...', not both
+print(@text(@solve[x, wrt = {y}](x + y - 3.)));
+-------------^
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:90:14: error: '@solve' needs an unknown: write '@solve[x](e)' for a named one, or '@solve[wrt = V](E)' to take them from a listing
+print(@text(@solve(x + y - 3.)));
+-------------^
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:93:14: error: '@solve' names 'x' twice; each unknown may appear once
+print(@text(@solve[x, x](x - 1.)));
+-------------^
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:96:14: error: '@solve[wrt = ...]' needs a variable or a listing of variables, but 'x + 1' is not a variable
+print(@text(@solve[wrt = {x + 1.}](x - 1.)));
+-------------^
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:103:27: error: '==' is how an equation is written for '@solve', and it is legal only as one of its operands or inside a listing written there. Anywhere else (a declaration body, a subexpression, an operand of another operator) write the residual instead: 'a - b' rather than 'a == b'
+expr bad_eq(x, y) = x + y == 3.;
+--------------------------^

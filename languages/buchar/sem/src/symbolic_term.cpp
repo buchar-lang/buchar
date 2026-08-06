@@ -901,6 +901,14 @@ Fold foldBuiltinCall(const std::string& fn, const std::vector<TermPtr>& args,
         if      (fn == "sin")   v = std::sin(x);
         else if (fn == "cos")   v = std::cos(x);
         else if (fn == "tan")   v = std::tan(x);
+        // asin and acos are the only builtins here with a BOUNDED domain, and
+        // they need no guard for it: outside [-1, 1] std::asin returns NaN,
+        // which is not finite, and the Fold::OutsideDomain arm below already
+        // declines to fold anything that is not. The power the argument came
+        // from stands instead, which is 3-2T's discipline unchanged.
+        else if (fn == "asin")  v = std::asin(x);
+        else if (fn == "acos")  v = std::acos(x);
+        else if (fn == "atan")  v = std::atan(x);
         else if (fn == "exp")   v = std::exp(x);
         else if (fn == "ln")    v = std::log(x);
         else if (fn == "log10") v = std::log10(x);
@@ -925,6 +933,31 @@ Fold foldBuiltinCall(const std::string& fn, const std::vector<TermPtr>& args,
     return Fold::Value;
 }
 
+// Does `outer(inner(u))` collapse to `u`?
+//
+// ONE DIRECTION ONLY, and the asymmetry is the whole content of the table.
+// `sin(asin(u))` is `u` wherever `asin` is defined, because `asin` lands inside
+// the interval `sin` is injective on. `asin(sin(u))` is NOT `u` — it is `u`
+// folded into [-pi/2, pi/2] — so it is absent here and stays absent. The same
+// split governs cos/acos and tan/atan. `exp`/`ln` compose safely both ways
+// (`ln(exp(u))` for every real `u`, `exp(ln(u))` wherever `ln` is defined), and
+// so do the accuracy pair.
+//
+// WHY THE ENGINE NEEDS THIS AT ALL. Since BUCHAR/3-2X the solver isolates an
+// unknown by inverting a chain of calls, and it verifies every answer by
+// substituting it back — which reconstructs exactly these compositions. Without
+// the table a correct solution to `sin(2*x + 1) = c` fails its own check.
+bool inverseComposition(const std::string& outer, const std::string& inner) {
+    static const std::pair<const char*, const char*> kPairs[] = {
+        { "sin",   "asin"  }, { "cos",   "acos"  }, { "tan",   "atan"  },
+        { "exp",   "ln"    }, { "ln",    "exp"   },
+        { "expm1", "log1p" }, { "log1p", "expm1" }
+    };
+    for (const auto& [o, i] : kPairs)
+        if (outer == o && inner == i) return true;
+    return false;
+}
+
 TermPtr simplifyPow(const TermPtr& rawBase, const TermPtr& rawExponent) {
     const TermPtr base = simplify(rawBase);
     const TermPtr exponent = simplify(rawExponent);
@@ -945,6 +978,26 @@ TermPtr simplifyPow(const TermPtr& rawBase, const TermPtr& rawExponent) {
     // (b^p)^q → b^(p*q)
     if (base->kind == TermKind::Pow)
         return simplifyPow(base->args[0], simplifyMul({ base->args[1], exponent }));
+
+    // sqrt(u)^(2k) → u^k. This is the SAME domain assumption as the rule above,
+    // not a new one: `sqrt(u)` is `u^(1/2)`, and the engine already licenses
+    // `(b^p)^q → b^(p*q)`. It does not fire there only because `sqrt` is spelled
+    // as a Call rather than as a Pow, which is a spelling difference and not an
+    // algebraic one.
+    //
+    // Restricted to EVEN INTEGER exponents deliberately. `sqrt(x)^3` would
+    // become `x^1.5`, which is correct and is a different SHAPE than the author
+    // wrote, and this engine does not change shapes without being asked
+    // (BUCHAR/3-2H made the goal explicit for exactly that reason). The even
+    // case changes no shape a reader would recognise, because a squared square
+    // root is not a shape anyone writes on purpose — it is what an algorithm
+    // produces, and `@solve` produces it at every quadratic it verifies.
+    if (base->kind == TermKind::Call && base->name == "sqrt" &&
+        base->args.size() == 1 && isNum(exponent) &&
+        isInteger(exponent->number) &&
+        std::fmod(exponent->number, 2.0) == 0.0) {
+        return simplifyPow(base->args[0], makeNum(exponent->number / 2.0));
+    }
 
     // (a*b)^n → a^n * b^n for integer n. Distributing over a *product* cannot
     // grow the term (the factor count is preserved), and it is what lets
@@ -981,6 +1034,12 @@ TermPtr simplify(const TermPtr& t) {
             double folded = 0.0;
             if (foldBuiltinCall(t->name, args, folded) == Fold::Value)
                 return makeNum(folded);
+            if (args.size() == 1 && args.front() &&
+                args.front()->kind == TermKind::Call &&
+                args.front()->args.size() == 1 &&
+                inverseComposition(t->name, args.front()->name)) {
+                return args.front()->args.front();
+            }
             return makeCall(t->name, std::move(args));
         }
         // Elementwise, and NOT collapsed. A listing of one element stays a
@@ -1009,6 +1068,19 @@ TermPtr builtinDerivative(const std::string& fn, const TermPtr& x) {
     if (fn == "cos")  return makeNeg(makeCall("sin", { x }));
     if (fn == "tan")  return makeAdd({ makeNum(1.0),
                                        makePow(makeCall("tan", { x }), makeNum(2.0)) });
+    // d/dx asin = 1/sqrt(1 - x^2), d/dx acos its negation, d/dx atan =
+    // 1/(1 + x^2). Written with the existing constructors rather than as a
+    // special shape, so `@simplify` and the polynomial view read them like any
+    // other quotient.
+    if (fn == "asin") return makeDiv(makeNum(1.0),
+                                     makeCall("sqrt", { makeSub(makeNum(1.0),
+                                         makePow(x, makeNum(2.0))) }));
+    if (fn == "acos") return makeNeg(makeDiv(makeNum(1.0),
+                                     makeCall("sqrt", { makeSub(makeNum(1.0),
+                                         makePow(x, makeNum(2.0))) })));
+    if (fn == "atan") return makeDiv(makeNum(1.0),
+                                     makeAdd({ makeNum(1.0),
+                                               makePow(x, makeNum(2.0)) }));
     if (fn == "exp")  return makeCall("exp", { x });
     if (fn == "ln")   return makeDiv(makeNum(1.0), x);
     if (fn == "sqrt") return makeDiv(makeNum(1.0),

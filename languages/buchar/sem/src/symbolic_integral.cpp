@@ -19,12 +19,8 @@ namespace bucle::langs::buchar::symbolic {
 
 namespace {
 
-// A polynomial in ONE variable: exponent → coefficient term. The coefficient is
-// an ordinary term that does not mention the variable, so `a*x^2 + sin(k)*x`
-// is { 2: a, 1: sin(k) }. Ordered by exponent, which is what makes the
-// term-by-term power rule emit its summands in ascending degree deterministically
-// (rule P6: both compilation modes must synthesise byte-identical trees).
-using VarPoly = std::map<double, TermPtr>;
+// `VarPoly` and `asVarPoly` moved to symbolic_poly when `@solve` became their
+// second customer (BUCHAR/3-2X). Nothing about the reading changed here.
 
 bool isIntegerValue(double v) {
     return std::isfinite(v) && v == std::floor(v);
@@ -52,49 +48,6 @@ TermPtr negated(const TermPtr& t) {
     parts.reserve(t->args.size());
     for (const auto& summand : t->args) parts.push_back(makeNeg(summand));
     return makeAdd(std::move(parts));
-}
-
-// Read `t` as a polynomial in `var`, through the 3-2F polynomial view.
-//
-// Going through toPoly() rather than walking the term is what makes this see
-// `(x + 1)^2` and `x*(x + 1)` as polynomials at all — expansion is toPoly's
-// whole job, and re-deriving it here would be a second, weaker copy of it.
-//
-// Fails when any atom other than the variable itself mentions the variable:
-// `sin(x)` and `(x + 1)^-1` are atoms the polynomial view cannot look inside,
-// and an integrand containing one is not a polynomial however its coefficients
-// read. That is exactly the boundary the caller needs — it falls through to the
-// rule table instead.
-bool asVarPoly(const TermPtr& t, const std::string& var, VarPoly& out) {
-    const std::string varKey = canonicalKey(makeSym(var));
-    const Poly p = toPoly(t);
-
-    for (const auto& [monomial, coefficient] : p.terms) {
-        double degree = 0.0;
-        std::vector<TermPtr> factors{ makeNum(coefficient) };
-
-        for (const auto& [atom, exponent] : monomial) {
-            if (atom.key == varKey) {
-                degree = exponent;
-                continue;
-            }
-            if (referencesSymbol(atom.term, var)) return false;
-            factors.push_back(exponent == 1.0
-                ? atom.term
-                : makePow(atom.term, makeNum(exponent)));
-        }
-
-        const TermPtr part = productOf(std::move(factors));
-        const auto it = out.find(degree);
-        if (it == out.end()) out.emplace(degree, part);
-        else                 it->second = makeAdd({ it->second, part });
-    }
-
-    for (auto& [degree, coefficient] : out) {
-        (void)degree;
-        coefficient = simplify(coefficient);
-    }
-    return true;
 }
 
 // Is `t` a polynomial in `var` with non-negative integer exponents — the shape

@@ -159,6 +159,33 @@ TermPtr expandedForm(const TermPtr& t);
 // the point of the operator and also the precursor of Horner form (BUCHAR/3-2H).
 TermPtr collectBySymbols(const TermPtr& t, const std::vector<std::string>& names);
 
+// ── The univariate view ──────────────────────────────────────────────────────
+//
+// A polynomial in ONE variable: exponent → coefficient term. The coefficient is
+// an ordinary term that does not mention the variable, so `a*x^2 + sin(k)*x` is
+// { 2: a, 1: sin(k) }. Ordered by exponent, which makes any term-by-term walk
+// emit its summands in ascending degree deterministically (rule P6: both
+// compilation modes must synthesise byte-identical trees).
+using VarPoly = std::map<double, TermPtr>;
+
+// Read `t` as a polynomial in `var`. Built on toPoly rather than beside it: that
+// is what sees `(x + 1)^2` and `x*(x + 1)` as polynomials at all, since
+// expansion is toPoly's whole job and re-deriving it would be a second, weaker
+// copy of it.
+//
+// Fails when any atom other than the variable itself mentions the variable:
+// `sin(x)` and `(x + 1)^-1` are atoms the polynomial view cannot look inside,
+// and an expression containing one is not a polynomial however its coefficients
+// read. That is exactly the boundary the callers need — each falls through to
+// its own rule table instead.
+//
+// Negative and fractional exponents are REPORTED, not refused: this answers what
+// the expression is, and which degrees a caller can use is that caller's policy.
+// `@integrate`'s power rule wants non-negative integers; `@solve` multiplies
+// through by the denominator first and then wants the same. Two customers, one
+// view — which is why it lives here and not in either of them.
+bool asVarPoly(const TermPtr& t, const std::string& var, VarPoly& out);
+
 // The coefficient of one power product: `powers` maps a symbol name to the
 // exponent it must carry *exactly*. `@coefficient[x:2](a*x^2 + b*x)` is `a`.
 // A symbol absent from a monomial counts as exponent zero, so `[x:0]` selects

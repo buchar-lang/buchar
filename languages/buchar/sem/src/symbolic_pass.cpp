@@ -11,6 +11,7 @@
 #include <bucle/langs/buchar/symbolic/symbolic_ops.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_poly.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_rewrite.hpp>
+#include <bucle/langs/buchar/symbolic/symbolic_solve.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_term.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_validate.hpp>
 
@@ -563,6 +564,21 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
         if (op == "*") return makeMul({ l, r });
         if (op == "/") return makeDiv(l, r);
         if (op == "^") return makePow(l, r);
+        // `==` earns its own message since BUCHAR/3-2X, because it now has a
+        // meaning SOMEWHERE — it is how an equation is spelled — and a reader
+        // who has just written one for `@solve` needs to be told where the
+        // surface ends rather than that the operator is meaningless. It ends at
+        // the operand: an equation is dissolved into a residual where it is
+        // written, and there is no term that can hold one, so it cannot be
+        // named, nested, or built.
+        if (op == "==") {
+            C.error(n, "'==' is how an equation is written for '@solve', and it "
+                       "is legal only as one of its operands or inside a listing "
+                       "written there. Anywhere else (a declaration body, a "
+                       "subexpression, an operand of another operator) write "
+                       "the residual instead: 'a - b' rather than 'a == b'");
+            return nullptr;
+        }
         C.error(n, "operator '" + op + "' has no symbolic meaning; a symbolic "
                    "expression is built from + - * / ^ and the numeric builtins");
         return nullptr;
@@ -2527,6 +2543,131 @@ Eval evaluateLoad(const BaseASTNode& symNode,
     return Eval::Ok;
 }
 
+// ── `@solve` (BUCHAR/3-2X, decision gate DG-3-S) ─────────────────────────────
+
+// Read one operand as an equation, dissolving `==` into a residual.
+//
+// WHY THE `==` NEVER BECOMES A TERM. It is not a comparison here — it is the
+// spelling an equation has, chosen for DG-3-K's reason: it is the
+// lowest-precedence expression operator, so a whole equation is one operand with
+// no grammar of its own. Dissolving it at the syntactic surface into `lhs - rhs`
+// is what lets the term algebra stay exactly as it is: 3-2U records what a new
+// `TermKind` costs (every exhaustive switch, eight files), and an equation kind
+// would have earned all of it to be erased again one line later.
+//
+// The dissolution reaches one level into a WRITTEN listing literal, so
+// `{a == b, c == d}` is a system. It cannot reach into a listing a `@table`
+// BUILT, because that listing's elements are terms by the time this runs — such
+// a system is residual-form, and that asymmetry is stated in the contract rather
+// than papered over.
+TermPtr equationFromAst(const BaseASTNode& n, VM& C, Env& env, bool nested) {
+    if (isNodeType(n, "BinaryOpASTNode") && scalarOf(n, "op") == "==") {
+        const BaseASTNode* lhs = childOf(n, "LHS");
+        const BaseASTNode* rhs = childOf(n, "RHS");
+        if (!lhs || !rhs) return nullptr;
+        const TermPtr l = termFromAst(*lhs, C, env, Position::Value);
+        const TermPtr r = termFromAst(*rhs, C, env, Position::Value);
+        if (!l || !r) return nullptr;
+        return makeSub(l, r);
+    }
+
+    if (!nested && isNodeType(n, "ListingLiteralASTNode")) {
+        std::vector<TermPtr> elements;
+        for (const BaseASTNode* e = childOf(n, "ELEMENTS"); e; e = childOf(*e, "NEXT")) {
+            const BaseASTNode* item = childOf(*e, "ITEM");
+            if (!item) continue;
+            const TermPtr t = equationFromAst(*item, C, env, /*nested=*/true);
+            if (!t) return nullptr;
+            elements.push_back(t);
+        }
+        return makeListing(std::move(elements));
+    }
+
+    // Every operand of `@solve` is a whole equation, so every one of them is an
+    // operand ROOT — which is the one position where a bare declaration name
+    // means the expression itself. That is what makes `@solve[x](energy)` read
+    // the way `@d[x](energy)` does.
+    return termFromAst(n, C, env,
+                       nested ? Position::Value : Position::Reference);
+}
+
+// Flatten a listing into the equations it holds. Recursive, because a system
+// built by `@table[i = .., j = ..]` is a listing of listings and the equations
+// are its leaves; nothing about a system says its equations must have arrived in
+// one flat row.
+void collectEquations(const TermPtr& t, std::vector<TermPtr>& out) {
+    if (!t) return;
+    if (!isListing(t)) {
+        out.push_back(t);
+        return;
+    }
+    for (const TermPtr& element : t->args) collectEquations(element, out);
+}
+
+// Read the unknowns from whichever of the two slots was written.
+//
+// `shaped` reports the SHAPE of the request rather than the count, because the
+// result law needs the two kept apart: `@solve[wrt = {x}]` asks for a listing of
+// one and `@solve[x]` asks for a scalar, and they get different answers.
+Eval readSolveUnknowns(const BaseASTNode& symNode, VM& C, Env& env,
+                       std::vector<std::string>& unknowns, bool& shaped) {
+    const OperatorSig* sig = findOperator("solve");
+    if (!sig) return Eval::Failed;
+
+    const std::vector<ParamBinding> positional = readPositionalParams(symNode, *sig);
+    const BaseASTNode* wrtNode = namedParamValue(symNode, "wrt");
+
+    if (!wrtNode && positional.empty()) {
+        C.error(symNode, "'@solve' needs an unknown: write '@solve[x](e)' for a "
+                         "named one, or '@solve[wrt = V](E)' to take them from a "
+                         "listing");
+        return Eval::Failed;
+    }
+    if (wrtNode && !positional.empty()) {
+        C.error(symNode, "'@solve' takes either named unknowns ('@solve[x, y]') "
+                         "or 'wrt = ...', not both");
+        return Eval::Failed;
+    }
+
+    if (wrtNode) {
+        const TermPtr spec = termFromAst(*wrtNode, C, env, Position::Value);
+        if (!spec) return Eval::Failed;
+        // `@d`'s silent-zero guard, and needed here for a sharper reason: inside
+        // `expr solve_for(v) = @solve[wrt = v](E);` the formal `v` is a free
+        // symbol at declaration time, and solving for a symbol that occurs
+        // nowhere is a diagnostic. Deferring is what lets the declaration stand
+        // until a reference supplies the listing.
+        if (isUnboundFormal(spec, env)) return Eval::Deferred;
+
+        shaped = isListing(spec);
+        const std::vector<TermPtr> items =
+            shaped ? spec->args : std::vector<TermPtr>{ spec };
+        for (const TermPtr& v : items) {
+            if (!v || v->kind != TermKind::Sym) {
+                C.error(symNode, "'@solve[wrt = ...]' needs a variable or a "
+                                 "listing of variables, but '" + renderText(v) +
+                                 "' is not a variable");
+                return Eval::Failed;
+            }
+            unknowns.push_back(v->name);
+        }
+    } else {
+        // Several bare names are a SET of unknowns, not an iteration, so the
+        // request is listing-shaped exactly when more than one was written.
+        shaped = positional.size() > 1;
+        for (const auto& p : positional) unknowns.push_back(p.key);
+    }
+
+    std::set<std::string> seen;
+    for (const auto& name : unknowns) {
+        if (seen.insert(name).second) continue;
+        C.error(symNode, "'@solve' names '" + name + "' twice; each unknown may "
+                         "appear once");
+        return Eval::Failed;
+    }
+    return Eval::Ok;
+}
+
 // Evaluate one symbolic operator into the VM result alternative its signature
 // declares. `env` carries the inlining stack and formal bindings of whatever
 // context asked for it. A `Failed` return has already recorded a positioned
@@ -2662,6 +2803,89 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
             out = AlgebraicResult{ simplify(opName == "sum"
                                                 ? makeAdd(std::move(elements))
                                                 : makeMul(std::move(elements))) };
+        return Eval::Ok;
+    }
+
+    // `@solve` is answered BEFORE the operand is read as a term, and that
+    // ordering is the mechanism rather than a preference: the conversion below
+    // rejects `==`, which is the spelling half its operands arrive in. Reading
+    // them here is also what lets every operand be an operand ROOT, so each
+    // equation of a system may be a bare declaration name.
+    if (opName == "solve") {
+        std::vector<std::string> unknowns;
+        bool shaped = false;
+        switch (readSolveUnknowns(symNode, C, env, unknowns, shaped)) {
+            case Eval::Failed:   return Eval::Failed;
+            case Eval::Deferred: return Eval::Deferred;
+            case Eval::Ok:       break;
+        }
+
+        std::vector<TermPtr> equations;
+        for (const BaseASTNode* operandNode : operands) {
+            const TermPtr equation =
+                equationFromAst(*operandNode, C, env, /*nested=*/false);
+            if (!equation) return Eval::Failed;
+            collectEquations(equation, equations);
+        }
+
+        // THE ONE DIAGNOSTIC THAT DIVERGES FROM PRECEDENT. `@substitute` and
+        // `@collect` settled on "a name that binds nothing does nothing"
+        // (DG-3-E3), because whether a name occurs is a computed property of the
+        // operand rather than a statement of intent. For `@solve` that rule is a
+        // silent wrong answer: an unknown absent from the system has no
+        // solution, and answering anything at all would be inventing one. It is
+        // also exactly what `@solve[V](E)` looks like when the writer meant the
+        // listing, so the message names that repair.
+        std::set<std::string> symbols;
+        std::set<std::string> callNames;
+        for (const TermPtr& equation : equations) {
+            collectSymbols(equation, symbols);
+            collectCallNames(equation, callNames);
+        }
+        for (const auto& unknown : unknowns) {
+            if (symbols.count(unknown) != 0) continue;
+            const std::string tail =
+                callNames.count(unknown) != 0
+                    ? ": it occurs only as the function '" + unknown +
+                      "(...)', and this operator solves for symbols, not calls"
+                    : ". If '" + unknown + "' names a listing of unknowns, write "
+                      "'@solve[wrt = " + unknown + "(...)](...)'";
+            C.error(symNode, "'@solve' cannot solve for '" + unknown +
+                             "': it does not occur in the equations" + tail);
+            return Eval::Failed;
+        }
+
+        std::vector<Solution> solutions;
+        std::string error;
+        if (!solveSystem(equations, unknowns, solutions, error)) {
+            C.error(symNode, "'@solve' cannot solve this: " + error);
+            return Eval::Failed;
+        }
+
+        // The result law, DG-3-S(b), and it is DG-3-Q's law with `branches` in
+        // the place `operand` holds for `@d`:
+        //
+        //     shape(result) = shape(branches) (x) shape(wrt)
+        //
+        // Both degeneracies drop their level, so a single unknown with a single
+        // solution is a scalar, a quadratic in one unknown is a listing of two
+        // roots, and a square system is a listing of values in the order the
+        // unknowns were written.
+        const auto branchTerm = [&](const Solution& solution) -> TermPtr {
+            if (!shaped) return solution.front();
+            return makeListing(std::vector<TermPtr>(solution.begin(),
+                                                    solution.end()));
+        };
+
+        if (solutions.size() == 1) {
+            out = AlgebraicResult{ branchTerm(solutions.front()) };
+        } else {
+            std::vector<TermPtr> branches;
+            branches.reserve(solutions.size());
+            for (const Solution& solution : solutions)
+                branches.push_back(branchTerm(solution));
+            out = AlgebraicResult{ makeListing(std::move(branches)) };
+        }
         return Eval::Ok;
     }
 

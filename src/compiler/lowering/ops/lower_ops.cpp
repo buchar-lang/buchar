@@ -1618,6 +1618,27 @@ static void emit_std_function(LoweringContext& C,
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       break;
     }
+    case Bk::Asin: {
+      const std::string fn = getFn("Asin");
+      if (fn.empty()) break;
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      break;
+    }
+    case Bk::Acos: {
+      const std::string fn = getFn("Acos");
+      if (fn.empty()) break;
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      break;
+    }
+    case Bk::Atan: {
+      const std::string fn = getFn("Atan");
+      if (fn.empty()) break;
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      break;
+    }
     case Bk::Ln: {
       const std::string fn = getFn("Ln");
       if (fn.empty()) break;
