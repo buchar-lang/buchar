@@ -129,9 +129,12 @@ def plan() -> dict:
 
         raw_code = ident_match.group("code")
         part_hint = ident_match.group("part")
-        keys = [raw_code.lower()]
-        if part_hint:
-            keys.insert(0, f"{part_hint}/{raw_code}".lower())
+        # A part-qualified heading is already unambiguous intent. Never fall
+        # back to a bare code from another part (for example BUCHAR/1-2 must not
+        # bind the historical BUBAS/1-2 commit). Legacy bare headings still use
+        # the code-only lookup.
+        keys = ([f"{part_hint}/{raw_code}".lower()]
+                if part_hint else [raw_code.lower()])
         record = next((lookup[key] for key in keys if key in lookup), None)
         if record is None:
             reason = "ambiguous code" if any(k in ambiguous for k in keys) \

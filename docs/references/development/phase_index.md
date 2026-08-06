@@ -85,12 +85,12 @@ Codes in use:
 
 Codes in use:
 
-`0`, `1`, `1-1`, `1-4`, `1-4B follow-up`, `1-5`, `1-6`, `1-7`, `1-8`, `1-10`,
-`1a`, `1b`, `1c`, `1d`, `1e`, `2`, `2a`, `3-0`, `3-1`, `3-2A`, `3-2B`,
-`3-2C`, `3-2D`, `3-2E`, `3-2E1 follow-up`, `3-2F`, `3-2G`, `3-2H`, `3-2I`,
-`3-2J`, `3-2K`, `3-2L`, `3-2P`, `3-2S`, `3-2T`, `3-2V(a)`, `3-2V(c)`, `3-2W`,
-`3-2X`, `5-1`, `5-1b`, `5-2`, `5-3a`, `5-3b`, `5-4`, `5-5`, `5-6`, `5-7`,
-`5-7B`, `5-11a`, `5-11b-S0-1a`, `5-11b-S1b1`, `5-11b-S2`, `5-11b-S3`,
+`0`, `1`, `1-1`, `1-2`, `1-4`, `1-4B follow-up`, `1-5`, `1-6`, `1-7`, `1-8`,
+`1-10`, `1a`, `1b`, `1c`, `1d`, `1e`, `2`, `2a`, `3-0`, `3-1`, `3-2A`,
+`3-2B`, `3-2C`, `3-2D`, `3-2E`, `3-2E1 follow-up`, `3-2F`, `3-2G`, `3-2H`,
+`3-2I`, `3-2J`, `3-2K`, `3-2L`, `3-2P`, `3-2S`, `3-2T`, `3-2V(a)`, `3-2V(c)`,
+`3-2W`, `3-2X`, `5-1`, `5-1b`, `5-2`, `5-3a`, `5-3b`, `5-4`, `5-5`, `5-6`,
+`5-7`, `5-7B`, `5-11a`, `5-11b-S0-1a`, `5-11b-S1b1`, `5-11b-S2`, `5-11b-S3`,
 `5-11b-S4`, `5-11c G1+G1b`, `5-11c G7+G3`, `5-11c-G1a`, `5-11D`, `5-11E`,
 `5-12`, `5-12/STATARRAYCALLFIX`, `5-12B`, `5-12B/ARC-RESIDUALS`,
 `5-12B/Slice-B`, `5-12B/Slice-C`, `5-14`, `5-15`, `5-16`, `5-17A`, `5-17B`,
@@ -110,8 +110,9 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `3-2W` | 2026-08-06 | pending | symbolic expressions as arguments: closed by measurement, not by implementation |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-2` | 2026-08-06 | `4b59faa8` | add named ordinal enum type - Add enum grammar, AST, nominal semantics, diagnostics, an… |
+| `3-2W` | 2026-08-06 | `937d6bac` | symbolic expressions as arguments |
 | `3-2X` | 2026-08-06 | `e50e7dbc` | @solve - equations, linear systems, and isolation by inversion - Linear systems by Cram… |
 | `1-10` | 2026-08-04 | `0133cb4d` | type the bracket literal at every slot that accepts one - Closed five reachable faces o… |
 | `3-2V(c)` | 2026-08-04 | `d8f9070d` | whole-listing materialisation into runtime collections - Resolved DG-3-R by classifying… |

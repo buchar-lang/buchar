@@ -773,7 +773,7 @@
         }
     ;
 
-// ── type declaration (record type or type alias) ──────────────────────────────
+// ── type declaration (record, enum, or type alias) ────────────────────────────
 //
 // type Name = record:
 //     field1: type1 [= default1];
@@ -782,7 +782,10 @@
 //
 // type Name = type_expr;    — type alias (no body)
 //
-// The fork after '=' is LL(1): 'record' → record body; anything else → alias.
+// type Name = enum[First, Second, Third];
+//
+// The fork after '=' is LL(1): 'record' and 'enum' select named bodies;
+// anything else is an alias.
 
 <field_default_opt> =
     '=' <expr> : {
@@ -832,6 +835,39 @@
         }
     ;
 
+<enum_value_list> =
+    <ident> : {
+            POP RA;                    // RA = first enumerator identifier
+            SETA role 'enum_value_declaration';
+            CREATE RB EnumValueASTNode;
+            SETNODEB IDENT RA;
+            CREATE RC SequenceItemASTNode;
+            SETNODEC ITEM RB;
+            PUSH RC;
+            DUP                        // [head, tail=head]
+        }
+    [ ',' <ident> : {
+            POP RA;                    // RA = next enumerator identifier
+            SETA role 'enum_value_declaration';
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            CREATE RD EnumValueASTNode;
+            SETNODED IDENT RA;
+            PUSH RD;
+            CREATE RD SequenceItemASTNode;
+            POP RA;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD                    // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = sequence head
+            PUSH RA
+        }
+    ;
+
 <type_decl_body> =
     // Record type body: 'record' ':' field_decl_list '.'
     'record' ':' <field_decl_list> '::' : {
@@ -839,6 +875,16 @@
             POP RB;                    // RB = TypeDeclASTNode
             CREATE RC RecordTypeBodyASTNode;
             SETNODEC FIELDS RA;
+            SETNODEB BODY RC;
+            PUSH RB
+        }
+    ,
+    // Named enum body: 'enum' '[' enum_value_list ']' ';'
+    'enum' '[' <enum_value_list> ']' ';' : {
+            POP RA;                    // RA = enumerator sequence head
+            POP RB;                    // RB = TypeDeclASTNode
+            CREATE RC EnumTypeASTNode;
+            SETNODEC VALUES RA;
             SETNODEB BODY RC;
             PUSH RB
         }

@@ -75,6 +75,9 @@ void hook_buchar_string_binary_op(::bucle::sem::SemOpState& s);
 // SG1 errors. The field-compare chain is lowered by buchar_lower_binary_op.
 void hook_buchar_record_binary_op(::bucle::sem::SemOpState& s);
 
+// Nominal comparison and explicit-ord arithmetic policy for enum operands.
+void hook_buchar_enum_binary_op(::bucle::sem::SemOpState& s);
+
 // Enforce dimensionless arguments for math/transcendental functions.
 // For sqrt(q) where q is a PhysicalQuantity, overrides the return type to q^(1/2).
 // For all other math functions, emits a dimensionless error if the argument is a quantity.
@@ -180,6 +183,7 @@ void hook_buchar_validate_static_array_decl(::bucle::sem::SemOpState& s);
 void hook_buchar_check_subscript_assignment_target(::bucle::sem::SemOpState& s);
 void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s);
 void hook_buchar_validate_fixed_string_call_arguments(::bucle::sem::SemOpState& s);
+void hook_buchar_validate_enum_builtin(::bucle::sem::SemOpState& s);
 
 // BUCHAR-RET step 2: missing-`return` reachability check. Called postorder on
 // DefFunctionDeclASTNode; reports an error when the declared return type is

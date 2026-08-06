@@ -809,6 +809,24 @@
         }
       ]
     },
+    "EnumTypeASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "EnumValueASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
     "FieldDeclASTNode": {
       "mode": "stmt",
       "steps": [

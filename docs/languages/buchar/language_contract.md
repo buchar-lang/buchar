@@ -218,6 +218,31 @@ Using `=` with an undeclared name is a compile error.
 - `float` and physical quantity types are distinct in the semantic layer; both
   are `f64` in BIR.
 
+### Enumeration types
+
+A named enumeration is an ordinal primitive:
+
+```buchar
+type Direction = enum[North, East, South, West];
+```
+
+`enum[...]` is legal only as the body of a type declaration. Its enumerators
+enter the declaration's value scope as unqualified immutable constants with
+zero-based ordinals in declaration order. The runtime representation is the
+existing scalar `i64`; an enum is not a tagged union, object, or record.
+
+Enum identity is nominal. A type alias preserves the original enum identity,
+while two independent declarations are incompatible even if their names or
+enumerator lists match. Assignment, argument passing, return values, and the
+comparison operators `==`, `!=`, `<`, `<=`, `>`, and `>=` require that identity
+to match.
+
+Direct arithmetic on enums is invalid. `ord(value)` returns the `int` ordinal;
+`pred(value)` and `succ(value)` preserve the enum type and subtract or add one.
+The stepping operations are deliberately unchecked at the first and last value,
+matching the low-level PASCALLI primitive. Enums otherwise participate as POD
+scalars in storage, records, collections, `match`, and module interfaces.
+
 ### Fixed-capacity strings
 
 `string[N]` is a distinct, statically sized string type. `N` is a positive

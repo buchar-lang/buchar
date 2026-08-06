@@ -1,0 +1,4 @@
+type Direction = enum[North, South];
+type Colour = enum[Red, Blue];
+
+var colour: Colour = North;

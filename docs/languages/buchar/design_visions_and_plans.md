@@ -1302,6 +1302,22 @@ outcome of each is recorded with the phase that implemented it in
 with their phase in `docs/todo.md` (DT4 in
 `docs/references/development/work_tracking_contract.md`).
 
+### BUCHAR-1 - enumeration surface
+
+BUCHAR enums deliberately reuse PASCALLI's ordinal primitive and generic
+lowering rather than introducing tagged values. The surface uses
+`type T = enum[A, B];` instead of Pascal parentheses: brackets are BUCHAR's
+established type-parameter delimiter, and keeping the form named-only avoids an
+anonymous enum/tuple ambiguity in general type expressions.
+
+Enumerators remain unqualified because BUCHAR's existing declaration and module
+scope machinery already gives them deterministic lookup. Type compatibility is
+nominal so equal ordinals from unrelated domains cannot mix accidentally.
+Arithmetic requires the explicit `ord` boundary; comparisons retain ordinal
+ordering within one enum. `pred` and `succ` keep PASCALLI's unchecked behavior:
+this phase is a compatible low-level port, while checked or wrapping steps can
+be introduced later under distinct names without changing the primitive.
+
 ### BUCHAR-5 - advanced types and language features
 
 | ID | Decision | Chosen |

@@ -237,6 +237,7 @@ private:
   int parse_field_default_opt();
   int parse_field_decl();
   int parse_field_decl_list();
+  int parse_enum_value_list();
   int parse_type_decl_body();
   int parse_type_decl();
   int parse_top_decl();

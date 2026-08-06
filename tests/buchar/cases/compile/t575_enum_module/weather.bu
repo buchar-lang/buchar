@@ -1,0 +1,8 @@
+module weather;
+
+type Weather = enum[Sunny, Cloudy, Rainy];
+let today: Weather = Cloudy;
+
+def tomorrow(value: Weather) -> Weather:
+    return succ(value);
+::

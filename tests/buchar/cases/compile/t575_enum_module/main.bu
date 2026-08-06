@@ -1,0 +1,5 @@
+import weather;
+
+print(ord(today));
+print(ord(tomorrow(today)));
+print(tomorrow(today) == Rainy);
