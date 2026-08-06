@@ -175,9 +175,28 @@ const std::vector<OperatorSig>& table() {
            "the limit at a point; resolves '0/0' and 'infinity/infinity' by "
            "L'Hopital's rule and reports a pole rather than guessing"),
 
+        // The unknowns take `@d`'s two-slot design verbatim, and for `@d`'s
+        // reason rather than by analogy (BUCHAR/3-2X, DG-3-S): `@solve[x]` must
+        // run while `x` is still a free symbol, and `@solve[wrt = V]` must wait
+        // until `V` is bound to a listing. One slot cannot have both evaluation
+        // times. DG-3-K's precedent — move the awkward half to operand position —
+        // does NOT apply here, because it was about patterns and integers, which
+        // cannot be identifier terminals; a listing of unknowns is denoted by a
+        // NAME, which is exactly what a parameter key is.
+        //
+        // The positional slot is a SET, not an iteration. That is where `@solve`
+        // parts company with `@d` and `@integrate`, whose repeated slots apply
+        // left to right — solving twice has no meaning — and where it joins
+        // `@collect` and `@coefficient`, which read theirs the same way.
+        //
+        // Neither slot is `required`, because either one satisfies the operator;
+        // the evaluator reports an empty parameter list, exactly as `@d` does.
         op("solve", algebraicResult(), 1, 64,
-           { positional(BinderRule::RequireNone, true, true) },
-           "solve an equation or system for the given unknowns"),
+           { positional(BinderRule::RequireNone, /*required*/false, /*repeatable*/true),
+             named("wrt", BinderRule::RequireEq, /*required*/false) },
+           "solve for the given unknowns; '@solve[x](e)' takes an equation as a "
+           "residual or written with '==', several operands are a system, and "
+           "'@solve[wrt = V](E)' takes the unknowns from a listing"),
 
         // ── listings (BUCHAR/3-2P) ──────────────────────────────────────────
         // A listing is a compile-time sequence of expressions, written

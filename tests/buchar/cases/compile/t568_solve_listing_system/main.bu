@@ -1,0 +1,66 @@
+# Symbolic VM (3-2X, absorbing 3-2V(b)): `@solve[wrt = V](E)` — the unknowns and
+# the equations both arriving as LISTINGS, neither of them stating a count.
+#
+# WHY `wrt` IS A SECOND SLOT RATHER THAN A RELAXATION of the positional one, and
+# it is `@d`'s reason rather than an analogy (t554): the two want opposite
+# evaluation times. `@solve[x]` must run while `x` is still a free symbol, and
+# `@solve[wrt = V]` must wait until `V` is bound to something. One slot cannot
+# have both.
+#
+# The recorded plan for this half was to weigh DG-3-K's precedent first — move
+# the awkward parameter to operand position, as `@replace` and `@part` had to.
+# That precedent does NOT apply: it was about patterns and integers, which cannot
+# be identifier terminals, whereas a listing of unknowns is denoted by a NAME,
+# which is exactly what a parameter key already is.
+
+expr V(x, y) = {x, y};
+expr E(x, y) = {x + y - 3., x - y - 1.};
+
+# 1. Both halves as listings, and the operand half was free all along — the row
+# takes 1..64 operands, and a listing operand contributes its elements.
+print(@text(@solve[wrt = V(x, y)](E(x, y))));
+print(@text(@solve[wrt = {x, y}]({x + y - 3., x - y - 1.})));
+
+# 2. DIMENSION-FREE, which is the point of the listing substrate and the reason
+# 3-2V(b) was called the motivating multi-physics case: the declaration below
+# names no count, and the count arrives with the argument. The same `solve_for`
+# serves a two-unknown and a three-unknown system.
+#
+# This section is also the evidence that `@solve` does NOT depend on 3-2W
+# (symbolic expressions as call arguments). Both arguments below arrive as
+# VALUES — a literal here, an applied call in section 1 — and neither is a bare
+# unapplied `expr` reference, which is the one form 3-2W governs. A reusable
+# symbolic solve is therefore writable today, with no gate.
+expr solve_for(vars, eqs) = @solve[wrt = vars](eqs);
+print(@text(solve_for({x, y}, {x + y - 3., x - y - 1.})));
+print(@text(solve_for({x, y, z}, {x + y + z - 6., x - y, x - z})));
+
+# 3. The system may be BUILT rather than written, which is the case that matters
+# for a generated model: nothing here states the number 3. A `@table`-built
+# system is necessarily in RESIDUAL form — its elements are terms by the time
+# `@solve` sees them, so `==` has no surface left to stand on. That asymmetry is
+# deliberate and is what t570 pins from the other side.
+expr S(x, y, z) = @table[i = 0..2](@part({x, y, z}, i) - (i + 1.));
+print(@text(S(x, y, z)));
+print(@text(@solve[wrt = {x, y, z}](S(x, y, z))));
+
+# 4. A NESTED listing of equations flattens to its leaves. A system is a set of
+# equations, and nothing about one says they must have arrived in a flat row —
+# a two-index `@table` builds a grid, and the grid is still a system.
+print(@text(@solve[wrt = {x, y}]({{x + y - 3.}, {x - y - 1.}})));
+
+# 5. THE SILENT-ZERO GUARD, in `@solve`'s currency. Inside the body below `v` is
+# a free symbol at declaration time, and solving for a symbol that occurs nowhere
+# is a diagnostic — so the operator DEFERS instead, and the declaration stands
+# until a reference supplies the listing. Without the guard this file would not
+# compile at all, which is what makes section 2 above possible.
+expr later(v) = @solve[wrt = v](x + y - 3., x - y - 1.);
+print(@text(later({x, y})));
+
+# 6. A one-element listing keeps its level, on both sides. `@solve[wrt = {x}]`
+# asks a listing-shaped question and gets a listing-shaped answer, while
+# `@solve[x]` asks a scalar one — the two are different requests and the result
+# law keeps them apart rather than collapsing them.
+print(@text(@solve[wrt = {x}](2.*x - 6.)));
+print(@text(@solve[x](2.*x - 6.)));
+print(@text(@length(@solve[wrt = {x}](2.*x - 6.))));

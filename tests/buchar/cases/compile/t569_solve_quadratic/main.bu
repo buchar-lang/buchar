@@ -1,0 +1,54 @@
+# Symbolic VM (3-2X): a UNIVARIATE equation, and the solution SET.
+#
+# This is the only operator in the set whose answer has a size the caller did
+# not choose: a quadratic has two roots, and that is a property of the equation.
+# The result law (DG-3-S(b)) is DG-3-Q's law with `branches` where `@d` has the
+# operand:
+#
+#     shape(result) = shape(branches) (x) shape(wrt)
+#
+# so the outer level is the branch and the inner one is the unknown, and each
+# degeneracy drops its level.
+
+# 1. Two roots, one unknown: the inner level is dropped, so this is a listing of
+# two scalars rather than a listing of two one-element listings.
+print(@text(@solve[x](x^2. - 4.)));
+print(@text(@length(@solve[x](x^2. - 4.))));
+
+# 2. NEGATIVE BRANCH FIRST, always. Content-determined ordering is a hard
+# requirement (rule P6: both compilation modes must synthesise byte-identical
+# trees), and "whichever the algebra happened to build first" is not one.
+print(@text(@part(@solve[x](x^2. - 4.), 0)));
+print(@text(@part(@solve[x](x^2. - 4.), 1)));
+
+# 3. A REPEATED ROOT is one branch, not two equal ones. The discriminant is
+# tested for zero through the 3-2F decision layer, so this is decided rather
+# than approximated — and one branch degenerates the outer level away, leaving
+# a scalar.
+print(@text(@solve[x](x^2. - 2.*x + 1.)));
+
+# 4. The general quadratic, which is what the operator is actually for: the
+# coefficients are symbols and the answer is the FORMULA. Note what is NOT done
+# here — the cancellation-safe rearrangement of the quadratic formula needs the
+# SIGN of `b`, which is a branch and not an expression, so no expression-valued
+# operator could emit it. That belongs to 3-2R, which materialises statements.
+print(@text(@solve[x](a*x^2. + b*x + c)));
+
+# 5. `@simplify` composes over the result and owns the spelling, exactly as it
+# does for every other operator here. `@solve` decides; `@simplify` presents.
+print(@text(@simplify(@part(@solve[x](x^2. - 5.*x + 6.), 0))));
+
+# 6. A LEADING COEFFICIENT THAT CANCELS drops the degree, and only the zero test
+# can say so. `(a - a)` is not syntactically zero, so a rule reading the written
+# shape would report a quadratic with no `x^2` in it.
+print(@text(@solve[x]((a - a)*x^2. + 2.*x - 6.)));
+
+# 7. Degree 1 in a quadratic-looking equation, for the same reason from the
+# other side: the square cancels between the two sides.
+print(@text(@solve[x](x^2. + 2.*x - (x^2. + 6.))));
+
+# 8. The unknown need not be alone on its side, and the other symbols are
+# ordinary parameters rather than unknowns — solving for one variable of many is
+# what makes static condensation expressible.
+print(@text(@solve[x](k*x^2. - m)));
+print(@text(@solve[x](x*y - z)));

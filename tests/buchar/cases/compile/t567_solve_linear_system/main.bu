@@ -1,0 +1,55 @@
+# Symbolic VM (3-2X, decision gate DG-3-S): `@solve` over a LINEAR SYSTEM.
+#
+# This is the case the phase exists for. Everything else `@solve` does is a
+# convenience beside it: a system of n equations linear in n unknowns, solved at
+# COMPILE time, is what turns an assembled model into a closed-form update with
+# no runtime linear solver, no pivoting and no allocation in the inner loop.
+#
+# The unknowns are a SET, not an iteration. That is where `@solve` parts company
+# with `@d[x, y]` and `@integrate[x, y]`, whose repeated slots apply left to
+# right — solving twice has no meaning — and where it joins `@collect[x, y]`.
+
+# 1. The smallest complete statement of the contract: two equations, two
+# unknowns, and the answers come back in the order the unknowns were written.
+print(@text(@solve[x, y](x + y - 3., x - y - 1.)));
+print(@text(@solve[y, x](x + y - 3., x - y - 1.)));
+
+# 2. SYMBOLIC COEFFICIENTS, which is the only reading that matters for a model:
+# the numbers arrive at run time and the FORMULA is what is being compiled. This
+# is Cramer's rule, and the shared denominator is the determinant.
+print(@text(@solve[x, y](a*x + b*y - p, c*x + d*y - q)));
+
+# 3. THE TANGENT SOLVE, assembled rather than written. Nothing below states a
+# coefficient: the Jacobian comes from `@d[wrt = ...]` (3-2V(a)) and the
+# residuals from the model, so changing `F` changes the emitted update with no
+# other edit. This is the Newton step for the increments `du`, `dv`.
+expr F(u, v) = {u^2. + v - 3., u + v^2. - 3.};
+expr V(u, v) = {u, v};
+expr J(u, v) = @d[wrt = V(u, v)](F(u, v));
+
+print(@text(@simplify(@solve[du, dv](
+    J(u, v)[0][0]*du + J(u, v)[0][1]*dv + F(u, v)[0],
+    J(u, v)[1][0]*du + J(u, v)[1][1]*dv + F(u, v)[1]))));
+
+# 4. Three unknowns, to show the shape is not a two-by-two special case. The
+# cofactor expansion is exact, so a system whose answer is integral says so.
+print(@text(@solve[x, y, z](x + y + z - 6., x - y, x - z)));
+
+# 5. The result is an ordinary listing, so everything that reads one composes
+# with it — the same closure property the gradient and the Jacobian already have.
+print(@text(@length(@solve[x, y](x + y - 3., x - y - 1.))));
+print(@text(@part(@solve[x, y](x + y - 3., x - y - 1.), 1)));
+print(@text(@sum(@solve[x, y](x + y - 3., x - y - 1.))));
+
+# 6. A SINGLE unknown drops the inner level, which is the first half of the
+# result law: `shape(result) = shape(branches) (x) shape(wrt)`. One equation in
+# one unknown with one solution is therefore a scalar, not a listing of one.
+print(@text(@solve[x](2.*x - 6.)));
+print(@text(@solve[x](a*x + b)));
+
+# 7. An equation whose unknown sits under a quotient. The residual is cleared
+# through `@together`/`@numerator` (3-2S) before the polynomial view reads it,
+# and the candidate is then verified by substitution into the ORIGINAL — which
+# is what stops a cleared denominator from inventing a root.
+print(@text(@solve[x](1./x - 2.)));
+print(@text(@solve[x](1./(x - 1.) - 1./(2.*x))));

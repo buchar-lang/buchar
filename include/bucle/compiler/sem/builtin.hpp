@@ -58,6 +58,15 @@ enum class BuiltinKind {
   Sin,
   Cos,
   Tan,
+  // The inverse circular functions. Added for BUCHAR/3-2X, which needs a callee
+  // to invert TO: a solver that isolates an unknown out of `sin(x) = c` has no
+  // way to state its own answer without them, exactly as the rewriter of
+  // Expm1/Log1p below had no way to state its identity without those. The
+  // dimension rule in every language that adopts them already treats their
+  // argument as dimensionless.
+  Asin,
+  Acos,
+  Atan,
   Exp,
   Ln,
   Log10,
