@@ -303,10 +303,15 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     if (args.contains("builtinFns"))
       for (const auto& [k, v] : args["builtinFns"].items())
         builtinFns.push_back({k, v.get<std::string>()});
+    std::vector<std::string> pureFns;
+    if (args.contains("pureFns"))
+      for (const auto& fn : args["pureFns"])
+        if (fn.is_string()) pureFns.push_back(fn.get<std::string>());
     ops::impl_emit_call(C_, node,
       args.value("calleeField",    "CALLEE"),
       args.value("argumentsField", "ARGUMENTS"),
-      builtinFns);
+      builtinFns,
+      pureFns);
     return true;
   }
 

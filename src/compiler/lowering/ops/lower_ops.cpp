@@ -1496,11 +1496,26 @@ static void emit_std_function(LoweringContext& C,
                               const ::bucle::ast::BaseASTNode& node,
                               ::bucle::sem::BuiltinKind builtin,
                               const std::string& argumentsField,
-                              const std::vector<std::pair<std::string, std::string>>& builtinFns) {
+                              const std::vector<std::pair<std::string, std::string>>& builtinFns,
+                              const std::vector<std::string>& pureFns) {
   const auto getFn = [&](const std::string& key) -> std::string {
     for (const auto& [k, v] : builtinFns)
       if (k == key) return v;
     return {};
+  };
+
+  // ensure_fn, plus the language's purity claim for the name it just declared.
+  // Every builtin declaration in this dispatch goes through here, so a name the
+  // language listed in pureFns is marked however it was reached. Marking is on
+  // the declaration and idempotent: ensure_fn finds an existing Function on the
+  // second and later calls, and setting isPure again changes nothing.
+  const auto ensure_pure_fn = [&](const std::string& name, Type* ret,
+                                  std::initializer_list<Type*> params) -> Function* {
+    Function* f = ensure_fn(C, name, ret, params);
+    if (f && !f->isPure &&
+        std::find(pureFns.begin(), pureFns.end(), name) != pureFns.end())
+      f->isPure = true;
+    return f;
   };
 
   const auto* argsHead = child_field(node, argumentsField);
@@ -1511,7 +1526,7 @@ static void emit_std_function(LoweringContext& C,
     const std::string fn = getFn("Input");
     if (fn.empty()) return;
     auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-    Function* fnPtr = ensure_fn(C, fn, strPtrTy, {strPtrTy});
+    Function* fnPtr = ensure_pure_fn(fn, strPtrTy, {strPtrTy});
     ValueId promptV = kNoValue;
     if (!items.empty()) {
       const auto* a0 = items[0];
@@ -1542,12 +1557,12 @@ static void emit_std_function(LoweringContext& C,
       if (isReal) {
         const std::string fn = getFn("AbsReal");
         if (fn.empty()) break;
-        Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+        Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
         C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       } else {
         const std::string fn = getFn("Abs");
         if (fn.empty()) break;
-        Function* fnPtr = ensure_fn(C, fn, C.B.typeI64(), {C.B.typeI64()});
+        Function* fnPtr = ensure_pure_fn(fn, C.B.typeI64(), {C.B.typeI64()});
         C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeI64());
       }
       break;
@@ -1558,112 +1573,112 @@ static void emit_std_function(LoweringContext& C,
     case Bk::Trunc: {
       const std::string fn = getFn("Trunc");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeI64(), {C.B.typeF64()});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeI64(), {C.B.typeF64()});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeI64());
       break;
     }
     case Bk::Round: {
       const std::string fn = getFn("Round");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeI64(), {C.B.typeF64()});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeI64(), {C.B.typeF64()});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeI64());
       break;
     }
     case Bk::Sqrt: {
       const std::string fn = getFn("Sqrt");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       break;
     }
     case Bk::Floor: {
       const std::string fn = getFn("Floor");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       break;
     }
     case Bk::Ceil: {
       const std::string fn = getFn("Ceil");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       break;
     }
     case Bk::Sin: {
       const std::string fn = getFn("Sin");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       break;
     }
     case Bk::Cos: {
       const std::string fn = getFn("Cos");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       break;
     }
     case Bk::Tan: {
       const std::string fn = getFn("Tan");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       break;
     }
     case Bk::Exp: {
       const std::string fn = getFn("Exp");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       break;
     }
     case Bk::Asin: {
       const std::string fn = getFn("Asin");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       break;
     }
     case Bk::Acos: {
       const std::string fn = getFn("Acos");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       break;
     }
     case Bk::Atan: {
       const std::string fn = getFn("Atan");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       break;
     }
     case Bk::Ln: {
       const std::string fn = getFn("Ln");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       break;
     }
     case Bk::Log10: {
       const std::string fn = getFn("Log10");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       break;
     }
     case Bk::Expm1: {
       const std::string fn = getFn("Expm1");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       break;
     }
     case Bk::Log1p: {
       const std::string fn = getFn("Log1p");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       break;
     }
@@ -1673,7 +1688,7 @@ static void emit_std_function(LoweringContext& C,
       if (a1 == kNoValue) break;
       const std::string fn = getFn("Min");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(),
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(),
                                    {C.B.typeF64(), C.B.typeF64()});
       std::vector<ValueId> args2 = {argV, a1};
       C.val[&node] = C.B.call_v(*fnPtr, args2, C.B.typeF64());
@@ -1685,7 +1700,7 @@ static void emit_std_function(LoweringContext& C,
       if (a1 == kNoValue) break;
       const std::string fn = getFn("Max");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(),
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(),
                                    {C.B.typeF64(), C.B.typeF64()});
       std::vector<ValueId> args2 = {argV, a1};
       C.val[&node] = C.B.call_v(*fnPtr, args2, C.B.typeF64());
@@ -1701,7 +1716,7 @@ static void emit_std_function(LoweringContext& C,
       if (isBool) {
         const std::string fn = getFn("Ord");
         if (fn.empty()) break;
-        Function* fnPtr = ensure_fn(C, fn, C.B.typeI64(), {C.B.typeI1()});
+        Function* fnPtr = ensure_pure_fn(fn, C.B.typeI64(), {C.B.typeI1()});
         C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeI64());
       } else {
         C.val[&node] = argV;
@@ -1721,7 +1736,7 @@ static void emit_std_function(LoweringContext& C,
       const std::string fn = getFn("Length");
       if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeI64(), {strPtrTy});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeI64(), {strPtrTy});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeI64());
       break;
     }
@@ -1735,7 +1750,7 @@ static void emit_std_function(LoweringContext& C,
       const std::string viewFn = getFn("ViewConcat");
       if (!viewFn.empty() && lhs.data != kNoValue && rhs.data != kNoValue) {
         Type* ptrTy = C.B.typePtr(C.B.typeI8());
-        Function* fnPtr = ensure_fn(C, viewFn, ptrTy,
+        Function* fnPtr = ensure_pure_fn(viewFn, ptrTy,
             {ptrTy, C.B.typeI64(), ptrTy, C.B.typeI64()});
         C.val[&node] = C.B.call_v(*fnPtr,
             {lhs.data, lhs.length, rhs.data, rhs.length}, ptrTy);
@@ -1744,7 +1759,7 @@ static void emit_std_function(LoweringContext& C,
       const std::string fn = getFn("Concat");
       if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      Function* fnPtr = ensure_fn(C, fn, strPtrTy, {strPtrTy, strPtrTy});
+      Function* fnPtr = ensure_pure_fn(fn, strPtrTy, {strPtrTy, strPtrTy});
       std::vector<ValueId> args2 = {argV, a1};
       C.val[&node] = C.B.call_v(*fnPtr, args2, strPtrTy);
       break;
@@ -1758,7 +1773,7 @@ static void emit_std_function(LoweringContext& C,
       const std::string viewFn = getFn("ViewCopy");
       if (!viewFn.empty() && view.data != kNoValue) {
         Type* ptrTy = C.B.typePtr(C.B.typeI8());
-        Function* fnPtr = ensure_fn(C, viewFn, ptrTy,
+        Function* fnPtr = ensure_pure_fn(viewFn, ptrTy,
             {ptrTy, C.B.typeI64(), C.B.typeI64(), C.B.typeI64()});
         C.val[&node] = C.B.call_v(*fnPtr,
             {view.data, view.length, a1, a2}, ptrTy);
@@ -1767,7 +1782,7 @@ static void emit_std_function(LoweringContext& C,
       const std::string fn = getFn("Copy");
       if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      Function* fnPtr = ensure_fn(C, fn, strPtrTy,
+      Function* fnPtr = ensure_pure_fn(fn, strPtrTy,
                                    {strPtrTy, C.B.typeI64(), C.B.typeI64()});
       std::vector<ValueId> args3 = {argV, a1, a2};
       C.val[&node] = C.B.call_v(*fnPtr, args3, strPtrTy);
@@ -1783,7 +1798,7 @@ static void emit_std_function(LoweringContext& C,
       const std::string viewFn = getFn("ViewPos");
       if (!viewFn.empty() && needle.data != kNoValue && haystack.data != kNoValue) {
         Type* ptrTy = C.B.typePtr(C.B.typeI8());
-        Function* fnPtr = ensure_fn(C, viewFn, C.B.typeI64(),
+        Function* fnPtr = ensure_pure_fn(viewFn, C.B.typeI64(),
             {ptrTy, C.B.typeI64(), ptrTy, C.B.typeI64()});
         C.val[&node] = C.B.call_v(*fnPtr,
             {needle.data, needle.length, haystack.data, haystack.length}, C.B.typeI64());
@@ -1792,7 +1807,7 @@ static void emit_std_function(LoweringContext& C,
       const std::string fn = getFn("Pos");
       if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeI64(), {strPtrTy, strPtrTy});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeI64(), {strPtrTy, strPtrTy});
       std::vector<ValueId> args2 = {argV, a1};
       C.val[&node] = C.B.call_v(*fnPtr, args2, C.B.typeI64());
       break;
@@ -1811,7 +1826,7 @@ static void emit_std_function(LoweringContext& C,
           const StringView oldTarget = make_string_view(C, s, targetTy, builtinFns);
           if (!reserveFn.empty() && oldTarget.length != kNoValue) {
             Type* ptrTy = C.B.typePtr(C.B.typeI8());
-            Function* reserve = ensure_fn(C, reserveFn, ptrTy,
+            Function* reserve = ensure_pure_fn(reserveFn, ptrTy,
                 {ptrTy, C.B.typeI64(), ptrTy});
             source.data = C.B.call_v(*reserve,
                 {s, C.B.add_i64(oldTarget.length, source.length), source.data}, ptrTy);
@@ -1823,7 +1838,7 @@ static void emit_std_function(LoweringContext& C,
         const std::string viewFn = getFn(key);
         if (!viewFn.empty() && target.data != kNoValue) {
           Type* ptrTy = C.B.typePtr(C.B.typeI8());
-          Function* fnPtr = ensure_fn(C, viewFn, C.B.typeVoid(),
+          Function* fnPtr = ensure_pure_fn(viewFn, C.B.typeVoid(),
               {ptrTy, ptrTy, C.B.typeI64(), ptrTy, C.B.typeI64(), C.B.typeI64()});
           (void)C.B.call_v(*fnPtr,
               {target.data, target.lengthAddress, target.capacity,
@@ -1834,7 +1849,7 @@ static void emit_std_function(LoweringContext& C,
       const std::string fn = getFn("Insert");
       if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeVoid(),
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeVoid(),
                                    {strPtrTy, strPtrTy, C.B.typeI64()});
       std::vector<ValueId> args3 = {argV, s, pos};
       (void)C.B.call_v(*fnPtr, args3, C.B.typeVoid());
@@ -1853,7 +1868,7 @@ static void emit_std_function(LoweringContext& C,
         const std::string viewFn = getFn(key);
         if (!viewFn.empty() && target.data != kNoValue) {
           Type* ptrTy = C.B.typePtr(C.B.typeI8());
-          Function* fnPtr = ensure_fn(C, viewFn, C.B.typeVoid(),
+          Function* fnPtr = ensure_pure_fn(viewFn, C.B.typeVoid(),
               {ptrTy, ptrTy, C.B.typeI64(), C.B.typeI64(), C.B.typeI64()});
           (void)C.B.call_v(*fnPtr,
               {target.data, target.lengthAddress, target.capacity, pos, count},
@@ -1864,7 +1879,7 @@ static void emit_std_function(LoweringContext& C,
       const std::string fn = getFn("Delete");
       if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeVoid(),
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeVoid(),
                                    {strPtrTy, C.B.typeI64(), C.B.typeI64()});
       std::vector<ValueId> args3 = {argV, pos, count};
       (void)C.B.call_v(*fnPtr, args3, C.B.typeVoid());
@@ -1881,7 +1896,7 @@ static void emit_std_function(LoweringContext& C,
           if (i > 0) {
             const std::string sepFn = getFn("PrintSep");
             if (!sepFn.empty()) {
-              Function* sf = ensure_fn(C, sepFn, C.B.typeVoid(), {});
+              Function* sf = ensure_pure_fn(sepFn, C.B.typeVoid(), {});
               (void)C.B.call_v(*sf, {}, C.B.typeVoid());
             }
           }
@@ -1920,7 +1935,7 @@ static void emit_std_function(LoweringContext& C,
                   unitName.compare(0, 9, "quantity[") == 0 && unitName.back() == ']')
                 unitName = unitName.substr(9, unitName.size() - 10);
               ValueId unitStr = C.B.const_cstr(unitName);
-              Function* qf = ensure_fn(C, qfn, C.B.typeVoid(), {C.B.typeF64(), strPtrTy});
+              Function* qf = ensure_pure_fn(qfn, C.B.typeVoid(), {C.B.typeF64(), strPtrTy});
               (void)C.B.call_v(*qf, {v_i, unitStr}, C.B.typeVoid());
             }
             continue;
@@ -1940,13 +1955,13 @@ static void emit_std_function(LoweringContext& C,
               : isStr_i   ? C.B.typePtr(C.B.typeI8())
               : isFixed_i ? C.B.typePtr(C.B.typeI8())
               : C.B.typeI64();
-            Function* pf = ensure_fn(C, fn_noeol, C.B.typeVoid(), {birTy_i});
+            Function* pf = ensure_pure_fn(fn_noeol, C.B.typeVoid(), {birTy_i});
             (void)C.B.call_v(*pf, {v_i}, C.B.typeVoid());
           }
         }
         const std::string nlFn = getFn("PrintNewline");
         if (!nlFn.empty()) {
-          Function* nl = ensure_fn(C, nlFn, C.B.typeVoid(), {});
+          Function* nl = ensure_pure_fn(nlFn, C.B.typeVoid(), {});
           (void)C.B.call_v(*nl, {}, C.B.typeVoid());
         }
       } else {
@@ -1981,7 +1996,7 @@ static void emit_std_function(LoweringContext& C,
                 unitName.compare(0, 9, "quantity[") == 0 && unitName.back() == ']')
               unitName = unitName.substr(9, unitName.size() - 10);
             ValueId unitStr = C.B.const_cstr(unitName);
-            Function* qf = ensure_fn(C, qfn, C.B.typeVoid(), {C.B.typeF64(), strPtrTy});
+            Function* qf = ensure_pure_fn(qfn, C.B.typeVoid(), {C.B.typeF64(), strPtrTy});
             (void)C.B.call_v(*qf, {argV, unitStr}, C.B.typeVoid());
           }
           break;
@@ -1996,7 +2011,7 @@ static void emit_std_function(LoweringContext& C,
           : isBool ? C.B.typeI1()
           : isStr  ? C.B.typePtr(C.B.typeI8())
           : C.B.typeI64();
-        Function* fnPtr = ensure_fn(C, fn, C.B.typeVoid(), {argBirTy});
+        Function* fnPtr = ensure_pure_fn(fn, C.B.typeVoid(), {argBirTy});
         (void)C.B.call_v(*fnPtr, {argV}, C.B.typeVoid());
       }
       break;
@@ -2005,7 +2020,7 @@ static void emit_std_function(LoweringContext& C,
       const std::string fn = getFn("CastInt");
       if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeI64(), {strPtrTy});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeI64(), {strPtrTy});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeI64());
       break;
     }
@@ -2013,7 +2028,7 @@ static void emit_std_function(LoweringContext& C,
       const std::string fn = getFn("CastFloat");
       if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {strPtrTy});
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {strPtrTy});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       break;
     }
@@ -2029,7 +2044,7 @@ static void emit_std_function(LoweringContext& C,
       }();
       if (fn.empty()) break;
       Type* argBirTy = isReal ? C.B.typeF64() : C.B.typeI64();
-      Function* fnPtr = ensure_fn(C, fn, strPtrTy, {argBirTy});
+      Function* fnPtr = ensure_pure_fn(fn, strPtrTy, {argBirTy});
       C.val[&node] = C.B.call(*fnPtr, {argV}, strPtrTy);
       break;
     }
@@ -2038,7 +2053,7 @@ static void emit_std_function(LoweringContext& C,
       const std::string fn = getFn("CastBool");
       if (!fn.empty()) {
         Type* argBirTy = isReal ? C.B.typeF64() : C.B.typeI64();
-        Function* fnPtr = ensure_fn(C, fn, C.B.typeI1(), {argBirTy});
+        Function* fnPtr = ensure_pure_fn(fn, C.B.typeI1(), {argBirTy});
         C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeI1());
       } else {
         if (isReal)
@@ -2056,14 +2071,16 @@ void impl_emit_call(LoweringContext& C,
                     const ::bucle::ast::BaseASTNode& node,
                     const std::string& calleeField,
                     const std::string& argumentsField,
-                    const std::vector<std::pair<std::string, std::string>>& builtinFns) {
+                    const std::vector<std::pair<std::string, std::string>>& builtinFns,
+                    const std::vector<std::string>& pureFns) {
   // Builtin function calls dispatched by BuiltinKind or by canonical name.
   // Arguments are already evaluated post-order before this function is invoked.
   if (C.S) {
     auto rcIt = C.S->resolvedCall.find(&node);
     if (rcIt != C.S->resolvedCall.end()) {
       if (rcIt->second.builtin != ::bucle::sem::BuiltinKind::None) {
-        emit_std_function(C, node, rcIt->second.builtin, argumentsField, builtinFns);
+        emit_std_function(C, node, rcIt->second.builtin, argumentsField, builtinFns,
+                          pureFns);
         return;
       }
     }
@@ -2115,8 +2132,18 @@ void impl_emit_call(LoweringContext& C,
   // Allocate the destination here, pass its address as the leading argument,
   // and expose that address as the call's (address-only) result value. This
   // mirrors the callee ABI built in the function-decl lowering.
-  if (retSemTy && retSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
-    Type* aggTy = bir_type(C, retSemTy);
+  //
+  // A static-array return takes the same route, for that reason and a sharper
+  // one: bir_type decays a static array to a pointer, so returning one by value
+  // returned the address of the callee's own alloca. That is dangling the
+  // moment the callee returns, and only appeared to work while no optimisation
+  // pass ran — it produced garbage as soon as one did.
+  if (retSemTy && (retSemTy->kind == ::bucle::sem::TypeKind::FixedString ||
+                   retSemTy->kind == ::bucle::sem::TypeKind::StaticArray)) {
+    // bir_type_inline reserves the whole aggregate footprint. Plain bir_type
+    // would decay a static array to a single pointer and under-allocate the
+    // destination to one element's width.
+    Type* aggTy = bir_type_inline(C, retSemTy);
     ValueId dest = C.B.alloca_ty(aggTy);
     callArgs.insert(callArgs.begin(), dest);
     (void)C.B.call_v(*fnIt->second, callArgs, C.B.typeVoid());
@@ -3182,7 +3209,9 @@ void impl_lower_call_stmt(LoweringContext& C,
       builtin == ::bucle::sem::BuiltinKind::Delete) {
     for (const auto* argNode : collect_sequence_items(argsHead))
       if (C.lowerExprCallback) C.lowerExprCallback(argNode);
-    emit_std_function(C, node, builtin, argumentsField, builtinFns);
+    // No purity list: Insert and Delete mutate their target string in place, so
+    // no name reachable from this dispatch could be declared side-effect-free.
+    emit_std_function(C, node, builtin, argumentsField, builtinFns, {});
     return;
   }
 

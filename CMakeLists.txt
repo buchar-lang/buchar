@@ -32,6 +32,7 @@ llvm_map_components_to_libnames(llvm_libs_bucle
   native
   MC
   TargetParser
+  Passes
 )
 
 # ORC/LLJIT is isolated from ordinary artifact emission so only execution
@@ -412,6 +413,16 @@ target_link_libraries(bucle_lowering
     ${llvm_libs_bucle}
 )
 
+# ---- LLVM middle-end pass pipeline ----
+# Shared by ahead-of-time emission (bucle_llvmutil) and in-memory execution
+# (bucle_jit) so both run the same optimisation pipeline. Kept in its own
+# target so the JIT does not have to link the LLD driver that pipeline.cpp uses.
+add_library(bucle_llvmopt STATIC
+  ${BUCLE_SRC_DIR}/compiler/backend/llvm/opt_pipeline.cpp
+)
+target_include_directories(bucle_llvmopt PUBLIC ${BUCLE_INCLUDE_DIR} ${LLVM_INCLUDE_DIRS})
+target_link_libraries(bucle_llvmopt PUBLIC ${llvm_libs_bucle})
+
 # ---- LLVM pipeline / emit ----
 add_library(bucle_llvmutil STATIC
   ${BUCLE_SRC_DIR}/compiler/backend/llvm/pipeline.cpp
@@ -419,9 +430,10 @@ add_library(bucle_llvmutil STATIC
 target_include_directories(bucle_llvmutil PUBLIC ${BUCLE_INCLUDE_DIR} ${LLVM_INCLUDE_DIRS})
 # Needed by <lld/Common/Driver.h> usage in pipeline.cpp
 target_compile_definitions(bucle_llvmutil PRIVATE LLD_HAS_DRIVERS)
-target_link_libraries(bucle_llvmutil PUBLIC 
-  ${llvm_libs_bucle} 
-  lldCommon 
+target_link_libraries(bucle_llvmutil PUBLIC
+  ${llvm_libs_bucle}
+  bucle_llvmopt
+  lldCommon
   lldCOFF
 )
 
@@ -430,7 +442,7 @@ add_library(bucle_jit STATIC
   ${BUCLE_SRC_DIR}/compiler/backend/llvm/jit.cpp
 )
 target_include_directories(bucle_jit PUBLIC ${BUCLE_INCLUDE_DIR} ${LLVM_INCLUDE_DIRS})
-target_link_libraries(bucle_jit PUBLIC ${llvm_libs_bucle_jit})
+target_link_libraries(bucle_jit PUBLIC ${llvm_libs_bucle_jit} bucle_llvmopt)
 target_link_libraries(bucle_cli_cmd_engines PUBLIC bucle_jit)
 
 

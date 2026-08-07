@@ -1,0 +1,20 @@
+# BUCLE/OPT-1: a static-array return inside one file.
+#
+# t331 covers the cross-module shape, where the caller sees an imported stub;
+# this covers the shape where caller and callee are lowered together. Both go
+# through the same hidden caller-provided destination (sret-style) ABI that
+# FS-7 introduced for fixed strings: `pick` returns void and takes the
+# destination as a leading pointer parameter.
+#
+# Returning the array by value instead returned the address of `pick`'s own
+# stack slot, which is dangling the moment `pick` returns. That read correctly
+# only while nothing optimised the dead frame away.
+def pick() -> array[int, 3]:
+    var a: array[int, 3] = [10, 20, 30];
+    return a;
+::
+
+var b: array[int, 3] = pick();
+print(b[0]);
+print(b[1]);
+print(b[2]);

@@ -6,6 +6,8 @@
 
 #include <bucle/compiler/backend/llvm/jit.hpp>
 
+#include <bucle/compiler/backend/llvm/opt_pipeline.hpp>
+
 #include <llvm/ExecutionEngine/Orc/AbsoluteSymbols.h>
 #include <llvm/ExecutionEngine/Orc/JITTargetMachineBuilder.h>
 #include <llvm/ExecutionEngine/Orc/LLJIT.h>
@@ -141,6 +143,9 @@ JITExecutionResult executeInMemory(std::vector<InMemoryModule> modules,
     }
     input.module->setTargetTriple(jit->getTargetTriple());
     input.module->setDataLayout(jit->getDataLayout());
+    // Same middle end as ahead-of-time emission, run after the data layout is
+    // in place, so `bucle run` and `bucle compile` optimise identically.
+    runMiddleEndPipeline(*input.module, optLevel);
     llvm::orc::ThreadSafeModule module(std::move(input.module),
                                        std::move(input.context));
     if (llvm::Error error = jit->addIRModule(std::move(module)))

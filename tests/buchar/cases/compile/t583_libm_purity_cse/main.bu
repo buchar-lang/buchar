@@ -1,0 +1,17 @@
+# BUCLE/OPT-1: libm purity plus a middle-end pipeline give common
+# subexpression elimination.
+#
+# The body below spells sin(x) three times and cos(x) three times. Neither
+# piece delivers the fold on its own: a pipeline without attributes cannot
+# rule out side effects and must keep all six calls, and attributes without a
+# pipeline have nothing to act on. Because BUCHAR declares the libm names
+# side-effect-free, the backend emits memory(none) on the declarations and the
+# pipeline folds six calls down to two.
+#
+# The .ll golden is the observation that matters here; the printed value is
+# only there to show the folded program still computes the same answer.
+def trig(x: float) -> float:
+  return sin(x)*cos(x) + sin(x)*cos(x)*sin(x)*cos(x);
+::
+
+print(trig(0.7));

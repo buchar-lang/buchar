@@ -71,6 +71,74 @@ What remains is the evolution from JSON-driven rules to a purpose-built declarat
 
 *Exists.* BIR → LLVM IR → native executable. This machine knows nothing about source-level concepts. Language policy does not belong here. Language-specific runtime helpers are registered by each language at static-init time; the core materialisation step dispatches to them. This keeps the runtime as partitioned as the rest of the pipeline: the core owns generic I/O and ARC infrastructure; languages own their own runtime bodies.
 
+### Middle-end optimisation and the purity channel
+
+*Exists (BUCLE/OPT-1).* `OptLevel` selects a `default<On>` `PassBuilder` pipeline
+shared by ahead-of-time emission and JIT execution, so `bucle compile` and
+`bucle run` optimise identically. `O0` runs no middle end at all.
+
+Optimisation and purity annotation are only useful together, and the measurement
+that decided this is worth keeping: a pipeline without attributes buys nothing,
+because LLVM may not merge two calls whose side effects it cannot rule out.
+
+**The errno decision.** Marking `sin`/`cos` and the rest of libm `memory(none)`
+is a claim that errno after a math call is unspecified — Clang makes the same
+claim only under `-fno-math-errno`. BUCLE makes it, because it is the only option
+that delivers anything. LLVM 23 offers an `errnomem` memory-effect location that
+models errno honestly; measured on `sin(x)*cos(x) + sin(x)*cos(x)*sin(x)*cos(x)`:
+
+| Attribute on `sin`/`cos` | `early-cse` | `default<O2>` |
+| --- | --- | --- |
+| `memory(none)` | **6 → 2** | **6 → 2** |
+| `memory(errnomem: write)` | 6 → 6 | 6 → 6 |
+| `memory(argmem: none, errnomem: write)` | 6 → 6 | 6 → 6 |
+
+The mechanism is worth stating precisely, because the table understates what
+survives. A call marked `memory(errnomem: write)` still *writes* memory, so it
+bumps EarlyCSE's memory generation and invalidates every call result recorded
+before it. Two identical adjacent calls therefore still fold — the second
+matches the first before any other writer intervenes — but any other
+errno-writing math call between them breaks the chain. That is exactly the
+measured row above: the `sin`/`cos` calls are interleaved, so each `cos`
+invalidates the preceding `sin`.
+
+Realistic numeric expressions interleave math calls, so under `errnomem` the
+fold survives only in the trivial adjacent-duplicate case and collapses in the
+case worth optimising. `memory(none)` has no such fragility. The choice is
+therefore effectively binary, and it was made in favour of the numerics.
+
+**Where the claim is made.** Core never decides that a name is pure. The language
+lowering states it (`pureFns` in `<lang>_lower.json`, a Tier-B parameter beside
+the `builtinFns` name table), BIR transports it (`bir::Function::isPure`), and
+`bir_to_llvm` realises it as `memory(none)` + `willreturn` + `nounwind` on the
+declaration. Purity is a property of the declaration, not of a call site, which
+is why it lives on `Function` rather than on `Instr`. LLVM's own libm inference
+intersects rather than overrides, so the language's claim survives it.
+
+A per-language decision follows from this and is not automatic: BUCHAR names the
+libm set, while PASCALLI and BUBAS name nothing, because their math builtins are
+their own runtime wrappers whose purity is a separate claim nobody has made.
+
+`pureFns` reaches only the names in a language's `builtinFns` table, since that
+is the table it annotates. `pow` is created directly by `emit_binary_op` for the
+`^` operator and is not in that table, so it keeps LLVM's inferred
+`memory(errnomem: write)` and the fragility above: `x^y + x^y` folds, while
+`x^y + x^z + x^y` keeps all three calls. Extending the channel to it means a
+`pureFns` parameter on the binary-op lowering, not a purity claim in core — core
+already spells the name `pow`, which is an existing LA1 wrinkle, but it must not
+also decide that the name is side-effect-free.
+
+**Turning the optimiser on is a correctness event.** Undefined behaviour that a
+non-optimising backend hides becomes visible the moment a pass exploits it.
+Enabling the pipeline exposed exactly one: BUCHAR returned a static array as the
+address of the callee's own `alloca`, dangling from the instant the callee
+returned. The fix generalised the FS-7 hidden caller-provided destination
+(sret-style) ABI from `FixedString` to `StaticArray` — the callee returns void
+and takes the destination as a leading pointer; the caller allocates it. Any
+future aggregate whose BIR type decays to a pointer needs the same treatment, and
+the general rule is that a returned aggregate is copied into caller storage, never
+aliased out of the callee frame.
+
 ### Shared string representation — BucleString
 
 PASCALLI uses `PascalString { i64 len, i64 cap, i8* data }` as its ARC-managed heap

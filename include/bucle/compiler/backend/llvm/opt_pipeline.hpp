@@ -1,0 +1,34 @@
+// =============================================
+// File: include\bucle\compiler\backend\llvm\opt_pipeline.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#ifndef BUCLE_COMPILER_BACKEND_LLVM_OPT_PIPELINE_HPP
+#define BUCLE_COMPILER_BACKEND_LLVM_OPT_PIPELINE_HPP
+
+#include <bucle/compiler/backend/llvm/pipeline.hpp>
+
+namespace llvm { class Module; }
+
+namespace bucle::llvmutil {
+
+// Run LLVM's middle-end optimisation pipeline over a lowered module, selected
+// by OptLevel: O0 runs nothing, O1/O2/O3 run the corresponding
+// `default<On>` per-module pipeline.
+//
+// This is the only middle end BUCLE has; the TargetMachine's CodeGenOptLevel
+// governs instruction selection alone, which is why -O0 and -O3 produced
+// identical IR before this existed. It lives in its own translation unit
+// because both ahead-of-time emission and in-memory (JIT) execution must run
+// the same pipeline, and the JIT must not have to link the LLD driver that the
+// emission path pulls in.
+//
+// The module must already carry the target data layout: passes read pointer
+// sizes and alignments from it, and an empty layout makes their reasoning
+// unsound.
+void runMiddleEndPipeline(llvm::Module& M, OptLevel optLevel);
+
+} // namespace bucle::llvmutil
+
+#endif // BUCLE_COMPILER_BACKEND_LLVM_OPT_PIPELINE_HPP

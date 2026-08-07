@@ -298,7 +298,12 @@
               "Ceil": "ceil",
               "PrintQuantity": "buchar_print_quantity",
               "PrintQuantityNoEol": "buchar_print_quantity_noeol"
-            }
+            },
+            "pureFns": [
+              "sin", "cos", "tan", "asin", "acos", "atan",
+              "exp", "log", "log10", "expm1", "log1p",
+              "sqrt", "fabs", "fmin", "fmax", "floor", "ceil"
+            ]
           }
         }
       ]

@@ -6,6 +6,8 @@
 
 #include <bucle/compiler/backend/llvm/pipeline.hpp>
 
+#include <bucle/compiler/backend/llvm/opt_pipeline.hpp>
+
 /*
 #include <llvm/Support/InitLLVM.h>
 #include <llvm/Support/TargetSelect.h>
@@ -47,6 +49,7 @@
 #include <llvm/TargetParser/Host.h>
 
 #include <cstdlib>
+#include <memory>
 #include <system_error>
 #include <string>
 #include <vector>
@@ -127,19 +130,18 @@ static bool initTargetOnce() {
   return true;
 }
 
-static bool emitOBJ(llvm::Module& M, const std::string& path, OptLevel O) {
-  initTargetOnce(); // your helper: InitializeNativeTarget/AsmPrinter/AsmParser
+// Create a TargetMachine for the host. `O` selects the instruction-selection
+// optimisation level only; the middle end is chosen separately in
+// runMiddleEndPipeline.
+static std::unique_ptr<llvm::TargetMachine> createHostTargetMachine(OptLevel O) {
+  initTargetOnce(); // InitializeNativeTarget/AsmPrinter/AsmParser
 
-  // target triple
   std::string triple = llvm::sys::getDefaultTargetTriple();
-  M.setTargetTriple(llvm::Triple(triple));
 
-  // lookup target
   std::string err;
   const llvm::Target* T = llvm::TargetRegistry::lookupTarget(triple, err);
-  if (!T) { llvm::errs() << "lookupTarget: " << err << "\n"; return false; }
+  if (!T) { llvm::errs() << "lookupTarget: " << err << "\n"; return nullptr; }
 
-  // create TM
   llvm::TargetOptions topts;
   auto RM = std::optional<llvm::Reloc::Model>(); // use default
   auto CGOpt = mapOptLevel(O);
@@ -149,8 +151,28 @@ static bool emitOBJ(llvm::Module& M, const std::string& path, OptLevel O) {
                              "",                                // features
                              topts, RM, std::nullopt, CGOpt));
 
-  if (!TM) { llvm::errs() << "createTargetMachine failed\n"; return false; }
+  if (!TM) { llvm::errs() << "createTargetMachine failed\n"; return nullptr; }
+  return TM;
+}
 
+// Stamp the host triple and data layout onto the module. Middle-end passes read
+// pointer sizes and alignments off the module's data layout, so this must
+// happen before any pass runs — not just before object emission, which is where
+// it used to live. A side effect is that emitted .ll and .bc now carry the
+// `target datalayout` / `target triple` header a real compiler emits.
+static bool setHostModuleLayout(llvm::Module& M, OptLevel O) {
+  std::unique_ptr<llvm::TargetMachine> TM = createHostTargetMachine(O);
+  if (!TM) return false;
+  M.setTargetTriple(llvm::Triple(llvm::sys::getDefaultTargetTriple()));
+  M.setDataLayout(TM->createDataLayout());
+  return true;
+}
+
+static bool emitOBJ(llvm::Module& M, const std::string& path, OptLevel O) {
+  std::unique_ptr<llvm::TargetMachine> TM = createHostTargetMachine(O);
+  if (!TM) return false;
+
+  M.setTargetTriple(llvm::Triple(llvm::sys::getDefaultTargetTriple()));
   M.setDataLayout(TM->createDataLayout());
 
   // open output
@@ -265,6 +287,19 @@ bool optimizeAndEmit(llvm::LLVMContext& C, llvm::Module& M, const EmitOptions& o
   if (opt.verify) {
     if (llvm::verifyModule(M, &llvm::errs())) {
       llvm::errs() << "IR verification failed.\n";
+      return false;
+    }
+  }
+
+  // Middle-end optimisation runs ahead of the emission switch so that every
+  // kind observes the same IR: `--emit ll` and `--emit bc` show what the object
+  // is actually built from rather than the unoptimised lowering. O0 skips it.
+  if (!setHostModuleLayout(M, opt.opt)) return false;
+  runMiddleEndPipeline(M, opt.opt);
+
+  if (opt.verify) {
+    if (llvm::verifyModule(M, &llvm::errs())) {
+      llvm::errs() << "IR verification failed after optimisation.\n";
       return false;
     }
   }

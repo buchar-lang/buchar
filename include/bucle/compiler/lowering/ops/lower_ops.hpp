@@ -84,11 +84,17 @@ void impl_emit_binary_op(LoweringContext& C,
 //         "Copy", "Pos", "Insert", "Delete",
 //         "Print" (int), "PrintF64", "PrintBool", "PrintString".
 //   Missing keys cause the corresponding builtin to be silently skipped.
+// pureFns: runtime-function names (the values of builtinFns, not its keys) that
+//   the language declares side-effect-free. A declaration named here is marked
+//   bir::Function::isPure, which the backend realizes as LLVM attributes so the
+//   middle end may merge repeated calls with equal arguments. Core never decides
+//   that a name is pure; it only transports the language's claim (Tier B).
 void impl_emit_call(LoweringContext& C,
                     const ::bucle::ast::BaseASTNode& node,
                     const std::string& calleeField,
                     const std::string& argumentsField,
-                    const std::vector<std::pair<std::string, std::string>>& builtinFns);
+                    const std::vector<std::pair<std::string, std::string>>& builtinFns,
+                    const std::vector<std::string>& pureFns = {});
 
 void impl_lower_array_access(LoweringContext& C,
                              const ::bucle::ast::BaseASTNode& node,

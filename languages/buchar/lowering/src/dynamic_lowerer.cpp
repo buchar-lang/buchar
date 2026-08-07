@@ -197,10 +197,17 @@ bool buchar_stmt_dispatcher(
       for (auto& [k, v] : builtinFns_json.items())
         if (v.is_string()) builtinFns.emplace_back(k, v.get<std::string>());
     }
+    const auto& pureFns_json = args.contains("pureFns") ? args["pureFns"] : nlohmann::json{};
+    std::vector<std::string> pureFns;
+    if (pureFns_json.is_array()) {
+      for (const auto& fn : pureFns_json)
+        if (fn.is_string()) pureFns.push_back(fn.get<std::string>());
+    }
     ops::impl_buchar_lower_call(C, node,
         args.value("calleeField",    "CALLEE"),
         args.value("argumentsField", "ARGS"),
-        builtinFns);
+        builtinFns,
+        pureFns);
     return true;
   }
 
