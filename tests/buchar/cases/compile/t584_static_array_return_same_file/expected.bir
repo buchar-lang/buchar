@@ -1,0 +1,54 @@
+module bucle-module {
+  func main(): i64 {
+    entry:
+      %13 = op.ptr()
+      %14 = alloca.ptr()
+      call void @pick(%14)
+      %15 = sizeof.array()
+      memcpy %13, %14, %15
+      %16 = const.i64 0
+      %17 = const.i64 0
+      %18 = gep.ptr(%13, %17)
+      %19 = load.i64(%18)
+      call void @buchar_print_i64_noeol(%19)
+      call void @write_newline()
+      %20 = const.i64 1
+      %21 = const.i64 1
+      %22 = gep.ptr(%13, %21)
+      %23 = load.i64(%22)
+      call void @buchar_print_i64_noeol(%23)
+      call void @write_newline()
+      %24 = const.i64 2
+      %25 = const.i64 2
+      %26 = gep.ptr(%13, %25)
+      %27 = load.i64(%26)
+      call void @buchar_print_i64_noeol(%27)
+      call void @write_newline()
+      %28 = const.i64 0
+      ret.i64 %28
+  }
+  func pick(): void {
+    entry:
+      %2 = alloca.ptr()
+      %1 = arg 0
+      %3 = const.i64 0
+      %4 = gep.ptr(%2, %3)
+      %5 = const.i64 10
+      store.i64(%4, %5)
+      %6 = const.i64 1
+      %7 = gep.ptr(%2, %6)
+      %8 = const.i64 20
+      store.i64(%7, %8)
+      %9 = const.i64 2
+      %10 = gep.ptr(%2, %9)
+      %11 = const.i64 30
+      store.i64(%10, %11)
+      %12 = sizeof.array()
+      memcpy %1, %2, %12
+      ret.void
+  }
+  func buchar_print_i64_noeol(): void {
+  }
+  func write_newline(): void {
+  }
+}

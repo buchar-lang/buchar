@@ -1,0 +1,43 @@
+# BUCLE/OPT-1: returning a static array whose elements own ARC.
+#
+# The hidden-destination ABI copies the aggregate with a memcpy, which moves raw
+# element references. For an ARC-owning element type the callee then destroys
+# its local's references at scope exit, so without a copy-in the caller would be
+# left holding references it never owned. `return` therefore runs the same
+# per-type element witness (op 0) on the destination that an `own` aggregate
+# parameter runs on its slot, and the scope-exit destroy balances it.
+#
+# Note what this case does and does not prove. It pins the values and the value
+# semantics of the returned aggregate. It does not by itself discriminate the
+# missing-copy-in bug today, because a separate pre-existing over-retain on ARC
+# element assignment leaves every element with one reference too many, which
+# masks the imbalance. It is the guard that turns that latent dangling pointer
+# into a caught regression when the over-retain is fixed.
+def names(tag: string) -> array[string, 3]:
+    var a: array[string, 3];
+    a[0] = tag + "-alpha";
+    a[1] = tag + "-beta";
+    a[2] = tag + "-gamma";
+    return a;
+::
+
+def sizes() -> array[list[int], 2]:
+    var a: array[list[int], 2];
+    a[0] = list[int](1, 2, 3);
+    a[1] = list[int](4, 5);
+    return a;
+::
+
+var n: array[string, 3] = names("run");
+print(n[0]);
+print(n[1]);
+print(n[2]);
+
+var m: array[list[int], 2] = sizes();
+print(m[0].len);
+print(m[1].len);
+
+# The returned lists are independently owned: growing one does not touch the other.
+m[0].append(99);
+print(m[0].len);
+print(m[1].len);

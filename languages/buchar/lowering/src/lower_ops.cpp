@@ -462,13 +462,14 @@ static void predeclare_external_function_stubs(Context& C) {
         if (!fn) {
           // G1b: build the stub's signature to MATCH the owning unit's definition
           // ABI (impl_buchar_lower_def_fn), from the materialised Function type
-          // (params[0] = return, params[1..] = parameters). A FixedString return
-          // uses sret (void return + a leading destination-pointer parameter);
-          // every other return — including a by-value aggregate (record / tuple /
-          // static array) — is returned by value; a FixedString parameter is passed
-          // by pointer. The previous hardcoded `i64 ()` signature silently truncated
-          // an aggregate return to its first 8 bytes (record/tuple → first field
-          // only) and dropped the parameter list.
+          // (params[0] = return, params[1..] = parameters). A FixedString or
+          // StaticArray return uses sret (void return + a leading
+          // destination-pointer parameter); every other return — including a
+          // by-value aggregate (record / tuple) — is returned by value; a
+          // FixedString parameter is passed by pointer. The previous hardcoded
+          // `i64 ()` signature silently truncated an aggregate return to its
+          // first 8 bytes (record/tuple → first field only) and dropped the
+          // parameter list.
           const ::bucle::sem::Type* fty = sym->declaredType;
           ::bucle::bir::Type* fnRetBir = C.B.typeI64();  // fallback (no signature)
           std::vector<::bucle::bir::Type*> paramBir;
@@ -477,9 +478,17 @@ static void predeclare_external_function_stubs(Context& C) {
             const ::bucle::sem::Type* retSem = fty->params.front();
             const bool fixedRet =
                 retSem && retSem->kind == ::bucle::sem::TypeKind::FixedString;
-            fnRetBir = fixedRet ? C.B.typeVoid() : sem_to_bir(C, retSem);
+            const bool arrayRet =
+                retSem && retSem->kind == ::bucle::sem::TypeKind::StaticArray;
+            fnRetBir = (fixedRet || arrayRet) ? C.B.typeVoid()
+                                              : sem_to_bir(C, retSem);
+            // sem_to_bir already decays a static array to its element-zero
+            // pointer, so that *is* the destination pointer; a fixed string's
+            // is the struct and needs one more level of indirection.
             if (fixedRet)
               paramBir.push_back(C.B.typePtr(sem_to_bir(C, retSem)));
+            else if (arrayRet)
+              paramBir.push_back(sem_to_bir(C, retSem));
             for (std::size_t i = 1; i < fty->params.size(); ++i) {
               const ::bucle::sem::Type* pt = fty->params[i];
               ::bucle::bir::Type* pb = sem_to_bir(C, pt);
@@ -1781,13 +1790,26 @@ void impl_buchar_lower_def_fn(
   // FS-7: a fixed-string return uses a hidden caller-provided destination
   // pointer (sret-style); the BIR function returns void and takes the dest as a
   // leading parameter. The inline aggregate is never returned in registers.
+  //
+  // BUCLE/OPT-1: a static-array return uses the same ABI. Returning one by
+  // value handed back the address of this frame's own alloca — dangling as soon
+  // as the function returned, and visibly wrong once a middle-end pipeline
+  // started treating the dead frame as dead. The destination pointer type
+  // differs: sem_to_bir already decays a static array to its element-zero
+  // pointer, so retBirType *is* the destination pointer, while a fixed string's
+  // retBirType is the struct and needs one more level of indirection.
   const bool fixedRet =
       retSemType && retSemType->kind == ::bucle::sem::TypeKind::FixedString;
-  ::bucle::bir::Type* destPtrType = fixedRet ? C.B.typePtr(retBirType) : nullptr;
-  ::bucle::bir::Type* fnRetBirType = fixedRet ? C.B.typeVoid() : retBirType;
+  const bool arrayRet =
+      retSemType && retSemType->kind == ::bucle::sem::TypeKind::StaticArray;
+  const bool destRet = fixedRet || arrayRet;
+  ::bucle::bir::Type* destPtrType =
+      arrayRet ? retBirType
+               : (fixedRet ? C.B.typePtr(retBirType) : nullptr);
+  ::bucle::bir::Type* fnRetBirType = destRet ? C.B.typeVoid() : retBirType;
 
   std::vector<::bucle::bir::Type*> paramBirTypes;
-  if (fixedRet) paramBirTypes.push_back(destPtrType);
+  if (destRet) paramBirTypes.push_back(destPtrType);
   for (const auto& pi : params) paramBirTypes.push_back(pi.birType);
 
   // Get or create BIR function
@@ -1837,10 +1859,11 @@ void impl_buchar_lower_def_fn(
   // (no interning), so `retBirType != C.B.typeVoid()` is a pointer-identity
   // comparison that is always true. Compare by `kind` instead.
   C.resultType = retSemType;
-  const int argBase = fixedRet ? 1 : 0;
-  if (fixedRet) {
+  const int argBase = destRet ? 1 : 0;
+  if (destRet) {
     // The hidden leading argument is the caller-provided destination; the
-    // return statement constructs the value directly into it.
+    // return statement constructs (fixed string) or copies (static array) the
+    // value directly into it.
     C.resultSlot = C.B.arg(0, destPtrType);
   } else if (retBirType->kind != ::bucle::bir::TypeKind::Void) {
     C.resultSlot = C.B.alloca_ty(retBirType);
@@ -1992,6 +2015,41 @@ void impl_buchar_lower_return(
         "buchar_fixed_string_from_arc");
     // A fixed string is a non-ARC inline value copied into the caller's dest, so
     // no source is moved — release every ARC local normally.
+    ::bucle::lower::ops::emit_scope_releases(C, nullptr);
+    C.B.ret_void();
+    return;
+  }
+
+  // BUCLE/OPT-1: static-array return — copy the whole aggregate into the hidden
+  // caller-provided destination (C.resultSlot is that pointer) and return void.
+  // A static array's BIR type is its decayed element-zero pointer, so the
+  // by-value path below would have returned the address of this frame's own
+  // alloca; the caller then read a dead stack frame. The copy is the same
+  // inline memcpy an `own` static-array parameter already performs.
+  if (C.resultType && C.resultType->kind == ::bucle::sem::TypeKind::StaticArray &&
+      C.resultSlot != kNoValue) {
+    ValueId srcPtr = kNoValue;
+    auto vit = C.val.find(valNode);
+    if (vit != C.val.end()) srcPtr = vit->second;
+    if (srcPtr == kNoValue) {
+      auto ait = C.addr.find(valNode);
+      if (ait != C.addr.end()) srcPtr = ait->second;
+    }
+    if (srcPtr != kNoValue) {
+      C.B.memcpy(C.resultSlot, srcPtr,
+                 C.B.size_of_ty(sem_to_bir_inline(C, C.resultType)));
+      // The memcpy copies raw element references, so for an ARC-owning element
+      // type the caller would hold pointers it does not own — and the scope
+      // release below destroys the local's references immediately after. Copy
+      // the leaves in (retain string / deep-clone collection) through the
+      // per-type witness, exactly as an `own` aggregate parameter does, so the
+      // caller's copy is independently owned and the release balances. No-op
+      // for a POD element type (empty witness), which is every case in the
+      // suite today.
+      if (::bucle::sem::helpers::transitivelyOwnsArc(C.resultType) &&
+          !::bucle::sem::helpers::isArcOwning(C.resultType))
+        aggregate_arc_op(C, C.resultSlot, C.resultType, /*copy-in=*/0);
+    }
     ::bucle::lower::ops::emit_scope_releases(C, nullptr);
     C.B.ret_void();
     return;
@@ -3338,7 +3396,8 @@ void impl_buchar_lower_call(
     const ::bucle::ast::BaseASTNode& node,
     const std::string& calleeField,
     const std::string& argumentsField,
-    const std::vector<std::pair<std::string, std::string>>& builtinFns) {
+    const std::vector<std::pair<std::string, std::string>>& builtinFns,
+    const std::vector<std::string>& pureFns) {
 
     if (C.S) {
         const auto* calleeNode = child_field(node, calleeField);
@@ -3359,7 +3418,8 @@ void impl_buchar_lower_call(
             }
         }
     }
-    ::bucle::lower::ops::impl_emit_call(C, node, calleeField, argumentsField, builtinFns);
+    ::bucle::lower::ops::impl_emit_call(C, node, calleeField, argumentsField, builtinFns,
+                                        pureFns);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

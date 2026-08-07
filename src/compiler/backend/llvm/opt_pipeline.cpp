@@ -1,0 +1,66 @@
+// =============================================
+// File: src\compiler\backend\llvm\opt_pipeline.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#include <bucle/compiler/backend/llvm/opt_pipeline.hpp>
+
+#include <llvm/Analysis/CGSCCPassManager.h>
+#include <llvm/Analysis/LoopAnalysisManager.h>
+#include <llvm/IR/Module.h>
+#include <llvm/IR/PassManager.h>
+#include <llvm/Passes/OptimizationLevel.h>
+#include <llvm/Passes/PassBuilder.h>
+
+#include <optional>
+
+namespace bucle::llvmutil {
+
+namespace {
+
+// std::nullopt means "run no middle end at all". LLVM's
+// buildPerModuleDefaultPipeline rejects OptimizationLevel::O0, so O0 must be
+// answered by skipping the run rather than by requesting an empty pipeline.
+std::optional<llvm::OptimizationLevel> mapMiddleEndOptLevel(OptLevel optLevel) {
+  switch (optLevel) {
+    case OptLevel::O0: return std::nullopt;
+    case OptLevel::O1: return llvm::OptimizationLevel::O1;
+    case OptLevel::O2: return llvm::OptimizationLevel::O2;
+    case OptLevel::O3: return llvm::OptimizationLevel::O3;
+  }
+  return llvm::OptimizationLevel::O2;
+}
+
+} // namespace
+
+void runMiddleEndPipeline(llvm::Module& M, OptLevel optLevel) {
+  const std::optional<llvm::OptimizationLevel> level =
+      mapMiddleEndOptLevel(optLevel);
+  if (!level) return;
+
+  // The four analysis managers and their cross-registration are the standard
+  // new-pass-manager setup: each tier caches analyses at its own granularity,
+  // and crossRegisterProxies lets a pass at one tier reach the others'
+  // results (a function pass asking for a module analysis, say).
+  llvm::LoopAnalysisManager LAM;
+  llvm::FunctionAnalysisManager FAM;
+  llvm::CGSCCAnalysisManager CGAM;
+  llvm::ModuleAnalysisManager MAM;
+
+  llvm::PassBuilder PB;
+  PB.registerModuleAnalyses(MAM);
+  PB.registerCGSCCAnalyses(CGAM);
+  PB.registerFunctionAnalyses(FAM);
+  PB.registerLoopAnalyses(LAM);
+  PB.crossRegisterProxies(LAM, FAM, CGAM, MAM);
+
+  // No TargetMachine is supplied, so target transform info stays generic. The
+  // ahead-of-time and JIT paths therefore optimise identically, which keeps
+  // `bucle run` and `bucle compile` equivalent; target-specific tuning belongs
+  // to instruction selection, which does have the TargetMachine.
+  llvm::ModulePassManager MPM = PB.buildPerModuleDefaultPipeline(*level);
+  MPM.run(M, MAM);
+}
+
+} // namespace bucle::llvmutil

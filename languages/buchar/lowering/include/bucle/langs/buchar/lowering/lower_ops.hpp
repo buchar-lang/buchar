@@ -219,7 +219,8 @@ void impl_buchar_lower_call(
     const ::bucle::ast::BaseASTNode& node,
     const std::string& calleeField,
     const std::string& argumentsField,
-    const std::vector<std::pair<std::string, std::string>>& builtinFns);
+    const std::vector<std::pair<std::string, std::string>>& builtinFns,
+    const std::vector<std::string>& pureFns = {});
 
 // BinaryOpASTNode: emits a field-by-field compare chain for `record == record`
 // / `record != record` (operands are the same record type); otherwise forwards

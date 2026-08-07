@@ -149,6 +149,24 @@ std::string emit_package_source(const ::bucle::lower::LoweringPackage& pkg,
 
 using Json = nlohmann::json;
 
+// Emit the trailing `pureFns` argument of a call-lowering op — the runtime
+// names the language declares side-effect-free. The parameter is defaulted on
+// the C++ side, so an absent or empty list emits nothing at all; that keeps the
+// generated text of languages which make no purity claim byte-identical.
+static void emit_pure_fns_argument(std::ostringstream& os, const std::string& I,
+                                   const Json& pureFns) {
+  if (!pureFns.is_array() || pureFns.empty()) return;
+  os << ",\n" << I << "    {";
+  bool first = true;
+  for (const auto& fn : pureFns) {
+    if (!fn.is_string()) continue;
+    if (!first) os << ", ";
+    os << ::bucle::gen::cxx_string_literal(fn.get<std::string>());
+    first = false;
+  }
+  os << "}";
+}
+
 // ---- BUBAS-specific lowering step body emitter ----
 // Called by emit_lower_step_body when package.language == "bubas".
 // Returns true if the opcode was handled, false if it is not a BUBAS Tier C op.
@@ -537,6 +555,7 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
 
   if (op == "buchar_lower_call") {
     const Json& builtinFns = A.contains("builtinFns") ? A["builtinFns"] : Json::object();
+    const Json& pureFns = A.contains("pureFns") ? A["pureFns"] : Json::array();
     os << I << BNS << "impl_buchar_lower_call(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("calleeField",    "CALLEE")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("argumentsField", "ARGS"))   << ",\n";
@@ -548,7 +567,9 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
          << ::bucle::gen::cxx_string_literal(v.get<std::string>()) << "}";
       firstBF = false;
     }
-    os << "});\n";
+    os << "}";
+    emit_pure_fns_argument(os, I, pureFns);
+    os << ");\n";
     return true;
   }
 
@@ -720,6 +741,7 @@ void emit_lower_step_body(std::ostringstream& os,
 
   if (op == "emit_call") {
     const Json& builtinFns = A.contains("builtinFns") ? A["builtinFns"] : Json::object();
+    const Json& pureFns = A.contains("pureFns") ? A["pureFns"] : Json::array();
     os << I << NS << "impl_emit_call(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("calleeField",    "CALLEE")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("argumentsField", "ARGUMENTS")) << ",\n";
@@ -731,7 +753,9 @@ void emit_lower_step_body(std::ostringstream& os,
          << ::bucle::gen::cxx_string_literal(v.get<std::string>()) << "}";
       firstBF = false;
     }
-    os << "});\n";
+    os << "}";
+    emit_pure_fns_argument(os, I, pureFns);
+    os << ");\n";
     return;
   }
 

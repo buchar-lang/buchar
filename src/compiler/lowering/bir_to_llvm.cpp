@@ -20,6 +20,7 @@
 #include <llvm/IR/GlobalVariable.h>
 #include <llvm/IR/Verifier.h>
 #include <llvm/Support/Alignment.h>
+#include <llvm/Support/ModRef.h>
 
 #include <unordered_map>
 #include <string>
@@ -242,6 +243,19 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
     auto *LF = llvm::Function::Create(
         FTy, linkage,
         F.name.empty() ? "fn" : F.name, &M);
+
+    // A declaration the language lowering marked side-effect-free. The three
+    // attributes are what a middle-end pass needs before it may merge two calls
+    // with equal arguments: memory(none) rules out any read or write (including
+    // errno), willreturn rules out non-termination, and nounwind rules out an
+    // exceptional edge. Without all three, LLVM keeps every call, which is why
+    // annotation and pipeline are only useful together.
+    if (F.isPure) {
+      LF->setMemoryEffects(llvm::MemoryEffects::none());
+      LF->setWillReturn();
+      LF->setDoesNotThrow();
+    }
+
     FMap[&F] = LF;
   }
 
