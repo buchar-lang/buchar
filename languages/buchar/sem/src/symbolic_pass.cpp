@@ -96,6 +96,43 @@ std::string numText(double v) {
     return std::string(buf, res.ptr);
 }
 
+// A structural copy of an arbitrary subtree.
+//
+// Written as a COPY rather than a detach because the AST kernel has no way to
+// take a child out of its parent and keep it alive: `setField` moves the new
+// child in and frees the old one, and `getField` yields a raw pointer the field
+// still owns. Relocating a subtree would therefore need a `takeField` in
+// `ast_kernel.hpp` plus a matching descriptor in every generated node — a core
+// and generator change, for a job a copy does correctly here.
+//
+// Sound because the only caller runs at `Stage::Untyped`, before `build_scopes`:
+// nothing is resolved yet, so a node carries no scope, symbol or type fact that
+// a copy could duplicate or strand. The copy is pure syntax, and the original is
+// overwritten immediately afterwards, so the two never coexist in the program.
+//
+// Scalars round-trip through their generated string accessors, which use
+// `std::to_chars` for a double rather than the lossy `std::to_string` path — so
+// a copied numeric literal keeps every digit.
+std::unique_ptr<BaseASTNode> cloneSubtree(const BaseASTNode& n) {
+    auto copy = ASTNodeFactory::createAndSeed(nodeTypePrefix(n) + nodeTypeName(n),
+                                              n.getToken(), TokenSeedMode::CopyFull);
+    if (!copy) return nullptr;
+    for (const auto& f : n.getFieldDescriptors()) {
+        if (f.role == FieldRole::Scalar) {
+            std::string text;
+            if (n.getFieldStr(f.name, text)) copy->setFieldStr(f.name, text);
+            continue;
+        }
+        if (f.role != FieldRole::Child) continue;
+        const BaseASTNode* child = nullptr;
+        if (!n.getField(f.name, child) || !child) continue;
+        auto childCopy = cloneSubtree(*child);
+        if (!childCopy) return nullptr;
+        copy->setField(f.name, childCopy);
+    }
+    return copy;
+}
+
 // ── The symbolic declarations visible to the VM ──────────────────────────────
 
 struct DeclScope;
@@ -159,6 +196,18 @@ const SymbolicDecl* lookupSymbolic(const DeclScope* scope, const std::string& na
     return nullptr;
 }
 
+// Is `name` bound anywhere on this scope chain, symbolically or ordinarily?
+//
+// `buildScopeTree` records every declaration in the program before any rewriting
+// starts, so this sees a name declared LATER in the same scope too. That is what
+// makes it usable as a collision test for a synthesised temporary: a generated
+// name must avoid every user name, not merely those written above it.
+bool bindingExists(const DeclScope* scope, const std::string& name) {
+    for (const DeclScope* s = scope; s; s = s->parent)
+        if (s->bindings.count(name) != 0) return true;
+    return false;
+}
+
 // Which of the two stages is running. The evaluator is shared; this is the only
 // thing that differs, and it is exactly "may I look at resolved types?".
 enum class Stage {
@@ -202,6 +251,11 @@ struct VM {
     // during a long compile.
     std::chrono::steady_clock::time_point started =
         std::chrono::steady_clock::now();
+    // Serial number for synthesised temporaries. Consumed in walk order, and the
+    // walk is the same in both compilation modes, so the names a program gets are
+    // byte-identical under dynamic and hardcoded lowering (P6) with nothing extra
+    // to keep in step.
+    std::size_t tempSerial = 0;
 
     VM(::bucle::sem::Context& s, Stage st)
         : sem(s), stage(st), errorsAtEntry(s.errors.size()) {}
@@ -669,6 +723,24 @@ std::string leafElementTypeName(const BaseASTNode* t) {
     return {};
 }
 
+// The statement this walk is currently under, and the declarations to splice in
+// front of it (BUCHAR/3-2R).
+//
+// A statement list is a linked list of links, and there are TWO spellings of one:
+// `StmtItemASTNode { STMT, NEXT }` inside a `def` body, and
+// `SequenceItemASTNode { ITEM, NEXT }` for the program's own top-level chain.
+// Both are handled, because the case that needs this first
+// (`var v: list[int] = F(bump());`) stands at top level, not in a body.
+//
+// Recorded as the LINK rather than the statement, and with the name of the field
+// holding it, because prepending means rewiring that link — which the link can do
+// to itself. AST nodes carry no parent pointer, and none is needed.
+struct StatementSite {
+    BaseASTNode* link = nullptr;
+    const char*  itemField = nullptr;
+    std::vector<std::unique_ptr<BaseASTNode>> pending;
+};
+
 // The facts the rewrite walk carries down.
 //
 // Each of these was added by a different phase and threaded as its own
@@ -676,6 +748,11 @@ std::string leafElementTypeName(const BaseASTNode* t) {
 // signature change at every call site.
 struct WalkContext {
     const DeclScope* scope = nullptr;
+    // The nearest enclosing statement position, or null where there is none (a
+    // module-level initialiser's own subtree, or a symbolic operand list). A
+    // nested statement list shadows the outer one simply by being assigned
+    // further down the recursion, which is the nearest-enclosing rule for free.
+    StatementSite* site = nullptr;
     // `node` is a link in the program's own declaration list
     // (`ProgramASTNode.DECLS` and the `NEXT` chain below it). It exists only to
     // give the top-level statement position a name that a symbolic operand list
@@ -3784,29 +3861,132 @@ bool placementOk(bool statementSlot, const BaseASTNode& symNode, VM& C) {
 // (`ProgramASTNode.DECLS` and the `NEXT` chain below it). It exists only to give
 // the top-level statement position a name that a symbolic operand list cannot
 // accidentally answer to; see effectPositionOk.
-// BUCHAR/3-2V(c): may this call's arguments be substituted as SYNTAX?
+// Does duplicating this argument duplicate its evaluation?
+//
+// A bare identifier is a variable read and a numeric literal is a constant, so
+// repeating either is free. Anything else may compute something, and computing
+// it twice is observable.
+bool argumentIsRepeatable(const BaseASTNode& value) {
+    return isNodeType(value, "IdentifierASTNode")
+        || isNodeType(value, "NumberLiteralASTNode");
+}
+
+// The ARG links whose value would cost something to repeat, in written order.
+// Returned as the links rather than the values because hoisting replaces the
+// value in its link.
+std::vector<BaseASTNode*> computedArguments(BaseASTNode& call) {
+    std::vector<BaseASTNode*> out;
+    BaseASTNode* arg = nullptr;
+    call.getField("ARGS", arg);
+    while (arg) {
+        BaseASTNode* value = nullptr;
+        arg->getField("VALUE", value);
+        if (value && !argumentIsRepeatable(*value)) out.push_back(arg);
+        BaseASTNode* next = nullptr;
+        arg->getField("NEXT", next);
+        arg = next;
+    }
+    return out;
+}
+
+// BUCHAR/3-2R: bind this call's non-repeatable arguments to temporaries.
 //
 // `inlineDeclaration` substitutes TERMS, so a formal occurring n times
-// reproduces its argument n times. `lower_symbolic_call` instead substitutes a
-// value lowered exactly ONCE — verified by running it: `expr G(x) = x*x + x;`
-// with `G(bump())` calls `bump()` a single time even though `x` occurs three
-// times. Materialising a listing here must not quietly change that guarantee,
-// so only arguments whose duplication cannot be observed are admitted: a bare
-// identifier (a variable read) and a numeric literal.
+// reproduces its argument n times, while `lower_symbolic_call` substitutes a
+// value lowered exactly ONCE — `expr G(x) = x*x + x;` with `G(bump())` calls
+// `bump()` a single time even though `x` occurs three times. Materialising a
+// listing must not quietly weaken that, which is why an argument that could
+// compute something was refused outright until this phase.
 //
-// THIS RESTRICTION IS TEMPORARY, AND IT LIVES IN ONE PLACE ON PURPOSE. 3-2R's
-// `@compile` introduces statement splicing, which is exactly the machinery that
-// hoists an arbitrary argument into a temporary; when it lands, this predicate
-// is the single thing it replaces.
-bool callArgumentsAreHoistFree(const BaseASTNode& call) {
-    for (const BaseASTNode* a = childOf(call, "ARGS"); a; a = childOf(*a, "NEXT")) {
-        const BaseASTNode* v = childOf(*a, "VALUE");
-        if (!v) continue;
-        if (!isNodeType(*v, "IdentifierASTNode")
-            && !isNodeType(*v, "NumberLiteralASTNode"))
+// Hoisting keeps the guarantee rather than trading it away: after
+// `let _t1 := bump();` what the elements repeat is a READ of `_t1`, and the call
+// happens once, at the spliced declaration. Same guarantee, wider surface.
+//
+// Returns false when it declines, having reported why; true when the call is
+// ready to be read as a term, whether or not anything was hoisted.
+bool hoistCallArguments(BaseASTNode& call, VM& C, const WalkContext& W) {
+    const std::vector<BaseASTNode*> needHoist = computedArguments(call);
+    if (needHoist.empty()) return true;
+
+    // Splicing a declaration means having somewhere to splice it. A statement
+    // list is that place, and at module level inside an initialiser there is
+    // none — which is a program error naming the repair, not a silent decline.
+    if (!W.site || C.stage != Stage::Untyped) {
+        C.error(call, "a symbolic expression that yields a listing needs each "
+                      "argument that computes something to be bound to a "
+                      "variable first, and there is no statement here to bind it "
+                      "in; declare the argument as a separate 'let' above this "
+                      "one");
+        return false;
+    }
+
+    for (BaseASTNode* target : needHoist) {
+        const BaseASTNode* value = childOf(*target, "VALUE");
+        if (!value) continue;
+
+        // A deterministic serial, and a collision with a user name is reported
+        // rather than silently stepped around: a generated declaration the
+        // programmer can read is worth more than one that always succeeds.
+        const std::string name = "_t" + std::to_string(++C.tempSerial);
+        if (bindingExists(W.scope, name)) {
+            C.error(*value, "hoisting this argument needs the name '" + name +
+                            "', which is already declared here; rename that "
+                            "declaration");
             return false;
+        }
+
+        Synth S{ nodeTypePrefix(*value), value->getToken() };
+        auto decl = makeNode("LetValueDeclASTNode", S);
+        decl->setField("NAME", makeIdentifierNode(name, "", S));
+        // TYPE stays null: that is the inferred `let x := e;` form, so ordinary
+        // semantics computes the temporary's type. It matters more than it looks
+        // — for a physical-quantity argument that type is a DIMENSION the VM
+        // would otherwise have to derive and carry.
+        decl->setField("VALUE", cloneSubtree(*value));
+        W.site->pending.push_back(std::move(decl));
+
+        target->setField("VALUE", makeIdentifierNode(name, "", S));
     }
     return true;
+}
+
+// Put `site`'s pending declarations in front of the statement it was opened for.
+//
+// `L = { F: cur, NEXT: rest }` becomes
+// `L = { F: d1, NEXT: { F: d2, NEXT: { F: cur, NEXT: rest } } }`, so the
+// statement keeps its place in the list and `L`'s parent is never touched — which
+// is what makes this work with no parent pointer in the AST.
+//
+// `cur` and `rest` are COPIED into the new tail link for the reason `cloneSubtree`
+// records: a child cannot be detached from its parent, only overwritten. Copying
+// `rest` costs one pass over the remainder of this statement list, which is why
+// the drain runs ONCE, at the end of the link's own `rewrite` — by then both have
+// already been walked, so the copy carries their rewritten form, and no pointer
+// the walk still holds refers into what is replaced.
+void splicePending(StatementSite& site) {
+    if (site.pending.empty() || !site.link || !site.itemField) return;
+
+    BaseASTNode* link = site.link;
+    const Synth S{ nodeTypePrefix(*link), link->getToken() };
+    const std::string itemField = site.itemField;
+    const std::string linkType = nodeTypeName(*link);
+
+    auto tail = makeNode(linkType.c_str(), S);
+    if (const BaseASTNode* current = childOf(*link, itemField.c_str()))
+        tail->setField(itemField, cloneSubtree(*current));
+    if (const BaseASTNode* rest = childOf(*link, "NEXT"))
+        tail->setField("NEXT", cloneSubtree(*rest));
+
+    for (std::size_t i = site.pending.size(); i-- > 1; ) {
+        auto next = makeNode(linkType.c_str(), S);
+        next->setField(itemField, site.pending[i]);
+        next->setField("NEXT", tail);
+        tail = std::move(next);
+    }
+
+    link->setField(itemField, site.pending.front());
+    link->setField("NEXT", tail);
+    site.pending.clear();
 }
 
 // Is this symbolic declaration's body a listing? Cheap and syntactic: 3-2P
@@ -3849,14 +4029,14 @@ std::unique_ptr<BaseASTNode> materialiseListingValue(BaseASTNode& child, VM& C,
         // Screened BEFORE evaluating, not after: `termFromAst` would report an
         // argument it cannot read as a term, and a diagnostic about the inside
         // of an argument would be the wrong story entirely.
-        if (!callArgumentsAreHoistFree(child)) {
-            if (declBodyIsListing(*decl))
-                C.error(child, "a symbolic expression that yields a listing can "
-                               "only be materialised here when every argument is "
-                               "a variable or a number, because each element of "
-                               "the result repeats its arguments; bind the "
-                               "argument to a variable first");
-            return nullptr;
+        //
+        // A body that is not a listing still declines here without a word, as it
+        // always has. Only a listing-valued one is materialised at this site, so
+        // only that one is worth rewriting — and hoisting for a call about to be
+        // handed back untouched would leave a temporary initialising nothing.
+        if (!computedArguments(child).empty()) {
+            if (!declBodyIsListing(*decl)) return nullptr;
+            if (!hoistCallArguments(child, C, W)) return nullptr;
         }
     }
 
@@ -3953,6 +4133,16 @@ void rewrite(BaseASTNode& node, VM& C, WalkContext W) {
             ? classifyListingTarget(childOf(node, "TYPE"))
             : ListingTargetSpec{};
 
+    // BUCHAR/3-2R. This node is a statement-list link when it holds a statement,
+    // which is the same question the `@` placement rule asks below — so it is
+    // asked once here and reused, rather than spelled a second way.
+    //
+    // Drained after the whole field loop, never inside it: the splice copies the
+    // statement and the rest of the chain into their new links, and by then both
+    // have been walked, so the copies carry the finished form and nothing the
+    // loop still reads is replaced underneath it.
+    StatementSite site;
+
     for (const auto& f : node.getFieldDescriptors()) {
         if (f.role != FieldRole::Child) continue;
 
@@ -3961,10 +4151,20 @@ void rewrite(BaseASTNode& node, VM& C, WalkContext W) {
 
         if (bindsAnIndex && fieldNameIs(f.name, "operands")) continue;
 
+        const bool statementSlot =
+            (isStmtItem && fieldNameIs(f.name, "stmt")) ||
+            (W.topLevelChain && isSeqItem && fieldNameIs(f.name, "item"));
+
         WalkContext CW = W;
         CW.topLevelChain =
             (isProgram && fieldNameIs(f.name, "decls")) ||
             (W.topLevelChain && isSeqItem && fieldNameIs(f.name, "next"));
+
+        if (statementSlot) {
+            site.link = &node;
+            site.itemField = isStmtItem ? "STMT" : "ITEM";
+            CW.site = &site;
+        }
 
         if (isValueDecl || isGroupedDecl) {
             const bool valueSlot = fieldNameIs(f.name, "value")
@@ -3989,12 +4189,6 @@ void rewrite(BaseASTNode& node, VM& C, WalkContext W) {
         }
 
         if (!isNodeType(*child, "SymbolicASTNode")) continue;
-
-        // `W`, not `CW`: this asks whether THIS node is a link in the top-level
-        // chain, while `CW.topLevelChain` already answers it for the child.
-        const bool statementSlot =
-            (isStmtItem && fieldNameIs(f.name, "stmt")) ||
-            (W.topLevelChain && isSeqItem && fieldNameIs(f.name, "item"));
 
         // Position before evaluation: an operator with a side effect standing in
         // the wrong place must not run, because running it is the thing that
@@ -4048,6 +4242,8 @@ void rewrite(BaseASTNode& node, VM& C, WalkContext W) {
                 break;
         }
     }
+
+    splicePending(site);
 }
 
 } // namespace

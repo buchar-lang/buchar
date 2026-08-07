@@ -6,7 +6,9 @@
 # `let bad: float = {1., 2.};` compiled clean and printed 0.
 #
 # The scalar-slot refusals live in t551; these are the ones stage (ii) itself
-# introduces.
+# introduces. The argument form is no longer among them: 3-2R hoists an argument
+# that computes something into a temporary, and t581 measures that it is still
+# evaluated exactly once.
 
 # 1. MIXED DEPTH. Ragged lengths are fine — they are the whole reason nested
 # `list` is the default — but a listing whose elements sit at different depths
@@ -18,19 +20,3 @@ var bad1: list[int] = {1, {2, 3}};
 # flatten: the existing static-array literal check only counts leaves, so
 # `var a: array[float, 4] = [[1., 2.], [3., 4.]];` compiles today.
 var bad2: array[int, 2, 2] = {{1}, {2, 3}};
-
-# 3. AN ARGUMENT THAT CANNOT BE DUPLICATED. `inlineDeclaration` substitutes
-# terms, so a formal occurring n times reproduces its argument n times; the
-# scalar path (`lower_symbolic_call`) instead substitutes a value lowered exactly
-# once, and `expr G(x) = x*x + x;` with `G(bump())` calls `bump()` a single time.
-# Materialising a listing must not quietly change that, so the argument form is
-# restricted until 3-2R's statement splicing can hoist one into a temporary.
-var counter: int = 0;
-
-def bump() -> int:
-    counter = counter + 1;
-    return 2;
-::
-
-expr F(x) = {x, 2 * x};
-var bad3: list[int] = F(bump());

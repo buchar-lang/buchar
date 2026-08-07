@@ -1,0 +1,41 @@
+# Symbolic VM (3-2R): an argument that computes something, hoisted.
+#
+# `inlineDeclaration` substitutes TERMS, so a formal occurring n times reproduces
+# its argument n times. That is why a listing-valued `expr` used to refuse any
+# argument beyond a variable or a number (t559 case 3): `F(bump())` would have
+# called `bump()` once per element.
+#
+# Statement splicing removes the refusal without weakening the guarantee. The
+# argument is bound to a synthesised `let _t1 := bump();` spliced in front of this
+# declaration, and what the elements repeat is a READ of that temporary.
+#
+# `print(counter)` is the assertion that matters: it is 1, not 2, and it fails
+# loudly if hoisting ever regresses to term duplication.
+var counter: int = 0;
+
+def bump() -> int:
+    counter = counter + 1;
+    return 2;
+::
+
+expr F(x) = {x, 2 * x};
+
+var v: list[int] = F(bump());
+print(v[0]);       # 2
+print(v[1]);       # 4
+print(counter);    # 1
+
+# A nested expression, not merely a call: the whole argument moves into the
+# temporary, and the two elements still share one evaluation of it.
+var w: list[int] = F(bump() * 10 + 1);
+print(w[0]);       # 21
+print(w[1]);       # 42
+print(counter);    # 2
+
+# A repeatable argument is left exactly as it was — no temporary, because a
+# variable read and a literal cost nothing to duplicate.
+var k: int = 7;
+var u: list[int] = F(k);
+print(u[0]);       # 7
+print(u[1]);       # 14
+print(counter);    # 2
