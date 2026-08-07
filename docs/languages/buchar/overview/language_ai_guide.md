@@ -1223,14 +1223,17 @@ var rag := ragged(0);                # list[list[int]], lengths 1, 2, 3
 
 var e: array[int, 3] = ragged(0);    # error: ragged into a fixed extent
 expr mixed(a) = {a, {a, a}};         # error: mixed depth has no element type
-var g: list[int] = F(bump());        # error: only a variable or a number
+
+var g: list[int] = F(bump());        # bump() is called once, not three times
 ```
 
 - The declared type chooses the shape.
 - With no annotation you get a nested `list`, since rows may differ in length.
 - Ragged lengths are legal; mixed depth is not.
 - Leaf type follows the declaration, else all-integral infers `int`, else `float`.
-- Each element repeats the call's arguments, so an effectful argument is refused.
+- An argument that computes something is bound to a temporary first, so it is
+  evaluated once however many elements repeat it. The temporaries are named
+  `_t1`, `_t2`, ...; declaring one of those names yourself is an error.
 
 ### `@factor`
 

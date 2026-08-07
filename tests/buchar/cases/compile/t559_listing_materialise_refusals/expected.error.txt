@@ -1,11 +1,8 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t559_listing_materialise_refusals\main.bu:14:33: error: the listing '{1, {2, 3}}' has elements nested to different depths; a collection's element type is the same at every position, so this listing has no runtime type
+<repo>\tests\buchar\cases\compile\t559_listing_materialise_refusals\main.bu:16:33: error: the listing '{1, {2, 3}}' has elements nested to different depths; a collection's element type is the same at every position, so this listing has no runtime type
 var bad1: list[int] = {1, {2, 3}};
 --------------------------------^
-<repo>\tests\buchar\cases\compile\t559_listing_materialise_refusals\main.bu:20:42: error: the listing '{{1}, {2, 3}}' has rows of different lengths; an 'array' or 'dynarray' is rectangular, so declare a 'list' type here (and convert afterwards with 'array[T, n, ...](...)' if a fixed shape is wanted)
+<repo>\tests\buchar\cases\compile\t559_listing_materialise_refusals\main.bu:22:42: error: the listing '{{1}, {2, 3}}' has rows of different lengths; an 'array' or 'dynarray' is rectangular, so declare a 'list' type here (and convert afterwards with 'array[T, n, ...](...)' if a fixed shape is wanted)
 var bad2: array[int, 2, 2] = {{1}, {2, 3}};
 -----------------------------------------^
-<repo>\tests\buchar\cases\compile\t559_listing_materialise_refusals\main.bu:36:24: error: a symbolic expression that yields a listing can only be materialised here when every argument is a variable or a number, because each element of the result repeats its arguments; bind the argument to a variable first
-var bad3: list[int] = F(bump());
------------------------^

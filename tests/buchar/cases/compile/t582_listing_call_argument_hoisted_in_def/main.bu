@@ -1,0 +1,31 @@
+# Symbolic VM (3-2R): the same hoist, in the other kind of statement list.
+#
+# A statement list has two spellings — `SequenceItemASTNode { ITEM, NEXT }` for
+# the program's own top-level chain, and `StmtItemASTNode { STMT, NEXT }` inside a
+# body — and the splice rewires whichever it is standing in. t581 covers the top
+# level; this covers a `def` body and a nested block, which are the second shape.
+var counter: int = 0;
+
+def bump() -> int:
+    counter = counter + 1;
+    return 3;
+::
+
+expr F(x) = {x, 2 * x};
+
+def in_body() -> int:
+    var v: list[int] = F(bump());
+    return v[0] + v[1];
+::
+
+print(in_body());   # 9
+print(counter);     # 1
+
+# A block opens its own statement list, and the temporary belongs to that one:
+# the splice takes the NEAREST enclosing list, not the outermost.
+if counter == 1:
+    var v: list[int] = F(bump());
+    print(v[1]);    # 6
+::
+
+print(counter);     # 2

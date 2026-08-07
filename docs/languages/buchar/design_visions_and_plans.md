@@ -1445,6 +1445,63 @@ still has to define how an `expr` parameter binds, but it does so for a typed
 parameter with a known arity, and it no longer inherits a question about bare
 references in ordinary calls.
 
+### DG-3-J (RESOLVED 2026-08-07, both halves) - `@compile` and where CSE belongs
+
+**Decision.** 3-2R proposed `@compile[...]`, an operator materialising a symbolic
+expression into declarations of temporaries plus a final value. Half (a) asked
+whether its common-subexpression motivation is cheaper as a back-end pass
+pipeline; half (b) asked what is worth extracting.
+
+**What measurement changed.** Half (a) was decided by running it. The example
+from the phase entry, `sin(x)*cos(x) + sin(x)*cos(x)*sin(x)*cos(x)`, compiled
+four ways:
+
+| Configuration | `sin`/`cos` calls |
+|---|---|
+| Today, `-O0` … `-O3` | 6 |
+| Unannotated + `opt -passes='default<O2>'` | 6 |
+| Purity-annotated + `opt -passes=early-cse` | **2** |
+| Purity-annotated + `opt -passes='default<O2>'` | **2** |
+| Hand-written `let _t1 := …` expansion, today | **2** |
+
+`early-cse` alone reproduces `@compile`'s output exactly, and does it for every
+BUCLE language at once. The purity attributes are the load-bearing half: without
+them even a full `default<O2>` changes nothing, because a call whose side effects
+are unknown may not be merged. BUCHAR runs no middle-end pipeline at all —
+`OptLevel` reaches only `llvm::CodeGenOptLevel` on the TargetMachine in
+`src/compiler/backend/llvm/pipeline.cpp`, so `-O0` and `-O3` produce identical
+middle-end IR.
+
+- **(A) Build `@compile` as specified**, extraction rule included. Duplicates in
+  the BUCHAR frontend, on an estimated cost model, what the back end would do on
+  the machine-level form with a real one — and for one language instead of three.
+- **(B, chosen) Split.** The CSE motivation is re-homed to a BUCLE back-end
+  phase; 3-2R keeps only the piece with a consumer that the back end cannot
+  serve.
+- **(C) Close 3-2R entirely**, as 3-2W was closed. Rejected because the
+  statement-splicing machinery had a concrete, blocked consumer — the argument
+  restriction inherited from 3-2V(c) — which no back-end pass can lift, since it
+  is a semantic restriction on what the VM will materialise, not a missed
+  optimisation.
+
+**Half (b) is moot** for 3-2R: no extraction rule was built, so
+`operationCount` stays where it is, owning the rewriter's cost model only.
+
+**The remaining motivations were weighed separately.** *Readability* — the
+commented expansion as an artefact a numerical programmer inspects — was
+considered and **dropped**: a back-end pass that optimises silently is
+acceptable, so inspectable generated code is not a deliverable. *Kahan
+summation and statement-level numeric techniques* survive as motivation and are
+the reason the splice machinery was built rather than skipped, but no rewriting
+rule for them is specified, so they do not yet justify an operator.
+
+Resolution: **(B)**. 3-2R shipped as statement splicing plus the inherited
+deliverable, and `@compile` was not built. The follow-up back-end phase carries
+its own gate: it needs a purity channel through BIR (`bir::Instr` holds `callee`
+as a bare string and cannot express purity today), it moves PASCALLI's 91 `.ll`
+goldens, and `memory(none)` on `sin`/`cos` is an errno claim that Clang itself
+only makes under `-fno-math-errno`.
+
 ## Domain renumbering (2026-07-07)
 
 Planned phases were regrouped by domain; phases already committed keep their

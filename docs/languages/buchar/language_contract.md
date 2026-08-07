@@ -1490,11 +1490,14 @@ Consequent rules:
   all-integral leaves infer `int` and anything else `float`. A declared `float`
   forces real lexemes, because an integral term renders without a `.` and would
   otherwise be typed as an integer.
-- A listing-valued `expr` call admits only a variable or a number as an argument.
-  Inlining substitutes *terms*, so a formal occurring n times reproduces its
-  argument n times, whereas the scalar path substitutes a value lowered exactly
-  once; restricting the argument preserves that guarantee rather than quietly
-  changing it. Statement splicing (3-2R) is what lifts the restriction.
+- A listing-valued `expr` call takes any argument, and one that computes
+  something is bound to a temporary declaration spliced in front of the
+  statement. Inlining substitutes *terms*, so a formal occurring n times
+  reproduces its argument n times; what the elements repeat is therefore a read
+  of the temporary, and the argument is evaluated exactly once — the same
+  guarantee the scalar path gives by lowering the value once. The temporaries
+  are `_t1`, `_t2`, ... and a collision with a declared name is a diagnostic
+  rather than a silent rename.
 
 `@integrate` over a listing is **declined rather than distributed**, with its own
 diagnostic. `@simplify`, `@substitute`, `@replace` and `@together` *do* map over
