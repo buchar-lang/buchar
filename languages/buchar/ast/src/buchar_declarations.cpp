@@ -146,6 +146,120 @@ void ExpressionDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::Field
 
 }
 
+ExpressionGroupDeclASTNode::ExpressionGroupDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> TARGETS, std::unique_ptr<::bucle::ast::BaseASTNode> BODY)
+    : TARGETS(std::move(TARGETS)), BODY(std::move(BODY)) {}
+
+void ExpressionGroupDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "TARGETS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ExpressionGroupDeclASTNode*>(obj)->TARGETS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ExpressionGroupDeclASTNode*>(obj)->TARGETS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "BODY",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ExpressionGroupDeclASTNode*>(obj)->BODY;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ExpressionGroupDeclASTNode*>(obj)->BODY;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+DeriveDeclASTNode::DeriveDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> FORMALS, std::unique_ptr<::bucle::ast::BaseASTNode> OUTPUTS, std::unique_ptr<::bucle::ast::BaseASTNode> BODY)
+    : NAME(std::move(NAME)), FORMALS(std::move(FORMALS)), OUTPUTS(std::move(OUTPUTS)), BODY(std::move(BODY)) {}
+
+void DeriveDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "NAME",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<DeriveDeclASTNode*>(obj)->NAME;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<DeriveDeclASTNode*>(obj)->NAME;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "FORMALS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<DeriveDeclASTNode*>(obj)->FORMALS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<DeriveDeclASTNode*>(obj)->FORMALS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "OUTPUTS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<DeriveDeclASTNode*>(obj)->OUTPUTS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<DeriveDeclASTNode*>(obj)->OUTPUTS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "BODY",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<DeriveDeclASTNode*>(obj)->BODY;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<DeriveDeclASTNode*>(obj)->BODY;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 VarValueDeclASTNode::VarValueDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> SOURCE_UNIT)
     : NAME(std::move(NAME)), TYPE(std::move(TYPE)), VALUE(std::move(VALUE)), SOURCE_UNIT(std::move(SOURCE_UNIT)) {}
 
@@ -677,6 +791,8 @@ void registerDeclarationNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<LetValueDeclASTNode>("LetValueDeclASTNode");
     reg->add<ExpressionDeclASTNode>("ExpressionDeclASTNode");
+    reg->add<ExpressionGroupDeclASTNode>("ExpressionGroupDeclASTNode");
+    reg->add<DeriveDeclASTNode>("DeriveDeclASTNode");
     reg->add<VarValueDeclASTNode>("VarValueDeclASTNode");
     reg->add<GroupedValueDeclASTNode>("GroupedValueDeclASTNode");
     reg->add<DefFunctionDeclASTNode>("DefFunctionDeclASTNode");

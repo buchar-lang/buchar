@@ -158,12 +158,35 @@ struct SymbolicDecl {
     }
 };
 
+// A `derive` declaration visible to the VM (BUCHAR/3-3). Unlike SymbolicDecl this
+// names OUTPUTS as well as formals: the `->` list says which of the body's `expr`
+// bindings are exported, and their ORDER is what a group binding matches
+// positionally.
+//
+// The body is read through `declNode` for SymbolicDecl's reason — the rewrite walk
+// may replace a binding's own subtree, so a cached pointer would dangle.
+struct DeriveDecl {
+    const BaseASTNode* declNode = nullptr;
+    std::vector<std::string> formals;
+    std::vector<std::string> outputs;
+    // The scope the `derive` was written in. Its body is resolved there, never
+    // where the binding site stands — the same lexical rule SymbolicDecl states,
+    // and what makes an imported `derive` safe to inline (Layer 5).
+    const DeclScope* scope = nullptr;
+
+    const BaseASTNode* body() const {
+        const BaseASTNode* b = nullptr;
+        if (declNode) declNode->getField("BODY", b);
+        return b;
+    }
+};
+
 // What a name binds to, as far as the Symbolic VM is concerned. Everything that
-// is not a symbolic declaration is `Other` — a value, a parameter, a function, a
-// type, a dim, a unit. The VM never needs to tell those apart; it only needs to
-// know that the name is *not* a reference to a symbolic expression, so a bare
-// occurrence of it is an ordinary captured symbol rather than a splice.
-enum class BindingKind { Symbolic, Other };
+// is not a symbolic declaration or a `derive` is `Other` — a value, a parameter, a
+// function, a type, a dim, a unit. The VM never needs to tell those apart; it only
+// needs to know that the name is *not* a reference to a symbolic expression, so a
+// bare occurrence of it is an ordinary captured symbol rather than a splice.
+enum class BindingKind { Symbolic, Derive, Other };
 
 // One lexical scope. This is deliberately a smaller, separate structure from
 // `sem::Scope`: stage 1 runs before the semantic package, so no scope and no
@@ -175,8 +198,23 @@ struct DeclScope {
     const DeclScope* parent = nullptr;
     std::map<std::string, BindingKind> bindings;
     std::map<std::string, SymbolicDecl> symbolic;
+    std::map<std::string, DeriveDecl> derives;   // BUCHAR/3-3
     std::set<std::string> ambiguous;   // two symbolic declarations in one scope
 };
+
+// The innermost `derive` bound to `name`, or null. Mirrors lookupSymbolic: an
+// ordinary declaration in an inner scope hides an outer `derive`, exactly as name
+// resolution would have it.
+const DeriveDecl* lookupDerive(const DeclScope* scope, const std::string& name) {
+    for (const DeclScope* s = scope; s; s = s->parent) {
+        const auto bit = s->bindings.find(name);
+        if (bit == s->bindings.end()) continue;
+        if (bit->second != BindingKind::Derive) return nullptr;
+        const auto dit = s->derives.find(name);
+        return (dit != s->derives.end()) ? &dit->second : nullptr;
+    }
+    return nullptr;
+}
 
 // The innermost binding for `name`. Returns null when the name is free, and also
 // when the innermost binding is an ordinary declaration — an ordinary `let a` in
@@ -303,12 +341,13 @@ void bindName(DeclScope& scope, const std::string& name, BindingKind kind) {
         scope.bindings.emplace(name, kind);
         return;
     }
-    // A second declaration of the same name in one scope. Two symbolic ones are
-    // genuinely ambiguous and are reported where the name is used. A mix of a
-    // symbolic and an ordinary declaration settles on the ordinary reading: the
-    // VM then leaves the name alone as a captured symbol, and the duplicate
-    // declaration itself is ordinary semantics' to report, not the VM's.
-    if (kind == BindingKind::Symbolic && it->second == BindingKind::Symbolic)
+    // A second declaration of the same name in one scope. Two of the same
+    // compile-time kind are genuinely ambiguous and are reported where the name is
+    // used. Any other mix settles on the ordinary reading: the VM then leaves the
+    // name alone as a captured symbol, and the duplicate declaration itself is
+    // ordinary semantics' to report, not the VM's.
+    if (kind == it->second &&
+        (kind == BindingKind::Symbolic || kind == BindingKind::Derive))
         scope.ambiguous.insert(name);
     else
         it->second = BindingKind::Other;
@@ -319,7 +358,11 @@ bool introducesScope(const BaseASTNode& n) {
     static const char* const kinds[] = {
         "ProgramASTNode", "DefFunctionDeclASTNode", "IfASTNode", "WhileASTNode",
         "UsingDeclASTNode", "RebaseDeclASTNode", "ShowDeclASTNode",
-        "MatchASTNode", "CaseItemASTNode", "ForASTNode", "WithASTNode"
+        "MatchASTNode", "CaseItemASTNode", "ForASTNode", "WithASTNode",
+        // BUCHAR/3-3: a `derive` opens a scope for the same reason `def` does —
+        // its formals and its body's `expr` bindings are its own, and must not
+        // leak into the scope that contains the declaration.
+        "DeriveDeclASTNode"
     };
     const std::string name = nodeTypeName(n);
     for (const char* k : kinds)
@@ -351,6 +394,44 @@ void buildScopeTree(const BaseASTNode& node, DeclScope& scope, VM& C) {
                 decl.formals.push_back(scalarOf(*f, "name"));
             bindName(scope, name, BindingKind::Symbolic);
             scope.symbolic.emplace(name, std::move(decl));   // first wins; see bindName
+        }
+    } else if (kind == "DeriveDeclASTNode") {
+        // BUCHAR/3-3. The name binds in the CONTAINING scope; the formals bind in
+        // the scope the declaration itself opens, which is `def`'s split. The
+        // body's `expr` bindings need no arm of their own: they are ordinary
+        // ExpressionDeclASTNodes sitting inside that inner scope, so the arm above
+        // already registers them there, nullary, and lexically private.
+        const std::string name = declaredName(node);
+        if (!name.empty() && childOf(node, "BODY")) {
+            DeriveDecl decl;
+            decl.declNode = &node;
+            decl.scope = &scope;
+            for (const BaseASTNode* f = childOf(node, "FORMALS"); f; f = childOf(*f, "NEXT"))
+                decl.formals.push_back(scalarOf(*f, "name"));
+            decl.outputs = declaredNameList(node, "OUTPUTS");
+            bindName(scope, name, BindingKind::Derive);
+            scope.derives.emplace(name, std::move(decl));   // first wins; see bindName
+        }
+    } else if (kind == "ExpressionGroupDeclASTNode") {
+        // BUCHAR/3-3. One node declaring several symbolic names, as
+        // GroupedValueDeclASTNode declares several ordinary ones. Each target is
+        // itself an ExpressionDeclASTNode, so it can be registered directly and
+        // `body()` reads through it — which is null until the group is expanded,
+        // and is exactly why the expansion must repoint declNode when it splices
+        // COPIES of these targets out of the group.
+        for (const BaseASTNode* link = childOf(node, "TARGETS"); link;
+             link = childOf(*link, "NEXT")) {
+            const BaseASTNode* target = childOf(*link, "ITEM");
+            if (!target) continue;
+            const std::string name = declaredName(*target);
+            if (name.empty()) continue;
+            SymbolicDecl decl;
+            decl.declNode = target;
+            decl.scope = &scope;
+            for (const BaseASTNode* f = childOf(*target, "FORMALS"); f; f = childOf(*f, "NEXT"))
+                decl.formals.push_back(scalarOf(*f, "name"));
+            bindName(scope, name, BindingKind::Symbolic);
+            scope.symbolic.emplace(name, std::move(decl));
         }
     } else if (kind == "LetValueDeclASTNode" || kind == "VarValueDeclASTNode" ||
                kind == "DefFunctionDeclASTNode" || kind == "TypeDeclASTNode") {
@@ -4246,6 +4327,33 @@ void rewrite(BaseASTNode& node, VM& C, WalkContext W) {
     splicePending(site);
 }
 
+// Drop every `derive` declaration from the tree (BUCHAR/3-3).
+//
+// A `derive` contributes no runtime code, so its declaration must not reach
+// `build-scopes`. It cannot be erased where the rewrite walk meets it: the scope
+// tree holds `declNode` pointers into it, bodies are read lazily through those,
+// and a binding site may stand LATER in walk order than the declaration it uses.
+// So the declarations stay alive for the whole walk and are dropped here, once
+// nothing will read them again. Erasing during the walk would free a body a later
+// binding site still has to read.
+//
+// The owning field is cleared rather than the chain relinked, which is what
+// `Rewrite::Erase` already does for a statement-position operator: a null child is
+// already what an absent declaration means to everything downstream.
+void sweepDeriveDecls(BaseASTNode& node) {
+    for (const auto& f : node.getFieldDescriptors()) {
+        if (f.role != FieldRole::Child) continue;
+        BaseASTNode* child = nullptr;
+        if (!node.getField(f.name, child) || !child) continue;
+        if (isNodeType(*child, "DeriveDeclASTNode")) {
+            std::unique_ptr<BaseASTNode> nothing;
+            node.setField(f.name, nothing);
+            continue;
+        }
+        sweepDeriveDecls(*child);
+    }
+}
+
 } // namespace
 
 bool SymbolicEliminatePass::run(BaseASTNode& root, ::bucle::passes::ASTPassContext& ctx) {
@@ -4256,6 +4364,10 @@ bool SymbolicEliminatePass::run(BaseASTNode& root, ::bucle::passes::ASTPassConte
     WalkContext W;
     W.scope = outer;
     rewrite(root, C, W);
+    // Unconditional, so both compilation modes produce the same tree even on a
+    // failing compile (P6). The scope tree dies with `C` immediately below, so
+    // this is the last point at which a `derive` body is reachable.
+    sweepDeriveDecls(root);
     // Report only on diagnostics this pass produced: earlier bridge passes share
     // the same context, and their errors are not this pass's to act on.
     return C.clean();

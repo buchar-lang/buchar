@@ -355,7 +355,7 @@ struct _Node_var_decl {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_var_decl g_nodes_var_decl[] = {
-  { 1, 2090, 1, -1, nullptr, 0, -1, "'var'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2091, 1, -1, nullptr, 0, -1, "'var'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 97, "<var_decl_tuple_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -474,8 +474,8 @@ struct _Node_let_decl {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_let_decl g_nodes_let_decl[] = {
-  { 1, 2089, 1, -1, nullptr, 0, -1, "'let'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 121, "<let_decl_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2090, 1, -1, nullptr, 0, -1, "'let'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 128, "<let_decl_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_let_decl() {
@@ -541,7 +541,7 @@ int BucharParser::parse_let_decl() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 121: mr = this->parse_let_decl_tail(); break;
+          case 128: mr = this->parse_let_decl_tail(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -575,108 +575,6 @@ int BucharParser::parse_let_decl() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_expr_decl_1[] = {
-{
-  ::bucle::ast::assembler::Op::Pop,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Create,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "ExpressionDeclASTNode",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::SetNode,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "NAME",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Push,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-}
-};
-static const ::bucle::ast::assembler::Instr g_code_expr_decl_4[] = {
-{
-  ::bucle::ast::assembler::Op::Pop,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Pop,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::SetNode,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "FORMALS",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Push,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-}
-};
-static const ::bucle::ast::assembler::Instr g_code_expr_decl_6[] = {
-{
-  ::bucle::ast::assembler::Op::Pop,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Pop,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::SetNode,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "BODY",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Push,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-}
-};
 struct _Node_expr_decl {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -696,12 +594,7 @@ struct _Node_expr_decl {
 };
 static const _Node_expr_decl g_nodes_expr_decl[] = {
   { 1, 2088, 1, -1, nullptr, 0, -1, "'expr'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_expr_decl_1, (int)(sizeof(g_code_expr_decl_1)/sizeof(g_code_expr_decl_1[0])), 78, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2000, 3, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 4, -1, nullptr, 0, 118, "<formal_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2001, 5, -1, g_code_expr_decl_4, (int)(sizeof(g_code_expr_decl_4)/sizeof(g_code_expr_decl_4[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2034, 6, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_expr_decl_6, (int)(sizeof(g_code_expr_decl_6)/sizeof(g_code_expr_decl_6[0])), 45, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 122, "<expr_decl_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_expr_decl() {
@@ -767,9 +660,7 @@ int BucharParser::parse_expr_decl() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 78: mr = this->parse_ident(); break;
-          case 118: mr = this->parse_formal_list(); break;
-          case 45: mr = this->parse_expr(); break;
+          case 122: mr = this->parse_expr_decl_tail(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -3272,7 +3163,7 @@ static const _Node_basedim_decl g_nodes_basedim_decl[] = {
   { 1, 2087, 1, -1, nullptr, 0, -1, "'basedim'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 1004, 2, -1, g_code_basedim_decl_1, (int)(sizeof(g_code_basedim_decl_1)/sizeof(g_code_basedim_decl_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2034, 3, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 4, -1, nullptr, 0, 113, "<base_name_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 4, -1, nullptr, 0, 114, "<base_name_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2065, -1, -1, g_code_basedim_decl_4, (int)(sizeof(g_code_basedim_decl_4)/sizeof(g_code_basedim_decl_4[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -3339,7 +3230,7 @@ int BucharParser::parse_basedim_decl() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 113: mr = this->parse_base_name_list(); break;
+          case 114: mr = this->parse_base_name_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -4009,10 +3900,10 @@ struct _Node_formal_list {
 };
 static const _Node_formal_list g_nodes_formal_list[] = {
   { 1, 1004, 1, -1, g_code_formal_list_0, (int)(sizeof(g_code_formal_list_0)/sizeof(g_code_formal_list_0[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, nullptr, 0, 117, "<formal_type_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 2, -1, nullptr, 0, 118, "<formal_type_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2010, 3, 5, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 1004, 4, -1, g_code_formal_list_3, (int)(sizeof(g_code_formal_list_3)/sizeof(g_code_formal_list_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_formal_list_4, (int)(sizeof(g_code_formal_list_4)/sizeof(g_code_formal_list_4[0])), 117, "<formal_type_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 2, -1, g_code_formal_list_4, (int)(sizeof(g_code_formal_list_4)/sizeof(g_code_formal_list_4[0])), 118, "<formal_type_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, g_code_formal_list_5, (int)(sizeof(g_code_formal_list_5)/sizeof(g_code_formal_list_5[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -4079,7 +3970,7 @@ int BucharParser::parse_formal_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 117: mr = this->parse_formal_type_opt(); break;
+          case 118: mr = this->parse_formal_type_opt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -4320,7 +4211,7 @@ static const _Node_let_decl_fork g_nodes_let_decl_fork[] = {
   { 2, 0, 11, -1, nullptr, 0, 42, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2034, 12, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 13, -1, nullptr, 0, 45, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 120, "<source_unit_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 121, "<source_unit_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_let_decl_fork() {
@@ -4390,7 +4281,7 @@ int BucharParser::parse_let_decl_fork() {
           case 42: mr = this->parse_type_expr(); break;
           case 15: mr = this->parse_grouped_values(); break;
           case 45: mr = this->parse_expr(); break;
-          case 120: mr = this->parse_source_unit_opt(); break;
+          case 121: mr = this->parse_source_unit_opt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -4660,6 +4551,1653 @@ int BucharParser::parse_source_unit_opt() {
   } // for
 }
 
+static const ::bucle::ast::assembler::Instr g_code_expr_decl_tail_3[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "ExpressionGroupDeclASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "TARGETS",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_expr_decl_tail_5[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "BODY",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_expr_decl_tail_6[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "ExpressionDeclASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "NAME",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_expr_decl_tail_10[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "BODY",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_expr_decl_tail {
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
+	const int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/
+	int predPairCount;
+	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
+	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+};
+static const _Node_expr_decl_tail g_nodes_expr_decl_tail[] = {
+  { 1, 2042, 1, 6, nullptr, 0, -1, "'{'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 3, 0, 2, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, -1, nullptr, 0, 113, "<expr_target_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2038, 4, -1, g_code_expr_decl_tail_3, (int)(sizeof(g_code_expr_decl_tail_3)/sizeof(g_code_expr_decl_tail_3[0])), -1, "'}'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2034, 5, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_expr_decl_tail_5, (int)(sizeof(g_code_expr_decl_tail_5)/sizeof(g_code_expr_decl_tail_5[0])), 45, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 7, -1, g_code_expr_decl_tail_6, (int)(sizeof(g_code_expr_decl_tail_6)/sizeof(g_code_expr_decl_tail_6[0])), 78, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 3, 0, 8, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 9, -1, nullptr, 0, 123, "<expr_formals_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2034, 10, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_expr_decl_tail_10, (int)(sizeof(g_code_expr_decl_tail_10)/sizeof(g_code_expr_decl_tail_10[0])), 45, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+};
+
+int BucharParser::parse_expr_decl_tail() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "expr_decl_tail");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
+  for (;;) {
+    const auto& N = g_nodes_expr_decl_tail[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        const int la = (int)this->peek().id;
+        int tgt = -1; bool matched = false;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
+        }
+        if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          s = N.predEps; if (s < 0) return 1; continue;
+        }
+        if (!matched) { // localized 'expected one of {…}' at this token
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "expr_decl_tail", hard);
+          return hard ? -1 : 0;
+        }
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
+        s = tgt; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "expr_decl_tail");
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "expr_decl_tail"); return -1; }
+          return 0;
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 113: mr = this->parse_expr_target_list(); break;
+          case 45: mr = this->parse_expr(); break;
+          case 78: mr = this->parse_ident(); break;
+          case 123: mr = this->parse_expr_formals_opt(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "expr_decl_tail"); return -1; }
+          this->rememberMismatch(-1, N.expected, "expr_decl_tail");
+          return 0;
+        } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_expr_formals_opt_3[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "FORMALS",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_expr_formals_opt {
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
+	const int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/
+	int predPairCount;
+	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
+	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+};
+static const _Node_expr_formals_opt g_nodes_expr_formals_opt[] = {
+  { 1, 2000, 1, 4, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 3, 0, 2, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, -1, nullptr, 0, 119, "<formal_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2001, -1, -1, g_code_expr_formals_opt_3, (int)(sizeof(g_code_expr_formals_opt_3)/sizeof(g_code_expr_formals_opt_3[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+};
+
+int BucharParser::parse_expr_formals_opt() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "expr_formals_opt");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
+  for (;;) {
+    const auto& N = g_nodes_expr_formals_opt[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        const int la = (int)this->peek().id;
+        int tgt = -1; bool matched = false;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
+        }
+        if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          s = N.predEps; if (s < 0) return 1; continue;
+        }
+        if (!matched) { // localized 'expected one of {…}' at this token
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "expr_formals_opt", hard);
+          return hard ? -1 : 0;
+        }
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
+        s = tgt; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "expr_formals_opt");
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "expr_formals_opt"); return -1; }
+          return 0;
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 119: mr = this->parse_formal_list(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "expr_formals_opt"); return -1; }
+          this->rememberMismatch(-1, N.expected, "expr_formals_opt");
+          return 0;
+        } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_expr_target_0[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "ExpressionDeclASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "NAME",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_expr_target_3[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "FORMALS",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_expr_target {
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
+	const int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/
+	int predPairCount;
+	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
+	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+};
+static const _Node_expr_target g_nodes_expr_target[] = {
+  { 2, 0, 1, -1, g_code_expr_target_0, (int)(sizeof(g_code_expr_target_0)/sizeof(g_code_expr_target_0[0])), 78, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2000, 2, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, -1, nullptr, 0, 119, "<formal_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2001, -1, -1, g_code_expr_target_3, (int)(sizeof(g_code_expr_target_3)/sizeof(g_code_expr_target_3[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+};
+
+int BucharParser::parse_expr_target() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "expr_target");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
+  for (;;) {
+    const auto& N = g_nodes_expr_target[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        const int la = (int)this->peek().id;
+        int tgt = -1; bool matched = false;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
+        }
+        if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          s = N.predEps; if (s < 0) return 1; continue;
+        }
+        if (!matched) { // localized 'expected one of {…}' at this token
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "expr_target", hard);
+          return hard ? -1 : 0;
+        }
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
+        s = tgt; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "expr_target");
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "expr_target"); return -1; }
+          return 0;
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 78: mr = this->parse_ident(); break;
+          case 119: mr = this->parse_formal_list(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "expr_target"); return -1; }
+          this->rememberMismatch(-1, N.expected, "expr_target");
+          return 0;
+        } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_expr_target_list_0[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Dup,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_expr_target_list_2[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RD,
+  ::bucle::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RD,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RD,
+  "",
+  "NEXT",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RD,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_expr_target_list_3[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_expr_target_list {
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
+	const int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/
+	int predPairCount;
+	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
+	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+};
+static const _Node_expr_target_list g_nodes_expr_target_list[] = {
+  { 2, 0, 1, -1, g_code_expr_target_list_0, (int)(sizeof(g_code_expr_target_list_0)/sizeof(g_code_expr_target_list_0[0])), 124, "<expr_target>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2010, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, g_code_expr_target_list_2, (int)(sizeof(g_code_expr_target_list_2)/sizeof(g_code_expr_target_list_2[0])), 124, "<expr_target>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 0, 0, -1, -1, g_code_expr_target_list_3, (int)(sizeof(g_code_expr_target_list_3)/sizeof(g_code_expr_target_list_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+};
+
+int BucharParser::parse_expr_target_list() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "expr_target_list");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
+  for (;;) {
+    const auto& N = g_nodes_expr_target_list[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        const int la = (int)this->peek().id;
+        int tgt = -1; bool matched = false;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
+        }
+        if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          s = N.predEps; if (s < 0) return 1; continue;
+        }
+        if (!matched) { // localized 'expected one of {…}' at this token
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "expr_target_list", hard);
+          return hard ? -1 : 0;
+        }
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
+        s = tgt; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "expr_target_list");
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "expr_target_list"); return -1; }
+          return 0;
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 124: mr = this->parse_expr_target(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "expr_target_list"); return -1; }
+          this->rememberMismatch(-1, N.expected, "expr_target_list");
+          return 0;
+        } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_derive_output_list_0[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Dup,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_derive_output_list_2[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RD,
+  ::bucle::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RD,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RD,
+  "",
+  "NEXT",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RD,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_derive_output_list_3[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_derive_output_list {
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
+	const int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/
+	int predPairCount;
+	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
+	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+};
+static const _Node_derive_output_list g_nodes_derive_output_list[] = {
+  { 2, 0, 1, -1, g_code_derive_output_list_0, (int)(sizeof(g_code_derive_output_list_0)/sizeof(g_code_derive_output_list_0[0])), 78, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2010, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, g_code_derive_output_list_2, (int)(sizeof(g_code_derive_output_list_2)/sizeof(g_code_derive_output_list_2[0])), 78, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 0, 0, -1, -1, g_code_derive_output_list_3, (int)(sizeof(g_code_derive_output_list_3)/sizeof(g_code_derive_output_list_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+};
+
+int BucharParser::parse_derive_output_list() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "derive_output_list");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
+  for (;;) {
+    const auto& N = g_nodes_derive_output_list[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        const int la = (int)this->peek().id;
+        int tgt = -1; bool matched = false;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
+        }
+        if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          s = N.predEps; if (s < 0) return 1; continue;
+        }
+        if (!matched) { // localized 'expected one of {…}' at this token
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "derive_output_list", hard);
+          return hard ? -1 : 0;
+        }
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
+        s = tgt; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "derive_output_list");
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "derive_output_list"); return -1; }
+          return 0;
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 78: mr = this->parse_ident(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "derive_output_list"); return -1; }
+          this->rememberMismatch(-1, N.expected, "derive_output_list");
+          return 0;
+        } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_derive_body_1[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Dup,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_derive_body_3[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RD,
+  ::bucle::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RD,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RD,
+  "",
+  "NEXT",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RD,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_derive_body_4[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_derive_body {
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
+	const int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/
+	int predPairCount;
+	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
+	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+};
+static const _Node_derive_body g_nodes_derive_body[] = {
+  { 2, 0, 1, -1, nullptr, 0, 103, "<expr_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2065, 2, -1, g_code_derive_body_1, (int)(sizeof(g_code_derive_body_1)/sizeof(g_code_derive_body_1[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, 4, nullptr, 0, 103, "<expr_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2065, 2, -1, g_code_derive_body_3, (int)(sizeof(g_code_derive_body_3)/sizeof(g_code_derive_body_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 0, 0, -1, -1, g_code_derive_body_4, (int)(sizeof(g_code_derive_body_4)/sizeof(g_code_derive_body_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+};
+
+int BucharParser::parse_derive_body() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "derive_body");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
+  for (;;) {
+    const auto& N = g_nodes_derive_body[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        const int la = (int)this->peek().id;
+        int tgt = -1; bool matched = false;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
+        }
+        if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          s = N.predEps; if (s < 0) return 1; continue;
+        }
+        if (!matched) { // localized 'expected one of {…}' at this token
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "derive_body", hard);
+          return hard ? -1 : 0;
+        }
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
+        s = tgt; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "derive_body");
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "derive_body"); return -1; }
+          return 0;
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 103: mr = this->parse_expr_decl(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "derive_body"); return -1; }
+          this->rememberMismatch(-1, N.expected, "derive_body");
+          return 0;
+        } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_derive_decl_1[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "DeriveDeclASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "NAME",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_derive_decl_4[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "FORMALS",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_derive_decl_8[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "OUTPUTS",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_derive_decl_11[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "BODY",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_derive_decl {
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
+	const int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/
+	int predPairCount;
+	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
+	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+};
+static const _Node_derive_decl g_nodes_derive_decl[] = {
+  { 1, 2089, 1, -1, nullptr, 0, -1, "'derive'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 2, -1, g_code_derive_decl_1, (int)(sizeof(g_code_derive_decl_1)/sizeof(g_code_derive_decl_1[0])), 78, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2000, 3, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 4, -1, nullptr, 0, 119, "<formal_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2001, 5, -1, g_code_derive_decl_4, (int)(sizeof(g_code_derive_decl_4)/sizeof(g_code_derive_decl_4[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2033, 6, -1, nullptr, 0, -1, "'->'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2000, 7, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 8, -1, nullptr, 0, 125, "<derive_output_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2001, 9, -1, g_code_derive_decl_8, (int)(sizeof(g_code_derive_decl_8)/sizeof(g_code_derive_decl_8[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2054, 10, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 11, -1, nullptr, 0, 126, "<derive_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2059, -1, -1, g_code_derive_decl_11, (int)(sizeof(g_code_derive_decl_11)/sizeof(g_code_derive_decl_11[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+};
+
+int BucharParser::parse_derive_decl() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "derive_decl");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
+  for (;;) {
+    const auto& N = g_nodes_derive_decl[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        const int la = (int)this->peek().id;
+        int tgt = -1; bool matched = false;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
+        }
+        if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          s = N.predEps; if (s < 0) return 1; continue;
+        }
+        if (!matched) { // localized 'expected one of {…}' at this token
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "derive_decl", hard);
+          return hard ? -1 : 0;
+        }
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
+        s = tgt; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "derive_decl");
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "derive_decl"); return -1; }
+          return 0;
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 78: mr = this->parse_ident(); break;
+          case 119: mr = this->parse_formal_list(); break;
+          case 125: mr = this->parse_derive_output_list(); break;
+          case 126: mr = this->parse_derive_body(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "derive_decl"); return -1; }
+          this->rememberMismatch(-1, N.expected, "derive_decl");
+          return 0;
+        } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
 static const ::bucle::ast::assembler::Instr g_code_let_decl_tail_2[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
@@ -4731,10 +6269,10 @@ static const _Node_let_decl_tail g_nodes_let_decl_tail[] = {
   { 1, 2000, 1, 4, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 2, -1, nullptr, 0, 109, "<tuple_decl_targets>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2001, 3, -1, g_code_let_decl_tail_2, (int)(sizeof(g_code_let_decl_tail_2)/sizeof(g_code_let_decl_tail_2[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 122, "<tuple_decl_value_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 129, "<tuple_decl_value_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 5, -1, nullptr, 0, 78, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 3, 0, 6, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 119, "<let_decl_fork>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 120, "<let_decl_fork>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_let_decl_tail() {
@@ -4801,9 +6339,9 @@ int BucharParser::parse_let_decl_tail() {
         int mr = 0;
         switch (N.calleeTag) {
           case 109: mr = this->parse_tuple_decl_targets(); break;
-          case 122: mr = this->parse_tuple_decl_value_tail(); break;
+          case 129: mr = this->parse_tuple_decl_value_tail(); break;
           case 78: mr = this->parse_ident(); break;
-          case 119: mr = this->parse_let_decl_fork(); break;
+          case 120: mr = this->parse_let_decl_fork(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -5250,7 +6788,7 @@ static const _Node_var_decl_fork g_nodes_var_decl_fork[] = {
   { 1, 2054, 9, -1, g_code_var_decl_fork_8, (int)(sizeof(g_code_var_decl_fork_8)/sizeof(g_code_var_decl_fork_8[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 3, 0, 10, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 11, -1, nullptr, 0, 42, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 124, "<var_type_init_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 131, "<var_type_init_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_var_decl_fork() {
@@ -5320,7 +6858,7 @@ int BucharParser::parse_var_decl_fork() {
           case 42: mr = this->parse_type_expr(); break;
           case 15: mr = this->parse_grouped_values(); break;
           case 45: mr = this->parse_expr(); break;
-          case 124: mr = this->parse_var_type_init_opt(); break;
+          case 131: mr = this->parse_var_type_init_opt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -5408,7 +6946,7 @@ struct _Node_var_type_init_opt {
 static const _Node_var_type_init_opt g_nodes_var_type_init_opt[] = {
   { 1, 2034, 1, 3, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 2, -1, nullptr, 0, 45, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 120, "<source_unit_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 121, "<source_unit_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, g_code_var_type_init_opt_3, (int)(sizeof(g_code_var_type_init_opt_3)/sizeof(g_code_var_type_init_opt_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -5476,7 +7014,7 @@ int BucharParser::parse_var_type_init_opt() {
         int mr = 0;
         switch (N.calleeTag) {
           case 45: mr = this->parse_expr(); break;
-          case 120: mr = this->parse_source_unit_opt(); break;
+          case 121: mr = this->parse_source_unit_opt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -5581,9 +7119,9 @@ static const _Node_var_decl_tuple_tail g_nodes_var_decl_tuple_tail[] = {
   { 1, 2000, 1, 4, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 2, -1, nullptr, 0, 109, "<tuple_decl_targets>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2001, 3, -1, g_code_var_decl_tuple_tail_2, (int)(sizeof(g_code_var_decl_tuple_tail_2)/sizeof(g_code_var_decl_tuple_tail_2[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 122, "<tuple_decl_value_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 129, "<tuple_decl_value_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 5, -1, nullptr, 0, 78, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 123, "<var_decl_fork>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 130, "<var_decl_fork>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_var_decl_tuple_tail() {
@@ -5650,9 +7188,9 @@ int BucharParser::parse_var_decl_tuple_tail() {
         int mr = 0;
         switch (N.calleeTag) {
           case 109: mr = this->parse_tuple_decl_targets(); break;
-          case 122: mr = this->parse_tuple_decl_value_tail(); break;
+          case 129: mr = this->parse_tuple_decl_value_tail(); break;
           case 78: mr = this->parse_ident(); break;
-          case 123: mr = this->parse_var_decl_fork(); break;
+          case 130: mr = this->parse_var_decl_fork(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -5832,7 +7370,7 @@ struct _Node_def_param_head {
 static const _Node_def_param_head g_nodes_def_param_head[] = {
   { 1, 2028, 1, 2, nullptr, 0, -1, "'ref'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_def_param_head_1, (int)(sizeof(g_code_def_param_head_1)/sizeof(g_code_def_param_head_1[0])), 78, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2091, 3, 4, nullptr, 0, -1, "'own'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2092, 3, 4, nullptr, 0, -1, "'own'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_def_param_head_3, (int)(sizeof(g_code_def_param_head_3)/sizeof(g_code_def_param_head_3[0])), 78, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_def_param_head_4, (int)(sizeof(g_code_def_param_head_4)/sizeof(g_code_def_param_head_4[0])), 78, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -6104,11 +7642,11 @@ struct _Node_def_param_list {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_def_param_list g_nodes_def_param_list[] = {
-  { 2, 0, 1, -1, g_code_def_param_list_0, (int)(sizeof(g_code_def_param_list_0)/sizeof(g_code_def_param_list_0[0])), 125, "<def_param_head>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, g_code_def_param_list_0, (int)(sizeof(g_code_def_param_list_0)/sizeof(g_code_def_param_list_0[0])), 132, "<def_param_head>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2054, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 3, -1, g_code_def_param_list_2, (int)(sizeof(g_code_def_param_list_2)/sizeof(g_code_def_param_list_2[0])), 42, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2010, 4, 7, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 5, -1, nullptr, 0, 125, "<def_param_head>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 5, -1, nullptr, 0, 132, "<def_param_head>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2054, 6, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 3, -1, g_code_def_param_list_6, (int)(sizeof(g_code_def_param_list_6)/sizeof(g_code_def_param_list_6[0])), 42, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, g_code_def_param_list_7, (int)(sizeof(g_code_def_param_list_7)/sizeof(g_code_def_param_list_7[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
@@ -6177,7 +7715,7 @@ int BucharParser::parse_def_param_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 125: mr = this->parse_def_param_head(); break;
+          case 132: mr = this->parse_def_param_head(); break;
           case 42: mr = this->parse_type_expr(); break;
           default: mr = 1; break;
         }
@@ -6264,7 +7802,7 @@ struct _Node_def_param_list_or_empty {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_def_param_list_or_empty g_nodes_def_param_list_or_empty[] = {
-  { 2, 0, -1, 1, g_code_def_param_list_or_empty_0, (int)(sizeof(g_code_def_param_list_or_empty_0)/sizeof(g_code_def_param_list_or_empty_0[0])), 126, "<def_param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 1, g_code_def_param_list_or_empty_0, (int)(sizeof(g_code_def_param_list_or_empty_0)/sizeof(g_code_def_param_list_or_empty_0[0])), 133, "<def_param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -6331,7 +7869,7 @@ int BucharParser::parse_def_param_list_or_empty() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 126: mr = this->parse_def_param_list(); break;
+          case 133: mr = this->parse_def_param_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -6727,11 +8265,11 @@ static const _Node_def_decl g_nodes_def_decl[] = {
   { 1, 2032, 1, -1, nullptr, 0, -1, "'def'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 2, -1, g_code_def_decl_1, (int)(sizeof(g_code_def_decl_1)/sizeof(g_code_def_decl_1[0])), 78, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2000, 3, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 4, -1, nullptr, 0, 127, "<def_param_list_or_empty>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 4, -1, nullptr, 0, 134, "<def_param_list_or_empty>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2001, 5, -1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 6, -1, nullptr, 0, 129, "<def_return_type_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 6, -1, nullptr, 0, 136, "<def_return_type_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2054, 7, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_def_decl_7, (int)(sizeof(g_code_def_decl_7)/sizeof(g_code_def_decl_7[0])), 128, "<block_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_def_decl_7, (int)(sizeof(g_code_def_decl_7)/sizeof(g_code_def_decl_7[0])), 135, "<block_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_def_decl() {
@@ -6798,9 +8336,9 @@ int BucharParser::parse_def_decl() {
         int mr = 0;
         switch (N.calleeTag) {
           case 78: mr = this->parse_ident(); break;
-          case 127: mr = this->parse_def_param_list_or_empty(); break;
-          case 129: mr = this->parse_def_return_type_opt(); break;
-          case 128: mr = this->parse_block_body(); break;
+          case 134: mr = this->parse_def_param_list_or_empty(); break;
+          case 136: mr = this->parse_def_return_type_opt(); break;
+          case 135: mr = this->parse_block_body(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -7085,7 +8623,7 @@ static const _Node_field_decl g_nodes_field_decl[] = {
   { 2, 0, 1, -1, g_code_field_decl_0, (int)(sizeof(g_code_field_decl_0)/sizeof(g_code_field_decl_0[0])), 78, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2054, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 3, -1, g_code_field_decl_2, (int)(sizeof(g_code_field_decl_2)/sizeof(g_code_field_decl_2[0])), 42, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 4, -1, nullptr, 0, 131, "<field_default_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 4, -1, nullptr, 0, 138, "<field_default_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2065, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -7154,7 +8692,7 @@ int BucharParser::parse_field_decl() {
         switch (N.calleeTag) {
           case 78: mr = this->parse_ident(); break;
           case 42: mr = this->parse_type_expr(); break;
-          case 131: mr = this->parse_field_default_opt(); break;
+          case 138: mr = this->parse_field_default_opt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -7865,13 +9403,13 @@ struct _Node_type_decl_body {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_type_decl_body g_nodes_type_decl_body[] = {
-  { 1, 2092, 1, 4, nullptr, 0, -1, "'record'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2093, 1, 4, nullptr, 0, -1, "'record'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2054, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 3, -1, nullptr, 0, 132, "<field_decl_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, -1, nullptr, 0, 139, "<field_decl_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2059, -1, -1, g_code_type_decl_body_3, (int)(sizeof(g_code_type_decl_body_3)/sizeof(g_code_type_decl_body_3[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2093, 5, 9, nullptr, 0, -1, "'enum'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2094, 5, 9, nullptr, 0, -1, "'enum'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2008, 6, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 7, -1, nullptr, 0, 133, "<enum_value_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 7, -1, nullptr, 0, 140, "<enum_value_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2009, 8, -1, nullptr, 0, -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2065, -1, -1, g_code_type_decl_body_8, (int)(sizeof(g_code_type_decl_body_8)/sizeof(g_code_type_decl_body_8[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 10, -1, nullptr, 0, 42, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
@@ -7941,8 +9479,8 @@ int BucharParser::parse_type_decl_body() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 132: mr = this->parse_field_decl_list(); break;
-          case 133: mr = this->parse_enum_value_list(); break;
+          case 139: mr = this->parse_field_decl_list(); break;
+          case 140: mr = this->parse_enum_value_list(); break;
           case 42: mr = this->parse_type_expr(); break;
           default: mr = 1; break;
         }
@@ -8029,10 +9567,10 @@ struct _Node_type_decl {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_type_decl g_nodes_type_decl[] = {
-  { 1, 2094, 1, -1, nullptr, 0, -1, "'type'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2095, 1, -1, nullptr, 0, -1, "'type'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 2, -1, g_code_type_decl_1, (int)(sizeof(g_code_type_decl_1)/sizeof(g_code_type_decl_1[0])), 78, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2034, 3, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 134, "<type_decl_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 141, "<type_decl_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_type_decl() {
@@ -8099,7 +9637,7 @@ int BucharParser::parse_type_decl() {
         int mr = 0;
         switch (N.calleeTag) {
           case 78: mr = this->parse_ident(); break;
-          case 134: mr = this->parse_type_decl_body(); break;
+          case 141: mr = this->parse_type_decl_body(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -8153,22 +9691,23 @@ struct _Node_top_decl {
 static const _Node_top_decl g_nodes_top_decl[] = {
   { 2, 0, -1, 1, nullptr, 0, 36, "<module_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, 2, nullptr, 0, 31, "<uses_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 3, nullptr, 0, 114, "<basedim_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 4, nullptr, 0, 115, "<dim_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 5, nullptr, 0, 116, "<unit_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 3, nullptr, 0, 115, "<basedim_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 4, nullptr, 0, 116, "<dim_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 5, nullptr, 0, 117, "<unit_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, 6, nullptr, 0, 70, "<prefix_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, 7, nullptr, 0, 112, "<rules_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, 8, nullptr, 0, 99, "<using_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, 9, nullptr, 0, 110, "<initialization_block>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, 10, nullptr, 0, 75, "<finalization_block>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 11, nullptr, 0, 135, "<type_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 11, nullptr, 0, 142, "<type_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 12, 13, nullptr, 0, 102, "<let_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2065, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 14, 15, nullptr, 0, 101, "<var_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2065, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 16, 17, nullptr, 0, 103, "<expr_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2065, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 18, nullptr, 0, 130, "<def_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 18, nullptr, 0, 137, "<def_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 19, nullptr, 0, 127, "<derive_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 90, "<stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -8237,19 +9776,20 @@ int BucharParser::parse_top_decl() {
         switch (N.calleeTag) {
           case 36: mr = this->parse_module_decl(); break;
           case 31: mr = this->parse_uses_decl(); break;
-          case 114: mr = this->parse_basedim_decl(); break;
-          case 115: mr = this->parse_dim_decl(); break;
-          case 116: mr = this->parse_unit_decl(); break;
+          case 115: mr = this->parse_basedim_decl(); break;
+          case 116: mr = this->parse_dim_decl(); break;
+          case 117: mr = this->parse_unit_decl(); break;
           case 70: mr = this->parse_prefix_decl(); break;
           case 112: mr = this->parse_rules_decl(); break;
           case 99: mr = this->parse_using_decl(); break;
           case 110: mr = this->parse_initialization_block(); break;
           case 75: mr = this->parse_finalization_block(); break;
-          case 135: mr = this->parse_type_decl(); break;
+          case 142: mr = this->parse_type_decl(); break;
           case 102: mr = this->parse_let_decl(); break;
           case 101: mr = this->parse_var_decl(); break;
           case 103: mr = this->parse_expr_decl(); break;
-          case 130: mr = this->parse_def_decl(); break;
+          case 137: mr = this->parse_def_decl(); break;
+          case 127: mr = this->parse_derive_decl(); break;
           case 90: mr = this->parse_stmt(); break;
           default: mr = 1; break;
         }

@@ -1502,6 +1502,217 @@ as a bare string and cannot express purity today), it moves PASCALLI's 91 `.ll`
 goldens, and `memory(none)` on `sin`/`cos` is an errno claim that Clang itself
 only makes under `-fno-math-errno`.
 
+### DG-5-J (RESOLVED 2026-08-07, extended 2026-08-08) - `derive`: surface, result shape, body vocabulary
+
+**Decision.** Four questions held jointly: where a `derive` body is *executed*,
+what a multi-result `derive` *returns*, how the coupling of a multi-part symbolic
+result is *restricted to its producer*, and what a compile-time body may *contain*.
+Held open with DG-3-W, which was closed by re-homing the
+unapplied-symbolic-argument question here. J1 was settled 2026-08-07; J2 and J3
+were settled the same day and **revised 2026-08-08** before any implementation,
+when the result-binding surface was reconsidered; J4 was added by that revision.
+
+**Why the mechanism needed a decision at all.** The Symbolic VM is a re-entrant
+*expression* evaluator. `derive` breaks four of its invariants at once, and each
+break had its own candidate answer:
+
+1. the unit of evaluation is a binding list, not an expression;
+2. the result is several terms, where `VMResult` carries a single payload and
+   `materialize` returns one replacement node;
+3. the construct being replaced is an ordinary call node, where the rewrite walk
+   only inspects `SymbolicASTNode` children;
+4. the body must be interpreted under **two** abstract domains — value terms per
+   instantiation, and formal dimension terms once for the definition-time
+   self-check — where a body today has exactly one interpretation.
+
+**(J1) Where the body executes — chosen: a re-entrant symbolic frame inside
+`symbolic-eliminate`.** `runDerive` becomes a fourth vertex of the existing
+`termFromAst` / `evaluateToTerm` / `inlineDeclaration` triangle: it opens a frame
+(an `Env` whose `subst` starts as formal→argument term), folds the body's binding
+list so each `expr n = e;` inserts `n → termFromAst(e)`, and yields the terms
+named by the declaration's `->` list. Lexical scoping, the declared-later-in-file
+property, and cycle detection all come from `DeclScope` and `Env::inlining`
+unchanged.
+
+The decisive property is that **repetition is re-entrancy, not iteration**. The
+VM already re-enters itself for a nested `@` inside a body being inlined, so
+every repetition mode `derive` introduces — many call sites, one site with
+several results, `derive` calling `derive`, a `derive` under an `@` operand, a
+`derive` under an `expr` body — is the mechanism the VM already has, applied to a
+binding fold instead of an expression fold. It adds **no semantic pass**, so it
+needs no `buchar_sem.json` / `buchar_control_panel.cpp` hand-sync and carries no
+pass-wiring parity risk, and one walk keeps `tempSerial` allocation order
+identical under dynamic and hardcoded lowering (P6) for free.
+
+- **(Rejected) A separate `derive-expand` bridge pass** before
+  `symbolic-eliminate`, substituting argument *subtrees* and splicing. Better
+  layered, and the expander would never touch the term algebra — but it is AST
+  substitution, which reopens the capture hazard the construct exists to avoid;
+  it needs a second scope tree and a second temporary counter kept in parity
+  step; and the self-check needs the dimension algebra regardless, so the saving
+  is illusory.
+- **(Rejected) A whole-program fixpoint** — re-run the rewrite walk until no
+  `derive` remains. This is the literal reading of "a `derive` is expanded
+  several times per compile" and it is the wrong level. The walk is deliberately
+  effectful-once: `@log` would re-emit, `@save` would trip `saveTargets`, and
+  `tempSerial` would renumber every synthesised temporary in the program.
+- **(Rejected) Execution at `Stage::Typed`**, which is the placement the origin
+  concept note sketches. Refused on measured grounds already on record in
+  `symbolic_pass.hpp`: `resolve_types` is a stateful accumulator, re-running the
+  resolution tail broke 19 passing cases and applied unit conversions twice. A
+  `derive` must also *synthesise declarations*, which have to exist before
+  `build-scopes`.
+
+**(J2) Result shape — chosen: the outputs bind to `expr` declarations, and the
+result is a listing.** A `derive` names its outputs positionally
+(`-> (dual, primal, potential)`), and the binding site declares one `expr` per
+output, sharing one right-hand side:
+
+```buchar
+expr {dual(U, x), primal(U, x, p), pot(U, x, p)} = Legendre(U, x, p, convention);
+```
+
+The outputs stay **dimension-free `expr` values**. The dimension binds one step
+later still, where such an `expr` is called into a quantity-typed slot
+(`let pm: momentum = dual(L, v);`), through the materialization path that already
+exists. The revision of 2026-08-08 was to stop collapsing those two steps: the
+first form of J2 bound the outputs directly into typed `let` declarations, which
+worked but discarded reusability and contradicted the phase's own core insight
+that a `derive` returns expressions.
+
+Two mechanisms fall out and one disappears:
+
+- **The multi-output result *is* a `TermKind::Listing`.** The left side is a
+  listing of declaration targets, the right side evaluates to a listing of
+  expressions, and binding is elementwise. `{}` therefore carries one meaning,
+  not two: DG-3-P already established a listing as a *shape of `expr`* that is
+  legal inside the VM and nowhere else, and DG-3-O already recorded that "`derive`
+  will spell it `expr` exactly as it spells a scalar". No new `VMResult`
+  alternative and no new `ResultRule` are needed — `AlgebraicResult` carrying a
+  `Listing` is the whole representation.
+- **Each target's formals are checked as a subset in order, with full coverage.**
+  A target's formal list must be a subset of the derive's formals in the derive's
+  order, *and* must cover every free symbol remaining in its output term
+  (`collectSymbols` already exists). Both failure directions become positioned
+  diagnostics: a declared formal the term never mentions is DG-3-W's silent-zero
+  shape, and a term symbol the formals do not bind is the same bug from the other
+  side. This is why the targets may legitimately differ — `dual(U, x)` needs no
+  conjugate symbol while `pot(U, x, p)` does.
+- **No name is synthesised, so hygiene ceases to be a question.** Every name in
+  the result is one the programmer wrote, `tempSerial` is untouched, and there is
+  nothing to keep in parity step.
+
+**The producer restriction is discharged rather than enforced.** There is no
+record value and no result type, so there is no field-wise constructor to
+suppress, no `derive`-produced flag on a type symbol, no propagation of that flag
+across module boundaries, and no new diagnostic. What the phase specification
+described as a design rule to implement is a consequence of not introducing the
+type at all.
+
+- **(Rejected) A producer-restricted `record` with `expr`-typed fields**, the
+  specification's literal wording. It buys a first-class compile-time value and
+  costs a new **storage class**: the bound name would have no runtime
+  representation, every use would have to be a field access the VM can see,
+  `print` of it would need a diagnostic, and the restriction flag would have to
+  cross module boundaries.
+- **(Rejected) A comma group with no brackets**, `expr a(U,x), b(U,x) = …`,
+  matching `var a, b: int = 1, 2;`. Cheaper grammar and it avoids amending the
+  "`{`/`}` occur nowhere else" note in `buchar_expressions.bgsyn` — but it loses
+  the listing-binds-listing reading, which is precisely what makes the mechanism
+  collapse to an existing `TermKind`.
+
+**(J3) The conjugate variable — chosen: it is an ordinary formal of the
+`derive`.** A `derive` that introduces a symbol has it appear in later outputs,
+and a materialized expression naming a symbol nothing declares is an
+unknown-identifier error. Under J2 the answer is trivial: the symbol is a
+parameter, the caller passes the symbol it wants positionally, and each target
+binds it as a formal. No introduced-symbol concept, no rename map, no declaration
+of escaping symbols, and no reintroduction of the DG-3-W coupling — the caller
+supplies an *argument at a position*, not a spelling that must match an internal
+name. Inside the body such a parameter is a free symbol, which is already
+`termFromAst`'s documented fallthrough for an unresolvable identifier.
+
+- **(Rejected) An `@name[p]` operator** carrying the spelling from the call site,
+  as the concept note sketches. One operator row and no grammar — but it restores
+  exactly the coupling DG-3-W closed: the caller would supply a *spelling*, and a
+  typo would be silent.
+- **(Rejected) Requiring every introduced symbol to be eliminated** before the
+  outputs materialise. It destroys the feature: back-substituting the conjugate
+  variable turns the Legendre potential into `F'·x − F`, a function of the primal
+  variable, when the whole purpose is to obtain it as a function of the dual.
+
+**(J4) Body vocabulary and control flow — chosen: `expr` bindings only, with
+selection as an operator.** A `derive` is a compile-time construct, so its body
+cannot contain runtime declarations: `let` is `LetValueDeclASTNode`, an immutable
+value *with storage*, while a body binding holds a term. The body is therefore a
+list of `expr` bindings and nothing else, and the `->` list names which of them
+are exported — so there is no `return`, and the three-layer naming (declared
+outputs, body locals, caller targets) collapses to two.
+
+This requires `expr`'s parenthesised formal list to become **optional**: a
+body-local binding has no formals of its own, it inherits the derive's, and
+`<formal_list>` demands at least one identifier so `expr f() = …` does not parse.
+`FIRST = { '(' }` against `FOLLOW = { '=' }` keeps this LL(1). The accepted side
+effect is that `expr k = 3.;` becomes legal at top level as a nullary symbolic
+constant.
+
+Control flow decomposes into three needs with three different answers:
+
+- **Selection — one new operator, spelled `@select`.** N-way from the start:
+  alternating condition/value operands with a final default, of which the 2-way
+  case is degenerate. `@if` is **unavailable**: operator names are ordinary
+  identifiers (`'@' $` matches only `TK_IDENTIFIER`) and `if`/`else`/`for`/
+  `while`/`match` are all keyword terminals — the same constraint that made
+  integration `@integrate`.
+- **Bounded iteration — already served.** `@table[i = a..b](e)` builds a listing,
+  `@sum`/`@product` fold one, `@part`/`@length` read one. Their recorded
+  rationale is exactly this case: a sum accumulated by a runtime loop is *code*,
+  not a term, and no later symbolic step can see inside it. A statement `for`
+  would need a mutable accumulator, which a compile-time construct does not have,
+  so it would be strictly weaker than the operator that already exists.
+- **Unbounded iteration — permanently excluded.** A compile-time `while` makes
+  compilation non-terminating in the general case, and the one real need —
+  iterate until a term stops changing — is a fixpoint that belongs inside
+  `@simplify`, which already owns one. This is not a staging decision.
+
+The condition is **decided, not represented.** `TermKind` has no boolean and no
+comparison kind, so `@select` reads its conditions with a dedicated reader — the
+third instance of an established pattern, after `@solve`'s `equationFromAst` and
+`@replace`'s `readRewriteRule` — folds both sides, and compares: numerics by
+value, structures by `canonicalKey`. A consequence worth stating: at
+`Stage::Untyped` there are no types, so an enum-valued condition is **symbol
+identity** (`Sym("dual_minus_source")` compared by `canonicalKey`), which means a
+convention selector needs no enum machinery at all. Typed enum comparison is
+unavailable in this slot by construction.
+
+- **(Rejected) Reusing BUCHAR's `if` statement** with a semantic check refusing
+  everything but `expr` bindings. No grammar work and it allows per-branch
+  bindings, but it makes the body **open by default**: `var`, `while`, `print`
+  and assignment all parse, the restriction becomes a refusal list that
+  `-Wswitch` does not enumerate, every future BUCHAR statement leaks in silently,
+  and the same `if` syntax would demand a compile-time condition here and a
+  runtime one everywhere else — DG-5-W's hazard applied to a whole statement form.
+- **(Deferred, additive) A derive-only `if`** whose branches are themselves closed
+  derive bodies. It keeps the body closed *and* gains per-branch intermediate
+  bindings, at the cost of a third `if` in the language plus its own AST nodes and
+  a real interpreter branch. Held for the case where per-branch bindings prove
+  necessary; adding it later does not invalidate `@select`.
+
+**What `@select` honestly cannot do.** A statement `if` can bind different
+intermediate names per branch; `@select` forces a shared intermediate to be
+duplicated across operands or hoisted above the selection. Both are always
+possible because terms are trees, so this is a convenience loss and not a
+capability loss — and the duplication is what `@simplify` and the BUCLE/OPT-1 CSE
+pipeline exist to remove.
+
+**What this narrows for later phases.** The (A) definition-time dimensional
+self-check is *not* a new semantic pass either, on the strength of J1: it is the
+same binding fold under a dimension-term domain, so it belongs in the VM beside
+the value-term fold. Cross-module `derive` export needs one thing —
+`buildScopeTree` seeded from `sem::Context::retainedModuleAsts`, filtered to
+exported names — and is unproven ground for `expr` as well: no active case exports
+a symbolic expression across a module boundary today.
+
 ## Domain renumbering (2026-07-07)
 
 Planned phases were regrouped by domain; phases already committed keep their

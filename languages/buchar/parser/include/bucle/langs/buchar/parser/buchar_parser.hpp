@@ -223,6 +223,13 @@ private:
   int parse_formal_list();
   int parse_let_decl_fork();
   int parse_source_unit_opt();
+  int parse_expr_decl_tail();
+  int parse_expr_formals_opt();
+  int parse_expr_target();
+  int parse_expr_target_list();
+  int parse_derive_output_list();
+  int parse_derive_body();
+  int parse_derive_decl();
   int parse_let_decl_tail();
   int parse_tuple_decl_value_tail();
   int parse_var_decl_fork();

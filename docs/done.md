@@ -2,7 +2,7 @@
 
 ## BUCLE/OPT-1 - middle-end pass pipeline and a purity channel
 
-**Commit:** `pending` (2026-08-07)
+**Commit:** `0eece1f8` (2026-08-07)
 
 BUCLE ran no middle-end LLVM pass pipeline at all: `OptLevel` reached only
 `llvm::CodeGenOptLevel` on the TargetMachine, so `-O0` and `-O3` produced

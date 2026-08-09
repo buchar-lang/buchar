@@ -413,6 +413,22 @@
           ]
         },
         {
+          "name": "ExpressionGroupDeclASTNode",
+          "fields": [
+            { "name": "TARGETS",     "kind": "child" },
+            { "name": "BODY",        "kind": "child" }
+          ]
+        },
+        {
+          "name": "DeriveDeclASTNode",
+          "fields": [
+            { "name": "NAME",        "kind": "child" },
+            { "name": "FORMALS",     "kind": "child" },
+            { "name": "OUTPUTS",     "kind": "child" },
+            { "name": "BODY",        "kind": "child" }
+          ]
+        },
+        {
           "name": "VarValueDeclASTNode",
           "fields": [
             { "name": "NAME",        "kind": "child" },
