@@ -2,7 +2,7 @@
 
 ## BUCHAR/FMT-COMMAND - Source formatter and CLI integration
 
-**Commit:** pending (2026-08-10)
+**Commit:** `485443e6` (2026-08-10)
 
 Added BUCHAR's generated source formatter to both `bucle fmt --language buchar`
 and the hardcoded `buchar fmt` cut CLI. The canonical `buchar_fmt.json` covers

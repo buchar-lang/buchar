@@ -37,6 +37,14 @@ get_scalar(const ::bucle::ast::BaseASTNode& node, const char* field, std::string
     }
 }
 
+static int
+node_precedence(const ::bucle::ast::BaseASTNode& node,
+                const std::string& oper,
+                const ::bucle::fmt::FmtContext& ctx) {
+    (void)node;
+    return ctx.operator_precedence(oper);
+}
+
 } // namespace
 
 static bool format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx);
@@ -50,8 +58,8 @@ format_child_expr(const ::bucle::ast::BaseASTNode& parent,
     get_scalar(child,  "oper", child_oper);
     bool needs_parens = false;
     if (!child_oper.empty() && !parent_oper.empty()) {
-        int pp = ctx.operator_precedence(parent_oper);
-        int cp = ctx.operator_precedence(child_oper);
+        int pp = node_precedence(parent, parent_oper, ctx);
+        int cp = node_precedence(child, child_oper, ctx);
         needs_parens = (cp > 0 && cp < pp);
     }
     if (needs_parens) ctx.emit_token("(");
@@ -978,9 +986,10 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         {
             std::string _s;
             get_scalar(node, "text", _s);
-            ctx.emit_token("'");
+            std::string _delimiter = "'";
+            ctx.emit_token(_delimiter);
             ctx.emit_token(_s);
-            ctx.emit_token("'");
+            ctx.emit_token(_delimiter);
         }
         return true;
     }
@@ -1134,6 +1143,7 @@ bool GeneratedPascalliFormatter::format(
         result.error("GeneratedPascalliFormatter: unrecognised root node");
         return false;
     }
+    ctx.emit_remaining_comments();
     if (opts.trailing_newline) out.put('\n');
     return true;
 }
