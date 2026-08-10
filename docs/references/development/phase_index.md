@@ -112,8 +112,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `3-7` | 2026-08-10 | pending | The `derive` argument contract: transparency, and `@log` instead of a rule |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `3-7` | 2026-08-10 | `c6ca7139` | derive argument contract - transparency, and @log instead of a rule - Withdraw the agre… |
 | `FMT-COMMAND` | 2026-08-10 | `485443e6` | Add Buchar source formatter and CLI integration - Add the generated BUCHAR formatter to… |
 | `3-4` | 2026-08-10 | `fd957a60` | term sort discipline in the Symbolic VM - Stage 1's audit contradicted the phase's prem… |
 | `3-3` | 2026-08-10 | `bee82f1b` | derive replayed by the Symbolic VM (steps 4-9, in-module) Completes 3-3 in-module. `run… |
