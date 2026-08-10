@@ -19,6 +19,7 @@ namespace bucle::fmt {
 // Per-node formatting hook: a sequence of print instructions for one AST node type.
 struct FmtNodeHook {
     std::string                  node_type;
+    std::string                  terminator;
     std::vector<FmtInstruction>  instructions;
 };
 
@@ -27,14 +28,27 @@ struct FmtPackage {
     std::string language;
     std::string cppNamespace;
     std::string generatedOutRoot;
+    std::string operatorField = "oper";
+    std::string stringDelimiter = "'";
+    std::string alternateStringDelimiter;
+    std::string stringEscape = "none";
+    bool        preserveIdentifierCase = false;
+    bool        parenthesizeEqualPrecedence = false;
     int         contractVersion = 1;
 
-    // AST node type name → hook (all 42 Pascalli or 25 BUBAS nodes must be present)
+    // AST node type name → hook.
     std::unordered_map<std::string, FmtNodeHook> hooks;
+
+    // Named context-specific hooks used when one AST type has multiple source roles.
+    std::unordered_map<std::string, FmtNodeHook> variants;
 
     // Operator string → precedence rank; higher = tighter binding.
     // Used by VisitChildExpr to decide whether to wrap sub-expressions in parens.
     std::unordered_map<std::string, int> operatorPrecedence;
+
+    // AST node type → precedence rank for operators whose spelling is shared
+    // across different fixities (for example unary and binary minus).
+    std::unordered_map<std::string, int> nodePrecedenceOverrides;
 
     // Compiled-in style defaults; read from manifest fmt.defaults at gen time.
     FmtOptions defaults;

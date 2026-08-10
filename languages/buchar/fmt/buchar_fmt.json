@@ -1,0 +1,892 @@
+{
+  "language": "buchar",
+  "contractVersion": 2,
+  "outRoot": "out/generated/languages/buchar/fmt",
+  "operatorField": "op",
+  "stringDelimiter": "\"",
+  "alternateStringDelimiter": "'",
+  "stringEscape": "backslash",
+  "preserveIdentifierCase": true,
+  "parenthesizeEqualPrecedence": true,
+
+  "operatorPrecedence": {
+    "==": 10, "!=": 10, "<": 10, ">": 10, "<=": 10, ">=": 10,
+    "or": 20,
+    "and": 30,
+    "+": 40, "-": 40,
+    "*": 50, "/": 50, "//": 50, "%": 50,
+    "not": 60,
+    "^": 70
+  },
+
+  "nodePrecedenceOverrides": {
+    "UnaryOpASTNode": 60,
+    "DimUnaryOpASTNode": 60
+  },
+
+  "defaults": {
+    "indentWidth": 4,
+    "useTabs": false,
+    "keywordCase": "lower",
+    "maxLineWidth": 100,
+    "trailingNewline": false
+  },
+
+  "variants": {
+    "with_binding": {
+      "print": [
+        { "op": "visit_child", "field": "NAME" },
+        { "op": "emit_token", "value": " := " },
+        { "op": "visit_child_expr", "field": "VALUE" }
+      ]
+    },
+    "expression_target": {
+      "print": [
+        { "op": "visit_child", "field": "NAME" },
+        { "op": "emit_token", "value": "(" },
+        { "op": "visit_inline_node_sequence", "field": "FORMALS", "separator": ", " },
+        { "op": "emit_token", "value": ")" }
+      ]
+    }
+  },
+
+  "nodes": {
+    "ProgramASTNode": {
+      "print": [
+        { "op": "visit_sequence", "field": "DECLS", "separator": "", "role": "hook_terminator" }
+      ]
+    },
+    "SequenceItemASTNode": {
+      "print": [ { "op": "visit_child", "field": "ITEM" } ]
+    },
+    "StmtItemASTNode": {
+      "print": [
+        { "op": "visit_child", "field": "STMT" },
+        { "op": "emit_child_terminator", "field": "STMT" }
+      ]
+    },
+
+    "UsesDeclarationASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "import" },
+        { "op": "emit_space" },
+        { "op": "emit_identifier", "field": "module_name" }
+      ]
+    },
+    "ModuleDeclarationASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "module" },
+        { "op": "emit_space" },
+        { "op": "emit_identifier", "field": "name" }
+      ]
+    },
+    "InitializationBlockASTNode": {
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "initialization" },
+        { "op": "emit_token", "value": ":" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_node_sequence", "field": "BODY", "separator": "", "role": "separator" },
+        { "op": "pop_indent" },
+        { "op": "emit_newline" },
+        { "op": "emit_token", "value": "::" }
+      ]
+    },
+    "FinalizationBlockASTNode": {
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "finalization" },
+        { "op": "emit_token", "value": ":" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_node_sequence", "field": "BODY", "separator": "", "role": "separator" },
+        { "op": "pop_indent" },
+        { "op": "emit_newline" },
+        { "op": "emit_token", "value": "::" }
+      ]
+    },
+
+    "NumberLiteralASTNode": {
+      "print": [ { "op": "emit_scalar", "field": "text" } ]
+    },
+    "StringLiteralASTNode": {
+      "print": [ { "op": "emit_string", "field": "text" } ]
+    },
+    "BoolLiteralASTNode": {
+      "print": [ { "op": "emit_scalar", "field": "text" } ]
+    },
+    "IdentifierASTNode": {
+      "print": [ { "op": "emit_identifier", "field": "name" } ]
+    },
+
+    "UnaryOpASTNode": {
+      "print": [
+        { "op": "emit_keyword_if_scalar", "field": "op", "equals": "not", "value": "not" },
+        { "op": "emit_token_if_scalar", "field": "op", "equals": "not", "value": " " },
+        { "op": "emit_token_if_scalar", "field": "op", "equals": "+", "value": "+" },
+        { "op": "emit_token_if_scalar", "field": "op", "equals": "-", "value": "-" },
+        { "op": "visit_child_expr", "field": "OPERAND" }
+      ]
+    },
+    "BinaryOpASTNode": {
+      "print": [
+        { "op": "visit_child_expr", "field": "LHS" },
+        { "op": "emit_space" },
+        { "op": "emit_scalar", "field": "op" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "RHS" }
+      ]
+    },
+    "CallASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "visit_child", "field": "CALLEE" },
+        { "op": "emit_token", "value": "(" },
+        { "op": "visit_inline_node_sequence", "field": "ARGS", "separator": ", " },
+        { "op": "emit_token", "value": ")" }
+      ]
+    },
+    "ArgItemASTNode": {
+      "print": [
+        { "op": "visit_child", "field": "NAME" },
+        { "op": "emit_token_if_child", "field": "NAME", "separator": "=" },
+        { "op": "visit_child_expr", "field": "VALUE" }
+      ]
+    },
+    "TupleLiteralASTNode": {
+      "print": [
+        { "op": "emit_token", "value": "(" },
+        { "op": "visit_inline_sequence", "field": "ELEMENTS", "separator": ", " },
+        { "op": "emit_token", "value": ")" }
+      ]
+    },
+    "TupleUnpackASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword_if_scalar", "field": "mutability", "equals": "false", "value": "let" },
+        { "op": "emit_keyword_if_scalar", "field": "mutability", "equals": "true", "value": "var" },
+        { "op": "emit_token_if_scalar", "field": "declare", "equals": "true", "value": " " },
+        { "op": "emit_token_if_scalar", "field": "declare", "equals": "true", "value": "(" },
+        { "op": "visit_inline_sequence", "field": "TARGETS", "separator": ", " },
+        { "op": "emit_token_if_scalar", "field": "declare", "equals": "true", "value": ")" },
+        { "op": "emit_token_if_child", "field": "TYPE", "separator": ": " },
+        { "op": "visit_child", "field": "TYPE" },
+        { "op": "emit_token_if_child", "field": "TYPE", "separator": " = " },
+        { "op": "emit_token_if_no_child_and_scalar", "field": "TYPE", "scalar": "declare", "equals": "true", "value": " := " },
+        { "op": "emit_token_if_scalar", "field": "declare", "equals": "false", "value": " = " },
+        { "op": "visit_child_expr", "field": "VALUE" }
+      ]
+    },
+    "MemberExprASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "visit_child", "field": "OBJECT" },
+        { "op": "emit_token", "value": "." },
+        { "op": "emit_identifier", "field": "member_name" },
+        { "op": "emit_token_if_scalar", "field": "bracket_kind", "equals": "()", "value": "(" },
+        { "op": "visit_inline_node_sequence", "field": "ARGS", "separator": ", " },
+        { "op": "emit_token_if_scalar", "field": "bracket_kind", "equals": "()", "value": ")" },
+        { "op": "emit_token_if_scalar", "field": "bracket_kind", "equals": "[]", "value": "[" },
+        { "op": "visit_inline_sequence", "field": "BRACKET_ARGS", "separator": ", " },
+        { "op": "emit_token_if_scalar", "field": "bracket_kind", "equals": "[]", "value": "]" }
+      ]
+    },
+    "SubscriptASTNode": {
+      "print": [
+        { "op": "visit_child", "field": "OBJECT" },
+        { "op": "emit_token", "value": "[" },
+        { "op": "visit_inline_sequence", "field": "INDICES", "separator": ", " },
+        { "op": "emit_token", "value": "]" }
+      ]
+    },
+    "ArrayLiteralASTNode": {
+      "print": [
+        { "op": "emit_token", "value": "[" },
+        { "op": "visit_inline_sequence", "field": "ELEMENTS", "separator": ", " },
+        { "op": "emit_token", "value": "]" }
+      ]
+    },
+    "ListingLiteralASTNode": {
+      "print": [
+        { "op": "emit_token", "value": "{" },
+        { "op": "visit_inline_sequence", "field": "ELEMENTS", "separator": ", " },
+        { "op": "emit_token", "value": "}" }
+      ]
+    },
+    "RefExprASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "ref" },
+        { "op": "emit_space" },
+        { "op": "visit_child", "field": "OPERAND" }
+      ]
+    },
+
+    "ArrayConstructorASTNode": {
+      "print": [
+        { "op": "visit_child", "field": "TYPE" },
+        { "op": "emit_token_if_child", "field": "ARGS", "separator": "(" },
+        { "op": "visit_inline_node_sequence", "field": "ARGS", "separator": ", " },
+        { "op": "emit_token_if_child", "field": "ARGS", "separator": ")" }
+      ]
+    },
+    "DynArrayConstructorASTNode": {
+      "print": [
+        { "op": "visit_child", "field": "TYPE" },
+        { "op": "emit_token_if_child", "field": "ARGS", "separator": "(" },
+        { "op": "visit_inline_node_sequence", "field": "ARGS", "separator": ", " },
+        { "op": "emit_token_if_child", "field": "ARGS", "separator": ")" }
+      ]
+    },
+    "ListConstructorASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "list" },
+        { "op": "emit_token", "value": "[" },
+        { "op": "visit_child", "field": "ELEMENT_TYPE" },
+        { "op": "emit_token", "value": "]" },
+        { "op": "emit_token_if_child", "field": "ARGS", "separator": "(" },
+        { "op": "visit_inline_node_sequence", "field": "ARGS", "separator": ", " },
+        { "op": "emit_token_if_child", "field": "ARGS", "separator": ")" }
+      ]
+    },
+    "SetConstructorASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "set" },
+        { "op": "emit_token", "value": "[" },
+        { "op": "visit_child", "field": "ELEMENT_TYPE" },
+        { "op": "emit_token", "value": "]" },
+        { "op": "emit_token_if_child", "field": "ARGS", "separator": "(" },
+        { "op": "visit_inline_node_sequence", "field": "ARGS", "separator": ", " },
+        { "op": "emit_token_if_child", "field": "ARGS", "separator": ")" }
+      ]
+    },
+
+    "PrimitiveTypeASTNode": {
+      "terminator": ";",
+      "print": [ { "op": "emit_scalar", "field": "name" } ]
+    },
+    "FixedStringTypeASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_keyword", "value": "string" },
+        { "op": "emit_token", "value": "[" },
+        { "op": "visit_child_expr", "field": "CAPACITY" },
+        { "op": "emit_token", "value": "]" }
+      ]
+    },
+    "QuantityTypeASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_keyword", "value": "quantity" },
+        { "op": "emit_token", "value": "[" },
+        { "op": "visit_child", "field": "DIM_EXPR" },
+        { "op": "emit_token", "value": "]" }
+      ]
+    },
+    "QuantityArrayTypeASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_keyword", "value": "quantity" },
+        { "op": "emit_token", "value": "[" },
+        { "op": "visit_child", "field": "DIM_EXPR" },
+        { "op": "emit_token", "value": ", " },
+        { "op": "visit_child", "field": "SIZE_NODE" },
+        { "op": "emit_token", "value": "]" }
+      ]
+    },
+    "TupleTypeASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_keyword", "value": "tuple" },
+        { "op": "emit_token", "value": "[" },
+        { "op": "visit_inline_sequence", "field": "ELEMENTS", "separator": ", " },
+        { "op": "emit_token", "value": "]" }
+      ]
+    },
+    "ArrayTypeASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_keyword", "value": "array" },
+        { "op": "emit_token", "value": "[" },
+        { "op": "visit_child", "field": "ELEMENT_TYPE" },
+        { "op": "emit_token", "value": "]" }
+      ]
+    },
+    "DynArrayTypeASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_keyword", "value": "dynarray" },
+        { "op": "emit_token", "value": "[" },
+        { "op": "visit_child", "field": "ELEMENT_TYPE" },
+        { "op": "emit_token_if_child", "field": "DIMS", "separator": ", " },
+        { "op": "visit_inline_sequence", "field": "DIMS", "separator": ", " },
+        { "op": "emit_token", "value": "]" }
+      ]
+    },
+    "StaticArrayTypeASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_keyword", "value": "array" },
+        { "op": "emit_token", "value": "[" },
+        { "op": "visit_child", "field": "ELEMENT_TYPE" },
+        { "op": "emit_token", "value": ", " },
+        { "op": "visit_inline_sequence", "field": "DIMS", "separator": ", " },
+        { "op": "emit_token", "value": "]" }
+      ]
+    },
+    "ViewTypeASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_keyword", "value": "view" },
+        { "op": "emit_token", "value": "[" },
+        { "op": "visit_child", "field": "ELEMENT_TYPE" },
+        { "op": "emit_token_if_child", "field": "DIMS", "separator": ", " },
+        { "op": "visit_inline_sequence", "field": "DIMS", "separator": ", " },
+        { "op": "emit_token", "value": "]" }
+      ]
+    },
+    "SliceSpecASTNode": {
+      "print": [
+        { "op": "visit_child_expr", "field": "LOWER" },
+        { "op": "emit_token_if_scalar", "field": "is_range", "equals": "true", "value": " .. " },
+        { "op": "visit_child_expr", "field": "UPPER" }
+      ]
+    },
+    "ViewConstructorASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "view" },
+        { "op": "emit_token", "value": "[" },
+        { "op": "visit_child", "field": "ELEMENT_TYPE" },
+        { "op": "emit_token", "value": ", " },
+        { "op": "visit_inline_node_sequence", "field": "SPECS", "separator": ", " },
+        { "op": "emit_token", "value": "]" },
+        { "op": "emit_token_if_child", "field": "ARGS", "separator": "(" },
+        { "op": "visit_inline_node_sequence", "field": "ARGS", "separator": ", " },
+        { "op": "emit_token_if_child", "field": "ARGS", "separator": ")" }
+      ]
+    },
+    "RefTypeASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_keyword", "value": "ref" },
+        { "op": "emit_token", "value": "[" },
+        { "op": "visit_child", "field": "ELEMENT_TYPE" },
+        { "op": "emit_token", "value": "]" }
+      ]
+    },
+    "ListTypeASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_keyword", "value": "list" },
+        { "op": "emit_token", "value": "[" },
+        { "op": "visit_child", "field": "ELEMENT_TYPE" },
+        { "op": "emit_token", "value": "]" }
+      ]
+    },
+    "SetTypeASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_keyword", "value": "set" },
+        { "op": "emit_token", "value": "[" },
+        { "op": "visit_child", "field": "ELEMENT_TYPE" },
+        { "op": "emit_token", "value": "]" }
+      ]
+    },
+    "DefTypeSpecASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_keyword", "value": "def" },
+        { "op": "emit_token", "value": "(" },
+        { "op": "visit_inline_sequence", "field": "PARAMS", "separator": ", " },
+        { "op": "emit_token", "value": ") -> " },
+        { "op": "visit_child", "field": "RETURN_TYPE" }
+      ]
+    },
+
+    "DimNameASTNode": {
+      "terminator": ";",
+      "print": [ { "op": "emit_identifier", "field": "name" } ]
+    },
+    "DimNumberASTNode": {
+      "print": [ { "op": "emit_scalar", "field": "value" } ]
+    },
+    "DimBinaryOpASTNode": {
+      "print": [
+        { "op": "visit_child_expr", "field": "LHS" },
+        { "op": "emit_space" },
+        { "op": "emit_scalar", "field": "op" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "RHS" }
+      ]
+    },
+    "DimUnaryOpASTNode": {
+      "print": [
+        { "op": "emit_scalar", "field": "op" },
+        { "op": "visit_child_expr", "field": "OPERAND" }
+      ]
+    },
+    "DimPowerASTNode": {
+      "print": [
+        { "op": "visit_child_expr", "field": "BASE" },
+        { "op": "emit_token", "value": "^(" },
+        { "op": "visit_child_expr", "field": "EXPONENT" },
+        { "op": "emit_token", "value": ")" }
+      ]
+    },
+
+    "PrefixDeclASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "prefix" },
+        { "op": "emit_space" },
+        { "op": "emit_identifier", "field": "name" },
+        { "op": "emit_token", "value": " = " },
+        { "op": "emit_scalar", "field": "factor" }
+      ]
+    },
+    "UsingDeclASTNode": {
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "using" },
+        { "op": "emit_space" },
+        { "op": "emit_identifier", "field": "system_name" },
+        { "op": "emit_token", "value": ":" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_node_sequence", "field": "BODY", "separator": "", "role": "separator" },
+        { "op": "pop_indent" },
+        { "op": "emit_newline" },
+        { "op": "emit_token", "value": "::" }
+      ]
+    },
+    "RebaseDeclASTNode": {
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "rebase" },
+        { "op": "emit_space" },
+        { "op": "emit_identifier", "field": "target_name" },
+        { "op": "emit_token", "value": ":" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_node_sequence", "field": "BODY", "separator": "", "role": "separator" },
+        { "op": "pop_indent" },
+        { "op": "emit_newline" },
+        { "op": "emit_token", "value": "::" }
+      ]
+    },
+    "ShowDeclASTNode": {
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "show" },
+        { "op": "emit_space" },
+        { "op": "emit_identifier", "field": "target_name" },
+        { "op": "emit_token", "value": ":" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_node_sequence", "field": "BODY", "separator": "", "role": "separator" },
+        { "op": "pop_indent" },
+        { "op": "emit_newline" },
+        { "op": "emit_token", "value": "::" }
+      ]
+    },
+    "RulesDeclASTNode": {
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "rules" },
+        { "op": "emit_space" },
+        { "op": "emit_identifier", "field": "source_name" },
+        { "op": "emit_token", "value": " -> " },
+        { "op": "emit_identifier", "field": "target_name" },
+        { "op": "emit_token", "value": ":" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_sequence", "field": "RULES", "separator": ";", "role": "separator" },
+        { "op": "emit_token", "value": ";" },
+        { "op": "pop_indent" },
+        { "op": "emit_newline" },
+        { "op": "emit_token", "value": "::" }
+      ]
+    },
+    "ConversionRuleASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "rule" },
+        { "op": "emit_space" },
+        { "op": "emit_identifier", "field": "dst_dim" },
+        { "op": "emit_token", "value": " = " },
+        { "op": "visit_child_expr", "field": "FACTOR" }
+      ]
+    },
+
+    "LetValueDeclASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "let" },
+        { "op": "emit_space" },
+        { "op": "visit_child", "field": "NAME" },
+        { "op": "emit_token_if_child", "field": "TYPE", "separator": ": " },
+        { "op": "visit_child", "field": "TYPE" },
+        { "op": "emit_token_if_child", "field": "TYPE", "separator": " = " },
+        { "op": "emit_token_if_no_child", "field": "TYPE", "separator": " := " },
+        { "op": "visit_child_expr", "field": "VALUE" },
+        { "op": "emit_token_if_child", "field": "SOURCE_UNIT", "separator": " in " },
+        { "op": "visit_child", "field": "SOURCE_UNIT" }
+      ]
+    },
+    "VarValueDeclASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "var" },
+        { "op": "emit_space" },
+        { "op": "visit_child", "field": "NAME" },
+        { "op": "emit_token_if_child", "field": "TYPE", "separator": ": " },
+        { "op": "visit_child", "field": "TYPE" },
+        { "op": "emit_token_if_no_child", "field": "TYPE", "separator": " := " },
+        { "op": "emit_token_if_children", "field": "TYPE", "andField": "VALUE", "value": " = " },
+        { "op": "visit_child_expr", "field": "VALUE" },
+        { "op": "emit_token_if_child", "field": "SOURCE_UNIT", "separator": " in " },
+        { "op": "visit_child", "field": "SOURCE_UNIT" }
+      ]
+    },
+    "GroupedValueDeclASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword_if_scalar", "field": "mutability", "equals": "false", "value": "let" },
+        { "op": "emit_keyword_if_scalar", "field": "mutability", "equals": "true", "value": "var" },
+        { "op": "emit_space" },
+        { "op": "visit_inline_sequence", "field": "NAMES", "separator": ", " },
+        { "op": "emit_token", "value": ": " },
+        { "op": "visit_child", "field": "TYPE" },
+        { "op": "emit_token", "value": " = " },
+        { "op": "visit_inline_sequence", "field": "VALUES", "separator": ", " }
+      ]
+    },
+    "ExpressionDeclASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "expr" },
+        { "op": "emit_space" },
+        { "op": "visit_child", "field": "NAME" },
+        { "op": "emit_token_if_child", "field": "FORMALS", "separator": "(" },
+        { "op": "visit_inline_node_sequence", "field": "FORMALS", "separator": ", " },
+        { "op": "emit_token_if_child", "field": "FORMALS", "separator": ")" },
+        { "op": "emit_token", "value": " = " },
+        { "op": "visit_child_expr", "field": "BODY" }
+      ]
+    },
+    "ExpressionGroupDeclASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "expr" },
+        { "op": "emit_token", "value": " {" },
+        { "op": "visit_inline_sequence_as", "field": "TARGETS", "separator": ", ", "variant": "expression_target" },
+        { "op": "emit_token", "value": "} = " },
+        { "op": "visit_child_expr", "field": "BODY" }
+      ]
+    },
+    "FormalParamASTNode": {
+      "print": [ { "op": "emit_identifier", "field": "name" } ]
+    },
+    "DefFunctionDeclASTNode": {
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "def" },
+        { "op": "emit_space" },
+        { "op": "visit_child", "field": "NAME" },
+        { "op": "emit_token", "value": "(" },
+        { "op": "visit_inline_node_sequence", "field": "PARAMS", "separator": ", " },
+        { "op": "emit_token", "value": ")" },
+        { "op": "emit_token_if_child", "field": "RETURN_TYPE", "separator": " -> " },
+        { "op": "visit_child", "field": "RETURN_TYPE" },
+        { "op": "emit_token", "value": ":" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_node_sequence", "field": "BODY", "separator": "", "role": "separator" },
+        { "op": "pop_indent" },
+        { "op": "emit_newline" },
+        { "op": "emit_token", "value": "::" }
+      ]
+    },
+    "DefParamASTNode": {
+      "print": [
+        { "op": "emit_keyword_if_scalar", "field": "mode", "equals": "ref", "value": "ref" },
+        { "op": "emit_token_if_scalar", "field": "mode", "equals": "ref", "value": " " },
+        { "op": "emit_keyword_if_scalar", "field": "mode", "equals": "own", "value": "own" },
+        { "op": "emit_token_if_scalar", "field": "mode", "equals": "own", "value": " " },
+        { "op": "visit_child", "field": "NAME" },
+        { "op": "emit_token", "value": ": " },
+        { "op": "visit_child", "field": "TYPE" }
+      ]
+    },
+    "DeriveDeclASTNode": {
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "derive" },
+        { "op": "emit_space" },
+        { "op": "visit_child", "field": "NAME" },
+        { "op": "emit_token", "value": "(" },
+        { "op": "visit_inline_node_sequence", "field": "FORMALS", "separator": ", " },
+        { "op": "emit_token", "value": ") -> (" },
+        { "op": "visit_inline_sequence", "field": "OUTPUTS", "separator": ", " },
+        { "op": "emit_token", "value": "):" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_sequence", "field": "BODY", "separator": ";", "role": "separator" },
+        { "op": "emit_token", "value": ";" },
+        { "op": "pop_indent" },
+        { "op": "emit_newline" },
+        { "op": "emit_token", "value": "::" }
+      ]
+    },
+
+    "BasedimDeclASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "basedim" },
+        { "op": "emit_space" },
+        { "op": "emit_identifier", "field": "system_name" },
+        { "op": "emit_token", "value": " = " },
+        { "op": "visit_inline_node_sequence", "field": "BASES", "separator": " " }
+      ]
+    },
+    "BaseNameItemASTNode": {
+      "print": [ { "op": "emit_identifier", "field": "dim_name" } ]
+    },
+    "DimDeclASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "dim" },
+        { "op": "emit_space" },
+        { "op": "emit_identifier", "field": "name" },
+        { "op": "emit_token", "value": " = " },
+        { "op": "visit_child", "field": "DIM_EXPR" }
+      ]
+    },
+    "UnitDeclASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "unit" },
+        { "op": "emit_space" },
+        { "op": "emit_identifier", "field": "name" },
+        { "op": "emit_token", "value": " = " },
+        { "op": "visit_child", "field": "DIM_EXPR" }
+      ]
+    },
+
+    "SymbolicASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_token", "value": "@" },
+        { "op": "emit_identifier", "field": "operation_name" },
+        { "op": "emit_token_if_child", "field": "PARAMS", "separator": "[" },
+        { "op": "visit_inline_node_sequence", "field": "PARAMS", "separator": ", " },
+        { "op": "emit_token_if_child", "field": "PARAMS", "separator": "]" },
+        { "op": "emit_token", "value": "(" },
+        { "op": "visit_inline_sequence", "field": "OPERANDS", "separator": ", " },
+        { "op": "emit_token", "value": ")" }
+      ]
+    },
+    "SymbolicParamASTNode": {
+      "print": [
+        { "op": "emit_identifier", "field": "key_name" },
+        { "op": "emit_token_if_scalar", "field": "binder", "equals": "eq", "value": " = " },
+        { "op": "emit_token_if_scalar", "field": "binder", "equals": "colon", "value": ":" },
+        { "op": "visit_child_expr", "field": "VALUE" },
+        { "op": "emit_token_if_scalar", "field": "is_range", "equals": "true", "value": " .. " },
+        { "op": "visit_child_expr", "field": "UPPER" }
+      ]
+    },
+
+    "TypeDeclASTNode": {
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "type" },
+        { "op": "emit_space" },
+        { "op": "visit_child", "field": "NAME" },
+        { "op": "emit_token", "value": " = " },
+        { "op": "visit_child", "field": "BODY" },
+        { "op": "emit_child_terminator", "field": "BODY" }
+      ]
+    },
+    "RecordTypeBodyASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "record" },
+        { "op": "emit_token", "value": ":" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_node_sequence", "field": "FIELDS", "separator": ";", "role": "separator" },
+        { "op": "emit_token", "value": ";" },
+        { "op": "pop_indent" },
+        { "op": "emit_newline" },
+        { "op": "emit_token", "value": "::" }
+      ]
+    },
+    "EnumTypeASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_keyword", "value": "enum" },
+        { "op": "emit_token", "value": "[" },
+        { "op": "visit_inline_sequence", "field": "VALUES", "separator": ", " },
+        { "op": "emit_token", "value": "]" }
+      ]
+    },
+    "EnumValueASTNode": {
+      "print": [ { "op": "visit_child", "field": "IDENT" } ]
+    },
+    "FieldDeclASTNode": {
+      "print": [
+        { "op": "visit_child", "field": "NAME" },
+        { "op": "emit_token", "value": ": " },
+        { "op": "visit_child", "field": "TYPE" },
+        { "op": "emit_token_if_child", "field": "DEFAULT", "separator": " = " },
+        { "op": "visit_child_expr", "field": "DEFAULT" }
+      ]
+    },
+
+    "AssignmentASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "visit_child", "field": "TARGET" },
+        { "op": "emit_token", "value": " = " },
+        { "op": "visit_child_expr", "field": "VALUE" }
+      ]
+    },
+    "AugAssignASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "visit_child", "field": "TARGET" },
+        { "op": "emit_space" },
+        { "op": "emit_scalar", "field": "op" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "VALUE" }
+      ]
+    },
+    "ReturnASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "return" },
+        { "op": "emit_token_if_child", "field": "VALUE", "separator": " " },
+        { "op": "visit_child_expr", "field": "VALUE" }
+      ]
+    },
+    "LoopControlASTNode": {
+      "terminator": ";",
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_scalar", "field": "type" }
+      ]
+    },
+    "IfASTNode": {
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "if" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "COND" },
+        { "op": "emit_token", "value": ":" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_node_sequence", "field": "THEN_BODY", "separator": "", "role": "separator" },
+        { "op": "pop_indent" },
+        { "op": "visit_node_sequence_guarded", "field": "ELSE_BODY", "separator": "else:" },
+        { "op": "emit_newline" },
+        { "op": "emit_token", "value": "::" }
+      ]
+    },
+    "WhileASTNode": {
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "while" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "COND" },
+        { "op": "emit_token", "value": ":" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_node_sequence", "field": "BODY", "separator": "", "role": "separator" },
+        { "op": "pop_indent" },
+        { "op": "emit_newline" },
+        { "op": "emit_token", "value": "::" }
+      ]
+    },
+    "ForASTNode": {
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "for" },
+        { "op": "emit_space" },
+        { "op": "emit_keyword_if_scalar", "field": "MUTABILITY", "equals": "ref", "value": "ref" },
+        { "op": "emit_token_if_scalar", "field": "MUTABILITY", "equals": "ref", "value": " " },
+        { "op": "visit_child", "field": "NAME" },
+        { "op": "emit_token_if_child", "field": "INDICES", "separator": " at " },
+        { "op": "visit_inline_sequence", "field": "INDICES", "separator": ", " },
+        { "op": "emit_token", "value": " in " },
+        { "op": "visit_child_expr", "field": "RANGE" },
+        { "op": "emit_token_if_child", "field": "WHERE", "separator": " where " },
+        { "op": "visit_child_expr", "field": "WHERE" },
+        { "op": "emit_token", "value": ":" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_node_sequence", "field": "BODY", "separator": "", "role": "separator" },
+        { "op": "pop_indent" },
+        { "op": "emit_newline" },
+        { "op": "emit_token", "value": "::" }
+      ]
+    },
+    "WithASTNode": {
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "with" },
+        { "op": "emit_space" },
+        { "op": "visit_inline_sequence_as", "field": "BINDINGS", "separator": "; ", "variant": "with_binding" },
+        { "op": "emit_token", "value": ":" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_node_sequence", "field": "BODY", "separator": "", "role": "separator" },
+        { "op": "pop_indent" },
+        { "op": "emit_newline" },
+        { "op": "emit_token", "value": "::" }
+      ]
+    },
+    "MatchASTNode": {
+      "print": [
+        { "op": "emit_comments_before" },
+        { "op": "emit_keyword", "value": "match" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "VALUE" },
+        { "op": "emit_token", "value": ":" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_sequence", "field": "ITEMS", "separator": "", "role": "separator" },
+        { "op": "visit_node_sequence_guarded", "field": "OTHERWISE", "separator": "else:" },
+        { "op": "pop_indent" },
+        { "op": "emit_newline" },
+        { "op": "emit_token", "value": "::" }
+      ]
+    },
+    "CaseItemASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "case" },
+        { "op": "emit_space" },
+        { "op": "visit_inline_sequence", "field": "SELECTORS", "separator": ", " },
+        { "op": "emit_token", "value": ":" },
+        { "op": "visit_node_sequence_indented", "field": "BODY" }
+      ]
+    }
+  }
+}

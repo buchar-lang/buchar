@@ -8,7 +8,8 @@
     "grammar": "languages/buchar/grammar/buchar.bgsyn",
     "ast": "languages/buchar/ast/buchar_ast.json",
     "sem": "languages/buchar/sem/buchar_sem.json",
-    "lower": "languages/buchar/lowering/buchar_lower.json"
+    "lower": "languages/buchar/lowering/buchar_lower.json",
+    "fmt": "languages/buchar/fmt/buchar_fmt.json"
   },
 
   "grammar": {
@@ -122,6 +123,19 @@
     ]
   },
 
+  "fmt": {
+    "enabled": true,
+    "main": "languages/buchar/fmt/buchar_fmt.json",
+    "outRoot": "out/generated/languages/buchar/fmt",
+    "defaults": {
+      "indentWidth": 4,
+      "useTabs": false,
+      "keywordCase": "lower",
+      "maxLineWidth": 100,
+      "trailingNewline": false
+    }
+  },
+
   "scaffold": {
     "enabled": true,
     "lowerContextComment": "Add BUCHAR-specific runtime shim handles (see lower_hooks.cpp)."
@@ -146,7 +160,8 @@
     "sem":      { "enabled": true, "inventory": "emitter", "root": "sem" },
     "lowering": { "enabled": true, "inventory": "emitter", "root": "lowering" },
     "cmake":    { "enabled": true, "inventory": "fixed", "root": "init/cmake" },
-    "tools":    { "enabled": true, "inventory": "emitter", "root": "tools" }
+    "tools":    { "enabled": true, "inventory": "emitter", "root": "tools" },
+    "fmt":      { "enabled": true, "inventory": "emitter", "root": "fmt" }
   },
 
   "ownership": {
@@ -171,7 +186,8 @@
         "lowering/src/dynamic_lowerer.cpp",
         "interface/src/buchar_control_panel.cpp",
         "interface/src/provider_adapter.cpp",
-        "interface/src/lowering_entrypoint.cpp"
+        "interface/src/lowering_entrypoint.cpp",
+        "tools/buchar/commands/fmt_command.cpp"
       ],
       "headers": [
         "sem/include/bucle/langs/buchar/sem/block_integrity_pass.hpp",
@@ -191,7 +207,8 @@
         "lowering/include/bucle/langs/buchar/lowering/context.hpp",
         "lowering/include/bucle/langs/buchar/lowering/lower_ops.hpp",
         "lowering/include/bucle/langs/buchar/lowering/lower_hooks.hpp",
-        "interface/include/bucle/langs/buchar/interface/provider_adapter.hpp"
+        "interface/include/bucle/langs/buchar/interface/provider_adapter.hpp",
+        "tools/buchar/commands/fmt_command.hpp"
       ],
       "resources": [
         "manifest.json",
@@ -199,6 +216,7 @@
         "ast/buchar_ast.json",
         "sem/buchar_sem.json",
         "lowering/buchar_lower.json",
+        "fmt/buchar_fmt.json",
         "grammar/buchar.bgsyn",
         "grammar/modules/buchar_declarations.bgsyn",
         "grammar/modules/buchar_dimensions.bgsyn",
@@ -258,7 +276,7 @@
 
   "submit": {
     "defaultArtifacts": [
-      "lexer", "parser", "ast", "sem", "lowering", "cmake", "tools"
+      "lexer", "parser", "ast", "sem", "lowering", "cmake", "tools", "fmt"
     ],
     "cleanup": "previous-index-only",
     "sourceRoot": "out/generated/languages/${language}",
@@ -270,7 +288,8 @@
       "lexer":         { "from": "lexer",                  "to": "lexer"       },
       "parser":        { "from": "parser",                 "to": "parser"      },
       "cmake":         { "from": "init/cmake",             "to": "cmake"       },
-      "tools":         { "from": "tools",                  "to": "tools"       }
+      "tools":         { "from": "tools",                  "to": "tools"       },
+      "fmt":           { "from": "fmt",                    "to": "fmt"         }
     },
     "backup": false,
     "clean": false

@@ -707,6 +707,7 @@ public:
       toolsOpt.language   = lang;
       toolsOpt.acronym    = S(J("acronym"), "BUCLE's Unified Chassis for Language Engineering");
       toolsOpt.binaryName = S(JG(Jtools, "binaryName"), lang.c_str());
+      toolsOpt.enableFmt  = B(JG(J("fmt"), "enabled"), false);
 
       bucle::cppgen::toolsgen::ToolsEmitResult toolsResult;
       std::string toolsErr;

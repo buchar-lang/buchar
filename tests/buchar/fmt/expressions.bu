@@ -1,0 +1,6 @@
+# identifiers remain case-sensitive
+let CamelCase:int=1;var total:=2;
+let negated:=-(CamelCase+total);
+total+=CamelCase*3;
+print("not # a comment",total); # retained trailing comment
+print("a \"quote\" and 'apostrophe'", "C:\\tmp");

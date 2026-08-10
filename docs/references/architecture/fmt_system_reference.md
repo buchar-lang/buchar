@@ -43,13 +43,24 @@ rg -n "enum class FmtOpcode|^[ ]+[A-Z][A-Za-z]+,|name == " `
 | `visit_child` | field name | — | Recurse into the named child node |
 | `visit_child_expr` | field name | — | Recurse into the named child, using operator-precedence context |
 | `visit_child_guarded` | field name | keyword prefix | If the field is present: emit keyword prefix + recurse |
+| `visit_node_sequence_guarded` | field name | keyword prefix | If the field is present: emit keyword prefix + walk its direct `NEXT` chain as a block |
 | `visit_sequence` | field name | separator | Walk a `SequenceItemASTNode` chain; emit newline + separator between items |
 | `visit_inline_sequence` | field name | separator token | Walk a `SequenceItemASTNode` chain; emit separator between items, **no newlines** |
+| `visit_node_sequence` | field name | separator, role | Walk a direct node chain through `NEXT`; otherwise matches `visit_sequence` |
+| `visit_inline_node_sequence` | field name | separator token | Walk a direct node chain through `NEXT`; emit separators without newlines |
+| `visit_inline_sequence_as` | field name | separator, variant | Walk a `SequenceItemASTNode` chain using a named context-specific hook |
+| `visit_node_sequence_indented` | field name | — | If a direct `NEXT` chain exists, format it as an indented newline-prefixed block |
 | `emit_identifier` | field name | — | Emit the scalar value of the named field as an identifier |
 | `emit_scalar` | field name | — | Emit the raw scalar value of the named field |
 | `emit_string` | field name | — | Emit the scalar value of the named field as a quoted string |
 | `emit_comments_before` | — | — | Emit any comments attached before this node |
 | `emit_token_if_child` | field name | token text | If the field is present: emit the token text |
+| `emit_token_if_no_child` | field name | token text | If the field is absent: emit the token text |
+| `emit_token_if_scalar` | field name | expected value, token text | If the scalar equals the expected value: emit the token text |
+| `emit_keyword_if_scalar` | field name | expected value, keyword text | If the scalar equals the expected value: emit the case-normalized keyword text |
+| `emit_child_terminator` | field name | — | Emit the named child's declarative hook terminator, if any |
+| `emit_token_if_no_child_and_scalar` | child field | scalar field, expected value, token | Emit a token when the child is absent and the scalar matches |
+| `emit_token_if_children` | first child field | second child field, token | Emit a token when both children are present |
 
 ---
 
@@ -67,9 +78,47 @@ or benefit from newlines between list items (function arguments, array indices, 
 FOR/PRINT inline sequences).
 
 **R3 — No `--language` flag on cut CLI `fmt` commands.**
-`pascalli fmt` and `bubas fmt` have the language hardcoded. The `bucle fmt --language <lang>`
+`buchar fmt`, `pascalli fmt`, and `bubas fmt` have the language hardcoded. The `bucle fmt --language <lang>`
 path is the multi-language entry point. Cut CLI `fmt` commands must never expose `--mode`
 or `--language` flags.
+
+**R4 — Scalar-dependent spelling stays declarative.** Use
+`emit_token_if_scalar` for punctuation and `emit_keyword_if_scalar` for
+keywords whose presence depends on source-shaped scalar metadata. Their JSON
+form is `{ "op": "...", "field": "...", "equals": "...", "value": "..." }`.
+This keeps language policy in `<lang>_fmt.json` instead of adding
+language-specific branches to the generator.
+
+Node hooks may declare a `"terminator"` string. Sequence instructions with
+`"role": "hook_terminator"` emit each item's declared terminator before the
+newline; `emit_child_terminator` provides the same behavior for wrapper nodes.
+This models mixed block/simple statement lists without teaching core which
+language node types self-terminate.
+
+When one AST class has more than one source role, declare named hooks under the
+top-level `variants` object and select one with `visit_inline_sequence_as`.
+Variants are formatting context, not AST types, and keep reused-node spelling
+out of the generator.
+
+**R5 — Declare the expression operator field.** `operatorField` defaults to
+`"oper"` for existing packages. A language whose binary/unary nodes use a
+different scalar name declares it at package top level so `visit_child_expr`
+can preserve precedence. Set `parenthesizeEqualPrecedence` to `true` when a
+source-shaped AST does not retain explicit grouping; this conservatively wraps
+equal-precedence children so formatting cannot change associativity.
+`nodePrecedenceOverrides` supplies node-type ranks when one spelling has more
+than one fixity, such as unary and binary minus.
+
+**R6 — Keep string quoting declarative.** `stringDelimiter` selects the primary
+quote, `alternateStringDelimiter` permits a quote that avoids escaping, and
+`stringEscape` selects `none` or `backslash`. Existing packages retain the
+single-quote/no-escape behavior when these fields are absent.
+
+**R7 — Identifier casing is a language contract.** By default,
+`emit_identifier` follows `keywordCase` for compatibility with
+case-insensitive languages. Case-sensitive languages set
+`preserveIdentifierCase` to `true` so generated hooks emit identifier scalars
+verbatim.
 
 ---
 

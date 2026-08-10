@@ -12,6 +12,8 @@ This page summarizes the current state from the language tree and tests. Treat
   generated hardcoded/dynamic outputs.
 * Lowering package generation from `languages/buchar/lowering/buchar_lower.json`
   with shared and language-owned Tier-C operations.
+* Generated source formatter available through `bucle fmt --language buchar`
+  and the hardcoded `buchar fmt` cut command.
 * Hardcoded and dynamic compile parity harness in `tests/harness/test.py`.
 * Primitive declarations, expressions, calls, control flow, tuples, grouped
   declarations, strings, records and type aliases, function-typed values,
