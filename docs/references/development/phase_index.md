@@ -23,13 +23,14 @@ Codes in use:
 `B0-1`, `B0-2`, `B0-3`, `B0-4`, `B0-5`, `B2-1`, `B2-2`, `B2-3`, `B2-4`,
 `B2-5`, `B2-6`, `B3-1`, `B3-2`, `B3-3`, `B3-4`, `B3-5`, `B3-6/DOCS`, `FS-1`,
 `FS-2`, `FS-3`, `FS-4`, `FS-6`, `FS-7`, `FS-9`, `GR-0`, `GR-1`, `GR-2`,
-`GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`, `HARN-3`, `SYNERR-0`, `SYNERR-1`,
-`SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`,
-`CORE`, `DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `PASCALLI`,
-`SYNERR-T`
+`GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`, `HARN-3`, `OPT-1`, `SYNERR-0`,
+`SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`,
+`SYNERR-5+4`, `CORE`, `DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`,
+`PASCALLI`, `SYNERR-T`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `OPT-1` | 2026-08-07 | `0eece1f8` | middle-end pass pipeline and a purity channel - OptLevel now selects a default<On> Pass… |
 | `HARN-3` | 2026-08-01 | `801eda2d` | unified parallel test harness with campaign and diagnostics support - Replaced the sepa… |
 | `HEAPTRC-B` | 2026-07-27 | `3a745a5d` | Heap-balance check & tracing each leak to its source site (diagnostic regime) - Files c… |
 | `HEAPTRC-A` | 2026-07-27 | `dea3cd82` | heap-balance leak check (--heaptrc, -gh analogue) - Tier A of the HEAPTRC diagnostic re… |
