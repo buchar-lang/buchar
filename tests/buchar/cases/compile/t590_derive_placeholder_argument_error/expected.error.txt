@@ -1,5 +1,0 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t590_derive_placeholder_argument_error\main.bu:14:11: error: 'dual' declares the formal 'U' but the expression derived for it does not mention 'U'. An ignored formal silently discards its argument; if the recipe was given placeholder symbols rather than the model expression, pass the expression instead
-expr {dual(U, x), primal(U, x), pot(U, x, y)} = Legendre(U, x, y);
-----------^

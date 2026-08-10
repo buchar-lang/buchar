@@ -1,0 +1,3 @@
+dual(U, x) = 0   <- 0: U is an opaque symbol
+primal(U, x) = x
+pot(U, x, y) = y * x - U

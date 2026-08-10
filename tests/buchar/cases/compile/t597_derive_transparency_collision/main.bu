@@ -1,0 +1,20 @@
+# BUCHAR/3-7 C1, the sharp half: a hidden parameter whose name COLLIDES with a
+# body local of the recipe. The recipe's own `primal` is 10; the caller's formal
+# is also called `primal`. They never meet -- `Env::subst` is consulted only while
+# walking BODY nodes, and an argument is a term that is already built and is never
+# re-resolved, so a body local cannot capture it.
+#
+# `@log` shows the two apart: the derived expression carries the literal 10 from
+# the recipe's local AND the caller's `primal` as a symbol.
+expr model(u, primal, x) = u * primal + x;
+
+derive L(U, v) -> (o):
+    expr primal = 10.;
+    expr o = @replace(U, v == primal) + v;
+::
+
+expr r(t, primal, x) = L(model(t, primal, x), t);
+
+@log("r(t, primal, x) = " + @text(r(t, primal, x)));
+
+print(r(1., 2., 3.));

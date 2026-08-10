@@ -1,0 +1,1 @@
+slope(t) = k2 * t   <- captures 'k2', not a formal

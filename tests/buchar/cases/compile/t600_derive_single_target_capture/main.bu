@@ -1,0 +1,25 @@
+# BUCHAR/3-7 case study: a symbol reaches the derived expression from the model
+# without being one of the target's formals -- a capture.
+#
+# `slope` declares one formal, `t`, yet its value also depends on `k2`. Capture is
+# the documented contract for an `expr`, and a `derive` is transparent to symbols
+# it does not name, so `k2` arrives here by design rather than by accident.
+#
+# The consequence is real and worth seeing: `k2` is a `var`, so the capture is a
+# LIVE READ of mutable state. The same call returns 10 and then 200 with no formal
+# changing. That is why `@log` matters here -- it shows `k2` standing in the
+# derived expression at compile time, which is the only moment the dependency is
+# visible before it starts moving.
+derive D(U, x) -> (s):
+    expr s = @d[wrt = x](U);
+::
+
+var k2: float = 5.;
+expr model(u, k) = 0.5 * k * u^2.;
+expr slope(t) = D(model(t, k2), t);
+
+@log("slope(t) = " + @text(slope(t)) + "   <- captures 'k2', not a formal");
+
+print(slope(2.));
+k2 = 100.;
+print(slope(2.));

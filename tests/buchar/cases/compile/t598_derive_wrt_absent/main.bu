@@ -1,0 +1,21 @@
+# BUCHAR/3-7 case study: the recipe's variable formal does not occur in the model
+# it is given, so `@d` yields 0.
+#
+# `@d[wrt = q](0.5 * m * v^2.)` is 0 because that IS the derivative -- q does not
+# appear. Applying a general principle to a special case independent of that
+# variable is ordinary physics, so this compiles and runs.
+#
+# `@log` makes the course of the derivation observable. The second line shows the
+# vanishing derivative on its own, which is the signal a programmer wants when a
+# model turns out not to depend on the variable they differentiated by.
+derive Grad(U, x) -> (s):
+    expr s = @d[wrt = x](U) + U;
+::
+
+expr f(m, v) = Grad(0.5 * m * v^2., q);
+
+@log("model             = " + @text(0.5 * m * v^2.));
+@log("d/dq of the model = " + @text(@d[wrt = q](0.5 * m * v^2.)));
+@log("f(m, v) derived   = " + @text(@simplify(f(m, v))));
+
+print(f(2., 3.));
