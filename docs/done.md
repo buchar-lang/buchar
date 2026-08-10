@@ -63,7 +63,7 @@ a local delivery artifact or rebuilt from the tracked 0.3.0 sources.
 
 ## BUCHAR/3-4 - term sort discipline in the Symbolic VM
 
-**Commit:** `pending` (2026-08-10)
+**Commit:** `fd957a60` (2026-08-10)
 
 An audit and a refactor, no new surface. The term algebra now decides which
 operations a kind admits in one place, and adding a `TermKind` is a compile error
