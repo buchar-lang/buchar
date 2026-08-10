@@ -291,16 +291,32 @@ TermPtr integrateImpl(const TermPtr& t, const std::string& var, std::string& err
         return simplify(makeAdd(std::move(summands)));
     }
 
-    switch (t->kind) {
-        case TermKind::Num:
-        case TermKind::Sym:
-            // Unreachable: a Num does not reference the variable and a Sym that
-            // does is the degree-one polynomial. Listed so the switch stays
-            // exhaustive and a new TermKind is a compile error rather than a
-            // silent decline (3-2U will add one).
-            break;
+    // Declined with its own wording rather than through the generic
+    // "no rule for ..." below, which would print the whole listing and suggest
+    // that some rule might one day cover it. Integration is per-expression by
+    // definition; the repair is to pick an element. The rule is now stated
+    // through the shared guard (BUCHAR/3-4) and the sentence is unchanged.
+    if (!requireAlgebraic(t, "cannot integrate a listing; apply '@integrate' to a "
+                             "single expression (use '@part' to select one)", error))
+        return nullptr;
 
-        case TermKind::Add: {
+    struct V {
+        const std::string& var;
+        std::string& error;
+
+        // Unreachable: a Num does not reference the variable and a Sym that
+        // does is the degree-one polynomial. Both fall to the generic decline,
+        // which is what the switch used to reach by breaking. The exhaustiveness
+        // this comment used to claim is now real: visitTerm cannot be satisfied
+        // without every arm, where `/W0` had left `-Wswitch` silent (3-2U).
+        TermPtr noRule(const TermPtr& t) const {
+            error = "no rule for '" + renderText(t) + "' in '" + var + "'";
+            return nullptr;
+        }
+        TermPtr onNum(const TermPtr& t) const { return noRule(t); }
+        TermPtr onSym(const TermPtr& t) const { return noRule(t); }
+
+        TermPtr onAdd(const TermPtr& t) const {
             std::vector<TermPtr> parts;
             parts.reserve(t->args.size());
             for (const auto& summand : t->args) {
@@ -311,27 +327,16 @@ TermPtr integrateImpl(const TermPtr& t, const std::string& var, std::string& err
             return simplify(makeAdd(std::move(parts)));
         }
 
-        case TermKind::Mul:
-            return integrateProduct(t, var, error);
+        TermPtr onMul(const TermPtr& t)  const { return integrateProduct(t, var, error); }
+        TermPtr onPow(const TermPtr& t)  const { return integratePower(t, var, error); }
+        TermPtr onCall(const TermPtr& t) const { return integrateCall(t, var, error); }
 
-        case TermKind::Pow:
-            return integratePower(t, var, error);
-
-        case TermKind::Call:
-            return integrateCall(t, var, error);
-
-        // Declined with its own wording rather than through the generic
-        // "no rule for ..." below, which would print the whole listing and
-        // suggest that some rule might one day cover it. Integration is
-        // per-expression by definition; the repair is to pick an element.
-        case TermKind::Listing:
-            error = "cannot integrate a listing; apply '@integrate' to a single "
-                    "expression (use '@part' to select one)";
-            return nullptr;
-    }
-
-    error = "no rule for '" + renderText(t) + "' in '" + var + "'";
-    return nullptr;
+        // Refused by requireAlgebraic above; present because visitTerm demands
+        // an arm, which is what keeps a future non-algebraic kind from silently
+        // reaching the generic decline instead of its own diagnostic.
+        TermPtr onListing(const TermPtr&) const { return nullptr; }
+    };
+    return visitTerm(t, V{ var, error });
 }
 
 } // namespace

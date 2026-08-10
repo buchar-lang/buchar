@@ -111,38 +111,40 @@ bool matchTerm(const TermPtr& pattern, const TermPtr& subject,
 
     if (pattern->kind != subject->kind) return false;
 
-    switch (pattern->kind) {
-        case TermKind::Num:
-            // Exact comparison: these are compiler-synthesised constants written
-            // in the source, not measurements, and a pattern that meant "near"
-            // would have to say how near.
-            return pattern->number == subject->number;
+    struct V {
+        const TermPtr& subject;
+        const std::set<std::string>& vars;
+        std::map<std::string, TermPtr>& bindings;
 
-        case TermKind::Sym:
-            return pattern->name == subject->name;
-
-        case TermKind::Call:
-            if (pattern->name != subject->name) return false;
+        bool inOrder(const TermPtr& pattern) const {
+            return matchArgsInOrder(pattern->args, subject->args, vars, bindings);
+        }
+        // Exact comparison: these are compiler-synthesised constants written in
+        // the source, not measurements, and a pattern that meant "near" would
+        // have to say how near.
+        bool onNum(const TermPtr& p) const { return p->number == subject->number; }
+        bool onSym(const TermPtr& p) const { return p->name == subject->name; }
+        bool onCall(const TermPtr& p) const {
+            if (p->name != subject->name) return false;
             // A call's arguments are positional, so they match in order however
             // the surrounding sum or product behaves.
-            return matchArgsInOrder(pattern->args, subject->args, vars, bindings);
-
-        case TermKind::Pow:
-            return matchArgsInOrder(pattern->args, subject->args, vars, bindings);
-
-        case TermKind::Add:
-        case TermKind::Mul:
-            return matchUnordered(pattern, subject, vars, bindings);
-
+            return inOrder(p);
+        }
+        bool onPow(const TermPtr& p) const { return inOrder(p); }
+        bool onAdd(const TermPtr& p) const {
+            return matchUnordered(p, subject, vars, bindings);
+        }
+        bool onMul(const TermPtr& p) const {
+            return matchUnordered(p, subject, vars, bindings);
+        }
         // Positional, like a Call's arguments and unlike Add/Mul: a listing is
         // ordered, so `{A, B}` must match `{a, b}` and not `{b, a}`. Routing it
         // through matchUnordered would have made a pattern variable bind to
         // whichever element happened to sort first, which is a wrong match
         // rather than a missed one.
-        case TermKind::Listing:
-            return matchArgsInOrder(pattern->args, subject->args, vars, bindings);
-    }
-    return false;
+        bool onListing(const TermPtr& p) const { return inOrder(p); }
+    };
+    return visitTerm(pattern, V{ subject, vars, bindings });
 }
 
 TermPtr applyRules(const TermPtr& t, const std::vector<Rule>& rules,
@@ -179,19 +181,25 @@ TermPtr applyRules(const TermPtr& t, const std::vector<Rule>& rules,
     // Rebuilt through the plain constructors, which do not normalise. `@replace`
     // changes the shapes its rules name and nothing else; `@simplify` remains
     // the only operator that decides what an expression should look like.
-    switch (t->kind) {
-        case TermKind::Add:  return makeAdd(std::move(args));
-        case TermKind::Mul:  return makeMul(std::move(args));
-        case TermKind::Pow:  return makePow(args[0], args[1]);
-        case TermKind::Call: return makeCall(t->name, std::move(args));
-        // Same correctness point as rewriteBottomUp: the fallthrough returns the
-        // ORIGINAL term, so without this case `@replace` would rewrite a
-        // listing's elements and then throw the result away.
-        case TermKind::Listing: return makeListing(std::move(args));
-        case TermKind::Num:
-        case TermKind::Sym:  break;   // no arguments; handled above
-    }
-    return t;
+    struct V {
+        std::vector<TermPtr>& args;
+        // No arguments; handled above.
+        TermPtr onNum(const TermPtr& t) const { return t; }
+        TermPtr onSym(const TermPtr& t) const { return t; }
+        TermPtr onAdd(const TermPtr&) const { return makeAdd(std::move(args)); }
+        TermPtr onMul(const TermPtr&) const { return makeMul(std::move(args)); }
+        TermPtr onPow(const TermPtr&) const { return makePow(args[0], args[1]); }
+        TermPtr onCall(const TermPtr& t) const {
+            return makeCall(t->name, std::move(args));
+        }
+        // Same correctness point as rewriteBottomUp: the old fallthrough
+        // returned the ORIGINAL term, so without this arm `@replace` would
+        // rewrite a listing's elements and then throw the result away.
+        TermPtr onListing(const TermPtr&) const {
+            return makeListing(std::move(args));
+        }
+    };
+    return visitTerm(t, V{ args });
 }
 
 } // namespace bucle::langs::buchar::symbolic

@@ -1713,6 +1713,138 @@ the value-term fold. Cross-module `derive` export needs one thing —
 exported names — and is unproven ground for `expr` as well: no active case exports
 a symbolic expression across a module boundary today.
 
+### DG-3-Y (RESOLVED 2026-08-10 as option (b)) - making an omitted term-kind arm detectable
+
+**Decision.** Whether BUCHAR/3-4's Stage 3 changes a warning setting, and for which
+translation units. Raised with the Stage 1 audit in hand, as the phase required.
+
+**What measurement changed.** Two numbers, both run rather than read.
+
+Shadowing `symbolic_term.hpp` with one extra enumerator and recompiling the seven
+symbolic units with `-Wswitch` flagged **17 of the 19** switches over a term kind.
+The two it missed carry a `default:`, and one of them is load-bearing:
+`canonicalKey`'s key builder emitted `"C" + name + "("` for anything it did not
+recognise, so a new kind would have been keyed **as a `Call`** — acquiring a
+stable atom identity, and being reordered and collected by `@simplify` and `Poly`
+like any opaque atom. For an absorbing kind such as 3-2U's `Undefined` that is
+exactly the silent wrong answer the kind exists to signal. The cheapest option
+therefore failed on the case the phase was opened for.
+
+Then the option itself was tested. `/W0` is set globally by
+`BUCLE_SILENCE_WARNINGS`, and clang-cl maps it to `-w`. Appending `-Wswitch`,
+`/W3`, or `-Wno-everything -Wswitch` after it produced **zero** warnings in every
+case: suppression wins regardless of flag order. Option (a) was not a targeted
+flag at all — it required defeating a directory-scope `add_compile_options`.
+
+- **(a) `-Wswitch` for the symbolic units.** Blocked as above, and 17/19 even if
+  unblocked. Rejected on both counts.
+- **(b, chosen) A `visitTerm` dispatcher** whose signature cannot be satisfied
+  without every kind. Needs no build change, and covers all 19 — including the
+  two `default:` sites, because converting them removes the `default:`. The
+  enumeration then exists once, in the header, and a new `TermKind` fails to
+  compile there until it is handled.
+- **(c) A static assertion tying a kind count to each switch.** Cheap and
+  build-neutral, but it only forces a human to revisit each site; it does not
+  prove the site handles the kind, and it would have left `canonicalKey`'s
+  `default:` free to mis-key.
+
+Resolution: **(b)**. The invariant it buys is stateable and checkable — *no
+`switch` over `TermKind` exists outside `visitTerm`* — which is stronger than any
+warning setting and does not depend on how the project is configured.
+
+**What Stage 1 also settled, without a gate.** The `TermKind` declaration claimed
+*"every arithmetic site below rejects it explicitly."* It does not: the algebra
+handles `Listing` in eleven places with real arms and refuses it in four, two of
+which `containsListing` already centralised. All 53 kind comparisons are
+structural pattern tests encoding no rule. The central predicate was built as
+specified regardless, so 3-5's `String` and 3-2U's `Undefined` have one place to
+state their sort — but the exposure the phase was opened for was in the switches,
+not in the guards.
+
+### DG-3-AA (RESOLVED 2026-08-10 as option A, plus a second half) - unapplied function parameters of a `derive`
+
+**Decision.** Whether a `derive` may take a genuinely unapplied function
+parameter. Re-homed here by DG-3-W(A), which closed by refusing a bare `expr`
+reference in ordinary call position and reasoned that `derive` "needs a construct
+that knows the arity it binds — a typed `expr` parameter". 3-3 did not deliver
+that: `derive` formals are bare untyped names.
+
+**What measurement changed.** The gate presumed the caller must choose between a
+placeholder spelling that yields a silent zero and an applied spelling that
+couples on the callee's formal names. Neither premise survived:
+
+```buchar
+derive D(U, x) -> (d):
+    expr d = @d[wrt = x](U);
+::
+expr model(u, k) = 0.5 * k * u^2.;
+expr slope(t, k2) = D(model(t, k2), t);       # 84 at (2., 42.)
+```
+
+Applying the model **at the call site** removes the coupling entirely: `model`'s
+formal `u` is bound positionally, so `t` need not match it. Hidden parameters the
+recipe never sees (`k2`) pass through untouched, and so do symbols colliding with
+a body local or with the derive's own formal — an argument is already a term, and
+`Env::subst` is consulted only while walking body ASTs, so nothing re-resolves it.
+Re-application at a different point, the one case that seemed to require a
+callable `U`, is `@replace` on the applied term: a forward-difference recipe
+compiles and returns 6.001.
+
+The two candidate mechanisms are therefore both unnecessary:
+
+- **(A, chosen) The applied form is the calling convention.** No compiler change,
+  no new `TermKind`, no dependency on 3-4. A model parameter is passed as the
+  model expression; the body consumes it as a plain term. Note that `U` and `U(x)`
+  in the body are mutually exclusive — a term in callee position builds an opaque
+  `Call` and `@d` then reports `'U' has no symbolic derivative`.
+- **(B) Bind the declaration and let the body apply it** — `D(model, t)` with
+  `U(x)` in the body. Implementable and cheap (one `name → SymbolicDecl*` map on
+  `Env`; `inlineDeclaration` already checks arity), but it buys ergonomics rather
+  than capability once (A) is understood. Binding the *inlined term* instead
+  would reintroduce DG-3-W's spelling coupling and its silent zero.
+- **(C) Symbolic derivatives of unknown functions** — `d(U(x))/dx` as a term. A
+  `TermKind` addition behind 3-4, touching `@solve`, `@simplify` and rendering.
+  It also produces a result that **cannot be lowered**: a term containing `dU/dx`
+  needs a second substitution step that does not exist and is not scoped. Left
+  open as its own question, not folded in here.
+
+**The gate was asking the wrong question.** Not *what a parameter may be* — the
+applied form already carries arbitrary hidden parameters — but *what a recipe may
+require of one*. That is BUCHAR/3-7, which states transparency, gives the recipe
+an occurrence obligation over its variable formals, and closes the binding-site
+check that reaches only group targets today.
+
+#### DG-3-AA(b) - does a derive-bound target forbid capture?
+
+Raised by the same analysis and resolved with it. `checkTargetFormals` rejects a
+free symbol that the target's formals do not name, but it runs only for group
+bindings; a single-target binding is unchecked, and the leaked symbol is a live
+read of mutable state rather than a frozen constant — `slope(2.)` returns 10, then
+200 after an unrelated `var` is assigned.
+
+Extending the check is not mechanical, because the identical program with no
+`derive` behaves the same way and `language_contract.md` documents that as
+intended: *"free names that are not formals are captures … the documented contract
+rather than a defect."*
+
+- **(i) Capture is legal everywhere.** Then the group rule is the anomaly and
+  should go. Consistent, but discards a check that catches a real mistake.
+- **(ii, chosen) A derive-bound target forbids capture; ordinary `expr` keeps
+  it.** The distinguishing fact is **authorship**. `expr slope(t) = k2 * t;` types
+  `k2` deliberately; a term a `derive` produced can carry symbols the programmer
+  never typed, from a recipe body in another module. Capture-by-accident is a
+  different event from capture-by-intent, and requiring a derive-bound target to
+  name every free symbol keeps its declared arity honest.
+- **(iii) Warn rather than error.** Preserves both readings, but a warning is not
+  a check in a `/W0` build, and this repository treats a silent wrong answer as
+  the worst class.
+
+One correction to the rule's own comment, which claims the leaked symbol "would be
+resolved at the use site as whatever happens to carry that name there": a
+shadowing `let` inside a `def` does **not** redirect it. The capture binds to the
+definition site's storage, as the contract says; the variability comes from
+mutation, not from lexical shadowing.
+
 ## Domain renumbering (2026-07-07)
 
 Planned phases were regrouped by domain; phases already committed keep their
