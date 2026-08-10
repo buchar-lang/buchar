@@ -1,0 +1,2 @@
+model(u, k)   = 0.5 * k * u^2
+slope(t, k2)  = k2 * t   <- 'k2' passed through

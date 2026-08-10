@@ -581,14 +581,43 @@ of an output, not where the outputs bind. Several outputs bind an `expr` group
 whose brace carries its established meaning: a listing of declaration targets bound
 elementwise to a listing of expressions.
 
-**A model parameter is passed as the model expression, never as a placeholder
-symbol.** A bare symbol is an opaque atom with no dependence on anything, so
-differentiating one yields zero. Each target's formals must therefore agree with
-its own expression in both directions: every symbol left in the expression must be
-one of the formals, and every formal must appear in the expression. The second
-direction is what turns the placeholder mistake into a diagnostic instead of a
-silent zero, and it is why a target lists only the formals its own expression needs
-rather than repeating the recipe's signature.
+**A `derive` is transparent to symbols it does not name.** Every free symbol of an
+argument term that no formal binds passes through the recipe unchanged and arrives
+in the outputs, where it becomes one of the target's formals and the caller
+supplies it. A hidden model parameter therefore needs no mention in the recipe:
+`expr slope(t, k2) = D(model(t, k2), t);` receives `k2` although `D(U, x)` never
+names it. Transparency is exact and survives a collision: an argument is a term
+that is already built and is never re-resolved, so neither a body local of the
+recipe nor the recipe's own formal can capture a symbol of the same spelling.
+
+**A model parameter is normally passed as the model expression rather than as a
+placeholder symbol.** A bare symbol is an opaque atom with no dependence on
+anything, so differentiating one yields zero. This is guidance, not a rule: the
+language does **not** require a target's formals and its derived expression to
+agree in either direction. A derived expression may omit a formal, and it may
+carry a symbol no formal binds.
+
+Neither is made an error, and that is deliberate. Applying a general recipe to a
+special case
+legitimately produces an expression that does not mention a formal — a model that
+turns out not to depend on the variable differentiated by gives zero because that
+*is* the derivative — and the placeholder mistake has exactly the same shape as
+that legitimate case. Since no predicate separates them, rejecting either would
+make a large class of correct numerical modelling uncompilable.
+
+**Verification is the programmer's, through `@log`.** A recipe's course is meant to
+be watched rather than constrained: `@log("f = " + @text(f(m, v)));` prints the
+derived expression while compiling, so a vanished term, an ignored formal, or a
+captured symbol is visible at the moment it is produced instead of surfacing as a
+puzzling run-time number.
+
+```buchar
+@log("slope(t) = " + @text(slope(t)));   # slope(t) = k2 * t
+```
+
+A capture is worth watching for one specific reason: if the captured name is a
+`var`, the dependency is a **live read** of mutable state, so the same call can
+return one value and then another with no formal changing.
 
 A recipe takes its variables through the computed operator form (`@d[wrt = x]`,
 `@solve[wrt = x]`). The bare form names a literal symbol, which inside a recipe is

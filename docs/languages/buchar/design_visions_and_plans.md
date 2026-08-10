@@ -1845,6 +1845,51 @@ shadowing `let` inside a `def` does **not** redirect it. The capture binds to th
 definition site's storage, as the contract says; the variability comes from
 mutation, not from lexical shadowing.
 
+#### DG-3-AA(b) REVISED 2026-08-10 - the agreement rule is withdrawn entirely
+
+Option (ii) was implemented in BUCHAR/3-7 and reversed on review, before the phase
+was committed. The rule is withdrawn in **both** directions and for **every**
+binding form, including the group bindings 3-3 shipped it for. What replaces it is
+not a weaker check but a different mechanism: `@log`.
+
+**Why (ii) failed.** It criminalised correct physics. `@d[wrt = q](0.5*m*v^2.)` is
+`0` because that *is* the derivative, and `expr f(a) = 5.;` is a constant function;
+both are what happens when a general recipe is applied to a special case that does
+not depend on the variable, which is ordinary numerical modelling rather than a
+mistake. The rule made a large class of such programs uncompilable.
+
+**And it could not have been narrowed.** The placeholder trap the rule was built
+for — a bare symbol passed where the model expression belonged — and the legitimate
+special case are *structurally identical*: both produce a constant term with dead
+formals. No predicate separates them. A language that cannot tell them apart must
+reject neither.
+
+**The rejection of (iii) rested on a category error.** "A warning is not a check in
+a `/W0` build" conflates two layers: `/W0` comes from `BUCLE_SILENCE_WARNINGS` and
+governs clang-cl compiling the BUCHAR compiler's own C++ (the DG-3-Y measurement),
+and has nothing to do with whether the BUCHAR compiler can warn a BUCHAR
+programmer. Option (iii) was discarded on a premise that does not hold.
+
+Warnings remain the honest home for this, and are **not** available: `SemDiagnostic`
+carries no severity field and every entry in `sem.errors` is fatal at four sites,
+so BUCHAR has no non-fatal diagnostic channel at all. Adding one is BUCLE core work
+plus a harness golden channel for a case that compiles yet emits text. Until then
+the situations are observed, not diagnosed.
+
+**What the phase delivers instead.** `@log` — designed for exactly this — makes a
+derivation's course inspectable at compile time, and the harness already asserts it
+through `expected.compile_log.txt`. Each situation the rule used to reject is now a
+case study whose log output is a golden:
+
+```buchar
+@log("slope(t) = " + @text(slope(t)));   # slope(t) = k2 * t
+```
+
+t590, t596-t600 lock the accepted behaviour together with the log line that reveals
+it. Verification moved from a rule the compiler imposes to a signal the programmer
+asks for, which is what `@log` was designed for and is why the phase's purpose
+survives its reversal.
+
 ## Domain renumbering (2026-07-07)
 
 Planned phases were regrouped by domain; phases already committed keep their

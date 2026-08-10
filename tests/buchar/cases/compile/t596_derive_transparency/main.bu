@@ -1,0 +1,19 @@
+# BUCHAR/3-7 C1: a `derive` is TRANSPARENT to symbols it does not name. `k2` is a
+# hidden model parameter -- the recipe never mentions it, `@d` differentiates past
+# it, and it arrives unchanged in the target's formals, where the caller supplies
+# it. The property held since 3-3 but was stated nowhere and covered by no case.
+#
+# `@log` is what makes transparency checkable rather than assumed: the derived
+# expression is printed at compile time, and `k2` is visibly still in it.
+derive D(U, x) -> (s):
+    expr s = @d[wrt = x](U);
+::
+
+expr model(u, k) = 0.5 * k * u^2.;
+expr slope(t, k2) = D(model(t, k2), t);
+
+@log("model(u, k)   = " + @text(model(u, k)));
+@log("slope(t, k2)  = " + @text(slope(t, k2)) + "   <- 'k2' passed through");
+
+let k3: float = 42.;
+print(slope(2., k3));

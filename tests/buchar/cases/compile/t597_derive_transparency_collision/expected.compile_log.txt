@@ -1,0 +1,1 @@
+r(t, primal, x) = 10 * primal + x + t

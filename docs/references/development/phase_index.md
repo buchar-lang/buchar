@@ -90,7 +90,7 @@ Codes in use:
 `1-10`, `1a`, `1b`, `1c`, `1d`, `1e`, `2`, `2a`, `3-0`, `3-1`, `3-2A`,
 `3-2B`, `3-2C`, `3-2D`, `3-2E`, `3-2E1 follow-up`, `3-2F`, `3-2G`, `3-2H`,
 `3-2I`, `3-2J`, `3-2K`, `3-2L`, `3-2P`, `3-2R`, `3-2S`, `3-2T`, `3-2V(a)`,
-`3-2V(c)`, `3-2W`, `3-2X`, `3-3`, `3-4`, `5-1`, `5-1b`, `5-2`, `5-3a`,
+`3-2V(c)`, `3-2W`, `3-2X`, `3-3`, `3-4`, `3-7`, `5-1`, `5-1b`, `5-2`, `5-3a`,
 `5-3b`, `5-4`, `5-5`, `5-6`, `5-7`, `5-7B`, `5-11a`, `5-11b-S0-1a`,
 `5-11b-S1b1`, `5-11b-S2`, `5-11b-S3`, `5-11b-S4`, `5-11c G1+G1b`,
 `5-11c G7+G3`, `5-11c-G1a`, `5-11D`, `5-11E`, `5-12`,
@@ -112,6 +112,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `3-7` | 2026-08-10 | pending | The `derive` argument contract: transparency, and `@log` instead of a rule |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `FMT-COMMAND` | 2026-08-10 | `485443e6` | Add Buchar source formatter and CLI integration - Add the generated BUCHAR formatter to… |
 | `3-4` | 2026-08-10 | `fd957a60` | term sort discipline in the Symbolic VM - Stage 1's audit contradicted the phase's prem… |
@@ -388,7 +389,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-10 | `cba0871b` | record BUCHAR/3-4 commit hash, regenerate index |
+| `—` | 2026-08-10 | `e1abce91` | record codex/BUCHAR/FMT-COMMAND commit hash, regenerate index |
 | `UPDATE-12` | 2026-08-06 | `5130ad2c` | documentation contracts for AI guides and work tracking - Add the language AI guide aut… |
 | `SANDBOX-REFACTOR` | 2026-08-04 | `cf6d3d80` | development and Git safety rules for the multi-worktree workspace |
 | `Languages` | 2026-05-23 | `6c49cda5` | Skeletons and materialization of the complete language reference for PASCALLI and BUBAS |

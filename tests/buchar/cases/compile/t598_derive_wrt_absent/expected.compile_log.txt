@@ -1,0 +1,3 @@
+model             = 0.5 * m * v^2
+d/dq of the model = 0
+f(m, v) derived   = 0.5 * v * v * m

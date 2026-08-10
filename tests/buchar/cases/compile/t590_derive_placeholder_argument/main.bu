@@ -1,0 +1,25 @@
+# BUCHAR/3-7 case study: a model parameter passed as a bare PLACEHOLDER symbol
+# rather than as the model expression. `differentiate` returns 0 for every symbol
+# but the variable, so `@d[wrt = x](U)` over two free symbols is 0.
+#
+# This is NOT an error. It is the correct derivative of an opaque atom, and the
+# same shape arises legitimately whenever a general recipe is applied to a special
+# case. BUCHAR cannot distinguish the two -- both give a constant term with unused
+# formals -- so it rejects neither (DG-3-AA revisited).
+#
+# `@log` is how the programmer tells them apart. It reports what the recipe
+# actually derived, at compile time, so a 0 that was not intended is visible at
+# the moment it is produced rather than as a puzzling run-time answer.
+derive Legendre(U, x, y) -> (dual, primal, potential):
+    expr dual      = @d[wrt = x](U);
+    expr primal    = x;
+    expr potential = y * x - U;
+::
+
+expr {dual(U, x), primal(U, x), pot(U, x, y)} = Legendre(U, x, y);
+
+@log("dual(U, x) = " + @text(dual(U, x)) + "   <- 0: U is an opaque symbol");
+@log("primal(U, x) = " + @text(primal(U, x)));
+@log("pot(U, x, y) = " + @text(pot(U, x, y)));
+
+print(dual(1., 2.));

@@ -1,0 +1,18 @@
+# BUCHAR/3-7: the check that SURVIVES. The withdrawn coverage rule used to report
+# `k` here as "not one of q's formals". That rule is gone -- a symbol reaching a
+# derived expression from the model is transparency, not an error (t600).
+#
+# `k` is still rejected, by the ordinary unknown-identifier check, and for the
+# stronger reason: `k` is not declared anywhere in the program. That is a genuine
+# mistake at any position, symbolic or not, and it is unaffected by 3-7.
+#
+# The distinction matters. A DECLARED symbol captured into a derived expression
+# compiles (t600); an UNDECLARED one does not, here.
+derive D(U, x, y) -> (a, b):
+    expr a = @d[wrt = x](U);
+    expr b = y * x;
+::
+
+expr {p(m, v), q(m, v)} = D(0.5 * m * v^2., v, k);
+
+print(p(1., 2.));

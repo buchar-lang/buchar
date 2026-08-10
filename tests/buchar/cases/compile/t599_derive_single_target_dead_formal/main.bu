@@ -1,0 +1,19 @@
+# BUCHAR/3-7 case study: the derived expression does not mention the target's
+# formal, so the argument does not affect the result.
+#
+# `expr f(a) = 5.;` is a constant function, and there is nothing wrong with it.
+# A recipe written for the general case may collapse to a constant in a special
+# case, and f(anything) = 5 is then the right answer, not a mistake.
+#
+# `@log` is what makes it verifiable: the derived form is printed at compile time,
+# so a programmer who did NOT expect a constant sees it immediately.
+derive P(U) -> (o):
+    expr o = 5.;
+::
+
+expr f(a) = P(a);
+
+@log("f(a) = " + @text(f(a)) + "   <- independent of 'a'");
+
+print(f(7.));
+print(f(1000.));

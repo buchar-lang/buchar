@@ -4285,49 +4285,26 @@ std::unique_ptr<BaseASTNode> expandDeriveCall(const BaseASTNode& call,
     return astFromTerm(outs.front(), S);
 }
 
-// Does the expression for target `name` and its declared formals agree?
-// (BUCHAR/3-3, DG-5-J J2.)
+// BUCHAR/3-7 (DG-3-AA revisited, 2026-08-10): `checkTargetFormals` stood here and
+// required a target's formals and its derived term to agree in both directions.
+// The rule is WITHDRAWN, in both directions and for every binding form.
 //
-// Both directions are checked, and the second is the load-bearing one. The
-// specification originally also demanded "a subset of the derive's formals, in
-// order"; that clause presumed the placeholder calling form and is inapplicable to
-// the working one — in `expr {p_m(m, v)} = Legendre(0.5*m*v^2., v, p, ...)` the
-// target's formals are the free symbols of the MODEL, not of the recipe, so there
-// is nothing to be a subset of. What remains is agreement between a target's
-// formals and its own term:
+// It could not distinguish a modelling mistake from ordinary physics. Applying a
+// general recipe to a special case legitimately produces a result that does not
+// mention a formal — `@d[wrt = q](0.5*m*v^2.)` is 0 because that IS the
+// derivative, and a constant model is a constant. Both were reported as errors,
+// which made a large class of correct numerical modelling uncompilable.
 //
-//   coverage    — a symbol in the term that no formal binds would be resolved at
-//                 the use site as whatever happens to carry that name there.
-//   no dead     — a formal the term never mentions silently discards its argument.
-//                 This is the direction that catches the placeholder mistake:
-//                 `Legendre(U, x, p)` with `dual(U, x)` differentiates the symbol
-//                 U by the symbol x, yields 0, and leaves both formals unused —
-//                 so it becomes a diagnostic instead of a silent zero.
-bool checkTargetFormals(const BaseASTNode& at, const std::string& name,
-                        const std::vector<std::string>& formals,
-                        const TermPtr& term, VM& C) {
-    std::set<std::string> used;
-    collectSymbols(term, used);
-    const std::set<std::string> declared(formals.begin(), formals.end());
-
-    for (const std::string& s : used)
-        if (!declared.count(s)) {
-            C.error(at, "the expression derived for '" + name + "' mentions '" + s +
-                        "', which is not one of its formals; add it to '" + name +
-                        "(...)' so the caller supplies it");
-            return false;
-        }
-    for (const std::string& f : formals)
-        if (!used.count(f)) {
-            C.error(at, "'" + name + "' declares the formal '" + f + "' but the "
-                        "expression derived for it does not mention '" + f +
-                        "'. An ignored formal silently discards its argument; if "
-                        "the recipe was given placeholder symbols rather than the "
-                        "model expression, pass the expression instead");
-            return false;
-        }
-    return true;
-}
+// The two shapes are structurally identical, so no predicate separates them: the
+// placeholder mistake (a bare symbol passed where the model expression belonged)
+// and the legitimate special case both yield a constant term with dead formals.
+// A language that cannot tell them apart must not reject either.
+//
+// The behaviour is now locked as accepted, with the reasoning, by t590, t591 and
+// t598-t600. Restoring it as a WARNING remains open and is the honest home for
+// it, but BUCLE has no warning channel: `SemDiagnostic` carries no severity and
+// every entry in `sem.errors` is fatal at four sites. That is core work, tracked
+// separately.
 
 // Expand `expr {t1(..), t2(..), ...} = <derive call>;` into N ordinary `expr`
 // declarations (BUCHAR/3-3, Layer 4).
@@ -4377,13 +4354,7 @@ bool expandExpressionGroup(BaseASTNode& parent, const std::string& field,
     std::vector<std::string> names;
     for (std::size_t i = 0; i < targets.size(); ++i) {
         const std::string name = declaredName(*targets[i]);
-        std::vector<std::string> formals;
-        for (const BaseASTNode* f = childOf(*targets[i], "FORMALS"); f;
-             f = childOf(*f, "NEXT"))
-            formals.push_back(scalarOf(*f, "name"));
 
-        if (!checkTargetFormals(*targets[i], name, formals, expanded[i], C))
-            return false;
         if (const TermPtr bad = nonFiniteIn(expanded[i])) {
             C.error(*targets[i], "'" + name + "' derived a non-finite value (" +
                                  numText(bad->number) + ")");
