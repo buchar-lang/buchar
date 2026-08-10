@@ -1,27 +1,26 @@
 # BUCHAR syntax-highlighting smoke sample
 
-module example;
-
-type Point = record:
-    x: float = 0.0;
-    y: float = 0.0;
-::
+type Direction = enum[North, East, South, West];
 
 # Runtime code: typed function and ordinary executable calls.
-def distance2(p: Point) -> float:
-    let dx := p.x;
-    let dy := p.y;
-    return dx * dx + dy * dy;
+def distance2(x: float, y: float) -> float:
+    return x * x + y * y;
 ::
 
-# Compile-time code: untyped symbolic declarations and Symbolic VM operators.
-expr square(x) = x * x;
-expr slope(x) = @simplify(@d[x](square));
-@log[tag="symbolic"](@text(slope(3.0)));
+# Compile-time code: a recipe, grouped outputs, and a symbolic listing.
+derive Gradient(U, x, y) -> (dx, dy):
+    expr dx = @d[wrt = x](U);
+    expr dy = @d[wrt = y](U);
+::
 
-var p: Point = Point(x=3.0, y=4.0);
-if distance2(p) > 10.0:
-    print("far");
+expr energy(x, y) = x * x + y * y;
+expr {gx(x), gy(y)} = Gradient(energy(x, y), x, y);
+expr gradient(x, y) = {gx(x), gy(y)};
+@log[tag="symbolic"](@text(gradient(3.0, 4.0)));
+
+var heading: Direction = East;
+if distance2(3.0, 4.0) > 10.0:
+    print("far", ord(heading));
 else:
     print("near");
 ::

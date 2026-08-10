@@ -14,6 +14,12 @@
       "include": "#strings"
     },
     {
+      "include": "#enum-declarations"
+    },
+    {
+      "include": "#derive-declarations"
+    },
+    {
       "include": "#symbolic-declarations"
     },
     {
@@ -131,8 +137,123 @@
         }
       ]
     },
+    "enum-declarations": {
+      "patterns": [
+        {
+          "name": "meta.declaration.type.enum.buchar",
+          "begin": "\\b(enum)(\\s*)(\\[)",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.enum.buchar"
+            },
+            "3": {
+              "name": "punctuation.section.enum.begin.buchar"
+            }
+          },
+          "end": "\\]",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.enum.end.buchar"
+            }
+          },
+          "patterns": [
+            {
+              "name": "constant.other.enum.buchar",
+              "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
+            },
+            {
+              "name": "punctuation.separator.enum.buchar",
+              "match": ","
+            }
+          ]
+        }
+      ]
+    },
+    "derive-declarations": {
+      "patterns": [
+        {
+          "name": "meta.declaration.function.symbolic.derive.buchar",
+          "begin": "\\b(derive)(\\s+)([A-Za-z_][A-Za-z0-9_]*)",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.directive.symbolic.buchar"
+            },
+            "3": {
+              "name": "entity.name.function.preprocessor.symbolic.buchar"
+            }
+          },
+          "end": "(?=\\s*:)|$",
+          "patterns": [
+            {
+              "name": "keyword.operator.arrow.buchar",
+              "match": "->"
+            },
+            {
+              "name": "variable.parameter.symbolic.buchar",
+              "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
+            },
+            {
+              "name": "punctuation.separator.parameters.buchar",
+              "match": ","
+            },
+            {
+              "name": "punctuation.definition.parameters.begin.buchar",
+              "match": "\\("
+            },
+            {
+              "name": "punctuation.definition.parameters.end.buchar",
+              "match": "\\)"
+            }
+          ]
+        },
+        {
+          "name": "keyword.control.directive.symbolic.buchar",
+          "match": "\\bderive\\b"
+        }
+      ]
+    },
     "symbolic-declarations": {
       "patterns": [
+        {
+          "name": "meta.declaration.group.symbolic.buchar",
+          "begin": "\\b(expr)(\\s*)(\\{)",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.directive.symbolic.buchar"
+            },
+            "3": {
+              "name": "punctuation.section.listing.begin.symbolic.buchar"
+            }
+          },
+          "end": "\\}",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.listing.end.symbolic.buchar"
+            }
+          },
+          "patterns": [
+            {
+              "name": "entity.name.function.preprocessor.symbolic.buchar",
+              "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b(?=\\s*\\()"
+            },
+            {
+              "name": "variable.parameter.symbolic.buchar",
+              "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
+            },
+            {
+              "name": "punctuation.separator.parameters.buchar",
+              "match": ","
+            },
+            {
+              "name": "punctuation.definition.parameters.begin.buchar",
+              "match": "\\("
+            },
+            {
+              "name": "punctuation.definition.parameters.end.buchar",
+              "match": "\\)"
+            }
+          ]
+        },
         {
           "name": "meta.declaration.function.symbolic.buchar",
           "begin": "\\b(expr)(\\s+)([A-Za-z_][A-Za-z0-9_]*)(\\s*)(\\()",
@@ -163,6 +284,17 @@
               "match": ","
             }
           ]
+        },
+        {
+          "match": "\\b(expr)(\\s+)([A-Za-z_][A-Za-z0-9_]*)(?=\\s*=)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.directive.symbolic.buchar"
+            },
+            "3": {
+              "name": "entity.name.function.preprocessor.symbolic.buchar"
+            }
+          }
         },
         {
           "name": "keyword.control.directive.symbolic.buchar",
@@ -283,7 +415,7 @@
         },
         {
           "name": "storage.type.declaration.buchar",
-          "match": "\\b(?:let|var|def|type|record|basedim|dim|unit|prefix|using|rules|rule|initialization|finalization)\\b"
+          "match": "\\b(?:let|var|def|type|record|enum|basedim|dim|unit|prefix|using|rules|rule|initialization|finalization)\\b"
         },
         {
           "name": "storage.modifier.reference.buchar",
@@ -339,7 +471,7 @@
       "patterns": [
         {
           "name": "support.function.builtin.buchar",
-          "match": "\\b(?:print|input|int|float|str|bool|len|concat|copy|pos|insert|delete|sqrt|sin|cos|tan|exp|ln|log10|expm1|log1p|abs|min|max|round|floor|ceil|trunc|range)\\b(?=\\s*\\()"
+          "match": "\\b(?:print|input|int|float|str|bool|len|concat|copy|pos|insert|delete|sqrt|sin|cos|tan|exp|ln|log10|expm1|log1p|abs|min|max|round|floor|ceil|trunc|ord|pred|succ|range)\\b(?=\\s*\\()"
         }
       ]
     },
@@ -412,6 +544,14 @@
         {
           "name": "punctuation.section.group.end.buchar",
           "match": "\\)|\\]"
+        },
+        {
+          "name": "punctuation.section.listing.begin.symbolic.buchar",
+          "match": "\\{"
+        },
+        {
+          "name": "punctuation.section.listing.end.symbolic.buchar",
+          "match": "\\}"
         }
       ]
     }

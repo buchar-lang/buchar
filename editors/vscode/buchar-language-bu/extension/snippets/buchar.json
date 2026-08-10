@@ -40,12 +40,35 @@
     ],
     "description": "Insert a BUCHAR record type declaration"
   },
+  "Enumeration type": {
+    "prefix": "enum",
+    "body": [
+      "type ${1:Name} = enum[${2:First}, ${3:Second}];"
+    ],
+    "description": "Insert a BUCHAR enumeration type declaration"
+  },
   "Symbolic expression": {
     "prefix": "expr",
     "body": [
       "expr ${1:name}(${2:x}) = ${3:body};"
     ],
     "description": "Insert a compile-time symbolic expression declaration"
+  },
+  "Symbolic derivation recipe": {
+    "prefix": "derive",
+    "body": [
+      "derive ${1:Name}(${2:U}, ${3:x}) -> (${4:result}):",
+      "    expr ${4:result} = ${5:@d[wrt = x](U)};",
+      "::"
+    ],
+    "description": "Insert a compile-time BUCHAR derive declaration"
+  },
+  "Symbolic listing": {
+    "prefix": "listing",
+    "body": [
+      "{${1:first}, ${2:second}}"
+    ],
+    "description": "Insert a compile-time symbolic listing"
   },
   "Symbolic derivative": {
     "prefix": "@d",
