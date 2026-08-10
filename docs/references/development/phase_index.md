@@ -103,14 +103,15 @@ Codes in use:
 `DYNARRAYVALUEINIT-B5`, `FS-5`, `PU-G1`, `RET-2`, `RET-3`, `RET-3b`, `SEX-1`,
 `SEX-3`, `SEX-4`, `SEX-5`, `AGGFIX`, `AGGREGATEVALUECOPY`, `ARRAYDIMCONST`,
 `BUBAS`, `CORE`, `CORE+`, `DECL`, `DIM`, `DOCS`, `DYNARRAYVALUEINIT-A`,
-`GRAMMAR`, `LISTCONSISTENCYFIX+AGGREGATEVALUECOPY`, `LISTLITERALINIT`,
-`LOWER`, `MATCH`, `MB`, `PASCALLI`, `PU-B`, `PU-C`, `PU-D`, `PU-E`, `PU-F`,
-`PU-G`, `PU-H + BUCLE/AST`, `PU-I`, `PU/A`, `SEM`, `STDLIB+DOCS`,
-`SV-FUNCTYPE`, `SV-RESERVED`, `SV-UNRESOLVED`, `SYN-IFELSE`, `TESTS`,
-`TUPLEFIX`, `TUPLELITERALTYPING`, `UNDECLUNKNIDENTFIX`
+`FMT-COMMAND`, `GRAMMAR`, `LISTCONSISTENCYFIX+AGGREGATEVALUECOPY`,
+`LISTLITERALINIT`, `LOWER`, `MATCH`, `MB`, `PASCALLI`, `PU-B`, `PU-C`,
+`PU-D`, `PU-E`, `PU-F`, `PU-G`, `PU-H + BUCLE/AST`, `PU-I`, `PU/A`, `SEM`,
+`STDLIB+DOCS`, `SV-FUNCTYPE`, `SV-RESERVED`, `SV-UNRESOLVED`, `SYN-IFELSE`,
+`TESTS`, `TUPLEFIX`, `TUPLELITERALTYPING`, `UNDECLUNKNIDENTFIX`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `FMT-COMMAND` | 2026-08-10 | pending | Source formatter and CLI integration |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `3-3` | 2026-08-10 | `bee82f1b` | derive replayed by the Symbolic VM (steps 4-9, in-module) Completes 3-3 in-module. `run… |
 | `3-2R` | 2026-08-07 | `01bf469b` | statement splicing - `@compile` closed by measurement - DG-3-J(a) resolved by running i… |
@@ -400,7 +401,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `PACKAGES-UPDATE2` | 2026-08-10 | pending | BUCHAR enum, derive, and listing highlighting |
+| `PACKAGES-UPDATE2` | 2026-08-10 | `4bd0b68b` | update BUCHAR VS Code syntax package |
 | `PACKAGES` | 2026-06-15 | `73f3fc5e` | Licence update |
 | `BUCHAR-LANGUAGE-BU` | 2026-06-15 | `81b10006` | New Buchar language highlighting extension |
 | `BUCLE-GRAMMAR-BGSYN` | 2026-06-15 | `3bec449f` | Revised BGSYN highlighting extension |

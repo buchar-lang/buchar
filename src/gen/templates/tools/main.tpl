@@ -3,6 +3,7 @@
 #include "../commands/lex_command.hpp"
 #include "../commands/parse_command.hpp"
 #include "../commands/compile_command.hpp"
+{{FMT_INCLUDE}}
 #include "../commands/run_command.hpp"
 
 #include <cstdio>
@@ -16,6 +17,7 @@ static void register_all(Registry& reg) {
   reg.add("lex",     &make_lex_command);
   reg.add("parse",   &make_parse_command);
   reg.add("compile", &make_compile_command);
+{{FMT_REGISTER}}
   reg.add("run",     &make_run_command);
 }
 

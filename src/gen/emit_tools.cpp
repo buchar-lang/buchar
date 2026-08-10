@@ -72,6 +72,8 @@ std::string emit_main(const ToolsEmitOptions& opt) {
       {"LANG_CLASS",  pascal_case(opt.language)},
       {"BINARY_NAME", opt.binaryName},
       {"ACRONYM",     opt.acronym},
+      {"FMT_INCLUDE", opt.enableFmt ? "#include \"../commands/fmt_command.hpp\"" : ""},
+      {"FMT_REGISTER", opt.enableFmt ? "  reg.add(\"fmt\",     &make_fmt_command);" : ""},
   });
   return os.str();
 }

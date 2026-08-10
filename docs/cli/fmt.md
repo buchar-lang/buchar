@@ -18,6 +18,7 @@ At least one `<source_file>` is required.
 
 ```bash
 # Write formatted output to stdout
+bucle fmt --language buchar examples/hello.bu
 bucle fmt --language pascalli examples/hello.pas
 
 # Rewrite file in place
@@ -69,6 +70,17 @@ in `<lang>_fmt_defaults.cpp`.  No JSON files are read at runtime.
 
 CLI options override the compiled-in defaults for a single invocation.
 
+The language cut CLIs expose the same options with the language fixed by the
+binary:
+
+```bash
+buchar fmt [options] <source_files>...
+pascalli fmt [options] <source_files>...
+bubas fmt [options] <source_files>...
+```
+
+They do not accept `--language` or `--mode`.
+
 ---
 
 ## How it works
@@ -98,16 +110,17 @@ For each source file:
 # 1. Author languages/<lang>/fmt/<lang>_fmt.json
 # 2. Add fmt section to languages/<lang>/manifest.json
 # 3. Generate
-bucle gen --language pascalli --fmt on
+bucle gen --language <lang> --fmt on
 
 # 4. Submit generated files to stable tree
-bucle submit --language pascalli --what fmt
+bucle submit --language <lang> --what fmt
 
 # 5. Rebuild
-cmake --build out/build/clang-release-win -- -j 1
+cmake --build --preset "build-clang-cl-release-(buchar/dev)"
 ```
 
-After rebuilding, `bucle fmt --language pascalli` and `pascalli fmt` are both available.
+After rebuilding, the fused `bucle fmt --language <lang>` path and that
+language's cut `fmt` command are available.
 
 ---
 

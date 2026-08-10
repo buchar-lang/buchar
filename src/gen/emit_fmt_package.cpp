@@ -87,13 +87,16 @@ static const char* keyword_case_enum(const ::bucle::fmt::KeywordCase kc) {
 // ── emit one instruction as a C++ statement ───────────────────────────────────
 
 static void emit_instruction(std::ostream& os,
+                              const ::bucle::fmt::FmtPackage& pkg,
                               const ::bucle::fmt::FmtInstruction& instr,
                               const std::string& indent) {
     using Op = ::bucle::fmt::FmtOpcode;
 
     switch (instr.opcode) {
         case Op::EmitCommentsBefore:
-            os << indent << "ctx.emit_comments_before(node.hasToken() ? node.getToken().loc.line : 0u);\n";
+            os << indent << "ctx.emit_comments_before(\n";
+            os << indent << "    node.hasToken() ? node.getToken().loc.line : 0u,\n";
+            os << indent << "    node.hasToken() ? node.getToken().loc.column : 0u);\n";
             break;
 
         case Op::EmitKeyword:
@@ -137,7 +140,7 @@ static void emit_instruction(std::ostream& os,
             break;
 
         case Op::VisitSequence: {
-            const bool is_terminator = (instr.arg2 == "terminator");
+            const bool is_separator = (instr.arg2 == "separator");
             os << indent << "{\n";
             os << indent << "    const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "
                << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ");\n";
@@ -145,16 +148,19 @@ static void emit_instruction(std::ostream& os,
             os << indent << "    while (seq) {\n";
             os << indent << "        const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, \"item\");\n";
             os << indent << "        if (item) {\n";
-            if (!is_terminator) {
+            if (is_separator) {
                 // separator: put the separator BETWEEN items
                 os << indent << "            if (!first) { ctx.emit_token("
                    << ::bucle::gen::cxx_string_literal(instr.arg1) << "); ctx.emit_newline(); }\n";
                 os << indent << "            format_node(*item, ctx);\n";
                 os << indent << "            first = false;\n";
             } else {
-                // terminator: put the separator AFTER each item, then newline
+                // Fixed or per-hook terminator: put it AFTER each item, then newline.
                 os << indent << "            format_node(*item, ctx);\n";
-                if (!instr.arg1.empty()) {
+                if (instr.arg2 == "hook_terminator") {
+                    os << indent << "            const char* term = node_terminator(*item);\n";
+                    os << indent << "            if (*term) ctx.emit_token(term);\n";
+                } else if (!instr.arg1.empty()) {
                     os << indent << "            ctx.emit_token("
                        << ::bucle::gen::cxx_string_literal(instr.arg1) << ");\n";
                 }
@@ -194,7 +200,9 @@ static void emit_instruction(std::ostream& os,
             os << indent << "    std::string _s;\n";
             os << indent << "    get_scalar(node, "
                << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ", _s);\n";
-            os << indent << "    ctx.emit_identifier(_s);\n";
+            os << indent << "    ctx."
+               << (pkg.preserveIdentifierCase ? "emit_token" : "emit_identifier")
+               << "(_s);\n";
             os << indent << "}\n";
             break;
 
@@ -212,9 +220,29 @@ static void emit_instruction(std::ostream& os,
             os << indent << "    std::string _s;\n";
             os << indent << "    get_scalar(node, "
                << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ", _s);\n";
-            os << indent << "    ctx.emit_token(\"'\");\n";
-            os << indent << "    ctx.emit_token(_s);\n";
-            os << indent << "    ctx.emit_token(\"'\");\n";
+            os << indent << "    std::string _delimiter = "
+               << ::bucle::gen::cxx_string_literal(pkg.stringDelimiter) << ";\n";
+            if (!pkg.alternateStringDelimiter.empty()) {
+                os << indent << "    const std::string _alternate = "
+                   << ::bucle::gen::cxx_string_literal(pkg.alternateStringDelimiter) << ";\n";
+                os << indent << "    if (_s.find(_delimiter) != std::string::npos &&\n";
+                os << indent << "        _s.find(_alternate) == std::string::npos)\n";
+                os << indent << "        _delimiter = _alternate;\n";
+            }
+            os << indent << "    ctx.emit_token(_delimiter);\n";
+            if (pkg.stringEscape == "backslash") {
+                os << indent << "    bool _escaped = false;\n";
+                os << indent << "    for (const char ch : _s) {\n";
+                os << indent << "        if (_delimiter.find(ch) != std::string::npos && !_escaped)\n";
+                os << indent << "            ctx.emit_token(\"\\\\\");\n";
+                os << indent << "        ctx.emit_token(std::string(1, ch));\n";
+                os << indent << "        if (ch == '\\\\') _escaped = !_escaped;\n";
+                os << indent << "        else _escaped = false;\n";
+                os << indent << "    }\n";
+            } else {
+                os << indent << "    ctx.emit_token(_s);\n";
+            }
+            os << indent << "    ctx.emit_token(_delimiter);\n";
             os << indent << "}\n";
             break;
 
@@ -234,12 +262,175 @@ static void emit_instruction(std::ostream& os,
             os << indent << "}\n";
             break;
 
+        case Op::VisitNodeSequenceGuarded:
+            os << indent << "{\n";
+            os << indent << "    const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ");\n";
+            os << indent << "    if (seq) {\n";
+            os << indent << "        ctx.emit_newline();\n";
+            os << indent << "        ctx.emit_keyword(" << ::bucle::gen::cxx_string_literal(instr.arg1) << ");\n";
+            os << indent << "        ctx.push_indent();\n";
+            os << indent << "        while (seq) {\n";
+            os << indent << "            ctx.emit_newline();\n";
+            os << indent << "            format_node(*seq, ctx);\n";
+            os << indent << "            seq = get_child_ptr(*seq, \"next\");\n";
+            os << indent << "        }\n";
+            os << indent << "        ctx.pop_indent();\n";
+            os << indent << "    }\n";
+            os << indent << "}\n";
+            break;
+
         case Op::EmitTokenIfChild:
             // If child is non-null: emit the token.
             os << indent << "{\n";
             os << indent << "    if (get_child_ptr(node, "
                << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << "))\n";
             os << indent << "        ctx.emit_token(" << ::bucle::gen::cxx_string_literal(instr.arg1) << ");\n";
+            os << indent << "}\n";
+            break;
+
+        case Op::EmitTokenIfNoChild:
+            os << indent << "{\n";
+            os << indent << "    if (!get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << "))\n";
+            os << indent << "        ctx.emit_token(" << ::bucle::gen::cxx_string_literal(instr.arg1) << ");\n";
+            os << indent << "}\n";
+            break;
+
+        case Op::EmitTokenIfScalar:
+        case Op::EmitKeywordIfScalar:
+            os << indent << "{\n";
+            os << indent << "    std::string _s;\n";
+            os << indent << "    get_scalar(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ", _s);\n";
+            os << indent << "    if (_s == "
+               << ::bucle::gen::cxx_string_literal(instr.arg1) << ")\n";
+            os << indent << "        ctx."
+               << (instr.opcode == Op::EmitKeywordIfScalar ? "emit_keyword(" : "emit_token(")
+               << ::bucle::gen::cxx_string_literal(instr.arg2) << ");\n";
+            os << indent << "}\n";
+            break;
+
+        case Op::EmitChildTerminator:
+            os << indent << "{\n";
+            os << indent << "    const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ");\n";
+            os << indent << "    if (c) {\n";
+            os << indent << "        const char* term = node_terminator(*c);\n";
+            os << indent << "        if (*term) ctx.emit_token(term);\n";
+            os << indent << "    }\n";
+            os << indent << "}\n";
+            break;
+
+        case Op::EmitTokenIfNoChildAndScalar:
+            os << indent << "{\n";
+            os << indent << "    std::string _s;\n";
+            os << indent << "    get_scalar(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg1)) << ", _s);\n";
+            os << indent << "    if (!get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ") && _s == "
+               << ::bucle::gen::cxx_string_literal(instr.arg2) << ")\n";
+            os << indent << "        ctx.emit_token("
+               << ::bucle::gen::cxx_string_literal(instr.arg3) << ");\n";
+            os << indent << "}\n";
+            break;
+
+        case Op::EmitTokenIfChildren:
+            os << indent << "{\n";
+            os << indent << "    if (get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ") &&\n";
+            os << indent << "        get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg1)) << "))\n";
+            os << indent << "        ctx.emit_token("
+               << ::bucle::gen::cxx_string_literal(instr.arg2) << ");\n";
+            os << indent << "}\n";
+            break;
+
+        case Op::VisitNodeSequence: {
+            os << indent << "{\n";
+            os << indent << "    const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ");\n";
+            os << indent << "    bool first = true;\n";
+            os << indent << "    while (seq) {\n";
+            if (instr.arg2 == "separator") {
+                os << indent << "        if (!first) {\n";
+                if (!instr.arg1.empty()) {
+                    os << indent << "            ctx.emit_token("
+                       << ::bucle::gen::cxx_string_literal(instr.arg1) << ");\n";
+                }
+                os << indent << "            ctx.emit_newline();\n";
+                os << indent << "        }\n";
+                os << indent << "        format_node(*seq, ctx);\n";
+                os << indent << "        first = false;\n";
+            } else {
+                os << indent << "        format_node(*seq, ctx);\n";
+                if (instr.arg2 == "hook_terminator") {
+                    os << indent << "        const char* term = node_terminator(*seq);\n";
+                    os << indent << "        if (*term) ctx.emit_token(term);\n";
+                } else if (!instr.arg1.empty()) {
+                    os << indent << "        ctx.emit_token("
+                       << ::bucle::gen::cxx_string_literal(instr.arg1) << ");\n";
+                }
+                os << indent << "        ctx.emit_newline();\n";
+                os << indent << "        (void)first; first = false;\n";
+            }
+            os << indent << "        seq = get_child_ptr(*seq, \"next\");\n";
+            os << indent << "    }\n";
+            os << indent << "}\n";
+            break;
+        }
+
+        case Op::VisitInlineNodeSequence:
+            os << indent << "{\n";
+            os << indent << "    const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ");\n";
+            os << indent << "    bool first = true;\n";
+            os << indent << "    while (seq) {\n";
+            if (!instr.arg1.empty()) {
+                os << indent << "        if (!first) ctx.emit_token("
+                   << ::bucle::gen::cxx_string_literal(instr.arg1) << ");\n";
+            }
+            os << indent << "        format_node(*seq, ctx);\n";
+            os << indent << "        first = false;\n";
+            os << indent << "        seq = get_child_ptr(*seq, \"next\");\n";
+            os << indent << "    }\n";
+            os << indent << "}\n";
+            break;
+
+        case Op::VisitInlineSequenceAs:
+            os << indent << "{\n";
+            os << indent << "    const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ");\n";
+            os << indent << "    bool first = true;\n";
+            os << indent << "    while (seq) {\n";
+            os << indent << "        const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, \"item\");\n";
+            os << indent << "        if (item) {\n";
+            if (!instr.arg1.empty()) {
+                os << indent << "            if (!first) ctx.emit_token("
+                   << ::bucle::gen::cxx_string_literal(instr.arg1) << ");\n";
+            }
+            os << indent << "            format_variant("
+               << ::bucle::gen::cxx_string_literal(instr.arg2) << ", *item, ctx);\n";
+            os << indent << "            first = false;\n";
+            os << indent << "        }\n";
+            os << indent << "        seq = get_child_ptr(*seq, \"next\");\n";
+            os << indent << "    }\n";
+            os << indent << "}\n";
+            break;
+
+        case Op::VisitNodeSequenceIndented:
+            os << indent << "{\n";
+            os << indent << "    const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ");\n";
+            os << indent << "    if (seq) {\n";
+            os << indent << "        ctx.push_indent();\n";
+            os << indent << "        while (seq) {\n";
+            os << indent << "            ctx.emit_newline();\n";
+            os << indent << "            format_node(*seq, ctx);\n";
+            os << indent << "            seq = get_child_ptr(*seq, \"next\");\n";
+            os << indent << "        }\n";
+            os << indent << "        ctx.pop_indent();\n";
+            os << indent << "    }\n";
             os << indent << "}\n";
             break;
     }
@@ -253,6 +444,14 @@ static std::string emit_formatter_source(const ::bucle::fmt::FmtPackage& pkg,
     const std::string pascal = to_pascal(pkg.language);
     const std::string CLASS  = "Generated" + pascal + "Formatter";
     const std::string hdrInc = "bucle/langs/" + pkg.language + "/fmt/" + pkg.language + "_formatter.hpp";
+    bool hasTerminators = false;
+    for (const auto& [nodeType, hook] : pkg.hooks) {
+        (void)nodeType;
+        if (!hook.terminator.empty()) {
+            hasTerminators = true;
+            break;
+        }
+    }
 
     std::ostringstream os;
 
@@ -293,10 +492,52 @@ static std::string emit_formatter_source(const ::bucle::fmt::FmtPackage& pkg,
     os << "    }\n";
     os << "}\n\n";
 
+    if (hasTerminators) {
+        os << "static const char*\n";
+        os << "node_terminator(const ::bucle::ast::BaseASTNode& node) {\n";
+        os << "    std::string type_name;\n";
+        os << "    if (!::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node.nodeTypeId(), type_name))\n";
+        os << "        return \"\";\n";
+        os << "    const auto sep = type_name.rfind(\"::\");\n";
+        os << "    const std::string local = (sep != std::string::npos)\n";
+        os << "        ? type_name.substr(sep + 2) : type_name;\n";
+        for (const auto& [nodeType, hook] : pkg.hooks) {
+            if (!hook.terminator.empty()) {
+                os << "    if (local == " << ::bucle::gen::cxx_string_literal(nodeType) << ") return "
+                   << ::bucle::gen::cxx_string_literal(hook.terminator) << ";\n";
+            }
+        }
+        os << "    return \"\";\n";
+        os << "}\n\n";
+    }
+
+    os << "static int\n";
+    os << "node_precedence(const ::bucle::ast::BaseASTNode& node,\n";
+    os << "                const std::string& oper,\n";
+    os << "                const ::bucle::fmt::FmtContext& ctx) {\n";
+    if (!pkg.nodePrecedenceOverrides.empty()) {
+        os << "    std::string type_name;\n";
+        os << "    if (::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node.nodeTypeId(), type_name)) {\n";
+        os << "        const auto sep = type_name.rfind(\"::\");\n";
+        os << "        const std::string local = (sep != std::string::npos)\n";
+        os << "            ? type_name.substr(sep + 2) : type_name;\n";
+        for (const auto& [nodeType, rank] : pkg.nodePrecedenceOverrides) {
+            os << "        if (local == " << ::bucle::gen::cxx_string_literal(nodeType)
+               << ") return " << rank << ";\n";
+        }
+        os << "    }\n";
+    } else {
+        os << "    (void)node;\n";
+    }
+    os << "    return ctx.operator_precedence(oper);\n";
+    os << "}\n\n";
+
     os << "} // namespace\n\n";
 
-    // Forward-declare format_node so format_child_expr can call it.
+    // Forward-declare dispatchers so expression and variant helpers can recurse.
     os << "static bool format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx);\n\n";
+    if (!pkg.variants.empty())
+        os << "static bool format_variant(const std::string& name, const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx);\n\n";
 
     // format_child_expr: visit a child expression, wrapping in parens when needed.
     os << "static void\n";
@@ -304,18 +545,35 @@ static std::string emit_formatter_source(const ::bucle::fmt::FmtPackage& pkg,
     os << "                   const ::bucle::ast::BaseASTNode& child,\n";
     os << "                   ::bucle::fmt::FmtContext& ctx) {\n";
     os << "    std::string parent_oper, child_oper;\n";
-    os << "    get_scalar(parent, \"oper\", parent_oper);\n";
-    os << "    get_scalar(child,  \"oper\", child_oper);\n";
+    os << "    get_scalar(parent, " << ::bucle::gen::cxx_string_literal(field_lower(pkg.operatorField))
+       << ", parent_oper);\n";
+    os << "    get_scalar(child,  " << ::bucle::gen::cxx_string_literal(field_lower(pkg.operatorField))
+       << ", child_oper);\n";
     os << "    bool needs_parens = false;\n";
     os << "    if (!child_oper.empty() && !parent_oper.empty()) {\n";
-    os << "        int pp = ctx.operator_precedence(parent_oper);\n";
-    os << "        int cp = ctx.operator_precedence(child_oper);\n";
-    os << "        needs_parens = (cp > 0 && cp < pp);\n";
+    os << "        int pp = node_precedence(parent, parent_oper, ctx);\n";
+    os << "        int cp = node_precedence(child, child_oper, ctx);\n";
+    os << "        needs_parens = (cp > 0 && cp "
+       << (pkg.parenthesizeEqualPrecedence ? "<=" : "<") << " pp);\n";
     os << "    }\n";
     os << "    if (needs_parens) ctx.emit_token(\"(\");\n";
     os << "    format_node(child, ctx);\n";
     os << "    if (needs_parens) ctx.emit_token(\")\");\n";
     os << "}\n\n";
+
+    if (!pkg.variants.empty()) {
+        os << "static bool\n";
+        os << "format_variant(const std::string& name, const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx) {\n";
+        for (const auto& [variantName, hook] : pkg.variants) {
+            os << "    if (name == " << ::bucle::gen::cxx_string_literal(variantName) << ") {\n";
+            for (const auto& instr : hook.instructions)
+                emit_instruction(os, pkg, instr, "        ");
+            os << "        return true;\n";
+            os << "    }\n";
+        }
+        os << "    return false;\n";
+        os << "}\n\n";
+    }
 
     // Per-node dispatch function.
     os << "static bool\n";
@@ -330,7 +588,7 @@ static std::string emit_formatter_source(const ::bucle::fmt::FmtPackage& pkg,
     for (const auto& [nodeType, hook] : pkg.hooks) {
         os << "    if (_local == " << ::bucle::gen::cxx_string_literal(nodeType) << ") {\n";
         for (const auto& instr : hook.instructions)
-            emit_instruction(os, instr, "        ");
+            emit_instruction(os, pkg, instr, "        ");
         os << "        return true;\n";
         os << "    }\n\n";
     }
@@ -351,6 +609,7 @@ static std::string emit_formatter_source(const ::bucle::fmt::FmtPackage& pkg,
     os << "        result.error(\"" << CLASS << ": unrecognised root node\");\n";
     os << "        return false;\n";
     os << "    }\n";
+    os << "    ctx.emit_remaining_comments();\n";
     os << "    if (opts.trailing_newline) out.put('\\n');\n";
     os << "    return true;\n";
     os << "}\n\n";

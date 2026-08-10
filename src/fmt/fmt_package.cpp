@@ -37,14 +37,73 @@ static bool load_instruction(const nlohmann::json& j,
         if (err) *err = "unknown fmt opcode: " + opName;
         return false;
     }
-    auto S = [&](const char* key, std::string& out) {
+    auto S = [&](const char* key, std::string& value) {
         if (j.contains(key) && j.at(key).is_string())
-            out = j.at(key).get<std::string>();
+            value = j.at(key).get<std::string>();
     };
-    S("value",     instr.arg0);
-    S("field",     instr.arg0);
-    S("separator", instr.arg1);
-    S("role",      instr.arg2);
+    switch (instr.opcode) {
+        case FmtOpcode::EmitKeyword:
+        case FmtOpcode::EmitToken:
+            S("value", instr.arg0);
+            break;
+        case FmtOpcode::VisitChild:
+        case FmtOpcode::VisitChildExpr:
+        case FmtOpcode::VisitNodeSequenceIndented:
+        case FmtOpcode::EmitIdentifier:
+        case FmtOpcode::EmitScalar:
+        case FmtOpcode::EmitString:
+            S("field", instr.arg0);
+            break;
+        case FmtOpcode::VisitSequence:
+        case FmtOpcode::VisitNodeSequence:
+            S("field", instr.arg0);
+            S("separator", instr.arg1);
+            S("role", instr.arg2);
+            break;
+        case FmtOpcode::VisitInlineSequence:
+        case FmtOpcode::VisitInlineNodeSequence:
+            S("field", instr.arg0);
+            S("separator", instr.arg1);
+            break;
+        case FmtOpcode::VisitInlineSequenceAs:
+            S("field", instr.arg0);
+            S("separator", instr.arg1);
+            S("variant", instr.arg2);
+            break;
+        case FmtOpcode::VisitChildGuarded:
+        case FmtOpcode::VisitNodeSequenceGuarded:
+        case FmtOpcode::EmitTokenIfChild:
+        case FmtOpcode::EmitTokenIfNoChild:
+            S("field", instr.arg0);
+            S("separator", instr.arg1);
+            break;
+        case FmtOpcode::EmitTokenIfScalar:
+        case FmtOpcode::EmitKeywordIfScalar:
+            S("field", instr.arg0);
+            S("equals", instr.arg1);
+            S("value", instr.arg2);
+            break;
+        case FmtOpcode::EmitChildTerminator:
+            S("field", instr.arg0);
+            break;
+        case FmtOpcode::EmitTokenIfNoChildAndScalar:
+            S("field", instr.arg0);
+            S("scalar", instr.arg1);
+            S("equals", instr.arg2);
+            S("value", instr.arg3);
+            break;
+        case FmtOpcode::EmitTokenIfChildren:
+            S("field", instr.arg0);
+            S("andField", instr.arg1);
+            S("value", instr.arg2);
+            break;
+        case FmtOpcode::EmitSpace:
+        case FmtOpcode::EmitNewline:
+        case FmtOpcode::PushIndent:
+        case FmtOpcode::PopIndent:
+        case FmtOpcode::EmitCommentsBefore:
+            break;
+    }
     return true;
 }
 
@@ -75,6 +134,18 @@ bool loadFmtPackageFromFile(const std::string& path,
     out.language           = S("language");
     out.cppNamespace       = S("cppNamespace");
     out.generatedOutRoot   = S("outRoot");
+    out.operatorField      = S("operatorField", "oper");
+    out.stringDelimiter    = S("stringDelimiter", "'");
+    out.alternateStringDelimiter = S("alternateStringDelimiter");
+    out.stringEscape       = S("stringEscape", "none");
+    out.preserveIdentifierCase =
+        j.contains("preserveIdentifierCase") &&
+        j.at("preserveIdentifierCase").is_boolean() &&
+        j.at("preserveIdentifierCase").get<bool>();
+    out.parenthesizeEqualPrecedence =
+        j.contains("parenthesizeEqualPrecedence") &&
+        j.at("parenthesizeEqualPrecedence").is_boolean() &&
+        j.at("parenthesizeEqualPrecedence").get<bool>();
     out.contractVersion    = (j.contains("contractVersion") && j.at("contractVersion").is_number_integer())
                              ? j.at("contractVersion").get<int>() : 1;
 
@@ -83,6 +154,14 @@ bool loadFmtPackageFromFile(const std::string& path,
         for (auto& [op, rank] : j.at("operatorPrecedence").items()) {
             if (rank.is_number_integer())
                 out.operatorPrecedence[op] = rank.get<int>();
+        }
+    }
+
+    if (j.contains("nodePrecedenceOverrides") &&
+        j.at("nodePrecedenceOverrides").is_object()) {
+        for (auto& [nodeType, rank] : j.at("nodePrecedenceOverrides").items()) {
+            if (rank.is_number_integer())
+                out.nodePrecedenceOverrides[nodeType] = rank.get<int>();
         }
     }
 
@@ -112,6 +191,8 @@ bool loadFmtPackageFromFile(const std::string& path,
 
             FmtNodeHook hook;
             hook.node_type = nodeType;
+            if (hookJ.contains("terminator") && hookJ.at("terminator").is_string())
+                hook.terminator = hookJ.at("terminator").get<std::string>();
 
             if (hookJ.contains("print") && hookJ.at("print").is_array()) {
                 for (const auto& instrJ : hookJ.at("print")) {
@@ -126,6 +207,27 @@ bool loadFmtPackageFromFile(const std::string& path,
             }
 
             out.hooks[nodeType] = std::move(hook);
+        }
+    }
+
+    // named context-specific hooks
+    if (j.contains("variants") && j.at("variants").is_object()) {
+        for (auto& [variantName, hookJ] : j.at("variants").items()) {
+            if (!hookJ.is_object()) continue;
+            FmtNodeHook hook;
+            hook.node_type = variantName;
+            if (hookJ.contains("print") && hookJ.at("print").is_array()) {
+                for (const auto& instrJ : hookJ.at("print")) {
+                    FmtInstruction instr;
+                    std::string instrErr;
+                    if (!load_instruction(instrJ, instr, &instrErr)) {
+                        if (err) *err = "variant '" + variantName + "': " + instrErr;
+                        return false;
+                    }
+                    hook.instructions.push_back(std::move(instr));
+                }
+            }
+            out.variants[variantName] = std::move(hook);
         }
     }
 

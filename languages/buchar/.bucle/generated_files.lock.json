@@ -126,6 +126,31 @@
       "src": "out/generated/languages/buchar/init/cmake/buchar_init.cmake"
     },
     {
+      "artifact": "fmt",
+      "dst": "languages/buchar/fmt/include/bucle/langs/buchar/fmt/buchar_fmt_defaults.hpp",
+      "src": "out/generated/languages/buchar/fmt/include/bucle/langs/buchar/fmt/buchar_fmt_defaults.hpp"
+    },
+    {
+      "artifact": "fmt",
+      "dst": "languages/buchar/fmt/include/bucle/langs/buchar/fmt/buchar_formatter.hpp",
+      "src": "out/generated/languages/buchar/fmt/include/bucle/langs/buchar/fmt/buchar_formatter.hpp"
+    },
+    {
+      "artifact": "fmt",
+      "dst": "languages/buchar/fmt/src/buchar_fmt_defaults.cpp",
+      "src": "out/generated/languages/buchar/fmt/src/buchar_fmt_defaults.cpp"
+    },
+    {
+      "artifact": "fmt",
+      "dst": "languages/buchar/fmt/src/buchar_fmt_init.cpp",
+      "src": "out/generated/languages/buchar/fmt/src/buchar_fmt_init.cpp"
+    },
+    {
+      "artifact": "fmt",
+      "dst": "languages/buchar/fmt/src/buchar_formatter.cpp",
+      "src": "out/generated/languages/buchar/fmt/src/buchar_formatter.cpp"
+    },
+    {
       "artifact": "lexer",
       "dst": "languages/buchar/lexer/include/bucle/langs/buchar/lexer/buchar_tokens.hpp",
       "src": "out/generated/languages/buchar/lexer/include/bucle/langs/buchar/lexer/buchar_tokens.hpp"

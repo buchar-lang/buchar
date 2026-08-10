@@ -37,12 +37,14 @@ public:
     void emit_space();                         // single space
     void emit_keyword(std::string_view kw);    // normalized by keyword_case option
     void emit_token(std::string_view tok);     // punctuation verbatim
-    void emit_identifier(std::string_view id); // string scalar; keyword_case applied if it matches a keyword
+    void emit_identifier(std::string_view id); // string scalar; normalized by keyword_case option
 
     // Splice all comments from the map whose source line is < target_line and
     // have not yet been emitted.  Each comment is emitted on its own line at the
     // current indentation level.
     void emit_comments_before(unsigned target_line);
+    void emit_comments_before(unsigned target_line, unsigned target_col);
+    void emit_remaining_comments();
 
     // --- Operator precedence ---
     // Returns 0 if the operator is not in the precedence table.

@@ -23,6 +23,12 @@ bool validateFmtPackage(const FmtPackage& pkg, std::string* err) {
         return fail("FmtPackage: cppNamespace is empty");
     if (pkg.generatedOutRoot.empty())
         return fail("FmtPackage: generatedOutRoot is empty");
+    if (pkg.operatorField.empty())
+        return fail("FmtPackage: operatorField is empty");
+    if (pkg.stringDelimiter.empty())
+        return fail("FmtPackage: stringDelimiter is empty");
+    if (pkg.stringEscape != "none" && pkg.stringEscape != "backslash")
+        return fail("FmtPackage: stringEscape must be \"none\" or \"backslash\"");
     if (pkg.hooks.empty())
         return fail("FmtPackage: no node hooks defined");
 
@@ -47,6 +53,7 @@ bool validateFmtPackage(const FmtPackage& pkg, std::string* err) {
 
                 case FmtOpcode::VisitChild:
                 case FmtOpcode::VisitChildExpr:
+                case FmtOpcode::VisitNodeSequenceIndented:
                 case FmtOpcode::EmitIdentifier:
                 case FmtOpcode::EmitScalar:
                 case FmtOpcode::EmitString:
@@ -55,20 +62,33 @@ bool validateFmtPackage(const FmtPackage& pkg, std::string* err) {
                     break;
 
                 case FmtOpcode::VisitSequence:
+                case FmtOpcode::VisitNodeSequence:
                     if (instr.arg0.empty())
                         return ctx("arg0 (field) must not be empty");
                     // arg1 (separator) may be empty — treated as no separator token, just newline
-                    if (instr.arg2 != "separator" && instr.arg2 != "terminator")
-                        return ctx("arg2 (role) must be \"separator\" or \"terminator\"");
+                    if (instr.arg2 != "separator" && instr.arg2 != "terminator" &&
+                        instr.arg2 != "hook_terminator")
+                        return ctx("arg2 (role) must be \"separator\", \"terminator\", or \"hook_terminator\"");
                     break;
 
                 case FmtOpcode::VisitInlineSequence:
+                case FmtOpcode::VisitInlineNodeSequence:
                     if (instr.arg0.empty())
                         return ctx("arg0 (field) must not be empty");
                     // arg1 (separator) may be empty — items then touch directly
                     break;
 
+                case FmtOpcode::VisitInlineSequenceAs:
+                    if (instr.arg0.empty())
+                        return ctx("arg0 (field) must not be empty");
+                    if (instr.arg2.empty())
+                        return ctx("arg2 (variant) must not be empty");
+                    if (pkg.variants.find(instr.arg2) == pkg.variants.end())
+                        return ctx("unknown variant '" + instr.arg2 + "'");
+                    break;
+
                 case FmtOpcode::VisitChildGuarded:
+                case FmtOpcode::VisitNodeSequenceGuarded:
                     if (instr.arg0.empty())
                         return ctx("arg0 (field) must not be empty");
                     if (instr.arg1.empty())
@@ -76,10 +96,46 @@ bool validateFmtPackage(const FmtPackage& pkg, std::string* err) {
                     break;
 
                 case FmtOpcode::EmitTokenIfChild:
+                case FmtOpcode::EmitTokenIfNoChild:
                     if (instr.arg0.empty())
                         return ctx("arg0 (field) must not be empty");
                     if (instr.arg1.empty())
                         return ctx("arg1 (token) must not be empty");
+                    break;
+
+                case FmtOpcode::EmitTokenIfScalar:
+                case FmtOpcode::EmitKeywordIfScalar:
+                    if (instr.arg0.empty())
+                        return ctx("arg0 (field) must not be empty");
+                    if (instr.arg1.empty())
+                        return ctx("arg1 (expected value) must not be empty");
+                    if (instr.arg2.empty())
+                        return ctx("arg2 (emitted value) must not be empty");
+                    break;
+
+                case FmtOpcode::EmitChildTerminator:
+                    if (instr.arg0.empty())
+                        return ctx("arg0 (field) must not be empty");
+                    break;
+
+                case FmtOpcode::EmitTokenIfNoChildAndScalar:
+                    if (instr.arg0.empty())
+                        return ctx("arg0 (child field) must not be empty");
+                    if (instr.arg1.empty())
+                        return ctx("arg1 (scalar field) must not be empty");
+                    if (instr.arg2.empty())
+                        return ctx("arg2 (expected value) must not be empty");
+                    if (instr.arg3.empty())
+                        return ctx("arg3 (token) must not be empty");
+                    break;
+
+                case FmtOpcode::EmitTokenIfChildren:
+                    if (instr.arg0.empty())
+                        return ctx("arg0 (first child field) must not be empty");
+                    if (instr.arg1.empty())
+                        return ctx("arg1 (second child field) must not be empty");
+                    if (instr.arg2.empty())
+                        return ctx("arg2 (token) must not be empty");
                     break;
 
                 // no-arg opcodes
@@ -90,6 +146,17 @@ bool validateFmtPackage(const FmtPackage& pkg, std::string* err) {
                 case FmtOpcode::EmitCommentsBefore:
                     break;
             }
+        }
+    }
+
+
+    for (const auto& [variantName, hook] : pkg.variants) {
+        if (hook.node_type.empty())
+            return fail("FmtPackage: variant '" + variantName + "' has empty name");
+        for (const auto& instr : hook.instructions) {
+            if (instr.opcode == FmtOpcode::VisitInlineSequenceAs &&
+                pkg.variants.find(instr.arg2) == pkg.variants.end())
+                return fail("FmtPackage: variant '" + variantName + "' references unknown variant '" + instr.arg2 + "'");
         }
     }
 

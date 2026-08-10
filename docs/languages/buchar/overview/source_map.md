@@ -19,10 +19,11 @@ This page is the first source-of-truth index for BUCHAR-specific work.
 | semantic C++ | `languages/buchar/sem/include/`, `languages/buchar/sem/src/` | semantic hooks, generated passes, package, and registrar |
 | lowering package | `languages/buchar/lowering/buchar_lower.json` | dynamic lowering rules and generated lowering source input |
 | lowering C++ | `languages/buchar/lowering/include/`, `languages/buchar/lowering/src/` | Tier C ops, dynamic lowerer, context, runtime, package |
+| formatter | `languages/buchar/fmt/` | declarative formatter package and submitted generated formatter |
 | interface | `languages/buchar/interface/` | provider adapter, control panel, lowering entrypoint |
 | lexer/parser | `languages/buchar/lexer/`, `languages/buchar/parser/` | submitted stable generated frontend |
 | stdlib | `languages/buchar/stdlib/` | BUCHAR standard library modules such as `si_units.bu`, `cgs_units.bu`, and conversion bridge files |
-| tools | `languages/buchar/tools/buchar/` | BUCHAR cut CLI (`lex`, `parse`, `compile`) |
+| tools | `languages/buchar/tools/buchar/` | BUCHAR cut CLI (`lex`, `parse`, `compile`, `fmt`, `run`) |
 | CMake fragment | `languages/buchar/cmake/buchar_init.cmake` | language-specific build wiring |
 | tests | `tests/buchar/`, `tests/harness/python/` | parse scripts, compile harness, and regression cases |
 

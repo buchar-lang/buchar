@@ -111,6 +111,13 @@ static int format_one(const std::string& file_path,
         return 2;
     }
 
+    std::string original;
+    std::string readErr;
+    if (!read_file(file_path, original, &readErr)) {
+        std::cerr << "error: " << readErr << "\n";
+        return 2;
+    }
+
     // 1. Build CommentMap via trivia-preservation lex pass.
     const ::bucle::fmt::CommentMap comments =
         ::bucle::fmt::build_comment_map(file_path, provider->lexer_spec());
@@ -135,15 +142,15 @@ static int format_one(const std::string& file_path,
         return 4;
     }
     const std::string formatted = buf.str();
+    if (formatted.empty() &&
+        original.find_first_not_of(" \t\r\n") != std::string::npos) {
+        std::cerr << "error: formatter produced empty output for non-empty source '"
+                  << file_path << "' (parser may have returned a partial root)\n";
+        return 3;
+    }
 
     // 4. Handle output modes.
     if (opt.check_only || opt.print_diff || opt.in_place) {
-        std::string original;
-        std::string readErr;
-        if (!read_file(file_path, original, &readErr)) {
-            std::cerr << "error: " << readErr << "\n";
-            return 2;
-        }
         const bool changed = (original != formatted);
 
         if (opt.print_diff && changed)

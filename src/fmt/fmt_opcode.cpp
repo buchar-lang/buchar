@@ -20,12 +20,23 @@ const char* fmt_opcode_name(FmtOpcode op) {
         case FmtOpcode::VisitChildExpr:     return "visit_child_expr";
         case FmtOpcode::VisitSequence:        return "visit_sequence";
         case FmtOpcode::VisitInlineSequence:  return "visit_inline_sequence";
+        case FmtOpcode::VisitNodeSequence:    return "visit_node_sequence";
+        case FmtOpcode::VisitInlineNodeSequence: return "visit_inline_node_sequence";
+        case FmtOpcode::VisitInlineSequenceAs: return "visit_inline_sequence_as";
+        case FmtOpcode::VisitNodeSequenceIndented: return "visit_node_sequence_indented";
         case FmtOpcode::EmitCommentsBefore:   return "emit_comments_before";
         case FmtOpcode::EmitIdentifier:     return "emit_identifier";
         case FmtOpcode::EmitScalar:         return "emit_scalar";
         case FmtOpcode::EmitString:          return "emit_string";
         case FmtOpcode::VisitChildGuarded:   return "visit_child_guarded";
+        case FmtOpcode::VisitNodeSequenceGuarded: return "visit_node_sequence_guarded";
         case FmtOpcode::EmitTokenIfChild:    return "emit_token_if_child";
+        case FmtOpcode::EmitTokenIfNoChild:  return "emit_token_if_no_child";
+        case FmtOpcode::EmitTokenIfScalar:   return "emit_token_if_scalar";
+        case FmtOpcode::EmitKeywordIfScalar: return "emit_keyword_if_scalar";
+        case FmtOpcode::EmitChildTerminator: return "emit_child_terminator";
+        case FmtOpcode::EmitTokenIfNoChildAndScalar: return "emit_token_if_no_child_and_scalar";
+        case FmtOpcode::EmitTokenIfChildren: return "emit_token_if_children";
     }
     return "unknown";
 }
@@ -41,12 +52,23 @@ bool parse_fmt_opcode(const std::string& name, FmtOpcode& out) {
     if (name == "visit_child_expr")     { out = FmtOpcode::VisitChildExpr;     return true; }
     if (name == "visit_sequence")        { out = FmtOpcode::VisitSequence;        return true; }
     if (name == "visit_inline_sequence") { out = FmtOpcode::VisitInlineSequence;  return true; }
+    if (name == "visit_node_sequence") { out = FmtOpcode::VisitNodeSequence; return true; }
+    if (name == "visit_inline_node_sequence") { out = FmtOpcode::VisitInlineNodeSequence; return true; }
+    if (name == "visit_inline_sequence_as") { out = FmtOpcode::VisitInlineSequenceAs; return true; }
+    if (name == "visit_node_sequence_indented") { out = FmtOpcode::VisitNodeSequenceIndented; return true; }
     if (name == "emit_comments_before")  { out = FmtOpcode::EmitCommentsBefore;   return true; }
     if (name == "emit_identifier")      { out = FmtOpcode::EmitIdentifier;     return true; }
     if (name == "emit_scalar")          { out = FmtOpcode::EmitScalar;         return true; }
     if (name == "emit_string")          { out = FmtOpcode::EmitString;          return true; }
     if (name == "visit_child_guarded")  { out = FmtOpcode::VisitChildGuarded;   return true; }
+    if (name == "visit_node_sequence_guarded") { out = FmtOpcode::VisitNodeSequenceGuarded; return true; }
     if (name == "emit_token_if_child")  { out = FmtOpcode::EmitTokenIfChild;    return true; }
+    if (name == "emit_token_if_no_child") { out = FmtOpcode::EmitTokenIfNoChild; return true; }
+    if (name == "emit_token_if_scalar") { out = FmtOpcode::EmitTokenIfScalar;   return true; }
+    if (name == "emit_keyword_if_scalar") { out = FmtOpcode::EmitKeywordIfScalar; return true; }
+    if (name == "emit_child_terminator") { out = FmtOpcode::EmitChildTerminator; return true; }
+    if (name == "emit_token_if_no_child_and_scalar") { out = FmtOpcode::EmitTokenIfNoChildAndScalar; return true; }
+    if (name == "emit_token_if_children") { out = FmtOpcode::EmitTokenIfChildren; return true; }
     return false;
 }
 

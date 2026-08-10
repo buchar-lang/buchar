@@ -593,6 +593,25 @@ endif()
 # ---- BUCHAR provider adapter — generated cmake fragment ----
 include("${BUCLE_LANG_DIR}/buchar/cmake/buchar_init.cmake" OPTIONAL)
 
+# ---- BUCHAR formatter (OBJECT library so static init always links) ----
+set(_BUCHAR_FMT_DIR "${BUCLE_LANG_DIR}/buchar/fmt")
+if(EXISTS "${_BUCHAR_FMT_DIR}/src/buchar_formatter.cpp")
+  add_library(buchar_fmt OBJECT
+    ${_BUCHAR_FMT_DIR}/src/buchar_formatter.cpp
+    ${_BUCHAR_FMT_DIR}/src/buchar_fmt_defaults.cpp
+    ${_BUCHAR_FMT_DIR}/src/buchar_fmt_init.cpp
+  )
+  target_include_directories(buchar_fmt PUBLIC
+    ${_BUCHAR_FMT_DIR}/include
+    ${BUCLE_LANG_DIR}/buchar/ast/include
+    ${BUCLE_LANG_BUCHAR_AST_ROOT}/ast/include
+    ${BUCLE_INCLUDE_DIR}
+    ${PROJECT_SOURCE_DIR}/third_party
+  )
+  target_link_libraries(buchar_fmt PUBLIC bucle::fmt bucle::ast_core)
+  set_target_properties(buchar_fmt PROPERTIES FOLDER "languages/buchar")
+endif()
+
 # ---- Pascalli provider adapter — generated cmake fragment ----
 include("${BUCLE_LANG_DIR}/pascalli/cmake/pascalli_init.cmake" OPTIONAL)
 
@@ -707,6 +726,9 @@ bucle_add_cut_cli("pascalli")
 bucle_add_cut_cli("bubas")
 
 # Include language formatter object files in cut CLIs (forces static-init registration to run)
+if(TARGET buchar AND TARGET buchar_fmt)
+  target_sources(buchar PRIVATE $<TARGET_OBJECTS:buchar_fmt>)
+endif()
 if(TARGET pascalli AND TARGET pascalli_fmt)
   target_sources(pascalli PRIVATE $<TARGET_OBJECTS:pascalli_fmt>)
 endif()
@@ -912,6 +934,9 @@ if(BUCLE_BUILD_TOOLS)
     endif()
   endforeach()
   # Include language formatter object files in bucle (forces static-init to run)
+  if(TARGET buchar_fmt)
+    target_sources(bucle PRIVATE $<TARGET_OBJECTS:buchar_fmt>)
+  endif()
   if(TARGET pascalli_fmt)
     target_sources(bucle PRIVATE $<TARGET_OBJECTS:pascalli_fmt>)
   endif()

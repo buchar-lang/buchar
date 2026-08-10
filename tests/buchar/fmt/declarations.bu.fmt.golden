@@ -1,0 +1,11 @@
+type Point = record:
+    x: float = 0.0;
+    y: float = 0.0;
+::
+def double(n: int) -> int:
+    return n * 2;
+::
+expr energy(k, x) = ((1 / 2) * k) * x ^ 2;
+with a := 5; b := a + 1:
+    print(double(b));
+::

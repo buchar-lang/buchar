@@ -26,9 +26,9 @@ struct CommentEntry {
 // CommentMap is a position-ordered list of all comments in a source file.
 using CommentMap = std::vector<CommentEntry>;
 
-// Build a CommentMap by lexing file_path with comment token emission enabled.
-// Uses spec as-is except skipCommentsToWhitespace is forced to false so that
-// comment tokens are retained. The compile-path LexerSpec is unaffected.
+// Build a CommentMap by scanning file_path with the language's delimiter table.
+// Non-comment delimiters are skipped so comment-looking text inside strings is
+// not harvested. The compile-path LexerSpec is unaffected.
 CommentMap build_comment_map(const std::string& file_path,
                               const ::bucle::lex::LexerSpec& spec);
 

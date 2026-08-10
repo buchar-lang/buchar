@@ -15,6 +15,7 @@ bucle <command> [options]
 * `lex` — inspect tokenization
 * `parse` — inspect AST construction
 * `compile` — run the full lowering pipeline to BIR / LLVM / executable artifacts
+* `fmt` — format source files with a compiled-in language formatter
 * `run` — compile one program and execute it in memory through LLVM ORC/LLJIT
 
 ### Preferred workflow
@@ -28,6 +29,7 @@ bucle submit --help
 bucle lex --help
 bucle parse --help
 bucle compile --help
+bucle fmt --help
 bucle run --help
 ```
 
@@ -38,7 +40,20 @@ bucle run --help
 * [`lex.md`](./lex.md)
 * [`parse.md`](./parse.md)
 * [`compile.md`](./compile.md)
+* [`fmt.md`](./fmt.md)
 * [`run.md`](./run.md)
+
+---
+
+## `buchar` — BUCHAR language cut CLI
+
+```text
+buchar <command> [options]
+```
+
+The language-specific BUCHAR binary uses the hardcoded frontend. It exposes
+`lex`, `parse`, `compile`, `fmt`, and `run`; `buchar fmt` fixes the language to
+BUCHAR and accepts `.bu` source files without `--language` or `--mode`.
 
 ---
 
