@@ -112,7 +112,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
-| `3-3` | 2026-08-09 | `63ed0a2d` | derive surface, AST and declaration visibility (steps 1-3 of 9) Surface and scope machi… |
+| `3-3` | 2026-08-10 | `bee82f1b` | derive replayed by the Symbolic VM (steps 4-9, in-module) Completes 3-3 in-module. `run… |
 | `3-2R` | 2026-08-07 | `01bf469b` | statement splicing - `@compile` closed by measurement - DG-3-J(a) resolved by running i… |
 | `1-2` | 2026-08-06 | `4b59faa8` | add named ordinal enum type - Add enum grammar, AST, nominal semantics, diagnostics, an… |
 | `3-2W` | 2026-08-06 | `937d6bac` | symbolic expressions as arguments |
@@ -416,4 +416,4 @@ Codes in use:
 
 ## Unclassified history
 
-151 commit subjects predate the `<part>/<code>:` convention and carry no phase code. They are reachable only through `git log`; none of them owns a code that could collide with a new one.
+152 commit subjects predate the `<part>/<code>:` convention and carry no phase code. They are reachable only through `git log`; none of them owns a code that could collide with a new one.
