@@ -150,6 +150,12 @@ struct SymbolicDecl {
     // not where a reference to it stands, which is what makes inlining lexical
     // rather than textual: `f`'s body means what it meant where `f` was written.
     const DeclScope* scope = nullptr;
+    // BUCHAR/3-3: set when this declaration is one target of an
+    // `expr {...} = <derive call>;` group. Until the walk reaches that group the
+    // target's BODY is null, so a reference standing ABOVE the group has nothing to
+    // read; these two let it run the recipe on demand and take its own output.
+    const BaseASTNode* groupNode = nullptr;
+    std::size_t groupIndex = 0;
 
     const BaseASTNode* body() const {
         const BaseASTNode* b = nullptr;
@@ -298,10 +304,26 @@ struct VM {
     VM(::bucle::sem::Context& s, Stage st)
         : sem(s), stage(st), errorsAtEntry(s.errors.size()) {}
 
+    // BUCHAR/3-3. What a `derive` call produced, keyed on the call node, so one
+    // binding site runs the recipe ONCE however many names read its outputs — and
+    // so a group target referenced before its group is expanded gets the same
+    // answer the expansion will later use. Sound because a call site fixes one
+    // argument list, hence one result.
+    std::map<const BaseASTNode*, std::vector<TermPtr>> groupMemo;
+
     DeclScope* newScope(const DeclScope* parent) {
         scopePool.push_back(std::make_unique<DeclScope>());
         scopePool.back()->parent = parent;
         return scopePool.back().get();
+    }
+
+    // The scope tree is handed around as `const DeclScope*`, but a group expansion
+    // has to repoint the declarations it re-homes. The pool owns every scope, so
+    // this is a lookup rather than a cast.
+    DeclScope* mutableScope(const DeclScope* s) {
+        for (auto& up : scopePool)
+            if (up.get() == s) return up.get();
+        return nullptr;
     }
 
     void error(const BaseASTNode& at, std::string message) {
@@ -419,8 +441,9 @@ void buildScopeTree(const BaseASTNode& node, DeclScope& scope, VM& C) {
         // `body()` reads through it — which is null until the group is expanded,
         // and is exactly why the expansion must repoint declNode when it splices
         // COPIES of these targets out of the group.
+        std::size_t index = 0;
         for (const BaseASTNode* link = childOf(node, "TARGETS"); link;
-             link = childOf(*link, "NEXT")) {
+             link = childOf(*link, "NEXT"), ++index) {
             const BaseASTNode* target = childOf(*link, "ITEM");
             if (!target) continue;
             const std::string name = declaredName(*target);
@@ -428,6 +451,8 @@ void buildScopeTree(const BaseASTNode& node, DeclScope& scope, VM& C) {
             SymbolicDecl decl;
             decl.declNode = target;
             decl.scope = &scope;
+            decl.groupNode = &node;
+            decl.groupIndex = index;
             for (const BaseASTNode* f = childOf(*target, "FORMALS"); f; f = childOf(*f, "NEXT"))
                 decl.formals.push_back(scalarOf(*f, "name"));
             bindName(scope, name, BindingKind::Symbolic);
@@ -490,6 +515,14 @@ enum class Position { Reference, Value };
 
 TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos);
 TermPtr evaluateToTerm(const BaseASTNode& symNode, VM& C, Env& env);
+TermPtr runDerive(const BaseASTNode& at, const std::string& name,
+                  const DeriveDecl& decl, const std::vector<TermPtr>& args,
+                  VM& C, Env& env);
+const DeriveDecl* calleeIsDerive(const BaseASTNode& node, const DeclScope* scope);
+std::vector<TermPtr> expandDeriveCallToTerms(const BaseASTNode& call,
+                                            const DeriveDecl& decl, VM& C,
+                                            const DeclScope* scope,
+                                            const BaseASTNode* enclosingDecl);
 
 // Inline a symbolic declaration's body. `applied` distinguishes the two forms
 // that reach here: a call `f(a, b)`, whose arguments must match the formals
@@ -513,6 +546,26 @@ TermPtr inlineDeclaration(const BaseASTNode& at, const std::string& name,
     // Read the body now rather than from a cache: the rewrite walk may already
     // have replaced it with the ordinary AST its operator evaluated to.
     const BaseASTNode* body = decl.body();
+
+    // BUCHAR/3-3: a group target referenced ABOVE its own group. Its BODY is still
+    // null — the walk has not reached the group yet — so run the recipe on demand
+    // and take this target's output. The result is memoised on the call node, so the
+    // expansion that follows reuses this very answer instead of running a second
+    // time, and declaration order stays irrelevant exactly as it is for a nested `@`.
+    if (!body && decl.groupNode) {
+        const BaseASTNode* callNode = childOf(*decl.groupNode, "BODY");
+        const DeriveDecl* dv = callNode ? calleeIsDerive(*callNode, decl.scope) : nullptr;
+        if (!dv) return nullptr;
+        const std::vector<TermPtr> outs =
+            expandDeriveCallToTerms(*callNode, *dv, C, decl.scope, decl.declNode);
+        if (decl.groupIndex >= outs.size()) return nullptr;
+        // The output is expressed in the target's own formals as free symbols, so
+        // binding them is substitution rather than re-evaluation.
+        std::map<std::string, TermPtr> bindings;
+        for (std::size_t i = 0; i < args.size() && i < decl.formals.size(); ++i)
+            bindings.emplace(decl.formals[i], args[i]);
+        return substituteSymbols(outs[decl.groupIndex], bindings);
+    }
     if (!body) return nullptr;
 
     Env inner;
@@ -527,6 +580,89 @@ TermPtr inlineDeclaration(const BaseASTNode& at, const std::string& name,
         inner.subst.emplace(decl.formals[i], args[i]);
 
     return termFromAst(*body, C, inner, Position::Value);
+}
+
+// ── `derive`: replaying a compile-time recipe (BUCHAR/3-3) ───────────────────
+//
+// The fourth vertex of the termFromAst / evaluateToTerm / inlineDeclaration
+// triangle, and a generalisation of `inlineDeclaration` from ONE expression to a
+// list of `expr` bindings whose exported subset the declaration names.
+//
+// Everything that makes it work is already here: `Env::subst` is a name→term map,
+// so binding formals and accumulating body locals are the same operation;
+// `Env::scope` gives the lexical rule (the body means what it meant where it was
+// written); and `Env::inlining` is the cycle guard. Repetition is therefore
+// re-entrancy, exactly as it is for a nested `@` — a `derive` may call a `derive`,
+// and each binding site replays the recipe with its own arguments.
+//
+// Returns one term for a single output and a `Listing` for several, which is why
+// no new VMResult alternative exists: a listing IS the multi-output result
+// (DG-5-J J2, on DG-3-P's "a listing is a shape of expr").
+TermPtr runDerive(const BaseASTNode& at, const std::string& name,
+                  const DeriveDecl& decl, const std::vector<TermPtr>& args,
+                  VM& C, Env& env) {
+    if (std::find(env.inlining.begin(), env.inlining.end(), name) != env.inlining.end()) {
+        C.error(at, "'" + name + "' is defined in terms of itself; the Symbolic VM "
+                    "cannot expand it at compile time");
+        return nullptr;
+    }
+    if (args.size() != decl.formals.size()) {
+        C.error(at, "'" + name + "' expects " + std::to_string(decl.formals.size()) +
+                    " argument(s), got " + std::to_string(args.size()));
+        return nullptr;
+    }
+    if (decl.outputs.empty()) return nullptr;   // grammar requires at least one
+
+    // The frame. Resolved in the scope the `derive` was WRITTEN in, not where this
+    // binding site stands — the rule inlineDeclaration states, and what keeps a
+    // binding site's names from capturing the recipe's free symbols.
+    Env frame;
+    frame.inlining = env.inlining;
+    frame.inlining.push_back(name);
+    frame.scope = decl.scope;
+    for (std::size_t i = 0; i < args.size(); ++i)
+        frame.subst.emplace(decl.formals[i], args[i]);
+
+    // Fold the binding list. Each `expr n = e;` is evaluated against the frame as
+    // it stands, so a later binding sees every earlier one — which is the whole
+    // reason a `derive` can express an algorithm rather than one expression.
+    std::map<std::string, TermPtr> produced;
+    for (const BaseASTNode* link = decl.body(); link; link = childOf(*link, "NEXT")) {
+        const BaseASTNode* item = childOf(*link, "ITEM");
+        if (!item) continue;
+        if (!isNodeType(*item, "ExpressionDeclASTNode")) {
+            // The grammar admits a group binding here (one `derive` destructuring
+            // another's outputs). Refused rather than skipped: skipping would leave
+            // its names silently unbound, which is the failure class this phase is
+            // most concerned with.
+            C.error(*item, "a group binding inside a 'derive' body is not supported "
+                           "yet; bind the outputs one at a time");
+            return nullptr;
+        }
+        const std::string local = declaredName(*item);
+        const BaseASTNode* value = childOf(*item, "BODY");
+        if (local.empty() || !value) continue;
+        frame.enclosingDecl = item;
+        const TermPtr t = termFromAst(*value, C, frame, Position::Value);
+        if (!t) return nullptr;
+        frame.subst[local] = t;
+        produced[local] = t;
+    }
+
+    // Export the named subset, in `->` order: that order is what a group binding
+    // matches positionally.
+    std::vector<TermPtr> outs;
+    outs.reserve(decl.outputs.size());
+    for (const std::string& out : decl.outputs) {
+        const auto it = produced.find(out);
+        if (it == produced.end()) {
+            C.error(at, "'" + name + "' names '" + out + "' as an output, but its "
+                        "body binds no expression by that name");
+            return nullptr;
+        }
+        outs.push_back(it->second);
+    }
+    return (outs.size() == 1) ? outs.front() : makeListing(std::move(outs));
 }
 
 // The lookup both name forms share. Returns false when the name cannot be used,
@@ -752,6 +888,12 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
             args.push_back(t);
         }
         const std::string name = scalarOf(*callee, "name");
+        // BUCHAR/3-3: a call to a `derive` replays its recipe here, with the
+        // formals bound to these argument terms. Checked before the symbolic
+        // lookup because the two binding kinds are disjoint by construction
+        // (bindName settles any collision on the ordinary reading).
+        if (const DeriveDecl* dv = lookupDerive(env.scope, name))
+            return runDerive(n, name, *dv, args, C, env);
         // A call to a symbolic expression is substitution, not a runtime call:
         // it is expanded here so it can never reach lowering as an ordinary
         // call to a function that has no code.
@@ -1454,6 +1596,80 @@ bool isUnboundFormal(const TermPtr& t, const Env& env) {
          f = childOf(*f, "NEXT"))
         if (scalarOf(*f, "name") == t->name) return true;
     return false;
+}
+
+// ── `@select`: deciding a condition (BUCHAR/3-3) ──────────────────────────────
+//
+// A condition is DECIDED here and never represented. `TermKind` has no boolean and
+// no comparison kind, and `termFromAst` refuses `==` outside `@solve`'s operand by
+// design, so there is no term a condition could become. This is therefore the
+// third operator with its own operand reader, after `@solve`'s `equationFromAst`
+// and `@replace`'s `readRewriteRule` — an established pattern, not a new one.
+//
+// Equality is structural, over the SIMPLIFIED forms, so `2. * x` and `x * 2.`
+// agree. That also settles enum-style conditions for free: at `Stage::Untyped`
+// there are no types, so `convention == dual_minus_source` is a comparison of two
+// `Sym` terms by `canonicalKey` — no enum machinery is involved, and none could
+// be, because typing has not run.
+//
+// Ordered comparisons need both sides to fold to numbers; symbols have no order.
+//
+// Returns `Eval::Deferred` when the condition still mentions an unbound formal of
+// the enclosing declaration. That case is NOT decidable and must not be guessed:
+// inside `expr pick(mode, x, y) = @select(mode == fast, x, y);` the formal `mode`
+// is a free symbol at declaration time, so comparing it would quietly answer
+// "false" and bake the wrong branch into the declaration. `@d[wrt = v]` and
+// `@solve[wrt = v]` defer for exactly this reason; so does this.
+Eval readSelectCondition(const BaseASTNode& n, VM& C, Env& env, bool& out) {
+    if (!isNodeType(n, "BinaryOpASTNode")) {
+        C.error(n, "'@select' needs a comparison as its condition: write "
+                   "'a == b', '!=', '<', '<=', '>' or '>='");
+        return Eval::Failed;
+    }
+    const std::string op = scalarOf(n, "op");
+    const BaseASTNode* lhsNode = childOf(n, "LHS");
+    const BaseASTNode* rhsNode = childOf(n, "RHS");
+    if (!lhsNode || !rhsNode) return Eval::Failed;
+
+    // Read the two sides as terms directly rather than through the `==` arm of
+    // termFromAst, which exists to refuse an equation in an ordinary position.
+    const TermPtr l = termFromAst(*lhsNode, C, env, Position::Value);
+    const TermPtr r = termFromAst(*rhsNode, C, env, Position::Value);
+    if (!l || !r) return Eval::Failed;
+
+    // Any still-free formal anywhere in either side postpones the decision to the
+    // instantiation that binds it. Checked over every symbol rather than just the
+    // top-level term, so `mode * 2. == 4.` defers as readily as `mode == 4.`.
+    std::set<std::string> symbols;
+    collectSymbols(l, symbols);
+    collectSymbols(r, symbols);
+    for (const std::string& s : symbols)
+        if (isUnboundFormal(makeSym(s), env)) return Eval::Deferred;
+
+    if (op == "==" || op == "!=") {
+        const bool same = canonicalKey(simplify(l)) == canonicalKey(simplify(r));
+        out = (op == "==") ? same : !same;
+        return Eval::Ok;
+    }
+
+    const TermPtr ls = simplify(l);
+    const TermPtr rs = simplify(r);
+    if (!isNum(ls) || !isNum(rs)) {
+        C.error(n, "'@select' cannot order '" + op + "' at compile time here: both "
+                   "sides must reduce to numbers, and at least one is still "
+                   "symbolic. Compare with '==' or '!=' instead");
+        return Eval::Failed;
+    }
+    const double a = ls->number;
+    const double b = rs->number;
+    if (op == "<")  { out = a <  b; return Eval::Ok; }
+    if (op == "<=") { out = a <= b; return Eval::Ok; }
+    if (op == ">")  { out = a >  b; return Eval::Ok; }
+    if (op == ">=") { out = a >= b; return Eval::Ok; }
+
+    C.error(n, "'" + op + "' is not a comparison '@select' can decide; use "
+               "'==', '!=', '<', '<=', '>' or '>='");
+    return Eval::Failed;
 }
 
 // ── `@table` / `@sum` / `@product`: index ranges (BUCHAR/3-2P) ───────────────
@@ -2896,6 +3112,45 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         return Eval::Ok;
     }
 
+    // `@select` is answered before the operands are read as terms, and for a
+    // sharper reason than the folds below: its odd-numbered operands are
+    // CONDITIONS, and a condition is a comparison that `termFromAst` refuses in an
+    // ordinary position. Reading them eagerly would report the `==` diagnostic
+    // instead of deciding the branch.
+    //
+    // Only the taken branch is converted. That is what lets an untaken branch hold
+    // something the evaluator would decline, which is the point of a conditional.
+    if (opName == "select") {
+        const std::size_t n = operands.size();
+        const bool hasDefault = (n % 2u) == 1u;
+        const std::size_t pairs = n / 2u;
+
+        for (std::size_t i = 0; i < pairs; ++i) {
+            bool taken = false;
+            const Eval decided = readSelectCondition(*operands[2 * i], C, env, taken);
+            // Deferred propagates: the whole selection waits, because a later
+            // condition cannot be reached without settling this one first.
+            if (decided != Eval::Ok) return decided;
+            if (!taken) continue;
+            const TermPtr value = termFromAst(*operands[2 * i + 1], C, env,
+                                             Position::Value);
+            if (!value) return Eval::Failed;
+            out = AlgebraicResult{ value };
+            return Eval::Ok;
+        }
+
+        if (!hasDefault) {
+            C.error(symNode, "no '@select' condition held and there is no default; "
+                             "add a final operand to stand for the remaining case");
+            return Eval::Failed;
+        }
+        const TermPtr fallback = termFromAst(*operands[n - 1], C, env,
+                                            Position::Value);
+        if (!fallback) return Eval::Failed;
+        out = AlgebraicResult{ fallback };
+        return Eval::Ok;
+    }
+
     // `@table`, `@sum` and `@product` are answered BEFORE the operand is read as
     // a term, and that ordering is the whole mechanism rather than an
     // optimisation: their operand mentions the index, which has no meaning until
@@ -3822,6 +4077,247 @@ RewriteOutcome evaluate(const BaseASTNode& symNode, VM& C, const WalkContext& W)
                        inTemplateBody, W.listingTarget);
 }
 
+// BUCHAR/3-3: is this call node a `derive` invocation?
+const DeriveDecl* calleeIsDerive(const BaseASTNode& node, const DeclScope* scope) {
+    if (!isNodeType(node, "CallASTNode")) return nullptr;
+    const BaseASTNode* callee = childOf(node, "CALLEE");
+    if (!callee || !isNodeType(*callee, "IdentifierASTNode")) return nullptr;
+    return lookupDerive(scope, scalarOf(*callee, "name"));
+}
+
+// Replay a `derive` where its call stands, and hand back the ordinary AST its
+// single output materialises to (BUCHAR/3-3, Layer 4).
+//
+// WHY THE WALK MUST DO THIS, rather than leaving it to a reference. A derive call
+// sits in the BODY of an `expr` declaration, and the walk deliberately does not
+// evaluate `expr` bodies — they are left standing for a reference to inline. But
+// nothing ever inlines this one: an ordinary `expr` call in value position is
+// expanded at LOWERING by SEX-4, which knows nothing about `derive`, so the call
+// would reach ordinary semantics as `'Grad' is not callable` (measured).
+//
+// Expanding here also runs the recipe ONCE per `expr` declaration rather than once
+// per reference, and it works because a formal of the enclosing `expr` is a free
+// symbol: `Grad(0.5*m*v^2., v)` binds `U` to that term and `x` to `Sym(v)`, so
+// differentiating by `v` yields `m*v` and `expr dEdv(m, v) = m * v;` is what the
+// rest of the pipeline sees — a declaration indistinguishable from a hand-written
+// one, which is this stage's whole contract.
+// Run the recipe at this call site and return its outputs, one entry per name in
+// the `derive`'s `->` list. Empty means a diagnostic was recorded.
+//
+// Memoised on the call node, so however many names read the result — one, or N via
+// a group — the recipe runs once. That is also what makes a forward reference safe:
+// a target read before its group is expanded gets the very answer the expansion
+// will use, rather than a second independent run.
+std::vector<TermPtr> expandDeriveCallToTerms(const BaseASTNode& call,
+                                            const DeriveDecl& decl, VM& C,
+                                            const DeclScope* scope,
+                                            const BaseASTNode* enclosingDecl) {
+    const auto memo = C.groupMemo.find(&call);
+    if (memo != C.groupMemo.end()) return memo->second;
+
+    const BaseASTNode* callee = childOf(call, "CALLEE");
+    const std::string name = callee ? scalarOf(*callee, "name") : std::string();
+
+    Env env;
+    env.scope = scope;
+    env.enclosingDecl = enclosingDecl;
+
+    std::vector<TermPtr> args;
+    for (const BaseASTNode* a = childOf(call, "ARGS"); a; a = childOf(*a, "NEXT")) {
+        const BaseASTNode* value = childOf(*a, "VALUE");
+        if (!value) continue;
+        if (childOf(*a, "NAME")) {
+            C.error(call, "'" + name + "' takes positional arguments; a 'derive' "
+                          "binds its formals by position, not by name");
+            return {};
+        }
+        const TermPtr t = termFromAst(*value, C, env, Position::Value);
+        if (!t) return {};
+        args.push_back(t);
+    }
+
+    const TermPtr out = runDerive(call, name, decl, args, C, env);
+    if (!out) return {};
+
+    // One output is a bare term; several are a Listing. Splitting here is what lets
+    // every caller above treat the two uniformly (DG-5-J J2).
+    std::vector<TermPtr> outs;
+    if (decl.outputs.size() > 1 && isListing(out)) outs = out->args;
+    else                                           outs.push_back(out);
+
+    C.groupMemo.emplace(&call, outs);
+    return outs;
+}
+
+std::unique_ptr<BaseASTNode> expandDeriveCall(const BaseASTNode& call,
+                                             const DeriveDecl& decl,
+                                             VM& C, const WalkContext& W) {
+    const BaseASTNode* callee = childOf(call, "CALLEE");
+    const std::string name = callee ? scalarOf(*callee, "name") : std::string();
+
+    const std::vector<TermPtr> outs =
+        expandDeriveCallToTerms(call, decl, C, W.scope, W.enclosingDecl);
+    if (outs.empty()) return nullptr;
+
+    if (outs.size() > 1) {
+        C.error(call, "'" + name + "' produces " + std::to_string(outs.size()) +
+                      " expressions, so it needs a group binding: write 'expr {" +
+                      decl.outputs.front() + "(...), ...} = " + name + "(...);'");
+        return nullptr;
+    }
+    if (const TermPtr bad = nonFiniteIn(outs.front())) {
+        C.error(call, "'" + name + "' produced a non-finite value (" +
+                      numText(bad->number) + ")");
+        return nullptr;
+    }
+    const Synth S{ nodeTypePrefix(call), call.getToken() };
+    return astFromTerm(outs.front(), S);
+}
+
+// Does the expression for target `name` and its declared formals agree?
+// (BUCHAR/3-3, DG-5-J J2.)
+//
+// Both directions are checked, and the second is the load-bearing one. The
+// specification originally also demanded "a subset of the derive's formals, in
+// order"; that clause presumed the placeholder calling form and is inapplicable to
+// the working one — in `expr {p_m(m, v)} = Legendre(0.5*m*v^2., v, p, ...)` the
+// target's formals are the free symbols of the MODEL, not of the recipe, so there
+// is nothing to be a subset of. What remains is agreement between a target's
+// formals and its own term:
+//
+//   coverage    — a symbol in the term that no formal binds would be resolved at
+//                 the use site as whatever happens to carry that name there.
+//   no dead     — a formal the term never mentions silently discards its argument.
+//                 This is the direction that catches the placeholder mistake:
+//                 `Legendre(U, x, p)` with `dual(U, x)` differentiates the symbol
+//                 U by the symbol x, yields 0, and leaves both formals unused —
+//                 so it becomes a diagnostic instead of a silent zero.
+bool checkTargetFormals(const BaseASTNode& at, const std::string& name,
+                        const std::vector<std::string>& formals,
+                        const TermPtr& term, VM& C) {
+    std::set<std::string> used;
+    collectSymbols(term, used);
+    const std::set<std::string> declared(formals.begin(), formals.end());
+
+    for (const std::string& s : used)
+        if (!declared.count(s)) {
+            C.error(at, "the expression derived for '" + name + "' mentions '" + s +
+                        "', which is not one of its formals; add it to '" + name +
+                        "(...)' so the caller supplies it");
+            return false;
+        }
+    for (const std::string& f : formals)
+        if (!used.count(f)) {
+            C.error(at, "'" + name + "' declares the formal '" + f + "' but the "
+                        "expression derived for it does not mention '" + f +
+                        "'. An ignored formal silently discards its argument; if "
+                        "the recipe was given placeholder symbols rather than the "
+                        "model expression, pass the expression instead");
+            return false;
+        }
+    return true;
+}
+
+// Expand `expr {t1(..), t2(..), ...} = <derive call>;` into N ordinary `expr`
+// declarations (BUCHAR/3-3, Layer 4).
+//
+// Returns false having recorded a diagnostic, or true having replaced `field` on
+// `parent` with the LAST target and queued the earlier ones in `site.pending`.
+// That split is exactly what `splicePending` (3-2R) was built for: it inserts the
+// pending items ahead of the current statement and keeps the current one last, so
+// queueing 1..N-1 and replacing the group with N yields declaration order 1..N.
+bool expandExpressionGroup(BaseASTNode& parent, const std::string& field,
+                           BaseASTNode& group, StatementSite& site,
+                           VM& C, const WalkContext& W) {
+    const BaseASTNode* callNode = childOf(group, "BODY");
+    if (!callNode) return false;
+    const DeriveDecl* decl = calleeIsDerive(*callNode, W.scope);
+    if (!decl) {
+        C.error(*callNode, "a group binding 'expr {...} = ...' takes a 'derive' "
+                           "call on the right: only a derive produces several "
+                           "expressions at once");
+        return false;
+    }
+
+    // Targets, in declaration order.
+    std::vector<const BaseASTNode*> targets;
+    for (const BaseASTNode* link = childOf(group, "TARGETS"); link;
+         link = childOf(*link, "NEXT"))
+        if (const BaseASTNode* t = childOf(*link, "ITEM")) targets.push_back(t);
+    if (targets.empty()) return false;
+
+    auto expanded =
+        expandDeriveCallToTerms(*callNode, *decl, C, W.scope, W.enclosingDecl);
+    if (expanded.empty()) return false;
+
+    if (expanded.size() != targets.size()) {
+        C.error(group, "this binding names " + std::to_string(targets.size()) +
+                       " target(s) but the 'derive' produces " +
+                       std::to_string(expanded.size()) +
+                       "; the two must match one for one, in order");
+        return false;
+    }
+
+    // Build each replacement declaration, checking it before anything is spliced:
+    // a diagnostic must leave the tree untouched.
+    const Synth S{ nodeTypePrefix(group), group.getToken() };
+    std::vector<std::unique_ptr<BaseASTNode>> built;
+    std::vector<const BaseASTNode*> originals;
+    std::vector<std::string> names;
+    for (std::size_t i = 0; i < targets.size(); ++i) {
+        const std::string name = declaredName(*targets[i]);
+        std::vector<std::string> formals;
+        for (const BaseASTNode* f = childOf(*targets[i], "FORMALS"); f;
+             f = childOf(*f, "NEXT"))
+            formals.push_back(scalarOf(*f, "name"));
+
+        if (!checkTargetFormals(*targets[i], name, formals, expanded[i], C))
+            return false;
+        if (const TermPtr bad = nonFiniteIn(expanded[i])) {
+            C.error(*targets[i], "'" + name + "' derived a non-finite value (" +
+                                 numText(bad->number) + ")");
+            return false;
+        }
+        auto body = astFromTerm(expanded[i], S);
+        if (!body) {
+            C.error(*targets[i], "the expression derived for '" + name +
+                                 "' cannot be written as ordinary BUCHAR");
+            return false;
+        }
+        auto fresh = cloneSubtree(*targets[i]);
+        fresh->setField("BODY", body);
+        built.push_back(std::move(fresh));
+        originals.push_back(targets[i]);
+        names.push_back(name);
+    }
+
+    // Repoint the scope entries at the copies BEFORE the group is freed.
+    //
+    // THE HAZARD OF THIS LAYER. buildScopeTree registered each target's
+    // SymbolicDecl::declNode as the node INSIDE the group, because that is the only
+    // node that existed then. `SymbolicDecl::body()` reads BODY lazily through it,
+    // deliberately (a cached body pointer dangles when the walk replaces a
+    // subtree). The AST kernel has no takeField, so a target can only be COPIED
+    // out — and the moment the group's field is overwritten the originals are
+    // freed. A later reference to one of these names would then read freed memory,
+    // which is a use-after-free rather than a diagnostic.
+    if (DeclScope* scope = C.mutableScope(W.scope)) {
+        for (std::size_t i = 0; i < built.size(); ++i) {
+            const auto it = scope->symbolic.find(names[i]);
+            if (it != scope->symbolic.end() && it->second.declNode == originals[i])
+                it->second.declNode = built[i].get();
+        }
+    }
+    // Whatever the walk memoised for this group is now spent.
+    C.groupMemo.erase(&group);
+
+    // Last target replaces the group; the earlier ones queue ahead of it.
+    for (std::size_t i = 0; i + 1 < built.size(); ++i)
+        site.pending.push_back(std::move(built[i]));
+    parent.setField(field, built.back());
+    return true;
+}
+
 // ── The rewrite walk ─────────────────────────────────────────────────────────
 
 // Erase every semantic fact keyed on a node in `node`'s subtree.
@@ -4203,6 +4699,30 @@ void rewrite(BaseASTNode& node, VM& C, WalkContext W) {
             return op == "table" || op == "sum" || op == "product";
         }();
 
+    // BUCHAR/3-3: a `derive` BINDS its formals, so its body has no meaning until
+    // the recipe runs — the same reason the three operators above have their body
+    // skipped, and it is not a stylistic parallel but the identical hazard.
+    //
+    // Measured, because the failure is silent rather than loud. `isUnboundFormal`
+    // reads `env.enclosingDecl`'s FORMALS to decide whether to defer an operator
+    // over a still-free formal, and inside a body the enclosing declaration is the
+    // `expr` binding being evaluated, whose FORMALS is null (a body local inherits
+    // the derive's). So `@d[wrt = x](U)` would NOT defer here: it would
+    // differentiate the symbol `U` with respect to the symbol `x`, fold to 0, and
+    // REPLACE the body with `0.` permanently. Every instantiation would then
+    // produce zero with no diagnostic anywhere.
+    //
+    // `runDerive` reads the body itself, once per binding site, with the formals
+    // bound — so the body must reach it exactly as written.
+    const bool bindsFormals = isNodeType(node, "DeriveDeclASTNode");
+
+    // A group binding OWNS its right-hand side: the expansion in the parent frame
+    // reads that call itself, because it needs all N outputs at once. Letting the
+    // child walk reach it first would route a multi-output recipe through the
+    // single-output path, which then (correctly) refuses it — so the group would
+    // report "needs a group binding" while already being one.
+    const bool ownsItsCall = isNodeType(node, "ExpressionGroupDeclASTNode");
+
     // A value declaration's TYPE syntax decides what shape a listing standing in
     // its VALUE takes (3-2V(c), DG-3-R). Read here, where TYPE and VALUE are
     // sibling children, and threaded into the VALUE subtree only.
@@ -4231,6 +4751,8 @@ void rewrite(BaseASTNode& node, VM& C, WalkContext W) {
         if (!node.getField(f.name, child) || !child) continue;
 
         if (bindsAnIndex && fieldNameIs(f.name, "operands")) continue;
+        if (bindsFormals && fieldNameIs(f.name, "body")) continue;
+        if (ownsItsCall && fieldNameIs(f.name, "body")) continue;
 
         const bool statementSlot =
             (isStmtItem && fieldNameIs(f.name, "stmt")) ||
@@ -4267,6 +4789,32 @@ void rewrite(BaseASTNode& node, VM& C, WalkContext W) {
                 node.setField(f.name, shaped);
                 continue;
             }
+        }
+
+        // BUCHAR/3-3: a group binding becomes N ordinary `expr` declarations.
+        // Handled here rather than at the child, because splicing means writing
+        // into the parent's field and queueing on the parent's statement site —
+        // neither of which a node can do to itself.
+        if (isNodeType(*child, "ExpressionGroupDeclASTNode")) {
+            if (!statementSlot) {
+                C.error(*child, "a group binding 'expr {...} = ...' must stand as a "
+                                "declaration of its own; it expands into one "
+                                "declaration per target");
+                continue;
+            }
+            expandExpressionGroup(node, f.name, *child, site, C, CW);
+            continue;
+        }
+
+        // The walk's other new trigger. Child-first like the operator case, so a
+        // `derive` argument that is itself a derive call has already been expanded
+        // by the time this one runs.
+        if (const DeriveDecl* dv = calleeIsDerive(*child, CW.scope)) {
+            if (auto expanded = expandDeriveCall(*child, *dv, C, CW)) {
+                if (C.stage == Stage::Typed) eraseSubtreeFacts(*child, C.sem);
+                node.setField(f.name, expanded);
+            }
+            continue;
         }
 
         if (!isNodeType(*child, "SymbolicASTNode")) continue;

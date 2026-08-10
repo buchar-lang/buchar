@@ -48,10 +48,11 @@ statement or on the following line.
 ## 3. Declaration Model
 
 ```
-def   = executable algorithm (statement body)
-let   = immutable value
-var   = mutable value
-expr  = symbolic expression (an AST tree of symbols)
+def    = executable algorithm (statement body)
+let    = immutable value
+var    = mutable value
+expr   = symbolic expression (an AST tree of symbols)
+derive = compile-time recipe producing symbolic expressions
 ```
 
 Each declaration keyword names exactly one kind of thing, and the first token of
@@ -116,11 +117,20 @@ let name: type = expr;
 
 ```buchar
 expr name(formal, ...) = expr;
+expr name              = expr;   # nullary: a symbolic constant
 ```
 
 The `expr` keyword is the discriminator: a declaration's kind is settled by its
-first token, not by a `(` further along the line. The formal list is mandatory —
-an expression with no formals is a value, and `let` declares those.
+first token, not by a `(` further along the line.
+
+The formal list is **optional**. It was mandatory until BUCHAR/3-3, on the
+reasoning that an expression with no formals is a value and `let` declares those.
+A `derive` body binds locals that have no formals of their own — they inherit the
+recipe's — and `<formal_list>` requires at least one name, so the bracket had to
+become optional for the body form to be expressible at all. The accepted
+consequence is that `expr k = 3.;` is legal at top level too: a nullary symbolic
+constant, which differs from `let k = 3.;` in being a compile-time symbol rather
+than a runtime value.
 
 A symbolic expression is an **AST tree of symbols, not a typed value**. It
 therefore carries no annotation on either side: neither a result type nor a
@@ -536,6 +546,55 @@ module table, `using`/`rebase`/`show`, dot specifiers, and conversion examples.
 ## 7. Symbolic Expressions
 
 **Partly implemented now; full Symbolic VM behavior remains a future milestone.**
+
+### Compile-time recipes (`derive`)
+
+```buchar
+derive Name(formal, ...) -> (out1, out2, ...):
+    expr local = <symbolic expression>;
+    ...
+::
+
+expr {t1(a, b), t2(a, b, c)} = Name(<model expression>, ...);
+```
+
+`derive` is to `def` what compile time is to run time: `def` declares code that
+runs, a `derive` declares steps the Symbolic VM replays. It contributes no runtime
+code, and its declaration does not survive semantic analysis.
+
+The body binds `expr` and nothing else, and that is a property of the **grammar**
+rather than of a semantic refusal list. Were the body a statement list, every
+statement BUCHAR ever gains would silently become legal inside a compile-time body
+and would have to be refused one at a time. Because the body is closed, selection
+is an operator (`@select`) and iteration is one too (`@table`/`@sum`/`@product`);
+unbounded iteration is permanently excluded, because a compile-time `while` makes
+compilation non-terminating and the one real need — iterate until a term stops
+changing — belongs inside `@simplify`.
+
+The `->` list names which body bindings are exported, so there is no `return` and
+the naming layers stay at two rather than three.
+
+**Results are expressions, not values.** A `derive` produces dimension-free `expr`
+declarations, which the program then calls into typed slots. The dimension is
+therefore checked one step further out than for any other construct — at the call
+of an output, not where the outputs bind. Several outputs bind an `expr` group
+whose brace carries its established meaning: a listing of declaration targets bound
+elementwise to a listing of expressions.
+
+**A model parameter is passed as the model expression, never as a placeholder
+symbol.** A bare symbol is an opaque atom with no dependence on anything, so
+differentiating one yields zero. Each target's formals must therefore agree with
+its own expression in both directions: every symbol left in the expression must be
+one of the formals, and every formal must appear in the expression. The second
+direction is what turns the placeholder mistake into a diagnostic instead of a
+silent zero, and it is why a target lists only the formals its own expression needs
+rather than repeating the recipe's signature.
+
+A recipe takes its variables through the computed operator form (`@d[wrt = x]`,
+`@solve[wrt = x]`). The bare form names a literal symbol, which inside a recipe is
+not the variable the caller supplied.
+
+Cross-module export of an `expr` or a `derive` is **not** yet supported.
 
 ### Nature
 

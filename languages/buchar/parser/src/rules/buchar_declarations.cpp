@@ -5930,7 +5930,7 @@ int BucharParser::parse_derive_body() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_derive_decl_1[] = {
+static const ::bucle::ast::assembler::Instr g_code_derive_decl_2[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -5964,7 +5964,7 @@ static const ::bucle::ast::assembler::Instr g_code_derive_decl_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_derive_decl_4[] = {
+static const ::bucle::ast::assembler::Instr g_code_derive_decl_5[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -5998,7 +5998,7 @@ static const ::bucle::ast::assembler::Instr g_code_derive_decl_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_derive_decl_8[] = {
+static const ::bucle::ast::assembler::Instr g_code_derive_decl_9[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -6032,7 +6032,7 @@ static const ::bucle::ast::assembler::Instr g_code_derive_decl_8[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_derive_decl_11[] = {
+static const ::bucle::ast::assembler::Instr g_code_derive_decl_12[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -6085,17 +6085,18 @@ struct _Node_derive_decl {
 };
 static const _Node_derive_decl g_nodes_derive_decl[] = {
   { 1, 2089, 1, -1, nullptr, 0, -1, "'derive'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_derive_decl_1, (int)(sizeof(g_code_derive_decl_1)/sizeof(g_code_derive_decl_1[0])), 78, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2000, 3, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 4, -1, nullptr, 0, 119, "<formal_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2001, 5, -1, g_code_derive_decl_4, (int)(sizeof(g_code_derive_decl_4)/sizeof(g_code_derive_decl_4[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2033, 6, -1, nullptr, 0, -1, "'->'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2000, 7, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 8, -1, nullptr, 0, 125, "<derive_output_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2001, 9, -1, g_code_derive_decl_8, (int)(sizeof(g_code_derive_decl_8)/sizeof(g_code_derive_decl_8[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2054, 10, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 11, -1, nullptr, 0, 126, "<derive_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2059, -1, -1, g_code_derive_decl_11, (int)(sizeof(g_code_derive_decl_11)/sizeof(g_code_derive_decl_11[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 3, 0, 2, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, -1, g_code_derive_decl_2, (int)(sizeof(g_code_derive_decl_2)/sizeof(g_code_derive_decl_2[0])), 78, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2000, 4, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 5, -1, nullptr, 0, 119, "<formal_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2001, 6, -1, g_code_derive_decl_5, (int)(sizeof(g_code_derive_decl_5)/sizeof(g_code_derive_decl_5[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2033, 7, -1, nullptr, 0, -1, "'->'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2000, 8, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 9, -1, nullptr, 0, 125, "<derive_output_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2001, 10, -1, g_code_derive_decl_9, (int)(sizeof(g_code_derive_decl_9)/sizeof(g_code_derive_decl_9[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2054, 11, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 12, -1, nullptr, 0, 126, "<derive_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2059, -1, -1, g_code_derive_decl_12, (int)(sizeof(g_code_derive_decl_12)/sizeof(g_code_derive_decl_12[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_derive_decl() {

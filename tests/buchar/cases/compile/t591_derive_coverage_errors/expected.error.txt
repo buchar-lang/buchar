@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t591_derive_coverage_errors\main.bu:10:17: error: the expression derived for 'q' mentions 'k', which is not one of its formals; add it to 'q(...)' so the caller supplies it
+expr {p(m, v), q(m, v)} = D(0.5 * m * v^2., v, k);
+----------------^

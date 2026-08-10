@@ -335,6 +335,36 @@ const std::vector<OperatorSig>& table() {
            { positional(BinderRule::RequireEq, true, true) },
            "substitute values for the named symbols"),
 
+        // ── selection (BUCHAR/3-3) ──────────────────────────────────────────
+        // Compile-time selection between expressions. This is the ONE control
+        // construct a `derive` body needs, and it is an operator rather than a
+        // statement for four reasons recorded in DG-5-J(J4): the evaluator is a
+        // pure fold with no statement model; a `derive` body stays closed to
+        // `expr` bindings so no future BUCHAR statement can leak into a
+        // compile-time body; BUCHAR's `if` takes a RUNTIME condition everywhere
+        // else, and one spelling must not mean two things; and only an operator
+        // composes inside an expression, which is exactly where a convention
+        // selector is wanted.
+        //
+        // It cannot be spelled `@if`: an operator name is an ordinary identifier
+        // and `if`/`else`/`for`/`while`/`match` are all keyword terminals — the
+        // same constraint that made integration `@integrate`.
+        //
+        // N-way, with the 2-way case degenerate. Operands alternate
+        // condition/value, and an ODD count means the last one is the default:
+        //   @select(c, a, b)                  — c ? a : b
+        //   @select(c1, v1, c2, v2, fallback) — first true wins
+        //   @select(c1, v1, c2, v2)           — no default; none true is an error
+        //
+        // Conditions are DECIDED, not represented: `TermKind` has no boolean and
+        // no comparison kind, so the condition never becomes a term. Only the
+        // taken branch is evaluated, so an untaken branch may hold something the
+        // evaluator would refuse.
+        op("select", algebraicResult(), 3, 64, {},
+           "choose between expressions at compile time; operands alternate "
+           "condition and value ('@select(c, a, b)'), and an odd operand count "
+           "makes the last one the default"),
+
         // `@replace` is `@substitute` generalised from a symbol to a shape, and
         // its surface follows `@solve`'s rather than `@substitute`'s for a
         // grammatical reason (BUCHAR/3-2I, DG-3-K): a parameter key is a single

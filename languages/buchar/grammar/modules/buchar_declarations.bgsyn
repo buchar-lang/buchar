@@ -695,8 +695,16 @@
         }
     ;
 
+// The `cut` after 'derive' is for diagnostics, not for the language: no other
+// <top_decl> alternative starts with this keyword, so committing costs nothing.
+// Without it a failure INSIDE the body unwinds to <top_decl>, which then tries its
+// <stmt> fallback and reports about whatever token that fails on — a `let` in a
+// derive body was diagnosed as "Expected <stmt>, got '::'" four lines further down,
+// naming the wrong token, line and rule. Same reasoning as the cuts on
+// <let_decl_tail> and <expr_formals_opt>.
+
 <derive_decl> =
-    'derive' <ident> : {
+    'derive' cut <ident> : {
             POP RA;                    // RA = IdentifierASTNode (the derive name)
             CREATE RB DeriveDeclASTNode;
             SETNODEB NAME RA;
