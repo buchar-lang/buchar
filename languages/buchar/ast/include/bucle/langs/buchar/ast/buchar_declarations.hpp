@@ -52,6 +52,38 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class ExpressionGroupDeclASTNode : public ::bucle::ast::ReflectableASTNode<ExpressionGroupDeclASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> TARGETS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> BODY;
+public:
+    ExpressionGroupDeclASTNode() : TARGETS(nullptr), BODY(nullptr) {}
+    ExpressionGroupDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> TARGETS, std::unique_ptr<::bucle::ast::BaseASTNode> BODY);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_TARGETS() const noexcept { return TARGETS.get(); }
+    const ::bucle::ast::BaseASTNode* get_BODY() const noexcept { return BODY.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class DeriveDeclASTNode : public ::bucle::ast::ReflectableASTNode<DeriveDeclASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> NAME;
+    std::unique_ptr<::bucle::ast::BaseASTNode> FORMALS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> OUTPUTS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> BODY;
+public:
+    DeriveDeclASTNode() : NAME(nullptr), FORMALS(nullptr), OUTPUTS(nullptr), BODY(nullptr) {}
+    DeriveDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> FORMALS, std::unique_ptr<::bucle::ast::BaseASTNode> OUTPUTS, std::unique_ptr<::bucle::ast::BaseASTNode> BODY);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_NAME() const noexcept { return NAME.get(); }
+    const ::bucle::ast::BaseASTNode* get_FORMALS() const noexcept { return FORMALS.get(); }
+    const ::bucle::ast::BaseASTNode* get_OUTPUTS() const noexcept { return OUTPUTS.get(); }
+    const ::bucle::ast::BaseASTNode* get_BODY() const noexcept { return BODY.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
 class VarValueDeclASTNode : public ::bucle::ast::ReflectableASTNode<VarValueDeclASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> NAME;
     std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;

@@ -104,6 +104,34 @@ resolve_external_type(::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNod
   return ::bucle::sem::helpers::ensureBuiltinType(sem, key);
 }
 
+// The `TypeKind::Expression` type for an exported `expr` declaration
+// (BUCHAR/3-3), laid out exactly as hook_buchar_declare_symbolic_expr lays out the
+// in-module one: params[0] is the always-null result slot that makes
+// `params.size() - 1` the arity, and params[1..n] are the formals.
+//
+// A formal of a symbolic declaration carries no annotation (BUCHAR/1-6), so every
+// one is the singleton SymbolicExpr type. That singleton is found rather than
+// created twice: `sem.types` owns one per Context, and a second would make two
+// `Type*` for one meaning, which cross-module `Type*` equivalence relies on not
+// happening.
+const ::bucle::sem::Type*
+materialize_expression_type(const ::bucle::ast::BaseASTNode* declNode,
+                            ::bucle::sem::Context& sem) {
+  if (!declNode) return nullptr;
+
+  const ::bucle::sem::Type* formalTy = nullptr;
+  for (const auto& t : sem.types)
+    if (t && t->kind == ::bucle::sem::TypeKind::SymbolicExpr) { formalTy = t.get(); break; }
+  if (!formalTy) formalTy = sem.createType(::bucle::sem::TypeKind::SymbolicExpr, "expr_var");
+
+  const std::string name = get_ident_text(get_child(*declNode, "NAME"));
+  auto* exprTy = sem.createType(::bucle::sem::TypeKind::Expression, name);
+  exprTy->params.push_back(nullptr);
+  for (const auto* fp = get_child(*declNode, "FORMALS"); fp; fp = get_child(*fp, "NEXT"))
+    exprTy->params.push_back(formalTy);
+  return exprTy;
+}
+
 void inject_symbol(::bucle::sem::Scope* us,
                     ::bucle::sem::Context& sem,
                     const std::string& name,
@@ -475,7 +503,16 @@ void inject_export(::bucle::sem::Scope* us, ::bucle::sem::Context& sem,
                    const std::string& moduleName, const std::string& name,
                    ::bucle::sem::SymbolKind kind,
                    const ::bucle::ast::BaseASTNode* declNode,
-                   const ::bucle::ast::BaseASTNode* typeNode) {
+                   const ::bucle::ast::BaseASTNode* typeNode,
+                   // BUCHAR/3-3: a type the caller built itself, for a declaration
+                   // whose type is not readable from any type NODE. Used by the
+                   // `expr` export, whose Expression type comes from its formal
+                   // list rather than from an annotation.
+                   const ::bucle::sem::Type* prebuilt = nullptr) {
+  if (prebuilt) {
+    inject_symbol(us, sem, name, kind, declNode, prebuilt);
+    return;
+  }
   // 5-11b Stage 3: a function exports its full signature (return + params), not
   // just its return type — so the importer resolves return-from-callee typing and
   // call-site argument checking exactly as for an in-file function. `declNode` is
@@ -722,14 +759,24 @@ void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
 
       } else if (node_is(*item, "ExpressionDeclASTNode")) {
         const std::string name = get_ident_text(get_child(*item, "NAME"));
-        // BUCHAR/1-8: no type node to hand over. The declaration never named a
-        // result type — RESULT_TYPE was already always null after 1-6 removed the
-        // annotation, and 1-8 removed the child itself — so this passes the null
-        // the call already received.
+        // BUCHAR/1-8: there is no type NODE to hand over — an expression
+        // declaration never named a result type, and 1-8 removed the child. But a
+        // null *type* is not the same thing, and passing one was a silent no-op
+        // (BUCHAR/3-3): `resolve_external_type(nullptr)` yields nullptr, so the
+        // imported symbol carried no declaredType, SEX-4 could not recognise it as
+        // TypeKind::Expression, and a call to an imported `expr` was dropped
+        // entirely — `print(area(2.))` compiled clean, emitted no call at all, and
+        // printed nothing.
+        //
+        // So the Expression type is built here instead, with exactly the layout
+        // hook_buchar_declare_symbolic_expr builds in-module: params[0] is the
+        // (always null) result slot that keeps `params.size() - 1` the arity, and
+        // params[1..n] are the formals. The formals carry no annotation to read, so
+        // each is the generic symbolic-expression type.
         if (is_exported_name(name))
           inject_export(us, sem, moduleName, name,
                         ::bucle::sem::SymbolKind::Variable, item,
-                        nullptr);
+                        nullptr, materialize_expression_type(item, sem));
 
       } else if (node_is(*item, "DefFunctionDeclASTNode")) {
         const std::string name = get_ident_text(get_child(*item, "NAME"));

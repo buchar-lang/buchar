@@ -81,6 +81,10 @@ namespace bucle::langs::buchar::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_DERIVE; d.name="TOK_DERIVE"; d.spelling="derive";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_RECORD; d.name="TOK_RECORD"; d.spelling="record";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}

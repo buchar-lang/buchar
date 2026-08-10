@@ -1,0 +1,14 @@
+# BUCHAR/3-3: a `derive` doing what an `expr` cannot -- a chain of compile-time
+# bindings feeding one exported expression. The recipe is replayed at the binding
+# site with its formals bound, so `@d[wrt = x]` differentiates the model that was
+# passed rather than the symbol `U`.
+derive Grad(U, x) -> (slope):
+    expr slope = @d[wrt = x](U);
+::
+
+# The model EXPRESSION is the argument; the target's formals are its free symbols.
+expr dEdv(m, v) = Grad(0.5 * m * v^2., v);
+
+let mm := 2.;
+let vv := 3.;
+print(dEdv(mm, vv));

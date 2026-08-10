@@ -1,0 +1,11 @@
+# BUCHAR/3-3: a `derive` body binds `expr` and nothing else, and that is a property
+# of the GRAMMAR rather than of a semantic refusal list. A runtime declaration is
+# rejected at the keyword, so no future BUCHAR statement can leak into a
+# compile-time body and have to be refused one at a time.
+derive D(U, x) -> (a):
+    let temp := 1.;
+    expr a = @d[wrt = x](U);
+::
+
+expr t(m, v) = D(m * v, v);
+print(t(2., 3.));

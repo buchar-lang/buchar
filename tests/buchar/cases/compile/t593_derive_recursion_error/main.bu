@@ -1,0 +1,9 @@
+# BUCHAR/3-3: a recipe defined in terms of itself cannot be replayed at compile
+# time. The cycle guard is `Env::inlining`, which the frame pushes the derive's own
+# name onto -- the same mechanism that catches a self-referential `expr`.
+derive Loop(U, x) -> (a):
+    expr a = Loop(U, x);
+::
+
+expr t(m, v) = Loop(m * v, v);
+print(t(2., 3.));

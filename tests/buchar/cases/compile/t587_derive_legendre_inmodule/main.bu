@@ -1,0 +1,16 @@
+# BUCHAR/3-3: one recipe, two conventions. `@select` decides at compile time by
+# symbol identity -- at Stage::Untyped there are no types, so `dual_minus_source`
+# is a Sym compared by canonicalKey and no enum machinery is involved.
+derive Legendre(U, x, y, convention) -> (potential):
+    expr dual      = @d[wrt = x](U);
+    expr F_of_y    = U;
+    expr potential = @select(convention == dual_minus_source,
+                             y * x - F_of_y,
+                             F_of_y - y * x);
+::
+
+expr mech(m, v, p)   = Legendre(0.5 * m * v^2., v, p, dual_minus_source);
+expr thermo(m, v, p) = Legendre(0.5 * m * v^2., v, p, source_minus_dual);
+
+print(mech(2., 3., 5.));
+print(thermo(2., 3., 5.));

@@ -63,6 +63,8 @@ class RulesDeclASTNode;
 class ConversionRuleASTNode;
 class LetValueDeclASTNode;
 class ExpressionDeclASTNode;
+class ExpressionGroupDeclASTNode;
+class DeriveDeclASTNode;
 class VarValueDeclASTNode;
 class GroupedValueDeclASTNode;
 class DefFunctionDeclASTNode;
@@ -148,6 +150,8 @@ struct IBucharVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::buchar::ast::ConversionRuleASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::LetValueDeclASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::ExpressionDeclASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::ExpressionGroupDeclASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::DeriveDeclASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::VarValueDeclASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::GroupedValueDeclASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::DefFunctionDeclASTNode&) = 0;

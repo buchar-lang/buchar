@@ -471,9 +471,62 @@
 // and the three assembler actions are the ones this rule had inside the let
 // fork, unchanged — the emitted AST is identical apart from the node's name.
 
+// BUCHAR/3-3: two additions, both left-factored on the token after 'expr'.
+//
+//   expr name(formals) = body;        — the original single declaration
+//   expr name = body;                 — formals now OPTIONAL (see below)
+//   expr {t1(..), t2(..)} = <derive call>;  — a GROUP binding
+//
+// The group form is how a `derive` returns several expressions: the left side is
+// a listing of declaration targets, the right side evaluates to a listing of
+// expressions, and the Symbolic VM binds them elementwise. The brace therefore
+// carries its established meaning — a compile-time listing (DG-3-P) — rather
+// than a second one.
+//
+// FORMALS became optional because a `derive` body binds `expr` locals that have
+// no formals of their own; they inherit the derive's. <formal_list> requires at
+// least one identifier, so `expr f() = ...` does not parse and an optional
+// bracket is the only spelling available. LL(1): FIRST = { '(' } against
+// FOLLOW = { '=' }. The accepted side effect is that `expr k = 3.;` is now legal
+// at top level, a nullary symbolic constant.
+//
+// LL(1) for the fork: FIRST('{' branch) = { '{' } and FIRST(<ident> branch) =
+// { IDENTIFIER } are disjoint. Each branch cuts immediately after its
+// discriminating token, for the reason SYNERR-1 recorded on <let_decl_tail>:
+// without the cut a soft failure is swallowed by panic-mode recovery and comes
+// back as a different construct with no syntax error at all.
+
 <expr_decl> =
-    'expr' <ident> : {
-            POP RA;                    // RA = IdentifierASTNode (the name)
+    'expr' <expr_decl_tail>
+    ;
+
+// The `cut` after '(' is load-bearing for diagnostics, not for the language.
+// FOLLOW(<expr_formals_opt>) = { '=' }, so once '(' is seen the empty branch is
+// already impossible and committing costs nothing. What it buys is the precise
+// message: without it, a failure *inside* the bracket is attributed to the
+// optional fork, and `expr scaled(x: mass) = ...` reported
+// "Expected <expr_formals_opt>, got ':'" instead of naming the ')' it actually
+// wanted (t517). Same reasoning as the cut on <let_decl_tail>.
+
+<expr_formals_opt> =
+    '(' cut <formal_list> ')' : {
+            POP RA;                    // RA = formals head
+            POP RB;                    // RB = ExpressionDeclASTNode
+            SETNODEB FORMALS RA;
+            PUSH RB
+        }
+    ,
+    empty : {
+        }
+    ;
+
+// One target of a group binding: a name and its own formal list. The formals are
+// mandatory here — a target with none would be a nullary output, which the
+// coverage rule could never satisfy for an expression mentioning any symbol.
+
+<expr_target> =
+    <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (the target name)
             CREATE RB ExpressionDeclASTNode;
             SETNODEB NAME RA;
             PUSH RB
@@ -484,6 +537,59 @@
             SETNODEB FORMALS RA;
             PUSH RB
         }
+    ;
+
+// Order-preserving SequenceItemASTNode chain, as GroupedValueDeclASTNode.NAMES
+// uses. ExpressionDeclASTNode carries no NEXT field, so the chain is external to
+// it rather than threaded through it.
+
+<expr_target_list> =
+    <expr_target> : {
+            POP RA;                    // RA = first target
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                        // [head, tail=head]
+        }
+    [ ',' <expr_target> : {
+            POP RA;                    // RA = new target
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;          // tail.NEXT = new link
+            PUSH RC;                   // [head]
+            PUSH RD                    // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head
+            PUSH RA
+        }
+    ;
+
+<expr_decl_tail> =
+    '{' cut <expr_target_list> '}' : {
+            POP RA;                    // RA = target chain head
+            CREATE RB ExpressionGroupDeclASTNode;
+            SETNODEB TARGETS RA;
+            PUSH RB
+        }
+    '=' <expr> : {
+            POP RA;                    // RA = the right-hand side (a derive call)
+            POP RB;                    // RB = ExpressionGroupDeclASTNode
+            SETNODEB BODY RA;
+            PUSH RB
+        }
+    ,
+    <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (the name)
+            CREATE RB ExpressionDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    cut
+    <expr_formals_opt>
     '=' <expr> : {
             POP RA;                    // RA = body expression
             POP RB;                    // RB = ExpressionDeclASTNode
@@ -492,6 +598,137 @@
         }
     ;
 
+// ── derive (compile-time symbolic recipe) declaration ─────────────────────────
+// BUCHAR/3-3.
+//
+//   derive Name(formal, ...) -> (out1, out2, ...):
+//       expr local = <symbolic expression>;
+//       ...
+//   ::
+//
+// A `derive` is to `def` what compile time is to run time: `def` declares
+// runnable code, a `derive` declares a repeatable recipe the Symbolic VM replays
+// to produce expressions. It contributes no runtime code at all, and its
+// declaration does not survive semantic analysis.
+//
+// The body binds `expr` and NOTHING else. That is a property of this grammar
+// rather than of a semantic check, and deliberately so: were the body a
+// <stmt_list>, every statement BUCHAR ever gains would silently become legal
+// inside a compile-time body and would have to be refused one at a time. Because
+// the body is closed, selection is an operator (`@select`) rather than a
+// statement, and iteration is one too (`@table`/`@sum`/`@product`).
+//
+// The `->` list names which body bindings are exported, so there is no `return`
+// and no third naming layer. `::` marks the symbolic phase boundary and is the
+// terminator `record` and `initialization` already use.
+//
+// WHY IT SITS HERE. This is the second half of BUCHAR's compile-time declaration
+// family, so it follows <expr_decl> directly: both are consumed by the Symbolic VM
+// and neither reaches BIR, both take their parameters from <formal_list> (a bare
+// symbol list with no annotation, BUCHAR/1-6), and <derive_body> is *defined in
+// terms of* <expr_decl>, so it has to read after it. The runtime declarations
+// (<let_decl>, <var_decl>, <def_decl>) begin below.
+//
+// Terminal ids are assigned by first appearance as the grammar text is parsed
+// (TerminalCatalog::note bumps nextId_ per new spelling), so introducing a
+// terminal mid-file shifts every id first seen after it. That is a consequence of
+// grouping the rules correctly, not a reason to scatter them: the ids are an
+// internal numbering, and the handful of expected-error goldens that quote
+// `id=NNNN` are regenerated with the harness updater.
+
+<derive_output_list> =
+    <ident> : {
+            POP RA;                    // RA = first output name
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                        // [head, tail=head]
+        }
+    [ ',' <ident> : {
+            POP RA;                    // RA = next output name
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head
+            PUSH RA
+        }
+    ;
+
+// One-or-more `expr` bindings. FIRST = { 'expr' } and FOLLOW = { '::' } are
+// disjoint, so the repeat terminates without lookahead beyond one token.
+//
+// The item is <expr_decl>, which admits the group form too — `expr {a, b} =
+// Other(...)` inside a body is a derive destructuring another derive's outputs
+// into local names. That needs no splicing (the names go into the VM's
+// substitution environment, not into the AST), so admitting it costs nothing and
+// re-spelling a body-only binding form would cost a rule.
+
+<derive_body> =
+    <expr_decl> ';' : {
+            POP RA;                    // RA = first binding
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                        // [head, tail=head]
+        }
+    [ <expr_decl> ';' : {
+            POP RA;                    // RA = next binding
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head
+            PUSH RA
+        }
+    ;
+
+// The `cut` after 'derive' is for diagnostics, not for the language: no other
+// <top_decl> alternative starts with this keyword, so committing costs nothing.
+// Without it a failure INSIDE the body unwinds to <top_decl>, which then tries its
+// <stmt> fallback and reports about whatever token that fails on — a `let` in a
+// derive body was diagnosed as "Expected <stmt>, got '::'" four lines further down,
+// naming the wrong token, line and rule. Same reasoning as the cuts on
+// <let_decl_tail> and <expr_formals_opt>.
+
+<derive_decl> =
+    'derive' cut <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (the derive name)
+            CREATE RB DeriveDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    '(' <formal_list> ')' : {
+            POP RA;                    // RA = formals head
+            POP RB;                    // RB = DeriveDeclASTNode
+            SETNODEB FORMALS RA;
+            PUSH RB
+        }
+    '->' '(' <derive_output_list> ')' : {
+            POP RA;                    // RA = output-name chain head
+            POP RB;                    // RB = DeriveDeclASTNode
+            SETNODEB OUTPUTS RA;
+            PUSH RB
+        }
+    ':' <derive_body> '::' : {
+            POP RA;                    // RA = body binding chain head
+            POP RB;                    // RB = DeriveDeclASTNode
+            SETNODEB BODY RA;
+            PUSH RB
+        }
+    ;
 // ── let declaration ───────────────────────────────────────────────────────────
 
 <let_decl_tail> =
@@ -932,5 +1169,6 @@
     , <var_decl> ';'
     , <expr_decl> ';'
     , <def_decl>
+    , <derive_decl>
     , <stmt>
     ;

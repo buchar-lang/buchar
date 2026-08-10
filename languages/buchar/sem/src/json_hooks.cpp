@@ -6250,6 +6250,14 @@ void hook_buchar_validate_call(::bucle::sem::SemOpState& s) {
         if ((sym->kind == ::bucle::sem::SymbolKind::Variable ||
              sym->kind == ::bucle::sem::SymbolKind::Parameter) &&
             !sym->declaredType) return;
+        // A symbolic expression IS callable: the call is substitution, expanded by
+        // SEX-4 rather than emitted as a call. An in-module `expr` reaches here with
+        // declaredType still null and so takes the branch above, but an IMPORTED one
+        // is typed eagerly by resolve-uses (BUCHAR/3-3), and without this arm the two
+        // would disagree — the import reporting "has type <name> and is not callable"
+        // for a declaration the same program accepts in-module.
+        if (sym->declaredType &&
+            sym->declaredType->kind == ::bucle::sem::TypeKind::Expression) return;
         // Function-typed variable or parameter — valid (post SV-FUNCTYPE).
         if ((sym->kind == ::bucle::sem::SymbolKind::Variable ||
              sym->kind == ::bucle::sem::SymbolKind::Parameter) &&
@@ -6795,9 +6803,18 @@ const ::bucle::sem::Type* buchar_infer_symbolic_call_type(
     // states no dimension of its own, so body inference under the actual argument
     // types is the only way to answer this question — one inference site, which is
     // what makes the answer the same wherever the call stands.
-    // Body inference path: find the ExpressionDeclASTNode via reverse scan.
+    // Body inference path: find the ExpressionDeclASTNode.
+    //
+    // An IMPORTED `expr` names its declaration directly — `inject_export` records the
+    // ExpressionDeclASTNode as the symbol's declNode, and the retained module AST
+    // keeps it alive (BUCHAR/3-3). An in-module one records the NAME node instead,
+    // which is why the reverse scan below exists and why it skips `sym->declNode`.
+    // Checking the direct case first is what lets one inference site serve both.
     const ::bucle::ast::BaseASTNode* declNode = nullptr;
+    if (sym->declNode && fwd_nmatch(*sym->declNode, "ExpressionDeclASTNode"))
+        declNode = sym->declNode;
     for (const auto& [nd, sy] : sem.resolvedSymbol) {
+        if (declNode) break;
         if (sy == sym && nd != sym->declNode
             && fwd_nmatch(*nd, "ExpressionDeclASTNode")) {
             declNode = nd;

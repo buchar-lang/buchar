@@ -595,8 +595,8 @@ matrix[i, j] = value;
 
 ## Keywords
 
-Declarations/modules: `let`, `var`, `expr`, `def`, `type`, `module`, `import`,
-`initialization`, `finalization`.
+Declarations/modules: `let`, `var`, `expr`, `derive`, `def`, `type`, `module`,
+`import`, `initialization`, `finalization`.
 
 Control: `if`, `else`, `while`, `for`, `at`, `where`, `in`, `match`, `case`,
 `with`, `return`, `break`, `continue`.
@@ -814,6 +814,7 @@ finalization:
 expr dl(l)   = l - L0;          # formals are bare untyped names
 expr sq(x)   = x*x;             # meter^2 for a meter, second^2 for a second
 expr f(x)    = x + 1.;          # dimensions are not required
+expr k       = 3.;              # formal list optional: a symbolic constant
 
 let L0: meter  = 5.;
 let L: meter   = 5.2;
@@ -829,6 +830,95 @@ let e: expr = dl;               # error: `expr` is not a type
 - It is checked where the result is used, and nowhere else.
 - A symbolic call goes anywhere an expression goes.
 - Differentiating `b^e` needs a numeric constant `e`.
+
+### `derive` — a replayable recipe
+
+```buchar
+derive Grad(U, x) -> (slope):
+    expr slope = @d[wrt = x](U);
+::
+
+expr dEdv(m, v) = Grad(0.5 * m * v^2., v);
+print(dEdv(2., 3.));            # 6
+
+expr w(U, x) = Grad(U, x);      # error: formal 'U' not mentioned in the result
+expr z(m, v) = Grad(m * v);     # error: 'Grad' expects 2 argument(s), got 1
+
+derive Bad(U, x) -> (s):
+    let t := 1.;                # error: derive bodies bind `expr` only
+    expr s = U;
+::
+derive Loop(U, x) -> (a):
+    expr a = Loop(U, x);        # error: defined in terms of itself
+::
+```
+
+- `def` runs at run time; `derive` is replayed at compile time.
+- Body binds `expr` only — no `let`, no `var`, no `return`.
+- `->` names the exported bindings; `::` closes the declaration.
+- Pass the expression, not a placeholder name: a bare name differentiates to zero.
+- Take variables through `@d[wrt = x]`; `@d[x]` names the literal symbol `x`.
+
+### Several outputs at once
+
+```buchar
+derive Legendre(U, x, y) -> (dual, primal, potential):
+    expr dual      = @d[wrt = x](U);
+    expr primal    = x;
+    expr potential = y * x - U;
+::
+
+expr {pm(m, v), vv(v), ham(m, v, p)} = Legendre(0.5 * m * v^2., v, p);
+print(pm(2., 3.));              # 6
+print(vv(3.));                  # 3
+print(ham(2., 3., 6.));         # 9
+
+expr {one(m, v)} = Legendre(m * v, v, p);   # error: names 1 target, produces 3
+expr {d(m, v), q(v), h(m, v)} = Legendre(0.5 * m * v^2., v, k);
+                                # error: 'h' mentions 'k', not one of its formals
+```
+
+- Targets match outputs one for one, in order.
+- Each target lists only the formals its own expression needs.
+- A symbol outside the formals is an error; an unused formal is too.
+
+### `@select` — choosing while compiling
+
+```buchar
+expr two_way(a, b)   = @select(1. < 2., a, b);
+expr n_way(a, b, c)  = @select(1. > 2., a, 2. == 2., b, c);
+expr defaulted(a, b) = @select(1. == 2., a, b);
+expr lazy(a)         = @select(1. == 1., a, {1., 2.});
+
+print(two_way(10., 20.));       # 10
+print(n_way(10., 20., 30.));    # 20
+print(defaulted(10., 20.));     # 20
+print(lazy(42.));               # 42
+
+expr no_d(a, b) = @select(1. == 2., a, 2. == 3., b);
+                                # error: no condition held and there is no default
+expr bare(a, b) = @select(1., a, b);   # error: needs a comparison as its condition
+```
+
+```buchar
+derive Legendre(U, x, y, convention) -> (potential):
+    expr F_of_y    = U;
+    expr potential = @select(convention == dual_minus_source,
+                             y * x - F_of_y,
+                             F_of_y - y * x);
+::
+
+expr mech(m, v, p)   = Legendre(0.5 * m * v^2., v, p, dual_minus_source);
+expr thermo(m, v, p) = Legendre(0.5 * m * v^2., v, p, source_minus_dual);
+print(mech(2., 3., 5.));        # 6
+print(thermo(2., 3., 5.));      # -6
+```
+
+- Operands alternate condition and value; an odd count makes the last the default.
+- Only the chosen branch is used, so an unchosen one may hold a listing.
+- Compare with `==`, `!=`, `<`, `<=`, `>`, `>=`.
+- `<` and friends need numbers; `==` and `!=` also compare plain names.
+- `@table`, `@sum` and `@product` cover compile-time iteration — recipes need no loop.
 
 ### The one symbolic form
 

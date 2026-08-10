@@ -1,0 +1,23 @@
+# BUCHAR/3-3: N outputs bind N `expr` declarations from one right-hand side.
+# The targets' formal lists deliberately DIFFER -- `vv` needs only the variable,
+# `ham` also needs the conjugate symbol -- which is what the coverage rule allows
+# and a uniform signature would not.
+derive Legendre(U, x, y) -> (dual, primal, potential):
+    expr dual      = @d[wrt = x](U);
+    expr primal    = x;
+    expr potential = y * x - U;
+::
+
+expr {pm(m, v), vv(v), ham(m, v, p)} = Legendre(0.5 * m * v^2., v, p);
+
+# A group target referenced from a symbolic operand AFTER its group was spliced.
+expr twice(m, v) = @simplify(pm(m, v) + pm(m, v));
+# ... and one referenced BEFORE its group is declared, which runs the recipe on
+# demand and reuses the memoised result.
+expr early(m, v) = @simplify(pm(m, v) + 0.);
+
+print(pm(2., 3.));
+print(vv(3.));
+print(ham(2., 3., 6.));
+print(twice(2., 3.));
+print(early(2., 3.));
