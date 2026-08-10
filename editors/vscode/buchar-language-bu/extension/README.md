@@ -12,7 +12,9 @@ different family of TextMate scopes:
 | --- | --- | --- |
 | `def f(...)` | Runtime function declaration | `entity.name.function.buchar` |
 | `expr f(...) = ...;` | Compile-time symbolic declaration | `entity.name.function.preprocessor.symbolic.buchar` |
+| `derive D(...) -> (...)` | Compile-time symbolic recipe | `entity.name.function.preprocessor.symbolic.buchar` |
 | `@d[x](f)` | Compile-time Symbolic VM operator | `support.function.builtin.symbolic.buchar` |
+| `{x, y}` | Compile-time symbolic listing | `punctuation.section.listing.*.symbolic.buchar` |
 | `@` | Symbolic VM sigil | `punctuation.definition.function.symbolic.buchar` |
 | `print(...)` | Runtime builtin call | `support.function.builtin.buchar` |
 
@@ -24,8 +26,9 @@ operator and whether its parameters and operands are valid.
 
 Current Symbolic VM names include `d`, `integrate`, `series`, `solve`,
 `simplify`, `expand`, `factor`, `canonical`, `collect`, `coefficient`,
-`substitute`, `eval`, `text`, `latex`, `units`, `dimension`, `snapshot`, `save`,
-`load`, and `log`.
+`substitute`, `replace`, `select`, `table`, `sum`, `product`, `part`, `length`,
+`eval`, `text`, `latex`, `units`, `dimension`, `snapshot`, `save`, `load`, and
+`log`.
 
 Most VS Code themes already render the standard function, preprocessor, and
 support-function scopes differently. For stronger and predictable contrast,
@@ -59,19 +62,21 @@ add this optional palette to user settings:
 - Strings, numeric literals, booleans, and builtin constants
 - Runtime declarations, function names, type names, modules, dimensions, and
   units
-- Dedicated `expr` declaration names and formal parameters
+- Named `enum[...]` declarations, enum members, and `ord`/`pred`/`succ` calls
+- Dedicated `expr` and `derive` names, formals, and grouped `expr {...}` targets
 - Generic Symbolic VM `@name` operators, including future operator names
+- Symbolic `{...}` listings, visibly distinct from runtime `[...]` array literals
 - Primitive, collection, quantity, reference, and function types
 - Runtime builtins, user calls, member calls, and properties
 - Current operators, `;` statement terminators, and `::` block terminators
-- Bracket pairing and BUCHAR block indentation
+- Parenthesis, bracket, and listing-brace pairing plus BUCHAR block indentation
 
 ## Install
 
 Install the prepared package from this directory:
 
 ```powershell
-code --install-extension buchar-language-bu-0.2.1.vsix --force
+code --install-extension buchar-language-bu-0.3.0.vsix --force
 ```
 
 The repository-level `install_to_vsc.bat` performs that command when the VSIX is
@@ -87,5 +92,5 @@ present and otherwise falls back to copying the unpacked extension.
 Create the installation package with:
 
 ```powershell
-vsce package --allow-missing-repository --no-rewrite-relative-links --out buchar-language-bu-0.2.1.vsix
+vsce package --allow-missing-repository --no-rewrite-relative-links --out buchar-language-bu-0.3.0.vsix
 ```

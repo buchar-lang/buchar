@@ -8,6 +8,10 @@
   },
   "brackets": [
     [
+      "{",
+      "}"
+    ],
+    [
       "[",
       "]"
     ],
@@ -17,6 +21,10 @@
     ]
   ],
   "autoClosingPairs": [
+    {
+      "open": "{",
+      "close": "}"
+    },
     {
       "open": "[",
       "close": "]"
@@ -44,6 +52,10 @@
   ],
   "surroundingPairs": [
     {
+      "open": "{",
+      "close": "}"
+    },
+    {
       "open": "[",
       "close": "]"
     },
@@ -62,7 +74,7 @@
   ],
   "wordPattern": "(-?\\d*\\.\\d+\\w*)|([^`~!@#$%^&*()=+\\[\\]{}\\\\|;:'\",.<>/?\\s]+)",
   "indentationRules": {
-    "increaseIndentPattern": "^\\s*(?:(?:if|else|while|for|match|case|using|rules|rebase|show|with|initialization|finalization|def)\\b|type\\s+[A-Za-z_][A-Za-z0-9_]*\\s*=\\s*record\\b).*:\\s*(?:#.*)?$",
+    "increaseIndentPattern": "^\\s*(?:(?:if|else|while|for|match|case|using|rules|rebase|show|with|initialization|finalization|def|derive)\\b|type\\s+[A-Za-z_][A-Za-z0-9_]*\\s*=\\s*record\\b).*:\\s*(?:#.*)?$",
     "decreaseIndentPattern": "^\\s*::\\s*(?:#.*)?$"
   }
 }
