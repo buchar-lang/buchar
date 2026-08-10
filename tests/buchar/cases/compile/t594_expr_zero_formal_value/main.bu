@@ -1,0 +1,22 @@
+# BUCHAR/3-4 (SG1): a formal-less `expr` is a compile-time constant, and it may
+# stand wherever a value may. Every line below used to fail SILENTLY -- `print(k)`
+# emitted nothing and exited 0, `k + 1.` printed a garbage pointer value, and
+# binding it and concatenating produced `i64 undef` and `IR verification failed`.
+expr k = 3.;
+
+print(k);              # 3    -- bare reference in an argument
+let a := k;            # bound to a value declaration
+print(a);              # 3
+let b := k + 1.;       # an operand of ordinary arithmetic
+print(b);              # 4
+print("k=" + a);       # k=3  -- the shape that produced invalid IR
+print(k());            # 3    -- the applied spelling, unchanged
+
+# A formal-less `expr` may also stand inside a symbolic operand, for the same
+# reason: with no formals there is nothing to leave free.
+expr s = @simplify(k + 0.);
+print(s);              # 3
+
+# ... and one `expr` body may name another.
+expr g = k + 1.;
+print(g);              # 4

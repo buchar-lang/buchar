@@ -68,21 +68,28 @@ TermPtr rewriteBottomUp(const TermPtr& t, const Rule& rule) {
     }
     if (!changed) return rule(t);
 
-    switch (t->kind) {
-        case TermKind::Add:  return rule(makeAdd(std::move(args)));
-        case TermKind::Mul:  return rule(makeMul(std::move(args)));
-        case TermKind::Pow:  return rule(makePow(args[0], args[1]));
-        case TermKind::Call: return rule(makeCall(t->name, std::move(args)));
-        // Needed for correctness, not for completeness: the fallthrough below
-        // returns `rule(t)` on the ORIGINAL term, silently discarding the
+    struct V {
+        const Rule& rule;
+        std::vector<TermPtr>& args;
+        // A leaf has no arguments and is handled above, so the original term is
+        // what the rule sees.
+        TermPtr onNum(const TermPtr& t) const { return rule(t); }
+        TermPtr onSym(const TermPtr& t) const { return rule(t); }
+        TermPtr onAdd(const TermPtr&) const { return rule(makeAdd(std::move(args))); }
+        TermPtr onMul(const TermPtr&) const { return rule(makeMul(std::move(args))); }
+        TermPtr onPow(const TermPtr&) const { return rule(makePow(args[0], args[1])); }
+        TermPtr onCall(const TermPtr& t) const {
+            return rule(makeCall(t->name, std::move(args)));
+        }
+        // Needed for correctness, not for completeness: the old fallthrough
+        // returned `rule(t)` on the ORIGINAL term, silently discarding the
         // rewritten `args` computed above. For a listing that would mean
         // `@simplify` appeared to work while changing nothing inside it.
-        case TermKind::Listing: return rule(makeListing(std::move(args)));
-        case TermKind::Num:
-        case TermKind::Sym:
-            break;
-    }
-    return rule(t);
+        TermPtr onListing(const TermPtr&) const {
+            return rule(makeListing(std::move(args)));
+        }
+    };
+    return visitTerm(t, V{ rule, args });
 }
 
 // ── Cost ─────────────────────────────────────────────────────────────────────
@@ -96,23 +103,22 @@ int callCost(const std::string& name) {
 // a positive one when the base is small, so magnitude is what counts.
 double degreeOf(const TermPtr& t) {
     if (!t) return 0.0;
-    switch (t->kind) {
-        case TermKind::Num:
-            return 0.0;
-        case TermKind::Sym:
-        case TermKind::Call:
-            return 1.0;
-        case TermKind::Add: {
+    struct V {
+        double worstOf(const TermPtr& t) const {
             double d = 0.0;
             for (const auto& a : t->args) d = std::max(d, degreeOf(a));
             return d;
         }
-        case TermKind::Mul: {
+        double onNum(const TermPtr&)  const { return 0.0; }
+        double onSym(const TermPtr&)  const { return 1.0; }
+        double onCall(const TermPtr&) const { return 1.0; }
+        double onAdd(const TermPtr& t) const { return worstOf(t); }
+        double onMul(const TermPtr& t) const {
             double d = 0.0;
             for (const auto& a : t->args) d += degreeOf(a);
             return d;
         }
-        case TermKind::Pow: {
+        double onPow(const TermPtr& t) const {
             const double base = degreeOf(t->args[0]);
             if (isNum(t->args[1])) return base * std::abs(t->args[1]->number);
             return base + 1.0;
@@ -120,32 +126,28 @@ double degreeOf(const TermPtr& t) {
         // A listing is not multiplied into anything, so it amplifies nothing;
         // its degree is the worst of its elements, which is what a caller
         // ranking a whole listing by cancellation risk needs to see.
-        case TermKind::Listing: {
-            double d = 0.0;
-            for (const auto& a : t->args) d = std::max(d, degreeOf(a));
-            return d;
-        }
-    }
-    return 0.0;
+        double onListing(const TermPtr& t) const { return worstOf(t); }
+    };
+    return visitTerm(t, V{});
 }
 
 } // namespace
 
 int operationCount(const TermPtr& t) {
     if (!t) return 0;
-    switch (t->kind) {
-        case TermKind::Num:
-        case TermKind::Sym:
-            return 0;
+    struct V {
+        int onNum(const TermPtr&) const { return 0; }
+        int onSym(const TermPtr&) const { return 0; }
 
-        case TermKind::Add:
-        case TermKind::Mul: {
+        int nAry(const TermPtr& t) const {
             int n = static_cast<int>(t->args.size()) - 1;
             for (const auto& a : t->args) n += operationCount(a);
             return n;
         }
+        int onAdd(const TermPtr& t) const { return nAry(t); }
+        int onMul(const TermPtr& t) const { return nAry(t); }
 
-        case TermKind::Pow: {
+        int onPow(const TermPtr& t) const {
             const int inner = operationCount(t->args[0]);
             if (isNum(t->args[1])) {
                 const double e = t->args[1]->number;
@@ -164,7 +166,7 @@ int operationCount(const TermPtr& t) {
             return inner + operationCount(t->args[1]) + kPowCost;
         }
 
-        case TermKind::Call: {
+        int onCall(const TermPtr& t) const {
             int n = callCost(t->name);
             for (const auto& a : t->args) n += operationCount(a);
             return n;
@@ -175,13 +177,13 @@ int operationCount(const TermPtr& t) {
         // of the whole is the sum. That keeps `@simplify`'s candidate ranking
         // meaningful when it is handed a listing: the winner is the one whose
         // ELEMENTS are cheapest, which is the only sense the comparison has.
-        case TermKind::Listing: {
+        int onListing(const TermPtr& t) const {
             int n = 0;
             for (const auto& a : t->args) n += operationCount(a);
             return n;
         }
-    }
-    return 0;
+    };
+    return visitTerm(t, V{});
 }
 
 int cancellationRisk(const TermPtr& t) {

@@ -96,27 +96,28 @@ bool multiplyPolys(const Poly& a, const Poly& b, Poly& out) {
 // implemented here and removed: simplify() has normalised them since 3-1 and
 // fromPoly ends with simplify(), so the option changed nothing observable.
 TermPtr atomTermFor(const TermPtr& t) {
-    switch (t->kind) {
-        case TermKind::Call: {
+    struct V {
+        // A Sym is already atomic. An Add or Mul reaches here only as a budget
+        // fallback, where preserving the subtree verbatim is the whole point —
+        // and a Listing only as toPoly's wholesale refusal, where verbatim is
+        // likewise exactly what is wanted.
+        TermPtr verbatim(const TermPtr& t) const { return t; }
+        TermPtr onNum(const TermPtr& t)     const { return verbatim(t); }
+        TermPtr onSym(const TermPtr& t)     const { return verbatim(t); }
+        TermPtr onAdd(const TermPtr& t)     const { return verbatim(t); }
+        TermPtr onMul(const TermPtr& t)     const { return verbatim(t); }
+        TermPtr onListing(const TermPtr& t) const { return verbatim(t); }
+        TermPtr onCall(const TermPtr& t) const {
             std::vector<TermPtr> args;
             args.reserve(t->args.size());
             for (const auto& a : t->args) args.push_back(canonicalForm(a));
             return makeCall(t->name, std::move(args));
         }
-        case TermKind::Pow:
+        TermPtr onPow(const TermPtr& t) const {
             return makePow(canonicalForm(t->args[0]), canonicalForm(t->args[1]));
-        case TermKind::Num:
-        case TermKind::Sym:
-        case TermKind::Add:
-        case TermKind::Mul:
-        case TermKind::Listing:
-            break;
-    }
-    // A Sym is already atomic. An Add or Mul reaches here only as a budget
-    // fallback, where preserving the subtree verbatim is the whole point — and
-    // a Listing only as toPoly's wholesale refusal, where verbatim is likewise
-    // exactly what is wanted.
-    return t;
+        }
+    };
+    return visitTerm(t, V{});
 }
 
 Poly atomPoly(const TermPtr& raw) {
@@ -200,15 +201,12 @@ Poly powerPoly(const TermPtr& t) {
 
 Poly toPolyImpl(const TermPtr& t) {
     if (!t) return {};
-    switch (t->kind) {
-        case TermKind::Num:
-            return numberPoly(t->number);
+    struct V {
+        Poly onNum(const TermPtr& t)  const { return numberPoly(t->number); }
+        Poly onSym(const TermPtr& t)  const { return atomPoly(t); }
+        Poly onCall(const TermPtr& t) const { return atomPoly(t); }
 
-        case TermKind::Sym:
-        case TermKind::Call:
-            return atomPoly(t);
-
-        case TermKind::Add: {
+        Poly onAdd(const TermPtr& t) const {
             Poly acc;
             for (const auto& a : t->args) {
                 const Poly sub = toPolyImpl(a);
@@ -219,7 +217,7 @@ Poly toPolyImpl(const TermPtr& t) {
             return acc;
         }
 
-        case TermKind::Mul: {
+        Poly onMul(const TermPtr& t) const {
             Poly acc = numberPoly(1.0);
             for (const auto& a : t->args) {
                 Poly next;
@@ -230,19 +228,17 @@ Poly toPolyImpl(const TermPtr& t) {
             return acc;
         }
 
-        case TermKind::Pow:
-            return powerPoly(t);
+        Poly onPow(const TermPtr& t) const { return powerPoly(t); }
 
-        // Unreachable in practice — toPoly refuses any term containing a listing
-        // before the recursion starts — but stated rather than left to the
-        // fallthrough below, which returns an EMPTY polynomial. An empty Poly
-        // means zero, so a listing arriving here by some future path would not
-        // fail, it would silently become 0. That is precisely the class of
+        // Unreachable in practice — toPoly refuses any term containing a
+        // non-algebraic subterm before the recursion starts — but stated rather
+        // than left to a fallthrough returning an EMPTY polynomial. An empty
+        // Poly means zero, so a listing arriving here by some future path would
+        // not fail, it would silently become 0. That is precisely the class of
         // defect 3-2T was about, and one explicit line closes it.
-        case TermKind::Listing:
-            return atomPoly(t);
-    }
-    return {};
+        Poly onListing(const TermPtr& t) const { return atomPoly(t); }
+    };
+    return visitTerm(t, V{});
 }
 
 // The atom standing for a named free symbol, used to ask a monomial what power
@@ -357,7 +353,7 @@ Poly toPoly(const TermPtr& t) {
     // of which are meaningless rather than merely imprecise. Refusing wholesale
     // at the public entry keeps it to the one linear scan already paid for
     // above, and preserves the term verbatim as a single opaque atom.
-    if (containsListing(t)) return atomPoly(t);
+    if (containsNonAlgebraic(t)) return atomPoly(t);
 
     Poly p = toPolyImpl(t);
     // Applied at the public entry rather than inside the recursion: the internal

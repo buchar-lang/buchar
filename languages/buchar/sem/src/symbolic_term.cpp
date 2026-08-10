@@ -146,6 +146,45 @@ bool containsListing(const TermPtr& t) {
     return false;
 }
 
+// ── Sorts ────────────────────────────────────────────────────────────────────
+
+// Routed through visitTerm rather than written as its own switch, because this
+// is the function a new kind must not be able to skip: a kind whose sort nobody
+// stated is a kind every guard below silently admits.
+Sort sortOf(const TermPtr& t) {
+    if (!t) return Sort::Symbolic;
+    struct V {
+        Sort onNum(const TermPtr&)     const { return Sort::Number; }
+        Sort onSym(const TermPtr&)     const { return Sort::Symbolic; }
+        Sort onAdd(const TermPtr&)     const { return Sort::Symbolic; }
+        Sort onMul(const TermPtr&)     const { return Sort::Symbolic; }
+        Sort onPow(const TermPtr&)     const { return Sort::Symbolic; }
+        Sort onCall(const TermPtr&)    const { return Sort::Symbolic; }
+        Sort onListing(const TermPtr&) const { return Sort::Sequence; }
+    };
+    return visitTerm(t, V{});
+}
+
+bool isAlgebraic(const TermPtr& t) {
+    if (!t) return false;
+    const Sort s = sortOf(t);
+    return s == Sort::Number || s == Sort::Symbolic;
+}
+
+bool containsNonAlgebraic(const TermPtr& t) {
+    if (!t) return false;
+    if (!isAlgebraic(t)) return true;
+    for (const auto& a : t->args)
+        if (containsNonAlgebraic(a)) return true;
+    return false;
+}
+
+bool requireAlgebraic(const TermPtr& t, std::string message, std::string& error) {
+    if (isAlgebraic(t)) return true;
+    error = std::move(message);
+    return false;
+}
+
 // See the header for why these are shared and why the first does not recurse.
 bool divergesAt(const TermPtr& t) {
     if (!t) return false;
@@ -164,35 +203,38 @@ bool containsDivergence(const TermPtr& t) {
 
 std::string canonicalKey(const TermPtr& t) {
     if (!t) return "?";
-    switch (t->kind) {
-        case TermKind::Num: return "N" + numText(t->number);
-        case TermKind::Sym: return "S" + t->name;
-        case TermKind::Add:
-        case TermKind::Mul:
-        case TermKind::Pow:
-        case TermKind::Listing:
-        case TermKind::Call: break;
-    }
-    std::string out;
-    switch (t->kind) {
-        case TermKind::Add:  out = "A("; break;
-        case TermKind::Mul:  out = "M("; break;
-        case TermKind::Pow:  out = "P("; break;
+    // One visitor in place of the two hand-written switches this used to run.
+    // The second of those carried a `default:` that keyed anything it did not
+    // recognise as `"C" + name + "("` — a Call. That was harmless while Call was
+    // the only kind reaching it and actively dangerous afterwards: a kind added
+    // to the enum would have acquired a stable ATOM IDENTITY here, and identity
+    // is what `@simplify`'s ordering and `Poly`'s monomials are built on, so an
+    // absorbing kind would have been collected and reordered as an ordinary
+    // opaque atom instead of absorbing. Naming Call explicitly costs one line
+    // and makes the omission a compile error in visitTerm (BUCHAR/3-4).
+    struct V {
+        std::string keyed(const TermPtr& t, std::string open) const {
+            for (std::size_t i = 0; i < t->args.size(); ++i) {
+                if (i) open += ",";
+                open += canonicalKey(t->args[i]);
+            }
+            return open + ")";
+        }
+        std::string onNum(const TermPtr& t)  const { return "N" + numText(t->number); }
+        std::string onSym(const TermPtr& t)  const { return "S" + t->name; }
+        std::string onAdd(const TermPtr& t)  const { return keyed(t, "A("); }
+        std::string onMul(const TermPtr& t)  const { return keyed(t, "M("); }
+        std::string onPow(const TermPtr& t)  const { return keyed(t, "P("); }
+        std::string onCall(const TermPtr& t) const { return keyed(t, "C" + t->name + "("); }
         // A listing is ORDERED, and its key must say so. Add and Mul sort their
         // children before keying because they are commutative; `{a, b}` and
         // `{b, a}` are different values, so the key is built in argument order
         // and never sorted. Getting this backwards would make @part(L, 0) and
         // @part(L, 1) agree whenever the elements happened to sort the other
         // way, which is a wrong answer rather than a lost optimisation.
-        case TermKind::Listing: out = "L("; break;
-        default:             out = "C" + t->name + "("; break;
-    }
-    for (std::size_t i = 0; i < t->args.size(); ++i) {
-        if (i) out += ",";
-        out += canonicalKey(t->args[i]);
-    }
-    out += ")";
-    return out;
+        std::string onListing(const TermPtr& t) const { return keyed(t, "L("); }
+    };
+    return visitTerm(t, V{});
 }
 
 bool referencesSymbol(const TermPtr& t, const std::string& name) {
@@ -222,45 +264,28 @@ void collectCallNames(const TermPtr& t, std::set<std::string>& out) {
 
 std::string toText(const TermPtr& t) {
     if (!t) return "<null>";
-    switch (t->kind) {
-        case TermKind::Num: return numText(t->number);
-        case TermKind::Sym: return t->name;
-        case TermKind::Add: {
-            std::string out = "(";
+    struct V {
+        std::string joined(const TermPtr& t, std::string out, const char* sep,
+                           const char* close) const {
             for (std::size_t i = 0; i < t->args.size(); ++i) {
-                if (i) out += " + ";
+                if (i) out += sep;
                 out += toText(t->args[i]);
             }
-            return out + ")";
+            return out + close;
         }
-        case TermKind::Mul: {
-            std::string out = "(";
-            for (std::size_t i = 0; i < t->args.size(); ++i) {
-                if (i) out += " * ";
-                out += toText(t->args[i]);
-            }
-            return out + ")";
-        }
-        case TermKind::Pow:
+        std::string onNum(const TermPtr& t) const { return numText(t->number); }
+        std::string onSym(const TermPtr& t) const { return t->name; }
+        std::string onAdd(const TermPtr& t) const { return joined(t, "(", " + ", ")"); }
+        std::string onMul(const TermPtr& t) const { return joined(t, "(", " * ", ")"); }
+        std::string onPow(const TermPtr& t) const {
             return "(" + toText(t->args[0]) + "^" + toText(t->args[1]) + ")";
-        case TermKind::Call: {
-            std::string out = t->name + "(";
-            for (std::size_t i = 0; i < t->args.size(); ++i) {
-                if (i) out += ", ";
-                out += toText(t->args[i]);
-            }
-            return out + ")";
         }
-        case TermKind::Listing: {
-            std::string out = "{";
-            for (std::size_t i = 0; i < t->args.size(); ++i) {
-                if (i) out += ", ";
-                out += toText(t->args[i]);
-            }
-            return out + "}";
+        std::string onCall(const TermPtr& t) const {
+            return joined(t, t->name + "(", ", ", ")");
         }
-    }
-    return "?";
+        std::string onListing(const TermPtr& t) const { return joined(t, "{", ", ", "}"); }
+    };
+    return visitTerm(t, V{});
 }
 
 // ── Production rendering ─────────────────────────────────────────────────────
@@ -421,32 +446,30 @@ TermPtr combineOverCommonDenominator(const std::vector<TermPtr>& summands) {
 // Bottom-up: a summand must already be over its own denominator before the sum
 // containing it can be put over a common one.
 TermPtr togetherImpl(const TermPtr& t) {
-    switch (t->kind) {
-        case TermKind::Num:
-        case TermKind::Sym:
-            return t;
-        case TermKind::Add: {
-            std::vector<TermPtr> summands;
-            summands.reserve(t->args.size());
-            for (const auto& a : t->args) summands.push_back(togetherImpl(a));
+    struct V {
+        std::vector<TermPtr> mapped(const TermPtr& t) const {
+            std::vector<TermPtr> out;
+            out.reserve(t->args.size());
+            for (const auto& a : t->args) out.push_back(togetherImpl(a));
+            return out;
+        }
+        TermPtr onNum(const TermPtr& t) const { return t; }
+        TermPtr onSym(const TermPtr& t) const { return t; }
+        TermPtr onAdd(const TermPtr& t) const {
+            std::vector<TermPtr> summands = mapped(t);
             if (const TermPtr combined = combineOverCommonDenominator(summands))
                 return combined;
             return simplify(makeAdd(std::move(summands)));
         }
-        case TermKind::Mul: {
-            std::vector<TermPtr> factors;
-            factors.reserve(t->args.size());
-            for (const auto& a : t->args) factors.push_back(togetherImpl(a));
-            return simplify(makeMul(std::move(factors)));
+        TermPtr onMul(const TermPtr& t) const {
+            return simplify(makeMul(mapped(t)));
         }
-        case TermKind::Pow:
+        TermPtr onPow(const TermPtr& t) const {
             return simplify(makePow(togetherImpl(t->args[0]),
                                     togetherImpl(t->args[1])));
-        case TermKind::Call: {
-            std::vector<TermPtr> args;
-            args.reserve(t->args.size());
-            for (const auto& a : t->args) args.push_back(togetherImpl(a));
-            return simplify(makeCall(t->name, std::move(args)));
+        }
+        TermPtr onCall(const TermPtr& t) const {
+            return simplify(makeCall(t->name, mapped(t)));
         }
         // A listing has no common denominator of its own — it is not an
         // arithmetic value — but each element does, so @together maps over it.
@@ -454,14 +477,11 @@ TermPtr togetherImpl(const TermPtr& t) {
         // because @together's law is per-expression: combining each element over
         // its own denominator preserves `numerator/denominator == element` for
         // every element, which is the whole specification.
-        case TermKind::Listing: {
-            std::vector<TermPtr> args;
-            args.reserve(t->args.size());
-            for (const auto& a : t->args) args.push_back(togetherImpl(a));
-            return makeListing(std::move(args));
+        TermPtr onListing(const TermPtr& t) const {
+            return makeListing(mapped(t));
         }
-    }
-    return t;
+    };
+    return visitTerm(t, V{});
 }
 
 } // namespace
@@ -548,35 +568,43 @@ bool rendersAsQuotient(const TermPtr& t) {
 
 int precedenceOf(const TermPtr& t) {
     if (!t) return kPrecAtom;
-    switch (t->kind) {
-        case TermKind::Num:
-            // A negative literal is a prefix minus as far as `2 * -3` is
-            // concerned, so it must parenthesise like one.
+    struct V {
+        // A negative literal is a prefix minus as far as `2 * -3` is
+        // concerned, so it must parenthesise like one.
+        int onNum(const TermPtr& t) const {
             return (t->number < 0.0) ? kPrecUnary : kPrecAtom;
-        case TermKind::Sym:
-        case TermKind::Call:
-            return kPrecAtom;
-        case TermKind::Add:
-            return kPrecAdd;
-        case TermKind::Mul:
+        }
+        int onSym(const TermPtr&)  const { return kPrecAtom; }
+        int onCall(const TermPtr&) const { return kPrecAtom; }
+        int onAdd(const TermPtr&)  const { return kPrecAdd; }
+        int onMul(const TermPtr& t) const {
             return leadingNegativeOne(t) ? kPrecUnary : kPrecMul;
-        case TermKind::Pow:
+        }
+        int onPow(const TermPtr& t) const {
             return rendersAsQuotient(t) ? kPrecMul : kPrecPow;
+        }
         // Brace-delimited and therefore self-parenthesising, exactly like a
         // call's argument list: nothing outside it can bind more tightly than
         // its own delimiters.
-        case TermKind::Listing:
-            return kPrecAtom;
-    }
-    return kPrecAtom;
+        int onListing(const TermPtr&) const { return kPrecAtom; }
+    };
+    return visitTerm(t, V{});
 }
 
 std::string renderBare(const TermPtr& t) {
-    switch (t->kind) {
-        case TermKind::Num: return numText(t->number);
-        case TermKind::Sym: return t->name;
+    struct V {
+        std::string listed(const TermPtr& t, std::string out,
+                           const char* close) const {
+            for (std::size_t i = 0; i < t->args.size(); ++i) {
+                if (i) out += ", ";
+                out += render(t->args[i], kPrecAdd);
+            }
+            return out + close;
+        }
+        std::string onNum(const TermPtr& t) const { return numText(t->number); }
+        std::string onSym(const TermPtr& t) const { return t->name; }
 
-        case TermKind::Add: {
+        std::string onAdd(const TermPtr& t) const {
             std::string out = render(t->args.front(), kPrecAdd);
             for (std::size_t i = 1; i < t->args.size(); ++i) {
                 TermPtr positive;
@@ -588,12 +616,13 @@ std::string renderBare(const TermPtr& t) {
             return out;
         }
 
-        case TermKind::Mul:
+        std::string onMul(const TermPtr& t) const {
             if (leadingNegativeOne(t))
                 return "-" + renderProduct(t, /*dropLeadingNegativeOne*/true);
             return renderProduct(t, false);
+        }
 
-        case TermKind::Pow: {
+        std::string onPow(const TermPtr& t) const {
             if (rendersAsQuotient(t)) return renderProduct(t, false);
             // `^` is right-associative, so the base needs parentheses whenever it
             // is anything but an atom (`(x^2)^3` differs from `x^2^3`), while the
@@ -601,13 +630,8 @@ std::string renderBare(const TermPtr& t) {
             return render(t->args[0], kPrecAtom) + "^" + render(t->args[1], kPrecPow);
         }
 
-        case TermKind::Call: {
-            std::string out = t->name + "(";
-            for (std::size_t i = 0; i < t->args.size(); ++i) {
-                if (i) out += ", ";
-                out += render(t->args[i], kPrecAdd);
-            }
-            return out + ")";
+        std::string onCall(const TermPtr& t) const {
+            return listed(t, t->name + "(", ")");
         }
 
         // Renders in the surface spelling, so `@text` round-trips a listing back
@@ -615,16 +639,11 @@ std::string renderBare(const TermPtr& t) {
         // than for the other kinds: a listing cannot be materialised (DG-3-I
         // stage (i)), so `@text` is the ONLY way to see one, and it is how a
         // `derive` author inspects what a @table actually built.
-        case TermKind::Listing: {
-            std::string out = "{";
-            for (std::size_t i = 0; i < t->args.size(); ++i) {
-                if (i) out += ", ";
-                out += render(t->args[i], kPrecAdd);
-            }
-            return out + "}";
+        std::string onListing(const TermPtr& t) const {
+            return listed(t, "{", "}");
         }
-    }
-    return "?";
+    };
+    return visitTerm(t, V{});
 }
 
 std::string render(const TermPtr& t, int context) {
@@ -672,20 +691,27 @@ TermPtr substituteSymbols(const TermPtr& t,
     // Rebuilt through the plain constructors, which do not normalise: the result
     // is the operand with subtrees swapped in, and `@simplify` remains the only
     // thing that changes an expression's shape.
-    switch (t->kind) {
-        case TermKind::Add:  return makeAdd(std::move(args));
-        case TermKind::Mul:  return makeMul(std::move(args));
-        case TermKind::Pow:  return makePow(args[0], args[1]);
-        case TermKind::Call: return makeCall(t->name, std::move(args));
+    struct V {
+        std::vector<TermPtr>& args;
+        // Handled above; a leaf has no arguments to rebuild, so it is returned
+        // as it stands rather than reconstructed.
+        TermPtr onNum(const TermPtr& t) const { return t; }
+        TermPtr onSym(const TermPtr& t) const { return t; }
+        TermPtr onAdd(const TermPtr&) const { return makeAdd(std::move(args)); }
+        TermPtr onMul(const TermPtr&) const { return makeMul(std::move(args)); }
+        TermPtr onPow(const TermPtr&) const { return makePow(args[0], args[1]); }
+        TermPtr onCall(const TermPtr& t) const {
+            return makeCall(t->name, std::move(args));
+        }
         // Elementwise, and load-bearing rather than incidental: `@table` is
         // implemented as repeated substitution of the index into the body, so a
         // listing whose elements did not accept substitution would make every
         // nested @table produce the same element N times.
-        case TermKind::Listing: return makeListing(std::move(args));
-        case TermKind::Num:
-        case TermKind::Sym:  break;   // handled above; no args to rebuild
-    }
-    return t;
+        TermPtr onListing(const TermPtr&) const {
+            return makeListing(std::move(args));
+        }
+    };
+    return visitTerm(t, V{ args });
 }
 
 // ── Simplification ───────────────────────────────────────────────────────────
@@ -1017,20 +1043,22 @@ TermPtr simplifyPow(const TermPtr& rawBase, const TermPtr& rawExponent) {
 
 TermPtr simplify(const TermPtr& t) {
     if (!t) return nullptr;
-    switch (t->kind) {
-        case TermKind::Num:
-        case TermKind::Sym:
-            return t;
-        case TermKind::Add:
-            return simplifyAdd(t->args);
-        case TermKind::Mul:
-            return simplifyMul(t->args);
-        case TermKind::Pow:
+    struct V {
+        std::vector<TermPtr> mapped(const TermPtr& t) const {
+            std::vector<TermPtr> out;
+            out.reserve(t->args.size());
+            for (const auto& a : t->args) out.push_back(simplify(a));
+            return out;
+        }
+        TermPtr onNum(const TermPtr& t) const { return t; }
+        TermPtr onSym(const TermPtr& t) const { return t; }
+        TermPtr onAdd(const TermPtr& t) const { return simplifyAdd(t->args); }
+        TermPtr onMul(const TermPtr& t) const { return simplifyMul(t->args); }
+        TermPtr onPow(const TermPtr& t) const {
             return simplifyPow(t->args[0], t->args[1]);
-        case TermKind::Call: {
-            std::vector<TermPtr> args;
-            args.reserve(t->args.size());
-            for (const auto& a : t->args) args.push_back(simplify(a));
+        }
+        TermPtr onCall(const TermPtr& t) const {
+            std::vector<TermPtr> args = mapped(t);
             double folded = 0.0;
             if (foldBuiltinCall(t->name, args, folded) == Fold::Value)
                 return makeNum(folded);
@@ -1047,14 +1075,11 @@ TermPtr simplify(const TermPtr& t) {
         // `derive` written for a general system must not silently degrade to a
         // scalar when the system happens to have a single equation. Structural
         // identity is the contract here, not algebraic value.
-        case TermKind::Listing: {
-            std::vector<TermPtr> args;
-            args.reserve(t->args.size());
-            for (const auto& a : t->args) args.push_back(simplify(a));
-            return makeListing(std::move(args));
+        TermPtr onListing(const TermPtr& t) const {
+            return makeListing(mapped(t));
         }
-    }
-    return t;
+    };
+    return visitTerm(t, V{});
 }
 
 // ── Differentiation ──────────────────────────────────────────────────────────
@@ -1099,16 +1124,41 @@ TermPtr builtinDerivative(const std::string& fn, const TermPtr& x) {
 TermPtr differentiate(const TermPtr& t, const std::string& var, std::string& error) {
     if (!t) return nullptr;
 
-    switch (t->kind) {
-        case TermKind::Num:
-            return makeNum(0.0);
+    // A sort rule, stated once at the top rather than as a Listing arm below
+    // (BUCHAR/3-4). The wording stays exactly what it was, because the guard
+    // centralises WHAT is refused and not WHAT IS SAID: this message names the
+    // operator that asked and the repair that fixes it, and a generic sentence
+    // would be a net loss.
+    //
+    // STILL DECLINED, and no longer for 3-2P's reason. `@d` over a listing IS
+    // elementwise since 3-2V(a) — but the map lives in the `@d` arm of
+    // `symbolic_pass.cpp`, above this function, precisely so that this refusal
+    // can stay in place for the OTHER callers: the by-parts and verification
+    // steps of `@integrate`, and the L'Hopital and Taylor steps of `@limit` and
+    // `@series`. Each of those differentiates an intermediate of its own making
+    // and would be wrong, not merely surprising, if handed a listing — a limit
+    // of a listing has no meaning this algebra can supply. Distributing here
+    // would give all three a silent elementwise reading none of them asked for.
+    if (!requireAlgebraic(t, "cannot differentiate a listing here; '@d' maps over "
+                             "the elements of a listing, but the operator that "
+                             "asked for this derivative works on a single "
+                             "expression, so select an element (with '@part') "
+                             "before applying it", error))
+        return nullptr;
 
-        case TermKind::Sym:
-            // Every symbol other than the differentiation variable is a captured
-            // constant, per the language contract.
+    struct V {
+        const std::string& var;
+        std::string& error;
+
+        TermPtr onNum(const TermPtr&) const { return makeNum(0.0); }
+
+        // Every symbol other than the differentiation variable is a captured
+        // constant, per the language contract.
+        TermPtr onSym(const TermPtr& t) const {
             return makeNum(t->name == var ? 1.0 : 0.0);
+        }
 
-        case TermKind::Add: {
+        TermPtr onAdd(const TermPtr& t) const {
             std::vector<TermPtr> parts;
             parts.reserve(t->args.size());
             for (const auto& a : t->args) {
@@ -1119,7 +1169,7 @@ TermPtr differentiate(const TermPtr& t, const std::string& var, std::string& err
             return makeAdd(std::move(parts));
         }
 
-        case TermKind::Mul: {
+        TermPtr onMul(const TermPtr& t) const {
             // n-ary product rule: sum over i of d(arg_i) * (all the others).
             std::vector<TermPtr> parts;
             parts.reserve(t->args.size());
@@ -1134,7 +1184,7 @@ TermPtr differentiate(const TermPtr& t, const std::string& var, std::string& err
             return makeAdd(std::move(parts));
         }
 
-        case TermKind::Pow: {
+        TermPtr onPow(const TermPtr& t) const {
             const TermPtr base = t->args[0];
             const TermPtr exponent = t->args[1];
             // The general rule d(b^e) = b^e * (e' * ln b + e * b'/b) needs a
@@ -1154,7 +1204,7 @@ TermPtr differentiate(const TermPtr& t, const std::string& var, std::string& err
                              dbase });
         }
 
-        case TermKind::Call: {
+        TermPtr onCall(const TermPtr& t) const {
             if (t->args.size() != 1) {
                 error = "cannot differentiate '" + t->name +
                         "': only single-argument builtins have a derivative rule";
@@ -1172,24 +1222,12 @@ TermPtr differentiate(const TermPtr& t, const std::string& var, std::string& err
             return makeMul({ outer, dinner });   // chain rule
         }
 
-        // STILL DECLINED HERE, and no longer for 3-2P's reason. `@d` over a
-        // listing IS elementwise since 3-2V(a) — but the map lives in the `@d`
-        // arm of `symbolic_pass.cpp`, above this function, precisely so that
-        // this refusal can stay in place for the OTHER callers: the by-parts and
-        // verification steps of `@integrate`, and the L'Hopital and Taylor steps
-        // of `@limit` and `@series`. Each of those differentiates an
-        // intermediate of its own making and would be wrong, not merely
-        // surprising, if handed a listing — a limit of a listing has no meaning
-        // this algebra can supply. Distributing here would give all three a
-        // silent elementwise reading none of them asked for.
-        case TermKind::Listing:
-            error = "cannot differentiate a listing here; '@d' maps over the "
-                    "elements of a listing, but the operator that asked for this "
-                    "derivative works on a single expression, so select an "
-                    "element (with '@part') before applying it";
-            return nullptr;
-    }
-    return nullptr;
+        // Refused by requireAlgebraic above, so this arm is unreachable. It
+        // exists because visitTerm demands it, which is the mechanism that stops
+        // a future non-algebraic kind from quietly acquiring a derivative here.
+        TermPtr onListing(const TermPtr&) const { return nullptr; }
+    };
+    return visitTerm(t, V{ var, error });
 }
 
 // ── Limits ───────────────────────────────────────────────────────────────────

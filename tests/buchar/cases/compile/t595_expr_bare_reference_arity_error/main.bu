@@ -1,0 +1,10 @@
+# BUCHAR/3-4 (SG1) + DG-3-W(A): a bare reference to an `expr` that HAS formals
+# cannot stand in ordinary value position. A reference leaves the formals free
+# under their declared names, so the use site would depend on the callee's
+# spelling and a mismatch is a silent zero rather than an error.
+#
+# The formal-less case is legal and is t594; this is the other half of the rule.
+expr f(x) = x * 2.;
+
+let a := f;
+print(a);

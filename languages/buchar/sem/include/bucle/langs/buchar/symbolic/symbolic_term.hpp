@@ -11,6 +11,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <type_traits>
 #include <variant>
 #include <vector>
 
@@ -67,7 +68,13 @@ enum class TermKind {
     // It also never materialises (DG-3-I stage (i)): a listing is legal inside
     // the VM and nowhere else, and `astFromTerm` refuses it so the "no symbolic
     // node reaches BIR" contract cannot be broken by accident.
-    Listing
+    Listing,
+
+    // Not a kind. It exists so that adding one is a compile error rather than a
+    // silent fallthrough — see the static_assert beside visitTerm below, which
+    // is what forces a new enumerator to be routed. No term ever carries it, and
+    // nothing switches on it.
+    Count_
 };
 
 struct Term;
@@ -144,6 +151,125 @@ bool containsListing(const TermPtr& t);
 // True when t is the numeric constant v (within an exact double comparison —
 // these are compiler-synthesised constants, not measurements).
 bool isNumValue(const TermPtr& t, double v);
+
+// ── Sorts ────────────────────────────────────────────────────────────────────
+//
+// Which operations a term kind admits (BUCHAR/3-4).
+//
+// `TermKind` began single-sorted — every kind was a legal operand of every
+// operation — and `Listing` was the first kind that is not. The rule that
+// followed it was written at each site that had to know, and the Stage 1 audit
+// found the result is not what the `Listing` declaration below claims: the
+// algebra HANDLES a listing nearly everywhere (canonicalKey, render, substitute,
+// simplify, match, together, the cost model) and REFUSES it in exactly four
+// places. This section is where that refusal is decided, so the next
+// non-algebraic kind states its sort once instead of being chased through the
+// call graph.
+//
+// The sorts are about admissibility, not about representation. `Number` is
+// separated from `Symbolic` because the distinction is already load-bearing —
+// folding, exponent rules and domain checks all ask it — but both are algebraic
+// operands, which is what `isAlgebraic` answers and what every arithmetic site
+// actually needs to know.
+enum class Sort {
+    Number,     // Num
+    Symbolic,   // Sym, Add, Mul, Pow, Call
+    Sequence    // Listing — ordered, and not an algebraic operand
+    // String   — BUCHAR/3-5, when a compile-time string enters the algebra
+};
+
+Sort sortOf(const TermPtr& t);
+
+// May `t` stand as an operand of a sum, a product or a power? A null term is
+// not algebraic: every caller here is guarding an operation it is about to
+// perform, and performing it on nothing is not the safe reading.
+bool isAlgebraic(const TermPtr& t);
+
+// Does a non-algebraic term occur ANYWHERE in this tree, including as itself?
+// The deep companion to isAlgebraic, and the question a site building or
+// consuming a whole expression has to ask: `{a, b} + 1` is an Add, so it is
+// algebraic at the root and meaningless all the same.
+//
+// Today this coincides exactly with containsListing, because Sequence is the
+// only non-algebraic sort. They are kept apart because they answer different
+// questions — one is a rule, the other is "is it that kind" — and a kind added
+// by 3-5 or 3-2U must move this one without touching the shape tests.
+bool containsNonAlgebraic(const TermPtr& t);
+
+// The guard the sort rules share.
+//
+// It decides the RULE and leaves the WORDING with the caller, which is why
+// `message` is passed in rather than composed here. The existing refusals name
+// the operator that asked and the repair that fixes it — `@integrate` says to
+// select an element with `@part`, and differentiate() explains that `@d` does
+// map over a listing but that its caller does not — and collapsing those into
+// one generic sentence would be a net loss. So this centralises what is
+// checked, not what is said.
+//
+// Returns true when `t` may be operated on. Otherwise assigns `message` to
+// `error` and returns false, so a caller reads `if (!requireAlgebraic(...))
+// return nullptr;`.
+bool requireAlgebraic(const TermPtr& t, std::string message, std::string& error);
+
+// ── Total dispatch ───────────────────────────────────────────────────────────
+//
+// The one switch over `TermKind` in the Symbolic VM (BUCHAR/3-4, DG-3-Y).
+//
+// Seventeen functions used to dispatch over the kind by hand, and the Stage 1
+// audit measured what that costs: adding one enumerator to `TermKind` and
+// recompiling with `-Wswitch` flagged 17 of the 19 kind switches. The other two
+// carried a `default:` and stayed silent — and one of those is `canonicalKey`'s
+// key builder, whose `default:` would have keyed a new kind AS A CALL, giving it
+// a stable atom identity and letting `@simplify` and `Poly` reorder and collect
+// it like any opaque atom. For an absorbing kind such as 3-2U's `Undefined` that
+// is precisely the silent wrong answer the kind exists to prevent.
+//
+// `-Wswitch` could not be the answer: the build sets `/W0` globally, which
+// clang-cl maps to `-w`, and appending `-Wswitch`, `/W3` or
+// `-Wno-everything -Wswitch` after it was measured to produce zero warnings.
+// Suppression wins regardless of order, so detection had to come from the type
+// system instead of from a flag.
+//
+// So the enumeration lives here, once, and detection is two-part. The switch
+// below is total and default-free, so a visitor that omits a member does not
+// compile at its own call site. That alone is NOT enough: a kind added to the
+// enum would simply match no case and fall to the tail return, which is a
+// silently default-constructed answer — the very failure this phase exists to
+// prevent, reintroduced by the mechanism meant to prevent it. The assertion
+// below closes it, and the two together give the property: adding a kind breaks
+// the build HERE, routing it makes every visitor in the VM fail until it too
+// handles the kind.
+//
+// Nothing else in the VM may switch over `TermKind`; the remaining kind
+// comparisons are shape tests (`is this a Mul so I can read its factors`), which
+// stay as they are because they encode no rule.
+static_assert(static_cast<int>(TermKind::Count_) == 7,
+              "a TermKind was added or removed: give it an arm in visitTerm "
+              "below and update this count. Every visitor in the Symbolic VM "
+              "will then fail to compile until it handles the new kind, which "
+              "is the point -- see BUCHAR/3-4 and DG-3-Y.");
+
+template <class V>
+auto visitTerm(const TermPtr& t, V&& v) {
+    using R = decltype(v.onNum(t));
+    static_assert(!std::is_void<R>::value,
+                  "visitTerm requires a value-returning visitor: the unreachable "
+                  "tail below has to name a result, and a void visitor would be a "
+                  "walk rather than a dispatch");
+    switch (t->kind) {
+        case TermKind::Num:     return v.onNum(t);
+        case TermKind::Sym:     return v.onSym(t);
+        case TermKind::Add:     return v.onAdd(t);
+        case TermKind::Mul:     return v.onMul(t);
+        case TermKind::Pow:     return v.onPow(t);
+        case TermKind::Call:    return v.onCall(t);
+        case TermKind::Listing: return v.onListing(t);
+    }
+    // Unreachable while the switch stays total and default-free, which is the
+    // whole point of the paragraph above. Present because the language requires
+    // a return, not because a kind can arrive here.
+    return R{};
+}
 
 // Does this term denote an infinity? (BUCHAR/3-2T.)
 //

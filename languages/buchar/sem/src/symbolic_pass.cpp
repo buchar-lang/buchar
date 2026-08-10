@@ -707,6 +707,17 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
         const SymbolicDecl* decl = nullptr;
         if (!resolveDeclaration(n, name, C, env, decl)) return nullptr;
         if (decl) {
+            // A formal-less `expr` is a compile-time CONSTANT, so no position has
+            // anything to refuse (BUCHAR/3-4). The rule below exists because a
+            // bare reference leaves formals free under their declared names and
+            // the use site would then depend on the callee's spelling — with no
+            // formals there is nothing to leave free, `k` and `k()` denote the
+            // same term, and the refusal degenerated into advice to "write
+            // 'k(...)' with 0 argument(s)". Matches the ordinary-position rule in
+            // expandBareSymbolicReference, so one spelling is not accepted in one
+            // half of the language and rejected in the other.
+            if (decl->formals.empty())
+                return inlineDeclaration(n, name, *decl, {}, /*applied=*/true, C, env);
             if (pos != Position::Reference) {
                 const std::string arity = std::to_string(decl->formals.size());
                 C.error(n, "'" + name + "' is a symbolic expression declared with " +
@@ -991,6 +1002,12 @@ struct WalkContext {
     // Threaded rather than tested locally for the usual reason: the immediate
     // parent of a nested listing is a SequenceItemASTNode, not the listing.
     bool insideListingLiteral = false;
+    // Inside a `derive` declaration's subtree. A derive body is a recipe read by
+    // `runDerive` through `termFromAst`, not ordinary AST, so the bare-reference
+    // rewrite below must not touch it: rewriting `k` to `k()` there would hand
+    // the VM a call it would have to expand a second time, at a point where the
+    // formals it needs are not bound yet.
+    bool insideDeriveDecl = false;
 };
 
 // Classify a declaration's TYPE syntax into the shape a listing standing in its
@@ -1024,17 +1041,33 @@ ListingTargetSpec classifyListingTarget(const BaseASTNode* typeNode) {
 // `float` is the safe answer because the term algebra is doubles throughout.
 bool termIsIntegralNumeric(const TermPtr& t) {
     if (!t) return false;
-    switch (t->kind) {
-        case TermKind::Num:
+    // Converted from a `default:`-carrying switch (BUCHAR/3-4). `false` remains
+    // the right answer for every kind this does not name, so the behaviour is
+    // unchanged — but a `default:` decides that for a kind nobody has thought
+    // about yet, and this file's other switch was measured to be invisible to
+    // `-Wswitch` for exactly that reason. Enumerating them costs four lines and
+    // makes the next kind's author choose.
+    struct V {
+        bool onNum(const TermPtr& t) const {
             return std::isfinite(t->number) && std::floor(t->number) == t->number;
-        case TermKind::Add:
-        case TermKind::Mul:
+        }
+        bool nAry(const TermPtr& t) const {
             for (const auto& a : t->args)
                 if (!termIsIntegralNumeric(a)) return false;
             return !t->args.empty();
-        default:
-            return false;
-    }
+        }
+        bool onAdd(const TermPtr& t) const { return nAry(t); }
+        bool onMul(const TermPtr& t) const { return nAry(t); }
+        // Deliberately not integral. `Pow` is excluded even over integral
+        // arguments because this algebra spells division as a negative power;
+        // a `Sym` or `Call` leaf has a type this pass cannot know; and a
+        // listing is not a number at all.
+        bool onSym(const TermPtr&)     const { return false; }
+        bool onPow(const TermPtr&)     const { return false; }
+        bool onCall(const TermPtr&)    const { return false; }
+        bool onListing(const TermPtr&) const { return false; }
+    };
+    return visitTerm(t, V{});
 }
 
 // The nesting depth of a listing, or -1 when the depths are not uniform.
@@ -1271,14 +1304,18 @@ std::unique_ptr<BaseASTNode> mulToAst(const TermPtr& t, const Synth& S) {
 std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S) {
     if (!t) return nullptr;
 
-    switch (t->kind) {
-        case TermKind::Num:
+    struct V {
+        const Synth& S;
+
+        std::unique_ptr<BaseASTNode> onNum(const TermPtr& t) const {
             return makeNumberNode(t->number, S);
+        }
 
-        case TermKind::Sym:
+        std::unique_ptr<BaseASTNode> onSym(const TermPtr& t) const {
             return makeIdentifierNode(t->name, "", S);
+        }
 
-        case TermKind::Add: {
+        std::unique_ptr<BaseASTNode> onAdd(const TermPtr& t) const {
             auto acc = astFromTerm(t->args.front(), S);
             for (std::size_t i = 1; i < t->args.size(); ++i) {
                 TermPtr positive;
@@ -1290,10 +1327,11 @@ std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S) {
             return acc;
         }
 
-        case TermKind::Mul:
+        std::unique_ptr<BaseASTNode> onMul(const TermPtr& t) const {
             return mulToAst(t, S);
+        }
 
-        case TermKind::Pow: {
+        std::unique_ptr<BaseASTNode> onPow(const TermPtr& t) const {
             // A negative exponent renders as division; splitQuotient already
             // handles a bare (non-product) factor.
             if (isNum(t->args[1]) && t->args[1]->number < 0.0)
@@ -1302,7 +1340,7 @@ std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S) {
                                   astFromTerm(t->args[1], S), S);
         }
 
-        case TermKind::Call: {
+        std::unique_ptr<BaseASTNode> onCall(const TermPtr& t) const {
             auto node = makeNode("CallASTNode", S);
             node->setField("CALLEE", makeIdentifierNode(t->name, "func_callee", S));
             if (auto args = argChainFromTerms(t->args, S)) node->setField("ARGS", args);
@@ -1318,7 +1356,7 @@ std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S) {
         //
         // materialize() reaches this only after deciding a listing is at home
         // at the site; everywhere else it refuses before any AST is built.
-        case TermKind::Listing: {
+        std::unique_ptr<BaseASTNode> onListing(const TermPtr& t) const {
             switch (S.listing) {
                 case ListingTarget::ListOf:
                     return listConstructorFromTerm(t, S);
@@ -1355,8 +1393,8 @@ std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S) {
                 node->setField("ELEMENTS", head);
             return node;
         }
-    }
-    return nullptr;
+    };
+    return visitTerm(t, V{ S });
 }
 
 // The first non-finite number anywhere in a term, or null (BUCHAR/3-2T).
@@ -3996,7 +4034,7 @@ RewriteOutcome materialize(const VMResult& r, const OperatorSig& sig,
     // genuinely has nowhere to go, which is a program error reported here and
     // now: one diagnostic, at the operator that produced the value.
     Synth S{ nodeTypePrefix(at), at.getToken() };
-    if (produced && containsListing(*produced)) {
+    if (produced && containsNonAlgebraic(*produced)) {
         if (insideSymbolicOperand) return { Rewrite::LeaveStanding, nullptr };
 
         // Stage (ii): a declared collection type at the site says what shape the
@@ -4083,6 +4121,79 @@ const DeriveDecl* calleeIsDerive(const BaseASTNode& node, const DeclScope* scope
     const BaseASTNode* callee = childOf(node, "CALLEE");
     if (!callee || !isNodeType(*callee, "IdentifierASTNode")) return nullptr;
     return lookupDerive(scope, scalarOf(*callee, "name"));
+}
+
+// A bare reference to a symbolic `expr` standing in ORDINARY value position —
+// `let a := k;`, `print(k)`, `k + 1.` (BUCHAR/3-4, SG1).
+//
+// This position was unhandled, and the three ways it failed were all silent.
+// `print(k)` emitted nothing and exited 0; `let a := k + 1.;` printed a garbage
+// pointer value; and `let a := k; print("x" + a);` produced
+// `call ptr @buchar_string_concat(ptr %2, i64 undef)` and `IR verification
+// failed`. Nothing typed the reference, so what reached lowering depended on
+// which consumer happened to read it. Under SG1 a semantic mismatch is a
+// source-located diagnostic before LLVM emission, and raw IR in the output is by
+// definition a defect in this pass rather than in the backend.
+//
+// The two answers, split by arity, and both already established elsewhere:
+//
+//   - ZERO formals is the applied form with nothing to apply. `k` and `k()` name
+//     the same value, and `k()` already works end to end, so the reference is
+//     rewritten INTO the call rather than given a second expansion path. SEX-4's
+//     arity check, `buchar_infer_symbolic_call_type`, and the lowering
+//     substitution then serve one shape, which is what keeps the two spellings
+//     from ever disagreeing.
+//   - ONE OR MORE formals cannot stand bare, which is DG-3-W(A): a reference
+//     leaves the formals free under their declared names, so the use site would
+//     depend on the callee's formal SPELLING and a mismatch is a silent zero
+//     rather than an error. The wording matches the operand-position refusal in
+//     `termFromAst` deliberately — one rule, said the same way wherever it is
+//     met.
+//
+// Inside a symbolic operand this does not run: `termFromAst` owns that position
+// and `Position::Reference` legalises exactly the unapplied form there, which is
+// the one place an operator binds the formals itself.
+bool fieldNameIs(const std::string& fieldName, const char* want);
+
+std::unique_ptr<BaseASTNode> expandBareSymbolicReference(
+        const std::string& field, const BaseASTNode& child, VM& C,
+        const WalkContext& W) {
+    if (W.insideSymbolicOperand || W.insideDeriveDecl) return nullptr;
+    if (!isNodeType(child, "IdentifierASTNode")) return nullptr;
+
+    // A role marks an identifier that is not a value reference at all: a callee,
+    // a field name, a named argument's label, a `for` binding, an enum member.
+    // An ordinary reference carries none, so this one test covers every
+    // structural position the grammar assigns.
+    if (!scalarOf(child, "role").empty()) return nullptr;
+    // ... and these are the structural slots that hold a bare, role-less name:
+    // the name being declared, a formal list, a group's target list.
+    if (fieldNameIs(field, "name") || fieldNameIs(field, "formals")
+        || fieldNameIs(field, "targets") || fieldNameIs(field, "outputs"))
+        return nullptr;
+
+    const std::string name = scalarOf(child, "name");
+    if (name.empty()) return nullptr;
+
+    bool ambiguous = false;
+    const SymbolicDecl* decl = lookupSymbolic(W.scope, name, ambiguous);
+    // An ambiguous name is already reported where it is used symbolically; an
+    // unresolved one is an ordinary identifier and none of this pass's business.
+    if (ambiguous || !decl) return nullptr;
+
+    if (!decl->formals.empty()) {
+        const std::string arity = std::to_string(decl->formals.size());
+        C.error(child, "'" + name + "' is a symbolic expression declared with " +
+                       arity + " formal(s), so it cannot stand here as a plain "
+                       "symbol: write '" + name + "(...)' with " + arity +
+                       " argument(s)");
+        return nullptr;
+    }
+
+    Synth S{ nodeTypePrefix(child), child.getToken() };
+    auto call = makeNode("CallASTNode", S);
+    call->setField("CALLEE", makeIdentifierNode(name, "func_callee", S));
+    return call;
 }
 
 // Replay a `derive` where its call stands, and hand back the ordinary AST its
@@ -4775,6 +4886,7 @@ void rewrite(BaseASTNode& node, VM& C, WalkContext W) {
             CW.listingTarget = valueSlot ? declTarget : ListingTargetSpec{};
         }
         if (isNodeType(node, "ListingLiteralASTNode")) CW.insideListingLiteral = true;
+        if (isNodeType(node, "DeriveDeclASTNode")) CW.insideDeriveDecl = true;
 
         rewrite(*child, C, CW);
 
@@ -4814,6 +4926,15 @@ void rewrite(BaseASTNode& node, VM& C, WalkContext W) {
                 if (C.stage == Stage::Typed) eraseSubtreeFacts(*child, C.sem);
                 node.setField(f.name, expanded);
             }
+            continue;
+        }
+
+        // BUCHAR/3-4 (SG1): a bare `expr` reference in ordinary value position.
+        // At the parent for the same reason as the two arms above — replacing a
+        // node means writing into the field that holds it.
+        if (auto applied = expandBareSymbolicReference(f.name, *child, C, CW)) {
+            if (C.stage == Stage::Typed) eraseSubtreeFacts(*child, C.sem);
+            node.setField(f.name, applied);
             continue;
         }
 
