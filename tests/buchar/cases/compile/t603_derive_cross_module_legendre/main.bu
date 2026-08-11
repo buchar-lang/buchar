@@ -1,0 +1,20 @@
+# BUCHAR/3-6 Stage B: the motivating case. One imported recipe replayed at TWO
+# binding sites in one program, each supplying its own model and binding its own
+# outputs -- a mechanical Lagrangian and a thermodynamic potential.
+#
+# This is also the indirect cover for the read-only discipline. Both bindings read
+# the SAME retained module AST: `resolve_module` parses `legendre` once and every
+# use shares that tree. A mutation by the first replay would corrupt the second,
+# so the second answer being right is the evidence that neither wrote to it.
+import legendre;
+
+# Mechanics: L(v) = 0.5*m*v^2, conjugate momentum p = dL/dv = m*v.
+expr {p_mech(m, v), H_mech(m, v, p)} = Legendre(0.5 * m * v^2., v, p);
+
+# Thermodynamics: the same transform over an entirely different model.
+expr {S_therm(c, t), G_therm(c, t, s)} = Legendre(c * t^2., t, s);
+
+print(p_mech(2., 3.));
+print(H_mech(2., 3., 4.));
+print(S_therm(5., 2.));
+print(G_therm(5., 2., 7.));

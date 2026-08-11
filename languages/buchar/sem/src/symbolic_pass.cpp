@@ -278,6 +278,12 @@ struct VM {
     // where it stands and again for every declaration that inlines it, so
     // without this a malformed operator would be reported several times.
     std::set<const BaseASTNode*> shapeChecked;
+    // BUCHAR/3-6 Stage B: module name → the `import` declaration that brought it
+    // in, so a diagnostic about a node inside that module can be reported AT the
+    // import rather than at line 1. An empty `SourceLocation` renders at 1:1,
+    // which is the import only when the file happens to open with it — a header
+    // comment is enough to put the caret under prose.
+    std::map<std::string, ::bucle::lex::SourceLocation> importSiteOf;
     std::size_t errorsAtEntry = 0;
     // `@log` file sinks, keyed by the path as written: one open handle per path
     // per compile, created on first use and closed with the VM, so a sink lives
@@ -326,8 +332,56 @@ struct VM {
         return nullptr;
     }
 
+    // BUCHAR/3-6 Stage B: a node belonging to a RETAINED MODULE AST carries that
+    // module's position, and the error printer renders every caret against the
+    // importing translation unit — `SemDiagnostic` has no path to redirect it.
+    // Emitting such a location raw prints a MODULE line number under the
+    // IMPORTER'S filename, with the caret landing on whatever text happens to sit
+    // there, or on nothing at all when the importer is the shorter file.
+    //
+    // t315's convention is the answer already in use for module diagnostics:
+    // report unpositioned, which the engine renders at the importer's `import`
+    // line, and name the module in the message text. Resolving `fileId` to a path
+    // so a module position could be printed honestly is a BUCLE diagnostics
+    // change and belongs to the open BUCLE/DEBUGINFO gate.
     void error(const BaseASTNode& at, std::string message) {
+        if (const std::string* module = retainedModuleNameOf(at)) {
+            // Report at the `import` that brought the module in. Falling back to
+            // an empty location renders at 1:1, which is only the import when the
+            // file opens with it.
+            const auto site = importSiteOf.find(*module);
+            const ::bucle::lex::SourceLocation loc =
+                (site != importSiteOf.end()) ? site->second
+                                             : ::bucle::lex::SourceLocation{};
+            sem.errors.push_back({ loc, 1,
+                                   "module '" + *module + "': " + std::move(message) });
+            return;
+        }
         sem.errors.push_back({ at.getToken().loc, 1, std::move(message) });
+    }
+
+    // Which imported module owns `n`, or null when it belongs to the program being
+    // compiled. `retainedModuleAsts` and `unitInitNames` are filled together, once
+    // per module, by `resolve_module`, so they are parallel by index.
+    const std::string* retainedModuleNameOf(const BaseASTNode& n) const {
+        if (sem.retainedModuleAsts.empty()) return nullptr;
+        for (std::size_t i = 0; i < sem.retainedModuleAsts.size(); ++i) {
+            const BaseASTNode* root = sem.retainedModuleAsts[i].get();
+            if (!root || !subtreeContains(*root, n)) continue;
+            return i < sem.unitInitNames.size() ? &sem.unitInitNames[i] : nullptr;
+        }
+        return nullptr;
+    }
+
+    static bool subtreeContains(const BaseASTNode& root, const BaseASTNode& n) {
+        if (&root == &n) return true;
+        for (const auto& f : root.getFieldDescriptors()) {
+            if (f.role != FieldRole::Child) continue;
+            const BaseASTNode* child = nullptr;
+            if (!root.getField(f.name, child) || !child) continue;
+            if (subtreeContains(*child, n)) return true;
+        }
+        return false;
     }
     bool clean() const { return sem.errors.size() == errorsAtEntry; }
 };
@@ -5025,10 +5079,85 @@ void sweepDeriveDecls(BaseASTNode& node) {
 
 } // namespace
 
+// BUCHAR/3-6 Stage B: the `imports` scope.
+//
+// Builds a `DeclScope` tree for each retained module AST and binds every exported
+// (non-`_`-prefixed) `derive` and `expr` name into one scope that will sit ABOVE
+// the program's outer scope. The parent chain then gives shadowing for free: a
+// local declaration of the same name is found first, because `lookupDerive` and
+// `lookupSymbolic` stop at the innermost binding.
+//
+// THE LEXICAL RULE, and the reason each module gets its own tree rather than
+// having its declarations copied into the importer's. `DeriveDecl::scope` and
+// `SymbolicDecl::scope` record where a declaration was WRITTEN, and a body is
+// resolved there. Pointing an imported declaration at its own module's tree is
+// what stops an importer's names from capturing a module body's free symbols — a
+// recipe means what it meant where it was written, across a boundary as within
+// one file.
+//
+// Names are flat and unqualified, matching how `inject_export` injects ordinary
+// module declarations, so no qualification syntax has to be invented. A name two
+// modules both export keeps the first, which is `bindName`'s rule for two
+// declarations in one scope.
+//
+// Read-only: the trees are built over the retained ASTs and only ever read. The
+// rewrite below walks the program root alone, so no importer can mutate a module
+// AST that other importers share.
+DeclScope* buildImportsScope(::bucle::sem::Context& sem, VM& C) {
+    DeclScope* imports = C.newScope(nullptr);
+    for (const auto& moduleAst : sem.retainedModuleAsts) {
+        if (!moduleAst) continue;
+        DeclScope* moduleScope = C.newScope(nullptr);
+        buildScopeTree(*moduleAst, *moduleScope, C);
+        // A module root is a `ProgramASTNode`, which introduces a scope, so its
+        // top-level declarations bind in the scope the ROOT opened rather than in
+        // the one handed to `buildScopeTree`. Harvest from there.
+        const DeclScope* top = moduleScope;
+        const auto scopeIt = C.scopeOf.find(moduleAst.get());
+        if (scopeIt != C.scopeOf.end() && scopeIt->second) top = scopeIt->second;
+
+        for (const auto& entry : top->derives) {
+            const std::string& name = entry.first;
+            if (name.empty() || name[0] == '_') continue;
+            if (imports->bindings.count(name)) continue;
+            imports->bindings[name] = BindingKind::Derive;
+            imports->derives.emplace(name, entry.second);
+        }
+        // Exported `expr` names are bound too, because a `derive` argument may be
+        // written in terms of one: `Grad(model(t, k), t)` needs `model` to resolve
+        // while the argument is being read into a term. This does not disturb the
+        // ordinary imported-`expr` path from Stage A, which runs through semantics
+        // and lowering rather than through the VM.
+        for (const auto& entry : top->symbolic) {
+            const std::string& name = entry.first;
+            if (name.empty() || name[0] == '_') continue;
+            if (imports->bindings.count(name)) continue;
+            imports->bindings[name] = BindingKind::Symbolic;
+            imports->symbolic.emplace(name, entry.second);
+        }
+    }
+    return imports;
+}
+
+// BUCHAR/3-6 Stage B: where each module was imported, for diagnostics about nodes
+// inside it. Only the program's own `import` declarations are recorded; a module
+// pulled in transitively has no import statement here and keeps the 1:1 fallback,
+// which is the best this layer can say about it.
+void recordImportSites(const BaseASTNode& root, VM& C) {
+    for (const BaseASTNode* link = childOf(root, "DECLS"); link;
+         link = childOf(*link, "NEXT")) {
+        const BaseASTNode* item = childOf(*link, "ITEM");
+        if (!item || !isNodeType(*item, "UsesDeclarationASTNode")) continue;
+        const std::string name = scalarOf(*item, "module_name");
+        if (!name.empty()) C.importSiteOf.emplace(name, item->getToken().loc);
+    }
+}
+
 bool SymbolicEliminatePass::run(BaseASTNode& root, ::bucle::passes::ASTPassContext& ctx) {
     if (!ctx.sem) return true;
     VM C(*ctx.sem, Stage::Untyped);
-    DeclScope* outer = C.newScope(nullptr);
+    recordImportSites(root, C);
+    DeclScope* outer = C.newScope(buildImportsScope(*ctx.sem, C));
     buildScopeTree(root, *outer, C);
     WalkContext W;
     W.scope = outer;

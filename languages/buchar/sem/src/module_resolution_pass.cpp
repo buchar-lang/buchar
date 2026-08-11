@@ -568,6 +568,11 @@ bool is_module_level_declaration(const ::bucle::ast::BaseASTNode& n) {
          node_is(n, "LetValueDeclASTNode")     ||
          node_is(n, "VarValueDeclASTNode")     ||
          node_is(n, "ExpressionDeclASTNode")  ||
+         // BUCHAR/3-6 Stage B: a `derive` is a compile-time declaration exactly as
+         // an `expr` is, so a module may carry one. Without this arm it fell to the
+         // bare-statement fallback and a module exporting a recipe was rejected
+         // with "statements are not allowed at the top level of a module".
+         node_is(n, "DeriveDeclASTNode")      ||
          node_is(n, "GroupedValueDeclASTNode") ||
          node_is(n, "TypeDeclASTNode");   // 5-11b Stage 2: record / alias type decls
 }
@@ -858,6 +863,22 @@ void analyse_retained_module(::bucle::ast::BaseASTNode& moduleRoot,
   ::bucle::langs::buchar::symbolic::SymbolicEliminatePass::runOnRetainedModule(
       moduleRoot, sem);
 
+  // This run POPULATES FACTS; it does not judge the module. Diagnostics raised
+  // here are discarded, and the count is the only safe way to do that because
+  // earlier passes share this context and their errors are not ours to drop.
+  //
+  // Two reasons, and the second is what makes it necessary rather than tidy.
+  // A module is separately compilable and its own compilation is where its
+  // diagnostics belong — before BUCHAR/3-6 it was not analysed here at all, so
+  // discarding restores exactly that reporting behaviour while keeping the new
+  // facts. And a module that exports a `derive` legitimately keeps `@` operators
+  // inside its recipe bodies, which the passes below flag as
+  // "internal error: symbolic operator survived the Symbolic VM stage". That
+  // guard is right for a program being compiled — where `sweepDeriveDecls`
+  // removes every recipe before semantics — and wrong here, where recipes are
+  // deliberately retained for the VM to replay at an importer's binding sites.
+  const std::size_t errorsBefore = sem.errors.size();
+
   ::bucle::passes::ASTPassContext ctx;
   ctx.sem = &sem;
   for (const char* passName : kFactPasses) {
@@ -865,6 +886,8 @@ void analyse_retained_module(::bucle::ast::BaseASTNode& moduleRoot,
     if (!pass) continue;
     pass->run(moduleRoot, ctx);
   }
+
+  if (sem.errors.size() > errorsBefore) sem.errors.resize(errorsBefore);
 }
 
 void resolve_module(const std::string&               name,
