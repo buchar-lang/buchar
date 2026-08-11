@@ -112,8 +112,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `3-9` | 2026-08-11 | pending | a module using another module's `derive`, and honest file identity in diagnostics |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `3-9` | 2026-08-11 | `f185ad7a` | a module using another module's derive, and honest file identity in diagnostics - A mod… |
 | `3-6B` | 2026-08-11 | `42ae3e01` | cross-module derive - the imports scope (Stage B) - Bind every exported `derive` and `e… |
 | `3-6A` | 2026-08-11 | `9c583e0d` | cross-module expr works - export-time analysis (Stage A) - Analyse each imported module… |
 | `3-7` | 2026-08-10 | `c6ca7139` | derive argument contract - transparency, and @log instead of a rule - Withdraw the agre… |
@@ -395,8 +395,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-11 | `79afa34e` | record BUCHAR/3-6 commit hash, regenerate index |
-| `—` | 2026-08-11 | `ac8e0827` | record BUBAS/FE-1 commit hash, regenerate index |
+| `—` | 2026-08-11 | `192e1bf6` | record PASCALLI/L12 commit hash, regenerate index |
 | `UPDATE-12` | 2026-08-06 | `5130ad2c` | documentation contracts for AI guides and work tracking - Add the language AI guide aut… |
 | `SANDBOX-REFACTOR` | 2026-08-04 | `cf6d3d80` | development and Git safety rules for the multi-worktree workspace |
 | `Languages` | 2026-05-23 | `6c49cda5` | Skeletons and materialization of the complete language reference for PASCALLI and BUBAS |

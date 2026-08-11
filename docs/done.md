@@ -68,7 +68,7 @@ unrelated workspace-generation condition, not an FE-1 defect.
 
 ## BUCHAR/3-9 - a module using another module's `derive`, and honest file identity in diagnostics
 
-**Commit:** pending (2026-08-11)
+**Commit:** `f185ad7a` (2026-08-11)
 
 Completes the cross-module recipe story 3-6 opened. A module may now use a module
 it imports, so a library of recipes can be layered: `base` exports `Grad`, `mid`
