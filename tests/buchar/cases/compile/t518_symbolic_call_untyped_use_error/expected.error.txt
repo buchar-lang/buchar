@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t518_symbolic_call_untyped_use_error\main.bu:10:14: error: cannot determine the dimension of symbolic expression 'cmp' from its arguments; its body uses an operator that carries no dimension
+<repo>\tests\buchar\cases\compile\t518_symbolic_call_untyped_use_error\main.bu:10:14: error: cannot determine the type of symbolic expression 'cmp' from these arguments; its body uses an operation with no compile-time type rule
     print(cmp(a));
 -------------^

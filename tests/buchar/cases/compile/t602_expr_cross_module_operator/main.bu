@@ -1,0 +1,16 @@
+# BUCHAR/3-6 Stage A: an imported `expr` whose body contains an `@` operator, and
+# which calls another imported `expr` from inside it.
+#
+# The export-time analysis runs symbolic elimination over the retained module AST
+# in its NO-SWEEP form. The rewrite is required for meaning to be the same either
+# side of the boundary: in-module, `-@d[x](energy(k, x))` is folded before
+# semantics, so the exported spelling must be folded too. The sweep is excluded
+# because the ordinary pass ends by deleting every `derive` declaration, which is
+# correct for a program being lowered and destroys what a module exports.
+#
+# `energy` resolving from inside `force`'s operand is the second half: the module
+# is analysed as a unit, so an exported expression may be defined in terms of
+# another one.
+import shapes;
+
+print(force(4., 3.));

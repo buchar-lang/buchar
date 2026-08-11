@@ -1,0 +1,4 @@
+module shapes;
+
+expr energy(k, x) = 0.5 * k * x^2.;
+expr force(k, x)  = -@d[x](energy(k, x));

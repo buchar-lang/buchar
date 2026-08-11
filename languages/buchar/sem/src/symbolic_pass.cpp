@@ -5042,6 +5042,19 @@ bool SymbolicEliminatePass::run(BaseASTNode& root, ::bucle::passes::ASTPassConte
     return C.clean();
 }
 
+// BUCHAR/3-6. Identical to `run` above except that it does not sweep — see the
+// header for why a retained module AST must keep its `derive` declarations.
+bool SymbolicEliminatePass::runOnRetainedModule(BaseASTNode& root,
+                                                ::bucle::sem::Context& sem) {
+    VM C(sem, Stage::Untyped);
+    DeclScope* outer = C.newScope(nullptr);
+    buildScopeTree(root, *outer, C);
+    WalkContext W;
+    W.scope = outer;
+    rewrite(root, C, W);
+    return C.clean();
+}
+
 void SymbolicEliminatePass::registerFactory() {
     ::bucle::passes::registerAstPassFactory(
         "BucharSymbolicEliminateAST",

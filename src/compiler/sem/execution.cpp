@@ -105,6 +105,17 @@ bool run_dynamic_pipeline(const ::bucle::ast::BaseASTNode& root,
     ::bucle::passes::PassManager prePM;
     prePM.configureForLanguage(options.languageKey);
     prePM.semanticContext().sourceFilePath = options.sourceFilePath;
+    // The bridge pre-pass runs LANGUAGE passes, so it needs the language's name
+    // policy exactly as the main pass below does. `configureForLanguage` resets
+    // the context to defaults (`integer`/`real`), which are PASCALLI's spellings,
+    // so any bridge pass that types a literal stamps the wrong type name and the
+    // importer then reports `cannot initialize 'int' from 'integer'` — in dynamic
+    // mode only, since hardcoded has no pre-pass split. Latent until BUCHAR/3-6
+    // analysed retained module ASTs here; it would have bitten any bridge pass
+    // that typed a literal.
+    prePM.semanticContext().identifiersCaseSensitive = package.namePolicy.caseSensitive;
+    prePM.semanticContext().literalIntTypeName  = package.namePolicy.literalIntTypeName;
+    prePM.semanticContext().literalRealTypeName = package.namePolicy.literalRealTypeName;
     for (const auto& bridge : package.bridgePasses) {
       if (bridge.phase != "pre-package") continue;   // post-package runs on the populated context
       if (!prePM.addASTByName(bridge.name)) {
@@ -150,6 +161,15 @@ bool run_dynamic_pipeline(const ::bucle::ast::BaseASTNode& root,
     // the dynamic pipeline (a hardcoded-only miscompile — parity defect, rule P2).
     result.sem.retainedModuleAsts = std::move(pre.retainedModuleAsts);
     result.sem.constValue         = std::move(pre.constValue);
+    // BUCHAR/3-6: the leaf facts the bridge resolved on those retained ASTs. A
+    // module's exported `expr` bodies are analysed at export, and both the
+    // symbolic-call type inference and lowering's inline expansion read
+    // `resolvedType`/`resolvedSymbol` on the module's own nodes. Omitting them
+    // here makes cross-module `expr` a hardcoded-only feature (rule P1).
+    // `result.sem` has run no pass of its own yet, so this is a transfer rather
+    // than a merge — the same reasoning as `constValue` above.
+    result.sem.resolvedType       = std::move(pre.resolvedType);
+    result.sem.resolvedSymbol     = std::move(pre.resolvedSymbol);
   }
 
   // Populate literal type names BEFORE interpretSemanticPackage so the

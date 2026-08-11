@@ -714,6 +714,15 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   // `symbol->declNode → constValue[declNode]`, so these entries must outlive the
   // reset or the value silently reads as 0 in the dynamic pipeline (rule P2).
   auto bridgeConstValue       = std::move(sem.constValue);
+  // BUCHAR/3-6: leaf facts a bridge pass resolved on a retained module AST. The
+  // module's `expr` bodies are analysed at export, and both consumers of such a
+  // body — symbolic-call type inference and the inline expansion in lowering —
+  // read `resolvedType`/`resolvedSymbol` on the module's own nodes. Without these
+  // two, cross-module `expr` works in hardcoded mode and fails in dynamic (rule
+  // P2). The keys are nodes of the retained trees, disjoint from anything the
+  // JSON-driven passes below will stamp on the program's own AST.
+  auto bridgeResolvedType     = std::move(sem.resolvedType);
+  auto bridgeResolvedSymbol   = std::move(sem.resolvedSymbol);
   auto bridgeDimSystems       = std::move(sem.dimSystems);
   auto bridgeDimVectors       = std::move(sem.dimVectors);
   auto bridgeDimScales        = std::move(sem.dimScales);
@@ -749,6 +758,8 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   sem.unitFinalSet  = std::move(bridgeUnitFinalSet);
   sem.retainedModuleAsts = std::move(bridgeRetainedModuleAsts);
   sem.constValue      = std::move(bridgeConstValue);
+  sem.resolvedType    = std::move(bridgeResolvedType);
+  sem.resolvedSymbol  = std::move(bridgeResolvedSymbol);
   sem.dimSystems      = std::move(bridgeDimSystems);
   sem.dimVectors      = std::move(bridgeDimVectors);
   sem.dimScales       = std::move(bridgeDimScales);
