@@ -1109,6 +1109,16 @@ DenseMatrix[T] = Matrix[T, storage=dense]
 
 This gives you both clarity and convenience.
 
+**Superseded 2026-08-11.** The analysis above is kept because it is what led
+here, but its verdict is not the design. The conclusion "a dense array and a CSR
+matrix do not support the same efficient operations" is right and is the reason
+sparse storage gets its own types — but it was drawn before `dynarray` existed,
+and BUCHAR now *has* the dense one. The resolved model splits by role and
+lifecycle instead of by a storage parameter: `sparsearray` for assembly,
+`sparsematrix` for computation, and `dynarray` for dense. See
+[DG-5-C](#dg-5-c-resolved-2026-08-11-superseding-the-2026-06-sketch---the-sparse-and-linear-algebra-type-model)
+below, which also records why `storage=S` could not be spelled in this grammar.
+
 ---
 
 # 4. Suggested BUCHAR syntax for options, pipelines, and sparse arrays
@@ -1324,7 +1334,7 @@ be introduced later under distinct names without changing the primitive.
 |---|---|---|
 | DG-5-A | Static array size syntax | `array[T,n]` fork |
 | DG-5-B | Set runtime implementation | Open-addressing hash table + per-slot cached hash (D); per-type structural key witness (A); set-eq **is** `==`; float leaves + `set`-typed key leaves excluded (SG1). Confirmed 2026-07-11. |
-| DG-5-C | Matrix type parameter model | Named `storage=S` parameter |
+| DG-5-C | Matrix type parameter model | **Resolved 2026-08-11, superseding the `storage=S` sketch: split by role and lifecycle, not by a storage parameter.** Two new `TypeKind`s — `sparsearray[T, n1…nN]` (COO, rank-N, assembly) and `sparsematrix[T, n, m, csr]` (CSR, rank-2, compute). Dense is **already** `dynarray`: `vector[T,n]` and `matrix[T,n,m]` are grammar spellings that build rank-1/rank-2 `DynArrayTypeASTNode` and add no `TypeKind`. Storage tag reserved as a 4th positional slot, `csr` the only value shipped. `storage=S` was rejected as unspellable — named type parameters exist nowhere in this grammar. Long form below. |
 | DG-5-D | Keyword argument matching | Compile-time name-based reorder |
 | DG-5-E | Module export model | Export all except `_`-prefixed private names |
 | DG-5-F | ARC/lowering model | Opaque ARC pointer in BUCHAR-5; transparent GEP in BUCHAR-6 |
@@ -1344,6 +1354,11 @@ be introduced later under distinct names without changing the primitive.
 | DG-5-U | Which collection kinds does `view` cover, and which go to `selection` (5-23 vs 5-21)? | **Resolved 2026-07-28: Option 1 — two distinct types, with the source split fixed.** `view` covers **`array` and `dynarray`** only (dense, strided, addressable by `data + Sum idx[k]*stride[k]`). **`list`, `set` and future `sparsearray` belong to `selection[...]`** (5-21) — a list has no rank to reduce and reallocates, a set has no index order, and a sparse structure has no dense stride layout, so all three are index-mapping/lazy iterables rather than strided slices. A unified abstraction was rejected: it would force dispatch onto the dense case, destroying its performance rationale and opposing BUCHAR-6 transparent-GEP. |
 | DG-5-V | Are `view[T, n1…nN]` annotation extents checked (5-23)? | **Resolved 2026-07-28: Option 1 — rank-only compatibility, exactly per DG-5-P**, plus an SG1 *diagnostic* (not a trap, not a compat rule) when every annotation extent and every slice bound is compile-time constant and they disagree. Checking-when-foldable would make type identity depend on constness — the mess DG-5-P was resolved to avoid. |
 | DG-5-W | Is `a..b` closed or half-open (5-23)? | **Resolved 2026-07-28: Option 1 — closed.**, matching the only `..` BUCHAR already ships (`@int[x = a .. b]`, a mathematical closed range). One token must not carry two meanings in one language. Accepts the `0..n-1` full-axis idiom; a separate `..<` remains an additive escape hatch (at the cost of renumbering token ids). |
+| DG-5-X | May a collection's element type carry a physical dimension (5-8b)? | **Resolved 2026-08-11: yes — uniform element dimension per collection.** `sparsematrix[newton/meter, n, n] * vector[meter, n]` is `vector[newton, n]`, from the scalar quantity algebra the binary-op hook already computes; `dim(linsolve(A,b)) = dim b / dim A`. Near-free at the backend — a scalar `PhysicalQuantity` lowers to plain `f64` (`lower_ops.cpp` `sem_to_bir`), so a dimension-carrying collection is representationally identical to its `float` twin, and the whole cost is in sem. A dimensionally wrong linear system becomes a positioned diagnostic (SG1), which nothing else in numerical computing checks. **Accepted limitation:** a mixed formulation (Stokes velocity+pressure, coupled thermomechanics) is dimensionally heterogeneous and must nondimensionalise to `float` — a per-row/per-column dimension vector is the general answer and is not worth its cost. **Prerequisite, unpaid:** no test anywhere exercises a `PhysicalQuantity` element inside any collection, so declaration/literal/subscript/`for`/copy/cross-module must be proven first, in 5-8a. |
+| DG-5-Y | Operator or function surface for matrix/vector `+ - *` (5-8b)? | **Resolved 2026-08-11: `*` is the algebraic product, and the ambiguous cases are rejected rather than resolved.** `A*v` matvec, `A*B` matmul, `s*v` scale, `v±w`/`A±B` elementwise; `v*w` and `A/B` are **compile errors** naming `dot`/`outer` and `linsolve`. Follows MATLAB/Julia, not NumPy: NumPy's elementwise `*` on matrices is a documented bug source in exactly the code this language targets, and refusing an ambiguity is the established BUCHAR move (bare `array[T]`, `@factor`, `@integrate`/DG-3-H all decline rather than guess). No new mechanism — binary operators are already type-directed in a BUCHAR-owned Tier-C hook (DG-5-O, DG-5-I). `.*` was rejected outright: `.` terminates blocks, so `A.*B` is a lexing hazard; the elementwise product is `hadamard(a, b)`. `A^n` deferred. |
+| DG-5-Z | Which linear-algebra kernels are builtins and which are written in BUCHAR (5-8b, 7-1, 7-2)? | **Resolved 2026-08-11: representation is builtin, algorithm is BUCHAR.** `dot`, `outer`, `norm`, `transpose`, `axpy` and the operator arms are builtins — **not primarily for speed**: with no overloading (contract §13, milestone 2) a BUCHAR `def dot` is monomorphic in `T`, so one serving both `float` and `quantity` elements is *inexpressible*, whereas the builtin table already carries type-directed returns (`"Abs": "arg0"`). Speed is the second reason: `dot` is the innermost loop of every iterative solver and a BUCHAR `for` over it costs a helper call per element at BUCHAR-5's opaque-pointer lowering. CG/GMRES/BiCGSTAB/Jacobi and the `linsolve` dispatcher are written in BUCHAR over `spmv`+`dot`+`axpy`: they are algorithm, not representation; stopping criteria and preconditioners are policy that belongs in readable source; and BUCHAR-7 is titled *Numerical libraries written in BUCHAR*, so this is the phase that has to prove it. Direct/factorising methods (sparse LU/Cholesky, AMD ordering, supernodes) stay C-backed behind the same name. Method selection is **distinct names** (`linsolve_cg`, `linsolve_gmres`) until DG-5-D lands — a compiler checks a name and cannot check a string. |
+| DG-5-AA | `quantity[D, n]` versus `vector[D, n]` (5-8a) | **Resolved 2026-08-11: retire `quantity[D, n]` in favour of `vector[D, n]`.** One concept must have one spelling. `quantity[newton, 3]` lowers to a bare `ptr f64` with no shape metadata and no ARC — strictly weaker than a rank-1 `dynarray`, which brings `.rank`, `.dimensions(i)`, `.resize`, literals, `for`, `view` and `ref` with it. Only `t51_quantity_array` declares the form, so the golden churn is small. The scalar `quantity[D]` is untouched — this retires only the `arraySize > 0` array case. |
+| DG-5-AB | Structural mutation of a finalised sparse matrix (5-8a) | **Resolved 2026-08-11: `A[i,j] = v` on a `sparsematrix` is an unconditional compile error.** Whether `(i,j)` is structurally present is data-dependent, so it can *never* be decided statically — the visions text above wanted a compile-time rejection it could not have. Rejecting the whole form instead delivers the intent honestly (SG1) with no data-dependent claim: the diagnostic names `sparsearray` for assembly and `.update(i,j,v)` for an existing slot. Reads stay `A[i,j]` (`O(log nnz_i)` binary search); `.update` traps at run time when the coordinate is absent. |
 
 ### DG-3-F (RESOLVED 2026-07-30 as option C) - the algebraic decision layer
 
@@ -1957,6 +1972,118 @@ programs containing no units at all while describing a cause that is not the
 actual one. It conflates three distinct conditions: a genuinely uninferable body,
 a dimensionless body where inference succeeds, and — the cross-module case —
 leaves left unresolved because nobody analysed the body.
+
+### DG-5-C (RESOLVED 2026-08-11, superseding the 2026-06 sketch) - the sparse and linear-algebra type model
+
+**Decision.** What types BUCHAR gains for sparse and dense linear algebra, and
+where the storage format lives. Section 3 above answered this in 2026-06 with
+`Matrix[T, storage=S]`; that answer is withdrawn, for two reasons found by
+reading the grammar rather than by taste.
+
+**Why `storage=S` could not be spelled.** Every type constructor in
+`buchar_types.bgsyn` is lowercase and positional — `array`, `dynarray`, `view`,
+`list`, `set`, `tuple`, `ref`, `quantity`. `Matrix[T, storage=csr]` would be the
+language's only capitalised type *and* its only named type parameter, and named
+type parameters are a grammar concept BUCHAR does not have. Keyword arguments
+are unimplemented besides (DG-5-D open, contract §10), so the concept document's
+`finalize(format=csr, merge=sum)` and `solve(A, b, method="cg")` are not
+writable at all today.
+
+**Why the split is by role, not by storage.** Section 3's own argument — a dense
+array and a CSR matrix "do not support the same efficient operations" — was made
+before `dynarray` existed. BUCHAR now *has* the dense one: `dynarray[float, n, m]`
+is heap, row-major, contiguous, ARC-managed and resizable, with `.rank`,
+`.dimensions(i)`, subscripting, literals, `for`, `view` and `ref` already
+working and tested. A second dense representation under `storage=dense` would
+duplicate the ARC witness (DG-5-L/M), the value-copy path (DG-5-K), the
+view-source rules (DG-5-U) and the resize migration (DG-5-P) for no
+representational gain.
+
+What remains genuinely new is sparse storage, and it is new *twice*, because
+assembly and computation want opposite things:
+
+```text
+sparsearray[T, n1…nN]        COO,  rank-N, append-only, duplicates welcome
+sparsematrix[T, n, m, csr]   CSR,  rank-2, sorted, merged, immutable structure
+matrix[T, n, m]              -> rank-2 dynarray   (grammar spelling)
+vector[T, n]                 -> rank-1 dynarray   (grammar spelling)
+```
+
+The lifecycle therefore becomes type-level, which is what section 3 wanted and
+could not get from a storage parameter, and the finalisation step reuses the one
+conversion spelling BUCHAR already has — the explicit constructor call, as in
+`list[int](tab)` and `array[int,3,2](lst)`:
+
+```buchar
+using SI:
+    var K: sparsearray[newton/meter, ndof, ndof];
+    K.add(row, col, contribution);                 # no search, duplicates merge later
+
+    let A: sparsematrix[newton/meter, ndof, ndof] =
+        sparsematrix[newton/meter, ndof, ndof](K); # sort, merge, drop zeros, validate
+
+    var f: vector[newton, ndof];
+    let u := linsolve(A, f);                       # u : vector[meter, ndof]
+::
+```
+
+Sort / merge-duplicates-by-sum / drop-explicit-zeros / reject-out-of-range are
+the *defined semantics* of that conversion rather than options someone can get
+wrong, which is a better outcome than the kwargs form would have given even if
+kwargs existed.
+
+**Options considered.**
+
+- **(A) DG-5-C as written** — one `Matrix`, storage as a named type parameter,
+  dense included. Rejected twice over: unspellable in this grammar, and it
+  re-implements dense storage beside `dynarray`.
+- **(B, chosen) Two new `TypeKind`s; dense is `dynarray`.** `vector`/`matrix`
+  are grammar spellings desugaring to rank-1/rank-2 `DynArrayTypeASTNode` — a
+  fork in `<type_expr>`, no sem, no lowering, no ARC work — so the physicist
+  gets the notation and the compiler gets one dense representation.
+- **(C) Three new `TypeKind`s** — `sparsearray` + `matrix` (compressed) +
+  `vector` (dense). Rejected: `matrix` would name the sparse type while
+  `dynarray` held the dense one, and a distinct `vector` needs its own ARC
+  witness, value-copy, resize, view-source and literal-init rules that rank-1
+  `dynarray` already has passing tests for. The arguments for it — SIMD
+  alignment, and a type-level distinction between "numbers in a row" and "an
+  element of a vector space" — do not survive BUCHAR-5's opaque-pointer
+  lowering, and alignment is an allocator property `dynarray` can be given if it
+  is ever measured to matter.
+
+**Storage tag (sub-decision).** `sparsematrix` reserves a fourth positional slot
+for the format, defaulting to `csr`; `csc`, `bsr`, `dia` parse and are declined
+as unimplemented. Storage stays type identity — that is what lets the compiler
+select kernels statically, and it is what makes transpose free the day `csc`
+lands, since a CSR matrix read as CSC *is* its transpose, zero work and one
+relabel. The monomorphism this would normally cost (no overloading, so a BUCHAR
+`def` naming `csr` cannot accept `csc`) never bites, because `csr` is the only
+storage that exists in this domain; CSC arrives with direct solvers, which are
+C-backed anyway (DG-5-Z).
+
+**The rest of the cluster.** DG-5-X (dimension-carrying elements), DG-5-Y
+(operator surface), DG-5-Z (builtin versus BUCHAR kernels), DG-5-AA
+(`quantity[D,n]` retirement) and DG-5-AB (structural mutation) were resolved in
+the same sitting and are recorded in the table above.
+
+**Deliberately out of scope**, and why:
+
+| Deferred | Reason |
+|---|---|
+| CSC, BSR, LIL, DIA | CSR serves every stage-1 workload — SpMV, CG, GMRES, BiCGSTAB. CSC belongs with direct solvers, BSR with vector-valued FEM, LIL with interactive editing. All are additive against the reserved tag. |
+| Index-width selection (`uint32` vs `int64`) | BUCHAR's `int` is i64, so indices are i64 uniformly at a known memory cost. Section 8 of the concept document is right that this matters; it is a representation change, not a type-model change. |
+| Rank-N compressed formats | Only rank-2 finalises to `sparsematrix`. A rank > 2 `sparsearray` stays COO, which is what the concept document's §12 recommends anyway. |
+| Iteration over nonzeros | Entangled with `selection[…]` (5-21) by DG-5-U, which already assigned `sparsearray` there: no dense stride layout, so it iterates rather than slices. |
+| Fixed pattern with mutable values | The nonlinear-solver case needs the `values_view` surface, which needs `with`-bindings (5-7). |
+
+**Known cost, budgeted to 5-8a.** Adding `sparsearray`, `sparsematrix`,
+`matrix`, `vector` and the `csr` tag as grammar terminals renumbers the token
+table, which breaks the six `expected.error.txt` goldens that hardcode
+`id=NNNN` (t195, t196, t214, t219, t220, t221). Mechanical, but not free. Per
+LA1 no `csr`/`coo`/sparse vocabulary may enter `include/bucle/` or
+`src/compiler/`: the runtime belongs in `languages/buchar/lowering/src/` behind
+`registerLanguageRuntime`, with every op classified Tier B or Tier C before any
+code is written.
 
 ## Domain renumbering (2026-07-07)
 

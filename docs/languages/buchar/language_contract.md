@@ -2021,30 +2021,51 @@ preferred over untyped dictionaries for scientific APIs.
 
 ## 11. Matrix and Collection Types (milestone 2)
 
-```buchar
-Matrix[T, storage=dense]
-Matrix[T, storage=csr]
-Matrix[T, storage=csc]
-Matrix[T, storage=coo]
-Matrix[T, storage=lil]
-Matrix[T, storage=bsr]
-Vector[T]
-```
-
-Storage format is part of the type. The compiler uses it to validate which
-operations are legal and to select the correct kernels. Aliases:
+Planned surface, resolved 2026-08-11 as DG-5-C; phases `5-8a` and `5-8b`. Nothing
+in this section is implemented yet.
 
 ```buchar
-DenseMatrix[T]      = Matrix[T, storage=dense]
-SparseMatrix[T, F]  = Matrix[T, storage=F]
+sparsearray[T, n1, …, nN]     # COO, rank-N, assembly-optimised
+sparsematrix[T, n, m]         # CSR, rank-2, compute-optimised
+sparsematrix[T, n, m, csr]    # storage tag; csc/bsr/dia reserved
+matrix[T, n, m]               # dense — a rank-2 dynarray
+vector[T, n]                  # dense — a rank-1 dynarray
 ```
 
-Safe mutable value access:
+Dense linear algebra needs no new representation: `matrix` and `vector` are
+spellings of `dynarray`. Sparse storage gets its own types because assembly and
+computation want opposite things, and the split makes the lifecycle a
+type-level fact:
 
 ```buchar
-with values := K.values_view(mut=True):
-    values[slot] = compute_value(slot, state).
+using SI:
+    var K: sparsearray[newton/meter, ndof, ndof];
+    K.add(row, col, contribution);                 # duplicates merge on finalise
+
+    let A: sparsematrix[newton/meter, ndof, ndof] =
+        sparsematrix[newton/meter, ndof, ndof](K); # finalisation is a conversion
+
+    let u := linsolve(A, f);                       # f : vector[newton, ndof]
+::                                                 # u : vector[meter, ndof]
 ```
+
+Finalisation uses the ordinary collection-conversion constructor call, and sorts,
+merges duplicates by summation, drops explicit zeros and validates coordinates.
+Only rank-2 finalises; a higher-rank `sparsearray` stays COO.
+
+An element type may carry a physical dimension, uniformly across the collection.
+Dimensions then propagate through the ordinary quantity algebra —
+`dim(A * x) = dim(A) · dim(x)` and `dim(linsolve(A, b)) = dim(b) / dim(A)` — so
+a dimensionally inconsistent linear system is a compile error.
+
+`*` is the algebraic product: `A * v` is matrix-vector, `A * B` matrix-matrix,
+`s * v` scaling. `+` and `-` are elementwise. `v * w` and `A / B` are rejected,
+because each names more than one product; write `dot(a, b)`, `outer(a, b)`,
+`hadamard(a, b)` or `linsolve(A, b)`.
+
+Structure is immutable once finalised: `A[i, j]` reads and `A.update(i, j, v)`
+rewrites an existing nonzero, but `A[i, j] = v` is a compile error naming
+`sparsearray` for assembly.
 
 ---
 
@@ -2086,7 +2107,10 @@ Features exercised:
 
 - `var name(...) = expr` rebindable symbolic expressions and `@eval` partial
   application — milestone 2.
-- Matrix / Vector types and sparse linear algebra — milestone 2.
+- Sparse and dense linear algebra — milestone 2. The type model, operator
+  surface, dimension propagation and kernel split are resolved (DG-5-C, DG-5-X,
+  DG-5-Y, DG-5-Z, DG-5-AA, DG-5-AB); see §11. CSC, BSR, LIL, index-width
+  selection and rank-N compressed formats stay deferred.
 - Multiple dispatch / typed overloads — milestone 2.
 - Constrained numeric types (`type PositiveInt = int where value > 0;`) — milestone 3.
 - Non-owning strided views (`view[T, n1…nN]`, slicing + rank reduction over
