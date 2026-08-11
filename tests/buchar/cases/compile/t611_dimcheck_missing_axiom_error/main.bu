@@ -1,0 +1,10 @@
+# The body requires a relation the bracket does not state, so the check reports
+# it rather than accepting the recipe. With no axioms at all this would be the
+# discovery form (t613); with a WRONG set it is an error.
+derive Legendre(U, x, p) -> (conj, transformed):
+    expr conj        = @d[wrt = x](U);
+    expr transformed = p * x - U;
+::
+
+# `p = U*x` is the wrong physics: the residual names how far off it is.
+@dimcheck[p = U*x](Legendre);

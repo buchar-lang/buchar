@@ -1,0 +1,9 @@
+# `p / x` where the transform needs `p * x`. The residual is dim(x)^-2 -- it
+# names the discrepancy rather than merely announcing one, which is what points
+# a reader at the operator that is wrong.
+derive Legendre(U, x, p) -> (conj, transformed):
+    expr conj        = @d[wrt = x](U);
+    expr transformed = p / x - U;
+::
+
+@dimcheck[p = U/x](Legendre);

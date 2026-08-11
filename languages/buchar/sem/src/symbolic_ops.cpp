@@ -400,6 +400,36 @@ const std::vector<OperatorSig>& table() {
         op("dimension", dimensionResult(), 1, 1, {},
            "infer or check physical dimension"),
 
+        // ── dimensional checking (BUCHAR/3-2O) ──────────────────────────────
+        //
+        // Verifies that a `derive` body is dimensionally consistent where it is
+        // WRITTEN, under a basis of the recipe's own formals — no unit system,
+        // no `using SYSTEM:`, no concrete dimension. It is an `Effect` for the
+        // reason `@save` is: it produces no value, and materialising nothing is
+        // success rather than failure, which is what frees it from the
+        // `TypeExpression` bridge `@dimension`/`@units` still wait on.
+        //
+        // The operand is the recipe, read as a NAME rather than as a term, so
+        // this row joins `@log`/`@load`/`@snapshot` in being answered before
+        // operand conversion. One operand, because the grammar requires at
+        // least one and checking two recipes at once has no shared meaning.
+        //
+        // The bracket carries RELATIONS and nothing else — `@dimcheck[p = U/x]`.
+        // Generators are collected automatically (every formal, every body
+        // `expr` name), so a bare key would be a no-op that reads like an
+        // assertion; the slot therefore requires '=' and the validator rejects
+        // the bare form on the programmer's behalf. With no bracket at all the
+        // operator reports the signature it derived instead of checking one,
+        // which is the discovery form.
+        placed(op("dimcheck", voidResult(), 1, 1,
+                  { positional(BinderRule::RequireEq, /*required*/false,
+                               /*repeatable*/true) },
+                  "check that a 'derive' body is dimensionally consistent; the "
+                  "bracket states relations among its formals "
+                  "('@dimcheck[p = U/x](Legendre)'), and with no bracket it "
+                  "reports the relations the body requires"),
+               Placement::StatementOnly),
+
         // ── persistence ─────────────────────────────────────────────────────
         //
         // Two operators over one implementation, split by position rather than

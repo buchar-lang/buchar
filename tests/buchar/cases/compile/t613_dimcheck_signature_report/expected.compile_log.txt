@@ -1,0 +1,3 @@
+@dimcheck Legendre: requires dim(p) * dim(x) / dim(U) == dimensionless
+@dimcheck Legendre: conj has dim(U) / dim(x)
+@dimcheck Legendre: transformed has dim(p) * dim(x)

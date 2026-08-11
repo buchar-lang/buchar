@@ -661,24 +661,46 @@
         }
     ;
 
-// One-or-more `expr` bindings. FIRST = { 'expr' } and FOLLOW = { '::' } are
-// disjoint, so the repeat terminates without lookahead beyond one token.
+// One body item: a binding, or a compile-time operator applied for its effect.
 //
-// The item is <expr_decl>, which admits the group form too — `expr {a, b} =
-// Other(...)` inside a body is a derive destructuring another derive's outputs
-// into local names. That needs no splicing (the names go into the VM's
-// substitution environment, not into the AST), so admitting it costs nothing and
-// re-spelling a body-only binding form would cost a rule.
+// FIRST sets are { 'expr' } and { '@' } — disjoint, and both disjoint from
+// FOLLOW = { '::' }, so the choice below and the repeat after it are LL(1) on
+// one token. Both alternatives leave exactly one node on the stack, which is why
+// <derive_body>'s action blocks did not have to change to accommodate the second.
+//
+// WHY AN OPERATOR IS ADMITTED HERE (BUCHAR/3-2O). A recipe's own properties are
+// checked and observed from inside it: `@dimcheck` verifies the body it stands
+// in, and `@log` (BUCHAR/3-8) reports the steps around it. Both produce no value
+// — they are `ResultDomain::Effect` — so the Symbolic VM erases the item and the
+// binding list the VM folds is well-formed again before `runDerive` ever reads
+// it. That is what makes this additive rather than a second kind of body: an
+// operator that produced a value here would have nothing to bind it to, and the
+// signature table already refuses one by placement.
+
+<derive_body_item> =
+    <expr_decl>
+    ,
+    <sym_op>
+    ;
+
+// One-or-more body items. FOLLOW = { '::' } is disjoint from both item FIRST
+// sets, so the repeat terminates without lookahead beyond one token.
+//
+// <expr_decl> admits the group form too — `expr {a, b} = Other(...)` inside a
+// body is a derive destructuring another derive's outputs into local names. That
+// needs no splicing (the names go into the VM's substitution environment, not
+// into the AST), so admitting it costs nothing and re-spelling a body-only
+// binding form would cost a rule.
 
 <derive_body> =
-    <expr_decl> ';' : {
+    <derive_body_item> ';' : {
             POP RA;                    // RA = first binding
             CREATE RB SequenceItemASTNode;
             SETNODEB ITEM RA;
             PUSH RB;
             DUP                        // [head, tail=head]
         }
-    [ <expr_decl> ';' : {
+    [ <derive_body_item> ';' : {
             POP RA;                    // RA = next binding
             POP RB;                    // RB = current tail
             POP RC;                    // RC = head

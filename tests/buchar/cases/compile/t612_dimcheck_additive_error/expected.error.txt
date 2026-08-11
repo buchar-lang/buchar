@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t612_dimcheck_additive_error\main.bu:6:30: error: the operands of '-' must have the same dimension, and that does not follow from the stated relations: they differ by 1 / dim(x)^2. Either a relation is missing from '@dimcheck', or the body is wrong
+    expr transformed = p / x - U;
+-----------------------------^
