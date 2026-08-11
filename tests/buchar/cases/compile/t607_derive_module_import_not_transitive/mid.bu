@@ -1,0 +1,10 @@
+module mid;
+
+# The middle layer: a module that USES another module's recipe. This is what
+# BUCHAR/3-9 added -- before it, `Grad` resolved in a program but not inside a
+# module, so `slope` stood unrewritten and failed with an unrelated complaint
+# about one of its formals.
+import base;
+
+# Mechanics: p = dL/dv for L = 0.5*m*v^2, so p = m*v.
+expr slope(m, v) = Grad(0.5 * m * v^2., v);

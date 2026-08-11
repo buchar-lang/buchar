@@ -278,12 +278,6 @@ struct VM {
     // where it stands and again for every declaration that inlines it, so
     // without this a malformed operator would be reported several times.
     std::set<const BaseASTNode*> shapeChecked;
-    // BUCHAR/3-6 Stage B: module name → the `import` declaration that brought it
-    // in, so a diagnostic about a node inside that module can be reported AT the
-    // import rather than at line 1. An empty `SourceLocation` renders at 1:1,
-    // which is the import only when the file happens to open with it — a header
-    // comment is enough to put the caret under prose.
-    std::map<std::string, ::bucle::lex::SourceLocation> importSiteOf;
     std::size_t errorsAtEntry = 0;
     // `@log` file sinks, keyed by the path as written: one open handle per path
     // per compile, created on first use and closed with the VM, so a sink lives
@@ -332,56 +326,19 @@ struct VM {
         return nullptr;
     }
 
-    // BUCHAR/3-6 Stage B: a node belonging to a RETAINED MODULE AST carries that
-    // module's position, and the error printer renders every caret against the
-    // importing translation unit — `SemDiagnostic` has no path to redirect it.
-    // Emitting such a location raw prints a MODULE line number under the
-    // IMPORTER'S filename, with the caret landing on whatever text happens to sit
-    // there, or on nothing at all when the importer is the shorter file.
+    // BUCHAR/3-9: report where the node actually is, including inside an imported
+    // module.
     //
-    // t315's convention is the answer already in use for module diagnostics:
-    // report unpositioned, which the engine renders at the importer's `import`
-    // line, and name the module in the message text. Resolving `fileId` to a path
-    // so a module position could be printed honestly is a BUCLE diagnostics
-    // change and belongs to the open BUCLE/DEBUGINFO gate.
+    // 3-6B could not. Every caret was rendered against the importing translation
+    // unit, so a module position printed a MODULE line number under the
+    // IMPORTER'S filename; the workaround was to report at the `import` instead
+    // and name the module in the message. 3-9 gave `bucle::lex` a compile-wide
+    // file registry, so `SourceLocation::fileId` now identifies the file for the
+    // whole run and the printer resolves it. A location is simply honest, and
+    // both the module-name prefix and the import-site redirection are gone with
+    // the defect that motivated them.
     void error(const BaseASTNode& at, std::string message) {
-        if (const std::string* module = retainedModuleNameOf(at)) {
-            // Report at the `import` that brought the module in. Falling back to
-            // an empty location renders at 1:1, which is only the import when the
-            // file opens with it.
-            const auto site = importSiteOf.find(*module);
-            const ::bucle::lex::SourceLocation loc =
-                (site != importSiteOf.end()) ? site->second
-                                             : ::bucle::lex::SourceLocation{};
-            sem.errors.push_back({ loc, 1,
-                                   "module '" + *module + "': " + std::move(message) });
-            return;
-        }
         sem.errors.push_back({ at.getToken().loc, 1, std::move(message) });
-    }
-
-    // Which imported module owns `n`, or null when it belongs to the program being
-    // compiled. `retainedModuleAsts` and `unitInitNames` are filled together, once
-    // per module, by `resolve_module`, so they are parallel by index.
-    const std::string* retainedModuleNameOf(const BaseASTNode& n) const {
-        if (sem.retainedModuleAsts.empty()) return nullptr;
-        for (std::size_t i = 0; i < sem.retainedModuleAsts.size(); ++i) {
-            const BaseASTNode* root = sem.retainedModuleAsts[i].get();
-            if (!root || !subtreeContains(*root, n)) continue;
-            return i < sem.unitInitNames.size() ? &sem.unitInitNames[i] : nullptr;
-        }
-        return nullptr;
-    }
-
-    static bool subtreeContains(const BaseASTNode& root, const BaseASTNode& n) {
-        if (&root == &n) return true;
-        for (const auto& f : root.getFieldDescriptors()) {
-            if (f.role != FieldRole::Child) continue;
-            const BaseASTNode* child = nullptr;
-            if (!root.getField(f.name, child) || !child) continue;
-            if (subtreeContains(*child, n)) return true;
-        }
-        return false;
     }
     bool clean() const { return sem.errors.size() == errorsAtEntry; }
 };
@@ -5048,6 +5005,40 @@ void sweepDeriveDecls(BaseASTNode& node) {
     }
 }
 
+// BUCHAR/3-9: the modules a root imports, as the declarations that import them.
+//
+// Carrying the DECLARATION rather than the bare name is deliberate. BUCHAR/3-10
+// adds `import <mod> as <alias>`, and the alias is a field on this node — so the
+// authoritative `(name, alias)` pair arrives here already in hand, and the alias
+// becomes an added binding rather than a reshaped reader.
+std::vector<const BaseASTNode*> importDecls(const BaseASTNode& root) {
+    std::vector<const BaseASTNode*> out;
+    for (const BaseASTNode* link = childOf(root, "DECLS"); link;
+         link = childOf(*link, "NEXT")) {
+        const BaseASTNode* item = childOf(*link, "ITEM");
+        if (item && isNodeType(*item, "UsesDeclarationASTNode")) out.push_back(item);
+    }
+    return out;
+}
+
+// The retained AST of module `name`, or null when it is not among them.
+//
+// `retainedModuleAsts` and `unitInitNames` are filled together by
+// `resolve_module`, so they are parallel by index — but they are NOT equal in
+// length while a module is being analysed: its name is pushed before its AST, so
+// the name vector runs one entry ahead. Bounding the walk by the AST vector is
+// what makes that window safe. It also stops a module from finding ITSELF here,
+// which is the right answer: a self-import resolves nothing, and the circularity
+// is diagnosed by module resolution.
+const BaseASTNode* retainedModuleAst(::bucle::sem::Context& sem,
+                                     const std::string& name) {
+    for (std::size_t i = 0; i < sem.retainedModuleAsts.size(); ++i) {
+        if (i >= sem.unitInitNames.size()) break;
+        if (sem.unitInitNames[i] == name) return sem.retainedModuleAsts[i].get();
+    }
+    return nullptr;
+}
+
 } // namespace
 
 // BUCHAR/3-6 Stage B: the `imports` scope.
@@ -5072,19 +5063,40 @@ void sweepDeriveDecls(BaseASTNode& node) {
 // declarations in one scope.
 //
 // Read-only: the trees are built over the retained ASTs and only ever read. The
-// rewrite below walks the program root alone, so no importer can mutate a module
-// AST that other importers share.
-DeclScope* buildImportsScope(::bucle::sem::Context& sem, VM& C) {
+// rewrite below walks its own root alone, so no importer can mutate a module AST
+// that other importers share.
+//
+// BUCHAR/3-9: built for the root that is being compiled, program OR module, and
+// from that root's OWN imports.
+//
+// 3-6B bound every retained module, which was indistinguishable from binding the
+// direct imports only while no module imported another. It stops being so the
+// moment one does: `retainedModuleAsts` is a flat vector recording which modules
+// exist, not which imported which, so binding all of it would resolve a name the
+// root never imported - which COMPILES, and is therefore worse than the failure
+// it replaces. The edges are recovered by reading each root's own `uses` chain
+// here, at the moment the scope is built, rather than by recording a graph on
+// the core `sem::Context` that every language would carry and both parity
+// mechanisms would have to preserve.
+DeclScope* buildImportsScope(::bucle::sem::Context& sem, VM& C, const BaseASTNode& root) {
     DeclScope* imports = C.newScope(nullptr);
-    for (const auto& moduleAst : sem.retainedModuleAsts) {
-        if (!moduleAst) continue;
+    std::set<std::string> merged;
+    for (const BaseASTNode* importDecl : importDecls(root)) {
+        const std::string moduleName = scalarOf(*importDecl, "module_name");
+        if (moduleName.empty()) continue;
+        // One walk per module however often it is imported: a second walk would
+        // rebuild an equivalent tree and leave `scopeOf` pointing at the newer
+        // copy for no gain.
+        if (!merged.insert(moduleName).second) continue;
+        const BaseASTNode* moduleAst = retainedModuleAst(sem, moduleName);
+        if (!moduleAst) continue;   // unresolved: already diagnosed by resolution
         DeclScope* moduleScope = C.newScope(nullptr);
         buildScopeTree(*moduleAst, *moduleScope, C);
         // A module root is a `ProgramASTNode`, which introduces a scope, so its
         // top-level declarations bind in the scope the ROOT opened rather than in
         // the one handed to `buildScopeTree`. Harvest from there.
         const DeclScope* top = moduleScope;
-        const auto scopeIt = C.scopeOf.find(moduleAst.get());
+        const auto scopeIt = C.scopeOf.find(moduleAst);
         if (scopeIt != C.scopeOf.end() && scopeIt->second) top = scopeIt->second;
 
         for (const auto& entry : top->derives) {
@@ -5110,25 +5122,10 @@ DeclScope* buildImportsScope(::bucle::sem::Context& sem, VM& C) {
     return imports;
 }
 
-// BUCHAR/3-6 Stage B: where each module was imported, for diagnostics about nodes
-// inside it. Only the program's own `import` declarations are recorded; a module
-// pulled in transitively has no import statement here and keeps the 1:1 fallback,
-// which is the best this layer can say about it.
-void recordImportSites(const BaseASTNode& root, VM& C) {
-    for (const BaseASTNode* link = childOf(root, "DECLS"); link;
-         link = childOf(*link, "NEXT")) {
-        const BaseASTNode* item = childOf(*link, "ITEM");
-        if (!item || !isNodeType(*item, "UsesDeclarationASTNode")) continue;
-        const std::string name = scalarOf(*item, "module_name");
-        if (!name.empty()) C.importSiteOf.emplace(name, item->getToken().loc);
-    }
-}
-
 bool SymbolicEliminatePass::run(BaseASTNode& root, ::bucle::passes::ASTPassContext& ctx) {
     if (!ctx.sem) return true;
     VM C(*ctx.sem, Stage::Untyped);
-    recordImportSites(root, C);
-    DeclScope* outer = C.newScope(buildImportsScope(*ctx.sem, C));
+    DeclScope* outer = C.newScope(buildImportsScope(*ctx.sem, C, root));
     buildScopeTree(root, *outer, C);
     WalkContext W;
     W.scope = outer;
@@ -5147,7 +5144,18 @@ bool SymbolicEliminatePass::run(BaseASTNode& root, ::bucle::passes::ASTPassConte
 bool SymbolicEliminatePass::runOnRetainedModule(BaseASTNode& root,
                                                 ::bucle::sem::Context& sem) {
     VM C(sem, Stage::Untyped);
-    DeclScope* outer = C.newScope(nullptr);
+    // BUCHAR/3-9: a module gets an imports scope exactly as the program does, so
+    // a recipe can be layered on a recipe. Without a parent here the module saw
+    // none of its own imports: the call stood unrewritten into ordinary
+    // semantics, and the first pass to look at it reported something unrelated
+    // about one of the recipe's formals.
+    //
+    // The scope is built from THIS module's imports, not from everything
+    // retained, so a name it never imported does not resolve in it. Its own
+    // dependencies are already there to be found: `resolve_module` recurses
+    // depth-first, so every module this one imports is parsed, analysed and
+    // retained before this call.
+    DeclScope* outer = C.newScope(buildImportsScope(sem, C, root));
     buildScopeTree(root, *outer, C);
     WalkContext W;
     W.scope = outer;

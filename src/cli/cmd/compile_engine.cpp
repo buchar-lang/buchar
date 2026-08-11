@@ -23,6 +23,7 @@
 #include <bucle/util/fs_utils.hpp>
 #include <bucle/util/json_wrapper.hpp>
 
+#include <bucle/compiler/frontend/lexer/lexer_source_stack.hpp> // SourceFileRegistry (diagnostic file identity)
 #include <bucle/compiler/frontend/lexer/token_names.hpp>
 #include <bucle/compiler/frontend/lexer/lexer_specs_print.hpp> // (optional; only if you'll expose --print-specs later)
 
@@ -254,7 +255,19 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
   if (!::bucle::sem::runSemanticPipeline(root, semOpt, semResult)) {
     // Print positioned semantic diagnostics (file:line:col format with source caret).
     if (!semResult.sem.errors.empty()) {
-      // Read source lines once for caret display.
+      // A diagnostic is rendered against the file its LOCATION belongs to, which
+      // is not always the primary input: an error inside an imported module
+      // carries that module's fileId. The compile-wide `SourceFileRegistry`
+      // keeps every parsed file's path and normalized lines for the whole run,
+      // so both remain answerable here - long after the parser that read the
+      // module has been destroyed.
+      //
+      // fileId 0 means unknown/virtual: a location a pass synthesised rather
+      // than copied from a token. Those keep pointing at the primary input,
+      // which is exactly the behaviour every non-module diagnostic had before.
+      const auto& files = ::bucle::lex::SourceFileRegistry::instance();
+
+      // Primary input lines, read once, for the fileId-0 fallback only.
       std::vector<std::string> srcLines;
       {
         std::ifstream sf(baseInputPath);
@@ -262,11 +275,24 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
         while (std::getline(sf, ln)) srcLines.push_back(ln);
       }
       for (const auto& d : semResult.sem.errors) {
-        std::cerr << baseInputPath << ":" << d.loc.line << ":" << d.loc.column
+        std::string path =
+            (d.loc.fileId != 0) ? files.nameById(d.loc.fileId) : std::string();
+        if (path.empty()) path = baseInputPath;
+        std::cerr << path << ":" << d.loc.line << ":" << d.loc.column
                   << ": error: " << d.message << "\n";
+
         const auto row = static_cast<std::size_t>(d.loc.line);
-        if (row >= 1 && row <= srcLines.size()) {
-          std::cerr << srcLines[row - 1] << "\n";
+        std::string lineText;
+        bool haveLine = false;
+        if (d.loc.fileId != 0) {
+          lineText = files.lineTextAt(d.loc.fileId, d.loc.line);
+          haveLine = !lineText.empty();
+        } else if (row >= 1 && row <= srcLines.size()) {
+          lineText  = srcLines[row - 1];
+          haveLine  = true;
+        }
+        if (haveLine) {
+          std::cerr << lineText << "\n";
           const int col = std::max(1, static_cast<int>(d.loc.column));
           std::cerr << std::string(static_cast<std::size_t>(col - 1), '-')
                     << '^' << std::string(static_cast<std::size_t>(std::max(0, d.width - 1)), '~')

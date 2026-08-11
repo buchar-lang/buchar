@@ -28,6 +28,10 @@ public:
     bool setFileName(const std::string& filename);      // returns false if file can't be opened
     void setString(const std::string& virtualName, std::string text);
 
+    // Take file ids from a private space; see SourceStack::useIsolatedFileIds.
+    // Call before the first setFileName/setString.
+    void useIsolatedFileIds();
+
     // Stepping
     void nextSymbol();            // advances to next token
     const Token& current() const;

@@ -1,0 +1,6 @@
+module base;
+
+# The bottom of the library. Knows nothing of what will be differentiated.
+derive Grad(U, x) -> (s):
+    expr s = @d[wrt = x](U);
+::

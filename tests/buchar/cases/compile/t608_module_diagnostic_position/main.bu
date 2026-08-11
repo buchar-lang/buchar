@@ -1,0 +1,22 @@
+# BUCHAR/3-9: where a module's diagnostic is printed.
+#
+# This header exists to make the test mean something. Before 3-9 a diagnostic
+# about an imported module was reported UNPOSITIONED, which renders at 1:1 --
+# and 1:1 is the `import` statement only when the file happens to open with one.
+# A file that opens with prose, like this one, put the caret under the prose.
+#
+# The 3-6B workaround for that was to redirect the diagnostic to the `import`
+# line instead. 3-9 removed the need for either: `SourceLocation` carries a
+# `fileId`, the compile-wide `bucle::lex` registry keeps it resolvable for the
+# whole run, and the printer renders against the file the location names. So the
+# caret below lands in `broken.bu`, on the offending statement's own line, and
+# neither line 1 of this file nor the `import` on line 20 is involved.
+#
+# Nothing from `broken` is used here, deliberately. A module whose structure
+# fails validation is abandoned before its exports are injected, so any use
+# would raise a follow-on "not callable" error -- and the two compilation modes
+# disagree on whether the passes that raise it run at all after a bridge pass
+# has recorded errors. That divergence is older than this phase and independent
+# of it; this case is about WHERE a module diagnostic is printed, so it is kept
+# clear of it.
+import broken;

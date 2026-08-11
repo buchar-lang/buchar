@@ -1,0 +1,10 @@
+module broken;
+
+def value() -> float:
+    return 1.5;
+::
+
+# A bare statement at the top level of a module. It is diagnosed by
+# `validate_module_structure`, and the caret belongs HERE, on line 10 of THIS
+# file -- not on line 10 of whatever file happened to import it.
+print("this is not allowed at module top level");
