@@ -312,6 +312,11 @@ std::string toText(const TermPtr& t);
 // algebra and emits only meaning-preserving parentheses.
 std::string renderText(const TermPtr& t);
 
+// Stable LaTeX rendering used by @latex. Like renderText(), it observes the
+// term as written, recovers subtraction/division/unary minus from the normalized
+// algebra, and performs no implicit simplification.
+std::string renderLatex(const TermPtr& t);
+
 // True when `name` occurs as a Sym anywhere in t.
 bool referencesSymbol(const TermPtr& t, const std::string& name);
 

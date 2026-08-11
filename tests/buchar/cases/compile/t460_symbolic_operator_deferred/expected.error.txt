@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t460_symbolic_operator_deferred\main.bu:16:19: error: symbolic operator '@latex' is recognised but not implemented yet: its signature is declared and its shape is checked, but the Symbolic VM has no evaluator for it (BUCHAR-3-2)
-    expr f(xx) = @latex(xx);
+<repo>\tests\buchar\cases\compile\t460_symbolic_operator_deferred\main.bu:17:19: error: symbolic operator '@eval' is recognised but not implemented yet: its signature is declared and its shape is checked, but the Symbolic VM has no evaluator for it (BUCHAR-3-2)
+    expr f(xx) = @eval[xx = 1.](xx);
 ------------------^

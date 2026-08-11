@@ -807,6 +807,21 @@ recovers subtraction, division and unary minus from the normalised algebra and
 emits only the parentheses needed to preserve meaning (`a / (b * c)`,
 `(a + b)^2`, `(x^2)^3`, `-2 * k * x`).
 
+Since BUCHAR-3-2N the VM also **evaluates `@latex`**, replacing it with an
+ordinary string literal containing a LaTeX math fragment. The fragment carries
+no `$` delimiters, so a document, notebook or UI can choose its own inline or
+display context. Like `@text`, it observes the term exactly as written and
+performs no implicit simplification.
+
+The renderer writes products with `\cdot`, quotients with `\frac`, powers with
+braced exponents and scientific notation as `m \times 10^{e}`. Standard unary
+functions use their mathematical forms (`\sin`, `\sqrt`, `\left|x\right|`,
+`\lfloor x\rfloor`); every other call has the deterministic fallback
+`\operatorname{name}\left(args\right)`. One-letter identifiers retain ordinary
+math italic spelling. Longer identifiers use `\mathit{...}`, with underscores
+escaped so `long_name` remains one literal identifier rather than becoming a
+subscript. Listings render between `\left\{` and `\right\}`.
+
 `units` requires the operand to resolve to a **concrete physical quantity**; the
 label follows the same policy as `print(quantity)` and `.unit` — a named dim
 first, then the first dim declared for the same dimension vector, then the

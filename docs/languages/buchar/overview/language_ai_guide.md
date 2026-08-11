@@ -1047,6 +1047,25 @@ using SI:
 - `mode` defaults to `plain`; `units` appends one result-unit suffix.
 - Labels: a named dim, else the coherent base formula, else `[dimensionless]`.
 
+### `@latex`
+
+```buchar
+expr quotient(a, b, c) = -a / (b * c);
+expr identity(x)       = x;
+
+@latex(quotient(a, b, c));           # -\frac{a}{b \cdot c}
+@latex((a + b)^2);                    # \left(a + b\right)^{2}
+@latex(sin(x) + sqrt(x));             # \sin\left(x\right) + \sqrt{x}
+@latex(identity(long_name));          # \mathit{long\_name}
+@latex(x + x);                        # x + x
+@latex(@simplify(x + x));             # 2 \cdot x
+```
+
+- Produces a LaTeX math fragment without `$` delimiters.
+- Uses mathematical fractions, powers, products, functions, and delimiters.
+- Preserves identifier spelling; `_` stays a literal underscore, not a subscript.
+- Applies no simplification of its own.
+
 ### `@log`
 
 ```buchar
@@ -1413,13 +1432,12 @@ expr eq(x) = x == 1.;                   # error: a term holds no equation
 ### Parsed and shape-checked only
 
 ```buchar
-let latex_form     := @latex(expression);
 let units_form     := @units(expression);
 let dimension_form := @dimension(expression);
 let evaluated      := @eval[x=2, y=3](expression);
 ```
 
-These four report `recognised but not implemented yet`. Use `@substitute` in
+These three report `recognised but not implemented yet`. Use `@substitute` in
 place of `@eval`.
 
 ## Complete executable program
