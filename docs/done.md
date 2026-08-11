@@ -2,7 +2,7 @@
 
 ## BUCHAR/3-6B - cross-module `derive` (Stage B of two, part 3 of 3)
 
-**Commit:** pending (2026-08-11)
+**Commit:** `42ae3e01` (2026-08-11)
 
 Completes BUCHAR/3-6. A module may export a `derive`, and an importer replays it
 at its own binding sites. With Stage A's `expr`, cross-module symbolic

@@ -112,8 +112,11 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `3-6B` | 2026-08-11 | pending | cross-module `derive` (Stage B of two, part 3 of 3) |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `3-6B` | 2026-08-11 | `42ae3e01` | cross-module derive - the imports scope (Stage B) - Bind every exported `derive` and `e… |
+| `3-6A` | 2026-08-11 | `9c583e0d` | cross-module expr works - export-time analysis (Stage A) - Analyse each imported module… |
+| `3-7` | 2026-08-10 | `c6ca7139` | derive argument contract - transparency, and @log instead of a rule - Withdraw the agre… |
+| `3-6` | 2026-08-10 | `d5e53c60` | Resolve cross-module symbolic analysis as analyse-at-export - Reframed the defect from… |
 | `FMT-COMMAND` | 2026-08-10 | `485443e6` | Add Buchar source formatter and CLI integration - Add the generated BUCHAR formatter to… |
 | `3-4` | 2026-08-10 | `fd957a60` | term sort discipline in the Symbolic VM - Stage 1's audit contradicted the phase's prem… |
 | `3-3` | 2026-08-10 | `bee82f1b` | derive replayed by the Symbolic VM (steps 4-9, in-module) Completes 3-3 in-module. `run… |
@@ -389,8 +392,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-10 | `e1abce91` | record codex/BUCHAR/FMT-COMMAND commit hash, regenerate index |
-| `—` | 2026-08-10 | `e1abce91` | record codex/BUCHAR/FMT-COMMAND commit hash, regenerate index |
+| `—` | 2026-08-11 | `c1aee916` | record BUCHAR/3-7 commit hash, regenerate index |
 | `UPDATE-12` | 2026-08-06 | `5130ad2c` | documentation contracts for AI guides and work tracking - Add the language AI guide aut… |
 | `SANDBOX-REFACTOR` | 2026-08-04 | `cf6d3d80` | development and Git safety rules for the multi-worktree workspace |
 | `Languages` | 2026-05-23 | `6c49cda5` | Skeletons and materialization of the complete language reference for PASCALLI and BUBAS |
