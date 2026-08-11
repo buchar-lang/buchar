@@ -1,0 +1,19 @@
+# BUCHAR/3-6 Stage B: an error raised INSIDE an imported recipe body, and where
+# it is reported.
+#
+# The recipe differentiates by whatever the caller binds to `x`. Here the caller
+# passes a compound term, so `@d` refuses it -- but the refusal happens at a node
+# in the MODULE's AST, while `SemDiagnostic` carries no path and the printer
+# renders every caret against the importing file. Printed raw, a module line
+# number would appear under `main.bu`, with the caret landing on unrelated text
+# or on nothing at all.
+#
+# t315's convention is followed instead: reported unpositioned, which renders at
+# the `import` line, with the module named in the message. Making a module
+# position printable needs `fileId` to resolve to a path, which is a BUCLE
+# diagnostics change under the open BUCLE/DEBUGINFO gate.
+import recipes;
+
+expr bad(m, v) = Grad(0.5 * m * v^2., m * v);
+
+print(bad(2., 3.));

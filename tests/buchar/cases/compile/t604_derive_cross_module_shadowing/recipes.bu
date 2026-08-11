@@ -1,0 +1,5 @@
+module recipes;
+
+derive Grad(U, x) -> (s):
+    expr s = @d[wrt = x](U);
+::

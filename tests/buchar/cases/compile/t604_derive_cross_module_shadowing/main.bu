@@ -1,0 +1,15 @@
+# BUCHAR/3-6 Stage B: a local `derive` hides an imported one of the same name.
+#
+# The imports scope sits ABOVE the program's outer scope, so shadowing needs no
+# rule of its own -- `lookupDerive` walks the parent chain and stops at the
+# innermost binding, exactly as it does for two local scopes. The local `Grad`
+# below negates, so the answer proves which one was chosen.
+import recipes;
+
+derive Grad(U, x) -> (s):
+    expr s = -@d[wrt = x](U);
+::
+
+expr slope(m, v) = Grad(0.5 * m * v^2., v);
+
+print(slope(2., 3.));

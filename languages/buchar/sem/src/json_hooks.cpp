@@ -6330,6 +6330,11 @@ void hook_buchar_validate_enum_builtin(::bucle::sem::SemOpState& s) {
     s.sem.resolvedType[s.currentNode] = errorType;
 }
 
+// BUCHAR/3-6: defined below, beside the inference whose declaration lookup it
+// mirrors; declared here because the call-validation hook is what reports it.
+static bool buchar_symbolic_body_is_analysed(const ::bucle::sem::Symbol& sym,
+                                             const ::bucle::sem::Context& sem);
+
 // hook_buchar_validate_typed_call  (BUCHAR-SV-FUNCTYPE)
 //
 // Called postorder on CallASTNode in resolve_types (after declaredType is set).
@@ -6413,10 +6418,29 @@ void hook_buchar_validate_typed_call(::bucle::sem::SemOpState& s) {
         if (!anyArgSymbolic) {
             std::string calleeName;
             calleeNode->getField("name", calleeName);
-            s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
-                "cannot determine the dimension of symbolic expression '"
-                + calleeName + "' from its arguments; its body uses an operator "
-                "that carries no dimension"});
+            // BUCHAR/3-6: the message used to say "cannot determine the DIMENSION
+            // ... its body uses an operator that carries no dimension", which was
+            // wrong twice over. It predates 1-6's extension of inference to
+            // dimensionless arithmetic, so it fired on programs containing no
+            // units at all; and it reported one cause for three conditions — a
+            // body with no type rule, a dimensionless body, and (the cross-module
+            // case) a body nobody had analysed. Reporting the third as the first
+            // is what made 3-6's defect unreadable.
+            //
+            // What is computed here is a TYPE; for a dimensionless body it is
+            // `float`. The two conditions that can still reach this point are
+            // distinguished, because they need different repairs.
+            if (!buchar_symbolic_body_is_analysed(*sym, s.sem)) {
+                s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+                    "the body of symbolic expression '" + calleeName
+                    + "' has not been analysed, so its type cannot be determined "
+                      "here"});
+            } else {
+                s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+                    "cannot determine the type of symbolic expression '"
+                    + calleeName + "' from these arguments; its body uses an "
+                      "operation with no compile-time type rule"});
+            }
         }
         return;
     }
@@ -6632,6 +6656,52 @@ void hook_buchar_validate_call_arguments(::bucle::sem::SemOpState& s) {
             "': cannot pass '" + actualName + "' where '" + expectedName +
             "' is expected");
     }
+}
+
+// BUCHAR/3-6: has anything analysed this symbolic declaration's body?
+//
+// Separates the two conditions that reach the uninferable diagnostic. A body the
+// resolution passes have seen carries `resolvedType` on its leaves even when the
+// call's type cannot be settled; a body nobody analysed carries none, which was
+// the cross-module case before the export-time analysis in
+// `module_resolution_pass.cpp`. The two need different repairs, so they get
+// different messages.
+//
+// The declaration is located exactly as `buchar_infer_symbolic_call_type` does —
+// `sym->declNode` directly for an import, a reverse scan otherwise.
+static bool buchar_symbolic_body_is_analysed(const ::bucle::sem::Symbol& sym,
+                                             const ::bucle::sem::Context& sem) {
+    const ::bucle::ast::BaseASTNode* declNode = nullptr;
+    if (sym.declNode && fwd_nmatch(*sym.declNode, "ExpressionDeclASTNode"))
+        declNode = sym.declNode;
+    for (const auto& [nd, sy] : sem.resolvedSymbol) {
+        if (declNode) break;
+        if (sy == &sym && nd != sym.declNode
+            && fwd_nmatch(*nd, "ExpressionDeclASTNode"))
+            declNode = nd;
+    }
+    if (!declNode) return false;
+    const ::bucle::ast::BaseASTNode* bodyNode = nullptr;
+    declNode->getField("BODY", bodyNode);
+    if (!bodyNode) return false;
+
+    bool seen = false;
+    struct Probe : ::bucle::ast::BaseASTNode::IVisitor {
+        const ::bucle::sem::Context* sem = nullptr;
+        bool* seen = nullptr;
+        ::bucle::ast::BaseASTNode::VisitCtl::Action pre(
+            const ::bucle::ast::BaseASTNode& n, int) override {
+            if (sem->resolvedType.count(&n)) {
+                *seen = true;
+                return ::bucle::ast::BaseASTNode::VisitCtl::Stop;
+            }
+            return ::bucle::ast::BaseASTNode::VisitCtl::Continue;
+        }
+    } probe;
+    probe.sem = &sem;
+    probe.seen = &seen;
+    bodyNode->traverse(probe);
+    return seen;
 }
 
 // SEX-3b: Recursive body dimension inference with formal-to-actual substitution.

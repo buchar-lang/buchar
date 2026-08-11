@@ -1,0 +1,15 @@
+# BUCHAR/3-6 Stage A: a module exporting a plain `expr`, called by an importer.
+#
+# The case whose ABSENCE hid the defect -- no active case exported an `expr`, so
+# nothing exercised the path. Before this phase the statement vanished from the
+# emitted IR entirely: this program compiled clean, exited 0 and printed nothing.
+#
+# Two independent breaks had to close. Semantics never ran the resolution passes
+# over an imported module's AST, so `resolvedSymbol`, `resolvedType` and
+# `constValue` were empty for every node of `area`'s body and its type could not
+# be inferred. Lowering then located the declaration by reverse-scanning
+# `resolvedSymbol`, which holds no entry for an injected symbol, so it emitted no
+# value at all -- the silent no-op, one layer further down.
+import shapes;
+
+print(area(2.));

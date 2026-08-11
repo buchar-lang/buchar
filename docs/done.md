@@ -1,5 +1,227 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## BUCHAR/3-6B - cross-module `derive` (Stage B of two, part 3 of 3)
+
+**Commit:** pending (2026-08-11)
+
+Completes BUCHAR/3-6. A module may export a `derive`, and an importer replays it
+at its own binding sites. With Stage A's `expr`, cross-module symbolic
+declarations now work in both modes.
+
+### The imports scope
+
+`buildImportsScope` builds a `DeclScope` tree per retained module AST and binds
+every exported (non-`_`-prefixed) `derive` and `expr` name into one scope that
+sits **above** the program's outer scope. Shadowing then needs no rule of its own:
+`lookupDerive` and `lookupSymbolic` walk the parent chain and stop at the
+innermost binding, so a local declaration hides an imported one exactly as one
+local scope hides another (t604).
+
+Each module keeps its **own** tree rather than having its declarations copied into
+the importer's, because `DeriveDecl::scope` records where a declaration was
+written and its body is resolved there. That is what stops an importer's names
+from capturing a module body's free symbols — a recipe means what it meant where
+it was written, across a boundary as within one file. The structures 3-3 built
+already anticipated this; nothing in them had to change.
+
+Names are flat and unqualified, matching `inject_export`, so no qualification
+syntax had to be invented. A name two modules both export keeps the first, which
+is `bindName`'s rule for two declarations in one scope.
+
+### Three defects found by measurement
+
+1. **A module could not carry a `derive` at all.** `is_module_level_declaration`
+   omitted `DeriveDeclASTNode`, so a recipe fell to the bare-statement fallback and
+   the module was rejected with "statements are not allowed at the top level".
+2. **A module root introduces a scope.** A module AST is a `ProgramASTNode`, so its
+   top-level declarations bind in the scope the ROOT opens, not in the one handed
+   to `buildScopeTree`. Harvesting from the wrong scope found nothing and every
+   imported recipe stayed "not callable".
+3. **Stage A's fact passes rejected recipes.** A retained module keeps the `@`
+   operators inside its recipe bodies — deliberately, so the VM can replay them
+   with formals bound — and the semantic passes flag any surviving `@` as
+   "internal error: symbolic operator survived the Symbolic VM stage". The guard is
+   right for a program, where `sweepDeriveDecls` removes every recipe before
+   semantics, and wrong for a module where recipes are retained on purpose.
+
+### Diagnostics: the t315 convention, now enforced at the VM
+
+A node in a retained module AST carries the MODULE's position, while
+`SemDiagnostic` has no path and the printer renders every caret against the
+importing file. Emitting such a location raw printed a **module** line number
+under the **importer's** filename — measured, with the caret landing on a blank
+line. `VM::error` now detects a retained node, names the module in the message,
+and reports at the `import` declaration that brought it in.
+
+Reporting *unpositioned* was the first attempt and was wrong: an empty
+`SourceLocation` renders at 1:1, which is the `import` only when the file happens
+to open with one. t605 has a header comment, so the caret landed under prose.
+`recordImportSites` maps each module to its `UsesDeclarationASTNode`, so the
+diagnostic points at the import that is actually responsible. A module pulled in
+transitively has no import statement in the program and keeps the 1:1 fallback.
+
+Resolving `fileId` so a module position could be printed honestly stays with the
+open `BUCLE/DEBUGINFO` gate.
+
+### The read-only discipline
+
+Audited rather than assumed. `sweepDeriveDecls` has one call site and it takes the
+program root; `runOnRetainedModule` does not sweep. The rewrite walks the program
+root alone, and imported recipes are reached only through `decl.body()` and
+`runDerive`, which read. t603 is the indirect cover the specification asked for:
+one recipe replayed at two binding sites over one shared AST, both answers
+correct, so neither replay wrote to it.
+
+### Files changed
+
+- `languages/buchar/sem/src/symbolic_pass.cpp` — `buildImportsScope`, the
+  `imports` parent for the program scope, and `VM::error`'s t315 arm with
+  `retainedModuleNameOf`/`subtreeContains`.
+- `languages/buchar/sem/src/module_resolution_pass.cpp` — `DeriveDeclASTNode`
+  admitted as a module-level declaration; the fact-populating run discards its own
+  diagnostics.
+- `tests/buchar/cases/compile/` — t603, t604, t605 added.
+- `docs/done.md`, `docs/todo.md` (3-6 closed).
+
+### Generated files regenerated
+
+- `docs/references/development/phase_index.md`. No `bucle gen` product affected.
+
+### Validated
+
+- Dev release preset build — clean.
+- `buchar compile --strategy parity` — **581 passed, 0 failed**, both modes
+  (578 after Stage A, plus t603-t605).
+- `pascalli compile` 91, `bubas compile` 15, `buchar frontend` 2 — all parity,
+  all passing.
+- All three goldens written through `test.py update`, so each is parity-gated.
+
+### Remaining risk
+
+**Module diagnostics are discarded during the fact-populating run.** Necessary —
+a retained module legitimately keeps `@` in recipe bodies, which those passes
+flag as an internal error — and it restores the pre-3-6 reporting behaviour, since
+a module was not analysed at the importer at all before. But a genuine
+module-internal semantic error now surfaces only when that module is compiled on
+its own. Errors raised while *replaying* a recipe are unaffected and reported
+under t315.
+
+**A module cannot yet use another module's `derive`.** `analyse_retained_module`
+builds no imports scope for the module it analyses, so recipes compose only at the
+program. Not exercised by any case; the natural home is a follow-up.
+
+**`retainedModuleNameOf` couples two vectors by index.** `retainedModuleAsts` and
+`unitInitNames` are filled together, once per module, by `resolve_module`, so they
+are parallel — but nothing enforces it, and a future push to one alone would
+misname a module in a diagnostic.
+
+## BUCHAR/3-6A - cross-module `expr` works (Stage A of two, part 2 of 3)
+
+**Commit:** `9c583e0d` (2026-08-11)
+
+A module exporting a plain `expr` and an importer calling it now works, in both
+modes. Before this, the statement vanished from the emitted IR: the program
+compiled clean, exited 0 and printed nothing. Stage B (cross-module `derive`)
+remains open in `docs/todo.md`.
+
+### The mechanism (DG-3-AB option b)
+
+`analyse_retained_module` in `module_resolution_pass.cpp` runs the resolution
+passes over each imported module's AST **directly against the importer's
+Context** — not through a `PassManager`, which owns its own. That puts
+`resolvedSymbol`, `resolvedType` and `constValue` where both consumers already
+look, with no merge step and no second `Type*` for one meaning.
+
+**The once-guard turned out to cost nothing.** DG-3-AB recorded a guard as the
+whole price of option (b), because `resolve_types` mutates what it analyses and a
+second run double-applies unit conversion. `resolve_module` already memoises on
+`resolved`, so a module imported twice is processed once. The hazard is real; the
+machinery for it was already there.
+
+### Three defects closed, each measured rather than assumed
+
+1. **Semantics never analysed an imported body.** All three maps were empty for a
+   retained module AST — total, not partial: a body of pure literals failed
+   identically to one with identifiers.
+2. **Lowering repeated the silent no-op one layer down.** With semantics fixed,
+   the program still compiled clean and printed nothing:
+   `lower_symbolic_call` located the declaration by reverse-scanning
+   `resolvedSymbol`, which holds no entry for an injected symbol, and returned
+   without emitting a value. It never received the direct `sym->declNode` case 3-3
+   added on the semantic side.
+3. **A latent BUCLE core defect, dynamic-mode only.** The bridge pre-pass runs
+   language passes in a Context that `configureForLanguage` had reset to the
+   *default* literal type names — `integer`/`real`, PASCALLI's spellings — so the
+   module's literals were typed `integer` and the importer reported
+   `cannot initialize 'int' from 'integer'`. Twelve module cases failed in dynamic
+   mode and none in hardcoded. Fixed by giving the pre-pass the same name policy
+   the main pass gets. It would have bitten any bridge pass that typed a literal.
+
+Plus the P1/P2 transfer the phase predicted: `resolvedType` and `resolvedSymbol`
+now cross the dynamic-mode boundary in `execution.cpp` and survive the interpreter
+reset, without which cross-module `expr` would have been hardcoded-only.
+
+### The gate that had to be answered mid-phase
+
+An exported `expr` carrying an `@` operator must be folded exactly as the
+in-module spelling is, or one declaration would mean two things either side of the
+boundary. But `SymbolicEliminatePass::run` ends with `sweepDeriveDecls`, which
+deletes every `DeriveDeclASTNode` — correct for a program being lowered, fatal for
+a module whose recipes are meant to be imported. Resolved by adding
+`runOnRetainedModule`: the same rewrite without the sweep. Recipe bodies were
+already safe either way, since `rewrite` declines under a `DeriveDeclASTNode`.
+
+### The diagnostic
+
+`cannot determine the dimension ... its body uses an operator that carries no
+dimension` reported one cause for three conditions and predates 1-6's extension of
+inference to dimensionless arithmetic, so it fired on programs with no units at
+all. It now reports a **type**, and separates a body nobody analysed from one with
+no compile-time type rule.
+
+### Files changed
+
+- `languages/buchar/sem/src/module_resolution_pass.cpp` — `analyse_retained_module`
+  and its call site.
+- `languages/buchar/sem/src/symbolic_pass.cpp` and
+  `.../symbolic/symbolic_pass.hpp` — `runOnRetainedModule`.
+- `languages/buchar/lowering/src/lower_ops.cpp` — direct `sym->declNode` case.
+- `languages/buchar/sem/src/json_hooks.cpp` — diagnostic split plus
+  `buchar_symbolic_body_is_analysed`.
+- `src/compiler/sem/execution.cpp` — pre-pass name policy; the two-map transfer.
+- `src/compiler/sem/interpreter.cpp` — the two maps across the reset (P2).
+- `tests/buchar/cases/compile/` — t601, t602 added; t518's golden updated.
+- `docs/done.md`, `docs/todo.md`.
+
+### Generated files regenerated
+
+- `docs/references/development/phase_index.md`. No `bucle gen` product affected:
+  handwritten semantic, lowering and core source only.
+
+### Validated
+
+- Dev release preset build — clean.
+- `buchar compile --strategy parity` — **578 passed, 0 failed**, both modes
+  (576 before, plus t601 and t602).
+- `pascalli compile --strategy parity` 91, `bubas compile --strategy parity` 15,
+  `buchar frontend --strategy parity` 2 — all passing. Run because this phase
+  changes BUCLE core, not only BUCHAR.
+- Both goldens written through `test.py update`, so each is parity-gated.
+
+### Remaining risk
+
+`t602`'s first draft was **invalid BUCHAR** and the mistake was instructive: an
+`@d[wrt = <formal>]` inside an `expr` called directly is deferred by the
+silent-zero guard and cannot be typed — and it fails *identically* in-module. Read
+positively that is the parity property Stage A needed; but it means the imported-`@`
+path is covered only for the eliminable form (`@d[x]`), not the deferred one.
+
+The read-only discipline over retained ASTs is now weaker than the spec assumed:
+elimination **mutates** the module AST. It is exactly-once and happens before any
+importer reads it, so the invariant holds, but it is enforced by `resolve_module`'s
+memo rather than by anything local to the analysis. Stage B's two-importer case is
+the nearest cover.
+
 ## BUCHAR/3-7 - The `derive` argument contract: transparency, and `@log` instead of a rule
 
 **Commit:** `c6ca7139` (2026-08-10)
@@ -99,6 +321,73 @@ is blocked on the missing severity channel above.
 `@log` cannot be written inside a `derive` body — it is `StatementOnly` and a body
 admits only `expr` bindings — so a recipe's intermediate steps are observable only
 through its outputs at the binding site. Not exercised as a limitation by any case.
+
+## BUCHAR/3-6 - DG-3-AB resolved and the phase re-specified from measurement (part 1 of 3)
+
+**Commit:** `d5e53c60` (2026-08-10)
+
+Documentation only; no compiler source is touched. Stage A (cross-module `expr`)
+and Stage B (cross-module `derive`) remain open in `docs/todo.md`.
+
+The gate was framed as how to carry a *dimension* across a module boundary.
+Measurement showed it is not that question. `inferSymbolicBodyType` is a
+four-shape recursion consuming exactly three `sem::Context` maps —
+`resolvedSymbol`, `resolvedType`, and `constValue` via `tryExtractRational`. For a
+retained module AST all three are empty, and the gap is total rather than
+partial: a body of pure literals with no identifiers at all
+(`expr k(x) = 3.14159 * 2.;`) fails identically. What an importer must supply is
+ordinary leaf resolution; dimensions fall out of the operand types once it is
+there.
+
+That rejected option (c) on contract grounds rather than mechanical ones — since
+1-6 an `expr` states no dimension, so there is no single dimensional result to
+materialise — and option (a) on coverage, since lowering reads the same three maps
+and would have needed a second structural implementation. Resolved as **(b)**,
+analyse-at-export, guarded to run exactly once per retained module AST:
+`resolve_types` mutates what it analyses, so a module imported twice in one
+compilation would double-apply unit conversion (`5000 [gram]` to `5e+06 [gram]`).
+The 19-case re-run hazard does not apply — a retained AST is a first run over a
+disjoint node set — but the read-only discipline weakens from *never mutate* to
+*mutate exactly once, before any importer reads*.
+
+Two corrections to the inherited account of the defect. "Three of the four links
+are closed" is semantic-side only: lowering carries three further breaks, the
+first still of the silent-no-op class, because `lower_symbolic_call` locates the
+declaration by reverse-scanning `resolvedSymbol` and never received the direct
+`sym->declNode` case 3-3 added on the semantic side — `declNode` stays null and
+the bare early return emits no value at all. And the call-site diagnostic reports
+a missing *dimension* for a body that has none, firing on programs containing no
+units; reporting an unanalysed body as an uninferable operator is what made this
+phase's failure unreadable. Both are folded into Stage A.
+
+Also recorded: the phase is staged on the 3-7 dependency, and Stage A's parity
+obligation is P1/P2-critical — `resolve-uses` runs in a separate `PassManager`
+with its own Context, and the existing field transfer in `execution.cpp` carries
+`retainedModuleAsts` and `constValue` but neither map Stage A populates.
+
+### Files changed
+
+- `docs/languages/buchar/design_visions_and_plans.md` (DG-3-AB and its option
+  analysis), `docs/references/phases/buchar-3-6.md`, `docs/todo.md`.
+
+### Generated files regenerated
+
+- `docs/references/development/phase_index.md` (its staleness against `e1abce91`
+  predated this work).
+
+### Validated
+
+`python tests/docs/validate_agent_docs.py` — OK. `git diff --check` — clean. No
+build or harness run: no compiler source changed.
+
+### Remaining risk
+
+The gate's mechanism is unbuilt, so option (b) is validated as a reading of the
+code, not as running behavior. Stage A's sharpest exposure is the nested
+sub-pipeline running `resolve-types` over a body whose `@` nodes stand
+unrewritten — the exclusion of `symbolic-eliminate` is required by the `derive`
+design, and if `resolve-types` cannot tolerate it, that conflict is a new gate
+rather than a fix.
 
 ## BUCHAR/FMT-COMMAND - Source formatter and CLI integration
 

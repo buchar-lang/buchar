@@ -8,6 +8,7 @@
 
 #include <bucle/langs/buchar/sem/json_hooks.hpp>
 #include <bucle/langs/buchar/sem/package.hpp>
+#include <bucle/langs/buchar/symbolic/symbolic_pass.hpp>
 
 #include <bucle/compiler/sem/passes/registry.hpp>
 #include <bucle/compiler/sem/context.hpp>
@@ -567,6 +568,11 @@ bool is_module_level_declaration(const ::bucle::ast::BaseASTNode& n) {
          node_is(n, "LetValueDeclASTNode")     ||
          node_is(n, "VarValueDeclASTNode")     ||
          node_is(n, "ExpressionDeclASTNode")  ||
+         // BUCHAR/3-6 Stage B: a `derive` is a compile-time declaration exactly as
+         // an `expr` is, so a module may carry one. Without this arm it fell to the
+         // bare-statement fallback and a module exporting a recipe was rejected
+         // with "statements are not allowed at the top level of a module".
+         node_is(n, "DeriveDeclASTNode")      ||
          node_is(n, "GroupedValueDeclASTNode") ||
          node_is(n, "TypeDeclASTNode");   // 5-11b Stage 2: record / alias type decls
 }
@@ -811,6 +817,79 @@ void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
   }
 }
 
+// BUCHAR/3-6 Stage A (DG-3-AB, option b): make a retained module AST analysable.
+//
+// An importer never ran the resolution passes over an imported module's AST, so
+// `resolvedSymbol`, `resolvedType` and `constValue` were empty for every node in
+// it. Both consumers of an `expr` body read exactly those three maps —
+// `buchar_infer_symbolic_call_type` in semantics and
+// `lower_symbolic_body_with_subst` in lowering — and the gap was total rather
+// than partial: a body of pure literals failed identically to one with
+// identifiers. What an importer must supply is ordinary leaf resolution;
+// dimensions fall out of the operand types once it is there.
+//
+// The passes run DIRECTLY against the importer's Context, not through a
+// `PassManager` (which owns its own). That is what puts the facts where both
+// consumers already look, with no merge step and no second `Type*` for one
+// meaning — cross-module `Type*` equivalence depends on that.
+//
+// Order mirrors the language pass plan. `symbolic-eliminate` runs first and in
+// its no-sweep form: an exported `expr` whose body carries an `@` operator must
+// be folded exactly as the in-module spelling is, or one declaration would mean
+// two different things either side of a module boundary — but the ordinary pass
+// finishes by deleting every `derive` declaration, which a module must keep.
+// Recipe bodies are left alone either way (`rewrite` declines under a
+// `DeriveDeclASTNode`), so recipes stand for the VM to replay on demand.
+//
+// `resolve-uses` is absent because this IS that pass, and the module's own
+// imports were already resolved by the DFS recursion above. The validation-only
+// passes are absent too — this is a fact-populating run, and the module's own
+// compilation is where its diagnostics belong.
+//
+// EXACTLY ONCE per module, and that is not new machinery: `resolved` above
+// already memoises resolution, so a module imported twice is processed once. It
+// matters because `resolve_types` MUTATES what it analyses — a second run
+// applies unit-conversion factors twice, turning `5000 [gram]` into
+// `5e+06 [gram]`.
+void analyse_retained_module(::bucle::ast::BaseASTNode& moduleRoot,
+                             ::bucle::sem::Context&      sem) {
+  static const char* const kFactPasses[] = {
+      "BucharBuildScopesAST",
+      "BucharCollectDeclsAST",
+      "BucharResolveNamesAST",
+      "BucharResolveBuiltinsAST",
+      "BucharResolveTypesAST",
+  };
+  ::bucle::langs::buchar::symbolic::SymbolicEliminatePass::runOnRetainedModule(
+      moduleRoot, sem);
+
+  // This run POPULATES FACTS; it does not judge the module. Diagnostics raised
+  // here are discarded, and the count is the only safe way to do that because
+  // earlier passes share this context and their errors are not ours to drop.
+  //
+  // Two reasons, and the second is what makes it necessary rather than tidy.
+  // A module is separately compilable and its own compilation is where its
+  // diagnostics belong — before BUCHAR/3-6 it was not analysed here at all, so
+  // discarding restores exactly that reporting behaviour while keeping the new
+  // facts. And a module that exports a `derive` legitimately keeps `@` operators
+  // inside its recipe bodies, which the passes below flag as
+  // "internal error: symbolic operator survived the Symbolic VM stage". That
+  // guard is right for a program being compiled — where `sweepDeriveDecls`
+  // removes every recipe before semantics — and wrong here, where recipes are
+  // deliberately retained for the VM to replay at an importer's binding sites.
+  const std::size_t errorsBefore = sem.errors.size();
+
+  ::bucle::passes::ASTPassContext ctx;
+  ctx.sem = &sem;
+  for (const char* passName : kFactPasses) {
+    auto pass = ::bucle::passes::makeAstPassByName(passName);
+    if (!pass) continue;
+    pass->run(moduleRoot, ctx);
+  }
+
+  if (sem.errors.size() > errorsBefore) sem.errors.resize(errorsBefore);
+}
+
 void resolve_module(const std::string&               name,
                      ::bucle::sem::Context&           sem,
                      std::unordered_set<std::string>& inProgress,
@@ -879,6 +958,11 @@ void resolve_module(const std::string&               name,
   sem.unitFilePaths.push_back(file.string());
   sem.unitInitNames.push_back(name);
   sem.unitFinalNames.insert(sem.unitFinalNames.begin(), name);
+
+  // BUCHAR/3-6 Stage A: populate the three maps for this module's nodes, before
+  // the AST is handed over and while it is still non-const. After
+  // `extract_decls_from_seq`, so the module's exports already carry their types.
+  analyse_retained_module(*moduleRoot, sem);
 
   // 5-11b/DG-5-T: retain this module's AST for the Context lifetime so injected
   // symbols' declNode (and later `derive` bodies) stay valid. `declHead` and the

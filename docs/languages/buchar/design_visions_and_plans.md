@@ -1890,6 +1890,74 @@ it. Verification moved from a rule the compiler imposes to a signal the programm
 asks for, which is what `@log` was designed for and is why the phase's purpose
 survives its reversal.
 
+### DG-3-AB (RESOLVED 2026-08-10 as option (b)) - making an imported symbolic body analysable
+
+**Decision.** How an `expr` body reached across a module boundary is made
+analysable, so that a call to an imported symbolic expression produces a type.
+Raised by BUCHAR/3-6 after 3-3 measured that the substrate it assumed does not
+exist.
+
+**What measurement changed.** The gate was framed as a question about carrying a
+*dimension* across a module boundary. It is not one, and the reframing removed an
+option outright.
+
+`inferSymbolicBodyType` is a four-shape recursion — formal substitution,
+`BinaryOpASTNode`, `UnaryOpASTNode`, leaf — consuming exactly three `sem::Context`
+maps: `resolvedSymbol` for identifiers, `resolvedType` for the leaf branch, and
+`constValue` (via `tryExtractRational`) for a `^` exponent. For a retained module
+AST all three are empty, and the gap is total rather than partial: a body of pure
+literals with no identifiers at all (`expr k(x) = 3.14159 * 2.;`) fails
+identically. What an importer must supply is therefore ordinary **leaf
+resolution**, not dimensional data — dimensions fall out of it, because
+`dimMul`/`dimDiv`/`ensureQuantityType` derive them from operand types.
+
+Measurement also found the phase's inherited account of the defect incomplete.
+Lowering reads the same three maps and carries three further broken links, the
+first of which is the original silent-no-op class still live:
+`lower_symbolic_call` locates the declaration by reverse-scanning
+`resolvedSymbol` only — it never received the direct `sym->declNode` case 3-3 added
+on the semantic side — and `inject_symbol` writes no `resolvedSymbol` entry, so
+`declNode` stays null and the bare `if (!declNode) return;` emits no value at all.
+`subtree_references_formal` then reports **false** for an entire imported body, so
+the whole untyped retained AST is handed to the generic expression lowering.
+
+- **(a) Structural inference.** Read the body structurally instead of consulting
+  the three maps. Most general, and it would remove a hidden pass-order dependence
+  in-module too. Rejected because it repairs the semantic site only: lowering needs
+  the same leaf facts, so a second structural implementation would be required
+  inside `lower_symbolic_body_with_subst`, doubling the drift hazard the option was
+  meant to avoid.
+- **(b, chosen) Analyse the imported body at export, once per module.** Populates
+  the three maps for the retained nodes, which serves the semantic and lowering
+  sites from one mechanism, and follows PASCALLI's `materialize_const_value`
+  precedent for an imported unit that is not sem-analysed.
+- **(c) Materialise the dimensional signature at export.** Rejected on contract
+  grounds, not mechanical ones. Since BUCHAR/1-6 an `expr` states no dimension:
+  `let sq(x) = x*x` is meter² for a meter and second² for a second, so the result
+  is a function of the argument dimensions computed per call site. There is no
+  single dimension to carry. The option was describing the pre-1-6 design.
+
+Resolution: **(b)**, with a once-per-retained-AST guard.
+
+**The guard is the whole cost, and it is why the option is not free.**
+`resolve_types` is a stateful accumulator that mutates the AST it analyses: a
+second run applies unit-conversion factors twice, turning `5000 [gram]` into
+`5e+06 [gram]`. The 19-case failure recorded against re-running it does **not**
+apply here — a retained module AST is a first run over a disjoint node set — but a
+module imported twice within one compilation would reproduce exactly that defect
+across a module boundary. The read-only discipline over retained ASTs therefore
+weakens from *never mutate* to *mutate exactly once, before any importer reads*,
+and the guard is the single auditable point where that invariant is enforced.
+
+**A stale diagnostic, folded into 3-6 by the same reading.** The call-site failure
+reports `cannot determine the dimension of symbolic expression '<name>' from its
+arguments; its body uses an operator that carries no dimension`. The text predates
+1-6's extension of inference to dimensionless arithmetic, and now fires on
+programs containing no units at all while describing a cause that is not the
+actual one. It conflates three distinct conditions: a genuinely uninferable body,
+a dimensionless body where inference succeeds, and — the cross-module case —
+leaves left unresolved because nobody analysed the body.
+
 ## Domain renumbering (2026-07-07)
 
 Planned phases were regrouped by domain; phases already committed keep their

@@ -1,0 +1,8 @@
+module legendre;
+
+# The recipe is written once, here, and knows nothing about either physics that
+# will use it. `U` is the model expression, `x` the variable conjugated away.
+derive Legendre(U, x, p) -> (conj, transformed):
+    expr conj        = @d[wrt = x](U);
+    expr transformed = p * x - U;
+::

@@ -3321,8 +3321,21 @@ static void lower_symbolic_call(
     const ::bucle::sem::Symbol* calleeSym) {
 
   // Locate the declaration node carrying FORMALS and BODY.
+  //
+  // BUCHAR/3-6: an IMPORTED `expr` names its declaration directly — `inject_symbol`
+  // records the ExpressionDeclASTNode as the symbol's declNode and writes no
+  // `resolvedSymbol` entry at all, so the reverse scan below cannot find it. The
+  // semantic site gained this direct case in 3-3; this one did not, and the bare
+  // `return` under a null declNode is the original silent-no-op defect exactly:
+  // `print(area(2.))` compiled clean, emitted no call, and printed nothing.
+  //
+  // In-module, `declNode` is the NAME node instead, which is why the scan exists
+  // and why checking the direct case first lets one site serve both.
   const ::bucle::ast::BaseASTNode* declNode = nullptr;
+  if (calleeSym->declNode && node_type_is(*calleeSym->declNode, "ExpressionDeclASTNode"))
+    declNode = calleeSym->declNode;
   for (const auto& [nd, sy] : C.S->resolvedSymbol) {
+    if (declNode) break;
     if (sy == calleeSym && nd && node_type_is(*nd, "ExpressionDeclASTNode")) {
       declNode = nd;
       break;

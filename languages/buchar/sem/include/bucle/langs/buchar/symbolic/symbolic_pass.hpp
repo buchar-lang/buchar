@@ -58,6 +58,28 @@ public:
     bool run(::bucle::ast::BaseASTNode& root,
              ::bucle::passes::ASTPassContext& ctx) override;
 
+    // BUCHAR/3-6: the same elimination, over a RETAINED IMPORTED MODULE's AST,
+    // without the `derive`-declaration sweep.
+    //
+    // An exported `expr` whose body contains an `@` operator must be rewritten
+    // exactly as the in-module form is, or the two spellings of one declaration
+    // would mean different things across a module boundary — in-module,
+    // `expr slope(k, x) = @d[wrt = x](...)` is folded to `k * x` before semantics
+    // ever sees it.
+    //
+    // What must NOT happen is the sweep. `run` above finishes by deleting every
+    // `DeriveDeclASTNode` from the tree, because for a program being compiled that
+    // is the last moment a recipe is reachable and none may reach BIR. A retained
+    // module AST is never lowered as a program — only its `expr` bodies are
+    // inlined at an importer's call sites — so the sweep has nothing to do there
+    // and would destroy the imported recipes cross-module `derive` is built on.
+    //
+    // Recipe BODIES are already safe either way: `rewrite` declines to evaluate
+    // anything under a `DeriveDeclASTNode`, so this rewrites ordinary `expr`
+    // bodies and leaves recipes standing for the VM to replay on demand.
+    static bool runOnRetainedModule(::bucle::ast::BaseASTNode& root,
+                                    ::bucle::sem::Context& sem);
+
     static void registerFactory();
 };
 
