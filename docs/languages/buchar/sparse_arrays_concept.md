@@ -1,5 +1,37 @@
 # Sparse storage formats: CSR, CSC, COO, LIL, and BSR
 
+## Status (2026-08-11)
+
+This is a survey of the format space, not the plan. The design it fed into is
+DG-5-C in `design_visions_and_plans.md`; phases are `5-8a` and `5-8b`.
+
+**Adopted:** COO as the universal assembly representation and CSR as the
+finalised compute representation — the document's own "first implementation
+stage" and final recommendation. The lifecycle it argues for is type-level:
+`sparsearray[T, n1…nN]` assembles, `sparsematrix[T, n, m]` computes.
+
+**Adopted with a different spelling:** finalisation. `builder.finalize(format=csr,
+merge=sum, dropzeros=true)` is not writable — BUCHAR has no keyword arguments
+(DG-5-D open). It is instead the explicit collection-conversion constructor
+`sparsematrix[T,n,m](K)`, and sorting, duplicate merging, zero dropping and
+coordinate validation are that conversion's defined semantics rather than
+options. Likewise `Matrix[T, storage=S]`, `dynsparsearray`, `sparsebuilder`,
+`@canonical_storage` and `sparseconvert` name no type or operator: the resolved
+model splits by role, and dense linear algebra is `dynarray`.
+
+**Deferred, in this document's own priority order:** CSC and CSR↔CSC conversion
+(stage 2), BSR and block assembly (stage 3), LIL (optional stage). The
+`sparsematrix` storage tag reserves the position for all three. §8's index-width
+argument is accepted but unimplemented — indices are i64 uniformly, because
+BUCHAR's `int` is i64.
+
+**Not adopted:** §9's "finalised sparse array could reject insertion by default".
+Whether a coordinate is structurally present is data-dependent, so it cannot be
+a compile-time decision at all; `A[i,j] = v` on a finalised matrix is rejected
+unconditionally instead (DG-5-AB).
+
+---
+
 A fundamental distinction should be made first:
 
 > **CSR, CSC, LIL, and BSR are principally sparse matrix formats. COO generalizes naturally to arbitrary-rank sparse arrays.**
