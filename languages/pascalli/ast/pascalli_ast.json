@@ -351,6 +351,12 @@
           ]
         },
         {
+          "name": "FixedStringTypeASTNode",
+          "fields": [
+            { "name": "CAPACITY", "kind": "child" }
+          ]
+        },
+        {
           "name": "ArrayTypeSpecificationASTNode",
           "fields": [
             { "name": "LOW", "kind": "child" },

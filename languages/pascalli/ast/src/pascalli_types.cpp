@@ -40,6 +40,29 @@ void TypeSpecificationItemASTNode::initFieldDescriptors(std::vector<::bucle::ast
 
 }
 
+FixedStringTypeASTNode::FixedStringTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> CAPACITY)
+    : CAPACITY(std::move(CAPACITY)) {}
+
+void FixedStringTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "CAPACITY",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<FixedStringTypeASTNode*>(obj)->CAPACITY;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<FixedStringTypeASTNode*>(obj)->CAPACITY;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 ArrayTypeSpecificationASTNode::ArrayTypeSpecificationASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> LOW, std::unique_ptr<::bucle::ast::BaseASTNode> HIGH, std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE)
     : LOW(std::move(LOW)), HIGH(std::move(HIGH)), ELEMENT_TYPE(std::move(ELEMENT_TYPE)) {}
 
@@ -484,6 +507,7 @@ void SetElementRangeASTNode::initFieldDescriptors(std::vector<::bucle::ast::Fiel
 void registerTypesNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<TypeSpecificationItemASTNode>("TypeSpecificationItemASTNode");
+    reg->add<FixedStringTypeASTNode>("FixedStringTypeASTNode");
     reg->add<ArrayTypeSpecificationASTNode>("ArrayTypeSpecificationASTNode");
     reg->add<TypeAliasDeclarationItemASTNode>("TypeAliasDeclarationItemASTNode");
     reg->add<TypeAliasDeclarationBlockASTNode>("TypeAliasDeclarationBlockASTNode");

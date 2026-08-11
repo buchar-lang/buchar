@@ -6,6 +6,7 @@
 
 #include <bucle/langs/pascalli/lowering/runtime.hpp>
 
+#include <bucle/compiler/backend/runtime/fixed_string_runtime.hpp>
 #include <bucle/compiler/backend/runtime/llvm_runtime.hpp>
 #include <bucle/compiler/backend/runtime/llvm_runtime_helpers.hpp>
 
@@ -18,6 +19,42 @@ static llvm::StructType* getPascalStringStructTy(llvm::LLVMContext& C) {
   auto* i64Ty = llvm::Type::getInt64Ty(C);
   auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
   return llvm::StructType::create(C, {i64Ty, i64Ty, ptrTy}, "PascalString");
+}
+
+static llvm::Value* pascalStringFieldAddress(llvm::IRBuilder<>& B,
+                                             llvm::Value* string,
+                                             unsigned field) {
+  return B.CreateStructGEP(getPascalStringStructTy(B.getContext()), string,
+                           field);
+}
+
+static void definePascalStringViewAdaptersIfNeeded(llvm::Module& M) {
+  auto& C = M.getContext();
+  auto* i8Ptr = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+
+  if (auto* W = M.getFunction("pascal_string_view_data"); W && W->empty()) {
+    auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+    llvm::IRBuilder<> B(BB);
+    B.CreateRet(B.CreateLoad(i8Ptr, pascalStringFieldAddress(B, W->getArg(0), 2)));
+  }
+  if (auto* W = M.getFunction("pascal_string_view_length"); W && W->empty()) {
+    auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+    llvm::IRBuilder<> B(BB);
+    B.CreateRet(B.CreateLoad(i64Ty, pascalStringFieldAddress(B, W->getArg(0), 0)));
+  }
+  if (auto* W = M.getFunction("pascal_string_ref_length_address");
+      W && W->empty()) {
+    auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+    llvm::IRBuilder<> B(BB);
+    B.CreateRet(B.CreatePointerCast(
+        pascalStringFieldAddress(B, W->getArg(0), 0), i8Ptr));
+  }
+  if (auto* W = M.getFunction("pascal_string_ref_capacity"); W && W->empty()) {
+    auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+    llvm::IRBuilder<> B(BB);
+    B.CreateRet(B.CreateLoad(i64Ty, pascalStringFieldAddress(B, W->getArg(0), 1)));
+  }
 }
 
 static llvm::Function* getOrCreatePascalStringAlloc(llvm::Module& M, llvm::LLVMContext& C) {
@@ -558,6 +595,31 @@ void registerPascalliRuntime() {
       definePascalStringEqBodyIfNeeded(M);
       definePascalStringInsertBodyIfNeeded(M);
       definePascalStringDeleteBodyIfNeeded(M);
+      definePascalStringViewAdaptersIfNeeded(M);
+      ::bucle::runtime::materializeFixedStringRuntime(M, {
+        "pascal",
+        "write_fixed_cstr",
+        "pascal_fixed_string_capacity_error",
+        "pascal_fixed_string_init_literal",
+        "pascal_fixed_string_copy",
+        "pascal_fixed_string_from_arc",
+        "pascal_fixed_string_to_arc",
+        "pascal_fixed_string_view_data",
+        "pascal_fixed_string_view_length",
+        "pascal_fixed_string_ref_length_address",
+        "pascal_string_view_equal",
+        "pascal_string_view_concat",
+        "pascal_string_view_copy",
+        "pascal_string_view_pos",
+        "pascal_fixed_string_ref_insert",
+        "pascal_fixed_string_ref_delete",
+        "pascal_string_view_data",
+        "pascal_string_view_length",
+        "pascal_string_from_literal"
+      });
+      // Fixed-to/from-ARC helpers may declare the view adapters on demand.
+      // Fill any declarations created during materialization in the same pass.
+      definePascalStringViewAdaptersIfNeeded(M);
       definePascalSetFillRangeBodyIfNeeded(M);
     });
 }

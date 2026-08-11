@@ -157,6 +157,32 @@ var
   u8: byte; i8: shortint; u16: word; u32: longword; card: cardinal;
 ```
 
+### Fixed-capacity strings
+
+`string[N]` stores at most `N` characters. It supports assignment and
+conversion with `string`, parameters and function results, record and array
+fields, comparison, `length`, `concat`, `copy`, `pos`, `insert`, `delete`, and
+text I/O.
+
+```pascal
+program FixedText;
+var
+  short: string[5];
+  text: string;
+begin
+  short := 'hello';
+  text := short;
+  delete(short, 2, 2);
+  insert('i', short, 2);
+  writeln(text);
+  writeln(short)
+end.
+{ Output:
+hello
+hilo
+}
+```
+
 ### Constants and aliases
 ```pascal
 const Answer = 42; Greeting = 'hello';

@@ -27,7 +27,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "lower_routine_decl";
-      step.args = ::nlohmann::json::parse("{\"identField\":\"IDENT\",\"implField\":\"IMPLEMENTATION\",\"parametersField\":\"PARAMETERS\",\"routineKind\":\"Procedure\"}");
+      step.args = ::nlohmann::json::parse("{\"fixedCopyFn\":\"pascal_fixed_string_copy\",\"identField\":\"IDENT\",\"implField\":\"IMPLEMENTATION\",\"parametersField\":\"PARAMETERS\",\"routineKind\":\"Procedure\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["ProcedureDeclarationASTNode"] = std::move(hook);
@@ -87,7 +87,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "emit_call";
-      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGUMENTS\",\"builtinFns\":{\"Abs\":\"pascal_abs_i64\",\"AbsReal\":\"pascal_abs_f64\",\"Concat\":\"pascal_string_concat\",\"Copy\":\"pascal_string_copy\",\"Delete\":\"pascal_string_delete\",\"Insert\":\"pascal_string_insert\",\"Length\":\"pascal_string_length\",\"Ord\":\"pascal_ord_bool\",\"Pos\":\"pascal_string_pos\",\"Round\":\"pascal_round\",\"Sqrt\":\"pascal_sqrt\",\"Trunc\":\"pascal_trunc\"},\"calleeField\":\"CALLEE\"}");
+      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGUMENTS\",\"builtinFns\":{\"Abs\":\"pascal_abs_i64\",\"AbsReal\":\"pascal_abs_f64\",\"ArcCapacity\":\"pascal_string_ref_capacity\",\"ArcData\":\"pascal_string_view_data\",\"ArcFromLiteral\":\"pascal_string_from_literal\",\"ArcLength\":\"pascal_string_view_length\",\"ArcLengthAddress\":\"pascal_string_ref_length_address\",\"Concat\":\"pascal_string_concat\",\"Copy\":\"pascal_string_copy\",\"Delete\":\"pascal_string_delete\",\"FixedCopy\":\"pascal_fixed_string_copy\",\"FixedData\":\"pascal_fixed_string_view_data\",\"FixedDelete\":\"pascal_fixed_string_ref_delete\",\"FixedFromArc\":\"pascal_fixed_string_from_arc\",\"FixedInitLiteral\":\"pascal_fixed_string_init_literal\",\"FixedInsert\":\"pascal_fixed_string_ref_insert\",\"FixedLength\":\"pascal_fixed_string_view_length\",\"FixedLengthAddress\":\"pascal_fixed_string_ref_length_address\",\"FixedToArc\":\"pascal_fixed_string_to_arc\",\"Insert\":\"pascal_string_insert\",\"Length\":\"pascal_string_length\",\"Ord\":\"pascal_ord_bool\",\"Pos\":\"pascal_string_pos\",\"Round\":\"pascal_round\",\"Sqrt\":\"pascal_sqrt\",\"Trunc\":\"pascal_trunc\",\"ViewConcat\":\"pascal_string_view_concat\",\"ViewCopy\":\"pascal_string_view_copy\",\"ViewPos\":\"pascal_string_view_pos\"},\"calleeField\":\"CALLEE\",\"preferStringViews\":false}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["FunctionCallASTNode"] = std::move(hook);
@@ -99,7 +99,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "lower_assign";
-      step.args = ::nlohmann::json::parse("{\"lhsField\":\"LHS\",\"rhsField\":\"RHS\",\"setFillRangeFn\":\"pascal_set_fill_range\"}");
+      step.args = ::nlohmann::json::parse("{\"arcToFixedFn\":\"pascal_fixed_string_from_arc\",\"fixedCopyFn\":\"pascal_fixed_string_copy\",\"fixedInitLiteralFn\":\"pascal_fixed_string_init_literal\",\"fixedToArcFn\":\"pascal_fixed_string_to_arc\",\"lhsField\":\"LHS\",\"rhsField\":\"RHS\",\"setFillRangeFn\":\"pascal_set_fill_range\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["AssignmentStatementASTNode"] = std::move(hook);
@@ -111,7 +111,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "emit_binary_op";
-      step.args = ::nlohmann::json::parse("{\"lhsField\":\"LHS\",\"operField\":\"oper\",\"rhsField\":\"RHS\",\"stringEqFn\":\"pascal_string_eq\"}");
+      step.args = ::nlohmann::json::parse("{\"lhsField\":\"LHS\",\"operField\":\"oper\",\"preferStringViews\":false,\"rhsField\":\"RHS\",\"stringEqFn\":\"pascal_string_eq\",\"stringViewFns\":{\"ArcData\":\"pascal_string_view_data\",\"ArcFromLiteral\":\"pascal_string_from_literal\",\"ArcLength\":\"pascal_string_view_length\",\"Concat\":\"pascal_string_view_concat\",\"Equal\":\"pascal_string_view_equal\",\"FixedData\":\"pascal_fixed_string_view_data\",\"FixedLength\":\"pascal_fixed_string_view_length\"}}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["BinaryOperatorASTNode"] = std::move(hook);
@@ -159,7 +159,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "lower_routine_decl";
-      step.args = ::nlohmann::json::parse("{\"identField\":\"IDENT\",\"implField\":\"IMPLEMENTATION\",\"parametersField\":\"PARAMETERS\",\"returnTypeField\":\"RETURNTYPE\",\"routineKind\":\"Function\"}");
+      step.args = ::nlohmann::json::parse("{\"fixedCopyFn\":\"pascal_fixed_string_copy\",\"identField\":\"IDENT\",\"implField\":\"IMPLEMENTATION\",\"parametersField\":\"PARAMETERS\",\"returnTypeField\":\"RETURNTYPE\",\"routineKind\":\"Function\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["FunctionDeclarationASTNode"] = std::move(hook);
@@ -339,7 +339,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "lower_call_stmt";
-      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGUMENTS\",\"builtinFns\":{\"Delete\":\"pascal_string_delete\",\"Insert\":\"pascal_string_insert\"},\"calleeField\":\"CALLEE\",\"newlineFn\":\"write_newline\",\"readFns\":{\"integer\":\"read_i64\",\"real\":\"read_f64\",\"string\":\"read_line\"},\"writeFns\":{\"boolean\":\"write_bool\",\"byte\":\"write_i64\",\"cardinal\":\"write_i64\",\"char\":\"write_char_i64\",\"integer\":\"write_i64\",\"longword\":\"write_i64\",\"real\":\"write_f64\",\"shortint\":\"write_i64\",\"string\":\"write_cstr\",\"subrange\":\"write_i64\",\"word\":\"write_i64\"}}");
+      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGUMENTS\",\"builtinFns\":{\"ArcCapacity\":\"pascal_string_ref_capacity\",\"ArcData\":\"pascal_string_view_data\",\"ArcLength\":\"pascal_string_view_length\",\"ArcLengthAddress\":\"pascal_string_ref_length_address\",\"Delete\":\"pascal_string_delete\",\"FixedCopy\":\"pascal_fixed_string_copy\",\"FixedData\":\"pascal_fixed_string_view_data\",\"FixedDelete\":\"pascal_fixed_string_ref_delete\",\"FixedFromArc\":\"pascal_fixed_string_from_arc\",\"FixedInitLiteral\":\"pascal_fixed_string_init_literal\",\"FixedInsert\":\"pascal_fixed_string_ref_insert\",\"FixedLength\":\"pascal_fixed_string_view_length\",\"FixedLengthAddress\":\"pascal_fixed_string_ref_length_address\",\"FixedToArc\":\"pascal_fixed_string_to_arc\",\"Insert\":\"pascal_string_insert\",\"ViewConcat\":\"pascal_string_view_concat\",\"ViewCopy\":\"pascal_string_view_copy\",\"ViewPos\":\"pascal_string_view_pos\"},\"calleeField\":\"CALLEE\",\"newlineFn\":\"write_newline\",\"preferStringViews\":false,\"readFns\":{\"fixed-string\":\"read_line\",\"integer\":\"read_i64\",\"real\":\"read_f64\",\"string\":\"read_line\"},\"writeFns\":{\"boolean\":\"write_bool\",\"byte\":\"write_i64\",\"cardinal\":\"write_i64\",\"char\":\"write_char_i64\",\"fixed-string\":\"write_fixed_cstr\",\"integer\":\"write_i64\",\"longword\":\"write_i64\",\"real\":\"write_f64\",\"shortint\":\"write_i64\",\"string\":\"write_cstr\",\"subrange\":\"write_i64\",\"word\":\"write_i64\"}}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["ProcedureCallStatementASTNode"] = std::move(hook);

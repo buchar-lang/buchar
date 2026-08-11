@@ -272,12 +272,13 @@ Codes in use:
 `L9/L9-2`, `L9/L9-3`, `L9/L9-4`, `L9/L9-5`, `L9b/L9b-1`, `L9b/L9b-2`,
 `L9b/L9b-3`, `L9b/L9b-4`, `L9b/L9b-5`, `L9b/L9b-6`, `L9b/L9b-7`,
 `L9b/L9b-7b`, `L9b/L9b-8`, `L9b/L9b-9`, `L9c`, `L9c-1+2`, `L9c-G4a`,
-`L9c-G4b`, `L9c-G4c`, `L9c-G4d`, `L9c-G5`, `L10`, `MDA-0`, `MDA-1`,
+`L9c-G4b`, `L9c-G4c`, `L9c-G4d`, `L9c-G5`, `L10`, `L12`, `MDA-0`, `MDA-1`,
 `MDA-2/3/4`, `BUCLE`, `EXAMPLES`, `SEM-REGEN`, `TEST`, `TESTS`,
 `UNITCONSTFIX`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `L12` | 2026-08-11 | pending | add fixed strings on the shared BUCHAR substrate |
 | `TESTS` | 2026-07-27 | `c13458b3` | refresh frontend AST goldens after the to_chars double format - Same stale-golden drift… |
 | `SEM-REGEN` | 2026-07-25 | `1d191928` | resync generated sem passes.cpp |
 | `UNITCONSTFIX` | 2026-07-14 | `ca31958d` | string constants + cross-unit scalar constant values - A `const` bound to a literal now… |
@@ -393,7 +394,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-11 | `79afa34e` | record BUCHAR/3-6 commit hash, regenerate index |
+| `—` | 2026-08-11 | `ac8e0827` | record BUBAS/FE-1 commit hash, regenerate index |
 | `UPDATE-12` | 2026-08-06 | `5130ad2c` | documentation contracts for AI guides and work tracking - Add the language AI guide aut… |
 | `SANDBOX-REFACTOR` | 2026-08-04 | `cf6d3d80` | development and Git safety rules for the multi-worktree workspace |
 | `Languages` | 2026-05-23 | `6c49cda5` | Skeletons and materialization of the complete language reference for PASCALLI and BUBAS |

@@ -31,6 +31,14 @@ Type* ensureFixedStringType(Context& sem,
                             std::int64_t capacity,
                             std::string* error = nullptr);
 
+// Evaluate a language-neutral integral constant expression from semantic facts
+// and the conventional OPERAND/LHS/RHS plus op/oper AST fields. Supports
+// checked +, -, *, exact / or div, %, mod, and non-negative integer powers.
+// Returns false for nonconstant, fractional, overflowing, or invalid forms.
+bool evaluateIntegerConstant(const ::bucle::ast::BaseASTNode* node,
+                             const Context& sem,
+                             std::int64_t& result);
+
 // True for the ARC-managed String kind and the inline FixedString kind.
 bool isStringLike(const Type* type);
 

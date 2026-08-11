@@ -4,6 +4,23 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
+<string_capacity_opt> =
+    '[' <simple_expression> ']' : {
+            POP RA;
+            CREATE RB FixedStringTypeASTNode;
+            POPTOKENB;
+            SETNODEB CAPACITY RA;
+            PUSH RB
+        }
+    ,
+    empty : {
+            CREATE RA TypeSpecificationItemASTNode;
+            POPTOKENA;
+            SETA tname 'string';
+            PUSH RA
+        }
+    ;
+
 <type_specification> =
     predict!
     '^' <type_specification> : {
@@ -26,10 +43,9 @@
         }
     ,
     'string' : {
-            CREATE RA TypeSpecificationItemASTNode;
-            SETA tname #; 
-            PUSH RA
+            PUSHTOKEN
         }
+    <string_capacity_opt>
     ,
     'boolean' : {
             CREATE RA TypeSpecificationItemASTNode;

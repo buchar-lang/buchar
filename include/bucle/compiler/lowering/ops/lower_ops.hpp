@@ -77,7 +77,8 @@ void impl_emit_binary_op(LoweringContext& C,
                          const std::string& stringEqFn,
                          const std::vector<std::pair<std::string, std::string>>& stringViewFns = {},
                          const std::string& intToStrFn = {},
-                         const std::string& floatToStrFn = {});
+                         const std::string& floatToStrFn = {},
+                         bool preferStringViews = true);
 
 // builtinFns: (name, runtime-function-name) pairs for standard builtin dispatch.
 //   Keys: "Abs", "AbsReal", "Trunc", "Round", "Sqrt", "Ord", "Length", "Concat",
@@ -94,7 +95,8 @@ void impl_emit_call(LoweringContext& C,
                     const std::string& calleeField,
                     const std::string& argumentsField,
                     const std::vector<std::pair<std::string, std::string>>& builtinFns,
-                    const std::vector<std::string>& pureFns = {});
+                    const std::vector<std::string>& pureFns = {},
+                    bool preferStringViews = true);
 
 void impl_lower_array_access(LoweringContext& C,
                              const ::bucle::ast::BaseASTNode& node,
@@ -312,7 +314,8 @@ void impl_lower_call_stmt(LoweringContext& C,
                           const std::vector<std::pair<std::string, std::string>>& writeFns,
                           const std::string& newlineFn,
                           const std::vector<std::pair<std::string, std::string>>& readFns = {},
-                          const std::vector<std::pair<std::string, std::string>>& builtinFns = {});
+                          const std::vector<std::pair<std::string, std::string>>& builtinFns = {},
+                          bool preferStringViews = true);
 
 void impl_alloca_decl_idents(LoweringContext& C,
                              const ::bucle::ast::BaseASTNode& node,
@@ -410,7 +413,8 @@ void impl_lower_routine_decl(LoweringContext& C,
                              const std::string& identField,
                              const std::string& parametersField,
                              const std::string& implField,
-                             const std::string& returnTypeField);
+                             const std::string& returnTypeField,
+                             const std::string& fixedCopyFn = "");
 
 } // namespace bucle::lower::ops
 

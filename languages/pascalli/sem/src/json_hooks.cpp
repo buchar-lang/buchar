@@ -19,7 +19,10 @@
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 #include <bucle/langs/pascalli/sem/package.hpp>
 
+#include <cstdint>
 #include <string>
+#include <unordered_set>
+#include <vector>
 
 namespace bucle::langs::pascalli::sem {
 namespace {
@@ -150,6 +153,14 @@ static bool try_set_operator_typing_impl(const ::bucle::ast::BaseASTNode& node,
   if (lhsNode) { auto it = sem.resolvedType.find(lhsNode); if (it != sem.resolvedType.end()) lhsTy = it->second; }
   if (rhsNode) { auto it = sem.resolvedType.find(rhsNode); if (it != sem.resolvedType.end()) rhsTy = it->second; }
 
+  if (::bucle::sem::helpers::isStringLike(lhsTy) &&
+      ::bucle::sem::helpers::isStringLike(rhsTy) &&
+      (oper == "=" || oper == "<>")) {
+    sem.resolvedType[&node] =
+        ::bucle::sem::helpers::ensureBuiltinType(sem, "boolean");
+    return true;
+  }
+
   if (oper == "in") {
     if (rhsTy && rhsTy->kind == ::bucle::sem::TypeKind::Set) {
       sem.resolvedType[&node] = ::bucle::sem::helpers::ensureBuiltinType(sem, "boolean");
@@ -164,6 +175,49 @@ static bool try_set_operator_typing_impl(const ::bucle::ast::BaseASTNode& node,
     return true;
   }
   return false;
+}
+
+static const ::bucle::sem::Type* resolved_type(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* node) {
+  if (!node) return nullptr;
+  auto it = sem.resolvedType.find(node);
+  return it == sem.resolvedType.end() ? nullptr : it->second;
+}
+
+static std::vector<const ::bucle::ast::BaseASTNode*> sequence_items(
+    const ::bucle::ast::BaseASTNode* head) {
+  std::vector<const ::bucle::ast::BaseASTNode*> result;
+  std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+  while (head && seen.insert(head).second) {
+    const ::bucle::ast::BaseASTNode* item = nullptr;
+    const ::bucle::ast::BaseASTNode* next = nullptr;
+    head->getField("ITEM", item);
+    head->getField("NEXT", next);
+    if (item) result.push_back(item);
+    head = next;
+  }
+  return result;
+}
+
+static void validate_fixed_literal(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* destination,
+    const ::bucle::ast::BaseASTNode* value) {
+  if (!destination || destination->kind != ::bucle::sem::TypeKind::FixedString ||
+      !value)
+    return;
+  std::string nodeType;
+  ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(value->nodeTypeId(), nodeType);
+  if (nodeType.find("StringASTNode") == std::string::npos) return;
+  std::string text;
+  value->getFieldStr("text", text);
+  if (text.size() <= destination->fixedStringCapacity) return;
+  ::bucle::sem::helpers::addDiagnostic(
+      s.sem, value,
+      "fixed-string capacity overflow: literal requires " +
+          std::to_string(text.size()) + " bytes but destination capacity is " +
+          std::to_string(destination->fixedStringCapacity) + " bytes");
 }
 
 // True when a procedure or function declaration carries a "forward" implementation.
@@ -216,10 +270,126 @@ void hook_resolve_set_type_for_decl(::bucle::sem::SemOpState& _s) {
   impl_resolve_set_type_if_needed(*_s.currentNode, _s.sem);
 }
 
+void hook_resolve_fixed_string_type(::bucle::sem::SemOpState& _s) {
+  if (!_s.currentNode) return;
+  const ::bucle::ast::BaseASTNode* capacityNode = nullptr;
+  _s.currentNode->getField("CAPACITY", capacityNode);
+  std::int64_t capacity = 0;
+  if (!::bucle::sem::helpers::evaluateIntegerConstant(
+          capacityNode, _s.sem, capacity)) {
+    ::bucle::sem::helpers::addDiagnostic(
+        _s.sem, capacityNode ? capacityNode : _s.currentNode,
+        "fixed-string capacity must be a compile-time integer constant");
+    _s.sem.resolvedType[_s.currentNode] =
+        ::bucle::sem::helpers::ensureBuiltinType(_s.sem, "error");
+    return;
+  }
+  std::string error;
+  ::bucle::sem::Type* type =
+      ::bucle::sem::helpers::ensureFixedStringType(_s.sem, capacity, &error);
+  if (!type) {
+    ::bucle::sem::helpers::addDiagnostic(
+        _s.sem, capacityNode ? capacityNode : _s.currentNode, error);
+    _s.sem.resolvedType[_s.currentNode] =
+        ::bucle::sem::helpers::ensureBuiltinType(_s.sem, "error");
+    return;
+  }
+  _s.sem.resolvedType[_s.currentNode] = type;
+  ::bucle::sem::helpers::setValueCategory(
+      _s.sem, _s.currentNode, ::bucle::sem::ValueCategory::RValue);
+}
+
 void hook_resolve_binary_operator_type(::bucle::sem::SemOpState& _s) {
   if (!try_set_operator_typing_impl(*_s.currentNode, _s.sem))
     ::bucle::sem::ops::impl_sem_apply_binary_operator_typing(
         _s, "oper", "LHS", "RHS", "binaryOperatorTyping");
+}
+
+void hook_validate_fixed_string_assignment(::bucle::sem::SemOpState& _s) {
+  if (!_s.currentNode) return;
+  const ::bucle::ast::BaseASTNode* lhs = nullptr;
+  const ::bucle::ast::BaseASTNode* rhs = nullptr;
+  _s.currentNode->getField("LHS", lhs);
+  _s.currentNode->getField("RHS", rhs);
+  const ::bucle::sem::Type* destination = resolved_type(_s.sem, lhs);
+  auto lhsSymbolIt = _s.sem.resolvedSymbol.find(lhs);
+  if (lhsSymbolIt != _s.sem.resolvedSymbol.end() && lhsSymbolIt->second &&
+      lhsSymbolIt->second->kind == ::bucle::sem::SymbolKind::Function)
+    destination = lhsSymbolIt->second->declaredType;
+  if (destination && destination->kind == ::bucle::sem::TypeKind::Function &&
+      !destination->params.empty())
+    destination = destination->params[0];
+  const ::bucle::sem::Type* source = resolved_type(_s.sem, rhs);
+  const bool hasFixedEndpoint =
+      (destination && destination->kind == ::bucle::sem::TypeKind::FixedString) ||
+      (source && source->kind == ::bucle::sem::TypeKind::FixedString);
+  if (!hasFixedEndpoint) return;
+  const bool destinationString = ::bucle::sem::helpers::isStringLike(destination);
+  const bool sourceString = ::bucle::sem::helpers::isStringLike(source);
+  if (destinationString != sourceString) {
+    ::bucle::sem::helpers::addDiagnostic(
+        _s.sem, rhs, "type mismatch: fixed strings convert only to or from string values");
+    return;
+  }
+  validate_fixed_literal(_s, destination, rhs);
+}
+
+void hook_validate_fixed_string_call(::bucle::sem::SemOpState& _s) {
+  if (!_s.currentNode) return;
+  const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+  _s.currentNode->getField("ARGUMENTS", argsHead);
+  const auto args = sequence_items(argsHead);
+
+  auto builtinIt = _s.sem.resolvedCall.find(_s.currentNode);
+  if (builtinIt != _s.sem.resolvedCall.end()) {
+    using Bk = ::bucle::sem::BuiltinKind;
+    const Bk builtin = builtinIt->second.builtin;
+    if (builtin != Bk::Length && builtin != Bk::Concat && builtin != Bk::Copy &&
+        builtin != Bk::Pos && builtin != Bk::Insert && builtin != Bk::Delete)
+      return;
+    const std::size_t expected = builtin == Bk::Length ? 1U
+        : ((builtin == Bk::Concat || builtin == Bk::Pos) ? 2U : 3U);
+    if (args.size() != expected) {
+      ::bucle::sem::helpers::addDiagnostic(
+          _s.sem, _s.currentNode,
+          "string builtin expects " + std::to_string(expected) + " argument(s)");
+      return;
+    }
+    const auto require_string = [&](std::size_t index) {
+      if (!::bucle::sem::helpers::isStringLike(resolved_type(_s.sem, args[index])))
+        ::bucle::sem::helpers::addDiagnostic(
+            _s.sem, args[index], "string builtin requires a string argument");
+    };
+    const auto require_integer = [&](std::size_t index) {
+      const auto* type = resolved_type(_s.sem, args[index]);
+      if (!type || type->kind != ::bucle::sem::TypeKind::Integer)
+        ::bucle::sem::helpers::addDiagnostic(
+            _s.sem, args[index], "string builtin requires an integer argument");
+    };
+    require_string(0);
+    if (builtin == Bk::Concat || builtin == Bk::Pos) require_string(1);
+    if (builtin == Bk::Copy || builtin == Bk::Delete) {
+      require_integer(1);
+      require_integer(2);
+    }
+    if (builtin == Bk::Insert) {
+      require_string(1);
+      require_integer(2);
+    }
+    return;
+  }
+
+  const ::bucle::ast::BaseASTNode* callee = nullptr;
+  _s.currentNode->getField("CALLEE", callee);
+  auto symbolIt = _s.sem.resolvedSymbol.find(callee);
+  if (symbolIt == _s.sem.resolvedSymbol.end() || !symbolIt->second ||
+      !symbolIt->second->declaredType)
+    return;
+  const auto* routine = symbolIt->second->declaredType;
+  const std::size_t offset =
+      routine->kind == ::bucle::sem::TypeKind::Function ? 1U : 0U;
+  for (std::size_t i = 0; i < args.size() && offset + i < routine->params.size(); ++i)
+    validate_fixed_literal(_s, routine->params[offset + i], args[i]);
 }
 
 void hook_forward_decl_mark(::bucle::sem::SemOpState& _s) {
@@ -245,8 +415,17 @@ void registerPascalliSemExtensions() {
         "hook_resolve_set_type_for_decl",
         &::bucle::langs::pascalli::sem::hook_resolve_set_type_for_decl);
     ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_resolve_fixed_string_type",
+        &::bucle::langs::pascalli::sem::hook_resolve_fixed_string_type);
+    ::bucle::sem::registerSemStateHook("pascalli",
         "hook_resolve_binary_operator_type",
         &::bucle::langs::pascalli::sem::hook_resolve_binary_operator_type);
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_validate_fixed_string_assignment",
+        &::bucle::langs::pascalli::sem::hook_validate_fixed_string_assignment);
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_validate_fixed_string_call",
+        &::bucle::langs::pascalli::sem::hook_validate_fixed_string_call);
     ::bucle::sem::registerSemStateHook("pascalli",
         "hook_forward_decl_mark",
         &::bucle::langs::pascalli::sem::hook_forward_decl_mark);

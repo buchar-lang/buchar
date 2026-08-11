@@ -30,6 +30,18 @@ public:
     PASCALLI_ACCEPT()
 };
 
+class FixedStringTypeASTNode : public ::bucle::ast::ReflectableASTNode<FixedStringTypeASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> CAPACITY;
+public:
+    FixedStringTypeASTNode() : CAPACITY(nullptr) {}
+    explicit FixedStringTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> CAPACITY);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_CAPACITY() const noexcept { return CAPACITY.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
 class ArrayTypeSpecificationASTNode : public ::bucle::ast::ReflectableASTNode<ArrayTypeSpecificationASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> LOW;
     std::unique_ptr<::bucle::ast::BaseASTNode> HIGH;

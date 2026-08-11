@@ -1041,9 +1041,12 @@ void impl_sem_validate_call_arguments(SemOpState& s,
       auto argTypeIt = s.sem.resolvedType.find(argNode);
       const Type* argType = (argTypeIt != s.sem.resolvedType.end())
                             ? argTypeIt->second : nullptr;
+      const bool exactTypeRequired =
+          pm == ParamMode::Reference || pm == ParamMode::Out;
       if (expectedType && argType &&
           expectedType->kind != TypeKind::Error && argType->kind != TypeKind::Error &&
-          expectedType->kind != argType->kind) {
+          (expectedType->kind != argType->kind ||
+           (exactTypeRequired && expectedType != argType))) {
         // Named Function/Procedure sym passed to a function/procedure-typed parameter:
         // sem resolves such syms to their return type, but the lowering emits fn_addr.
         bool compatible = false;

@@ -25,6 +25,7 @@ follow-up work.
 | AST-to-BIR lowering package | implemented | `languages/pascalli/lowering/pascalli_lower.json`, `languages/pascalli/lowering/src/package.cpp` |
 | Hardcoded lowerer | implemented | `languages/pascalli/lowering/src/lowering_engine.cpp`, `languages/pascalli/interface/src/lowering_entrypoint.cpp` |
 | Runtime helper use | implemented for current features | `src/compiler/backend/runtime/llvm_runtime.cpp`, `languages/pascalli/lowering/` |
+| Fixed-capacity strings | implemented | `string[N]` grammar/semantics, shared fixed-string runtime, and `tests/pascalli/cases/compile/fixed_string_*` |
 | Units and linkage | implemented | L9b entry in `docs/done.md`, `tests/pascalli/cases/compile/uses_*` |
 | Source formatter | implemented | FMT-1/FMT-2/FMT-4 in `docs/done.md`, `languages/pascalli/fmt/`, `tests/pascalli/fmt/` |
 
@@ -38,6 +39,8 @@ follow-up work.
 * L5 subrange types
 * L9 and L9b units, `uses`, interface/implementation, initialization/finalization,
   multi-file EXE compilation, and dynamic/hardcoded parity
+* fixed-capacity `string[N]` values, conversions, routine ABI, aggregates,
+  units, builtins, I/O, and checked overflow behavior
 
 The semantic harness currently contains broad feature coverage under
 `tests/pascalli/cases/compile/`, including arrays, records, pointers, enums, sets,

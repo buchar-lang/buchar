@@ -21,10 +21,19 @@ void registerPascalliSemExtensions();
 // resolved set type is available for propagation.
 void hook_resolve_set_type_for_decl(::bucle::sem::SemOpState& _s);
 
+// Resolves `string[N]` through the generic fixed-string type interner.
+void hook_resolve_fixed_string_type(::bucle::sem::SemOpState& _s);
+
 // Resolves binary operator type: checks set-specific operators first (in, +, *, -
 // on set operands) and falls back to the general binaryOperatorTyping table when
 // no set rule matches.
 void hook_resolve_binary_operator_type(::bucle::sem::SemOpState& _s);
+
+// Validates fixed-string conversions whose destination capacity is known.
+void hook_validate_fixed_string_assignment(::bucle::sem::SemOpState& _s);
+
+// Validates string built-ins and fixed-string routine arguments.
+void hook_validate_fixed_string_call(::bucle::sem::SemOpState& _s);
 
 // Marks a procedure or function declaration as a forward declaration by setting
 // Symbol::isForward on the declared symbol. Called after declare_symbol in the

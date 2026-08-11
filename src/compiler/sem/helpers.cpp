@@ -9,6 +9,9 @@
 #include <bucle/compiler/sem/names.hpp>
 
 #include <algorithm>
+#include <charconv>
+#include <cmath>
+#include <limits>
 
 namespace bucle::sem::helpers {
 namespace {
@@ -71,6 +74,42 @@ bool type_matches_name(const Type* type, const std::string& name) {
   return type->name == name;
 }
 
+bool checked_add(std::int64_t lhs, std::int64_t rhs, std::int64_t& result) {
+  if ((rhs > 0 && lhs > std::numeric_limits<std::int64_t>::max() - rhs)
+      || (rhs < 0 && lhs < std::numeric_limits<std::int64_t>::min() - rhs))
+    return false;
+  result = lhs + rhs;
+  return true;
+}
+
+bool checked_sub(std::int64_t lhs, std::int64_t rhs, std::int64_t& result) {
+  if ((rhs < 0 && lhs > std::numeric_limits<std::int64_t>::max() + rhs)
+      || (rhs > 0 && lhs < std::numeric_limits<std::int64_t>::min() + rhs))
+    return false;
+  result = lhs - rhs;
+  return true;
+}
+
+bool checked_mul(std::int64_t lhs, std::int64_t rhs, std::int64_t& result) {
+  if (lhs == 0 || rhs == 0) {
+    result = 0;
+    return true;
+  }
+  if ((lhs == -1 && rhs == std::numeric_limits<std::int64_t>::min())
+      || (rhs == -1 && lhs == std::numeric_limits<std::int64_t>::min()))
+    return false;
+  if (lhs > 0) {
+    if ((rhs > 0 && lhs > std::numeric_limits<std::int64_t>::max() / rhs)
+        || (rhs < 0 && rhs < std::numeric_limits<std::int64_t>::min() / lhs))
+      return false;
+  } else if ((rhs > 0 && lhs < std::numeric_limits<std::int64_t>::min() / rhs)
+             || (rhs < 0 && lhs < std::numeric_limits<std::int64_t>::max() / rhs)) {
+    return false;
+  }
+  result = lhs * rhs;
+  return true;
+}
+
 } // namespace
 
 Type* ensureBuiltinType(Context& sem, const std::string& name) {
@@ -112,6 +151,108 @@ Type* ensureFixedStringType(Context& sem,
   type->fixedStringCapacity = fixedCapacity;
   if (error) error->clear();
   return type;
+}
+
+bool evaluateIntegerConstant(const ::bucle::ast::BaseASTNode* node,
+                             const Context& sem,
+                             std::int64_t& result) {
+  if (!node) return false;
+
+  std::string literalText;
+  if (node->getFieldStr("text", literalText) && !literalText.empty()) {
+    std::int64_t literal = 0;
+    const char* begin = literalText.data();
+    const char* end = begin + literalText.size();
+    const auto parsed = std::from_chars(begin, end, literal);
+    if (parsed.ec == std::errc{} && parsed.ptr == end) {
+      result = literal;
+      return true;
+    }
+  }
+  double literalValue = 0.0;
+  if (node->getField("value", literalValue) && std::isfinite(literalValue) &&
+      std::trunc(literalValue) == literalValue &&
+      literalValue >= -9223372036854775808.0 &&
+      literalValue < 9223372036854775808.0) {
+    result = static_cast<std::int64_t>(literalValue);
+    return true;
+  }
+
+  const auto valueIt = sem.constValue.find(node);
+  if (valueIt != sem.constValue.end()
+      && valueIt->second.kind == ConstValue::Kind::Int) {
+    result = valueIt->second.intValue;
+    return true;
+  }
+
+  const auto symbolIt = sem.resolvedSymbol.find(node);
+  if (symbolIt != sem.resolvedSymbol.end() && symbolIt->second) {
+    const auto declValue = sem.constValue.find(symbolIt->second->declNode);
+    if (declValue != sem.constValue.end()
+        && declValue->second.kind == ConstValue::Kind::Int) {
+      result = declValue->second.intValue;
+      return true;
+    }
+  }
+
+  const ::bucle::ast::BaseASTNode* operand = nullptr;
+  if (node->getField("OPERAND", operand) && operand) {
+    std::int64_t value = 0;
+    if (!evaluateIntegerConstant(operand, sem, value)) return false;
+    std::string op;
+    if (!node->getFieldStr("op", op)) node->getFieldStr("oper", op);
+    if (op == "+") {
+      result = value;
+      return true;
+    }
+    if (op == "-" && value != std::numeric_limits<std::int64_t>::min()) {
+      result = -value;
+      return true;
+    }
+    return false;
+  }
+
+  const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
+  const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
+  if (!node->getField("LHS", lhsNode) || !lhsNode
+      || !node->getField("RHS", rhsNode) || !rhsNode)
+    return false;
+
+  std::int64_t lhs = 0;
+  std::int64_t rhs = 0;
+  if (!evaluateIntegerConstant(lhsNode, sem, lhs)
+      || !evaluateIntegerConstant(rhsNode, sem, rhs))
+    return false;
+
+  std::string op;
+  if (!node->getFieldStr("op", op)) node->getFieldStr("oper", op);
+  if (op == "+") return checked_add(lhs, rhs, result);
+  if (op == "-") return checked_sub(lhs, rhs, result);
+  if (op == "*") return checked_mul(lhs, rhs, result);
+  if (op == "/" || op == "div") {
+    if (rhs == 0
+        || (lhs == std::numeric_limits<std::int64_t>::min() && rhs == -1)
+        || lhs % rhs != 0)
+      return false;
+    result = lhs / rhs;
+    return true;
+  }
+  if (op == "%" || op == "mod") {
+    if (rhs == 0
+        || (lhs == std::numeric_limits<std::int64_t>::min() && rhs == -1))
+      return false;
+    result = lhs % rhs;
+    return true;
+  }
+  if (op == "^" && rhs >= 0 && rhs <= 63) {
+    std::int64_t power = 1;
+    for (std::int64_t i = 0; i < rhs; ++i) {
+      if (!checked_mul(power, lhs, power)) return false;
+    }
+    result = power;
+    return true;
+  }
+  return false;
 }
 
 bool isStringLike(const Type* type) {

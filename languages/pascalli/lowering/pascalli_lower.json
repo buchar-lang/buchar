@@ -167,7 +167,17 @@
           "op": "emit_binary_op",
           "args": {
             "operField": "oper", "lhsField": "LHS", "rhsField": "RHS",
-            "stringEqFn": "pascal_string_eq"
+            "stringEqFn": "pascal_string_eq",
+            "preferStringViews": false,
+            "stringViewFns": {
+              "ArcData": "pascal_string_view_data",
+              "ArcLength": "pascal_string_view_length",
+              "ArcFromLiteral": "pascal_string_from_literal",
+              "FixedData": "pascal_fixed_string_view_data",
+              "FixedLength": "pascal_fixed_string_view_length",
+              "Concat": "pascal_string_view_concat",
+              "Equal": "pascal_string_view_equal"
+            }
           }
         }
       ]
@@ -180,6 +190,7 @@
           "op": "emit_call",
           "args": {
             "calleeField": "CALLEE", "argumentsField": "ARGUMENTS",
+            "preferStringViews": false,
             "builtinFns": {
               "Abs":    "pascal_abs_i64",
               "AbsReal": "pascal_abs_f64",
@@ -192,7 +203,24 @@
               "Copy":   "pascal_string_copy",
               "Pos":    "pascal_string_pos",
               "Insert": "pascal_string_insert",
-              "Delete": "pascal_string_delete"
+              "Delete": "pascal_string_delete",
+              "ArcData": "pascal_string_view_data",
+              "ArcLength": "pascal_string_view_length",
+              "ArcFromLiteral": "pascal_string_from_literal",
+              "ArcLengthAddress": "pascal_string_ref_length_address",
+              "ArcCapacity": "pascal_string_ref_capacity",
+              "FixedData": "pascal_fixed_string_view_data",
+              "FixedLength": "pascal_fixed_string_view_length",
+              "FixedLengthAddress": "pascal_fixed_string_ref_length_address",
+              "FixedFromArc": "pascal_fixed_string_from_arc",
+              "FixedToArc": "pascal_fixed_string_to_arc",
+              "FixedInitLiteral": "pascal_fixed_string_init_literal",
+              "FixedCopy": "pascal_fixed_string_copy",
+              "ViewConcat": "pascal_string_view_concat",
+              "ViewCopy": "pascal_string_view_copy",
+              "ViewPos": "pascal_string_view_pos",
+              "FixedInsert": "pascal_fixed_string_ref_insert",
+              "FixedDelete": "pascal_fixed_string_ref_delete"
             }
           }
         }
@@ -206,7 +234,11 @@
           "op": "lower_assign",
           "args": {
             "lhsField": "LHS", "rhsField": "RHS",
-            "setFillRangeFn": "pascal_set_fill_range"
+            "setFillRangeFn": "pascal_set_fill_range",
+            "fixedInitLiteralFn": "pascal_fixed_string_init_literal",
+            "fixedCopyFn": "pascal_fixed_string_copy",
+            "arcToFixedFn": "pascal_fixed_string_from_arc",
+            "fixedToArcFn": "pascal_fixed_string_to_arc"
           }
         }
       ]
@@ -227,11 +259,13 @@
           "args": {
             "calleeField": "CALLEE",
             "argumentsField": "ARGUMENTS",
+            "preferStringViews": false,
             "writeFns": {
               "integer":  "write_i64",
               "real":     "write_f64",
               "boolean":  "write_bool",
               "string":   "write_cstr",
+              "fixed-string": "write_fixed_cstr",
               "char":     "write_char_i64",
               "byte":     "write_i64",
               "shortint": "write_i64",
@@ -244,11 +278,28 @@
             "readFns": {
               "integer": "read_i64",
               "real":    "read_f64",
-              "string":  "read_line"
+              "string":  "read_line",
+              "fixed-string": "read_line"
             },
             "builtinFns": {
               "Insert": "pascal_string_insert",
-              "Delete": "pascal_string_delete"
+              "Delete": "pascal_string_delete",
+              "ArcData": "pascal_string_view_data",
+              "ArcLength": "pascal_string_view_length",
+              "ArcLengthAddress": "pascal_string_ref_length_address",
+              "ArcCapacity": "pascal_string_ref_capacity",
+              "FixedData": "pascal_fixed_string_view_data",
+              "FixedLength": "pascal_fixed_string_view_length",
+              "FixedLengthAddress": "pascal_fixed_string_ref_length_address",
+              "FixedFromArc": "pascal_fixed_string_from_arc",
+              "FixedToArc": "pascal_fixed_string_to_arc",
+              "FixedInitLiteral": "pascal_fixed_string_init_literal",
+              "FixedCopy": "pascal_fixed_string_copy",
+              "ViewConcat": "pascal_string_view_concat",
+              "ViewCopy": "pascal_string_view_copy",
+              "ViewPos": "pascal_string_view_pos",
+              "FixedInsert": "pascal_fixed_string_ref_insert",
+              "FixedDelete": "pascal_fixed_string_ref_delete"
             }
           }
         }
@@ -371,14 +422,14 @@
     "ProcedureDeclarationASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "lower_routine_decl", "args": { "routineKind": "Procedure", "identField": "IDENT", "parametersField": "PARAMETERS", "implField": "IMPLEMENTATION" } }
+        { "op": "lower_routine_decl", "args": { "routineKind": "Procedure", "identField": "IDENT", "parametersField": "PARAMETERS", "implField": "IMPLEMENTATION", "fixedCopyFn": "pascal_fixed_string_copy" } }
       ]
     },
 
     "FunctionDeclarationASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "lower_routine_decl", "args": { "routineKind": "Function", "identField": "IDENT", "parametersField": "PARAMETERS", "implField": "IMPLEMENTATION", "returnTypeField": "RETURNTYPE" } }
+        { "op": "lower_routine_decl", "args": { "routineKind": "Function", "identField": "IDENT", "parametersField": "PARAMETERS", "implField": "IMPLEMENTATION", "returnTypeField": "RETURNTYPE", "fixedCopyFn": "pascal_fixed_string_copy" } }
       ]
     }
   }
