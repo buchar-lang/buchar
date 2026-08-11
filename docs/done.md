@@ -2,7 +2,7 @@
 
 ## BUCHAR/3-2N - `@latex`: idiomatic, identity-safe symbolic rendering
 
-**Commit:** pending (2026-08-11)
+**Commit:** `1b2f5f4c` (2026-08-11)
 
 `@latex(expr)` now renders a deterministic LaTeX math fragment at compile time
 and materialises it through the existing `TextResult` bridge as an ordinary

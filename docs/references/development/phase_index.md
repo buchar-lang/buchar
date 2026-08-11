@@ -112,8 +112,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `3-2N` | 2026-08-11 | pending | `@latex`: idiomatic, identity-safe symbolic rendering |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `3-2N` | 2026-08-11 | `1b2f5f4c` | implement idiomatic identity-safe @latex rendering - Add a precedence-aware LaTeX term… |
 | `3-2O` | 2026-08-11 | `2affc05d` | @dimcheck - dimensional checking of a `derive` body - A recipe is now checked where it… |
 | `3-9` | 2026-08-11 | `f185ad7a` | a module using another module's derive, and honest file identity in diagnostics - A mod… |
 | `3-6B` | 2026-08-11 | `42ae3e01` | cross-module derive - the imports scope (Stage B) - Bind every exported `derive` and `e… |
