@@ -278,7 +278,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `L12` | 2026-08-11 | pending | add fixed strings on the shared BUCHAR substrate |
+| `L12` | 2026-08-11 | `dd80e5b0` | fixed-capacity strings on the shared BUCHAR substrate - Added capacity-bounded `string[… |
 | `TESTS` | 2026-07-27 | `c13458b3` | refresh frontend AST goldens after the to_chars double format - Same stale-golden drift… |
 | `SEM-REGEN` | 2026-07-25 | `1d191928` | resync generated sem passes.cpp |
 | `UNITCONSTFIX` | 2026-07-14 | `ca31958d` | string constants + cross-unit scalar constant values - A `const` bound to a literal now… |
