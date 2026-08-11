@@ -4527,6 +4527,14 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         return Eval::Ok;
     }
 
+    if (opName == "latex") {
+        // Like @text, this is a renderer rather than a rewrite: the programmer
+        // chooses explicitly whether @simplify or another transformation runs
+        // before it.
+        out = TextResult{ renderLatex(operand) };
+        return Eval::Ok;
+    }
+
     // Known to the signature table, but this phase does not evaluate it.
     // Deliberately distinct from the "unknown operator" diagnostic: the
     // spelling is right, the capability is not there yet. The message names no

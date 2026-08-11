@@ -7,6 +7,7 @@
 #include <bucle/langs/buchar/symbolic/symbolic_term.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <charconv>
 #include <cmath>
 #include <map>
@@ -657,6 +658,203 @@ std::string render(const TermPtr& t, int context) {
 std::string renderText(const TermPtr& t) {
     if (!t) return "<null>";
     return render(t, kPrecAdd);
+}
+
+namespace {
+
+// LaTeX has the same binding-power problem as the source renderer above, but a
+// different surface: products use \cdot, quotients use \frac, and grouping uses
+// scalable delimiters. Keep the two visitors separate so neither accumulates
+// output-mode branches, while sharing splitQuotient/negativeSummand so the
+// normalized algebra is denormalized by one policy.
+enum : int {
+    kLatexPrecAdd   = 1,
+    kLatexPrecMul   = 2,
+    kLatexPrecUnary = 3,
+    kLatexPrecPow   = 4,
+    kLatexPrecAtom  = 5
+};
+
+std::string renderLatexImpl(const TermPtr& t, int context);
+
+std::string latexNumber(double v) {
+    const std::string text = numText(v);
+    const std::size_t marker = text.find_first_of("eE");
+    if (marker == std::string::npos) return text;
+
+    std::string exponent = text.substr(marker + 1);
+    if (!exponent.empty() && exponent.front() == '+') exponent.erase(0, 1);
+    return text.substr(0, marker) + " \\times 10^{" + exponent + "}";
+}
+
+std::string latexEscapeName(const std::string& name) {
+    std::string escaped;
+    escaped.reserve(name.size());
+    for (const char ch : name) {
+        if (ch == '_') escaped += "\\_";
+        else           escaped += ch;
+    }
+    return escaped;
+}
+
+// BUCHAR identifiers contain alphanumerics and underscores. An underscore is a
+// subscript operator in LaTeX, so emitting it raw would silently change the
+// identity of `x_1`; keep it literal. Multi-character names are wrapped as one
+// mathematical identifier rather than rendered as a product of letters.
+std::string latexIdentifier(const std::string& name) {
+    if (name.size() == 1
+        && std::isalpha(static_cast<unsigned char>(name.front())))
+        return name;
+
+    const std::string escaped = latexEscapeName(name);
+    return "\\mathit{" + escaped + "}";
+}
+
+std::string latexArguments(const std::vector<TermPtr>& args) {
+    std::string out;
+    for (std::size_t i = 0; i < args.size(); ++i) {
+        if (i) out += ", ";
+        out += renderLatexImpl(args[i], kLatexPrecAdd);
+    }
+    return out;
+}
+
+std::string latexCall(const TermPtr& t) {
+    const std::string args = latexArguments(t->args);
+    if (t->args.size() == 1) {
+        if (t->name == "sqrt")
+            return "\\sqrt{" + args + "}";
+        if (t->name == "abs")
+            return "\\left|" + args + "\\right|";
+        if (t->name == "floor")
+            return "\\left\\lfloor " + args + " \\right\\rfloor";
+        if (t->name == "ceil")
+            return "\\left\\lceil " + args + " \\right\\rceil";
+        if (t->name == "log10")
+            return "\\log_{10}\\left(" + args + "\\right)";
+
+        const char* command = nullptr;
+        if      (t->name == "sin")   command = "sin";
+        else if (t->name == "cos")   command = "cos";
+        else if (t->name == "tan")   command = "tan";
+        else if (t->name == "asin")  command = "arcsin";
+        else if (t->name == "acos")  command = "arccos";
+        else if (t->name == "atan")  command = "arctan";
+        else if (t->name == "sinh")  command = "sinh";
+        else if (t->name == "cosh")  command = "cosh";
+        else if (t->name == "tanh")  command = "tanh";
+        else if (t->name == "exp")   command = "exp";
+        else if (t->name == "ln")    command = "ln";
+        if (command)
+            return "\\" + std::string(command) + "\\left(" + args + "\\right)";
+    }
+
+    const std::string escaped = latexEscapeName(t->name);
+    return "\\operatorname{" + escaped + "}\\left(" + args + "\\right)";
+}
+
+std::string latexFactors(const std::vector<TermPtr>& factors) {
+    if (factors.empty()) return "1";
+    std::string out;
+    for (std::size_t i = 0; i < factors.size(); ++i) {
+        if (i) out += " \\cdot ";
+        // A single additive factor is grouped by \frac's braces. Among several
+        // factors it still needs visible parentheses to preserve the product.
+        const int context = (factors.size() == 1) ? kLatexPrecAdd : kLatexPrecMul;
+        out += renderLatexImpl(factors[i], context);
+    }
+    return out;
+}
+
+std::string latexProduct(const TermPtr& t) {
+    std::vector<TermPtr> numerator;
+    std::vector<TermPtr> denominator;
+    splitQuotient(t, numerator, denominator);
+
+    const std::string top = latexFactors(numerator);
+    if (denominator.empty()) return top;
+    return "\\frac{" + top + "}{" + latexFactors(denominator) + "}";
+}
+
+bool latexRendersAsQuotient(const TermPtr& t) {
+    std::vector<TermPtr> numerator;
+    std::vector<TermPtr> denominator;
+    splitQuotient(t, numerator, denominator);
+    return !denominator.empty();
+}
+
+int latexPrecedenceOf(const TermPtr& t) {
+    if (!t) return kLatexPrecAtom;
+    TermPtr positive;
+    if (negativeSummand(t, positive)) return kLatexPrecUnary;
+
+    struct V {
+        int onNum(const TermPtr&)     const { return kLatexPrecAtom; }
+        int onSym(const TermPtr&)     const { return kLatexPrecAtom; }
+        int onCall(const TermPtr&)    const { return kLatexPrecAtom; }
+        int onListing(const TermPtr&) const { return kLatexPrecAtom; }
+        int onAdd(const TermPtr&)     const { return kLatexPrecAdd; }
+        int onMul(const TermPtr& t)   const {
+            return latexRendersAsQuotient(t) ? kLatexPrecAtom : kLatexPrecMul;
+        }
+        int onPow(const TermPtr& t)   const {
+            return latexRendersAsQuotient(t) ? kLatexPrecAtom : kLatexPrecPow;
+        }
+    };
+    return visitTerm(t, V{});
+}
+
+std::string renderLatexBare(const TermPtr& t) {
+    TermPtr positive;
+    if (negativeSummand(t, positive))
+        return "-" + renderLatexImpl(positive, kLatexPrecUnary);
+
+    struct V {
+        std::string onNum(const TermPtr& t) const { return latexNumber(t->number); }
+        std::string onSym(const TermPtr& t) const { return latexIdentifier(t->name); }
+
+        std::string onAdd(const TermPtr& t) const {
+            std::string out = renderLatexImpl(t->args.front(), kLatexPrecAdd);
+            for (std::size_t i = 1; i < t->args.size(); ++i) {
+                TermPtr positive;
+                if (negativeSummand(t->args[i], positive))
+                    out += " - " + renderLatexImpl(positive, kLatexPrecMul);
+                else
+                    out += " + " + renderLatexImpl(t->args[i], kLatexPrecAdd);
+            }
+            return out;
+        }
+
+        std::string onMul(const TermPtr& t) const { return latexProduct(t); }
+
+        std::string onPow(const TermPtr& t) const {
+            if (latexRendersAsQuotient(t)) return latexProduct(t);
+            return renderLatexImpl(t->args[0], kLatexPrecAtom) + "^{" +
+                   renderLatexImpl(t->args[1], kLatexPrecAdd) + "}";
+        }
+
+        std::string onCall(const TermPtr& t) const { return latexCall(t); }
+
+        std::string onListing(const TermPtr& t) const {
+            return "\\left\\{" + latexArguments(t->args) + "\\right\\}";
+        }
+    };
+    return visitTerm(t, V{});
+}
+
+std::string renderLatexImpl(const TermPtr& t, int context) {
+    if (!t) return "<null>";
+    const std::string body = renderLatexBare(t);
+    return (latexPrecedenceOf(t) < context)
+        ? "\\left(" + body + "\\right)"
+        : body;
+}
+
+} // namespace
+
+std::string renderLatex(const TermPtr& t) {
+    if (!t) return "<null>";
+    return renderLatexImpl(t, kLatexPrecAdd);
 }
 
 // ── Substitution ─────────────────────────────────────────────────────────────

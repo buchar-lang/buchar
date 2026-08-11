@@ -1,0 +1,22 @@
+# Symbolic VM (3-2N): @latex renders the term it observes into deterministic,
+# identity-safe mathematical LaTeX and becomes an ordinary string literal.
+expr sub(a, b)       = a - b;
+expr quotient(a,b,c) = a / (b * c);
+expr pwsum(a, b)     = (a + b)^2;
+expr pwpw(x)         = (x^2)^3;
+expr calls(x)        = sin(x) + sqrt(x) + log10(x) + round(x);
+expr row(x, y)       = {x, y};
+expr identity(x)     = x;
+expr dup(x)          = x + x;
+
+print(@latex(sub(a, b)));
+print(@latex(-quotient(a, b, c)));
+print(@latex(pwsum(a, b)));
+print(@latex(pwpw(x)));
+print(@latex(calls(x)));
+print(@latex(row(x, y)));
+print(@latex(identity(long_name)));
+print(@latex(1.0e20));
+# Rendering is not rewriting: simplification remains an explicit operator.
+print(@latex(dup(x)));
+print(@latex(@simplify(dup(x))));

@@ -1,0 +1,10 @@
+a - b
+-\frac{a}{b \cdot c}
+\left(a + b\right)^{2}
+\left(x^{2}\right)^{3}
+\sin\left(x\right) + \sqrt{x} + \log_{10}\left(x\right) + \operatorname{round}\left(x\right)
+\left\{x, y\right\}
+\mathit{long\_name}
+1 \times 10^{20}
+x + x
+2 \cdot x
