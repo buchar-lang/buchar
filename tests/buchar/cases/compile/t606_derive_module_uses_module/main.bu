@@ -1,0 +1,15 @@
+# BUCHAR/3-9: a recipe library layered across two module boundaries.
+#
+# `base` exports the recipe, `mid` imports `base` and binds it into an `expr`,
+# and this program imports `mid` and calls the result. The recipe therefore runs
+# during the compilation of a MODULE, not of the program -- which is the case
+# 3-6B left open, because its imports scope was built for the program alone and
+# `runOnRetainedModule` gave a module no parent scope at all.
+#
+# Note that this program imports only `mid`. `base` is retained in the same
+# compilation, but nothing here names it; see t607 for why that matters.
+import mid;
+
+# slope(m, v) = d/dv (0.5*m*v^2) = m*v, so slope(2, 3) = 6.
+print(slope(2., 3.));
+print(slope(4., 0.5));

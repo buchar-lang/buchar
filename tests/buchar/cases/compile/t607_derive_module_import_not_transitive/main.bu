@@ -1,0 +1,21 @@
+# BUCHAR/3-9: an import is NOT transitive, and this is the case that makes the
+# import graph necessary rather than merely tidy.
+#
+# `Grad` is exported by `base`. This program imports `mid`, and `mid` imports
+# `base` -- so `base` is parsed, analysed and retained in this very compilation,
+# and its recipe is sitting right there in `sem::retainedModuleAsts`.
+#
+# It must still not resolve here, because this file never imported it.
+# `retainedModuleAsts` is a flat vector recording which modules exist, not which
+# imported which, so a scope built from all of it would bind `Grad` and this
+# program would COMPILE -- silently borrowing a name through someone else's
+# import. That is strictly worse than failing, which is why the imports scope is
+# built from each root's own `uses` chain.
+#
+# `slope`, which this file DID import, keeps working; only the reach-through
+# fails.
+import mid;
+
+expr direct(m, v) = Grad(0.5 * m * v^2., v);
+
+print(direct(2., 3.));

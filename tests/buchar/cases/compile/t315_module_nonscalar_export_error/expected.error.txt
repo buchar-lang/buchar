@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t315_module_nonscalar_export_error\main.bu:1:1: error: module 'store': exported global 'v' has a type whose cross-module storage is not yet supported â€” expose it through a function returning the value instead
-import store;
-^
+<repo>\tests\buchar\cases\compile\t315_module_nonscalar_export_error\store.bu:4:5: error: module 'store': exported global 'v' has a type whose cross-module storage is not yet supported â€” expose it through a function returning the value instead
+var v: view[int, 3] = view[int, ..](backing);
+----^

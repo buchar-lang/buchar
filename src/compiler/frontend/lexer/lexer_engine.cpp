@@ -217,6 +217,10 @@ void LexerEngine::resetInput() {
 
 }
 
+void LexerEngine::useIsolatedFileIds() {
+    src_.useIsolatedFileIds();
+}
+
 bool LexerEngine::setFileName(const std::string& filename) {
     resetInput(); // start fresh
     if (!src_.pushFile(filename)) return false;

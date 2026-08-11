@@ -50,13 +50,77 @@ static std::vector<std::string> splitAndNormalizeLines(const std::string& text) 
     return out;
 }
 
-unsigned SourceStack::ensureFileId(const std::string& filename) {
-    auto it = fileIdMap_.find(filename);
-    if (it != fileIdMap_.end()) return it->second;
-    unsigned id = nextFileId_++;
-    fileIdMap_[filename] = id;
-    fileNameById_[id] = filename;            // reverse map
+// Function-local static: the registry is constructed on first use and never
+// destroyed before the last diagnostic is printed, which a namespace-scope
+// object could not promise.
+SourceFileRegistry& SourceFileRegistry::instance() {
+    static SourceFileRegistry registry;
+    return registry;
+}
+
+unsigned SourceFileRegistry::ensureId(const std::string& filename) {
+    auto it = idByName_.find(filename);
+    if (it != idByName_.end()) return it->second;
+    const unsigned id = nextId_++;
+    idByName_[filename] = id;
+    nameById_[id] = filename;                // reverse map
     return id;
+}
+
+std::string SourceFileRegistry::nameById(unsigned fileId) const {
+    auto it = nameById_.find(fileId);
+    if (it != nameById_.end()) return it->second;
+    return {};
+}
+
+void SourceFileRegistry::cacheLines(unsigned fileId, std::vector<std::string> lines) {
+    if (fileId == 0) return;
+    linesById_[fileId] = std::move(lines);
+}
+
+std::string SourceFileRegistry::lineTextAt(unsigned fileId, unsigned line) const {
+    if (fileId == 0 || line == 0) return {};
+
+    // Fast path: cached lines
+    auto it = linesById_.find(fileId);
+    if (it != linesById_.end()) {
+        const auto& lines = it->second;
+        if (line <= lines.size()) return lines[line - 1];
+        return {};
+    }
+
+    // Fallback: try to load and cache from disk by filename
+    const auto name = nameById(fileId);
+    if (name.empty()) return {};
+
+    std::ifstream f(name, std::ios::in | std::ios::binary);
+    if (!f) return {};
+    std::string text;
+    f.seekg(0, std::ios::end);
+    std::streampos sz = f.tellg();
+    if (sz > 0) {
+        text.resize(static_cast<std::size_t>(sz));
+        f.seekg(0, std::ios::beg);
+        f.read(&text[0], sz);
+    }
+    auto lines = splitAndNormalizeLines(text);
+    // cache (mutable)
+    linesById_[fileId] = lines;
+
+    if (line <= lines.size()) return lines[line - 1];
+    return {};
+}
+
+void SourceStack::useIsolatedFileIds() {
+    if (!ownRegistry_) ownRegistry_ = std::make_unique<SourceFileRegistry>();
+}
+
+SourceFileRegistry& SourceStack::registry() const {
+    return ownRegistry_ ? *ownRegistry_ : SourceFileRegistry::instance();
+}
+
+unsigned SourceStack::ensureFileId(const std::string& filename) {
+    return registry().ensureId(filename);
 }
 
 bool SourceStack::SourceCtx::loadNextLine() {
@@ -126,7 +190,7 @@ bool SourceStack::pushFile(const std::string& filename) {
 
     // Normalize and cache lines by fileId
     const unsigned fid = ensureFileId(filename);
-    fileLinesById_[fid] = splitAndNormalizeLines(text);
+    registry().cacheLines(fid, splitAndNormalizeLines(text));
 
     // Create a stream from the same text for the active context
     auto in = std::make_unique<std::istringstream>(text);
@@ -144,7 +208,7 @@ bool SourceStack::pushFile(const std::string& filename) {
 void SourceStack::pushString(const std::string& virtualName, std::string text) {
     // Cache normalized lines for this virtual source
     const unsigned fid = ensureFileId(virtualName);
-    fileLinesById_[fid] = splitAndNormalizeLines(text);
+    registry().cacheLines(fid, splitAndNormalizeLines(text));
     auto in = std::make_unique<std::istringstream>(std::move(text));
 
     SourceCtx ctx;
@@ -163,8 +227,9 @@ bool SourceStack::pop() {
 
 void SourceStack::clear() {
     stack_.clear();
-    // fileIdMap_ and nextFileId_ should be kept so file ids remain stable
-    // across includes and multiple opens in the same run.
+    // Only the active sources are dropped. File ids live in the compile-wide
+    // registry precisely so they remain stable across includes, across multiple
+    // opens, and across the death of the stack that first read a file.
 }
 
 char SourceStack::peek() const {
@@ -242,43 +307,14 @@ unsigned SourceStack::currentUnitId() const {
     return stack_.back().unitId;
 }
 
+// Both accessors read the compile-wide registry, so a stack answers for every
+// file seen in this run rather than only for the ones it pushed itself.
 std::string SourceStack::fileNameById(unsigned fileId) const {
-    auto it = fileNameById_.find(fileId);
-    if (it != fileNameById_.end()) return it->second;
-    return {};
+    return registry().nameById(fileId);
 }
 
 std::string SourceStack::lineTextAt(unsigned fileId, unsigned line) const {
-    if (fileId == 0 || line == 0) return {};
-
-    // Fast path: cached lines
-    auto it = fileLinesById_.find(fileId);
-    if (it != fileLinesById_.end()) {
-        const auto& lines = it->second;
-        if (line <= lines.size()) return lines[line - 1];
-        return {};
-    }
-
-    // Fallback: try to load and cache from disk by filename
-    const auto name = fileNameById(fileId);
-    if (name.empty()) return {};
-
-    std::ifstream f(name, std::ios::in | std::ios::binary);
-    if (!f) return {};
-    std::string text;
-    f.seekg(0, std::ios::end);
-    std::streampos sz = f.tellg();
-    if (sz > 0) {
-        text.resize(static_cast<std::size_t>(sz));
-        f.seekg(0, std::ios::beg);
-        f.read(&text[0], sz);
-    }
-    auto lines = splitAndNormalizeLines(text);
-    // cache (mutable)
-    fileLinesById_[fileId] = lines;
-
-    if (line <= lines.size()) return lines[line - 1];
-    return {};
+    return registry().lineTextAt(fileId, line);
 }
 
 } // namespace bucle::lex

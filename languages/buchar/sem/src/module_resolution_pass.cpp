@@ -59,18 +59,27 @@ bool is_exported_name(const std::string& name) {
   return !name.empty() && name.front() != '_';
 }
 
-void collect_uses_names(const ::bucle::ast::BaseASTNode* declHead,
-                         std::vector<std::string>& out) {
-  for (const auto* cur = declHead; cur; ) {
+// Defined below; declared here because the export diagnostics position on it.
+::bucle::lex::SourceLocation earliest_location(const ::bucle::ast::BaseASTNode& node);
+
+// BUCHAR/3-9: the `import` declarations of a file, as nodes.
+//
+// The node rather than the name, because it is also the position to report
+// against when the module it names cannot be loaded — a file that does not
+// exist has no location of its own, so the honest caret is on the `import` that
+// asked for it. (It is also where BUCHAR/3-10 will read an `as <alias>`.)
+void collect_uses_decls(const ::bucle::ast::BaseASTNode* declHead,
+                        std::vector<const ::bucle::ast::BaseASTNode*>& out) {
+  for (const auto* cur = declHead; cur; cur = get_child(*cur, "NEXT")) {
     const auto* item = get_child(*cur, "ITEM");
-    const auto* next = get_child(*cur, "NEXT");
-    if (item && node_is(*item, "UsesDeclarationASTNode")) {
-      std::string name;
-      item->getFieldStr("module_name", name);
-      if (!name.empty()) out.push_back(name);
-    }
-    cur = next;
+    if (item && node_is(*item, "UsesDeclarationASTNode")) out.push_back(item);
   }
+}
+
+std::string uses_module_name(const ::bucle::ast::BaseASTNode& usesDecl) {
+  std::string name;
+  usesDecl.getFieldStr("module_name", name);
+  return name;
 }
 
 // Resolves the scalar type name carried by a module's own (unanalyzed) type
@@ -176,14 +185,20 @@ bool is_composite_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
 }
 
 // 5-11a diagnostic emitter: reports a composite cross-module export and returns
-// true so the caller skips injecting the symbol. Empty SourceLocation matches
-// the existing module-resolution diagnostic style (the offending declaration
-// lives in the imported module file, not the importing translation unit).
+// true so the caller skips injecting the symbol.
+//
+// BUCHAR/3-9: positioned on the offending declaration, which lives in the
+// IMPORTED module's file. That is printable now: the location carries the
+// module's `fileId`, the compile-wide `bucle::lex` file registry keeps that id
+// resolvable for the whole run, and the diagnostic printer renders against the
+// file the location names rather than always against the primary input.
 bool diagnose_nonscalar_export(::bucle::sem::Context& sem,
                                const std::string& moduleName,
                                const std::string& kindWord,
-                               const std::string& symName) {
-  sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
+                               const std::string& symName,
+                               const ::bucle::ast::BaseASTNode* declNode) {
+  sem.errors.push_back({declNode ? earliest_location(*declNode)
+                                 : ::bucle::lex::SourceLocation{}, 1,
       "module '" + moduleName + "': exported " + kindWord + " '" + symName +
       "' has a parameter or return type that cannot yet cross a module boundary"});
   return true;
@@ -488,8 +503,10 @@ bool is_global_storable(const ::bucle::sem::Type* t) {
 
 void diagnose_nonstorable_global(::bucle::sem::Context& sem,
                                  const std::string& moduleName,
-                                 const std::string& symName) {
-  sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
+                                 const std::string& symName,
+                                 const ::bucle::ast::BaseASTNode* declNode) {
+  sem.errors.push_back({declNode ? earliest_location(*declNode)
+                                 : ::bucle::lex::SourceLocation{}, 1,
       "module '" + moduleName + "': exported global '" + symName +
       "' has a type whose cross-module storage is not yet supported — expose it "
       "through a function returning the value instead"});
@@ -524,20 +541,20 @@ void inject_export(::bucle::sem::Scope* us, ::bucle::sem::Context& sem,
       inject_symbol(us, sem, name, kind, declNode, sig);
       return;
     }
-    diagnose_nonscalar_export(sem, moduleName, "function", name);
+    diagnose_nonscalar_export(sem, moduleName, "function", name, declNode);
     return;
   }
 
   if (const ::bucle::sem::Type* mat = materialize_type_spec(typeNode, sem, us)) {
     if (kind == ::bucle::sem::SymbolKind::Variable && !is_global_storable(mat)) {
-      diagnose_nonstorable_global(sem, moduleName, name);
+      diagnose_nonstorable_global(sem, moduleName, name, declNode);
       return;
     }
     inject_symbol(us, sem, name, kind, declNode, mat);
     return;
   }
   if (is_composite_type_spec(typeNode, sem)) {
-    diagnose_nonscalar_export(sem, moduleName, "value", name);
+    diagnose_nonscalar_export(sem, moduleName, "value", name, declNode);
     return;
   }
   inject_symbol(us, sem, name, kind, declNode,
@@ -612,17 +629,19 @@ earliest_location(const ::bucle::ast::BaseASTNode& node) {
 // canonical order, followed by an optional `initialization:` then an optional
 // `finalization:` block (each at most once); bare top-level statements are a
 // semantic error. Populates unitInitSet/unitFinalSet from block presence.
-// `positioned` places each diagnostic on the offending declaration instead of at
-// the file's start. It is legal ONLY when declHead belongs to the file the
-// compile engine will render the caret against — i.e. the root file. SemDiagnostic
-// carries no file path, so the engine indexes the *primary input's* source lines
-// by loc.line; using an imported module's line numbers there would print a line
-// from the wrong file. The importer path therefore stays unpositioned, where the
-// default 1:1 lands on the `import` that pulled the module in.
+//
+// BUCHAR/3-9: always positioned on the offending declaration. This used to be
+// conditional. A diagnostic was rendered against the primary input whatever file
+// its location came from, so an imported module's line numbers printed lines
+// from the WRONG file, and the importer path had to surrender its positions for
+// the 1:1 default - which is the `import` only when the file happens to open
+// with one, a header comment being enough to put the caret under prose. A
+// location now carries a `fileId` the printer resolves through the compile-wide
+// `bucle::lex` registry, so a module's own position is honest and there is
+// nothing left to condition on.
 bool validate_module_structure(const std::string&               moduleName,
                                  const ::bucle::ast::BaseASTNode* declHead,
-                                 ::bucle::sem::Context&           sem,
-                                 bool                             positioned) {
+                                 ::bucle::sem::Context&           sem) {
   enum class Stage { Declarations, Initialization, Finalization };
   Stage stage = Stage::Declarations;
   bool sawModuleDecl = false;
@@ -630,8 +649,8 @@ bool validate_module_structure(const std::string&               moduleName,
   bool first = true;
 
   auto report = [&](const ::bucle::ast::BaseASTNode* at, std::string message) {
-    sem.errors.push_back({(positioned && at) ? earliest_location(*at)
-                                             : ::bucle::lex::SourceLocation{},
+    sem.errors.push_back({at ? earliest_location(*at)
+                             : ::bucle::lex::SourceLocation{},
                           1, std::move(message)});
     ok = false;
   };
@@ -890,14 +909,23 @@ void analyse_retained_module(::bucle::ast::BaseASTNode& moduleRoot,
   if (sem.errors.size() > errorsBefore) sem.errors.resize(errorsBefore);
 }
 
+// `importedAt` is the `import` declaration that asked for this module, used to
+// position the diagnostics that have no node of their own to point at: a module
+// that does not exist, one that fails to parse, and a cycle. The file naming it
+// is the honest place for those, and because a location now carries its own
+// `fileId`, a nested `import` correctly reports against the MODULE that wrote
+// it rather than against the program at the root of the walk.
 void resolve_module(const std::string&               name,
                      ::bucle::sem::Context&           sem,
                      std::unordered_set<std::string>& inProgress,
-                     std::unordered_set<std::string>& resolved) {
+                     std::unordered_set<std::string>& resolved,
+                     const ::bucle::ast::BaseASTNode* importedAt) {
+  const ::bucle::lex::SourceLocation importLoc =
+      importedAt ? earliest_location(*importedAt) : ::bucle::lex::SourceLocation{};
+
   if (resolved.count(name)) return;
   if (inProgress.count(name)) {
-    sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
-                          "circular dependency: " + name});
+    sem.errors.push_back({importLoc, 1, "circular dependency: " + name});
     return;
   }
   inProgress.insert(name);
@@ -910,8 +938,7 @@ void resolve_module(const std::string&               name,
   if (!fs::exists(file)) file = stdlibDir / (name + ".bu");
 
   if (!fs::exists(file)) {
-    sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
-                          "module not found: " + name});
+    sem.errors.push_back({importLoc, 1, "module not found: " + name});
     inProgress.erase(name);
     resolved.insert(name);
     return;
@@ -919,7 +946,7 @@ void resolve_module(const std::string&               name,
 
   auto provider = ::bucle::lang::ProviderRegistry::instance().make("buchar");
   if (!provider) {
-    sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
+    sem.errors.push_back({importLoc, 1,
                           "buchar provider unavailable while resolving module: " + name});
     inProgress.erase(name);
     return;
@@ -928,8 +955,7 @@ void resolve_module(const std::string&               name,
   const auto& spec = provider->lexer_spec();
   std::unique_ptr<::bucle::ast::BaseASTNode> moduleRoot;
   if (!provider->parse_file_with_spec(file.string(), moduleRoot, spec) || !moduleRoot) {
-    sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
-                          "failed to parse module: " + name});
+    sem.errors.push_back({importLoc, 1, "failed to parse module: " + name});
     inProgress.erase(name);
     resolved.insert(name);
     return;
@@ -937,19 +963,19 @@ void resolve_module(const std::string&               name,
 
   const auto* declHead = get_child(*moduleRoot, "DECLS");
 
-  // Unpositioned: these nodes come from `file`, but the compile engine renders
-  // the caret against the primary input, and SemDiagnostic carries no path.
-  if (!validate_module_structure(name, declHead, sem, /*positioned=*/false)) {
+  // Positioned: these nodes come from `file` and carry its fileId, which the
+  // printer resolves - so each diagnostic lands in the module's own text.
+  if (!validate_module_structure(name, declHead, sem)) {
     inProgress.erase(name);
     resolved.insert(name);
     return;
   }
 
   // Recurse into transitive imports first (DFS order, mirrors PASCALLI).
-  std::vector<std::string> subNames;
-  collect_uses_names(declHead, subNames);
-  for (const auto& sub : subNames)
-    resolve_module(sub, sem, inProgress, resolved);
+  std::vector<const ::bucle::ast::BaseASTNode*> subImports;
+  collect_uses_decls(declHead, subImports);
+  for (const auto* sub : subImports)
+    resolve_module(uses_module_name(*sub), sem, inProgress, resolved, sub);
 
   ::bucle::sem::Scope* us = sem.createScope(::bucle::sem::ScopeKind::Unit, nullptr);
   extract_decls_from_seq(declHead, us, sem, name);
@@ -1000,21 +1026,19 @@ bool ModuleResolutionPass::run(::bucle::ast::BaseASTNode& root,
     if (node_is(*firstItem, "ModuleDeclarationASTNode")) {
       std::string declaredName;
       firstItem->getFieldStr("name", declaredName);
-      // Positioned: this AST *is* the primary input, so each diagnostic can
-      // land on the declaration that caused it.
-      validate_module_structure(declaredName, declHead, sem,
-                                /*positioned=*/true);
+      validate_module_structure(declaredName, declHead, sem);
     }
   }
 
-  std::vector<std::string> moduleNames;
-  collect_uses_names(declHead, moduleNames);
-  if (moduleNames.empty()) return true;
+  std::vector<const ::bucle::ast::BaseASTNode*> imports;
+  collect_uses_decls(declHead, imports);
+  if (imports.empty()) return true;
 
   std::unordered_set<std::string> inProgress;
   std::unordered_set<std::string> resolved;
-  for (const auto& name : moduleNames)
-    resolve_module(name, sem, inProgress, resolved);
+  for (const auto* importDecl : imports)
+    resolve_module(uses_module_name(*importDecl), sem, inProgress, resolved,
+                   importDecl);
 
   return true;
 }

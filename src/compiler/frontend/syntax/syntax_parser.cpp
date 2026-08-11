@@ -639,6 +639,12 @@ bool SyntaxParser::parseSyntaxFile(const std::string& fileName) {
 
     // Fresh lexer state for each parse (fixed SYNTAX spec)
     L.resetSpec(spec_);
+    // A grammar is not program source: it never appears in a program diagnostic,
+    // so it takes no identity from the shared file registry. Letting it do so
+    // would shift the ids of the real source in dynamic mode only - where a
+    // grammar is read - and token dumps print `fileId`, so the two compilation
+    // modes would disagree.
+    L.useIsolatedFileIds();
     if (!fileName.empty()) {
         // setFileName returns true on success
         if (!L.setFileName(fileName)) {
