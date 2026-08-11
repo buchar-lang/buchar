@@ -301,6 +301,10 @@ static bool pascalli_resolve_types_process(
       ::bucle::sem::ops::impl_sem_set_type_from_scalar_field(_s, "tname");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
   }
+  // rule: fixed_string_type_specification
+  if (nmatch(node, "FixedStringTypeASTNode")) {
+      hook_resolve_fixed_string_type(_s);
+  }
   // rule: array_type_specification
   if (nmatch(node, "ArrayTypeSpecificationASTNode")) {
       ::bucle::sem::ops::impl_sem_resolve_array_type_spec(_s, "LOW", "HIGH", "ELEMENT_TYPE");
@@ -449,6 +453,7 @@ static bool pascalli_resolve_types_process(
       ::bucle::sem::ops::impl_sem_set_type_from_builtin_call_table(_s, "builtinReturnTypes", "ARGUMENTS");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
       ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGUMENTS", "ITEM");
+      hook_validate_fixed_string_call(_s);
   }
   // rule: procedure_call_statement_type
   if (nmatch(node, "ProcedureCallStatementASTNode")) {
@@ -456,11 +461,13 @@ static bool pascalli_resolve_types_process(
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
       ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGUMENTS", "ITEM");
       ::bucle::sem::ops::impl_sem_validate_callee_is_procedure(_s, "CALLEE");
+      hook_validate_fixed_string_call(_s);
   }
   // rule: assignment_lhs_mutability
   if (nmatch(node, "AssignmentStatementASTNode")) {
       ::bucle::sem::ops::impl_sem_validate_assignment_lhs(_s, "LHS");
       ::bucle::sem::ops::impl_sem_validate_assignment_types(_s, "LHS", "RHS");
+      hook_validate_fixed_string_assignment(_s);
   }
   return true;
 }

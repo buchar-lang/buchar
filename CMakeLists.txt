@@ -354,6 +354,7 @@ add_library(bucle::sem ALIAS bucle_sem)
 
 # ---- runtime helpers ----
 add_library(bucle_runtime STATIC
+  ${BUCLE_SRC_DIR}/compiler/backend/runtime/fixed_string_runtime.cpp
   ${BUCLE_SRC_DIR}/compiler/backend/runtime/llvm_runtime.cpp
 )
 target_include_directories(bucle_runtime PUBLIC ${BUCLE_INCLUDE_DIR} ${LLVM_INCLUDE_DIRS})

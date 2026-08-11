@@ -1,0 +1,28 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = const.cstr "unit"
+      %2 = const.i64 4
+      %3 = call ptr @pascal_string_from_literal(%1, %2)
+      %4 = op.ptr()
+      %5 = const.i64 12
+      %6 = const.cstr "unit"
+      %7 = const.i64 4
+      call void @pascal_fixed_string_init_literal(%4, %5, %6, %7)
+      call void @write_fixed_cstr(%4)
+      call void @write_newline()
+      %8 = const.i64 0
+      ret.i32 %8
+  }
+  func pascal_strings_init(): void {
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func pascal_fixed_string_init_literal(): void {
+  }
+  func write_fixed_cstr(): void {
+  }
+  func write_newline(): void {
+  }
+}

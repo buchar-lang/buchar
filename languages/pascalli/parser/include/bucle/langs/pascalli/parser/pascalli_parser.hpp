@@ -175,6 +175,7 @@ private:
   int parse_dispose_statement();
   int parse_compound_statement_end_forking();
   int parse_compound_stmt_continuation();
+  int parse_string_capacity_opt();
   int parse_record_type_spec();
   int parse_enum_type_spec();
   int parse_subrange_type_spec();

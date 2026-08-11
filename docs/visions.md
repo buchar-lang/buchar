@@ -141,6 +141,19 @@ aliased out of the callee frame.
 
 ### Shared string representation — BucleString
 
+The fixed-capacity substrate is shared independently of that deferred ARC
+representation decision. A fixed string is an inline capacity-bounded value;
+its checked copy, fixed/ARC view algorithms, mutation, and capacity trap are
+language-neutral. BUCLE therefore owns one parameterized LLVM materializer for
+those operations, while each language supplies every runtime symbol name and
+its ARC adapters. This avoids duplicating BUCHAR's algorithms in PASCALLI
+without placing a language name or ARC policy in core.
+
+This boundary is deliberately narrower than a common heap-string type. The
+fixed-string substrate can be shared now because its representation and
+operations are already common; the ARC descriptor layout and ownership model
+remain language-owned until the B1 decision establishes a shared contract.
+
 PASCALLI uses `PascalString { i64 len, i64 cap, i8* data }` as its ARC-managed heap
 string. BUCHAR uses `BucharString` with an identical layout but independently defined
 in its own runtime file, satisfying LA1 and LA4 as an interim measure. When the B1

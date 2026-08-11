@@ -735,7 +735,13 @@ void emit_lower_step_body(std::ostringstream& os,
          << ::bucle::gen::cxx_string_literal(v.get<std::string>()) << "}";
       firstSVF = false;
     }
-    os << "});\n";
+    os << "}";
+    if (A.contains("preferStringViews")) {
+      os << ", " << ::bucle::gen::cxx_string_literal(A.value("intToStrFn", ""))
+         << ", " << ::bucle::gen::cxx_string_literal(A.value("floatToStrFn", ""))
+         << ", " << (A.value("preferStringViews", true) ? "true" : "false");
+    }
+    os << ");\n";
     return;
   }
 
@@ -755,6 +761,10 @@ void emit_lower_step_body(std::ostringstream& os,
     }
     os << "}";
     emit_pure_fns_argument(os, I, pureFns);
+    if (A.contains("preferStringViews")) {
+      if (!pureFns.is_array() || pureFns.empty()) os << ", {}";
+      os << ", " << (A.value("preferStringViews", true) ? "true" : "false");
+    }
     os << ");\n";
     return;
   }
@@ -829,7 +839,10 @@ void emit_lower_step_body(std::ostringstream& os,
          << ::bucle::gen::cxx_string_literal(v.get<std::string>()) << "}";
       firstBF = false;
     }
-    os << "});\n";
+    os << "}";
+    if (A.contains("preferStringViews"))
+      os << ", " << (A.value("preferStringViews", true) ? "true" : "false");
+    os << ");\n";
     return;
   }
 
@@ -948,7 +961,8 @@ void emit_lower_step_body(std::ostringstream& os,
        << ::bucle::gen::cxx_string_literal(A.value("identField",      "IDENT"))          << ", "
        << ::bucle::gen::cxx_string_literal(A.value("parametersField", "PARAMETERS"))     << ", "
        << ::bucle::gen::cxx_string_literal(A.value("implField",       "IMPLEMENTATION")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("returnTypeField", "")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("returnTypeField", "")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("fixedCopyFn",     "")) << ");\n";
     return;
   }
 

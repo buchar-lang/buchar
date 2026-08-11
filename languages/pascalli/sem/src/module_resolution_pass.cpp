@@ -18,6 +18,7 @@
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 #include <bucle/compiler/frontend/lang/provider_registry.hpp>
 
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -316,6 +317,15 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
     return ::bucle::sem::helpers::ensureSetType(sem, elemTy, low, high);
   }
 
+  if (node_is(*typeNode, "FixedStringTypeASTNode")) {
+    const auto* capacityNode = get_child(*typeNode, "CAPACITY");
+    std::int64_t capacity = 0;
+    if (!::bucle::sem::helpers::evaluateIntegerConstant(
+            capacityNode, sem, capacity))
+      return nullptr;
+    return ::bucle::sem::helpers::ensureFixedStringType(sem, capacity);
+  }
+
   // 5-11c G5: procedural type spec — `procedure(...)` / `function(...): T`. Build a
   // Procedure/Function Type* (a function pointer) so a fn-ptr-typed cross-unit `var`
   // and an imported higher-order routine's function-typed parameter materialise.
@@ -526,7 +536,7 @@ static bool is_unit_var_storable(const ::bucle::sem::Type* t) {
     case K::Function: case K::Procedure:
     // ARC-owning unit vars: a `String` is an `i8*` ARC heap pointer. It backs a
     // null-init global and is released once at `<unit>_final` (generic core path).
-    case K::String:
+    case K::String: case K::FixedString:
       return true;
     default:
       return false;  // Error and not-yet-supported kinds

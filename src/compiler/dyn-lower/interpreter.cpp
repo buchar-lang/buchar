@@ -294,7 +294,10 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
       args.value("rhsField",        "RHS"),
       args.value("stringConcatFn",  ""),
       args.value("stringEqFn",      ""),
-      stringViewFns);
+      stringViewFns,
+      args.value("intToStrFn", ""),
+      args.value("floatToStrFn", ""),
+      args.value("preferStringViews", true));
     return true;
   }
 
@@ -311,7 +314,8 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
       args.value("calleeField",    "CALLEE"),
       args.value("argumentsField", "ARGUMENTS"),
       builtinFns,
-      pureFns);
+      pureFns,
+      args.value("preferStringViews", true));
     return true;
   }
 
@@ -357,7 +361,8 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
       writeFns,
       args.value("newlineFn", ""),
       readFns,
-      builtinFns);
+      builtinFns,
+      args.value("preferStringViews", true));
     return true;
   }
 
@@ -466,7 +471,8 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
       args.value("identField",      "IDENT"),
       args.value("parametersField", "PARAMETERS"),
       args.value("implField",       "IMPLEMENTATION"),
-      args.value("returnTypeField", ""));
+      args.value("returnTypeField", ""),
+      args.value("fixedCopyFn",     ""));
     return true;
   }
 

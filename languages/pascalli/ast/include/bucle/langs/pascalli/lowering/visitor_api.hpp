@@ -50,6 +50,7 @@ class GotoStatementASTNode;
 class NewStmtASTNode;
 class DisposeStmtASTNode;
 class TypeSpecificationItemASTNode;
+class FixedStringTypeASTNode;
 class ArrayTypeSpecificationASTNode;
 class TypeAliasDeclarationItemASTNode;
 class TypeAliasDeclarationBlockASTNode;
@@ -111,6 +112,7 @@ struct IPascalliVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::pascalli::ast::NewStmtASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::DisposeStmtASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::TypeSpecificationItemASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::pascalli::ast::FixedStringTypeASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::ArrayTypeSpecificationASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::TypeAliasDeclarationItemASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::TypeAliasDeclarationBlockASTNode&) = 0;

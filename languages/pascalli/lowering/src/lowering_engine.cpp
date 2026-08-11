@@ -131,7 +131,7 @@ public:
   }
 
   void exec_ProcedureDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_routine_decl(C_, node, "Procedure", "IDENT", "PARAMETERS", "IMPLEMENTATION", "");
+    ::bucle::lower::ops::impl_lower_routine_decl(C_, node, "Procedure", "IDENT", "PARAMETERS", "IMPLEMENTATION", "", "pascal_fixed_string_copy");
   }
 
   void exec_AddressOfASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -152,16 +152,16 @@ public:
 
   void exec_FunctionCallASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_emit_call(C_, node, "CALLEE", "ARGUMENTS",
-        {{"Abs", "pascal_abs_i64"}, {"AbsReal", "pascal_abs_f64"}, {"Concat", "pascal_string_concat"}, {"Copy", "pascal_string_copy"}, {"Delete", "pascal_string_delete"}, {"Insert", "pascal_string_insert"}, {"Length", "pascal_string_length"}, {"Ord", "pascal_ord_bool"}, {"Pos", "pascal_string_pos"}, {"Round", "pascal_round"}, {"Sqrt", "pascal_sqrt"}, {"Trunc", "pascal_trunc"}});
+        {{"Abs", "pascal_abs_i64"}, {"AbsReal", "pascal_abs_f64"}, {"ArcCapacity", "pascal_string_ref_capacity"}, {"ArcData", "pascal_string_view_data"}, {"ArcFromLiteral", "pascal_string_from_literal"}, {"ArcLength", "pascal_string_view_length"}, {"ArcLengthAddress", "pascal_string_ref_length_address"}, {"Concat", "pascal_string_concat"}, {"Copy", "pascal_string_copy"}, {"Delete", "pascal_string_delete"}, {"FixedCopy", "pascal_fixed_string_copy"}, {"FixedData", "pascal_fixed_string_view_data"}, {"FixedDelete", "pascal_fixed_string_ref_delete"}, {"FixedFromArc", "pascal_fixed_string_from_arc"}, {"FixedInitLiteral", "pascal_fixed_string_init_literal"}, {"FixedInsert", "pascal_fixed_string_ref_insert"}, {"FixedLength", "pascal_fixed_string_view_length"}, {"FixedLengthAddress", "pascal_fixed_string_ref_length_address"}, {"FixedToArc", "pascal_fixed_string_to_arc"}, {"Insert", "pascal_string_insert"}, {"Length", "pascal_string_length"}, {"Ord", "pascal_ord_bool"}, {"Pos", "pascal_string_pos"}, {"Round", "pascal_round"}, {"Sqrt", "pascal_sqrt"}, {"Trunc", "pascal_trunc"}, {"ViewConcat", "pascal_string_view_concat"}, {"ViewCopy", "pascal_string_view_copy"}, {"ViewPos", "pascal_string_view_pos"}}, {}, false);
   }
 
   void exec_AssignmentStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_assign(C_, node, "LHS", "RHS", "pascal_set_fill_range");
+    ::bucle::lower::ops::impl_lower_assign(C_, node, "LHS", "RHS", "pascal_set_fill_range", "pascal_fixed_string_init_literal", "pascal_fixed_string_copy", "pascal_fixed_string_from_arc", "pascal_fixed_string_to_arc");
   }
 
   void exec_BinaryOperatorASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_emit_binary_op(C_, node, "oper", "LHS", "RHS", "", "pascal_string_eq",
-        {});
+        {{"ArcData", "pascal_string_view_data"}, {"ArcFromLiteral", "pascal_string_from_literal"}, {"ArcLength", "pascal_string_view_length"}, {"Concat", "pascal_string_view_concat"}, {"Equal", "pascal_string_view_equal"}, {"FixedData", "pascal_fixed_string_view_data"}, {"FixedLength", "pascal_fixed_string_view_length"}}, "", "", false);
   }
 
   void exec_WhileStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -177,7 +177,7 @@ public:
   }
 
   void exec_FunctionDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_routine_decl(C_, node, "Function", "IDENT", "PARAMETERS", "IMPLEMENTATION", "RETURNTYPE");
+    ::bucle::lower::ops::impl_lower_routine_decl(C_, node, "Function", "IDENT", "PARAMETERS", "IMPLEMENTATION", "RETURNTYPE", "pascal_fixed_string_copy");
   }
 
   void exec_BooleanASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -241,10 +241,10 @@ public:
 
   void exec_ProcedureCallStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_lower_call_stmt(C_, node, "CALLEE", "ARGUMENTS",
-        {{"boolean", "write_bool"}, {"byte", "write_i64"}, {"cardinal", "write_i64"}, {"char", "write_char_i64"}, {"integer", "write_i64"}, {"longword", "write_i64"}, {"real", "write_f64"}, {"shortint", "write_i64"}, {"string", "write_cstr"}, {"subrange", "write_i64"}, {"word", "write_i64"}},
+        {{"boolean", "write_bool"}, {"byte", "write_i64"}, {"cardinal", "write_i64"}, {"char", "write_char_i64"}, {"fixed-string", "write_fixed_cstr"}, {"integer", "write_i64"}, {"longword", "write_i64"}, {"real", "write_f64"}, {"shortint", "write_i64"}, {"string", "write_cstr"}, {"subrange", "write_i64"}, {"word", "write_i64"}},
         "write_newline",
-        {{"integer", "read_i64"}, {"real", "read_f64"}, {"string", "read_line"}},
-        {{"Delete", "pascal_string_delete"}, {"Insert", "pascal_string_insert"}});
+        {{"fixed-string", "read_line"}, {"integer", "read_i64"}, {"real", "read_f64"}, {"string", "read_line"}},
+        {{"ArcCapacity", "pascal_string_ref_capacity"}, {"ArcData", "pascal_string_view_data"}, {"ArcLength", "pascal_string_view_length"}, {"ArcLengthAddress", "pascal_string_ref_length_address"}, {"Delete", "pascal_string_delete"}, {"FixedCopy", "pascal_fixed_string_copy"}, {"FixedData", "pascal_fixed_string_view_data"}, {"FixedDelete", "pascal_fixed_string_ref_delete"}, {"FixedFromArc", "pascal_fixed_string_from_arc"}, {"FixedInitLiteral", "pascal_fixed_string_init_literal"}, {"FixedInsert", "pascal_fixed_string_ref_insert"}, {"FixedLength", "pascal_fixed_string_view_length"}, {"FixedLengthAddress", "pascal_fixed_string_ref_length_address"}, {"FixedToArc", "pascal_fixed_string_to_arc"}, {"Insert", "pascal_string_insert"}, {"ViewConcat", "pascal_string_view_concat"}, {"ViewCopy", "pascal_string_view_copy"}, {"ViewPos", "pascal_string_view_pos"}}, false);
   }
 
   void exec_RepeatStatementASTNode(const ::bucle::ast::BaseASTNode& node) {

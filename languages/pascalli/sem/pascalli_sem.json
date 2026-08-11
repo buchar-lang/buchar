@@ -1285,6 +1285,28 @@
           "control": "continue"
         },
         {
+          "name": "fixed_string_type_specification",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "FixedStringTypeASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_resolve_fixed_string_type"
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
           "name": "array_type_specification",
           "match": {
             "all": [
@@ -2249,6 +2271,10 @@
                 "calleeField": "CALLEE",
                 "argumentsField": "ARGUMENTS"
               }
+            },
+            {
+              "op": "hook_call",
+              "args": { "fn": "hook_validate_fixed_string_call" }
             }
           ],
           "control": "continue"
@@ -2302,6 +2328,10 @@
               "args": {
                 "calleeField": "CALLEE"
               }
+            },
+            {
+              "op": "hook_call",
+              "args": { "fn": "hook_validate_fixed_string_call" }
             }
           ],
           "control": "continue"
@@ -2331,6 +2361,10 @@
                 "lhsField": "LHS",
                 "rhsField": "RHS"
               }
+            },
+            {
+              "op": "hook_call",
+              "args": { "fn": "hook_validate_fixed_string_assignment" }
             }
           ],
           "control": "continue"
