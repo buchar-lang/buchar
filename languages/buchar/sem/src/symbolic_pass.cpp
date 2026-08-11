@@ -6,6 +6,7 @@
 
 #include <bucle/langs/buchar/symbolic/symbolic_pass.hpp>
 
+#include <bucle/langs/buchar/symbolic/symbolic_dim.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_integral.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_match.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_ops.hpp>
@@ -641,6 +642,15 @@ TermPtr runDerive(const BaseASTNode& at, const std::string& name,
     for (const BaseASTNode* link = decl.body(); link; link = childOf(*link, "NEXT")) {
         const BaseASTNode* item = childOf(*link, "ITEM");
         if (!item) continue;
+        // An `Effect` operator standing as a body item (BUCHAR/3-2O `@dimcheck`)
+        // binds nothing, so the fold skips it. Usually it is already gone — the
+        // rewrite walk evaluates and erases it when it reaches the declaration —
+        // but a call site written ABOVE the declaration replays the recipe before
+        // the walk has been there, and reading the body then must not trip over
+        // an item that is not a binding. Skipping is right rather than lenient:
+        // the walk owns evaluating it, exactly once, and doing it again per call
+        // site is precisely what the operator must not do.
+        if (isNodeType(*item, "SymbolicASTNode")) continue;
         if (!isNodeType(*item, "ExpressionDeclASTNode")) {
             // The grammar admits a group binding here (one `derive` destructuring
             // another's outputs). Refused rather than skipped: skipping would leave
@@ -3091,6 +3101,664 @@ Eval readSolveUnknowns(const BaseASTNode& symNode, VM& C, Env& env,
     return Eval::Ok;
 }
 
+// ── `@dimcheck`: dimensional checking of a `derive` body (BUCHAR/3-2O) ───────
+//
+// A SECOND INTERPRETER over a recipe's body, beside `runDerive`'s value one and
+// sharing its binding fold under a swapped abstract domain. A dimension here is
+// a vector of rational exponents over a basis of the recipe's OWN formals — no
+// unit system, no `using SYSTEM:`, no entry in `sem.dimVectors`, which is just
+// as well because `collect_decls` has not run yet and that map is empty.
+//
+// WHY IT CANNOT RUN THE RECIPE AND INSPECT THE ANSWER. The cheap design — bind
+// the formals to fresh symbols, call `runDerive`, read the dimensions off the
+// output terms — collapses on the case the phase exists for. `differentiate`'s
+// `onSym` returns 0 for every symbol but the variable, so at definition time
+// `expr conj = @d[wrt = x](U);` evaluates to 0 and there is nothing left to
+// check. The rules below are therefore structural: `dim(@d[wrt = x](F))` is
+// `dim(F) - dim(x)` because that is what differentiation does to a dimension,
+// whatever the derivative turns out to be.
+//
+// WHY THE BRACKET IS NOT DECORATION. A recipe's body does not contain the
+// relations among its formals — `expr transformed = p * x - U;` is correct
+// physics precisely when `dim(p) + dim(x) == dim(U)`, and nothing in the text
+// says so. Those relations are the author's to state, and the bracket is where.
+// Collected automatically instead: every formal and every body-bound `expr`
+// name becomes a generator, and every additive site becomes a REQUIREMENT.
+// Checking is then membership — does this requirement follow from the stated
+// axioms — which is `DimRelations::reduce` and nothing cleverer.
+
+// The dimension of one expression. A listing has one per element, because `@d`
+// over a listing of variables is a gradient and its parts do not share a
+// dimension.
+struct DimValue {
+    bool isListing = false;
+    DimVector vec;                  // when !isListing
+    std::vector<DimValue> parts;    // when isListing
+};
+
+DimValue dimScalar(DimVector v) { DimValue d; d.vec = std::move(v); return d; }
+DimValue dimNone() { return DimValue{}; }   // dimensionless
+
+// What the walk carries. `bound` starts as the formals-as-generators map and
+// grows one entry per body binding, exactly as `Env::subst` does for values.
+struct DimEnv {
+    std::map<std::string, DimValue> bound;
+    const DeclScope* scope = nullptr;
+    // Recipes currently being checked, so a recursive `derive` is reported
+    // rather than expanded forever. Mirrors `Env::inlining`.
+    std::vector<std::string> inlining;
+};
+
+// Everything one `@dimcheck` invocation accumulates.
+struct DimCheck {
+    // The axioms the programmer stated, plus every requirement already reported.
+    // A reported requirement is ADDED so the rest of the body is still checked
+    // against a consistent picture instead of cascading the same discrepancy
+    // through every later binding.
+    DimRelations known;
+    // Requirements the body imposed, in encounter order, for the discovery form.
+    std::vector<std::string> derived;
+    // Set when the bracket was empty: report rather than reject.
+    bool discovery = false;
+    bool failed = false;
+};
+
+DimValue dimOfAst(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K);
+
+// A compile-time rational exponent. Deliberately syntactic, as `readCountLiteral`
+// is and for its reason: constant folding is a typed-stage capability and this
+// stage does not have one.
+//
+// The denominator search is bounded at 24 because an exponent outside that range
+// is not a physical dimension anyone writes, and an unbounded search would turn
+// a typo into a plausible-looking fraction.
+bool readRationalExponent(const BaseASTNode& n, VM& C, ::bucle::sem::Rational& out) {
+    double v = 0.0;
+    if (isNodeType(n, "NumberLiteralASTNode")) {
+        n.getField("value", v);
+    } else if (isNodeType(n, "UnaryOpASTNode") && scalarOf(n, "op") == "-") {
+        const BaseASTNode* inner = childOf(n, "OPERAND");
+        if (!inner || !isNodeType(*inner, "NumberLiteralASTNode")) return false;
+        inner->getField("value", v);
+        v = -v;
+    } else {
+        return false;
+    }
+    for (int den = 1; den <= 24; ++den) {
+        const double scaled = v * den;
+        const double rounded = std::floor(scaled + 0.5);
+        if (std::fabs(scaled - rounded) < 1e-9) {
+            out = ::bucle::sem::Rational(static_cast<int>(rounded), den);
+            return true;
+        }
+    }
+    (void)C;
+    return false;
+}
+
+// Require two dimensions to be equal. The residual is the whole diagnostic: it
+// names what is missing in the spelling the programmer would paste back.
+void requireEqual(const BaseASTNode& at, const DimValue& a, const DimValue& b,
+                  const std::string& what, VM& C, DimCheck& K) {
+    if (a.isListing || b.isListing) return;   // handled elementwise by the caller
+    const DimVector residual = K.known.reduce(dimDiv(a.vec, b.vec));
+    if (residual.empty()) return;
+
+    // Once stated, assume it. Reporting the same discrepancy at every later
+    // binding that inherits it would bury the one place it originates.
+    K.known.add(residual);
+    const std::string relation = dimStrFormal(residual) + " == dimensionless";
+
+    if (K.discovery) {
+        K.derived.push_back(relation);
+        return;
+    }
+    // The residual is reported rather than the raw requirement, because what a
+    // reader needs is how far off the two sides are AFTER their own relations
+    // are taken into account — `1 / dim(x)^2` points straight at a `p / x` that
+    // should have been `p * x`. Advising them to declare that residual
+    // dimensionless would usually be nonsense, so the repair is named as the
+    // choice it actually is.
+    K.failed = true;
+    C.error(at, "the operands of " + what + " must have the same dimension, and "
+                "that does not follow from the stated relations: they differ by " +
+                dimStrFormal(residual) +
+                ". Either a relation is missing from '@dimcheck', or the body is "
+                "wrong");
+}
+
+// Require a dimensionless operand — a transcendental's argument, an exponent.
+void requireDimensionless(const BaseASTNode& at, const DimValue& d,
+                          const std::string& what, VM& C, DimCheck& K) {
+    if (d.isListing) return;
+    const DimVector residual = K.known.reduce(d.vec);
+    if (residual.empty()) return;
+    K.known.add(residual);
+    const std::string relation = dimStrFormal(residual) + " == dimensionless";
+    if (K.discovery) { K.derived.push_back(relation); return; }
+    K.failed = true;
+    C.error(at, what + " must be dimensionless, and that does not follow from "
+                "the stated relations: it carries " + dimStrFormal(residual) +
+                ". Either a relation is missing from '@dimcheck', or the body is "
+                "wrong");
+}
+
+// Fold a recipe's or an `expr`'s body in the dimension domain, with the formals
+// bound to the argument dimensions. One function for both, because the only
+// difference is that a `derive` names which bindings it exports.
+bool dimOfBody(const BaseASTNode& at, const std::string& name,
+               const BaseASTNode* body, const std::vector<std::string>& formals,
+               const std::vector<std::string>& outputs, const DeclScope* declScope,
+               const std::vector<DimValue>& args, VM& C, DimEnv& env, DimCheck& K,
+               std::vector<DimValue>& produced);
+
+// The `@` operators, in the dimension domain.
+//
+// Most are the identity: a rewriting operator returns a different spelling of
+// the same quantity, so it cannot change a dimension. The ones that DO change
+// one are the calculus and selection operators, and each is a one-line rule.
+// An operator with no rule declines rather than passing, because silence in a
+// checker is a false OK.
+bool dimOfSymbolic(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K,
+                   DimValue& out) {
+    const std::string op = scalarOf(n, "operation_name");
+    const std::vector<const BaseASTNode*> operands = readOperands(n);
+    if (operands.empty()) return false;
+
+    const OperatorSig* sig = findOperator(op);
+    if (!sig) return false;
+
+    // Dimension-transparent: a different spelling of the same quantity.
+    if (op == "simplify" || op == "expand" || op == "canonical" ||
+        op == "factor" || op == "together" || op == "collect" ||
+        op == "substitute" || op == "init" || op == "eval") {
+        out = dimOfAst(*operands.front(), C, env, K);
+        return true;
+    }
+
+    // `@length` counts elements; `@text`/`@latex` render. All three yield
+    // something with no dimension at all.
+    if (op == "length" || op == "text" || op == "latex") {
+        out = dimNone();
+        return true;
+    }
+
+    if (op == "d") {
+        DimValue base = dimOfAst(*operands.front(), C, env, K);
+        // The variable comes from the positional slot (`@d[x]`, a name) or from
+        // `wrt` (an expression). Each order of differentiation subtracts it once,
+        // which is what makes `@d[x:2]` divide by the square.
+        const std::vector<ParamBinding> positional = readPositionalParams(n, *sig);
+        if (const BaseASTNode* wrt = namedParamValue(n, "wrt")) {
+            const DimValue v = dimOfAst(*wrt, C, env, K);
+            if (v.isListing) {
+                // A listing of variables makes it the gradient: one component
+                // per variable, each with that variable's dimension divided out.
+                DimValue g;
+                g.isListing = true;
+                for (const DimValue& part : v.parts)
+                    g.parts.push_back(dimScalar(dimDiv(base.vec, part.vec)));
+                out = g;
+                return true;
+            }
+            out = dimScalar(dimDiv(base.vec, v.vec));
+            return true;
+        }
+        DimVector acc = base.vec;
+        for (const ParamBinding& p : positional) {
+            int order = 1;
+            if (!readColonCount(p, n, C, "d", "differentiation order", order))
+                return false;
+            const auto it = env.bound.find(p.key);
+            const DimVector var = (it != env.bound.end()) ? it->second.vec
+                                                          : DimVector{{p.key, ::bucle::sem::Rational(1)}};
+            acc = dimDiv(acc, dimPow(var, ::bucle::sem::Rational(order)));
+        }
+        out = dimScalar(acc);
+        return true;
+    }
+
+    if (op == "integrate") {
+        DimVector acc = dimOfAst(*operands.front(), C, env, K).vec;
+        for (const ParamBinding& p : readPositionalParams(n, *sig)) {
+            const auto it = env.bound.find(p.key);
+            const DimVector var = (it != env.bound.end()) ? it->second.vec
+                                                          : DimVector{{p.key, ::bucle::sem::Rational(1)}};
+            // A bound must match what is integrated over, or the integral is
+            // between two incomparable places.
+            if (p.value) {
+                const DimValue lo = dimOfAst(*p.value, C, env, K);
+                requireEqual(n, lo, dimScalar(var), "an '@integrate' bound", C, K);
+            }
+            if (p.upper) {
+                const DimValue hi = dimOfAst(*p.upper, C, env, K);
+                requireEqual(n, hi, dimScalar(var), "an '@integrate' bound", C, K);
+            }
+            acc = dimMul(acc, var);
+        }
+        out = dimScalar(acc);
+        return true;
+    }
+
+    // Solving an equation for `x` produces something with `x`'s dimension,
+    // whatever the equation looks like — which is why this rule holds even while
+    // `@solve` itself is stubbed.
+    if (op == "solve") {
+        for (std::size_t i = 0; i < operands.size(); ++i)
+            (void)dimOfAst(*operands[i], C, env, K);
+        const std::vector<ParamBinding> positional = readPositionalParams(n, *sig);
+        if (positional.size() == 1) {
+            const auto it = env.bound.find(positional.front().key);
+            out = (it != env.bound.end())
+                      ? it->second
+                      : dimScalar({{positional.front().key, ::bucle::sem::Rational(1)}});
+            return true;
+        }
+        // A system yields a listing, one component per unknown.
+        DimValue g;
+        g.isListing = true;
+        for (const ParamBinding& p : positional) {
+            const auto it = env.bound.find(p.key);
+            g.parts.push_back(it != env.bound.end()
+                                  ? it->second
+                                  : dimScalar({{p.key, ::bucle::sem::Rational(1)}}));
+        }
+        out = g;
+        return true;
+    }
+
+    // `@select` visits EVERY branch, and the condition none of them. At
+    // definition time the selector formal has no value, so no branch can be
+    // decided — and checking all of them is strictly stronger than what any one
+    // call site would have proved. The branches must agree, since one expression
+    // is what the operator returns.
+    if (op == "select") {
+        const std::size_t count = operands.size();
+        const bool hasDefault = (count % 2u) == 1u;
+        std::vector<DimValue> branches;
+        for (std::size_t i = 1; i < count; i += 2)
+            branches.push_back(dimOfAst(*operands[i], C, env, K));
+        if (hasDefault) branches.push_back(dimOfAst(*operands[count - 1], C, env, K));
+        if (branches.empty()) return false;
+        for (std::size_t i = 1; i < branches.size(); ++i)
+            requireEqual(n, branches[i], branches.front(),
+                         "the branches of '@select'", C, K);
+        out = branches.front();
+        return true;
+    }
+
+    // `@replace(e, pattern == replacement)`: the result is `e`'s, and each rule
+    // must swap something for something of its own dimension.
+    if (op == "replace") {
+        out = dimOfAst(*operands.front(), C, env, K);
+        for (std::size_t i = 1; i < operands.size(); ++i)
+            (void)dimOfAst(*operands[i], C, env, K);
+        return true;
+    }
+
+    // `@numerator`/`@denominator` partition a quotient, so neither has the
+    // dimension of the whole and neither can be derived from it structurally.
+    // They are declined rather than guessed.
+    if (op == "coefficient") {
+        DimVector acc = dimOfAst(*operands.front(), C, env, K).vec;
+        for (const ParamBinding& p : readPositionalParams(n, *sig)) {
+            int power = 1;
+            if (!readColonCount(p, n, C, "coefficient", "power", power)) return false;
+            const auto it = env.bound.find(p.key);
+            const DimVector var = (it != env.bound.end()) ? it->second.vec
+                                                          : DimVector{{p.key, ::bucle::sem::Rational(1)}};
+            acc = dimDiv(acc, dimPow(var, ::bucle::sem::Rational(power)));
+        }
+        out = dimScalar(acc);
+        return true;
+    }
+
+    if (op == "sum") {
+        // Summing does not change a dimension; the index is dimensionless
+        // because it counts.
+        out = dimOfAst(*operands.front(), C, env, K);
+        return true;
+    }
+
+    if (op == "part") {
+        const DimValue base = dimOfAst(*operands.front(), C, env, K);
+        if (!base.isListing || base.parts.empty()) { out = base; return true; }
+        // Which element is a compile-time question this domain does not answer,
+        // so it is sound only when every element agrees — and when they do not,
+        // saying so is better than picking the first.
+        for (std::size_t i = 1; i < base.parts.size(); ++i)
+            if (!dimEq(base.parts[i].vec, base.parts.front().vec)) return false;
+        out = base.parts.front();
+        return true;
+    }
+
+    return false;   // no rule: the caller reports it
+}
+
+DimValue dimOfAst(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K) {
+    const std::string kind = nodeTypeName(n);
+
+    if (kind == "NumberLiteralASTNode") return dimNone();
+
+    if (kind == "IdentifierASTNode") {
+        const std::string name = scalarOf(n, "name");
+        const auto it = env.bound.find(name);
+        if (it != env.bound.end()) return it->second;
+        // Not bound: a free generator of its own. This is the automatic
+        // collection the surface promises — a formal, a body binding, or a name
+        // captured from an enclosing scope all become basis elements without
+        // being declared, and only the RELATIONS between them have to be stated.
+        return dimScalar({{name, ::bucle::sem::Rational(1)}});
+    }
+
+    if (kind == "ListingLiteralASTNode") {
+        DimValue d;
+        d.isListing = true;
+        for (const BaseASTNode* e = childOf(n, "ELEMENTS"); e; e = childOf(*e, "NEXT"))
+            if (const BaseASTNode* item = childOf(*e, "ITEM"))
+                d.parts.push_back(dimOfAst(*item, C, env, K));
+        return d;
+    }
+
+    if (kind == "UnaryOpASTNode") {
+        const BaseASTNode* operand = childOf(n, "OPERAND");
+        return operand ? dimOfAst(*operand, C, env, K) : dimNone();
+    }
+
+    if (kind == "BinaryOpASTNode") {
+        const BaseASTNode* lhsNode = childOf(n, "LHS");
+        const BaseASTNode* rhsNode = childOf(n, "RHS");
+        if (!lhsNode || !rhsNode) return dimNone();
+        const std::string op = scalarOf(n, "op");
+        const DimValue l = dimOfAst(*lhsNode, C, env, K);
+
+        if (op == "^") {
+            // A dimensionless base takes any exponent, including a symbolic one:
+            // `exp(x)^y` is fine and asks nothing of the exponent's value. A
+            // DIMENSIONED base does not — the result's exponents depend on the
+            // number, so it has to be one.
+            const DimValue r = dimOfAst(*rhsNode, C, env, K);
+            requireDimensionless(*rhsNode, r, "an exponent", C, K);
+            if (l.vec.empty()) return dimNone();
+            ::bucle::sem::Rational e;
+            if (!readRationalExponent(*rhsNode, C, e)) {
+                K.failed = true;
+                C.error(n, "raising " + dimStrFormal(l.vec) + " to a power needs "
+                           "the exponent to be a compile-time rational number, "
+                           "because the result's dimension depends on it");
+                return dimNone();
+            }
+            return dimScalar(dimPow(l.vec, e));
+        }
+
+        const DimValue r = dimOfAst(*rhsNode, C, env, K);
+        if (op == "*") return dimScalar(dimMul(l.vec, r.vec));
+        if (op == "/") return dimScalar(dimDiv(l.vec, r.vec));
+        if (op == "+" || op == "-") {
+            requireEqual(n, l, r, "'" + op + "'", C, K);
+            return l;
+        }
+        if (op == "==") {
+            requireEqual(n, l, r, "'=='", C, K);
+            return l;
+        }
+        return dimNone();
+    }
+
+    if (kind == "SubscriptASTNode") {
+        const BaseASTNode* object = childOf(n, "OBJECT");
+        if (!object) return dimNone();
+        DimValue current = dimOfAst(*object, C, env, K);
+        for (const BaseASTNode* s = childOf(n, "INDICES"); s; s = childOf(*s, "NEXT")) {
+            if (!current.isListing || current.parts.empty()) break;
+            // Same rule as `@part`: sound when the elements agree.
+            DimValue first = current.parts.front();
+            for (std::size_t i = 1; i < current.parts.size(); ++i)
+                if (!dimEq(current.parts[i].vec, first.vec)) return dimNone();
+            current = first;
+        }
+        return current;
+    }
+
+    if (kind == "SymbolicASTNode") {
+        DimValue out;
+        if (dimOfSymbolic(n, C, env, K, out)) return out;
+        K.failed = true;
+        C.error(n, "'@" + scalarOf(n, "operation_name") + "' carries no dimension "
+                   "rule, so '@dimcheck' cannot check a body that uses it");
+        return dimNone();
+    }
+
+    if (kind == "CallASTNode") {
+        const BaseASTNode* callee = childOf(n, "CALLEE");
+        if (!callee || !isNodeType(*callee, "IdentifierASTNode")) return dimNone();
+        const std::string name = scalarOf(*callee, "name");
+
+        // Arguments hang off VALUE, not ITEM — an argument link also carries an
+        // optional NAME, which is what makes a call's chain a different shape
+        // from a listing's or a statement list's. Reading the wrong field is
+        // silent: it yields no arguments at all, the formals stay unbound, and
+        // the recipe is then checked against its own formal names instead of the
+        // caller's, which looks like a dimensional error in the callee.
+        std::vector<DimValue> args;
+        std::vector<const BaseASTNode*> argNodes;
+        for (const BaseASTNode* a = childOf(n, "ARGS"); a; a = childOf(*a, "NEXT")) {
+            const BaseASTNode* value = childOf(*a, "VALUE");
+            if (!value) continue;
+            argNodes.push_back(value);
+            args.push_back(dimOfAst(*value, C, env, K));
+        }
+
+        // A recipe calling a recipe, or an `expr`: inline its relations,
+        // instantiated at these argument dimensions. Doing it structurally is
+        // what makes a layered library checkable — a requirement inside the
+        // callee surfaces as a requirement on the caller's axioms.
+        if (const DeriveDecl* dv = lookupDerive(env.scope, name)) {
+            std::vector<DimValue> produced;
+            if (!dimOfBody(n, name, dv->body(), dv->formals, dv->outputs, dv->scope,
+                           args, C, env, K, produced))
+                return dimNone();
+            if (produced.size() == 1) return produced.front();
+            DimValue g;
+            g.isListing = true;
+            g.parts = produced;
+            return g;
+        }
+        bool ambiguous = false;
+        if (const SymbolicDecl* sd = lookupSymbolic(env.scope, name, ambiguous)) {
+            std::vector<DimValue> produced;
+            if (!dimOfBody(n, name, sd->body(), sd->formals, {}, sd->scope,
+                           args, C, env, K, produced))
+                return dimNone();
+            return produced.empty() ? dimNone() : produced.front();
+        }
+
+        if (mathFnsRequiringDimensionless().count(name)) {
+            for (std::size_t i = 0; i < args.size(); ++i)
+                requireDimensionless(*argNodes[i], args[i],
+                                     "the argument of '" + name + "'", C, K);
+            return dimNone();
+        }
+        // `sqrt` halves the exponents, which is the one builtin that transforms
+        // a dimension rather than requiring one.
+        if (name == "sqrt" && args.size() == 1)
+            return dimScalar(dimPow(args.front().vec, ::bucle::sem::Rational(1, 2)));
+        if ((name == "abs" || name == "min" || name == "max") && !args.empty()) {
+            for (std::size_t i = 1; i < args.size(); ++i)
+                requireEqual(n, args[i], args.front(),
+                             "the arguments of '" + name + "'", C, K);
+            return args.front();
+        }
+        // An ordinary runtime function: its result has no dimension this stage
+        // can know, so it becomes a generator named for the call.
+        return dimScalar({{name + "()", ::bucle::sem::Rational(1)}});
+    }
+
+    return dimNone();
+}
+
+bool dimOfBody(const BaseASTNode& at, const std::string& name,
+               const BaseASTNode* body, const std::vector<std::string>& formals,
+               const std::vector<std::string>& outputs, const DeclScope* declScope,
+               const std::vector<DimValue>& args, VM& C, DimEnv& env, DimCheck& K,
+               std::vector<DimValue>& produced) {
+    if (std::find(env.inlining.begin(), env.inlining.end(), name) != env.inlining.end()) {
+        K.failed = true;
+        C.error(at, "'" + name + "' is defined in terms of itself, so '@dimcheck' "
+                    "cannot fold its dimensions");
+        return false;
+    }
+    if (!body) return false;
+    if (!args.empty() && args.size() != formals.size()) {
+        K.failed = true;
+        C.error(at, "'" + name + "' expects " + std::to_string(formals.size()) +
+                    " argument(s), got " + std::to_string(args.size()));
+        return false;
+    }
+
+    // The frame, resolved where the recipe was WRITTEN — `runDerive`'s lexical
+    // rule, for its reason: a caller's names must not capture a recipe's free
+    // symbols, across a module boundary as within one file.
+    DimEnv frame;
+    frame.scope = declScope ? declScope : env.scope;
+    frame.inlining = env.inlining;
+    frame.inlining.push_back(name);
+    for (std::size_t i = 0; i < formals.size(); ++i) {
+        frame.bound[formals[i]] =
+            args.empty() ? dimScalar({{formals[i], ::bucle::sem::Rational(1)}})
+                         : args[i];
+    }
+
+    // A single-expression body (an `expr`) rather than a binding list.
+    if (!isNodeType(*body, "SequenceItemASTNode") && !isNodeType(*body, "StmtItemASTNode")) {
+        produced.push_back(dimOfAst(*body, C, frame, K));
+        return true;
+    }
+
+    std::map<std::string, DimValue> bindings;
+    for (const BaseASTNode* link = body; link; link = childOf(*link, "NEXT")) {
+        const BaseASTNode* item = childOf(*link, "ITEM");
+        if (!item) continue;
+        // `@dimcheck` standing inside the body it checks: skipped, not folded.
+        // It is the request, not part of the recipe.
+        if (isNodeType(*item, "SymbolicASTNode")) continue;
+        if (!isNodeType(*item, "ExpressionDeclASTNode")) continue;
+        const std::string local = declaredName(*item);
+        const BaseASTNode* value = childOf(*item, "BODY");
+        if (local.empty() || !value) continue;
+        const DimValue d = dimOfAst(*value, C, frame, K);
+        frame.bound[local] = d;
+        bindings[local] = d;
+    }
+
+    if (outputs.empty()) {
+        for (const auto& [n2, d] : bindings) { (void)n2; produced.push_back(d); }
+        return true;
+    }
+    for (const std::string& out : outputs) {
+        const auto it = bindings.find(out);
+        if (it == bindings.end()) return false;   // runDerive reports this one
+        produced.push_back(it->second);
+    }
+    return true;
+}
+
+// Read one bracket entry as a relation. `p = U/x` is `dim(p) / (dim(U)/dim(x))`
+// being dimensionless, so it is read as an ordinary expression in the dimension
+// domain and the relation is the quotient of the two sides.
+bool readDimAxiom(const ParamBinding& p, VM& C, DimEnv& env, DimCheck& K,
+                  DimVector& out) {
+    // The slot is `RequireEq`, so `validateSymbolic` has already rejected a bare
+    // key by the time this runs and a null value cannot reach here.
+    if (!p.value) return false;
+    const DimValue rhs = dimOfAst(*p.value, C, env, K);
+    if (rhs.isListing) return false;
+    const auto it = env.bound.find(p.key);
+    const DimVector lhs = (it != env.bound.end())
+                              ? it->second.vec
+                              : DimVector{{p.key, ::bucle::sem::Rational(1)}};
+    out = dimDiv(lhs, rhs.vec);
+    return true;
+}
+
+// The operator itself. Reads the recipe, states the axioms, folds the body, and
+// either reports what is missing or reports what it derived.
+Eval evaluateDimCheck(const BaseASTNode& symNode, const BaseASTNode& operandNode,
+                      VM& C, Env& env, VMResult& out) {
+    if (!isNodeType(operandNode, "IdentifierASTNode")) {
+        C.error(operandNode, "'@dimcheck' takes the name of a 'derive' as its "
+                             "operand: write '@dimcheck[...](Legendre)'");
+        return Eval::Failed;
+    }
+    const std::string name = scalarOf(operandNode, "name");
+    const DeriveDecl* decl = lookupDerive(env.scope, name);
+    if (!decl) {
+        C.error(operandNode, "'@dimcheck' needs a 'derive' to check, and '" +
+                             name + "' is not one here");
+        return Eval::Failed;
+    }
+
+    const OperatorSig* sig = findOperator("dimcheck");
+    if (!sig) return Eval::Failed;
+    const std::vector<ParamBinding> axioms = readPositionalParams(symNode, *sig);
+
+    DimEnv dims;
+    dims.scope = decl->scope ? decl->scope : env.scope;
+    // Every formal is a generator, collected with no declaration. This is what
+    // lets the bracket carry relations alone.
+    for (const std::string& formal : decl->formals)
+        dims.bound[formal] = dimScalar({{formal, ::bucle::sem::Rational(1)}});
+
+    DimCheck K;
+    K.discovery = axioms.empty();
+
+    // The axioms are read in the dimension domain BEFORE the body is folded, so
+    // a requirement is always tested against the full set rather than against
+    // however much of it happened to be read first.
+    for (const ParamBinding& p : axioms) {
+        DimVector relation;
+        if (!readDimAxiom(p, C, dims, K, relation)) {
+            C.error(symNode, "'@dimcheck[" + p.key + " = ...]' must state a "
+                             "relation between dimensions, such as "
+                             "'" + p.key + " = U/x'");
+            return Eval::Failed;
+        }
+        K.known.add(relation);
+    }
+
+    std::vector<DimValue> produced;
+    if (!dimOfBody(symNode, name, decl->body(), decl->formals, decl->outputs,
+                   decl->scope, {}, C, dims, K, produced))
+        return Eval::Failed;
+    if (K.failed) return Eval::Failed;
+
+    // The discovery form. It reports rather than rejects, because with no
+    // declared generators every requirement is satisfiable — a homogeneous
+    // system always admits the zero solution — so there is nothing here that
+    // could honestly be called a failure.
+    if (K.discovery) {
+        std::ostream& sink = std::cout;
+        sink << "@dimcheck " << name << ": ";
+        if (K.derived.empty()) {
+            sink << "no relation required";
+        } else {
+            sink << "requires";
+            for (std::size_t i = 0; i < K.derived.size(); ++i)
+                sink << (i ? ", " : " ") << K.derived[i];
+        }
+        sink << "\n";
+        for (std::size_t i = 0; i < decl->outputs.size() && i < produced.size(); ++i) {
+            if (produced[i].isListing) continue;
+            sink << "@dimcheck " << name << ": " << decl->outputs[i] << " has "
+                 << dimStrFormal(produced[i].vec) << "\n";
+        }
+        sink.flush();
+    }
+
+    out = VoidResult{};
+    return Eval::Ok;
+}
+
 // Evaluate one symbolic operator into the VM result alternative its signature
 // declares. `env` carries the inlining stack and formal bindings of whatever
 // context asked for it. A `Failed` return has already recorded a positioned
@@ -3123,6 +3791,16 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
     const bool wantsUnits =
         (opName == "text") && (readTextMode(symNode) == TextMode::Units);
     if (wantsUnits && C.stage == Stage::Untyped) return Eval::Deferred;
+
+    // `@dimcheck`'s operand is a recipe NAME, not an expression, so it is
+    // answered before operand conversion for `@snapshot`'s reason: reading it as
+    // a term would make it a free symbol and lose the declaration. Stage 1 only,
+    // and not merely by convention — a `derive` body exists nowhere else, since
+    // `sweepDeriveDecls` removes every declaration when this stage ends.
+    if (opName == "dimcheck") {
+        if (C.stage != Stage::Untyped) return Eval::Failed;
+        return evaluateDimCheck(symNode, *operands.front(), C, env, out);
+    }
 
     // `@log` reads text, not algebra, so it is answered before the operand is
     // read as a term — termFromAst rejects a string literal by design.
@@ -4126,6 +4804,53 @@ RewriteOutcome evaluate(const BaseASTNode& symNode, VM& C, const WalkContext& W)
                        inTemplateBody, W.listingTarget);
 }
 
+// BUCHAR/3-2O: run the `Effect` operators standing as ITEMS of a `derive` body.
+//
+// The walk cannot simply descend into the body — `bindsFormals` skips it, and for
+// a reason that has not weakened: an operator inside a BINDING's value must wait
+// for the formals a call site supplies, and evaluating `@d[wrt = x](U)` here
+// would fold it to 0 and overwrite the recipe permanently.
+//
+// This is narrower than descending, and the narrowness is the whole design. It
+// looks at the body's top-level ITEMS only, never inside a binding's value, and
+// it evaluates one only when the signature table says the operator produces no
+// value and belongs in statement position. `@dimcheck` and `@log` (BUCHAR/3-8)
+// qualify; nothing that could hold a formal does, because an operator with a
+// result has nowhere to put it here and `placementOk` already refuses it.
+//
+// Erasure is clearing the link's ITEM, which is exactly what `Rewrite::Erase`
+// does in statement position, and `runDerive` already skips a null item.
+void runDeriveBodyEffects(BaseASTNode& deriveNode, VM& C, const WalkContext& W) {
+    BaseASTNode* body = nullptr;
+    if (!deriveNode.getField("BODY", body) || !body) return;
+
+    for (BaseASTNode* link = body; link; ) {
+        BaseASTNode* item = nullptr;
+        link->getField("ITEM", item);
+
+        BaseASTNode* next = nullptr;
+        link->getField("NEXT", next);
+
+        if (item && isNodeType(*item, "SymbolicASTNode")) {
+            const OperatorSig* sig =
+                findOperator(scalarOf(*item, "operation_name"));
+            // An unknown name, or one with a value, is left for the ordinary
+            // diagnostic path rather than half-run here.
+            if (sig && sig->result.domain == ResultDomain::Effect &&
+                sig->placement == Placement::StatementOnly) {
+                Env env;
+                env.scope = W.scope;
+                VMResult result;
+                if (evaluateResult(*item, C, env, result) == Eval::Ok) {
+                    std::unique_ptr<BaseASTNode> nothing;
+                    link->setField("ITEM", nothing);
+                }
+            }
+        }
+        link = next;
+    }
+}
+
 // BUCHAR/3-3: is this call node a `derive` invocation?
 const DeriveDecl* calleeIsDerive(const BaseASTNode& node, const DeclScope* scope) {
     if (!isNodeType(node, "CallASTNode")) return nullptr;
@@ -4808,6 +5533,11 @@ void rewrite(BaseASTNode& node, VM& C, WalkContext W) {
     // `runDerive` reads the body itself, once per binding site, with the formals
     // bound — so the body must reach it exactly as written.
     const bool bindsFormals = isNodeType(node, "DeriveDeclASTNode");
+
+    // The one thing inside a skipped body that DOES run here (BUCHAR/3-2O): a
+    // no-value operator standing as a body item, which asks about the recipe
+    // rather than participating in it. Item-level only — see the helper.
+    if (bindsFormals) runDeriveBodyEffects(node, C, W);
 
     // A group binding OWNS its right-hand side: the expansion in the parent frame
     // reads that call itself, because it needs all N outputs at once. Letting the

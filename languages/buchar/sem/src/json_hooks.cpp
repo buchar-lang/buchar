@@ -6,6 +6,7 @@
 
 #include <bucle/langs/buchar/sem/json_hooks.hpp>
 #include <bucle/langs/buchar/sem/package.hpp>
+#include <bucle/langs/buchar/symbolic/symbolic_dim.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_validate.hpp>
 
 #include <bucle/compiler/sem/context.hpp>
@@ -556,7 +557,18 @@ void hook_buchar_integer_promotion_warn(::bucle::sem::SemOpState& s) {
 // BUCHAR-2 / BUCHAR-2a: Physical dimension system helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-using DimVector = std::map<std::string, ::bucle::sem::Rational>;
+// The dimension algebra itself lives in `symbolic/symbolic_dim.hpp`, keyed by
+// base-dimension names here and by a `derive`'s formals in `@dimcheck`
+// (BUCHAR/3-2O). Same operations, different basis — so they are shared rather
+// than written twice.
+using ::bucle::langs::buchar::symbolic::DimVector;
+using ::bucle::langs::buchar::symbolic::dimDiv;
+using ::bucle::langs::buchar::symbolic::dimEq;
+using ::bucle::langs::buchar::symbolic::dimMul;
+using ::bucle::langs::buchar::symbolic::dimPow;
+using ::bucle::langs::buchar::symbolic::dimStr;
+using ::bucle::langs::buchar::symbolic::dimStrDisplay;
+using ::bucle::langs::buchar::symbolic::mathFnsRequiringDimensionless;
 
 // Extended result of evalDimExpr: dimension exponents + magnitude scale + alias name.
 struct DimResult {
@@ -595,70 +607,6 @@ static DimResult dimResultPow(const DimResult& v, ::bucle::sem::Rational r) {
         if (!ne.is_zero()) result.vec[k] = ne;
     }
     return result;
-}
-
-static DimVector dimMul(const DimVector& a, const DimVector& b) {
-    DimVector r = a;
-    for (const auto& [k, v] : b) {
-        r[k] = r[k] + v;
-        if (r[k].is_zero()) r.erase(k);
-    }
-    return r;
-}
-
-static DimVector dimDiv(const DimVector& a, const DimVector& b) {
-    DimVector r = a;
-    for (const auto& [k, v] : b) {
-        r[k] = r[k] - v;
-        if (r[k].is_zero()) r.erase(k);
-    }
-    return r;
-}
-
-static DimVector dimPow(const DimVector& v, ::bucle::sem::Rational r) {
-    DimVector result;
-    for (const auto& [k, e] : v) {
-        ::bucle::sem::Rational ne = e * r;
-        if (!ne.is_zero()) result[k] = ne;
-    }
-    return result;
-}
-
-static bool dimEq(const DimVector& a, const DimVector& b) { return a == b; }
-
-static std::string dimStr(const DimVector& v) {
-    if (v.empty()) return "dimensionless";
-    std::string s;
-    for (const auto& [k, e] : v) {
-        if (!s.empty()) s += '*';
-        s += k;
-        if (e != ::bucle::sem::Rational(1)) {
-            if (e.is_integer()) {
-                s += '^' + std::to_string(e.num);
-            } else {
-                s += "^(" + e.to_string() + ')';
-            }
-        }
-    }
-    return "quantity[" + s + "]";
-}
-
-// Human-readable base-unit formula: "kilogram meter^2 second^-2" (no wrapper,
-// space-separated, exponent 1 omitted). Used by the .baseunit dot-specifier.
-static std::string dimStrDisplay(const DimVector& v) {
-    if (v.empty()) return "dimensionless";
-    std::string s;
-    for (const auto& [k, e] : v) {
-        if (!s.empty()) s += ' ';
-        s += k;
-        if (e != ::bucle::sem::Rational(1)) {
-            if (e.is_integer())
-                s += '^' + std::to_string(e.num);
-            else
-                s += "^(" + e.to_string() + ')';
-        }
-    }
-    return s;
 }
 
 // Recursively evaluate a dim exponent rational arithmetic subtree.
@@ -1605,19 +1553,6 @@ void hook_buchar_propagate_formal_type(::bucle::sem::SemOpState& s) {
 // For transcendental / trig / exp-log functions: argument must be dimensionless.
 // For sqrt(q): accepted as syntactic sugar for q^(1/2); result type becomes q^(1/2).
 // ─────────────────────────────────────────────────────────────────────────────
-
-// Transcendental/exponential/logarithmic functions that require dimensionless arguments.
-static const std::unordered_set<std::string>& mathFnsRequiringDimensionless() {
-    static const std::unordered_set<std::string> s = {
-        "sin", "cos", "tan", "asin", "acos", "atan", "atan2",
-        "exp", "ln", "log", "log2", "log10",
-        // expm1(x) is exp(x)-1 and log1p(x) is ln(1+x): both add a bare 1 to a
-        // dimensioned argument, so they are no more dimensionally admissible
-        // than the functions they abbreviate.
-        "expm1", "log1p"
-    };
-    return s;
-}
 
 void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;

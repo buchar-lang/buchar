@@ -1,0 +1,16 @@
+# A recipe written on a recipe. The inner one's relations are inlined at the
+# outer one's argument dimensions, so a requirement inside `Legendre` surfaces
+# as a requirement on `Twice`'s axioms -- which is what makes a layered library
+# checkable rather than only its leaves.
+derive Legendre(U, x, p) -> (conj, transformed):
+    expr conj        = @d[wrt = x](U);
+    expr transformed = p * x - U;
+::
+
+derive Twice(E, q, s) -> (once):
+    expr once = Legendre(E, q, s);
+::
+
+@dimcheck[s = E/q](Twice);
+
+print(3.);

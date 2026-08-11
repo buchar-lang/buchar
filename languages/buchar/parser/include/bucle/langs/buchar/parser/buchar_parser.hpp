@@ -228,6 +228,7 @@ private:
   int parse_expr_target();
   int parse_expr_target_list();
   int parse_derive_output_list();
+  int parse_derive_body_item();
   int parse_derive_body();
   int parse_derive_decl();
   int parse_let_decl_tail();

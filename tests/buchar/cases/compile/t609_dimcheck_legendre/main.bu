@@ -1,0 +1,19 @@
+# BUCHAR/3-2O: the motivating case. One recipe, checked where it is WRITTEN,
+# under a basis of its own formals -- no unit system and no `using SI:` anywhere.
+#
+# The body binds `transformed = p * x - U`, whose '-' requires
+# dim(p) + dim(x) == dim(U). Nothing in the recipe says so: that relation is
+# physics the author knows, which is exactly what the bracket carries.
+derive Legendre(U, x, p) -> (conj, transformed):
+    expr conj        = @d[wrt = x](U);
+    expr transformed = p * x - U;
+::
+
+@dimcheck[p = U/x](Legendre);
+
+# The same recipe still replays normally: `@dimcheck` produces no value and the
+# Symbolic VM erases it, so nothing downstream learns it was ever there.
+expr {p_mech(m, v), H_mech(m, v, p)} = Legendre(0.5 * m * v^2., v, p);
+
+print(p_mech(2., 3.));
+print(H_mech(2., 3., 4.));

@@ -1,0 +1,15 @@
+# The check stands INSIDE the recipe it checks, which is the position that makes
+# a module able to prove its own recipe without an importer present.
+#
+# It runs once, where the declaration is, rather than once per binding site --
+# and it would run even with no binding site in the file at all.
+derive Legendre(U, x, p) -> (conj, transformed):
+    expr conj        = @d[wrt = x](U);
+    expr transformed = p * x - U;
+    @dimcheck[p = U/x](Legendre);
+::
+
+expr {pm(m, v), Hm(m, v, p)} = Legendre(0.5 * m * v^2., v, p);
+
+print(pm(2., 3.));
+print(Hm(2., 3., 4.));

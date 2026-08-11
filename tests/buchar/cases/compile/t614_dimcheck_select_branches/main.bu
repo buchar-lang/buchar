@@ -1,0 +1,12 @@
+# `@select` is checked on EVERY branch and on no condition. At definition time
+# the selector formal has no value, so no branch can be decided -- and proving
+# all of them is strictly stronger than what any one call site would show.
+#
+# Both branches here are `a`-dimensioned given `b = a`, so the recipe passes.
+derive Pick(a, b, k) -> (r):
+    expr r = @select(k == plus, a + b, a - b);
+::
+
+@dimcheck[b = a](Pick);
+
+print(2.);

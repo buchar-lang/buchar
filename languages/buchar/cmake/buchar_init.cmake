@@ -12,6 +12,7 @@ if(TARGET bucle_lang_buchar)
     ${BUCLE_LANG_DIR}/buchar/sem/src/json_hooks.cpp
     ${BUCLE_LANG_DIR}/buchar/sem/src/symbolic_ops.cpp
     ${BUCLE_LANG_DIR}/buchar/sem/src/symbolic_validate.cpp
+    ${BUCLE_LANG_DIR}/buchar/sem/src/symbolic_dim.cpp
     ${BUCLE_LANG_DIR}/buchar/sem/src/symbolic_term.cpp
     ${BUCLE_LANG_DIR}/buchar/sem/src/symbolic_poly.cpp
     ${BUCLE_LANG_DIR}/buchar/sem/src/symbolic_rewrite.cpp
