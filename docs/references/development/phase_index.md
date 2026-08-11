@@ -362,7 +362,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `FE-1` | 2026-08-11 | pending | close stale frontend AST-dump golden report |
+| `FE-1` | 2026-08-11 | `559c30d5` | close already-resolved frontend golden drift |
 | `TESTS` | 2026-07-27 | `2c26a8dc` | refresh frontend AST goldens after the to_chars double format - ff500428 switched the g… |
 | `LOWER` | 2026-05-30 | `bd057cda` | fix isStrVar always-false; refresh parse goldens - bubas_lower_ops.cpp: replace getFiel… |
 | `EXAMPLES` | 2026-05-25 | `661b62cd` | add Taylor-series pi examples 04 and 05 - 04_compute_pi_nmax: arctan Taylor series via… |

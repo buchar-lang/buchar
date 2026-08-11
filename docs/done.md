@@ -2,7 +2,7 @@
 
 ## BUBAS/FE-1 - close stale frontend AST-dump golden report
 
-**Commit:** pending (2026-08-11)
+**Commit:** `559c30d5` (2026-08-11)
 
 The reported defect was already fixed before this phase was queued. Commit
 `2c26a8dc` regenerated every active BUBAS frontend AST golden through the
