@@ -357,11 +357,12 @@ Codes in use:
 Codes in use:
 
 `1-2`, `3`, `4`, `5`, `5b`, `5c`, `BIR-1`, `BIR-2`, `BIR-3`, `BIR-4`,
-`BIR-5`, `BIR-6`, `BIR-7`, `BIR-8`, `BIR-infra`, `EXAMPLES`, `LOWER`, `TEST`,
-`TESTS`
+`BIR-5`, `BIR-6`, `BIR-7`, `BIR-8`, `FE-1`, `BIR-infra`, `EXAMPLES`, `LOWER`,
+`TEST`, `TESTS`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `FE-1` | 2026-08-11 | pending | close stale frontend AST-dump golden report |
 | `TESTS` | 2026-07-27 | `2c26a8dc` | refresh frontend AST goldens after the to_chars double format - ff500428 switched the g… |
 | `LOWER` | 2026-05-30 | `bd057cda` | fix isStrVar always-false; refresh parse goldens - bubas_lower_ops.cpp: replace getFiel… |
 | `EXAMPLES` | 2026-05-25 | `661b62cd` | add Taylor-series pi examples 04 and 05 - 04_compute_pi_nmax: arctan Taylor series via… |
@@ -392,7 +393,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-11 | `c1aee916` | record BUCHAR/3-7 commit hash, regenerate index |
+| `—` | 2026-08-11 | `79afa34e` | record BUCHAR/3-6 commit hash, regenerate index |
 | `UPDATE-12` | 2026-08-06 | `5130ad2c` | documentation contracts for AI guides and work tracking - Add the language AI guide aut… |
 | `SANDBOX-REFACTOR` | 2026-08-04 | `cf6d3d80` | development and Git safety rules for the multi-worktree workspace |
 | `Languages` | 2026-05-23 | `6c49cda5` | Skeletons and materialization of the complete language reference for PASCALLI and BUBAS |
