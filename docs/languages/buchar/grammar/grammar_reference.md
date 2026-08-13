@@ -84,7 +84,7 @@ initializer validation and lowering are separate from parsing.
 Dimension grammar builds `DimNameASTNode`, `DimBinaryOpASTNode`, and
 `DimPowerASTNode`. Symbolic grammar builds `Sym*ASTNode` forms for `@d`,
 `@simplify`, `@expand`, `@factor`, `@canonical`, `@int`, `@substitute`,
-`@series`, `@eval`, `@text`, `@latex`, `@units`, and `@dimension`.
+`@series`, `@init`, `@text`, `@latex`, `@units`, and `@dimension`.
 
 ## Prediction and Recovery
 

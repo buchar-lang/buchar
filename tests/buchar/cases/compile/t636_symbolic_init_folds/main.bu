@@ -1,0 +1,13 @@
+# '@init' applies all named bindings simultaneously and folds the result before
+# ordinary semantics sees it. A fully numeric listing is a compile-time value too
+# and materialises into the collection shape supplied by its declaration.
+expr polynomial(x, y) = x^2 + 2*y;
+expr samples(x) = {x, x + 1, x^2};
+
+let scalar: int = @init[x = 3, y = 4](polynomial);
+let values: list[int] = @init[x = 3](samples);
+
+print(scalar);
+print(values[0]);
+print(values[1]);
+print(values[2]);

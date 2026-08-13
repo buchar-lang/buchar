@@ -1504,16 +1504,25 @@ expr eq(x) = x == 1.;                   # error: a term holds no equation
 - Isolation needs the unknown exactly once, and takes the principal branch.
 - Every answer is verified by substitution, so a cleared denominator invents no root.
 
+### Compile-time initialization
+
+```buchar
+expr expression(x, y) = x^2 + 2*y;
+let evaluated := @init[x=2, y=3](expression);
+print(evaluated);                              # 10
+```
+
+Every free symbol must fold away. Use `@substitute` followed by `@simplify` when
+the result should remain symbolic.
+
 ### Parsed and shape-checked only
 
 ```buchar
 let units_form     := @units(expression);
 let dimension_form := @dimension(expression);
-let evaluated      := @eval[x=2, y=3](expression);
 ```
 
-These three report `recognised but not implemented yet`. Use `@substitute` in
-place of `@eval`.
+These report `recognised but not implemented yet`.
 
 ## Complete executable program
 

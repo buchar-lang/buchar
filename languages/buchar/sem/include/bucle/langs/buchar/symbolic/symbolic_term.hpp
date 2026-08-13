@@ -102,11 +102,6 @@ struct DimensionResult {
     std::string typeName;
 };
 
-struct EvaluatedResult {
-    TermPtr term;
-    bool fullyEvaluated = false;
-};
-
 // An operator invoked for its compile-time effect. It carries no payload by
 // construction: whatever it did — emitting a log line, in the only current case
 // — has already happened by the time the evaluator returns, and the bridge's
@@ -114,7 +109,7 @@ struct EvaluatedResult {
 struct VoidResult {};
 
 using VMResult = std::variant<AlgebraicResult, TextResult,
-                              DimensionResult, EvaluatedResult, VoidResult>;
+                              DimensionResult, VoidResult>;
 
 // ── Construction ─────────────────────────────────────────────────────────────
 // These are plain constructors: they do not simplify. Call simplify() when a
@@ -417,7 +412,7 @@ TermPtr togetherForm(const TermPtr& t);
 //
 // Deliberately free of any one operator's policy: no occurrence check, no
 // diagnostics, no error channel. `@substitute` enforces its rules before calling;
-// `@eval` will layer numeric folding on top of the same primitive.
+// `@init` layers numeric folding on top of the same primitive.
 TermPtr substituteSymbols(const TermPtr& t,
                           const std::map<std::string, TermPtr>& bindings);
 

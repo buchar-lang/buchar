@@ -166,11 +166,10 @@ var name: type = expr;
 var expr name(formal, ...) = expr;
 ```
 
-Partial application via `@eval` can rebind a subset of free variables, producing
-a new symbolic expression. This is a future plan, not current accepted syntax —
-the grammar has never had a rebindable form, and the spelling above is
-provisional: `expr` is the declaration keyword, so a mutable one has to say both
-that it is an expression and that it is rebindable.
+The grammar has no rebindable symbolic form. The spelling above is provisional:
+`expr` is the declaration keyword, so a mutable one has to say both that it is
+an expression and that it is rebindable. Use an immutable `expr` declaration
+and `@init[...]` when every free symbol can be bound at compile time.
 
 ### Type-inferred declarations
 
@@ -765,7 +764,7 @@ spelled `@integrate`.
 | `@replace[A, B](expr, r1, r2)` | Same, with several rules tried in written order |
 | `@limit[x=p](expr)` | Limit at a point; resolves `0/0` and `inf/inf` by L'Hôpital, reports a pole |
 | `@series[x=p, order=n](expr)` | Truncated Taylor expansion; coefficients are limits, `k!` explicit, ascending degree |
-| `@eval[a=2., b=-5.](expr)` | Named evaluation / partial application |
+| `@init[a=2., b=-5.](expr)` | Named compile-time initialization; every free symbol must fold away |
 | `@text(expr)` | Symbolic expression → plain-text string |
 | `@text[mode=plain](expr)` | Same; `@text(expr)` is the shorthand |
 | `@text[mode=units](expr)` | Same, plus one result-unit suffix: `-k * x [newton]` |
@@ -1819,32 +1818,32 @@ symbolic call whose result is a bare `float` fails with `expr_var`. That limit
 predates the Symbolic VM (it is a property of the SEX call path) and is not
 changed by it.
 
-### Symbolic evaluation and partial application: the `@eval` rule
+### Compile-time symbolic initialization: the `@init` rule
 
 **Form A — positional numeric evaluation:**
 ```buchar
 var res: float = f(2., -5.);
 ```
-All free variables are provided positionally. The planned result is a `float` or
+All free variables are provided positionally. The result is a `float` or
 physical quantity.
 
-**Form B — named numeric evaluation:**
+**Form B — named compile-time initialization:**
 ```buchar
-var res: float = @eval[a=2., b=-5.](f);
+var res: float = @init[a=2., b=-5.](f);
 ```
-All free variables are provided by name. The planned result is a `float` or
-physical quantity. Names make complex substitutions self-documenting.
+All free variables are provided by name. Bindings are simultaneous, then the
+result is simplified. It must become a compile-time numeric value or a listing
+whose leaves are compile-time numeric values.
 
-**Form C — partial application:**
+An incomplete binding is rejected rather than producing another symbolic
+expression:
 ```buchar
-var constraint(a) = @eval[b=-5.](f);
+expr f(a, b) = a + b;
+let constraint := @init[b=-5.](f);   # error: 'a - 5' still requires evaluation
 ```
-A proper subset of free variables is provided. Result is a **new symbolic
-expression** with the named variables substituted and the remaining variables
-still free. This is partial application; it cannot be expressed by Form A.
 
-The rule: if `@eval[...]` supplies all free variables → result is numeric.
-If `@eval[...]` supplies a strict subset → result is a new symbolic expression.
+Use `@substitute` followed by `@simplify` when a symbolic result with free
+variables is wanted.
 
 ### Pipeline operator
 
@@ -1971,12 +1970,12 @@ breaks otherwise-passing cases: unit-conversion factors are applied twice
 (`5000 [gram]` becomes `5e+06 [gram]`) and symbolic declarations are re-typed as
 dimensions.
 
-The cost of running early is that the VM cannot see types. `@units`,
-`@dimension`, and `@eval`'s numeric-versus-symbolic rule therefore cannot be
-built in this stage; they need a second, post-typing invocation. Everything
-algebraic — differentiation, simplification, substitution, expansion — needs
-only structure. What the VM needs to know about `expr f(x, v) = ...` is which
-names are its formals, and that is in the declaration node.
+The cost of running early is that the VM cannot see types. `@units` and
+`@dimension` therefore need a second, post-typing invocation. Everything
+algebraic — differentiation, simplification, substitution, initialization,
+expansion — needs only structure. What the VM needs to know about
+`expr f(x, v) = ...` is which names are its formals, and that is in the
+declaration node.
 
 ---
 
@@ -2119,8 +2118,7 @@ Features exercised:
 
 ## 13. Open Items (outside milestone 1)
 
-- `var name(...) = expr` rebindable symbolic expressions and `@eval` partial
-  application — milestone 2.
+- `var name(...) = expr` rebindable symbolic expressions — milestone 2.
 - Sparse and dense linear algebra — milestone 2. The type model, operator
   surface, dimension propagation and kernel split are resolved (DG-5-C, DG-5-X,
   DG-5-Y, DG-5-Z, DG-5-AA, DG-5-AB); see §11. CSC, BSR, LIL, index-width

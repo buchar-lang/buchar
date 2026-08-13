@@ -41,9 +41,9 @@ namespace bucle::langs::buchar::symbolic {
 // `5e+06 [gram]`) and re-types symbolic declarations as dimensions.
 //
 // The price of running early is that the VM cannot see types. Operators that
-// genuinely need them — `@units`, `@dimension`, and `@eval`'s numeric-versus-
-// symbolic rule — are therefore not implementable in this slot; they belong to
-// a later post-typing invocation. Everything algebraic needs only structure.
+// genuinely need them — `@units` and `@dimension` — are therefore not
+// implementable in this slot; they belong to a later post-typing invocation.
+// Everything algebraic, including `@init`, needs only structure.
 //
 // WHAT IT NEEDS FROM THE PROGRAM
 //

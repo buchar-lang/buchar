@@ -1490,7 +1490,7 @@ const char* alternativeName(const VMResult& r) {
     if (std::holds_alternative<TextResult>(r))      return "a text string";
     if (std::holds_alternative<DimensionResult>(r))  return "a dimension type";
     if (std::holds_alternative<VoidResult>(r))      return "no value";
-    return "an evaluated value";
+    return "an unknown result";
 }
 
 const char* ruleName(ResultRule rule) {
@@ -1498,7 +1498,6 @@ const char* ruleName(ResultRule rule) {
         case ResultRule::AlgebraicExpression:       return "an algebraic expression";
         case ResultRule::StringValue:               return "a text string";
         case ResultRule::DimensionType:             return "a dimension type";
-        case ResultRule::EvaluatedValueOrExpression: return "an evaluated value";
         case ResultRule::VoidEffect:                return "no value";
     }
     return "an unknown result";
@@ -1512,8 +1511,6 @@ bool alternativeMatches(const VMResult& r, ResultRule rule) {
             return std::holds_alternative<TextResult>(r);
         case ResultRule::DimensionType:
             return std::holds_alternative<DimensionResult>(r);
-        case ResultRule::EvaluatedValueOrExpression:
-            return std::holds_alternative<EvaluatedResult>(r);
         case ResultRule::VoidEffect:
             return std::holds_alternative<VoidResult>(r);
     }
@@ -1532,7 +1529,6 @@ bool isEffectOperator(const OperatorSig* sig) {
 bool rootIsLegal(const BaseASTNode& root, ResultRule rule) {
     switch (rule) {
         case ResultRule::AlgebraicExpression:
-        case ResultRule::EvaluatedValueOrExpression:
             return isNodeType(root, "NumberLiteralASTNode")
                 || isNodeType(root, "IdentifierASTNode")
                 || isNodeType(root, "BinaryOpASTNode")
@@ -2058,8 +2054,9 @@ bool checkDerivativeSize(const BaseASTNode& at, VM& C, std::size_t rows,
 // are read in `Position::Value`, so a bare symbolic-declaration name is refused
 // with the existing reference-position diagnostic rather than silently splicing a
 // body whose formals this site would capture.
-bool readSubstitutions(const BaseASTNode& symNode, const TermPtr& operand, VM& C,
-                       Env& env, std::map<std::string, TermPtr>& out) {
+bool readSubstitutions(const BaseASTNode& symNode, const TermPtr& operand,
+                       const std::string& opName, VM& C, Env& env,
+                       std::map<std::string, TermPtr>& out) {
     std::set<std::string> symbols;
     std::set<std::string> callNames;
     collectSymbols(operand, symbols);
@@ -2067,7 +2064,7 @@ bool readSubstitutions(const BaseASTNode& symNode, const TermPtr& operand, VM& C
 
     for (const auto& p : readParams(symNode)) {
         if (out.count(p.key) != 0) {
-            C.error(symNode, "'@substitute' binds '" + p.key + "' twice; a symbol "
+            C.error(symNode, "'@" + opName + "' binds '" + p.key + "' twice; a symbol "
                              "can have only one replacement");
             return false;
         }
@@ -2075,7 +2072,7 @@ bool readSubstitutions(const BaseASTNode& symNode, const TermPtr& operand, VM& C
         // Defensive: shape validation has already required the '=' binder, which
         // the grammar cannot produce without a value.
         if (!p.value) {
-            C.error(symNode, "parameter '" + p.key + "' of '@substitute' needs a "
+            C.error(symNode, "parameter '" + p.key + "' of '@" + opName + "' needs a "
                              "value: write '" + p.key + " = <expression>'");
             return false;
         }
@@ -2100,7 +2097,7 @@ bool readSubstitutions(const BaseASTNode& symNode, const TermPtr& operand, VM& C
         // presence. A name used as a function is never a symbol leaf, whatever
         // operand it meets, so this stays sound where the presence check did not.
         if (symbols.count(p.key) == 0 && callNames.count(p.key) != 0) {
-            C.error(symNode, "'@substitute' cannot bind '" + p.key +
+            C.error(symNode, "'@" + opName + "' cannot bind '" + p.key +
                              "': it occurs in this expression only as the "
                              "function '" + p.key + "(...)', and substitution "
                              "replaces symbols, not calls");
@@ -2112,6 +2109,15 @@ bool readSubstitutions(const BaseASTNode& symNode, const TermPtr& operand, VM& C
         out.emplace(p.key, value);
     }
     return true;
+}
+
+// A fully folded value is a numeric scalar or a listing whose leaves are all
+// numeric. Any other term kind still represents work that would have to happen
+// at runtime, which `@init` deliberately refuses.
+bool isCompileTimeValue(const TermPtr& term) {
+    if (isNum(term)) return true;
+    if (!isListing(term)) return false;
+    return std::all_of(term->args.begin(), term->args.end(), isCompileTimeValue);
 }
 
 // ── `@replace`: reading pattern variables and rewrite rules ──────────────────
@@ -3360,7 +3366,7 @@ bool dimOfSymbolic(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K,
     // Dimension-transparent: a different spelling of the same quantity.
     if (op == "simplify" || op == "expand" || op == "canonical" ||
         op == "factor" || op == "together" || op == "collect" ||
-        op == "substitute" || op == "init" || op == "eval") {
+        op == "substitute" || op == "init") {
         out = dimOfAst(*operands.front(), C, env, K);
         return true;
     }
@@ -4557,17 +4563,29 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         return Eval::Ok;
     }
 
-    if (opName == "substitute") {
+    if (opName == "substitute" || opName == "init") {
         // No stage guard, unlike `@log` and the persistence operators: this has
         // no observable effect and needs no resolved type, so it is correct in
         // whichever stage reaches it.
         std::map<std::string, TermPtr> bindings;
-        if (!readSubstitutions(symNode, operand, C, env, bindings))
+        if (!readSubstitutions(symNode, operand, opName, C, env, bindings))
             return Eval::Failed;
         // No implicit simplify. `@substitute[x = R*phi](energy)` keeps the shape
         // the programmer wrote with the subtrees swapped in, and `@simplify`
         // composes over it — the same division of labour `@text` observes.
-        out = AlgebraicResult{ substituteSymbols(operand, bindings) };
+        const TermPtr substituted = substituteSymbols(operand, bindings);
+        if (opName == "substitute") {
+            out = AlgebraicResult{ substituted };
+            return Eval::Ok;
+        }
+
+        const TermPtr folded = simplify(substituted);
+        if (!isCompileTimeValue(folded)) {
+            C.error(symNode, "'@init' must fold completely at compile time, but '" +
+                             renderText(folded) + "' still requires evaluation");
+            return Eval::Failed;
+        }
+        out = AlgebraicResult{ folded };
         return Eval::Ok;
     }
 
@@ -4670,8 +4688,6 @@ TermPtr evaluateToTerm(const BaseASTNode& symNode, VM& C, Env& env) {
             break;
     }
     if (const auto* alg = std::get_if<AlgebraicResult>(&r)) return alg->term;
-    if (const auto* ev = std::get_if<EvaluatedResult>(&r)) return ev->term;
-
     C.error(symNode, "'@" + scalarOf(symNode, "operation_name") + "' produces "
                      + std::string(alternativeName(r)) +
                      ", which cannot appear inside a symbolic expression");
@@ -4789,7 +4805,6 @@ RewriteOutcome materialize(const VMResult& r, const OperatorSig& sig,
     // that overflowed is the author's, even though the value is ours.
     const TermPtr* produced = nullptr;
     if (const auto* alg = std::get_if<AlgebraicResult>(&r))      produced = &alg->term;
-    else if (const auto* ev = std::get_if<EvaluatedResult>(&r))  produced = &ev->term;
     if (produced) {
         if (const TermPtr bad = nonFiniteIn(*produced)) {
             C.error(at, "'@" + sig.name + "' evaluates to '" + renderText(*produced) +
@@ -4859,8 +4874,6 @@ RewriteOutcome materialize(const VMResult& r, const OperatorSig& sig,
     std::unique_ptr<BaseASTNode> root;
     if (const auto* alg = std::get_if<AlgebraicResult>(&r))      root = astFromTerm(alg->term, S);
     else if (const auto* tx = std::get_if<TextResult>(&r))       root = makeStringNode(tx->text, S);
-    else if (const auto* ev = std::get_if<EvaluatedResult>(&r))  root = astFromTerm(ev->term, S);
-
     if (!root) {
         C.error(at, "internal error: the Symbolic VM produced no AST for '@" +
                     sig.name + "'");
