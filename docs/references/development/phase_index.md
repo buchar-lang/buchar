@@ -91,8 +91,8 @@ Codes in use:
 `3-2B`, `3-2C`, `3-2D`, `3-2E`, `3-2E1 follow-up`, `3-2F`, `3-2G`, `3-2H`,
 `3-2I`, `3-2J`, `3-2K`, `3-2L`, `3-2N`, `3-2O`, `3-2P`, `3-2R`, `3-2S`,
 `3-2T`, `3-2V(a)`, `3-2V(c)`, `3-2W`, `3-2X`, `3-3`, `3-4`, `3-6`, `3-6A`,
-`3-6B`, `3-7`, `3-9`, `5-1`, `5-1b`, `5-2`, `5-3a`, `5-3b`, `5-4`, `5-5`,
-`5-6`, `5-7`, `5-7B`, `5-8`, `5-11a`, `5-11b-S0-1a`, `5-11b-S1b1`,
+`3-6B`, `3-7`, `3-8`, `3-9`, `5-1`, `5-1b`, `5-2`, `5-3a`, `5-3b`, `5-4`,
+`5-5`, `5-6`, `5-7`, `5-7B`, `5-8`, `5-11a`, `5-11b-S0-1a`, `5-11b-S1b1`,
 `5-11b-S2`, `5-11b-S3`, `5-11b-S4`, `5-11c G1+G1b`, `5-11c G7+G3`,
 `5-11c-G1a`, `5-11D`, `5-11E`, `5-12`, `5-12/STATARRAYCALLFIX`, `5-12B`,
 `5-12B/ARC-RESIDUALS`, `5-12B/Slice-B`, `5-12B/Slice-C`, `5-14`, `5-15`,
@@ -113,6 +113,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `3-8` | 2026-08-13 | `fb1776a3` | `@log` replay timing inside `derive` - Extended `@log` inside `derive` bodies with `whe… |
 | `5-8` | 2026-08-11 | `5bd947bc` | resolve the sparse/linear-algebra type model; split into 5-8a and 5-8b - Design phase o… |
 | `3-2N` | 2026-08-11 | `1b2f5f4c` | implement idiomatic identity-safe @latex rendering - Add a precedence-aware LaTeX term… |
 | `3-2O` | 2026-08-11 | `2affc05d` | @dimcheck - dimensional checking of a `derive` body - A recipe is now checked where it… |
