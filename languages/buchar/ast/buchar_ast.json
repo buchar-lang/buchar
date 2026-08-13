@@ -193,6 +193,13 @@
             { "name": "ELEMENT_TYPE", "kind": "child" },
             { "name": "ARGS",         "kind": "child" }
           ]
+        },
+        {
+          "name": "SparseMatrixConstructorASTNode",
+          "fields": [
+            { "name": "TYPE", "kind": "child" },
+            { "name": "ARGS", "kind": "child" }
+          ]
         }
       ]
     },
@@ -239,6 +246,21 @@
         },
         {
           "name": "DynArrayTypeASTNode",
+          "fields": [
+            { "name": "ELEMENT_TYPE", "kind": "child" },
+            { "name": "DIMS",         "kind": "child" },
+            { "name": "spelling",     "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "SparseArrayTypeASTNode",
+          "fields": [
+            { "name": "ELEMENT_TYPE", "kind": "child" },
+            { "name": "DIMS",         "kind": "child" }
+          ]
+        },
+        {
+          "name": "SparseMatrixTypeASTNode",
           "fields": [
             { "name": "ELEMENT_TYPE", "kind": "child" },
             { "name": "DIMS",         "kind": "child" }

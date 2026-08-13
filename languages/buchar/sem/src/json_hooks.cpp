@@ -1782,10 +1782,29 @@ static bool buchar_types_compatible(
     // `dynArrayRank`, so without it a `view[T, 2]` and a `dynarray[T, 2]` of the
     // same element type would compare equal. Before 5-23 a View fell through to
     // the name comparison below, which separated them incidentally.
+    // SparseArray joins them for the same reason (5-8a, DG-5-P): a COO array's
+    // extents are runtime state, so only rank and element type are identity. The
+    // kind guard keeps it apart from DynArray and View, all three of which now
+    // share `dynArrayRank`.
     if (expected->kind == ::bucle::sem::TypeKind::DynArray
-        || expected->kind == ::bucle::sem::TypeKind::View) {
+        || expected->kind == ::bucle::sem::TypeKind::View
+        || expected->kind == ::bucle::sem::TypeKind::SparseArray) {
         if (expected->kind != actual->kind) return false;
         if (expected->dynArrayRank != actual->dynArrayRank) return false;
+        const ::bucle::sem::Type* e =
+            expected->params.empty() ? nullptr : expected->params[0];
+        const ::bucle::sem::Type* a =
+            actual->params.empty() ? nullptr : actual->params[0];
+        return buchar_types_compatible(e, a);
+    }
+    // SparseMatrix is rank-2 by construction, so rank carries no information and
+    // the storage format takes its place in identity: a CSR matrix and a CSC one
+    // are not interchangeable, because the whole point of putting storage in the
+    // type is that the compiler selects kernels from it (DG-5-C). Extents stay
+    // runtime state, as everywhere else.
+    if (expected->kind == ::bucle::sem::TypeKind::SparseMatrix) {
+        if (actual->kind != ::bucle::sem::TypeKind::SparseMatrix) return false;
+        if (expected->sparseStorage != actual->sparseStorage) return false;
         const ::bucle::sem::Type* e =
             expected->params.empty() ? nullptr : expected->params[0];
         const ::bucle::sem::Type* a =
@@ -2273,37 +2292,40 @@ void hook_buchar_declare_using_context(::bucle::sem::SemOpState& s) {
 }
 
 // Resolve `quantity[D, n]` array type.
+// RETIRED (BUCHAR/5-8a, DG-5-AA). `quantity[D, n]` was a fixed 1-D array of
+// quantities that lowered to a bare `ptr f64` — no shape metadata, no ARC, no
+// members. `vector[D, n]` is a rank-1 `dynarray` and is strictly stronger: it
+// carries `.rank` / `.dimensions(i)` / `.resize`, literals, `for`, `view`, `ref`
+// and value-copy semantics. One concept must have one spelling, so the array form
+// goes and the scalar `quantity[D]` stays untouched.
+//
+// The production still *parses*, and this reports it, following the same pattern
+// as bare `array[T]` / `dynarray[T]` (SG1): a retired spelling should meet a
+// diagnostic that names its replacement, not a parse error that does not.
 void hook_buchar_resolve_quantity_array_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::ast::BaseASTNode* dimNode = nullptr;
     s.currentNode->getField("DIM_EXPR", dimNode);
     DimResult dr = evalDimResult(dimNode, s);
-    // SIZE_NODE is a NumberLiteralASTNode; read its "text" scalar.
     const ::bucle::ast::BaseASTNode* sizeNode = nullptr;
     s.currentNode->getField("SIZE_NODE", sizeNode);
     std::string sizeStr;
     if (sizeNode) sizeNode->getField("text", sizeStr);
-    long long sz = 1;
-    try { sz = std::stoll(sizeStr); } catch (...) {}
-    const ::bucle::sem::Type* base = ensureQuantityType(s.sem, dr);
-    // Create a distinct type with arraySize set.
-    for (const auto& t : s.sem.types) {
-        if (t && t->kind == ::bucle::sem::TypeKind::PhysicalQuantity
-            && t->dimVec == dr.vec && t->scale == dr.scale
-            && t->arraySize == sz) {
-            s.sem.resolvedType[s.currentNode] = t.get();
-            return;
-        }
-    }
-    auto* t = s.sem.createType(::bucle::sem::TypeKind::PhysicalQuantity,
-                               (dr.canonicalName.empty() ? dimStr(dr.vec) : dr.canonicalName)
-                               + "[" + sizeStr + "]");
-    t->dimVec = dr.vec;
-    t->scale  = dr.scale;
-    t->canonicalName = dr.canonicalName;
-    t->arraySize = sz;
-    s.sem.resolvedType[s.currentNode] = t;
-    (void)base;
+    // Only echo a concrete dimension when it has a clean alias name. A compound
+    // expression has no short spelling here — `dimStr` renders it already wrapped
+    // as `quantity[...]`, which would nest into gibberish — so name the shape
+    // instead and let the writer keep the expression they wrote.
+    const std::string form =
+        dr.canonicalName.empty()
+            ? std::string("'quantity[D, n]'") + " is retired - write 'vector[D, n]'"
+              " with the same dimension expression"
+            : "'quantity[" + dr.canonicalName + ", " + sizeStr + "]' is retired - "
+              "write 'vector[" + dr.canonicalName + ", " + sizeStr + "]'";
+    ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+        form + ", a rank-1 dynamic array of the same dimension, which also has "
+        ".rank, .dimensions(i) and .resize");
+    s.sem.resolvedType[s.currentNode] =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
 }
 
 // Resolve `array[T, n]` or `array[T, n1, n2, ...]` static fixed-size array type.
@@ -2523,6 +2545,27 @@ void hook_buchar_resolve_dynarray_type(::bucle::sem::SemOpState& s) {
         cur = next;
     }
 
+    // BUCHAR/5-8a, DG-5-C: `vector[T, n]` and `matrix[T, n, m]` are spellings of
+    // this same node — dense linear algebra reuses `dynarray` rather than adding a
+    // representation. The rank they imply is part of what the spelling *means*, so
+    // it is enforced here; without this, `vector[float, 3, 4]` would silently be a
+    // rank-2 array under a rank-1 name. `dynarray` leaves `spelling` empty and
+    // keeps its free rank.
+    std::string spelling;
+    s.currentNode->getFieldStr("spelling", spelling);
+    if (!spelling.empty()) {
+        const std::size_t want = (spelling == "vector") ? 1u : 2u;
+        if (dims.size() != want) {
+            ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                "'" + spelling + "' has rank " + std::to_string(want) + " - write '"
+                + spelling + (want == 1 ? "[T, n]'" : "[T, n, m]'")
+                + ", or use 'dynarray[T, ...]', which takes any rank");
+            s.sem.resolvedType[s.currentNode] =
+                ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+            return;
+        }
+    }
+
     if (dims.empty()) {
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
             "bare 'dynarray[T]' requires at least one dimension — write "
@@ -2546,6 +2589,274 @@ void hook_buchar_resolve_dynarray_type(::bucle::sem::SemOpState& s) {
         return;
     }
     s.sem.resolvedType[s.currentNode] = ensureDynArrayType(s.sem, elemTy, dims);
+}
+
+// ── BUCHAR/5-8a: sparse arrays (COO) and sparse matrices (CSR) ───────────────
+
+// The storage formats `sparsematrix` accepts. Only "csr" is implemented; the rest
+// are recognised so a program naming one gets "not implemented yet" rather than
+// "unknown", which is the difference between a roadmap and a typo. Core holds the
+// tag as an opaque string and never reads this table (LA1).
+static bool buchar_sparse_storage_known(const std::string& tag) {
+    return tag == "csr" || tag == "csc" || tag == "bsr" || tag == "dia";
+}
+static bool buchar_sparse_storage_implemented(const std::string& tag) {
+    return tag == "csr";
+}
+
+// A sparse collection stores numbers: its whole reason to exist is that most
+// coordinates are an implicit zero, and "zero" is what a non-numeric element type
+// does not have. Rejecting them here keeps the runtime free of element-ARC
+// entirely — unlike `dynarray`, neither sparse payload carries an element
+// descriptor, and that is sound only because this gate holds.
+static bool buchar_reject_nonnumeric_sparse_element(
+    ::bucle::sem::SemOpState& s, const ::bucle::sem::Type* elemTy,
+    const char* collection) {
+    if (!elemTy) return false;
+    if (elemTy->kind == ::bucle::sem::TypeKind::Error) return false;
+    if (buchar_is_integer_type(elemTy)
+        || elemTy->kind == ::bucle::sem::TypeKind::Real
+        || elemTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity)
+        return false;
+    ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+        std::string("a '") + collection + "' element must be numeric - '"
+        + elemTy->name + "' has no zero to leave unstored");
+    return true;
+}
+
+// The two sparse builders live in core `sem::helpers` beside ensureDynArrayType
+// and friends (DG-5-O = O-C: one set of shared Tier-A builders). The module
+// resolution pass materialises imported types through the same functions, so a
+// second copy here would be a way for in-file and cross-module types to drift
+// apart silently.
+static const ::bucle::sem::Type* ensureSparseArrayType(
+    ::bucle::sem::Context& sem, const ::bucle::sem::Type* elemTy,
+    const std::vector<long long>& dims) {
+    return ::bucle::sem::helpers::ensureSparseArrayType(sem, elemTy, dims);
+}
+
+static const ::bucle::sem::Type* ensureSparseMatrixType(
+    ::bucle::sem::Context& sem, const ::bucle::sem::Type* elemTy,
+    const std::vector<long long>& dims, const std::string& storage) {
+    return ::bucle::sem::helpers::ensureSparseMatrixType(sem, elemTy, dims, storage);
+}
+
+// Collect the raw DIMS item nodes of a sparse type spec, in source order.
+static std::vector<const ::bucle::ast::BaseASTNode*> buchar_sparse_dim_items(
+    const ::bucle::ast::BaseASTNode* dimsNode) {
+    std::vector<const ::bucle::ast::BaseASTNode*> items;
+    for (const ::bucle::ast::BaseASTNode* cur = dimsNode; cur; ) {
+        const ::bucle::ast::BaseASTNode* itemNode = nullptr;
+        cur->getField("ITEM", itemNode);
+        if (itemNode) items.push_back(itemNode);
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+    }
+    return items;
+}
+
+// Fold one sparse extent item: a compile-time constant, or kDynExtentRuntime for a
+// runtime integer expression. Mirrors the dynarray extent rule exactly.
+static long long buchar_sparse_extent(::bucle::sem::SemOpState& s,
+                                      const ::bucle::ast::BaseASTNode* itemNode,
+                                      const char* what) {
+    long long sz = 0;
+    if (buchar_eval_integer_constant(itemNode, s.sem, sz)) {
+        if (sz < 0) {
+            ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
+                std::string(what) + " dimension must be non-negative");
+            sz = 0;
+        }
+        return sz;
+    }
+    const ::bucle::sem::Type* dimTy = nullptr;
+    auto it = s.sem.resolvedType.find(itemNode);
+    if (it != s.sem.resolvedType.end()) dimTy = it->second;
+    if (dimTy && dimTy->kind != ::bucle::sem::TypeKind::Integer
+        && dimTy->kind != ::bucle::sem::TypeKind::Longword) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
+            std::string(what) + " dimension must be an integer expression");
+    }
+    return kDynExtentRuntime;
+}
+
+// Resolve `sparsearray[T, n1, …, nN]` — COO, rank N = extent count. Bare
+// `sparsearray[T]` is a semantic error, exactly like bare `array[T]`/`dynarray[T]`.
+void hook_buchar_resolve_sparsearray_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::sem::Type* elemTy = dynArrayElementType(s);
+
+    const ::bucle::ast::BaseASTNode* dimsNode = nullptr;
+    s.currentNode->getField("DIMS", dimsNode);
+    std::vector<long long> dims;
+    for (const auto* itemNode : buchar_sparse_dim_items(dimsNode))
+        dims.push_back(buchar_sparse_extent(s, itemNode, "sparsearray"));
+
+    if (dims.empty()) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "bare 'sparsearray[T]' requires at least one dimension - write "
+            "'sparsearray[T, n1, ...]' for a rank-N coordinate-list array");
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
+    if (buchar_reject_nonnumeric_sparse_element(s, elemTy, "sparsearray")
+        || buchar_reject_reference_placement(s, elemTy, s.currentNode,
+                                             "a sparsearray element")) {
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
+    s.sem.resolvedType[s.currentNode] = ensureSparseArrayType(s.sem, elemTy, dims);
+}
+
+// Resolve `sparsematrix[T, n, m]` / `sparsematrix[T, n, m, csr]` — CSR, rank 2.
+//
+// The storage tag has no grammar position of its own: a tag and an extent are both
+// identifiers, so no LL(1) fork can separate them and the parser hands over a flat
+// list. Rank 2 is what makes the list readable — two extents, and an optional third
+// item that must name a storage format. Deciding it here rather than in the grammar
+// is SG1, and it buys the better diagnostic: a third item that is not a format is
+// reported as "not a storage format", not as a parse failure.
+void hook_buchar_resolve_sparsematrix_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::sem::Type* elemTy = dynArrayElementType(s);
+
+    const ::bucle::ast::BaseASTNode* dimsNode = nullptr;
+    s.currentNode->getField("DIMS", dimsNode);
+    const auto items = buchar_sparse_dim_items(dimsNode);
+
+    auto fail = [&](const ::bucle::ast::BaseASTNode* at, const std::string& msg) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, at ? at : s.currentNode, msg);
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+    };
+
+    if (items.size() < 2 || items.size() > 3) {
+        fail(s.currentNode,
+            "'sparsematrix' has rank 2 - write 'sparsematrix[T, n, m]', "
+            "optionally with a storage format as 'sparsematrix[T, n, m, csr]'");
+        return;
+    }
+
+    std::string storage = "csr";
+    if (items.size() == 3) {
+        const ::bucle::ast::BaseASTNode* tagNode = items[2];
+        if (!fwd_nmatch(*tagNode, "IdentifierASTNode")) {
+            fail(tagNode, "the third 'sparsematrix' argument is a storage format, "
+                          "not a dimension - a sparse matrix has rank 2");
+            return;
+        }
+        tagNode->getFieldStr("name", storage);
+        // The tag is a *structural* identifier, not a value: it names a storage
+        // format, so no scope lookup will ever resolve it and the post-resolve
+        // unknown-identifier pass would report it as undeclared. That pass already
+        // skips anything the type layer resolved, so record the resolution here —
+        // which is simply true, the type layer is what consumes this node.
+        s.sem.resolvedType[tagNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "void");
+        if (!buchar_sparse_storage_known(storage)) {
+            fail(tagNode, "unknown sparse storage format '" + storage +
+                          "' - the formats are 'csr', 'csc', 'bsr' and 'dia'");
+            return;
+        }
+        if (!buchar_sparse_storage_implemented(storage)) {
+            fail(tagNode, "sparse storage format '" + storage +
+                          "' is not implemented yet - only 'csr' is available");
+            return;
+        }
+    }
+
+    std::vector<long long> dims{
+        buchar_sparse_extent(s, items[0], "sparsematrix"),
+        buchar_sparse_extent(s, items[1], "sparsematrix")};
+
+    if (buchar_reject_nonnumeric_sparse_element(s, elemTy, "sparsematrix")
+        || buchar_reject_reference_placement(s, elemTy, s.currentNode,
+                                             "a sparsematrix element")) {
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
+    s.sem.resolvedType[s.currentNode] =
+        ensureSparseMatrixType(s.sem, elemTy, dims, storage);
+}
+
+// Resolve `sparsematrix[T, n, m](k)` — finalisation of a COO builder into CSR.
+//
+// The TYPE child has already been resolved by the sparsematrix type hook (the walk
+// is post-order), so this only has to validate the *source*: exactly one argument,
+// a rank-2 `sparsearray`, with an element type the target accepts. Everything the
+// conversion then does — sort, merge duplicates by summation, drop explicit zeros,
+// reject out-of-range coordinates — is defined behaviour, not a caller option.
+void hook_buchar_resolve_sparsematrix_constructor(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* typeNode = nullptr;
+    s.currentNode->getField("TYPE", typeNode);
+    const ::bucle::sem::Type* targetTy = nullptr;
+    if (typeNode) {
+        auto it = s.sem.resolvedType.find(typeNode);
+        if (it != s.sem.resolvedType.end()) targetTy = it->second;
+    }
+    if (!targetTy || targetTy->kind != ::bucle::sem::TypeKind::SparseMatrix) {
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
+    s.sem.resolvedType[s.currentNode] = targetTy;
+    ::bucle::sem::helpers::setValueCategory(
+        s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+
+    std::vector<const ::bucle::ast::BaseASTNode*> argVals;
+    {
+        const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+        s.currentNode->getField("ARGS", argsHead);
+        for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
+            const ::bucle::ast::BaseASTNode* valNode = nullptr;
+            cur->getField("VALUE", valNode);
+            if (valNode) argVals.push_back(valNode);
+            const ::bucle::ast::BaseASTNode* next = nullptr;
+            cur->getField("NEXT", next);
+            cur = next;
+        }
+    }
+    // No argument is the empty-matrix form, which is exactly the declaration
+    // default — legal and useful, so it is not an error.
+    if (argVals.empty()) return;
+    if (argVals.size() != 1) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "'sparsematrix[T, n, m](...)' takes one argument, the 'sparsearray' "
+            "to finalise");
+        return;
+    }
+    const ::bucle::sem::Type* srcTy = nullptr;
+    {
+        auto it = s.sem.resolvedType.find(argVals[0]);
+        if (it != s.sem.resolvedType.end()) srcTy = it->second;
+    }
+    if (!srcTy || srcTy->kind == ::bucle::sem::TypeKind::Error) return;
+    if (srcTy->kind != ::bucle::sem::TypeKind::SparseArray) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, argVals[0],
+            "a 'sparsematrix' is finalised from a 'sparsearray', not from '"
+            + srcTy->name + "'");
+        return;
+    }
+    if (srcTy->dynArrayRank != 2) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, argVals[0],
+            "only a rank-2 'sparsearray' finalises to a 'sparsematrix' - this one "
+            "has rank " + std::to_string(srcTy->dynArrayRank)
+            + "; a higher-rank sparse array stays in coordinate form");
+        return;
+    }
+    const ::bucle::sem::Type* srcElem =
+        srcTy->params.empty() ? nullptr : srcTy->params[0];
+    const ::bucle::sem::Type* dstElem =
+        targetTy->params.empty() ? nullptr : targetTy->params[0];
+    if (srcElem && dstElem && !buchar_types_compatible(dstElem, srcElem))
+        ::bucle::sem::helpers::addDiagnostic(s.sem, argVals[0],
+            "element type mismatch finalising '" + srcTy->name + "' into '"
+            + targetTy->name + "'");
 }
 
 // Read a DIMS sequence into an extent vector, folding compile-time constants and
@@ -4574,6 +4885,26 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
         // list[T] is a 1-D collection: lst[i] is a single-index element access.
         elemTy = objTy->params[0];
         rank = 1;
+    } else if (objTy && objTy->kind == ::bucle::sem::TypeKind::SparseMatrix
+               && !objTy->params.empty()) {
+        // 5-8a: A[i,j] READS a finalised matrix. An unstored coordinate is not an
+        // error — it answers the implicit zero, which is the whole point of a
+        // sparse representation. Writing is a different matter entirely and is
+        // rejected below (DG-5-AB).
+        elemTy = objTy->params[0];
+        rank = 2;
+    } else if (objTy && objTy->kind == ::bucle::sem::TypeKind::SparseArray) {
+        // A COO array is an assembly buffer with no addressable element order:
+        // duplicates are legal and nothing is sorted until finalisation, so there
+        // is no single value at (i,j) to return. Say that, rather than letting the
+        // generic "cannot subscript" fall out.
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "a 'sparsearray' cannot be indexed - it is an assembly buffer whose "
+            "duplicate contributions are merged only at finalisation; convert it "
+            "with 'sparsematrix[T, n, m](k)' and index that");
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
     } else {
         return;
     }
@@ -4950,6 +5281,145 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
         return;
     }
 
+    // ── Sparse members and methods (BUCHAR/5-8a) ───────────────────────────
+    // A sparsearray is an assembly buffer, so it gets `.add`; a sparsematrix is
+    // finalised, so it does not — its structure is fixed and `.update` (Step 5)
+    // is the only way to change a stored value. That asymmetry is the type split
+    // doing its job, and the diagnostics say so rather than reporting a bare
+    // "no member".
+    if (objTy->kind == ::bucle::sem::TypeKind::SparseArray
+        || objTy->kind == ::bucle::sem::TypeKind::SparseMatrix) {
+        const bool isCoo = objTy->kind == ::bucle::sem::TypeKind::SparseArray;
+        const char* what = isCoo ? "sparsearray" : "sparsematrix";
+        const ::bucle::sem::Type* elemTy =
+            objTy->params.empty() ? nullptr : objTy->params[0];
+        const ::bucle::sem::Type* intTy =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
+        const ::bucle::sem::Type* voidTy =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "void");
+        const long long rank = isCoo ? objTy->dynArrayRank : 2;
+        auto setResult = [&](const ::bucle::sem::Type* t) {
+            s.sem.resolvedType[s.currentNode] = t;
+            ::bucle::sem::helpers::setValueCategory(
+                s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+        };
+
+        std::vector<const ::bucle::ast::BaseASTNode*> argVals;
+        {
+            const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+            s.currentNode->getField("ARGS", argsHead);
+            for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
+                const ::bucle::ast::BaseASTNode* valNode = nullptr;
+                cur->getField("VALUE", valNode);
+                if (valNode) argVals.push_back(valNode);
+                const ::bucle::ast::BaseASTNode* next = nullptr;
+                cur->getField("NEXT", next);
+                cur = next;
+            }
+        }
+        const long long argc = static_cast<long long>(argVals.size());
+        auto typeOf = [&](const ::bucle::ast::BaseASTNode* n)
+            -> const ::bucle::sem::Type* {
+            auto it = s.sem.resolvedType.find(n);
+            return it != s.sem.resolvedType.end() ? it->second : nullptr;
+        };
+
+        if (memberName == "rank") { setResult(intTy); return; }
+        if (memberName == "nnz")  { setResult(intTy); return; }
+        if (memberName == "dimensions") {
+            if (argc != 1)
+                ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                    std::string(what) + " .dimensions expects 1 argument (the axis)");
+            else if (const auto* t = typeOf(argVals[0]))
+                if (!buchar_is_integer_type(t))
+                    ::bucle::sem::helpers::addDiagnostic(s.sem, argVals[0],
+                        std::string(what) + " .dimensions axis must be an integer");
+            setResult(intTy);
+            return;
+        }
+        if (memberName == "clear") {
+            if (argc != 0)
+                ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                    std::string(what) + " .clear expects no arguments");
+            if (!isCoo)
+                ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                    "a finalised 'sparsematrix' cannot be cleared - its structure "
+                    "is fixed; assemble into a 'sparsearray' instead");
+            setResult(voidTy);
+            return;
+        }
+        if (memberName == "update") {
+            if (isCoo) {
+                ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                    "'sparsearray' has no '.update' - a coordinate list has no "
+                    "single value to overwrite; use '.add(i, ..., v)', whose "
+                    "duplicates merge at finalisation");
+                setResult(voidTy);
+                return;
+            }
+            if (argc != 3) {
+                ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                    "sparsematrix .update expects 3 arguments (row, column, value)"
+                    " but got " + std::to_string(argc));
+                setResult(voidTy);
+                return;
+            }
+            for (int i = 0; i < 2; ++i)
+                if (const auto* t = typeOf(argVals[static_cast<std::size_t>(i)]))
+                    if (!buchar_is_integer_type(t))
+                        ::bucle::sem::helpers::addDiagnostic(
+                            s.sem, argVals[static_cast<std::size_t>(i)],
+                            "sparsematrix .update index must be an integer");
+            const auto* vTy = typeOf(argVals[2]);
+            if (vTy && elemTy && !buchar_types_compatible(elemTy, vTy))
+                ::bucle::sem::helpers::addDiagnostic(s.sem, argVals[2],
+                    "sparsematrix .update value type does not match '"
+                    + elemTy->name + "'");
+            setResult(voidTy);
+            return;
+        }
+        if (memberName == "add") {
+            if (!isCoo) {
+                ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                    "a finalised 'sparsematrix' cannot take new entries - "
+                    "assemble into a 'sparsearray' and convert with "
+                    "'sparsematrix[T, n, m](k)'");
+                setResult(voidTy);
+                return;
+            }
+            // .add(i1, …, iN, value) — one index per axis, then the contribution.
+            if (argc != rank + 1) {
+                ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                    "sparsearray .add expects " + std::to_string(rank + 1)
+                    + " arguments (" + std::to_string(rank)
+                    + " index/indices, then the value) but got "
+                    + std::to_string(argc));
+                setResult(voidTy);
+                return;
+            }
+            for (long long i = 0; i < rank; ++i)
+                if (const auto* t = typeOf(argVals[static_cast<std::size_t>(i)]))
+                    if (!buchar_is_integer_type(t))
+                        ::bucle::sem::helpers::addDiagnostic(
+                            s.sem, argVals[static_cast<std::size_t>(i)],
+                            "sparsearray .add index must be an integer");
+            // The value argument is checked against the element type through the
+            // same compatibility rule the rest of the language uses, so a
+            // dimension mismatch is reported here rather than silently accepted.
+            const auto* vTy = typeOf(argVals[static_cast<std::size_t>(rank)]);
+            if (vTy && elemTy && !buchar_types_compatible(elemTy, vTy))
+                ::bucle::sem::helpers::addDiagnostic(
+                    s.sem, argVals[static_cast<std::size_t>(rank)],
+                    "sparsearray .add value type does not match '"
+                    + elemTy->name + "'");
+            setResult(voidTy);
+            return;
+        }
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            std::string(what) + " has no member '" + memberName + "'");
+        return;
+    }
+
     // ── List members and methods (BUCHAR-5-4) ──────────────────────────────
     if (objTy->kind == ::bucle::sem::TypeKind::List) {
         const ::bucle::sem::Type* elemTy =
@@ -5310,6 +5780,32 @@ void hook_buchar_check_subscript_assignment_target(::bucle::sem::SemOpState& s) 
         const ::bucle::ast::BaseASTNode* objNode = nullptr;
         targetNode->getField("OBJECT", objNode);
         if (!objNode) return;
+
+        // DG-5-AB: `A[i, j] = v` on a finalised sparse matrix is rejected
+        // *unconditionally*. Whether (i,j) is structurally present is a property
+        // of the data, so no compile-time analysis can separate "overwrite a
+        // stored value" from "create a new one" — and the second changes the
+        // structure, which a CSR matrix does not do. Rejecting the form is the
+        // only honest static answer; the two things the writer might have meant
+        // both have names, so the diagnostic gives them.
+        {
+            const ::bucle::sem::Type* objTy = nullptr;
+            auto tit = s.sem.resolvedType.find(objNode);
+            if (tit != s.sem.resolvedType.end()) objTy = tit->second;
+            if (!objTy) {
+                auto sit2 = s.sem.resolvedSymbol.find(objNode);
+                if (sit2 != s.sem.resolvedSymbol.end() && sit2->second)
+                    objTy = sit2->second->declaredType;
+            }
+            if (objTy && objTy->kind == ::bucle::sem::TypeKind::SparseMatrix) {
+                s.sem.errors.push_back({targetNode->getToken().loc, 1,
+                    "assignment cannot change the structure of a finalised "
+                    "'sparsematrix' - use '.update(i, j, v)' to overwrite an "
+                    "existing nonzero, or assemble into a 'sparsearray' and "
+                    "finalise again to add one"});
+                return;
+            }
+        }
 
         const ::bucle::sem::Symbol* sym = nullptr;
         auto sit = s.sem.resolvedSymbol.find(objNode);
@@ -7112,6 +7608,15 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_dynarray_type",
         &hook_buchar_resolve_dynarray_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_sparsearray_type",
+        &hook_buchar_resolve_sparsearray_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_sparsematrix_type",
+        &hook_buchar_resolve_sparsematrix_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_sparsematrix_constructor",
+        &hook_buchar_resolve_sparsematrix_constructor);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_view_type",
         &hook_buchar_resolve_view_type);

@@ -1,0 +1,16 @@
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+
+using SI:
+    var forces: dynarray[newton, 3] = [1., 2., 3.];
+    print(forces[1]);
+    for f in forces:
+        print(f);
+    ::
+    var copy_of: dynarray[newton, 3] = forces;
+    copy_of[0] = 9.;
+    print(copy_of[0]);
+    print(forces[0]);
+    var fixed: array[newton, 2] = [4., 5.];
+    print(fixed[1]);
+::

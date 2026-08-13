@@ -1,0 +1,21 @@
+module spmod;
+
+var shared_k: sparsearray[float, 3, 3];
+
+def build() -> sparsematrix[float, 4, 4]:
+    var k: sparsearray[float, 4, 4];
+    k.add(0, 0, 1.5);
+    k.add(0, 0, 4.0);
+    k.add(2, 3, 2.5);
+    let a: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](k);
+    return a;
+::
+
+def count(k: sparsearray[float, 3, 3]) -> int:
+    return k.nnz;
+::
+
+def seed() -> int:
+    shared_k.add(1, 1, 4.5);
+    return shared_k.nnz;
+::

@@ -236,6 +236,20 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class SparseMatrixConstructorASTNode : public ::bucle::ast::ReflectableASTNode<SparseMatrixConstructorASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> ARGS;
+public:
+    SparseMatrixConstructorASTNode() : TYPE(nullptr), ARGS(nullptr) {}
+    SparseMatrixConstructorASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_TYPE() const noexcept { return TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_ARGS() const noexcept { return ARGS.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
 void registerExpressionNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::buchar::ast

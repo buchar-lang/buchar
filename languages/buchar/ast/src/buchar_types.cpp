@@ -172,8 +172,8 @@ void ArrayTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescr
 
 }
 
-DynArrayTypeASTNode::DynArrayTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> DIMS)
-    : ELEMENT_TYPE(std::move(ELEMENT_TYPE)), DIMS(std::move(DIMS)) {}
+DynArrayTypeASTNode::DynArrayTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> DIMS, const std::string& spelling)
+    : ELEMENT_TYPE(std::move(ELEMENT_TYPE)), DIMS(std::move(DIMS)), spelling(spelling) {}
 
 void DynArrayTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -203,6 +203,105 @@ void DynArrayTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDe
         },
         [](void* obj, void*& out) {
             auto& fieldPtr = static_cast<DynArrayTypeASTNode*>(obj)->DIMS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "spelling",
+        [](void* obj, const std::string& txt) {
+            static_cast<DynArrayTypeASTNode*>(obj)->spelling = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<DynArrayTypeASTNode*>(obj)->spelling;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<DynArrayTypeASTNode*>(obj)->spelling = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<DynArrayTypeASTNode*>(obj)->spelling;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+}
+
+SparseArrayTypeASTNode::SparseArrayTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> DIMS)
+    : ELEMENT_TYPE(std::move(ELEMENT_TYPE)), DIMS(std::move(DIMS)) {}
+
+void SparseArrayTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "ELEMENT_TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<SparseArrayTypeASTNode*>(obj)->ELEMENT_TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<SparseArrayTypeASTNode*>(obj)->ELEMENT_TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "DIMS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<SparseArrayTypeASTNode*>(obj)->DIMS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<SparseArrayTypeASTNode*>(obj)->DIMS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+SparseMatrixTypeASTNode::SparseMatrixTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> DIMS)
+    : ELEMENT_TYPE(std::move(ELEMENT_TYPE)), DIMS(std::move(DIMS)) {}
+
+void SparseMatrixTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "ELEMENT_TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<SparseMatrixTypeASTNode*>(obj)->ELEMENT_TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<SparseMatrixTypeASTNode*>(obj)->ELEMENT_TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "DIMS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<SparseMatrixTypeASTNode*>(obj)->DIMS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<SparseMatrixTypeASTNode*>(obj)->DIMS;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;
@@ -526,6 +625,8 @@ void registerTypeNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<TupleTypeASTNode>("TupleTypeASTNode");
     reg->add<ArrayTypeASTNode>("ArrayTypeASTNode");
     reg->add<DynArrayTypeASTNode>("DynArrayTypeASTNode");
+    reg->add<SparseArrayTypeASTNode>("SparseArrayTypeASTNode");
+    reg->add<SparseMatrixTypeASTNode>("SparseMatrixTypeASTNode");
     reg->add<StaticArrayTypeASTNode>("StaticArrayTypeASTNode");
     reg->add<ViewTypeASTNode>("ViewTypeASTNode");
     reg->add<SliceSpecASTNode>("SliceSpecASTNode");

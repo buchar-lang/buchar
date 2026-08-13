@@ -47,6 +47,14 @@ static ValueId construct_dynarray_value(Context& C,
                                         ::bucle::bir::Type* birType,
                                         const ::bucle::ast::BaseASTNode* typeNode = nullptr);
 
+// BUCHAR/5-8a: default-empty sparse allocation. Declared at ops scope (NOT inside
+// the anonymous namespace below) so it names the same entity as its definition
+// far down this file; the module-global deferred initializer calls it long before
+// that point.
+static ValueId emit_sparse_default_alloc(Context& C,
+                                         const ::bucle::sem::Type* semTy,
+                                         const ::bucle::ast::BaseASTNode* typeNode);
+
 namespace {
 
 static const ::bucle::ast::BaseASTNode* child_field(
@@ -100,6 +108,13 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
   // a ptr) but it under-typed a dynarray *global*, making arc_release(load i64) fail IR
   // verification. Representing it as ptr(i8) makes dynarray consistent everywhere.
   if (t->kind == ::bucle::sem::TypeKind::DynArray)
+    return C.B.typePtr(C.B.typeI8());
+  // BUCHAR/5-8a, DG-5-F: both sparse kinds are ARC-managed opaque heap pointers in
+  // BUCHAR-5, exactly as list/set/dynarray are — a BucharSparseArray* and a
+  // BucharSparseMatrix*. BUCHAR-6 replaces the helper calls with field-aware GEP
+  // once collection layouts are stable; until then core learns no sparse layout.
+  if (t->kind == ::bucle::sem::TypeKind::SparseArray
+      || t->kind == ::bucle::sem::TypeKind::SparseMatrix)
     return C.B.typePtr(C.B.typeI8());
   // BUCHAR/5-23: a view is a non-owning rank-N *strided* descriptor
   //   { T* data, [N x i64] shape, [N x i64] stride }
@@ -560,6 +575,12 @@ struct DeferredGlobalInit {
   // class-1 lowerExprCallback+store path does not apply. Still an ARC pointer
   // (isArcPtr is also true), so `<module>_final` arc_releases it.
   const ::bucle::sem::Type* dynArraySemTy = nullptr;
+  // 5-8a: when set, the deferred init constructs an empty sparse value and stores
+  // the owning i8*. Unlike every other class-1 kind this fires even with NO
+  // initializer, because a sparse global is *declaration-constructed*: `var k:
+  // sparsearray[float, n, n];` is the ordinary way to make one, and leaving it
+  // null would hand the importer a null pointer to dereference.
+  const ::bucle::sem::Type* sparseSemTy = nullptr;
 };
 
 // Static storage for top-level `let`/`var`/grouped value declarations, shared by
@@ -627,6 +648,13 @@ struct GlobalValueLowerer {
       case ::bucle::sem::TypeKind::List:
       case ::bucle::sem::TypeKind::HashSet:
       case ::bucle::sem::TypeKind::DynArray:
+      // 5-8a: the sparse kinds are class-1 too — an ARC-managed opaque i8*
+      // constructed in `<mod>_init` and released in `<mod>_final`. This is the
+      // *second* storability allowlist (the sem-side one is is_global_storable in
+      // module_resolution_pass.cpp); both must name a kind or a module global is
+      // rejected by whichever was missed.
+      case ::bucle::sem::TypeKind::SparseArray:
+      case ::bucle::sem::TypeKind::SparseMatrix:
         return 1;
       case ::bucle::sem::TypeKind::FixedString:
         return 2;
@@ -687,8 +715,8 @@ struct GlobalValueLowerer {
         set_lower_error(C, declNode,
             "module '" + ownerLabel + "': global '" + sym->name +
             "' has a type that is not yet supported for cross-module storage "
-            "(5-11 supports scalar, string, fixed-string, list, set, dynarray, and "
-            "value-composite — static array / tuple / record — globals)");
+            "(5-11 supports scalar, string, fixed-string, list, set, dynarray, sparse, "
+            "and value-composite - static array / tuple / record - globals)");
       return false;
     }
 
@@ -758,11 +786,16 @@ struct GlobalValueLowerer {
 
     const bool isDynArray =
         isArcPtr && semType && semType->kind == ::bucle::sem::TypeKind::DynArray;
+    const bool isSparseGlobal =
+        isArcPtr && semType
+        && (semType->kind == ::bucle::sem::TypeKind::SparseArray
+            || semType->kind == ::bucle::sem::TypeKind::SparseMatrix);
     if (!folded)
       deferred.push_back({&global, birType, valueNode, isArcPtr,
                           isFixed ? semType : nullptr, srcScale,
                           isValueComposite ? semType : nullptr,
-                          isDynArray ? semType : nullptr});
+                          isDynArray ? semType : nullptr,
+                          isSparseGlobal ? semType : nullptr});
     return true;
   }
 
@@ -771,6 +804,13 @@ struct GlobalValueLowerer {
   // ensure_slot caches it) followed by the lowered initializer expression.
   void emit_init(const DeferredGlobalInit& d) {
     ValueId ptr = C.B.global_addr(d.global->name, C.B.typePtr(d.birType));
+    // Sparse first, and deliberately ahead of the no-initializer bail: a sparse
+    // global is constructed by its declaration, not by an initializer expression.
+    if (d.sparseSemTy) {
+      ValueId sp = emit_sparse_default_alloc(C, d.sparseSemTy, nullptr);
+      if (sp != kNoValue) C.B.store_ty(d.birType, ptr, sp);
+      return;
+    }
     if (!d.valueNode || !C.lowerExprCallback) return;
     // DG-FS6-C: a non-literal fixed-string global initializer is a checked
     // init (ARC/fixed -> fixed, capacity-validated) into the global storage.
@@ -1456,6 +1496,45 @@ void impl_buchar_lower_value_decl(
   // (HashSet). Borrowed-source value-copy (deep clone) is S-5.
   if (semType && semType->kind == ::bucle::sem::TypeKind::HashSet) {
     emit_set_decl_init(C, sym, semType, child_field(node, valueField));
+    return;
+  }
+
+  // Sparse (BUCHAR/5-8a): ARC-managed heap pointer, default-constructed empty.
+  // The shape comes from the declaration's own type spec, so a runtime extent
+  // needs no separate path. Scope exit releases it via isArcOwning.
+  if (semType && (semType->kind == ::bucle::sem::TypeKind::SparseArray
+                  || semType->kind == ::bucle::sem::TypeKind::SparseMatrix)) {
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    // promoted_slot, not a raw C.slots lookup: it is gated on symToGlobal, which
+    // is what makes a module global initialise into its BIR global rather than a
+    // frame local, and stops an ordinary local reusing unrelated storage.
+    ValueId slot = promoted_slot(C, sym);
+    if (slot == kNoValue)
+      slot = C.B.alloca_ty_hoisted(ptrTy, &C.currentFn->blocks.front(),
+                                   C.allocaInsertIdx);
+    C.slots[sym] = slot;
+    C.B.store_null_hoisted(ptrTy, slot, &C.currentFn->blocks.front(),
+                           C.allocaInsertIdx);
+    // An initializer deep-clones (DG-5-N: BUCHAR collections are value types).
+    // Aliasing would be a double free, since both slots are ARC-owning and both
+    // release at scope exit — so a missing clone here is not a lost copy, it is a
+    // corrupted heap.
+    ValueId sp = kNoValue;
+    const auto* spValNode = child_field(node, valueField);
+    if (spValNode && C.lowerExprCallback) {
+      C.lowerExprCallback(spValNode);
+      auto vit = C.val.find(spValNode);
+      if (vit != C.val.end() && vit->second != kNoValue) {
+        const char* cloneFn =
+            semType->kind == ::bucle::sem::TypeKind::SparseArray
+                ? "buchar_sparsearray_clone" : "buchar_sparsematrix_clone";
+        sp = dynarray_rt_call(C, cloneFn, ptrTy, {ptrTy}, {vit->second});
+      }
+    }
+    if (sp == kNoValue)
+      sp = emit_sparse_default_alloc(C, semType, child_field(node, "TYPE"));
+    if (sp == kNoValue) sp = C.B.ptr_null(ptrTy);
+    C.B.store_ty(ptrTy, slot, sp);
     return;
   }
 
@@ -2549,6 +2628,100 @@ void impl_buchar_lower_member_expr(
       ValueId shapeVec = C.B.gep_struct(birTy, viewAddr, 1);
       C.val[&node] =
           C.B.load_ty(i64Ty, C.B.gep(i64Ty, shapeVec, vit->second));
+      return;
+    }
+    return;
+  }
+
+  // ── Sparse members and methods (BUCHAR/5-8a) ───────────────────────────
+  if (arrTy && (arrTy->kind == ::bucle::sem::TypeKind::SparseArray
+                || arrTy->kind == ::bucle::sem::TypeKind::SparseMatrix)) {
+    const bool isCoo = arrTy->kind == ::bucle::sem::TypeKind::SparseArray;
+    auto* ptrTy  = C.B.typePtr(C.B.typeI8());
+    auto* i64Ty  = C.B.typeI64();
+    auto* voidTy = C.B.typeVoid();
+    ValueId sp = load_dynarray_ptr(C, objNode);
+    if (sp == kNoValue) return;
+    const auto args = collect_sequence_items(child_field(node, "ARGS"));
+    const long long rank = isCoo ? arrTy->dynArrayRank : 2;
+
+    if (memberName == "rank") {
+      C.val[&node] = C.B.const_i64(rank);
+      return;
+    }
+    if (memberName == "nnz") {
+      C.val[&node] = dynarray_rt_call(
+          C, isCoo ? "buchar_sparsearray_nnz" : "buchar_sparsematrix_nnz",
+          i64Ty, {ptrTy}, {sp});
+      return;
+    }
+    if (memberName == "dimensions" && !args.empty()) {
+      if (C.lowerExprCallback) C.lowerExprCallback(args[0]);
+      auto vit = C.val.find(args[0]);
+      if (vit == C.val.end() || vit->second == kNoValue) return;
+      C.val[&node] = dynarray_rt_call(
+          C, isCoo ? "buchar_sparsearray_extent" : "buchar_sparsematrix_extent",
+          i64Ty, {ptrTy, i64Ty}, {sp, vit->second});
+      return;
+    }
+    if (memberName == "clear" && isCoo) {
+      dynarray_rt_call(C, "buchar_sparsearray_clear", voidTy, {ptrTy}, {sp});
+      return;
+    }
+    // .update(i, j, v) — overwrite an already-stored value; the runtime faults on
+    // a coordinate that is not stored, which is the dynamic half of DG-5-AB.
+    if (memberName == "update" && !isCoo && args.size() == 3) {
+      ValueId iv = kNoValue, jv = kNoValue;
+      for (int k = 0; k < 2; ++k) {
+        if (C.lowerExprCallback) C.lowerExprCallback(args[k]);
+        auto vit = C.val.find(args[k]);
+        if (vit == C.val.end() || vit->second == kNoValue) return;
+        (k == 0 ? iv : jv) = vit->second;
+      }
+      const ::bucle::sem::Type* elemSemTy =
+          arrTy->params.empty() ? nullptr : arrTy->params[0];
+      if (C.lowerExprCallback) C.lowerExprCallback(args[2]);
+      auto vvit = C.val.find(args[2]);
+      if (vvit == C.val.end() || vvit->second == kNoValue) return;
+      ::bucle::bir::Type* elemBir =
+          elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeF64();
+      ValueId vslot = C.B.alloca_ty_hoisted(elemBir,
+                                            &C.currentFn->blocks.front(),
+                                            C.allocaInsertIdx);
+      C.B.store_ty(elemBir, vslot, vvit->second);
+      dynarray_rt_call(C, "buchar_sparsematrix_update", voidTy,
+                       {ptrTy, i64Ty, i64Ty, ptrTy}, {sp, iv, jv, vslot});
+      return;
+    }
+    // .add(i1, …, iN, value): pack the N indices into a temp [N x i64] buffer and
+    // pass the value by address, so one runtime entry point serves every rank and
+    // every element width.
+    if (memberName == "add" && isCoo
+        && static_cast<long long>(args.size()) == rank + 1) {
+      ValueId idx = C.B.alloca_array_const(i64Ty, rank,
+                                           &C.currentFn->blocks.front(),
+                                           C.allocaInsertIdx);
+      for (long long i = 0; i < rank; ++i) {
+        if (C.lowerExprCallback) C.lowerExprCallback(args[i]);
+        auto vit = C.val.find(args[i]);
+        if (vit == C.val.end() || vit->second == kNoValue) return;
+        ValueId slotp = C.B.gep(i64Ty, idx, C.B.const_i64(i));
+        C.B.store_ty(i64Ty, slotp, vit->second);
+      }
+      const ::bucle::sem::Type* elemSemTy =
+          arrTy->params.empty() ? nullptr : arrTy->params[0];
+      const auto* valNode = args[static_cast<std::size_t>(rank)];
+      if (C.lowerExprCallback) C.lowerExprCallback(valNode);
+      auto vvit = C.val.find(valNode);
+      if (vvit == C.val.end() || vvit->second == kNoValue) return;
+      ::bucle::bir::Type* elemBir =
+          elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeF64();
+      ValueId vslot = C.B.alloca_ty_hoisted(elemBir,
+                                            &C.currentFn->blocks.front(),
+                                            C.allocaInsertIdx);
+      C.B.store_ty(elemBir, vslot, vvit->second);
+      dynarray_rt_call(C, "buchar_sparsearray_add", voidTy,
+                       {ptrTy, ptrTy, ptrTy}, {sp, idx, vslot});
       return;
     }
     return;
@@ -4728,6 +4901,84 @@ static ValueId emit_set_default_alloc(Context& C, const ::bucle::sem::Type* semT
   return set;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR/5-8a — sparse allocation at declaration (DG-5-C)
+//
+// Extents reach the runtime the same way for both kinds and for both constant and
+// runtime forms: the declaration's own DIMS expressions are lowered through the
+// expression callback and the resulting values are passed on. That is what makes
+// `sparsearray[float, n, n]` with a runtime `n` work without a second code path —
+// a compile-time extent simply lowers to a constant.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Lower the k-th DIMS item of a sparse type-spec node to a value; falls back to
+// the interned compile-time extent, then to 0, when there is no expression to
+// lower (e.g. an imported declaration carrying no AST).
+static ValueId emit_sparse_extent_value(Context& C,
+                                        const ::bucle::ast::BaseASTNode* typeNode,
+                                        const ::bucle::sem::Type* semTy,
+                                        std::size_t k) {
+  auto* i64Ty = C.B.typeI64();
+  if (typeNode && C.lowerExprCallback) {
+    const auto* cur = child_field(*typeNode, "DIMS");
+    for (std::size_t i = 0; cur; ++i) {
+      const auto* item = child_field(*cur, "ITEM");
+      if (i == k && item) {
+        C.lowerExprCallback(item);
+        auto it = C.val.find(item);
+        if (it != C.val.end() && it->second != kNoValue) return it->second;
+        break;
+      }
+      cur = child_field(*cur, "NEXT");
+    }
+  }
+  const long long known =
+      (semTy && k < semTy->arrayDims.size()) ? semTy->arrayDims[k] : 0;
+  (void)i64Ty;
+  return C.B.const_i64(known < 0 ? 0 : known);
+}
+
+// Allocate a default-empty, ARC-managed sparse value for a SparseArray or
+// SparseMatrix sem type. `typeNode` is the declaration's type spec when available.
+static ValueId emit_sparse_default_alloc(Context& C,
+                                         const ::bucle::sem::Type* semTy,
+                                         const ::bucle::ast::BaseASTNode* typeNode) {
+  if (!semTy) return kNoValue;
+  const bool isArray = semTy->kind == ::bucle::sem::TypeKind::SparseArray;
+  const bool isMatrix = semTy->kind == ::bucle::sem::TypeKind::SparseMatrix;
+  if (!isArray && !isMatrix) return kNoValue;
+
+  const ::bucle::sem::Type* elemSemTy =
+      semTy->params.empty() ? nullptr : semTy->params[0];
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+  ::bucle::bir::Type* elemBir =
+      elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeI8();
+  ValueId elemSize = C.B.size_of_ty(elemBir);
+
+  if (isMatrix) {
+    // Rank is 2 by construction, so the two extents are positional and there is
+    // no shape vector to fill afterwards.
+    ValueId rows = emit_sparse_extent_value(C, typeNode, semTy, 0);
+    ValueId cols = emit_sparse_extent_value(C, typeNode, semTy, 1);
+    return dynarray_rt_call(C, "buchar_sparsematrix_new", ptrTy,
+                            {i64Ty, i64Ty, i64Ty}, {rows, cols, elemSize});
+  }
+
+  const long long rank = semTy->dynArrayRank > 0 ? semTy->dynArrayRank : 1;
+  ValueId sa = dynarray_rt_call(C, "buchar_sparsearray_new", ptrTy,
+                                {i64Ty, i64Ty},
+                                {C.B.const_i64(rank), elemSize});
+  for (long long d = 0; d < rank; ++d) {
+    ValueId ext = emit_sparse_extent_value(C, typeNode, semTy,
+                                           static_cast<std::size_t>(d));
+    dynarray_rt_call(C, "buchar_sparsearray_set_extent", C.B.typeVoid(),
+                     {ptrTy, i64Ty, i64Ty},
+                     {sa, C.B.const_i64(d), ext});
+  }
+  return sa;
+}
+
 // Materialise an element-valued argument into a fresh inline temp slot (stored BY
 // VALUE) and return its address (i8*). Mirrors the list elemArgToPtr discipline.
 static ValueId emit_set_elem_to_ptr(Context& C, const ::bucle::sem::Type* elemSemTy,
@@ -4787,6 +5038,51 @@ static void emit_set_decl_init(Context& C, const ::bucle::sem::Symbol* sym,
   if (set == kNoValue) set = emit_set_default_alloc(C, semType);
   if (set == kNoValue) set = C.B.ptr_null(ptrTy);
   C.B.store_ty(ptrTy, slot, set);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_sparsematrix_construct  (BUCHAR/5-8a)
+// `sparsematrix[T, n, m](k)` — finalise a COO `sparsearray` into CSR. With no
+// argument this is the empty-matrix form and is identical to a declaration.
+//
+// `isFloat` is passed rather than inferred from the element width because merging
+// duplicates adds values, and i64 and f64 are both eight bytes. The element type
+// is known here, so the choice is made at compile time rather than guessed at run
+// time. A PhysicalQuantity lowers to f64, so it takes the float path.
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_sparsematrix_construct(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& argumentsField) {
+  if (!C.S) return;
+  const ::bucle::sem::Type* semTy = nullptr;
+  auto it = C.S->resolvedType.find(&node);
+  if (it != C.S->resolvedType.end()) semTy = it->second;
+  if (!semTy || semTy->kind != ::bucle::sem::TypeKind::SparseMatrix) return;
+
+  const auto* typeNode = child_field(node, "TYPE");
+  const auto args = collect_sequence_items(child_field(node, argumentsField));
+  if (args.empty()) {
+    C.val[&node] = emit_sparse_default_alloc(C, semTy, typeNode);
+    return;
+  }
+  if (C.lowerExprCallback) C.lowerExprCallback(args[0]);
+  auto vit = C.val.find(args[0]);
+  if (vit == C.val.end() || vit->second == kNoValue) return;
+
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+  ValueId rows = emit_sparse_extent_value(C, typeNode, semTy, 0);
+  ValueId cols = emit_sparse_extent_value(C, typeNode, semTy, 1);
+  const ::bucle::sem::Type* elemSemTy =
+      semTy->params.empty() ? nullptr : semTy->params[0];
+  const bool isFloat =
+      !elemSemTy || elemSemTy->kind == ::bucle::sem::TypeKind::Real
+      || elemSemTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
+  C.val[&node] = dynarray_rt_call(C, "buchar_sparsematrix_finalize", ptrTy,
+                                  {ptrTy, i64Ty, i64Ty, i64Ty},
+                                  {vit->second, rows, cols,
+                                   C.B.const_i64(isFloat ? 1 : 0)});
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -5181,6 +5477,37 @@ void impl_buchar_lower_subscript(
         && !objSemTy->params.empty() && objSemTy->params[0]
         && objSemTy->params[0]->kind == ::bucle::sem::TypeKind::StaticArray)
       objSemTy = objSemTy->params[0];
+  }
+
+  // SparseMatrix subscript (BUCHAR/5-8a): A[i, j] is a READ of a finalised CSR
+  // matrix — a binary search within row i, answering the implicit zero when the
+  // coordinate is not stored. There is deliberately no address-producing form:
+  // an unstored coordinate has no address, and handing one out is exactly how a
+  // read would silently become a structural insert (DG-5-AB). The runtime writes
+  // the answer into a caller temp, which keeps it generic over element width.
+  if (objSemTy && objSemTy->kind == ::bucle::sem::TypeKind::SparseMatrix
+      && !objSemTy->params.empty()) {
+    const ::bucle::sem::Type* elemSemTy = objSemTy->params[0];
+    ::bucle::bir::Type* elemBir = sem_to_bir_inline(C, elemSemTy);
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    auto* i64Ty = C.B.typeI64();
+    ValueId m = load_dynarray_ptr(C, objNode);
+    if (m == kNoValue) return;
+    C.lowerExprCallback(idxNode);
+    auto idxItems = collect_sequence_items(idxNode);
+    if (idxItems.size() != 2) return;
+    ValueId iv[2];
+    for (int k = 0; k < 2; ++k) {
+      auto iit = C.val.find(idxItems[static_cast<std::size_t>(k)]);
+      if (iit == C.val.end() || iit->second == kNoValue) return;
+      iv[k] = iit->second;
+    }
+    ValueId out = C.B.alloca_ty_hoisted(elemBir, &C.currentFn->blocks.front(),
+                                        C.allocaInsertIdx);
+    dynarray_rt_call(C, "buchar_sparsematrix_get", C.B.typeVoid(),
+                     {ptrTy, i64Ty, i64Ty, ptrTy}, {m, iv[0], iv[1], out});
+    C.val[&node] = C.B.load_ty(elemBir, out);
+    return;
   }
 
   // View subscript (BUCHAR/5-23): a view is a strided descriptor, not a

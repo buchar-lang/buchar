@@ -261,6 +261,100 @@
         }
     ;
 
+// Fork after element type inside sparsearray[T ...] — mirrors <dynarray_size_opt>:
+//   ']'            → SparseArrayTypeASTNode with no DIMS (bare sparsearray[T];
+//                    semantic analysis rejects it, like bare array[T]/dynarray[T])
+//   ',' n1,… ']'   → SparseArrayTypeASTNode { ELEMENT_TYPE, DIMS }
+// The n1…nN are the COO array's extents; rank N = their count. As everywhere else
+// (DG-5-P) the extents are runtime state, never type identity.
+<sparsearray_size_opt> =
+    ']' : {
+            POP RA;
+            CREATE RB SparseArrayTypeASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    ,
+    ',' <primary_expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    [ ',' <primary_expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            POP RC;
+            POP RD;
+            SETNODEC NEXT RB;
+            PUSH RD;
+            PUSH RB
+        }
+    ]*
+    : {
+            POP RB;
+        }
+    ']' : {
+            POP RA;
+            POP RC;
+            CREATE RD SparseArrayTypeASTNode;
+            SETNODED ELEMENT_TYPE RC;
+            SETNODED DIMS RA;
+            PUSH RD
+        }
+    ;
+
+// Fork after element type inside sparsematrix[T ...] — structurally identical to
+// <sparsearray_size_opt>, and deliberately so: the storage tag is NOT a distinct
+// grammar position. `sparsematrix[float, n, m]` and `sparsematrix[float, n, m, csr]`
+// both parse as an extent list, because a tag and an extent are both identifiers
+// and no LL(1) fork can separate them. A sparse matrix has rank 2 by definition,
+// so semantic analysis reads exactly two extents plus an optional third item that
+// must name a storage format (SG1 — semantics owns the semantic error, exactly as
+// bare `array[T]` is rejected there rather than here). Reserving `csr`/`csc`/`bsr`
+// as lexer keywords was rejected: it would burn plausible identifiers language-wide
+// to decide one bracket.
+<sparsematrix_size_opt> =
+    ']' : {
+            POP RA;
+            CREATE RB SparseMatrixTypeASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    ,
+    ',' <primary_expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    [ ',' <primary_expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            POP RC;
+            POP RD;
+            SETNODEC NEXT RB;
+            PUSH RD;
+            PUSH RB
+        }
+    ]*
+    : {
+            POP RB;
+        }
+    ']' : {
+            POP RA;
+            POP RC;
+            CREATE RD SparseMatrixTypeASTNode;
+            SETNODED ELEMENT_TYPE RC;
+            SETNODED DIMS RA;
+            PUSH RD
+        }
+    ;
+
 // SYNERR-4b: `predict!` makes this a mandatory predictive fork. A type is always
 // required wherever <type_expr> appears, so a lookahead matching no alternative is a
 // hard, localized "expected one of {…}" error (not a soft backtrack). The branches'
@@ -384,6 +478,38 @@
     // Extents are NOT type identity (rank-only compatibility, DG-5-V/DG-5-P);
     // bare view[T] parses but is a semantic error, like array[T]/dynarray[T].
     'view' '[' <type_expr> <view_size_opt>
+    ,
+    // BUCHAR/5-8a, DG-5-C: `vector[T, n]` and `matrix[T, n, m]` are *spellings*,
+    // not types. Dense linear algebra needs no new representation — a dense vector
+    // is a rank-1 `dynarray` and a dense matrix is a rank-2 one, with every
+    // existing dynarray behaviour (ARC, value copy, resize, view, ref, literals,
+    // `for`) applying unchanged. So both build a DynArrayTypeASTNode here and add
+    // no TypeKind, no sem type, and no lowering.
+    //
+    // `spelling` records which keyword was written, because the node alone cannot
+    // say: without it `vector[float, 3, 4]` would silently mean a rank-2 dynarray.
+    // Semantic analysis reads the field and requires rank 1 for `vector` and rank 2
+    // for `matrix`; `dynarray` leaves it empty and keeps its free rank.
+    'vector' '[' <type_expr> <dynarray_size_opt> : {
+            POP RA;
+            SETA spelling 'vector';
+            PUSH RA
+        }
+    ,
+    'matrix' '[' <type_expr> <dynarray_size_opt> : {
+            POP RA;
+            SETA spelling 'matrix';
+            PUSH RA
+        }
+    ,
+    // sparsearray[T, n1, …, nN] → COO, rank-N, assembly-optimised (DG-5-C).
+    // sparsematrix[T, n, m] / [T, n, m, csr] → CSR, rank-2, compute-optimised.
+    // These two DO carry new representation, so unlike vector/matrix they get
+    // their own AST nodes and TypeKinds. Bare `sparsearray[T]`/`sparsematrix[T]`
+    // parse and are semantic errors, exactly like bare `array[T]`.
+    'sparsearray' '[' <type_expr> <sparsearray_size_opt>
+    ,
+    'sparsematrix' '[' <type_expr> <sparsematrix_size_opt>
     ,
     // BUCHAR/1-1: ref[T] — a typed, non-null, non-owning, writable reference to
     // one existing mutable storage location of type T.

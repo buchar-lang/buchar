@@ -137,6 +137,14 @@ void impl_buchar_lower_set_construct(
     const ::bucle::ast::BaseASTNode& node,
     const std::string& argumentsField);
 
+// BUCHAR/5-8a: `sparsematrix[T, n, m](k)` — finalisation of a COO `sparsearray`
+// into CSR. With no argument it is the empty-matrix form, identical to a plain
+// declaration.
+void impl_buchar_lower_sparsematrix_construct(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& argumentsField);
+
 // BUCHAR/5-18 collection conversion constructors. `array[T, d…](src)` fills an
 // inline target buffer (exposed via C.addr[node]); `dynarray[T, d…](src)` fills a
 // shaped owned dynarray (exposed via C.val[node]). Both flatten the source

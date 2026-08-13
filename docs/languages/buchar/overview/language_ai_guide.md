@@ -524,6 +524,66 @@ var names: set[string] = set[string]();
 Sets accept scalar, string, tuple, list, and record keys where hash/equality are
 implemented. A set cannot be a set key.
 
+### Vector and matrix
+
+```buchar
+var v: vector[int, 3];
+var m: matrix[int, 2, 3];
+v[0] = 5;
+m[1, 2] = 7;
+print(v.rank);              # 1
+print(m.rank);              # 2
+v.resize(5);
+print(v.dimensions(0));     # 5
+```
+
+`vector[T, n]` is a rank-1 dynamic array and `matrix[T, n, m]` a rank-2 one, so
+every `dynarray` member and behaviour applies. `vector` takes exactly one extent
+and `matrix` exactly two.
+
+### Sparse array — assembly
+
+```buchar
+var k: sparsearray[float, 4, 4];
+k.add(0, 0, 1.5);
+k.add(2, 3, 2.5);
+k.add(0, 0, 4.0);           # duplicate: allowed
+print(k.rank);              # 2
+print(k.dimensions(0));     # 4
+print(k.nnz);               # 3
+k.clear();
+print(k.nnz);               # 0
+```
+
+A `sparsearray` holds coordinate/value pairs of any rank. Duplicates are kept
+and summed when it is converted. It cannot be indexed.
+
+### Sparse matrix — computation
+
+```buchar
+var k: sparsearray[float, 4, 4];
+k.add(0, 0, 1.5);
+k.add(0, 0, 4.0);
+k.add(2, 3, 2.5);
+let a: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](k);
+print(a.nnz);               # 2
+print(a[0, 0]);             # 5.5
+print(a[1, 1]);             # 0
+a.update(2, 3, 7.25);
+print(a[2, 3]);             # 7.25
+```
+
+`sparsematrix[T, n, m]` is rank 2 and stores rows in compressed form. Writing
+`sparsematrix[T, n, m](k)` converts a rank-2 `sparsearray`: entries are sorted,
+duplicates summed, zeros dropped.
+
+- Reading a coordinate that is not stored yields zero.
+- `a[i, j] = v` is an error; use `.update(i, j, v)` on a stored entry.
+- `.update` at an unstored coordinate stops the program.
+- A storage format may be written last: `sparsematrix[float, 4, 4, csr]`. `csr`
+  is the one available.
+- Elements are `int`, `float`, or a dimension.
+
 ### Quantity and expression declarations
 
 ```buchar

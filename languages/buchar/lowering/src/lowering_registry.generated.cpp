@@ -27,6 +27,7 @@ void registerBucharLoweringExtensions() {
         "buchar_lower_tuple_literal",
         "buchar_lower_list_construct",
         "buchar_lower_set_construct",
+        "buchar_lower_sparsematrix_construct",
         "buchar_lower_array_construct",
         "buchar_lower_dynarray_construct",
         "buchar_lower_view_construct",

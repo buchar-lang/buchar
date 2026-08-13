@@ -484,6 +484,22 @@
         }
     <ctor_call_opt>
     ,
+    // BUCHAR/5-8a: sparsematrix[T, n, m](k) — *finalisation*. Deliberately not a
+    // method on the builder and not a keyword-argument form: BUCHAR already has
+    // exactly one spelling for turning one collection into another, the explicit
+    // constructor call, and finalisation is that. Sorting, merging duplicates by
+    // summation, dropping explicit zeros and validating coordinates are the
+    // conversion's defined semantics rather than options a caller can get wrong
+    // (DG-5-C). Reuses <sparsematrix_size_opt> so the storage tag and rank rule
+    // resolve through the same type hook as an annotation.
+    'sparsematrix' '[' <type_expr> <sparsematrix_size_opt> : {
+            POP RA;                    // RA = SparseMatrixTypeASTNode
+            CREATE RB SparseMatrixConstructorASTNode;
+            SETNODEB TYPE RA;
+            PUSH RB
+        }
+    <ctor_call_opt>
+    ,
     // BUCHAR/5-23: view[T, s1, …, sM](src) — non-owning strided slice of an
     // `array`/`dynarray`. One spec per *source* axis (M == rank(src)); a fixed
     // index drops its axis (rank reduction), a range crops it (slicing).

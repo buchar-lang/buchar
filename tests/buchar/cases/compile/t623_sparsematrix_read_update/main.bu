@@ -1,0 +1,17 @@
+var k: sparsearray[float, 4, 4];
+k.add(0, 0, 1.5);
+k.add(0, 0, 4.0);
+k.add(2, 3, 2.5);
+let a: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](k);
+print(a[0, 0]);
+print(a[2, 3]);
+print(a[1, 1]);
+a.update(2, 3, 7.25);
+print(a[2, 3]);
+
+var ki: sparsearray[int, 3, 3];
+ki.add(1, 1, 10);
+ki.add(1, 1, 32);
+let ai: sparsematrix[int, 3, 3] = sparsematrix[int, 3, 3](ki);
+print(ai[1, 1]);
+print(ai[0, 2]);

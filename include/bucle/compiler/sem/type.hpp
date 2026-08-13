@@ -80,6 +80,20 @@ enum class TypeKind {
   // bitset (`set of ordinal`, lowBound/highBound word array): the two share no
   // representation, ARC model, or runtime, so they are separate kinds.
   HashSet,
+  // SparseArray: coordinate-list (COO) sparse array of fixed compile-time rank
+  // (dynArrayRank, shared slot — `kind` discriminates, exactly as View reuses it)
+  // and variable nonzero count; element type in params[0]. ARC-managed opaque
+  // pointer. Optimised for assembly: appending a coordinate is amortised O(1) and
+  // duplicate coordinates are legal until finalisation merges them. Shape and
+  // nonzero count are runtime state.
+  SparseArray,
+  // SparseMatrix: compressed sparse rank-2 matrix; element type in params[0] and
+  // the storage format in sparseStorage. ARC-managed opaque pointer. Optimised
+  // for computation: the structure is immutable once built, so a coordinate that
+  // is not stored can never be created by assignment. Distinct from SparseArray
+  // because assembly and computation want opposite representations — the same
+  // reason CSR is not a "mode" of COO.
+  SparseMatrix,
   // Reference: a typed, non-null, non-owning, writable, lifetime-checked alias to
   // one existing mutable storage location; referent type in params[0]. Lowers to
   // a plain pointer (referent*); never ARC-owning. All non-null / binding-
@@ -129,7 +143,13 @@ struct Type {
   std::vector<long long> arrayDims;
   // Compile-time rank for DynArray types (>= 1). Valid iff kind == TypeKind::DynArray.
   // `dynarray[T]` ⇒ 1; `dynarray[T, N]` ⇒ N. The shape itself is runtime state.
+  // Also carries the rank of a View and of a SparseArray — `kind` discriminates,
+  // so no cross-kind match is possible and no parallel field is needed.
   long long dynArrayRank = 0;
+  // Storage format of a SparseMatrix, e.g. "csr". Core stores the tag and never
+  // interprets it: which spellings exist, which are implemented, and what each
+  // means are the owning language's policy (LA1). Empty for every other kind.
+  std::string sparseStorage;
 };
 
 inline constexpr std::uint32_t kMaxFixedStringCapacity =

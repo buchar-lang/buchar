@@ -1,0 +1,7 @@
+var t: sparsearray[float, 2, 3, 4];
+let a: sparsematrix[float, 2, 3] = sparsematrix[float, 2, 3](t);
+var d: dynarray[float, 4];
+let b: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](d);
+var q: sparsematrix[float, 2, 2];
+q.add(0, 0, 1.0);
+q.clear();

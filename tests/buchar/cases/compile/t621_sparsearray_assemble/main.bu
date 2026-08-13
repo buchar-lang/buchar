@@ -1,0 +1,14 @@
+var k: sparsearray[float, 4, 4];
+print(k.rank);
+print(k.dimensions(0));
+print(k.nnz);
+k.add(0, 0, 1.5);
+k.add(2, 3, 2.5);
+k.add(0, 0, 4.0);
+print(k.nnz);
+var t: sparsearray[float, 2, 3, 4];
+t.add(1, 2, 3, 9.5);
+print(t.rank);
+print(t.nnz);
+k.clear();
+print(k.nnz);

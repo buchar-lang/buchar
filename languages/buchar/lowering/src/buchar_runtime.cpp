@@ -3545,6 +3545,1032 @@ static void defineBucharDynArrayEqWithBodyIfNeeded(llvm::Module& M) {
   B.CreateRet(c0);
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR/5-8a — sparse runtime (DG-5-C)
+//
+// Two representations, because assembly and computation want opposite things.
+//
+// BucharSparseArray payload — coordinate list (COO), rank N:
+//   { i8* coords, i8* values, i8* shape, i64 rank, i64 nnz, i64 cap, i64 elemSize }
+//   coords   — cap * rank int64 coordinates, interleaved as coords[k*rank + d].
+//              Interleaved rather than one array per axis: an entry is then one
+//              contiguous run, which is what both appending and the permutation
+//              step of finalisation touch. The structure-of-arrays layout the
+//              concept survey prefers pays off only in a vectorised sort, which
+//              is not what this phase builds.
+//   values   — cap * elemSize bytes
+//   shape    — rank int64 extents
+//   nnz      — live entries; duplicates are legal here and merge at finalisation
+//   cap      — allocated entry slots (doubling growth)
+// Field indices: 0 coords, 1 values, 2 shape, 3 rank, 4 nnz, 5 cap, 6 elemSize.
+//
+// BucharSparseMatrix payload — compressed sparse row (CSR), rank 2:
+//   { i8* rowOffsets, i8* colIndices, i8* values, i64 rows, i64 cols, i64 nnz,
+//     i64 elemSize }
+//   rowOffsets — rows+1 int64; row r occupies [rowOffsets[r], rowOffsets[r+1])
+//   colIndices — nnz int64, ascending within each row
+//   values     — nnz * elemSize bytes
+// Field indices: 0 rowOffsets, 1 colIndices, 2 values, 3 rows, 4 cols, 5 nnz,
+// 6 elemSize.
+//
+// Both payloads are ARC-managed; each destructor frees its own buffers and ARC
+// frees the struct. Elements are numeric (semantics rejects anything else), so
+// neither carries an element descriptor and no element-ARC walk is needed —
+// unlike BucharDynArray, which must own one.
+// ─────────────────────────────────────────────────────────────────────────────
+
+static llvm::StructType* getBucharSparseArrayStructTy(llvm::LLVMContext& C) {
+  if (auto* ty = llvm::StructType::getTypeByName(C, "BucharSparseArray")) return ty;
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  return llvm::StructType::create(
+      C, {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty, i64Ty, i64Ty}, "BucharSparseArray");
+}
+
+static llvm::StructType* getBucharSparseMatrixStructTy(llvm::LLVMContext& C) {
+  if (auto* ty = llvm::StructType::getTypeByName(C, "BucharSparseMatrix")) return ty;
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  return llvm::StructType::create(
+      C, {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty, i64Ty, i64Ty}, "BucharSparseMatrix");
+}
+
+static llvm::GlobalVariable* getOrCreateBucharSparseArrayTypeId(
+    llvm::Module& M, llvm::LLVMContext& C) {
+  if (auto* G = M.getNamedGlobal("kBucharSparseArrayTypeId")) return G;
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* G = new llvm::GlobalVariable(M, i32Ty, false,
+                                     llvm::GlobalValue::LinkOnceODRLinkage,
+                                     llvm::ConstantInt::get(i32Ty, 0),
+                                     "kBucharSparseArrayTypeId");
+  makeSharedTypeIdCache(M, G);
+  return G;
+}
+
+static llvm::GlobalVariable* getOrCreateBucharSparseMatrixTypeId(
+    llvm::Module& M, llvm::LLVMContext& C) {
+  if (auto* G = M.getNamedGlobal("kBucharSparseMatrixTypeId")) return G;
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* G = new llvm::GlobalVariable(M, i32Ty, false,
+                                     llvm::GlobalValue::LinkOnceODRLinkage,
+                                     llvm::ConstantInt::get(i32Ty, 0),
+                                     "kBucharSparseMatrixTypeId");
+  makeSharedTypeIdCache(M, G);
+  return G;
+}
+
+static llvm::GlobalVariable* getOrCreateBucharSparseArrayDesc(
+    llvm::Module& M, llvm::LLVMContext& C) {
+  if (auto* G = M.getNamedGlobal("kBucharSparseArrayDesc")) return G;
+  auto* ptrTy  = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* i64Ty  = llvm::Type::getInt64Ty(C);
+  auto* descTy = getBucleArcTypeDescStructTy(C);
+  auto* null   = llvm::ConstantPointerNull::get(ptrTy);
+  auto* typeNameG = getOrCreateCString(M, C, ".str.buchar_sparsearray_typename",
+                                       "sparsearray");
+  auto* dtorFT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {ptrTy}, false);
+  auto* dtorF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_sparsearray_arc_destructor", dtorFT).getCallee());
+  auto* descVal = llvm::ConstantStruct::get(descTy,
+      {typeNameG,
+       llvm::ConstantInt::get(i64Ty, 56),  // sizeof(BucharSparseArray)
+       dtorF, null, null, null});
+  return new llvm::GlobalVariable(M, descTy, /*isConstant=*/true,
+                                  llvm::GlobalValue::InternalLinkage,
+                                  descVal, "kBucharSparseArrayDesc");
+}
+
+static llvm::GlobalVariable* getOrCreateBucharSparseMatrixDesc(
+    llvm::Module& M, llvm::LLVMContext& C) {
+  if (auto* G = M.getNamedGlobal("kBucharSparseMatrixDesc")) return G;
+  auto* ptrTy  = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* i64Ty  = llvm::Type::getInt64Ty(C);
+  auto* descTy = getBucleArcTypeDescStructTy(C);
+  auto* null   = llvm::ConstantPointerNull::get(ptrTy);
+  auto* typeNameG = getOrCreateCString(M, C, ".str.buchar_sparsematrix_typename",
+                                       "sparsematrix");
+  auto* dtorFT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {ptrTy}, false);
+  auto* dtorF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_sparsematrix_arc_destructor", dtorFT).getCallee());
+  auto* descVal = llvm::ConstantStruct::get(descTy,
+      {typeNameG,
+       llvm::ConstantInt::get(i64Ty, 56),  // sizeof(BucharSparseMatrix)
+       dtorF, null, null, null});
+  return new llvm::GlobalVariable(M, descTy, /*isConstant=*/true,
+                                  llvm::GlobalValue::InternalLinkage,
+                                  descVal, "kBucharSparseMatrixDesc");
+}
+
+// Emit the once-only ARC type registration shared by both sparse kinds.
+static void defineSparseInitBody(llvm::Module& M, const char* fnName,
+                                 llvm::GlobalVariable* descG,
+                                 llvm::GlobalVariable* tidG) {
+  llvm::Function* W = M.getFunction(fnName);
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* regF  = getOrCreateBucleArcRegisterType(M, C);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry",  W);
+  auto* doRegBB = llvm::BasicBlock::Create(C, "do_reg", W);
+  auto* exitBB  = llvm::BasicBlock::Create(C, "exit",   W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* tid = B.CreateLoad(i32Ty, tidG, "tid");
+  B.CreateCondBr(B.CreateICmpNE(tid, llvm::ConstantInt::get(i32Ty, 0)),
+                 exitBB, doRegBB);
+  B.SetInsertPoint(doRegBB);
+  auto* newTid = B.CreateCall(regF, {descG}, "new_tid");
+  B.CreateStore(newTid, tidG);
+  B.CreateBr(exitBB);
+  B.SetInsertPoint(exitBB);
+  B.CreateRetVoid();
+}
+
+// Both wrappers must test for the declaration BEFORE building the descriptor:
+// getOrCreate*Desc creates a global and declares the destructor as a side effect,
+// so calling it unconditionally would plant a descriptor and a dangling
+// destructor declaration in every module, sparse or not.
+static void defineBucharSparseArrayInitBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_sparsearray_init");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  defineSparseInitBody(M, "buchar_sparsearray_init",
+                       getOrCreateBucharSparseArrayDesc(M, C),
+                       getOrCreateBucharSparseArrayTypeId(M, C));
+}
+
+static void defineBucharSparseMatrixInitBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_sparsematrix_init");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  defineSparseInitBody(M, "buchar_sparsematrix_init",
+                       getOrCreateBucharSparseMatrixDesc(M, C),
+                       getOrCreateBucharSparseMatrixTypeId(M, C));
+}
+
+// Free the three buffers at field indices 0, 1, 2 of a sparse payload. Both
+// layouts deliberately put every owned pointer first, so one routine serves both.
+static void defineSparseDestructorBody(llvm::Module& M, const char* fnName,
+                                       llvm::StructType* sTy) {
+  llvm::Function* W = M.getFunction(fnName);
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* freeF = getOrCreateFree(M, C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* self = W->getArg(0);
+  for (unsigned i = 0; i < 3; ++i) {
+    auto* p = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, i));
+    B.CreateCall(freeF, {p});   // free(NULL) is well-defined
+  }
+  B.CreateRetVoid();
+}
+
+static void defineBucharSparseArrayArcDestructorBodyIfNeeded(llvm::Module& M) {
+  defineSparseDestructorBody(M, "buchar_sparsearray_arc_destructor",
+                             getBucharSparseArrayStructTy(M.getContext()));
+}
+static void defineBucharSparseMatrixArcDestructorBodyIfNeeded(llvm::Module& M) {
+  defineSparseDestructorBody(M, "buchar_sparsematrix_arc_destructor",
+                             getBucharSparseMatrixStructTy(M.getContext()));
+}
+
+// buchar_sparsearray_new(i64 rank, i64 elemSize) -> i8*
+// An empty COO array: no coordinates, no values, shape zero-filled.
+static void defineBucharSparseArrayNewBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_sparsearray_new");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* sTy   = getBucharSparseArrayStructTy(C);
+  auto* callocF = getOrCreateCalloc(M, C);
+  auto* allocF  = getOrCreateBucleArcAlloc(M, C);
+  auto* tidG    = getOrCreateBucharSparseArrayTypeId(M, C);
+  auto* initFT  = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {}, false);
+  auto* initF   = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_sparsearray_init", initFT).getCallee());
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* rank     = W->getArg(0);
+  auto* elemSize = W->getArg(1);
+  B.CreateCall(initF, {});
+  auto* tid  = B.CreateLoad(i32Ty, tidG, "tid");
+  auto* self = B.CreateCall(allocF, {tid}, "sa");
+  auto* shape = B.CreateCall(callocF, {rank, llvm::ConstantInt::get(i64Ty, 8)},
+                             "shape");
+  auto* null = llvm::ConstantPointerNull::get(ptrTy);
+  auto* zero = llvm::ConstantInt::get(i64Ty, 0);
+  B.CreateStore(null,     B.CreateStructGEP(sTy, self, 0));  // coords
+  B.CreateStore(null,     B.CreateStructGEP(sTy, self, 1));  // values
+  B.CreateStore(shape,    B.CreateStructGEP(sTy, self, 2));
+  B.CreateStore(rank,     B.CreateStructGEP(sTy, self, 3));
+  B.CreateStore(zero,     B.CreateStructGEP(sTy, self, 4));  // nnz
+  B.CreateStore(zero,     B.CreateStructGEP(sTy, self, 5));  // cap
+  B.CreateStore(elemSize, B.CreateStructGEP(sTy, self, 6));
+  B.CreateRet(self);
+}
+
+// buchar_sparsematrix_new(i64 rows, i64 cols, i64 elemSize) -> i8*
+// An empty CSR matrix: rowOffsets is rows+1 zeros, which is the valid encoding of
+// "every row empty" — so a freshly built matrix is already canonical, not a
+// special case the readers must test for.
+static void defineBucharSparseMatrixNewBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_sparsematrix_new");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* sTy   = getBucharSparseMatrixStructTy(C);
+  auto* callocF = getOrCreateCalloc(M, C);
+  auto* allocF  = getOrCreateBucleArcAlloc(M, C);
+  auto* tidG    = getOrCreateBucharSparseMatrixTypeId(M, C);
+  auto* initFT  = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {}, false);
+  auto* initF   = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_sparsematrix_init", initFT).getCallee());
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* rows     = W->getArg(0);
+  auto* cols     = W->getArg(1);
+  auto* elemSize = W->getArg(2);
+  B.CreateCall(initF, {});
+  auto* tid  = B.CreateLoad(i32Ty, tidG, "tid");
+  auto* self = B.CreateCall(allocF, {tid}, "sm");
+  auto* one  = llvm::ConstantInt::get(i64Ty, 1);
+  auto* rowOff = B.CreateCall(callocF,
+      {B.CreateAdd(rows, one), llvm::ConstantInt::get(i64Ty, 8)}, "rowoff");
+  auto* null = llvm::ConstantPointerNull::get(ptrTy);
+  auto* zero = llvm::ConstantInt::get(i64Ty, 0);
+  B.CreateStore(rowOff,   B.CreateStructGEP(sTy, self, 0));
+  B.CreateStore(null,     B.CreateStructGEP(sTy, self, 1));  // colIndices
+  B.CreateStore(null,     B.CreateStructGEP(sTy, self, 2));  // values
+  B.CreateStore(rows,     B.CreateStructGEP(sTy, self, 3));
+  B.CreateStore(cols,     B.CreateStructGEP(sTy, self, 4));
+  B.CreateStore(zero,     B.CreateStructGEP(sTy, self, 5));  // nnz
+  B.CreateStore(elemSize, B.CreateStructGEP(sTy, self, 6));
+  B.CreateRet(self);
+}
+
+// buchar_sparsearray_set_extent(i8* a, i64 dim, i64 size) -> void
+static void defineBucharSparseArraySetExtentBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_sparsearray_set_extent");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* sTy   = getBucharSparseArrayStructTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* shape = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, W->getArg(0), 2),
+                             "shape");
+  B.CreateStore(W->getArg(2),
+                B.CreateGEP(i64Ty, shape, {W->getArg(1)}, "extslot"));
+  B.CreateRetVoid();
+}
+
+// Read one i64 field of a sparse payload by index — serves nnz and the two
+// SparseMatrix extents, all of which are plain scalar loads.
+static void defineSparseI64FieldReader(llvm::Module& M, const char* fnName,
+                                       llvm::StructType* sTy, unsigned fieldIdx) {
+  llvm::Function* W = M.getFunction(fnName);
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  B.CreateRet(B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, W->getArg(0), fieldIdx)));
+}
+
+// buchar_sparsearray_extent(i8* a, i64 dim) -> i64
+static void defineBucharSparseArrayExtentBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_sparsearray_extent");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* sTy   = getBucharSparseArrayStructTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* shape = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, W->getArg(0), 2),
+                             "shape");
+  B.CreateRet(B.CreateLoad(i64Ty,
+      B.CreateGEP(i64Ty, shape, {W->getArg(1)}, "extslot")));
+}
+
+// buchar_sparsematrix_extent(i8* m, i64 dim) -> i64 — dim 0 rows, else cols.
+static void defineBucharSparseMatrixExtentBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_sparsematrix_extent");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* sTy   = getBucharSparseMatrixStructTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* self = W->getArg(0);
+  auto* isRows = B.CreateICmpEQ(W->getArg(1), llvm::ConstantInt::get(i64Ty, 0));
+  auto* rows = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3));
+  auto* cols = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 4));
+  B.CreateRet(B.CreateSelect(isRows, rows, cols));
+}
+
+static void defineBucharSparseArrayNnzBodyIfNeeded(llvm::Module& M) {
+  defineSparseI64FieldReader(M, "buchar_sparsearray_nnz",
+                             getBucharSparseArrayStructTy(M.getContext()), 4);
+}
+static void defineBucharSparseMatrixNnzBodyIfNeeded(llvm::Module& M) {
+  defineSparseI64FieldReader(M, "buchar_sparsematrix_nnz",
+                             getBucharSparseMatrixStructTy(M.getContext()), 5);
+}
+
+// buchar_sparsearray_clear(i8* a) -> void
+// Drops every entry but keeps the buffers: an assembly loop that clears and
+// refills should not re-pay the growth, and the shape is unchanged.
+static void defineBucharSparseArrayClearBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_sparsearray_clear");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* sTy   = getBucharSparseArrayStructTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  B.CreateStore(llvm::ConstantInt::get(i64Ty, 0),
+                B.CreateStructGEP(sTy, W->getArg(0), 4));
+  B.CreateRetVoid();
+}
+
+// buchar_sparsearray_add(i8* a, i64* idx, i8* valp) -> void
+// Append one coordinate/value pair. No search and no ordering: duplicates are
+// legal and merge at finalisation, which is what makes assembly O(1) per
+// contribution and is the whole reason COO exists as a separate type.
+// Growth doubles from 8, so a full assembly is amortised linear.
+static void defineBucharSparseArrayAddBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_sparsearray_add");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharSparseArrayStructTy(C);
+  auto* reallocF = getOrCreateStrFn(M, C, "realloc", ptrTy, {ptrTy, i64Ty});
+  auto* memcpyF  = getOrCreateMemcpy(M, C);
+
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* growBB  = llvm::BasicBlock::Create(C, "grow",  W);
+  auto* storeBB = llvm::BasicBlock::Create(C, "store", W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self = W->getArg(0);
+  auto* idx  = W->getArg(1);
+  auto* valp = W->getArg(2);
+  auto* rank     = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "rank");
+  auto* nnz      = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 4), "nnz");
+  auto* cap      = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 5), "cap");
+  auto* elemSize = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 6), "esz");
+  B.CreateCondBr(B.CreateICmpULT(nnz, cap), storeBB, growBB);
+
+  B.SetInsertPoint(growBB);
+  auto* eight = llvm::ConstantInt::get(i64Ty, 8);
+  auto* two   = llvm::ConstantInt::get(i64Ty, 2);
+  auto* dbl   = B.CreateMul(cap, two);
+  auto* newCap = B.CreateSelect(B.CreateICmpEQ(cap, llvm::ConstantInt::get(i64Ty, 0)),
+                                eight, dbl, "newcap");
+  auto* oldCoords = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0));
+  auto* oldValues = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 1));
+  auto* newCoords = B.CreateCall(reallocF,
+      {oldCoords, B.CreateMul(B.CreateMul(newCap, rank), eight)}, "ncoords");
+  auto* newValues = B.CreateCall(reallocF,
+      {oldValues, B.CreateMul(newCap, elemSize)}, "nvalues");
+  B.CreateStore(newCoords, B.CreateStructGEP(sTy, self, 0));
+  B.CreateStore(newValues, B.CreateStructGEP(sTy, self, 1));
+  B.CreateStore(newCap,    B.CreateStructGEP(sTy, self, 5));
+  B.CreateBr(storeBB);
+
+  B.SetInsertPoint(storeBB);
+  auto* coords = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0));
+  auto* values = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 1));
+  // coords[nnz*rank .. +rank) = idx[0 .. rank)
+  auto* coordOff = B.CreateMul(B.CreateMul(nnz, rank), eight);
+  B.CreateCall(memcpyF, {B.CreateGEP(i8Ty, coords, {coordOff}),
+                         idx, B.CreateMul(rank, eight)});
+  // values[nnz] = *valp
+  auto* valOff = B.CreateMul(nnz, elemSize);
+  B.CreateCall(memcpyF, {B.CreateGEP(i8Ty, values, {valOff}), valp, elemSize});
+  B.CreateStore(B.CreateAdd(nnz, llvm::ConstantInt::get(i64Ty, 1)),
+                B.CreateStructGEP(sTy, self, 4));
+  B.CreateRetVoid();
+}
+
+// Copy `n` bytes from src to dst through malloc, returning the new buffer; a zero
+// length yields NULL, which is exactly what an empty sparse buffer already holds.
+static llvm::Value* emitSparseDupBuffer(llvm::Module& M, llvm::IRBuilder<>& B,
+                                        llvm::Function* W, llvm::Value* src,
+                                        llvm::Value* nbytes) {
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* mallocF = getOrCreateMalloc(M, C);
+  auto* memcpyF = getOrCreateMemcpy(M, C);
+  auto* doBB   = llvm::BasicBlock::Create(C, "dup", W);
+  auto* joinBB = llvm::BasicBlock::Create(C, "dup_join", W);
+  auto* fromBB = B.GetInsertBlock();
+  auto* nonEmpty = B.CreateICmpNE(nbytes, llvm::ConstantInt::get(i64Ty, 0));
+  B.CreateCondBr(nonEmpty, doBB, joinBB);
+  B.SetInsertPoint(doBB);
+  auto* buf = B.CreateCall(mallocF, {nbytes}, "buf");
+  B.CreateCall(memcpyF, {buf, src, nbytes});
+  B.CreateBr(joinBB);
+  B.SetInsertPoint(joinBB);
+  auto* phi = B.CreatePHI(ptrTy, 2, "dupbuf");
+  phi->addIncoming(llvm::ConstantPointerNull::get(ptrTy), fromBB);
+  phi->addIncoming(buf, doBB);
+  return phi;
+}
+
+// buchar_sparsearray_clone(i8* src) -> i8*
+// Deep copy: BUCHAR collections are value types (DG-5-N), so `var b = a` must not
+// alias — two ARC-owning slots pointing at one payload would double-free.
+static void defineBucharSparseArrayCloneBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_sparsearray_clone");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* sTy   = getBucharSparseArrayStructTy(C);
+  auto* memcpyF = getOrCreateMemcpy(M, C);
+  auto* newFT = llvm::FunctionType::get(ptrTy, {i64Ty, i64Ty}, false);
+  auto* newF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_sparsearray_new", newFT).getCallee());
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* src = W->getArg(0);
+  auto* rank     = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, src, 3), "rank");
+  auto* nnz      = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, src, 4), "nnz");
+  auto* elemSize = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, src, 6), "esz");
+  auto* dst = B.CreateCall(newF, {rank, elemSize}, "dst");
+  // shape: `new` already allocated rank*8 zeroed bytes, so copy over them.
+  auto* srcShape = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, src, 2));
+  auto* dstShape = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, dst, 2));
+  B.CreateCall(memcpyF, {dstShape, srcShape,
+                         B.CreateMul(rank, llvm::ConstantInt::get(i64Ty, 8))});
+  auto* srcCoords = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, src, 0));
+  auto* srcValues = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, src, 1));
+  auto* coordBytes = B.CreateMul(B.CreateMul(nnz, rank),
+                                 llvm::ConstantInt::get(i64Ty, 8));
+  auto* valueBytes = B.CreateMul(nnz, elemSize);
+  auto* newCoords = emitSparseDupBuffer(M, B, W, srcCoords, coordBytes);
+  auto* newValues = emitSparseDupBuffer(M, B, W, srcValues, valueBytes);
+  B.CreateStore(newCoords, B.CreateStructGEP(sTy, dst, 0));
+  B.CreateStore(newValues, B.CreateStructGEP(sTy, dst, 1));
+  B.CreateStore(nnz, B.CreateStructGEP(sTy, dst, 4));
+  B.CreateStore(nnz, B.CreateStructGEP(sTy, dst, 5));  // cap == nnz, exact fit
+  B.CreateRet(dst);
+}
+
+// buchar_sparsematrix_clone(i8* src) -> i8*
+static void defineBucharSparseMatrixCloneBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_sparsematrix_clone");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* sTy   = getBucharSparseMatrixStructTy(C);
+  auto* memcpyF = getOrCreateMemcpy(M, C);
+  auto* newFT = llvm::FunctionType::get(ptrTy, {i64Ty, i64Ty, i64Ty}, false);
+  auto* newF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_sparsematrix_new", newFT).getCallee());
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* src = W->getArg(0);
+  auto* rows     = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, src, 3), "rows");
+  auto* cols     = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, src, 4), "cols");
+  auto* nnz      = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, src, 5), "nnz");
+  auto* elemSize = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, src, 6), "esz");
+  auto* dst = B.CreateCall(newF, {rows, cols, elemSize}, "dst");
+  // rowOffsets: `new` allocated (rows+1)*8 zeroed bytes; copy over them.
+  auto* srcRowOff = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, src, 0));
+  auto* dstRowOff = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, dst, 0));
+  B.CreateCall(memcpyF, {dstRowOff, srcRowOff,
+      B.CreateMul(B.CreateAdd(rows, llvm::ConstantInt::get(i64Ty, 1)),
+                  llvm::ConstantInt::get(i64Ty, 8))});
+  auto* srcCols   = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, src, 1));
+  auto* srcValues = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, src, 2));
+  auto* newCols = emitSparseDupBuffer(M, B, W, srcCols,
+                      B.CreateMul(nnz, llvm::ConstantInt::get(i64Ty, 8)));
+  auto* newValues = emitSparseDupBuffer(M, B, W, srcValues,
+                      B.CreateMul(nnz, elemSize));
+  B.CreateStore(newCols,   B.CreateStructGEP(sTy, dst, 1));
+  B.CreateStore(newValues, B.CreateStructGEP(sTy, dst, 2));
+  B.CreateStore(nnz,       B.CreateStructGEP(sTy, dst, 5));
+  B.CreateRet(dst);
+}
+
+// buchar_sparsematrix_finalize(i8* coo, i64 rows, i64 cols, i64 isFloat) -> i8*
+//
+// COO → CSR. The defined semantics of the conversion (DG-5-C): validate
+// coordinates, sort, merge duplicates by summation, drop explicit zeros.
+//
+// `isFloat` is not redundant with elemSize: merging duplicates *adds* values, and
+// i64 and f64 are both eight bytes, so the width cannot tell `add` from `fadd`.
+// The element type is known at compile time, so the caller passes the tag.
+//
+// Shape: counting sort by row (O(nnz)), then an insertion sort by column within
+// each row. Per-row insertion is O(nnz_r^2), which is the right trade for the FEM
+// case this exists to serve — rows hold tens of entries, and the alternative is a
+// general sort with far more IR to get wrong. Compaction is in place: the write
+// cursor never overtakes the read cursor, because merging and zero-dropping only
+// ever remove entries.
+static void defineBucharSparseMatrixFinalizeBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_sparsematrix_finalize");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* f64Ty = llvm::Type::getDoubleTy(C);
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* cooTy = getBucharSparseArrayStructTy(C);
+  auto* csrTy = getBucharSparseMatrixStructTy(C);
+  auto* callocF = getOrCreateCalloc(M, C);
+  auto* freeF   = getOrCreateFree(M, C);
+  auto* memcpyF = getOrCreateMemcpy(M, C);
+  auto* newFT = llvm::FunctionType::get(ptrTy, {i64Ty, i64Ty, i64Ty}, false);
+  auto* newF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_sparsematrix_new", newFT).getCallee());
+  auto* oobF = getOrCreateStrFn(M, C, "buchar_sparse_coord_error",
+                                llvm::Type::getVoidTy(C), {});
+
+  auto* zero = llvm::ConstantInt::get(i64Ty, 0);
+  auto* one  = llvm::ConstantInt::get(i64Ty, 1);
+  auto* eight = llvm::ConstantInt::get(i64Ty, 8);
+
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* coo  = W->getArg(0);
+  auto* rows = W->getArg(1);
+  auto* cols = W->getArg(2);
+  auto* isFloat = W->getArg(3);
+  auto* elemSize = B.CreateLoad(i64Ty, B.CreateStructGEP(cooTy, coo, 6), "esz");
+  auto* nnz = B.CreateLoad(i64Ty, B.CreateStructGEP(cooTy, coo, 4), "nnz");
+  auto* dst = B.CreateCall(newF, {rows, cols, elemSize}, "dst");
+  auto* srcCoords = B.CreateLoad(ptrTy, B.CreateStructGEP(cooTy, coo, 0));
+  auto* srcValues = B.CreateLoad(ptrTy, B.CreateStructGEP(cooTy, coo, 1));
+  auto* rowOff = B.CreateLoad(ptrTy, B.CreateStructGEP(csrTy, dst, 0));
+
+  auto* emptyBB = llvm::BasicBlock::Create(C, "empty", W);
+  auto* workBB  = llvm::BasicBlock::Create(C, "work",  W);
+  B.CreateCondBr(B.CreateICmpEQ(nnz, zero), emptyBB, workBB);
+  B.SetInsertPoint(emptyBB);
+  B.CreateRet(dst);
+  B.SetInsertPoint(workBB);
+
+  // Small helper: emit a counted loop over [0, n) and return the induction PHI,
+  // leaving the builder positioned in the body. `latch` receives the block to
+  // branch back from; caller fills the body then calls the returned closure.
+  struct Loop { llvm::PHINode* iv; llvm::BasicBlock* body; llvm::BasicBlock* exit; };
+  auto beginLoop = [&](llvm::Value* n, const char* nm) -> Loop {
+    auto* head = llvm::BasicBlock::Create(C, std::string(nm) + ".head", W);
+    auto* body = llvm::BasicBlock::Create(C, std::string(nm) + ".body", W);
+    auto* exit = llvm::BasicBlock::Create(C, std::string(nm) + ".exit", W);
+    auto* pre = B.GetInsertBlock();
+    B.CreateBr(head);
+    B.SetInsertPoint(head);
+    auto* iv = B.CreatePHI(i64Ty, 2, nm);
+    iv->addIncoming(zero, pre);
+    B.CreateCondBr(B.CreateICmpSLT(iv, n), body, exit);
+    B.SetInsertPoint(body);
+    return {iv, body, exit};
+  };
+  auto endLoop = [&](Loop& L) {
+    auto* cur = B.GetInsertBlock();
+    auto* next = B.CreateAdd(L.iv, one);
+    L.iv->addIncoming(next, cur);
+    B.CreateBr(L.iv->getParent());
+    B.SetInsertPoint(L.exit);
+  };
+
+  auto coordAt = [&](llvm::Value* k, int which) {
+    auto* off = B.CreateMul(B.CreateAdd(B.CreateMul(k, llvm::ConstantInt::get(i64Ty, 2)),
+                                        llvm::ConstantInt::get(i64Ty, which)), eight);
+    return B.CreateLoad(i64Ty, B.CreateGEP(i8Ty, srcCoords, {off}));
+  };
+
+  // Pass 1 — count entries per row into rowOff[r+1], validating coordinates.
+  {
+    Loop L = beginLoop(nnz, "count");
+    auto* r = coordAt(L.iv, 0);
+    auto* c = coordAt(L.iv, 1);
+    auto* badBB = llvm::BasicBlock::Create(C, "badcoord", W);
+    auto* okBB  = llvm::BasicBlock::Create(C, "coordok", W);
+    auto* rBad = B.CreateOr(B.CreateICmpSLT(r, zero), B.CreateICmpSGE(r, rows));
+    auto* cBad = B.CreateOr(B.CreateICmpSLT(c, zero), B.CreateICmpSGE(c, cols));
+    B.CreateCondBr(B.CreateOr(rBad, cBad), badBB, okBB);
+    B.SetInsertPoint(badBB);
+    B.CreateCall(oobF, {});
+    B.CreateUnreachable();
+    B.SetInsertPoint(okBB);
+    auto* slot = B.CreateGEP(i8Ty, rowOff, {B.CreateMul(B.CreateAdd(r, one), eight)});
+    B.CreateStore(B.CreateAdd(B.CreateLoad(i64Ty, slot), one), slot);
+    endLoop(L);
+  }
+  // Pass 2 — prefix sum, so rowOff[r] is where row r begins.
+  {
+    Loop L = beginLoop(rows, "prefix");
+    auto* i = B.CreateAdd(L.iv, one);
+    auto* cur  = B.CreateGEP(i8Ty, rowOff, {B.CreateMul(i, eight)});
+    auto* prev = B.CreateGEP(i8Ty, rowOff, {B.CreateMul(L.iv, eight)});
+    B.CreateStore(B.CreateAdd(B.CreateLoad(i64Ty, cur), B.CreateLoad(i64Ty, prev)),
+                  cur);
+    endLoop(L);
+  }
+  // Scatter into freshly allocated column/value buffers, using a cursor copy.
+  auto* colBuf = B.CreateCall(callocF, {nnz, eight}, "colbuf");
+  auto* valBuf = B.CreateCall(callocF, {nnz, elemSize}, "valbuf");
+  auto* cursor = B.CreateCall(callocF, {B.CreateAdd(rows, one), eight}, "cursor");
+  B.CreateCall(memcpyF, {cursor, rowOff,
+                         B.CreateMul(B.CreateAdd(rows, one), eight)});
+  {
+    Loop L = beginLoop(nnz, "scatter");
+    auto* r = coordAt(L.iv, 0);
+    auto* c = coordAt(L.iv, 1);
+    auto* cslot = B.CreateGEP(i8Ty, cursor, {B.CreateMul(r, eight)});
+    auto* p = B.CreateLoad(i64Ty, cslot);
+    B.CreateStore(B.CreateAdd(p, one), cslot);
+    B.CreateStore(c, B.CreateGEP(i8Ty, colBuf, {B.CreateMul(p, eight)}));
+    B.CreateCall(memcpyF, {B.CreateGEP(i8Ty, valBuf, {B.CreateMul(p, elemSize)}),
+                           B.CreateGEP(i8Ty, srcValues,
+                                       {B.CreateMul(L.iv, elemSize)}),
+                           elemSize});
+    endLoop(L);
+  }
+
+  // Per row: insertion-sort by column, then merge duplicates and drop zeros,
+  // compacting into a global write cursor. newOff is built alongside.
+  auto* newOff = B.CreateCall(callocF, {B.CreateAdd(rows, one), eight}, "newoff");
+  auto* wSlot = B.CreateAlloca(i64Ty, nullptr, "w");
+  B.CreateStore(zero, wSlot);
+  auto loadVal = [&](llvm::Value* buf, llvm::Value* i) -> llvm::Value* {
+    return B.CreateLoad(f64Ty, B.CreateGEP(i8Ty, buf, {B.CreateMul(i, elemSize)}));
+  };
+  {
+    Loop R = beginLoop(rows, "row");
+    auto* rowStart = B.CreateLoad(i64Ty,
+        B.CreateGEP(i8Ty, rowOff, {B.CreateMul(R.iv, eight)}));
+    auto* rowEnd = B.CreateLoad(i64Ty,
+        B.CreateGEP(i8Ty, rowOff, {B.CreateMul(B.CreateAdd(R.iv, one), eight)}));
+    B.CreateStore(B.CreateLoad(i64Ty, wSlot),
+                  B.CreateGEP(i8Ty, newOff, {B.CreateMul(R.iv, eight)}));
+    auto* len = B.CreateSub(rowEnd, rowStart);
+
+    // Insertion sort [rowStart, rowEnd) by column.
+    {
+      Loop I = beginLoop(len, "ins");
+      auto* i = B.CreateAdd(rowStart, I.iv);
+      auto* jSlot = B.CreateAlloca(i64Ty, nullptr, "j");
+      B.CreateStore(i, jSlot);
+      auto* wh = llvm::BasicBlock::Create(C, "ins.wh", W);
+      auto* wb = llvm::BasicBlock::Create(C, "ins.wb", W);
+      auto* we = llvm::BasicBlock::Create(C, "ins.we", W);
+      B.CreateBr(wh);
+      B.SetInsertPoint(wh);
+      auto* j = B.CreateLoad(i64Ty, jSlot);
+      auto* gt = B.CreateICmpSGT(j, rowStart);
+      auto* jm1 = B.CreateSub(j, one);
+      auto* cj  = B.CreateLoad(i64Ty, B.CreateGEP(i8Ty, colBuf, {B.CreateMul(j, eight)}));
+      auto* cjm = B.CreateLoad(i64Ty, B.CreateGEP(i8Ty, colBuf, {B.CreateMul(jm1, eight)}));
+      B.CreateCondBr(B.CreateAnd(gt, B.CreateICmpSLT(cj, cjm)), wb, we);
+      B.SetInsertPoint(wb);
+      // swap columns and values at j-1, j
+      B.CreateStore(cjm, B.CreateGEP(i8Ty, colBuf, {B.CreateMul(j, eight)}));
+      B.CreateStore(cj,  B.CreateGEP(i8Ty, colBuf, {B.CreateMul(jm1, eight)}));
+      auto* vj  = loadVal(valBuf, j);
+      auto* vjm = loadVal(valBuf, jm1);
+      B.CreateStore(vjm, B.CreateGEP(i8Ty, valBuf, {B.CreateMul(j, elemSize)}));
+      B.CreateStore(vj,  B.CreateGEP(i8Ty, valBuf, {B.CreateMul(jm1, elemSize)}));
+      B.CreateStore(jm1, jSlot);
+      B.CreateBr(wh);
+      B.SetInsertPoint(we);
+      endLoop(I);
+    }
+    // Merge equal columns by summation, dropping zeros, compacting to w.
+    {
+      Loop K = beginLoop(len, "merge");
+      auto* k = B.CreateAdd(rowStart, K.iv);
+      auto* ck = B.CreateLoad(i64Ty, B.CreateGEP(i8Ty, colBuf, {B.CreateMul(k, eight)}));
+      auto* vk = loadVal(valBuf, k);
+      auto* w  = B.CreateLoad(i64Ty, wSlot);
+      auto* rowW0 = B.CreateLoad(i64Ty,
+          B.CreateGEP(i8Ty, newOff, {B.CreateMul(R.iv, eight)}));
+      auto* mergeBB = llvm::BasicBlock::Create(C, "mg.same", W);
+      auto* freshBB = llvm::BasicBlock::Create(C, "mg.new",  W);
+      auto* doneBB  = llvm::BasicBlock::Create(C, "mg.done", W);
+      auto* wm1 = B.CreateSub(w, one);
+      auto* hasPrev = B.CreateICmpSGT(w, rowW0);
+      auto* prevCol = B.CreateLoad(i64Ty,
+          B.CreateGEP(i8Ty, colBuf, {B.CreateMul(B.CreateSelect(hasPrev, wm1, zero), eight)}));
+      B.CreateCondBr(B.CreateAnd(hasPrev, B.CreateICmpEQ(prevCol, ck)),
+                     mergeBB, freshBB);
+      B.SetInsertPoint(mergeBB);
+      auto* prevV = loadVal(valBuf, wm1);
+      auto* sumF = B.CreateFAdd(prevV, vk);
+      auto* sumI = B.CreateBitCast(
+          B.CreateAdd(B.CreateBitCast(prevV, i64Ty), B.CreateBitCast(vk, i64Ty)),
+          f64Ty);
+      auto* sum = B.CreateSelect(B.CreateICmpNE(isFloat, zero), sumF, sumI);
+      B.CreateStore(sum, B.CreateGEP(i8Ty, valBuf, {B.CreateMul(wm1, elemSize)}));
+      B.CreateBr(doneBB);
+      B.SetInsertPoint(freshBB);
+      B.CreateStore(ck, B.CreateGEP(i8Ty, colBuf, {B.CreateMul(w, eight)}));
+      B.CreateStore(vk, B.CreateGEP(i8Ty, valBuf, {B.CreateMul(w, elemSize)}));
+      B.CreateStore(B.CreateAdd(w, one), wSlot);
+      B.CreateBr(doneBB);
+      B.SetInsertPoint(doneBB);
+      endLoop(K);
+    }
+    // Drop trailing explicit zeros produced by cancellation in this row.
+    {
+      auto* rowW0 = B.CreateLoad(i64Ty,
+          B.CreateGEP(i8Ty, newOff, {B.CreateMul(R.iv, eight)}));
+      auto* wEnd = B.CreateLoad(i64Ty, wSlot);
+      auto* keepSlot = B.CreateAlloca(i64Ty, nullptr, "keep");
+      B.CreateStore(rowW0, keepSlot);
+      Loop Z = beginLoop(B.CreateSub(wEnd, rowW0), "zdrop");
+      auto* p = B.CreateAdd(rowW0, Z.iv);
+      auto* v = loadVal(valBuf, p);
+      auto* isZeroF = B.CreateFCmpOEQ(v, llvm::ConstantFP::get(f64Ty, 0.0));
+      auto* isZeroI = B.CreateICmpEQ(B.CreateBitCast(v, i64Ty), zero);
+      auto* isZ = B.CreateSelect(B.CreateICmpNE(isFloat, zero), isZeroF, isZeroI);
+      auto* keepBB = llvm::BasicBlock::Create(C, "z.keep", W);
+      auto* skipBB = llvm::BasicBlock::Create(C, "z.skip", W);
+      B.CreateCondBr(isZ, skipBB, keepBB);
+      B.SetInsertPoint(keepBB);
+      auto* kp = B.CreateLoad(i64Ty, keepSlot);
+      auto* cp = B.CreateLoad(i64Ty, B.CreateGEP(i8Ty, colBuf, {B.CreateMul(p, eight)}));
+      B.CreateStore(cp, B.CreateGEP(i8Ty, colBuf, {B.CreateMul(kp, eight)}));
+      B.CreateStore(v,  B.CreateGEP(i8Ty, valBuf, {B.CreateMul(kp, elemSize)}));
+      B.CreateStore(B.CreateAdd(kp, one), keepSlot);
+      B.CreateBr(skipBB);
+      B.SetInsertPoint(skipBB);
+      endLoop(Z);
+      B.CreateStore(B.CreateLoad(i64Ty, keepSlot), wSlot);
+    }
+    endLoop(R);
+  }
+  auto* total = B.CreateLoad(i64Ty, wSlot);
+  B.CreateStore(total, B.CreateGEP(i8Ty, newOff, {B.CreateMul(rows, eight)}));
+  B.CreateCall(memcpyF, {rowOff, newOff,
+                         B.CreateMul(B.CreateAdd(rows, one), eight)});
+  B.CreateCall(freeF, {newOff});
+  B.CreateCall(freeF, {cursor});
+  B.CreateStore(colBuf, B.CreateStructGEP(csrTy, dst, 1));
+  B.CreateStore(valBuf, B.CreateStructGEP(csrTy, dst, 2));
+  B.CreateStore(total,  B.CreateStructGEP(csrTy, dst, 5));
+  B.CreateRet(dst);
+}
+
+// buchar_sparsematrix_find(i8* m, i64 r, i64 c) -> i64
+// Index into colIndices/values of entry (r,c), or -1 when it is not stored.
+// Binary search within the row, which the finalised column order makes valid:
+// O(log nnz_r). Coordinates outside the shape are a fault, not an implicit zero —
+// asking for A[9,9] of a 4x4 is a bug, whereas asking for an unstored A[1,2] is
+// the ordinary case and answers zero.
+static void defineBucharSparseMatrixFindBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_sparsematrix_find");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharSparseMatrixStructTy(C);
+  auto* oobF  = getOrCreateStrFn(M, C, "buchar_sparse_index_error",
+                                 llvm::Type::getVoidTy(C), {i64Ty, i64Ty});
+  auto* zero = llvm::ConstantInt::get(i64Ty, 0);
+  auto* one  = llvm::ConstantInt::get(i64Ty, 1);
+  auto* eight = llvm::ConstantInt::get(i64Ty, 8);
+
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* badBB   = llvm::BasicBlock::Create(C, "bad", W);
+  auto* okBB    = llvm::BasicBlock::Create(C, "ok", W);
+  auto* headBB  = llvm::BasicBlock::Create(C, "bs.head", W);
+  auto* bodyBB  = llvm::BasicBlock::Create(C, "bs.body", W);
+  auto* ltBB    = llvm::BasicBlock::Create(C, "bs.lt", W);
+  auto* geBB    = llvm::BasicBlock::Create(C, "bs.ge", W);
+  auto* hitBB   = llvm::BasicBlock::Create(C, "bs.hit", W);
+  auto* contBB  = llvm::BasicBlock::Create(C, "bs.cont", W);
+  auto* missBB  = llvm::BasicBlock::Create(C, "bs.miss", W);
+
+  llvm::IRBuilder<> B(entryBB);
+  auto* self = W->getArg(0);
+  auto* r = W->getArg(1);
+  auto* c = W->getArg(2);
+  auto* rows = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3));
+  auto* cols = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 4));
+  auto* rBad = B.CreateOr(B.CreateICmpSLT(r, zero), B.CreateICmpSGE(r, rows));
+  auto* cBad = B.CreateOr(B.CreateICmpSLT(c, zero), B.CreateICmpSGE(c, cols));
+  B.CreateCondBr(B.CreateOr(rBad, cBad), badBB, okBB);
+  B.SetInsertPoint(badBB);
+  B.CreateCall(oobF, {r, c});
+  B.CreateUnreachable();
+
+  B.SetInsertPoint(okBB);
+  auto* rowOff = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0));
+  auto* colIdx = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 1));
+  auto* lo0 = B.CreateLoad(i64Ty, B.CreateGEP(i8Ty, rowOff, {B.CreateMul(r, eight)}));
+  auto* hi0 = B.CreateLoad(i64Ty,
+      B.CreateGEP(i8Ty, rowOff, {B.CreateMul(B.CreateAdd(r, one), eight)}));
+  B.CreateBr(headBB);
+
+  B.SetInsertPoint(headBB);
+  auto* lo = B.CreatePHI(i64Ty, 2, "lo");
+  auto* hi = B.CreatePHI(i64Ty, 2, "hi");
+  lo->addIncoming(lo0, okBB);
+  hi->addIncoming(hi0, okBB);
+  B.CreateCondBr(B.CreateICmpSLT(lo, hi), bodyBB, missBB);
+
+  B.SetInsertPoint(bodyBB);
+  auto* mid = B.CreateAdd(lo, B.CreateSDiv(B.CreateSub(hi, lo),
+                                           llvm::ConstantInt::get(i64Ty, 2)));
+  auto* cm = B.CreateLoad(i64Ty, B.CreateGEP(i8Ty, colIdx, {B.CreateMul(mid, eight)}));
+  B.CreateCondBr(B.CreateICmpEQ(cm, c), hitBB, contBB);
+  B.SetInsertPoint(hitBB);
+  B.CreateRet(mid);
+  B.SetInsertPoint(contBB);
+  B.CreateCondBr(B.CreateICmpSLT(cm, c), ltBB, geBB);
+  B.SetInsertPoint(ltBB);
+  lo->addIncoming(B.CreateAdd(mid, one), ltBB);
+  hi->addIncoming(hi, ltBB);
+  B.CreateBr(headBB);
+  B.SetInsertPoint(geBB);
+  lo->addIncoming(lo, geBB);
+  hi->addIncoming(mid, geBB);
+  B.CreateBr(headBB);
+
+  B.SetInsertPoint(missBB);
+  B.CreateRet(llvm::ConstantInt::get(i64Ty, -1));
+}
+
+// buchar_sparsematrix_get(i8* m, i64 r, i64 c, i8* out) -> void
+// Copy the stored value into `out`, or zero it when the coordinate is not stored.
+// Byte-width generic, so one entry point serves every numeric element type.
+static void defineBucharSparseMatrixGetBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_sparsematrix_get");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharSparseMatrixStructTy(C);
+  auto* memcpyF = getOrCreateMemcpy(M, C);
+  auto* memsetF = getOrCreateMemset(M, C);
+  auto* findFT = llvm::FunctionType::get(i64Ty, {ptrTy, i64Ty, i64Ty}, false);
+  auto* findF = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_sparsematrix_find", findFT).getCallee());
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* hitBB   = llvm::BasicBlock::Create(C, "hit", W);
+  auto* zeroBB  = llvm::BasicBlock::Create(C, "zero", W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self = W->getArg(0);
+  auto* out  = W->getArg(3);
+  auto* elemSize = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 6));
+  auto* idx = B.CreateCall(findF, {self, W->getArg(1), W->getArg(2)}, "idx");
+  B.CreateCondBr(B.CreateICmpSGE(idx, llvm::ConstantInt::get(i64Ty, 0)),
+                 hitBB, zeroBB);
+  B.SetInsertPoint(hitBB);
+  auto* values = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 2));
+  B.CreateCall(memcpyF, {out, B.CreateGEP(i8Ty, values,
+                                          {B.CreateMul(idx, elemSize)}), elemSize});
+  B.CreateRetVoid();
+  B.SetInsertPoint(zeroBB);
+  B.CreateCall(memsetF, {out, llvm::ConstantInt::get(i32Ty, 0), elemSize});
+  B.CreateRetVoid();
+}
+
+// buchar_sparsematrix_update(i8* m, i64 r, i64 c, i8* valp) -> void
+// Overwrite an already-stored value. A coordinate that is not stored is a fault:
+// creating one would change the structure, which a finalised matrix does not do.
+static void defineBucharSparseMatrixUpdateBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_sparsematrix_update");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharSparseMatrixStructTy(C);
+  auto* memcpyF = getOrCreateMemcpy(M, C);
+  auto* absentF = getOrCreateStrFn(M, C, "buchar_sparse_absent_error",
+                                   llvm::Type::getVoidTy(C), {i64Ty, i64Ty});
+  auto* findFT = llvm::FunctionType::get(i64Ty, {ptrTy, i64Ty, i64Ty}, false);
+  auto* findF = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_sparsematrix_find", findFT).getCallee());
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* hitBB   = llvm::BasicBlock::Create(C, "hit", W);
+  auto* missBB  = llvm::BasicBlock::Create(C, "miss", W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self = W->getArg(0);
+  auto* r = W->getArg(1);
+  auto* c = W->getArg(2);
+  auto* elemSize = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 6));
+  auto* idx = B.CreateCall(findF, {self, r, c}, "idx");
+  B.CreateCondBr(B.CreateICmpSGE(idx, llvm::ConstantInt::get(i64Ty, 0)),
+                 hitBB, missBB);
+  B.SetInsertPoint(hitBB);
+  auto* values = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 2));
+  B.CreateCall(memcpyF, {B.CreateGEP(i8Ty, values, {B.CreateMul(idx, elemSize)}),
+                         W->getArg(3), elemSize});
+  B.CreateRetVoid();
+  B.SetInsertPoint(missBB);
+  B.CreateCall(absentF, {r, c});
+  B.CreateUnreachable();
+}
+
+// buchar_sparse_index_error(i64 r, i64 c) -> void
+static void defineBucharSparseIndexErrorBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_sparse_index_error");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* fmtG = getOrCreateCString(M, C, ".fmt.buchar.sparse.index",
+      "sparsematrix index [%lld, %lld] out of range\n");
+  B.CreateCall(getOrCreatePrintf(M, C),
+               {cStringPtr(B, fmtG), W->getArg(0), W->getArg(1)});
+  B.CreateCall(getOrCreateExitFn(M, C), {llvm::ConstantInt::get(i32Ty, 1)});
+  B.CreateUnreachable();
+}
+
+// buchar_sparse_absent_error(i64 r, i64 c) -> void
+static void defineBucharSparseAbsentErrorBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_sparse_absent_error");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* fmtG = getOrCreateCString(M, C, ".fmt.buchar.sparse.absent",
+      "sparsematrix .update at [%lld, %lld]: no stored entry there; a finalised "
+      "matrix cannot gain one\n");
+  B.CreateCall(getOrCreatePrintf(M, C),
+               {cStringPtr(B, fmtG), W->getArg(0), W->getArg(1)});
+  B.CreateCall(getOrCreateExitFn(M, C), {llvm::ConstantInt::get(i32Ty, 1)});
+  B.CreateUnreachable();
+}
+
+// buchar_sparse_coord_error() -> void — out-of-range coordinate at finalisation.
+static void defineBucharSparseCoordErrorBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_sparse_coord_error");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* exitF   = getOrCreateExitFn(M, C);
+  auto* fmtG = getOrCreateCString(M, C, ".fmt.buchar.sparse.coord",
+      "sparse coordinate outside the declared matrix shape\n");
+  B.CreateCall(printfF, {cStringPtr(B, fmtG)});
+  B.CreateCall(exitF, {llvm::ConstantInt::get(i32Ty, 1)});
+  B.CreateUnreachable();
+}
+
+// Materialise every sparse helper. No ordering is imposed here: each define fills
+// an existing declaration and is a no-op otherwise, and the caller runs the whole
+// collection batch to a fixpoint, which is what resolves the
+// new → init → descriptor → destructor declaration chain.
+static void materializeBucharSparseRuntime(llvm::Module& M) {
+  defineBucharSparseArrayNewBodyIfNeeded(M);
+  defineBucharSparseMatrixNewBodyIfNeeded(M);
+  defineBucharSparseArraySetExtentBodyIfNeeded(M);
+  defineBucharSparseArrayExtentBodyIfNeeded(M);
+  defineBucharSparseMatrixExtentBodyIfNeeded(M);
+  defineBucharSparseArrayNnzBodyIfNeeded(M);
+  defineBucharSparseMatrixNnzBodyIfNeeded(M);
+  defineBucharSparseArrayCloneBodyIfNeeded(M);
+  defineBucharSparseMatrixCloneBodyIfNeeded(M);
+  defineBucharSparseArrayAddBodyIfNeeded(M);
+  defineBucharSparseArrayClearBodyIfNeeded(M);
+  defineBucharSparseMatrixFinalizeBodyIfNeeded(M);
+  defineBucharSparseCoordErrorBodyIfNeeded(M);
+  defineBucharSparseMatrixFindBodyIfNeeded(M);
+  defineBucharSparseMatrixGetBodyIfNeeded(M);
+  defineBucharSparseMatrixUpdateBodyIfNeeded(M);
+  defineBucharSparseIndexErrorBodyIfNeeded(M);
+  defineBucharSparseAbsentErrorBodyIfNeeded(M);
+  defineBucharSparseArrayInitBodyIfNeeded(M);
+  defineBucharSparseMatrixInitBodyIfNeeded(M);
+  defineBucharSparseArrayArcDestructorBodyIfNeeded(M);
+  defineBucharSparseMatrixArcDestructorBodyIfNeeded(M);
+}
+
 } // namespace
 
 // Called by materializeBuiltinRuntime via registerLanguageRuntime("buchar", ...).
@@ -3650,6 +4676,7 @@ static void materializeBucharRuntime(llvm::Module& M) {
     defineBucharDynArrayCloneBodyIfNeeded(M);
     defineBucharDynArrayOobBodyIfNeeded(M);
     defineBucharDynArrayResizeNdBodyIfNeeded(M);
+    materializeBucharSparseRuntime(M);
     defineBucharListNewBodyIfNeeded(M);
     defineBucharListInitBodyIfNeeded(M);
     defineBucharListArcDestructorBodyIfNeeded(M);

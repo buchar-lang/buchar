@@ -1,0 +1,6 @@
+var k: sparsearray[float, 2, 2];
+k.add(0, 0, 1.0);
+var a: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](k);
+a[0, 0] = 9.0;
+print(k[0, 0]);
+k.update(0, 0, 1.0);

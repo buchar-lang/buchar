@@ -695,6 +695,46 @@ void SetConstructorASTNode::initFieldDescriptors(std::vector<::bucle::ast::Field
 
 }
 
+SparseMatrixConstructorASTNode::SparseMatrixConstructorASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS)
+    : TYPE(std::move(TYPE)), ARGS(std::move(ARGS)) {}
+
+void SparseMatrixConstructorASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<SparseMatrixConstructorASTNode*>(obj)->TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<SparseMatrixConstructorASTNode*>(obj)->TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "ARGS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<SparseMatrixConstructorASTNode*>(obj)->ARGS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<SparseMatrixConstructorASTNode*>(obj)->ARGS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 void registerExpressionNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<UnaryOpASTNode>("UnaryOpASTNode");
@@ -712,6 +752,7 @@ void registerExpressionNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<DynArrayConstructorASTNode>("DynArrayConstructorASTNode");
     reg->add<ListConstructorASTNode>("ListConstructorASTNode");
     reg->add<SetConstructorASTNode>("SetConstructorASTNode");
+    reg->add<SparseMatrixConstructorASTNode>("SparseMatrixConstructorASTNode");
 }
 
 } // namespace bucle::langs::buchar::ast
