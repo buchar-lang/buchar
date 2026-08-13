@@ -266,6 +266,10 @@ enum class Stage {
 // recording an error for it.
 enum class Eval { Ok, Failed, Deferred };
 
+// Which of the two observable moments is evaluating an in-body `@log`.
+// Ordinary logs use Declaration; a `derive` replay supplies Replay explicitly.
+enum class LogMoment { Declaration, Replay };
+
 struct VM {
     ::bucle::sem::Context& sem;
     Stage stage = Stage::Untyped;
@@ -285,6 +289,11 @@ struct VM {
     // exactly as long as one stage. Membership is also the record of which paths
     // are already being written, which is what `rewrite` is checked against.
     std::map<std::string, std::ofstream> logSinks;
+    // A replayed log site may emit more than once. `rewrite` applies to that
+    // site's first emission to each resolved path; subsequent emissions append.
+    // The path belongs in the key because a replay-time `file` expression may
+    // resolve differently for different substitutions.
+    std::set<std::pair<const BaseASTNode*, std::string>> logRewriteSites;
     // Paths already written by `@snapshot`/`@save` in this compile. Unlike a log
     // sink no handle is kept — a saved file is written once and closed — so this
     // is a set of names rather than a map of streams, and its only job is to
@@ -513,6 +522,11 @@ struct Env {
     // are `f`'s. Nothing else can supply them — the term algebra cannot tell a
     // formal from a captured constant, by construction.
     const BaseASTNode* enclosingDecl = nullptr;
+    // BUCHAR/3-8: an `@log` in a `derive` body defaults to replay, while every
+    // ordinary log keeps its established declaration-time meaning. These two
+    // fields make that context explicit without changing any other operator.
+    bool insideDerive = false;
+    LogMoment logMoment = LogMoment::Declaration;
 };
 
 // Where an identifier stands, which decides what a symbolic declaration's name
@@ -527,6 +541,7 @@ enum class Position { Reference, Value };
 
 TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos);
 TermPtr evaluateToTerm(const BaseASTNode& symNode, VM& C, Env& env);
+Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out);
 TermPtr runDerive(const BaseASTNode& at, const std::string& name,
                   const DeriveDecl& decl, const std::vector<TermPtr>& args,
                   VM& C, Env& env);
@@ -632,6 +647,8 @@ TermPtr runDerive(const BaseASTNode& at, const std::string& name,
     frame.inlining = env.inlining;
     frame.inlining.push_back(name);
     frame.scope = decl.scope;
+    frame.insideDerive = true;
+    frame.logMoment = LogMoment::Replay;
     for (std::size_t i = 0; i < args.size(); ++i)
         frame.subst.emplace(decl.formals[i], args[i]);
 
@@ -642,15 +659,20 @@ TermPtr runDerive(const BaseASTNode& at, const std::string& name,
     for (const BaseASTNode* link = decl.body(); link; link = childOf(*link, "NEXT")) {
         const BaseASTNode* item = childOf(*link, "ITEM");
         if (!item) continue;
-        // An `Effect` operator standing as a body item (BUCHAR/3-2O `@dimcheck`)
-        // binds nothing, so the fold skips it. Usually it is already gone — the
-        // rewrite walk evaluates and erases it when it reaches the declaration —
-        // but a call site written ABOVE the declaration replays the recipe before
-        // the walk has been there, and reading the body then must not trip over
-        // an item that is not a binding. Skipping is right rather than lenient:
-        // the walk owns evaluating it, exactly once, and doing it again per call
-        // site is precisely what the operator must not do.
-        if (isNodeType(*item, "SymbolicASTNode")) continue;
+        // Body effects bind nothing. Declaration-time effects have already run
+        // (or will run later when a forward call reaches this recipe first), but
+        // `@log` may instead belong to replay. Evaluate that one in the current
+        // frame, after every binding above it has populated `subst`; the call
+        // node memo ensures one recipe invocation emits only once even when a
+        // group reads several outputs.
+        if (isNodeType(*item, "SymbolicASTNode")) {
+            if (scalarOf(*item, "operation_name") == "log") {
+                VMResult result;
+                if (evaluateResult(*item, C, frame, result) != Eval::Ok)
+                    return nullptr;
+            }
+            continue;
+        }
         if (!isNodeType(*item, "ExpressionDeclASTNode")) {
             // The grammar admits a group binding here (one `derive` destructuring
             // another's outputs). Refused rather than skipped: skipping would leave
@@ -2326,21 +2348,20 @@ bool unitLabelFor(const BaseASTNode& symNode, const BaseASTNode& operandNode,
 //
 // Deliberately *not* termFromAst: that reads algebra, and rejects a string
 // literal by design. A log message is text, so this reads the small constant
-// grammar that produces text — a literal, or literals joined with '+'. Nothing
-// here reads a variable: a value that exists only at run time cannot be printed
-// by an operator that runs before there is a run time, and saying so beats
-// printing a placeholder.
+// grammar that produces text — a literal, or literals joined with '+'. A
+// derive-bound formal/intermediate becomes text through `@text`, evaluated in
+// the replay environment. Nothing here reads an ordinary run-time variable: it
+// has no value while compiling.
 //
-// A nested `@text(...)` or `@simplify(...)` needs no case of its own. The
-// rewrite walk rewrites a node's children before the node itself, so by the time
-// `@log` is evaluated its operand is already the ordinary string literal `@text`
-// produced. That is the whole mechanism behind `@log(@text(@simplify(e)))`.
+// The ordinary rewrite walk handles nested operators child-first. A retained
+// derive body is deliberately not walked, so its replay path evaluates a nested
+// value operator here with the live substitution environment instead.
 //
 // `who` is the operator asking, so the same reader serves `@log`'s message and
 // `@snapshot`/`@save`'s `file = "..."` without either diagnostic naming the
 // wrong operator.
-bool readCompileTimeText(const BaseASTNode& n, VM& C, const std::string& who,
-                         std::string& out) {
+bool readCompileTimeText(const BaseASTNode& n, VM& C, Env& env,
+                         const std::string& who, std::string& out) {
     const std::string kind = nodeTypeName(n);
 
     if (kind == "StringLiteralASTNode" || kind == "BoolLiteralASTNode") {
@@ -2358,20 +2379,39 @@ bool readCompileTimeText(const BaseASTNode& n, VM& C, const std::string& who,
     if (kind == "BinaryOpASTNode" && scalarOf(n, "op") == "+") {
         const BaseASTNode* lhs = childOf(n, "LHS");
         const BaseASTNode* rhs = childOf(n, "RHS");
-        return lhs && rhs && readCompileTimeText(*lhs, C, who, out)
-                          && readCompileTimeText(*rhs, C, who, out);
+        return lhs && rhs && readCompileTimeText(*lhs, C, env, who, out)
+                          && readCompileTimeText(*rhs, C, env, who, out);
     }
 
     if (kind == "SymbolicASTNode") {
-        // The only operator that can still be standing here is one this stage
-        // deferred, and there is exactly one of those. Naming the repair beats a
-        // shapeless "not compile-time text" for a program that is one parameter
-        // away from working.
-        C.error(n, "'@" + who + "' cannot render '@" +
-                   scalarOf(n, "operation_name") + "' here: that operator is "
-                   "evaluated after type resolution, while '@" + who + "' runs "
-                   "before it; use '@text[mode=plain]', or bind the quantity to "
-                   "a declaration and use that");
+        const std::string opName = scalarOf(n, "operation_name");
+        if (isEffectOperator(findOperator(opName))) {
+            C.error(n, "'@" + opName + "' produces no value, so it cannot be "
+                       "used as compile-time text inside '@" + who + "'");
+            return false;
+        }
+
+        // A derive body is replayed from its retained AST, so its nested value
+        // operators have not been rewritten child-first. Evaluate them now in
+        // the recipe frame; this is how `@log(@text(intermediate))` sees the
+        // substitutions accumulated by the bindings above it.
+        VMResult result;
+        const Eval status = evaluateResult(n, C, env, result);
+        if (status == Eval::Failed) return false;
+        if (status == Eval::Deferred) {
+            C.error(n, "'@" + who + "' cannot render '@" + opName +
+                       "' here: that operator is evaluated after type "
+                       "resolution, while '@" + who + "' runs before it; use "
+                       "'@text[mode=plain]', or bind the quantity to a "
+                       "declaration and use that");
+            return false;
+        }
+        if (const auto* text = std::get_if<TextResult>(&result)) {
+            out += text->text;
+            return true;
+        }
+        C.error(n, "'@" + opName + "' produces " + alternativeName(result) +
+                   ", not compile-time text; wrap it in '@text(...)'");
         return false;
     }
 
@@ -2393,12 +2433,37 @@ struct LogSpec {
     std::string file;
 };
 
-bool readLogSpec(const BaseASTNode& symNode, VM& C, LogSpec& out) {
+enum class LogWhen { Default, Declaration, Replay, Both };
+
+LogWhen readLogWhen(const BaseASTNode& symNode) {
+    const std::string spelling = enumParamSpelling(symNode, "when");
+    if (spelling == "declaration") return LogWhen::Declaration;
+    if (spelling == "replay") return LogWhen::Replay;
+    if (spelling == "both") return LogWhen::Both;
+    return LogWhen::Default;
+}
+
+bool logRunsAt(LogWhen when, const Env& env) {
+    if (when == LogWhen::Default)
+        when = env.insideDerive ? LogWhen::Replay : LogWhen::Declaration;
+    return when == LogWhen::Both ||
+           (when == LogWhen::Declaration &&
+            env.logMoment == LogMoment::Declaration) ||
+           (when == LogWhen::Replay && env.logMoment == LogMoment::Replay);
+}
+
+bool logReplays(LogWhen when) {
+    return when == LogWhen::Default || when == LogWhen::Replay ||
+           when == LogWhen::Both;
+}
+
+bool readLogSpec(const BaseASTNode& symNode, VM& C, Env& env, LogSpec& out) {
     for (const auto& p : readParams(symNode)) {
         if (p.key == "date")    { out.date    = true; continue; }
         if (p.key == "time")    { out.time    = true; continue; }
         if (p.key == "elapsed") { out.elapsed = true; continue; }
         if (p.key == "rewrite") { out.truncate = true; continue; }
+        if (p.key == "when") continue;
 
         // `tag` and `file` carry text. Shape validation has already required the
         // '=' binder; what the value *is* is not something the signature table
@@ -2408,7 +2473,7 @@ bool readLogSpec(const BaseASTNode& symNode, VM& C, LogSpec& out) {
             return false;
         }
         std::string text;
-        if (!readCompileTimeText(*p.value, C, "log", text)) return false;
+        if (!readCompileTimeText(*p.value, C, env, "log", text)) return false;
         if (p.key == "tag") out.tag = std::move(text);
         else                out.file = std::move(text);
     }
@@ -2481,7 +2546,8 @@ std::string renderLogLine(const LogSpec& spec, const std::string& message,
 // cannot be honoured: the handle is open, and truncating it now would discard
 // every line written before this site. That is refused rather than silently
 // ignored — a `rewrite` that does nothing is a program saying one thing while
-// the file shows another.
+// the file shows another. Repeated emissions from the SAME replayed site have
+// already consumed their `rewrite` switch before reaching this helper.
 std::ostream* sinkFor(const BaseASTNode& at, const LogSpec& spec, VM& C) {
     if (spec.file.empty()) return &std::cout;
 
@@ -2521,12 +2587,35 @@ std::ostream* sinkFor(const BaseASTNode& at, const LogSpec& spec, VM& C) {
 }
 
 Eval evaluateLog(const BaseASTNode& symNode, const BaseASTNode& operandNode,
-                 VM& C, VMResult& out) {
+                 VM& C, Env& env, VMResult& out) {
+    const LogWhen when = readLogWhen(symNode);
+    if (!env.insideDerive &&
+        (when == LogWhen::Replay || when == LogWhen::Both)) {
+        C.error(symNode, "'when = " + enumParamSpelling(symNode, "when") +
+                         "' is meaningful only for an '@log' inside a 'derive' "
+                         "body; an ordinary '@log' runs at declaration time");
+        return Eval::Failed;
+    }
+
+    if (!logRunsAt(when, env)) {
+        out = VoidResult{};
+        return Eval::Ok;
+    }
+
     LogSpec spec;
-    if (!readLogSpec(symNode, C, spec)) return Eval::Failed;
+    if (!readLogSpec(symNode, C, env, spec)) return Eval::Failed;
 
     std::string message;
-    if (!readCompileTimeText(operandNode, C, "log", message)) return Eval::Failed;
+    if (!readCompileTimeText(operandNode, C, env, "log", message))
+        return Eval::Failed;
+
+    // `rewrite` describes the first emission of one source site to one path.
+    // A replayed site then appends on later invocations instead of diagnosing
+    // itself for requesting the same initial opening mode again.
+    if (spec.truncate) {
+        const auto key = std::make_pair(&symNode, spec.file);
+        if (!C.logRewriteSites.insert(key).second) spec.truncate = false;
+    }
 
     std::ostream* sink = sinkFor(symNode, spec, C);
     if (!sink) return Eval::Failed;
@@ -2581,7 +2670,7 @@ struct SaveSpec {
 };
 
 bool readSaveSpec(const BaseASTNode& symNode, const std::string& who, VM& C,
-                  SaveSpec& out) {
+                  Env& env, SaveSpec& out) {
     for (const auto& p : readParams(symNode)) {
         if (p.key == "provenance") { out.provenance = true; continue; }
 
@@ -2594,7 +2683,7 @@ bool readSaveSpec(const BaseASTNode& symNode, const std::string& who, VM& C,
             return false;
         }
         std::string text;
-        if (!readCompileTimeText(*p.value, C, who, text)) return false;
+        if (!readCompileTimeText(*p.value, C, env, who, text)) return false;
         if (p.key == "file") out.file = std::move(text);
         else                 out.name = std::move(text);
     }
@@ -2773,7 +2862,7 @@ bool writeBuex(const BaseASTNode& at, const SaveSpec& spec,
 bool performSnapshot(const BaseASTNode& symNode, const BaseASTNode& operandNode,
                      const std::string& who, VM& C, Env& env, TermPtr& out) {
     SaveSpec spec;
-    if (!readSaveSpec(symNode, who, C, spec)) return false;
+    if (!readSaveSpec(symNode, who, C, env, spec)) return false;
     if (!checkBuexExtension(symNode, spec.file, who, C)) return false;
 
     const std::string moduleName = moduleNameFromPath(spec.file);
@@ -2897,7 +2986,7 @@ Eval evaluateLoad(const BaseASTNode& symNode,
                   const std::vector<const BaseASTNode*>& operands, VM& C,
                   Env& env, VMResult& out) {
     SaveSpec spec;
-    if (!readSaveSpec(symNode, "load", C, spec)) return Eval::Failed;
+    if (!readSaveSpec(symNode, "load", C, env, spec)) return Eval::Failed;
     if (!checkBuexExtension(symNode, spec.file, "load", C)) return Eval::Failed;
 
     const std::filesystem::path path(spec.file);
@@ -3812,7 +3901,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
     // runs at all, so this is a second lock on the same door.)
     if (opName == "log") {
         if (C.stage != Stage::Untyped) return Eval::Failed;
-        return evaluateLog(symNode, *operands.front(), C, out);
+        return evaluateLog(symNode, *operands.front(), C, env, out);
     }
 
     // The persistence operators are answered before the operand is read as a
@@ -4822,12 +4911,13 @@ RewriteOutcome evaluate(const BaseASTNode& symNode, VM& C, const WalkContext& W)
 // This is narrower than descending, and the narrowness is the whole design. It
 // looks at the body's top-level ITEMS only, never inside a binding's value, and
 // it evaluates one only when the signature table says the operator produces no
-// value and belongs in statement position. `@dimcheck` and `@log` (BUCHAR/3-8)
-// qualify; nothing that could hold a formal does, because an operator with a
-// result has nowhere to put it here and `placementOk` already refuses it.
+// value and belongs in statement position. `@dimcheck` is consumed here;
+// `@log` (BUCHAR/3-8) is retained when its timing includes replay, so runDerive
+// can evaluate it with the formals and preceding intermediates bound.
 //
-// Erasure is clearing the link's ITEM, which is exactly what `Rewrite::Erase`
-// does in statement position, and `runDerive` already skips a null item.
+// Erasure is clearing the link's ITEM, exactly as `Rewrite::Erase` does in
+// statement position. A log whose timing includes replay stays in the retained
+// recipe body and disappears with the derive declaration after the VM stage.
 void runDeriveBodyEffects(BaseASTNode& deriveNode, VM& C, const WalkContext& W) {
     BaseASTNode* body = nullptr;
     if (!deriveNode.getField("BODY", body) || !body) return;
@@ -4848,10 +4938,17 @@ void runDeriveBodyEffects(BaseASTNode& deriveNode, VM& C, const WalkContext& W) 
                 sig->placement == Placement::StatementOnly) {
                 Env env;
                 env.scope = W.scope;
+                env.insideDerive = true;
+                env.logMoment = LogMoment::Declaration;
                 VMResult result;
                 if (evaluateResult(*item, C, env, result) == Eval::Ok) {
-                    std::unique_ptr<BaseASTNode> nothing;
-                    link->setField("ITEM", nothing);
+                    const bool retainedLog =
+                        scalarOf(*item, "operation_name") == "log" &&
+                        logReplays(readLogWhen(*item));
+                    if (!retainedLog) {
+                        std::unique_ptr<BaseASTNode> nothing;
+                        link->setField("ITEM", nothing);
+                    }
                 }
             }
         }

@@ -562,14 +562,14 @@ expr {t1(a, b), t2(a, b, c)} = Name(<model expression>, ...);
 runs, a `derive` declares steps the Symbolic VM replays. It contributes no runtime
 code, and its declaration does not survive semantic analysis.
 
-The body binds `expr` and nothing else, and that is a property of the **grammar**
-rather than of a semantic refusal list. Were the body a statement list, every
-statement BUCHAR ever gains would silently become legal inside a compile-time body
-and would have to be refused one at a time. Because the body is closed, selection
-is an operator (`@select`) and iteration is one too (`@table`/`@sum`/`@product`);
-unbounded iteration is permanently excluded, because a compile-time `while` makes
-compilation non-terminating and the one real need — iterate until a term stops
-changing — belongs inside `@simplify`.
+The body binds only `expr`; it also admits a standalone symbolic operator whose
+signature is both `Effect`-domain and `StatementOnly`, such as `@log` or
+`@dimcheck`. This is a closed grammar, not a semantic refusal list: ordinary
+statements such as `let`, `var`, `return` and `while` never become body items.
+Selection is an operator (`@select`) and iteration is one too
+(`@table`/`@sum`/`@product`); unbounded iteration is permanently excluded,
+because a compile-time `while` makes compilation non-terminating and the one real
+need — iterate until a term stops changing — belongs inside `@simplify`.
 
 The `->` list names which body bindings are exported, so there is no `return` and
 the naming layers stay at two rather than three.
@@ -605,14 +605,19 @@ turns out not to depend on the variable differentiated by gives zero because tha
 that legitimate case. Since no predicate separates them, rejecting either would
 make a large class of correct numerical modelling uncompilable.
 
-**Verification is the programmer's, through `@log`.** A recipe's course is meant to
-be watched rather than constrained: `@log("f = " + @text(f(m, v)));` prints the
-derived expression while compiling, so a vanished term, an ignored formal, or a
-captured symbol is visible at the moment it is produced instead of surfacing as a
-puzzling run-time number.
+**Verification is the programmer's, through `@log`.** A log inside a recipe
+defaults to replay time, so it sees substituted formals and every intermediate
+bound above it. A vanished term, an ignored formal, or a captured symbol is
+visible at the moment it is produced instead of surfacing as a puzzling run-time
+number.
 
 ```buchar
-@log("slope(t) = " + @text(slope(t)));   # slope(t) = k2 * t
+derive Grad(U, x) -> (slope):
+    expr slope = @d[wrt = x](U);
+    @log("slope = " + @text(slope));
+::
+
+expr dEdt(t, k2) = Grad(k2 * t^2., t);   # log: slope = 2 * k2 * t
 ```
 
 A capture is worth watching for one specific reason: if the captured name is a
@@ -771,6 +776,9 @@ spelled `@integrate`.
 | `@log[date, time, elapsed](msg)` | Same, with clock prefixes |
 | `@log[tag="trace"](msg)` | Same, with a classification prefix |
 | `@log[file="build.log", rewrite](msg)` | Same, written to a file rather than the console |
+| `@log[when=declaration](msg)` | In a `derive`, print once when its declaration is processed |
+| `@log[when=replay](msg)` | In a `derive`, print once per recipe expansion; this is the in-body default |
+| `@log[when=both](msg)` | In a `derive`, print at both moments |
 | `@snapshot[file="e.buex"](expr)` | Save `expr` to a `.buex` file and **keep** it (value position) |
 | `@save[file="e.buex"](expr)` | Save `expr` and produce nothing (statement position) |
 | `@load[file="e.buex"](a, b)` | Load a saved expression, binding its formals to `a`, `b` |
@@ -857,16 +865,22 @@ Symbolic VM stage, and `tag = "..."` prefixes free classification text.
 `file = "..."` writes to a file instead of the console, resolved against the
 compiler's working directory, with one open handle per path per compile.
 `rewrite` describes how a log *starts* — it truncates at the open, so it belongs
-on the first `@log` writing to a file and every later site appends; asking to
-`rewrite` a file another `@log` has already opened is an error, because it would
-discard what that one wrote.
+on the first `@log` writing to a file and every later site appends. For a replayed
+site it applies to that site's first emission to each resolved path; later
+emissions append. Asking to `rewrite` a file another log site has already opened
+is an error, because it would discard what that one wrote.
 
-Two consequences are worth stating rather than discovering. `@log` fires **once,
-while compiling, when the VM reaches it**: one inside a `def` body fires once
-regardless of whether or how often that function is ever called, and prints
-nothing at run time. And there is no `type` parameter — `type` is a BUCHAR
-keyword and so cannot be a parameter key at all; the classification switch is
-spelled `tag`.
+Outside a `derive`, `@log` fires once when the VM reaches it; one inside a `def`
+body therefore fires once regardless of whether that function is called. Inside
+a `derive`, the default is `when=replay`: it fires in body order once per recipe
+expansion and can read the formals and preceding intermediates. Explicit
+`when=declaration` fires once even if the recipe is unused, and `when=both` does
+both. A forward call may replay before the source walk reaches the declaration,
+so `both` follows chronological VM order. `when=replay` and `when=both` are errors
+outside a `derive`, where no replay event exists. No form prints at run time.
+
+There is no `type` parameter — `type` is a BUCHAR keyword and so cannot be a
+parameter key at all; the classification switch is spelled `tag`.
 
 Since BUCHAR-3-2D the VM also **evaluates `@snapshot`, `@save` and `@load`**,
 which carry a symbolic expression across a compile boundary.
@@ -1892,8 +1906,8 @@ containing only non-symbolic AST nodes.
 a compile error, positioned at the operator.
 
 **Effects run in stage 1 only.** `@log` is observable, so where it runs is part
-of its meaning: splitting it across both stages would interleave its output out
-of source order, which is precisely what a progress indicator must not do. The
+of its meaning: declaration and replay are two moments within stage 1, never a
+split across the untyped and typed stages. The
 same reasoning binds `@snapshot`, `@save` and `@load` to stage 1 — a file written
 twice, or read before it is written, is a different program. An operand containing
 a deferred `@text[mode=units]` is therefore a positioned error naming the repair,
