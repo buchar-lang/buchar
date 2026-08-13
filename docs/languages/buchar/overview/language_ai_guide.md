@@ -896,16 +896,17 @@ let e: expr = dl;               # error: `expr` is not a type
 ```buchar
 derive Grad(U, x) -> (slope):
     expr slope = @d[wrt = x](U);
+    @log("slope = " + @text(slope)); # slope = m * v
 ::
 
 expr dEdv(m, v) = Grad(0.5 * m * v^2., v);
 print(dEdv(2., 3.));            # 6
 
-expr w(U, x) = Grad(U, x);      # error: formal 'U' not mentioned in the result
+expr w(U, x) = Grad(U, x);      # accepted: the result is 0
 expr z(m, v) = Grad(m * v);     # error: 'Grad' expects 2 argument(s), got 1
 
 derive Bad(U, x) -> (s):
-    let t := 1.;                # error: derive bodies bind `expr` only
+    let t := 1.;                # error: a derive body does not admit `let`
     expr s = U;
 ::
 derive Loop(U, x) -> (a):
@@ -914,7 +915,8 @@ derive Loop(U, x) -> (a):
 ```
 
 - `def` runs at run time; `derive` is replayed at compile time.
-- Body binds `expr` only — no `let`, no `var`, no `return`.
+- Body binds `expr`; standalone `@log` and `@dimcheck` effects are also legal.
+- No `let`, `var`, `return`, or run-time statement is legal in the body.
 - `->` names the exported bindings; `::` closes the declaration.
 - Pass the expression, not a placeholder name: a bare name differentiates to zero.
 - Take variables through `@d[wrt = x]`; `@d[x]` names the literal symbol `x`.
@@ -934,13 +936,10 @@ print(vv(3.));                  # 3
 print(ham(2., 3., 6.));         # 9
 
 expr {one(m, v)} = Legendre(m * v, v, p);   # error: names 1 target, produces 3
-expr {d(m, v), q(v), h(m, v)} = Legendre(0.5 * m * v^2., v, k);
-                                # error: 'h' mentions 'k', not one of its formals
 ```
 
 - Targets match outputs one for one, in order.
-- Each target lists only the formals its own expression needs.
-- A symbol outside the formals is an error; an unused formal is too.
+- A result may omit a target formal or capture a symbol outside its formals.
 
 ### `@select` — choosing while compiling
 
@@ -1129,23 +1128,39 @@ expr identity(x)       = x;
 ### `@log`
 
 ```buchar
-@log("starting");                                   # starting
-@log[tag="trace", elapsed]("after the derivative"); # [+12.345s][trace] after the derivative
-@log[date, time]("stamped");                        # [2026-07-29][14:03:21] stamped
-@log[file="build.log", rewrite]("--- build start ---");
-@log[file="build.log"]("appended");
-@log(@text(@simplify(force(k, x))));                # -k * x
-
-let s: string = @log("x");            # error: @log has no result
-@log[type="trace"]("m");              # error: `type` is a keyword; use `tag`
-@log(counter);                        # error: a run-time variable is not readable
+@log("starting");                       # starting
+@log[tag="trace"]("differentiate");    # [trace] differentiate
+@log[date, time]("stamped");            # [YYYY-MM-DD] [HH:MM:SS] stamped
+@log(@text(@simplify(x + x)));           # 2 * x
+@log[file="build.log", rewrite]("one"); # writes "one" to a new build.log
+@log[file="build.log"]("two");          # appends "two" to build.log
 ```
 
-- Prints once while compiling, never at run time.
+```buchar
+derive Trace(U) -> (out):
+    @log[when=declaration]("Trace declared"); # Trace declared
+    @log[when=both]("U = " + @text(U));       # U = U; later U = x
+
+    expr out = @simplify(U + U);
+    @log("out = " + @text(out));              # out = 2 * x
+::
+
+expr doubled(x) = Trace(x);
+```
+
+```buchar
+@log[when=replay]("never");           # error: replay is only for a derive body
+let s: string = @log("x");            # error: @log has no result
+@log[type="trace"]("m");              # error: use tag="trace"
+@log(counter);                        # error: counter is not readable while compiling
+```
+
+- Outside `derive`, the default is `when=declaration`.
+- Inside `derive`, the default is `when=replay`.
+- `declaration` runs once; `replay` runs once per expansion; `both` does both.
 - Legal only as a statement of its own.
-- Switch order is `date`, `time`, `elapsed`, `tag`, then the message.
-- `file` diverts it; `rewrite` truncates first, otherwise it appends.
-- The message is a string, number, `true`/`false`, or those joined with `+`.
+- `rewrite` truncates on the site's first emission to a file; later emissions append.
+- No form runs at run time.
 
 ### `@snapshot`, `@save`, `@load`
 

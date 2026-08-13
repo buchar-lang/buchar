@@ -1,0 +1,9 @@
+# Rendering a replay-time message must not execute a nested effect in a value
+# position. Only the diagnostic is observable; "must not be emitted" is not.
+derive Bad(U) -> (out):
+    @log(@log("must not be emitted"));
+    expr out = U;
+::
+
+expr bad(x) = Bad(x);
+print(bad(1.));

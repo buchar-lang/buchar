@@ -1,0 +1,6 @@
+both: U = x
+replay: intermediate = 2 * x
+declaration: Trace
+both: U = U
+both: U = x * x
+replay: intermediate = 2 * x * x

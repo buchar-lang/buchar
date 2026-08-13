@@ -473,10 +473,14 @@ const std::vector<OperatorSig>& table() {
                     named("elapsed", BinderRule::RequireNone, false),
                     named("rewrite", BinderRule::RequireNone, false),
                     named("tag",     BinderRule::RequireEq,   false),
-                    named("file",    BinderRule::RequireEq,   false) },
+                    named("file",    BinderRule::RequireEq,   false),
+                    named("when",    BinderRule::RequireEq,   false,
+                          RangeRule::Forbidden,
+                          {"declaration", "replay", "both"}) },
                   "print a message while compiling; switches 'date', 'time', "
                   "'elapsed' and 'rewrite', values 'tag = \"...\"' and "
-                  "'file = \"...\"'"),
+                  "'file = \"...\"', and timing 'when = declaration', "
+                  "'when = replay' or 'when = both'"),
                Placement::StatementOnly),
     };
     return kOps;

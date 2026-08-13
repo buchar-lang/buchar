@@ -112,8 +112,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `5-8a` | 2026-08-13 | pending | `sparsearray` and `sparsematrix`: types, assembly, finalisation, access |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `5-8a` | 2026-08-13 | `68854cf6` | sparse assembly and CSR matrix support - Added `sparsearray[T, R, C]` as a COO assembly… |
 | `5-8` | 2026-08-11 | `5bd947bc` | resolve the sparse/linear-algebra type model; split into 5-8a and 5-8b - Design phase o… |
 | `3-2N` | 2026-08-11 | `1b2f5f4c` | implement idiomatic identity-safe @latex rendering - Add a precedence-aware LaTeX term… |
 | `3-2O` | 2026-08-11 | `2affc05d` | @dimcheck - dimensional checking of a `derive` body - A recipe is now checked where it… |

@@ -1,0 +1,4 @@
+# There is no replay event outside a recipe, so asking for one is an error
+# rather than a silent log that can never fire.
+@log[when=replay]("never emitted");
+print(1);
