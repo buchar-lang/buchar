@@ -129,6 +129,8 @@ private:
   int parse_array_size_opt();
   int parse_dynarray_size_opt();
   int parse_view_size_opt();
+  int parse_sparsearray_size_opt();
+  int parse_sparsematrix_size_opt();
   int parse_type_expr();
   int parse_def_type_spec_rhs();
   int parse_first_name_or_value_tail();

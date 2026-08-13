@@ -2260,6 +2260,50 @@
           ]
         },
         {
+          "name": "sparsearray_type_resolve",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "SparseArrayTypeASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_sparsearray_type"
+              }
+            }
+          ]
+        },
+        {
+          "name": "sparsematrix_type_resolve",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "SparseMatrixTypeASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_sparsematrix_type"
+              }
+            }
+          ]
+        },
+        {
           "name": "view_ctor_resolve",
           "control": "continue",
           "match": {
@@ -2475,6 +2519,28 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_resolve_dynarray_constructor"
+              }
+            }
+          ]
+        },
+        {
+          "name": "sparsematrix_constructor_resolve",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "SparseMatrixConstructorASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_sparsematrix_constructor"
               }
             }
           ]

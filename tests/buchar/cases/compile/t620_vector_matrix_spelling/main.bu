@@ -1,0 +1,10 @@
+var v: vector[int, 3];
+var m: matrix[int, 2, 3];
+v[0] = 5;
+m[1, 2] = 7;
+print(v.rank);
+print(m.rank);
+print(v[0]);
+print(m[1, 2]);
+v.resize(5);
+print(v.dimensions(0));

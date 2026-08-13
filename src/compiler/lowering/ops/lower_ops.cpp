@@ -201,6 +201,13 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
     case ::bucle::sem::TypeKind::List:
       // List: ARC-managed opaque heap pointer (BucharList*).
       return C.B.typePtr(C.B.typeI8());
+    case ::bucle::sem::TypeKind::SparseArray:
+    case ::bucle::sem::TypeKind::SparseMatrix:
+      // BUCHAR/5-8a: ARC-managed opaque heap pointers (BucharSparseArray* /
+      // BucharSparseMatrix*). This mapping and the language's own sem_to_bir are
+      // two parallel tables that must agree; a kind missing here silently falls
+      // through to the i64 default and the slot is then loaded as an integer.
+      return C.B.typePtr(C.B.typeI8());
     case ::bucle::sem::TypeKind::Reference:
       // Non-owning writable reference: a pointer to the referent's storage.
       return C.B.typePtr(ty->params.empty() ? C.B.typeI8()
@@ -279,6 +286,8 @@ static bool is_arc_pointer_global(const ::bucle::sem::Type* ty) {
     case ::bucle::sem::TypeKind::List:
     case ::bucle::sem::TypeKind::HashSet:
     case ::bucle::sem::TypeKind::DynArray:
+    case ::bucle::sem::TypeKind::SparseArray:
+    case ::bucle::sem::TypeKind::SparseMatrix:
       return true;
     default:
       return false;
@@ -322,7 +331,9 @@ static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
     C.slots[sym] = C.B.alloca_array(C.B.typeI64(), C.B.const_i64(W));
   } else if (ty && (ty->kind == ::bucle::sem::TypeKind::String
                     || ty->kind == ::bucle::sem::TypeKind::DynArray
-                    || ty->kind == ::bucle::sem::TypeKind::List)) {
+                    || ty->kind == ::bucle::sem::TypeKind::List
+                    || ty->kind == ::bucle::sem::TypeKind::SparseArray
+                    || ty->kind == ::bucle::sem::TypeKind::SparseMatrix)) {
     // String / dynarray / list slot holds an ARC-managed heap pointer (i8*);
     // initialised to null for null-safe copy-on-assign and scope-exit release.
     Type* strPtrTy = C.B.typePtr(C.B.typeI8());

@@ -521,6 +521,14 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "ViewTypeASTNode")) {
       hook_buchar_resolve_view_type(_s);
   }
+  // rule: sparsearray_type_resolve
+  if (nmatch(node, "SparseArrayTypeASTNode")) {
+      hook_buchar_resolve_sparsearray_type(_s);
+  }
+  // rule: sparsematrix_type_resolve
+  if (nmatch(node, "SparseMatrixTypeASTNode")) {
+      hook_buchar_resolve_sparsematrix_type(_s);
+  }
   // rule: view_ctor_resolve
   if (nmatch(node, "ViewConstructorASTNode")) {
       hook_buchar_resolve_view_ctor(_s);
@@ -560,6 +568,10 @@ static bool buchar_resolve_types_process(
   // rule: dynarray_constructor_resolve
   if (nmatch(node, "DynArrayConstructorASTNode")) {
       hook_buchar_resolve_dynarray_constructor(_s);
+  }
+  // rule: sparsematrix_constructor_resolve
+  if (nmatch(node, "SparseMatrixConstructorASTNode")) {
+      hook_buchar_resolve_sparsematrix_constructor(_s);
   }
   // rule: fixed_string_type_resolve
   if (nmatch(node, "FixedStringTypeASTNode")) {

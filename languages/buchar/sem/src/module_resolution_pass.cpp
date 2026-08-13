@@ -321,6 +321,44 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
         : ::bucle::sem::helpers::ensureStaticArrayType(sem, e, dims);
   }
 
+  // BUCHAR/5-8a (closes the 5-11 G6 residual): both sparse kinds materialise like
+  // any other composite. A sparsematrix carries its storage tag as identity, and
+  // the tag is the optional third DIMS item — the same flat list the in-file
+  // resolver reads, so the two agree by construction rather than by care.
+  if (node_is(*typeNode, "SparseArrayTypeASTNode")) {
+    const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem, us);
+    if (!e) return nullptr;
+    std::vector<long long> dims;
+    for (const auto* c = get_child(*typeNode, "DIMS"); c; c = get_child(*c, "NEXT")) {
+      long long d = 0;
+      if (!read_int_literal(get_child(*c, "ITEM"), d) || d < 0) return nullptr;
+      dims.push_back(d);
+    }
+    if (dims.empty()) return nullptr;
+    return ::bucle::sem::helpers::ensureSparseArrayType(sem, e, dims);
+  }
+
+  if (node_is(*typeNode, "SparseMatrixTypeASTNode")) {
+    const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem, us);
+    if (!e) return nullptr;
+    std::vector<long long> dims;
+    std::string storage = "csr";
+    std::size_t idx = 0;
+    for (const auto* c = get_child(*typeNode, "DIMS"); c; c = get_child(*c, "NEXT"), ++idx) {
+      const auto* item = get_child(*c, "ITEM");
+      if (idx == 2) {                       // third item is the storage tag
+        if (!item || !node_is(*item, "IdentifierASTNode")) return nullptr;
+        item->getFieldStr("name", storage);
+        continue;
+      }
+      long long d = 0;
+      if (!read_int_literal(item, d) || d < 0) return nullptr;
+      dims.push_back(d);
+    }
+    if (dims.size() != 2) return nullptr;
+    return ::bucle::sem::helpers::ensureSparseMatrixType(sem, e, dims, storage);
+  }
+
   if (node_is(*typeNode, "TupleTypeASTNode")) {
     std::vector<const ::bucle::sem::Type*> elems;
     for (const auto* c = get_child(*typeNode, "ELEMENTS"); c; c = get_child(*c, "NEXT")) {
@@ -485,7 +523,13 @@ bool is_global_storable(const ::bucle::sem::Type* t) {
     // globals (module constructs in _init, arc_release in _final; importer
     // read/borrows). `dynarray[T,n]` joined in G3 once sem_to_bir gained its i8*
     // ARC-pointer arm (it shares the list/set class-1 lowering path).
+    // 5-8a: the sparse kinds join them — same class-1 lowering (an ARC-managed
+    // opaque i8* built in `_init`, released in `_final`), so nothing beyond the
+    // TypeKind is needed. This is an allowlist by kind, deliberately: a
+    // "materialises to non-null" test would sweep in every future kind whose
+    // storage nobody has thought about.
     case K::List: case K::HashSet: case K::DynArray:
+    case K::SparseArray: case K::SparseMatrix:
       return true;
     // 5-11b Stage 1b-2 / Stage 4: value composites get inline global storage.
     // POD leaves copy in directly; ARC-leaf-owning aggregates (tuple[string,int],

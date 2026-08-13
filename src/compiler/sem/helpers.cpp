@@ -264,7 +264,9 @@ bool isArcOwning(const Type* type) {
   return type && (type->kind == TypeKind::String
                   || type->kind == TypeKind::DynArray
                   || type->kind == TypeKind::List
-                  || type->kind == TypeKind::HashSet);
+                  || type->kind == TypeKind::HashSet
+                  || type->kind == TypeKind::SparseArray
+                  || type->kind == TypeKind::SparseMatrix);
 }
 
 bool transitivelyOwnsArc(const Type* type) {
@@ -932,6 +934,53 @@ Type* ensureStaticArrayType(Context& sem,
   long long total = 1;
   for (long long d : dims) total *= d;
   t->arraySize = total;
+  return t;
+}
+
+Type* ensureSparseArrayType(Context& sem,
+                            const Type* elementType,
+                            const std::vector<long long>& dims) {
+  const long long rank = static_cast<long long>(dims.size());
+  for (const auto& t : sem.types) {
+    if (t && t->kind == TypeKind::SparseArray
+        && !t->params.empty() && t->params[0] == elementType
+        && t->dynArrayRank == rank && t->arrayDims == dims)
+      return t.get();
+  }
+  std::string name = "sparsearray<" + (elementType ? elementType->name : "") + ">[";
+  for (std::size_t i = 0; i < dims.size(); ++i) {
+    if (i) name += ",";
+    name += (dims[i] < 0) ? "*" : std::to_string(dims[i]);
+  }
+  name += "]";
+  auto* t = sem.createType(TypeKind::SparseArray, name);
+  t->params.push_back(elementType);
+  t->arrayDims = dims;
+  t->dynArrayRank = rank;
+  return t;
+}
+
+Type* ensureSparseMatrixType(Context& sem,
+                             const Type* elementType,
+                             const std::vector<long long>& dims,
+                             const std::string& storage) {
+  for (const auto& t : sem.types) {
+    if (t && t->kind == TypeKind::SparseMatrix
+        && !t->params.empty() && t->params[0] == elementType
+        && t->sparseStorage == storage && t->arrayDims == dims)
+      return t.get();
+  }
+  std::string name = "sparsematrix<" + (elementType ? elementType->name : "") + ">[";
+  for (std::size_t i = 0; i < dims.size(); ++i) {
+    if (i) name += ",";
+    name += (dims[i] < 0) ? "*" : std::to_string(dims[i]);
+  }
+  name += "," + storage + "]";
+  auto* t = sem.createType(TypeKind::SparseMatrix, name);
+  t->params.push_back(elementType);
+  t->arrayDims = dims;
+  t->dynArrayRank = 2;
+  t->sparseStorage = storage;
   return t;
 }
 

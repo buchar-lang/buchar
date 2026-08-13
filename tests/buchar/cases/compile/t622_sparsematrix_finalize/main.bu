@@ -1,0 +1,13 @@
+var k: sparsearray[float, 4, 4];
+k.add(2, 3, 2.5);
+k.add(0, 0, 1.5);
+k.add(0, 0, 4.0);
+k.add(1, 1, 3.0);
+k.add(1, 1, -3.0);
+print(k.nnz);
+let a: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](k);
+print(a.nnz);
+print(a.rank);
+print(a.dimensions(0));
+let b: sparsematrix[float, 4, 4, csr] = sparsematrix[float, 4, 4, csr](k);
+print(b.nnz);

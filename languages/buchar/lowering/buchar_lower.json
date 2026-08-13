@@ -87,6 +87,10 @@
       "kind": "expr"
     },
     {
+      "name": "buchar_lower_sparsematrix_construct",
+      "kind": "expr"
+    },
+    {
       "name": "buchar_lower_array_construct",
       "kind": "expr"
     },
@@ -763,6 +767,17 @@
       "steps": [
         {
           "op": "buchar_lower_set_construct",
+          "args": {
+            "argumentsField": "ARGS"
+          }
+        }
+      ]
+    },
+    "SparseMatrixConstructorASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_sparsematrix_construct",
           "args": {
             "argumentsField": "ARGS"
           }

@@ -1,0 +1,14 @@
+import spmod;
+
+let a: sparsematrix[float, 4, 4] = build();
+print(a.nnz);
+print(a[0, 0]);
+print(a[2, 3]);
+
+print(seed());
+print(shared_k.nnz);
+
+var local_k: sparsearray[float, 3, 3];
+local_k.add(0, 0, 1.0);
+local_k.add(2, 2, 2.0);
+print(count(local_k));

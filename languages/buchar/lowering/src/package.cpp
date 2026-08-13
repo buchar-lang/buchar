@@ -482,6 +482,18 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_sparsematrix_construct";
+      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGS\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["SparseMatrixConstructorASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
       step.op = "buchar_lower_member_expr";
       step.args = ::nlohmann::json::parse("{\"memberField\":\"member_name\",\"objectField\":\"OBJECT\"}");
       hook.steps.push_back(std::move(step));

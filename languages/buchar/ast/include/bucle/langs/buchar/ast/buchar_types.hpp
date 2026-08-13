@@ -95,9 +95,39 @@ public:
 class DynArrayTypeASTNode : public ::bucle::ast::ReflectableASTNode<DynArrayTypeASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
     std::unique_ptr<::bucle::ast::BaseASTNode> DIMS;
+    std::string spelling;
 public:
-    DynArrayTypeASTNode() : ELEMENT_TYPE(nullptr), DIMS(nullptr) {}
-    DynArrayTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> DIMS);
+    DynArrayTypeASTNode() : ELEMENT_TYPE(nullptr), DIMS(nullptr), spelling("") {}
+    DynArrayTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> DIMS, const std::string& spelling);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ELEMENT_TYPE() const noexcept { return ELEMENT_TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_DIMS() const noexcept { return DIMS.get(); }
+    const std::string& get_spelling() const noexcept { return spelling; }
+
+    BUCHAR_ACCEPT()
+};
+
+class SparseArrayTypeASTNode : public ::bucle::ast::ReflectableASTNode<SparseArrayTypeASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> DIMS;
+public:
+    SparseArrayTypeASTNode() : ELEMENT_TYPE(nullptr), DIMS(nullptr) {}
+    SparseArrayTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> DIMS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ELEMENT_TYPE() const noexcept { return ELEMENT_TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_DIMS() const noexcept { return DIMS.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class SparseMatrixTypeASTNode : public ::bucle::ast::ReflectableASTNode<SparseMatrixTypeASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> DIMS;
+public:
+    SparseMatrixTypeASTNode() : ELEMENT_TYPE(nullptr), DIMS(nullptr) {}
+    SparseMatrixTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> DIMS);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const ::bucle::ast::BaseASTNode* get_ELEMENT_TYPE() const noexcept { return ELEMENT_TYPE.get(); }

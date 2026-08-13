@@ -1,0 +1,26 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:1:26: error: 'vector' has rank 1 - write 'vector[T, n]', or use 'dynarray[T, ...]', which takes any rank
+var v: vector[float, 3, 4];
+-------------------------^
+<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:2:23: error: 'matrix' has rank 2 - write 'matrix[T, n, m]', or use 'dynarray[T, ...]', which takes any rank
+var m: matrix[float, 3];
+----------------------^
+<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:3:26: error: bare 'sparsearray[T]' requires at least one dimension - write 'sparsearray[T, n1, ...]' for a rank-N coordinate-list array
+var b1: sparsearray[float];
+-------------------------^
+<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:4:30: error: 'sparsematrix' has rank 2 - write 'sparsematrix[T, n, m]', optionally with a storage format as 'sparsematrix[T, n, m, csr]'
+var b2: sparsematrix[float, 4];
+-----------------------------^
+<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:5:35: error: sparse storage format 'csc' is not implemented yet - only 'csr' is available
+var b3: sparsematrix[float, 4, 4, csc];
+----------------------------------^
+<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:6:35: error: unknown sparse storage format 'bogus' - the formats are 'csr', 'csc', 'bsr' and 'dia'
+var b4: sparsematrix[float, 4, 4, bogus];
+----------------------------------^
+<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:7:35: error: the third 'sparsematrix' argument is a storage format, not a dimension - a sparse matrix has rank 2
+var b5: sparsematrix[float, 4, 4, 5];
+----------------------------------^
+<repo>\tests\buchar\cases\compile\t625_sparse_type_errors\main.bu:8:33: error: a 'sparsearray' element must be numeric - 'string' has no zero to leave unstored
+var b6: sparsearray[string, 2, 2];
+--------------------------------^

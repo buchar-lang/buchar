@@ -244,6 +244,21 @@ Type* ensureStaticArrayType(Context& sem,
                             const Type* elementType,
                             const std::vector<long long>& dims);
 
+// SparseArray<elem>[dims] — coordinate-list (COO) rank-N sparse array (ARC).
+// params[0] = element. Extents are runtime state, so compatibility is rank-only,
+// exactly as for DynArray.
+Type* ensureSparseArrayType(Context& sem,
+                            const Type* elementType,
+                            const std::vector<long long>& dims);
+
+// SparseMatrix<elem>[rows,cols] — compressed rank-2 sparse matrix (ARC).
+// params[0] = element; `storage` names the compressed format and IS part of
+// identity, because it is what selects kernels. Extents stay runtime state.
+Type* ensureSparseMatrixType(Context& sem,
+                             const Type* elementType,
+                             const std::vector<long long>& dims,
+                             const std::string& storage);
+
 // Tuple<elems...> — ordered heterogeneous product. params[] = element types.
 Type* ensureTupleType(Context& sem, const std::vector<const Type*>& elementTypes);
 

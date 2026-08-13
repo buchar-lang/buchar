@@ -110,6 +110,7 @@ public:
     if (node_type_matches(node,"DynArrayConstructorASTNode")) { exec_DynArrayConstructorASTNode(node); return; }
     if (node_type_matches(node,"IdentifierASTNode")) { exec_IdentifierASTNode(node); return; }
     if (node_type_matches(node,"ListConstructorASTNode")) { exec_ListConstructorASTNode(node); return; }
+    if (node_type_matches(node,"SparseMatrixConstructorASTNode")) { exec_SparseMatrixConstructorASTNode(node); return; }
     if (node_type_matches(node,"MemberExprASTNode")) { exec_MemberExprASTNode(node); return; }
     if (node_type_matches(node,"NumberLiteralASTNode")) { exec_NumberLiteralASTNode(node); return; }
     if (node_type_matches(node,"RefExprASTNode")) { exec_RefExprASTNode(node); return; }
@@ -311,6 +312,10 @@ public:
 
   void exec_ListConstructorASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_list_construct(C_, node, "ARGS");
+  }
+
+  void exec_SparseMatrixConstructorASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_sparsematrix_construct(C_, node, "ARGS");
   }
 
   void exec_MemberExprASTNode(const ::bucle::ast::BaseASTNode& node) {

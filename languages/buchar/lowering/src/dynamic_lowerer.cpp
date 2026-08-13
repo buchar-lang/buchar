@@ -137,6 +137,11 @@ bool buchar_stmt_dispatcher(
     return true;
   }
 
+  if (opName == "buchar_lower_sparsematrix_construct") {
+    ops::impl_buchar_lower_sparsematrix_construct(C, node,
+        args.value("argumentsField", std::string("ARGS")));
+    return true;
+  }
   if (opName == "buchar_lower_set_construct") {
     ops::impl_buchar_lower_set_construct(C, node,
         args.value("argumentsField", "ARGS"));
