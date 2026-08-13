@@ -2,7 +2,7 @@
 
 ## BUCHAR/3-2U - `TermKind::Undefined`, the absorbing symbolic result
 
-**Commit:** `pending` (2026-08-13)
+**Commit:** `cb9ca1a7` (2026-08-13)
 
 The Symbolic VM now represents every proved non-finite numeric fold explicitly.
 A lone pole, numeric domain failures such as `sqrt(-1)` and `ln(0)`,
