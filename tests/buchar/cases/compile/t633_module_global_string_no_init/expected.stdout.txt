@@ -1,0 +1,6 @@
+0
+
+7
+counter
+9
+counter-x

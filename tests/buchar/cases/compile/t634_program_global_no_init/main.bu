@@ -1,0 +1,17 @@
+var items: list[int];
+var name: string;
+var slots: dynarray[int, 2];
+
+def fill() -> int:
+    items.append(7);
+    name = name + "ok";
+    slots[1] = 5;
+    return items.len;
+::
+
+print(items.len);
+print(len(name));
+print(fill());
+print(items[0]);
+print(name);
+print(slots[1]);

@@ -1,0 +1,14 @@
+module store;
+
+var buffer: dynarray[int, 3];
+
+def seed() -> int:
+    buffer[0] = 10;
+    buffer[2] = 30;
+    return buffer[0] + buffer[2];
+::
+
+def bump(i: int, v: int) -> int:
+    buffer[i] = v;
+    return buffer[i];
+::

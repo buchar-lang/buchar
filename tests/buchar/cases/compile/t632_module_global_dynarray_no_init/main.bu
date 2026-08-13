@@ -1,0 +1,8 @@
+import store;
+
+print(buffer[0]);
+print(buffer[2]);
+print(seed());
+print(bump(1, 20));
+print(buffer[1]);
+print(buffer[2]);

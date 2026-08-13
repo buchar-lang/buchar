@@ -1,0 +1,13 @@
+module store;
+
+var label: string;
+
+def seed() -> int:
+    label = label + "counter";
+    return len(label);
+::
+
+def suffix(s: string) -> int:
+    label = label + s;
+    return len(label);
+::

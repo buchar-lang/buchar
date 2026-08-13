@@ -1,0 +1,9 @@
+module store;
+
+var data: list[int];
+
+def seed() -> int:
+    data.append(10);
+    data.append(20);
+    return data.len;
+::
