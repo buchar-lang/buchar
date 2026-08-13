@@ -113,8 +113,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `5-8b` | 2026-08-13 | pending | linear-algebra operators, kernel builtins, and dimension propagation |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `5-8b` | 2026-08-13 | `f7cba2d9` | linear algebra, embedded kernels, and dimension-aware operations - Defined `*` uniforml… |
 | `3-2U` | 2026-08-13 | `cb9ca1a7` | explicit absorbing `Undefined` symbolic result - Added `TermKind::Undefined` as the can… |
 | `3-2M` | 2026-08-13 | `c5f26fb4` | compile-time symbolic initialization with `@init` - Added `@init` as the compile-time s… |
 | `5-24` | 2026-08-13 | `32f238cc` | declaration-driven construction for ARC collection globals and locals - Fixed initializ… |
