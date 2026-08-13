@@ -70,6 +70,14 @@ enum class TermKind {
     // node reaches BIR" contract cannot be broken by accident.
     Listing,
 
+    // A proved non-finite symbolic result (BUCHAR/3-2U): a pole such as `1/0`,
+    // a numeric domain failure, floating-point overflow, or an indeterminate
+    // combination such as `0 * (1/0)`. It is absorbing: every term
+    // constructor handed an Undefined child returns Undefined instead of
+    // building an ordinary-looking parent around it. Renderers expose it for
+    // inspection; the AST bridge refuses to compile it.
+    Undefined,
+
     // Not a kind. It exists so that adding one is a compile error rather than a
     // silent fallthrough — see the static_assert beside visitTerm below, which
     // is what forces a new enumerator to be routed. No term ever carries it, and
@@ -124,6 +132,7 @@ TermPtr makeMul(std::vector<TermPtr> args);
 TermPtr makePow(TermPtr base, TermPtr exponent);
 TermPtr makeCall(const std::string& name, std::vector<TermPtr> args);
 TermPtr makeListing(std::vector<TermPtr> args);
+TermPtr makeUndefined();
 
 // Sugar that normalises away the operations the term algebra does not model.
 TermPtr makeNeg(TermPtr x);              // -x     → (-1) * x
@@ -137,6 +146,8 @@ bool isNum(const TermPtr& t);
 // so "is this thing a listing" is decided in one place rather than by five
 // separate `kind ==` comparisons that could each be written slightly wrong.
 bool isListing(const TermPtr& t);
+bool isUndefined(const TermPtr& t);
+bool containsUndefined(const TermPtr& t);
 // Does a listing occur ANYWHERE in this tree, including as itself? The question
 // every arithmetic and materialisation site has to ask, and a different one from
 // isListing: `{a, b} + 1` has a listing nested inside an Add, which is not a
@@ -169,7 +180,8 @@ bool isNumValue(const TermPtr& t, double v);
 enum class Sort {
     Number,     // Num
     Symbolic,   // Sym, Add, Mul, Pow, Call
-    Sequence    // Listing — ordered, and not an algebraic operand
+    Sequence,   // Listing — ordered, and not an algebraic operand
+    Undefined   // absorbing indeterminate result, never materialisable
     // String   — BUCHAR/3-5, when a compile-time string enters the algebra
 };
 
@@ -185,10 +197,10 @@ bool isAlgebraic(const TermPtr& t);
 // consuming a whole expression has to ask: `{a, b} + 1` is an Add, so it is
 // algebraic at the root and meaningless all the same.
 //
-// Today this coincides exactly with containsListing, because Sequence is the
-// only non-algebraic sort. They are kept apart because they answer different
+// This no longer coincides with containsListing: Undefined is non-algebraic too.
+// The predicates stay apart because they answer different
 // questions — one is a rule, the other is "is it that kind" — and a kind added
-// by 3-5 or 3-2U must move this one without touching the shape tests.
+// by a later phase must move this one without touching the shape tests.
 bool containsNonAlgebraic(const TermPtr& t);
 
 // The guard the sort rules share.
@@ -238,7 +250,7 @@ bool requireAlgebraic(const TermPtr& t, std::string message, std::string& error)
 // Nothing else in the VM may switch over `TermKind`; the remaining kind
 // comparisons are shape tests (`is this a Mul so I can read its factors`), which
 // stay as they are because they encode no rule.
-static_assert(static_cast<int>(TermKind::Count_) == 7,
+static_assert(static_cast<int>(TermKind::Count_) == 8,
               "a TermKind was added or removed: give it an arm in visitTerm "
               "below and update this count. Every visitor in the Symbolic VM "
               "will then fail to compile until it handles the new kind, which "
@@ -259,6 +271,7 @@ auto visitTerm(const TermPtr& t, V&& v) {
         case TermKind::Pow:     return v.onPow(t);
         case TermKind::Call:    return v.onCall(t);
         case TermKind::Listing: return v.onListing(t);
+        case TermKind::Undefined: return v.onUndefined(t);
     }
     // Unreachable while the switch stays total and default-free, which is the
     // whole point of the paragraph above. Present because the language requires

@@ -124,6 +124,7 @@ bool matchTerm(const TermPtr& pattern, const TermPtr& subject,
         // have to say how near.
         bool onNum(const TermPtr& p) const { return p->number == subject->number; }
         bool onSym(const TermPtr& p) const { return p->name == subject->name; }
+        bool onUndefined(const TermPtr&) const { return true; }
         bool onCall(const TermPtr& p) const {
             if (p->name != subject->name) return false;
             // A call's arguments are positional, so they match in order however
@@ -150,6 +151,7 @@ bool matchTerm(const TermPtr& pattern, const TermPtr& subject,
 TermPtr applyRules(const TermPtr& t, const std::vector<Rule>& rules,
                    const std::set<std::string>& vars) {
     if (!t || rules.empty()) return t;
+    if (isUndefined(t)) return t;
 
     // Rules are tried in the order they were written, and the first match wins.
     // Written order is a rule the caller controls, unlike any ordering this unit
@@ -186,6 +188,7 @@ TermPtr applyRules(const TermPtr& t, const std::vector<Rule>& rules,
         // No arguments; handled above.
         TermPtr onNum(const TermPtr& t) const { return t; }
         TermPtr onSym(const TermPtr& t) const { return t; }
+        TermPtr onUndefined(const TermPtr& t) const { return t; }
         TermPtr onAdd(const TermPtr&) const { return makeAdd(std::move(args)); }
         TermPtr onMul(const TermPtr&) const { return makeMul(std::move(args)); }
         TermPtr onPow(const TermPtr&) const { return makePow(args[0], args[1]); }

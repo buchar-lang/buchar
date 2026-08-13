@@ -265,6 +265,7 @@ TermPtr integrateCall(const TermPtr& t, const std::string& var,
 
 TermPtr integrateImpl(const TermPtr& t, const std::string& var, std::string& error) {
     if (!t) return nullptr;
+    if (isUndefined(t)) return t;
 
     // A constant integrand. Taken first because it is the one case every other
     // arm would otherwise have to exclude, and because it is what makes
@@ -315,6 +316,7 @@ TermPtr integrateImpl(const TermPtr& t, const std::string& var, std::string& err
         }
         TermPtr onNum(const TermPtr& t) const { return noRule(t); }
         TermPtr onSym(const TermPtr& t) const { return noRule(t); }
+        TermPtr onUndefined(const TermPtr& t) const { return t; }
 
         TermPtr onAdd(const TermPtr& t) const {
             std::vector<TermPtr> parts;

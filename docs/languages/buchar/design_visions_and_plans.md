@@ -1777,6 +1777,26 @@ specified regardless, so 3-5's `String` and 3-2U's `Undefined` have one place to
 state their sort — but the exposure the phase was opened for was in the switches,
 not in the guards.
 
+### DG-3-AC (RESOLVED 2026-08-13 as every proved non-finite numeric fold) - introduction of `Undefined`
+
+`TermKind::Undefined` is introduced whenever the Symbolic VM proves a numeric
+evaluation is non-finite: a lone pole (`1/0`), a numeric real-domain failure
+(`sqrt(-1)`, `ln(0)`), floating-point overflow, zero times such a value, or such
+a value cancelled or divided by itself. A call with an unresolved symbolic
+argument remains source-shaped because its domain has not been decided.
+
+This intentionally makes `@simplify(1/0)` stricter than direct BUCHAR `1./0.`:
+symbolic normalisation may not materialise a known non-finite result into the
+numerical program. The rejected narrower option preserved more distinctions but
+allowed known poles and overflow to leave the Symbolic VM as ordinary AST. The
+rejected error-only option lost the inspectable `@text(undefined)` result.
+
+After introduction the value is absorbing across term construction and every
+operator. `@text` renders `undefined`, `@latex` renders
+`\mathrm{undefined}`, ordinary AST materialisation reports a positioned
+semantic error, and persistence refuses it because no parseable source spelling
+exists. It therefore never reaches BIR or LLVM.
+
 ### DG-3-AA (RESOLVED 2026-08-10 as option A, plus a second half) - unapplied function parameters of a `derive`
 
 **Decision.** Whether a `derive` may take a genuinely unapplied function

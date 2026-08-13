@@ -1,0 +1,32 @@
+# Symbolic VM (3-2U): proved indeterminate forms become one absorbing value.
+# Every proved non-finite numeric fold introduces `undefined`; later operations
+# absorb it rather than rebuilding an ordinary-looking term around it.
+
+print(@text(@simplify(0. * (1./0.))));
+print(@text(@simplify((1./0.) - (1./0.))));
+print(@text(@simplify((1./0.) / (1./0.))));
+print(@text(@simplify(0. * sqrt(-1.))));
+print(@text(@simplify(0. * ln(0.))));
+
+# Every term constructor and public transformation preserves absorption.
+print(@text(@substitute[x = @simplify(0. * (1./0.))](x + 1.)));
+print(@text(@replace[A](@simplify(0. * (1./0.)), A == 7.)));
+print(@text(@canonical(@simplify(0. * (1./0.)))));
+print(@text(@d[x](@simplify(0. * (1./0.)))));
+print(@text(@integrate[x](@simplify(0. * (1./0.)))));
+print(@text(@table[i = 0..2](@simplify(0. * (1./0.)))));
+print(@latex(@simplify(0. * (1./0.))));
+
+# The broader DG-3-AC boundary includes lone poles, proved domain failures and
+# floating-point overflow.
+print(@text(@simplify(1./0.)));
+print(@text(@simplify(sqrt(-1.))));
+print(@text(@simplify(ln(0.))));
+print(@text(@simplify(asin(2.))));
+print(@text(@simplify(exp(1000.))));
+print(@text(@simplify(1.0e308 * 1.0e308)));
+print(@text(@simplify(1.0e308 + 1.0e308)));
+
+# A call whose argument is not numerically known has not failed its domain and
+# remains inspectable as written.
+print(@text(@simplify(sqrt(x))));

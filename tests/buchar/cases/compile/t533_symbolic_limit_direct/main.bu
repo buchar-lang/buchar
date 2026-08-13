@@ -27,9 +27,8 @@ print(@text(@limit[x = 0.](scaled)));
 print(@text(@simplify(cos(0.))));
 print(@text(@simplify(sqrt(4.) + exp(0.))));
 
-# ...and a builtin evaluated outside its domain is deliberately NOT folded, so
-# the mistake stays visible in the output instead of becoming a silent -inf
-# buried in a numerical model.
+# A builtin proved outside its domain becomes the Symbolic VM's explicit,
+# non-materialisable `undefined` value rather than a silent infinity or NaN.
 print(@text(@simplify(ln(0.))));
 print(@text(@simplify(sqrt(-1.))));
 
