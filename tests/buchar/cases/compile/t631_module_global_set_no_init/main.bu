@@ -1,0 +1,6 @@
+import store;
+
+print(tags.len);
+print(seed());
+tags.add(3);
+print(tags.len);

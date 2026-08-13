@@ -1,0 +1,8 @@
+import store;
+
+print(len(label));
+print(label);
+print(seed());
+print(label);
+print(suffix("-x"));
+print(label);

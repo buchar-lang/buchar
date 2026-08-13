@@ -1,0 +1,10 @@
+module store;
+
+var tags: set[int];
+
+def seed() -> int:
+    tags.add(1);
+    tags.add(2);
+    tags.add(1);
+    return tags.len;
+::

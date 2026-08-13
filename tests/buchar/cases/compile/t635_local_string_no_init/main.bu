@@ -1,0 +1,15 @@
+var top: string;
+print(len(top));
+print(top);
+top = top + "ab";
+print(top);
+
+def inner() -> int:
+    var s: string;
+    print(len(s));
+    s = s + "xyz";
+    print(s);
+    return len(s);
+::
+
+print(inner());

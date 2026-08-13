@@ -1,0 +1,8 @@
+import store;
+
+print(data.len);
+print(seed());
+print(data.len);
+data.append(30);
+print(data.len);
+print(data[2]);
