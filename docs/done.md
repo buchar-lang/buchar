@@ -2,7 +2,7 @@
 
 ## BUCHAR/5-24 - declaration-driven construction for ARC-collection globals and locals
 
-**Commit:** pending (2026-08-13)
+**Commit:** `32f238cc` (2026-08-13)
 
 A module-level `var` of an ARC-collection type declared without an initializer was
 never constructed: `<module>_init` came out empty, the global stayed null, and the

@@ -113,8 +113,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `5-24` | 2026-08-13 | pending | declaration-driven construction for ARC-collection globals and locals |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `5-24` | 2026-08-13 | `32f238cc` | declaration-driven construction for ARC collection globals and locals - Fixed initializ… |
 | `5-8a` | 2026-08-13 | `68854cf6` | sparse assembly and CSR matrix support - Added `sparsearray[T, R, C]` as a COO assembly… |
 | `3-8` | 2026-08-13 | `fb1776a3` | `@log` replay timing inside `derive` - Extended `@log` inside `derive` bodies with `whe… |
 | `5-8` | 2026-08-11 | `5bd947bc` | resolve the sparse/linear-algebra type model; split into 5-8a and 5-8b - Design phase o… |
