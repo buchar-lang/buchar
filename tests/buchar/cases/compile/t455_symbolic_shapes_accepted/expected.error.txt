@@ -1,5 +1,0 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t455_symbolic_shapes_accepted\main.bu:37:16: error: symbolic operator '@eval' is recognised but not implemented yet: its signature is declared and its shape is checked, but the Symbolic VM has no evaluator for it (BUCHAR-3-2)
-let s9: int = @eval[x = a](x);
----------------^

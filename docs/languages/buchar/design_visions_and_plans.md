@@ -2094,7 +2094,7 @@ historical numbers. Traceability from the old planning-commit prefixes:
 | Old | New | Phase |
 |---|---|---|
 | BUCHAR-3 follow-up | 3-1 | Symbolic VM completion |
-| BUCHAR-4 | 3-2 | Full symbolic operator set + `@eval` |
+| BUCHAR-4 | 3-2 | Full symbolic operator set + `@init` |
 | 5-13 | 2-2 | Dimensional polymorphism: generic `quantity` |
 | 5-14 | 3-3 | `derive`: dimension-free symbolic procedures |
 | 5-9 | 7-1 | Linear algebra library |

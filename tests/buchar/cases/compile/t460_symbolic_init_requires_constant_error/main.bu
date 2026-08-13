@@ -1,0 +1,5 @@
+# '@init' must eliminate every free symbol. It does not turn an incomplete
+# binding into a partially applied symbolic expression.
+expr f(xx, yy) = @init[xx = 1.](xx + yy);
+let r: int = f(2, 3);
+print(r);

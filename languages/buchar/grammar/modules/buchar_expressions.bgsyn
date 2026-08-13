@@ -417,7 +417,7 @@
             PUSH RA
         }
     ,
-    // Symbolic operators: @d, @simplify, @eval, etc.
+    // Symbolic operators: @d, @simplify, @init, etc.
     // Must appear before '$' so @-prefixed tokens are not misrouted.
     <sym_op>
     ,

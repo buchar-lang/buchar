@@ -71,10 +71,6 @@ constexpr ResultContract dimensionResult() {
     return {ResultDomain::TypeExpression, ResultRule::DimensionType};
 }
 
-constexpr ResultContract evaluatedResult() {
-    return {ResultDomain::ValueExpression, ResultRule::EvaluatedValueOrExpression};
-}
-
 constexpr ResultContract voidResult() {
     return {ResultDomain::Effect, ResultRule::VoidEffect};
 }
@@ -385,10 +381,9 @@ const std::vector<OperatorSig>& table() {
            "and the operands after the first are 'pattern == replacement' "
            "rules: '@replace[A](e, sin(A)^2. == 1. - cos(A)^2.)'"),
 
-        op("eval", evaluatedResult(), 1, 1,
+        op("init", algebraicResult(), 1, 1,
            { positional(BinderRule::RequireEq, true, true) },
-           "evaluate; a proper subset of free variables yields a new symbolic "
-           "expression (partial application)"),
+           "substitute every free symbol and fold to a compile-time value"),
 
         // ── rendering and metadata ──────────────────────────────────────────
         op("text", stringResult(), 1, 1,

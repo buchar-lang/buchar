@@ -88,7 +88,6 @@ enum class ResultRule {
     AlgebraicExpression,
     StringValue,
     DimensionType,
-    EvaluatedValueOrExpression,
     VoidEffect
 };
 

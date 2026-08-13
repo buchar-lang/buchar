@@ -1,12 +1,10 @@
 # Every accepted notation. All of these pass signature-table shape validation.
 # The Symbolic VM evaluates '@d' and '@simplify' (3-1), '@substitute' (3-2E),
 # '@series' (3-2J) and '@integrate' (3-2L), so s1-s8 and s10 are eliminated
-# silently and leave no diagnostic; the remaining operators are recognised but
-# deferred to 3-2 and say so. The golden is therefore also the ledger of which
-# operators still await evaluation — s9 was '@solve' until 3-2X implemented it,
-# and three rows are left: '@eval', '@units' and '@dimension'. The last two
-# could not stand here anyway, because their result is a TYPE expression and
-# materialize() admits only value position (3-2O).
+# silently and leave no diagnostic. '@init' also eliminates s9 after applying
+# its named bindings and folding the result to a compile-time value. The two
+# remaining rows, '@units' and '@dimension', produce type expressions and
+# therefore do not belong in this value-position case.
 #
 # s8 binds symbols that actually occur in its operand: '@substitute' refuses a key
 # that would replace nothing, so a shape-only spelling is no longer enough here.
@@ -34,6 +32,6 @@ let s5: int = @integrate[xx](f);
 let s6: int = @integrate[x = a..b](f);
 let s7: int = @series[x = p, order = 3](f);
 let s8: int = @substitute[x = a, y = b](x + y);
-let s9: int = @eval[x = a](x);
+let s9: int = @init[x = 1](x);
 let s10: int = @simplify(@d[x](f));
 print(s1);

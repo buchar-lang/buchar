@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t460_symbolic_init_requires_constant_error\main.bu:3:19: error: '@init' must fold completely at compile time, but 'yy + 1' still requires evaluation
+expr f(xx, yy) = @init[xx = 1.](xx + yy);
+------------------^
