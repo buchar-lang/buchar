@@ -1,0 +1,36 @@
+import linalg;
+
+var z: vector[float, 4] = zeros(4);
+print(z.dimensions(0));
+print(z[2]);
+
+var o: vector[float, 3] = ones(3);
+print(o[1]);
+
+var idm: matrix[float, 3, 3] = eye(3);
+print(idm[1,1]);
+print(idm[0,1]);
+
+var s: vector[float, 5] = linspace(0., 8., 5);
+print(s[0]);
+print(s[2]);
+print(s[4]);
+
+var one: vector[float, 1] = linspace(2., 9., 1);
+print(one[0]);
+
+var f: vector[float, 3] = fill(3, 7.5);
+print(f[0]);
+
+var k: sparsearray[float, 3, 3];
+k.add(0,0,4.); k.add(1,1,3.); k.add(2,2,2.);
+let a: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](k);
+var b: vector[float, 3];
+b[0]=8.; b[1]=9.; b[2]=4.;
+var x: vector[float, 3];
+x[0]=2.; x[1]=3.; x[2]=2.;
+
+var r: vector[float, 3] = residual(a, x, b);
+print(r[0]);
+print(r[2]);
+print(relresidual(a, x, b));

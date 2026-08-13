@@ -92,7 +92,7 @@ Codes in use:
 `3-2I`, `3-2J`, `3-2K`, `3-2L`, `3-2N`, `3-2O`, `3-2P`, `3-2R`, `3-2S`,
 `3-2T`, `3-2V(a)`, `3-2V(c)`, `3-2W`, `3-2X`, `3-3`, `3-4`, `3-6`, `3-6A`,
 `3-6B`, `3-7`, `3-8`, `3-9`, `5-1`, `5-1b`, `5-2`, `5-3a`, `5-3b`, `5-4`,
-`5-5`, `5-6`, `5-7`, `5-7B`, `5-8`, `5-8a`, `5-11a`, `5-11b-S0-1a`,
+`5-5`, `5-6`, `5-7`, `5-7B`, `5-8`, `5-8a`, `5-8b`, `5-11a`, `5-11b-S0-1a`,
 `5-11b-S1b1`, `5-11b-S2`, `5-11b-S3`, `5-11b-S4`, `5-11c G1+G1b`,
 `5-11c G7+G3`, `5-11c-G1a`, `5-11D`, `5-11E`, `5-12`,
 `5-12/STATARRAYCALLFIX`, `5-12B`, `5-12B/ARC-RESIDUALS`, `5-12B/Slice-B`,
@@ -113,6 +113,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `5-8b` | 2026-08-13 | pending | linear-algebra operators, kernel builtins, and dimension propagation |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `5-24` | 2026-08-13 | `32f238cc` | declaration-driven construction for ARC collection globals and locals - Fixed initializ… |
 | `5-8a` | 2026-08-13 | `68854cf6` | sparse assembly and CSR matrix support - Added `sparsearray[T, R, C]` as a COO assembly… |
@@ -402,7 +403,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-13 | `76a1adb6` | record BUCHAR/3-8 commit hash, regenerate index |
+| `—` | 2026-08-13 | `c0927801` | record BUCHAR/5-24 commit hash, regenerate index |
 | `UPDATE-12` | 2026-08-06 | `5130ad2c` | documentation contracts for AI guides and work tracking - Add the language AI guide aut… |
 | `SANDBOX-REFACTOR` | 2026-08-04 | `cf6d3d80` | development and Git safety rules for the multi-worktree workspace |
 | `Languages` | 2026-05-23 | `6c49cda5` | Skeletons and materialization of the complete language reference for PASCALLI and BUBAS |

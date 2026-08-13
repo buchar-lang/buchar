@@ -99,7 +99,13 @@
       "trunc": "Trunc",
       "ord": "Ord",
       "pred": "Pred",
-      "succ": "Succ"
+      "succ": "Succ",
+      "dot": "Dot",
+      "outer": "Outer",
+      "norm": "Norm",
+      "transpose": "Transpose",
+      "axpy": "Axpy",
+      "hadamard": "Hadamard"
     },
     "valueBuiltins": {
       "pi": "Pi",
@@ -141,7 +147,8 @@
       "Pred": "arg0",
       "Succ": "arg0",
       "Pi": "float",
-      "Euler": "float"
+      "Euler": "float",
+      "Axpy": "void"
     },
     "integerTypes": [
       "int",
@@ -3013,6 +3020,12 @@
             {
               "op": "hook_call",
               "args": {
+                "fn": "hook_buchar_linalg_binary_op"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
                 "fn": "hook_buchar_string_binary_op"
               }
             },
@@ -3075,6 +3088,12 @@
                 "argumentsField": "ARGS",
                 "calleeField": "CALLEE",
                 "argumentItemField": "VALUE"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_linalg_call_type"
               }
             },
             {

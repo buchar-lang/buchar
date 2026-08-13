@@ -1,0 +1,27 @@
+# GMRES on a NON-symmetric system, where CG's assumptions do not hold. The
+# solution is verified by reconstructing b, not by comparing the iterate.
+import sparse;
+import linalg;
+
+var k: sparsearray[float, 4, 4];
+k.add(0,0,4.); k.add(0,1,2.);
+k.add(1,0,1.); k.add(1,1,3.); k.add(1,2,2.);
+k.add(2,1,1.); k.add(2,2,5.); k.add(2,3,3.);
+k.add(3,2,1.); k.add(3,3,2.);
+let a: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](k);
+
+var b: vector[float, 4];
+b[0]=1.; b[1]=2.; b[2]=3.; b[3]=4.;
+
+var x: vector[float, 4] = linsolve_gmres(a, b, 20, 0.000000001, 4);
+print(relresidual(a, x, b) < 0.000001);
+
+var chk: vector[float, 4] = a * x;
+print(chk[0]);
+print(chk[1]);
+print(chk[2]);
+print(chk[3]);
+
+# Restarting shorter than the Krylov dimension still converges, only slower.
+var xr: vector[float, 4] = linsolve_gmres(a, b, 50, 0.000000001, 2);
+print(relresidual(a, xr, b) < 0.000001);

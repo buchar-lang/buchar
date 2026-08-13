@@ -557,6 +557,12 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::Log1p:     kindName = "Log1p";     break;
     case BuiltinKind::Min:       kindName = "Min";       break;
     case BuiltinKind::Max:       kindName = "Max";       break;
+    case BuiltinKind::Dot:       kindName = "Dot";       break;
+    case BuiltinKind::Outer:     kindName = "Outer";     break;
+    case BuiltinKind::Norm:      kindName = "Norm";      break;
+    case BuiltinKind::Transpose: kindName = "Transpose"; break;
+    case BuiltinKind::Axpy:      kindName = "Axpy";      break;
+    case BuiltinKind::Hadamard:  kindName = "Hadamard";  break;
     default: break;
   }
   if (kindName.empty()) return;

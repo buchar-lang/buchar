@@ -1,0 +1,19 @@
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+dim stiff = kilogram / second^2;
+dim work = kilogram * meter^2 / second^2;
+
+using SI:
+    var k: matrix[stiff, 2, 2];
+    var d: vector[meter, 2];
+    k[0,0] = 2.; k[0,1] = 0.;
+    k[1,0] = 0.; k[1,1] = 3.;
+    d[0] = 10.; d[1] = 100.;
+    var f: vector[newton, 2] = k * d;
+    print(f[0]);
+    print(f[1]);
+    var g: vector[newton, 2] = d * k;
+    print(g[1]);
+    var w: work = d * f;
+    print(w);
+::

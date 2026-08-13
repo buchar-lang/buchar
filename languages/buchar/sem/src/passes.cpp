@@ -635,6 +635,7 @@ static bool buchar_resolve_types_process(
       ::bucle::sem::ops::impl_sem_apply_binary_operator_typing(_s, "op", "LHS", "RHS", "binaryOperatorTyping");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
       hook_buchar_quantity_binary_op(_s);
+      hook_buchar_linalg_binary_op(_s);
       hook_buchar_string_binary_op(_s);
       hook_buchar_record_binary_op(_s);
       hook_buchar_enum_binary_op(_s);
@@ -645,6 +646,7 @@ static bool buchar_resolve_types_process(
       ::bucle::sem::ops::impl_sem_set_type_from_builtin_call_table(_s, "builtinReturnTypes", "ARGS");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
       ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGS", "VALUE");
+      hook_buchar_linalg_call_type(_s);
       hook_buchar_resolve_record_construct(_s);
       hook_buchar_math_fn_dimensionless_check(_s);
       hook_buchar_validate_enum_builtin(_s);

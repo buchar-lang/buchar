@@ -569,6 +569,12 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "Log1p")     return BuiltinKind::Log1p;
   if (value == "Min")       return BuiltinKind::Min;
   if (value == "Max")       return BuiltinKind::Max;
+  if (value == "Dot")       return BuiltinKind::Dot;
+  if (value == "Outer")     return BuiltinKind::Outer;
+  if (value == "Norm")      return BuiltinKind::Norm;
+  if (value == "Transpose") return BuiltinKind::Transpose;
+  if (value == "Axpy")      return BuiltinKind::Axpy;
+  if (value == "Hadamard")  return BuiltinKind::Hadamard;
   return BuiltinKind::None;
 }
 

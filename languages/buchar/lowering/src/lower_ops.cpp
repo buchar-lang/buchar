@@ -368,7 +368,13 @@ static bool arc_init_is_borrowed(Context& C, const ::bucle::ast::BaseASTNode* va
     auto it = C.S->resolvedSymbol.find(valNode);
     if (it != C.S->resolvedSymbol.end()) sym = it->second;
   }
-  return sym && sym->kind == ::bucle::sem::SymbolKind::Variable;
+  // A Parameter is borrowed storage the caller still owns, exactly like a
+  // Variable — see the matching note in core impl_dynarray_value_from_init.
+  // Without it, `var s: list[int] = param;` stored the caller's pointer without
+  // retaining or cloning, so the local and the argument aliased and scope-exit
+  // release could free a still-live value.
+  return sym && (sym->kind == ::bucle::sem::SymbolKind::Variable
+              || sym->kind == ::bucle::sem::SymbolKind::Parameter);
 }
 
 // B3b: copy-in an ARC scalar/pointer value declared into an owning variable when
@@ -3637,6 +3643,16 @@ static void lower_symbolic_call(
 // (callee declaredType == Expression) are expanded inline by lower_symbolic_call
 // (SEX-4); otherwise forwards to the generic call lowering path unchanged.
 // ─────────────────────────────────────────────────────────────────────────────
+namespace {
+// BUCHAR/5-8b: defined with the other linear-algebra lowering helpers below,
+// which it depends on; declared here because impl_buchar_lower_call must
+// consult it before the generic builtin path.
+static bool buchar_lower_linalg_call(Context& C,
+                                     const ::bucle::ast::BaseASTNode& node,
+                                     const std::string& calleeField,
+                                     const std::string& argumentsField);
+} // namespace
+
 void impl_buchar_lower_call(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
@@ -3644,6 +3660,8 @@ void impl_buchar_lower_call(
     const std::string& argumentsField,
     const std::vector<std::pair<std::string, std::string>>& builtinFns,
     const std::vector<std::string>& pureFns) {
+
+    if (buchar_lower_linalg_call(C, node, calleeField, argumentsField)) return;
 
     if (C.S) {
         const auto* calleeNode = child_field(node, calleeField);
@@ -3731,6 +3749,471 @@ static ValueId buchar_emit_record_eq(
 
 } // namespace
 
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR/5-8b — linear-algebra operator lowering (DG-5-Y as amended)
+//
+// The numeric work lives in the C kernels embedded as bitcode
+// (languages/buchar/lowering/runtime/buchar_linalg_rt.c); this side extracts the
+// raw buffers from the ARC payloads, allocates the result, and calls one kernel.
+// Every reference-counting decision stays here, and the kernels stay ignorant of
+// the payload layout — the split that keeps the struct stated in one place.
+// ─────────────────────────────────────────────────────────────────────────────
+namespace {
+
+static bool buchar_linalg_is_collection(const ::bucle::sem::Type* t) {
+  if (!t) return false;
+  if (t->kind == ::bucle::sem::TypeKind::SparseMatrix) return true;
+  return t->kind == ::bucle::sem::TypeKind::DynArray
+      && (t->dynArrayRank == 1 || t->dynArrayRank == 2);
+}
+
+// Elements are numeric by construction (semantics rejects anything else), and a
+// PhysicalQuantity lowers to plain f64 — which is the whole reason dimension
+// propagation costs nothing at the backend (DG-5-X).
+static bool buchar_linalg_is_f64(const ::bucle::sem::Type* collTy) {
+  const ::bucle::sem::Type* e =
+      (collTy && !collTy->params.empty()) ? collTy->params[0] : nullptr;
+  return e && (e->kind == ::bucle::sem::TypeKind::Real
+            || e->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
+}
+
+static ValueId buchar_linalg_operand(Context& C,
+                                     const ::bucle::ast::BaseASTNode* n) {
+  if (!n) return kNoValue;
+  if (!C.val.count(n) && C.lowerExprCallback) C.lowerExprCallback(n);
+  auto it = C.val.find(n);
+  return (it != C.val.end()) ? it->second : kNoValue;
+}
+
+// Flat element buffer of a dynarray payload.
+static ValueId buchar_linalg_data(Context& C, ValueId arr) {
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  return dynarray_rt_call(C, "buchar_dynarray_flat_addr", ptrTy,
+                          {ptrTy, C.B.typeI64()}, {arr, C.B.const_i64(0)});
+}
+
+// Runtime extent of axis `i`. Read from the payload rather than from the sem
+// type's arrayDims because extents are runtime state (DG-5-P): the compile-time
+// value is an initial extent, and a resize since then would make it a lie.
+static ValueId buchar_linalg_extent(Context& C, ValueId arr, long long axis) {
+  return dynarray_rt_call(C, "buchar_dynarray_dimension", C.B.typeI64(),
+                          {C.B.typePtr(C.B.typeI8()), C.B.typeI64()},
+                          {arr, C.B.const_i64(axis)});
+}
+
+// One CSR field of a sparsematrix payload, by index (0 rowOffsets, 1 colIndices,
+// 2 values, 3 rows, 4 cols, 5 nnz, 6 elemSize).
+static ValueId buchar_linalg_csr_field(Context& C, ValueId mat, unsigned idx,
+                                       ::bucle::bir::Type* fieldTy) {
+  auto* i64Ty = C.B.typeI64();
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  ::bucle::bir::Type* csrTy = C.B.typeStruct(
+      "BucharSparseMatrix", {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty, i64Ty, i64Ty});
+  return C.B.load_ty(fieldTy, C.B.gep_struct(csrTy, mat, idx));
+}
+
+// Call a sparse kernel that allocates its own CSR result, then adopt the three
+// buffers it returns into an ARC sparsematrix. `extraArgs` follows the four
+// out-parameter slots the kernels share; `rows`/`cols` describe the result.
+//
+// The kernels signal allocation failure by returning 0 with the out parameters
+// left null. Adopting nulls yields an empty matrix rather than a crash, which is
+// the same degradation an out-of-memory dynarray already takes.
+static ValueId buchar_linalg_sparse_kernel(
+    Context& C, const std::string& kernel,
+    const std::vector<::bucle::bir::Type*>& extraTys,
+    const std::vector<ValueId>& extraArgs,
+    ValueId rows, ValueId cols) {
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+
+  const ValueId outRp  = C.B.alloca_ty(ptrTy);
+  const ValueId outCi  = C.B.alloca_ty(ptrTy);
+  const ValueId outVal = C.B.alloca_ty(ptrTy);
+  const ValueId outNnz = C.B.alloca_ty(i64Ty);
+
+  std::vector<::bucle::bir::Type*> tys{ptrTy, ptrTy, ptrTy, ptrTy};
+  std::vector<ValueId> args{outRp, outCi, outVal, outNnz};
+  tys.insert(tys.end(), extraTys.begin(), extraTys.end());
+  args.insert(args.end(), extraArgs.begin(), extraArgs.end());
+  dynarray_rt_call(C, kernel, C.B.typeI32(), tys, args);
+
+  return dynarray_rt_call(
+      C, "buchar_sparsematrix_adopt", ptrTy,
+      {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty, i64Ty, i64Ty},
+      {C.B.load_ty(ptrTy, outRp), C.B.load_ty(ptrTy, outCi),
+       C.B.load_ty(ptrTy, outVal), rows, cols,
+       C.B.load_ty(i64Ty, outNnz), C.B.const_i64(8)});
+}
+
+// Allocate the result collection for a linalg operator, sized from the extents
+// the operands actually hold at run time.
+//
+// Deliberately NOT impl_dynarray_default_alloc: that helper honours a supplied
+// runtime extent only where the sem type's arrayDims carries the runtime
+// sentinel, and falls back to the compile-time constant otherwise. For a linalg
+// result the compile-time extent is derived from the operands' *declared* types,
+// which is exactly the thing that cannot be trusted — `a: sparsematrix[float,1,1]`
+// bound to a 3x3 argument would size the result 1 while the kernel writes 3, and
+// a resized dynarray breaks the same way. Extents are runtime state (DG-5-P), so
+// the runtime value is the only correct source and is used unconditionally here.
+static ValueId buchar_linalg_alloc_result(
+    Context& C, const ::bucle::sem::Type* resTy,
+    const std::vector<ValueId>& extents) {
+  if (!resTy || extents.empty()) return kNoValue;
+  auto* ptrTy  = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty  = C.B.typeI64();
+  auto* voidTy = C.B.typeVoid();
+
+  const ::bucle::sem::Type* elemSemTy =
+      resTy->params.empty() ? nullptr : resTy->params[0];
+  // Linalg elements are numeric scalars (semantics rejects anything else), so
+  // the BIR type is the whole storage and its size is the element stride.
+  ValueId elemSize = C.B.size_of_ty(
+      elemSemTy ? sem_to_bir(C, elemSemTy) : C.B.typeI64());
+
+  const ValueId arr = dynarray_rt_call(
+      C, "buchar_dynarray_new", ptrTy, {i64Ty, i64Ty},
+      {C.B.const_i64(static_cast<long long>(extents.size())), elemSize});
+  for (std::size_t i = 0; i < extents.size(); ++i)
+    dynarray_rt_call(C, "buchar_dynarray_set_extent", voidTy,
+                     {ptrTy, i64Ty, i64Ty},
+                     {arr, C.B.const_i64(static_cast<long long>(i)), extents[i]});
+  dynarray_rt_call(C, "buchar_dynarray_commit", voidTy, {ptrTy}, {arr});
+  return arr;
+}
+
+// Emit the linear-algebra arm for `node` when either operand is a collection.
+// Returns false when the node is not ours, so the caller falls through to the
+// ordinary scalar path unchanged.
+static bool buchar_lower_linalg_binary(Context& C,
+                                       const ::bucle::ast::BaseASTNode& node,
+                                       const std::string& oper,
+                                       const std::string& lhsField,
+                                       const std::string& rhsField) {
+  if (!C.S) return false;
+  const auto* lhsNode = child_field(node, lhsField);
+  const auto* rhsNode = child_field(node, rhsField);
+  if (!lhsNode || !rhsNode) return false;
+
+  auto lit = C.S->resolvedType.find(lhsNode);
+  auto rit = C.S->resolvedType.find(rhsNode);
+  auto nit = C.S->resolvedType.find(&node);
+  const ::bucle::sem::Type* lTy = (lit != C.S->resolvedType.end()) ? lit->second : nullptr;
+  const ::bucle::sem::Type* rTy = (rit != C.S->resolvedType.end()) ? rit->second : nullptr;
+  const ::bucle::sem::Type* resTy = (nit != C.S->resolvedType.end()) ? nit->second : nullptr;
+
+  const bool lColl = buchar_linalg_is_collection(lTy);
+  const bool rColl = buchar_linalg_is_collection(rTy);
+  if (!lColl && !rColl) return false;
+  if (!resTy) return false;
+
+  const bool lSparse = lColl && lTy->kind == ::bucle::sem::TypeKind::SparseMatrix;
+  const bool rSparse = rColl && rTy->kind == ::bucle::sem::TypeKind::SparseMatrix;
+
+  const bool f64 = buchar_linalg_is_f64(lColl ? lTy : rTy);
+  auto* ptrTy  = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty  = C.B.typeI64();
+  auto* f64Ty  = C.B.typeF64();
+  auto* voidTy = C.B.typeVoid();
+  auto* elemTy = f64 ? f64Ty : i64Ty;
+  const char* sfx = f64 ? "_f64" : "_i64";
+
+  const ValueId lv = buchar_linalg_operand(C, lhsNode);
+  const ValueId rv = buchar_linalg_operand(C, rhsNode);
+  if (lv == kNoValue || rv == kNoValue) return false;
+
+  const long long lRank = lColl ? lTy->dynArrayRank : 0;
+  const long long rRank = rColl ? rTy->dynArrayRank : 0;
+
+  // ── scale: collection with scalar ───────────────────────────────────────
+  if ((oper == "*" || oper == "/") && (lColl != rColl)) {
+    const ValueId coll   = lColl ? lv : rv;
+    ValueId       scalar = lColl ? rv : lv;
+    // `A / s` is `A * (1/s)`: one kernel serves both, and the reciprocal is a
+    // single division instead of one per element.
+    if (oper == "/")
+      scalar = f64 ? C.B.fdiv_f64(C.B.const_f64(1.0), scalar)
+                   : C.B.sdiv_i64(C.B.const_i64(1), scalar);
+
+    if (lSparse || rSparse) {
+      // Scaling preserves the pattern exactly, so the cheapest correct result is
+      // a clone with its values rewritten in place — no merge, no reallocation,
+      // and the clone already owns buffers the destructor will free.
+      const ValueId cl = dynarray_rt_call(C, "buchar_sparsematrix_clone", ptrTy,
+                                          {ptrTy}, {coll});
+      dynarray_rt_call(C, "buchar_linalg_spscale_f64", voidTy,
+                       {ptrTy, ptrTy, f64Ty, i64Ty},
+                       {buchar_linalg_csr_field(C, cl, 2, ptrTy),
+                        buchar_linalg_csr_field(C, cl, 2, ptrTy), scalar,
+                        buchar_linalg_csr_field(C, cl, 5, i64Ty)});
+      C.val[&node] = cl;
+      return true;
+    }
+    const long long rank = lColl ? lRank : rRank;
+    std::vector<ValueId> ext;
+    for (long long i = 0; i < rank; ++i)
+      ext.push_back(buchar_linalg_extent(C, coll, i));
+    ValueId n = ext[0];
+    for (std::size_t i = 1; i < ext.size(); ++i) n = C.B.mul_i64(n, ext[i]);
+
+    const ValueId out  = buchar_linalg_alloc_result(C, resTy, ext);
+    const ValueId outD = buchar_linalg_data(C, out);
+    const ValueId inD  = buchar_linalg_data(C, coll);
+    dynarray_rt_call(C, std::string("buchar_linalg_scale") + sfx, voidTy,
+                     {ptrTy, ptrTy, elemTy, i64Ty}, {outD, inD, scalar, n});
+    C.val[&node] = out;
+    return true;
+  }
+
+  if (!lColl || !rColl) return false;
+
+  // ── elementwise: v +/- w, A +/- B (dense; sparse pair declined above) ────
+  if (oper == "+" || oper == "-") {
+    if (lSparse && rSparse) {
+      // Pattern union by row-wise merge; an exactly cancelling entry is dropped
+      // so the "no stored zero" invariant 5-8a's finalisation established holds
+      // for computed matrices too.
+      const ValueId rows = buchar_linalg_csr_field(C, lv, 3, i64Ty);
+      const ValueId cols = buchar_linalg_csr_field(C, lv, 4, i64Ty);
+      C.val[&node] = buchar_linalg_sparse_kernel(
+          C, "buchar_linalg_spadd_f64",
+          {ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, f64Ty, i64Ty},
+          {buchar_linalg_csr_field(C, lv, 0, ptrTy),
+           buchar_linalg_csr_field(C, lv, 1, ptrTy),
+           buchar_linalg_csr_field(C, lv, 2, ptrTy),
+           buchar_linalg_csr_field(C, rv, 0, ptrTy),
+           buchar_linalg_csr_field(C, rv, 1, ptrTy),
+           buchar_linalg_csr_field(C, rv, 2, ptrTy),
+           C.B.const_f64(oper == "-" ? -1.0 : 1.0), rows},
+          rows, cols);
+      return true;
+    }
+    if (lSparse || rSparse) return false;   // mixed storage: rejected in sem
+    std::vector<ValueId> ext;
+    for (long long i = 0; i < lRank; ++i)
+      ext.push_back(buchar_linalg_extent(C, lv, i));
+    ValueId n = ext[0];
+    for (std::size_t i = 1; i < ext.size(); ++i) n = C.B.mul_i64(n, ext[i]);
+
+    const ValueId s = (oper == "-")
+        ? (f64 ? C.B.const_f64(-1.0) : C.B.const_i64(-1))
+        : (f64 ? C.B.const_f64(1.0)  : C.B.const_i64(1));
+    const ValueId out = buchar_linalg_alloc_result(C, resTy, ext);
+    dynarray_rt_call(C, std::string("buchar_linalg_axpby") + sfx, voidTy,
+                     {ptrTy, ptrTy, ptrTy, elemTy, i64Ty},
+                     {buchar_linalg_data(C, out), buchar_linalg_data(C, lv),
+                      buchar_linalg_data(C, rv), s, n});
+    C.val[&node] = out;
+    return true;
+  }
+
+  if (oper != "*") return false;
+
+  // ── SpMV: sparse matrix times dense vector ──────────────────────────────
+  if (lSparse && rRank == 1) {
+    const ValueId rows = buchar_linalg_csr_field(C, lv, 3, i64Ty);
+    const ValueId out  = buchar_linalg_alloc_result(C, resTy, {rows});
+    dynarray_rt_call(C, std::string("buchar_linalg_spmv") + sfx, voidTy,
+                     {ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty},
+                     {buchar_linalg_data(C, out),
+                      buchar_linalg_csr_field(C, lv, 0, ptrTy),
+                      buchar_linalg_csr_field(C, lv, 1, ptrTy),
+                      buchar_linalg_csr_field(C, lv, 2, ptrTy),
+                      buchar_linalg_data(C, rv), rows});
+    C.val[&node] = out;
+    return true;
+  }
+  // ── sparse matmul: Gustavson, two passes, exact result size before writing ─
+  if (lSparse && rSparse) {
+    const ValueId rows = buchar_linalg_csr_field(C, lv, 3, i64Ty);
+    const ValueId cols = buchar_linalg_csr_field(C, rv, 4, i64Ty);
+    C.val[&node] = buchar_linalg_sparse_kernel(
+        C, "buchar_linalg_spmm_f64",
+        {ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
+        {buchar_linalg_csr_field(C, lv, 0, ptrTy),
+         buchar_linalg_csr_field(C, lv, 1, ptrTy),
+         buchar_linalg_csr_field(C, lv, 2, ptrTy),
+         buchar_linalg_csr_field(C, rv, 0, ptrTy),
+         buchar_linalg_csr_field(C, rv, 1, ptrTy),
+         buchar_linalg_csr_field(C, rv, 2, ptrTy),
+         rows, cols},
+        rows, cols);
+    return true;
+  }
+  if (lSparse || rSparse) return false;   // mixed storage: rejected in sem
+
+  // ── dense contraction. One rule, four shapes (DG-5-Y as amended) ────────
+  // The contracted extent is the left operand's last axis; what each operand
+  // does not contribute survives, left operand's leading axes first.
+  const ValueId inner = buchar_linalg_extent(C, lv, lRank == 2 ? 1 : 0);
+
+  if (lRank == 1 && rRank == 1) {
+    // Inner product: matvec with a single output row, so no separate kernel is
+    // needed and the scalar is read straight back out of the one-element result.
+    const ValueId out = C.B.alloca_ty(elemTy);
+    dynarray_rt_call(C, std::string("buchar_linalg_matvec") + sfx, voidTy,
+                     {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
+                     {out, buchar_linalg_data(C, lv), buchar_linalg_data(C, rv),
+                      C.B.const_i64(1), inner});
+    C.val[&node] = C.B.load_ty(elemTy, out);
+    return true;
+  }
+
+  if (lRank == 2 && rRank == 1) {
+    const ValueId rows = buchar_linalg_extent(C, lv, 0);
+    const ValueId out  = buchar_linalg_alloc_result(C, resTy, {rows});
+    dynarray_rt_call(C, std::string("buchar_linalg_matvec") + sfx, voidTy,
+                     {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
+                     {buchar_linalg_data(C, out), buchar_linalg_data(C, lv),
+                      buchar_linalg_data(C, rv), rows, inner});
+    C.val[&node] = out;
+    return true;
+  }
+
+  if (lRank == 1 && rRank == 2) {
+    // v * A contracts v against A's rows, which is matmul with a 1-by-k left
+    // operand: the same kernel, with the result read as a rank-1 collection.
+    const ValueId cols = buchar_linalg_extent(C, rv, 1);
+    const ValueId out  = buchar_linalg_alloc_result(C, resTy, {cols});
+    dynarray_rt_call(C, std::string("buchar_linalg_matmul") + sfx, voidTy,
+                     {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty, i64Ty},
+                     {buchar_linalg_data(C, out), buchar_linalg_data(C, lv),
+                      buchar_linalg_data(C, rv), C.B.const_i64(1), inner, cols});
+    C.val[&node] = out;
+    return true;
+  }
+
+  // A * B
+  const ValueId rows = buchar_linalg_extent(C, lv, 0);
+  const ValueId cols = buchar_linalg_extent(C, rv, 1);
+  const ValueId out  = buchar_linalg_alloc_result(C, resTy, {rows, cols});
+  dynarray_rt_call(C, std::string("buchar_linalg_matmul") + sfx, voidTy,
+                   {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty, i64Ty},
+                   {buchar_linalg_data(C, out), buchar_linalg_data(C, lv),
+                    buchar_linalg_data(C, rv), rows, inner, cols});
+  C.val[&node] = out;
+  return true;
+}
+
+// BUCHAR/5-8b (DG-5-Z): emission for the linear-algebra builtins. Tier C rather
+// than a `builtinFns` table entry because one name is not enough — the kernel is
+// selected by element type (_f64 / _i64), and the arguments are payload buffers
+// that must be extracted first. Returns false when the call is not one of these.
+static bool buchar_lower_linalg_call(Context& C,
+                                     const ::bucle::ast::BaseASTNode& node,
+                                     const std::string& calleeField,
+                                     const std::string& argumentsField) {
+  if (!C.S) return false;
+  (void)calleeField;   // resolvedCall is keyed on the call node, not the callee
+  auto cit = C.S->resolvedCall.find(&node);
+  if (cit == C.S->resolvedCall.end()) return false;
+
+  using BK = ::bucle::sem::BuiltinKind;
+  const BK bk = cit->second.builtin;
+  if (bk != BK::Dot && bk != BK::Outer && bk != BK::Norm
+      && bk != BK::Transpose && bk != BK::Axpy && bk != BK::Hadamard) return false;
+
+  // Argument value nodes, in source order.
+  std::vector<const ::bucle::ast::BaseASTNode*> args;
+  for (const auto* cur = child_field(node, argumentsField); cur; ) {
+    const ::bucle::ast::BaseASTNode* v = nullptr;
+    if (cur->getField("VALUE", v) && v) args.push_back(v);
+    const ::bucle::ast::BaseASTNode* nx = nullptr;
+    cur->getField("NEXT", nx);
+    cur = nx;
+  }
+  if (args.empty()) return false;
+
+  auto typeOf = [&](const ::bucle::ast::BaseASTNode* n) -> const ::bucle::sem::Type* {
+    auto it = C.S->resolvedType.find(n);
+    return (it != C.S->resolvedType.end()) ? it->second : nullptr;
+  };
+  auto nit = C.S->resolvedType.find(&node);
+  const ::bucle::sem::Type* resTy =
+      (nit != C.S->resolvedType.end()) ? nit->second : nullptr;
+
+  // The scalar factor of axpy sits at position 0; every other builtin's
+  // collection arguments start there.
+  const std::size_t firstVec = (bk == BK::Axpy) ? 1u : 0u;
+  const bool f64 = buchar_linalg_is_f64(typeOf(args[firstVec]));
+  const char* sfx = f64 ? "_f64" : "_i64";
+
+  auto* ptrTy  = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty  = C.B.typeI64();
+  auto* f64Ty  = C.B.typeF64();
+  auto* voidTy = C.B.typeVoid();
+  auto* elemTy = f64 ? f64Ty : i64Ty;
+
+  std::vector<ValueId> v;
+  for (const auto* a : args) v.push_back(buchar_linalg_operand(C, a));
+  for (ValueId id : v) if (id == kNoValue) return false;
+
+  const ValueId aLen = buchar_linalg_extent(C, v[firstVec], 0);
+
+  switch (bk) {
+    case BK::Dot: {
+      C.val[&node] = dynarray_rt_call(
+          C, std::string("buchar_linalg_dot") + sfx, elemTy,
+          {ptrTy, ptrTy, i64Ty},
+          {buchar_linalg_data(C, v[0]), buchar_linalg_data(C, v[1]), aLen});
+      return true;
+    }
+    case BK::Norm: {
+      // Always f64 out, whatever the element width: a 2-norm is a square root.
+      C.val[&node] = dynarray_rt_call(
+          C, std::string("buchar_linalg_norm") + sfx, f64Ty, {ptrTy, i64Ty},
+          {buchar_linalg_data(C, v[0]), aLen});
+      return true;
+    }
+    case BK::Hadamard: {
+      const ValueId out = buchar_linalg_alloc_result(C, resTy, {aLen});
+      dynarray_rt_call(C, std::string("buchar_linalg_hadamard") + sfx, voidTy,
+                       {ptrTy, ptrTy, ptrTy, i64Ty},
+                       {buchar_linalg_data(C, out), buchar_linalg_data(C, v[0]),
+                        buchar_linalg_data(C, v[1]), aLen});
+      C.val[&node] = out;
+      return true;
+    }
+    case BK::Outer: {
+      const ValueId bLen = buchar_linalg_extent(C, v[1], 0);
+      const ValueId out  = buchar_linalg_alloc_result(C, resTy, {aLen, bLen});
+      dynarray_rt_call(C, std::string("buchar_linalg_outer") + sfx, voidTy,
+                       {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
+                       {buchar_linalg_data(C, out), buchar_linalg_data(C, v[0]),
+                        buchar_linalg_data(C, v[1]), aLen, bLen});
+      C.val[&node] = out;
+      return true;
+    }
+    case BK::Transpose: {
+      const ValueId rows = buchar_linalg_extent(C, v[0], 0);
+      const ValueId cols = buchar_linalg_extent(C, v[0], 1);
+      const ValueId out  = buchar_linalg_alloc_result(C, resTy, {cols, rows});
+      dynarray_rt_call(C, std::string("buchar_linalg_transpose") + sfx, voidTy,
+                       {ptrTy, ptrTy, i64Ty, i64Ty},
+                       {buchar_linalg_data(C, out), buchar_linalg_data(C, v[0]),
+                        rows, cols});
+      C.val[&node] = out;
+      return true;
+    }
+    case BK::Axpy: {
+      // In place: no result allocation, and the third argument's buffer is both
+      // read and written. This is the only builtin here that mutates, which is
+      // the whole reason it exists — a Krylov iteration that allocated a fresh
+      // vector per update would spend its time in the allocator.
+      dynarray_rt_call(C, std::string("buchar_linalg_axpy") + sfx, voidTy,
+                       {ptrTy, ptrTy, elemTy, i64Ty},
+                       {buchar_linalg_data(C, v[2]), buchar_linalg_data(C, v[1]),
+                        v[0], aLen});
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+
+} // namespace
+
 void impl_buchar_lower_binary_op(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
@@ -3743,6 +4226,9 @@ void impl_buchar_lower_binary_op(
 
   std::string oper;
   node.getFieldStr(operField, oper);
+
+  // 5-8b: linear algebra claims the node before the scalar arms see it.
+  if (buchar_lower_linalg_binary(C, node, oper, lhsField, rhsField)) return;
   if (C.S && (oper == "==" || oper == "!=")) {
     const auto* lhsNode = child_field(node, lhsField);
     const auto* rhsNode = child_field(node, rhsField);

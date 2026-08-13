@@ -1,0 +1,7 @@
+var a: matrix[float, 2, 3];
+var v: vector[float, 4];
+var w: vector[float, 3];
+var b: matrix[float, 2, 3];
+let bad1 := a * v;
+let bad2 := w + v;
+let bad3 := w + a;

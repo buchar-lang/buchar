@@ -2130,6 +2130,25 @@ static void emit_std_function(LoweringContext& C,
       break;
     }
     case Bk::CastFloat: {
+      // Dispatch on the argument, as the CastStr arm below already does. The
+      // runtime helper parses a *string*; a numeric argument is a widening
+      // conversion and must not be routed through it. Without this,
+      // `float(n - 1)` on an integer emitted a call to the string helper with an
+      // i64 operand and died in IR verification — only `float(input())` was ever
+      // exercised, so the string signature looked unconditional.
+      // A PhysicalQuantity is represented as f64 too, so it needs no conversion
+      // (float(q) drops the dimension, which is the point of writing it).
+      if (isReal || (argTy
+          && argTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity)) {
+        C.val[&node] = argV;
+        break;
+      }
+      if (argTy && (argTy->kind == ::bucle::sem::TypeKind::Integer
+                 || argTy->kind == ::bucle::sem::TypeKind::Longword
+                 || argTy->kind == ::bucle::sem::TypeKind::Boolean)) {
+        C.val[&node] = C.B.sitofp(argV);
+        break;
+      }
       const std::string fn = getFn("CastFloat");
       if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
@@ -2921,8 +2940,18 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
 
   // Borrowed lvalue (identifier / member / subscript) → deep clone (value
   // semantics). Owned rvalue (e.g. a call result) → move (return as-is).
+  //
+  // A Parameter is a borrowed lvalue, not an owned rvalue: it names storage the
+  // caller still owns. Omitting it moved the caller's buffer into the local, so
+  // `var p: dynarray[int,3] = b;` inside a function aliased the argument — the
+  // callee then mutated the caller's array through what reads as an independent
+  // copy, and releasing either one left the other dangling. Found while writing
+  // the 5-8b solvers, whose `var r = b; var p = b;` opening is exactly this
+  // shape. `Constant` needs no entry: a `let` binding already arrives as
+  // Variable here.
   const bool borrowed =
-      (sym && sym->kind == ::bucle::sem::SymbolKind::Variable) ||
+      (sym && (sym->kind == ::bucle::sem::SymbolKind::Variable
+            || sym->kind == ::bucle::sem::SymbolKind::Parameter)) ||
       node_type_is(*valNode, "MemberExprASTNode") ||
       node_type_is(*valNode, "SubscriptASTNode");
   if (borrowed && !fns.cloneFn.empty()) {

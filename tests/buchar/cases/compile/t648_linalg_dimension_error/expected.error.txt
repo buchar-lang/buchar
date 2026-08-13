@@ -1,0 +1,8 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t648_linalg_dimension_error\main.bu:7:19: error: cannot add/subtract quantity[kilogram*meter*second^-2] and quantity[meter]: dimensions must be identical
+    let bad1 := a + b;
+------------------^
+<repo>\tests\buchar\cases\compile\t648_linalg_dimension_error\main.bu:10:37: error: type mismatch: cannot initialize 'dynarray<meter>[2]' from 'dynarray<quantity[kilogram*meter^2*second^-2]>[2]'
+    var wrong: vector[meter, 2] = k * d;
+------------------------------------^

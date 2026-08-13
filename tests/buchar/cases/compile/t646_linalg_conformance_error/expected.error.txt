@@ -1,0 +1,11 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t646_linalg_conformance_error\main.bu:5:15: error: cannot multiply: the contracted axis is 3 on the left but 4 on the right
+let bad1 := a * v;
+--------------^
+<repo>\tests\buchar\cases\compile\t646_linalg_conformance_error\main.bu:6:15: error: cannot add/subtract: axis 0 has extent 3 on the left and 4 on the right
+let bad2 := w + v;
+--------------^
+<repo>\tests\buchar\cases\compile\t646_linalg_conformance_error\main.bu:7:15: error: cannot add/subtract a vector and a matrix: ranks differ
+let bad3 := w + a;
+--------------^

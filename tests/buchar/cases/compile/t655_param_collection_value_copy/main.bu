@@ -1,0 +1,50 @@
+# A collection local initialized from a parameter must be an independent copy:
+# the parameter names storage the caller still owns.
+
+def dyn(b: dynarray[int, 3]) -> int:
+    var p: dynarray[int, 3] = b;
+    p[0] = 99;
+    return b[0];
+::
+
+def lst(b: list[int]) -> int:
+    var p: list[int] = b;
+    p[0] = 99;
+    return b[0];
+::
+
+def st(b: set[int]) -> int:
+    var p: set[int] = b;
+    p.add(99);
+    return b.len;
+::
+
+def str_(b: string) -> string:
+    var p: string = b;
+    p = p + "X";
+    return b;
+::
+
+def vec(b: vector[float, 1]) -> float:
+    let n: int = b.dimensions(0);
+    var p: vector[float, n] = b;
+    var q: vector[float, n] = b;
+    p[0] = 99.;
+    return q[0];
+::
+
+var d: dynarray[int, 3] = [1, 2, 3];
+print(dyn(d));
+print(d[0]);
+
+var l: list[int] = [1, 2, 3];
+print(lst(l));
+
+var s: set[int] = set[int](1, 2, 3);
+print(st(s));
+
+print(str_("ab"));
+
+var v: vector[float, 3];
+v[0] = 1.;
+print(vec(v));

@@ -1,0 +1,11 @@
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+
+using SI:
+    var a: vector[newton, 3];
+    var b: vector[meter, 3];
+    let bad1 := a + b;
+    var k: matrix[newton, 2, 2];
+    var d: vector[meter, 2];
+    var wrong: vector[meter, 2] = k * d;
+::

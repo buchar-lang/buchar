@@ -1,0 +1,9 @@
+var v: vector[float, 2];
+var a: matrix[float, 2, 3];
+v[0] = 1.; v[1] = 10.;
+a[0,0] = 1.; a[0,1] = 2.; a[0,2] = 3.;
+a[1,0] = 4.; a[1,1] = 5.; a[1,2] = 6.;
+var r: vector[float, 3] = v * a;
+print(r[0]);
+print(r[1]);
+print(r[2]);

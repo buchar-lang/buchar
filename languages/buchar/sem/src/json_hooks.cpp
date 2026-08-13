@@ -1109,6 +1109,10 @@ static bool tryExtractRational(
     return false;
 }
 
+// Defined with the 5-8b linear-algebra hook below, which owns every operator
+// whose operand is one of the collection types.
+static bool buchar_is_linalg_collection(const ::bucle::sem::Type* t);
+
 void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
@@ -1118,6 +1122,20 @@ void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s) {
 
     auto lhsTy = lhsNode ? s.sem.resolvedType.find(lhsNode) : s.sem.resolvedType.end();
     auto rhsTy = rhsNode ? s.sem.resolvedType.find(rhsNode) : s.sem.resolvedType.end();
+
+    // BUCHAR/5-8b: this hook is the *scalar* quantity algebra. Decline as soon as
+    // either operand is a collection and let hook_buchar_linalg_binary_op own the
+    // node. Without this, `f * v` with a dimensioned scalar `f` would type as a
+    // scalar quantity here (rhs contributes an empty dim vector), and `f + v`
+    // would report the misleading "cannot mix dimensionless value and [newton]".
+    {
+        const ::bucle::sem::Type* lT =
+            (lhsTy != s.sem.resolvedType.end()) ? lhsTy->second : nullptr;
+        const ::bucle::sem::Type* rT =
+            (rhsTy != s.sem.resolvedType.end()) ? rhsTy->second : nullptr;
+        if (buchar_is_linalg_collection(lT) || buchar_is_linalg_collection(rT))
+            return;
+    }
 
     const bool lhsIsQ = (lhsTy != s.sem.resolvedType.end() && lhsTy->second &&
                          lhsTy->second->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
@@ -1562,10 +1580,19 @@ void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s) {
     if (!calleeNode) return;
 
     // Determine function identity: check BuiltinKind for sqrt, name for others.
+    //
+    // resolvedCall is keyed on the CALL node, not the callee — bindBuiltinCall
+    // stores `sem.resolvedCall[callNode]` while `sem.resolvedSymbol[calleeNode]`
+    // is the callee-keyed map. Looking the binding up under the callee never
+    // matched, so this whole branch was dead and `sqrt` reached neither arm:
+    // it is absent from mathFnsRequiringDimensionless() too (correctly — it is
+    // the one function here that *accepts* a dimensioned argument), so the hook
+    // returned early and `sqrt(q)` silently kept the table's `float`, dropping
+    // the dimension instead of halving it.
     bool isSqrt = false;
     bool isCheckedMath = false;
     {
-        auto callIt = s.sem.resolvedCall.find(calleeNode);
+        auto callIt = s.sem.resolvedCall.find(s.currentNode);
         if (callIt != s.sem.resolvedCall.end() &&
             callIt->second.builtin == ::bucle::sem::BuiltinKind::Sqrt) {
             isSqrt = true;
@@ -3083,6 +3110,506 @@ void hook_buchar_resolve_view_ctor(::bucle::sem::SemOpState& s) {
     s.sem.resolvedType[s.currentNode] = ensureViewType(s.sem, elemTy, resultDims);
     ::bucle::sem::helpers::setValueCategory(
         s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+}
+
+// ── BUCHAR/5-8b: linear algebra over the collection types (DG-5-Y, DG-5-X) ───
+//
+// Placed after the dynarray/sparse type helpers because it builds its result
+// types with them. Registration order is what sequences the hooks, not file
+// order: this one runs after hook_buchar_quantity_binary_op, which declines
+// every collection operand so the two never both claim a node.
+
+// The collection kinds the algebra is defined over. `vector`/`matrix` are
+// spellings of DynArray rank 1/2 rather than kinds of their own (DG-5-C), so
+// rank discriminates; a SparseMatrix is always rank 2. A SparseArray is the COO
+// assembly buffer and is deliberately absent — it is not a compute structure.
+static bool buchar_is_linalg_collection(const ::bucle::sem::Type* t) {
+    if (!t) return false;
+    if (t->kind == ::bucle::sem::TypeKind::SparseMatrix) return true;
+    return t->kind == ::bucle::sem::TypeKind::DynArray
+        && (t->dynArrayRank == 1 || t->dynArrayRank == 2);
+}
+
+// Element kinds the algebra accepts. Integer is admitted alongside Real and
+// PhysicalQuantity because the sparse runtime already carries an int/float tag
+// through finalisation, so declining it here would be an arbitrary narrowing.
+static bool buchar_is_linalg_scalar(const ::bucle::sem::Type* t) {
+    return t && (t->kind == ::bucle::sem::TypeKind::Integer
+              || t->kind == ::bucle::sem::TypeKind::Real
+              || t->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
+}
+
+static const ::bucle::sem::Type* buchar_linalg_elem(const ::bucle::sem::Type* t) {
+    return (t && !t->params.empty()) ? t->params[0] : nullptr;
+}
+
+// Dimension of a scalar type; the empty vector for anything not dimensioned,
+// which is exactly how hook_buchar_quantity_binary_op treats a plain float.
+static DimVector buchar_linalg_dim(const ::bucle::sem::Type* t) {
+    if (t && t->kind == ::bucle::sem::TypeKind::PhysicalQuantity) return t->dimVec;
+    return DimVector{};
+}
+
+// Extent of axis `i`, or kDynExtentRuntime when the axis is runtime state. Any
+// negative value means "not known at compile time" — the shared convention with
+// the dynarray/sparse type resolvers and with lowering.
+static long long buchar_linalg_extent(const ::bucle::sem::Type* t, std::size_t i) {
+    if (!t || i >= t->arrayDims.size()) return kDynExtentRuntime;
+    return t->arrayDims[i];
+}
+
+// Two extents conflict only when both are compile-time known and differ. A
+// runtime extent on either side defers the check to the runtime conformance
+// trap (DG-5-P): extents are runtime state, so this is the only sound static
+// rule available.
+static bool buchar_linalg_extents_conflict(long long a, long long b) {
+    return a >= 0 && b >= 0 && a != b;
+}
+
+// Result element type for a computed dimension. Mirrors ordinary scalar
+// promotion: a dimensioned operand makes the result a quantity (as the scalar
+// hook does, including the dimensionless case), otherwise float wins over int.
+static const ::bucle::sem::Type* buchar_linalg_result_elem(
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Type* a,
+    const ::bucle::sem::Type* b,
+    const DimVector& dim) {
+    const bool anyQ = (a && a->kind == ::bucle::sem::TypeKind::PhysicalQuantity)
+                   || (b && b->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
+    if (anyQ) return ensureQuantityType(sem, dim);
+    const bool anyReal = (a && a->kind == ::bucle::sem::TypeKind::Real)
+                      || (b && b->kind == ::bucle::sem::TypeKind::Real);
+    return ::bucle::sem::helpers::ensureBuiltinType(sem, anyReal ? "float" : "int");
+}
+
+// Build a result collection of the same family as `model`, with a new element
+// type and new extents. A sparse model keeps its storage tag, which is part of
+// SparseMatrix identity because it selects kernels.
+static const ::bucle::sem::Type* buchar_linalg_result_collection(
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Type* model,
+    const ::bucle::sem::Type* elemTy,
+    const std::vector<long long>& dims) {
+    if (model && model->kind == ::bucle::sem::TypeKind::SparseMatrix)
+        return ensureSparseMatrixType(sem, elemTy, dims, model->sparseStorage);
+    return ensureDynArrayType(sem, elemTy, dims);
+}
+
+// Source spelling for a diagnostic: what the programmer wrote, not the interned
+// type name. Rank and sparsity are what make an operator arm applicable, so they
+// are what the message has to name.
+static std::string buchar_linalg_what(const ::bucle::sem::Type* t) {
+    if (!t) return "value";
+    if (t->kind == ::bucle::sem::TypeKind::SparseMatrix) return "sparse matrix";
+    if (t->kind == ::bucle::sem::TypeKind::DynArray)
+        return t->dynArrayRank == 1 ? "vector" : "matrix";
+    return t->name;
+}
+
+void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
+    const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
+    s.currentNode->getField("LHS", lhsNode);
+    s.currentNode->getField("RHS", rhsNode);
+    if (!lhsNode || !rhsNode) return;
+
+    auto lit = s.sem.resolvedType.find(lhsNode);
+    auto rit = s.sem.resolvedType.find(rhsNode);
+    const ::bucle::sem::Type* lTy =
+        (lit != s.sem.resolvedType.end()) ? lit->second : nullptr;
+    const ::bucle::sem::Type* rTy =
+        (rit != s.sem.resolvedType.end()) ? rit->second : nullptr;
+
+    const bool lColl = buchar_is_linalg_collection(lTy);
+    const bool rColl = buchar_is_linalg_collection(rTy);
+    if (!lColl && !rColl) return;  // no collection operand — not our node
+
+    std::string op;
+    s.currentNode->getFieldStr("op", op);
+
+    const ::bucle::sem::Type* errTy =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+    auto fail = [&](const std::string& msg) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode, msg);
+        s.sem.resolvedType[s.currentNode] = errTy;
+    };
+
+    // Element admissibility first, so every later arm can assume a scalar element.
+    const ::bucle::sem::Type* lElem = lColl ? buchar_linalg_elem(lTy) : lTy;
+    const ::bucle::sem::Type* rElem = rColl ? buchar_linalg_elem(rTy) : rTy;
+    if ((lColl && !buchar_is_linalg_scalar(lElem))
+        || (rColl && !buchar_is_linalg_scalar(rElem))) {
+        fail("linear algebra needs numeric elements: '"
+             + (lColl && !buchar_is_linalg_scalar(lElem)
+                    ? (lElem ? lElem->name : std::string("?"))
+                    : (rElem ? rElem->name : std::string("?")))
+             + "' is not int, float, or a dimensioned quantity");
+        return;
+    }
+    // A non-collection operand in this hook must be a scalar; anything else
+    // (a string, a record, a list) has no arm and must not fall through as if
+    // the operator were fine.
+    if ((!lColl && !buchar_is_linalg_scalar(lTy))
+        || (!rColl && !buchar_is_linalg_scalar(rTy))) {
+        fail("no operator '" + op + "' between "
+             + buchar_linalg_what(lTy) + " and " + buchar_linalg_what(rTy));
+        return;
+    }
+
+    // Mixing storage classes in one operator is declined rather than guessed.
+    // A sparse operand and a dense one have no shared kernel: the sparse side
+    // would have to be densified (silently allocating rows*cols) or the dense
+    // side compressed (silently discarding its zeros), and neither is a choice a
+    // compiler should make for a matrix big enough to be worth storing sparsely.
+    // SpMV is the deliberate exception below - sparse matrix times dense vector
+    // is the whole point of CSR, and its result is honestly dense.
+    if (lColl && rColl) {
+        const bool lSp = lTy->kind == ::bucle::sem::TypeKind::SparseMatrix;
+        const bool rSp = rTy->kind == ::bucle::sem::TypeKind::SparseMatrix;
+        const bool spmv = lSp && !rSp && op == "*" && rTy->dynArrayRank == 1;
+        if (lSp != rSp && !spmv) {
+            fail("cannot combine a " + buchar_linalg_what(lTy) + " and a "
+                 + buchar_linalg_what(rTy)
+                 + " directly - convert one to the other's storage first");
+            return;
+        }
+    }
+
+    const DimVector lDim = buchar_linalg_dim(lElem);
+    const DimVector rDim = buchar_linalg_dim(rElem);
+    const long long lRank = lColl ? lTy->dynArrayRank : 0;
+    const long long rRank = rColl ? rTy->dynArrayRank : 0;
+
+    // ── `^`: deferred, and said so. Not a permanent exclusion (DG-5-Y). ──────
+    // Checked before the arms below because the exponent is a scalar, so the
+    // collection-with-collection gate would otherwise claim it first and report
+    // a generic "no operator" instead of naming what is actually missing.
+    if (op == "^") {
+        fail("matrix power '" + buchar_linalg_what(lColl ? lTy : rTy)
+             + " ^ n' is not implemented yet - write the repeated product");
+        return;
+    }
+
+    // ── scale: s * v, v * s, s * A, A * s, v / s, A / s ──────────────────────
+    if ((op == "*" || op == "/") && (lColl != rColl)) {
+        if (op == "/" && !lColl) {
+            fail("cannot divide a scalar by a " + buchar_linalg_what(rTy)
+                 + " - write 'linsolve(A, b)' to solve a linear system");
+            return;
+        }
+        const ::bucle::sem::Type* coll = lColl ? lTy : rTy;
+        const DimVector dim = (op == "/") ? dimDiv(lDim, rDim)
+                                          : dimMul(lDim, rDim);
+        const ::bucle::sem::Type* elem =
+            buchar_linalg_result_elem(s.sem, lElem, rElem, dim);
+        s.sem.resolvedType[s.currentNode] =
+            buchar_linalg_result_collection(s.sem, coll, elem, coll->arrayDims);
+        return;
+    }
+
+    // Every remaining arm is collection-with-collection.
+    if (!lColl || !rColl) {
+        fail("no operator '" + op + "' between "
+             + buchar_linalg_what(lTy) + " and " + buchar_linalg_what(rTy));
+        return;
+    }
+
+    // ── elementwise: v +/- w, A +/- B ────────────────────────────────────────
+    if (op == "+" || op == "-") {
+        if (lRank != rRank) {
+            fail("cannot add/subtract a " + buchar_linalg_what(lTy) + " and a "
+                 + buchar_linalg_what(rTy) + ": ranks differ");
+            return;
+        }
+        if (!dimEq(lDim, rDim)) {
+            fail("cannot add/subtract " + dimStr(lDim) + " and " + dimStr(rDim)
+                 + ": dimensions must be identical");
+            return;
+        }
+        std::vector<long long> dims;
+        for (std::size_t i = 0; i < static_cast<std::size_t>(lRank); ++i) {
+            const long long a = buchar_linalg_extent(lTy, i);
+            const long long b = buchar_linalg_extent(rTy, i);
+            if (buchar_linalg_extents_conflict(a, b)) {
+                fail("cannot add/subtract: axis " + std::to_string(i)
+                     + " has extent " + std::to_string(a) + " on the left and "
+                     + std::to_string(b) + " on the right");
+                return;
+            }
+            dims.push_back(a >= 0 ? a : b);
+        }
+        // A dense operand makes the sum dense: the union of a full pattern with
+        // any other pattern is full, so a sparse result would store every entry.
+        const ::bucle::sem::Type* model =
+            (lTy->kind == ::bucle::sem::TypeKind::SparseMatrix
+             && rTy->kind == ::bucle::sem::TypeKind::SparseMatrix) ? lTy : nullptr;
+        const ::bucle::sem::Type* elem =
+            buchar_linalg_result_elem(s.sem, lElem, rElem, lDim);
+        s.sem.resolvedType[s.currentNode] = model
+            ? buchar_linalg_result_collection(s.sem, model, elem, dims)
+            : ensureDynArrayType(s.sem, elem, dims);
+        return;
+    }
+
+    // ── product: `*` is contraction, uniformly (DG-5-Y as amended) ───────────
+    //
+    // One rule covers every rank combination: contract the LAST axis of the left
+    // operand with the FIRST axis of the right, and the result rank is what is
+    // left over.
+    //
+    //   u * v   rank1 . rank1  ->  scalar   (inner product)
+    //   A * v   rank2 . rank1  ->  vector   (matvec / SpMV)
+    //   v * A   rank1 . rank2  ->  vector   (vector-matrix)
+    //   A * B   rank2 . rank2  ->  matrix   (matmul)
+    //
+    // The original gate declined `u * v` as ambiguous, citing NumPy. That
+    // rationale does not survive: NumPy's defect is that its `*` is elementwise
+    // while `@` is the product, so `*` is inconsistent with itself. Contraction
+    // has no such inconsistency, and the apparent ambiguity was an artefact of
+    // leaving `*` underspecified. MATLAB and Julia disambiguate with a transpose
+    // (`u'*v` versus `u*v'`), which BUCHAR structurally cannot do because a
+    // rank-1 `vector[T,n]` carries no row/column orientation. The outer product
+    // therefore needs a spelling of its own; until the `><` operator lands it is
+    // `outer(a, b)`, and the elementwise product is `hadamard(a, b)`.
+    if (op == "*") {
+        // Contracted extents: the left operand's last axis against the right
+        // operand's first. For a rank-1 operand both are its only axis.
+        const long long innerL = buchar_linalg_extent(lTy, lRank == 2 ? 1 : 0);
+        const long long innerR = buchar_linalg_extent(rTy, 0);
+        if (buchar_linalg_extents_conflict(innerL, innerR)) {
+            fail("cannot multiply: the contracted axis is "
+                 + std::to_string(innerL) + " on the left but "
+                 + std::to_string(innerR) + " on the right");
+            return;
+        }
+
+        const DimVector dim = dimMul(lDim, rDim);
+        const ::bucle::sem::Type* elem =
+            buchar_linalg_result_elem(s.sem, lElem, rElem, dim);
+
+        // Whatever each operand did not contribute to the contraction survives,
+        // left operand's leading axes first.
+        std::vector<long long> dims;
+        if (lRank == 2) dims.push_back(buchar_linalg_extent(lTy, 0));
+        if (rRank == 2) dims.push_back(buchar_linalg_extent(rTy, 1));
+
+        if (dims.empty()) {
+            // Both operands rank 1: everything contracted, so the result is a
+            // scalar, not a collection.
+            s.sem.resolvedType[s.currentNode] = elem;
+            return;
+        }
+        if (dims.size() == 1) {
+            // Dense whatever the operands' storage is: a sparse matrix times a
+            // dense vector has no exploitable zero pattern.
+            s.sem.resolvedType[s.currentNode] =
+                ensureDynArrayType(s.sem, elem, dims);
+            return;
+        }
+        // Matmul. Sparse times sparse stays sparse; anything touching a dense
+        // operand is dense, for the same pattern-union reason as the sum.
+        const ::bucle::sem::Type* model =
+            (lTy->kind == ::bucle::sem::TypeKind::SparseMatrix
+             && rTy->kind == ::bucle::sem::TypeKind::SparseMatrix) ? lTy : nullptr;
+        s.sem.resolvedType[s.currentNode] = model
+            ? buchar_linalg_result_collection(s.sem, model, elem, dims)
+            : ensureDynArrayType(s.sem, elem, dims);
+        return;
+    }
+
+    // ── division between collections: always named, never guessed ────────────
+    if (op == "/") {
+        fail("'/' between two collections is not defined - write "
+             "'linsolve(A, b)' to solve a linear system, or divide by a scalar");
+        return;
+    }
+
+    fail("no operator '" + op + "' between "
+         + buchar_linalg_what(lTy) + " and " + buchar_linalg_what(rTy));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_linalg_call_type  (BUCHAR/5-8b, DG-5-Z + DG-5-X)
+//
+// Return types for the linear-algebra builtins. These cannot come from
+// `builtinReturnTypes`, which expresses exactly two things: a named builtin type
+// and `arg0` (copy the first argument's type verbatim). Every return here is
+// *computed* — `norm(v)` is arg0's element type, `outer(a,b)` is a matrix built
+// from both arguments' extents, `dot(a,b)` carries dim(a)*dim(b) — so the kinds
+// are deliberately absent from that table (the op leaves the node untouched on a
+// missing key) and this hook is the authority.
+//
+// Argument validation lives here too: SG1 requires a positioned diagnostic
+// before lowering, and lowering must never be the first place a bad shape is
+// noticed.
+// ─────────────────────────────────────────────────────────────────────────────
+namespace {
+
+// Collect the argument value nodes of a BUCHAR CallASTNode. BUCHAR threads
+// arguments as ArgItemASTNode carrying VALUE, linked by NEXT.
+static std::vector<const ::bucle::ast::BaseASTNode*> buchar_call_args(
+    const ::bucle::ast::BaseASTNode* argsHead) {
+    std::vector<const ::bucle::ast::BaseASTNode*> out;
+    for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
+        const ::bucle::ast::BaseASTNode* v = nullptr;
+        if (cur->getField("VALUE", v) && v) out.push_back(v);
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+    }
+    return out;
+}
+
+} // namespace
+
+void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    // resolvedCall is keyed on the CALL node, not the callee (helpers.cpp,
+    // bindBuiltinCall); resolvedSymbol is the one keyed on the callee. Looking
+    // the binding up under the callee finds nothing and fails silently, which
+    // reads as "the builtin was never registered".
+    auto callIt = s.sem.resolvedCall.find(s.currentNode);
+    if (callIt == s.sem.resolvedCall.end()) return;
+    const auto bk = callIt->second.builtin;
+
+    using BK = ::bucle::sem::BuiltinKind;
+    if (bk != BK::Dot && bk != BK::Outer && bk != BK::Norm
+        && bk != BK::Transpose && bk != BK::Axpy && bk != BK::Hadamard) return;
+
+    const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+    s.currentNode->getField("ARGS", argsHead);
+    const auto args = buchar_call_args(argsHead);
+
+    const ::bucle::sem::Type* errTy =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+    auto fail = [&](const std::string& msg) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode, msg);
+        s.sem.resolvedType[s.currentNode] = errTy;
+    };
+    auto argType = [&](std::size_t i) -> const ::bucle::sem::Type* {
+        if (i >= args.size()) return nullptr;
+        auto it = s.sem.resolvedType.find(args[i]);
+        return (it != s.sem.resolvedType.end()) ? it->second : nullptr;
+    };
+
+    const char* name =
+        bk == BK::Dot ? "dot" : bk == BK::Outer ? "outer" :
+        bk == BK::Norm ? "norm" : bk == BK::Transpose ? "transpose" :
+        bk == BK::Axpy ? "axpy" : "hadamard";
+    const std::size_t want =
+        (bk == BK::Norm || bk == BK::Transpose) ? 1u : (bk == BK::Axpy ? 3u : 2u);
+    if (args.size() != want) {
+        fail(std::string("'") + name + "' takes " + std::to_string(want)
+             + " argument(s), got " + std::to_string(args.size()));
+        return;
+    }
+
+    // Every one of these is dense-only: a sparse operand would need its own
+    // kernel and, for transpose, a CSR-to-CSC conversion. Declined by name
+    // rather than silently densified, which is the same rule the operators use.
+    for (std::size_t i = 0; i < args.size(); ++i) {
+        const auto* t = argType(i);
+        if (t && t->kind == ::bucle::sem::TypeKind::SparseMatrix) {
+            fail(std::string("'") + name
+                 + "' does not accept a sparse matrix yet - the operators "
+                   "'*', '+' and '-' carry the sparse kernels");
+            return;
+        }
+    }
+
+    // ── transpose(A): rank-2 in, rank-2 out with the extents swapped ────────
+    if (bk == BK::Transpose) {
+        const auto* a = argType(0);
+        if (!a || a->kind != ::bucle::sem::TypeKind::DynArray || a->dynArrayRank != 2) {
+            fail("'transpose' takes a matrix");
+            return;
+        }
+        const long long r = buchar_linalg_extent(a, 0);
+        const long long c = buchar_linalg_extent(a, 1);
+        s.sem.resolvedType[s.currentNode] =
+            ensureDynArrayType(s.sem, buchar_linalg_elem(a), {c, r});
+        return;
+    }
+
+    // Everything else takes rank-1 vectors.
+    const std::size_t firstVec = (bk == BK::Axpy) ? 1u : 0u;
+    for (std::size_t i = firstVec; i < args.size(); ++i) {
+        const auto* t = argType(i);
+        if (!t || t->kind != ::bucle::sem::TypeKind::DynArray || t->dynArrayRank != 1) {
+            fail(std::string("'") + name + "' takes vector argument(s)");
+            return;
+        }
+    }
+
+    const auto* a = argType(firstVec);
+    const auto* b = (args.size() > firstVec + 1) ? argType(firstVec + 1) : nullptr;
+    const DimVector aDim = buchar_linalg_dim(buchar_linalg_elem(a));
+    const DimVector bDim = b ? buchar_linalg_dim(buchar_linalg_elem(b)) : DimVector{};
+
+    // ── norm(v): the element's own dimension, since sqrt(sum of squares) has
+    //    the dimension of the element itself (a length norm is a length).
+    //    Always real, never integer: the norm of an integer vector is a square
+    //    root, so `float` is the honest return even though the elements are not.
+    if (bk == BK::Norm) {
+        const auto* ae = buchar_linalg_elem(a);
+        s.sem.resolvedType[s.currentNode] =
+            (ae && ae->kind == ::bucle::sem::TypeKind::PhysicalQuantity)
+                ? ensureQuantityType(s.sem, aDim)
+                : ::bucle::sem::helpers::ensureBuiltinType(s.sem, "float");
+        return;
+    }
+
+    const long long an = buchar_linalg_extent(a, 0);
+    const long long bn = b ? buchar_linalg_extent(b, 0) : -1;
+
+    // ── axpy(s, x, y): y += s*x, in place. Void, and y must be writable. ────
+    if (bk == BK::Axpy) {
+        const auto* sc = argType(0);
+        if (!buchar_is_linalg_scalar(sc)) {
+            fail("'axpy' takes a scalar factor as its first argument");
+            return;
+        }
+        if (buchar_linalg_extents_conflict(an, bn)) {
+            fail("'axpy' needs vectors of one length: " + std::to_string(an)
+                 + " and " + std::to_string(bn));
+            return;
+        }
+        if (!dimEq(dimMul(buchar_linalg_dim(sc), aDim), bDim)) {
+            fail("'axpy' would add " + dimStr(dimMul(buchar_linalg_dim(sc), aDim))
+                 + " to " + dimStr(bDim) + ": dimensions must be identical");
+            return;
+        }
+        ::bucle::sem::helpers::setValueCategory(
+            s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "void");
+        return;
+    }
+
+    // ── outer(a, b): rank 1 + rank 1 -> rank 2, no contraction, so the two
+    //    lengths survive as the result's extents and no conformance applies. ─
+    if (bk == BK::Outer) {
+        s.sem.resolvedType[s.currentNode] = ensureDynArrayType(
+            s.sem,
+            buchar_linalg_result_elem(s.sem, buchar_linalg_elem(a),
+                                      buchar_linalg_elem(b), dimMul(aDim, bDim)),
+            {an, bn});
+        return;
+    }
+
+    // ── dot / hadamard: both contract or pair elementwise, so both need equal
+    //    lengths; dot collapses to a scalar, hadamard keeps the vector. ──────
+    if (buchar_linalg_extents_conflict(an, bn)) {
+        fail(std::string("'") + name + "' needs vectors of one length: "
+             + std::to_string(an) + " and " + std::to_string(bn));
+        return;
+    }
+    const ::bucle::sem::Type* elem = buchar_linalg_result_elem(
+        s.sem, buchar_linalg_elem(a), buchar_linalg_elem(b), dimMul(aDim, bDim));
+    s.sem.resolvedType[s.currentNode] = (bk == BK::Dot)
+        ? elem
+        : ensureDynArrayType(s.sem, elem, {an >= 0 ? an : bn});
 }
 
 // ── BUCHAR/1-1: `ref[T]` first-class writable reference type ─────────────────
@@ -7541,6 +8068,12 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_quantity_binary_op",
         &hook_buchar_quantity_binary_op);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_linalg_binary_op",
+        &hook_buchar_linalg_binary_op);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_linalg_call_type",
+        &hook_buchar_linalg_call_type);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_string_binary_op",
         &hook_buchar_string_binary_op);

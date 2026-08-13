@@ -1,0 +1,20 @@
+basedim SI = meter kilogram second;
+dim hertz  = 1 / second;
+dim newton = kilogram * meter / second^2;
+
+using SI:
+    let w2: hertz^2 = 4.;
+    let w: hertz = sqrt(w2);
+    print(w);
+
+    let a: meter^2 = 9.;
+    let side: meter = sqrt(a);
+    print(side);
+
+    let f2: newton^2 = 25.;
+    let f: newton = sqrt(f2);
+    print(f);
+
+    let plain: float = sqrt(16.);
+    print(plain);
+::

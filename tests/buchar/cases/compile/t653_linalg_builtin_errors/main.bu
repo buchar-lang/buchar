@@ -1,0 +1,20 @@
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+
+var v: vector[float, 3];
+var short: vector[float, 2];
+var a: matrix[float, 2, 3];
+var k: sparsearray[float, 3, 3];
+let sm: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](k);
+
+let e1 := dot(v, short);
+let e2 := dot(v);
+let e3 := norm(a);
+let e4 := transpose(v);
+let e5 := norm(sm);
+
+using SI:
+    var d: vector[meter, 2];
+    var f: vector[newton, 2];
+    axpy(2., d, f);
+::

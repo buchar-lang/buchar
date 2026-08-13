@@ -33,6 +33,12 @@ llvm_map_components_to_libnames(llvm_libs_bucle
   MC
   TargetParser
   Passes
+  # BitReader + Linker: BUCHAR/5-8b embeds its linear-algebra kernels as bitcode
+  # compiled from C at build time and links that module into each program module
+  # (materializeBucharLinalgRuntime). Chosen over shipping a static archive so
+  # nothing travels beside the executable and `bucle run` needs no link step.
+  BitReader
+  Linker
 )
 
 # ORC/LLJIT is isolated from ordinary artifact emission so only execution
@@ -376,6 +382,48 @@ add_custom_command(TARGET bucle_heaptrc_rt POST_BUILD
   VERBATIM
 )
 
+# ---- BUCHAR/5-8b linear-algebra kernels: C -> bitcode -> embedded header ----
+# The kernels are authored in C, compiled to LLVM bitcode here, and embedded in
+# the compiler as a byte array; materializeBucharLinalgRuntime links that module
+# into each program module. Nothing extra ships next to the executable, and
+# `bucle run` works unchanged because the definitions are simply present in the
+# module rather than supplied by a link step.
+#
+# clang (not clang-cl) is required for -emit-llvm; it sits in the same bin
+# directory as the clang-cl the presets select, so it is derived rather than
+# separately configured.
+get_filename_component(_BUCLE_CLANG_DIR "${CMAKE_C_COMPILER}" DIRECTORY)
+set(_BUCLE_CLANG "${_BUCLE_CLANG_DIR}/clang${CMAKE_EXECUTABLE_SUFFIX}")
+
+set(_BUCHAR_LINALG_C   "${CMAKE_SOURCE_DIR}/languages/buchar/lowering/runtime/buchar_linalg_rt.c")
+set(_BUCHAR_LINALG_BC  "${CMAKE_CURRENT_BINARY_DIR}/buchar/buchar_linalg_rt.bc")
+set(_BUCHAR_LINALG_HPP "${CMAKE_CURRENT_BINARY_DIR}/buchar/embedded_linalg_rt.hpp")
+
+add_custom_command(
+  OUTPUT  "${_BUCHAR_LINALG_BC}"
+  COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/buchar"
+  # -fno-math-errno lets __builtin_sqrt lower to the sqrtsd intrinsic instead of
+  # a libm call: the 2-norm never reads errno, and the call would be the only
+  # external dependency these kernels have beyond malloc/free.
+  COMMAND "${_BUCLE_CLANG}"
+          -O2 -fno-math-errno
+          -emit-llvm -c "${_BUCHAR_LINALG_C}" -o "${_BUCHAR_LINALG_BC}"
+  DEPENDS "${_BUCHAR_LINALG_C}"
+  COMMENT "Compiling BUCHAR linalg kernels -> bitcode"
+  VERBATIM
+)
+add_custom_command(
+  OUTPUT  "${_BUCHAR_LINALG_HPP}"
+  COMMAND ${Python3_EXECUTABLE}
+          "${CMAKE_SOURCE_DIR}/languages/buchar/lowering/runtime/embed_bitcode.py"
+          "${_BUCHAR_LINALG_BC}" "${_BUCHAR_LINALG_HPP}" "kBucharLinalgBitcode"
+  DEPENDS "${_BUCHAR_LINALG_BC}"
+          "${CMAKE_SOURCE_DIR}/languages/buchar/lowering/runtime/embed_bitcode.py"
+  COMMENT "Embedding BUCHAR linalg bitcode -> embedded_linalg_rt.hpp"
+  VERBATIM
+)
+add_custom_target(buchar_linalg_rt_bc DEPENDS "${_BUCHAR_LINALG_HPP}")
+
 # ---- passes (AST/BIR) ----
 add_library(bucle_passes STATIC
   ${BUCLE_SRC_DIR}/compiler/sem/passes/pass_manager.cpp
@@ -593,6 +641,17 @@ endif()
 
 # ---- BUCHAR provider adapter — generated cmake fragment ----
 include("${BUCLE_LANG_DIR}/buchar/cmake/buchar_init.cmake" OPTIONAL)
+
+# BUCHAR/5-8b: buchar_runtime.cpp includes the embedded linalg bitcode header.
+# Wired here rather than in buchar_init.cmake, which is generated from
+# manifest.json and would lose a hand edit on the next regeneration; the
+# manifest describes source ownership and has no slot for a build-time
+# include directory or a custom-target dependency.
+if(TARGET bucle_lang_buchar_provider_adapter)
+  target_include_directories(bucle_lang_buchar_provider_adapter PRIVATE
+    "${CMAKE_CURRENT_BINARY_DIR}/buchar")
+  add_dependencies(bucle_lang_buchar_provider_adapter buchar_linalg_rt_bc)
+endif()
 
 # ---- BUCHAR formatter (OBJECT library so static init always links) ----
 set(_BUCHAR_FMT_DIR "${BUCLE_LANG_DIR}/buchar/fmt")
