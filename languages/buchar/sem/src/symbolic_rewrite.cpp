@@ -57,6 +57,7 @@ bool isIntegerValue(double v) {
 template <typename Rule>
 TermPtr rewriteBottomUp(const TermPtr& t, const Rule& rule) {
     if (!t) return t;
+    if (isUndefined(t)) return t;
     if (t->args.empty()) return rule(t);
 
     std::vector<TermPtr> args;
@@ -75,6 +76,7 @@ TermPtr rewriteBottomUp(const TermPtr& t, const Rule& rule) {
         // what the rule sees.
         TermPtr onNum(const TermPtr& t) const { return rule(t); }
         TermPtr onSym(const TermPtr& t) const { return rule(t); }
+        TermPtr onUndefined(const TermPtr& t) const { return t; }
         TermPtr onAdd(const TermPtr&) const { return rule(makeAdd(std::move(args))); }
         TermPtr onMul(const TermPtr&) const { return rule(makeMul(std::move(args))); }
         TermPtr onPow(const TermPtr&) const { return rule(makePow(args[0], args[1])); }
@@ -111,6 +113,7 @@ double degreeOf(const TermPtr& t) {
         }
         double onNum(const TermPtr&)  const { return 0.0; }
         double onSym(const TermPtr&)  const { return 1.0; }
+        double onUndefined(const TermPtr&) const { return 0.0; }
         double onCall(const TermPtr&) const { return 1.0; }
         double onAdd(const TermPtr& t) const { return worstOf(t); }
         double onMul(const TermPtr& t) const {
@@ -138,6 +141,7 @@ int operationCount(const TermPtr& t) {
     struct V {
         int onNum(const TermPtr&) const { return 0; }
         int onSym(const TermPtr&) const { return 0; }
+        int onUndefined(const TermPtr&) const { return 0; }
 
         int nAry(const TermPtr& t) const {
             int n = static_cast<int>(t->args.size()) - 1;
@@ -489,6 +493,7 @@ Goal goalFromSpelling(const std::string& text) {
 
 TermPtr simplifyForGoal(const TermPtr& t, Goal goal) {
     if (!t) return nullptr;
+    if (isUndefined(t)) return t;
 
     const TermPtr structural = simplify(t);
     const TermPtr expanded   = canonicalForm(t);

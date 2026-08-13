@@ -1,0 +1,7 @@
+# Persistence stores parseable BUCHAR source. Undefined deliberately has no
+# source spelling, so snapshot/save reject it instead of writing a file that
+# @load could never read back.
+expr bad(x) = @snapshot[file="local/tmp/buchar_save_sink/undefined.buex"](
+    @simplify(0. * (1./0.))
+);
+print(@text(bad(1.)));

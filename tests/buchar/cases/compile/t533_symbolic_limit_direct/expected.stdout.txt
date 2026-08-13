@@ -4,6 +4,6 @@ sin(a)
 k
 1
 3
-ln(0)
-sqrt(-1)
+undefined
+undefined
 sin(0)

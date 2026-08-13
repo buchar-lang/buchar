@@ -1109,6 +1109,7 @@ bool termIsIntegralNumeric(const TermPtr& t) {
         bool onPow(const TermPtr&)     const { return false; }
         bool onCall(const TermPtr&)    const { return false; }
         bool onListing(const TermPtr&) const { return false; }
+        bool onUndefined(const TermPtr&) const { return false; }
     };
     return visitTerm(t, V{});
 }
@@ -1356,6 +1357,10 @@ std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S) {
 
         std::unique_ptr<BaseASTNode> onSym(const TermPtr& t) const {
             return makeIdentifierNode(t->name, "", S);
+        }
+
+        std::unique_ptr<BaseASTNode> onUndefined(const TermPtr&) const {
+            return nullptr;
         }
 
         std::unique_ptr<BaseASTNode> onAdd(const TermPtr& t) const {
@@ -2903,6 +2908,11 @@ bool performSnapshot(const BaseASTNode& symNode, const BaseASTNode& operandNode,
 
     const TermPtr term = termFromAst(operandNode, C, env, Position::Reference);
     if (!term) return false;
+    if (containsUndefined(term)) {
+        C.error(symNode, "'@" + who + "' cannot save 'undefined': it has no "
+                         "BUCHAR source expression that '@load' could parse");
+        return false;
+    }
 
     if (!writeBuex(symNode, spec, moduleName, declName, formals, term, who, C))
         return false;
@@ -4000,6 +4010,10 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
             const TermPtr listing =
                 termFromAst(*operands.front(), C, env, Position::Reference);
             if (!listing) return Eval::Failed;
+            if (isUndefined(listing)) {
+                out = AlgebraicResult{ listing };
+                return Eval::Ok;
+            }
             if (!isListing(listing)) {
                 C.error(symNode, "'@" + opName + "' without an index expects a "
                                  "listing, but '" + renderText(listing) +
@@ -4061,6 +4075,11 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
                 equationFromAst(*operandNode, C, env, /*nested=*/false);
             if (!equation) return Eval::Failed;
             collectEquations(equation, equations);
+        }
+        for (const TermPtr& equation : equations) {
+            if (!isUndefined(equation)) continue;
+            out = AlgebraicResult{ equation };
+            return Eval::Ok;
         }
 
         // THE ONE DIAGNOSTIC THAT DIVERGES FROM PRECEDENT. `@substitute` and
@@ -4129,6 +4148,10 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
     const TermPtr operand =
         termFromAst(*operands.front(), C, env, Position::Reference);
     if (!operand) return Eval::Failed;
+    if (isUndefined(operand) && opName != "text" && opName != "latex") {
+        out = AlgebraicResult{ operand };
+        return Eval::Ok;
+    }
 
     if (opName == "length") {
         if (!isListing(operand)) {
@@ -4806,6 +4829,14 @@ RewriteOutcome materialize(const VMResult& r, const OperatorSig& sig,
     const TermPtr* produced = nullptr;
     if (const auto* alg = std::get_if<AlgebraicResult>(&r))      produced = &alg->term;
     if (produced) {
+        if (containsUndefined(*produced)) {
+            if (insideSymbolicOperand)
+                return { Rewrite::LeaveStanding, nullptr };
+            C.error(at, "'@" + sig.name + "' evaluates to 'undefined', a "
+                        "proved non-finite symbolic result that cannot be compiled; "
+                        "inspect it with '@text(...)' or change the expression");
+            return {};
+        }
         if (const TermPtr bad = nonFiniteIn(*produced)) {
             C.error(at, "'@" + sig.name + "' evaluates to '" + renderText(*produced) +
                         "', which contains the value '" + numText(bad->number) +

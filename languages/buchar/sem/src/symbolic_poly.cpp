@@ -104,6 +104,7 @@ TermPtr atomTermFor(const TermPtr& t) {
         TermPtr verbatim(const TermPtr& t) const { return t; }
         TermPtr onNum(const TermPtr& t)     const { return verbatim(t); }
         TermPtr onSym(const TermPtr& t)     const { return verbatim(t); }
+        TermPtr onUndefined(const TermPtr& t) const { return verbatim(t); }
         TermPtr onAdd(const TermPtr& t)     const { return verbatim(t); }
         TermPtr onMul(const TermPtr& t)     const { return verbatim(t); }
         TermPtr onListing(const TermPtr& t) const { return verbatim(t); }
@@ -204,6 +205,7 @@ Poly toPolyImpl(const TermPtr& t) {
     struct V {
         Poly onNum(const TermPtr& t)  const { return numberPoly(t->number); }
         Poly onSym(const TermPtr& t)  const { return atomPoly(t); }
+        Poly onUndefined(const TermPtr& t) const { return atomPoly(t); }
         Poly onCall(const TermPtr& t) const { return atomPoly(t); }
 
         Poly onAdd(const TermPtr& t) const {
@@ -420,6 +422,7 @@ constexpr int kMaxCanonicalRounds = 4;
 
 TermPtr canonicalForm(const TermPtr& t) {
     if (!t) return nullptr;
+    if (isUndefined(t)) return t;
 
     TermPtr current = fromPoly(toPoly(t));
     std::string key = canonicalKey(current);
@@ -441,6 +444,7 @@ TermPtr expandedForm(const TermPtr& t) {
 
 TermPtr collectBySymbols(const TermPtr& t, const std::vector<std::string>& names) {
     if (!t) return nullptr;
+    if (isUndefined(t)) return t;
 
     std::vector<Atom> collected;
     collected.reserve(names.size());
@@ -510,6 +514,7 @@ TermPtr collectBySymbols(const TermPtr& t, const std::vector<std::string>& names
 TermPtr coefficientOf(const TermPtr& t,
                       const std::map<std::string, double>& powers) {
     if (!t) return nullptr;
+    if (isUndefined(t)) return t;
 
     std::map<std::string, Atom> wanted;
     for (const auto& [name, exponent] : powers) {
@@ -1242,6 +1247,10 @@ FactorOutcome factorForm(const TermPtr& t, TermPtr& out) {
     if (!t) {
         out = nullptr;
         return FactorOutcome::Declined;
+    }
+    if (isUndefined(t)) {
+        out = t;
+        return FactorOutcome::AlreadyFactored;
     }
 
     const Poly p = toPoly(t);

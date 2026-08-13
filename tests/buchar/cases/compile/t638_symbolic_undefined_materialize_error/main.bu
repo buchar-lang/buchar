@@ -1,0 +1,4 @@
+# Undefined is inspectable only inside the Symbolic VM. It has no ordinary
+# BUCHAR AST, type, BIR or LLVM representation.
+let bad: float = @simplify(1./0.);
+print(bad);

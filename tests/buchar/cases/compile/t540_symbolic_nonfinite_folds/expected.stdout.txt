@@ -1,12 +1,11 @@
-1 / 0
-0 / 0
-0 / 0
-0 / 0
-sqrt(-1)
-ln(0)
-1e+308 * 1e+308
+undefined
+undefined
+undefined
+undefined
+undefined
+undefined
+undefined
 0
 0
 0
-inf
 inf

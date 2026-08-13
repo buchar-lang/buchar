@@ -59,6 +59,12 @@ std::pair<TermPtr, TermPtr> splitPower(const TermPtr& t) {
     return { t, makeNum(1.0) };
 }
 
+TermPtr undefinedArgument(const std::vector<TermPtr>& args) {
+    for (const auto& arg : args)
+        if (isUndefined(arg)) return arg;
+    return nullptr;
+}
+
 } // namespace
 
 // ── Construction ─────────────────────────────────────────────────────────────
@@ -78,6 +84,7 @@ TermPtr makeSym(const std::string& name) {
 }
 
 TermPtr makeAdd(std::vector<TermPtr> args) {
+    if (const TermPtr undefined = undefinedArgument(args)) return undefined;
     auto t = std::make_shared<Term>();
     t->kind = TermKind::Add;
     t->args = std::move(args);
@@ -85,6 +92,7 @@ TermPtr makeAdd(std::vector<TermPtr> args) {
 }
 
 TermPtr makeMul(std::vector<TermPtr> args) {
+    if (const TermPtr undefined = undefinedArgument(args)) return undefined;
     auto t = std::make_shared<Term>();
     t->kind = TermKind::Mul;
     t->args = std::move(args);
@@ -92,6 +100,8 @@ TermPtr makeMul(std::vector<TermPtr> args) {
 }
 
 TermPtr makePow(TermPtr base, TermPtr exponent) {
+    if (isUndefined(base)) return base;
+    if (isUndefined(exponent)) return exponent;
     auto t = std::make_shared<Term>();
     t->kind = TermKind::Pow;
     t->args = { std::move(base), std::move(exponent) };
@@ -99,6 +109,7 @@ TermPtr makePow(TermPtr base, TermPtr exponent) {
 }
 
 TermPtr makeCall(const std::string& name, std::vector<TermPtr> args) {
+    if (const TermPtr undefined = undefinedArgument(args)) return undefined;
     auto t = std::make_shared<Term>();
     t->kind = TermKind::Call;
     t->name = name;
@@ -107,9 +118,16 @@ TermPtr makeCall(const std::string& name, std::vector<TermPtr> args) {
 }
 
 TermPtr makeListing(std::vector<TermPtr> args) {
+    if (const TermPtr undefined = undefinedArgument(args)) return undefined;
     auto t = std::make_shared<Term>();
     t->kind = TermKind::Listing;
     t->args = std::move(args);
+    return t;
+}
+
+TermPtr makeUndefined() {
+    auto t = std::make_shared<Term>();
+    t->kind = TermKind::Undefined;
     return t;
 }
 
@@ -139,6 +157,18 @@ bool isListing(const TermPtr& t) {
     return t && t->kind == TermKind::Listing;
 }
 
+bool isUndefined(const TermPtr& t) {
+    return t && t->kind == TermKind::Undefined;
+}
+
+bool containsUndefined(const TermPtr& t) {
+    if (!t) return false;
+    if (isUndefined(t)) return true;
+    for (const auto& a : t->args)
+        if (containsUndefined(a)) return true;
+    return false;
+}
+
 bool containsListing(const TermPtr& t) {
     if (!t) return false;
     if (t->kind == TermKind::Listing) return true;
@@ -162,6 +192,7 @@ Sort sortOf(const TermPtr& t) {
         Sort onPow(const TermPtr&)     const { return Sort::Symbolic; }
         Sort onCall(const TermPtr&)    const { return Sort::Symbolic; }
         Sort onListing(const TermPtr&) const { return Sort::Sequence; }
+        Sort onUndefined(const TermPtr&) const { return Sort::Undefined; }
     };
     return visitTerm(t, V{});
 }
@@ -189,6 +220,7 @@ bool requireAlgebraic(const TermPtr& t, std::string message, std::string& error)
 // See the header for why these are shared and why the first does not recurse.
 bool divergesAt(const TermPtr& t) {
     if (!t) return false;
+    if (isUndefined(t)) return true;
     if (t->kind == TermKind::Num) return !std::isfinite(t->number);
     return t->kind == TermKind::Pow && isNum(t->args[1])
         && t->args[1]->number < 0.0 && isNumValue(simplify(t->args[0]), 0.0);
@@ -223,6 +255,7 @@ std::string canonicalKey(const TermPtr& t) {
         }
         std::string onNum(const TermPtr& t)  const { return "N" + numText(t->number); }
         std::string onSym(const TermPtr& t)  const { return "S" + t->name; }
+        std::string onUndefined(const TermPtr&) const { return "U"; }
         std::string onAdd(const TermPtr& t)  const { return keyed(t, "A("); }
         std::string onMul(const TermPtr& t)  const { return keyed(t, "M("); }
         std::string onPow(const TermPtr& t)  const { return keyed(t, "P("); }
@@ -276,6 +309,7 @@ std::string toText(const TermPtr& t) {
         }
         std::string onNum(const TermPtr& t) const { return numText(t->number); }
         std::string onSym(const TermPtr& t) const { return t->name; }
+        std::string onUndefined(const TermPtr&) const { return "undefined"; }
         std::string onAdd(const TermPtr& t) const { return joined(t, "(", " + ", ")"); }
         std::string onMul(const TermPtr& t) const { return joined(t, "(", " * ", ")"); }
         std::string onPow(const TermPtr& t) const {
@@ -456,6 +490,7 @@ TermPtr togetherImpl(const TermPtr& t) {
         }
         TermPtr onNum(const TermPtr& t) const { return t; }
         TermPtr onSym(const TermPtr& t) const { return t; }
+        TermPtr onUndefined(const TermPtr& t) const { return t; }
         TermPtr onAdd(const TermPtr& t) const {
             std::vector<TermPtr> summands = mapped(t);
             if (const TermPtr combined = combineOverCommonDenominator(summands))
@@ -488,6 +523,7 @@ TermPtr togetherImpl(const TermPtr& t) {
 } // namespace
 
 TermPtr numeratorOf(const TermPtr& t) {
+    if (isUndefined(t)) return t;
     std::vector<TermPtr> numerator;
     std::vector<TermPtr> denominator;
     splitQuotient(simplify(t), numerator, denominator);
@@ -495,6 +531,7 @@ TermPtr numeratorOf(const TermPtr& t) {
 }
 
 TermPtr denominatorOf(const TermPtr& t) {
+    if (isUndefined(t)) return t;
     std::vector<TermPtr> numerator;
     std::vector<TermPtr> denominator;
     splitQuotient(simplify(t), numerator, denominator);
@@ -577,6 +614,7 @@ int precedenceOf(const TermPtr& t) {
         }
         int onSym(const TermPtr&)  const { return kPrecAtom; }
         int onCall(const TermPtr&) const { return kPrecAtom; }
+        int onUndefined(const TermPtr&) const { return kPrecAtom; }
         int onAdd(const TermPtr&)  const { return kPrecAdd; }
         int onMul(const TermPtr& t) const {
             return leadingNegativeOne(t) ? kPrecUnary : kPrecMul;
@@ -604,6 +642,7 @@ std::string renderBare(const TermPtr& t) {
         }
         std::string onNum(const TermPtr& t) const { return numText(t->number); }
         std::string onSym(const TermPtr& t) const { return t->name; }
+        std::string onUndefined(const TermPtr&) const { return "undefined"; }
 
         std::string onAdd(const TermPtr& t) const {
             std::string out = render(t->args.front(), kPrecAdd);
@@ -793,6 +832,7 @@ int latexPrecedenceOf(const TermPtr& t) {
         int onSym(const TermPtr&)     const { return kLatexPrecAtom; }
         int onCall(const TermPtr&)    const { return kLatexPrecAtom; }
         int onListing(const TermPtr&) const { return kLatexPrecAtom; }
+        int onUndefined(const TermPtr&) const { return kLatexPrecAtom; }
         int onAdd(const TermPtr&)     const { return kLatexPrecAdd; }
         int onMul(const TermPtr& t)   const {
             return latexRendersAsQuotient(t) ? kLatexPrecAtom : kLatexPrecMul;
@@ -812,6 +852,7 @@ std::string renderLatexBare(const TermPtr& t) {
     struct V {
         std::string onNum(const TermPtr& t) const { return latexNumber(t->number); }
         std::string onSym(const TermPtr& t) const { return latexIdentifier(t->name); }
+        std::string onUndefined(const TermPtr&) const { return "\\mathrm{undefined}"; }
 
         std::string onAdd(const TermPtr& t) const {
             std::string out = renderLatexImpl(t->args.front(), kLatexPrecAdd);
@@ -895,6 +936,7 @@ TermPtr substituteSymbols(const TermPtr& t,
         // as it stands rather than reconstructed.
         TermPtr onNum(const TermPtr& t) const { return t; }
         TermPtr onSym(const TermPtr& t) const { return t; }
+        TermPtr onUndefined(const TermPtr& t) const { return t; }
         TermPtr onAdd(const TermPtr&) const { return makeAdd(std::move(args)); }
         TermPtr onMul(const TermPtr&) const { return makeMul(std::move(args)); }
         TermPtr onPow(const TermPtr&) const { return makePow(args[0], args[1]); }
@@ -919,28 +961,94 @@ namespace {
 TermPtr simplifyAdd(const std::vector<TermPtr>& rawArgs);
 TermPtr simplifyMul(const std::vector<TermPtr>& rawArgs);
 TermPtr simplifyPow(const TermPtr& base, const TermPtr& exponent);
+enum class Fold { NotBuiltin, OutsideDomain, Value };
+Fold foldBuiltinCall(const std::string& fn, const std::vector<TermPtr>& args,
+                     double& out);
 
 // ── The finite-fold discipline (BUCHAR/3-2T) ─────────────────────────────────
 //
-// simplify() may not fabricate a value that is not a number. A fold whose
-// arithmetic leaves the reals declines and leaves the term standing, which is
-// not a new rule here but the one foldBuiltinCall below already applies: it
-// refuses to fold `sqrt(-1.)` for exactly this reason, so a domain error stays
-// visible instead of becoming a `nan` buried in a numerical model. simplifyPow
-// simply never got the same discipline, and the cost was a wrong answer rather
-// than an ugly one — `0^-1` folded to `+inf` (std::pow's answer), and a
-// materialised `inf` reaches generated code as an INTEGER literal, because the
-// literal's `text` decides int-versus-real downstream and "inf" contains no '.'.
-//
-// A declined fold is always safe to leave standing: the node re-simplifies to
-// itself, so the fixpoint needs no special case and idempotence is structural.
+// simplify() may not fabricate a non-finite Num. Phase 3-2T originally declined
+// such folds and left their source shapes standing; 3-2U now maps every proved
+// non-finite numeric evaluation to the absorbing Undefined term. That keeps
+// `inf` and `nan` out of ordinary AST while giving all normalising operators one
+// explicit result to propagate.
 TermPtr foldFinite(double v) {
     return std::isfinite(v) ? makeNum(v) : nullptr;
 }
 
-bool anyDiverges(const std::vector<TermPtr>& xs) {
-    for (const auto& x : xs)
-        if (divergesAt(x)) return true;
+bool evaluateNumeric(const TermPtr& t, double& out) {
+    if (!t) return false;
+    struct V {
+        double& out;
+
+        bool onNum(const TermPtr& t) const { out = t->number; return true; }
+        bool onSym(const TermPtr&) const { return false; }
+        bool onUndefined(const TermPtr&) const { return false; }
+        bool onListing(const TermPtr&) const { return false; }
+
+        bool onAdd(const TermPtr& t) const {
+            out = 0.0;
+            for (const auto& a : t->args) {
+                double v = 0.0;
+                if (!evaluateNumeric(a, v)) return false;
+                out += v;
+            }
+            return true;
+        }
+
+        bool onMul(const TermPtr& t) const {
+            out = 1.0;
+            for (const auto& a : t->args) {
+                double v = 0.0;
+                if (!evaluateNumeric(a, v)) return false;
+                out *= v;
+            }
+            return true;
+        }
+
+        bool onPow(const TermPtr& t) const {
+            double base = 0.0;
+            double exponent = 0.0;
+            if (!evaluateNumeric(t->args[0], base)
+                || !evaluateNumeric(t->args[1], exponent))
+                return false;
+            out = std::pow(base, exponent);
+            return true;
+        }
+
+        bool onCall(const TermPtr& t) const {
+            std::vector<TermPtr> args;
+            args.reserve(t->args.size());
+            for (const auto& a : t->args) {
+                double v = 0.0;
+                if (!evaluateNumeric(a, v)) return false;
+                args.push_back(makeNum(v));
+            }
+            const Fold folded = foldBuiltinCall(t->name, args, out);
+            if (folded == Fold::OutsideDomain) {
+                out = HUGE_VAL;
+                return true;
+            }
+            return folded == Fold::Value;
+        }
+    };
+    return visitTerm(t, V{ out });
+}
+
+bool provablyNonFinite(const TermPtr& t) {
+    double value = 0.0;
+    return evaluateNumeric(t, value) && !std::isfinite(value);
+}
+
+bool zeroTimesNonFinite(const std::vector<TermPtr>& factors) {
+    double numericProduct = 1.0;
+    for (const auto& factor : factors) {
+        if (isNumValue(factor, 0.0)) continue;
+        double value = 0.0;
+        if (!evaluateNumeric(factor, value)) continue;
+        numericProduct *= value;
+        if (!std::isfinite(numericProduct)) return true;
+    }
     return false;
 }
 
@@ -958,6 +1066,7 @@ TermPtr simplifyAdd(const std::vector<TermPtr>& rawArgs) {
     std::vector<TermPtr> flat;
     for (const auto& a : rawArgs) {
         const TermPtr s = simplify(a);
+        if (isUndefined(s)) return s;
         if (s->kind == TermKind::Add) {
             for (const auto& inner : s->args) flat.push_back(inner);
         } else {
@@ -970,14 +1079,13 @@ TermPtr simplifyAdd(const std::vector<TermPtr>& rawArgs) {
     // and stands on its own (3-2T): `1e308 + 1e308` is not `inf`.
     double constant = 0.0;
     std::vector<std::string> order;                 // first-seen order, then sorted
-    std::vector<TermPtr> standing;                  // declined to be collected
     std::map<std::string, std::pair<double, TermPtr>> groups;
     for (const auto& a : flat) {
         auto [coeff, rest] = splitCoefficient(a);
-        if (!std::isfinite(coeff)) { standing.push_back(a); continue; }
+        if (!std::isfinite(coeff)) return makeUndefined();
         if (!rest) {
-            if (!std::isfinite(constant + coeff)) standing.push_back(a);
-            else                                  constant += coeff;
+            if (!std::isfinite(constant + coeff)) return makeUndefined();
+            constant += coeff;
             continue;
         }
         const std::string key = canonicalKey(rest);
@@ -986,16 +1094,19 @@ TermPtr simplifyAdd(const std::vector<TermPtr>& rawArgs) {
             groups.emplace(key, std::make_pair(coeff, rest));
             order.push_back(key);
         } else if (!std::isfinite(it->second.first + coeff)) {
-            standing.push_back(a);
+            return makeUndefined();
         } else {
             it->second.first += coeff;
         }
     }
 
-    std::vector<TermPtr> out = std::move(standing);
+    std::vector<TermPtr> out;
     for (const auto& key : order) {
         const auto& [coeff, rest] = groups.at(key);
-        if (coeff == 0.0) continue;                  // x - x vanishes
+        if (coeff == 0.0) {
+            if (provablyNonFinite(rest)) return makeUndefined();
+            continue;                               // x - x vanishes
+        }
         if (coeff == 1.0) out.push_back(rest);
         else out.push_back(simplifyMul({ makeNum(coeff), rest }));
     }
@@ -1011,6 +1122,7 @@ TermPtr simplifyMul(const std::vector<TermPtr>& rawArgs) {
     std::vector<TermPtr> flat;
     for (const auto& a : rawArgs) {
         const TermPtr s = simplify(a);
+        if (isUndefined(s)) return s;
         if (s->kind == TermKind::Mul) {
             for (const auto& inner : s->args) flat.push_back(inner);
         } else {
@@ -1022,19 +1134,17 @@ TermPtr simplifyMul(const std::vector<TermPtr>& rawArgs) {
     std::vector<std::string> order;
     std::map<std::string, std::pair<TermPtr, std::vector<TermPtr>>> powers;
     for (const auto& a : flat) {
-        // A numeric factor merges into the coefficient unless the product
-        // would leave the reals, in which case it declines and is collected
-        // like any other factor: `1e200 * 1e200` stands as `1e200^2`, not `inf`.
-        if (a->kind == TermKind::Num && std::isfinite(coeff * a->number)) {
-            coeff *= a->number;
+        if (a->kind == TermKind::Num) {
+            const double next = coeff * a->number;
+            if (!std::isfinite(next)) return makeUndefined();
+            coeff = next;
             // Zero annihilates a product — but only a product of NUMBERS.
             // `0 * (1/0)` is not zero, and returning zero for it is how the
             // evidence that anything was indeterminate used to disappear
             // (3-2T). The scan runs only on this branch, which is terminal and
             // rare, so the ordinary path costs exactly what it did before.
             if (coeff == 0.0) {
-                if (!anyDiverges(flat)) return makeNum(0.0);
-                continue;   // decline: the zero stays an ordinary coefficient
+                return zeroTimesNonFinite(flat) ? makeUndefined() : makeNum(0.0);
             }
             continue;
         }
@@ -1055,7 +1165,10 @@ TermPtr simplifyMul(const std::vector<TermPtr>& rawArgs) {
         const auto& [base, exponents] = powers.at(key);
         const TermPtr total = (exponents.size() == 1) ? exponents.front()
                                                       : simplifyAdd(exponents);
-        if (isNumValue(total, 0.0)) continue;        // x / x vanishes
+        if (isNumValue(total, 0.0)) {
+            if (provablyNonFinite(base)) return makeUndefined();
+            continue;                               // x / x vanishes
+        }
         if (isNumValue(total, 1.0)) out.push_back(base);
         else out.push_back(simplifyPow(base, total));
     }
@@ -1088,18 +1201,14 @@ TermPtr simplifyMul(const std::vector<TermPtr>& rawArgs) {
 //
 // TWO GUARDS, both load-bearing.
 //
-// Only this language's math builtins fold, and the set is taken from BUCHAR's
-// own `builtinFns` map in `buchar_sem.json` rather than from any wider list of
-// mathematical names. A user function's Call term is structurally identical to
-// a builtin's, so folding `f(0.)` would invent an answer for code the VM has
-// never seen. (`asin`/`acos`/`atan`/`log`/`log2` appear in the semantic
-// dimensionless-argument check but are *not* in `builtinFns`, so a call to one
-// is an ordinary unresolved function here and deliberately does not fold.)
+// Only the math builtins explicitly handled below fold. A user function's Call
+// term is structurally identical to a builtin's, so folding `f(0.)` would invent
+// an answer for code the VM has never seen.
 //
-// A non-finite or NaN result does not fold. `ln(0.)`, `sqrt(-1.)` and
-// `exp(1000.)` stay standing, so a domain error remains *visible* in rendered
-// output instead of silently becoming `-inf` or `nan` inside a numerical model.
-// That is the whole point of the toolset: surface the mistake, do not bake it in.
+// A finite result becomes Num. A non-finite or NaN result becomes Undefined:
+// `ln(0.)`, `sqrt(-1.)` and `exp(1000.)` are proved failures rather than opaque
+// calls once all their arguments are numeric. A call with a symbolic argument
+// remains source-shaped because its domain has not been decided.
 //
 // The value builtins `pi` and `e` are Sym leaves and are deliberately NOT
 // resolved to doubles. Folding them would be actively harmful: `sin(pi)` would
@@ -1111,8 +1220,6 @@ TermPtr simplifyMul(const std::vector<TermPtr>& rawArgs) {
 // a builtin evaluated outside its domain" are different facts and one caller
 // needs to tell them apart: limitAt treats the second as evidence that direct
 // evaluation is unsound, and the first as nothing at all.
-enum class Fold { NotBuiltin, OutsideDomain, Value };
-
 Fold foldBuiltinCall(const std::string& fn, const std::vector<TermPtr>& args,
                      double& out) {
     for (const auto& a : args)
@@ -1186,17 +1293,18 @@ TermPtr simplifyPow(const TermPtr& rawBase, const TermPtr& rawExponent) {
     const TermPtr base = simplify(rawBase);
     const TermPtr exponent = simplify(rawExponent);
 
+    if (isUndefined(base)) return base;
+    if (isUndefined(exponent)) return exponent;
+
     if (isNumValue(exponent, 0.0)) return makeNum(1.0);
     if (isNumValue(exponent, 1.0)) return base;
     if (isNumValue(base, 1.0)) return makeNum(1.0);
     if (isNumValue(base, 0.0) && isNum(exponent) && exponent->number > 0.0)
         return makeNum(0.0);
-    // `0^-1` and `1e200^2` decline rather than folding to `+inf` (3-2T): the
-    // power stands, and stays recognisable to divergesAt.
     if (isNum(base) && isNum(exponent)) {
         if (const TermPtr folded = foldFinite(std::pow(base->number, exponent->number)))
             return folded;
-        return makePow(base, exponent);
+        return makeUndefined();
     }
 
     // (b^p)^q → b^(p*q)
@@ -1250,6 +1358,7 @@ TermPtr simplify(const TermPtr& t) {
         }
         TermPtr onNum(const TermPtr& t) const { return t; }
         TermPtr onSym(const TermPtr& t) const { return t; }
+        TermPtr onUndefined(const TermPtr& t) const { return t; }
         TermPtr onAdd(const TermPtr& t) const { return simplifyAdd(t->args); }
         TermPtr onMul(const TermPtr& t) const { return simplifyMul(t->args); }
         TermPtr onPow(const TermPtr& t) const {
@@ -1258,8 +1367,11 @@ TermPtr simplify(const TermPtr& t) {
         TermPtr onCall(const TermPtr& t) const {
             std::vector<TermPtr> args = mapped(t);
             double folded = 0.0;
-            if (foldBuiltinCall(t->name, args, folded) == Fold::Value)
+            const Fold outcome = foldBuiltinCall(t->name, args, folded);
+            if (outcome == Fold::Value)
                 return makeNum(folded);
+            if (outcome == Fold::OutsideDomain)
+                return makeUndefined();
             if (args.size() == 1 && args.front() &&
                 args.front()->kind == TermKind::Call &&
                 args.front()->args.size() == 1 &&
@@ -1321,6 +1433,7 @@ TermPtr builtinDerivative(const std::string& fn, const TermPtr& x) {
 
 TermPtr differentiate(const TermPtr& t, const std::string& var, std::string& error) {
     if (!t) return nullptr;
+    if (isUndefined(t)) return t;
 
     // A sort rule, stated once at the top rather than as a Listing arm below
     // (BUCHAR/3-4). The wording stays exactly what it was, because the guard
@@ -1349,6 +1462,7 @@ TermPtr differentiate(const TermPtr& t, const std::string& var, std::string& err
         std::string& error;
 
         TermPtr onNum(const TermPtr&) const { return makeNum(0.0); }
+        TermPtr onUndefined(const TermPtr& t) const { return t; }
 
         // Every symbol other than the differentiation variable is a captured
         // constant, per the language contract.
@@ -1457,7 +1571,8 @@ TermPtr productOf(const std::vector<TermPtr>& factors) {
 // The scan runs on the substituted-but-UNSIMPLIFIED term, and that is still the
 // right moment even now that simplify no longer destroys the evidence (3-2T):
 // `sin(0) * 0^-1` used to simplify to `0` outright, and today it simplifies to
-// a standing `0 / 0` instead — honest, but still not something to differentiate.
+// Undefined instead — honest, but no longer enough to distinguish 0/0 from a
+// domain failure.
 // Reading the form before normalisation is what lets the operator name WHICH of
 // the three cases it is, which a normalised term no longer distinguishes.
 //
@@ -1668,13 +1783,11 @@ TermPtr limitAt(const TermPtr& t, const std::string& var, const TermPtr& point,
         const TermPtr dv = valueAt(den, var, point);
 
         const bool zeroOverZero = isNumValue(nv, 0.0) && isNumValue(dv, 0.0);
-        // "Has no finite value", not "is a non-finite number" (3-2T). Two
-        // separate reasons the narrow test fails here, and each one alone would
-        // be enough: simplify no longer folds a divergent half to `+inf`, it
-        // leaves a standing `0^-1`; and after a single round of L'Hopital a half
-        // is a PRODUCT containing such a power (`-1 * 0^-2`) rather than a bare
-        // one. Testing for the folded number classified `(1/x)/(1/x^2)` as
-        // determinate and divided two garbage terms into an answer of 1.
+        // "Has no finite value", not "is a non-finite number". Since 3-2U a
+        // divergent half simplifies to Undefined, which divergesAt recognises;
+        // the recursive scan also covers composite halves produced by repeated
+        // L'Hopital steps. A narrow Num-only test once misclassified
+        // `(1/x)/(1/x^2)` and divided two invalid terms into an answer of 1.
         const bool wildNum      = containsDivergence(nv);
         const bool wildDen      = containsDivergence(dv);
         const bool infOverInf   = wildNum && wildDen;
