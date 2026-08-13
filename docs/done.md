@@ -2,7 +2,7 @@
 
 ## BUCHAR/3-2M - `@init` compile-time symbolic initialization
 
-**Commit:** pending (2026-08-13)
+**Commit:** `c5f26fb4` (2026-08-13)
 
 The implemented operator is `@init`, replacing the planned name `@eval` before
 that spelling became supported. It binds named symbols simultaneously, simplifies
