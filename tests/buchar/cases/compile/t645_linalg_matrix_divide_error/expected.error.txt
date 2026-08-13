@@ -1,0 +1,11 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t645_linalg_matrix_divide_error\main.bu:5:15: error: '/' between two collections is not defined - write 'linsolve(A, b)' to solve a linear system, or divide by a scalar
+let bad1 := a / b;
+--------------^
+<repo>\tests\buchar\cases\compile\t645_linalg_matrix_divide_error\main.bu:6:15: error: '/' between two collections is not defined - write 'linsolve(A, b)' to solve a linear system, or divide by a scalar
+let bad2 := v / w;
+--------------^
+<repo>\tests\buchar\cases\compile\t645_linalg_matrix_divide_error\main.bu:7:15: error: matrix power 'matrix ^ n' is not implemented yet - write the repeated product
+let bad3 := a ^ 2;
+--------------^

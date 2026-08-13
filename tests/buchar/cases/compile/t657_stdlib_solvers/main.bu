@@ -1,0 +1,47 @@
+# Every iterative solver in the BUCHAR standard library, against one symmetric
+# positive-definite system. Convergence is asserted through the residual rather
+# than by comparing floats: a solver's own stopping test is a claim, and
+# relresidual is the independent measurement.
+import sparse;
+import linalg;
+
+var k: sparsearray[float, 4, 4];
+k.add(0,0,4.); k.add(0,1,1.);
+k.add(1,0,1.); k.add(1,1,3.); k.add(1,2,1.);
+k.add(2,1,1.); k.add(2,2,5.); k.add(2,3,1.);
+k.add(3,2,1.); k.add(3,3,2.);
+let a: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](k);
+
+var b: vector[float, 4];
+b[0]=1.; b[1]=2.; b[2]=3.; b[3]=4.;
+
+var xc: vector[float, 4] = linsolve_cg(a, b, 200, 0.000000001);
+print(relresidual(a, xc, b) < 0.000001);
+
+var xj: vector[float, 4] = linsolve_jacobi(a, b, 500, 0.000000001);
+print(relresidual(a, xj, b) < 0.000001);
+
+var xb: vector[float, 4] = linsolve_bicgstab(a, b, 200, 0.000000001);
+print(relresidual(a, xb, b) < 0.000001);
+
+var xg: vector[float, 4] = linsolve_gmres(a, b, 20, 0.000000001, 4);
+print(relresidual(a, xg, b) < 0.000001);
+
+var xd: vector[float, 4] = linsolve(a, b, 200, 0.000000001);
+print(relresidual(a, xd, b) < 0.000001);
+
+# A diagonal system has an answer that can be checked exactly.
+var dk: sparsearray[float, 3, 3];
+dk.add(0,0,4.); dk.add(1,1,3.); dk.add(2,2,2.);
+let d: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](dk);
+var db: vector[float, 3];
+db[0]=8.; db[1]=9.; db[2]=4.;
+var dx: vector[float, 3] = linsolve(d, db, 100, 0.000000001);
+print(dx[0]);
+print(dx[1]);
+print(dx[2]);
+
+# A zero right-hand side has the zero solution, and no iteration should run.
+var zb: vector[float, 3];
+var zx: vector[float, 3] = linsolve(d, zb, 100, 0.000000001);
+print(zx[0]);

@@ -78,7 +78,20 @@ enum class BuiltinKind {
   Expm1,
   Log1p,
   Min,     // two-argument: f64 × f64 → f64
-  Max      // two-argument: f64 × f64 → f64
+  Max,     // two-argument: f64 × f64 → f64
+  // Linear-algebra kernels over the collection types. Builtins rather than
+  // library functions because a language without overloading cannot express one
+  // `dot` serving both a float element and a dimensioned quantity element: the
+  // signature is monomorphic in T, while the builtin path already carries
+  // type-directed returns. Their return types are computed rather than named,
+  // so the owning language supplies a hook (`builtinReturnTypes` can express a
+  // named type or `arg0`, and none of these is either).
+  Dot,        // vector × vector → element scalar
+  Outer,      // vector × vector → matrix
+  Norm,       // vector → element scalar (2-norm)
+  Transpose,  // matrix → matrix
+  Axpy,       // (scalar, vector, vector) → void, updates the third in place
+  Hadamard    // vector × vector → vector (elementwise)
 };
 
 struct CallBinding {

@@ -1,0 +1,4 @@
+20 [newton]
+300 [newton]
+300 [newton]
+30200 [work]

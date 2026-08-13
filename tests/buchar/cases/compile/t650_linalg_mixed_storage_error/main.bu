@@ -1,0 +1,6 @@
+var ka: sparsearray[float, 3, 3];
+ka.add(0, 0, 2.);
+let a: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](ka);
+var dm: matrix[float, 3, 3];
+let bad1 := a + dm;
+let bad2 := dm * a;

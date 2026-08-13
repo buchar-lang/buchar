@@ -1,0 +1,8 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t650_linalg_mixed_storage_error\main.bu:5:15: error: cannot combine a sparse matrix and a matrix directly - convert one to the other's storage first
+let bad1 := a + dm;
+--------------^
+<repo>\tests\buchar\cases\compile\t650_linalg_mixed_storage_error\main.bu:6:16: error: cannot combine a matrix and a sparse matrix directly - convert one to the other's storage first
+let bad2 := dm * a;
+---------------^

@@ -69,6 +69,20 @@ void hook_buchar_resolve_primitive_as_dim(::bucle::sem::SemOpState& s);
 void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s);
 void hook_buchar_string_binary_op(::bucle::sem::SemOpState& s);
 
+// BUCHAR/5-8b (DG-5-Y, DG-5-X): the algebraic product and elementwise sum over
+// the 5-8a collection types. Types `A * v`, `A * B`, `s * v`, `v +/- w` and
+// `A +/- B`, propagating the element dimension through the same scalar quantity
+// algebra hook_buchar_quantity_binary_op applies. Rejects the ambiguous `v * w`
+// and `A / B` by naming dot/outer/linsolve. Runs after the quantity hook, which
+// declines every collection operand so the two never both claim a node.
+void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s);
+
+// BUCHAR/5-8b (DG-5-Z): return types and argument checks for the linear-algebra
+// builtins (dot, outer, norm, transpose, axpy, hadamard). Their returns are
+// computed rather than named, which `builtinReturnTypes` cannot express, so
+// those kinds are absent from that table and this hook is the sole authority.
+void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s);
+
 // Structural equality for record types. Types `record == record` / `record != record`
 // as bool when both operands are the same record type and every field is
 // equality-comparable. Mismatched record types or non-comparable fields are

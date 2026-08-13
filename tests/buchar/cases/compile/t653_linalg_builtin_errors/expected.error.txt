@@ -1,0 +1,20 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t653_linalg_builtin_errors\main.bu:10:14: error: 'dot' needs vectors of one length: 3 and 2
+let e1 := dot(v, short);
+-------------^
+<repo>\tests\buchar\cases\compile\t653_linalg_builtin_errors\main.bu:11:14: error: 'dot' takes 2 argument(s), got 1
+let e2 := dot(v);
+-------------^
+<repo>\tests\buchar\cases\compile\t653_linalg_builtin_errors\main.bu:12:15: error: 'norm' takes vector argument(s)
+let e3 := norm(a);
+--------------^
+<repo>\tests\buchar\cases\compile\t653_linalg_builtin_errors\main.bu:13:20: error: 'transpose' takes a matrix
+let e4 := transpose(v);
+-------------------^
+<repo>\tests\buchar\cases\compile\t653_linalg_builtin_errors\main.bu:14:15: error: 'norm' does not accept a sparse matrix yet - the operators '*', '+' and '-' carry the sparse kernels
+let e5 := norm(sm);
+--------------^
+<repo>\tests\buchar\cases\compile\t653_linalg_builtin_errors\main.bu:19:9: error: 'axpy' would add quantity[meter] to quantity[kilogram*meter*second^-2]: dimensions must be identical
+    axpy(2., d, f);
+--------^

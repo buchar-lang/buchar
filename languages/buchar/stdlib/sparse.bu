@@ -1,0 +1,269 @@
+# sparse.bu — iterative solvers for sparse linear systems, written in BUCHAR
+# Part of the BUCHAR standard library.
+# Import with: import sparse;
+#
+# These are algorithms, not representations: the kernels they stand on (SpMV via
+# `A * x`, dot, norm, axpy) are builtins because a language without overloading
+# cannot write one that serves both float and quantity elements. Everything
+# above that line — the iteration, the stopping test, the breakdown checks — is
+# policy a physicist should be able to read and fork, so it lives here in
+# BUCHAR rather than behind a C entry point.
+#
+# Method selection is by distinct name until keyword arguments land: a compiler
+# checks a name and cannot check a string.
+#
+# Direct/factorising methods (sparse LU, Cholesky, ordering) are deliberately
+# absent. They stay C-backed behind the same naming scheme when they arrive.
+#
+# All four take a maximum iteration count and an absolute residual tolerance,
+# and all four return the best iterate they reached — a solver that has not
+# converged still returns its answer, and `linalg.relresidual` is how a caller
+# checks it rather than trusting the return.
+
+module sparse;
+
+# Conjugate gradient. Requires A symmetric positive definite; on anything else
+# the iteration is not merely slow but meaningless, and the denominator guard
+# below is what stops it dividing by zero rather than a promise of correctness.
+def linsolve_cg(a: sparsematrix[float, 1, 1], b: vector[float, 1],
+                maxit: int, tol: float) -> vector[float, 1]:
+    let n: int = b.dimensions(0);
+    var x: vector[float, n];
+    var r: vector[float, n] = b;
+    var p: vector[float, n] = b;
+    var rsold: float = dot(r, r);
+
+    if norm(b) == 0.:
+        return x;
+    ::
+
+    for k in range(maxit):
+        var ap: vector[float, n] = a * p;
+        let denom: float = dot(p, ap);
+        if denom == 0.:
+            return x;
+        ::
+        let alpha: float = rsold / denom;
+        x = x + alpha * p;
+        r = r - alpha * ap;
+        let rsnew: float = dot(r, r);
+        if sqrt(rsnew) < tol:
+            return x;
+        ::
+        p = r + (rsnew / rsold) * p;
+        rsold = rsnew;
+    ::
+    return x;
+::
+
+# Jacobi. The weakest method here and the only one that can be written without
+# a Krylov space: each sweep solves the diagonal alone and treats everything
+# else as a correction. Converges only for diagonally dominant systems, which
+# is why it earns its place as a preconditioner rather than a solver.
+def linsolve_jacobi(a: sparsematrix[float, 1, 1], b: vector[float, 1],
+                    maxit: int, tol: float) -> vector[float, 1]:
+    let n: int = b.dimensions(0);
+    var x: vector[float, n];
+
+    for k in range(maxit):
+        var xn: vector[float, n];
+        for i in range(n):
+            let d: float = a[i, i];
+            if d == 0.:
+                return x;
+            ::
+            xn[i] = x[i] + (b[i] - (a * x)[i]) / d;
+        ::
+        x = xn;
+        if norm(b - a * x) < tol:
+            return x;
+        ::
+    ::
+    return x;
+::
+
+# BiCGSTAB. The general-purpose choice when A is not symmetric: it keeps CG's
+# short recurrence (so cost per step does not grow) at the price of two
+# matrix-vector products per iteration and the possibility of breakdown, which
+# the rho/omega guards below detect and stop on rather than propagate as NaN.
+def linsolve_bicgstab(a: sparsematrix[float, 1, 1], b: vector[float, 1],
+                      maxit: int, tol: float) -> vector[float, 1]:
+    let n: int = b.dimensions(0);
+    var x: vector[float, n];
+    var r: vector[float, n] = b;
+    var rhat: vector[float, n] = b;
+    var p: vector[float, n] = b;
+    var rho: float = dot(rhat, r);
+
+    if norm(b) == 0.:
+        return x;
+    ::
+
+    for k in range(maxit):
+        var v: vector[float, n] = a * p;
+        let rv: float = dot(rhat, v);
+        if rv == 0.:
+            return x;
+        ::
+        let alpha: float = rho / rv;
+        var s: vector[float, n] = r - alpha * v;
+        if norm(s) < tol:
+            x = x + alpha * p;
+            return x;
+        ::
+        var t: vector[float, n] = a * s;
+        let tt: float = dot(t, t);
+        if tt == 0.:
+            return x;
+        ::
+        let omega: float = dot(t, s) / tt;
+        x = x + alpha * p + omega * s;
+        r = s - omega * t;
+        if norm(r) < tol:
+            return x;
+        ::
+        let rhonew: float = dot(rhat, r);
+        # Parenthesised deliberately: `or` binds tighter than `==` in the
+        # BUCHAR grammar, so the bare form parses as `omega == (0. or rho) == 0.`
+        # and does not compile.
+        if (omega == 0.) or (rho == 0.):
+            return x;
+        ::
+        let beta: float = (rhonew / rho) * (alpha / omega);
+        p = r + beta * (p - omega * v);
+        rho = rhonew;
+    ::
+    return x;
+::
+
+# GMRES, restarted every `restart` iterations. Minimises the residual over the
+# whole Krylov space rather than a short recurrence, so it converges where
+# BiCGSTAB stagnates — but the basis it must store grows with each inner step,
+# which is what restarting bounds. Householder would be steadier; the Givens
+# rotations used here are the standard trade for a readable implementation.
+def linsolve_gmres(a: sparsematrix[float, 1, 1], b: vector[float, 1],
+                   maxit: int, tol: float, restart: int) -> vector[float, 1]:
+    let n: int = b.dimensions(0);
+    var x: vector[float, n];
+    let m: int = restart;
+
+    if norm(b) == 0.:
+        return x;
+    ::
+
+    for outer in range(maxit):
+        var r: vector[float, n] = b - a * x;
+        let beta: float = norm(r);
+        if beta < tol:
+            return x;
+        ::
+
+        # Krylov basis, one row per inner step, plus the Hessenberg matrix and
+        # the Givens rotations that keep it triangular as it grows.
+        #
+        # `m1` is bound rather than written inline: a compound expression is not
+        # accepted as an extent (`matrix[float, m + 1, n]` does not parse), only
+        # a constant or a plain identifier.
+        let m1: int = m + 1;
+        var q: matrix[float, m1, n];
+        var h: matrix[float, m1, m];
+        var cs: vector[float, m];
+        var sn: vector[float, m];
+        var g: vector[float, m1];
+
+        for j in range(n):
+            q[0, j] = r[j] / beta;
+        ::
+        g[0] = beta;
+
+        var used: int = 0;
+        for i in range(m):
+            # Arnoldi: expand the basis by one vector, orthogonalised against
+            # every earlier one (modified Gram-Schmidt).
+            var qi: vector[float, n];
+            for j in range(n):
+                qi[j] = q[i, j];
+            ::
+            var w: vector[float, n] = a * qi;
+            for k in range(i + 1):
+                var qk: vector[float, n];
+                for j in range(n):
+                    qk[j] = q[k, j];
+                ::
+                let hkl: float = dot(w, qk);
+                h[k, i] = hkl;
+                w = w - hkl * qk;
+            ::
+            let hnext: float = norm(w);
+            h[i + 1, i] = hnext;
+
+            # Apply the rotations accumulated so far, then a fresh one that
+            # zeroes the new subdiagonal entry.
+            for k in range(i):
+                let t1: float = cs[k] * h[k, i] + sn[k] * h[k + 1, i];
+                let t2: float = -sn[k] * h[k, i] + cs[k] * h[k + 1, i];
+                h[k, i] = t1;
+                h[k + 1, i] = t2;
+            ::
+            let denom: float = sqrt(h[i, i] * h[i, i] + hnext * hnext);
+            if denom == 0.:
+                used = i;
+                break;
+            ::
+            cs[i] = h[i, i] / denom;
+            sn[i] = hnext / denom;
+            h[i, i] = cs[i] * h[i, i] + sn[i] * hnext;
+            h[i + 1, i] = 0.;
+            g[i + 1] = -sn[i] * g[i];
+            g[i] = cs[i] * g[i];
+            used = i + 1;
+
+            if hnext == 0.:
+                break;
+            ::
+            for j in range(n):
+                q[i + 1, j] = w[j] / hnext;
+            ::
+            if abs(g[i + 1]) < tol:
+                break;
+            ::
+        ::
+
+        # Back-substitute the triangular system, then form the correction.
+        if used > 0:
+            var y: vector[float, m];
+            for ii in range(used):
+                let i: int = used - 1 - ii;
+                var s: float = g[i];
+                for k in range(i + 1, used):
+                    s = s - h[i, k] * y[k];
+                ::
+                if h[i, i] == 0.:
+                    return x;
+                ::
+                y[i] = s / h[i, i];
+            ::
+            for i in range(used):
+                var qi: vector[float, n];
+                for j in range(n):
+                    qi[j] = q[i, j];
+                ::
+                x = x + y[i] * qi;
+            ::
+        ::
+
+        if norm(b - a * x) < tol:
+            return x;
+        ::
+    ::
+    return x;
+::
+
+# The default. Dispatches to CG, which is the right answer for the symmetric
+# positive-definite systems that dominate the finite-element work this exists
+# to serve; anything else should name its method, because the compiler can
+# check a name and cannot check an assumption.
+def linsolve(a: sparsematrix[float, 1, 1], b: vector[float, 1],
+             maxit: int, tol: float) -> vector[float, 1]:
+    return linsolve_cg(a, b, maxit, tol);
+::

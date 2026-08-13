@@ -1,0 +1,26 @@
+var v: vector[float, 3];
+var u: vector[float, 3];
+v[0] = 1.; v[1] = 2.; v[2] = 3.;
+u[0] = 4.; u[1] = 5.; u[2] = 6.;
+
+print(dot(v, u));
+print(norm(v));
+
+var h: vector[float, 3] = hadamard(v, u);
+print(h[0]);
+print(h[2]);
+
+var o: matrix[float, 3, 3] = outer(v, u);
+print(o[0,0]);
+print(o[2,1]);
+
+var a: matrix[float, 2, 3];
+a[0,0] = 1.; a[0,1] = 2.; a[0,2] = 3.;
+a[1,0] = 4.; a[1,1] = 5.; a[1,2] = 6.;
+var t: matrix[float, 3, 2] = transpose(a);
+print(t[0,1]);
+print(t[2,0]);
+
+axpy(10., v, u);
+print(u[0]);
+print(u[2]);
