@@ -671,11 +671,11 @@
 // WHY AN OPERATOR IS ADMITTED HERE (BUCHAR/3-2O). A recipe's own properties are
 // checked and observed from inside it: `@dimcheck` verifies the body it stands
 // in, and `@log` (BUCHAR/3-8) reports the steps around it. Both produce no value
-// — they are `ResultDomain::Effect` — so the Symbolic VM erases the item and the
-// binding list the VM folds is well-formed again before `runDerive` ever reads
-// it. That is what makes this additive rather than a second kind of body: an
-// operator that produced a value here would have nothing to bind it to, and the
-// signature table already refuses one by placement.
+// — they are `ResultDomain::Effect` — so `@dimcheck` is erased after its
+// declaration-time check and a replay-time `@log` is consumed as the VM folds
+// the binding list. That is what makes this additive rather than a second kind
+// of body: an operator that produced a value here would have nothing to bind it
+// to, and the signature table already refuses one by placement.
 
 <derive_body_item> =
     <expr_decl>

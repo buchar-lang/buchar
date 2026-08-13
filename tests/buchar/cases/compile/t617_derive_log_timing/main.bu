@@ -1,0 +1,26 @@
+# A log inside a recipe defaults to replay, where the recipe's formals and every
+# intermediate above the log site are bound. Explicit declaration and both modes
+# expose the two distinct moments. The first call stands above the declaration to
+# prove that chronological VM order is preserved.
+expr early(x) = Trace(x);
+
+derive Trace(U) -> (result):
+    @log[when=declaration]("declaration: Trace");
+    @log[when=both]("both: U = " + @text(U));
+
+    expr intermediate = @simplify(U + U);
+    @log("replay: intermediate = " + @text(intermediate));
+
+    # One source site replays twice. `rewrite` truncates on its first emission
+    # to this path and appends on the second instead of conflicting with itself.
+    @log[file="local/tmp/buchar_derive_log/replay.log", rewrite, when=replay](
+        "file: intermediate = " + @text(intermediate)
+    );
+
+    expr result = intermediate + 1.;
+::
+
+expr late(x) = Trace(x * x);
+
+print(early(3.)); # 7
+print(late(3.));  # 19
