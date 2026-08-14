@@ -2,7 +2,7 @@
 
 ## MSVSC/PACKAGES-UPDATE3 - BUCHAR collection and outer-product editor support
 
-**Commit:** pending (2026-08-14)
+**Commit:** `8a1a400a` (2026-08-14)
 
 Updated `buchar-language-bu` from 0.3.0 to 0.4.0. The TextMate grammar now
 scopes `vector`, `matrix`, `sparsearray`, and `sparsematrix` as collection

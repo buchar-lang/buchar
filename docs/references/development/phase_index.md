@@ -421,7 +421,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `PACKAGES-UPDATE3` | 2026-08-14 | pending | BUCHAR collection and outer-product editor support |
+| `PACKAGES-UPDATE3` | 2026-08-14 | `8a1a400a` | BUCHAR collection and outer-product editor support - Updated the VS Code BUCHAR extensi… |
 | `PACKAGES-UPDATE2` | 2026-08-10 | `4bd0b68b` | update BUCHAR VS Code syntax package |
 | `PACKAGES` | 2026-06-15 | `73f3fc5e` | Licence update |
 | `BUCHAR-LANGUAGE-BU` | 2026-06-15 | `81b10006` | New Buchar language highlighting extension |
