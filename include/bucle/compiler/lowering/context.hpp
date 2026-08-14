@@ -91,6 +91,40 @@ struct LoweringContext {
     if (!cleanupStack.empty()) cleanupStack.pop_back();
   }
 
+  // BUCHAR/1-11 R1 — ARC temporaries owned by the statement being lowered.
+  //
+  // The scope-exit release walk is symbol-keyed (it iterates `slots`), so an ARC
+  // value that no symbol names — an operator result, a constructor used as an
+  // argument, a materialized string literal — is not a candidate it rejects, it
+  // is unreachable by construction. Such a value is recorded here when produced
+  // and released after the enclosing statement, which is the point at which the
+  // language guarantees nothing still refers to it.
+  //
+  // A value whose ownership transfers (moved into a declaration slot, returned)
+  // must be withdrawn with `consumeArcTemp`, or the release would free storage
+  // the new owner still holds. A producer that is never registered leaks exactly
+  // as before, so incomplete registration fails in the pre-existing direction.
+  //
+  // Core owns the mechanism only: it emits the generic `arc_release`, and every
+  // decision about which values are ARC-owning is made by the language lowering
+  // that registers them. A language that registers nothing keeps byte-identical
+  // output.
+  std::vector<::bucle::bir::ValueId> stmtArcTemps;
+
+  void noteArcTemp(::bucle::bir::ValueId value) {
+    if (value != ::bucle::bir::kNoValue) stmtArcTemps.push_back(value);
+  }
+  void consumeArcTemp(::bucle::bir::ValueId value) {
+    if (value == ::bucle::bir::kNoValue) return;
+    for (std::size_t i = stmtArcTemps.size(); i > 0; --i) {
+      if (stmtArcTemps[i - 1] == value) {
+        stmtArcTemps.erase(stmtArcTemps.begin()
+                           + static_cast<std::ptrdiff_t>(i - 1));
+        return;
+      }
+    }
+  }
+
   // Counter for generating unique block names within the current function.
   unsigned blockCounter = 0;
 

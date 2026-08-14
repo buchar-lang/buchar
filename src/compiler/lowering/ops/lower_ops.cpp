@@ -957,6 +957,18 @@ static void release_scope_slots(LoweringContext& C,
   }
 }
 
+// BUCHAR/1-11 R1: statement-boundary release of unowned ARC temporaries.
+void emit_stmt_arc_temp_releases(LoweringContext& C) {
+  if (C.stmtArcTemps.empty()) return;
+  // After a terminator nothing more may be emitted into this block. The paths
+  // that terminate a statement (return, break, continue) carry out their own
+  // ownership transfer, so the temporaries are dropped here: that reproduces the
+  // pre-existing leak rather than emitting unreachable or invalid IR.
+  if (!block_has_terminator(C.B.BB))
+    for (ValueId temporary : C.stmtArcTemps) C.B.arc_release(temporary);
+  C.stmtArcTemps.clear();
+}
+
 // Whole-function release (original behaviour): every ARC-owning local/own-param.
 void emit_scope_releases(LoweringContext& C,
                          const ::bucle::sem::Symbol* skipReturned) {

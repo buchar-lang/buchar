@@ -157,6 +157,17 @@ void emit_scope_releases_for(LoweringContext& C,
                              const ::bucle::sem::Scope* scope,
                              const ::bucle::sem::Symbol* skipReturned = nullptr);
 
+// BUCHAR/1-11 R1: release the ARC temporaries the statement just lowered still
+// owns (LoweringContext::stmtArcTemps), then clear the list. Called by both
+// lowering engines after each statement, so the boundary is described once and
+// dynamic and hardcoded agree by construction (P6). Emits nothing when no
+// temporary was registered, which keeps a language that registers none
+// byte-identical. If the statement terminated its block (a `return`, a loop
+// jump), the values are dropped unreleased rather than emitted after a
+// terminator — that path owns its own release, and dropping preserves the
+// pre-existing leak instead of producing invalid IR.
+void emit_stmt_arc_temp_releases(LoweringContext& C);
+
 // BUCHAR/DYNARRAYVALUEINIT (DG-5-K): runtime helper names for dynarray
 // value-semantics (Tier B — the caller supplies every name; core hardcodes none).
 // Field roles:

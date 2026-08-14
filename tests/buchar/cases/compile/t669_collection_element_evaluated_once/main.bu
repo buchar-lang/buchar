@@ -1,0 +1,66 @@
+# A collection-constructor element expression is evaluated exactly once.
+# The lowering engines dispatch an expression tree post-order, so the element is
+# already lowered when the constructor op runs; re-lowering it emitted the whole
+# subtree a second time and ran its side effects twice (BUCHAR/1-11 R2a).
+
+var calls: int = 0;
+
+def next_value() -> int:
+    calls = calls + 1;
+    return calls;
+::
+
+var a: list[int] = list[int](next_value());
+print(calls);
+print(a[0]);
+
+var b: list[int] = [next_value()];
+print(calls);
+print(b[0]);
+
+var s: set[int] = set[int](next_value());
+print(calls);
+print(s.len);
+
+s.add(next_value());
+print(calls);
+print(s.len);
+
+var t: list[string] = list[string]("x", "y");
+print(t[0]);
+print(t[1]);
+
+# The same guard covers every other operand position that re-lowered its
+# subtree: subscript indices (static array, dynarray, list), tuple elements,
+# record fields, and collection member-call arguments.
+
+var arr: array[int, 3] = [10, 20, 30];
+var dyn: dynarray[int, 3] = [40, 50, 60];
+
+var ra: int = arr[next_value() - 4];
+print(calls);
+print(ra);
+
+arr[next_value() - 5] = 99;
+print(calls);
+print(arr[1]);
+
+var rd: int = dyn[next_value() - 6];
+print(calls);
+print(rd);
+
+var tup: tuple[int, int] = (next_value(), 0);
+print(calls);
+var tv: int = 0;
+var tw: int = 0;
+tv, tw = tup;
+print(tv);
+
+dyn.resize(next_value() - 5);
+print(calls);
+print(dyn.dimensions(0));
+
+var sp: sparsearray[float, 3, 3];
+sp.add(next_value() - 9, 0, 1.5);
+print(calls);
+print(sp.nnz);

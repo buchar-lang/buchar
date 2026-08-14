@@ -182,6 +182,9 @@ void LoweringInterpreter::lowerStatement(const ::bucle::ast::BaseASTNode* stmt) 
     if (!node_type_matches(*stmt, "LabelEntryPointASTNode")) return;
   }
   dispatchStmt(*stmt);
+  // BUCHAR/1-11 R1: mirrors the generated engine's statement boundary, so the
+  // two pipelines release the same temporaries at the same points (P6).
+  ::bucle::lower::ops::emit_stmt_arc_temp_releases(C_);
 }
 
 void LoweringInterpreter::dispatchExpr(const ::bucle::ast::BaseASTNode& node) {
