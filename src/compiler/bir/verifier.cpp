@@ -47,6 +47,18 @@ VerifyResult fail(const Function& function, const BasicBlock& block,
 } // namespace
 
 VerifyResult verify(const Module& module) {
+  // Callee signatures, for the direct-call arity check below. Only functions
+  // DEFINED here are recorded: a declaration-only entry (no blocks) is either an
+  // external runtime helper or a cross-module import stub, and an import stub's
+  // BIR signature does not carry the unit's parameter list — a PASCALLI
+  // `uses`-imported `add(a, b)` appears here declaring none. Checking those
+  // would reject correct programs, so the arity rule covers the local-definition
+  // case, which is the one a lowering defect can produce and the one BUCHAR/1-10
+  // crashed on.
+  std::unordered_map<std::string, const Function*> definedByName;
+  for (const Function& function : module.funcs)
+    if (!function.blocks.empty()) definedByName.emplace(function.name, &function);
+
   for (const Function& function : module.funcs) {
     std::unordered_map<ValueId, ValueInfo> values;
 
@@ -112,6 +124,29 @@ VerifyResult verify(const Module& module) {
               || size->second.type->kind != TypeKind::I)
             return fail(function, block, index,
                         "bulk-memory size must be a defined integer");
+        }
+
+        // A direct call must pass exactly as many arguments as its callee
+        // declares. Without this, a lowering defect that drops or duplicates an
+        // argument survives BIR verification and first surfaces as a crash in
+        // LLVM emission, with nothing pointing back at the producer (BUCHAR/1-11
+        // R3; BUCHAR/1-10 emitted `call i64 @take()` against a one-parameter
+        // callee this way). `params` holds the parameter types followed by the
+        // return type, so the declared count is one less than its size.
+        if (instruction.op == Op::Call && !instruction.callee.empty()) {
+          const auto callee = definedByName.find(instruction.callee);
+          if (callee != definedByName.end() && callee->second->type
+              && callee->second->type->kind == TypeKind::Function
+              && !callee->second->type->params.empty()) {
+            const std::size_t declared =
+                callee->second->type->params.size() - 1;
+            if (instruction.ops.size() != declared)
+              return fail(function, block, index,
+                          "call to '" + instruction.callee + "' passes "
+                            + std::to_string(instruction.ops.size())
+                            + " argument(s), but that function declares "
+                            + std::to_string(declared));
+          }
         }
 
         if (instruction.op == Op::SizeOf) {

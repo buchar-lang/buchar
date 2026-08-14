@@ -388,18 +388,63 @@ static ValueId copyin_arc_decl_value(Context& C,
                                      const ::bucle::ast::BaseASTNode* valNode,
                                      const ::bucle::sem::Type* semType,
                                      ValueId storeVal) {
+  // 1-11/R1: this declaration takes ownership of whatever it stores, so the
+  // value stops being a statement temporary. On the borrowed path the clone
+  // below is a fresh +1 that was never registered and this is a no-op; on the
+  // owned path it withdraws exactly the registration the producer made, which is
+  // what keeps the statement-boundary release from freeing the new owner's
+  // value.
+  C.consumeArcTemp(storeVal);
   if (storeVal == kNoValue || !semType) return storeVal;
   using K = ::bucle::sem::TypeKind;
   if ((semType->kind != K::String && semType->kind != K::List
-       && semType->kind != K::HashSet)
+       && semType->kind != K::HashSet && semType->kind != K::SparseArray
+       && semType->kind != K::SparseMatrix)
       || !arc_init_is_borrowed(C, valNode))
     return storeVal;
   if (semType->kind == K::String) return C.B.arc_retain(storeVal);
   auto* p = C.B.typePtr(C.B.typeI8());
   // S-5: a borrowed set/list source deep-clones so the new binding owns its copy.
-  const char* cloneFn = (semType->kind == K::HashSet) ? "buchar_set_clone"
-                                                      : "buchar_list_clone";
+  // 1-11/R2b: both sparse kinds join the same test. They previously cloned
+  // unconditionally at their two declaration sites, which moved no rvalue and so
+  // abandoned the constructor's +1 result — the whole 4-block sparse leak.
+  const char* cloneFn =
+      (semType->kind == K::HashSet)      ? "buchar_set_clone"
+    : (semType->kind == K::SparseArray)  ? "buchar_sparsearray_clone"
+    : (semType->kind == K::SparseMatrix) ? "buchar_sparsematrix_clone"
+                                         : "buchar_list_clone";
   return dynarray_rt_call(C, cloneFn, p, {p}, {storeVal});
+}
+
+// 1-11/R2a: lower an operand only if it is not already lowered.
+//
+// Both lowering engines dispatch an expression tree in POST ORDER
+// (`collect_post_order` in the generated engine and in the dynamic interpreter),
+// so when a constructor or member-call op runs, every operand subtree beneath it
+// has already been lowered and recorded in `C.val` / `C.addr`. Calling
+// `lowerExprCallback` on an operand again re-emits that whole subtree: the first
+// result is dropped on the floor, and any side effect inside it runs a second
+// time. That is a wrong answer, not only a leak — `list[int](g())` called `g`
+// twice — and for an ARC operand the discarded allocation is unreachable from
+// the moment it is made.
+//
+// The guard also keeps a caller that reaches an operand directly (without the
+// engine's walk) correct, because such an operand has no recorded value yet.
+static void lower_operand_once(Context& C,
+                               const ::bucle::ast::BaseASTNode* argN) {
+  if (!argN || !C.lowerExprCallback) return;
+  if (C.val.count(argN) || C.addr.count(argN)) return;
+  C.lowerExprCallback(argN);
+}
+
+// The same guard for an operand *sequence* (an index list, an argument list).
+// The sequence node itself never carries a value, so testing it would always
+// miss; each item is tested on its own instead.
+static void lower_operand_items_once(Context& C,
+                                     const ::bucle::ast::BaseASTNode* seqNode) {
+  if (!seqNode) return;
+  for (const auto* item : collect_sequence_items(seqNode))
+    lower_operand_once(C, item);
 }
 
 // Load the ARC-managed dynarray pointer (i8*) referenced by an object node.
@@ -477,6 +522,13 @@ static void lower_item(Context& C, const ::bucle::ast::BaseASTNode* item) {
   } else {
     if (C.lowerStmtCallback) C.lowerStmtCallback(item);
   }
+  // 1-11/R1: an EXPRESSION statement (`print(norm(a * v));`, `a.append(x);`)
+  // reaches the expression callback directly and so never passes through the
+  // engine's lowerStatement, where the statement-boundary release lives. This is
+  // that boundary for those items. For a statement item the release already ran
+  // inside lowerStatement and the list is empty, so this is a no-op rather than
+  // a second release.
+  ::bucle::lower::ops::emit_stmt_arc_temp_releases(C);
 }
 
 // Predeclare BIR stubs for symbols imported from this file's `import`ed
@@ -842,17 +894,8 @@ struct GlobalValueLowerer {
       auto it = C.val.find(d.valueNode);
       ValueId v = (it != C.val.end()) ? it->second : kNoValue;
       if (v != kNoValue) {
-        // Sparse clones unconditionally, exactly as its local declaration does:
-        // an owned rvalue is the only other producer and cloning one is a copy,
-        // whereas aliasing a borrowed one is a double free.
-        if (kind == K::SparseArray || kind == K::SparseMatrix) {
-          auto* p = C.B.typePtr(C.B.typeI8());
-          const char* cloneFn = kind == K::SparseArray
-                                    ? "buchar_sparsearray_clone"
-                                    : "buchar_sparsematrix_clone";
-          return dynarray_rt_call(C, cloneFn, p, {p}, {v});
-        }
-        // string retains, list/set deep-clone, and only when borrowed.
+        // string retains, list/set/sparse deep-clone, and only when borrowed;
+        // an owned rvalue moves (1-11/R2b).
         return copyin_arc_decl_value(C, d.valueNode, d.semTy, v);
       }
     }
@@ -1575,21 +1618,19 @@ void impl_buchar_lower_value_decl(
     C.slots[sym] = slot;
     C.B.store_null_hoisted(ptrTy, slot, &C.currentFn->blocks.front(),
                            C.allocaInsertIdx);
-    // An initializer deep-clones (DG-5-N: BUCHAR collections are value types).
-    // Aliasing would be a double free, since both slots are ARC-owning and both
-    // release at scope exit — so a missing clone here is not a lost copy, it is a
-    // corrupted heap.
+    // A BORROWED initializer deep-clones (DG-5-N: BUCHAR collections are value
+    // types). Aliasing one would be a double free, since both slots are
+    // ARC-owning and both release at scope exit — so a missing clone there is not
+    // a lost copy, it is a corrupted heap. An OWNED rvalue (the finalisation
+    // constructor, an operator result) moves instead: cloning it built a second
+    // copy and abandoned the first, which was the 4-block sparse leak (1-11/R2b).
     ValueId sp = kNoValue;
     const auto* spValNode = child_field(node, valueField);
     if (spValNode && C.lowerExprCallback) {
       C.lowerExprCallback(spValNode);
       auto vit = C.val.find(spValNode);
-      if (vit != C.val.end() && vit->second != kNoValue) {
-        const char* cloneFn =
-            semType->kind == ::bucle::sem::TypeKind::SparseArray
-                ? "buchar_sparsearray_clone" : "buchar_sparsematrix_clone";
-        sp = dynarray_rt_call(C, cloneFn, ptrTy, {ptrTy}, {vit->second});
-      }
+      if (vit != C.val.end() && vit->second != kNoValue)
+        sp = copyin_arc_decl_value(C, spValNode, semType, vit->second);
     }
     if (sp == kNoValue)
       sp = emit_sparse_default_alloc(C, semType, child_field(node, "TYPE"));
@@ -2381,7 +2422,7 @@ void impl_buchar_lower_tuple_literal(
           // Done locally (not via impl_copy_aggregate) because a StaticArray's
           // value type decays to a pointer, which the shared helper — relied on
           // by the pointer-based list model — must keep declining.
-          if (C.lowerExprCallback) C.lowerExprCallback(item);
+          lower_operand_once(C, item);
           ValueId srcAddr = kNoValue;
           auto ait = C.addr.find(item);
           if (ait != C.addr.end()) srcAddr = ait->second;
@@ -2396,10 +2437,10 @@ void impl_buchar_lower_tuple_literal(
         }
       } else if (is_inline_aggregate_elem(elemSemTy)) {
         // Inline record/tuple element: bulk aggregate copy from its address.
-        if (C.lowerExprCallback) C.lowerExprCallback(item);
+        lower_operand_once(C, item);
         ::bucle::lower::ops::impl_copy_aggregate(C, elemSemTy, fieldPtr, item);
       } else {
-        if (C.lowerExprCallback) C.lowerExprCallback(item);
+        lower_operand_once(C, item);
         auto vit = C.val.find(item);
         if (vit != C.val.end() && vit->second != kNoValue) {
           ::bucle::bir::Type* elemTy = sem_to_bir(C, elemSemTy);
@@ -2633,7 +2674,7 @@ void impl_buchar_lower_member_expr(
       const ::bucle::sem::Type* elemSemTy = fieldSemTy->params[0];
       ::bucle::bir::Type* elemTy = sem_to_bir(C, elemSemTy);
       const auto* bargs = child_field(node, "BRACKET_ARGS");
-      if (bargs && C.lowerExprCallback) C.lowerExprCallback(bargs);
+      lower_operand_items_once(C, bargs);
       auto idxItems = collect_sequence_items(bargs);
       if (idxItems.empty()) return;
       std::vector<ValueId> idxVals;
@@ -2686,7 +2727,7 @@ void impl_buchar_lower_member_expr(
     if (memberName == "dimensions" && !args.empty()) {
       ValueId viewAddr = buchar_view_addr(C, objNode);
       if (viewAddr == kNoValue) return;
-      if (C.lowerExprCallback) C.lowerExprCallback(args[0]);
+      lower_operand_once(C, args[0]);
       auto vit = C.val.find(args[0]);
       if (vit == C.val.end() || vit->second == kNoValue) return;
       // shape[i] with a runtime axis index: GEP into the inline shape vector.
@@ -2722,7 +2763,7 @@ void impl_buchar_lower_member_expr(
       return;
     }
     if (memberName == "dimensions" && !args.empty()) {
-      if (C.lowerExprCallback) C.lowerExprCallback(args[0]);
+      lower_operand_once(C, args[0]);
       auto vit = C.val.find(args[0]);
       if (vit == C.val.end() || vit->second == kNoValue) return;
       C.val[&node] = dynarray_rt_call(
@@ -2739,14 +2780,14 @@ void impl_buchar_lower_member_expr(
     if (memberName == "update" && !isCoo && args.size() == 3) {
       ValueId iv = kNoValue, jv = kNoValue;
       for (int k = 0; k < 2; ++k) {
-        if (C.lowerExprCallback) C.lowerExprCallback(args[k]);
+        lower_operand_once(C, args[k]);
         auto vit = C.val.find(args[k]);
         if (vit == C.val.end() || vit->second == kNoValue) return;
         (k == 0 ? iv : jv) = vit->second;
       }
       const ::bucle::sem::Type* elemSemTy =
           arrTy->params.empty() ? nullptr : arrTy->params[0];
-      if (C.lowerExprCallback) C.lowerExprCallback(args[2]);
+      lower_operand_once(C, args[2]);
       auto vvit = C.val.find(args[2]);
       if (vvit == C.val.end() || vvit->second == kNoValue) return;
       ::bucle::bir::Type* elemBir =
@@ -2768,7 +2809,7 @@ void impl_buchar_lower_member_expr(
                                            &C.currentFn->blocks.front(),
                                            C.allocaInsertIdx);
       for (long long i = 0; i < rank; ++i) {
-        if (C.lowerExprCallback) C.lowerExprCallback(args[i]);
+        lower_operand_once(C, args[i]);
         auto vit = C.val.find(args[i]);
         if (vit == C.val.end() || vit->second == kNoValue) return;
         ValueId slotp = C.B.gep(i64Ty, idx, C.B.const_i64(i));
@@ -2777,7 +2818,7 @@ void impl_buchar_lower_member_expr(
       const ::bucle::sem::Type* elemSemTy =
           arrTy->params.empty() ? nullptr : arrTy->params[0];
       const auto* valNode = args[static_cast<std::size_t>(rank)];
-      if (C.lowerExprCallback) C.lowerExprCallback(valNode);
+      lower_operand_once(C, valNode);
       auto vvit = C.val.find(valNode);
       if (vvit == C.val.end() || vvit->second == kNoValue) return;
       ::bucle::bir::Type* elemBir =
@@ -2809,7 +2850,7 @@ void impl_buchar_lower_member_expr(
       return;
     }
     if (memberName == "dimensions" && !args.empty()) {
-      if (C.lowerExprCallback) C.lowerExprCallback(args[0]);
+      lower_operand_once(C, args[0]);
       auto vit = C.val.find(args[0]);
       if (vit == C.val.end() || vit->second == kNoValue) return;
       C.val[&node] = dynarray_rt_call(C, "buchar_dynarray_dimension", i64Ty,
@@ -2826,7 +2867,7 @@ void impl_buchar_lower_member_expr(
                                              &C.currentFn->blocks.front(),
                                              C.allocaInsertIdx);
       for (long long i = 0; i < rank; ++i) {
-        if (C.lowerExprCallback) C.lowerExprCallback(args[i]);
+        lower_operand_once(C, args[i]);
         auto vit = C.val.find(args[i]);
         if (vit == C.val.end() || vit->second == kNoValue) return;
         ValueId slotp = C.B.gep(i64Ty, sizes, C.B.const_i64(i));
@@ -2868,7 +2909,7 @@ void impl_buchar_lower_member_expr(
     //   • record/tuple — impl_copy_aggregate bulk copy;
     //   • scalar — SSA store.
     auto elemArgToPtr = [&](const ::bucle::ast::BaseASTNode* argN) -> ValueId {
-      if (C.lowerExprCallback) C.lowerExprCallback(argN);
+      lower_operand_once(C, argN);
       ValueId tmp = C.B.alloca_ty_hoisted(elemInlineBir,
                                           &C.currentFn->blocks.front(),
                                           C.allocaInsertIdx);
@@ -2901,7 +2942,7 @@ void impl_buchar_lower_member_expr(
     };
     // Lower an integer-valued argument to its i64 SSA value.
     auto intArg = [&](const ::bucle::ast::BaseASTNode* argN) -> ValueId {
-      if (C.lowerExprCallback) C.lowerExprCallback(argN);
+      lower_operand_once(C, argN);
       auto vit = C.val.find(argN);
       return (vit != C.val.end()) ? vit->second : kNoValue;
     };
@@ -3337,7 +3378,7 @@ static void impl_buchar_lower_record_construct(
                 // so move (memcpy); copy-in its ARC leaves via the per-type witness
                 // only for a borrowed arg (identifier/field/subscript), so a whole
                 // record copy still deep-clones recursively.
-                if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
+                lower_operand_once(C, valueNode);
                 ValueId srcAddr = kNoValue;
                 auto ait = C.addr.find(valueNode);
                 if (ait != C.addr.end()) srcAddr = ait->second;
@@ -3350,7 +3391,7 @@ static void impl_buchar_lower_record_construct(
                         aggregate_arc_op(C, fieldPtr, fSemTy, /*copy-in=*/0);
                 }
             } else {
-                if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
+                lower_operand_once(C, valueNode);
                 auto vit = C.val.find(valueNode);
                 if (vit != C.val.end() && vit->second != kNoValue) {
                     ::bucle::bir::Type* fieldBirTy = sem_to_bir(C, fSemTy);
@@ -4993,6 +5034,11 @@ static ValueId construct_dynarray_value(Context& C,
   }
   ValueId arr = ::bucle::lower::ops::impl_dynarray_value_from_init(
       C, semType, valNode, kNoValue, buchar_dynarray_fns(), extentsPtr);
+  // 1-11/R1: the declaration owns what it stores. When the initializer was an
+  // owned rvalue the core helper moves it, so `arr` is the very value a linalg
+  // producer registered; withdraw it. When the helper cloned a borrowed source,
+  // `arr` is fresh and unregistered and this does nothing.
+  C.consumeArcTemp(arr);
   const ::bucle::sem::Type* elemSemTy =
       semType && !semType->params.empty() ? semType->params[0] : nullptr;
   const long long elemKind = elem_arc_kind(elemSemTy);
@@ -5089,7 +5135,7 @@ static void append_list_elements(
   auto* voidTy = C.B.typeVoid();
   for (const auto* argN : elems) {
     if (!argN) continue;
-    if (C.lowerExprCallback) C.lowerExprCallback(argN);
+    lower_operand_once(C, argN);
     ValueId tmp = C.B.alloca_ty_hoisted(elemInlineBir,
                                         &C.currentFn->blocks.front(),
                                         C.allocaInsertIdx);
@@ -5589,7 +5635,7 @@ static ValueId emit_set_elem_to_ptr(Context& C, const ::bucle::sem::Type* elemSe
                                     const ::bucle::ast::BaseASTNode* argN) {
   ::bucle::bir::Type* elemInlineBir =
       elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeI8();
-  if (C.lowerExprCallback) C.lowerExprCallback(argN);
+  lower_operand_once(C, argN);
   ValueId tmp = C.B.alloca_ty_hoisted(elemInlineBir,
                                       &C.currentFn->blocks.front(),
                                       C.allocaInsertIdx);
@@ -6097,7 +6143,7 @@ void impl_buchar_lower_subscript(
     auto* i64Ty = C.B.typeI64();
     ValueId m = load_dynarray_ptr(C, objNode);
     if (m == kNoValue) return;
-    C.lowerExprCallback(idxNode);
+    lower_operand_items_once(C, idxNode);
     auto idxItems = collect_sequence_items(idxNode);
     if (idxItems.size() != 2) return;
     ValueId iv[2];
@@ -6125,7 +6171,7 @@ void impl_buchar_lower_subscript(
     ::bucle::bir::Type* elemBir = sem_to_bir(C, elemSemTy);
     ValueId viewAddr = buchar_view_addr(C, objNode);
     if (viewAddr == kNoValue) return;
-    if (C.lowerExprCallback) C.lowerExprCallback(idxNode);
+    lower_operand_items_once(C, idxNode);
     auto idxItems = collect_sequence_items(idxNode);
     const long long rank = buchar_view_rank(objSemTy);
     if (static_cast<long long>(idxItems.size()) != rank) return;
@@ -6155,7 +6201,7 @@ void impl_buchar_lower_subscript(
     ::bucle::bir::Type* elemBir = sem_to_bir(C, elemSemTy);
     ValueId arr = load_dynarray_ptr(C, objNode);
     if (arr == kNoValue) return;
-    if (C.lowerExprCallback) C.lowerExprCallback(idxNode);
+    lower_operand_items_once(C, idxNode);
     auto idxItems = collect_sequence_items(idxNode);
     if (idxItems.empty() || idxItems.size() > 4) return;
     std::vector<ValueId> callArgs;
@@ -6191,7 +6237,7 @@ void impl_buchar_lower_subscript(
     ::bucle::bir::Type* elemBir = sem_to_bir(C, elemSemTy);
     ValueId lst = load_dynarray_ptr(C, objNode);
     if (lst == kNoValue) return;
-    if (C.lowerExprCallback) C.lowerExprCallback(idxNode);
+    lower_operand_items_once(C, idxNode);
     auto idxItems = collect_sequence_items(idxNode);
     if (idxItems.size() != 1) return;
     auto iit = C.val.find(idxItems[0]);
@@ -6240,9 +6286,11 @@ void impl_buchar_lower_subscript(
   if (basePtr == kNoValue) return;
 
   // Lower indices — idxNode is a SequenceItemASTNode chain whose ITEM children
-  // are the actual index expressions. lowerExprCallback processes all sub-nodes
-  // in postorder, leaving each ITEM expression's value in C.val.
-  C.lowerExprCallback(idxNode);
+  // are the actual index expressions. The engine's postorder walk has normally
+  // lowered them already (as it has the object above), so each ITEM is lowered
+  // only if it is not: re-lowering re-emitted the index expression and ran its
+  // side effects a second time — `arr[g()]` called `g` twice (1-11/R2a).
+  lower_operand_items_once(C, idxNode);
 
   // Collect per-dimension index values from the ITEM children.
   auto idxItems = collect_sequence_items(idxNode);

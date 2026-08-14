@@ -2106,6 +2106,73 @@ LA1 no `csr`/`coo`/sparse vocabulary may enter `include/bucle/` or
 `registerLanguageRuntime`, with every op classified Tier B or Tier C before any
 code is written.
 
+### DG-1-J (RESOLVED 2026-08-14 as option (a), sequenced behind the move fix) - ownership of an ARC rvalue that no symbol names
+
+**Decision.** How an ARC-owning value that is never bound to a symbol acquires an
+owner. Raised by BUCHAR/1-11 after measurement showed the phase's original
+three-bullet model no longer described the compiler.
+
+**What measurement changed.** Every row below was run with `--heaptrc` against
+the build at `8a3bcc2e`, not read from the earlier record.
+
+The phase specification's second bullet — *a `list[T]` function local leaks,
+independently of nesting* — **does not reproduce**. `list[int]` is clean at top
+level and inside a `def`, in both the constructor and the bracket form; 5-22's
+block-granular scope release closed it. What still leaks is `list[string]`, and
+only when the element source is a literal: `list[string](s)` from a variable is
+clean, `list[string]("x")` leaks 4 blocks. The bullet was measuring the element
+source, not the local.
+
+The sparse leak recorded against 5-8b as *ARC temporaries* is not a temporary at
+all. A `sparsematrix` bound to a `var` or a `let`, global or local, leaks its 4
+blocks, because both declaration paths clone the initializer unconditionally
+instead of consulting `arc_init_is_borrowed` as `string`, `list` and `set` do:
+
+```text
+%21 = call ptr @buchar_sparsematrix_finalize(...)   ; +1, owns 4 blocks
+%22 = call ptr @buchar_sparsematrix_clone(ptr %21)  ; a second +1
+store ptr %22, ptr @a                                ; %21 abandoned
+```
+
+`%22` is released correctly at scope exit. `%21` is the whole leak. A
+`sparsearray` on its own is clean, which is what isolates the clone as the cause.
+
+What is genuinely unowned is narrower, and sharper than the earlier record
+implied: `var r: vector[float,2] = a * v;` is **clean**, while
+`print(norm(a * v))` leaks 3 blocks. The linear-algebra operators are not the
+defect; expression position is. The release walk is symbol-keyed —
+`release_scope_slots` iterates `LoweringContext::slots`, a `Symbol* -> ValueId`
+map — so a value no symbol names is not a candidate that some filter rejects. It
+was never reachable.
+
+- **(a, chosen) A statement-scoped temporary registry.** Lowering records each
+  ARC rvalue it creates that no declaration consumes, and releases the survivors
+  at the end of the enclosing statement. Ownership transfer is an explicit
+  consume at the sites that already exist — declaration store, list append,
+  return, argument copy-in, field store — so the set to audit is enumerable
+  rather than open-ended. Needs no semantic pass and no new context in `sem`.
+- **(b) A semantic ownership classification.** A pass marks every expression node
+  owned or borrowed in `sem::Context`, and lowering releases where semantics
+  says. More principled, and reusable by any language on the substrate, but it is
+  a bridge pass bound by P1 and P2, and it makes a leak fix into a pipeline
+  change.
+- **(c) Fix only the clones and defer the rest.** Removes the entire sparse leak
+  and the list-element leak with no new concept, but leaves
+  `print(norm(A * v))` and `take(list[int](1, 2, 3))` leaking — the surface
+  numerical code reaches first.
+
+Resolution: **(a)**, with the move-versus-clone fix landing first. Sequencing
+matters and is not merely staging: an rvalue that is moved into its binding
+stops being a temporary, so fixing the clones shrinks the set the registry has
+to track before the registry is written. Doing (a) first would build the
+mechanism against a population the second fix then reduces.
+
+The invariant the registry must hold is stateable: *at the end of a statement,
+every ARC value produced within it is either owned by a symbol, owned by a
+container, returned, or released.* An unregistered producer leaks, exactly as
+today; a missing consume double-frees, which is the new failure mode the
+sequencing is designed to keep small.
+
 ## Domain renumbering (2026-07-07)
 
 Planned phases were regrouped by domain; phases already committed keep their

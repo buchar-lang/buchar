@@ -46,7 +46,12 @@
       "Bash(rg -n \"BuiltinKind::Sqrt\" languages/buchar/sem/src/*.cpp src/compiler/sem/*.cpp)",
       "Bash(local/playground/buchar/out/probe_sig.exe)",
       "Bash(local/playground/buchar/out/probe_cg.exe)",
-      "Bash(local/playground/buchar/out/t_solvers.exe)"
+      "Bash(local/playground/buchar/out/t_solvers.exe)",
+      "Bash(bash local/playground/buchar/1-11/run.sh)",
+      "Bash(cmake --preset \"clang-cl-release \\(buchar/stable\\)\")",
+      "Bash(cd \"e:/Pavel/Sandbox/buchar-claude\" && sed -n '1,10p' docs/done.md && echo \"=== codes in use ===\" && sed -n '/Codes in use/,/^$/p' docs/references/development/phase_index.md | head -20)",
+      "Bash(grep -n \"^| \\\\`1-1\" docs/references/development/phase_index.md)",
+      "Bash(grep -n \"^\\\\*\\\\*Commit:\\\\*\\\\* pending\\\\|^\\\\*\\\\*Commit:\\\\*\\\\* \\\\`pending\" docs/done.md)"
     ],
     "deny": [
       "Bash(git push *)",
@@ -63,6 +68,9 @@
       "Bash(git reset *)",
       "Write(**)",
       "Edit(**)"
+    ],
+    "additionalDirectories": [
+      "e:\\Pavel\\Sandbox\\buchar-claude\\docs\\references\\development"
     ]
   },
   "defaultMode": "default"

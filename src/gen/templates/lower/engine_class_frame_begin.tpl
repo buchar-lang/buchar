@@ -20,5 +20,8 @@ public:
       if (!node_type_matches(*stmt,"LabelEntryPointASTNode")) return;
     }
     dispatchStmt(*stmt);
+    // BUCHAR/1-11 R1: an ARC value produced by this statement that no symbol
+    // owns is released here. No-op unless the language lowering registered one.
+    ::bucle::lower::ops::emit_stmt_arc_temp_releases(C_);
   }
 
