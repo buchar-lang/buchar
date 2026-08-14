@@ -4866,6 +4866,32 @@ static const ::bucle::ast::assembler::Instr g_code_mul_op_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::ast::assembler::Instr g_code_mul_op_4[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "BinaryOpASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "op",
+  { ::bucle::ast::assembler::ValueKind::Literal, "><", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
 struct _Node_mul_op {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -4887,7 +4913,8 @@ static const _Node_mul_op g_nodes_mul_op[] = {
   { 1, 2002, -1, 1, g_code_mul_op_0, (int)(sizeof(g_code_mul_op_0)/sizeof(g_code_mul_op_0[0])), -1, "'*'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2049, -1, 2, g_code_mul_op_1, (int)(sizeof(g_code_mul_op_1)/sizeof(g_code_mul_op_1[0])), -1, "'//'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2003, -1, 3, g_code_mul_op_2, (int)(sizeof(g_code_mul_op_2)/sizeof(g_code_mul_op_2[0])), -1, "'/'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2007, -1, -1, g_code_mul_op_3, (int)(sizeof(g_code_mul_op_3)/sizeof(g_code_mul_op_3[0])), -1, "'%'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2007, -1, 4, g_code_mul_op_3, (int)(sizeof(g_code_mul_op_3)/sizeof(g_code_mul_op_3[0])), -1, "'%'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2050, -1, -1, g_code_mul_op_4, (int)(sizeof(g_code_mul_op_4)/sizeof(g_code_mul_op_4[0])), -1, "'><'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_mul_op() {
@@ -5595,7 +5622,7 @@ struct _Node_and_expr {
 };
 static const _Node_and_expr g_nodes_and_expr[] = {
   { 2, 0, 1, -1, nullptr, 0, 70, "<additive_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2050, 2, 3, g_code_and_expr_1, (int)(sizeof(g_code_and_expr_1)/sizeof(g_code_and_expr_1[0])), -1, "'and'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2051, 2, 3, g_code_and_expr_1, (int)(sizeof(g_code_and_expr_1)/sizeof(g_code_and_expr_1[0])), -1, "'and'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 1, -1, g_code_and_expr_2, (int)(sizeof(g_code_and_expr_2)/sizeof(g_code_and_expr_2[0])), 70, "<additive_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -5792,7 +5819,7 @@ struct _Node_or_expr {
 };
 static const _Node_or_expr g_nodes_or_expr[] = {
   { 2, 0, 1, -1, nullptr, 0, 21, "<and_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2051, 2, 3, g_code_or_expr_1, (int)(sizeof(g_code_or_expr_1)/sizeof(g_code_or_expr_1[0])), -1, "'or'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2052, 2, 3, g_code_or_expr_1, (int)(sizeof(g_code_or_expr_1)/sizeof(g_code_or_expr_1[0])), -1, "'or'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 1, -1, g_code_or_expr_2, (int)(sizeof(g_code_or_expr_2)/sizeof(g_code_or_expr_2[0])), 21, "<and_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -6068,12 +6095,12 @@ struct _Node_cmp_op {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_cmp_op g_nodes_cmp_op[] = {
-  { 1, 2052, -1, 1, g_code_cmp_op_0, (int)(sizeof(g_code_cmp_op_0)/sizeof(g_code_cmp_op_0[0])), -1, "'=='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2053, -1, 2, g_code_cmp_op_1, (int)(sizeof(g_code_cmp_op_1)/sizeof(g_code_cmp_op_1[0])), -1, "'!='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2054, -1, 3, g_code_cmp_op_2, (int)(sizeof(g_code_cmp_op_2)/sizeof(g_code_cmp_op_2[0])), -1, "'<'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2055, -1, 4, g_code_cmp_op_3, (int)(sizeof(g_code_cmp_op_3)/sizeof(g_code_cmp_op_3[0])), -1, "'>'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2056, -1, 5, g_code_cmp_op_4, (int)(sizeof(g_code_cmp_op_4)/sizeof(g_code_cmp_op_4[0])), -1, "'<='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2057, -1, -1, g_code_cmp_op_5, (int)(sizeof(g_code_cmp_op_5)/sizeof(g_code_cmp_op_5[0])), -1, "'>='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2053, -1, 1, g_code_cmp_op_0, (int)(sizeof(g_code_cmp_op_0)/sizeof(g_code_cmp_op_0[0])), -1, "'=='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2054, -1, 2, g_code_cmp_op_1, (int)(sizeof(g_code_cmp_op_1)/sizeof(g_code_cmp_op_1[0])), -1, "'!='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2055, -1, 3, g_code_cmp_op_2, (int)(sizeof(g_code_cmp_op_2)/sizeof(g_code_cmp_op_2[0])), -1, "'<'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2056, -1, 4, g_code_cmp_op_3, (int)(sizeof(g_code_cmp_op_3)/sizeof(g_code_cmp_op_3[0])), -1, "'>'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2057, -1, 5, g_code_cmp_op_4, (int)(sizeof(g_code_cmp_op_4)/sizeof(g_code_cmp_op_4[0])), -1, "'<='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2058, -1, -1, g_code_cmp_op_5, (int)(sizeof(g_code_cmp_op_5)/sizeof(g_code_cmp_op_5[0])), -1, "'>='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_cmp_op() {

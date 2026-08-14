@@ -2071,10 +2071,48 @@ Dimensions then propagate through the ordinary quantity algebra —
 `dim(A * x) = dim(A) · dim(x)` and `dim(linsolve(A, b)) = dim(b) / dim(A)` — so
 a dimensionally inconsistent linear system is a compile error.
 
-`*` is the algebraic product: `A * v` is matrix-vector, `A * B` matrix-matrix,
-`s * v` scaling. `+` and `-` are elementwise. `v * w` and `A / B` are rejected,
-because each names more than one product; write `dot(a, b)`, `outer(a, b)`,
-`hadamard(a, b)` or `linsolve(A, b)`.
+`*` is contraction, uniformly: contract the last axis of the left operand with
+the first axis of the right, and the result rank is what is left over.
+
+```buchar
+u * v      # rank 1 . rank 1 -> scalar   (inner product)
+A * v      # rank 2 . rank 1 -> vector   (matvec / SpMV)
+v * A      # rank 1 . rank 2 -> vector
+A * B      # rank 2 . rank 2 -> matrix   (matmul)
+s * v      # scalar operand scales instead of contracting
+```
+
+One rule covers every rank combination, so `*` is never ambiguous with itself.
+That is the difference from NumPy, whose `*` is elementwise while `@` is the
+product. MATLAB and Julia separate the two vector products with a transpose
+(`u'*v` versus `u*v'`), which BUCHAR structurally cannot do: a rank-1
+`vector[T, n]` carries no row/column orientation. The outer product therefore
+gets a spelling of its own.
+
+`><` is the outer product of two rank-1 vectors, giving a matrix:
+
+```buchar
+let d: matrix[float, 3, 2] = a >< b;    # a : vector[float, 3]
+                                        # b : vector[float, 2]
+```
+
+**`><` has multiplicative precedence and is left associative.** That is a
+language contract, not a parser accident: `a >< b * c` is `(a >< b) * c`, a dyad
+contracted against a vector, and the expression has no obvious reading
+otherwise. `><` and not `<>`, which is also free here — PASCALLI spells
+not-equal `<>`, and a false friend across two languages in one repository is
+worse than an unfamiliar token.
+
+`><` is sugar. `outer(a, b)` remains valid and is the fallback if the token is
+ever withdrawn. Both are dense-only and decline a sparse operand by name.
+
+`+` and `-` are elementwise. `A / B` is rejected, because division names more
+than one operation; write `linsolve(A, b)`. The elementwise product is
+`hadamard(a, b)`, spelled as a function because `.*` is a lexing hazard where
+`.` terminates a block. `A ^ n` is not implemented yet and says so.
+
+Dimensions follow the same scalar quantity algebra in every arm:
+`dim(a >< b) = dim(a) · dim(b)`, exactly as for `*`.
 
 Structure is immutable once finalised: `A[i, j]` reads and `A.update(i, j, v)`
 rewrites an existing nonzero, but `A[i, j] = v` is a compile error naming

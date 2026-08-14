@@ -1,0 +1,19 @@
+var v: vector[float, 3];
+var u: vector[float, 2];
+var c: vector[float, 2];
+v[0] = 1.; v[1] = 2.; v[2] = 3.;
+u[0] = 4.; u[1] = 5.;
+c[0] = 1.; c[1] = 2.;
+
+# `><` has multiplicative precedence and is left associative, so this is
+# `(v >< u) * c` — a dyad contracted against a vector, not `v >< (u * c)`,
+# which would be a vector against the scalar inner product `u * c`.
+var p: vector[float, 3] = v >< u * c;
+print(p[0]);
+print(p[1]);
+print(p[2]);
+
+# The parenthesised reading is the one the grammar does NOT take, spelled out
+# so the two are visibly different values.
+var q: matrix[float, 3, 2] = (v >< u);
+print(q[1,1]);

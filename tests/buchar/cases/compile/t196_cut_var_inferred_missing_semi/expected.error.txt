@@ -3,5 +3,5 @@ Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Com
 <repo>\tests\buchar\cases\compile\t196_cut_var_inferred_missing_semi\main.bu:4:1: error: Unexpected token. Expected <stmt>, got '::'. While matching rule: top_decl.
 ::
 ^~
-  got token: id=2063, lexeme='::'
+  got token: id=2064, lexeme='::'
 Failed to parse: <repo>\tests\buchar\cases\compile\t196_cut_var_inferred_missing_semi\main.bu

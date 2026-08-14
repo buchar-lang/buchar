@@ -3229,7 +3229,6 @@ void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s) {
 
     const bool lColl = buchar_is_linalg_collection(lTy);
     const bool rColl = buchar_is_linalg_collection(rTy);
-    if (!lColl && !rColl) return;  // no collection operand — not our node
 
     std::string op;
     s.currentNode->getFieldStr("op", op);
@@ -3240,6 +3239,20 @@ void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s) {
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode, msg);
         s.sem.resolvedType[s.currentNode] = errTy;
     };
+
+    // BUCHAR/5-25: `><` exists only here, so a scalar pair has to be reported
+    // here too. `binaryOperatorTyping` has no `><` row, and a table miss sets
+    // the `error` type without a diagnostic, which would leave `1 >< 2` silently
+    // ill-typed — SG1 requires a positioned message before lowering. Checked
+    // ahead of the collection gate, which returns early precisely in this case.
+    if (op == "><" && !lColl && !rColl) {
+        fail("'><' is the outer product of two vectors - "
+             + buchar_linalg_what(lTy) + " and " + buchar_linalg_what(rTy)
+             + " are not vectors");
+        return;
+    }
+
+    if (!lColl && !rColl) return;  // no collection operand — not our node
 
     // Element admissibility first, so every later arm can assume a scalar element.
     const ::bucle::sem::Type* lElem = lColl ? buchar_linalg_elem(lTy) : lTy;
@@ -3260,6 +3273,40 @@ void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s) {
         || (!rColl && !buchar_is_linalg_scalar(rTy))) {
         fail("no operator '" + op + "' between "
              + buchar_linalg_what(lTy) + " and " + buchar_linalg_what(rTy));
+        return;
+    }
+
+    // ── BUCHAR/5-25: `><` is the outer product, sugar over `outer(a, b)` ─────
+    //
+    // Rank 1 with rank 1, and nothing contracts, so both lengths survive as the
+    // result's extents and no conformance rule applies. The type rule is
+    // deliberately the one hook_buchar_linalg_call_type gives `outer(a, b)`:
+    // the operator is sugar, and the builtin stays the fallback if the token is
+    // ever withdrawn.
+    //
+    // Placed ahead of the storage-class gate below rather than beside the `*`
+    // arm, because that gate would answer `A >< v` with "convert one to the
+    // other's storage first" - true of `*`, but beside the point here, where the
+    // operand is the wrong *rank* whatever its storage.
+    if (op == "><") {
+        const bool lSp = lColl && lTy->kind == ::bucle::sem::TypeKind::SparseMatrix;
+        const bool rSp = rColl && rTy->kind == ::bucle::sem::TypeKind::SparseMatrix;
+        if (lSp || rSp) {
+            fail("'><' does not accept a sparse matrix - it builds a dense "
+                 "matrix out of two dense vectors");
+            return;
+        }
+        if (!lColl || !rColl || lTy->dynArrayRank != 1 || rTy->dynArrayRank != 1) {
+            fail("'><' is the outer product of two vectors - "
+                 + buchar_linalg_what(lTy) + " and " + buchar_linalg_what(rTy)
+                 + " are not both vectors");
+            return;
+        }
+        const DimVector dim = dimMul(buchar_linalg_dim(lElem),
+                                     buchar_linalg_dim(rElem));
+        s.sem.resolvedType[s.currentNode] = ensureDynArrayType(
+            s.sem, buchar_linalg_result_elem(s.sem, lElem, rElem, dim),
+            {buchar_linalg_extent(lTy, 0), buchar_linalg_extent(rTy, 0)});
         return;
     }
 

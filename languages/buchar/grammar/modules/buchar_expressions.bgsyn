@@ -17,7 +17,7 @@
 //   <or_expr>       — logical or
 //   <and_expr>      — logical and
 //   <additive_expr> — + -
-//   <term_expr>     — * / %
+//   <term_expr>     — * / % ><
 //   <power_expr>    — ^ (left-associative)
 //   <unary_expr>    — unary - + not
 //   <primary_expr>  — literals, identifier (+optional call), (expr), sym_op
@@ -667,7 +667,19 @@
     ]*
     ;
 
-// ── Multiplicative: * / % ────────────────────────────────────────────────────
+// ── Multiplicative: * / % >< ─────────────────────────────────────────────────
+//
+// BUCHAR/5-25: `><` is the outer product of two rank-1 vectors. It sits here,
+// with `*`, deliberately: multiplicative precedence and left associativity are
+// a language contract rather than a shape the grammar happened to take, because
+// `a >< b * c` has no obvious reading otherwise. Belonging to <mul_op> makes it
+// `(a >< b) * c`, the contraction of a dyad against a vector.
+//
+// `><` and not `<>`: `<>` is free in BUCHAR (the comparison set is
+// `== != < > <= >=`), but PASCALLI spells not-equal `<>`, and a false friend
+// across two languages in one repository is worse than an unfamiliar token.
+// Lexing is unambiguous — adjacent `>` `<` is never otherwise valid, and type
+// parameters use `[ ]`, so there is no generic-bracket hazard.
 
 <mul_op> =
     '*'  : { CREATE RA BinaryOpASTNode; SETA op '*';  PUSH RA }
@@ -677,6 +689,8 @@
     '/'  : { CREATE RA BinaryOpASTNode; SETA op '/';  PUSH RA }
     ,
     '%'  : { CREATE RA BinaryOpASTNode; SETA op '%';  PUSH RA }
+    ,
+    '><' : { CREATE RA BinaryOpASTNode; SETA op '><'; PUSH RA }
     ;
 
 <term_expr> =

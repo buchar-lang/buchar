@@ -629,6 +629,86 @@ let remainder := a % b;
 let power := a ^ 2;
 ```
 
+### Linear algebra
+
+```buchar
+var v: vector[float, 3] = [1., 2., 3.];
+var w: vector[float, 3] = [4., 5., 6.];
+var a: matrix[float, 2, 3] = [1., 2., 3., 4., 5., 6.];
+var b: matrix[float, 3, 2] = [1., 0., 0., 1., 1., 1.];
+
+let inner := v * w;                       # 32 — two vectors give a scalar
+var mv: vector[float, 2] = a * v;         # [14, 32]
+var vm: vector[float, 2] = v * b;         # [4, 5]
+var mm: matrix[float, 2, 2] = a * b;      # [4, 5, 10, 11]
+var scaled: vector[float, 3] = 2. * v;    # [2, 4, 6]
+var halved: vector[float, 3] = v / 2.;    # [0.5, 1, 1.5]
+var summed: vector[float, 3] = v + w;     # [5, 7, 9]
+var diffed: vector[float, 3] = w - v;     # [3, 3, 3]
+```
+
+`*` contracts the last axis of the left operand with the first axis of the
+right, so one rule covers every rank; a scalar operand scales instead. `+` and
+`-` are elementwise.
+
+`><` is the outer product of two vectors. It has multiplicative precedence and
+is left associative:
+
+```buchar
+var dyad: matrix[float, 3, 3] = v >< w;   # [4, 5, 6, 8, 10, 12, 12, 15, 18]
+print(dyad[1, 2]);                        # 12
+var chain: vector[float, 3] = v >< w * v; # (v >< w) * v
+print(chain[0]);                          # 32
+print(chain[2]);                          # 96
+```
+
+```buchar
+var q: matrix[float, 2, 2] = a / b;    # error: '/' between two collections is not defined
+var p: matrix[float, 2, 2] = a ^ 2;    # error: matrix power 'matrix ^ n' is not implemented yet
+var o: matrix[float, 3, 3] = v >< a;   # error: '><' is the outer product of two vectors
+var c: vector[float, 3] = b * v;       # error: cannot multiply: the contracted axis is 2 on the left but 3 on the right
+var s: vector[float, 3] = v + mv;      # error: cannot add/subtract: axis 0 has extent 3 on the left and 2 on the right
+```
+
+Dimensions propagate through the ordinary quantity algebra: an outer product's
+element dimension is the product of its operands', exactly as for `*`.
+
+```buchar
+basedim SI = meter kilogram second;
+dim force = kilogram * meter / second^2;
+dim work = kilogram * meter^2 / second^2;
+
+using SI:
+    var d: vector[meter, 2] = [3., 4.];
+    var f: vector[force, 2] = [10., 20.];
+    let effort: work = d * f;                # 110 [work]
+    var couple: matrix[work, 2, 2] = d >< f;
+    print(couple[0, 1]);                     # 60 [work]
+::
+```
+
+A sparse matrix carries `+`, `-` and `*`; a sparse pair stays sparse, and a
+sparse matrix times a dense vector is dense. Storage classes are never mixed:
+
+```buchar
+var k: sparsearray[float, 3, 3];
+k.add(0, 0, 2.); k.add(1, 1, 3.); k.add(2, 2, 4.);
+let s: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](k);
+let t: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](k);
+var u: vector[float, 3] = [1., 1., 1.];
+var m: matrix[float, 3, 3] = [1., 0., 0., 0., 1., 0., 0., 0., 1.];
+
+let total: sparsematrix[float, 3, 3] = s + t;
+print(total[0, 0]);                       # 4
+let joined: sparsematrix[float, 3, 3] = s * t;
+print(joined[1, 1]);                      # 9
+let bigger: sparsematrix[float, 3, 3] = 2. * s;
+print(bigger[2, 2]);                      # 8
+var y: vector[float, 3] = s * u;
+print(y[1]);                              # 3
+var mixed: matrix[float, 3, 3] = s + m;   # error: cannot combine a sparse matrix and a matrix directly
+```
+
 ### Unary and boolean
 
 ```buchar
@@ -723,6 +803,27 @@ let safe := expm1(1.e-13) + log1p(1.e-13);
 `pi` and `e` are values, not callable functions. `expm1(x)` is `exp(x) - 1` and
 `log1p(x)` is `ln(1 + x)`, computed without forming the difference or sum that
 would cost the answer its digits near zero; `@simplify` rewrites into them.
+
+### Vector and matrix functions
+
+```buchar
+var v: vector[float, 3] = [1., 2., 3.];
+var w: vector[float, 3] = [4., 5., 6.];
+var a: matrix[float, 2, 3] = [1., 2., 3., 4., 5., 6.];
+
+let d := dot(v, w);                         # 32 — the same value as v * w
+let n := norm(v);                           # 3.74166
+var o: matrix[float, 3, 3] = outer(v, w);   # the same matrix as v >< w
+var h: vector[float, 3] = hadamard(v, w);   # [4, 10, 18] — elementwise
+var t: matrix[float, 3, 2] = transpose(a);  # [1, 4, 2, 5, 3, 6]
+axpy(10., v, w);                            # w = w + 10. * v, in place
+print(w[0]);                                # 14
+```
+
+- Every one of them takes dense vectors or matrices; a sparse argument is
+  rejected by name.
+- `norm(v)` is `float`, or the element's own dimension for a dimensioned vector.
+- `dot`, `outer` and `hadamard` need two vectors, `transpose` a matrix.
 
 ### String operations
 
