@@ -113,8 +113,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `5-20` | 2026-08-14 | pending | expression extents and runtime-extent module globals |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `5-20` | 2026-08-14 | `e5f9baab` | expression extents and runtime-extent module globals - Widened collection dimension syn… |
 | `5-8b` | 2026-08-13 | `f7cba2d9` | linear algebra, embedded kernels, and dimension-aware operations - Defined `*` uniforml… |
 | `3-2U` | 2026-08-13 | `cb9ca1a7` | explicit absorbing `Undefined` symbolic result - Added `TermKind::Undefined` as the can… |
 | `3-2M` | 2026-08-13 | `c5f26fb4` | compile-time symbolic initialization with `@init` - Added `@init` as the compile-time s… |
@@ -406,7 +406,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-13 | `a894d750` | record BUCHAR/5-8b commit hash, regenerate index |
+| `—` | 2026-08-14 | `a7a3bdf0` | record MSVSC/PACKAGES-UPDATE3 commit hash, regenerate index |
 | `UPDATE-12` | 2026-08-06 | `5130ad2c` | documentation contracts for AI guides and work tracking - Add the language AI guide aut… |
 | `SANDBOX-REFACTOR` | 2026-08-04 | `cf6d3d80` | development and Git safety rules for the multi-worktree workspace |
 | `Languages` | 2026-05-23 | `6c49cda5` | Skeletons and materialization of the complete language reference for PASCALLI and BUBAS |
