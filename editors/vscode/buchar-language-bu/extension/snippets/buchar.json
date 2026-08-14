@@ -47,6 +47,41 @@
     ],
     "description": "Insert a BUCHAR enumeration type declaration"
   },
+  "Vector type": {
+    "prefix": "vector",
+    "body": [
+      "vector[${1:float}, ${2:length}]"
+    ],
+    "description": "Insert a rank-1 dynamic vector type"
+  },
+  "Matrix type": {
+    "prefix": "matrix",
+    "body": [
+      "matrix[${1:float}, ${2:rows}, ${3:columns}]"
+    ],
+    "description": "Insert a rank-2 dynamic matrix type"
+  },
+  "Sparse array type": {
+    "prefix": "sparsearray",
+    "body": [
+      "sparsearray[${1:float}, ${2:extent}]"
+    ],
+    "description": "Insert a coordinate-format sparse array type"
+  },
+  "Sparse matrix type": {
+    "prefix": "sparsematrix",
+    "body": [
+      "sparsematrix[${1:float}, ${2:rows}, ${3:columns}]"
+    ],
+    "description": "Insert a compressed sparse matrix type"
+  },
+  "Outer product operator (planned)": {
+    "prefix": "><",
+    "body": [
+      "${1:left} >< ${2:right}"
+    ],
+    "description": "Insert the planned BUCHAR infix outer-product operator"
+  },
   "Symbolic expression": {
     "prefix": "expr",
     "body": [
