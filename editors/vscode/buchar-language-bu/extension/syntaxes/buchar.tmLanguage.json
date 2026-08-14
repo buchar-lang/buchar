@@ -439,7 +439,7 @@
         },
         {
           "name": "storage.type.collection.buchar",
-          "match": "\\b(?:tuple|array|dynarray|view|list|set|quantity)\\b"
+          "match": "\\b(?:tuple|array|dynarray|vector|matrix|sparsearray|sparsematrix|view|list|set|quantity)\\b"
         }
       ]
     },
@@ -471,7 +471,7 @@
       "patterns": [
         {
           "name": "support.function.builtin.buchar",
-          "match": "\\b(?:print|input|int|float|str|bool|len|concat|copy|pos|insert|delete|sqrt|sin|cos|tan|exp|ln|log10|expm1|log1p|abs|min|max|round|floor|ceil|trunc|ord|pred|succ|range)\\b(?=\\s*\\()"
+          "match": "\\b(?:print|input|int|float|str|bool|len|concat|copy|pos|insert|delete|sqrt|sin|cos|tan|asin|acos|atan|exp|ln|log10|expm1|log1p|abs|min|max|round|floor|ceil|trunc|ord|pred|succ|dot|outer|norm|transpose|axpy|hadamard|range)\\b(?=\\s*\\()"
         }
       ]
     },
@@ -497,6 +497,10 @@
     },
     "operators": {
       "patterns": [
+        {
+          "name": "keyword.operator.arithmetic.outer-product.buchar",
+          "match": "><"
+        },
         {
           "name": "keyword.operator.comparison.buchar",
           "match": "==|!=|<=|>=|<|>"

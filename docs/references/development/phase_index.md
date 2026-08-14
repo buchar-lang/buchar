@@ -405,7 +405,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-13 | `bc406e34` | record BUCHAR/3-2U commit hash, regenerate index |
+| `—` | 2026-08-13 | `a894d750` | record BUCHAR/5-8b commit hash, regenerate index |
 | `UPDATE-12` | 2026-08-06 | `5130ad2c` | documentation contracts for AI guides and work tracking - Add the language AI guide aut… |
 | `SANDBOX-REFACTOR` | 2026-08-04 | `cf6d3d80` | development and Git safety rules for the multi-worktree workspace |
 | `Languages` | 2026-05-23 | `6c49cda5` | Skeletons and materialization of the complete language reference for PASCALLI and BUBAS |
@@ -416,10 +416,12 @@ Codes in use:
 
 Codes in use:
 
-`PACKAGES-UPDATE2`, `BUCHAR-LANGUAGE-BU`, `BUCLE-GRAMMAR-BGSYN`, `PACKAGES`
+`PACKAGES-UPDATE2`, `PACKAGES-UPDATE3`, `BUCHAR-LANGUAGE-BU`,
+`BUCLE-GRAMMAR-BGSYN`, `PACKAGES`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `PACKAGES-UPDATE3` | 2026-08-14 | pending | BUCHAR collection and outer-product editor support |
 | `PACKAGES-UPDATE2` | 2026-08-10 | `4bd0b68b` | update BUCHAR VS Code syntax package |
 | `PACKAGES` | 2026-06-15 | `73f3fc5e` | Licence update |
 | `BUCHAR-LANGUAGE-BU` | 2026-06-15 | `81b10006` | New Buchar language highlighting extension |

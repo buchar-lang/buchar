@@ -24,11 +24,12 @@ without duplicating the compiler's operator table in this extension. The
 compiler remains responsible for deciding whether a name is a recognised
 operator and whether its parameters and operands are valid.
 
-Current Symbolic VM names include `d`, `integrate`, `series`, `solve`,
+Current Symbolic VM names include `d`, `integrate`, `limit`, `series`, `solve`,
 `simplify`, `expand`, `factor`, `canonical`, `collect`, `coefficient`,
-`substitute`, `replace`, `select`, `table`, `sum`, `product`, `part`, `length`,
-`eval`, `text`, `latex`, `units`, `dimension`, `snapshot`, `save`, `load`, and
-`log`.
+`numerator`, `denominator`, `together`, `substitute`, `replace`, `select`,
+`table`, `sum`, `product`, `part`, `length`, `init`, `text`, `latex`,
+`dimcheck`, `snapshot`, `save`, `load`, and `log`. The reserved `units` and
+`dimension` names are recognised but not implemented.
 
 Most VS Code themes already render the standard function, preprocessor, and
 support-function scopes differently. For stronger and predictable contrast,
@@ -66,9 +67,12 @@ add this optional palette to user settings:
 - Dedicated `expr` and `derive` names, formals, and grouped `expr {...}` targets
 - Generic Symbolic VM `@name` operators, including future operator names
 - Symbolic `{...}` listings, visibly distinct from runtime `[...]` array literals
-- Primitive, collection, quantity, reference, and function types
+- Primitive, collection, quantity, reference, and function types, including
+  `vector`, `matrix`, `sparsearray`, and `sparsematrix`
 - Runtime builtins, user calls, member calls, and properties
 - Current operators, `;` statement terminators, and `::` block terminators
+- Forward-looking highlighting and a snippet for `><`, the planned infix outer
+  product; the current compiler spelling is `outer(left, right)`
 - Parenthesis, bracket, and listing-brace pairing plus BUCHAR block indentation
 
 ## Install
@@ -76,7 +80,7 @@ add this optional palette to user settings:
 Install the prepared package from this directory:
 
 ```powershell
-code --install-extension buchar-language-bu-0.3.0.vsix --force
+code --install-extension buchar-language-bu-0.4.0.vsix --force
 ```
 
 The repository-level `install_to_vsc.bat` performs that command when the VSIX is
@@ -92,5 +96,5 @@ present and otherwise falls back to copying the unpacked extension.
 Create the installation package with:
 
 ```powershell
-vsce package --allow-missing-repository --no-rewrite-relative-links --out buchar-language-bu-0.3.0.vsix
+vsce package --allow-missing-repository --no-rewrite-relative-links --out buchar-language-bu-0.4.0.vsix
 ```
