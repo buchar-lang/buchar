@@ -1,0 +1,15 @@
+var n: int = 3;
+var d: dynarray[int, n + 1];
+for i in range(n + 1):
+    d[i] = i + 10;
+::
+for i in range(n + 1):
+    print(d[i]);
+::
+
+var r: int = 1;
+var grid: dynarray[int, r + 1, r + 2];
+grid[0, 0] = 8;
+grid[1, 2] = 77;
+print(grid[0, 0]);
+print(grid[1, 2]);

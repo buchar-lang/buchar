@@ -97,8 +97,8 @@ Codes in use:
 `5-11c G1+G1b`, `5-11c G7+G3`, `5-11c-G1a`, `5-11D`, `5-11E`, `5-12`,
 `5-12/STATARRAYCALLFIX`, `5-12B`, `5-12B/ARC-RESIDUALS`, `5-12B/Slice-B`,
 `5-12B/Slice-C`, `5-14`, `5-15`, `5-16`, `5-17A`, `5-17B`, `5-17C`, `5-18`,
-`5-19`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`, `5-22/E`, `5-22/F`, `5-23`,
-`5-24`, `DIM1 + DIM2`, `DIM4`, `DIM5-7`, `DYNARRAYVALUEINIT-B2`,
+`5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`, `5-22/E`, `5-22/F`,
+`5-23`, `5-24`, `DIM1 + DIM2`, `DIM4`, `DIM5-7`, `DYNARRAYVALUEINIT-B2`,
 `DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-A1+2`,
 `DYNARRAYVALUEINIT-B3b-A3`, `DYNARRAYVALUEINIT-B3b-C`,
 `DYNARRAYVALUEINIT-B3b-DGM`, `DYNARRAYVALUEINIT-B5`, `FS-5`, `PU-G1`,
@@ -113,6 +113,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `5-20` | 2026-08-14 | pending | expression extents and runtime-extent module globals |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `5-8b` | 2026-08-13 | `f7cba2d9` | linear algebra, embedded kernels, and dimension-aware operations - Defined `*` uniforml… |
 | `3-2U` | 2026-08-13 | `cb9ca1a7` | explicit absorbing `Undefined` symbolic result - Added `TermKind::Undefined` as the can… |

@@ -1,0 +1,5 @@
+# BUCHAR/5-20: a sparsematrix dim slot takes a full expression, so the storage-tag
+# slot does too. A compound expression there is not a tag, and semantics says so.
+var n: int = 3;
+var k: sparsearray[float, 4, 4];
+let b: sparsematrix[float, n + 1, n, n + 1] = sparsematrix[float, 4, 4](k);

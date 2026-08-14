@@ -396,7 +396,11 @@ Named fields may be omitted when defaults exist. Unknown fields are errors.
 var values: array[int, 4] = [10, 20, 30, 40];
 var cube: array[float, 2, 3, 4];
 values[1] = 99;
+let n: int = 3;
+var wide: array[int, n + 1];       # extent folds to 4
 ```
+
+A static-array extent may be any expression over compile-time constants.
 
 ### Generic array constructor — syntax/AST only
 
@@ -424,9 +428,11 @@ var data: dynarray[int, n];
 data.resize(5);
 var grid: dynarray[int, 2, 4];
 grid.resize(3, 2);
+var wide: dynarray[int, n + 1];    # extent read at run time
 ```
 
 Ranks must match across assignment/resize. Dimensions must be integers.
+A `dynarray` extent may be any integer expression; it need not be constant.
 
 ### Array literal value copy
 
@@ -438,7 +444,8 @@ data = [4, 5, 6];
 ### View — non-owning strided slice
 
 `view[T, n1, …, nN]` is a rank-N *borrowed* window onto an `array` or a
-`dynarray`. It copies nothing and owns nothing.
+`dynarray`. It copies nothing and owns nothing. Each `n` may be any integer
+expression.
 
 ```buchar
 var t: dynarray[int, 3, 4] = [[0, 1, 2, 3], [10, 11, 12, 13], [20, 21, 22, 23]];
@@ -557,6 +564,9 @@ print(k.nnz);               # 0
 
 A `sparsearray` holds coordinate/value pairs of any rank. Duplicates are kept
 and summed when it is converted. It cannot be indexed.
+
+An extent may be any integer expression, here as in every collection type:
+`sparsearray[float, n + 1, n]`.
 
 ### Sparse matrix — computation
 

@@ -1,0 +1,15 @@
+let n: int = 3;
+var a: array[int, n + 1];
+for i in range(n + 1):
+    a[i] = i * i;
+::
+for i in range(n + 1):
+    print(a[i]);
+::
+
+let k: int = 2;
+var g: array[int, k * 2, k + 1];
+g[0, 0] = 5;
+g[3, 2] = 42;
+print(g[0, 0]);
+print(g[3, 2]);

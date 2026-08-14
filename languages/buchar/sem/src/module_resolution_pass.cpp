@@ -305,8 +305,33 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
     return ::bucle::sem::helpers::ensureViewType(sem, e, dims);
   }
 
-  if (node_is(*typeNode, "DynArrayTypeASTNode") ||
-      node_is(*typeNode, "StaticArrayTypeASTNode")) {
+  // BUCHAR/5-20: the two array kinds no longer share an extent rule, so they no
+  // longer share an arm. A `dynarray`'s extents are runtime state, never type
+  // identity (DG-5-P: compatibility is rank-only), so an extent this pass cannot
+  // read as a literal is marked kDynExtentRuntime and the type still materialises
+  // — that is what lets `var g: dynarray[int, n]` cross a module boundary. A
+  // `StaticArray`'s extents *are* its identity, and the imported module is not
+  // sem-analysed here, so a non-literal extent still yields nullptr and keeps the
+  // 5-11a diagnostic.
+  if (node_is(*typeNode, "DynArrayTypeASTNode")) {
+    const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem, us);
+    if (!e) return nullptr;
+    std::vector<long long> dims;
+    for (const auto* c = get_child(*typeNode, "DIMS"); c; c = get_child(*c, "NEXT")) {
+      long long d = 0;
+      // A negative literal is a malformed extent, not a runtime one — reject it
+      // rather than letting it alias the sentinel.
+      if (!read_int_literal(get_child(*c, "ITEM"), d))
+        d = ::bucle::langs::buchar::sem::kDynExtentRuntime;
+      else if (d < 0)
+        return nullptr;
+      dims.push_back(d);
+    }
+    if (dims.empty()) return nullptr;
+    return ::bucle::langs::buchar::sem::buchar_ensure_dynarray_type(sem, e, dims);
+  }
+
+  if (node_is(*typeNode, "StaticArrayTypeASTNode")) {
     const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem, us);
     if (!e) return nullptr;
     std::vector<long long> dims;
@@ -316,9 +341,7 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
       dims.push_back(d);
     }
     if (dims.empty()) return nullptr;
-    return node_is(*typeNode, "DynArrayTypeASTNode")
-        ? ::bucle::sem::helpers::ensureDynArrayType(sem, e, dims)
-        : ::bucle::sem::helpers::ensureStaticArrayType(sem, e, dims);
+    return ::bucle::sem::helpers::ensureStaticArrayType(sem, e, dims);
   }
 
   // BUCHAR/5-8a (closes the 5-11 G6 residual): both sparse kinds materialise like
