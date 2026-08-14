@@ -2247,6 +2247,7 @@ GeneratedBucharFormatter::GeneratedBucharFormatter() {
     prec_table_["<="] = 10;
     prec_table_["=="] = 10;
     prec_table_[">"] = 10;
+    prec_table_["><"] = 50;
     prec_table_[">="] = 10;
     prec_table_["^"] = 70;
     prec_table_["and"] = 30;

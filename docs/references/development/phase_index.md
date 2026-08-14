@@ -98,8 +98,8 @@ Codes in use:
 `5-12/STATARRAYCALLFIX`, `5-12B`, `5-12B/ARC-RESIDUALS`, `5-12B/Slice-B`,
 `5-12B/Slice-C`, `5-14`, `5-15`, `5-16`, `5-17A`, `5-17B`, `5-17C`, `5-18`,
 `5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`, `5-22/E`, `5-22/F`,
-`5-23`, `5-24`, `DIM1 + DIM2`, `DIM4`, `DIM5-7`, `DYNARRAYVALUEINIT-B2`,
-`DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-A1+2`,
+`5-23`, `5-24`, `5-25`, `DIM1 + DIM2`, `DIM4`, `DIM5-7`,
+`DYNARRAYVALUEINIT-B2`, `DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-A1+2`,
 `DYNARRAYVALUEINIT-B3b-A3`, `DYNARRAYVALUEINIT-B3b-C`,
 `DYNARRAYVALUEINIT-B3b-DGM`, `DYNARRAYVALUEINIT-B5`, `FS-5`, `PU-G1`,
 `RET-2`, `RET-3`, `RET-3b`, `SEX-1`, `SEX-3`, `SEX-4`, `SEX-5`, `AGGFIX`,
@@ -113,6 +113,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `5-25` | 2026-08-14 | pending | `><` infix outer product |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `5-20` | 2026-08-14 | `e5f9baab` | expression extents and runtime-extent module globals - Widened collection dimension syn… |
 | `5-8b` | 2026-08-13 | `f7cba2d9` | linear algebra, embedded kernels, and dimension-aware operations - Defined `*` uniforml… |
@@ -406,7 +407,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-14 | `a7a3bdf0` | record MSVSC/PACKAGES-UPDATE3 commit hash, regenerate index |
+| `—` | 2026-08-14 | `58f1bd9c` | record BUCHAR/5-20 commit hash, regenerate index |
 | `UPDATE-12` | 2026-08-06 | `5130ad2c` | documentation contracts for AI guides and work tracking - Add the language AI guide aut… |
 | `SANDBOX-REFACTOR` | 2026-08-04 | `cf6d3d80` | development and Git safety rules for the multi-worktree workspace |
 | `Languages` | 2026-05-23 | `6c49cda5` | Skeletons and materialization of the complete language reference for PASCALLI and BUBAS |

@@ -4008,6 +4008,23 @@ static bool buchar_lower_linalg_binary(Context& C,
     return true;
   }
 
+  // ── BUCHAR/5-25: `><` outer product, rank 1 with rank 1 ─────────────────
+  // Emits exactly what `outer(a, b)` emits in buchar_lower_linalg_call: the
+  // operator is sugar, so it shares the builtin's kernel rather than acquiring
+  // one of its own. Sem has already declined every other shape, sparse
+  // included, so the two extents are the result's and nothing contracts.
+  if (oper == "><") {
+    const ValueId aLen = buchar_linalg_extent(C, lv, 0);
+    const ValueId bLen = buchar_linalg_extent(C, rv, 0);
+    const ValueId out  = buchar_linalg_alloc_result(C, resTy, {aLen, bLen});
+    dynarray_rt_call(C, std::string("buchar_linalg_outer") + sfx, voidTy,
+                     {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
+                     {buchar_linalg_data(C, out), buchar_linalg_data(C, lv),
+                      buchar_linalg_data(C, rv), aLen, bLen});
+    C.val[&node] = out;
+    return true;
+  }
+
   if (oper != "*") return false;
 
   // ── SpMV: sparse matrix times dense vector ──────────────────────────────

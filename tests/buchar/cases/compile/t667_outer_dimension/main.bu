@@ -1,0 +1,20 @@
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+dim work = kilogram * meter^2 / second^2;
+
+using SI:
+    var d: vector[meter, 2];
+    var f: vector[newton, 2];
+    d[0] = 3.; d[1] = 4.;
+    f[0] = 10.; f[1] = 20.;
+
+    # dim(a >< b) = dim(a) * dim(b), the same scalar quantity algebra every
+    # other arm follows, so meter >< newton is work.
+    var dyad: matrix[work, 2, 2] = d >< f;
+    print(dyad[0,0]);
+    print(dyad[1,0]);
+    print(dyad[1,1]);
+
+    var same: matrix[work, 2, 2] = outer(d, f);
+    print(same[1,1]);
+::
