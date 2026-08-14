@@ -113,8 +113,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `1-11` | 2026-08-14 | pending | rvalue ownership: the sparse move, the operand evaluated once, and a BIR arity check |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-11` | 2026-08-14 | `0d7a9735` | rvalue ownership, single operand evaluation, and BIR arity verification - Fixed sparse… |
 | `5-25` | 2026-08-14 | `ad43117b` | `><` infix outer product - Added `a >< b` as infix sugar for the existing dense `outer(… |
 | `5-20` | 2026-08-14 | `e5f9baab` | expression extents and runtime-extent module globals - Widened collection dimension syn… |
 | `5-8b` | 2026-08-13 | `f7cba2d9` | linear algebra, embedded kernels, and dimension-aware operations - Defined `*` uniforml… |
