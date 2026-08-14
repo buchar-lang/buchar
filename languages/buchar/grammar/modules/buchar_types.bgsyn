@@ -124,11 +124,17 @@
 //   ']'       → ArrayTypeASTNode (dynamic, unchanged)
 //   ',' dims  → StaticArrayTypeASTNode { ELEMENT_TYPE, DIMS }
 //
-// Uses <primary_expr> for each dimension integer. <primary_expr> is a complex
-// multi-alternative rule that the generator NEVER inlines, and its
-// `# : { ... SETA text #; ... }` alternative fires at the NUMBER token correctly.
-// Each dimension appears as a NumberLiteralASTNode in the DIMS chain.
-// The source value is the maximum zero-based index, not the element count.
+// BUCHAR/5-20: uses <expr> for each dimension, so a compound extent
+// (`array[int, n + 1]`) parses. The dimension is still required to be a
+// compile-time integer constant — that is a semantic rule (SG1), enforced by the
+// resolver's buchar_eval_integer_constant fold, not by narrowing the grammar to a
+// single primary. This is the same comma-separated `<expr>` list terminated by
+// ']' that <expr_sequence> already parses for array literals and subscripts: no
+// operator in the <expr> chain can begin with ',' or ']', so both the loop exit
+// and the closing fork stay LL(1).
+// Each dimension appears in the DIMS chain as whatever <expr> built — a
+// NumberLiteralASTNode for a literal, an IdentifierASTNode for a named constant,
+// a BinaryOpASTNode for a compound extent.
 <array_size_opt> =
     ']' : {
             POP RA;
@@ -137,15 +143,15 @@
             PUSH RB
         }
     ,
-    ',' <primary_expr> : {
-            // First NumberLiteralASTNode on top. Wrap in SequenceItemASTNode; DUP.
+    ',' <expr> : {
+            // First dimension expression on top. Wrap in SequenceItemASTNode; DUP.
             POP RA;
             CREATE RB SequenceItemASTNode;
             SETNODEB ITEM RA;
             PUSH RB;
             DUP
         }
-    [ ',' <primary_expr> : {
+    [ ',' <expr> : {
             POP RA;
             CREATE RB SequenceItemASTNode;
             SETNODEB ITEM RA;
@@ -173,8 +179,12 @@
 //   ']'          → DynArrayTypeASTNode with no DIMS (bare dynarray[T]; semantic
 //                  analysis rejects it, exactly like bare array[T])
 //   ',' d1,… ']' → DynArrayTypeASTNode { ELEMENT_TYPE, DIMS }
-// The d1…dn are the compile-time *initial* extents; the rank n = their count is
-// the type's fixed rank. Runtime shape starts here and changes via .resize(…).
+// The d1…dn are the *initial* extents; the rank n = their count is the type's
+// fixed rank. Runtime shape starts here and changes via .resize(…).
+// BUCHAR/5-20: each dimension is an <expr>, exactly as in <array_size_opt>. Here
+// the extent need not fold at all — 5-19 lowers a non-constant axis at run time —
+// so `dynarray[int, n + 1]` is an ordinary runtime extent rather than a rejected
+// constant. `vector`/`matrix` share this rule, so they inherit the same widening.
 <dynarray_size_opt> =
     ']' : {
             POP RA;
@@ -183,14 +193,14 @@
             PUSH RB
         }
     ,
-    ',' <primary_expr> : {
+    ',' <expr> : {
             POP RA;
             CREATE RB SequenceItemASTNode;
             SETNODEB ITEM RA;
             PUSH RB;
             DUP
         }
-    [ ',' <primary_expr> : {
+    [ ',' <expr> : {
             POP RA;
             CREATE RB SequenceItemASTNode;
             SETNODEB ITEM RA;
@@ -222,6 +232,7 @@
 // rank. Per DG-5-V the extents are decorative (rank-only compatibility) — they
 // carry a constant-mismatch diagnostic only. The slice-spec syntax with '..'
 // belongs to the constructor form in <primary_expr>, never to a type annotation.
+// BUCHAR/5-20: each extent is an <expr>, as in <array_size_opt>.
 <view_size_opt> =
     ']' : {
             POP RA;
@@ -230,14 +241,14 @@
             PUSH RB
         }
     ,
-    ',' <primary_expr> : {
+    ',' <expr> : {
             POP RA;
             CREATE RB SequenceItemASTNode;
             SETNODEB ITEM RA;
             PUSH RB;
             DUP
         }
-    [ ',' <primary_expr> : {
+    [ ',' <expr> : {
             POP RA;
             CREATE RB SequenceItemASTNode;
             SETNODEB ITEM RA;
@@ -267,6 +278,7 @@
 //   ',' n1,… ']'   → SparseArrayTypeASTNode { ELEMENT_TYPE, DIMS }
 // The n1…nN are the COO array's extents; rank N = their count. As everywhere else
 // (DG-5-P) the extents are runtime state, never type identity.
+// BUCHAR/5-20: each extent is an <expr>, as in <array_size_opt>.
 <sparsearray_size_opt> =
     ']' : {
             POP RA;
@@ -275,14 +287,14 @@
             PUSH RB
         }
     ,
-    ',' <primary_expr> : {
+    ',' <expr> : {
             POP RA;
             CREATE RB SequenceItemASTNode;
             SETNODEB ITEM RA;
             PUSH RB;
             DUP
         }
-    [ ',' <primary_expr> : {
+    [ ',' <expr> : {
             POP RA;
             CREATE RB SequenceItemASTNode;
             SETNODEB ITEM RA;
@@ -316,6 +328,11 @@
 // bare `array[T]` is rejected there rather than here). Reserving `csr`/`csc`/`bsr`
 // as lexer keywords was rejected: it would burn plausible identifiers language-wide
 // to decide one bracket.
+// BUCHAR/5-20: each item is an <expr>, as in <array_size_opt>. That widens the
+// tag slot too, so `sparsematrix[T, n, m, a + b]` now parses — and is rejected by
+// the same resolver check that already rejected `sparsematrix[T, n, m, 3]`, with
+// the same words. Widening the tag slot costs nothing precisely because the
+// grammar never distinguished a tag from an extent in the first place.
 <sparsematrix_size_opt> =
     ']' : {
             POP RA;
@@ -324,14 +341,14 @@
             PUSH RB
         }
     ,
-    ',' <primary_expr> : {
+    ',' <expr> : {
             POP RA;
             CREATE RB SequenceItemASTNode;
             SETNODEB ITEM RA;
             PUSH RB;
             DUP
         }
-    [ ',' <primary_expr> : {
+    [ ',' <expr> : {
             POP RA;
             CREATE RB SequenceItemASTNode;
             SETNODEB ITEM RA;

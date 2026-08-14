@@ -1,0 +1,13 @@
+module store;
+
+var n: int = 3;
+var buffer: dynarray[int, n];
+var grid: dynarray[int, n - 1, n];
+
+def seed() -> int:
+    for i in range(n):
+        buffer[i] = i * 10;
+    ::
+    grid[1, 2] = 99;
+    return buffer.dimensions(0);
+::

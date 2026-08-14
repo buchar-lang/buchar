@@ -10,10 +10,33 @@
 #include <bucle/compiler/sem/ops/sem_ops.hpp>
 
 #include <string>
+#include <vector>
 
 namespace bucle::langs::buchar::sem {
 
 void registerBucharSemExtensions();
+
+// BUCHAR/5-19: the value a dynarray's `arrayDims[i]` carries for an axis whose
+// extent is not a compile-time constant. Negative-means-runtime is a convention
+// shared with the BUCHAR lowering, which reads `arrayDims[i] < 0` as "lower this
+// axis from the declaration's DIMS expression at run time".
+//
+// BUCHAR/5-20: declared here rather than in json_hooks.cpp because the module
+// resolution pass now marks runtime axes too, when materialising an exported
+// dynarray global's type.
+constexpr long long kDynExtentRuntime = -1;
+
+// BUCHAR/5-20: BUCHAR's dynarray type builder, exposed for the module-resolution
+// export path. It is exposed rather than replaced by the core
+// `sem::helpers::ensureDynArrayType` because the two render a runtime axis
+// differently in the type *name* — this one as `*`, the core one as `-1` — and
+// both builders intern on (kind, element, rank, dims), so whichever runs first
+// names the shared type. Going through one builder keeps an imported
+// `dynarray[int, n]` spelled `dynarray<int>[*]` in diagnostics no matter whether
+// the importer's own annotation or the export path materialised it first.
+const ::bucle::sem::Type* buchar_ensure_dynarray_type(
+    ::bucle::sem::Context& sem, const ::bucle::sem::Type* elemTy,
+    const std::vector<long long>& dims);
 
 // Propagate the resolved type of the TYPE child to the single NAME identifier
 // and to the NAME identifier's declared symbol.

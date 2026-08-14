@@ -2439,10 +2439,8 @@ void hook_buchar_resolve_static_array_type(::bucle::sem::SemOpState& s) {
 
 // ── BUCHAR-5-3: dynamic arrays (`dynarray`) and non-owning views (`view`) ─────
 
-// arrayDims sentinel: a negative extent marks a *runtime* dynarray dimension
-// (5-19), evaluated at construction rather than known at compile time. Shared
-// convention with the BUCHAR lowering (which treats arrayDims[i] < 0 as runtime).
-static constexpr long long kDynExtentRuntime = -1;
+// The arrayDims runtime sentinel `kDynExtentRuntime` is declared in json_hooks.hpp
+// (5-20), since the module resolution pass marks runtime axes too.
 
 // Find or create the canonical DynArray type for (elementType, initial dims).
 // arrayDims holds the compile-time *initial* extents (or kDynExtentRuntime per
@@ -2470,6 +2468,14 @@ static const ::bucle::sem::Type* ensureDynArrayType(
     t->arrayDims = dims;
     t->dynArrayRank = rank;
     return t;
+}
+
+// BUCHAR/5-20: the same builder, exposed for the module-resolution export path.
+// See json_hooks.hpp for why that path must not call the core builder instead.
+const ::bucle::sem::Type* buchar_ensure_dynarray_type(
+    ::bucle::sem::Context& sem, const ::bucle::sem::Type* elemTy,
+    const std::vector<long long>& dims) {
+    return ensureDynArrayType(sem, elemTy, dims);
 }
 
 // Find or create the canonical View type for (elementType, extents). BUCHAR/5-23:

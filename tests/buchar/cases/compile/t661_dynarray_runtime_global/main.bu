@@ -1,0 +1,9 @@
+import store;
+
+print(seed());
+print(buffer[0]);
+print(buffer[2]);
+print(buffer.rank);
+print(grid[1, 2]);
+print(grid.dimensions(0));
+print(grid.dimensions(1));

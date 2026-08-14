@@ -2126,4 +2126,5 @@ Phases retained in BUCHAR-5: 5-3 (`dynarray`), 5-4 (lists), 5-5 (sets),
 types), 5-12 (`ref`/`own`), 5-15 (for-iterator typing, done), 5-16 (mixed
 string/numeric concat, done), 5-17 (Pythonic for-each over collections/strings),
 5-18 (collection retyping/conversion), 5-19 (runtime-sized `dynarray`, done),
-5-20 (`dynarray` runtime-extent residuals: module globals + expression extents).
+5-20 (`dynarray` runtime-extent residuals: module globals + expression extents,
+done).
