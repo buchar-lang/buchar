@@ -2,7 +2,7 @@
 
 ## BUCHAR/5-25 - `><` infix outer product
 
-**Commit:** pending (2026-08-14)
+**Commit:** `ad43117b` (2026-08-14)
 
 `a >< b` is the outer product of two rank-1 vectors, giving a matrix. It is
 sugar over the `outer(a, b)` builtin 5-8b already ships, which is the safest way
