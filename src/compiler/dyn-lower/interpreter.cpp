@@ -167,13 +167,24 @@ bool LoweringInterpreter::lower(const ::bucle::ast::BaseASTNode& root, std::stri
   return true;
 }
 
+// BUCHAR/1-11 R1: an outermost expression tree opens its own ARC-temporary frame
+// only when the caller marked it a CONTROL-FLOW TEST, and then drains it into the
+// block that produced it, before any branch is emitted. Every other root leaves
+// its temporaries in the statement frame, so a statement op can still withdraw
+// what it takes ownership of. Mirrors the generated engine so the two pipelines
+// release the same temporaries at the same points (P6).
 void LoweringInterpreter::lowerExprTree(const ::bucle::ast::BaseASTNode* root) {
   if (!root) return;
+  const bool isRoot = (exprDepth_++ == 0);
+  const bool ownFrame = isRoot && C_.consumeReleaseExprRootTemps();
+  if (ownFrame) C_.pushArcTempFrame();
   auto nodes = collect_post_order(*root);
   for (const auto* n : nodes) {
     dispatchExpr(*n);
-    if (!err_.empty()) return;
+    if (!err_.empty()) break;   // still drain the frame: the stack stays balanced
   }
+  if (ownFrame) ::bucle::lower::ops::emit_arc_temp_frame_release(C_);
+  --exprDepth_;
 }
 
 void LoweringInterpreter::lowerStatement(const ::bucle::ast::BaseASTNode* stmt) {
@@ -181,10 +192,11 @@ void LoweringInterpreter::lowerStatement(const ::bucle::ast::BaseASTNode* stmt) 
   if (block_has_terminator(C_.B.BB)) {
     if (!node_type_matches(*stmt, "LabelEntryPointASTNode")) return;
   }
+  // The statement frame is the reparent target for a value a construct borrows
+  // across its own control flow (the `match` subject, a for-in collection).
+  C_.pushArcTempFrame();
   dispatchStmt(*stmt);
-  // BUCHAR/1-11 R1: mirrors the generated engine's statement boundary, so the
-  // two pipelines release the same temporaries at the same points (P6).
-  ::bucle::lower::ops::emit_stmt_arc_temp_releases(C_);
+  ::bucle::lower::ops::emit_arc_temp_frame_release(C_);
 }
 
 void LoweringInterpreter::dispatchExpr(const ::bucle::ast::BaseASTNode& node) {
@@ -238,12 +250,15 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     const auto& val_op = args.value("value", nlohmann::json::object());
     const std::string kind = val_op.value("kind", "");
     const std::string fromLiteralFn = args.value("stringFromLiteralFn", "");
+    const bool arcOwned = args.value("arcOwned", false);
     std::string text;
     if (kind == "scalar_field") {
       if (!resolve_string_operand(node, val_op, text, err_)) return false;
-      ops::impl_emit_const_cstr(C_, node, val_op.value("name", ""), "", fromLiteralFn);
+      ops::impl_emit_const_cstr(C_, node, val_op.value("name", ""), "", fromLiteralFn,
+                                arcOwned);
     } else if (kind == "literal") {
-      ops::impl_emit_const_cstr(C_, node, "", val_op.value("value", ""), fromLiteralFn);
+      ops::impl_emit_const_cstr(C_, node, "", val_op.value("value", ""), fromLiteralFn,
+                                arcOwned);
     }
     return true;
   }
@@ -300,7 +315,8 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
       stringViewFns,
       args.value("intToStrFn", ""),
       args.value("floatToStrFn", ""),
-      args.value("preferStringViews", true));
+      args.value("preferStringViews", true),
+      args.value("arcOwnedStrings", false));
     return true;
   }
 

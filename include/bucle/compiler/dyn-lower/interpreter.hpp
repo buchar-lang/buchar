@@ -59,6 +59,8 @@ private:
   LoweringContext& C_;
   const LoweringPackage& pkg_;
   std::string err_;
+  // BUCHAR/1-11 R1: expression-tree nesting depth; 0 marks an expression root.
+  unsigned exprDepth_ = 0;
 };
 
 } // namespace bucle::lower

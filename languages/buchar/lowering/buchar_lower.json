@@ -158,7 +158,8 @@
               "kind": "scalar_field",
               "name": "text"
             },
-            "stringFromLiteralFn": "buchar_string_from_literal"
+            "stringFromLiteralFn": "buchar_string_from_literal",
+          "arcOwned": true
           }
         }
       ]

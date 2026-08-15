@@ -80,10 +80,20 @@ public:
     C_.lowerExprCallback=nullptr; C_.lowerStmtCallback=nullptr;
   }
 
+  // BUCHAR/1-11 R1: an outermost expression tree opens its own ARC-temporary
+  // frame only when the caller marked it a CONTROL-FLOW TEST, and then drains it
+  // into the block that produced it, before any branch is emitted. Every other
+  // root leaves its temporaries in the statement frame, so a statement op can
+  // still withdraw what it takes ownership of.
   void lowerExprTree(const ::bucle::ast::BaseASTNode* root) {
     if (!root) return;
+    const bool isRoot = (exprDepth_++ == 0);
+    const bool ownFrame = isRoot && C_.consumeReleaseExprRootTemps();
+    if (ownFrame) C_.pushArcTempFrame();
     auto nodes=collect_post_order(*root);
     for (const auto* n:nodes) dispatchExpr(*n);
+    if (ownFrame) ::bucle::lower::ops::emit_arc_temp_frame_release(C_);
+    --exprDepth_;
   }
 
   void lowerStatement(const ::bucle::ast::BaseASTNode* stmt) {
@@ -91,10 +101,11 @@ public:
     if (block_has_terminator(C_.B.BB)) {
       if (!node_type_matches(*stmt,"LabelEntryPointASTNode")) return;
     }
+    // The statement frame is the reparent target for a value a construct borrows
+    // across its own control flow (the `match` subject, a for-in collection).
+    C_.pushArcTempFrame();
     dispatchStmt(*stmt);
-    // BUCHAR/1-11 R1: an ARC value produced by this statement that no symbol
-    // owns is released here. No-op unless the language lowering registered one.
-    ::bucle::lower::ops::emit_stmt_arc_temp_releases(C_);
+    ::bucle::lower::ops::emit_arc_temp_frame_release(C_);
   }
 
   void dispatchExpr(const ::bucle::ast::BaseASTNode& node) {
@@ -230,6 +241,8 @@ public:
 
 private:
   ::bucle::langs::bubas::lowering::Context& C_;
+  // BUCHAR/1-11 R1: expression-tree nesting depth; 0 marks an expression root.
+  unsigned exprDepth_ = 0;
 };
 
 } // namespace

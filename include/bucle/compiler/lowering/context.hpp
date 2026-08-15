@@ -109,20 +109,66 @@ struct LoweringContext {
   // decision about which values are ARC-owning is made by the language lowering
   // that registers them. A language that registers nothing keeps byte-identical
   // output.
-  std::vector<::bucle::bir::ValueId> stmtArcTemps;
+  //
+  // R1: the registry is a STACK OF FRAMES, not one flat list. A statement
+  // boundary alone is too coarse — a temporary produced while lowering an `if`
+  // condition lands in the condition's block, while the statement boundary fires
+  // when the insertion point is the merge block, so production and release sit on
+  // paths that need not execute equally often. That is a wrong answer, not a
+  // leak.
+  //
+  // A frame is opened at each EXPRESSION ROOT (`lowerExprTree` at nesting depth
+  // 0) and drained before it returns, so it never spans a branch: every
+  // condition, every `match` selector and every for-in `where` predicate releases
+  // in the block that produced it. An operand reached at depth > 0 opens no
+  // frame, so its consumer still owns it.
+  std::vector<std::vector<::bucle::bir::ValueId>> arcTempFrames;
+
+  void pushArcTempFrame() { arcTempFrames.emplace_back(); }
 
   void noteArcTemp(::bucle::bir::ValueId value) {
-    if (value != ::bucle::bir::kNoValue) stmtArcTemps.push_back(value);
+    if (value == ::bucle::bir::kNoValue) return;
+    if (arcTempFrames.empty()) pushArcTempFrame();
+    arcTempFrames.back().push_back(value);
   }
+
+  // Withdraw a value whose ownership transferred. Searches innermost-outward: a
+  // consumer can sit in an outer frame from the producer that registered it.
   void consumeArcTemp(::bucle::bir::ValueId value) {
     if (value == ::bucle::bir::kNoValue) return;
-    for (std::size_t i = stmtArcTemps.size(); i > 0; --i) {
-      if (stmtArcTemps[i - 1] == value) {
-        stmtArcTemps.erase(stmtArcTemps.begin()
-                           + static_cast<std::ptrdiff_t>(i - 1));
-        return;
+    for (std::size_t f = arcTempFrames.size(); f > 0; --f) {
+      auto& frame = arcTempFrames[f - 1];
+      for (std::size_t i = frame.size(); i > 0; --i) {
+        if (frame[i - 1] == value) {
+          frame.erase(frame.begin() + static_cast<std::ptrdiff_t>(i - 1));
+          return;
+        }
       }
     }
+  }
+
+  // Set immediately before handing a root to lowerExprCallback when that root is
+  // a CONTROL-FLOW TEST — an `if`/`while`/`repeat`/`for` condition, a `match`
+  // selector, a for-in `where` predicate. Only such a root opens its own frame
+  // and drains it in the block that produced it, which is the whole point of the
+  // model: those blocks need not execute as often as the block the statement ends
+  // in.
+  //
+  // Every other root leaves its temporaries in the enclosing statement frame.
+  // That is required, not merely tolerated: a statement op lowers its own
+  // initializer or RHS and only afterwards takes ownership of it, so a root that
+  // drained on its way out would free the value before `consumeArcTemp` could
+  // withdraw it. `var t: list[int] = list[int]();` is exactly that shape.
+  //
+  // The polarity matters. Opting IN to release makes a forgotten mark a leak — the
+  // pre-existing failure direction. Opting out would make a forgotten mark a free
+  // of a live value, which is a wrong answer.
+  bool releaseExprRootTemps = false;
+
+  bool consumeReleaseExprRootTemps() {
+    const bool release = releaseExprRootTemps;
+    releaseExprRootTemps = false;
+    return release;
   }
 
   // Counter for generating unique block names within the current function.

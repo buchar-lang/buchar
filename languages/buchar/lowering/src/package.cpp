@@ -315,7 +315,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "emit_const_cstr";
-      step.args = ::nlohmann::json::parse("{\"stringFromLiteralFn\":\"buchar_string_from_literal\",\"value\":{\"kind\":\"scalar_field\",\"name\":\"text\"}}");
+      step.args = ::nlohmann::json::parse("{\"arcOwned\":true,\"stringFromLiteralFn\":\"buchar_string_from_literal\",\"value\":{\"kind\":\"scalar_field\",\"name\":\"text\"}}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["StringLiteralASTNode"] = std::move(hook);
