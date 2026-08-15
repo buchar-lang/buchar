@@ -957,16 +957,25 @@ static void release_scope_slots(LoweringContext& C,
   }
 }
 
-// BUCHAR/1-11 R1: statement-boundary release of unowned ARC temporaries.
-void emit_stmt_arc_temp_releases(LoweringContext& C) {
-  if (C.stmtArcTemps.empty()) return;
-  // After a terminator nothing more may be emitted into this block. The paths
-  // that terminate a statement (return, break, continue) carry out their own
-  // ownership transfer, so the temporaries are dropped here: that reproduces the
-  // pre-existing leak rather than emitting unreachable or invalid IR.
-  if (!block_has_terminator(C.B.BB))
-    for (ValueId temporary : C.stmtArcTemps) C.B.arc_release(temporary);
-  C.stmtArcTemps.clear();
+// BUCHAR/1-11 R1: drain the innermost ARC-temporary frame and pop it.
+//
+// Released in reverse registration order, so a temporary built from an earlier
+// one in the same frame is freed first. The frame is popped whether or not
+// anything was emitted, so the stack stays balanced on every path.
+void emit_arc_temp_frame_release(LoweringContext& C) {
+  if (C.arcTempFrames.empty()) return;
+  const std::vector<ValueId> frame = C.arcTempFrames.back();
+  C.arcTempFrames.pop_back();
+  if (frame.empty()) return;
+  // With no current block there is nothing to emit into at all — a module-global
+  // initializer is lowered outside any function, and Builder::emit would
+  // dereference a null block. After a terminator nothing more may be emitted
+  // either. The paths that terminate a statement (return, break, continue) carry
+  // out their own ownership transfer, so the temporaries are dropped in both
+  // cases: that reproduces the pre-existing leak rather than crashing or emitting
+  // unreachable IR.
+  if (!C.B.BB || block_has_terminator(C.B.BB)) return;
+  for (std::size_t i = frame.size(); i > 0; --i) C.B.arc_release(frame[i - 1]);
 }
 
 // Whole-function release (original behaviour): every ARC-owning local/own-param.
@@ -990,7 +999,8 @@ void impl_emit_const_cstr(LoweringContext& C,
                           const ::bucle::ast::BaseASTNode& node,
                           const std::string& fieldName,
                           const std::string& literalValue,
-                          const std::string& stringFromLiteralFn) {
+                          const std::string& stringFromLiteralFn,
+                          bool arcOwned) {
   std::string text;
   if (!fieldName.empty())
     node.getFieldStr(fieldName, text);
@@ -1006,6 +1016,11 @@ void impl_emit_const_cstr(LoweringContext& C,
   ValueId cstrV = C.B.const_cstr(text);
   ValueId lenV  = C.B.const_i64(static_cast<long long>(text.size()));
   C.val[&node]  = C.B.call(*fn, {cstrV, lenV}, strPtrTy);
+  // 1-11/R1: Tier B — whether the literal helper returns an OWNED +1 is a
+  // property of the language's runtime, not of this op, so the language declares
+  // it in its lowering JSON. A language that does not set it keeps byte-identical
+  // output.
+  if (arcOwned) C.noteArcTemp(C.val[&node]);
 }
 
 void impl_emit_const_i1(LoweringContext& C,
@@ -1286,7 +1301,8 @@ void impl_emit_binary_op(LoweringContext& C,
                          const std::vector<std::pair<std::string, std::string>>& stringViewFns,
                          const std::string& intToStrFn,
                          const std::string& floatToStrFn,
-                         bool preferStringViews) {
+                         bool preferStringViews,
+                         bool arcOwnedStrings) {
   std::string oper;
   node.getFieldStr(operField, oper);
   oper = canon_op(oper);
@@ -1409,6 +1425,8 @@ void impl_emit_binary_op(LoweringContext& C,
           {ptrTy, C.B.typeI64(), ptrTy, C.B.typeI64()});
       C.val[&node] = C.B.call_v(*concatFn,
           {lhsView.data, lhsView.length, rhsView.data, rhsView.length}, ptrTy);
+      // 1-11/R1 (Tier B): a concat result is a fresh +1 no symbol names.
+      if (arcOwnedStrings) C.noteArcTemp(C.val[&node]);
       return;
     }
   }
@@ -1416,6 +1434,7 @@ void impl_emit_binary_op(LoweringContext& C,
     auto* strPtrTy = C.B.typePtr(C.B.typeI8());
     Function* concatFn = ensure_fn(C, stringConcatFn, strPtrTy, {strPtrTy, strPtrTy});
     C.val[&node] = C.B.call_v(*concatFn, std::vector<ValueId>{L, R}, strPtrTy);
+    if (arcOwnedStrings) C.noteArcTemp(C.val[&node]);   // 1-11/R1 (Tier B)
     return;
   }
   if (oper == "*")   { C.val[&node] = fp ? C.B.mul_f64(L,R)  : C.B.mul_i64(L,R);  return; }
@@ -3233,6 +3252,11 @@ void impl_lower_assign(LoweringContext& C,
       ValueId owned =
           impl_dynarray_value_from_init(C, storeSemTy, rhsNode, rhsV, fns);
       if (owned != kNoValue) {
+        // 1-11/R1: an owned rvalue is MOVED here, so this store takes over the
+        // producer's +1 and the value stops being a temporary. On the borrowed
+        // path `owned` is a fresh clone that was never registered and this is a
+        // no-op. Without it the frame release would free the target's value.
+        C.consumeArcTemp(owned);
         auto* ptrTy = C.B.typePtr(C.B.typeI8());
         ValueId oldV = C.B.load_ty(ptrTy, addrV);
         C.B.arc_release(oldV);
@@ -3260,6 +3284,7 @@ void impl_lower_assign(LoweringContext& C,
       ValueId owned =
           impl_dynarray_value_from_init(C, storeSemTy, rhsNode, rhsV, fns);
       if (owned != kNoValue) {
+        C.consumeArcTemp(owned);   // 1-11/R1: moved into the target, as above
         auto* ptrTy = C.B.typePtr(C.B.typeI8());
         ValueId oldV = C.B.load_ty(ptrTy, addrV);
         C.B.arc_release(oldV);
@@ -3523,6 +3548,10 @@ void impl_lower_if(LoweringContext& C,
                    const std::string& thenField,
                    const std::string& elseField) {
   const auto* condNode = child_field(node, conditionField);
+  // 1-11/R1: a control-flow test is evaluated in its own block, which need not
+  // execute as often as the block this statement ends in, so its temporaries are
+  // released at the root rather than at the statement boundary.
+  C.releaseExprRootTemps = true;
   if (C.lowerExprCallback) C.lowerExprCallback(condNode);
   ValueId cond = condNode && C.val.count(condNode) ? C.val[condNode] : kNoValue;
   if (cond == kNoValue) cond = C.B.const_i1(false);
@@ -3581,6 +3610,10 @@ void impl_lower_while(LoweringContext& C,
 
   C.B.positionAtEnd(&header_bb);
   const auto* condNode = child_field(node, conditionField);
+  // 1-11/R1: a control-flow test is evaluated in its own block, which need not
+  // execute as often as the block this statement ends in, so its temporaries are
+  // released at the root rather than at the statement boundary.
+  C.releaseExprRootTemps = true;
   if (C.lowerExprCallback) C.lowerExprCallback(condNode);
   ValueId cond = condNode && C.val.count(condNode) ? C.val[condNode] : kNoValue;
   if (cond == kNoValue) cond = C.B.const_i1(false);
@@ -3628,6 +3661,10 @@ void impl_lower_repeat(LoweringContext& C,
 
   C.B.positionAtEnd(&cond_bb);
   const auto* condNode = child_field(node, conditionField);
+  // 1-11/R1: a control-flow test is evaluated in its own block, which need not
+  // execute as often as the block this statement ends in, so its temporaries are
+  // released at the root rather than at the statement boundary.
+  C.releaseExprRootTemps = true;
   if (C.lowerExprCallback) C.lowerExprCallback(condNode);
   ValueId cond = condNode && C.val.count(condNode) ? C.val[condNode] : kNoValue;
   if (cond == kNoValue) cond = C.B.const_i1(true);
@@ -3672,6 +3709,10 @@ void impl_lower_for(LoweringContext& C,
 
   C.B.positionAtEnd(&header_bb);
   const auto* condNode = child_field(node, conditionField);
+  // 1-11/R1: a control-flow test is evaluated in its own block, which need not
+  // execute as often as the block this statement ends in, so its temporaries are
+  // released at the root rather than at the statement boundary.
+  C.releaseExprRootTemps = true;
   if (C.lowerExprCallback) C.lowerExprCallback(condNode);
   ValueId boundVal = condNode && C.val.count(condNode) ? C.val[condNode] : kNoValue;
   ValueId currI    = C.B.load_ty(varType, varSlot);
@@ -3846,6 +3887,9 @@ void impl_lower_case(LoweringContext& C,
                      const std::string& statementField,
                      const std::string& otherwiseField) {
   const auto* valueNode = child_field(node, valueField);
+  // 1-11/R1: the subject is NOT marked for root release — it is read in every
+  // check block, so it outlives its own root. Its temporaries stay in the
+  // statement frame and are released after the merge block, once per evaluation.
   if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
   ValueId caseVal = valueNode && C.val.count(valueNode) ? C.val[valueNode] : kNoValue;
   if (caseVal == kNoValue) return;
@@ -3892,7 +3936,12 @@ void impl_lower_case(LoweringContext& C,
 
   for (const auto& chk : checks) {
     C.B.positionAtEnd(chk.checkBB);
-    if (C.lowerExprCallback) C.lowerExprCallback(chk.selector);
+    // 1-11/R1: each selector is evaluated in its own conditionally-reached check
+    // block, so it releases there rather than in the merge block.
+    if (C.lowerExprCallback) {
+      C.releaseExprRootTemps = true;
+      C.lowerExprCallback(chk.selector);
+    }
     ValueId selVal = C.val.count(chk.selector) ? C.val[chk.selector] : kNoValue;
     if (selVal == kNoValue) { C.B.br(chk.nextBB->name); continue; }
     C.B.cond_br(C.B.icmp_i64(ICmpPred::EQ, caseVal, selVal),

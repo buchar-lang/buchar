@@ -1,0 +1,59 @@
+# BUCHAR/1-11R1: an ARC-owning temporary produced inside a CONTROL-FLOW TEST is
+# released in the block that produced it, not at the statement boundary.
+#
+# A test block need not execute as often as the block the statement ends in: an
+# `if` condition runs once per statement but a `while` condition runs once per
+# iteration plus once more to exit, and a `match` selector runs only when every
+# earlier check failed. Releasing such a temporary at the merge block therefore
+# frees it a different number of times than it was produced — which showed up as
+# a wrong number rather than a crash.
+#
+# Only the counts are observable here; the leak itself needs --heaptrc.
+
+var n: int = 0;
+
+for i in range(4):
+    if list[int](1, 2, 3).len > 2:
+        n = n + 1;
+    ::
+::
+print(n);                      # 4
+
+var w: int = 0;
+while (w < 3) and (list[int](1, 2, 3).len > 2):
+    w = w + 1;
+::
+print(w);                      # 3
+
+# Both the matching and the non-matching selector path are exercised: the first
+# selector is evaluated every iteration, the second only when the first fails.
+var m: int = 0;
+var k: int = 0;
+for i in range(8):
+    k = i % 4;
+    match k:
+        case list[int](1, 2, 3).len:
+            m = m + 1;
+        case list[int](7).len:
+            m = m + 10;
+    ::
+::
+print(m);                      # 22  (2 matches of `3`, 2 of `1`)
+
+# The for-in `where` predicate is lowered into the loop header, once per element.
+var points: array[int, 5] = [1, 2, 3, 4, 5];
+var sum: int = 0;
+for x in points where x > list[int](1, 2).len:
+    sum = sum + x;
+::
+print(sum);                    # 12
+
+# An ARC element MOVED into an aggregate is owned by it, not by the frame.
+var texts: array[string, 3] = ["and", "array", "cat"];
+print(texts[0], texts[1], texts[2]);
+
+var t: tuple[string, int] = ("x", 10);
+var ts: string;
+var tn: int;
+ts, tn = t;
+print(ts, tn);

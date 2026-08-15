@@ -1,0 +1,6 @@
+4
+3
+22
+12
+and array cat
+x 10

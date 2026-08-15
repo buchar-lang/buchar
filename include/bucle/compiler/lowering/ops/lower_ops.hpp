@@ -32,11 +32,15 @@ namespace bucle::lower::ops {
 // fieldName empty: uses literalValue directly.
 // stringFromLiteralFn: if non-empty, wraps the C string via this runtime function;
 //   if empty, emits a raw const_cstr pointer (for languages without heap string allocation).
+// arcOwned (Tier B): the literal helper returns an ARC-owning +1 that no symbol
+//   names, so register it as a temporary of the enclosing frame. Default false
+//   keeps a language that does not declare it byte-identical.
 void impl_emit_const_cstr(LoweringContext& C,
                           const ::bucle::ast::BaseASTNode& node,
                           const std::string& fieldName,
                           const std::string& literalValue,
-                          const std::string& stringFromLiteralFn);
+                          const std::string& stringFromLiteralFn,
+                          bool arcOwned = false);
 
 // fieldName non-empty: reads node.getFieldStr(fieldName), treats "true"/"1" as true.
 // fieldName empty: uses literalValue directly.
@@ -78,7 +82,11 @@ void impl_emit_binary_op(LoweringContext& C,
                          const std::vector<std::pair<std::string, std::string>>& stringViewFns = {},
                          const std::string& intToStrFn = {},
                          const std::string& floatToStrFn = {},
-                         bool preferStringViews = true);
+                         bool preferStringViews = true,
+                         // arcOwnedStrings (Tier B): string results of this op are
+                         // ARC-owning +1 temporaries; register them with the frame.
+                         // Default false keeps a language that omits it identical.
+                         bool arcOwnedStrings = false);
 
 // builtinFns: (name, runtime-function-name) pairs for standard builtin dispatch.
 //   Keys: "Abs", "AbsReal", "Trunc", "Round", "Sqrt", "Ord", "Length", "Concat",
@@ -157,16 +165,21 @@ void emit_scope_releases_for(LoweringContext& C,
                              const ::bucle::sem::Scope* scope,
                              const ::bucle::sem::Symbol* skipReturned = nullptr);
 
-// BUCHAR/1-11 R1: release the ARC temporaries the statement just lowered still
-// owns (LoweringContext::stmtArcTemps), then clear the list. Called by both
-// lowering engines after each statement, so the boundary is described once and
-// dynamic and hardcoded agree by construction (P6). Emits nothing when no
-// temporary was registered, which keeps a language that registers none
-// byte-identical. If the statement terminated its block (a `return`, a loop
-// jump), the values are dropped unreleased rather than emitted after a
-// terminator — that path owns its own release, and dropping preserves the
-// pre-existing leak instead of producing invalid IR.
-void emit_stmt_arc_temp_releases(LoweringContext& C);
+// BUCHAR/1-11 R1: release the ARC temporaries the innermost frame still owns
+// (LoweringContext::arcTempFrames), then pop it. Both lowering engines pair it
+// with pushArcTempFrame at each statement and at each expression root, so the
+// boundary is described once and dynamic and hardcoded agree by construction
+// (P6).
+//
+// An expression-root frame never spans a branch, so a temporary produced in an
+// `if` condition, a `match` selector or a for-in `where` predicate is released in
+// the block that produced it rather than in a merge block that need not execute
+// as often. Emits nothing when no temporary was registered, which keeps a
+// language that registers none byte-identical. If the frame's block was
+// terminated (a `return`, a loop jump), the values are dropped unreleased rather
+// than emitted after a terminator — that path owns its own release, and dropping
+// preserves the pre-existing leak instead of producing invalid IR.
+void emit_arc_temp_frame_release(LoweringContext& C);
 
 // BUCHAR/DYNARRAYVALUEINIT (DG-5-K): runtime helper names for dynarray
 // value-semantics (Tier B — the caller supplies every name; core hardcodes none).

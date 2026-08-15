@@ -666,14 +666,15 @@ void emit_lower_step_body(std::ostringstream& os,
     const auto& val_op = A.contains("value") ? A["value"] : Json::object();
     const std::string kind = val_op.value("kind", "");
     const std::string fromLiteralFn = A.value("stringFromLiteralFn", "");
+    const char* arcOwned = A.value("arcOwned", false) ? ", true" : "";
     if (kind == "scalar_field")
       os << I << NS << "impl_emit_const_cstr(C_, node, "
          << ::bucle::gen::cxx_string_literal(val_op.value("name", "text")) << ", \"\", "
-         << ::bucle::gen::cxx_string_literal(fromLiteralFn) << ");\n";
+         << ::bucle::gen::cxx_string_literal(fromLiteralFn) << arcOwned << ");\n";
     else
       os << I << NS << "impl_emit_const_cstr(C_, node, \"\", "
          << ::bucle::gen::cxx_string_literal(val_op.value("value", "")) << ", "
-         << ::bucle::gen::cxx_string_literal(fromLiteralFn) << ");\n";
+         << ::bucle::gen::cxx_string_literal(fromLiteralFn) << arcOwned << ");\n";
     return;
   }
 

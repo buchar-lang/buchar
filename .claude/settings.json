@@ -51,7 +51,18 @@
       "Bash(cmake --preset \"clang-cl-release \\(buchar/stable\\)\")",
       "Bash(cd \"e:/Pavel/Sandbox/buchar-claude\" && sed -n '1,10p' docs/done.md && echo \"=== codes in use ===\" && sed -n '/Codes in use/,/^$/p' docs/references/development/phase_index.md | head -20)",
       "Bash(grep -n \"^| \\\\`1-1\" docs/references/development/phase_index.md)",
-      "Bash(grep -n \"^\\\\*\\\\*Commit:\\\\*\\\\* pending\\\\|^\\\\*\\\\*Commit:\\\\*\\\\* \\\\`pending\" docs/done.md)"
+      "Bash(grep -n \"^\\\\*\\\\*Commit:\\\\*\\\\* pending\\\\|^\\\\*\\\\*Commit:\\\\*\\\\* \\\\`pending\" docs/done.md)",
+      "Bash(awk 'NR>=988 && NR<=1020' src/compiler/backend/runtime/llvm_runtime.cpp)",
+      "Bash(awk 'NR>=1390 && NR<=1408' src/compiler/backend/runtime/llvm_runtime.cpp)",
+      "Bash(./out/build/clang-release-dev-win/bin/Release/bucle.exe compile *)",
+      "Bash(./out/build/clang-release-dev-win/bin/Release/bucle.exe run *)",
+      "Bash(./local/playground/out/r1_probe_if_cond.exe)",
+      "Bash(cmake --build --preset \"build-clang-cl-release-\\(buchar/dev\\)\" --target help)",
+      "Bash(ninja -C out/build/clang-release-dev-win -t targets)",
+      "Bash(awk 'NR>=78 && NR<=102' out/generated/languages/buchar/lowering/src/lowering_engine.cpp)",
+      "Bash(git check-ignore *)",
+      "Bash(awk 'NR>=3073 && NR<=3300' src/compiler/lowering/ops/lower_ops.cpp)",
+      "Bash(cd e:/Pavel/Sandbox/buchar-claude && python /tmp/prime.py out/generated/languages/buchar/lowering/src/lowering_engine.cpp 2>&1 | head -2; sed -i 's/!C_\\\\.consumeBorrowExprRootTemps\\(\\)/C_.consumeReleaseExprRootTemps\\(\\)/' out/generated/languages/*/lowering/src/lowering_engine.cpp languages/*/lowering/src/lowering_engine.cpp && grep -c \"consumeReleaseExprRootTemps\" out/generated/languages/*/lowering/src/lowering_engine.cpp languages/*/lowering/src/lowering_engine.cpp)"
     ],
     "deny": [
       "Bash(git push *)",
@@ -70,7 +81,8 @@
       "Edit(**)"
     ],
     "additionalDirectories": [
-      "e:\\Pavel\\Sandbox\\buchar-claude\\docs\\references\\development"
+      "e:\\Pavel\\Sandbox\\buchar-claude\\docs\\references\\development",
+      "E:\\Pavel\\Sandbox\\buchar-claude\\out\\generated\\languages\\*\\lowering\\src"
     ]
   },
   "defaultMode": "default"

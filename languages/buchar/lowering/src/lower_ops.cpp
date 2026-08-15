@@ -517,18 +517,21 @@ static bool is_expr_node(const ::bucle::ast::BaseASTNode& n) {
 // Lower a single item: expressions via lowerExprCallback, stmts/decls via lowerStmtCallback.
 static void lower_item(Context& C, const ::bucle::ast::BaseASTNode* item) {
   if (!item) return;
+  // 1-11/R1: an EXPRESSION statement (`print(norm(a * v));`, `a.append(x);`)
+  // reaches the expression callback directly and never passes through the
+  // engine's lowerStatement, so it would otherwise accumulate into the enclosing
+  // program-level frame — which ends at a `ret`, where the release is dropped and
+  // the temporary leaks. This frame gives those items statement granularity.
+  //
+  // For a statement item the inner lowerStatement opens its own frame, so this
+  // one stays empty and emits nothing.
+  C.pushArcTempFrame();
   if (is_expr_node(*item)) {
     if (C.lowerExprCallback) C.lowerExprCallback(item);
   } else {
     if (C.lowerStmtCallback) C.lowerStmtCallback(item);
   }
-  // 1-11/R1: an EXPRESSION statement (`print(norm(a * v));`, `a.append(x);`)
-  // reaches the expression callback directly and so never passes through the
-  // engine's lowerStatement, where the statement-boundary release lives. This is
-  // that boundary for those items. For a statement item the release already ran
-  // inside lowerStatement and the list is empty, so this is a no-op rather than
-  // a second release.
-  ::bucle::lower::ops::emit_stmt_arc_temp_releases(C);
+  ::bucle::lower::ops::emit_arc_temp_frame_release(C);
 }
 
 // Predeclare BIR stubs for symbols imported from this file's `import`ed
@@ -1541,8 +1544,14 @@ void impl_buchar_lower_value_decl(
             continue;
           }
           auto vit = C.val.find(leaf);
-          if (vit != C.val.end() && vit->second != kNoValue)
+          if (vit != C.val.end() && vit->second != kNoValue) {
+            // 1-11/R1: this store MOVES an ARC element into the array — it takes
+            // the pointer without retaining — so the array owns it and it stops
+            // being a frame temporary. Without this,
+            // `var t: array[string, 3] = ["a", "b", "c"];` frees its own elements.
+            C.consumeArcTemp(vit->second);
             C.B.store_ty(elemTy, elemPtr, vit->second);
+          }
           ++idx;
         }
       }
@@ -2444,6 +2453,11 @@ void impl_buchar_lower_tuple_literal(
         auto vit = C.val.find(item);
         if (vit != C.val.end() && vit->second != kNoValue) {
           ::bucle::bir::Type* elemTy = sem_to_bir(C, elemSemTy);
+          // 1-11/R1: an ARC element is MOVED into the tuple's inline field — the
+          // pointer is stored without a retain — so the tuple owns it and it stops
+          // being a frame temporary. `("x", 10)` against `tuple[string, int]` is
+          // that shape.
+          C.consumeArcTemp(vit->second);
           C.B.store_ty(elemTy, fieldPtr, vit->second);
         }
       }
@@ -3252,8 +3266,15 @@ static void store_static_array_literal(
       continue;
     }
     auto vit = C.val.find(leaf);
-    if (vit != C.val.end() && vit->second != kNoValue)
+    if (vit != C.val.end() && vit->second != kNoValue) {
+      // 1-11/R1: this store MOVES an ARC element into the array — it takes the
+      // pointer without retaining — so the array now owns it and it stops being a
+      // frame temporary. `var t: array[string, 3] = ["a", "b", "c"];` is exactly
+      // that shape: without this the literals are freed and the array reads back
+      // garbage. A non-registered value (a borrowed variable) is a no-op.
+      C.consumeArcTemp(vit->second);
       C.B.store_ty(elemTy, elemPtr, vit->second);
+    }
     ++idx;
   }
 }
@@ -4311,9 +4332,13 @@ void impl_buchar_lower_binary_op(
   // helpers below and concatenates through the representation-neutral view path,
   // so both ARC and fixed string operands work. The cast-helper names are the
   // same ones the print/str() path materialises.
+  // 1-11/R1: BUCHAR string concatenation returns an owned +1 that no symbol
+  // names, so the results are registered as frame temporaries (Tier B — the flag
+  // is a parameter of the generic op; PASCALLI and BUBAS leave it false).
   ::bucle::lower::ops::impl_emit_binary_op(C, node, operField, lhsField, rhsField,
       stringConcatFn, stringEqFn, stringViewFns,
-      "buchar_cast_i64_to_str", "buchar_cast_f64_to_str");
+      "buchar_cast_i64_to_str", "buchar_cast_f64_to_str",
+      /*preferStringViews=*/true, /*arcOwnedStrings=*/true);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -4681,6 +4706,12 @@ void impl_buchar_lower_for_in(
   const auto* sourceNode = rangeNode;
   const auto* collTy = info->collectionType;
   const auto* elemTy = info->elementType;
+
+  // 1-11/R1: iterating an rvalue collection (`for x in make_list():`) produces an
+  // ARC temporary the whole loop reads. It needs no special handling: the
+  // collection is not a control-flow test, so it is never marked for root release
+  // and its temporaries stay in the statement frame, freed after the loop. Only
+  // the `where` predicate below is marked, because that one is per-iteration.
   auto* i64Ty = C.B.typeI64();
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
   ::bucle::bir::Type* elemBirTy = sem_to_bir(C, elemTy);
@@ -4863,6 +4894,9 @@ void impl_buchar_lower_for_in(
   // element and indices are bound; a false predicate skips straight to the step.
   const auto* whereNode = child_field(node, "WHERE");
   if (whereNode && C.lowerExprCallback) {
+    // 1-11/R1: the predicate is evaluated once per element, in the header block,
+    // so it releases there rather than after the loop.
+    C.releaseExprRootTemps = true;
     C.lowerExprCallback(whereNode);
     auto wit = C.val.find(whereNode);
     ValueId keep = (wit != C.val.end()) ? wit->second : kNoValue;
@@ -5425,11 +5459,16 @@ void impl_buchar_lower_list_construct(
           dynarray_rt_call(C, "buchar_list_append", voidTy, {ptrTy, ptrTy},
                            {lst, tmp});
         });
+    // 1-11/R1: `buchar_list_new` returns a +1 no symbol names. Register it so the
+    // enclosing frame releases it; a site that takes ownership (declaration
+    // copy-in, whole-list assignment) withdraws it with consumeArcTemp.
+    C.noteArcTemp(lst);
     C.val[&node] = lst;
     return;
   }
 
   append_list_elements(C, lst, elemSemTy, args);
+  C.noteArcTemp(lst);   // 1-11/R1: as above
   C.val[&node] = lst;
 }
 
@@ -5772,6 +5811,7 @@ void impl_buchar_lower_set_construct(
               buchar_convert_elem_to_temp(C, elemSemTy, srcElem, elemAddr);
           dynarray_rt_call(C, "buchar_set_add", i64Ty, {ptrTy, ptrTy}, {set, ep});
         });
+    C.noteArcTemp(set);   // 1-11/R1: `buchar_set_new` returns a +1 no symbol names
     C.val[&node] = set;
     return;
   }
@@ -5781,6 +5821,7 @@ void impl_buchar_lower_set_construct(
     ValueId ep = emit_set_elem_to_ptr(C, elemSemTy, argN);
     dynarray_rt_call(C, "buchar_set_add", i64Ty, {ptrTy, ptrTy}, {set, ep});
   }
+  C.noteArcTemp(set);   // 1-11/R1: as above
   C.val[&node] = set;
 }
 
