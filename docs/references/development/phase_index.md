@@ -113,8 +113,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `1-11R1` | 2026-08-15 | pending | releasing an ARC rvalue that no symbol names |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-11R1` | 2026-08-15 | `31ad49cc` | release unbound ARC rvalues at expression-root boundaries - Replaced statement-level AR… |
 | `1-11` | 2026-08-14 | `0d7a9735` | rvalue ownership, single operand evaluation, and BIR arity verification - Fixed sparse… |
 | `5-25` | 2026-08-14 | `ad43117b` | `><` infix outer product - Added `a >< b` as infix sugar for the existing dense `outer(… |
 | `5-20` | 2026-08-14 | `e5f9baab` | expression extents and runtime-extent module globals - Widened collection dimension syn… |
