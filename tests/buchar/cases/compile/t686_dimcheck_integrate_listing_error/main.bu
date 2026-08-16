@@ -1,0 +1,5 @@
+derive Bad(F, x) -> (r):
+    expr r = @integrate[x]({F, F});
+::
+
+@dimcheck[F = F](Bad);

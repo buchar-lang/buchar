@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t691_dimcheck_numerator_refusal\main.bu:2:15: error: '@numerator' is permanently unavailable inside '@dimcheck': it partitions the simplified expression into exact quotient factors, while the dimension domain intentionally retains only the combined dimension and cannot reconstruct either factor
+    expr r = @numerator(x / y);
+--------------^

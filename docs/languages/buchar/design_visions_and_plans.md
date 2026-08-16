@@ -125,6 +125,27 @@ retained for replay. Serialising a typed symbolic package was rejected because
 the existing AST plus scope facts already carry the source identity and lexical
 environment; reparsing in the importer would lose both and duplicate semantics.
 
+### DG-3-AD — `@dimcheck` abstract-domain boundaries
+
+`@dimcheck` remains an abstract interpretation over dimensions and listing
+shape, not a second exact-expression evaluator. `@numerator` and
+`@denominator` are therefore permanently refused: their results require the
+factor partition of the simplified expression, while the dimension domain has
+already combined those factors into one vector. Reconstructing an exact term
+would duplicate and couple the algebraic interpreter.
+
+`@load` is also permanently refused. A `.buex` artifact stores an expression
+and its formal interface, not a dimension contract; reparsing and materialising
+that expression inside the checker would turn persistence into a second
+semantic pipeline. `@snapshot` remains dimension-transparent because it returns
+the expression it saves.
+
+Tables, sums, and products take the narrower exact rule: definition-time-known
+ranges are enumerated deterministically with the existing size bound. A range
+depending on a replay-time formal is rejected. A symbolic cardinality domain
+was rejected as disproportionate when the source already has an exact
+compile-time form and an honest refusal for the other case.
+
 ## Collections, ownership, and numerical types
 
 ### Core collection decisions

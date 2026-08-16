@@ -1,0 +1,5 @@
+derive Bad(x, y, i) -> (r):
+    expr r = @part({x, y}, i);
+::
+
+@dimcheck[i = 1., x = x](Bad);

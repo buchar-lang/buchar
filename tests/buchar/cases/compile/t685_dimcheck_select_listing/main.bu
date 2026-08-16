@@ -1,0 +1,11 @@
+# Every branch is checked, including its complete listing shape and leaf
+# dimensions. Exact indices may then select different component dimensions.
+derive Choose(x, y, z, k) -> (a, b):
+    expr L = @select(k == 0, {x, y}, {x, z});
+    expr a = @part(L, 0) + x;
+    expr b = L[1] + y;
+::
+
+@dimcheck[z = y](Choose);
+
+print(685);

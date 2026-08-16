@@ -707,8 +707,31 @@ erased before ordinary semantics.
 This is relative checking, not generic quantity inference: the concrete result
 dimension is still checked when an output expression is materialised into a
 typed declaration. An operator for which `@dimcheck` has no sound abstract rule
-is rejected rather than silently accepted. The remaining coverage work is
-tracked as BUCHAR/3-2Z.
+is rejected rather than silently accepted.
+
+The abstract domain covers the complete current operator set as follows:
+
+| Operator or construct | Definition-time dimension outcome |
+| --- | --- |
+| `@simplify`, `@expand`, `@factor`, `@canonical`, `@together`, `@collect`, `@snapshot` | Preserve the operand dimension and listing shape. |
+| `@substitute`, `@init` | Preserve the operand dimension after proving every replacement has the dimension of the symbol it replaces. |
+| `@d` | Transform every operand leaf; a listing `wrt` adds the gradient dimension shape, producing the Jacobian when both sides are listings. |
+| `@integrate` | Add each integration-variable dimension and require bounds to match it. A listing operand is rejected because integration has no elementwise listing law. |
+| `@limit`, `@series` | Preserve a scalar operand dimension and require the expansion point to match its variable. Listing operands are rejected. |
+| `@solve` | Return the selected unknown dimension or ordered listing of unknown dimensions; equation sides must agree. |
+| `@select` | Require every possible branch to have the same recursive dimension shape and leaf dimensions. |
+| `@table` | Produce the exact recursive listing shape when every range is known at definition time; a replay-time range is rejected. Indices are dimensionless. |
+| `@sum` | Require equal scalar element dimensions and return that scalar dimension. |
+| `@product` | Multiply all scalar element dimensions; a range form uses its exact definition-time cardinality. |
+| `@part`, symbolic subscripting | Select an exact compile-time component. A replay-time index is accepted only when every possible component agrees. |
+| `@coefficient` | Divide out the requested symbol powers from a scalar operand. A listing operand is rejected. |
+| `@replace` | Preserve the first operand dimension and require both sides of each rewrite rule to agree. |
+| `@length`, `@text`, `@latex` | Produce a dimensionless result. |
+| `@numerator`, `@denominator` | Permanently rejected: the dimension domain retains the combined dimension, not the exact simplified quotient partition. |
+| `@load` | Permanently rejected: a saved `.buex` expression carries no dimension contract. |
+
+Statement-only effects do not produce dimensions. `@dimension` and `@units`
+are withdrawn operators and are not part of this domain.
 
 ### Nature
 

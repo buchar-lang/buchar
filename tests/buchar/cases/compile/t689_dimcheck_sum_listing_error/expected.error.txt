@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t689_dimcheck_sum_listing_error\main.bu:2:15: error: the operands of '@sum' must have the same dimension, and that does not follow from the stated relations: they differ by dim(y) / dim(z). Either a relation is missing from '@dimcheck', or the body is wrong
+    expr r = @sum({x, y});
+--------------^

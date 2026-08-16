@@ -1,0 +1,5 @@
+derive Bad(x, n) -> (r):
+    expr r = @table[i = 0..n](x);
+::
+
+@dimcheck[x = x](Bad);

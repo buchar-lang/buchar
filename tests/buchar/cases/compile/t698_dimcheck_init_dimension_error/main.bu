@@ -1,0 +1,5 @@
+derive Bad(x, z) -> (r):
+    expr r = @init[x = 2](x);
+::
+
+@dimcheck[x = z](Bad);

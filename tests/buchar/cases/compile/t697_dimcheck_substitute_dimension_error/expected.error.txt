@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t697_dimcheck_substitute_dimension_error\main.bu:2:30: error: the operands of '@substitute[x = ...]' must have the same dimension, and that does not follow from the stated relations: they differ by dim(y) / dim(z). Either a relation is missing from '@dimcheck', or the body is wrong
+    expr r = @substitute[x = y](x);
+-----------------------------^

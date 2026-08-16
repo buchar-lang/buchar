@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t690_dimcheck_unknown_range_error\main.bu:2:15: error: '@table' has a range whose values are not known where '@dimcheck' checks the recipe; a replay-time formal cannot determine a definition-time listing shape
+    expr r = @table[i = 0..n](x);
+--------------^
