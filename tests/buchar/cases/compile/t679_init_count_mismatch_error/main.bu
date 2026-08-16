@@ -1,0 +1,4 @@
+
+# BUCHAR/1-12 (DG-INIT-B): an overlong literal zeroed the whole array.
+var over: matrix[float, 2, 3] = [1., 2., 3., 4., 5., 6., 7.];
+print(over[0, 0]);

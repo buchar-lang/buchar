@@ -468,6 +468,30 @@
         }
     <ctor_call_opt>
     ,
+    // BUCHAR/1-12 (DG-INIT-E): `vector` and `matrix` are spellings of `dynarray`
+    // in type position, but had no constructor alternative here — so
+    // `matrix[float, 2, 3](src)` was a parse error while the identical
+    // `dynarray[float, 2, 3](src)` converted. Both build the same
+    // DynArrayConstructorASTNode over a spelling-tagged type node, so the rank
+    // rule and every conversion behaviour are inherited unchanged.
+    'vector' '[' <type_expr> <dynarray_size_opt> : {
+            POP RA;                    // RA = DynArrayTypeASTNode
+            SETA spelling 'vector';
+            CREATE RB DynArrayConstructorASTNode;
+            SETNODEB TYPE RA;
+            PUSH RB
+        }
+    <ctor_call_opt>
+    ,
+    'matrix' '[' <type_expr> <dynarray_size_opt> : {
+            POP RA;                    // RA = DynArrayTypeASTNode
+            SETA spelling 'matrix';
+            CREATE RB DynArrayConstructorASTNode;
+            SETNODEB TYPE RA;
+            PUSH RB
+        }
+    <ctor_call_opt>
+    ,
     'list' '[' <type_expr> ']' : {
             POP RA;
             CREATE RB ListConstructorASTNode;

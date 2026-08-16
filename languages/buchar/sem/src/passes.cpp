@@ -645,7 +645,7 @@ static bool buchar_resolve_types_process(
       ::bucle::sem::ops::impl_sem_set_type_from_callee_return_type(_s, "CALLEE");
       ::bucle::sem::ops::impl_sem_set_type_from_builtin_call_table(_s, "builtinReturnTypes", "ARGS");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
-      ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGS", "VALUE");
+      ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGS", "VALUE", true);
       hook_buchar_linalg_call_type(_s);
       hook_buchar_resolve_record_construct(_s);
       hook_buchar_math_fn_dimensionless_check(_s);

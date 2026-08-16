@@ -571,7 +571,27 @@ static std::vector<ValueId> collect_call_args(
         }
       }
       auto vit = C.val.find(arg);
-      if (vit != C.val.end()) callArgs.push_back(vit->second);
+      if (vit != C.val.end()) {
+        // BUCHAR/1-12 (DG-INIT-C): an integer argument filling a real parameter
+        // is a widening the language accepts implicitly, so the conversion is
+        // emitted here. A store gets this from the BIR-to-LLVM store coercion,
+        // but a call argument is an SSA operand with no store to coerce, so
+        // without this the call passed an i64 to a double parameter and failed
+        // IR verification. Sem has already rejected the narrowing direction.
+        const auto* paramTy = callee_param_type(calleeSym, i);
+        const auto* argTy   = resolved_type(C, arg);
+        if (paramTy && argTy &&
+            paramTy->kind == ::bucle::sem::TypeKind::Real &&
+            (argTy->kind == ::bucle::sem::TypeKind::Integer ||
+             argTy->kind == ::bucle::sem::TypeKind::Longword ||
+             argTy->kind == ::bucle::sem::TypeKind::Byte ||
+             argTy->kind == ::bucle::sem::TypeKind::Shortint ||
+             argTy->kind == ::bucle::sem::TypeKind::Word)) {
+          callArgs.push_back(C.B.sitofp(vit->second));
+          continue;
+        }
+        callArgs.push_back(vit->second);
+      }
     }
   }
   return callArgs;
@@ -2153,6 +2173,29 @@ static void emit_std_function(LoweringContext& C,
       break;
     }
     case Bk::CastInt: {
+      // Dispatch on the argument exactly as CastFloat does above. The runtime
+      // helper parses a *string*; a numeric argument is a conversion and must
+      // not be routed through it. Only `int(input())` was ever exercised, so the
+      // string signature looked unconditional and `int(3.7)` emitted a call to
+      // the parser with an f64 operand and died in IR verification.
+      //
+      // BUCHAR/1-12 (DG-INIT-C) makes this load-bearing rather than cosmetic:
+      // narrowing is now spelled `int(...)`, so this is the only way to write
+      // what the language asks for. A PhysicalQuantity is f64-represented, so it
+      // truncates like any real.
+      if (isReal || (argTy
+          && argTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity)) {
+        C.val[&node] = C.B.fptosi(argV);
+        break;
+      }
+      if (argTy && (argTy->kind == ::bucle::sem::TypeKind::Integer
+                 || argTy->kind == ::bucle::sem::TypeKind::Longword
+                 || argTy->kind == ::bucle::sem::TypeKind::Byte
+                 || argTy->kind == ::bucle::sem::TypeKind::Shortint
+                 || argTy->kind == ::bucle::sem::TypeKind::Word)) {
+        C.val[&node] = argV;   // already an i64 in this representation
+        break;
+      }
       const std::string fn = getFn("CastInt");
       if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
@@ -2876,8 +2919,16 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
   auto* i64Ty = C.B.typeI64();
 
+  // BUCHAR/1-12 D2: a runtime extent is held in arrayDims as a negative sentinel,
+  // so it contributes no compile-time factor. Folding it as 1 (which the old
+  // `d > 0 ? d : 1` did) collapsed `total` far below the real allocated length
+  // and made every literal longer than one element look overlong.
+  bool anyRuntimeExtent = false;
   long long total = 1;
-  for (long long d : semTy->arrayDims) total *= (d > 0 ? d : 1);
+  for (long long d : semTy->arrayDims) {
+    if (d < 0) anyRuntimeExtent = true;
+    else total *= (d > 0 ? d : 1);
+  }
 
   // Flatten nested array literals to row-major leaves (as the static-array path).
   std::vector<const ::bucle::ast::BaseASTNode*> leaves;
@@ -2892,11 +2943,51 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
     }
   };
   flatten(litNode);
-  if (leaves.empty() || static_cast<long long>(leaves.size()) > total) return;
+  if (leaves.empty()) return;
+
+  // BUCHAR/1-12 D1: an overlong literal used to return here, after the buffer was
+  // allocated and before anything was stored, leaving the whole array zeroed with
+  // no diagnostic. A compile-time-extent mismatch is now an SG1 error in sem
+  // (DG-INIT-B), so reaching this point with a bad count means a defensive clamp,
+  // never a wholesale discard: store what fits and never write past the buffer.
+  long long writable = static_cast<long long>(leaves.size());
+
+  if (anyRuntimeExtent) {
+    // DG-INIT-B: the real element count is only known at run time, so compare the
+    // literal's leaf count against the allocated length and trap on mismatch,
+    // reusing the collection-conversion length trap. Every leaf is stored after
+    // the guard, because control only reaches it when the counts agree.
+    if (!fns.lenFn.empty() && !fns.lengthErrorFn.empty() && C.currentFn) {
+      Function* lenF = ensure_fn(C, fns.lenFn, i64Ty, {ptrTy});
+      ValueId have = C.B.call(*lenF, {arr}, i64Ty);
+      ValueId want = C.B.const_i64(writable);
+      ValueId ne = C.B.icmp_i64(::bucle::bir::ICmpPred::NE, want, have);
+      // createBlock moves the insertion point, so branch from the captured
+      // predecessor rather than from whichever block was created last.
+      auto* preBB = C.B.BB;
+      auto& errBB = C.B.createBlock(*C.currentFn, C.freshLabel("initlen.err"));
+      auto& okBB  = C.B.createBlock(*C.currentFn, C.freshLabel("initlen.ok"));
+      C.B.positionAtEnd(preBB);
+      C.B.cond_br(ne, errBB.name, okBB.name);
+      C.B.positionAtEnd(&errBB);
+      Function* errF = ensure_fn(C, fns.lengthErrorFn, C.B.typeVoid(), {i64Ty, i64Ty});
+      (void)C.B.call(*errF, {want, have}, C.B.typeVoid());
+      C.B.br(okBB.name);  // the helper exits(1); keep the CFG well-formed
+      C.B.positionAtEnd(&okBB);
+    } else {
+      // No guard available (a language that supplies no length names): the
+      // allocated capacity is unknowable here, so store nothing rather than
+      // risk writing past the buffer.
+      writable = 0;
+    }
+  } else if (writable > total) {
+    writable = total;
+  }
 
   Function* flatF = ensure_fn(C, fns.flatAddrFn, ptrTy, {ptrTy, i64Ty});
   long long idx = 0;
   for (const auto* leaf : leaves) {
+    if (idx >= writable) break;
     C.lowerExprCallback(leaf);
     ValueId dst = C.B.call(*flatF, {arr, C.B.const_i64(idx)}, ptrTy);
     if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
@@ -2914,6 +3005,20 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
         C.B.memcpy(dst, srcAddr, C.B.size_of_ty(elemInlineBir));
     } else if (!impl_copy_aggregate(C, elemSemTy, dst, leaf)) {
       if (C.val.count(leaf) && C.val[leaf] != kNoValue) {
+        // BUCHAR/1-12: a collection element is MOVED into the array — the array
+        // takes the producer's +1 and the value stops being a frame temporary.
+        // Without this the element was stored borrowed while the frame still
+        // released it, so `var a: dynarray[list[int], 2] = [list[int](1, 2), …]`
+        // left the array pointing at freed lists: correct output most runs and
+        // an intermittent segfault otherwise. The static-array literal path has
+        // consumed since 1-11/R1; this is the same rule for the dynarray form.
+        // A `string` element is the exception below — it is retained, not moved,
+        // so its temporary release is what balances the retain.
+        if (elemSemTy &&
+            (elemSemTy->kind == ::bucle::sem::TypeKind::List ||
+             elemSemTy->kind == ::bucle::sem::TypeKind::DynArray ||
+             elemSemTy->kind == ::bucle::sem::TypeKind::HashSet))
+          C.consumeArcTemp(C.val[leaf]);
         C.B.store_ty(elemInlineBir, dst, C.val[leaf]);
         // Element-ARC (follow-up B): the dynarray co-owns a shared-immutable
         // (string) element stored by value — retain it. Balanced by the
@@ -2990,6 +3095,61 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
     return C.B.call(*cloneF, {src}, ptrTy);
   }
   return src;  // move
+}
+
+// BUCHAR/1-12: install the element-ARC discipline on a collection the caller has
+// just built from scratch, so its destructor releases what it owns. Which marker
+// applies is decided by the element's TypeKind (generic, Tier A); the marker and
+// clone names are language-supplied through the same key table that already
+// carries the dynarray init helpers (Tier B, LA2). A collection whose element
+// owns nothing, or a language that supplies no marker names, is left untouched.
+static void emit_collection_elem_mark(
+    LoweringContext& C, ValueId coll, const ::bucle::sem::Type* collSemTy,
+    const std::vector<std::pair<std::string, std::string>>& fnKeys) {
+  if (coll == kNoValue || !collSemTy || collSemTy->params.empty()) return;
+  const ::bucle::sem::Type* elemSemTy = collSemTy->params[0];
+  if (!elemSemTy) return;
+
+  const auto name = [&](const char* key) -> std::string {
+    for (const auto& [k, fn] : fnKeys)
+      if (k == key) return fn;
+    return std::string();
+  };
+
+  std::string markFn;
+  switch (elemSemTy->kind) {
+    case ::bucle::sem::TypeKind::String:   markFn = name("dynarray_mark_string");   break;
+    case ::bucle::sem::TypeKind::DynArray: markFn = name("dynarray_mark_dynarray"); break;
+    case ::bucle::sem::TypeKind::List:     markFn = name("dynarray_mark_list");     break;
+    case ::bucle::sem::TypeKind::HashSet:  markFn = name("dynarray_mark_set");      break;
+    default: break;
+  }
+
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* voidTy = C.B.typeVoid();
+  if (!markFn.empty()) {
+    Function* mf = ensure_fn(C, markFn, voidTy, {ptrTy});
+    (void)C.B.call(*mf, {coll}, voidTy);
+    return;
+  }
+
+  // An inline aggregate element (record/tuple/static array) owning ARC leaves is
+  // described by its per-type witness rather than by a fixed marker.
+  const std::string markWitnessFn = name("dynarray_mark_witness");
+  if (markWitnessFn.empty()) return;
+  const std::string dynCloneFn = name("dynarray");
+  const std::string listCloneFn = name("list");
+  const std::string setCloneFn = name("set");
+  if (dynCloneFn.empty() || listCloneFn.empty()) return;
+  const std::string wname = impl_ensure_aggregate_elem_witness(
+      C, elemSemTy, dynCloneFn.c_str(), listCloneFn.c_str(),
+      setCloneFn.empty() ? nullptr : setCloneFn.c_str());
+  if (wname.empty()) return;
+  auto* i64Ty = C.B.typeI64();
+  auto* fnPtrTy = C.B.typePtr(C.B.typeFnV(voidTy, {i64Ty, ptrTy}));
+  ValueId waddr = C.B.fn_addr(wname, fnPtrTy);
+  Function* mwf = ensure_fn(C, markWitnessFn, voidTy, {ptrTy, ptrTy});
+  (void)C.B.call(*mwf, {coll, waddr}, voidTy);
 }
 
 void impl_lower_assign(LoweringContext& C,
@@ -3109,6 +3269,80 @@ void impl_lower_assign(LoweringContext& C,
   if (impl_initialize_fixed_string(C, addrV, storeSemTy, rhsNode,
                                    fixedInitLiteralFn, fixedCopyFn, arcToFixedFn))
     return;
+
+  // BUCHAR/1-12 D3: a StaticArray target assigned from an array literal
+  // (`x = [1., 2., 3.]`). The literal has no source address and no scalar value,
+  // so it resolved to neither the aggregate bulk-copy below nor the scalar store,
+  // and impl_lower_assign returned having emitted nothing — a silent no-op at
+  // every element count, including the correct one. The dynarray form of exactly
+  // this assignment has worked since DYNARRAYVALUEINIT-B5-5; this is its inline
+  // counterpart, storing each flattened leaf at its row-major offset the way the
+  // declaration path does. Generic Tier A: inline element layout is not language
+  // policy. Count and element type are sem's (DG-INIT-F); the clamp here is
+  // defensive so a bad count can never write past the buffer.
+  if (storeSemTy && storeSemTy->kind == ::bucle::sem::TypeKind::StaticArray &&
+      !storeSemTy->params.empty() && rhsNode &&
+      node_type_is(*rhsNode, "ArrayLiteralASTNode") && C.lowerExprCallback) {
+    const ::bucle::sem::Type* elemSemTy = storeSemTy->params[0];
+    Type* elemInlineBir = bir_type_inline(C, elemSemTy);
+
+    std::vector<const ::bucle::ast::BaseASTNode*> leaves;
+    std::function<void(const ::bucle::ast::BaseASTNode*)> flatten =
+        [&](const ::bucle::ast::BaseASTNode* n) {
+      if (node_type_is(*n, "ArrayLiteralASTNode")) {
+        const ::bucle::ast::BaseASTNode* head = nullptr;
+        n->getField("ELEMENTS", head);
+        for (const auto* item : collect_sequence_items(head)) flatten(item);
+      } else {
+        leaves.push_back(n);
+      }
+    };
+    flatten(rhsNode);
+
+    const long long total = storeSemTy->arraySize > 0 ? storeSemTy->arraySize : 1;
+    // B5-2 discipline: this overwrites live storage, so the destination's old ARC
+    // leaves are released before the new ones land. The declaration path needs no
+    // such step (its buffer is fresh), which is why this cannot simply call it.
+    if (::bucle::sem::helpers::transitivelyOwnsArc(storeSemTy)) {
+      if (Function* w = aggregate_witness_if_defined(C, storeSemTy))
+        call_aggregate_witness(C, w, kWitnessDestroy, addrV);
+      else if (::bucle::sem::helpers::arcLeavesAllString(storeSemTy))
+        emit_aggregate_arc_walk(C, storeSemTy, addrV, AggArcOp::Destroy);
+    }
+
+    long long idx = 0;
+    for (const auto* leaf : leaves) {
+      if (idx >= total) break;
+      ValueId dst = C.B.gep(elemInlineBir, addrV, C.B.const_i64(idx));
+      if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
+        (void)impl_initialize_fixed_string(C, dst, elemSemTy, leaf,
+            fixedInitLiteralFn, fixedCopyFn, arcToFixedFn);
+        ++idx;
+        continue;
+      }
+      C.lowerExprCallback(leaf);
+      if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray &&
+          !elemSemTy->params.empty()) {
+        // A static-array element is its base address (impl_copy_aggregate
+        // declines a StaticArray, whose value type decays to a pointer).
+        ValueId srcAddr = kNoValue;
+        auto ait2 = C.addr.find(leaf);
+        if (ait2 != C.addr.end()) srcAddr = ait2->second;
+        if (srcAddr == kNoValue && C.val.count(leaf)) srcAddr = C.val[leaf];
+        if (srcAddr != kNoValue)
+          C.B.memcpy(dst, srcAddr, C.B.size_of_ty(elemInlineBir));
+      } else if (!impl_copy_aggregate(C, elemSemTy, dst, leaf)) {
+        if (C.val.count(leaf) && C.val[leaf] != kNoValue) {
+          // 1-11/R1: the array takes the element's +1 without retaining, so the
+          // value stops being a frame temporary and is not freed under it.
+          C.consumeArcTemp(C.val[leaf]);
+          C.B.store_ty(elemInlineBir, dst, C.val[leaf]);
+        }
+      }
+      ++idx;
+    }
+    return;
+  }
 
   // AGGREGATEVALUECOPY + B5-2: whole inline-aggregate assignment (`b = a`) for a
   // StaticArray, Record, or Tuple is a bulk copy of the inline buffer from the
@@ -3233,12 +3467,15 @@ void impl_lower_assign(LoweringContext& C,
   // (e.g. PASCALLI) this is skipped and the plain store below runs unchanged.
   if (storeSemTy && storeSemTy->kind == ::bucle::sem::TypeKind::DynArray) {
     std::string cloneFn, newFn, setExtentFn, commitFn, flatAddrFn;
+    std::string lenFn, lengthErrorFn;
     for (const auto& [k, fn] : collectionCloneFns) {
       if (k == "dynarray") cloneFn = fn;
       else if (k == "dynarray_new") newFn = fn;
       else if (k == "dynarray_set_extent") setExtentFn = fn;
       else if (k == "dynarray_commit") commitFn = fn;
       else if (k == "dynarray_flat_addr") flatAddrFn = fn;
+      else if (k == "dynarray_len") lenFn = fn;
+      else if (k == "dynarray_length_error") lengthErrorFn = fn;
     }
     if (!cloneFn.empty()) {
       DynArrayRuntimeFns fns;
@@ -3249,8 +3486,26 @@ void impl_lower_assign(LoweringContext& C,
       fns.setExtentFn = setExtentFn;
       fns.commitFn = commitFn;
       fns.flatAddrFn = flatAddrFn;
+      // BUCHAR/1-12 (DG-INIT-B): the assignment path allocates the replacement
+      // from `arrayDims` alone, so a runtime extent lands as length 0 and a
+      // literal would otherwise be stored past the end of the buffer. These two
+      // names arm the length guard, turning that into the documented runtime
+      // trap. Preserving the target's *current* shape across such an assignment
+      // is a separate question, recorded with the phase.
+      fns.lenFn = lenFn;
+      fns.lengthErrorFn = lengthErrorFn;
       ValueId owned =
           impl_dynarray_value_from_init(C, storeSemTy, rhsNode, rhsV, fns);
+      // BUCHAR/1-12: an array built here from a literal is brand new, so it
+      // carries no element-ARC kind and its destructor frees the buffer without
+      // releasing the elements — `var x: dynarray[string,3] = […]; x = […];`
+      // leaked all six strings. The declaration path marks at construction; the
+      // assignment path never did (B5-5 added the literal RHS without it). Only
+      // the literal case needs this: a clone copies the source descriptor and a
+      // move keeps the object's own.
+      if (owned != kNoValue && rhsNode &&
+          node_type_is(*rhsNode, "ArrayLiteralASTNode"))
+        emit_collection_elem_mark(C, owned, storeSemTy, collectionCloneFns);
       if (owned != kNoValue) {
         // 1-11/R1: an owned rvalue is MOVED here, so this store takes over the
         // producer's +1 and the value stops being a temporary. On the borrowed

@@ -1,0 +1,4 @@
+
+# BUCHAR/1-12 (DG-INIT-A): a mis-shaped literal was silently reshaped.
+var wrong: matrix[float, 2, 3] = [[1., 2.], [3., 4.], [5., 6.]];
+print(wrong[0, 0]);

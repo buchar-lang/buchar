@@ -1328,6 +1328,34 @@ ordering within one enum. `pred` and `succ` keep PASCALLI's unchecked behavior:
 this phase is a compatible low-level port, while checked or wrapping steps can
 be introduced later under distinct names without changing the primitive.
 
+### DG-INIT-A … DG-INIT-F (RESOLVED 2026-08-15) - collection initialization
+
+Settled together, because they are one question asked six ways: what does an
+initializer have to look like, and who decides. Implemented by BUCHAR/1-12
+(`docs/references/phases/buchar-1-12.md`), which also records the 142-case
+measured baseline these were chosen against.
+
+The finding that forced the gates: BUCHAR carried **three** unrelated answers to
+"may this value fill that slot?", selected by which type name the programmer
+wrote. Strict identity for scalars and `array` (no conversion at all, so
+`var x: float = 5;` was an error); any-numeric-both-directions for `list`/`set`
+methods and every conversion constructor (so `set[int].add(1.5)` was accepted);
+and no rule whatsoever for `dynarray`/`matrix`/`vector` literals, where the
+observable int-to-double conversion was an accident of the BIR-to-LLVM store
+coercion and float-to-int truncated silently. Shape and count were equally
+divergent: a mis-shaped or ragged literal was reshaped without comment, an
+overlong one zeroed the whole array, and a runtime-extent target ignored its
+initializer entirely.
+
+| ID | Decision | Chosen |
+|---|---|---|
+| DG-INIT-A | Must a literal's nesting match the declared shape? | **A2 — two canonical forms.** Fully flat (`total` leaves) or fully nested matching every extent; ragged, wrong-extent and wrong-depth are positioned errors. Rejected A1 (flat truth: nesting is punctuation, document and move on) because shape is the one property a linear-algebra literal exists to express, and silently reading a 3x2 literal as a 2x3 matrix is a wrong-answer defect, not a typo. Rejected A3 (nested required above rank 1) because it invalidates the documented flat linear-algebra examples and every golden using them, for readability alone. |
+| DG-INIT-B | What happens when the element count is wrong? | **B1 — exact count, `[]` as explicit zero.** A compile-time-extent target requires exactly `total` leaves; `[]` is the one shorthand and means zero-filled; a runtime-extent target checks at run time and traps, reusing the trap collection conversion already documents. Rejected B2 (short zero-fills, long errors) because a half-filled literal reads identically whether it was intended or mistyped, while `[]` cannot be a typo for six elements — B1 keeps the unambiguous case and rejects the ambiguous one. Rejected B3 (`[]` also an error) as strictness with no safety gain that removes the zero-matrix idiom. |
+| DG-INIT-C | Which numeric conversions are implicit? | **C1 — widening implicit, narrowing explicit, everywhere.** One predicate for every value position: scalar init, literal leaf, element assignment, `.append`/`.add`/`.insert`, conversion constructors, arguments, returns. `int` to `float` is silent and emits the conversion; `float` to `int` requires the existing `int(...)` builtin. Rejected C2 (strict identity everywhere) as the status quo that forbids `var x: float = 5;`. Rejected C3 (widening inside collections only) because it fixes the ergonomics by adding a fourth regime — a rule that cannot be stated in one sentence is what produced this situation. **C1 is the only gate here that withdraws behaviour that compiles today** (`set[int].add(1.5)`, narrowing conversion constructors) and the only one that is not cheaply reversible once programs depend on it. |
+| DG-INIT-D | Which types accept a bracket literal? | **D1 — extend to `set`, formalize the sparse refusal.** A set literal is an element sequence exactly as a list literal is; sparse types keep the builder/finalisation route and that becomes a documented rule rather than an incidental diagnostic. Rejected D3 (sparse literals) as needing coordinate syntax and re-opening DG-5-C. |
+| DG-INIT-E | How far does constructor parity go? | **E1 — parity of spelling, not of style.** `matrix`, `vector` and `sparsearray` gain constructor alternatives so every collection name works in expression position; the dense fixed-shape constructor still takes a single collection or nothing, because element-by-element is what the literal is for. Rejected E2 (full parity) as two spellings for one thing, each needing gate A restated. |
+| DG-INIT-F | Where is the contract enforced? | **F1 — one sem validator, every site.** `buchar_check_collection_literal` owns shape, count and element type for every collection kind, called from all initializer positions; lowering trusts it and keeps only its `total` arithmetic. Rejected F2 (fill the per-site gaps) because the next initializer position added starts uncovered again — which is precisely how the argument-position BIR-verify and return-position IR-verify failures arrived. F1 also gives parity one home: the validator runs in the shared hook body, so both modes run identical logic (P6) instead of a sem hook in one and a lowering guard in the other. |
+
 ### BUCHAR-5 - advanced types and language features
 
 | ID | Decision | Chosen |

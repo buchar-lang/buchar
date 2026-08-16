@@ -441,6 +441,56 @@ var data: dynarray[int, 3] = [1, 2, 3];
 data = [4, 5, 6];
 ```
 
+### Bracket literal rules
+
+One set of rules covers `array`, `dynarray`, `vector`, `matrix`, `list` and
+`set`, at every position a value goes: declaration, assignment, argument, return.
+
+```buchar
+var a: matrix[float, 2, 3] = [1., 2., 3., 4., 5., 6.];      # flat
+var b: matrix[float, 2, 3] = [[1., 2., 3.], [4., 5., 6.]];  # one level per dimension
+var c: matrix[float, 2, 3] = [];                            # all zeros
+print(a[1, 1]);             # 5
+print(b[1, 1]);             # 5
+print(c[1, 1]);             # 0
+```
+
+A literal for a rank-*N* target is written either flat, with one value per
+element, or nested one level per dimension with every level matching its declared
+extent. Anything between is an error:
+
+```buchar
+var wrong: matrix[float, 2, 3] = [[1., 2.], [3., 4.], [5., 6.]];  # 3 rows, not 2
+var ragged: matrix[float, 2, 3] = [[1.], [2., 3., 4., 5., 6.]];   # unequal rows
+var short: matrix[float, 2, 3] = [1., 2., 3.];                    # 3 of 6
+```
+
+- The element count must be exact. `[]` is the one shorthand and means zeroed.
+- A `dynarray` whose extent is a runtime expression is checked when it runs, and
+  stops the program on a mismatch.
+- `list` and `set` take the values they are given — there is no count to match.
+  A `set` literal deduplicates: `set[int] = [1, 2, 2]` has length 2.
+- A sparse type is built by `.add(...)` and `sparsematrix[...](k)`, never by a
+  bracket literal.
+
+### Numbers convert one way
+
+```buchar
+var x: float = 5;                      # widening is implicit
+var m: matrix[float, 2, 3] = [1, 2, 3, 4, 5, 6];
+var lst: list[float] = [];
+lst.append(3);
+print(x);                   # 5
+
+var y: int = int(5.7);      # narrowing is written
+print(y);                   # 5
+```
+
+An integer fills a `float` slot anywhere a value goes — a variable, an array
+element, a list element, an argument, a return. The reverse never happens on its
+own: `var y: int = 5.7;` and `s.add(1.5)` on a `set[int]` are errors, and `int(...)`
+is how a value is narrowed.
+
 ### View — non-owning strided slice
 
 `view[T, n1, …, nN]` is a rank-N *borrowed* window onto an `array` or a
@@ -526,6 +576,8 @@ var literal: list[int] = [10, 20, 30];
 ```buchar
 var ids: set[int] = set[int]();
 var names: set[string] = set[string]();
+var seen: set[int] = [1, 2, 2, 3];
+print(seen.len);            # 3 — a set literal deduplicates
 ```
 
 Sets accept scalar, string, tuple, list, and record keys where hash/equality are
@@ -546,7 +598,13 @@ print(v.dimensions(0));     # 5
 
 `vector[T, n]` is a rank-1 dynamic array and `matrix[T, n, m]` a rank-2 one, so
 every `dynarray` member and behaviour applies. `vector` takes exactly one extent
-and `matrix` exactly two.
+and `matrix` exactly two. Both also work as constructors:
+
+```buchar
+let src: list[float] = [1., 2., 3., 4., 5., 6.];
+var mm: matrix[float, 2, 3] = matrix[float, 2, 3](src);
+print(mm[1, 1]);            # 5
+```
 
 ### Sparse array — assembly
 

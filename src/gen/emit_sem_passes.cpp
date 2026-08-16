@@ -669,7 +669,8 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     os << I << NS << "impl_sem_validate_call_arguments(_s, "
        << ::bucle::gen::cxx_string_literal(args.value("calleeField",       "")) << ", "
        << ::bucle::gen::cxx_string_literal(args.value("argumentsField",    "")) << ", "
-       << ::bucle::gen::cxx_string_literal(args.value("argumentItemField", "ITEM")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(args.value("argumentItemField", "ITEM")) << ", "
+       << (args.value("allowNumericWidening", false) ? "true" : "false") << ");\n";
     return;
   }
 

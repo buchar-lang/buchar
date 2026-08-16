@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t563_array_literal_call_arg_error\main.bu:10:21: error: a bracket literal cannot initialize 'int': '[...]' builds an array, dynarray, or list
+<repo>\tests\buchar\cases\compile\t563_array_literal_call_arg_error\main.bu:10:21: error: a bracket literal cannot initialize 'int': '[...]' builds an array, dynarray, list, or set
 print(takes([1, 2, 3]));
 --------------------^

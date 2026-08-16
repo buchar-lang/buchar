@@ -1,0 +1,11 @@
+
+# BUCHAR/1-12 (DG-INIT-A/B): both canonical literal forms, and `[]` as the
+# explicit zero-fill, for a rank-2 target.
+var flat: matrix[float, 2, 3] = [1., 2., 3., 4., 5., 6.];
+var nested: matrix[float, 2, 3] = [[1., 2., 3.], [4., 5., 6.]];
+var zeroed: matrix[float, 2, 3] = [];
+var stat: array[float, 2, 3] = [[1., 2., 3.], [4., 5., 6.]];
+print(flat[1, 1]);
+print(nested[1, 1]);
+print(zeroed[1, 1]);
+print(stat[1, 1]);

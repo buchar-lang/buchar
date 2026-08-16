@@ -1,0 +1,6 @@
+
+# BUCHAR/1-12 (DG-INIT-C): narrowing must be written, not implied.
+var y: int = 5.7;
+var d: dynarray[int, 3] = [1.5, 2.5, 3.5];
+print(y);
+print(d[0]);

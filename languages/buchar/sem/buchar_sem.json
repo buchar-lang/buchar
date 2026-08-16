@@ -3087,7 +3087,8 @@
               "args": {
                 "argumentsField": "ARGS",
                 "calleeField": "CALLEE",
-                "argumentItemField": "VALUE"
+                "argumentItemField": "VALUE",
+                "allowNumericWidening": true
               }
             },
             {
