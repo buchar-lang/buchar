@@ -114,8 +114,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `1-14` | 2026-08-16 | pending | literal assignment to a runtime-extent dynarray |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-14` | 2026-08-16 | `e2e0df37` | runtime-extent dynarray literal assignment preserves target shape - Fixed `dynarray[T,… |
 | `7-1` | 2026-08-16 | `1993a2b7` | complete the linear algebra standard library - Added the remaining float-monomorphic so… |
 | `1-13` | 2026-08-16 | `2186102c` | narrow integer storage width and checked conversions - Added explicit integer storage w… |
 | `3-2Z1` | 2026-08-16 | `b55870a0` | make dimension selection deterministic - Detach selected dimension-listing children bef… |
@@ -416,7 +416,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-16 | `f767f8a7` | record BUCHAR/1-13 commit hash, regenerate index |
+| `—` | 2026-08-16 | `e7efaa32` | record BUCHAR/7-1 commit hash, regenerate index |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |
 | `UPDATE-12` | 2026-08-06 | `5130ad2c` | documentation contracts for AI guides and work tracking - Add the language AI guide aut… |
 | `SANDBOX-REFACTOR` | 2026-08-04 | `cf6d3d80` | development and Git safety rules for the multi-worktree workspace |

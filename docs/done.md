@@ -44,7 +44,7 @@ replace those lookups with `nnz` visits. The current implementation is correct
 and keeps this phase in BUCHAR source; no phase-specification deviation remains.
 ## BUCHAR/1-14 - literal assignment to a runtime-extent dynarray
 
-**Commit:** pending (2026-08-16)
+**Commit:** `e2e0df37` (2026-08-16)
 
 `x = [...]` on a `dynarray[T, n]` allocated the replacement from `arrayDims`
 alone, where a runtime extent is a negative sentinel clamped to 0, so the target
