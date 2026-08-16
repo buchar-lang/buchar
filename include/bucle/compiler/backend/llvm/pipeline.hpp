@@ -29,6 +29,14 @@ struct EmitOptions {
 
 bool optimizeAndEmit(llvm::LLVMContext& C, llvm::Module& M, const EmitOptions& opt);
 
+// The host target's data layout, as an LLVM layout string, or empty when no host
+// target machine can be created. The backend owns target selection, so it is the
+// only place that can answer this; BIR lowering needs it because Op::SizeOf folds
+// to a byte count while the module is still being built, long before the backend
+// stamps the layout for code generation. Answering that query from LLVM's default
+// layout mis-measures any aggregate with alignment padding.
+std::string hostDataLayoutString();
+
 // Link one or more object files into a single executable.
 // Used by the compile engine when building multi-file programs (program + unit objects).
 // `extraObjs` are additional object files to link (e.g. the HEAPTRC runtime under

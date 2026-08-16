@@ -69,6 +69,14 @@
       "print": "Print",
       "input": "Input",
       "int": "CastInt",
+      "int8": "CastInt",
+      "int16": "CastInt",
+      "int32": "CastInt",
+      "int64": "CastInt",
+      "uint8": "CastInt",
+      "uint16": "CastInt",
+      "uint32": "CastInt",
+      "uint64": "CastInt",
       "float": "CastFloat",
       "str": "CastStr",
       "bool": "CastBool",
@@ -3068,6 +3076,12 @@
               "args": {
                 "argumentsField": "ARGS",
                 "table": "builtinReturnTypes"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_narrow_cast_type"
               }
             },
             {

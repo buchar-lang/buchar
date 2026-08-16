@@ -75,8 +75,12 @@ Type* Builder::typeI32()  {
   return append_type(M, Type{TypeKind::I, 32}); 
 }
 
-Type* Builder::typeI64()  { 
-  return append_type(M, Type{TypeKind::I, 64}); 
+Type* Builder::typeI64()  {
+  return append_type(M, Type{TypeKind::I, 64});
+}
+
+Type* Builder::typeInt(unsigned bits) {
+  return append_type(M, Type{TypeKind::I, bits});
 }
 
 Type* Builder::typeF64() {
@@ -396,6 +400,19 @@ ValueId Builder::fptosi(ValueId v) {
 
 ValueId Builder::sitofp(ValueId v) {
   Instr I; I.op = Op::Cast; I.hasResult = true; I.ty = typeF64(); I.ops = {v};
+  return emit(std::move(I)).id;
+}
+
+ValueId Builder::trunc_int(ValueId v, unsigned bits) {
+  Instr I; I.op = Op::Cast; I.hasResult = true; I.ty = typeInt(bits); I.ops = {v};
+  return emit(std::move(I)).id;
+}
+
+ValueId Builder::widen_int(ValueId v, bool isUnsigned) {
+  Instr I; I.op = Op::Cast; I.hasResult = true; I.ty = typeI64(); I.ops = {v};
+  // immI64 is free on a Cast (it carries a payload only for ConstI64 and Arg),
+  // so the extension kind rides there rather than in a new Instr field.
+  I.immI64 = isUnsigned ? 1 : 0;
   return emit(std::move(I)).id;
 }
 

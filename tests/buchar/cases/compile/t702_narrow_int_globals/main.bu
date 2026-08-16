@@ -1,0 +1,21 @@
+
+# BUCHAR/1-13: narrow globals beside wide ones. At file scope the same
+# over-wide store was usually hidden by alignment padding, so the neighbour
+# damage was silent rather than fatal. Every width is exercised, including the
+# three (int16, uint16, uint64) that the old name table did not carry at all.
+var a: int8 = 100;
+var b: int64 = 1000;
+var c: int8 = -128;
+var d: int16 = 32767;
+var e16: uint16 = 65535;
+var f: int32 = 2147483647;
+var g: uint8 = 255;
+var h: uint32 = 4294967295;
+print(a);
+print(b);
+print(c);
+print(d);
+print(e16);
+print(f);
+print(g);
+print(h);

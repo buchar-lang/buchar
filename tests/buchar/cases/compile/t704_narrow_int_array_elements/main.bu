@@ -1,0 +1,13 @@
+
+# BUCHAR/1-13: narrow static-array elements. Like a record field, the element
+# buffer was packed at the declared width but read at 64 bits, so this failed
+# IR verification. The write to element 0 pins that the GEP stride and the
+# element load agree.
+var arr: array[int8, 3] = [1, 2, 3];
+print(arr[0]);
+print(arr[1]);
+print(arr[2]);
+arr[0] = 9;
+print(arr[0]);
+print(arr[1]);
+print(arr[2]);

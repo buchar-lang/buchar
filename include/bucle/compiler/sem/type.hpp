@@ -112,6 +112,18 @@ struct Type {
   std::vector<ParamMode> paramModes;
   // Fixed-string payload capacity in bytes. Valid iff kind == TypeKind::FixedString.
   std::uint32_t fixedStringCapacity = 0;
+  // Storage width in bits of an integer-family type (Integer, Longword, Byte,
+  // Shortint, Word). BUCHAR/1-13: a narrow integer occupies exactly this many
+  // bits in memory, while every value read out of it is widened to 64 bits, so
+  // arithmetic, call arguments and signatures stay uniform. Signedness is not
+  // stored — it is already carried by `kind` (see isUnsignedIntKind).
+  //
+  // Defaults to 64 so that a type built anywhere other than ensureBuiltinType,
+  // and every language that does not spell a narrow width, keeps the single
+  // 64-bit representation that predates this field. `-Wswitch` is off in this
+  // build, so no compiler enumerates the sites that map a type to storage; the
+  // default is what makes an unvisited site safe.
+  unsigned intWidth = 64;
   // Array-specific fields (valid iff kind == TypeKind::Array)
   long long lowBound = 0;
   long long highBound = 0;

@@ -17,6 +17,7 @@
 #include <llvm/IR/Function.h>
 #include <llvm/IR/Type.h>
 #include <llvm/IR/Constants.h>
+#include <llvm/IR/DataLayout.h>
 #include <llvm/IR/GlobalVariable.h>
 #include <llvm/IR/Verifier.h>
 #include <llvm/Support/Alignment.h>
@@ -219,12 +220,29 @@ static llvm::Value* cStringPtr(llvm::IRBuilder<>& B, llvm::GlobalVariable* G) {
 
 // ---------- main lowering function ----------
 
-std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRToLLVMOptions&) {
+std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM,
+                                        const BIRToLLVMOptions& opt) {
   auto out = std::make_unique<LLVMOut>();
   out->ctx = std::make_unique<llvm::LLVMContext>();
   llvm::LLVMContext& C = *out->ctx;
   out->mod = std::make_unique<llvm::Module>(BM.name.empty() ? "bucle-module" : BM.name, C);
   llvm::Module& M = *out->mod;
+
+  // The layout used to *measure* a type. Op::SizeOf folds to a byte count while
+  // this module is still being built, but the backend is the first to stamp a
+  // layout onto the module, so every size query was answered from LLVM's default
+  // — where i64 has 4-byte ABI alignment rather than the target's 8. That was
+  // invisible for as long as every aggregate field was 8 bytes wide, because a
+  // struct with no padding measures the same under both. BUCHAR/1-13 introduced
+  // narrow fields and with them real padding: `record { int64; int8 }` measured
+  // 12 and was memcpy'd 12 bytes into a 16-byte object, silently dropping the
+  // trailing field.
+  //
+  // Deliberately NOT stamped onto the module here. Doing so also changes the
+  // alignment LLVM attaches to every load and store it creates (`align 4` becomes
+  // `align 8`), which is more accurate but rewrites the IR of every language —
+  // a separate improvement with its own golden cost, not this phase's business.
+  const llvm::DataLayout sizingDL(opt.dataLayout);
 
   // (1) Create all llvm::Function declarations
   std::unordered_map<const bucle::bir::Function*, llvm::Function*> FMap;
@@ -692,7 +710,7 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
               if (!I.sourceTy) break;
               llvm::Type* queriedTy = lowerType(I.sourceTy, C);
               uint64_t sizeBytes =
-                  M.getDataLayout().getTypeAllocSize(queriedTy).getFixedValue();
+                  sizingDL.getTypeAllocSize(queriedTy).getFixedValue();
               llvm::Value* V = llvm::ConstantInt::get(
                   llvm::Type::getInt64Ty(C), sizeBytes);
               putIfHasResult(I, V);
@@ -721,7 +739,7 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
                 mallocFn = llvm::Function::Create(
                     mallocTy, llvm::Function::ExternalLinkage, "malloc", &M);
               }
-              uint64_t sizeBytes = M.getDataLayout().getTypeAllocSize(pointeeTy).getFixedValue();
+              uint64_t sizeBytes = sizingDL.getTypeAllocSize(pointeeTy).getFixedValue();
               llvm::Value* sizeVal = llvm::ConstantInt::get(llvm::Type::getInt64Ty(C), sizeBytes);
               llvm::Value* V = B.CreateCall(mallocFn, {sizeVal});
               putIfHasResult(I, V);
@@ -787,6 +805,16 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
                 V = B.CreateFPToSI(Src, dstTy);
               else if (Src->getType()->isIntegerTy() && dstTy && dstTy->isFloatingPointTy())
                 V = B.CreateSIToFP(Src, dstTy);
+              // BUCHAR/1-13: integer-to-integer used to fall through to the
+              // identity below, which is what let an i64 value reach an i8 slot
+              // unconverted. immI64 selects zero- over sign-extension when the
+              // source type is unsigned; narrowing needs no such flag.
+              else if (Src->getType()->isIntegerTy() && dstTy && dstTy->isIntegerTy()
+                       && Src->getType() != dstTy)
+                V = Src->getType()->getIntegerBitWidth() > dstTy->getIntegerBitWidth()
+                        ? B.CreateTrunc(Src, dstTy)
+                        : (I.immI64 != 0 ? B.CreateZExt(Src, dstTy)
+                                         : B.CreateSExt(Src, dstTy));
               else
                 V = Src;  // already the right type — identity
               if (V) putIfHasResult(I, V);
@@ -829,6 +857,18 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
                     Val = B.CreateSIToFP(Val, slotTy);
                   else if (Val->getType()->isFloatingPointTy() && slotTy->isIntegerTy())
                     Val = B.CreateFPToSI(Val, slotTy);
+                  // BUCHAR/1-13: a wider value reaching a narrower slot is the
+                  // memory-safety defect this phase exists to close — an i64
+                  // stored through a one-byte slot writes eight bytes. Producers
+                  // truncate deliberately; this is the backstop that makes a
+                  // missed producer site a wrong value rather than a smashed
+                  // frame. The opposite direction is left alone: its correct
+                  // extension depends on a signedness this instruction does not
+                  // carry, and invariant W means values arrive 64-bit wide.
+                  else if (Val->getType()->isIntegerTy() && slotTy->isIntegerTy()
+                           && Val->getType()->getIntegerBitWidth()
+                                  > slotTy->getIntegerBitWidth())
+                    Val = B.CreateTrunc(Val, slotTy);
                 }
               }
               B.CreateStore(Val, Ptr);

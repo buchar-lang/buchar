@@ -44,6 +44,10 @@ struct Builder {
   Type* typePtr(Type* elem, CopyKind copyKind = CopyKind::Trivial);
   Type* typeI32();
   Type* typeI64();
+  // Integer type of an arbitrary width. The fixed-width helpers above are the
+  // spellings for the common cases; this one exists because BUCHAR/1-13 derives
+  // a storage width from the semantic type and 16 had no helper at all.
+  Type* typeInt(unsigned bits);
   Type* typeF64();
   Type* typeFn(Type* ret, std::initializer_list<Type*> params);
   Type* typeArray(Type* elemTy, unsigned count);
@@ -151,6 +155,14 @@ struct Builder {
   ValueId fcmp_f64(ICmpPred p, ValueId a, ValueId b);
   ValueId fptosi(ValueId v);   // f64 → i64
   ValueId sitofp(ValueId v);   // i64 → f64
+
+  // ---- integer width conversion (BUCHAR/1-13) ----
+  // Reduce an integer to `bits` (LLVM trunc), and widen one back out to 64,
+  // sign- or zero-extending according to the source type's signedness. Both
+  // emit Op::Cast; the emitter picks the LLVM instruction from the operand and
+  // result widths, so `isUnsigned` only has to distinguish sext from zext.
+  ValueId trunc_int(ValueId v, unsigned bits);
+  ValueId widen_int(ValueId v, bool isUnsigned);
 
   // ---- function parameter value ----
   ValueId arg(int index, Type* ty = nullptr);

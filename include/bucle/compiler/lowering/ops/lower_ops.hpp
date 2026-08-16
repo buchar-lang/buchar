@@ -26,6 +26,51 @@ namespace bucle::lower::ops {
 // This is the single source of truth for what each lowering opcode does.
 // Both the dynamic interpreter and the compiled-in GeneratedLowerer call these.
 
+// ---- Narrow integer storage (BUCHAR/1-13) ----
+//
+// A narrow integer (`Type::intWidth` below 64) obeys one invariant: it exists
+// only in memory. Its storage occupies exactly `intWidth` bits, every value read
+// out of it is widened to 64, and every value written into it is truncated from
+// 64. SSA values, arithmetic, call arguments and function signatures therefore
+// stay uniformly 64-bit, which is what D4=C already promised and what keeps a
+// narrow field or parameter from reaching a call boundary at its storage width.
+//
+// The split between the two type queries is the whole mechanism: `bir_type` is
+// the *value* type and stays 64-bit, while `impl_bir_storage_type` is the type
+// that occupies bytes. Layout sites — alloca, global, record field, array
+// element — must ask for the storage type; everything else must not.
+
+// The single definition of the narrow-storage rule: returns the narrow BIR
+// integer type when `semTy` is an integer stored in fewer than 64 bits, and
+// nullptr otherwise. Every caller keeps its own mapping for the nullptr case —
+// core must not guess how a language represents its own kinds (LA1), and
+// BUCHAR's `sem_to_bir` and core's `bir_type` genuinely disagree about
+// dynarray, view and the set kinds.
+::bucle::bir::Type* impl_narrow_int_bir_type(LoweringContext& C,
+                                             const ::bucle::sem::Type* semTy);
+
+// True when `semTy` is an integer whose storage is narrower than 64 bits, and
+// its two conversions therefore have to be emitted.
+bool impl_is_narrow_int(const ::bucle::sem::Type* semTy);
+
+// Read a scalar out of `address`: loads at the storage width and sign- or
+// zero-extends to 64 bits when `semTy` is narrow, and is a plain load of
+// `valueBirTy` otherwise. `valueBirTy` is the caller's own value type, so the
+// non-narrow path is exactly the load the caller would have emitted itself.
+// Returns kNoValue only when `address` is kNoValue.
+::bucle::bir::ValueId impl_load_scalar(LoweringContext& C,
+                                       const ::bucle::sem::Type* semTy,
+                                       ::bucle::bir::Type* valueBirTy,
+                                       ::bucle::bir::ValueId address);
+
+// Write a 64-bit scalar into `address`, truncating to the storage width first
+// when `semTy` is narrow, and storing `valueBirTy` unchanged otherwise.
+void impl_store_scalar(LoweringContext& C,
+                       const ::bucle::sem::Type* semTy,
+                       ::bucle::bir::Type* valueBirTy,
+                       ::bucle::bir::ValueId address,
+                       ::bucle::bir::ValueId value);
+
 // ---- Expression opcodes ----
 
 // fieldName non-empty: reads node.getFieldStr(fieldName) to obtain the string.

@@ -545,9 +545,62 @@
     ,
     // Type-name cast and builtin keyword identifiers.
     // No <after_ident_primary> — function call is handled by <postfix_suffix>.
+    // BUCHAR/1-13: the narrow integer spellings join `int` here so that
+    // `int8(x)` … `uint64(x)` parse as a call to a type-named builtin. They
+    // reuse the terminals the type grammar already declares — no lexer terminal
+    // is added, because terminal ids are traversal-ordered and the error
+    // goldens embed them literally.
     'int' : {
             CREATE RA IdentifierASTNode;
             SETA name 'int';
+            PUSH RA
+        }
+    ,
+    'int8' : {
+            CREATE RA IdentifierASTNode;
+            SETA name 'int8';
+            PUSH RA
+        }
+    ,
+    'int16' : {
+            CREATE RA IdentifierASTNode;
+            SETA name 'int16';
+            PUSH RA
+        }
+    ,
+    'int32' : {
+            CREATE RA IdentifierASTNode;
+            SETA name 'int32';
+            PUSH RA
+        }
+    ,
+    'int64' : {
+            CREATE RA IdentifierASTNode;
+            SETA name 'int64';
+            PUSH RA
+        }
+    ,
+    'uint8' : {
+            CREATE RA IdentifierASTNode;
+            SETA name 'uint8';
+            PUSH RA
+        }
+    ,
+    'uint16' : {
+            CREATE RA IdentifierASTNode;
+            SETA name 'uint16';
+            PUSH RA
+        }
+    ,
+    'uint32' : {
+            CREATE RA IdentifierASTNode;
+            SETA name 'uint32';
+            PUSH RA
+        }
+    ,
+    'uint64' : {
+            CREATE RA IdentifierASTNode;
+            SETA name 'uint64';
             PUSH RA
         }
     ,

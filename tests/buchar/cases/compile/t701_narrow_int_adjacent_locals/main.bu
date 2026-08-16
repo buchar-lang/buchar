@@ -1,0 +1,16 @@
+
+# BUCHAR/1-13: three one-byte locals and a write to the first. Before the
+# storage/access widths were reconciled, each slot was allocated one byte and
+# written eight at a time, so this overwrote its neighbours and the frame
+# around them - a measured segmentation fault, not a wrong answer.
+def probe() -> int:
+    var a: int8 = 1;
+    var b: int8 = 2;
+    var c: int8 = 3;
+    a = 99;
+    print(a);
+    print(b);
+    print(c);
+    return 0;
+::
+print(probe());

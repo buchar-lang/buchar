@@ -487,7 +487,7 @@ static const ::bucle::ast::assembler::Instr g_code_primary_expr_52[] = {
   ::bucle::ast::assembler::Reg::RA,
   "",
   "name",
-  { ::bucle::ast::assembler::ValueKind::Literal, "float", true }
+  { ::bucle::ast::assembler::ValueKind::Literal, "int8", true }
 },
 {
   ::bucle::ast::assembler::Op::Push,
@@ -513,7 +513,7 @@ static const ::bucle::ast::assembler::Instr g_code_primary_expr_53[] = {
   ::bucle::ast::assembler::Reg::RA,
   "",
   "name",
-  { ::bucle::ast::assembler::ValueKind::Literal, "str", true }
+  { ::bucle::ast::assembler::ValueKind::Literal, "int16", true }
 },
 {
   ::bucle::ast::assembler::Op::Push,
@@ -539,7 +539,7 @@ static const ::bucle::ast::assembler::Instr g_code_primary_expr_54[] = {
   ::bucle::ast::assembler::Reg::RA,
   "",
   "name",
-  { ::bucle::ast::assembler::ValueKind::Literal, "bool", true }
+  { ::bucle::ast::assembler::ValueKind::Literal, "int32", true }
 },
 {
   ::bucle::ast::assembler::Op::Push,
@@ -551,6 +551,214 @@ static const ::bucle::ast::assembler::Instr g_code_primary_expr_54[] = {
 }
 };
 static const ::bucle::ast::assembler::Instr g_code_primary_expr_55[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "IdentifierASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "name",
+  { ::bucle::ast::assembler::ValueKind::Literal, "int64", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_primary_expr_56[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "IdentifierASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "name",
+  { ::bucle::ast::assembler::ValueKind::Literal, "uint8", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_primary_expr_57[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "IdentifierASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "name",
+  { ::bucle::ast::assembler::ValueKind::Literal, "uint16", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_primary_expr_58[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "IdentifierASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "name",
+  { ::bucle::ast::assembler::ValueKind::Literal, "uint32", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_primary_expr_59[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "IdentifierASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "name",
+  { ::bucle::ast::assembler::ValueKind::Literal, "uint64", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_primary_expr_60[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "IdentifierASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "name",
+  { ::bucle::ast::assembler::ValueKind::Literal, "float", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_primary_expr_61[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "IdentifierASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "name",
+  { ::bucle::ast::assembler::ValueKind::Literal, "str", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_primary_expr_62[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "IdentifierASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "name",
+  { ::bucle::ast::assembler::ValueKind::Literal, "bool", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_primary_expr_63[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -646,12 +854,20 @@ static const _Node_primary_expr g_nodes_primary_expr[] = {
   { 1, 2009, 50, -1, g_code_primary_expr_49, (int)(sizeof(g_code_primary_expr_49)/sizeof(g_code_primary_expr_49[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 59, "<ctor_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2013, -1, 52, g_code_primary_expr_51, (int)(sizeof(g_code_primary_expr_51)/sizeof(g_code_primary_expr_51[0])), -1, "'int'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2022, -1, 53, g_code_primary_expr_52, (int)(sizeof(g_code_primary_expr_52)/sizeof(g_code_primary_expr_52[0])), -1, "'float'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2047, -1, 54, g_code_primary_expr_53, (int)(sizeof(g_code_primary_expr_53)/sizeof(g_code_primary_expr_53[0])), -1, "'str'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2011, -1, 55, g_code_primary_expr_54, (int)(sizeof(g_code_primary_expr_54)/sizeof(g_code_primary_expr_54[0])), -1, "'bool'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 1004, -1, 56, g_code_primary_expr_55, (int)(sizeof(g_code_primary_expr_55)/sizeof(g_code_primary_expr_55[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2000, 57, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 58, -1, nullptr, 0, 42, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2014, -1, 53, g_code_primary_expr_52, (int)(sizeof(g_code_primary_expr_52)/sizeof(g_code_primary_expr_52[0])), -1, "'int8'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2015, -1, 54, g_code_primary_expr_53, (int)(sizeof(g_code_primary_expr_53)/sizeof(g_code_primary_expr_53[0])), -1, "'int16'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2016, -1, 55, g_code_primary_expr_54, (int)(sizeof(g_code_primary_expr_54)/sizeof(g_code_primary_expr_54[0])), -1, "'int32'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2017, -1, 56, g_code_primary_expr_55, (int)(sizeof(g_code_primary_expr_55)/sizeof(g_code_primary_expr_55[0])), -1, "'int64'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2018, -1, 57, g_code_primary_expr_56, (int)(sizeof(g_code_primary_expr_56)/sizeof(g_code_primary_expr_56[0])), -1, "'uint8'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2019, -1, 58, g_code_primary_expr_57, (int)(sizeof(g_code_primary_expr_57)/sizeof(g_code_primary_expr_57[0])), -1, "'uint16'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2020, -1, 59, g_code_primary_expr_58, (int)(sizeof(g_code_primary_expr_58)/sizeof(g_code_primary_expr_58[0])), -1, "'uint32'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2021, -1, 60, g_code_primary_expr_59, (int)(sizeof(g_code_primary_expr_59)/sizeof(g_code_primary_expr_59[0])), -1, "'uint64'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2022, -1, 61, g_code_primary_expr_60, (int)(sizeof(g_code_primary_expr_60)/sizeof(g_code_primary_expr_60[0])), -1, "'float'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2047, -1, 62, g_code_primary_expr_61, (int)(sizeof(g_code_primary_expr_61)/sizeof(g_code_primary_expr_61[0])), -1, "'str'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2011, -1, 63, g_code_primary_expr_62, (int)(sizeof(g_code_primary_expr_62)/sizeof(g_code_primary_expr_62[0])), -1, "'bool'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 1004, -1, 64, g_code_primary_expr_63, (int)(sizeof(g_code_primary_expr_63)/sizeof(g_code_primary_expr_63[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2000, 65, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 66, -1, nullptr, 0, 42, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 67, "<tuple_or_paren_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 

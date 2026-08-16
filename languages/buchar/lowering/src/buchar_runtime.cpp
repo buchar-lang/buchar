@@ -722,6 +722,41 @@ static void defineBucharConvertLengthErrorBodyIfNeeded(llvm::Module& M) {
   B.CreateUnreachable();
 }
 
+// BUCHAR/1-13 (DG-1-13-B): a checked narrow-integer cast asserts that the value
+// fits its declared type. `int8(x)` means "this is an int8", so a value that is
+// not one is a runtime error rather than a silent wrap — the same promise Swift's
+// `Int8(x)` and Zig's `@intCast` make, and the same trap-and-exit shape the
+// collection conversion guard above already uses.
+static llvm::Function* getOrCreateNarrowCastRangeError(llvm::Module& M) {
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::getUnqual(C);
+  auto* fnTy = llvm::FunctionType::get(llvm::Type::getVoidTy(C),
+                                       {i64Ty, i64Ty, i64Ty, ptrTy}, false);
+  return llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_narrow_cast_range_error", fnTy).getCallee());
+}
+
+static void defineBucharNarrowCastRangeErrorBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = getOrCreateNarrowCastRangeError(M);
+  if (!W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* exitTy = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {i32Ty}, false);
+  auto* exitFn = llvm::cast<llvm::Function>(M.getOrInsertFunction("exit", exitTy).getCallee());
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* fmt = getOrCreateCString(
+      M, C, ".fmt.buchar.narrow.cast",
+      "runtime error: value %lld is out of range for '%s' (%lld to %lld)\n");
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  B.CreateCall(printfF, {cStringPtr(B, fmt), W->getArg(0), W->getArg(3),
+                         W->getArg(1), W->getArg(2)});
+  B.CreateCall(exitFn, {llvm::ConstantInt::get(i32Ty, 1)});
+  B.CreateUnreachable();
+}
+
 static void defineBucharStringViewAccessorsIfNeeded(llvm::Module& M) {
   auto& C = M.getContext();
   auto* i8Ty = llvm::Type::getInt8Ty(C);
@@ -4760,6 +4795,7 @@ static void materializeBucharRuntime(llvm::Module& M) {
       "buchar_string_view_length",
       "buchar_string_from_literal"});
   defineBucharConvertLengthErrorBodyIfNeeded(M);
+  defineBucharNarrowCastRangeErrorBodyIfNeeded(M);
   defineBucharStringViewAccessorsIfNeeded(M);
   defineBucharStringByteAtBodyIfNeeded(M);
   defineBucharFixedStringByteAtBodyIfNeeded(M);

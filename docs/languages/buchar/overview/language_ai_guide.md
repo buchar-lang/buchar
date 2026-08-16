@@ -318,6 +318,43 @@ Integer type names are `int`, `int8`, `int16`, `int32`, `int64`, `uint8`,
 `uint16`, `uint32`, and `uint64`. Other primitive types are `float`, `bool`,
 `string`, and `void`.
 
+### Integer widths
+
+A narrow integer name is a promise about storage: `int8` occupies one byte,
+`uint16` two. Arithmetic is always performed at 64 bits, so mixing widths in an
+expression is safe.
+
+```buchar
+var small: int8 = 100;
+var big: int64 = small;    # widening is implicit
+print(small + big);        # 200 — arithmetic is 64-bit
+```
+
+A literal must fit the type it is declared with.
+
+```buchar
+var ok: int8 = 127;
+var bad: int8 = 200;       # error: value 200 is out of range for 'int8' (-128 to 127)
+```
+
+Narrowing never happens by itself. Write the target type as a conversion, which
+asserts that the value fits and reports it if not.
+
+```buchar
+var wide: int64 = 5;
+var narrow: int8 = wide;         # error: cannot initialize 'int8' from 'int64'
+var fine: int8 = int8(wide);     # 5
+```
+
+`int8(x)` … `uint64(x)` check the value rather than discarding bits. A constant
+that does not fit is a compile error; a runtime value that does not fit stops the
+program.
+
+```buchar
+var n: int64 = 300;
+var b: uint8 = uint8(n);   # runtime error: value 300 is out of range for 'uint8' (0 to 255)
+```
+
 ### Mutable and immutable declarations
 
 ```buchar

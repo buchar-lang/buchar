@@ -38,6 +38,22 @@ TypeKind builtin_type_kind(const std::string& name) {
   return TypeKind::Error;
 }
 
+// Storage width in bits of a builtin integer spelling. BUCHAR/1-13: the width
+// used to survive only in the type's name, which is why no assignability rule
+// could order the widths and why the BUCHAR lowering grew a private name table
+// that disagreed with the core BIR mapping — a narrow local was allocated one
+// byte and then loaded and stored eight at a time.
+//
+// Only the widths a language actually spells appear here. PASCALLI's `byte`,
+// `shortint`, `word` and `longword` deliberately take the 64-bit default: this
+// phase honours the widths BUCHAR advertises and changes no other language.
+unsigned builtin_int_width(const std::string& name) {
+  if (name == "int8"  || name == "uint8")  return 8;
+  if (name == "int16" || name == "uint16") return 16;
+  if (name == "int32" || name == "uint32") return 32;
+  return 64;
+}
+
 std::string canonical_name(const SemanticPackage& package, const std::string& text) {
   return canonicalize_name(text, package.namePolicy.caseSensitive);
 }
@@ -117,7 +133,14 @@ Type* ensureBuiltinType(Context& sem, const std::string& name) {
   for (const auto& type : sem.types) {
     if (type && type->kind == kind && type->name == name) return type.get();
   }
-  return sem.createType(kind, name);
+  Type* created = sem.createType(kind, name);
+  // The single funnel through which every builtin spelling becomes a type, and
+  // therefore the one place the name-to-width table has to be consulted. The
+  // width is a property of the spelling, so the interning loop above needs no
+  // extra key: two types with the same name always agree on it.
+  if (created && isIntegerFamilyKind(kind))
+    created->intWidth = builtin_int_width(name);
+  return created;
 }
 
 bool validateFixedStringCapacity(std::int64_t capacity, std::string* error) {
@@ -258,6 +281,20 @@ bool evaluateIntegerConstant(const ::bucle::ast::BaseASTNode* node,
 bool isStringLike(const Type* type) {
   return type && (type->kind == TypeKind::String
                   || type->kind == TypeKind::FixedString);
+}
+
+bool isIntegerFamilyKind(TypeKind kind) {
+  return kind == TypeKind::Integer
+      || kind == TypeKind::Longword
+      || kind == TypeKind::Byte
+      || kind == TypeKind::Shortint
+      || kind == TypeKind::Word;
+}
+
+bool isUnsignedIntKind(TypeKind kind) {
+  return kind == TypeKind::Longword
+      || kind == TypeKind::Byte
+      || kind == TypeKind::Word;
 }
 
 bool isArcOwning(const Type* type) {

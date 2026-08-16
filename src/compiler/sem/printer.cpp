@@ -10,6 +10,7 @@
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 #include <bucle/compiler/sem/builtin.hpp>
 #include <bucle/compiler/sem/context.hpp>
+#include <bucle/compiler/sem/helpers.hpp>
 #include <bucle/compiler/sem/scope.hpp>
 #include <bucle/compiler/sem/symbol.hpp>
 #include <bucle/compiler/sem/type.hpp>
@@ -251,6 +252,12 @@ void print(const Context& sem,
     }
     if (type->kind == TypeKind::FixedString)
       os << " capacity=" << type->fixedStringCapacity;
+    // BUCHAR/1-13: emitted only for a narrow integer, so that the 64-bit
+    // default stays invisible and every existing golden that dumps a type
+    // table is unaffected.
+    if (::bucle::sem::helpers::isIntegerFamilyKind(type->kind)
+        && type->intWidth != 64)
+      os << " width=" << type->intWidth;
     os << '\n';
   }
 
