@@ -1,0 +1,37 @@
+import linalg;
+
+var z: vector[float, 4] = zeros(4);
+print(z.dimensions(0));
+print(z[3]);
+
+var o: vector[float, 3] = ones(3);
+print(o[0]);
+print(o[2]);
+
+var s: vector[float, 4] = linspace(0., 6., 4);
+print(s[0]);
+print(s[1]);
+print(s[3]);
+
+var one: vector[float, 1] = linspace(2., 9., 1);
+print(one[0]);
+
+var zm: matrix[float, 2, 3] = zeros_matrix(2, 3);
+print(zm.dimensions(0));
+print(zm.dimensions(1));
+print(zm[0, 2]);
+print(zm[1, 0]);
+
+var idm: matrix[float, 3, 3] = eye(3);
+print(idm[2, 2]);
+print(idm[2, 1]);
+
+var v: vector[float, 3];
+v[0] = 2.; v[1] = -1.; v[2] = 4.;
+var d: matrix[float, 3, 3] = diag(v);
+print(d.dimensions(0));
+print(d.dimensions(1));
+print(d[0, 0]);
+print(d[1, 1]);
+print(d[2, 2]);
+print(d[0, 2]);

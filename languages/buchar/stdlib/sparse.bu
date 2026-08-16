@@ -161,9 +161,8 @@ def linsolve_gmres(a: sparsematrix[float, 1, 1], b: vector[float, 1],
         # Krylov basis, one row per inner step, plus the Hessenberg matrix and
         # the Givens rotations that keep it triangular as it grows.
         #
-        # `m1` is bound rather than written inline: a compound expression is not
-        # accepted as an extent (`matrix[float, m + 1, n]` does not parse), only
-        # a constant or a plain identifier.
+        # Bind this repeated extent once so the basis and rotation storage use
+        # the same value. Compound collection extents are accepted too.
         let m1: int = m + 1;
         var q: matrix[float, m1, n];
         var h: matrix[float, m1, m];

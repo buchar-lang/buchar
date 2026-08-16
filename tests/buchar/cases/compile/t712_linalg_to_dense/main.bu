@@ -1,0 +1,19 @@
+import linalg;
+
+var k: sparsearray[float, 2, 3];
+k.add(0, 0, 1.5);
+k.add(0, 2, 2.);
+k.add(0, 2, 3.);
+k.add(1, 1, -4.);
+let a: sparsematrix[float, 2, 3] = sparsematrix[float, 2, 3](k);
+
+var d: matrix[float, 2, 3] = to_dense(a);
+print(d.dimensions(0));
+print(d.dimensions(1));
+print(d[0, 0]);
+print(d[0, 1]);
+print(d[0, 2]);
+print(d[1, 0]);
+print(d[1, 1]);
+print(d[1, 2]);
+print(a.nnz);
