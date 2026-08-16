@@ -99,7 +99,7 @@ Codes in use:
 `5-12/STATARRAYCALLFIX`, `5-12B`, `5-12B/ARC-RESIDUALS`, `5-12B/Slice-B`,
 `5-12B/Slice-C`, `5-14`, `5-15`, `5-16`, `5-17A`, `5-17B`, `5-17C`, `5-18`,
 `5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`, `5-22/E`, `5-22/F`,
-`5-23`, `5-24`, `5-25`, `DIM1 + DIM2`, `DIM4`, `DIM5-7`,
+`5-23`, `5-24`, `5-25`, `7-1`, `DIM1 + DIM2`, `DIM4`, `DIM5-7`,
 `DYNARRAYVALUEINIT-B2`, `DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-A1+2`,
 `DYNARRAYVALUEINIT-B3b-A3`, `DYNARRAYVALUEINIT-B3b-C`,
 `DYNARRAYVALUEINIT-B3b-DGM`, `DYNARRAYVALUEINIT-B5`, `FS-5`, `PU-G1`,
@@ -115,6 +115,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `7-1` | 2026-08-16 | `1993a2b7` | complete the linear algebra standard library - Added the remaining float-monomorphic so… |
 | `1-13` | 2026-08-16 | `2186102c` | narrow integer storage width and checked conversions - Added explicit integer storage w… |
 | `3-2Z1` | 2026-08-16 | `b55870a0` | make dimension selection deterministic - Detach selected dimension-listing children bef… |
 | `3-2Z` | 2026-08-16 | `94695b22` | complete `@dimcheck` coverage - Completed the formal-dimension abstract interpreter for… |
