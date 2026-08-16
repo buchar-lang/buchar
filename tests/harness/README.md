@@ -53,6 +53,19 @@ Focused checks accept repeatable exact `--case` selectors or substring
 failure. `--jobs` accepts a positive integer or `auto`; output remains in
 deterministic discovery order.
 
+Use `--stress-level N` to repeat the complete selected run sequentially. Each
+iteration performs the ordinary strategy and golden checks, receives its own
+label in the report, and finishes before the next iteration starts. Cases may
+still run concurrently within an iteration through `--jobs`, but sequential
+iterations prevent repeated cases from racing over their output directories:
+
+```powershell
+python tests/harness/test.py run buchar compile --strategy parity `
+  --case t682_dimcheck_derivative_listing --stress-level 40 --jobs auto
+```
+
+The default stress level is 1 and preserves the normal single-run output.
+
 ## Golden updates
 
 Updates always run hardcoded and dynamic modes first. A parity failure prevents
