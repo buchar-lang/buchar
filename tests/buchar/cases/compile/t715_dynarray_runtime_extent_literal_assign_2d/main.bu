@@ -1,0 +1,8 @@
+# BUCHAR/1-14: the per-axis extents of a rank-2 runtime-extent target are read
+# back one axis at a time, so a mixed runtime/compile-time shape refills too.
+var r: int = 2;
+var m: dynarray[float, r, 3] = [1., 1., 1., 1., 1., 1.];
+m = [7., 8., 9., 10., 11., 12.];
+print(m[0, 0]);
+print(m[0, 2]);
+print(m[1, 2]);

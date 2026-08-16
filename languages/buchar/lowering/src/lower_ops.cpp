@@ -5521,6 +5521,12 @@ void impl_buchar_lower_list_construct(
   // through its own copy-in path and never reaches this op.
   if (semTy && semTy->kind == ::bucle::sem::TypeKind::StaticArray
       && !semTy->params.empty() && C.currentFn) {
+    // BUCHAR/1-14: the enclosing assignment fills the target's inline buffer from
+    // this same node, so building a scratch buffer here only to abandon it costs
+    // an alloca and a duplicate store per element. Same duplicate-materialisation
+    // rule as the DynArray branch below; harmless on the stack rather than a leak,
+    // which is why it survived unnoticed.
+    if (C.assignOwnedCollectionLiterals.count(&node)) return;
     ::bucle::bir::Type* elemInlineBir = sem_to_bir_inline(C, semTy->params[0]);
     const long long total = semTy->arraySize > 0 ? semTy->arraySize : 1;
     ValueId buf = C.B.alloca_array_const(elemInlineBir, total,
@@ -5534,6 +5540,13 @@ void impl_buchar_lower_list_construct(
     return;
   }
   if (semTy && semTy->kind == ::bucle::sem::TypeKind::DynArray) {
+    // BUCHAR/1-14: the enclosing assignment builds this array itself, from the
+    // target's current extents, which are not visible from the literal alone.
+    // Building one here too produced a second, empty array that tripped the 1-12
+    // length guard first (runtime extent) or was silently leaked (compile-time
+    // extent). Leaving C.val unset is what routes the node to the assignment's
+    // own value-from-init path, which materialises it from this same AST node.
+    if (C.assignOwnedCollectionLiterals.count(&node)) return;
     ::bucle::bir::Type* birType = sem_to_bir(C, semTy);
     ValueId arr = construct_dynarray_value(C, semTy, &node, birType,
                                            /*typeNode=*/nullptr);
@@ -7016,6 +7029,32 @@ void impl_buchar_lower_assign(
       C.B.store_ty(referentBir, refAddr, rhsV);  // write through to referent
     }
     return;
+  }
+
+  // BUCHAR/1-14: claim an array-literal RHS before core lowers it. Core allocates
+  // the replacement itself — only it knows the target's current extents — so the
+  // literal op must not build a second, differently-shaped array from the same
+  // node. Marking here rather than in core keeps the policy (which target kinds
+  // own their literal) in the language, as LA1 requires; core never sees the mark.
+  // The target type resolves exactly as core's `storeSemTy` does, so a field or
+  // element target (`r.f = [...]`, `a[i] = [...]`) — which names no symbol — is
+  // claimed too, not just a plain variable.
+  if (rhsNode && lhsNode && node_type_is(*rhsNode, "ArrayLiteralASTNode")) {
+    const ::bucle::sem::Type* targetTy = nullptr;
+    if (lhsSym) {
+      targetTy = lhsSym->declaredType;
+    } else if (C.S) {
+      auto tit = C.S->resolvedType.find(lhsNode);
+      if (tit != C.S->resolvedType.end()) targetTy = tit->second;
+    }
+    // Both aggregate kinds whose assignment path materialises the literal itself:
+    // core fills a StaticArray target's inline buffer element by element, and
+    // allocates a DynArray target's replacement from the target's own extents.
+    // `list` and `set` are absent deliberately — core moves the value the literal
+    // op produced for those, so their single construction is the right one.
+    if (targetTy && (targetTy->kind == ::bucle::sem::TypeKind::DynArray
+                  || targetTy->kind == ::bucle::sem::TypeKind::StaticArray))
+      C.assignOwnedCollectionLiterals.insert(rhsNode);
   }
 
   // Non-reference target: the generic core assignment path.

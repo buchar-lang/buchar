@@ -1,0 +1,17 @@
+# BUCHAR/1-14 (DG-1-14-A): a literal assigned to a runtime-extent dynarray
+# allocated the replacement from arrayDims alone, where a runtime extent is a
+# negative sentinel clamped to 0, so the target became empty and the 1-12 length
+# guard trapped. The replacement now takes the shape the target already has.
+var n: int = 2;
+var x: dynarray[string, n] = ["a", "b"];
+x = ["p", "q"];
+print(x[0]);
+print(x[1]);
+
+# The same for a non-ARC element, so the refill is exercised independently of the
+# per-element retain/release discipline.
+var k: int = 3;
+var v: dynarray[float, k] = [1., 1., 1.];
+v = [4., 5., 6.];
+print(v[0]);
+print(v[2]);

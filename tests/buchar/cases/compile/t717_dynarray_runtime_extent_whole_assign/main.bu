@@ -1,0 +1,14 @@
+# BUCHAR/1-14: a whole-array assignment to a runtime-extent target clones the
+# source and so takes the source's shape. That was true before this phase and is
+# consistent with the literal form now preserving the target's shape; pinned here
+# because the two paths share the release-old / store-new discipline.
+var n: int = 3;
+var y: dynarray[int, n] = [5, 6, 7];
+var z: dynarray[int, n] = [0, 0, 0];
+z = y;
+print(z[0]);
+print(z[2]);
+
+# The copy is independent: mutating the source must not disturb the target.
+y[0] = 99;
+print(z[0]);

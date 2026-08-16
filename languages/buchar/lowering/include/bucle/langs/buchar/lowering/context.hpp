@@ -12,6 +12,7 @@
 
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace bucle::langs::buchar::lowering {
 
@@ -23,6 +24,19 @@ struct Context : public ::bucle::lower::LoweringContext {
 
     // Maps variable name → BIR type (for typed load/store on named slots).
     std::unordered_map<std::string, ::bucle::bir::Type*> slotTypes;
+
+    // BUCHAR/1-14: array-literal nodes whose enclosing assignment materialises the
+    // collection itself, so the literal op must not also build one.
+    //
+    // A statement op lowers its own operands, so the assignment marks its VALUE
+    // child before delegating, and the literal op — which the post-order walk
+    // reaches first — reads the mark and stays silent. Without it both build a
+    // dynarray: the literal op sizes one from the target's declared arrayDims,
+    // where a runtime extent is a negative sentinel clamped to 0, and that empty
+    // array trips the 1-12 length guard before the assignment's correctly-shaped
+    // replacement is ever allocated. With compile-time extents the same duplicate
+    // is merely leaked, which is why it went unnoticed since 1-12 (D4/D5).
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> assignOwnedCollectionLiterals;
 };
 
 // Map a BUCHAR type name to its BIR type.
