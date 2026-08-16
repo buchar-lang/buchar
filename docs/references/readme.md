@@ -92,7 +92,6 @@ task recipes in `docs/howto/`.
 * [`development/live_repository_inventory.md`](./development/live_repository_inventory.md)
 * [`development/session_bootstrap_reference.md`](./development/session_bootstrap_reference.md)
 * [`development/reference_authoring_workflow.md`](./development/reference_authoring_workflow.md)
-* [`development/documentation_materialization_roadmap.md`](./development/documentation_materialization_roadmap.md)
 * [`development/common_entry_points.md`](./development/common_entry_points.md)
 * [`development/debugging_pipeline_failures.md`](./development/debugging_pipeline_failures.md)
 * [`development/regeneration_workflow.md`](./development/regeneration_workflow.md)
