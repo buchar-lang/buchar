@@ -191,6 +191,12 @@ access) are compiler builtins. Solver algorithms and stopping policy are BUCHAR
 stdlib source. This split supports type-directed kernels before general
 overloading exists while keeping numerical policy readable.
 
+The stdlib keeps `residual(A, x, b)` as the residual vector `b - A*x` and
+`relresidual(A, x, b)` as its scale-free scalar norm. Returning the vector from
+the base operation preserves the information needed to inspect or compose a
+correction, while callers that need a convergence metric have an explicit
+scalar operation.
+
 The old `quantity[D, n]` spelling was retired in favour of `vector[D, n]`; one
 concept should have one representation. Finalised sparse structure is immutable:
 subscript assignment is rejected, while `.update` changes an existing stored
