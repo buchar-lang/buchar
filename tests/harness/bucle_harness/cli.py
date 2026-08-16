@@ -15,6 +15,16 @@ LANGUAGES = ("pascalli", "bubas", "buchar")
 SUITES = ("frontend", "compile", "all")
 
 
+def _positive_int(value: str) -> int:
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("must be a positive integer") from exc
+    if parsed < 1:
+        raise argparse.ArgumentTypeError("must be a positive integer")
+    return parsed
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Unified control panel for BUCLE language tests."
@@ -41,6 +51,8 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--execution", choices=("exe", "jit"), default="exe",
                      help="execute programs as emitted executables or through "
                           "'bucle run' ORC/LLJIT (default: exe)")
+    run.add_argument("--stress-level", type=_positive_int, default=1, metavar="N",
+                     help="repeat the complete selected run sequentially N times")
 
     update = commands.add_parser("update", help="update language golden files")
     update.add_argument("language", choices=LANGUAGES)
@@ -84,17 +96,39 @@ def run_command(args: argparse.Namespace) -> int:
 
     languages = LANGUAGES if args.language == "all" else (args.language,)
     ok = True
-    for language in languages:
-        suites = ("frontend", "compile") if args.suite == "all" else (args.suite,)
-        for suite in suites:
-            adapter = _suite_adapter(language, suite)
-            if adapter is None:
-                continue
-            suite_args = copy.copy(args)
-            suite_args.language = language
-            suite_args.suite = suite
-            result = run_migrated(suite_args, adapter)
-            ok = result == 0 and ok
+    completed_iterations = 0
+    passed_iterations = 0
+    for iteration in range(1, args.stress_level + 1):
+        if args.stress_level > 1:
+            print(f"\n--- Stress iteration {iteration}/{args.stress_level} ---")
+        iteration_ok = True
+        for language in languages:
+            suites = (("frontend", "compile")
+                      if args.suite == "all" else (args.suite,))
+            for suite in suites:
+                adapter = _suite_adapter(language, suite)
+                if adapter is None:
+                    continue
+                suite_args = copy.copy(args)
+                suite_args.language = language
+                suite_args.suite = suite
+                result = run_migrated(suite_args, adapter)
+                iteration_ok = result == 0 and iteration_ok
+        completed_iterations += 1
+        if iteration_ok:
+            passed_iterations += 1
+        ok = iteration_ok and ok
+        if args.fail_fast and not iteration_ok:
+            break
+
+    if args.stress_level > 1:
+        failed_iterations = completed_iterations - passed_iterations
+        status = "OK" if ok and completed_iterations == args.stress_level else "FAIL"
+        suffix = (" (stopped early)"
+                  if completed_iterations < args.stress_level else "")
+        print(f"\n{status} stress ({passed_iterations} passed, "
+              f"{failed_iterations} failed, {completed_iterations}/"
+              f"{args.stress_level} iterations completed){suffix}")
     return 0 if ok else 1
 
 

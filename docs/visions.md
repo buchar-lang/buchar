@@ -12,6 +12,16 @@ BUCLE exists to make compiler construction principled, inspectable, and reusable
 
 The guiding constraint is: **every layer of the pipeline must be small enough to fully understand in isolation.** A system built from fixed, compact machines with clean contracts between them is easier to debug, easier to teach, and easier to extend correctly than an equivalent system built as a monolith. When something breaks, the question "which machine is responsible?" should have a short answer.
 
+### Repeated validation is an outer control-panel concern
+
+A nondeterministic compiler defect must be testable without changing language
+cases or duplicating their validation rules. Stress repetition therefore wraps
+the complete selected harness run: each iteration uses the ordinary strategy,
+adapter, scheduler, artifact paths, and comparisons. Iterations are sequential
+so they cannot race over those paths; case parallelism remains available inside
+each iteration. An exact positive repetition count is preferable to named
+presets because it makes both cost and reproduced failure frequency explicit.
+
 ---
 
 ## The four-machine architecture

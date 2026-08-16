@@ -3578,7 +3578,12 @@ bool selectDimPart(const BaseASTNode& at,
                 out = dimNone();
                 return false;
             }
-            current = current.parts[static_cast<std::size_t>(value)];
+            // Detach the selected child before replacing its owner. Assigning
+            // directly from current.parts[...] invalidates the source while
+            // DimValue's memberwise assignment replaces current.parts.
+            DimValue selected =
+                current.parts[static_cast<std::size_t>(value)];
+            current = std::move(selected);
             continue;
         }
 
@@ -3591,7 +3596,8 @@ bool selectDimPart(const BaseASTNode& at,
         for (std::size_t i = 1; i < current.parts.size(); ++i)
             requireEqual(at, current.parts[i], current.parts.front(),
                          "a listing selection", C, K);
-        current = current.parts.front();
+        DimValue selected = current.parts.front();
+        current = std::move(selected);
     }
     out = current;
     return !K.failed;
