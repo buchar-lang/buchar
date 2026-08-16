@@ -656,22 +656,14 @@ duplicates summed, zeros dropped.
 
 ```buchar
 let force: quantity[newton] = 5.0;
-var forces: quantity[newton, 3];
+var forces: vector[newton, 3];
 expr product(x, y) = x * y;
 ```
 
 `expr` is a declaration keyword, not a type, and no type names a symbolic
 expression. Ordinary numeric execution uses `float` or a concrete
-dimension/`quantity[D]` type.
-
-### View type — type/semantic surface
-
-```buchar
-var window: view[int];
-```
-
-General slicing/view construction outside the specifier forms above is not
-executable.
+dimension/`quantity[D]` type. Quantity arrays use `vector[D, n]`;
+`quantity[D, n]` is rejected.
 
 ## Operators
 

@@ -404,13 +404,14 @@ Codes in use:
 
 Codes in use:
 
-`UPDATE-12`, `AI-ROUTER-LIVE-INVENTORY`, `CLI`, `Languages`, `References`,
-`SANDBOX-REFACTOR`
+`UPDATE-12`, `UPDATE-13`, `AI-ROUTER-LIVE-INVENTORY`, `CLI`, `Languages`,
+`References`, `SANDBOX-REFACTOR`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `UPDATE-13` | 2026-08-16 | pending | retire implemented plans and consolidate BUCHAR contracts |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-15 | `8e234f18` | record BUCHAR/1-11R1 commit hash, regenerate index |
+| `—` | 2026-08-16 | `a373a083` | record BUCHAR/1-11 commit hash, regenerate index |
 | `UPDATE-12` | 2026-08-06 | `5130ad2c` | documentation contracts for AI guides and work tracking - Add the language AI guide aut… |
 | `SANDBOX-REFACTOR` | 2026-08-04 | `cf6d3d80` | development and Git safety rules for the multi-worktree workspace |
 | `Languages` | 2026-05-23 | `6c49cda5` | Skeletons and materialization of the complete language reference for PASCALLI and BUBAS |

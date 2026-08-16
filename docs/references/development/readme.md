@@ -10,7 +10,6 @@ agent sessions.
 * [`ini_api.md`](./ini_api.md)
 * [`session_bootstrap_reference.md`](./session_bootstrap_reference.md)
 * [`reference_authoring_workflow.md`](./reference_authoring_workflow.md)
-* [`documentation_materialization_roadmap.md`](./documentation_materialization_roadmap.md)
 * [`common_entry_points.md`](./common_entry_points.md)
 * [`debugging_pipeline_failures.md`](./debugging_pipeline_failures.md)
 * [`regeneration_workflow.md`](./regeneration_workflow.md)

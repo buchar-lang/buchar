@@ -1,15 +1,16 @@
 # BUCHAR Language Contract
 
 This document is the authoritative specification of the BUCHAR language design.
-It records settled decisions only. Rationale and design history live in
-`design_visions_and_plans.md`. The BUCLE implementation roadmap is derived
-directly from this contract.
+It records settled decisions only. Rationale lives in
+`design_visions_and_plans.md`; implementation history lives in `docs/done.md`
+and Git. Open work is derived from this contract rather than stored here.
 
 This contract separates implemented behavior from future plans. Text marked
-**Implemented now** describes the current grammar and semantic behavior under
-`languages/buchar/`. Text marked as a milestone is a design target and must not
-be read as accepted source syntax until the implementation status page says it
-is complete.
+**Implemented now** describes current grammar and semantic behavior under
+`languages/buchar/`. A future form is labelled explicitly and is not accepted
+source syntax. Current support is established by canonical grammar/JSON,
+handwritten language source, and active parity cases rather than by roadmap
+prose.
 
 ---
 
@@ -33,14 +34,13 @@ Python clone. Its design priorities are:
 |---|---|
 | Simple statement terminator | `;` (optional on the last statement of a compound block) |
 | Compound block opener | `:` (after implemented block forms such as `def`, `if`, `while`, `for`, `match`, `case`, `using`, `rules`, `rebase`, and `show`) |
-| Compound block closer | `.` (on the same line as the last statement, or on its own line) |
-| No `end` keyword | `.` is universal; `end` is not part of the language |
+| Compound block closer | `::` (on the same line as the last statement, or on its own line) |
+| No `end` keyword | `::` is universal; `end` is not part of the language |
 | Symbolic operator prefix | `@` |
-| Pipeline operator | `\|>` |
 | Type-inferred declaration operator | `:=` |
 | Assignment to an existing mutable binding | `=` |
 
-The lexer does not distinguish whether `.` appears on the same line as the last
+The lexer does not distinguish whether `::` appears on the same line as the last
 statement or on the following line.
 
 ---
@@ -67,7 +67,7 @@ def name(param: type, ...) -> returnType:
     statement;
     statement;
     lastStatement
-.
+::
 ```
 
 #### Frames and top-level storage
@@ -208,17 +208,17 @@ Using `=` with an undeclared name is a compile error.
 |---|---|---|---|
 | `bool` | `i1` | 1 bit | Distinct from `int`; `true`/`false` literals |
 | `int` | `i64` | 64-bit signed | Default integer |
-| `int8` | `i8` | 8-bit signed | |
-| `int16` | `i16` | 16-bit signed | |
-| `int32` | `i32` | 32-bit signed | |
+| `int8` | unresolved | intended 8-bit signed | Accepted spelling; storage/access contract is open in BUCHAR/1-13 |
+| `int16` | unresolved | intended 16-bit signed | Accepted spelling; storage/access contract is open in BUCHAR/1-13 |
+| `int32` | unresolved | intended 32-bit signed | Accepted spelling; storage/access contract is open in BUCHAR/1-13 |
 | `int64` | `i64` | 64-bit signed | Alias of `int` |
-| `uint8` | `i8` | 8-bit unsigned | |
-| `uint16` | `i16` | 16-bit unsigned | |
-| `uint32` | `i32` | 32-bit unsigned | |
+| `uint8` | unresolved | intended 8-bit unsigned | Accepted spelling; storage/access contract is open in BUCHAR/1-13 |
+| `uint16` | unresolved | intended 16-bit unsigned | Accepted spelling; storage/access contract is open in BUCHAR/1-13 |
+| `uint32` | unresolved | intended 32-bit unsigned | Accepted spelling; storage/access contract is open in BUCHAR/1-13 |
 | `uint64` | `i64` | 64-bit unsigned | |
 | `float` | `f64` | 64-bit IEEE 754 | Default floating point |
 | `string` | `i8*` (ARC) | — | First-class, ARC-managed (same model as PASCALLI) |
-| `string[N]` | inline aggregate | `N` payload bytes | Frontend and semantic contract implemented; lowering pending |
+| `string[N]` | inline aggregate | `N` payload bytes | Implemented fixed-capacity value string |
 | physical quantity | `f64` | — | Dimension-checked scalar; see Section 6 |
 
 **Coercion rules:**
@@ -401,6 +401,14 @@ unit electronvolt = 1.602176634e-19 * joule;
 `dim` declarations must be scale-free. Use `unit` for scaled aliases, prefixes,
 and numeric factors.
 
+```buchar
+prefix kilo = 1e3;
+prefix milli = 1e-3;
+```
+
+`prefix` declares a dimensionless scale factor for use in `unit` declarations.
+The canonical list of SI prefixes is maintained in `si_prefixes.bu`.
+
 ### Dimension expressions
 
 A dimension expression is an algebraic expression over known dimension or unit
@@ -425,7 +433,7 @@ Current `type_expr` accepts these physical quantity spellings:
 | --- | --- | --- |
 | bare dimension expression | preferred current form | `length`, `mass`, `newton / meter` |
 | explicit quantity wrapper | accepted compatibility form | `quantity[newton / meter]` |
-| fixed quantity array wrapper | accepted draft form | `quantity[newton, 3]` |
+| fixed quantity array wrapper | retired | use `vector[newton, 3]` |
 
 The current standard-library style is the bare dimension-expression form. For a
 single-name annotation in `var`, `let`, or grouped declarations, the name must
@@ -456,9 +464,9 @@ using SI:
 ::
 ```
 
-`quantity[dim_expr, n]` creates a fixed physical quantity array type and is
-currently covered only as a narrow compile path. General array/storage
-semantics belong to the array milestones, not to the scalar quantity contract.
+`quantity[dim_expr, n]` is retained only to issue a targeted retirement
+diagnostic. Write `vector[dim_expr, n]`, which has the same uniform element
+dimension and the ordinary dynamic-array contract.
 
 ### Acceptable declaration forms
 
@@ -537,14 +545,57 @@ SI base units, concrete SI units, and abstract `dim` aliases are declared in
 keywords. Other implemented systems include CGS, Gaussian CGS, AbsFPS, and
 GravFPS modules plus explicit bridge modules for tested conversions.
 
-See `docs/languages/buchar/physical_units_concept.md` for the current stdlib
-module table, `using`/`rebase`/`show`, dot specifiers, and conversion examples.
+### Unit systems, conversion, and display
+
+`using SYSTEM:` selects the active physical system. Quantity magnitudes are
+stored as `f64` values in that system's base-unit form; dimensions and scale
+factors exist only in semantics.
+
+`rules SRC -> DST:` defines destination base units in terms of source base
+units. Standard-library bridge modules provide both directions for supported
+pairs. `rebase DST:` creates mutable converted shadows and converts changes back
+on exit. `show DST:` creates display-only shadows; assignment to a physical
+quantity in the block is rejected.
+
+```buchar
+import cgs_si_conv;
+
+using CGS:
+    var d: length = 200.;
+    rebase SI:
+        d = 3.;
+    ::
+    show SI:
+        print(d);
+    ::
+::
+```
+
+Physical quantities expose compile-time-validated dot specifiers:
+
+| Specifier | Result | Meaning |
+| --- | --- | --- |
+| `.dim` | `string` | dimension-vector label |
+| `.unit` | `string` | current default unit label |
+| `.baseunit` | `string` | coherent base-unit label |
+| `.basemag` | `float` | magnitude in base units |
+| `.mag[UNIT]` | `float` | magnitude converted to a compatible unit |
+| `.view[UNIT]` | `string` | magnitude formatted with that unit |
+
+Current standard-library systems are SI, mechanical CGS, Gaussian CGS,
+absolute FPS, and gravitational FPS. Their modules are `si_units`, `cgs_units`,
+`gaussian_cgs_units`, `abs_fps_units`, and `grav_fps_units`; bridge modules use
+the `_conv` suffix. Module declarations and imports use these snake_case file
+stems. The stdlib is the canonical authority for exact declarations and bridge
+membership.
 
 ---
 
 ## 7. Symbolic Expressions
 
-**Partly implemented now; full Symbolic VM behavior remains a future milestone.**
+**Implemented now.** Symbolic declarations and operators are compile-time-only;
+the open work is limited to explicitly tracked operator extensions and coverage
+gaps.
 
 ### Compile-time recipes (`derive`)
 
@@ -627,14 +678,44 @@ A recipe takes its variables through the computed operator form (`@d[wrt = x]`,
 `@solve[wrt = x]`). The bare form names a literal symbol, which inside a recipe is
 not the variable the caller supplied.
 
-Cross-module export of an `expr` or a `derive` is **not** yet supported.
+An imported module may export both `expr` and `derive` declarations. Imported
+symbolic bodies are analysed in their defining module, retained with honest file
+identity for diagnostics, and replayed from the importing program or another
+module. Ordinary lexical shadowing applies: a local declaration hides an
+imported declaration of the same name.
+
+#### Definition-time dimension checking
+
+`@dimcheck` checks a recipe where it is written, before concrete unit-system
+types exist. Relations in the bracket establish a formal dimension basis; the
+operand names the `derive` declaration:
+
+```buchar
+derive Legendre(F, x) -> (dual, potential):
+    expr dual = @d[wrt = x](F);
+    expr potential = dual * x - F;
+    @dimcheck[dual = F / x, potential = F](Legendre);
+::
+```
+
+The check is an abstract interpretation over the recipe AST. Products divide
+or multiply dimensions, powers scale them, and additive/equality positions
+require matching dimensions. Calls to another `expr` or `derive` are checked
+under the caller's formal dimensions. The operator is statement-only and is
+erased before ordinary semantics.
+
+This is relative checking, not generic quantity inference: the concrete result
+dimension is still checked when an output expression is materialised into a
+typed declaration. An operator for which `@dimcheck` has no sound abstract rule
+is rejected rather than silently accepted. The remaining coverage work is
+tracked as BUCHAR/3-2Z.
 
 ### Nature
 
-Symbolic expression declarations and symbolic AST nodes exist, but the full
-Symbolic VM elimination stage is not complete. The intended contract is that
-symbolic expressions are compile-time-only objects, resolved before code
-generation, and not a general-purpose CAS.
+Symbolic expressions are compile-time-only objects, resolved before code
+generation, and not a general-purpose CAS. Their product is an analytical
+expression prepared for numerical evaluation; simplification ranks equivalent
+forms primarily by floating-point accuracy and operation cost, not prettiness.
 
 ### Declaration
 
@@ -769,8 +850,7 @@ spelled `@integrate`.
 | `@text[mode=plain](expr)` | Same; `@text(expr)` is the shorthand |
 | `@text[mode=units](expr)` | Same, plus one result-unit suffix: `-k * x [newton]` |
 | `@latex(expr)` | Symbolic expression → LaTeX string |
-| `@units(expr)` | Infer or check units |
-| `@dimension(expr)` | Infer or check physical dimension |
+| `@dimcheck[relation, ...](DeriveName)` | Check a `derive` recipe in a formal dimension basis; produces no value |
 | `@log(msg)` | Print `msg` while compiling; produces no value |
 | `@log[date, time, elapsed](msg)` | Same, with clock prefixes |
 | `@log[tag="trace"](msg)` | Same, with a classification prefix |
@@ -1807,10 +1887,6 @@ two is wanted is exactly what `goal` decides:
 @simplify[goal = speed](x^2. - 1.)  # x * x - 1         — speed
 ```
 
-The remaining operators in the table are recognised but not yet evaluated, and
-say so in a message distinct from *unknown operator* — the spelling is right,
-the capability is not there yet. They arrive with BUCHAR-3-2.
-
 Two limits are worth stating plainly. Differentiating a power needs a **numeric
 constant exponent**; the general rule requires a logarithm and is deferred. And
 symbolic expressions work over **physical quantities**, not plain `float` — a
@@ -1970,10 +2046,11 @@ breaks otherwise-passing cases: unit-conversion factors are applied twice
 (`5000 [gram]` becomes `5e+06 [gram]`) and symbolic declarations are re-typed as
 dimensions.
 
-The cost of running early is that the VM cannot see types. `@units` and
-`@dimension` therefore need a second, post-typing invocation. Everything
-algebraic — differentiation, simplification, substitution, initialization,
-expansion — needs only structure. What the VM needs to know about
+The cost of running early is that the VM cannot normally see types.
+`@text[mode=units]` is the one typed rendering operation and therefore uses the
+second, post-typing invocation. Everything algebraic — differentiation,
+simplification, substitution, initialization, expansion — needs only
+structure. What the VM needs to know about
 `expr f(x, v) = ...` is which names are its formals, and that is in the
 declaration node.
 
@@ -1985,16 +2062,16 @@ declaration node.
 import ModuleName;
 ```
 
-Imports all exported names from `ModuleName.bu` into the current scope.
-Multiple `import` declarations are allowed; order does not affect semantics.
+Imports all exported names from `ModuleName.bu` into an imports scope above the
+file's own outer scope. Multiple imports are allowed. Local declarations shadow
+imports; a module exports every name except those beginning with `_`.
 
 Module file resolution: search the directory of the source file, then the
 standard library directory.
 
-Current standard library modules:
-- `si_units` — SI base dimensions (`basedim SI = ...`) plus coherent SI units,
-  derived units, and abstract dimension aliases.
-- `si_prefixes` — SI prefix declarations used by `si_units`.
+Physical-unit modules and their conversion bridges are listed in §6. Numerical
+libraries currently include `linalg` and `sparse`; their algorithms are BUCHAR
+source layered over compiler-provided representation kernels.
 
 Built-in intrinsics (always available, no import required): `sqrt`, `sin`, `cos`,
 `tan`, `asin`, `acos`, `atan`, `exp`, `ln`, `log10`, `expm1`, `log1p`, `abs`,
@@ -2021,7 +2098,7 @@ type SolverOptions:
     method:    enum["cg", "gmres", "newton_krylov"];
     tolerance: float = 1e-10;
     max_iter:  int   = 1000;
-.
+::
 
 let opts: SolverOptions = {method: "gmres", tolerance: 1e-12};
 solve(A, b, **opts);
@@ -2032,91 +2109,106 @@ preferred over untyped dictionaries for scientific APIs.
 
 ---
 
-## 11. Matrix and Collection Types (milestone 2)
+## 11. Collection and Linear-Algebra Types
 
-Planned surface, resolved 2026-08-11 as DG-5-C; phases `5-8a` and `5-8b`. Nothing
-in this section is implemented yet.
+**Implemented now.** Collection rank is part of the semantic type. A static
+array's extents are type identity; dynamic-array compatibility is rank-only and
+its extents are runtime state.
 
-```buchar
-sparsearray[T, n1, …, nN]     # COO, rank-N, assembly-optimised
-sparsematrix[T, n, m]         # CSR, rank-2, compute-optimised
-sparsematrix[T, n, m, csr]    # storage tag; csc/bsr/dia reserved
-matrix[T, n, m]               # dense — a rank-2 dynarray
-vector[T, n]                  # dense — a rank-1 dynarray
-```
+| Type | Role |
+| --- | --- |
+| `array[T, n1, …, nN]` | inline, fixed-extent rank-N value |
+| `dynarray[T, n1, …, nN]` | owning, heap-backed rank-N value with resizable runtime extents |
+| `vector[T, n]` | rank-1 spelling of `dynarray` |
+| `matrix[T, n, m]` | rank-2 spelling of `dynarray` |
+| `view[T, n1, …, nN]` | borrowed strided window over an `array` or `dynarray` |
+| `list[T]` | owning general-purpose sequence |
+| `set[T]` | owning hash set |
+| `sparsearray[T, n1, …, nN]` | COO assembly buffer, duplicates allowed |
+| `sparsematrix[T, n, m]` | finalised rank-2 CSR compute matrix |
 
-Dense linear algebra needs no new representation: `matrix` and `vector` are
-spellings of `dynarray`. Sparse storage gets its own types because assembly and
-computation want opposite things, and the split makes the lifecycle a
-type-level fact:
+Bare `array[T]`, `dynarray[T]`, `view[T]`, and sparse types without their
+required rank/extents are errors. Extents may be expressions; static-array
+extents must fold at compile time, while dynamic, view, vector, matrix, and
+sparse extents may be runtime integer expressions.
 
-```buchar
-using SI:
-    var K: sparsearray[newton/meter, ndof, ndof];
-    K.add(row, col, contribution);                 # duplicates merge on finalise
+### Initialization and numeric conversion
 
-    let A: sparsematrix[newton/meter, ndof, ndof] =
-        sparsematrix[newton/meter, ndof, ndof](K); # finalisation is a conversion
+One rule governs declarations, assignments, arguments, returns, collection
+methods, and constructor conversions:
 
-    let u := linsolve(A, f);                       # f : vector[newton, ndof]
-::                                                 # u : vector[meter, ndof]
-```
+- Numeric widening (`int` to `float`) is implicit; narrowing is explicit with
+  `int(...)`.
+- A rank-N bracket literal is either fully flat with exactly one leaf per
+  element, or nested one level per dimension with every extent matching.
+  Ragged, wrong-depth, wrong-shape, short, and overlong forms are errors.
+- `[]` is the one fixed-shape shorthand and means zero-filled.
+- A runtime-extent target checks the leaf count at run time and traps on a
+  mismatch.
+- `list` and `set` take the supplied sequence without a shape requirement; a
+  set literal deduplicates.
+- Sparse values never use bracket literals: assemble with `.add(...)`, then
+  finalise through a `sparsematrix` constructor.
 
-Finalisation uses the ordinary collection-conversion constructor call, and sorts,
-merges duplicates by summation, drops explicit zeros and validates coordinates.
-Only rank-2 finalises; a higher-rank `sparsearray` stays COO.
+Every collection-to-collection conversion is explicit. The source is flattened
+row-major; a fixed-shape target requires the same total element count, and a set
+deduplicates. Element types follow the same widening-only rule.
 
-An element type may carry a physical dimension, uniformly across the collection.
-Dimensions then propagate through the ordinary quantity algebra —
-`dim(A * x) = dim(A) · dim(x)` and `dim(linsolve(A, b)) = dim(b) / dim(A)` — so
-a dimensionally inconsistent linear system is a compile error.
+### Dense arrays and views
 
-`*` is contraction, uniformly: contract the last axis of the left operand with
-the first axis of the right, and the result rank is what is left over.
+`dynarray`, `vector`, and `matrix` expose `.rank`, `.dimensions(i)`, and
+per-axis `.resize(...)`. Resize preserves overlapping elements, zero-initialises
+new positions, and releases removed ARC-owning elements. Assignment is by value.
 
-```buchar
-u * v      # rank 1 . rank 1 -> scalar   (inner product)
-A * v      # rank 2 . rank 1 -> vector   (matvec / SpMV)
-v * A      # rank 1 . rank 2 -> vector
-A * B      # rank 2 . rank 2 -> matrix   (matmul)
-s * v      # scalar operand scales instead of contracting
-```
+A view constructor has one selector per source axis. A fixed index drops an
+axis; `a..b`, `a..`, `..b`, and `..` retain it. Ranges are closed, so `a..b`
+includes both endpoints. Views own no storage, writes pass through to the source,
+and `.rank`/`.dimensions(i)` describe the view. Sources are dense `array` and
+`dynarray` values only. Lifetime is intentionally unchecked: resizing or
+destroying the source may leave a dangling view.
 
-One rule covers every rank combination, so `*` is never ambiguous with itself.
-That is the difference from NumPy, whose `*` is elementwise while `@` is the
-product. MATLAB and Julia separate the two vector products with a transpose
-(`u'*v` versus `u*v'`), which BUCHAR structurally cannot do: a rank-1
-`vector[T, n]` carries no row/column orientation. The outer product therefore
-gets a spelling of its own.
+`list[T]` is a distinct sequence rather than a dynamic-array alias. Its current
+mutation surface is `.append`, `.insert`, `.remove`, `.pop`, `.extend`,
+`.reverse`, and `.clear`; `.len` and `.capacity` inspect it. List slicing is not
+implemented. `set[T]` uses structural hash/equality for supported key types and
+does not admit another set as a key.
 
-`><` is the outer product of two rank-1 vectors, giving a matrix:
+### Sparse lifecycle
 
-```buchar
-let d: matrix[float, 3, 2] = a >< b;    # a : vector[float, 3]
-                                        # b : vector[float, 2]
-```
+`sparsearray` stores coordinate/value tuples in COO form. `.add(...)` appends,
+`.clear()` empties it, `.nnz` counts stored contributions, and duplicates remain
+until finalisation. It has no subscript operation.
 
-**`><` has multiplicative precedence and is left associative.** That is a
-language contract, not a parser accident: `a >< b * c` is `(a >< b) * c`, a dyad
-contracted against a vector, and the expression has no obvious reading
-otherwise. `><` and not `<>`, which is also free here — PASCALLI spells
-not-equal `<>`, and a false friend across two languages in one repository is
-worse than an unfamiliar token.
+`sparsematrix[T, n, m](builder)` finalises a rank-2 sparse array: coordinates are
+validated, entries sorted, duplicates summed, and explicit zeros dropped. CSR
+is the only implemented storage format; `sparsematrix[T, n, m, csr]` is the
+explicit spelling. CSC, BSR, LIL, index-width selection, and compressed rank-N
+formats are deferred.
 
-`><` is sugar. `outer(a, b)` remains valid and is the fallback if the token is
-ever withdrawn. Both are dense-only and decline a sparse operand by name.
+A finalised matrix reads an absent coordinate as zero. `.update(i, j, value)`
+changes an existing stored value and traps if the coordinate is absent.
+`A[i, j] = value` is always a compile error because CSR structure is immutable;
+structural changes belong in a `sparsearray`.
 
-`+` and `-` are elementwise. `A / B` is rejected, because division names more
-than one operation; write `linsolve(A, b)`. The elementwise product is
-`hadamard(a, b)`, spelled as a function because `.*` is a lexing hazard where
-`.` terminates a block. `A ^ n` is not implemented yet and says so.
+### Linear algebra
 
-Dimensions follow the same scalar quantity algebra in every arm:
-`dim(a >< b) = dim(a) · dim(b)`, exactly as for `*`.
+`*` contracts the last axis of the left collection with the first axis of the
+right; a scalar operand scales. Thus vector-vector is an inner product,
+matrix-vector and vector-matrix produce vectors, and matrix-matrix produces a
+matrix. `+` and `-` are elementwise. `><` is the dense vector outer product,
+with multiplicative precedence and left associativity; `outer(a, b)` is the
+equivalent function. `hadamard`, `dot`, `norm`, `transpose`, and `axpy` provide
+the named dense kernels.
 
-Structure is immutable once finalised: `A[i, j]` reads and `A.update(i, j, v)`
-rewrites an existing nonzero, but `A[i, j] = v` is a compile error naming
-`sparsearray` for assembly.
+Collection/collection division and matrix power are not implemented. Sparse and
+dense storage classes are not mixed implicitly. Sparse matrices support sparse
+`+`, `-`, and `*`, sparse-matrix/dense-vector multiplication, and scalar scaling.
+
+An element type may carry one physical dimension uniformly across the
+collection. Dimension propagation follows scalar quantity algebra, including
+`dim(A * x) = dim(A) · dim(x)` and
+`dim(linsolve(A, b)) = dim(b) / dim(A)`. Heterogeneous per-row or per-column
+dimensions are not represented.
 
 ---
 
@@ -2141,7 +2233,7 @@ using SI:
 
     print(restoring_force);
     print(kinetic_energy.view[joule]);
-.
+::
 ```
 
 Features exercised:
@@ -2154,30 +2246,20 @@ Features exercised:
 
 ---
 
-## 13. Open Items (outside milestone 1)
+## 13. Future Language Decisions
 
-- `var name(...) = expr` rebindable symbolic expressions — milestone 2.
-- Sparse and dense linear algebra — milestone 2. The type model, operator
-  surface, dimension propagation and kernel split are resolved (DG-5-C, DG-5-X,
-  DG-5-Y, DG-5-Z, DG-5-AA, DG-5-AB); see §11. CSC, BSR, LIL, index-width
-  selection and rank-N compressed formats stay deferred.
-- Multiple dispatch / typed overloads — milestone 2.
-- Constrained numeric types (`type PositiveInt = int where value > 0;`) — milestone 3.
-- Non-owning strided views (`view[T, n1…nN]`, slicing + rank reduction over
-  `array`/`dynarray`) are implemented — see BUCHAR-5/5-23 in `docs/done.md`
-  and the AI guide. Lifetime is deliberately unchecked (DG-5-S). Explicit
-  copy/view semantics for the remaining collection kinds — milestone 2.
-- `@series` is implemented (BUCHAR/3-2J), together with `@limit`, on which its
-  coefficients are defined. One-sided limits, limits at infinity, and
-  `0 * infinity` products written as products rather than quotients remain out
-  of scope and are declined with a positioned diagnostic.
-- `@integrate` is implemented (BUCHAR/3-2L): linearity, the power rule, `1/u`,
-  and `exp`, `sin` and `cos` at a linear argument, with integration by parts for
-  a polynomial times one of those, and iterated integrals over a variable
-  region. Anything outside that table is declined with a positioned diagnostic
-  rather than approximated — numeric quadrature is deliberately not a silent
-  fallback (DG-3-H), and an explicit `method = numeric` opt-in is a later,
-  separately gated phase.
-- Complex numbers — deferred; assess need after milestone 1.
-- Tensor types — deferred.
-- I/O beyond string formatting — milestone 2.
+These are design directions, not accepted syntax:
+
+- rebindable symbolic expressions;
+- keyword arguments and typed option records (§10);
+- multiple dispatch and typed overloads;
+- constrained numeric types;
+- complex numbers and higher-rank tensor-specific abstractions;
+- I/O beyond the implemented string and console surface;
+- additional sparse formats and explicit copy/view abstractions for collection
+  kinds that are not dense strided storage.
+
+Generic dimension-polymorphic `quantity`, exported symbolic `block`,
+`@dimension`, and `@units` are withdrawn directions, not future milestones.
+Reusable symbolic procedures are `derive` declarations, and definition-time
+relative dimension proof uses `@dimcheck`.

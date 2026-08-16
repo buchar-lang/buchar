@@ -9,12 +9,7 @@ tuples, grouped declarations, and a compile parity harness.
 
 * [AI Guide](overview/language_ai_guide.md)
 * [Language Contract](language_contract.md)
-* [Materialization Roadmap](materialization_roadmap.md)
-* [Design Visions and Plans](design_visions_and_plans.md)
-* [Dynamic Arrays Concept](dynamic_arrays_concept.md)
-* [Lists Concept](lists_concept.md)
-* [Physical Units Concept](physical_units_concept.md)
-* [Generic Quantity and Symbolic Module Export Concept](generic_quantity_and_symbolic_manipulation_export_from_the_module_concept.md)
+* [Design Rationale](design_visions_and_plans.md)
 * [Language Overview](overview/language_overview.md)
 * [Implementation Status](overview/implementation_status.md)
 * [Pipeline Overview](overview/pipeline_overview.md)
