@@ -1,0 +1,11 @@
+# BUCHAR/1-14 (DG-1-14-A): the replacement takes the shape the target has NOW,
+# not the extent its declaration named. After the resize the target holds three
+# elements while its declared extent expression still reads `n` = 2, so a
+# three-element literal is accepted. Re-evaluating the declared extents instead
+# would have reshaped to 2 and trapped; this case is what separates the two.
+var n: int = 2;
+var v: dynarray[int, n] = [1, 2];
+v.resize(3);
+v = [7, 8, 9];
+print(v[0]);
+print(v[2]);

@@ -1,0 +1,8 @@
+# BUCHAR/1-14: a genuine count mismatch against a runtime-extent target still
+# traps (DG-INIT-B). Before 1-14 every such assignment trapped, always reporting
+# a target count of 0; the guard now compares against the target's real length,
+# so the message identifies the actual mismatch.
+var n: int = 3;
+var q: dynarray[int, n] = [1, 2, 3];
+q = [4, 5];
+print(q[0]);

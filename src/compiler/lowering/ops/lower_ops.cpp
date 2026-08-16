@@ -3521,7 +3521,7 @@ void impl_lower_assign(LoweringContext& C,
   // (e.g. PASCALLI) this is skipped and the plain store below runs unchanged.
   if (storeSemTy && storeSemTy->kind == ::bucle::sem::TypeKind::DynArray) {
     std::string cloneFn, newFn, setExtentFn, commitFn, flatAddrFn;
-    std::string lenFn, lengthErrorFn;
+    std::string lenFn, lengthErrorFn, dimensionOrFn;
     for (const auto& [k, fn] : collectionCloneFns) {
       if (k == "dynarray") cloneFn = fn;
       else if (k == "dynarray_new") newFn = fn;
@@ -3529,6 +3529,7 @@ void impl_lower_assign(LoweringContext& C,
       else if (k == "dynarray_commit") commitFn = fn;
       else if (k == "dynarray_flat_addr") flatAddrFn = fn;
       else if (k == "dynarray_len") lenFn = fn;
+      else if (k == "dynarray_dimension_or") dimensionOrFn = fn;
       else if (k == "dynarray_length_error") lengthErrorFn = fn;
     }
     if (!cloneFn.empty()) {
@@ -3540,16 +3541,56 @@ void impl_lower_assign(LoweringContext& C,
       fns.setExtentFn = setExtentFn;
       fns.commitFn = commitFn;
       fns.flatAddrFn = flatAddrFn;
-      // BUCHAR/1-12 (DG-INIT-B): the assignment path allocates the replacement
-      // from `arrayDims` alone, so a runtime extent lands as length 0 and a
-      // literal would otherwise be stored past the end of the buffer. These two
-      // names arm the length guard, turning that into the documented runtime
-      // trap. Preserving the target's *current* shape across such an assignment
-      // is a separate question, recorded with the phase.
+      // BUCHAR/1-12 (DG-INIT-B): the literal count is only known against the
+      // allocated length at run time. These two names arm the length guard, which
+      // turns a genuine count mismatch into the documented runtime trap.
       fns.lenFn = lenFn;
       fns.lengthErrorFn = lengthErrorFn;
-      ValueId owned =
-          impl_dynarray_value_from_init(C, storeSemTy, rhsNode, rhsV, fns);
+
+      // BUCHAR/1-14 (DG-1-14-A): an assignment has no TYPE node, so the
+      // replacement used to be allocated from `arrayDims` alone — where a runtime
+      // extent is a negative sentinel clamped to 0 — and every runtime-extent
+      // target became length 0, tripping the guard above. Preserve the shape the
+      // target has *now*: read its per-axis extents from the array still in the
+      // slot, which is necessarily before the release below. `x = [...]` then
+      // means "refill x", matching the whole-array form, whose clone already takes
+      // its shape from the source. Only the array-literal RHS needs this; a clone
+      // takes the source's shape and a move keeps its own, so gating on the
+      // literal keeps every other assignment's IR byte-identical.
+      std::vector<::bucle::bir::ValueId> extents;
+      const std::vector<::bucle::bir::ValueId>* extentsPtr = nullptr;
+      const long long rank =
+          storeSemTy->dynArrayRank >= 1 ? storeSemTy->dynArrayRank : 1;
+      if (!dimensionOrFn.empty() && rhsNode &&
+          node_type_is(*rhsNode, "ArrayLiteralASTNode") &&
+          static_cast<long long>(storeSemTy->arrayDims.size()) == rank) {
+        bool anyRuntime = false;
+        for (long long d : storeSemTy->arrayDims)
+          if (d < 0) { anyRuntime = true; break; }
+        if (anyRuntime) {
+          auto* ptrTy = C.B.typePtr(C.B.typeI8());
+          auto* i64Ty = C.B.typeI64();
+          // Loaded separately from the release below, which must keep reading the
+          // slot after the RHS is lowered: an element expression may itself assign
+          // to the target, and the release has to free whatever is in the slot at
+          // store time rather than what was there before.
+          ValueId shapeSrc = C.B.load_ty(ptrTy, addrV);
+          Function* dimF =
+              ensure_fn(C, dimensionOrFn, i64Ty, {ptrTy, i64Ty, i64Ty});
+          for (long long i = 0; i < rank; ++i) {
+            // A null target falls back to the declared extent, i.e. exactly the
+            // constant impl_dynarray_default_alloc would have used on its own.
+            const long long declared =
+                storeSemTy->arrayDims[i] < 0 ? 0 : storeSemTy->arrayDims[i];
+            extents.push_back(C.B.call(
+                *dimF, {shapeSrc, C.B.const_i64(i), C.B.const_i64(declared)},
+                i64Ty));
+          }
+          extentsPtr = &extents;
+        }
+      }
+      ValueId owned = impl_dynarray_value_from_init(
+          C, storeSemTy, rhsNode, rhsV, fns, extentsPtr);
       // BUCHAR/1-12: an array built here from a literal is brand new, so it
       // carries no element-ARC kind and its destructor frees the buffer without
       // releasing the elements — `var x: dynarray[string,3] = […]; x = […];`

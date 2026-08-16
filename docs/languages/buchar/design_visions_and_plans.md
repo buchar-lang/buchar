@@ -50,6 +50,27 @@ and no validation for dense dynamic literals.
 | DG-INIT-E | `matrix`, `vector`, and `sparsearray` have constructor spellings, but dense element lists remain literal syntax. | Full constructor/literal parity creates two spellings requiring the same shape policy. |
 | DG-INIT-F | One semantic validator owns every value position. | Per-site checks recreate the argument/return holes that let invalid AST reach BIR or LLVM. |
 
+### DG-1-14-A — shape of a literal assigned to a runtime-extent dynarray
+
+A declaration reads its extents from its type node's DIMS; an assignment has no
+type node. `x = [...]` therefore allocated the replacement from `arrayDims`
+alone, where a runtime extent is a negative sentinel clamped to 0, so every
+runtime-extent target became empty and tripped the DG-INIT-B length guard.
+
+The replacement now preserves the shape the target holds at the point of
+assignment, read per axis from the array being replaced. `x = [...]` means
+"refill x". This matches the whole-array form, whose clone already takes its
+shape from the source, and keeps the variable's identity while its value
+changes. Re-evaluating the declared extent expressions was rejected: it would
+re-run arbitrary caller expressions at a point the author did not write them,
+and reshaping on assignment remains available later as a superset. Keeping the
+trap was rejected because it makes `.resize` the only way to give a
+runtime-extent array a value, for no semantic gain.
+
+Because the shape is read from the target, a target that is still null has no
+shape to preserve and falls back to its declared extents — that is, to the
+pre-existing empty allocation and its length trap.
+
 ### DG-1-J — ownership of an unbound ARC rvalue
 
 An ARC-owning expression result is released at the expression-root boundary if

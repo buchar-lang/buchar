@@ -1226,6 +1226,35 @@ static void defineBucharDynArrayDimensionBodyIfNeeded(llvm::Module& M) {
   B.CreateRet(B.CreateLoad(i64Ty, slot));
 }
 
+// buchar_dynarray_dimension_or(i8* arr, i64 idx, i64 fallback) -> i64 — as
+// buchar_dynarray_dimension, but yields `fallback` for a null array instead of
+// dereferencing it. BUCHAR/1-14 (DG-1-14-A) reads the extents of the array a
+// dynarray assignment is about to replace, and a target slot can still hold the
+// hoisted null of 5-22; the caller passes the declared arrayDims entry as the
+// fallback, so a null target allocates exactly as it did before 1-14 and lands on
+// the 1-12 length guard. Kept separate from buchar_dynarray_dimension, which
+// backs `.dimensions(i)` and must keep failing loudly on null.
+static void defineBucharDynArrayDimensionOrBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_dynarray_dimension_or");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* sTy   = getBucharDynArrayStructTy(C);
+  auto* entry = llvm::BasicBlock::Create(C, "entry", W);
+  auto* readBB = llvm::BasicBlock::Create(C, "read", W);
+  auto* nullBB = llvm::BasicBlock::Create(C, "isnull", W);
+  llvm::IRBuilder<> B(entry);
+  B.CreateCondBr(B.CreateICmpNE(W->getArg(0),
+                 llvm::ConstantPointerNull::get(ptrTy)), readBB, nullBB);
+  B.SetInsertPoint(readBB);
+  auto* shape = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, W->getArg(0), 1), "shape");
+  auto* slot  = B.CreateGEP(i64Ty, shape, {W->getArg(1)}, "dimslot");
+  B.CreateRet(B.CreateLoad(i64Ty, slot));
+  B.SetInsertPoint(nullBB);
+  B.CreateRet(W->getArg(2));
+}
+
 // buchar_dynarray_append(i8* arr, i8* elemPtr) -> void — rank-1 push-back.
 static void defineBucharDynArrayAppendBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("buchar_dynarray_append");
@@ -4823,6 +4852,7 @@ static void materializeBucharRuntime(llvm::Module& M) {
     defineBucharDynArrayLenBodyIfNeeded(M);
     defineBucharDynArrayCapacityBodyIfNeeded(M);
     defineBucharDynArrayDimensionBodyIfNeeded(M);
+    defineBucharDynArrayDimensionOrBodyIfNeeded(M);
     defineBucharDynArrayAppendBodyIfNeeded(M);
     defineBucharDynArrayResizeBodyIfNeeded(M);
     defineBucharDynArrayAddrBodyIfNeeded(M, 1);
