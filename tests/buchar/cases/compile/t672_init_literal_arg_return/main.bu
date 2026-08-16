@@ -1,0 +1,22 @@
+
+# BUCHAR/1-12 (D4/D5): a bracket literal at an argument and at a return used to
+# produce no value at all - the argument was dropped from the call and the
+# return emitted `ret void` against a pointer signature.
+def takes_static(a: array[float, 2, 3]) -> float:
+    return a[1, 1];
+::
+def takes_dyn(a: dynarray[float, 2, 3]) -> float:
+    return a[1, 1];
+::
+def makes_static() -> array[float, 2, 3]:
+    return [1., 2., 3., 4., 5., 6.];
+::
+def makes_dyn() -> dynarray[float, 2, 3]:
+    return [1., 2., 3., 4., 5., 6.];
+::
+print(takes_static([1., 2., 3., 4., 5., 6.]));
+print(takes_dyn([1., 2., 3., 4., 5., 6.]));
+var rs: array[float, 2, 3] = makes_static();
+var rd: dynarray[float, 2, 3] = makes_dyn();
+print(rs[1, 1]);
+print(rd[1, 1]);

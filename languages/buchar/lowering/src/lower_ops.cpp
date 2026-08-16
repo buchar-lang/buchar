@@ -1364,10 +1364,14 @@ static long long elem_arc_kind(const ::bucle::sem::Type* t) {
 // The BUCHAR runtime helper names threaded to the core dynarray value-semantics
 // facility (a Tier C op may name BUCHAR runtime — LA4).
 static ::bucle::lower::ops::DynArrayRuntimeFns buchar_dynarray_fns() {
+  // The last two (BUCHAR/1-12, DG-INIT-B) let the core literal-population helper
+  // verify a runtime-extent target's element count against its allocated length
+  // and trap on mismatch, reusing the conversion length trap.
   return {"buchar_dynarray_new", "buchar_dynarray_set_extent",
           "buchar_dynarray_commit", "buchar_dynarray_flat_addr",
           "buchar_dynarray_clone", "buchar_fixed_string_init_literal",
-          "buchar_fixed_string_copy", "buchar_fixed_string_from_arc"};
+          "buchar_fixed_string_copy", "buchar_fixed_string_from_arc",
+          "buchar_dynarray_len", "buchar_collection_convert_length_error"};
 }
 
 // BUCHAR-5-5 set[T] lowering helpers (defined below near the set construct op;
@@ -5228,7 +5232,13 @@ static bool buchar_elem_compatible_lower(const ::bucle::sem::Type* argTy,
     return k == K::Integer || k == K::Real || k == K::Longword
         || k == K::Byte || k == K::Shortint || k == K::Word;
   };
-  return isNumeric(argTy->kind) && isNumeric(elemTy->kind);
+  if (!isNumeric(argTy->kind) || !isNumeric(elemTy->kind)) return false;
+  // BUCHAR/1-12 (DG-INIT-C): mirrors sem's buchar_numeric_assignable exactly —
+  // widening implicit, narrowing explicit — so both modes make the same
+  // conversion-versus-element decision.
+  if (elemTy->kind == K::Real) return true;
+  if (argTy->kind == K::Real) return false;
+  return true;
 }
 
 // If `args` is exactly one argument whose resolved type is a collection
@@ -5436,6 +5446,59 @@ void impl_buchar_lower_list_construct(
   const ::bucle::sem::Type* semTy = nullptr;
   auto it = C.S->resolvedType.find(&node);
   if (it != C.S->resolvedType.end()) semTy = it->second;
+
+  // BUCHAR/1-12 (D4/D5): a bracket literal standing on its own — an argument, a
+  // return value — is now typed by sem against the dense slot it fills, so it
+  // must also produce a value here. Previously only a List-typed literal did,
+  // and a dense one lowered to nothing: the argument was dropped from the call
+  // and the return emitted `ret void`. A declaration or assignment still routes
+  // through its own copy-in path and never reaches this op.
+  if (semTy && semTy->kind == ::bucle::sem::TypeKind::StaticArray
+      && !semTy->params.empty() && C.currentFn) {
+    ::bucle::bir::Type* elemInlineBir = sem_to_bir_inline(C, semTy->params[0]);
+    const long long total = semTy->arraySize > 0 ? semTy->arraySize : 1;
+    ValueId buf = C.B.alloca_array_const(elemInlineBir, total,
+                                         &C.currentFn->blocks.front(),
+                                         C.allocaInsertIdx);
+    if (::bucle::sem::helpers::transitivelyOwnsArc(semTy->params[0]))
+      C.B.memset(buf, C.B.const_i64(0), C.B.size_of_ty(sem_to_bir_inline(C, semTy)));
+    store_static_array_literal(C, buf, semTy, &node);
+    C.addr[&node] = buf;
+    C.val[&node] = buf;   // a static array's value IS its base address
+    return;
+  }
+  if (semTy && semTy->kind == ::bucle::sem::TypeKind::DynArray) {
+    ::bucle::bir::Type* birType = sem_to_bir(C, semTy);
+    ValueId arr = construct_dynarray_value(C, semTy, &node, birType,
+                                           /*typeNode=*/nullptr);
+    if (arr == kNoValue) return;
+    // 1-11/R1: a +1 no symbol names — the enclosing frame releases it unless a
+    // site takes ownership and withdraws it with consumeArcTemp.
+    C.noteArcTemp(arr);
+    C.val[&node] = arr;
+    return;
+  }
+
+  // BUCHAR/1-12 (DG-INIT-D): `var s: set[int] = [1, 2, 3];`. A set literal is an
+  // element sequence exactly as a list literal is, so it builds through the same
+  // add-each path the `set[T](…)` constructor uses; the set deduplicates.
+  if (semTy && semTy->kind == ::bucle::sem::TypeKind::HashSet) {
+    ValueId set = emit_set_default_alloc(C, semTy);
+    if (set == kNoValue) return;
+    const ::bucle::sem::Type* elemSemTy =
+        semTy->params.empty() ? nullptr : semTy->params[0];
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    auto* i64Ty = C.B.typeI64();
+    for (const auto* argN : collect_sequence_items(child_field(node, argumentsField))) {
+      if (!argN) continue;
+      ValueId ep = emit_set_elem_to_ptr(C, elemSemTy, argN);
+      dynarray_rt_call(C, "buchar_set_add", i64Ty, {ptrTy, ptrTy}, {set, ep});
+    }
+    C.noteArcTemp(set);   // 1-11/R1: a +1 that no symbol names
+    C.val[&node] = set;
+    return;
+  }
+
   if (!semTy || semTy->kind != ::bucle::sem::TypeKind::List) return;
 
   ValueId lst = emit_list_default_alloc(C, semTy);

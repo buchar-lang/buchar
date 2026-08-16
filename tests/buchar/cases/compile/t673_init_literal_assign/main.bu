@@ -1,0 +1,11 @@
+
+# BUCHAR/1-12 (D3): assigning a literal to a static array was a silent no-op at
+# every element count, including the correct one.
+var s: array[float, 2, 3] = [1., 1., 1., 1., 1., 1.];
+s = [7., 8., 9., 10., 11., 12.];
+print(s[0, 0]);
+print(s[1, 2]);
+var d: dynarray[float, 2, 3] = [1., 1., 1., 1., 1., 1.];
+d = [7., 8., 9., 10., 11., 12.];
+print(d[0, 0]);
+print(d[1, 2]);

@@ -1,0 +1,12 @@
+
+# BUCHAR/1-12 (DG-INIT-D): a set literal is an element sequence, and dedups.
+def counts(s: set[int]) -> int:
+    return s.len;
+::
+var seen: set[int] = [1, 2, 2, 3, 3, 3];
+var names: set[string] = ["a", "b", "a"];
+var empty: set[int] = [];
+print(seen.len);
+print(names.len);
+print(empty.len);
+print(counts([4, 5, 5]));

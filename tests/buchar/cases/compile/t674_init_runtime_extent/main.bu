@@ -1,0 +1,10 @@
+
+# BUCHAR/1-12 (D2): a runtime extent is a negative sentinel in arrayDims, so the
+# element total collapsed to 1 and the literal was discarded entirely.
+var n: int = 3;
+var v: dynarray[float, n] = [4., 5., 6.];
+print(v[0]);
+print(v[2]);
+var r: int = 2;
+var m: dynarray[float, r, 3] = [1., 2., 3., 4., 5., 6.];
+print(m[1, 2]);

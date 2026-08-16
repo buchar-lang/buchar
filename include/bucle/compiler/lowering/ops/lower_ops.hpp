@@ -201,6 +201,13 @@ struct DynArrayRuntimeFns {
   std::string fixedInitLiteralFn;
   std::string fixedCopyFn;
   std::string arcToFixedFn;
+  // BUCHAR/1-12 (DG-INIT-B): a runtime-extent target cannot have its literal
+  // element count checked at compile time, so the count is verified against the
+  // allocated length at run time and trapped on mismatch. Both names are
+  // required for that guard; leaving either empty disables it (a
+  // compile-time-extent target never needs it).
+  std::string lenFn;           // (i8*) -> i64            allocated element count
+  std::string lengthErrorFn;   // (i64 got, i64 want)     length-mismatch trap
 };
 
 // Declaration-driven default-zero allocation of a dynarray (rank from semTy).

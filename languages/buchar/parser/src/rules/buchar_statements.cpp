@@ -6749,7 +6749,7 @@ static const ::bucle::ast::assembler::Instr g_code_simple_stmt_6[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const int g_pred_simple_stmt_0[] = {2061, 1, 2096, 2, 2095, 3, 2093, 4, 2082, 5, 2083, 6, 10, 7, 11, 7, 12, 7, 2000, 7, 2008, 7, 2011, 7, 2013, 7, 2022, 7, 2025, 7, 2026, 7, 2027, 7, 2031, 7, 2033, 7, 2034, 7, 2044, 7, 2045, 7, 2046, 7, 2047, 7, 2060, 7};
+static const int g_pred_simple_stmt_0[] = {2061, 1, 2096, 2, 2095, 3, 2093, 4, 2082, 5, 2083, 6, 10, 7, 11, 7, 12, 7, 2000, 7, 2008, 7, 2011, 7, 2013, 7, 2022, 7, 2025, 7, 2026, 7, 2027, 7, 2028, 7, 2029, 7, 2031, 7, 2033, 7, 2034, 7, 2044, 7, 2045, 7, 2046, 7, 2047, 7, 2060, 7};
 struct _Node_simple_stmt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -6768,7 +6768,7 @@ struct _Node_simple_stmt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_simple_stmt g_nodes_simple_stmt[] = {
-  { 5, 0, 1, 2, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_simple_stmt_0, 25, -1, "<identifier>, <number>, <string>, '(', '[', 'bool', 'int', 'float', 'array', 'dynarray', 'view', 'sparsematrix', 'list', 'set', 'true', 'false', '{', 'str', '@', 'return', 'break', 'continue', 'expr', 'let', 'var'", 0 },
+  { 5, 0, 1, 2, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_simple_stmt_0, 27, -1, "<identifier>, <number>, <string>, '(', '[', 'bool', 'int', 'float', 'array', 'dynarray', 'view', 'vector', 'matrix', 'sparsematrix', 'list', 'set', 'true', 'false', '{', 'str', '@', 'return', 'break', 'continue', 'expr', 'let', 'var'", 0 },
   { 2, 0, -1, -1, nullptr, 0, 33, "<return_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, 3, nullptr, 0, 103, "<var_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, 4, nullptr, 0, 104, "<let_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
@@ -6999,7 +6999,7 @@ int BucharParser::parse_stmt_seq() {
   } // for
 }
 
-static const int g_pred_stmt_seq_body_0[] = {10, 1, 11, 1, 12, 1, 2000, 1, 2008, 1, 2011, 1, 2013, 1, 2022, 1, 2025, 1, 2026, 1, 2027, 1, 2031, 1, 2033, 1, 2034, 1, 2044, 1, 2045, 1, 2046, 1, 2047, 1, 2060, 1, 2061, 1, 2082, 1, 2083, 1, 2093, 1, 2095, 1, 2096, 1, 2062, 3, 2065, 3, 2066, 3, 2076, 3, 2077, 3, 2079, 3, 2080, 3, 2089, 3};
+static const int g_pred_stmt_seq_body_0[] = {10, 1, 11, 1, 12, 1, 2000, 1, 2008, 1, 2011, 1, 2013, 1, 2022, 1, 2025, 1, 2026, 1, 2027, 1, 2028, 1, 2029, 1, 2031, 1, 2033, 1, 2034, 1, 2044, 1, 2045, 1, 2046, 1, 2047, 1, 2060, 1, 2061, 1, 2082, 1, 2083, 1, 2093, 1, 2095, 1, 2096, 1, 2062, 3, 2065, 3, 2066, 3, 2076, 3, 2077, 3, 2079, 3, 2080, 3, 2089, 3};
 struct _Node_stmt_seq_body {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -7018,7 +7018,7 @@ struct _Node_stmt_seq_body {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_stmt_seq_body g_nodes_stmt_seq_body[] = {
-  { 5, 0, 1, 3, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_stmt_seq_body_0, 33, -1, "<identifier>, <number>, <string>, '(', '[', 'bool', 'int', 'float', 'array', 'dynarray', 'view', 'sparsematrix', 'list', 'set', 'true', 'false', '{', 'str', '@', 'return', 'if', 'while', 'for', 'rebase', 'show', 'match', 'with', 'break', 'continue', 'using', 'expr', 'let', 'var'", 0 },
+  { 5, 0, 1, 3, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_stmt_seq_body_0, 35, -1, "<identifier>, <number>, <string>, '(', '[', 'bool', 'int', 'float', 'array', 'dynarray', 'view', 'vector', 'matrix', 'sparsematrix', 'list', 'set', 'true', 'false', '{', 'str', '@', 'return', 'if', 'while', 'for', 'rebase', 'show', 'match', 'with', 'break', 'continue', 'using', 'expr', 'let', 'var'", 0 },
   { 2, 0, 2, -1, nullptr, 0, 102, "<simple_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 108, "<after_simple>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 4, -1, nullptr, 0, 100, "<block_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },

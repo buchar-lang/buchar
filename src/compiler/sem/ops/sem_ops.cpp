@@ -1002,7 +1002,8 @@ void impl_sem_validate_callee_is_procedure(SemOpState& s, const std::string& cal
 void impl_sem_validate_call_arguments(SemOpState& s,
                                        const std::string& calleeField,
                                        const std::string& argumentsField,
-                                       const std::string& argumentItemField) {
+                                       const std::string& argumentItemField,
+                                       bool allowNumericWidening) {
   if (!s.currentNode) return;
   // Skip builtin calls — they have no paramModes
   if (s.sem.resolvedCall.count(s.currentNode)) return;
@@ -1065,6 +1066,23 @@ void impl_sem_validate_call_arguments(SemOpState& s,
             && helpers::isStringLike(expectedType)
             && helpers::isStringLike(argType)) {
           compatible = true;
+        }
+        // A by-value numeric argument may widen into its parameter when the
+        // language allows it; narrowing still requires an explicit conversion.
+        // A by-reference parameter aliases the caller's storage, so no
+        // representation change may happen at the boundary.
+        if (allowNumericWidening && !exactTypeRequired &&
+            (pm == ParamMode::Value || pm == ParamMode::Const ||
+             pm == ParamMode::Copy)) {
+          const auto isNum = [](TypeKind k) {
+            return k == TypeKind::Integer || k == TypeKind::Real
+                || k == TypeKind::Longword || k == TypeKind::Byte
+                || k == TypeKind::Shortint || k == TypeKind::Word;
+          };
+          if (isNum(expectedType->kind) && isNum(argType->kind) &&
+              (expectedType->kind == TypeKind::Real ||
+               argType->kind != TypeKind::Real))
+            compatible = true;
         }
         if (expectedType->kind == TypeKind::Function ||
             expectedType->kind == TypeKind::Procedure) {

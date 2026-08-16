@@ -365,7 +365,8 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
     semops::impl_sem_validate_call_arguments(s,
         args.value("calleeField",       ""),
         args.value("argumentsField",    ""),
-        args.value("argumentItemField", "ITEM"));
+        args.value("argumentItemField", "ITEM"),
+        args.value("allowNumericWidening", false));
     return true;
   }
 
