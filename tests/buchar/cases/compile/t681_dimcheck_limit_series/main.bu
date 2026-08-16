@@ -1,0 +1,12 @@
+# BUCHAR/3-2Z: limits and Taylor series preserve the operand dimension, and
+# their expansion point must carry the dimension of the expansion variable.
+derive Approx(F, x, a) -> (checked_limit, checked_series):
+    expr limited  = @limit[x = a](F);
+    expr expanded = @series[x = a, order = 3](F);
+    expr checked_limit  = limited + F;
+    expr checked_series = expanded + F;
+::
+
+@dimcheck[F = F, a = x](Approx);
+
+print(681);

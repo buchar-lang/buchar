@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t696_dimcheck_series_listing_error\main.bu:2:15: error: '@series' cannot take a listing while '@dimcheck' checks a recipe: the Symbolic VM defines this operator only over scalar algebraic expressions; only '@d' has an elementwise listing law
+    expr r = @series[x = 0, order = 2]({F, F});
+--------------^

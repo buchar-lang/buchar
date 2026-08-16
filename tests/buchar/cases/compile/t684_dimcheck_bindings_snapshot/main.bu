@@ -1,0 +1,11 @@
+# Substitution and initialization prove each replacement compatible with the
+# symbol it replaces. Snapshot preserves the expression dimension.
+derive Bindings(x, y) -> (subbed, initial, saved):
+    expr subbed  = @substitute[x = y](x^2.) + y^2.;
+    expr initial = @init[x = 2](x^2.) + 1.;
+    expr saved   = @snapshot[file = "local/dimcheck-unused.buex"](y) + y;
+::
+
+@dimcheck[y = x, x = 1.](Bindings);
+
+print(684);

@@ -3248,6 +3248,11 @@ DimValue dimNone() { return DimValue{}; }   // dimensionless
 // grows one entry per body binding, exactly as `Env::subst` does for values.
 struct DimEnv {
     std::map<std::string, DimValue> bound;
+    // Compile-time numeric bindings introduced by `@table`/`@sum`/`@product`.
+    // They are deliberately separate from dimensions: an index is
+    // dimensionless, but its exact value is also needed when it selects a
+    // listing element or stands as a rational exponent.
+    std::map<std::string, double> constants;
     const DeclScope* scope = nullptr;
     // Recipes currently being checked, so a recursive `derive` is reported
     // rather than expanded forever. Mirrors `Env::inlining`.
@@ -3270,6 +3275,50 @@ struct DimCheck {
 
 DimValue dimOfAst(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K);
 
+// Fold the deliberately small numeric language available while a recipe is
+// checked. This is not ordinary constant evaluation: it exists only for range
+// bounds, listing indices and table-bound exponents, and therefore accepts
+// numeric syntax plus the numeric index bindings above. A recipe formal has no
+// value at definition time and correctly declines here.
+bool readDimConstant(const BaseASTNode& n, const DimEnv& env, double& out) {
+    const std::string kind = nodeTypeName(n);
+    if (kind == "NumberLiteralASTNode") {
+        n.getField("value", out);
+        return true;
+    }
+    if (kind == "IdentifierASTNode") {
+        const auto it = env.constants.find(scalarOf(n, "name"));
+        if (it == env.constants.end()) return false;
+        out = it->second;
+        return true;
+    }
+    if (kind == "UnaryOpASTNode") {
+        const BaseASTNode* operand = childOf(n, "OPERAND");
+        if (!operand || !readDimConstant(*operand, env, out)) return false;
+        const std::string op = scalarOf(n, "op");
+        if (op == "-") out = -out;
+        else if (op != "+") return false;
+        return true;
+    }
+    if (kind != "BinaryOpASTNode") return false;
+
+    const BaseASTNode* lhs = childOf(n, "LHS");
+    const BaseASTNode* rhs = childOf(n, "RHS");
+    double l = 0.0;
+    double r = 0.0;
+    if (!lhs || !rhs || !readDimConstant(*lhs, env, l) ||
+        !readDimConstant(*rhs, env, r))
+        return false;
+    const std::string op = scalarOf(n, "op");
+    if (op == "+") out = l + r;
+    else if (op == "-") out = l - r;
+    else if (op == "*") out = l * r;
+    else if (op == "/" && r != 0.0) out = l / r;
+    else if (op == "^") out = std::pow(l, r);
+    else return false;
+    return std::isfinite(out);
+}
+
 // A compile-time rational exponent. Deliberately syntactic, as `readCountLiteral`
 // is and for its reason: constant folding is a typed-stage capability and this
 // stage does not have one.
@@ -3277,18 +3326,10 @@ DimValue dimOfAst(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K);
 // The denominator search is bounded at 24 because an exponent outside that range
 // is not a physical dimension anyone writes, and an unbounded search would turn
 // a typo into a plausible-looking fraction.
-bool readRationalExponent(const BaseASTNode& n, VM& C, ::bucle::sem::Rational& out) {
+bool readRationalExponent(const BaseASTNode& n, VM& C, const DimEnv& env,
+                          ::bucle::sem::Rational& out) {
     double v = 0.0;
-    if (isNodeType(n, "NumberLiteralASTNode")) {
-        n.getField("value", v);
-    } else if (isNodeType(n, "UnaryOpASTNode") && scalarOf(n, "op") == "-") {
-        const BaseASTNode* inner = childOf(n, "OPERAND");
-        if (!inner || !isNodeType(*inner, "NumberLiteralASTNode")) return false;
-        inner->getField("value", v);
-        v = -v;
-    } else {
-        return false;
-    }
+    if (!readDimConstant(n, env, v)) return false;
     for (int den = 1; den <= 24; ++den) {
         const double scaled = v * den;
         const double rounded = std::floor(scaled + 0.5);
@@ -3305,7 +3346,24 @@ bool readRationalExponent(const BaseASTNode& n, VM& C, ::bucle::sem::Rational& o
 // names what is missing in the spelling the programmer would paste back.
 void requireEqual(const BaseASTNode& at, const DimValue& a, const DimValue& b,
                   const std::string& what, VM& C, DimCheck& K) {
-    if (a.isListing || b.isListing) return;   // handled elementwise by the caller
+    if (a.isListing != b.isListing) {
+        K.failed = true;
+        C.error(at, what + " must have the same dimension shape, but one side is "
+                    "a listing and the other is a scalar expression");
+        return;
+    }
+    if (a.isListing) {
+        if (a.parts.size() != b.parts.size()) {
+            K.failed = true;
+            C.error(at, what + " must have the same dimension shape, but the "
+                        "listings contain " + std::to_string(a.parts.size()) +
+                        " and " + std::to_string(b.parts.size()) + " element(s)");
+            return;
+        }
+        for (std::size_t i = 0; i < a.parts.size(); ++i)
+            requireEqual(at, a.parts[i], b.parts[i], what, C, K);
+        return;
+    }
     const DimVector residual = K.known.reduce(dimDiv(a.vec, b.vec));
     if (residual.empty()) return;
 
@@ -3332,10 +3390,222 @@ void requireEqual(const BaseASTNode& at, const DimValue& a, const DimValue& b,
                 "wrong");
 }
 
+// Rebuild a listing shape with one scalar dimension transform applied at each
+// leaf. This is the dimension-domain counterpart of `mapListingLeaves`, used by
+// the value interpreter for `@d`'s Jacobian law.
+template <typename Leaf>
+DimValue mapDimLeaves(const DimValue& value, const Leaf& leaf) {
+    if (!value.isListing) return dimScalar(leaf(value.vec));
+    DimValue out;
+    out.isListing = true;
+    out.parts.reserve(value.parts.size());
+    for (const DimValue& part : value.parts)
+        out.parts.push_back(mapDimLeaves(part, leaf));
+    return out;
+}
+
+DimValue differentiateDim(const DimValue& value, const DimValue& wrt) {
+    if (value.isListing) {
+        DimValue out;
+        out.isListing = true;
+        out.parts.reserve(value.parts.size());
+        for (const DimValue& part : value.parts)
+            out.parts.push_back(differentiateDim(part, wrt));
+        return out;
+    }
+    if (wrt.isListing) {
+        DimValue out;
+        out.isListing = true;
+        out.parts.reserve(wrt.parts.size());
+        for (const DimValue& part : wrt.parts)
+            out.parts.push_back(differentiateDim(value, part));
+        return out;
+    }
+    return dimScalar(dimDiv(value.vec, wrt.vec));
+}
+
+bool rejectDimRule(const BaseASTNode& at, const std::string& op,
+                   const std::string& reason, VM& C, DimCheck& K,
+                   DimValue& out) {
+    K.failed = true;
+    C.error(at, "'@" + op + "' is permanently unavailable inside '@dimcheck': " +
+                reason);
+    out = dimNone();
+    return true;
+}
+
+bool rejectListingDimRule(const BaseASTNode& at, const std::string& op,
+                          VM& C, DimCheck& K, DimValue& out) {
+    K.failed = true;
+    C.error(at, "'@" + op + "' cannot take a listing while '@dimcheck' checks a "
+                "recipe: the Symbolic VM defines this operator only over scalar "
+                "algebraic expressions; only '@d' has an elementwise listing law");
+    out = dimNone();
+    return true;
+}
+
+// Used by compile-time listing selection below; defined after its helpers.
+void requireDimensionless(const BaseASTNode& at, const DimValue& d,
+                          const std::string& what, VM& C, DimCheck& K);
+
+bool readDimIndexRanges(const BaseASTNode& symNode, const OperatorSig& sig,
+                        const std::string& op, VM& C, DimEnv& env, DimCheck& K,
+                        std::vector<IndexRange>& out) {
+    const std::vector<ParamBinding> params = readPositionalParams(symNode, sig);
+    const BaseASTNode* stepNode = namedParamValue(symNode, "step");
+    if (stepNode && params.size() != 1) {
+        K.failed = true;
+        C.error(symNode, "'@" + op + "' accepts 'step' only with a single index");
+        return false;
+    }
+
+    std::set<std::string> seen;
+    for (const ParamBinding& p : params) {
+        if (!p.isRange || !p.value || !p.upper) {
+            K.failed = true;
+            C.error(symNode, "'@" + op + "[" + p.key + " = ...]' needs a closed "
+                             "compile-time range while '@dimcheck' checks it");
+            return false;
+        }
+        if (!seen.insert(p.key).second) {
+            K.failed = true;
+            C.error(symNode, "'@" + op + "' already has an index named '" +
+                             p.key + "'");
+            return false;
+        }
+
+        IndexRange range;
+        range.name = p.key;
+        if (!readDimConstant(*p.value, env, range.lower) ||
+            !readDimConstant(*p.upper, env, range.upper) ||
+            (stepNode && !readDimConstant(*stepNode, env, range.step))) {
+            K.failed = true;
+            C.error(symNode, "'@" + op + "' has a range whose values are not "
+                             "known where '@dimcheck' checks the recipe; a "
+                             "replay-time formal cannot determine a definition-"
+                             "time listing shape");
+            return false;
+        }
+        out.push_back(range);
+    }
+    return true;
+}
+
+bool buildDimTableElements(const BaseASTNode& symNode, const BaseASTNode& body,
+                           const std::vector<IndexRange>& ranges,
+                           std::size_t depth, bool nest, VM& C, DimEnv& env,
+                           DimCheck& K, int& budget, std::vector<DimValue>& out) {
+    if (depth == ranges.size()) {
+        if (--budget < 0) {
+            K.failed = true;
+            C.error(symNode, "this dimension listing would exceed " +
+                             std::to_string(kMaxListingElements) + " elements");
+            return false;
+        }
+        out.push_back(dimOfAst(body, C, env, K));
+        return !K.failed;
+    }
+
+    const IndexRange& range = ranges[depth];
+    std::vector<double> values;
+    if (!indexValues(range, symNode, C, values)) {
+        K.failed = true;
+        return false;
+    }
+
+    const auto boundIt = env.bound.find(range.name);
+    const bool hadBound = boundIt != env.bound.end();
+    const DimValue savedBound = hadBound ? boundIt->second : dimNone();
+    const auto constantIt = env.constants.find(range.name);
+    const bool hadConstant = constantIt != env.constants.end();
+    const double savedConstant = hadConstant ? constantIt->second : 0.0;
+
+    bool ok = true;
+    for (const double value : values) {
+        env.bound[range.name] = dimNone();
+        env.constants[range.name] = value;
+        std::vector<DimValue> inner;
+        if (!buildDimTableElements(symNode, body, ranges, depth + 1, nest, C,
+                                   env, K, budget, inner)) {
+            ok = false;
+            break;
+        }
+        if (nest && depth + 1 < ranges.size()) {
+            DimValue listing;
+            listing.isListing = true;
+            listing.parts = std::move(inner);
+            out.push_back(std::move(listing));
+        } else {
+            for (DimValue& element : inner)
+                out.push_back(std::move(element));
+        }
+    }
+
+    if (hadBound) env.bound[range.name] = savedBound;
+    else env.bound.erase(range.name);
+    if (hadConstant) env.constants[range.name] = savedConstant;
+    else env.constants.erase(range.name);
+    return ok;
+}
+
+bool selectDimPart(const BaseASTNode& at,
+                   const std::vector<const BaseASTNode*>& indices,
+                   DimValue current, VM& C, DimEnv& env, DimCheck& K,
+                   DimValue& out) {
+    for (const BaseASTNode* indexNode : indices) {
+        if (!current.isListing) {
+            K.failed = true;
+            C.error(at, "a dimension listing has fewer levels than this index "
+                        "sequence");
+            out = dimNone();
+            return false;
+        }
+        if (current.parts.empty()) {
+            K.failed = true;
+            C.error(at, "an empty listing has no component dimension to select");
+            out = dimNone();
+            return false;
+        }
+
+        double value = 0.0;
+        if (indexNode && readDimConstant(*indexNode, env, value)) {
+            if (value < 0.0 || std::floor(value) != value ||
+                static_cast<std::size_t>(value) >= current.parts.size()) {
+                K.failed = true;
+                C.error(at, "a dimension-listing index must identify an existing "
+                            "non-negative whole-number component, got " +
+                            numText(value));
+                out = dimNone();
+                return false;
+            }
+            current = current.parts[static_cast<std::size_t>(value)];
+            continue;
+        }
+
+        // An index that receives its value only when the recipe is replayed is
+        // sound exactly when every component it may select has the same shape
+        // and dimension under the stated relations.
+        if (indexNode)
+            requireDimensionless(*indexNode, dimOfAst(*indexNode, C, env, K),
+                                 "a listing index", C, K);
+        for (std::size_t i = 1; i < current.parts.size(); ++i)
+            requireEqual(at, current.parts[i], current.parts.front(),
+                         "a listing selection", C, K);
+        current = current.parts.front();
+    }
+    out = current;
+    return !K.failed;
+}
+
 // Require a dimensionless operand — a transcendental's argument, an exponent.
 void requireDimensionless(const BaseASTNode& at, const DimValue& d,
                           const std::string& what, VM& C, DimCheck& K) {
-    if (d.isListing) return;
+    if (d.isListing) {
+        K.failed = true;
+        C.error(at, what + " must be one dimensionless scalar expression, not a "
+                    "listing");
+        return;
+    }
     const DimVector residual = K.known.reduce(d.vec);
     if (residual.empty()) return;
     K.known.add(residual);
@@ -3376,9 +3646,44 @@ bool dimOfSymbolic(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K,
     // Dimension-transparent: a different spelling of the same quantity.
     if (op == "simplify" || op == "expand" || op == "canonical" ||
         op == "factor" || op == "together" || op == "collect" ||
-        op == "substitute" || op == "init") {
+        op == "snapshot") {
         out = dimOfAst(*operands.front(), C, env, K);
         return true;
+    }
+
+    if (op == "substitute" || op == "init") {
+        out = dimOfAst(*operands.front(), C, env, K);
+        for (const ParamBinding& replacement : readPositionalParams(n, *sig)) {
+            if (!replacement.value) continue;
+            const auto it = env.bound.find(replacement.key);
+            const DimValue expected =
+                it != env.bound.end()
+                    ? it->second
+                    : dimScalar({{replacement.key, ::bucle::sem::Rational(1)}});
+            const DimValue actual = dimOfAst(*replacement.value, C, env, K);
+            requireEqual(*replacement.value, actual, expected,
+                         "'@" + op + "[" + replacement.key + " = ...]'",
+                         C, K);
+        }
+        return true;
+    }
+
+    if (op == "numerator" || op == "denominator") {
+        return rejectDimRule(
+            n, op,
+            "it partitions the simplified expression into exact quotient "
+            "factors, while the dimension domain intentionally retains only "
+            "the combined dimension and cannot reconstruct either factor",
+            C, K, out);
+    }
+
+    if (op == "load") {
+        return rejectDimRule(
+            n, op,
+            "a '.buex' artifact preserves an expression and its formals but no "
+            "dimension contract, so loading it cannot provide a definition-time "
+            "dimension proof",
+            C, K, out);
     }
 
     // `@length` counts elements; `@text`/`@latex` render. All three yield
@@ -3396,20 +3701,10 @@ bool dimOfSymbolic(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K,
         const std::vector<ParamBinding> positional = readPositionalParams(n, *sig);
         if (const BaseASTNode* wrt = namedParamValue(n, "wrt")) {
             const DimValue v = dimOfAst(*wrt, C, env, K);
-            if (v.isListing) {
-                // A listing of variables makes it the gradient: one component
-                // per variable, each with that variable's dimension divided out.
-                DimValue g;
-                g.isListing = true;
-                for (const DimValue& part : v.parts)
-                    g.parts.push_back(dimScalar(dimDiv(base.vec, part.vec)));
-                out = g;
-                return true;
-            }
-            out = dimScalar(dimDiv(base.vec, v.vec));
+            out = differentiateDim(base, v);
             return true;
         }
-        DimVector acc = base.vec;
+        DimVector divisor;
         for (const ParamBinding& p : positional) {
             int order = 1;
             if (!readColonCount(p, n, C, "d", "differentiation order", order))
@@ -3417,14 +3712,20 @@ bool dimOfSymbolic(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K,
             const auto it = env.bound.find(p.key);
             const DimVector var = (it != env.bound.end()) ? it->second.vec
                                                           : DimVector{{p.key, ::bucle::sem::Rational(1)}};
-            acc = dimDiv(acc, dimPow(var, ::bucle::sem::Rational(order)));
+            divisor = dimMul(divisor,
+                             dimPow(var, ::bucle::sem::Rational(order)));
         }
-        out = dimScalar(acc);
+        out = mapDimLeaves(base, [&](const DimVector& leaf) {
+            return dimDiv(leaf, divisor);
+        });
         return true;
     }
 
     if (op == "integrate") {
-        DimVector acc = dimOfAst(*operands.front(), C, env, K).vec;
+        const DimValue base = dimOfAst(*operands.front(), C, env, K);
+        if (base.isListing)
+            return rejectListingDimRule(n, op, C, K, out);
+        DimVector acc = base.vec;
         for (const ParamBinding& p : readPositionalParams(n, *sig)) {
             const auto it = env.bound.find(p.key);
             const DimVector var = (it != env.bound.end()) ? it->second.vec
@@ -3442,6 +3743,26 @@ bool dimOfSymbolic(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K,
             acc = dimMul(acc, var);
         }
         out = dimScalar(acc);
+        return true;
+    }
+
+    if (op == "limit" || op == "series") {
+        const DimValue base = dimOfAst(*operands.front(), C, env, K);
+        if (base.isListing)
+            return rejectListingDimRule(n, op, C, K, out);
+        const std::vector<ParamBinding> points = readPositionalParams(n, *sig);
+        if (points.size() != 1 || !points.front().value) return false;
+
+        const ParamBinding& point = points.front();
+        const auto it = env.bound.find(point.key);
+        const DimValue variable =
+            it != env.bound.end()
+                ? it->second
+                : dimScalar({{point.key, ::bucle::sem::Rational(1)}});
+        const DimValue actual = dimOfAst(*point.value, C, env, K);
+        requireEqual(*point.value, actual, variable,
+                     "'@" + op + "[" + point.key + " = ...]'", C, K);
+        out = base;
         return true;
     }
 
@@ -3487,7 +3808,7 @@ bool dimOfSymbolic(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K,
         if (branches.empty()) return false;
         for (std::size_t i = 1; i < branches.size(); ++i)
             requireEqual(n, branches[i], branches.front(),
-                         "the branches of '@select'", C, K);
+                         "a branch choice in '@select'", C, K);
         out = branches.front();
         return true;
     }
@@ -3501,11 +3822,14 @@ bool dimOfSymbolic(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K,
         return true;
     }
 
-    // `@numerator`/`@denominator` partition a quotient, so neither has the
-    // dimension of the whole and neither can be derived from it structurally.
-    // They are declined rather than guessed.
+    // Coefficient extraction divides out each requested symbol power. The
+    // exact-expression operator has no elementwise listing law, so neither does
+    // its dimension rule.
     if (op == "coefficient") {
-        DimVector acc = dimOfAst(*operands.front(), C, env, K).vec;
+        const DimValue base = dimOfAst(*operands.front(), C, env, K);
+        if (base.isListing)
+            return rejectListingDimRule(n, op, C, K, out);
+        DimVector acc = base.vec;
         for (const ParamBinding& p : readPositionalParams(n, *sig)) {
             int power = 1;
             if (!readColonCount(p, n, C, "coefficient", "power", power)) return false;
@@ -3518,22 +3842,77 @@ bool dimOfSymbolic(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K,
         return true;
     }
 
-    if (op == "sum") {
-        // Summing does not change a dimension; the index is dimensionless
-        // because it counts.
-        out = dimOfAst(*operands.front(), C, env, K);
+    if (op == "table" || op == "sum" || op == "product") {
+        std::vector<IndexRange> ranges;
+        if (!readDimIndexRanges(n, *sig, op, C, env, K, ranges)) {
+            out = dimNone();
+            return true;
+        }
+
+        std::vector<DimValue> elements;
+        if (ranges.empty()) {
+            if (op == "table") {
+                K.failed = true;
+                C.error(n, "'@table' needs a compile-time index range while "
+                           "'@dimcheck' checks it");
+                out = dimNone();
+                return true;
+            }
+            const DimValue listing = dimOfAst(*operands.front(), C, env, K);
+            if (!listing.isListing) {
+                K.failed = true;
+                C.error(n, "'@" + op + "' without an index needs a listing "
+                           "while '@dimcheck' checks it");
+                out = dimNone();
+                return true;
+            }
+            elements = listing.parts;
+        } else {
+            int budget = kMaxListingElements;
+            if (!buildDimTableElements(n, *operands.front(), ranges, 0,
+                                       /*nest=*/op == "table", C, env, K,
+                                       budget, elements)) {
+                out = dimNone();
+                return true;
+            }
+        }
+
+        if (op == "table") {
+            out.isListing = true;
+            out.parts = std::move(elements);
+            return true;
+        }
+
+        for (const DimValue& element : elements)
+            if (element.isListing)
+                return rejectListingDimRule(n, op, C, K, out);
+
+        if (elements.empty()) {
+            out = dimNone();
+            return true;
+        }
+        if (op == "sum") {
+            for (std::size_t i = 1; i < elements.size(); ++i)
+                requireEqual(n, elements[i], elements.front(),
+                             "'@sum'", C, K);
+            out = elements.front();
+            return true;
+        }
+
+        DimVector product;
+        for (const DimValue& element : elements)
+            product = dimMul(product, element.vec);
+        out = dimScalar(product);
         return true;
     }
 
     if (op == "part") {
-        const DimValue base = dimOfAst(*operands.front(), C, env, K);
-        if (!base.isListing || base.parts.empty()) { out = base; return true; }
-        // Which element is a compile-time question this domain does not answer,
-        // so it is sound only when every element agrees — and when they do not,
-        // saying so is better than picking the first.
-        for (std::size_t i = 1; i < base.parts.size(); ++i)
-            if (!dimEq(base.parts[i].vec, base.parts.front().vec)) return false;
-        out = base.parts.front();
+        std::vector<const BaseASTNode*> indices;
+        for (std::size_t i = 1; i < operands.size(); ++i)
+            indices.push_back(operands[i]);
+        (void)selectDimPart(n, indices,
+                            dimOfAst(*operands.front(), C, env, K),
+                            C, env, K, out);
         return true;
     }
 
@@ -3586,7 +3965,7 @@ DimValue dimOfAst(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K) {
             requireDimensionless(*rhsNode, r, "an exponent", C, K);
             if (l.vec.empty()) return dimNone();
             ::bucle::sem::Rational e;
-            if (!readRationalExponent(*rhsNode, C, e)) {
+            if (!readRationalExponent(*rhsNode, C, env, e)) {
                 K.failed = true;
                 C.error(n, "raising " + dimStrFormal(l.vec) + " to a power needs "
                            "the exponent to be a compile-time rational number, "
@@ -3613,16 +3992,15 @@ DimValue dimOfAst(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K) {
     if (kind == "SubscriptASTNode") {
         const BaseASTNode* object = childOf(n, "OBJECT");
         if (!object) return dimNone();
-        DimValue current = dimOfAst(*object, C, env, K);
+        std::vector<const BaseASTNode*> indices;
         for (const BaseASTNode* s = childOf(n, "INDICES"); s; s = childOf(*s, "NEXT")) {
-            if (!current.isListing || current.parts.empty()) break;
-            // Same rule as `@part`: sound when the elements agree.
-            DimValue first = current.parts.front();
-            for (std::size_t i = 1; i < current.parts.size(); ++i)
-                if (!dimEq(current.parts[i].vec, first.vec)) return dimNone();
-            current = first;
+            if (const BaseASTNode* item = childOf(*s, "ITEM"))
+                indices.push_back(item);
         }
-        return current;
+        DimValue selected;
+        (void)selectDimPart(n, indices, dimOfAst(*object, C, env, K),
+                            C, env, K, selected);
+        return selected;
     }
 
     if (kind == "SymbolicASTNode") {
@@ -3727,6 +4105,7 @@ bool dimOfBody(const BaseASTNode& at, const std::string& name,
     DimEnv frame;
     frame.scope = declScope ? declScope : env.scope;
     frame.inlining = env.inlining;
+    frame.constants = env.constants;
     frame.inlining.push_back(name);
     for (std::size_t i = 0; i < formals.size(); ++i) {
         frame.bound[formals[i]] =

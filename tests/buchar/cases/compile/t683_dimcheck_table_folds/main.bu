@@ -1,0 +1,18 @@
+# Known ranges are enumerated deterministically in the dimension domain.
+# `@sum` proves equal element dimensions and returns a scalar; `@product`
+# multiplies every element dimension.
+derive Folds(x) -> (a, b, c, d, e, f, g):
+    expr T = @table[i = 0..2](x^i);
+    expr G = @table[i = 0..1, j = 0..1](x);
+    expr a = @part(T, 2) + x^2.;
+    expr b = G[1, 1] + x;
+    expr c = @sum({x, x}) + x;
+    expr d = @product({x, x}) + x^2.;
+    expr e = @product[i = 0..2](x) + x^3.;
+    expr f = @sum[i = 0..2](x) + x;
+    expr g = T[2] + x^2.;
+::
+
+@dimcheck[x = x](Folds);
+
+print(683);

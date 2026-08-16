@@ -1,0 +1,5 @@
+derive Bad(x, y) -> (r):
+    expr r = @denominator(x / y);
+::
+
+@dimcheck[x = x](Bad);

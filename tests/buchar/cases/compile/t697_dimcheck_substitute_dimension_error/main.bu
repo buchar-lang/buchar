@@ -1,0 +1,5 @@
+derive Bad(x, y, z) -> (r):
+    expr r = @substitute[x = y](x);
+::
+
+@dimcheck[x = z](Bad);

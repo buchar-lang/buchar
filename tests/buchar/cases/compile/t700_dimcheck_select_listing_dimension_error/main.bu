@@ -1,0 +1,5 @@
+derive Bad(x, y, z, k) -> (r):
+    expr r = @select(k == 0, {x, y}, {x, z});
+::
+
+@dimcheck[y = x](Bad);

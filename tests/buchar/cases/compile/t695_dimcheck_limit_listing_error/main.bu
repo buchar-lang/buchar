@@ -1,0 +1,5 @@
+derive Bad(F, x) -> (r):
+    expr r = @limit[x = 0]({F, F});
+::
+
+@dimcheck[x = 1.](Bad);

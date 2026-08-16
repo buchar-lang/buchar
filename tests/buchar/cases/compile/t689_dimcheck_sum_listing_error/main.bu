@@ -1,0 +1,5 @@
+derive Bad(x, y, z) -> (r):
+    expr r = @sum({x, y});
+::
+
+@dimcheck[x = z](Bad);

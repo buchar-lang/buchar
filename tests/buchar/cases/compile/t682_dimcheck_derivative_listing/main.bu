@@ -1,0 +1,13 @@
+# `@d` applies at every operand leaf and a listing `wrt` adds the gradient
+# shape. Exact `@part` and subscript indices then select heterogeneous leaves.
+derive Shapes(F, G, x, y) -> (a, b, c):
+    expr row = @d[x]({F, G});
+    expr J   = @d[wrt = {x, y}]({F, G});
+    expr a   = @part(row, 0) + F / x;
+    expr b   = @part(J, 1, 1) + G / y;
+    expr c   = J[0, 1] + F / y;
+::
+
+@dimcheck[F = F](Shapes);
+
+print(682);
