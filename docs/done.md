@@ -2,7 +2,7 @@
 
 ## DOCS/UPDATE-13 - retire implemented plans and consolidate BUCHAR contracts
 
-**Commit:** pending (2026-08-16)
+**Commit:** `44621ef6` (2026-08-16)
 
 Completed the documentation lifecycle cleanup under the approved direct-deletion
 policy. Current language meaning now has one owner: the BUCHAR contract. The
