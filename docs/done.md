@@ -2,7 +2,7 @@
 
 ## BUCHAR/1-12 - unified collection initialization
 
-**Commit:** pending (2026-08-16)
+**Commit:** `f0beba1a` (2026-08-16)
 
 A 142-case survey established that BUCHAR answered "may this initializer fill
 that slot?" with three unrelated rules, selected by which type name was written:
