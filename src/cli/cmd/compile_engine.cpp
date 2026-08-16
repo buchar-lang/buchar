@@ -414,6 +414,9 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
   {
     bucle::lowering::BIRToLLVMOptions ko;
     ko.optLevel = (int)opt.opt;
+    // Sizes are measured while the module is built (Op::SizeOf folds there), so
+    // the target layout has to arrive before lowering rather than at codegen.
+    ko.dataLayout = bucle::llvmutil::hostDataLayoutString();
     auto out = bucle::lowering::lowerBIRtoLLVM(birMod, ko);
     if (!out) {
       std::cerr << "Lowering to LLVM failed.\n";

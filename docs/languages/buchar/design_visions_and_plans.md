@@ -1356,6 +1356,56 @@ initializer entirely.
 | DG-INIT-E | How far does constructor parity go? | **E1 — parity of spelling, not of style.** `matrix`, `vector` and `sparsearray` gain constructor alternatives so every collection name works in expression position; the dense fixed-shape constructor still takes a single collection or nothing, because element-by-element is what the literal is for. Rejected E2 (full parity) as two spellings for one thing, each needing gate A restated. |
 | DG-INIT-F | Where is the contract enforced? | **F1 — one sem validator, every site.** `buchar_check_collection_literal` owns shape, count and element type for every collection kind, called from all initializer positions; lowering trusts it and keeps only its `total` arithmetic. Rejected F2 (fill the per-site gaps) because the next initializer position added starts uncovered again — which is precisely how the argument-position BIR-verify and return-position IR-verify failures arrived. F1 also gives parity one home: the validator runs in the shared hook body, so both modes run identical logic (P6) instead of a sem hook in one and a lowering guard in the other. |
 
+### DG-1-13-A … DG-1-13-B (RESOLVED 2026-08-16) - narrow integer types
+
+Split out of DG-INIT-C, which unified the numeric rule on the int/float axis and
+deliberately left integer-to-integer permissive. Implemented by BUCHAR/1-13
+(`docs/references/phases/buchar-1-13.md`).
+
+The finding that forced the gates: BUCHAR carries **two** unrelated sem-to-BIR
+mappings that disagree about integers. `sem_to_bir` in the language keys off the
+type *name* and returns `i8` for `int8`/`uint8` and `i32` for `int32`/`uint32`;
+core `bir_type` keys off `TypeKind` and returns `i64` for every integer kind.
+Declaration slots, globals, record-field layout, static-array element type and
+function signatures go through the first; loads, call arguments and core
+`ensure_slot` go through the second. The BIR store carries the narrow type
+faithfully, but the BIR-to-LLVM store coercion handles only int-to-float, so an
+`i64` value is stored unconverted into a one-byte slot.
+
+Measured, not inferred: three adjacent `int8` locals plus one write **segfault**;
+a narrow global overruns its own storage and is saved only by alignment padding;
+and a narrow **parameter**, **record field** or **array element** does not
+compile at all, because those paths do honour the declared width and the
+resulting `i8` then reaches a `print(i64)` call or an `i64` call site — five
+distinct sites, three of them outright IR-verification failures rather than the
+silent corruption the phase spec anticipated. The name table is also partial and
+arbitrary: `int16`, `uint16` and `uint64` fall through to `i64`, so `int16` is
+accidentally sound while `int8` is not. It dates to `142dd83f`, the first BUCHAR
+commit, and was never reconciled with core.
+
+The measurement that changed the cost estimate: **no test program anywhere in
+`tests/buchar` declares a narrow integer type.** The only goldens naming them are
+three deep `expected.sem.txt` builtin *type tables* and two parser keyword lists.
+The spec's premise that fixed width carries a wide golden surface does not hold,
+and there is no body of working narrow-integer code to preserve.
+
+| ID | Decision | Chosen |
+|---|---|---|
+| DG-1-13-A | Does a narrow integer name promise a fixed width at all? | **(a) Fixed width, honestly.** The width is carried in the sem type, storage and access agree, narrowing is rejected per DG-INIT-C, and a literal is range-checked against its declared type — what the names advertise and what a dimension- and matrix-facing language is expected to mean by `uint8`. Rejected (b) (names as aliases of `int`/`uint64`) because it deletes the mismatch rather than honouring it, and every program written against the alias meaning would change meaning again when fixed width eventually arrived; the argument for it — smallest safe change — was real but rested on a golden surface that measurement showed to be nil. Rejected (c) (withdraw the narrow names) because the names are lexer terminals, so removing them renumbers the token table and breaks the 12 error goldens embedding literal `id=NNNN` — dearer than it looks, for a language that wants the names back. |
+| DG-1-13-B | How is a deliberate narrowing spelled? | **Checked `int8(x)` … `uint64(x)`; bit extraction is a separate phase.** The cast means *assert and convert*: an out-of-range literal is a positioned compile error, an out-of-range runtime value traps, reusing the guard shape `buchar_emit_convert_length_guard` already emits for collection conversion. This is Swift's `Int8(x)` and Zig's `@intCast`, not C's silent wrap, and it is what makes the unlabelled spelling unambiguous — the objection that `int8(x)` does not say *which* narrowing it means is answered by fixing the policy as the safe one rather than by renaming the operation. Rejected a `lo8`/`hi8`/`lo16`/`hi16`/`lo32`/`hi32` family **as the narrowing mechanism**: it does not compose (`int64`→`int8` reads `lo8(lo16(lo32(x)))`), it cannot state the result's signedness, and it imposes a bit framing on what is overwhelmingly a value question. It remains a good idea in its own right — BUCHAR has no shift or mask operators at all, so byte extraction is currently inexpressible — and belongs in a bit-manipulation phase alongside them. Rejected record-overlay reinterpretation as a third, larger feature (type punning for serialisation, where endianness first becomes visible) that does not answer how a value reaches a narrow slot. Rejected silent truncation, with or without a warning, because it would leave the int/float and int/int axes governed by different rules one phase after DG-INIT-C unified them. |
+
+The representation follows from a single invariant: **a narrow integer exists
+only in storage.** Every load widens to `i64`, every store truncates from it, and
+SSA values, arithmetic, call arguments and function signatures stay `i64`
+throughout — which is D4=C restated, and which dissolves the three
+IR-verification failures without a special case, because an `i8` never reaches a
+call boundary. Signedness needs no new field: it is already carried by the kind
+(`Integer`/`Shortint` signed, `Longword`/`Byte`/`Word` unsigned), so the whole
+type-model change is one `intWidth` on `sem::Type`, defaulting to 64 so that
+every unvisited site keeps its present meaning — which matters, because
+`-Wswitch` is off and no compiler will enumerate those sites. PASCALLI's `byte`,
+`shortint`, `word` and `longword` take the default and are byte-identical.
+
 ### BUCHAR-5 - advanced types and language features
 
 | ID | Decision | Chosen |

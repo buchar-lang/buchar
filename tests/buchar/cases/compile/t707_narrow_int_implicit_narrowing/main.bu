@@ -1,0 +1,7 @@
+
+# BUCHAR/1-13 (DG-1-13-A): narrowing is explicit, exactly as DG-INIT-C already
+# required on the int/float axis. This was accepted with neither diagnostic nor
+# truncation, because every integer kind was treated as interchangeable.
+var wide: int64 = 5;
+var narrow: int8 = wide;
+print(narrow);

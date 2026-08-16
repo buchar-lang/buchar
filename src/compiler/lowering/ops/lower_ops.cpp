@@ -239,13 +239,24 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
   }
 }
 
+// BUCHAR/1-13: the type that occupies bytes, as opposed to the value type
+// `bir_type` returns. They differ only for a narrow integer, whose value is
+// always 64-bit and whose storage is not. Every layout site — alloca, global,
+// record field, array element — has to route through here; a value site must
+// not, or a narrow field reaches a call boundary at its storage width, which is
+// what made a narrow record field fail IR verification before this phase.
+static Type* bir_storage_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
+  if (Type* narrow = impl_narrow_int_bir_type(C, ty)) return narrow;
+  return bir_type(C, ty);
+}
+
 static Type* bir_type_inline(LoweringContext& C, const ::bucle::sem::Type* ty) {
   if (ty && ty->kind == ::bucle::sem::TypeKind::StaticArray && !ty->params.empty()) {
     long long total = ty->arraySize > 0 ? ty->arraySize : 1;
-    return C.B.typeArray(bir_type(C, ty->params[0]),
+    return C.B.typeArray(bir_storage_type(C, ty->params[0]),
                          static_cast<unsigned>(total));
   }
-  return bir_type(C, ty);
+  return bir_storage_type(C, ty);
 }
 
 // 5-11c G4d/L9c: the BIR *storage* type for a module/unit-level global backing a
@@ -265,7 +276,8 @@ static Type* global_storage_type(LoweringContext& C, const ::bucle::sem::Type* t
       totalCount *= cursor->highBound - cursor->lowBound + 1;
       cursor = cursor->elementType;
     }
-    return C.B.typeArray(bir_type(C, cursor), static_cast<unsigned>(totalCount));
+    return C.B.typeArray(bir_storage_type(C, cursor),
+                         static_cast<unsigned>(totalCount));
   }
   if (ty && ty->kind == ::bucle::sem::TypeKind::Set) {
     const long long W = ::bucle::sem::helpers::setWordCount(ty);
@@ -323,7 +335,7 @@ static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
       totalCount *= cursor->highBound - cursor->lowBound + 1;
       cursor = cursor->elementType;
     }
-    Type* elemTy = bir_type(C, cursor);
+    Type* elemTy = bir_storage_type(C, cursor);
     C.slots[sym] = C.B.alloca_array(elemTy, C.B.const_i64(totalCount));
   } else if (ty && ty->kind == ::bucle::sem::TypeKind::Set) {
     // A set is a [W x i64] word array; W = ceil((high-low+1)/64).
@@ -351,7 +363,7 @@ static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
     C.B.store_ty(C.B.typeI8(), firstByte, C.B.const_int(C.B.typeI8(), 0));
     C.slots[sym] = slot;
   } else {
-    C.slots[sym] = C.B.alloca_ty(bir_type(C, ty));
+    C.slots[sym] = C.B.alloca_ty(bir_storage_type(C, ty));
   }
 }
 
@@ -887,6 +899,47 @@ static void lower_subroutine_body(
 // impl_* function bodies
 // ============================================================
 
+// ---- Narrow integer storage (BUCHAR/1-13) ----
+
+bool impl_is_narrow_int(const ::bucle::sem::Type* semTy) {
+  return semTy && ::bucle::sem::helpers::isIntegerFamilyKind(semTy->kind)
+      && semTy->intWidth < 64;
+}
+
+Type* impl_narrow_int_bir_type(LoweringContext& C,
+                               const ::bucle::sem::Type* semTy) {
+  if (!impl_is_narrow_int(semTy)) return nullptr;
+  return C.B.typeInt(semTy->intWidth);
+}
+
+ValueId impl_load_scalar(LoweringContext& C,
+                         const ::bucle::sem::Type* semTy,
+                         Type* valueBirTy,
+                         ValueId address) {
+  if (address == kNoValue) return kNoValue;
+  Type* narrowTy = impl_narrow_int_bir_type(C, semTy);
+  if (!narrowTy) return C.B.load_ty(valueBirTy, address);
+  // Read the declared width, then widen so the value leaving here is 64-bit
+  // like every other integer in flight. Signedness comes from the kind: an
+  // unsigned narrow type zero-extends, a signed one sign-extends.
+  return C.B.widen_int(C.B.load_ty(narrowTy, address),
+                       ::bucle::sem::helpers::isUnsignedIntKind(semTy->kind));
+}
+
+void impl_store_scalar(LoweringContext& C,
+                       const ::bucle::sem::Type* semTy,
+                       Type* valueBirTy,
+                       ValueId address,
+                       ValueId value) {
+  if (address == kNoValue || value == kNoValue) return;
+  Type* narrowTy = impl_narrow_int_bir_type(C, semTy);
+  if (!narrowTy) {
+    C.B.store_ty(valueBirTy, address, value);
+    return;
+  }
+  C.B.store_ty(narrowTy, address, C.B.trunc_int(value, semTy->intWidth));
+}
+
 // Emit arc_release for every ARC-owning local slot in C.slots at scope exit.
 // Direct ARC-owning kinds (String/DynArray/List/HashSet — sem::helpers::
 // isArcOwning; non-owning View excluded) load+release the pointer; aggregates
@@ -1279,7 +1332,8 @@ void impl_load_symbol_value(LoweringContext& C,
   if (role == addrRole)
     C.addr[&node] = slot2;
   else if (role != "array_base" && role != "record_base")
-    C.val[&node] = C.B.load_ty(bir_type(C, sym->declaredType), slot2);
+    C.val[&node] = impl_load_scalar(C, sym->declaredType,
+                                    bir_type(C, sym->declaredType), slot2);
 }
 
 void impl_emit_unary_op(LoweringContext& C,
@@ -3580,7 +3634,7 @@ void impl_lower_assign(LoweringContext& C,
     }
     return;
   }
-  C.B.store_ty(bir_type(C, storeSemTy), addrV, rhsV);
+  impl_store_scalar(C, storeSemTy, bir_type(C, storeSemTy), addrV, rhsV);
 }
 
 void impl_lower_sequence_stmts(LoweringContext& C,
@@ -3676,10 +3730,13 @@ void impl_lower_call_stmt(LoweringContext& C,
           continue;
         }
       }
+      // The read helper's signature is the *value* type: a narrow variable is
+      // read as a 64-bit integer and truncated into its storage, exactly as an
+      // assignment to one is.
       Type* birTy = bir_type(C, ty);
       Function* rfn = ensure_fn(C, readFnName, birTy, {});
       ValueId v = C.B.call(*rfn, {}, birTy);
-      C.B.store_ty(birTy, slot, v);
+      impl_store_scalar(C, ty, birTy, slot, v);
     }
     return;
   }

@@ -279,6 +279,16 @@ void hook_buchar_validate_typed_call(::bucle::sem::SemOpState& s);
 // callee's return type. Never clobbers an already-resolved call type.
 void hook_buchar_fixup_call_return_type(::bucle::sem::SemOpState& s);
 
+// BUCHAR/1-13 (DG-1-13-B): give a narrow-integer cast its declared result type.
+// `int8(x)` … `uint64(x)` all bind to BuiltinKind::CastInt, whose builtin table
+// entry types every one of them `int`; eight separate BuiltinKinds would have
+// bought nothing but eight copies of the same conversion. The width is language
+// policy, so it is read here from the callee's spelling and stamped on the call.
+// Runs immediately after set_type_from_builtin_call_table in the call_type rule,
+// so every later check — initializer compatibility, argument matching — sees the
+// narrow type rather than `int`.
+void hook_buchar_narrow_cast_type(::bucle::sem::SemOpState& s);
+
 // 5-11b Stage 3: general call-site argument checker. Runs in the
 // fixup_recursive_call_types follow-up pass (after all in-file and imported
 // callee signatures are ready). For a non-builtin, non-constructor callee with a

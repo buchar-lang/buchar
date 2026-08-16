@@ -42,6 +42,18 @@ bool evaluateIntegerConstant(const ::bucle::ast::BaseASTNode* node,
 // True for the ARC-managed String kind and the inline FixedString kind.
 bool isStringLike(const Type* type);
 
+// True for the kinds whose values are machine integers and whose Type::intWidth
+// is therefore meaningful: Integer, Longword, Byte, Shortint and Word. Char,
+// Enum and Subrange lower as integers but are not width-parameterised, so they
+// are excluded — they take the 64-bit default like every other kind.
+bool isIntegerFamilyKind(TypeKind kind);
+
+// True when an integer-family kind is unsigned, which decides whether a narrow
+// value is zero- or sign-extended when it is read out of its storage.
+// BUCHAR/1-13 stores no signedness flag: `kind` already carries it, because
+// every unsigned spelling a language offers maps to Longword, Byte or Word.
+bool isUnsignedIntKind(TypeKind kind);
+
 // True for ARC-managed *owning* heap kinds whose local variable slots must be
 // arc_release'd at scope exit: the String kind and the DynArray kind. The
 // non-owning View kind is deliberately excluded (it never owns its storage).

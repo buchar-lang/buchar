@@ -48,6 +48,14 @@ static void buchar_report_type_mismatch(::bucle::sem::SemOpState& s,
                                         const ::bucle::sem::Type* expected,
                                         const ::bucle::sem::Type* actual);
 static bool fwd_nmatch(const ::bucle::ast::BaseASTNode& n, const char* expected);
+static std::vector<const ::bucle::ast::BaseASTNode*>
+collect_seq_items(const ::bucle::ast::BaseASTNode* head);
+// BUCHAR/1-13: range-check (and retype) a constant initializer against a narrow
+// declared integer type. Defined with the numeric-assignability rule it belongs to.
+static bool buchar_check_narrow_int_literal(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* declaredType,
+    const ::bucle::ast::BaseASTNode* valueNode);
 static bool buchar_is_integer_type(const ::bucle::sem::Type* t);
 // BUCHAR/1-6: true when this CallASTNode calls a `let name(...) = ...` symbolic
 // declaration. Such a call's dimension check belongs to
@@ -391,10 +399,17 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
         if (vsit != s.sem.resolvedSymbol.end() && vsit->second &&
             vsit->second->kind == ::bucle::sem::SymbolKind::Function)
             valueType = vsit->second->declaredType;
-        if (!buchar_types_compatible(t, valueType))
+        // BUCHAR/1-13: a narrow declared type answers a constant initializer by
+        // range rather than by the generic narrowing rule.
+        if (!buchar_check_narrow_int_literal(s, t, valueNode)) {
+        // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
+        if (buchar_check_narrow_int_literal(s, t, valueNode)) {
+            // handled: retyped in range, or the range error reported
+        } else if (!buchar_types_compatible(t, valueType))
             buchar_report_type_mismatch(s, valueNode, t, valueType);
         else
             buchar_validate_fixed_string_value(s, t, valueNode);
+        }
     }
 }
 
@@ -532,6 +547,46 @@ void hook_buchar_fixup_call_return_type(::bucle::sem::SemOpState& s) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_narrow_cast_type  (BUCHAR/1-13, DG-1-13-B)
+//
+// All eight narrow spellings bind to BuiltinKind::CastInt, which the builtin
+// return-type table types `int`. Read the width back off the callee's spelling
+// and stamp the call with the type the programmer actually named.
+//
+// The cast is *checked*, not truncating: `int8(x)` asserts that x is an int8.
+// That assertion is decided here when the operand folds to a constant, and by a
+// runtime guard in lowering when it does not.
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_narrow_cast_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    auto callIt = s.sem.resolvedCall.find(s.currentNode);
+    if (callIt == s.sem.resolvedCall.end()
+        || callIt->second.builtin != ::bucle::sem::BuiltinKind::CastInt)
+        return;
+
+    const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
+    s.currentNode->getField("CALLEE", calleeNode);
+    if (!calleeNode) return;
+    std::string spelling;
+    calleeNode->getFieldStr("name", spelling);
+    if (spelling.empty() || spelling == "int") return;   // plain int(...) unchanged
+
+    ::bucle::sem::Type* target =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, spelling);
+    if (!target || !::bucle::sem::helpers::isIntegerFamilyKind(target->kind))
+        return;
+    s.sem.resolvedType[s.currentNode] = target;
+
+    // A constant operand is decided now, so `int8(200)` is a compile error
+    // rather than a program that traps when it runs.
+    const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+    s.currentNode->getField("ARGS", argsHead);
+    const auto args = collect_seq_items(argsHead);
+    if (args.size() != 1 || !args[0]) return;
+    (void)buchar_check_narrow_int_literal(s, target, args[0]);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // hook_buchar_integer_promotion_warn
 //
 // D4=C: All integer arithmetic promotes to "int" (i64). This hook emits a
@@ -558,7 +613,7 @@ void hook_buchar_integer_promotion_warn(::bucle::sem::SemOpState& s) {
     if (lt == rt) return;
     if (kNarrowIntTypes.count(lt) && (rt == "int" || kNarrowIntTypes.count(rt)))
         std::cerr << "BUCHAR warning: integer width mismatch (" << lt << " and "
-                  << rt << ") — result promoted to int\n";
+                  << rt << ") - result promoted to int\n";
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1777,9 +1832,12 @@ void hook_buchar_resolve_tuple_literal_type(::bucle::sem::SemOpState& s) {
 // `set` methods and conversion constructors (so `set[int].add(1.5)` silently
 // truncated), and no rule at all for `dynarray` literals.
 //
-// Integer-to-integer stays permissive because BUCHAR already promotes all
-// integer arithmetic to i64 (D4=C) and warns on mixed widths; the int/float axis
-// is the one every asymmetry lived on, and it is the one this rule fixes.
+// BUCHAR/1-13 (DG-1-13-A) extended the same rule to the integer widths, which
+// 1-12 had left permissive on the premise that every integer was interchangeable
+// with every other. It was not: the declared width is real storage, so an
+// `int64` filling an `int8` slot loses its high bytes exactly as a `float`
+// filling an `int` loses its fraction. Widening stays implicit; narrowing is
+// written with the `int8(...)` … `uint64(...)` casts.
 // ─────────────────────────────────────────────────────────────────────────────
 static bool buchar_type_is_numeric(const ::bucle::sem::Type* t) {
     if (!t) return false;
@@ -1795,7 +1853,78 @@ static bool buchar_numeric_assignable(const ::bucle::sem::Type* from,
         return false;
     if (to->kind == K::Real) return true;    // int -> float, float -> float
     if (from->kind == K::Real) return false; // float -> int needs int(...)
-    return true;                             // integer <-> integer (D4=C)
+    // Integer to integer: widening only. Equal widths are assignable in either
+    // direction regardless of signedness — reading a `uint64` into an `int64`
+    // reinterprets rather than truncates, and tightening that is a separate
+    // question from the storage width this phase settles.
+    return from->intWidth <= to->intWidth;
+}
+
+// BUCHAR/1-13: does the compile-time integer constant `valueNode` fit the narrow
+// declared type `declaredType`?
+//
+// A literal is the one case where narrowing is decidable rather than merely
+// suspected, so it gets its own answer instead of the generic narrowing
+// diagnostic: `var a: int8 = 5;` is obviously intended and legal, while
+// `var a: int8 = 200;` is a positioned error naming the range it missed. Both
+// were silently accepted before, the second one storing -56.
+//
+// Returns true when the node was handled — either it was retyped to the
+// declared narrow type (so the generic check sees no narrowing at all), or the
+// range error was reported.
+static bool buchar_check_narrow_int_literal(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* declaredType,
+    const ::bucle::ast::BaseASTNode* valueNode) {
+    if (!declaredType || !valueNode) return false;
+    if (!::bucle::sem::helpers::isIntegerFamilyKind(declaredType->kind)) return false;
+    if (declaredType->intWidth >= 64) return false;
+
+    // The constant may be a bare literal (constValue) or a folded expression —
+    // `-128` is a unary minus over 128 and has no constValue entry of its own,
+    // which is why the shared folder is consulted rather than the map alone.
+    long long value = 0;
+    auto cit = s.sem.constValue.find(valueNode);
+    if (cit != s.sem.constValue.end()
+        && cit->second.kind == ::bucle::sem::ConstValue::Kind::Int) {
+        value = cit->second.intValue;
+    } else if (!::bucle::sem::helpers::evaluateIntegerConstant(valueNode, s.sem,
+                                                               value)) {
+        return false;
+    }
+
+    // The source must itself be an integer, so that `var a: int8 = 1.5;` still
+    // takes the ordinary float-to-int rejection rather than a range message.
+    auto vit = s.sem.resolvedType.find(valueNode);
+    const ::bucle::sem::Type* valueType =
+        (vit != s.sem.resolvedType.end()) ? vit->second : nullptr;
+    if (!valueType || !::bucle::sem::helpers::isIntegerFamilyKind(valueType->kind))
+        return false;
+
+    const bool isUnsigned =
+        ::bucle::sem::helpers::isUnsignedIntKind(declaredType->kind);
+    long long low = 0;
+    long long high = 0;
+    if (isUnsigned) {
+        low = 0;
+        high = (1LL << declaredType->intWidth) - 1;
+    } else {
+        low = -(1LL << (declaredType->intWidth - 1));
+        high = (1LL << (declaredType->intWidth - 1)) - 1;
+    }
+
+    if (value < low || value > high) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, valueNode,
+            "value " + std::to_string(value) + " is out of range for '"
+                + declaredType->name + "' (" + std::to_string(low) + " to "
+                + std::to_string(high) + ")");
+        return true;
+    }
+    // In range: the literal *is* a value of the declared type, so stamp it and
+    // let every downstream check see an exact match rather than a narrowing.
+    s.sem.resolvedType[valueNode] = declaredType;
+    return true;
 }
 
 static bool buchar_types_compatible(
@@ -1968,7 +2097,10 @@ static void buchar_check_static_array_literal(
         auto typeIt = s.sem.resolvedType.find(leaf);
         const ::bucle::sem::Type* leafType =
             typeIt == s.sem.resolvedType.end() ? nullptr : typeIt->second;
-        if (!buchar_types_compatible(elementType, leafType))
+        // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
+        if (buchar_check_narrow_int_literal(s, elementType, leaf)) {
+            // handled: retyped in range, or the range error reported
+        } else if (!buchar_types_compatible(elementType, leafType))
             buchar_report_type_mismatch(s, leaf, elementType, leafType);
         else
             buchar_validate_fixed_string_value(s, elementType, leaf);
@@ -2038,7 +2170,10 @@ static bool buchar_propagate_tuple_literal_expected_type(
             auto it = s.sem.resolvedType.find(elem);
             const ::bucle::sem::Type* elemType =
                 (it != s.sem.resolvedType.end()) ? it->second : nullptr;
-            if (!buchar_types_compatible(expectedElem, elemType))
+            // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
+            if (buchar_check_narrow_int_literal(s, expectedElem, elem)) {
+                // handled: retyped in range, or the range error reported
+            } else if (!buchar_types_compatible(expectedElem, elemType))
                 buchar_report_type_mismatch(s, elem, expectedElem, elemType);
             else
                 buchar_validate_fixed_string_value(s, expectedElem, elem);
@@ -2316,7 +2451,10 @@ static bool buchar_propagate_dense_literal_expected_type(
         auto it = s.sem.resolvedType.find(leaf);
         const ::bucle::sem::Type* leafTy =
             (it != s.sem.resolvedType.end()) ? it->second : nullptr;
-        if (!buchar_types_compatible(elemTy, leafTy))
+        // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
+        if (buchar_check_narrow_int_literal(s, elemTy, leaf)) {
+            // handled: retyped in range, or the range error reported
+        } else if (!buchar_types_compatible(elemTy, leafTy))
             buchar_report_type_mismatch(s, leaf, elemTy, leafTy);
         else
             buchar_validate_fixed_string_value(s, elemTy, leaf);
@@ -2443,7 +2581,13 @@ void hook_buchar_resolve_grouped_value_types(::bucle::sem::SemOpState& s) {
         auto vit = s.sem.resolvedType.find(valueNode);
         const ::bucle::sem::Type* valueType =
             (vit != s.sem.resolvedType.end()) ? vit->second : nullptr;
-        if (!buchar_types_compatible(declaredType, valueType))
+        // BUCHAR/1-13: see the grouped-declaration arm.
+        if (buchar_check_narrow_int_literal(s, declaredType, valueNode))
+            continue;
+        // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
+        if (buchar_check_narrow_int_literal(s, declaredType, valueNode)) {
+            // handled: retyped in range, or the range error reported
+        } else if (!buchar_types_compatible(declaredType, valueType))
             buchar_report_type_mismatch(s, valueNode, declaredType, valueType);
         else
             buchar_validate_fixed_string_value(s, declaredType, valueNode);
@@ -6590,7 +6734,14 @@ void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s) {
     if (valueSymbolIt != s.sem.resolvedSymbol.end() && valueSymbolIt->second
         && valueSymbolIt->second->kind == ::bucle::sem::SymbolKind::Function)
         valueType = valueSymbolIt->second->declaredType;
-    if (!buchar_types_compatible(targetType, valueType))
+    // BUCHAR/1-13: an assignment of a constant to a narrow target is checked by
+    // range too, so `a = 99;` on an `int8` stays legal and `a = 200;` does not.
+    if (buchar_check_narrow_int_literal(s, targetType, valueNode))
+        return;
+    // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
+    if (buchar_check_narrow_int_literal(s, targetType, valueNode)) {
+        // handled: retyped in range, or the range error reported
+    } else if (!buchar_types_compatible(targetType, valueType))
         buchar_report_type_mismatch(s, valueNode, targetType, valueType);
     else
         buchar_validate_fixed_string_value(s, targetType, valueNode);
@@ -7020,7 +7171,10 @@ void hook_buchar_check_return_type(::bucle::sem::SemOpState& s) {
         return;
     auto vit = s.sem.resolvedType.find(valueNode);
     const ::bucle::sem::Type* valueType = (vit != s.sem.resolvedType.end()) ? vit->second : nullptr;
-    if (!buchar_types_compatible(retType, valueType))
+    // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
+    if (buchar_check_narrow_int_literal(s, retType, valueNode)) {
+        // handled: retyped in range, or the range error reported
+    } else if (!buchar_types_compatible(retType, valueType))
         buchar_report_type_mismatch(s, valueNode, retType, valueType);
     else
         buchar_validate_fixed_string_value(s, retType, valueNode);
@@ -7148,7 +7302,10 @@ void hook_buchar_resolve_type_decl(::bucle::sem::SemOpState& s) {
                 const ::bucle::sem::Type* defaultType =
                     defaultTypeIt == s.sem.resolvedType.end()
                         ? nullptr : defaultTypeIt->second;
-                if (!buchar_types_compatible(fieldType, defaultType))
+                // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
+                if (buchar_check_narrow_int_literal(s, fieldType, defaultNode)) {
+                    // handled: retyped in range, or the range error reported
+                } else if (!buchar_types_compatible(fieldType, defaultType))
                     buchar_report_type_mismatch(s, defaultNode, fieldType, defaultType);
                 else
                     buchar_validate_fixed_string_value(s, fieldType, defaultNode);
@@ -7256,7 +7413,10 @@ void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s) {
             auto valueTypeIt = s.sem.resolvedType.find(valueNode);
             const ::bucle::sem::Type* valueType =
                 valueTypeIt == s.sem.resolvedType.end() ? nullptr : valueTypeIt->second;
-            if (!buchar_types_compatible(expectedType, valueType))
+            // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
+            if (buchar_check_narrow_int_literal(s, expectedType, valueNode)) {
+                // handled: retyped in range, or the range error reported
+            } else if (!buchar_types_compatible(expectedType, valueType))
                 buchar_report_type_mismatch(s, valueNode, expectedType, valueType);
             else
                 buchar_validate_fixed_string_value(s, expectedType, valueNode);
@@ -7809,6 +7969,10 @@ void hook_buchar_validate_call_arguments(::bucle::sem::SemOpState& s) {
         auto tit = s.sem.resolvedType.find(value);
         const ::bucle::sem::Type* argTy =
             (tit != s.sem.resolvedType.end()) ? tit->second : nullptr;
+        // BUCHAR/1-13: a constant argument filling a narrow parameter is judged
+        // by range, so `take(7)` against `int8` passes and `take(200)` names the
+        // range it missed rather than reporting a bare type mismatch.
+        if (buchar_check_narrow_int_literal(s, paramTy, value)) continue;
         if (buchar_types_compatible(paramTy, argTy)) continue;
         // Mirror the core op's exception: a bare function/procedure name passed to
         // a Function/Procedure-typed parameter is valid (sem resolves the name to
@@ -8364,6 +8528,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_fixup_call_return_type",
         &hook_buchar_fixup_call_return_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_narrow_cast_type",
+        &hook_buchar_narrow_cast_type);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_call_arguments",
         &hook_buchar_validate_call_arguments);

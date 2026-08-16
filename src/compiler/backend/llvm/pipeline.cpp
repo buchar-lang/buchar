@@ -160,6 +160,12 @@ static std::unique_ptr<llvm::TargetMachine> createHostTargetMachine(OptLevel O) 
 // happen before any pass runs — not just before object emission, which is where
 // it used to live. A side effect is that emitted .ll and .bc now carry the
 // `target datalayout` / `target triple` header a real compiler emits.
+std::string hostDataLayoutString() {
+  std::unique_ptr<llvm::TargetMachine> TM = createHostTargetMachine(OptLevel::O0);
+  if (!TM) return {};
+  return TM->createDataLayout().getStringRepresentation();
+}
+
 static bool setHostModuleLayout(llvm::Module& M, OptLevel O) {
   std::unique_ptr<llvm::TargetMachine> TM = createHostTargetMachine(O);
   if (!TM) return false;

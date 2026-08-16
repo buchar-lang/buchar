@@ -185,11 +185,15 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
     }
     return C.B.typePtr(C.B.typeFnV(retTy, paramBirTypes));
   }
-  // All integer types (D4=C: arithmetic promotes to int/i64).
-  // Storage uses the declared width where the BIR has it; otherwise i64.
-  if (t->name == "int8"  || t->name == "uint8")  return C.B.typeI8();
-  if (t->name == "int32" || t->name == "uint32") return C.B.typeI32();
-  // int, int16, int64, uint16, uint64 and unknown integer types → i64
+  // All integer types are 64-bit *values* (D4=C: arithmetic promotes to int).
+  //
+  // BUCHAR/1-13 deleted the name-keyed width table that used to sit here. It
+  // returned i8 for int8/uint8 and i32 for int32/uint32 — but only for those
+  // four of the eight narrow spellings, and only at the sites that consulted
+  // this function, while core `bir_type` kept loading and storing the same
+  // objects as i64. A narrow local was allocated one byte and written eight at
+  // a time. The width now lives in the semantic type and is asked for by name
+  // through `impl_bir_storage_type`, at layout sites only.
   return C.B.typeI64();
 }
 
@@ -197,15 +201,27 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
 // `t` is embedded by value inside an aggregate (a record field or a dynarray
 // element buffer). Identical to sem_to_bir except a StaticArray — whose *value*
 // representation decays to a pointer — is laid out inline as its [total x elem]
-// buffer, matching how a static-array variable is allocated.
+// buffer, matching how a static-array variable is allocated, and except a narrow
+// integer, which occupies its declared width rather than the 64 bits its value
+// travels in (BUCHAR/1-13).
+// The storage counterpart of sem_to_bir, deferring to core so that the narrow
+// width rule has exactly one definition. Layout sites call this; value sites
+// keep calling sem_to_bir.
+static ::bucle::bir::Type* sem_to_bir_storage(Context& C,
+                                              const ::bucle::sem::Type* t) {
+  if (auto* narrow = ::bucle::lower::ops::impl_narrow_int_bir_type(C, t))
+    return narrow;
+  return sem_to_bir(C, t);
+}
+
 static ::bucle::bir::Type* sem_to_bir_inline(Context& C,
                                              const ::bucle::sem::Type* t) {
   if (t && t->kind == ::bucle::sem::TypeKind::StaticArray && !t->params.empty()) {
     long long total = t->arraySize > 0 ? t->arraySize : 1;
-    return C.B.typeArray(sem_to_bir(C, t->params[0]),
+    return C.B.typeArray(sem_to_bir_storage(C, t->params[0]),
                          static_cast<unsigned>(total));
   }
-  return sem_to_bir(C, t);
+  return sem_to_bir_storage(C, t);
 }
 
 // True when an element/field of sem type `t` is stored inline as an aggregate,
@@ -811,8 +827,12 @@ struct GlobalValueLowerer {
     // decays a top-level static array to a bare pointer, which would under-size
     // the global storage and let store_static_array_literal overflow into the
     // next global. sem_to_bir_inline preserves the full [N x elem] / struct type.
+    // BUCHAR/1-13: a scalar global reserves its storage width, so a narrow
+    // global is declared at the width its loads and stores use rather than
+    // being over-reserved as an i64 that nothing ever accesses whole.
     ::bucle::bir::Type* birType =
-        isValueComposite ? sem_to_bir_inline(C, semType) : sem_to_bir(C, semType);
+        isValueComposite ? sem_to_bir_inline(C, semType)
+                         : sem_to_bir_storage(C, semType);
 
     // PU-B: look up source unit scale factor for this declaration node.
     double srcScale = 1.0;
@@ -1437,6 +1457,9 @@ void impl_buchar_lower_value_decl(
   }
   if (!semType && sym->declaredType) semType = sym->declaredType;
   ::bucle::bir::Type* birType = sem_to_bir(C, semType);
+  // The slot occupies the declared width; the value stored into it does not
+  // (BUCHAR/1-13). They coincide for everything but a narrow integer.
+  ::bucle::bir::Type* slotType = sem_to_bir_storage(C, semType);
 
   // DG-5-M: ensure the per-type element-ARC witness exists for an ARC-owning
   // aggregate local, so the core copy (impl_copy_aggregate) and scope-exit release
@@ -1451,7 +1474,7 @@ void impl_buchar_lower_value_decl(
   // the alloca count inside a hoisted instruction.
   if (semType && semType->kind == ::bucle::sem::TypeKind::StaticArray
       && !semType->params.empty()) {
-    ::bucle::bir::Type* elemTy = sem_to_bir(C, semType->params[0]);
+    ::bucle::bir::Type* elemTy = sem_to_bir_storage(C, semType->params[0]);
     long long total = semType->arraySize > 0 ? semType->arraySize : 1;
     ValueId slot = promoted_slot(C, sym);
     if (slot == kNoValue) slot = C.B.alloca_array_const(elemTy, total,
@@ -1656,7 +1679,7 @@ void impl_buchar_lower_value_decl(
   // variable declarations after control-flow statements (while/for/if) still
   // produce valid IR (allocas must precede any branch or phi).
   ValueId slot = promoted_slot(C, sym);
-  if (slot == kNoValue) slot = C.B.alloca_ty_hoisted(birType, &C.currentFn->blocks.front(),
+  if (slot == kNoValue) slot = C.B.alloca_ty_hoisted(slotType, &C.currentFn->blocks.front(),
                                         C.allocaInsertIdx);
   C.slots[sym] = slot;
 
@@ -1733,7 +1756,7 @@ void impl_buchar_lower_value_decl(
       // owning var — unless it is a fresh conversion result (already owned).
       if (!ownedByConversion)
         storeVal = copyin_arc_decl_value(C, valNode, semType, storeVal);
-      C.B.store_ty(birType, slot, storeVal);
+      ::bucle::lower::ops::impl_store_scalar(C, semType, birType, slot, storeVal);
     }
   }
 }
@@ -1780,7 +1803,7 @@ void impl_buchar_lower_grouped_value_decl(
     // (identifier/field/element) via an inline memcpy from the source address.
     if (semType && semType->kind == ::bucle::sem::TypeKind::StaticArray
         && !semType->params.empty()) {
-      ::bucle::bir::Type* elemTy = sem_to_bir(C, semType->params[0]);
+      ::bucle::bir::Type* elemTy = sem_to_bir_storage(C, semType->params[0]);
       long long total = semType->arraySize > 0 ? semType->arraySize : 1;
       ValueId slot = promoted_slot(C, sym);
       if (slot == kNoValue) slot = C.B.alloca_array_const(elemTy, total,
@@ -2112,7 +2135,7 @@ void impl_buchar_lower_def_fn(
         // `own`: an independent callee-local copy (Model B). Allocate a fresh
         // [total x elem] buffer and bulk-copy the borrowed source into it, so
         // mutating the parameter never reaches the caller's array.
-        ::bucle::bir::Type* elemTy = sem_to_bir(C, arrSemTy->params[0]);
+        ::bucle::bir::Type* elemTy = sem_to_bir_storage(C, arrSemTy->params[0]);
         long long total = arrSemTy->arraySize > 0 ? arrSemTy->arraySize : 1;
         ValueId buf = C.B.alloca_array_const(
             elemTy, total, &C.currentFn->blocks.front(), C.allocaInsertIdx);
@@ -2143,8 +2166,15 @@ void impl_buchar_lower_def_fn(
     ValueId storeV = argV;
     if (gOwn && ::bucle::sem::helpers::isArcOwning(gsym->declaredType))
       storeV = clone_own_collection(C, gsym->declaredType, argV);
-    ValueId pSlot = C.B.alloca_ty(pt);
-    C.B.store_ty(pt, pSlot, storeV);
+    // BUCHAR/1-13: the signature passes a narrow parameter 64-bit wide (invariant
+    // W keeps call boundaries uniform), so the prologue truncates it into a slot
+    // of the declared width, which is what every later read of the parameter
+    // expects to find.
+    const ::bucle::sem::Type* pSemTy = gsym ? gsym->declaredType : nullptr;
+    ::bucle::bir::Type* pSlotTy =
+        ::bucle::lower::ops::impl_narrow_int_bir_type(C, pSemTy);
+    ValueId pSlot = C.B.alloca_ty(pSlotTy ? pSlotTy : pt);
+    ::bucle::lower::ops::impl_store_scalar(C, pSemTy, pt, pSlot, storeV);
     if (gsym) C.slots[gsym] = pSlot;
     // 5-12B Slice B: an `own` Record/Tuple param that transitively owns ARC is
     // passed by value (leaf references shared with the caller). Copy the leaves in
@@ -2551,16 +2581,18 @@ void impl_buchar_lower_tuple_unpack(
           C.B.memcpy(dstSlot, fieldPtr, C.B.size_of_ty(inlineTy));
       } else {
         ::bucle::bir::Type* elemTy = sem_to_bir(C, elemSemTy);
+        ::bucle::bir::Type* elemSlotTy = sem_to_bir_storage(C, elemSemTy);
         const bool preexisting = sym && C.slots.count(sym) != 0;
         ValueId dstSlot = preexisting ? C.slots.at(sym) : kNoValue;
         if (dstSlot == kNoValue && sym) {
           // Declaration form: allocate a new slot for the target variable.
           dstSlot = C.B.alloca_ty_hoisted(
-              elemTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+              elemSlotTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
           C.slots[sym] = dstSlot;
         }
         if (dstSlot != kNoValue) {
-          ValueId elemVal = C.B.load_ty(elemTy, fieldPtr);
+          ValueId elemVal = ::bucle::lower::ops::impl_load_scalar(
+              C, elemSemTy, elemTy, fieldPtr);
           // Unpacking reads the tuple's inline field into an owning target var — a
           // borrowed→owned copy, so apply the ARC copy-in discipline so the target
           // independently owns the value and its scope-exit release cannot free a
@@ -2590,7 +2622,8 @@ void impl_buchar_lower_tuple_unpack(
           // same invariant), so the release is safe.
           if (preexisting && elemIsArc)
             C.B.arc_release(C.B.load_ty(elemTy, dstSlot));
-          C.B.store_ty(elemTy, dstSlot, elemVal);
+          ::bucle::lower::ops::impl_store_scalar(C, elemSemTy, elemTy, dstSlot,
+                                                 elemVal);
         }
       }
     }
@@ -2690,7 +2723,7 @@ void impl_buchar_lower_member_expr(
         && fieldSemTy->kind == ::bucle::sem::TypeKind::StaticArray
         && !fieldSemTy->params.empty()) {
       const ::bucle::sem::Type* elemSemTy = fieldSemTy->params[0];
-      ::bucle::bir::Type* elemTy = sem_to_bir(C, elemSemTy);
+      ::bucle::bir::Type* elemTy = sem_to_bir_storage(C, elemSemTy);
       const auto* bargs = child_field(node, "BRACKET_ARGS");
       lower_operand_items_once(C, bargs);
       auto idxItems = collect_sequence_items(bargs);
@@ -2715,7 +2748,8 @@ void impl_buchar_lower_member_expr(
       if (is_inline_aggregate_elem(elemSemTy))
         C.val[&node] = elemPtr;
       else
-        C.val[&node] = C.B.load_ty(elemTy, elemPtr);
+        C.val[&node] = ::bucle::lower::ops::impl_load_scalar(C, elemSemTy,
+                                                             elemTy, elemPtr);
       return;
     }
 
@@ -2725,7 +2759,8 @@ void impl_buchar_lower_member_expr(
     if (is_inline_aggregate_elem(fieldSemTy))
       C.val[&node] = fieldPtr;
     else
-      C.val[&node] = C.B.load_ty(fieldBirTy, fieldPtr);
+      C.val[&node] = ::bucle::lower::ops::impl_load_scalar(C, fieldSemTy,
+                                                          fieldBirTy, fieldPtr);
     return;
   }
 
@@ -3232,7 +3267,9 @@ static void store_static_array_literal(
       || arrSemTy->params.empty())
     return;
   const ::bucle::sem::Type* elemSemTy = arrSemTy->params[0];
-  ::bucle::bir::Type* elemTy = sem_to_bir(C, elemSemTy);
+  // Storage type: this drives both the GEP stride and the element store, and a
+  // narrow element buffer is packed at its declared width (BUCHAR/1-13).
+  ::bucle::bir::Type* elemTy = sem_to_bir_storage(C, elemSemTy);
   const long long total = arrSemTy->arraySize > 0 ? arrSemTy->arraySize : 1;
 
   std::vector<const ::bucle::ast::BaseASTNode*> leaves;
@@ -3277,7 +3314,8 @@ static void store_static_array_literal(
       // that shape: without this the literals are freed and the array reads back
       // garbage. A non-registered value (a borrowed variable) is a no-op.
       C.consumeArcTemp(vit->second);
-      C.B.store_ty(elemTy, elemPtr, vit->second);
+      ::bucle::lower::ops::impl_store_scalar(C, elemSemTy, elemTy, elemPtr,
+                                             vit->second);
     }
     ++idx;
   }
@@ -3420,7 +3458,8 @@ static void impl_buchar_lower_record_construct(
                 auto vit = C.val.find(valueNode);
                 if (vit != C.val.end() && vit->second != kNoValue) {
                     ::bucle::bir::Type* fieldBirTy = sem_to_bir(C, fSemTy);
-                    C.B.store_ty(fieldBirTy, fieldPtr, vit->second);
+                    ::bucle::lower::ops::impl_store_scalar(
+                        C, fSemTy, fieldBirTy, fieldPtr, vit->second);
                 }
             }
         }
@@ -3719,6 +3758,10 @@ static bool buchar_lower_linalg_call(Context& C,
                                      const std::string& argumentsField);
 } // namespace
 
+// BUCHAR/1-13: defined with the other runtime guards below.
+static void buchar_emit_narrow_cast_guard(Context& C, ValueId value,
+                                          const ::bucle::sem::Type* target);
+
 void impl_buchar_lower_call(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
@@ -3750,6 +3793,26 @@ void impl_buchar_lower_call(
     }
     ::bucle::lower::ops::impl_emit_call(C, node, calleeField, argumentsField, builtinFns,
                                         pureFns);
+
+    // BUCHAR/1-13 (DG-1-13-B): a checked narrow cast — `int8(x)` … `uint64(x)` —
+    // is the generic CastInt conversion followed by the range assertion its
+    // spelling makes. Sem has already decided a constant operand and stamped the
+    // call with the narrow type, so a guard here is emitted only for the operand
+    // that could not be decided at compile time. The value itself is unchanged:
+    // the assertion bounds it, and the eventual store truncates it to storage.
+    if (C.S) {
+        auto tit = C.S->resolvedType.find(&node);
+        const ::bucle::sem::Type* resTy =
+            (tit != C.S->resolvedType.end()) ? tit->second : nullptr;
+        auto vit = C.val.find(&node);
+        if (::bucle::lower::ops::impl_is_narrow_int(resTy)
+            && vit != C.val.end() && vit->second != kNoValue) {
+            auto cit = C.S->resolvedCall.find(&node);
+            if (cit != C.S->resolvedCall.end()
+                && cit->second.builtin == ::bucle::sem::BuiltinKind::CastInt)
+                buchar_emit_narrow_cast_guard(C, vit->second, resTy);
+        }
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3934,9 +3997,12 @@ static ValueId buchar_linalg_alloc_result(
   const ::bucle::sem::Type* elemSemTy =
       resTy->params.empty() ? nullptr : resTy->params[0];
   // Linalg elements are numeric scalars (semantics rejects anything else), so
-  // the BIR type is the whole storage and its size is the element stride.
+  // the BIR type is the whole storage and its size is the element stride. It
+  // must be the *inline* type, matching every other collection allocation and
+  // subscript: a narrow element strides at its declared width (BUCHAR/1-13),
+  // and an allocation that disagreed with the subscript would mis-address.
   ValueId elemSize = C.B.size_of_ty(
-      elemSemTy ? sem_to_bir(C, elemSemTy) : C.B.typeI64());
+      elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeI64());
 
   const ValueId arr = dynarray_rt_call(
       C, "buchar_dynarray_new", ptrTy, {i64Ty, i64Ty},
@@ -5956,6 +6022,44 @@ static void buchar_emit_convert_length_guard(Context& C, ValueId got,
   C.B.positionAtEnd(&okBB);
 }
 
+// BUCHAR/1-13 (DG-1-13-B): trap at run time when the operand of a checked
+// narrow cast does not fit the type it names. Emitted only when the operand is
+// not a compile-time constant — a constant is decided in sem
+// (buchar_check_narrow_int_literal), so a program that reaches here genuinely
+// could not be decided earlier. The value flows through unchanged: the cast
+// asserts a range, it does not reduce one.
+static void buchar_emit_narrow_cast_guard(Context& C, ValueId value,
+                                          const ::bucle::sem::Type* target) {
+  if (value == kNoValue || !C.currentFn || !target) return;
+  auto* i64Ty = C.B.typeI64();
+  const bool isUnsigned =
+      ::bucle::sem::helpers::isUnsignedIntKind(target->kind);
+  const unsigned bits = target->intWidth;
+  const long long low  = isUnsigned ? 0LL : -(1LL << (bits - 1));
+  const long long high = isUnsigned ? ((1LL << bits) - 1)
+                                    : ((1LL << (bits - 1)) - 1);
+
+  // out = value < low || value > high
+  ValueId tooLow  = C.B.icmp_i64(ICmpPred::SLT, value, C.B.const_i64(low));
+  ValueId tooHigh = C.B.icmp_i64(ICmpPred::SGT, value, C.B.const_i64(high));
+  ValueId out = C.B.or_i64(tooLow, tooHigh);
+
+  // createBlock moves the insertion point, so branch from the captured
+  // predecessor rather than from whichever block was created last.
+  auto* preBB = C.B.BB;
+  auto& errBB = C.B.createBlock(*C.currentFn, C.freshLabel("narrow.cast.err"));
+  auto& okBB  = C.B.createBlock(*C.currentFn, C.freshLabel("narrow.cast.ok"));
+  C.B.positionAtEnd(preBB);
+  C.B.cond_br(out, errBB.name, okBB.name);
+  C.B.positionAtEnd(&errBB);
+  dynarray_rt_call(C, "buchar_narrow_cast_range_error", C.B.typeVoid(),
+                   {i64Ty, i64Ty, i64Ty, C.B.typePtr(C.B.typeI8())},
+                   {value, C.B.const_i64(low), C.B.const_i64(high),
+                    C.B.const_cstr(target->name)});
+  C.B.br(okBB.name);  // the helper exits(1); keep the CFG well-formed
+  C.B.positionAtEnd(&okBB);
+}
+
 // impl_buchar_lower_array_construct — `array[T, d…](src)`. Allocate the inline
 // target buffer, flatten the source into it row-major (with a runtime length
 // guard for dynamic sources), and expose the buffer address for the decl copy.
@@ -5971,7 +6075,7 @@ void impl_buchar_lower_array_construct(
       || semTy->params.empty())
     return;
   const ::bucle::sem::Type* elemSemTy = semTy->params[0];
-  ::bucle::bir::Type* elemBir = sem_to_bir(C, elemSemTy);
+  ::bucle::bir::Type* elemBir = sem_to_bir_storage(C, elemSemTy);
   long long total = semTy->arraySize > 0 ? semTy->arraySize : 1;
   ValueId buf = C.B.alloca_array_const(elemBir, total,
                                        &C.currentFn->blocks.front(),
@@ -6366,7 +6470,9 @@ void impl_buchar_lower_subscript(
     return;
   }
 
-  ::bucle::bir::Type* elemTy = sem_to_bir(C, objSemTy->params[0]);
+  // Storage type: it is both the GEP stride over the element buffer and the
+  // width the element load reads (BUCHAR/1-13).
+  ::bucle::bir::Type* elemTy = sem_to_bir_storage(C, objSemTy->params[0]);
 
   // Lower the object to obtain the base pointer from C.slots (do NOT load it).
   const ::bucle::sem::Symbol* arrSym = nullptr;
@@ -6426,7 +6532,8 @@ void impl_buchar_lower_subscript(
   if (objSemTy->params[0]->kind == ::bucle::sem::TypeKind::FixedString)
     C.val[&node] = elemPtr;
   else
-    C.val[&node] = C.B.load_ty(elemTy, elemPtr);
+    C.val[&node] = ::bucle::lower::ops::impl_load_scalar(
+        C, objSemTy->params[0], elemTy, elemPtr);
 }
 
 // impl_buchar_lower_rebase

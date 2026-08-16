@@ -1,0 +1,6 @@
+
+# BUCHAR/1-13: a literal is range-checked against its declared narrow type.
+# 200 is not a signed 8-bit value; before this phase the declaration was
+# accepted and stored -56.
+var bad: int8 = 200;
+print(bad);

@@ -1,0 +1,12 @@
+
+# BUCHAR/1-13 (DG-1-13-B): the checked casts. `int8(x)` asserts that x is an
+# int8 and converts; widening in the other direction stays implicit.
+var wide: int64 = 5;
+var narrow: int8 = int8(wide);
+var u: uint8 = uint8(200);
+var back: int64 = narrow;
+var w: uint16 = uint16(wide);
+print(narrow);
+print(u);
+print(back);
+print(w);

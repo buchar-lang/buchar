@@ -1,0 +1,6 @@
+
+# BUCHAR/1-13 (DG-1-13-B): a checked cast whose operand is a compile-time
+# constant is decided at compile time, so this never becomes a program that
+# traps when it runs.
+var u: uint8 = uint8(300);
+print(u);

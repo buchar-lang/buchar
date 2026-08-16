@@ -8,13 +8,21 @@
 #define BUCLE_LOWERING_BIR_TO_LLVM_HPP
 
 #include <memory>
+#include <string>
 
 namespace llvm { class LLVMContext; class Module; }
 namespace bucle { namespace bir { struct Module; } }
 
 namespace bucle::lowering {
   
-struct BIRToLLVMOptions { int optLevel = 2; /* fast-math flags etc. */ };
+struct BIRToLLVMOptions {
+  int optLevel = 2; /* fast-math flags etc. */
+  // Target data layout string, supplied by the caller (the backend owns target
+  // selection). Sizes are measured during lowering — Op::SizeOf folds to a byte
+  // count here — so an empty layout falls back to LLVM's default, under which
+  // i64 has 4-byte ABI alignment and any aggregate with padding mis-measures.
+  std::string dataLayout;
+};
 
 struct LLVMOut {
   std::unique_ptr<llvm::LLVMContext> ctx;
