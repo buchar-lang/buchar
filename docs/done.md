@@ -137,7 +137,7 @@ requires those entries to remain immutable. No executable behavior changed.
 
 ## BUCHAR/1-13 - narrow integer types: storage width, access width, conversion rule
 
-**Commit:** pending (2026-08-16)
+**Commit:** `2186102c` (2026-08-16)
 
 `int8`...`int64` all resolved to `TypeKind::Integer` and `uint8`...`uint64` to
 `TypeKind::Longword`, so an integer's width survived only in its type name. Two
