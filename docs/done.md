@@ -2,7 +2,7 @@
 
 ## BUCHAR/3-2Z1 - make dimension selection deterministic and add stress runs
 
-**Commit:** `pending` (2026-08-16)
+**Commit:** `b55870a0` (2026-08-16)
 
 Removed the self-aliasing lifetime defect in `@dimcheck` listing selection.
 Both exact and replay-time-unknown selection used to assign a `DimValue` from
