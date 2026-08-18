@@ -1,0 +1,17 @@
+# BUCHAR/5-26: a `set` record field is default-constructed empty. Before this
+# phase the field held a null pointer and the first `.add` dereferenced it.
+type Marks = record:
+    seen: set[int];
+::
+def use() -> int:
+    var m: Marks = Marks();
+    print(m.seen.len);           # 0
+    m.seen.add(4);
+    m.seen.add(7);
+    m.seen.add(4);
+    print(m.seen.len);           # 2
+    print(m.seen.contains(4));   # true
+    print(m.seen.contains(5));   # false
+    return 0;
+::
+print(use());                    # 0

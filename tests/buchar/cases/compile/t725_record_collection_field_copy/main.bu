@@ -1,0 +1,27 @@
+# BUCHAR/5-26: a record owning all three ARC-pointer collections copies by value —
+# each field is deep-cloned, so mutating the copy leaves the source untouched, and
+# both records release their own fields at scope exit. Extends t258 (a list field
+# constructed from an argument) to a default-constructed record of every kind.
+type Cell = record:
+    l: list[int];
+    d: dynarray[int, 2];
+    s: set[int];
+::
+def use() -> int:
+    var a: Cell = Cell();
+    a.l.append(1);
+    a.d[0] = 5;
+    a.s.add(9);
+    var b: Cell = a;        # value copy: deep-clones all three fields
+    b.l.append(2);
+    b.d[0] = 6;
+    b.s.add(10);
+    print(a.l.len);         # 1
+    print(b.l.len);         # 2
+    print(a.d[0]);          # 5
+    print(b.d[0]);          # 6
+    print(a.s.len);         # 1
+    print(b.s.len);         # 2
+    return 0;
+::
+print(use());               # 0

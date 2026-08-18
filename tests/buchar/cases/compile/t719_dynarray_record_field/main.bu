@@ -1,0 +1,20 @@
+# BUCHAR/5-26: a `dynarray` record field is an ARC pointer stored inline in the
+# record, constructed with the record rather than by its own declaration. Reading
+# and writing it through the field goes through the same bounds-checked runtime
+# addressing a plain `d[i]` uses.
+type Grid = record:
+    cells: dynarray[int, 3];
+    tag: int = 7;
+::
+def use() -> int:
+    var g: Grid = Grid();
+    print(g.cells.dimensions(0));   # 3
+    g.cells[0] = 10;
+    g.cells[2] = 30;
+    print(g.cells[0]);              # 10
+    print(g.cells[1]);              # 0
+    print(g.cells[2]);              # 30
+    print(g.tag);                   # 7
+    return 0;
+::
+print(use());                       # 0

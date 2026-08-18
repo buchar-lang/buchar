@@ -316,6 +316,20 @@ bool impl_initialize_fixed_string(
     const std::string& fixedCopyFn,
     const std::string& arcToFixedFn);
 
+// BUCHAR/5-26: is `sourceNode` a BORROWED lvalue — storage some other binding
+// keeps owning (a variable, a parameter, a field, an element) — as opposed to an
+// OWNED rvalue (a constructor temp, a literal, a call result) whose value has no
+// other owner? The distinction decides move versus copy-in for every aggregate
+// value transfer: an owned rvalue is moved, and cloning it instead strands the
+// original in a temp no release path visits.
+//
+// Structural and language-independent: it reads node kind and symbol kind only.
+// One definition, because a language classifier that disagreed with the core
+// assignment path would leak on one side and double-free on the other.
+bool impl_source_is_borrowed_lvalue(
+    LoweringContext& C,
+    const ::bucle::ast::BaseASTNode* sourceNode);
+
 // DG-FS6-A: bulk-copy a trivially-copyable inline aggregate (record, tuple, or
 // static array) from the source expression's storage into `destination` using a
 // single BIR MemCopy, rather than materialising the whole aggregate as a
@@ -326,11 +340,21 @@ bool impl_initialize_fixed_string(
 // caller falls back to its scalar store path. The source must already have been
 // lowered (so its address is in `C.addr`, or it is a plain aggregate variable
 // whose slot can be resolved).
+//
+// BUCHAR/5-26: `sourceIsBorrowed` selects the ARC discipline applied after the
+// bulk copy. A borrowed source (an identifier, field, or element the other side
+// keeps owning) is copied in — `string` leaves retained, collection leaves
+// deep-cloned — so both sides own independently. An OWNED rvalue (a constructor
+// temp) is moved instead: its leaves already belong to nobody else, and cloning
+// them strands the originals in a bare alloca no release path visits. It defaults
+// to the copy-in behaviour every caller had before the distinction existed; a
+// language passes `false` only where it has classified the source as owned.
 bool impl_copy_aggregate(
     LoweringContext& C,
     const ::bucle::sem::Type* storeSemTy,
     ::bucle::bir::ValueId destination,
-    const ::bucle::ast::BaseASTNode* sourceNode);
+    const ::bucle::ast::BaseASTNode* sourceNode,
+    bool sourceIsBorrowed = true);
 
 // B3b Stage A (element-ARC): ensure a per-type element-ARC witness function
 //   void __arc_elem_witness_<T>(i64 op, i8* slot)   (op 0 copy-in / 1 retain / 2 destroy)

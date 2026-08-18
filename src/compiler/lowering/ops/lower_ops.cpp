@@ -1039,6 +1039,27 @@ void emit_arc_temp_frame_release(LoweringContext& C) {
   if (C.arcTempFrames.empty()) return;
   const std::vector<ValueId> frame = C.arcTempFrames.back();
   C.arcTempFrames.pop_back();
+
+  // BUCHAR/5-26: the aggregate half of the same frame. An unbound record rvalue
+  // (`R().field`) owns ARC references through its fields but is an alloca, not an
+  // ARC pointer, so it is destroyed through its per-type witness rather than
+  // released. Popped in lockstep with the pointer frame whether or not either has
+  // entries, so the two stacks stay balanced on every path.
+  std::vector<std::pair<ValueId, const ::bucle::sem::Type*>> aggFrame;
+  if (!C.arcAggregateTempFrames.empty()) {
+    aggFrame = C.arcAggregateTempFrames.back();
+    C.arcAggregateTempFrames.pop_back();
+  }
+  if (!aggFrame.empty() && C.B.BB && !block_has_terminator(C.B.BB)) {
+    for (std::size_t i = aggFrame.size(); i > 0; --i) {
+      const auto& entry = aggFrame[i - 1];
+      if (Function* w = aggregate_witness_if_defined(C, entry.second))
+        call_aggregate_witness(C, w, kWitnessDestroy, entry.first);
+      else if (::bucle::sem::helpers::arcLeavesAllString(entry.second))
+        emit_aggregate_arc_walk(C, entry.second, entry.first, AggArcOp::Destroy);
+    }
+  }
+
   if (frame.empty()) return;
   // With no current block there is nothing to emit into at all — a module-global
   // initializer is lowered outside any function, and Builder::emit would
@@ -2592,10 +2613,25 @@ bool impl_initialize_fixed_string(
   return true;
 }
 
+bool impl_source_is_borrowed_lvalue(LoweringContext& C,
+                                    const ::bucle::ast::BaseASTNode* sourceNode) {
+  if (!sourceNode) return false;
+  // A field or element read names storage its owner keeps.
+  if (node_type_is(*sourceNode, "MemberExprASTNode")
+      || node_type_is(*sourceNode, "SubscriptASTNode"))
+    return true;
+  // A variable or parameter likewise: the caller still owns a parameter's
+  // storage, exactly as a local's declaration owns its own.
+  const auto* sym = resolved_symbol(C, sourceNode);
+  return sym && (sym->kind == ::bucle::sem::SymbolKind::Variable
+              || sym->kind == ::bucle::sem::SymbolKind::Parameter);
+}
+
 bool impl_copy_aggregate(LoweringContext& C,
                          const ::bucle::sem::Type* storeSemTy,
                          ValueId destination,
-                         const ::bucle::ast::BaseASTNode* sourceNode) {
+                         const ::bucle::ast::BaseASTNode* sourceNode,
+                         bool sourceIsBorrowed) {
   if (!storeSemTy || destination == kNoValue || !sourceNode) return false;
   // Only inline aggregates copy by bulk memory; ARC strings, dynamic arrays,
   // sets, and scalars keep their existing representation-specific stores.
@@ -2629,11 +2665,25 @@ bool impl_copy_aggregate(LoweringContext& C,
   // witness is the single copy-in engine; call it by name when the language emitted
   // it (with its clone-fn names), else fall back to the inline string-retain walk
   // (correct for a string-only aggregate whose witness was not emitted).
-  if (::bucle::sem::helpers::transitivelyOwnsArc(storeSemTy)) {
+  //
+  // BUCHAR/5-26: only a BORROWED source is copied in. An owned aggregate rvalue —
+  // a constructor temp such as `R()` — is moved: its ARC leaves already belong to
+  // nobody else, so cloning them would allocate a second set and strand the
+  // originals, which no scope-exit release ever visits (the temp is a bare alloca,
+  // not a tracked local). That leaked one heap block per collection field on every
+  // construction, and the same block per string field, invisibly, wherever the
+  // string was not literal-backed.
+  if (sourceIsBorrowed && ::bucle::sem::helpers::transitivelyOwnsArc(storeSemTy)) {
     if (Function* w = aggregate_witness_if_defined(C, storeSemTy))
       call_aggregate_witness(C, w, kWitnessCopyin, destination);
     else if (::bucle::sem::helpers::arcLeavesAllString(storeSemTy))
       emit_aggregate_arc_walk(C, storeSemTy, destination, AggArcOp::Copyin);
+  } else if (!sourceIsBorrowed) {
+    // The destination took the source's ARC leaves, so the source temp stops
+    // being a statement temporary — the aggregate form of consumeArcTemp on a
+    // moved pointer. Without this the statement boundary would destroy leaves
+    // the destination still holds.
+    C.consumeArcAggregateTemp(srcAddr);
   }
   return true;
 }
@@ -2985,18 +3035,34 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
   }
 
   // Flatten nested array literals to row-major leaves (as the static-array path).
+  //
+  // BUCHAR/5-26: the flatten stops at this array's OWN dimensions when the element
+  // type is itself built from a bracket literal. Recursing further would hand a
+  // scalar to a collection-typed slot — `dynarray[list[int], 2] = [[1, 2], [3]]`
+  // flattened to four integers and stored them as four list pointers. Below `rank`
+  // each sub-literal is one element, lowered by its own type's path. A scalar
+  // element type keeps the full flatten, so the flat and nested spellings of an
+  // ordinary rank-N array are unchanged.
+  const bool elemBuiltFromLiteral = elemSemTy &&
+      (elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray ||
+       elemSemTy->kind == ::bucle::sem::TypeKind::DynArray ||
+       elemSemTy->kind == ::bucle::sem::TypeKind::List ||
+       elemSemTy->kind == ::bucle::sem::TypeKind::HashSet);
+  const long long rank = static_cast<long long>(semTy->arrayDims.size());
   std::vector<const ::bucle::ast::BaseASTNode*> leaves;
-  std::function<void(const ::bucle::ast::BaseASTNode*)> flatten =
-      [&](const ::bucle::ast::BaseASTNode* n) {
-    if (node_type_is(*n, "ArrayLiteralASTNode")) {
+  std::function<void(const ::bucle::ast::BaseASTNode*, long long)> flatten =
+      [&](const ::bucle::ast::BaseASTNode* n, long long level) {
+    if (node_type_is(*n, "ArrayLiteralASTNode")
+        && !(elemBuiltFromLiteral && level >= rank)) {
       const ::bucle::ast::BaseASTNode* head = nullptr;
       n->getField("ELEMENTS", head);
-      for (const auto* item : collect_sequence_items(head)) flatten(item);
+      for (const auto* item : collect_sequence_items(head))
+        flatten(item, level + 1);
     } else {
       leaves.push_back(n);
     }
   };
-  flatten(litNode);
+  flatten(litNode, 0);
   if (leaves.empty()) return;
 
   // BUCHAR/1-12 D1: an overlong literal used to return here, after the buffer was
@@ -3047,6 +3113,39 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
     if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
       (void)impl_initialize_fixed_string(C, dst, elemSemTy, leaf,
           fns.fixedInitLiteralFn, fns.fixedCopyFn, fns.arcToFixedFn);
+    } else if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray
+               && !elemSemTy->params.empty()
+               && node_type_is(*leaf, "ArrayLiteralASTNode")) {
+      // BUCHAR/5-26: a static-array element written as a sub-literal has no
+      // address to copy from — it is not an lvalue — so its scalars are stored
+      // straight into the inline element buffer `dst`. Routing it through the
+      // memcpy below instead is what made `dynarray[array[int, 2], 2]` fail BIR
+      // verification with "memcpy source must be a pointer".
+      Type* subElemBir = bir_storage_type(C, elemSemTy->params[0]);
+      const long long subTotal =
+          elemSemTy->arraySize > 0 ? elemSemTy->arraySize : 0;
+      std::vector<const ::bucle::ast::BaseASTNode*> subLeaves;
+      std::function<void(const ::bucle::ast::BaseASTNode*)> subFlatten =
+          [&](const ::bucle::ast::BaseASTNode* n) {
+        if (node_type_is(*n, "ArrayLiteralASTNode")) {
+          const ::bucle::ast::BaseASTNode* head = nullptr;
+          n->getField("ELEMENTS", head);
+          for (const auto* item : collect_sequence_items(head)) subFlatten(item);
+        } else {
+          subLeaves.push_back(n);
+        }
+      };
+      subFlatten(leaf);
+      long long sub = 0;
+      for (const auto* subLeaf : subLeaves) {
+        if (sub >= subTotal) break;
+        C.lowerExprCallback(subLeaf);
+        if (!C.val.count(subLeaf) || C.val[subLeaf] == kNoValue) { ++sub; continue; }
+        impl_store_scalar(C, elemSemTy->params[0], subElemBir,
+                          C.B.gep(subElemBir, dst, C.B.const_i64(sub)),
+                          C.val[subLeaf]);
+        ++sub;
+      }
     } else if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray
                && !elemSemTy->params.empty()) {
       // A static-array element is its base address (exposed via C.addr); bulk-copy
@@ -3340,18 +3439,33 @@ void impl_lower_assign(LoweringContext& C,
     const ::bucle::sem::Type* elemSemTy = storeSemTy->params[0];
     Type* elemInlineBir = bir_type_inline(C, elemSemTy);
 
+    // BUCHAR/5-26: as in impl_populate_dynarray_from_literal, the flatten stops
+    // at this array's own dimensions when the element type is itself built from a
+    // bracket literal. Running through the element boundary hands a scalar to a
+    // collection-typed slot: `a = [[3, 4], [5]]` on an `array[list[int], 2]`
+    // stored four integers as list pointers and segfaulted on the first read.
+    const bool elemBuiltFromLiteral = elemSemTy &&
+        (elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray ||
+         elemSemTy->kind == ::bucle::sem::TypeKind::DynArray ||
+         elemSemTy->kind == ::bucle::sem::TypeKind::List ||
+         elemSemTy->kind == ::bucle::sem::TypeKind::HashSet);
+    const long long assignRank =
+        static_cast<long long>(storeSemTy->arrayDims.size());
+
     std::vector<const ::bucle::ast::BaseASTNode*> leaves;
-    std::function<void(const ::bucle::ast::BaseASTNode*)> flatten =
-        [&](const ::bucle::ast::BaseASTNode* n) {
-      if (node_type_is(*n, "ArrayLiteralASTNode")) {
+    std::function<void(const ::bucle::ast::BaseASTNode*, long long)> flatten =
+        [&](const ::bucle::ast::BaseASTNode* n, long long level) {
+      if (node_type_is(*n, "ArrayLiteralASTNode")
+          && !(elemBuiltFromLiteral && level >= assignRank)) {
         const ::bucle::ast::BaseASTNode* head = nullptr;
         n->getField("ELEMENTS", head);
-        for (const auto* item : collect_sequence_items(head)) flatten(item);
+        for (const auto* item : collect_sequence_items(head))
+          flatten(item, level + 1);
       } else {
         leaves.push_back(n);
       }
     };
-    flatten(rhsNode);
+    flatten(rhsNode, 0);
 
     const long long total = storeSemTy->arraySize > 0 ? storeSemTy->arraySize : 1;
     // B5-2 discipline: this overwrites live storage, so the destination's old ARC
@@ -3362,6 +3476,21 @@ void impl_lower_assign(LoweringContext& C,
         call_aggregate_witness(C, w, kWitnessDestroy, addrV);
       else if (::bucle::sem::helpers::arcLeavesAllString(storeSemTy))
         emit_aggregate_arc_walk(C, storeSemTy, addrV, AggArcOp::Destroy);
+    }
+
+    // BUCHAR/5-26 (DG-INIT-B at the assignment position): `a = []` means
+    // zero-filled, and this stored nothing at all for it — so a POD target
+    // silently kept its previous contents, and an ARC target had its leaves
+    // released and then read back through the dangling pointers the release
+    // left. Zeroing here gives the POD case its declared meaning and the ARC
+    // case a null slot rather than a freed one. A language whose ARC leaves must
+    // be *constructed* empty rather than left null claims the empty literal
+    // before this (BUCHAR does, in its assign wrapper), so reaching here with
+    // ARC leaves means null is the correct resting state.
+    if (leaves.empty()) {
+      C.B.memset(addrV, C.B.const_i64(0),
+                 C.B.size_of_ty(bir_type_inline(C, storeSemTy)));
+      return;
     }
 
     long long idx = 0;
@@ -3442,10 +3571,19 @@ void impl_lower_assign(LoweringContext& C,
           emit_aggregate_arc_walk(C, storeSemTy, addrV, AggArcOp::Destroy);
       }
       C.B.memcpy(addrV, srcAddr, C.B.size_of_ty(bir_type_inline(C, storeSemTy)));
-      if (arcArray) {
+      // BUCHAR/5-26: only a BORROWED source is copied in. `r = R();` hands over a
+      // constructor temp whose ARC leaves have no other owner, so cloning them
+      // allocated a second set and stranded the originals in an alloca no release
+      // path visits — one leaked block per collection field, on every assignment.
+      // The declaration path makes the same distinction through
+      // impl_copy_aggregate's `sourceIsBorrowed`; both read one classifier, so a
+      // value moved by one cannot be cloned by the other.
+      if (arcArray && impl_source_is_borrowed_lvalue(C, rhsNode)) {
         if (w) call_aggregate_witness(C, w, kWitnessCopyin, addrV);
         else if (::bucle::sem::helpers::arcLeavesAllString(storeSemTy))
           emit_aggregate_arc_walk(C, storeSemTy, addrV, AggArcOp::Copyin);
+      } else if (arcArray) {
+        C.consumeArcAggregateTemp(srcAddr);   // moved: the target owns them now
       }
       return;
     }

@@ -1,0 +1,20 @@
+# BUCHAR/5-26: a `list` record field is default-constructed empty by the record's
+# construction, so its methods and subscript work through the field.
+type Bag = record:
+    items: list[int];
+    name: string = "bag";
+::
+def use() -> int:
+    var b: Bag = Bag();
+    print(b.items.len);     # 0
+    b.items.append(5);
+    b.items.append(9);
+    print(b.items.len);     # 2
+    print(b.items[0]);      # 5
+    print(b.items[1]);      # 9
+    b.items[1] = 11;
+    print(b.items[1]);      # 11
+    print(b.name);          # bag
+    return 0;
+::
+print(use());               # 0

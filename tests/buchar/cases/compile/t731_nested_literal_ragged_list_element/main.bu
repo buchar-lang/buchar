@@ -1,0 +1,17 @@
+# BUCHAR/5-26 (DG-5-26-E): raggedness is judged only at levels backed by a
+# declared extent. A `list` element carries no length, so its rows may differ -
+# the point t560 makes for `list[list[T]]`, applied one level down under a dense
+# outer. The outer extent itself is still checked.
+def use() -> int:
+    var a: dynarray[list[int], 2] = [[1, 2], [3, 4, 5]];
+    print(a[0].len);         # 2
+    print(a[1].len);         # 3
+    print(a[1][2]);          # 5
+
+    var b: array[list[int], 3] = [[1], [], [2, 3]];
+    print(b[0].len);         # 1
+    print(b[1].len);         # 0
+    print(b[2].len);         # 2
+    return 0;
+::
+print(use());                # 0

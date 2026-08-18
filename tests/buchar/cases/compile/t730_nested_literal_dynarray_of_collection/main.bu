@@ -1,0 +1,23 @@
+# BUCHAR/5-26: the same partition for a `dynarray` outer, including a `dynarray`
+# and an inline `array` element. `dynarray[array[int, 2], 2]` used to fail BIR
+# verification: a sub-literal element has no address, so the bulk copy the
+# element path took had no source pointer.
+def use() -> int:
+    var dd: dynarray[dynarray[int, 2], 2] = [[1, 2], [3, 4]];
+    print(dd[0][1]);         # 2
+    print(dd[1][0]);         # 3
+
+    var da: dynarray[array[int, 2], 2] = [[1, 2], [3, 4]];
+    print(da[0][1]);         # 2
+    print(da[1][1]);         # 4
+
+    var ds: dynarray[set[int], 2] = [[1, 2], [3, 4]];
+    print(ds[0].len);        # 2
+
+    var lt: list[dynarray[int, 2]] = [[1, 2], [3, 4]];
+    print(lt[1][0]);         # 3
+    var ls: list[set[int]] = [[1, 2], [3, 4]];
+    print(ls[0].len);        # 2
+    return 0;
+::
+print(use());                # 0

@@ -71,6 +71,118 @@ Because the shape is read from the target, a target that is still null has no
 shape to preserve and falls back to its declared extents — that is, to the
 pre-existing empty allocation and its length trap.
 
+### DG-5-26-A and DG-5-26-B — ARC-pointer collections as aggregate members
+
+Both gates asked what to choose; the evidence showed both were already decided in
+the source and only needed confirming.
+
+DG-5-26-A asked whether a collection member is an inline ARC pointer or an
+aggregate-held descriptor. It is the inline pointer, and always was: the two
+parallel sem-to-BIR mappings agree that a `dynarray`/`list`/`set` member occupies
+a bare `i8*` in the aggregate buffer, so `record R { s: set[int] }` is `{ ptr }`
+and `array[set[int], 2]` is `[2 x ptr]`. A whole-aggregate `memcpy` stays valid
+because the ARC witness re-establishes ownership of each leaf afterwards. A
+descriptor was never a live option: it would have changed `array`'s layout, and
+`array` is the one composing type whose goldens are the regression floor.
+
+DG-5-26-B asked whether copying an aggregate deep-clones its collection members
+or shares them by retain. It deep-clones, which the witness's copy-in arm already
+implemented per leaf. That matches the value semantics whole-collection
+assignment has, so sharing by retain would have made a collection reached through
+a field behave differently from the same collection reached directly.
+
+What actually blocked the feature was none of this. A member was never
+*constructed*: only a declaration built a collection, so a field or element held
+the null the zero-init left and the first runtime call dereferenced it.
+Construction is therefore a language-side concern, emitted at the record-construct
+and static-array declaration sites from the same `emit_class1_default_value` a
+local declaration uses, rather than a fourth witness opcode — core learns no
+collection-construction protocol, whose arguments (a dynarray's extents, a set's
+key witness) are language-shaped anyway.
+
+A member with a *runtime* extent has no constructible shape, because the extent
+expression belongs to the aggregate's declaration scope and not to the point
+where the aggregate is constructed. It is a located semantic rejection, not a
+zero-extent array that traps on first index.
+
+### DG-5-26-D and DG-5-26-E — nested literals over a collection element type
+
+DG-INIT-A counted a literal's nesting against the target's rank alone. That works
+only while elements are scalars. `dynarray[int, 2, 2]` and
+`dynarray[dynarray[int, 2], 2]` accept the same literal text and are different
+types: the levels belong to different types, so depth must be partitioned by the
+element type, not counted against the outer rank. Counting against rank flattened
+every literal through the element boundary and judged each scalar against a
+collection type.
+
+DG-5-26-D removes the flat spelling once the element type is itself
+bracket-constructible. `array[list[int], 2] = [1, 2]` has no partition — a list
+level carries no declared length — and accepting flat for a fixed-extent element
+while refusing it for a list would rebuild exactly the split regime DG-INIT-A was
+written to remove. Naming an element remains available: a constructor call, a
+variable, or a call result in an element slot is judged by ordinary
+compatibility, so only the *flat* form is gone.
+
+DG-5-26-E makes raggedness level-aware. A level backed by a declared extent must
+be uniform; a `list` or `set` level beneath it may be ragged, and the element's
+own helper judges it. This is what t560 already establishes for
+`list[list[T]]`, applied one level down: without it the same inner type would
+accept different literals depending on what contained it.
+
+Both rules fall out of one shared claim dispatcher, which is what makes
+DG-INIT-F's "one validator owns every value position" true for nested positions
+rather than only top-level ones. The record field default was the position that
+had never been wired to it at all.
+
+Separately, an `array` element may not itself be an `array`. A static array's
+element decays to a pointer in both sem-to-BIR mappings, so an inline array
+element is allocated one pointer wide and a nested subscript loads that pointer
+and indexes storage that was never allocated. Every other container holds an
+array element correctly, because their element buffers are sized from the inline
+layout. Carrying the inline element layout through the two mappings, the
+declaration alloca, and subscript lowering together is a separate piece of work;
+until then this is a located rejection rather than a write through an
+uninitialised pointer.
+
+### DG-5-26-C and DG-5-26-F — move-versus-clone, and the unbound aggregate rvalue
+
+Both gates turned out to be one question asked at two sites: who owns an
+aggregate's ARC leaves when the aggregate is a temporary.
+
+DG-5-26-C asked how the borrowed/owned distinction should reach the assignment
+path. The P3 option — threading a flag through `impl_lower_assign` — was not
+actually available: that flag is computed from the RHS node at lowering time, so
+it is not an op parameter a lowering JSON could carry, and the four-site
+regeneration would have had nothing to configure. Core therefore classifies the
+source itself, structurally: a variable, a parameter, a field, or an element is
+borrowed; a constructor temp, a literal, or a call result is owned. That is a
+statement about value categories, not language policy, so it belongs in core —
+and it is now the *single* definition, with the language's own classifier
+delegating to it. Two classifiers that must agree is precisely the shape that
+leaks on one side and double-frees on the other.
+
+DG-5-26-F asked how an unbound record rvalue releases the fields it constructed.
+The statement-boundary registry held ARC pointers and released them with
+`arc_release`; a record temp is an alloca whose fields are pointers, so it needs
+a witness destroy instead. The registry gained a parallel aggregate half, pushed
+and popped in lockstep with the pointer half so both drain at the same boundary,
+and carrying the type as well as the address so the drain can dispatch the
+per-type witness. Registration is opt-in for the same reason the pointer half is:
+a site that forgets to withdraw a moved temp leaks, which is the pre-existing
+failure direction, where the opposite polarity would free a value its new owner
+still holds.
+
+The two are coupled. Because an owned rvalue is now *moved*, the temp's leaves
+belong to the destination and the temp must be withdrawn from the registry at
+every move site; and because the temp is registered, a move that forgot to
+withdraw would be a double free rather than a leak. Ownership transfer and
+temporary release are one mechanism, not two.
+
+The drain dispatches through the per-type witness, so the witness has to exist.
+It was previously ensured only at an ARC-owning aggregate *declaration* — which a
+record that is constructed and never declared does not have — so the construct
+site ensures it too. Emission is by-name and emit-once.
+
 ### DG-1-J — ownership of an unbound ARC rvalue
 
 An ARC-owning expression result is released at the expression-root boundary if

@@ -1,0 +1,10 @@
+# BUCHAR/5-26 (SG1): a record field is constructed where its *record* is
+# constructed, so a runtime extent has no value to read there — the extent
+# expression names symbols in the type declaration's scope. Rejected in semantics
+# rather than lowered to a zero-extent array that traps on the first index.
+var n: int = 4;
+
+type Grid = record:
+    cells: dynarray[int, n];
+::
+print(0);

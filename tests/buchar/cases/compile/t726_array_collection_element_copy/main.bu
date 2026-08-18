@@ -1,0 +1,16 @@
+# BUCHAR/5-26: each element of a static array of collections is constructed and
+# owned independently, and a whole-array value copy deep-clones every element.
+def use() -> int:
+    var a: array[list[int], 2];
+    a[0].append(1);
+    a[1].append(2);
+    var b: array[list[int], 2] = a;   # value copy: deep-clones both elements
+    b[0].append(3);
+    print(a[0].len);        # 1
+    print(b[0].len);        # 2
+    print(a[1].len);        # 1
+    print(b[1].len);        # 1
+    print(b[0][1]);         # 3
+    return 0;
+::
+print(use());               # 0
