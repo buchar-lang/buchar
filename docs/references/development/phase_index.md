@@ -114,8 +114,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `5-26` | 2026-08-17 | pending | ARC-pointer collections as aggregate members |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `5-26` | 2026-08-18 | `74e94ce6` | ARC-pointer collections as aggregate members - Made `dynarray`, `list`, and `set` work… |
 | `1-14` | 2026-08-16 | `e2e0df37` | runtime-extent dynarray literal assignment preserves target shape - Fixed `dynarray[T,… |
 | `7-1` | 2026-08-16 | `1993a2b7` | complete the linear algebra standard library - Added the remaining float-monomorphic so… |
 | `1-13` | 2026-08-16 | `2186102c` | narrow integer storage width and checked conversions - Added explicit integer storage w… |
@@ -417,8 +417,8 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
+| `—` | 2026-08-18 | `71c82987` | record DOCS/UPDATE-14 commit hash, regenerate index |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
-| `—` | 2026-08-17 | `71660a1f` | `complex`, `variant`, and `assoc` type concepts |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |
 | `UPDATE-12` | 2026-08-06 | `5130ad2c` | documentation contracts for AI guides and work tracking - Add the language AI guide aut… |
 | `SANDBOX-REFACTOR` | 2026-08-04 | `cf6d3d80` | development and Git safety rules for the multi-worktree workspace |

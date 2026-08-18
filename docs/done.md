@@ -31,7 +31,7 @@ completed, unlinked `buchar-1-13.md` specification remains as historical residue
 and was not deleted in this phase.
 ## BUCHAR/5-26 - ARC-pointer collections as aggregate members
 
-**Commit:** pending (2026-08-17)
+**Commit:** `74e94ce6` (2026-08-18)
 
 `dynarray`, `list`, and `set` now compose as a record field and as a
 static-array element, and a nested bracket literal builds a collection-element
