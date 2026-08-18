@@ -83,6 +83,7 @@ const char* type_kind_name(TypeKind kind) {
     case TypeKind::Void: return "Void";
     case TypeKind::Integer: return "Integer";
     case TypeKind::Real: return "Real";
+    case TypeKind::Complex: return "Complex";
     case TypeKind::Boolean: return "Boolean";
     case TypeKind::String: return "String";
     case TypeKind::FixedString: return "FixedString";

@@ -12,6 +12,7 @@
 #include <bucle/compiler/bir/module.hpp>
 #include <bucle/compiler/sem/context.hpp>
 #include <bucle/compiler/sem/helpers.hpp>
+#include <bucle/compiler/sem/numeric_domain.hpp>
 #include <bucle/compiler/sem/symbol.hpp>
 #include <bucle/compiler/sem/type.hpp>
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
@@ -7368,6 +7369,15 @@ void impl_buchar_lower_aug_assign(
   const ::bucle::sem::Type* semType =
       isRef ? sym->declaredType->params[0] : sym->declaredType;
   ::bucle::bir::Type* birType = sem_to_bir(C, semType);
+  // BUCHAR/1-3A: same layer-boundary precondition as the generic binary op —
+  // a complex target's read-modify-write must be expanded into component
+  // arithmetic here rather than handed to the f64/i64 pair below, because a
+  // two-field struct takes the integer arm of every generic selector
+  // (BUCHAR/1-3C). Unreachable while no language spells `complex`.
+  if (::bucle::sem::domainOf(semType) == ::bucle::sem::NumericDomain::Complex
+      && !::bucle::sem::isGenericArithmeticDomain(
+             ::bucle::sem::domainOf(semType)))
+    return;
   const bool fp = semType && semType->kind == ::bucle::sem::TypeKind::Real;
 
   ValueId storeAddr = slot;

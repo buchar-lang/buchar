@@ -94,6 +94,14 @@ enum class TypeKind {
   // because assembly and computation want opposite representations — the same
   // reason CSR is not a "mode" of COO.
   SparseMatrix,
+  // Complex: a numeric scalar over a pair of binary64 components, laid out as
+  // an ordinary two-field struct { f64 real; f64 imag; }. It is a scalar at the
+  // semantic level — the pair is a representation, never a source-visible
+  // aggregate — so it has no fieldNames/fieldTypes and its components are read
+  // through language builtins rather than member access. Ordered above Real in
+  // the widening lattice (see numeric_domain.hpp); which languages spell it,
+  // how it is constructed, and how it prints are language policy (LA1).
+  Complex,
   // Reference: a typed, non-null, non-owning, writable, lifetime-checked alias to
   // one existing mutable storage location; referent type in params[0]. Lowers to
   // a plain pointer (referent*); never ARC-owning. All non-null / binding-

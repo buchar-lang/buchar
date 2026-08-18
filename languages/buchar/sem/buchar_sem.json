@@ -171,28 +171,28 @@
     ],
     "binaryOperatorTyping": [
       {
-        "lhsType": "integer",
+        "lhsType": "scalar",
         "operator": "+",
-        "rhsType": "integer",
-        "resultType": "int"
+        "rhsType": "scalar",
+        "resultType": "join"
       },
       {
-        "lhsType": "integer",
+        "lhsType": "scalar",
         "operator": "-",
-        "rhsType": "integer",
-        "resultType": "int"
+        "rhsType": "scalar",
+        "resultType": "join"
       },
       {
-        "lhsType": "integer",
+        "lhsType": "scalar",
         "operator": "*",
-        "rhsType": "integer",
-        "resultType": "int"
+        "rhsType": "scalar",
+        "resultType": "join"
       },
       {
-        "lhsType": "integer",
+        "lhsType": "scalar",
         "operator": "/",
-        "rhsType": "integer",
-        "resultType": "int"
+        "rhsType": "scalar",
+        "resultType": "join"
       },
       {
         "lhsType": "numeric",
@@ -207,70 +207,10 @@
         "resultType": "int"
       },
       {
-        "lhsType": "float",
-        "operator": "+",
-        "rhsType": "float",
-        "resultType": "float"
-      },
-      {
-        "lhsType": "float",
-        "operator": "-",
-        "rhsType": "float",
-        "resultType": "float"
-      },
-      {
-        "lhsType": "float",
-        "operator": "*",
-        "rhsType": "float",
-        "resultType": "float"
-      },
-      {
-        "lhsType": "float",
-        "operator": "/",
-        "rhsType": "float",
-        "resultType": "float"
-      },
-      {
-        "lhsType": "numeric",
-        "operator": "+",
-        "rhsType": "numeric",
-        "resultType": "float"
-      },
-      {
-        "lhsType": "numeric",
-        "operator": "-",
-        "rhsType": "numeric",
-        "resultType": "float"
-      },
-      {
-        "lhsType": "numeric",
-        "operator": "*",
-        "rhsType": "numeric",
-        "resultType": "float"
-      },
-      {
-        "lhsType": "numeric",
-        "operator": "/",
-        "rhsType": "numeric",
-        "resultType": "float"
-      },
-      {
-        "lhsType": "integer",
+        "lhsType": "scalar",
         "operator": "^",
-        "rhsType": "integer",
-        "resultType": "int"
-      },
-      {
-        "lhsType": "float",
-        "operator": "^",
-        "rhsType": "float",
-        "resultType": "float"
-      },
-      {
-        "lhsType": "numeric",
-        "operator": "^",
-        "rhsType": "numeric",
-        "resultType": "float"
+        "rhsType": "scalar",
+        "resultType": "join"
       },
       {
         "lhsType": "bool",
@@ -285,87 +225,15 @@
         "resultType": "bool"
       },
       {
-        "lhsType": "integer",
+        "lhsType": "scalar",
         "operator": "==",
-        "rhsType": "integer",
+        "rhsType": "scalar",
         "resultType": "bool"
       },
       {
-        "lhsType": "integer",
+        "lhsType": "scalar",
         "operator": "!=",
-        "rhsType": "integer",
-        "resultType": "bool"
-      },
-      {
-        "lhsType": "integer",
-        "operator": "<",
-        "rhsType": "integer",
-        "resultType": "bool"
-      },
-      {
-        "lhsType": "integer",
-        "operator": ">",
-        "rhsType": "integer",
-        "resultType": "bool"
-      },
-      {
-        "lhsType": "integer",
-        "operator": "<=",
-        "rhsType": "integer",
-        "resultType": "bool"
-      },
-      {
-        "lhsType": "integer",
-        "operator": ">=",
-        "rhsType": "integer",
-        "resultType": "bool"
-      },
-      {
-        "lhsType": "float",
-        "operator": "==",
-        "rhsType": "float",
-        "resultType": "bool"
-      },
-      {
-        "lhsType": "float",
-        "operator": "!=",
-        "rhsType": "float",
-        "resultType": "bool"
-      },
-      {
-        "lhsType": "float",
-        "operator": "<",
-        "rhsType": "float",
-        "resultType": "bool"
-      },
-      {
-        "lhsType": "float",
-        "operator": ">",
-        "rhsType": "float",
-        "resultType": "bool"
-      },
-      {
-        "lhsType": "float",
-        "operator": "<=",
-        "rhsType": "float",
-        "resultType": "bool"
-      },
-      {
-        "lhsType": "float",
-        "operator": ">=",
-        "rhsType": "float",
-        "resultType": "bool"
-      },
-      {
-        "lhsType": "numeric",
-        "operator": "==",
-        "rhsType": "numeric",
-        "resultType": "bool"
-      },
-      {
-        "lhsType": "numeric",
-        "operator": "!=",
-        "rhsType": "numeric",
+        "rhsType": "scalar",
         "resultType": "bool"
       },
       {
@@ -425,24 +293,14 @@
     ],
     "unaryOperatorTyping": [
       {
-        "operandType": "integer",
+        "operandType": "scalar",
         "operator": "-",
-        "resultType": "int"
+        "resultType": "join"
       },
       {
-        "operandType": "integer",
+        "operandType": "scalar",
         "operator": "+",
-        "resultType": "int"
-      },
-      {
-        "operandType": "float",
-        "operator": "-",
-        "resultType": "float"
-      },
-      {
-        "operandType": "float",
-        "operator": "+",
-        "resultType": "float"
+        "resultType": "join"
       },
       {
         "operandType": "bool",
