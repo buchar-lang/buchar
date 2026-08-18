@@ -2,7 +2,7 @@
 
 ## BUCHAR/1-19 - reject invalid member access and add string `.len`
 
-**Commit:** pending (2026-08-18)
+**Commit:** `482db469` (2026-08-18)
 
 Member resolution is now total for every expression whose object has a known,
 non-error value type. Unknown members on scalars, strings, static arrays, and
