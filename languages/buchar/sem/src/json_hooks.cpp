@@ -1497,6 +1497,164 @@ void hook_buchar_quantity_unary_op(::bucle::sem::SemOpState& s) {
     s.sem.resolvedType[s.currentNode] = it->second;
 }
 
+// ---------------------------------------------------------------------------
+// hook_buchar_complex_binary_op  (BUCHAR/1-3C)
+//
+// '^' is the one operator whose typing table row is not merely silent about
+// complex but actively wrong for it. Every other operator either means the same
+// thing in all three domains (+ - * / == !=, spelled scalar/join) or is spelled
+// numeric/integer and therefore rejects a complex operand by failing to match a
+// row, which hook_buchar_operand_type_error then reports. '^' matches scalar and
+// joins to complex, so `z ^ 2.5` and `2 ^ z` type as plausible complex
+// expressions and would reach lowering unchallenged.
+//
+// The contract is that a complex base takes an integer exponent, evaluated by
+// exponentiation by squaring. `z ^ w` for a complex or fractional w needs a
+// branch-cut policy - which sheet of the logarithm `w * ln(z)` uses - and that
+// is a language decision this campaign defers rather than implies.
+//
+// The node keeps its complex type on the error path. Downgrading it to error
+// would be honest but noisier: `let w: complex = z ^ 2.5;` would then also
+// report that it cannot initialise a complex from an error, and that second
+// message tells the reader nothing the first did not.
+// ---------------------------------------------------------------------------
+void hook_buchar_complex_binary_op(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    std::string oper;
+    s.currentNode->getFieldStr("op", oper);
+    if (oper != "^") return;
+
+    const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
+    const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
+    s.currentNode->getField("LHS", lhsNode);
+    s.currentNode->getField("RHS", rhsNode);
+
+    const auto lit = lhsNode ? s.sem.resolvedType.find(lhsNode)
+                             : s.sem.resolvedType.end();
+    const auto rit = rhsNode ? s.sem.resolvedType.find(rhsNode)
+                             : s.sem.resolvedType.end();
+    const ::bucle::sem::Type* lTy =
+        (lit != s.sem.resolvedType.end()) ? lit->second : nullptr;
+    const ::bucle::sem::Type* rTy =
+        (rit != s.sem.resolvedType.end()) ? rit->second : nullptr;
+    if (!lTy || !rTy) return;
+
+    using D = ::bucle::sem::NumericDomain;
+    const D lDom = ::bucle::sem::domainOf(lTy);
+    const D rDom = ::bucle::sem::domainOf(rTy);
+    // No complex operand: the ordinary integer/real power is unaffected.
+    if (lDom != D::Complex && rDom != D::Complex) return;
+
+    if (rDom == D::Complex) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            "'^' does not accept a 'complex' exponent: raising to a complex "
+            "power needs a branch-cut rule, which BUCHAR does not define yet");
+        return;
+    }
+    if (rDom != D::Integer) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            "'^' with a 'complex' base needs an integer exponent, got '"
+                + rTy->name + "'");
+    }
+}
+
+// ---------------------------------------------------------------------------
+// hook_buchar_operand_type_error  (BUCHAR/1-3C)
+//
+// SG1's backstop for the operator typing tables. A row that matches no operand
+// pair leaves the node typed error and says nothing, so the ill-typed
+// expression travels to lowering and surfaces as raw LLVM - `icmp slt
+// { double, double }` for `z < w`, `and double` for `1. and 2.`, an fcmp
+// between a double and a pointer for `1. < "x"`. Semantics owns semantic
+// errors, so the table miss is reported here, positioned on the operator.
+//
+// This runs last among the binary hooks, because the five that precede it are
+// allowed to repair a table miss: a quantity, a linalg collection, a string, a
+// record, and an enum operand pair all legitimately match no row and take their
+// type from their own hook. Only a node still typed error after all of them is
+// genuinely unhandled.
+//
+// Two suppressions keep it from talking over work already done. An operand that
+// is itself error was reported at its own site, and a cascade adds nothing; and
+// a hook that reported through its own fail lambda left the error type behind
+// on purpose, so a diagnostic already standing at this operator's location
+// means the node has an owner.
+// ---------------------------------------------------------------------------
+namespace {
+
+// Whether a diagnostic already stands at this node's source location. Location
+// rather than node identity, because location is what the reporting hooks
+// share: each positions its message on the operator node it was called for.
+bool buchar_already_diagnosed_at(const ::bucle::sem::Context& sem,
+                                 const ::bucle::ast::BaseASTNode* node) {
+    if (!node || !node->hasToken()) return false;
+    const auto& loc = node->getToken().loc;
+    for (const auto& d : sem.errors) {
+        if (d.loc.fileId == loc.fileId && d.loc.line == loc.line
+            && d.loc.column == loc.column && d.loc.unitId == loc.unitId)
+            return true;
+    }
+    return false;
+}
+
+// An operand whose own type disqualifies it as evidence: already reported at
+// its own site, or owned by the symbolic VM, whose terms are typed by the
+// symbolic passes rather than by these tables.
+bool buchar_operand_type_is_inconclusive(const ::bucle::sem::Type* t) {
+    if (!t) return true;
+    return t->kind == ::bucle::sem::TypeKind::Error
+        || t->kind == ::bucle::sem::TypeKind::SymbolicExpr
+        || t->kind == ::bucle::sem::TypeKind::Expression;
+}
+
+} // namespace
+
+void hook_buchar_operand_type_error(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const auto nit = s.sem.resolvedType.find(s.currentNode);
+    if (nit == s.sem.resolvedType.end() || !nit->second) return;
+    if (nit->second->kind != ::bucle::sem::TypeKind::Error) return;
+    if (buchar_already_diagnosed_at(s.sem, s.currentNode)) return;
+
+    // A UnaryOpASTNode carries OPERAND; a BinaryOpASTNode carries LHS and RHS.
+    const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
+    const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
+    s.currentNode->getField("OPERAND", lhsNode);
+    const bool unary = lhsNode != nullptr;
+    if (!unary) {
+        s.currentNode->getField("LHS", lhsNode);
+        s.currentNode->getField("RHS", rhsNode);
+    }
+    if (!lhsNode || (!unary && !rhsNode)) return;
+
+    const auto lit = s.sem.resolvedType.find(lhsNode);
+    const ::bucle::sem::Type* lTy =
+        (lit != s.sem.resolvedType.end()) ? lit->second : nullptr;
+    if (buchar_operand_type_is_inconclusive(lTy)) return;
+
+    std::string oper;
+    s.currentNode->getFieldStr("op", oper);
+
+    if (unary) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            "no unary operator '" + oper + "' for '" + lTy->name + "'");
+        return;
+    }
+
+    const auto rit = s.sem.resolvedType.find(rhsNode);
+    const ::bucle::sem::Type* rTy =
+        (rit != s.sem.resolvedType.end()) ? rit->second : nullptr;
+    if (buchar_operand_type_is_inconclusive(rTy)) return;
+
+    ::bucle::sem::helpers::addDiagnostic(
+        s.sem, s.currentNode,
+        "no operator '" + oper + "' between '" + lTy->name + "' and '"
+            + rTy->name + "'");
+}
+
 void hook_buchar_check_symbolic_op(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
 
@@ -8971,6 +9129,12 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_quantity_unary_op",
         &hook_buchar_quantity_unary_op);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_complex_binary_op",
+        &hook_buchar_complex_binary_op);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_operand_type_error",
+        &hook_buchar_operand_type_error);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_let_symbolic_decl",
         &hook_buchar_check_let_symbolic_decl);

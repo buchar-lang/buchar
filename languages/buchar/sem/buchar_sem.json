@@ -119,7 +119,8 @@
     },
     "valueBuiltins": {
       "pi": "Pi",
-      "e": "Euler"
+      "e": "Euler",
+      "I": "ImaginaryUnit"
     },
     "builtinReturnTypes": {
       "Print": "void",
@@ -159,6 +160,7 @@
       "Succ": "arg0",
       "Pi": "float",
       "Euler": "float",
+      "ImaginaryUnit": "complex",
       "Axpy": "void"
     },
     "integerTypes": [
@@ -2830,6 +2832,12 @@
               "args": {
                 "fn": "hook_buchar_quantity_unary_op"
               }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_operand_type_error"
+              }
             }
           ]
         },
@@ -2908,6 +2916,18 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_enum_binary_op"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_complex_binary_op"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_operand_type_error"
               }
             }
           ]

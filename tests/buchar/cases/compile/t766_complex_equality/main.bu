@@ -1,0 +1,12 @@
+# Equality is componentwise and AND-reduced; a widened operand compares too.
+let z: complex = complex(1., 2.);
+let w: complex = complex(1., 2.);
+let d: complex = complex(1., 3.);
+let r: complex = complex(5., 0.);
+print(z == w);
+print(z == d);
+print(z != d);
+print(z != w);
+print(r == 5.);
+print(r == 5);
+print(r != 4.);

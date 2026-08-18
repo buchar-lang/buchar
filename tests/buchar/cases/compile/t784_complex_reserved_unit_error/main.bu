@@ -1,0 +1,3 @@
+# I joins pi and e as a value builtin, and inherits their redeclaration rule.
+let I := 7;
+print(I);

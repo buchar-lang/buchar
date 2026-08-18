@@ -1,0 +1,13 @@
+# The value operand of an augmented assignment widens exactly as it does at a
+# declaration or an assignment.
+var acc: complex = complex(1., 2.);
+acc += 1;
+print(acc);
+acc += 0.5;
+print(acc);
+acc *= 2;
+print(acc);
+acc /= 2.;
+print(acc);
+acc -= 1;
+print(acc);

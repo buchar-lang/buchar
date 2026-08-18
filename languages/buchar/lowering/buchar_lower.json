@@ -123,6 +123,10 @@
       "kind": "expr"
     },
     {
+      "name": "buchar_lower_unary_op",
+      "kind": "expr"
+    },
+    {
       "name": "buchar_lower_identifier",
       "kind": "expr"
     },
@@ -206,7 +210,7 @@
       "mode": "expr",
       "steps": [
         {
-          "op": "emit_unary_op",
+          "op": "buchar_lower_unary_op",
           "args": {
             "operField": "op",
             "operandField": "OPERAND"

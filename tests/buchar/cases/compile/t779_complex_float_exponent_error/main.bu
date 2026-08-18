@@ -1,0 +1,5 @@
+# '^' matches 'scalar' and joins to complex, so a fractional exponent types as
+# plausible and needs an explicit rejection.
+let z: complex = complex(1., 2.);
+let b := z ^ 2.5;
+print(b);

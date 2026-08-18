@@ -537,6 +537,13 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
     return true;
   }
 
+  if (op == "buchar_lower_unary_op") {
+    os << I << BNS << "impl_buchar_lower_unary_op(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("operField",    "op"))      << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("operandField", "OPERAND")) << ");\n";
+    return true;
+  }
+
   if (op == "buchar_lower_aug_assign") {
     os << I << BNS << "impl_buchar_lower_aug_assign(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("opField",     "op"))     << ", "

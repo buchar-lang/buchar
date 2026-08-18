@@ -86,8 +86,8 @@ Codes in use:
 
 Codes in use:
 
-`0`, `1`, `1-1`, `1-2`, `1-3A`, `1-3B`, `1-4`, `1-4B follow-up`, `1-5`,
-`1-6`, `1-7`, `1-8`, `1-10`, `1-11`, `1-11R1`, `1-12`, `1-13`, `1-14`,
+`0`, `1`, `1-1`, `1-2`, `1-3A`, `1-3B`, `1-3C`, `1-4`, `1-4B follow-up`,
+`1-5`, `1-6`, `1-7`, `1-8`, `1-10`, `1-11`, `1-11R1`, `1-12`, `1-13`, `1-14`,
 `1-15`, `1-19`, `1a`, `1b`, `1c`, `1d`, `1e`, `2`, `2a`, `3-0`, `3-1`,
 `3-2A`, `3-2B`, `3-2C`, `3-2D`, `3-2E`, `3-2E1 follow-up`, `3-2F`, `3-2G`,
 `3-2H`, `3-2I`, `3-2J`, `3-2K`, `3-2L`, `3-2M`, `3-2N`, `3-2O`, `3-2P`,
@@ -115,6 +115,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `1-3C` | 2026-08-18 | pending | complex scalar algebra and `I` |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `5-28` | 2026-08-18 | `0cd3312a` | pass address-only aggregate rvalues as call arguments - Changed record and tuple value… |
 | `1-3B` | 2026-08-18 | `6f51f1b0` | `complex` type, construction, storage, and widening - Added user-visible `complex` as a… |

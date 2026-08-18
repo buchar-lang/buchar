@@ -173,6 +173,13 @@ bool buchar_stmt_dispatcher(
     return true;
   }
 
+  if (opName == "buchar_lower_unary_op") {
+    ops::impl_buchar_lower_unary_op(C, node,
+        args.value("operField",    "op"),
+        args.value("operandField", "OPERAND"));
+    return true;
+  }
+
   if (opName == "buchar_lower_aug_assign") {
     ops::impl_buchar_lower_aug_assign(C, node,
         args.value("opField",     "op"),

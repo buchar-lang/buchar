@@ -1,0 +1,11 @@
+# The four initializer forms the phase contract names.
+let z: complex = complex(1., 2.);
+let w := complex(3., -4.);
+let a: complex = 1. + 2. * I;
+let b := 3. - 4. * I;
+print(z);
+print(w);
+print(a);
+print(b);
+print(z == a);
+print(w == b);

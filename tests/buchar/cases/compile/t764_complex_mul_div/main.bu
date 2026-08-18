@@ -1,0 +1,12 @@
+# (a+bi)(c+di) = (ac-bd) + (ad+bc)i; division is Smith's algorithm.
+# w / w prints 1-0i, not 1+0i, and that is the honest IEEE answer rather
+# than a defect: the imaginary numerator cancels to a negative zero, which
+# %+g reports with its sign exactly as it does for a float. Special-casing
+# zero to hide it would be the actual error.
+let z: complex = complex(1., 2.);
+let w: complex = complex(3., -4.);
+print(z * w);
+print(w * z);
+print(z / w);
+print(w / w);
+print(z / complex(2., 0.));

@@ -371,6 +371,67 @@ let c: complex = complex(1, 2.);   # 1+2i
 let d: complex = complex(1.);      # error: 'complex' expects 2 arguments (real, imaginary), got 1
 ```
 
+`I` is the imaginary unit, a predefined constant beside `pi` and `e`. Names are
+case-sensitive, so the lowercase `i` stays free as an ordinary identifier.
+
+```buchar
+print(I);                  # 0+1i
+let a: complex = 1. + 2. * I;
+let b := 3. - 4. * I;
+print(a);                  # 1+2i
+print(b);                  # 3-4i
+for i in range(3):
+  print(i);                # 0, then 1, then 2
+::
+```
+
+`+`, `-`, `*`, and `/` work on complex values, and mixing a complex with an
+`int` or a `float` widens the other operand.
+
+```buchar
+let z: complex = complex(1., 2.);
+let w: complex = complex(3., -4.);
+print(z + w);              # 4-2i
+print(z - w);              # -2+6i
+print(z * w);              # 11+2i
+print(z / w);              # -0.2+0.4i
+print(-z);                 # -1-2i
+print(z + 1);              # 2+2i
+print(2 * z);              # 2+4i
+```
+
+`==` and `!=` compare both components. Ordering operators are not defined for
+complex values, because the complex numbers are not ordered.
+
+```buchar
+print(z == complex(1., 2.));   # true
+print(z != w);                 # true
+let bad := z < w;              # error: no operator '<' between 'complex' and 'complex'
+```
+
+`z ^ n` raises a complex value to an integer power, including a negative one.
+A fractional or complex exponent is an error.
+
+```buchar
+print(z ^ 2);              # -3+4i
+print(z ^ 0);              # 1+0i
+print(z ^ -1);             # 0.2-0.4i
+print(I ^ 2);              # -1+0i
+let bad := z ^ 2.5;        # error: '^' with a 'complex' base needs an integer exponent, got 'float'
+```
+
+The augmented assignments `+=`, `-=`, `*=`, and `/=` follow the same rules.
+
+```buchar
+var acc: complex = complex(1., 2.);
+acc += complex(3., -4.);
+print(acc);                # 4-2i
+acc *= 2;
+print(acc);                # 8-4i
+```
+
+`//` and `%` are not defined for complex values.
+
 ### Integer widths
 
 A narrow integer name is a promise about storage: `int8` occupies one byte,

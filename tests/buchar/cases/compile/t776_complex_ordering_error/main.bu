@@ -1,0 +1,5 @@
+# Ordering is spelled 'numeric', which is deliberately integer-or-real, so a
+# complex operand rejects by failing to match a row rather than by new code.
+let z: complex = complex(1., 2.);
+let b := z < z;
+print(b);

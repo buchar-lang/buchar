@@ -1,0 +1,8 @@
+# The INT64_MIN exponent needs no special arm: the magnitude is computed as
+# 0 - n, which wraps to INT64_MIN and is read as the unsigned 2^63 the loop
+# wants. A signed negation here would have been undefined behaviour.
+let one: complex = complex(1., 0.);
+let nmin: int = -9223372036854775807 - 1;
+print(one ^ nmin);
+print(one ^ (nmin + 1));
+print(one ^ 9223372036854775807);

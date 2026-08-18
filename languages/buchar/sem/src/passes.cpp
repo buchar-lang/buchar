@@ -629,6 +629,7 @@ static bool buchar_resolve_types_process(
       ::bucle::sem::ops::impl_sem_apply_unary_operator_typing(_s, "op", "OPERAND", "unaryOperatorTyping");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
       hook_buchar_quantity_unary_op(_s);
+      hook_buchar_operand_type_error(_s);
   }
   // rule: binary_operator_type
   if (nmatch(node, "BinaryOpASTNode")) {
@@ -639,6 +640,8 @@ static bool buchar_resolve_types_process(
       hook_buchar_string_binary_op(_s);
       hook_buchar_record_binary_op(_s);
       hook_buchar_enum_binary_op(_s);
+      hook_buchar_complex_binary_op(_s);
+      hook_buchar_operand_type_error(_s);
   }
   // rule: call_type
   if (nmatch(node, "CallASTNode")) {

@@ -1,0 +1,4 @@
+# A complex exponent needs a branch-cut rule, which the campaign defers.
+let z: complex = complex(1., 2.);
+let b := 2 ^ z;
+print(b);

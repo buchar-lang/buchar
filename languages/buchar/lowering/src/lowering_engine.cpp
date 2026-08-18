@@ -401,7 +401,7 @@ public:
   }
 
   void exec_UnaryOpASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_emit_unary_op(C_, node, "op", "OPERAND");
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_unary_op(C_, node, "op", "OPERAND");
   }
 
 private:
