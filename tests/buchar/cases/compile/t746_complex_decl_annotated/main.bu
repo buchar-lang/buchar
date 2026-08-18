@@ -1,0 +1,4 @@
+let z: complex = complex(1., 2.);
+let n: complex = complex(0.5, -0.25);
+print(z);
+print(n);

@@ -1,0 +1,125 @@
+-- SEM --
+language: buchar
+types:
+  t0: kind=Error name=error
+  t1: kind=Void name=void
+  t2: kind=Boolean name=bool
+  t3: kind=Error name=tuple
+  t4: kind=Integer name=int
+  t5: kind=Integer name=int8 width=8
+  t6: kind=Integer name=int16 width=16
+  t7: kind=Integer name=int32 width=32
+  t8: kind=Integer name=int64
+  t9: kind=Longword name=uint8 width=8
+  t10: kind=Longword name=uint16 width=16
+  t11: kind=Longword name=uint32 width=32
+  t12: kind=Longword name=uint64
+  t13: kind=Real name=float
+  t14: kind=Complex name=complex
+  t15: kind=String name=string
+scopes:
+  s0: kind=Global parent=- owner=n0
+    name complex -> y2
+    name n -> y1
+    name print -> y3
+    name z -> y0
+symbols:
+  y0: kind=Variable name=z scope=s0 decl=n3 type=t14 mutable=false external=false
+  y1: kind=Variable name=n scope=s0 decl=n13 type=t14 mutable=false external=false
+  y2: kind=Builtin name=complex scope=s0 decl=- type=- mutable=false external=false
+  y3: kind=Builtin name=print scope=s0 decl=- type=- mutable=false external=false
+facts:
+  owningScope:
+    n0 buchar::ProgramASTNode -> s0
+    n1 buchar::SequenceItemASTNode -> s0
+    n2 buchar::LetValueDeclASTNode -> s0
+    n3 buchar::IdentifierASTNode -> s0
+    n4 buchar::PrimitiveTypeASTNode -> s0
+    n5 buchar::CallASTNode -> s0
+    n6 buchar::IdentifierASTNode -> s0
+    n7 buchar::ArgItemASTNode -> s0
+    n8 buchar::NumberLiteralASTNode -> s0
+    n9 buchar::ArgItemASTNode -> s0
+    n10 buchar::NumberLiteralASTNode -> s0
+    n11 buchar::SequenceItemASTNode -> s0
+    n12 buchar::LetValueDeclASTNode -> s0
+    n13 buchar::IdentifierASTNode -> s0
+    n14 buchar::PrimitiveTypeASTNode -> s0
+    n15 buchar::CallASTNode -> s0
+    n16 buchar::IdentifierASTNode -> s0
+    n17 buchar::ArgItemASTNode -> s0
+    n18 buchar::NumberLiteralASTNode -> s0
+    n19 buchar::ArgItemASTNode -> s0
+    n20 buchar::UnaryOpASTNode -> s0
+    n21 buchar::NumberLiteralASTNode -> s0
+    n22 buchar::SequenceItemASTNode -> s0
+    n23 buchar::CallASTNode -> s0
+    n24 buchar::IdentifierASTNode -> s0
+    n25 buchar::ArgItemASTNode -> s0
+    n26 buchar::IdentifierASTNode -> s0
+    n27 buchar::SequenceItemASTNode -> s0
+    n28 buchar::CallASTNode -> s0
+    n29 buchar::IdentifierASTNode -> s0
+    n30 buchar::ArgItemASTNode -> s0
+    n31 buchar::IdentifierASTNode -> s0
+  resolvedSymbol:
+    n3 buchar::IdentifierASTNode -> y0
+    n6 buchar::IdentifierASTNode -> y2
+    n13 buchar::IdentifierASTNode -> y1
+    n16 buchar::IdentifierASTNode -> y2
+    n24 buchar::IdentifierASTNode -> y3
+    n26 buchar::IdentifierASTNode -> y0
+    n29 buchar::IdentifierASTNode -> y3
+    n31 buchar::IdentifierASTNode -> y1
+  resolvedType:
+    n2 buchar::LetValueDeclASTNode -> t14
+    n3 buchar::IdentifierASTNode -> t14
+    n4 buchar::PrimitiveTypeASTNode -> t14
+    n5 buchar::CallASTNode -> t14
+    n6 buchar::IdentifierASTNode -> t0
+    n8 buchar::NumberLiteralASTNode -> t13
+    n10 buchar::NumberLiteralASTNode -> t13
+    n12 buchar::LetValueDeclASTNode -> t14
+    n13 buchar::IdentifierASTNode -> t14
+    n14 buchar::PrimitiveTypeASTNode -> t14
+    n15 buchar::CallASTNode -> t14
+    n16 buchar::IdentifierASTNode -> t0
+    n18 buchar::NumberLiteralASTNode -> t13
+    n20 buchar::UnaryOpASTNode -> t13
+    n21 buchar::NumberLiteralASTNode -> t13
+    n23 buchar::CallASTNode -> t1
+    n24 buchar::IdentifierASTNode -> t0
+    n26 buchar::IdentifierASTNode -> t14
+    n28 buchar::CallASTNode -> t1
+    n29 buchar::IdentifierASTNode -> t0
+    n31 buchar::IdentifierASTNode -> t14
+  valueCategory:
+    n3 buchar::IdentifierASTNode -> LValue
+    n4 buchar::PrimitiveTypeASTNode -> RValue
+    n5 buchar::CallASTNode -> RValue
+    n6 buchar::IdentifierASTNode -> RValue
+    n8 buchar::NumberLiteralASTNode -> RValue
+    n10 buchar::NumberLiteralASTNode -> RValue
+    n13 buchar::IdentifierASTNode -> LValue
+    n14 buchar::PrimitiveTypeASTNode -> RValue
+    n15 buchar::CallASTNode -> RValue
+    n16 buchar::IdentifierASTNode -> RValue
+    n18 buchar::NumberLiteralASTNode -> RValue
+    n20 buchar::UnaryOpASTNode -> RValue
+    n21 buchar::NumberLiteralASTNode -> RValue
+    n23 buchar::CallASTNode -> RValue
+    n24 buchar::IdentifierASTNode -> RValue
+    n26 buchar::IdentifierASTNode -> RValue
+    n28 buchar::CallASTNode -> RValue
+    n29 buchar::IdentifierASTNode -> RValue
+    n31 buchar::IdentifierASTNode -> RValue
+  constValue:
+    n8 buchar::NumberLiteralASTNode -> Real(1.000000)
+    n10 buchar::NumberLiteralASTNode -> Real(2.000000)
+    n18 buchar::NumberLiteralASTNode -> Real(0.500000)
+    n21 buchar::NumberLiteralASTNode -> Real(0.250000)
+  resolvedCall:
+    n5 buchar::CallASTNode -> builtin=Unknown callee=y2 runtimeIntrinsic=false
+    n15 buchar::CallASTNode -> builtin=Unknown callee=y2 runtimeIntrinsic=false
+    n23 buchar::CallASTNode -> builtin=Unknown callee=y3 runtimeIntrinsic=false
+    n28 buchar::CallASTNode -> builtin=Unknown callee=y3 runtimeIntrinsic=false

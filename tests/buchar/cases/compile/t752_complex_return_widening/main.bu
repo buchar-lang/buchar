@@ -1,0 +1,13 @@
+def from_complex() -> complex:
+  return complex(1., 2.);
+::
+def from_int() -> complex:
+  return 3;
+::
+def from_real() -> complex:
+  return 4.5;
+::
+
+print(from_complex());
+print(from_int());
+print(from_real());

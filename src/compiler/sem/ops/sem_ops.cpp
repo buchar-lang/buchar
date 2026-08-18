@@ -9,6 +9,7 @@
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/sem/helpers.hpp>
 #include <bucle/compiler/sem/names.hpp>
+#include <bucle/compiler/sem/numeric_domain.hpp>
 
 #include <cmath>
 #include <iostream>
@@ -540,6 +541,7 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::CastFloat: kindName = "CastFloat"; break;
     case BuiltinKind::CastStr:   kindName = "CastStr";   break;
     case BuiltinKind::CastBool:  kindName = "CastBool";  break;
+    case BuiltinKind::MakeComplex: kindName = "MakeComplex"; break;
     case BuiltinKind::Floor:     kindName = "Floor";     break;
     case BuiltinKind::Ceil:      kindName = "Ceil";      break;
     case BuiltinKind::Pi:        kindName = "Pi";        break;
@@ -1077,11 +1079,18 @@ void impl_sem_validate_call_arguments(SemOpState& s,
           const auto isNum = [](TypeKind k) {
             return k == TypeKind::Integer || k == TypeKind::Real
                 || k == TypeKind::Longword || k == TypeKind::Byte
-                || k == TypeKind::Shortint || k == TypeKind::Word;
+                || k == TypeKind::Shortint || k == TypeKind::Word
+                || k == TypeKind::Complex;
           };
+          // BUCHAR/1-3B: the direction is the lattice's question, not a pair of
+          // Real comparisons. The kind allowlist above still gates which types
+          // participate — `domainOf` also classifies quantities, chars and enums,
+          // whose parameter rules belong to their own checks — while the lattice
+          // decides which way the widening runs. For Integer and Real this is
+          // exactly the rule it replaces; it additionally admits int and real
+          // arguments to a complex parameter and refuses the reverse.
           if (isNum(expectedType->kind) && isNum(argType->kind) &&
-              (expectedType->kind == TypeKind::Real ||
-               argType->kind != TypeKind::Real))
+              domainWidensTo(domainOf(argType), domainOf(expectedType)))
             compatible = true;
         }
         if (expectedType->kind == TypeKind::Function ||

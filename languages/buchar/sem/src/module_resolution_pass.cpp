@@ -541,6 +541,10 @@ bool is_global_storable(const ::bucle::sem::Type* t) {
     case K::Integer: case K::Real: case K::Boolean: case K::Char:
     case K::Byte: case K::Shortint: case K::Word: case K::Longword:
     case K::Enum: case K::String: case K::FixedString:
+    // BUCHAR/1-3B: complex stores as an inline { f64, f64 } scalar — class 0 in
+    // `storage_class`, the lowering-side twin of this allowlist. Both must name
+    // it or a `complex` module global is refused by whichever was missed.
+    case K::Complex:
       return true;
     // 5-11b Stage 1b-1 / 5-11c G3: ARC-owning heap-pointer collections cross as
     // globals (module constructs in _init, arc_release in _final; importer

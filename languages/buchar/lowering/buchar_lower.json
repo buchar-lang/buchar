@@ -302,7 +302,8 @@
               "Floor": "floor",
               "Ceil": "ceil",
               "PrintQuantity": "buchar_print_quantity",
-              "PrintQuantityNoEol": "buchar_print_quantity_noeol"
+              "PrintQuantityNoEol": "buchar_print_quantity_noeol",
+              "PrintComplexNoEol": "buchar_print_complex_noeol"
             },
             "pureFns": [
               "sin", "cos", "tan", "asin", "acos", "atan",

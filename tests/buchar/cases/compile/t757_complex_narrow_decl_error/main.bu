@@ -1,0 +1,3 @@
+let z: complex = complex(1., 2.);
+let bad: float = z;
+print(bad);

@@ -610,6 +610,12 @@
             PUSH RA
         }
     ,
+    'complex' : {
+            CREATE RA IdentifierASTNode;
+            SETA name 'complex';
+            PUSH RA
+        }
+    ,
     'str' : {
             CREATE RA IdentifierASTNode;
             SETA name 'str';

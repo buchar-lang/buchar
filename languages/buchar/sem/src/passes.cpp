@@ -651,6 +651,7 @@ static bool buchar_resolve_types_process(
       hook_buchar_resolve_record_construct(_s);
       hook_buchar_math_fn_dimensionless_check(_s);
       hook_buchar_validate_enum_builtin(_s);
+      hook_buchar_validate_complex_builtin(_s);
   }
   // rule: dim_name_type
   if (nmatch(node, "DimNameASTNode")) {

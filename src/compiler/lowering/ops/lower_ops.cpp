@@ -112,6 +112,13 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
   switch (ty->kind) {
     case ::bucle::sem::TypeKind::Boolean: return C.B.typeI1();
     case ::bucle::sem::TypeKind::Real:    return C.B.typeF64();
+    // BUCHAR/1-3B: the inline { real, imaginary } binary64 pair. This must stay
+    // byte-identical to the BUCHAR `sem_to_bir` Complex arm in
+    // languages/buchar/lowering/src/lower_ops.cpp — the two mappings size and
+    // write the same storage, and a divergence corrupts aggregate copies
+    // silently rather than failing anything.
+    case ::bucle::sem::TypeKind::Complex:
+      return C.B.typeStruct("complex", {C.B.typeF64(), C.B.typeF64()});
     case ::bucle::sem::TypeKind::String:  return C.B.typePtr(C.B.typeI8());
     case ::bucle::sem::TypeKind::FixedString:
       return C.B.typeFixedString(ty->fixedStringCapacity);
@@ -603,6 +610,15 @@ static std::vector<ValueId> collect_call_args(
           callArgs.push_back(C.B.sitofp(vit->second));
           continue;
         }
+        // BUCHAR/1-3B: the same argument position, one domain further up the
+        // lattice. A call argument is an SSA operand with no store behind it,
+        // so nothing downstream would repair it.
+        if (paramTy && argTy &&
+            paramTy->kind == ::bucle::sem::TypeKind::Complex) {
+          callArgs.push_back(
+              impl_widen_to_complex(C, paramTy, argTy, vit->second));
+          continue;
+        }
         callArgs.push_back(vit->second);
       }
     }
@@ -925,6 +941,29 @@ ValueId impl_load_scalar(LoweringContext& C,
   // unsigned narrow type zero-extends, a signed one sign-extends.
   return C.B.widen_int(C.B.load_ty(narrowTy, address),
                        ::bucle::sem::helpers::isUnsignedIntKind(semTy->kind));
+}
+
+ValueId impl_widen_to_complex(LoweringContext& C,
+                              const ::bucle::sem::Type* dstTy,
+                              const ::bucle::sem::Type* srcTy,
+                              ValueId value) {
+  if (value == kNoValue) return value;
+  if (!dstTy || dstTy->kind != ::bucle::sem::TypeKind::Complex) return value;
+  if (!srcTy || srcTy->kind == ::bucle::sem::TypeKind::Complex) return value;
+  const auto srcDomain = ::bucle::sem::domainOf(srcTy);
+  if (srcDomain != ::bucle::sem::NumericDomain::Integer &&
+      srcDomain != ::bucle::sem::NumericDomain::Real)
+    return value;
+  if (srcDomain == ::bucle::sem::NumericDomain::Integer)
+    value = C.B.sitofp(value);
+  Type* f64Ty  = C.B.typeF64();
+  Type* cplxTy = bir_type(C, dstTy);
+  // BIR builds aggregates through memory: no `insertvalue`, so the pair is
+  // assembled in a temporary and loaded back as one value.
+  ValueId tmp = C.B.alloca_ty(cplxTy);
+  C.B.store_ty(f64Ty, C.B.gep_struct(cplxTy, tmp, 0), value);
+  C.B.store_ty(f64Ty, C.B.gep_struct(cplxTy, tmp, 1), C.B.const_f64(0.0));
+  return C.B.load_ty(cplxTy, tmp);
 }
 
 void impl_store_scalar(LoweringContext& C,
@@ -2154,6 +2193,7 @@ static void emit_std_function(LoweringContext& C,
           const bool isStr_i  = ty_i && ty_i->kind == ::bucle::sem::TypeKind::String;
           const bool isFixed_i = ty_i && ty_i->kind == ::bucle::sem::TypeKind::FixedString;
           const bool isQty_i  = ty_i && ty_i->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
+          const bool isComplex_i = ty_i && ty_i->kind == ::bucle::sem::TypeKind::Complex;
           if (isQty_i && v_i != kNoValue) {
             // Print quantity with unit using noeol variant — PrintNewline follows.
             const std::string qfn = getFn("PrintQuantityNoEol");
@@ -2185,6 +2225,29 @@ static void emit_std_function(LoweringContext& C,
               ValueId unitStr = C.B.const_cstr(unitName);
               Function* qf = ensure_pure_fn(qfn, C.B.typeVoid(), {C.B.typeF64(), strPtrTy});
               (void)C.B.call_v(*qf, {v_i, unitStr}, C.B.typeVoid());
+            }
+            continue;
+          }
+          // BUCHAR/1-3B: a complex prints through a two-component helper whose
+          // name the language supplies (Tier B) — core knows the shape of the
+          // call, never the format of the output. The components are handed
+          // over as two plain f64s rather than as the struct: this crosses a C
+          // ABI boundary, where by-value aggregate passing is exactly the
+          // fragile part, and the phase makes no C ABI promise about the pair.
+          // BIR has no `extractvalue`, so the value round-trips through a
+          // temporary — the same memory-oriented idiom construction uses.
+          if (isComplex_i && v_i != kNoValue) {
+            const std::string cfn = getFn("PrintComplexNoEol");
+            if (!cfn.empty()) {
+              ::bucle::bir::Type* f64Ty  = C.B.typeF64();
+              ::bucle::bir::Type* cplxTy = bir_type(C, ty_i);
+              ValueId tmp = C.B.alloca_ty(cplxTy);
+              C.B.store_ty(cplxTy, tmp, v_i);
+              ValueId reV = C.B.load_ty(f64Ty, C.B.gep_struct(cplxTy, tmp, 0));
+              ValueId imV = C.B.load_ty(f64Ty, C.B.gep_struct(cplxTy, tmp, 1));
+              Function* cf =
+                  ensure_pure_fn(cfn, C.B.typeVoid(), {f64Ty, f64Ty});
+              (void)C.B.call_v(*cf, {reV, imV}, C.B.typeVoid());
             }
             continue;
           }
@@ -3830,6 +3893,10 @@ void impl_lower_assign(LoweringContext& C,
     }
     return;
   }
+  // BUCHAR/1-3B: `z = 1.;` into a complex target widens here — the last point
+  // before the value becomes a store, and the one the BIR-to-LLVM coercion
+  // cannot repair because its slot type is an aggregate.
+  rhsV = impl_widen_to_complex(C, storeSemTy, resolved_type(C, rhsNode), rhsV);
   impl_store_scalar(C, storeSemTy, bir_type(C, storeSemTy), addrV, rhsV);
 }
 

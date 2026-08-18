@@ -86,34 +86,35 @@ Codes in use:
 
 Codes in use:
 
-`0`, `1`, `1-1`, `1-2`, `1-3A`, `1-4`, `1-4B follow-up`, `1-5`, `1-6`, `1-7`,
-`1-8`, `1-10`, `1-11`, `1-11R1`, `1-12`, `1-13`, `1-14`, `1-15`, `1a`, `1b`,
-`1c`, `1d`, `1e`, `2`, `2a`, `3-0`, `3-1`, `3-2A`, `3-2B`, `3-2C`, `3-2D`,
-`3-2E`, `3-2E1 follow-up`, `3-2F`, `3-2G`, `3-2H`, `3-2I`, `3-2J`, `3-2K`,
-`3-2L`, `3-2M`, `3-2N`, `3-2O`, `3-2P`, `3-2R`, `3-2S`, `3-2T`, `3-2U`,
-`3-2V(a)`, `3-2V(c)`, `3-2W`, `3-2X`, `3-2Z`, `3-2Z1`, `3-3`, `3-4`, `3-6`,
-`3-6A`, `3-6B`, `3-7`, `3-8`, `3-9`, `5-1`, `5-1b`, `5-2`, `5-3a`, `5-3b`,
-`5-4`, `5-5`, `5-6`, `5-7`, `5-7B`, `5-8`, `5-8a`, `5-8b`, `5-11a`,
-`5-11b-S0-1a`, `5-11b-S1b1`, `5-11b-S2`, `5-11b-S3`, `5-11b-S4`,
-`5-11c G1+G1b`, `5-11c G7+G3`, `5-11c-G1a`, `5-11D`, `5-11E`, `5-12`,
-`5-12/STATARRAYCALLFIX`, `5-12B`, `5-12B/ARC-RESIDUALS`, `5-12B/Slice-B`,
-`5-12B/Slice-C`, `5-14`, `5-15`, `5-16`, `5-17A`, `5-17B`, `5-17C`, `5-18`,
-`5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`, `5-22/E`, `5-22/F`,
-`5-23`, `5-24`, `5-25`, `5-26`, `7-1`, `DIM1 + DIM2`, `DIM4`, `DIM5-7`,
-`DYNARRAYVALUEINIT-B2`, `DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-A1+2`,
-`DYNARRAYVALUEINIT-B3b-A3`, `DYNARRAYVALUEINIT-B3b-C`,
-`DYNARRAYVALUEINIT-B3b-DGM`, `DYNARRAYVALUEINIT-B5`, `FS-5`, `PU-G1`,
-`RET-2`, `RET-3`, `RET-3b`, `SEX-1`, `SEX-3`, `SEX-4`, `SEX-5`, `AGGFIX`,
-`AGGREGATEVALUECOPY`, `ARRAYDIMCONST`, `BUBAS`, `CORE`, `CORE+`, `DECL`,
-`DIM`, `DOCS`, `DYNARRAYVALUEINIT-A`, `FMT-COMMAND`, `GRAMMAR`,
-`LISTCONSISTENCYFIX+AGGREGATEVALUECOPY`, `LISTLITERALINIT`, `LOWER`, `MATCH`,
-`MB`, `PASCALLI`, `PU-B`, `PU-C`, `PU-D`, `PU-E`, `PU-F`, `PU-G`,
-`PU-H + BUCLE/AST`, `PU-I`, `PU/A`, `SEM`, `STDLIB+DOCS`, `SV-FUNCTYPE`,
-`SV-RESERVED`, `SV-UNRESOLVED`, `SYN-IFELSE`, `TESTS`, `TUPLEFIX`,
-`TUPLELITERALTYPING`, `UNDECLUNKNIDENTFIX`
+`0`, `1`, `1-1`, `1-2`, `1-3A`, `1-3B`, `1-4`, `1-4B follow-up`, `1-5`,
+`1-6`, `1-7`, `1-8`, `1-10`, `1-11`, `1-11R1`, `1-12`, `1-13`, `1-14`,
+`1-15`, `1a`, `1b`, `1c`, `1d`, `1e`, `2`, `2a`, `3-0`, `3-1`, `3-2A`,
+`3-2B`, `3-2C`, `3-2D`, `3-2E`, `3-2E1 follow-up`, `3-2F`, `3-2G`, `3-2H`,
+`3-2I`, `3-2J`, `3-2K`, `3-2L`, `3-2M`, `3-2N`, `3-2O`, `3-2P`, `3-2R`,
+`3-2S`, `3-2T`, `3-2U`, `3-2V(a)`, `3-2V(c)`, `3-2W`, `3-2X`, `3-2Z`,
+`3-2Z1`, `3-3`, `3-4`, `3-6`, `3-6A`, `3-6B`, `3-7`, `3-8`, `3-9`, `5-1`,
+`5-1b`, `5-2`, `5-3a`, `5-3b`, `5-4`, `5-5`, `5-6`, `5-7`, `5-7B`, `5-8`,
+`5-8a`, `5-8b`, `5-11a`, `5-11b-S0-1a`, `5-11b-S1b1`, `5-11b-S2`, `5-11b-S3`,
+`5-11b-S4`, `5-11c G1+G1b`, `5-11c G7+G3`, `5-11c-G1a`, `5-11D`, `5-11E`,
+`5-12`, `5-12/STATARRAYCALLFIX`, `5-12B`, `5-12B/ARC-RESIDUALS`,
+`5-12B/Slice-B`, `5-12B/Slice-C`, `5-14`, `5-15`, `5-16`, `5-17A`, `5-17B`,
+`5-17C`, `5-18`, `5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`,
+`5-22/E`, `5-22/F`, `5-23`, `5-24`, `5-25`, `5-26`, `7-1`, `DIM1 + DIM2`,
+`DIM4`, `DIM5-7`, `DYNARRAYVALUEINIT-B2`, `DYNARRAYVALUEINIT-B3`,
+`DYNARRAYVALUEINIT-B3b-A1+2`, `DYNARRAYVALUEINIT-B3b-A3`,
+`DYNARRAYVALUEINIT-B3b-C`, `DYNARRAYVALUEINIT-B3b-DGM`,
+`DYNARRAYVALUEINIT-B5`, `FS-5`, `PU-G1`, `RET-2`, `RET-3`, `RET-3b`, `SEX-1`,
+`SEX-3`, `SEX-4`, `SEX-5`, `AGGFIX`, `AGGREGATEVALUECOPY`, `ARRAYDIMCONST`,
+`BUBAS`, `CORE`, `CORE+`, `DECL`, `DIM`, `DOCS`, `DYNARRAYVALUEINIT-A`,
+`FMT-COMMAND`, `GRAMMAR`, `LISTCONSISTENCYFIX+AGGREGATEVALUECOPY`,
+`LISTLITERALINIT`, `LOWER`, `MATCH`, `MB`, `PASCALLI`, `PU-B`, `PU-C`,
+`PU-D`, `PU-E`, `PU-F`, `PU-G`, `PU-H + BUCLE/AST`, `PU-I`, `PU/A`, `SEM`,
+`STDLIB+DOCS`, `SV-FUNCTYPE`, `SV-RESERVED`, `SV-UNRESOLVED`, `SYN-IFELSE`,
+`TESTS`, `TUPLEFIX`, `TUPLELITERALTYPING`, `UNDECLUNKNIDENTFIX`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `1-3B` | 2026-08-18 | pending | the `complex` type, its construction, and scalar storage |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `1-3A` | 2026-08-18 | `b8bfeed0` | explicit numeric-domain lattice - Added the shared `NumericDomain { None, Integer, Real… |
 | `1-15` | 2026-08-18 | `af9a66dd` | sparse stored-entry iteration - Added `for value at row, col in sparsematrix`, iteratin… |
@@ -419,7 +420,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-18 | `fc34e73f` | record BUCHAR/1-15 commit hash, regenerate index |
+| `—` | 2026-08-18 | `62fcbbab` | record BUCHAR/1-3A commit hash, regenerate index |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |
 | `UPDATE-12` | 2026-08-06 | `5130ad2c` | documentation contracts for AI guides and work tracking - Add the language AI guide aut… |

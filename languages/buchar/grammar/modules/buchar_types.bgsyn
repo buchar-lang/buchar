@@ -451,6 +451,12 @@
             PUSH RA
         }
     ,
+    'complex' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'complex';
+            PUSH RA
+        }
+    ,
     'string' <string_capacity_opt>
     ,
     // tuple[T1, T2, ...] — heterogeneous product type

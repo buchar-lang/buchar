@@ -12,6 +12,7 @@
 #include <bucle/compiler/sem/context.hpp>
 #include <bucle/compiler/sem/helpers.hpp>
 #include <bucle/compiler/sem/hook_registry.hpp>
+#include <bucle/compiler/sem/numeric_domain.hpp>
 #include <bucle/compiler/sem/ops/sem_ops.hpp>
 #include <bucle/compiler/sem/package.hpp>
 #include <bucle/compiler/sem/symbol.hpp>
@@ -1855,20 +1856,34 @@ static bool buchar_type_is_numeric(const ::bucle::sem::Type* t) {
     if (!t) return false;
     using K = ::bucle::sem::TypeKind;
     return t->kind == K::Integer || t->kind == K::Real || t->kind == K::Longword
-        || t->kind == K::Byte || t->kind == K::Shortint || t->kind == K::Word;
+        || t->kind == K::Byte || t->kind == K::Shortint || t->kind == K::Word
+        || t->kind == K::Complex;
 }
 
+// BUCHAR/1-3B extends the rule up one domain without changing its shape. The
+// cross-domain question is now asked of the 1-3A lattice rather than spelled
+// as a pair of `Real` tests, so `int -> float -> complex` widens and every
+// reverse direction is refused in one place instead of three. Widths remain a
+// within-Integer question: the lattice orders domains, not storage sizes.
+//
+// PhysicalQuantity classifies as Real in `domainOf`, but it is not numeric by
+// `buchar_type_is_numeric` and so never reaches here — its dimensional rule is
+// owned by the quantity hooks and stays there.
 static bool buchar_numeric_assignable(const ::bucle::sem::Type* from,
                                       const ::bucle::sem::Type* to) {
-    using K = ::bucle::sem::TypeKind;
     if (!buchar_type_is_numeric(from) || !buchar_type_is_numeric(to))
         return false;
-    if (to->kind == K::Real) return true;    // int -> float, float -> float
-    if (from->kind == K::Real) return false; // float -> int needs int(...)
-    // Integer to integer: widening only. Equal widths are assignable in either
-    // direction regardless of signedness — reading a `uint64` into an `int64`
-    // reinterprets rather than truncates, and tightening that is a separate
-    // question from the storage width this phase settles.
+    const auto fromDomain = ::bucle::sem::domainOf(from);
+    const auto toDomain   = ::bucle::sem::domainOf(to);
+    if (fromDomain != toDomain)
+        return ::bucle::sem::domainWidensTo(fromDomain, toDomain);
+    // Same domain. Real and Complex carry no width axis, so they are always
+    // assignable to themselves; Integer keeps the 1-13 storage-width rule.
+    // Equal widths are assignable in either direction regardless of signedness
+    // — reading a `uint64` into an `int64` reinterprets rather than truncates,
+    // and tightening that is a separate question from the storage width 1-13
+    // settled.
+    if (fromDomain != ::bucle::sem::NumericDomain::Integer) return true;
     return from->intWidth <= to->intWidth;
 }
 
@@ -7961,6 +7976,67 @@ void hook_buchar_validate_enum_builtin(::bucle::sem::SemOpState& s) {
     s.sem.resolvedType[s.currentNode] = errorType;
 }
 
+// BUCHAR/1-3B: `complex(re, im)` is a two-argument constructor whose arguments
+// each widen to float. The generic builtin table supplies the result type and
+// Tier-C lowering builds the pair; this hook owns the argument contract, so a
+// mis-written constructor is a located semantic error rather than a malformed
+// value reaching LLVM (SG1).
+//
+// The widening test is the language's own numeric rule, not a kind comparison:
+// that is what lets `complex(1, 2)`, `complex(1., 2)`, and the narrow integer
+// spellings through while refusing a string, a bool, or a collection — and it
+// refuses a complex argument too, because `complex(z, 0.)` would be a
+// narrowing that the reverse-direction rule already forbids everywhere else.
+void hook_buchar_validate_complex_builtin(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const auto callIt = s.sem.resolvedCall.find(s.currentNode);
+    if (callIt == s.sem.resolvedCall.end()) return;
+    if (callIt->second.builtin != ::bucle::sem::BuiltinKind::MakeComplex) return;
+
+    std::vector<const ::bucle::ast::BaseASTNode*> values;
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    const ::bucle::ast::BaseASTNode* argument = nullptr;
+    s.currentNode->getField("ARGS", argument);
+    while (argument && seen.insert(argument).second) {
+        const ::bucle::ast::BaseASTNode* value = nullptr;
+        argument->getField("VALUE", value);
+        if (value) values.push_back(value);
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        argument->getField("NEXT", next);
+        argument = next;
+    }
+
+    const auto* errorType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+    if (values.size() != 2) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            "'complex' expects 2 arguments (real, imaginary), got "
+                + std::to_string(values.size()));
+        s.sem.resolvedType[s.currentNode] = errorType;
+        return;
+    }
+
+    const auto* floatType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "float");
+    static const char* const position[2] = {"real", "imaginary"};
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        const auto typeIt = s.sem.resolvedType.find(values[i]);
+        const ::bucle::sem::Type* argumentType =
+            typeIt != s.sem.resolvedType.end() ? typeIt->second : nullptr;
+        if (!argumentType || argumentType->kind == ::bucle::sem::TypeKind::Error) {
+            s.sem.resolvedType[s.currentNode] = errorType;
+            return;
+        }
+        if (buchar_numeric_assignable(argumentType, floatType)) continue;
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, values[i],
+            std::string("'complex' ") + position[i]
+                + " argument must be a value that widens to 'float', got '"
+                + argumentType->name + "'");
+        s.sem.resolvedType[s.currentNode] = errorType;
+        return;
+    }
+}
+
 // BUCHAR/3-6: defined below, beside the inference whose declaration lookup it
 // mirrors; declared here because the call-validation hook is what reports it.
 static bool buchar_symbolic_body_is_analysed(const ::bucle::sem::Symbol& sym,
@@ -8842,6 +8918,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_enum_builtin",
         &hook_buchar_validate_enum_builtin);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_complex_builtin",
+        &hook_buchar_validate_complex_builtin);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_frame_storage",
         &hook_buchar_check_frame_storage);

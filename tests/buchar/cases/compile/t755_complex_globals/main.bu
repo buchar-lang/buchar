@@ -1,0 +1,13 @@
+# Program top level is program-lifetime storage; a complex global is class 0.
+let g1: complex = complex(1., 2.);
+var g2: complex = complex(3., 4.);
+
+def bump() -> complex:
+  g2 = complex(5., 6.);
+  return g1;
+::
+
+print(g1);
+print(g2);
+print(bump());
+print(g2);

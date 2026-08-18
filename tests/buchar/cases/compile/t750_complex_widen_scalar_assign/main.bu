@@ -1,0 +1,7 @@
+var z: complex = complex(9., 9.);
+z = 5;
+print(z);
+z = 5.;
+print(z);
+z = complex(1., -1.);
+print(z);

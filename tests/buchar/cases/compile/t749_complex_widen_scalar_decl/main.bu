@@ -1,0 +1,9 @@
+# int -> float -> complex at a declaration; the imaginary part is zero.
+let a: complex = 5;
+let b: complex = 5.;
+let c: complex = -3;
+let d: complex = -3.5;
+print(a);
+print(b);
+print(c);
+print(d);

@@ -1,0 +1,7 @@
+def thru(z: complex) -> complex:
+  return z;
+::
+
+print(thru(complex(1., 2.)));
+print(thru(7));
+print(thru(7.5));
