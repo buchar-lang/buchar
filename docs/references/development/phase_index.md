@@ -114,8 +114,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `5-27` | 2026-08-18 | pending | inline layout for a nested value aggregate element |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `5-27` | 2026-08-18 | `7a80721c` | inline layout for nested static-array elements - Added true inline layout for `array[ar… |
 | `1-19` | 2026-08-18 | `482db469` | reject invalid member access and add string `.len` - Made member resolution total for e… |
 | `1-3A` | 2026-08-18 | `b8bfeed0` | explicit numeric-domain lattice - Added the shared `NumericDomain { None, Integer, Real… |
 | `1-15` | 2026-08-18 | `af9a66dd` | sparse stored-entry iteration - Added `for value at row, col in sparsematrix`, iteratin… |
