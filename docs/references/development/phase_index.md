@@ -99,7 +99,7 @@ Codes in use:
 `5-12`, `5-12/STATARRAYCALLFIX`, `5-12B`, `5-12B/ARC-RESIDUALS`,
 `5-12B/Slice-B`, `5-12B/Slice-C`, `5-14`, `5-15`, `5-16`, `5-17A`, `5-17B`,
 `5-17C`, `5-18`, `5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`,
-`5-22/E`, `5-22/F`, `5-23`, `5-24`, `5-25`, `5-26`, `5-27`, `7-1`,
+`5-22/E`, `5-22/F`, `5-23`, `5-24`, `5-25`, `5-26`, `5-27`, `5-28`, `7-1`,
 `DIM1 + DIM2`, `DIM4`, `DIM5-7`, `DYNARRAYVALUEINIT-B2`,
 `DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-A1+2`,
 `DYNARRAYVALUEINIT-B3b-A3`, `DYNARRAYVALUEINIT-B3b-C`,
@@ -115,6 +115,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `5-28` | 2026-08-18 | pending | pass address-only aggregate rvalues as call arguments |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `1-3B` | 2026-08-18 | `6f51f1b0` | `complex` type, construction, storage, and widening - Added user-visible `complex` as a… |
 | `5-27` | 2026-08-18 | `7a80721c` | inline layout for nested static-array elements - Added true inline layout for `array[ar… |
@@ -423,7 +424,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-18 | `1f2f1934` | record BUCHAR/5-27 commit hash, regenerate index |
+| `—` | 2026-08-18 | `8c761c39` | record BUCHAR/1-3B commit hash, regenerate index |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |
 | `UPDATE-12` | 2026-08-06 | `5130ad2c` | documentation contracts for AI guides and work tracking - Add the language AI guide aut… |

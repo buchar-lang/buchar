@@ -214,7 +214,10 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
     paramBirTypes.reserve(t->params.size() > 1 ? t->params.size() - 1 : 0);
     for (std::size_t i = 1; i < t->params.size(); ++i) {
       auto* paramTy = sem_to_bir(C, t->params[i]);
-      if (t->params[i] && t->params[i]->kind == ::bucle::sem::TypeKind::FixedString)
+      if (t->params[i]
+          && (t->params[i]->kind == ::bucle::sem::TypeKind::FixedString
+              || t->params[i]->kind == ::bucle::sem::TypeKind::Record
+              || t->params[i]->kind == ::bucle::sem::TypeKind::Tuple))
         paramTy = C.B.typePtr(paramTy);
       paramBirTypes.push_back(paramTy);
     }
@@ -608,7 +611,9 @@ static void predeclare_external_function_stubs(Context& C) {
           // FixedString parameter is passed by pointer. The previous hardcoded
           // `i64 ()` signature silently truncated an aggregate return to its
           // first 8 bytes (record/tuple → first field only) and dropped the
-          // parameter list.
+          // parameter list. BUCHAR/5-28 extends that ABI agreement: an inline
+          // record/tuple parameter is passed by address, exactly as it is for a
+          // same-file definition and call.
           const ::bucle::sem::Type* fty = sym->declaredType;
           ::bucle::bir::Type* fnRetBir = C.B.typeI64();  // fallback (no signature)
           std::vector<::bucle::bir::Type*> paramBir;
@@ -631,7 +636,9 @@ static void predeclare_external_function_stubs(Context& C) {
             for (std::size_t i = 1; i < fty->params.size(); ++i) {
               const ::bucle::sem::Type* pt = fty->params[i];
               ::bucle::bir::Type* pb = sem_to_bir(C, pt);
-              if (pt && pt->kind == ::bucle::sem::TypeKind::FixedString)
+              if (pt && (pt->kind == ::bucle::sem::TypeKind::FixedString
+                         || pt->kind == ::bucle::sem::TypeKind::Record
+                         || pt->kind == ::bucle::sem::TypeKind::Tuple))
                 pb = C.B.typePtr(pb);
               paramBir.push_back(pb);
             }
@@ -2030,6 +2037,10 @@ void impl_buchar_lower_def_fn(
     // `ref` / `own`). All three are passed as an element-zero pointer; the
     // binding below aliases it (borrow/ref) or memcpy-copies it (`own`).
     const ::bucle::sem::Type* arraySemTy;
+    // BUCHAR/5-28 (DG-5-28-A): record/tuple value parameters use an
+    // address-passed ABI. The caller supplies existing storage (or a spill),
+    // and the prologue bulk-copies it into this function's independent slot.
+    const ::bucle::sem::Type* inlineAggregateSemTy;
   };
   std::vector<ParamInfo> params;
   {
@@ -2074,8 +2085,14 @@ void impl_buchar_lower_def_fn(
                && pt->params[0]->kind == ::bucle::sem::TypeKind::StaticArray)
         arraySemTy = pt->params[0];
       if (arraySemTy) paramBirType = sem_to_bir(C, arraySemTy);
+      const ::bucle::sem::Type* inlineAggregateSemTy = nullptr;
+      if (pt && (pt->kind == ::bucle::sem::TypeKind::Record
+                 || pt->kind == ::bucle::sem::TypeKind::Tuple)) {
+        inlineAggregateSemTy = pt;
+        paramBirType = C.B.typePtr(sem_to_bir(C, pt));
+      }
       params.push_back({pSym ? pSym->name : "", pSym, paramBirType, fixedBorrow,
-                        arraySemTy});
+                        arraySemTy, inlineAggregateSemTy});
       p = child_field(*p, "NEXT");
     }
   }
@@ -2225,6 +2242,23 @@ void impl_buchar_lower_def_fn(
         // borrow is immutable by the sem gate; `ref` is a mutable write-through.
         C.slots[psym] = argV;
       }
+      continue;
+    }
+    if (params[i].inlineAggregateSemTy) {
+      const auto* psym = params[i].sym;
+      const auto* aggregateSemTy = params[i].inlineAggregateSemTy;
+      ::bucle::bir::Type* aggregateTy = sem_to_bir(C, aggregateSemTy);
+      ValueId localSlot = C.B.alloca_ty_hoisted(
+          aggregateTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+      C.B.memcpy(localSlot, argV,
+                 C.B.size_of_ty(sem_to_bir_inline(C, aggregateSemTy)));
+      if (psym) C.slots[psym] = localSlot;
+      // Model B remains unchanged: only `own` acquires independent ownership
+      // of ARC leaves. A default parameter borrows those leaves for the call's
+      // duration, even though its top-level aggregate bytes live in a local slot.
+      if (psym && psym->paramMode == ::bucle::sem::ParamMode::Copy
+          && ::bucle::sem::helpers::transitivelyOwnsArc(aggregateSemTy))
+        aggregate_arc_op(C, localSlot, aggregateSemTy, /*copy-in=*/0);
       continue;
     }
     const auto* gsym = params[i].sym;
@@ -3569,7 +3603,7 @@ static void store_static_array_literal(
 //   1. Alloca a struct of the record type in the entry block.
 //   2. For each named arg: find the field index by name, lower the value,
 //      GEP to the field pointer, and store the value.
-//   3. C.val[node] = load the struct value from the alloca.
+//   3. C.addr[node] = the alloca; consumers keep the aggregate address-only.
 // Positional args are matched left-to-right against the field order.
 // ─────────────────────────────────────────────────────────────────────────────
 static void impl_buchar_lower_record_construct(
@@ -4126,8 +4160,10 @@ void impl_buchar_lower_call(
             }
         }
     }
-    ::bucle::lower::ops::impl_emit_call(C, node, calleeField, argumentsField, builtinFns,
-                                        pureFns);
+    ::bucle::lower::ops::impl_emit_call(
+        C, node, calleeField, argumentsField, builtinFns, pureFns,
+        /*preferStringViews=*/true,
+        /*addressInlineAggregateArgs=*/true);
 
     // BUCHAR/1-13 (DG-1-13-B): a checked narrow cast — `int8(x)` … `uint64(x)` —
     // is the generic CastInt conversion followed by the range assertion its

@@ -183,6 +183,29 @@ It was previously ensured only at an ARC-owning aggregate *declaration* — whic
 record that is constructed and never declared does not have — so the construct
 site ensures it too. Emission is by-name and emit-once.
 
+### DG-5-28-A — address-only aggregate arguments
+
+An inline record or tuple value parameter uses an address-passed ABI. The caller
+passes existing storage when the operand already has an address and spills only
+an operand that genuinely exists as an SSA value, such as a function result or a
+tuple literal. The callee bulk-copies from that address into its own local slot,
+so its top-level value remains independent of the caller's storage. An `own`
+parameter then performs the same ARC-leaf copy-in it always did; a default
+parameter borrows those leaves for the duration of the call.
+
+This keeps an address-only producer address-only. In particular, a record
+constructor containing a large fixed string is never loaded wholesale into an
+SSA value merely to cross a call boundary. Imported function declarations use
+the same signature as local definitions, so separate unit compilation does not
+create a second ABI.
+
+Constructing directly into a callee argument slot was rejected. It saves one
+copy only by making the producer understand its consumer's storage and by
+creating a special ownership case: no ordinary aggregate temporary would exist
+for the statement-boundary registry to release or transfer. The caller-side
+adapter preserves the existing producer/consumer boundary and composes with
+every address-producing aggregate expression.
+
 ### DG-1-J — ownership of an unbound ARC rvalue
 
 An ARC-owning expression result is released at the expression-root boundary if

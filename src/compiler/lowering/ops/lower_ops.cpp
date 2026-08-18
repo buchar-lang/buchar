@@ -479,6 +479,54 @@ static const ::bucle::sem::Type* callee_param_type(
   return idx < ty.params.size() ? ty.params[idx] : nullptr;
 }
 
+static bool is_address_passed_inline_aggregate(
+    const ::bucle::sem::Type* type) {
+  return type && (type->kind == ::bucle::sem::TypeKind::Record
+                  || type->kind == ::bucle::sem::TypeKind::Tuple);
+}
+
+// Rebuild a callable type with record/tuple parameters passed by address.
+// The switch is a language-selected ABI policy: callers that leave it disabled
+// retain the ordinary by-value function type produced by bir_type().
+static Type* callable_type(LoweringContext& C,
+                           const ::bucle::sem::Type* type,
+                           bool addressInlineAggregateArgs) {
+  if (!addressInlineAggregateArgs || !type
+      || type->kind != ::bucle::sem::TypeKind::Function)
+    return bir_type(C, type);
+
+  const std::size_t paramBase = 1;
+  const ::bucle::sem::Type* returnSemTy =
+      !type->params.empty() ? type->params[0] : nullptr;
+  const bool fixedReturn = returnSemTy
+      && returnSemTy->kind == ::bucle::sem::TypeKind::FixedString;
+  Type* semanticReturnTy = bir_type(C, returnSemTy);
+  Type* returnTy = fixedReturn ? C.B.typeVoid() : semanticReturnTy;
+
+  std::vector<Type*> paramTypes;
+  const std::size_t semanticParamCount =
+      type->params.size() > paramBase ? type->params.size() - paramBase : 0;
+  paramTypes.reserve(semanticParamCount + (fixedReturn ? 1 : 0));
+  if (fixedReturn) paramTypes.push_back(C.B.typePtr(semanticReturnTy));
+  for (std::size_t i = paramBase; i < type->params.size(); ++i) {
+    const auto* paramSemTy = type->params[i];
+    Type* paramTy = bir_type(C, paramSemTy);
+    const std::size_t modeIdx = i - paramBase;
+    if (paramSemTy
+        && (paramSemTy->kind == ::bucle::sem::TypeKind::FixedString
+            || is_address_passed_inline_aggregate(paramSemTy))) {
+      paramTy = C.B.typePtr(paramTy);
+    } else if (modeIdx < type->paramModes.size()) {
+      const auto mode = type->paramModes[modeIdx];
+      if (mode == ::bucle::sem::ParamMode::Reference
+          || mode == ::bucle::sem::ParamMode::Out)
+        paramTy = C.B.typePtr(paramTy);
+    }
+    paramTypes.push_back(paramTy);
+  }
+  return C.B.typePtr(C.B.typeFnV(returnTy, paramTypes));
+}
+
 // True when the parameter at argIdx expects a function or procedure pointer.
 // Sem convention: Procedure params → params[argIdx]; Function params → params[argIdx+1]
 // (params[0] is the return type for Function).
@@ -504,7 +552,8 @@ static std::vector<ValueId> collect_call_args(
     const ::bucle::ast::BaseASTNode* argsHead,
     const ::bucle::sem::Symbol* calleeSym,
     bool evalPerArg = false,
-    const std::vector<std::pair<std::string, std::string>>* fixedFns = nullptr) {
+    const std::vector<std::pair<std::string, std::string>>* fixedFns = nullptr,
+    bool addressInlineAggregateArgs = false) {
   std::vector<ValueId> callArgs;
   const auto argNodes = collect_sequence_items(argsHead);
   for (std::size_t i = 0; i < argNodes.size(); ++i) {
@@ -589,6 +638,35 @@ static std::vector<ValueId> collect_call_args(
           callArgs.push_back(tmp);
           continue;
         }
+      }
+      const auto* paramTy = callee_param_type(calleeSym, i);
+      if (addressInlineAggregateArgs
+          && is_address_passed_inline_aggregate(paramTy)) {
+        // BUCHAR/5-28 (DG-5-28-A): preserve an address-only aggregate producer.
+        // A constructor already exposes its alloca through C.addr, and a named
+        // aggregate already has a slot; pass either address directly. Only an
+        // operand that genuinely exists as an SSA value (for example a function
+        // result or tuple literal) is spilled into caller-owned storage first.
+        // In particular, never load an address-only aggregate into SSA merely to
+        // satisfy a call boundary (DG-FS6-A).
+        ValueId address = kNoValue;
+        auto ait = C.addr.find(arg);
+        if (ait != C.addr.end()) address = ait->second;
+        if (address == kNoValue) {
+          const auto* argSym = resolved_symbol(C, arg);
+          if (argSym) address = slot_for(C, argSym);
+        }
+        if (address == kNoValue) {
+          auto vit = C.val.find(arg);
+          if (vit != C.val.end() && vit->second != kNoValue && C.currentFn) {
+            Type* aggregateTy = bir_type_inline(C, paramTy);
+            address = C.B.alloca_ty_hoisted(
+                aggregateTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+            C.B.store_ty(aggregateTy, address, vit->second);
+          }
+        }
+        if (address != kNoValue) callArgs.push_back(address);
+        continue;
       }
       auto vit = C.val.find(arg);
       if (vit != C.val.end()) {
@@ -2426,7 +2504,8 @@ void impl_emit_call(LoweringContext& C,
                     const std::string& argumentsField,
                     const std::vector<std::pair<std::string, std::string>>& builtinFns,
                     const std::vector<std::string>& pureFns,
-                    bool preferStringViews) {
+                    bool preferStringViews,
+                    bool addressInlineAggregateArgs) {
   // Builtin function calls dispatched by BuiltinKind or by canonical name.
   // Arguments are already evaluated post-order before this function is invoked.
   if (C.S) {
@@ -2463,13 +2542,15 @@ void impl_emit_call(LoweringContext& C,
     ensure_slot(C, sym);
     ValueId slot = slot_for(C, sym);
     if (slot == kNoValue) return;
-    Type* fnPtrTy = bir_type(C, sym->declaredType);
+    Type* fnPtrTy = callable_type(C, sym->declaredType,
+                                  addressInlineAggregateArgs);
     ValueId fnPtr = C.B.load_ty(fnPtrTy, slot);
     Type* fnTy = (fnPtrTy && fnPtrTy->kind == TypeKind::Ptr && !fnPtrTy->params.empty())
                  ? fnPtrTy->params[0] : nullptr;
     if (!fnTy || fnTy->kind != TypeKind::Function) return;
     const auto* argsHead = child_field(node, argumentsField);
-    auto callArgs = collect_call_args(C, argsHead, sym, false, &builtinFns);
+    auto callArgs = collect_call_args(C, argsHead, sym, false, &builtinFns,
+                                      addressInlineAggregateArgs);
     const auto* retSemTy = !sym->declaredType->params.empty()
         ? sym->declaredType->params[0] : nullptr;
     if (retSemTy && retSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
@@ -2487,7 +2568,8 @@ void impl_emit_call(LoweringContext& C,
   if (fnIt == C.symToFn.end()) return;
 
   const auto* argsHead = child_field(node, argumentsField);
-  auto callArgs = collect_call_args(C, argsHead, sym, false, &builtinFns);
+  auto callArgs = collect_call_args(C, argsHead, sym, false, &builtinFns,
+                                    addressInlineAggregateArgs);
   const auto* retSemTy = resolved_type(C, &node);
 
   // FS-7: a fixed-string return uses a hidden caller-provided destination

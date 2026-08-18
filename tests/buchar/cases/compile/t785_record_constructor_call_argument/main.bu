@@ -1,0 +1,58 @@
+# BUCHAR/5-28: an address-only record constructor is a valid call argument.
+# The call boundary passes its exposed storage address instead of requiring a
+# whole-record SSA value. Named records and SSA-valued call results keep working.
+type R = record:
+    n: int;
+::
+
+def take(x: R) -> int:
+    return x.n;
+::
+
+def make() -> R:
+    return R(n=8);
+::
+
+print(take(R(n=5)));       # 5   address-only constructor
+var named: R = R(n=6);
+print(take(named));        # 6   named-slot address
+print(take(make()));       # 8   SSA return spilled by the caller
+
+def sum_pair(pair: tuple[int, int]) -> int:
+    var left: int = 0;
+    var right: int = 0;
+    left, right = pair;
+    return left + right;
+::
+
+print(sum_pair((10, 20))); # 30  SSA tuple literal uses the same adapter
+
+# A large inline fixed string is the DG-FS6-A regression shape: passing the
+# constructor must not load the whole record into an SSA aggregate.
+type Wide = record:
+    text: string[4096] = "ok";
+::
+
+def measure(w: Wide) -> int:
+    return w.text.len;
+::
+
+print(measure(Wide()));    # 2
+
+# ARC leaves remain owned correctly: the default parameter borrows them during
+# the call, while `own` makes its independent Model-B copy in the callee.
+type Bag = record:
+    items: list[int];
+::
+
+def count(b: Bag) -> int:
+    return b.items.len;
+::
+
+def grow(own b: Bag) -> int:
+    b.items.append(9);
+    return b.items.len;
+::
+
+print(count(Bag(items=list[int](1, 2))));
+print(grow(Bag(items=list[int](3, 4))));
