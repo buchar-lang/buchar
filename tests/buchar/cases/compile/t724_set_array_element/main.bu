@@ -1,0 +1,13 @@
+# BUCHAR/5-26: a static array of `set` constructs one empty set per element.
+def use() -> int:
+    var groups: array[set[int], 2];
+    groups[0].add(1);
+    groups[1].add(2);
+    groups[1].add(3);
+    print(groups[0].len);          # 1
+    print(groups[1].len);          # 2
+    print(groups[0].contains(1));  # true
+    print(groups[0].contains(2));  # false
+    return 0;
+::
+print(use());                      # 0

@@ -1,0 +1,9 @@
+# BUCHAR/5-26 (SG1): the same rule for a static-array element type — every element
+# is constructed with the array, where a runtime extent has no value.
+var n: int = 4;
+
+def use() -> int:
+    var rows: array[dynarray[int, n], 2];
+    return 0;
+::
+print(use());

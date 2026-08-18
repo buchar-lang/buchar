@@ -1,0 +1,35 @@
+# BUCHAR/5-26 (DG-5-26-C): a whole-aggregate ASSIGNMENT from an owned rvalue is a
+# move, not a clone. `r = R();` used to release the target's old fields, memcpy
+# the constructor temp in, and then deep-clone every ARC leaf - allocating a
+# second set and stranding the temp's originals in an alloca no release path
+# visits, one leaked block per collection field on every assignment. A BORROWED
+# source is still cloned, so value semantics are unchanged.
+type R = record:
+    l: list[int];
+    d: dynarray[int, 2];
+    s: set[int];
+::
+def use() -> int:
+    var r: R = R();
+    r.l.append(1);
+    print(r.l.len);          # 1
+
+    r = R();                 # owned rvalue: moved
+    print(r.l.len);          # 0
+    r.l.append(7);
+    print(r.l.len);          # 1
+
+    for i in range(3):
+        r = R();
+    ::
+    print(r.l.len);          # 0
+
+    var a: R = R();
+    a.l.append(9);
+    r = a;                   # borrowed: deep-cloned, both independent
+    r.l.append(8);
+    print(a.l.len);          # 1
+    print(r.l.len);          # 2
+    return 0;
+::
+print(use());                # 0

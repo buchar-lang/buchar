@@ -38,6 +38,18 @@ static const ::bucle::sem::Type* ensureReferenceType(
 static bool buchar_reject_reference_placement(
     ::bucle::sem::SemOpState& s, const ::bucle::sem::Type* elemTy,
     const ::bucle::ast::BaseASTNode* at, const std::string& where);
+static bool buchar_reject_runtime_extent_member(
+    ::bucle::sem::SemOpState& s, const ::bucle::sem::Type* memberTy,
+    const ::bucle::ast::BaseASTNode* at, const std::string& where);
+// BUCHAR/5-26: the number of bracket levels a fully nested literal for `t`
+// occupies, and the single entry point that claims a bracket literal against any
+// bracket-constructible target. Declared here so the four propagate helpers can
+// hand each other their nested sub-literals.
+static int buchar_literal_nesting_depth(const ::bucle::sem::Type* t);
+static bool buchar_propagate_bracket_literal_expected_type(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* expected,
+    const ::bucle::ast::BaseASTNode* valueNode);
 static const ::bucle::sem::Symbol* buchar_foreach_source_symbol(
     ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* node);
 static void buchar_check_ref_lifetime(
@@ -2188,6 +2200,42 @@ static bool buchar_propagate_tuple_literal_expected_type(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// buchar_literal_nesting_depth  (BUCHAR/5-26, DG-5-26-D)
+//
+// How many bracket levels a fully nested literal for `t` occupies. An `array` or
+// `dynarray` contributes one level per declared dimension and a `list` or `set`
+// exactly one, and each then adds whatever its element type contributes. Zero for
+// a type no bracket literal builds.
+//
+// This is what separates two spellings that accept the same literal TEXT:
+// `dynarray[int, 2, 2]` is rank 2 over a scalar, while
+// `dynarray[dynarray[int, 2], 2]` is rank 1 over a rank-1 element. Both are depth
+// 2, and `[[1, 2], [3, 4]]` fills either — but the levels belong to different
+// types, so a validator that counts depth against the outer rank alone rejects
+// the second and flattens its leaves against a collection element type.
+// ─────────────────────────────────────────────────────────────────────────────
+static int buchar_literal_nesting_depth(const ::bucle::sem::Type* t) {
+    using K = ::bucle::sem::TypeKind;
+    if (!t) return 0;
+    const auto elemDepth = [&]() {
+        return t->params.empty() ? 0 : buchar_literal_nesting_depth(t->params[0]);
+    };
+    switch (t->kind) {
+        case K::StaticArray:
+            return static_cast<int>(t->arrayDims.empty() ? 1 : t->arrayDims.size())
+                 + elemDepth();
+        case K::DynArray:
+            return static_cast<int>(t->dynArrayRank > 0 ? t->dynArrayRank : 1)
+                 + elemDepth();
+        case K::List:
+        case K::HashSet:
+            return 1 + elemDepth();
+        default:
+            return 0;
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // buchar_propagate_list_literal_expected_type  (BUCHAR/LISTLITERALINIT)
 //
 // A bracket array literal `[e1, …, en]` (or the empty `[]`) used as the
@@ -2234,8 +2282,15 @@ static bool buchar_propagate_list_literal_expected_type(
                 // buffer, and check leaf count / leaf types at the literal (SG1).
                 buchar_check_static_array_literal(s, elemTy, elem, elem);
                 s.sem.resolvedType[elem] = elemTy;
+            } else if (buchar_literal_nesting_depth(elemTy) > 0) {
+                // BUCHAR/5-26: a `dynarray` or `set` element is bracket-
+                // constructible too and was refused here only because no arm
+                // named it. The dispatcher hands the sub-literal to that kind's
+                // own helper, so `list[dynarray[int, 2]]` and `list[set[int]]`
+                // read exactly like the `list[list[T]]` case above.
+                buchar_propagate_bracket_literal_expected_type(s, elemTy, elem);
             } else {
-                // Any other element type (scalar, record, dynarray, …) has no
+                // Any other element type (scalar, record, …) has no
                 // bracket-literal construction, so this is a genuine mismatch
                 // that was previously waved through into garbage.
                 s.sem.errors.push_back({elem->getToken().loc, 1,
@@ -2283,6 +2338,14 @@ static bool buchar_propagate_set_literal_expected_type(
     for (const auto* elem : collect_seq_items(elemsHead)) {
         if (!elem) continue;
         if (fwd_nmatch(*elem, "ArrayLiteralASTNode")) {
+            // BUCHAR/5-26: a bracket-constructible key type (`set[list[int]]`,
+            // `set[array[int, 2]]`) takes its element literal through that kind's
+            // own helper, mirroring the list helper. A key type that no bracket
+            // literal builds keeps the mismatch below.
+            if (buchar_literal_nesting_depth(elemTy) > 0) {
+                buchar_propagate_bracket_literal_expected_type(s, elemTy, elem);
+                continue;
+            }
             s.sem.errors.push_back({elem->getToken().loc, 1,
                 "set element initializer type does not match '"
                 + (elemTy ? elemTy->name : std::string("?")) + "'"});
@@ -2348,6 +2411,81 @@ static void buchar_scan_literal_shape(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// buchar_claim_dense_literal_of_collection  (BUCHAR/5-26, DG-5-26-D/E)
+//
+// Walk exactly `rank` DIMENSION levels of a dense literal, checking each level's
+// extent against its declared dimension, and claim every node at that depth
+// against the element type through the shared dispatcher. Nothing below `rank` is
+// judged here: the element's own helper owns its shape, which is what lets a
+// `list` element be ragged while an `array` element is not.
+//
+// A runtime extent is skipped, exactly as the scalar-leaf path skips it — there
+// is no compile-time length to compare against, and lowering emits the check.
+// ─────────────────────────────────────────────────────────────────────────────
+static void buchar_claim_dense_literal_of_collection(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* expected,
+    const ::bucle::sem::Type* elemTy,
+    long long rank,
+    const std::vector<long long>& dims,
+    const ::bucle::ast::BaseASTNode* valueNode) {
+    const std::string targetName = expected ? expected->name : std::string("?");
+    const std::string elemName = elemTy ? elemTy->name : std::string("?");
+
+    std::function<void(const ::bucle::ast::BaseASTNode*, long long)> walk =
+        [&](const ::bucle::ast::BaseASTNode* n, long long level) {
+        if (!n) return;
+        if (level == rank) {
+            // Element slot. A bracket literal here builds the element, so it is
+            // claimed by the element type's own helper.
+            if (fwd_nmatch(*n, "ArrayLiteralASTNode")) {
+                buchar_propagate_bracket_literal_expected_type(s, elemTy, n);
+                return;
+            }
+            // Anything else naming an element value — a constructor call
+            // (`dynarray[list[int], 2] = [list[int](1, 2), …]`), a variable, a
+            // call result — is judged by ordinary compatibility, exactly as the
+            // scalar-leaf path judges its leaves. DG-5-26-D removes the FLAT
+            // spelling, where scalars spill across the element boundary; it does
+            // not remove the ability to name an element. A flat literal lands
+            // here as a scalar against a collection type and is reported as the
+            // type mismatch it is.
+            (void)elemName;
+            auto it = s.sem.resolvedType.find(n);
+            const ::bucle::sem::Type* actual =
+                (it != s.sem.resolvedType.end()) ? it->second : nullptr;
+            if (!buchar_types_compatible(elemTy, actual))
+                buchar_report_type_mismatch(s, n, elemTy, actual);
+            return;
+        }
+        if (!fwd_nmatch(*n, "ArrayLiteralASTNode")) {
+            s.sem.errors.push_back({n->getToken().loc, 1,
+                "initializer for '" + targetName + "' must nest "
+                + std::to_string(rank) + " level(s) of dimension before its "
+                "element values"});
+            return;
+        }
+        const ::bucle::ast::BaseASTNode* head = nullptr;
+        n->getField("ELEMENTS", head);
+        const auto items = collect_seq_items(head);
+        // DG-INIT-B: `[]` at the top is the zero-fill shorthand - every element is
+        // the empty collection its declaration would have constructed.
+        if (items.empty() && level == 0) return;
+        const long long want =
+            (level < static_cast<long long>(dims.size())) ? dims[level] : -1;
+        if (want >= 0 && static_cast<long long>(items.size()) != want) {
+            s.sem.errors.push_back({n->getToken().loc, 1,
+                "initializer has " + std::to_string(items.size())
+                + " element(s) in dimension " + std::to_string(level)
+                + " but '" + targetName + "' declares " + std::to_string(want)});
+            return;
+        }
+        for (const auto* item : items) walk(item, level + 1);
+    };
+    walk(valueNode, 0);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // buchar_propagate_dense_literal_expected_type  (BUCHAR/1-12, DG-INIT-F)
 //
 // The dense counterpart of the list helper above, and the single owner of the
@@ -2394,6 +2532,30 @@ static bool buchar_propagate_dense_literal_expected_type(
         else total *= (d > 0 ? d : 1);
     }
     if (isStatic && expected->arraySize > 0) total = expected->arraySize;
+
+    // BUCHAR/5-26 (DG-5-26-D/E): an element type that is itself bracket-
+    // constructible consumes its own nesting levels, so this literal is read as
+    // exactly `rank` levels of DIMENSION whose innermost nodes are sub-literals
+    // claimed against the element type. Taken before the scalar-leaf scan below,
+    // which flattens straight through the element boundary and then judges every
+    // scalar against a collection type — the whole of this defect.
+    //
+    // DG-5-26-D: the flat form does not survive here. `array[list[int], 2]`
+    // cannot partition `[1, 2]`, because a list level carries no declared length,
+    // and admitting flat for a fixed element while refusing it for a list would
+    // rebuild the split regime DG-INIT-A exists to prevent.
+    //
+    // DG-5-26-E: raggedness is judged only at these dimension levels. Beneath
+    // them the element's own helper judges the shape, so a `list` element may be
+    // ragged — the point of t560, one level further down.
+    if (buchar_literal_nesting_depth(elemTy) > 0) {
+        buchar_claim_dense_literal_of_collection(s, expected, elemTy, rank, dims,
+                                                 valueNode);
+        s.sem.resolvedType[valueNode] = expected;
+        ::bucle::sem::helpers::setValueCategory(
+            s.sem, valueNode, ::bucle::sem::ValueCategory::RValue);
+        return true;
+    }
 
     BucharLiteralShape shape;
     buchar_scan_literal_shape(valueNode, 0, shape);
@@ -2504,6 +2666,31 @@ static bool buchar_reject_unclaimed_array_literal(
         "a bracket literal cannot initialize '" + expected->name
         + "': '[...]' builds an array, dynarray, list, or set"});
     return true;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// buchar_propagate_bracket_literal_expected_type  (BUCHAR/5-26, DG-INIT-F)
+//
+// The one place that claims a bracket literal against a bracket-constructible
+// target, dispatching to whichever of the four helpers owns that kind. It exists
+// because every helper now has to hand its NESTED sub-literals to another one —
+// a dense literal to the element's helper, a list literal to a dynarray or set
+// element — and pairwise calls would have made "one validator owns every value
+// position" (DG-INIT-F) true only for top-level positions.
+//
+// Returns false when no helper claims the type, leaving the caller's generic
+// compatibility test (or buchar_reject_unclaimed_array_literal) to report it.
+// ─────────────────────────────────────────────────────────────────────────────
+static bool buchar_propagate_bracket_literal_expected_type(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* expected,
+    const ::bucle::ast::BaseASTNode* valueNode) {
+    if (!expected || !valueNode) return false;
+    if (buchar_propagate_dense_literal_expected_type(s, expected, valueNode))
+        return true;
+    if (buchar_propagate_list_literal_expected_type(s, expected, valueNode))
+        return true;
+    return buchar_propagate_set_literal_expected_type(s, expected, valueNode);
 }
 
 void hook_buchar_declare_grouped_value(::bucle::sem::SemOpState& s) {
@@ -2774,6 +2961,30 @@ void hook_buchar_resolve_static_array_type(::bucle::sem::SemOpState& s) {
     // BUCHAR/1-1 (§1-1.7): an array element may not be a reference.
     buchar_reject_reference_placement(s, elemTy, elemNode ? elemNode : s.currentNode,
                                       "an array element");
+
+    // BUCHAR/5-26: nor a runtime-extent dynarray — an element is constructed
+    // with the array, where that extent has no value.
+    buchar_reject_runtime_extent_member(s, elemTy,
+                                        elemNode ? elemNode : s.currentNode,
+                                        "an array element");
+
+    // BUCHAR/5-26 (SG1): nor another `array`. A static array's element decays to
+    // a pointer in both sem-to-BIR mappings, so an inline array element is
+    // allocated one pointer wide and `g[0][1]` LOADS that pointer and indexes
+    // through it — storage that was never allocated. Every other container holds
+    // an array element correctly (`dynarray[array[int, 2], 2]` and
+    // `list[array[int, 2]]` both work), because their element buffers are sized
+    // from the inline layout; only array-in-array is unlaid. Rejected rather than
+    // left to write through an uninitialised pointer, until the inline element
+    // layout is carried through the two mappings, the declaration alloca, and
+    // subscript lowering together.
+    if (elemTy && elemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem,
+            elemNode ? elemNode : s.currentNode,
+            "an 'array' element may not itself be an 'array'; write a "
+            "rectangular grid as 'array[T, n, m]', or use 'dynarray' or 'list' "
+            "as the outer container");
+    }
 
     // Collect dimensions. Each must be a compile-time integer constant — a
     // literal, a named `let`/`const`, or a const-expression over them — resolved
@@ -4089,6 +4300,46 @@ static bool buchar_reject_reference_placement(
     ::bucle::sem::helpers::addDiagnostic(s.sem, at,
         "a reference ('ref[T]') cannot be stored in " + where + "; a reference "
         "is a non-owning alias and may not outlive its referent");
+    return true;
+}
+
+// BUCHAR/5-26: true when `t` is, or transitively contains, a `dynarray` whose
+// extent is a runtime expression (the kDynExtentRuntime sentinel in arrayDims).
+static bool buchar_has_runtime_extent_member(const ::bucle::sem::Type* t) {
+    using K = ::bucle::sem::TypeKind;
+    if (!t) return false;
+    if (t->kind == K::DynArray) {
+        for (long long d : t->arrayDims)
+            if (d < 0) return true;
+        return false;
+    }
+    if (t->kind == K::Record) {
+        for (const auto* f : t->fieldTypes)
+            if (buchar_has_runtime_extent_member(f)) return true;
+        return false;
+    }
+    if (t->kind == K::Tuple || t->kind == K::StaticArray) {
+        for (const auto* p : t->params)
+            if (buchar_has_runtime_extent_member(p)) return true;
+        return false;
+    }
+    return false;
+}
+
+// BUCHAR/5-26: a `dynarray` member is constructed where its *aggregate* is
+// constructed, not where its type was written, so a runtime extent has no value
+// to read at that point — the extent expression names symbols in the type
+// declaration's scope, which the construction site cannot see. Reject it here
+// (SG1) rather than letting lowering emit a zero-extent array that traps on the
+// first index. A compile-time extent composes normally.
+static bool buchar_reject_runtime_extent_member(
+    ::bucle::sem::SemOpState& s, const ::bucle::sem::Type* memberTy,
+    const ::bucle::ast::BaseASTNode* at, const std::string& where) {
+    if (!buchar_has_runtime_extent_member(memberTy)) return false;
+    ::bucle::sem::helpers::addDiagnostic(s.sem, at,
+        "a 'dynarray' with a runtime extent cannot be stored in " + where
+        + "; its extent is not known where the aggregate is constructed, so "
+          "declare the extent as a compile-time constant");
     return true;
 }
 
@@ -7287,6 +7538,10 @@ void hook_buchar_resolve_type_decl(::bucle::sem::SemOpState& s) {
             buchar_reject_reference_placement(s, fieldType,
                 typeNode ? typeNode : fieldNode, "a record field");
 
+            // BUCHAR/5-26: nor a runtime-extent dynarray.
+            buchar_reject_runtime_extent_member(s, fieldType,
+                typeNode ? typeNode : fieldNode, "a record field");
+
             // B3b Stage D: record fields may own ARC references (`string`, `list`,
             // `dynarray`, or an aggregate containing them). The record is a value
             // type (DG-5-N): its copy deep-clones / retains each ARC field and its
@@ -7302,8 +7557,22 @@ void hook_buchar_resolve_type_decl(::bucle::sem::SemOpState& s) {
                 const ::bucle::sem::Type* defaultType =
                     defaultTypeIt == s.sem.resolvedType.end()
                         ? nullptr : defaultTypeIt->second;
+                // BUCHAR/5-26 (DG-INIT-F): a field default is a value position
+                // like any other, and it was the one position no bracket-literal
+                // helper claimed. `buchar_types_compatible` reads an unclaimed
+                // literal's null type as compatible, so every spelling was waved
+                // through: an over-long `array` default silently wrote nothing
+                // and read back garbage, and a `list`/`dynarray` default reached
+                // lowering untyped, produced no value, and left the field null.
+                if (buchar_propagate_bracket_literal_expected_type(
+                        s, fieldType, defaultNode)) {
+                    // claimed: the helper owns the shape, count, and element checks
+                } else if (buchar_reject_unclaimed_array_literal(
+                               s, fieldType, defaultNode)) {
+                    // a bracket literal against a type no literal can build
+                }
                 // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
-                if (buchar_check_narrow_int_literal(s, fieldType, defaultNode)) {
+                else if (buchar_check_narrow_int_literal(s, fieldType, defaultNode)) {
                     // handled: retyped in range, or the range error reported
                 } else if (!buchar_types_compatible(fieldType, defaultType))
                     buchar_report_type_mismatch(s, defaultNode, fieldType, defaultType);

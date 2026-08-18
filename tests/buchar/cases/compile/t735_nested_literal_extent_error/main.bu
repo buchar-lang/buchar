@@ -1,0 +1,7 @@
+# BUCHAR/5-26: a dimension level is still checked against its declared extent,
+# even though the levels below it belong to the element type.
+def use() -> int:
+    var a: array[list[int], 2] = [[1], [2], [3]];
+    return 0;
+::
+print(use());

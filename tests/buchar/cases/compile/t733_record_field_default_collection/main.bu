@@ -1,0 +1,27 @@
+# BUCHAR/5-26 (DG-INIT-F): a record field default is a value position like any
+# other. It was the one position no bracket-literal helper claimed, so a `list`
+# or `dynarray` default reached lowering untyped, produced no value, and left the
+# field null. The record still copies by value: the copy deep-clones each field.
+type Cfg = record:
+    l: list[int] = [1, 2, 3];
+    d: dynarray[int, 3] = [7, 8, 9];
+    s: set[int] = [4, 5];
+    n: int = 6;
+::
+def use() -> int:
+    var a: Cfg = Cfg();
+    print(a.l.len);          # 3
+    print(a.l[2]);           # 3
+    print(a.d[0]);           # 7
+    print(a.d[2]);           # 9
+    print(a.s.len);          # 2
+    print(a.s.contains(5));  # true
+    print(a.n);              # 6
+
+    var b: Cfg = a;
+    b.l.append(99);
+    print(a.l.len);          # 3
+    print(b.l.len);          # 4
+    return 0;
+::
+print(use());                # 0

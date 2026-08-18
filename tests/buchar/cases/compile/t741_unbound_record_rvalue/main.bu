@@ -1,0 +1,27 @@
+# BUCHAR/5-26 (DG-5-26-F): a record rvalue that is never bound still owns the ARC
+# fields its construction built, and nothing released them - the statement-
+# boundary registry held ARC pointers only, and a record temp is an alloca. It now
+# carries aggregate entries too, destroyed through the per-type witness at the
+# same boundary. A temp whose fields are MOVED into a new owner is withdrawn
+# instead, so a bound record is unaffected.
+type R = record:
+    l: list[int] = [1, 2, 3];
+::
+def make() -> R:
+    return R();
+::
+def use(x: int) -> int:
+    print(R().l.len);        # 3   unbound: released at the statement boundary
+    for i in range(3):
+        print(R().l.len);    # 3, 3, 3
+    ::
+    if x > 0:
+        print(R().l.len);    # 3   released in the block that produced it
+    ::
+    var bound: R = R();      # moved into the declaration, not released
+    print(bound.l.len);      # 3
+    var returned: R = make();
+    print(returned.l.len);   # 3
+    return 0;
+::
+print(use(1));               # 0

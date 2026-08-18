@@ -1,0 +1,10 @@
+# BUCHAR/5-26 (DG-5-26-D): the flat spelling does not survive a collection
+# element type. A list level carries no declared length to partition a flat
+# literal by, and admitting flat for a fixed element while refusing it for a list
+# would rebuild the split regime DG-INIT-A removed. The scalar lands against the
+# element type and is reported as the mismatch it is.
+def use() -> int:
+    var a: array[list[int], 2] = [1, 2];
+    return 0;
+::
+print(use());

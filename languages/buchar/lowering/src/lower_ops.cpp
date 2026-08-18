@@ -78,6 +78,31 @@ static ValueId emit_class1_default_value(Context& C,
 // read of one — print, len, concat — dereferenced it.
 static ValueId emit_empty_arc_string(Context& C);
 
+// BUCHAR/5-26: default-construct every ARC-pointer collection member of the inline
+// aggregate at `addr`, recursing into nested inline aggregates. A `dynarray`/`list`/
+// `set` member occupies its bare ARC pointer inline in the aggregate buffer, exactly
+// as a `string` leaf does; nothing but a *declaration* used to construct one, so a
+// field or element was left null and the first runtime call on it dereferenced null.
+// This is the aggregate counterpart of the declaration's `emit_class1_default_value`
+// and reuses it per leaf, so a member and a local are built by the same allocator.
+// Declared at ops scope so the record-construct and static-array declaration paths
+// (both earlier in this file) reach the single definition below.
+static void construct_arc_collection_members(Context& C, ValueId addr,
+                                             const ::bucle::sem::Type* semTy);
+
+// BUCHAR/5-26: default-construct every ARC element of a static array, `string`
+// leaves included. `construct_arc_collection_members` deliberately leaves a
+// `string` to its own declaration path; here the array IS the declaration of its
+// elements, and 5-24 default-constructs an uninitialised ARC string empty.
+static void construct_arc_elements_of_static_array(
+    Context& C, ValueId addr, const ::bucle::sem::Type* arrSemTy);
+
+// BUCHAR/5-26: true for a type a bracket literal builds, so a nested literal's
+// levels are partitioned between this array's dimensions and its element's own.
+// Declared here because the static-array declaration path (earlier in this file)
+// and store_static_array_literal (later) must make the same decision.
+static bool buchar_literal_builds_type(const ::bucle::sem::Type* t);
+
 namespace {
 
 static const ::bucle::ast::BaseASTNode* child_field(
@@ -372,25 +397,14 @@ static ValueId owned_copy_of_return(Context& C, ValueId v,
 // value copy-in (retain `string` / deep-clone `list`) — vs an OWNED rvalue
 // (literal / constructor / call), which is moved unchanged. Mirrors the core
 // dynarray value-init borrowed/owned classification for consistency across types.
+// BUCHAR/5-26: one definition, in core. This used to be a private copy of the
+// same rule, and the core assignment path grew its own borrowed/owned test —
+// two classifiers that must agree, where disagreement leaks on one side and
+// double-frees on the other. A Parameter counts as borrowed for the reason the
+// core note records: the caller still owns its storage, so
+// `var s: list[int] = param;` must clone rather than alias.
 static bool arc_init_is_borrowed(Context& C, const ::bucle::ast::BaseASTNode* valNode) {
-  if (!valNode) return false;
-  std::string tn;
-  ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(valNode->nodeTypeId(), tn);
-  if (tn.find("MemberExprASTNode") != std::string::npos
-      || tn.find("SubscriptASTNode") != std::string::npos)
-    return true;
-  const ::bucle::sem::Symbol* sym = nullptr;
-  if (C.S) {
-    auto it = C.S->resolvedSymbol.find(valNode);
-    if (it != C.S->resolvedSymbol.end()) sym = it->second;
-  }
-  // A Parameter is borrowed storage the caller still owns, exactly like a
-  // Variable — see the matching note in core impl_dynarray_value_from_init.
-  // Without it, `var s: list[int] = param;` stored the caller's pointer without
-  // retaining or cloning, so the local and the argument aliased and scope-exit
-  // release could free a still-live value.
-  return sym && (sym->kind == ::bucle::sem::SymbolKind::Variable
-              || sym->kind == ::bucle::sem::SymbolKind::Parameter);
+  return ::bucle::lower::ops::impl_source_is_borrowed_lvalue(C, valNode);
 }
 
 // B3b: copy-in an ARC scalar/pointer value declared into an owning variable when
@@ -964,8 +978,12 @@ struct GlobalValueLowerer {
         return;
       }
       if (d.valueNode && C.lowerExprCallback) C.lowerExprCallback(d.valueNode);
-      if (!::bucle::lower::ops::impl_copy_aggregate(C, d.semTy, ptr,
-                                                    d.valueNode)) {
+      // 5-26: move an owned aggregate rvalue (a constructor temp), copy in a
+      // borrowed one — the same classification the record-field-argument path
+      // already applies.
+      if (!::bucle::lower::ops::impl_copy_aggregate(
+              C, d.semTy, ptr, d.valueNode,
+              arc_init_is_borrowed(C, d.valueNode))) {
         auto vit = C.val.find(d.valueNode);
         if (vit != C.val.end() && vit->second != kNoValue)
           C.B.store_ty(d.birType, ptr, vit->second);
@@ -1491,6 +1509,14 @@ void impl_buchar_lower_value_decl(
 
     const auto* valNode = child_field(node, valueField);
 
+    // BUCHAR/5-26: an ARC-pointer collection element is null after the zero-init
+    // above, and until this phase nothing constructed it — `a[0].add(x)` on an
+    // `array[set[T], n]` called the runtime with a null receiver. Construct each
+    // element now, but only for a declaration with no initializer: every
+    // initializer path below (whole-array copy, bracket literal) writes the whole
+    // buffer, so constructing first would leak what it overwrites.
+    if (!valNode) construct_arc_collection_members(C, slot, semType);
+
     // Whole static-array copy-by-value (AGGREGATEVALUECOPY): when the RHS is not
     // an array literal but resolves to a StaticArray (an identifier/field/element,
     // or an aggregate rvalue such as `list.pop()`/`lst[i]`), bulk-copy its inline
@@ -1520,6 +1546,22 @@ void impl_buchar_lower_value_decl(
           // retain string / deep-clone collection — via the per-type witness.
           aggregate_arc_op(C, slot, semType, /*copy-in=*/0);
         }
+        return;
+      }
+    }
+
+    // BUCHAR/5-26: a bracket-constructible element type owns the nesting levels
+    // below this array's dimensions, so the literal is filled slot-wise through
+    // the shared helper — the same path a static-array record field takes. The
+    // flatten below runs straight through the element boundary and produces more
+    // leaves than the array has slots, which its own guard then discarded
+    // wholesale, leaving the array unwritten.
+    if (valNode && C.lowerExprCallback
+        && buchar_literal_builds_type(semType->params[0])) {
+      std::string vtn;
+      ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(valNode->nodeTypeId(), vtn);
+      if (vtn.find("ArrayLiteralASTNode") != std::string::npos) {
+        store_static_array_literal(C, slot, semType, valNode);
         return;
       }
     }
@@ -1732,7 +1774,9 @@ void impl_buchar_lower_value_decl(
   if (valNode) {
     if (C.lowerExprCallback) C.lowerExprCallback(valNode);
     // DG-FS6-A: copy a trivially-copyable inline aggregate via bulk MemCopy.
-    if (::bucle::lower::ops::impl_copy_aggregate(C, semType, slot, valNode))
+    // 5-26: an owned aggregate rvalue (`var r: R = R();`) is moved, not cloned.
+    if (::bucle::lower::ops::impl_copy_aggregate(
+            C, semType, slot, valNode, arc_init_is_borrowed(C, valNode)))
       return;
     auto it = C.val.find(valNode);
     if (it != C.val.end() && it->second != kNoValue) {
@@ -1899,7 +1943,10 @@ void impl_buchar_lower_grouped_value_decl(
 
     if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
     // DG-FS6-A: copy a trivially-copyable inline aggregate via bulk MemCopy.
-    if (::bucle::lower::ops::impl_copy_aggregate(C, semType, slot, valueNode))
+    // 5-26: an owned aggregate rvalue is moved, not cloned (see the single-decl
+    // path above).
+    if (::bucle::lower::ops::impl_copy_aggregate(
+            C, semType, slot, valueNode, arc_init_is_borrowed(C, valueNode)))
       continue;
     auto vit = C.val.find(valueNode);
     if (vit != C.val.end() && vit->second != kNoValue) {
@@ -2719,6 +2766,51 @@ void impl_buchar_lower_member_expr(
     // static array, GEP into its inline storage to the indexed element.
     std::string bk;
     node.getFieldStr("bracket_kind", bk);
+
+    // BUCHAR/5-26: a `dynarray`/`list` field is an ARC pointer, not inline
+    // storage, so the static-array GEP below cannot address it. Before this
+    // phase there was no arm for it at all and the folded subscript fell through
+    // to the plain field path — which loaded the field's ARC pointer and handed
+    // it on as the element value, so `print(r.d[0])` passed a pointer to an i64
+    // parameter (an IR verification failure) and `r.d[0] = 7` overwrote the
+    // dynarray pointer itself with 7. Load the collection pointer out of the
+    // field and index it through the same runtime addressing helpers a plain
+    // `d[i]` uses (impl_buchar_lower_subscript), so a field-reached element and
+    // a variable-reached one are the same bounds-checked address.
+    if (bk == "[]" && fieldSemTy && !fieldSemTy->params.empty()
+        && (fieldSemTy->kind == ::bucle::sem::TypeKind::DynArray
+            || fieldSemTy->kind == ::bucle::sem::TypeKind::List)) {
+      const bool isList = fieldSemTy->kind == ::bucle::sem::TypeKind::List;
+      const ::bucle::sem::Type* elemSemTy = fieldSemTy->params[0];
+      ::bucle::bir::Type* elemBir = sem_to_bir(C, elemSemTy);
+      auto* ptrTy = C.B.typePtr(C.B.typeI8());
+      auto* i64Ty = C.B.typeI64();
+      ValueId coll = C.B.load_ty(ptrTy, fieldPtr);
+      const auto* bargs = child_field(node, "BRACKET_ARGS");
+      lower_operand_items_once(C, bargs);
+      auto idxItems = collect_sequence_items(bargs);
+      if (idxItems.empty() || idxItems.size() > 4) return;
+      if (isList && idxItems.size() != 1) return;
+      std::vector<ValueId> callArgs{coll};
+      std::vector<::bucle::bir::Type*> paramTys{ptrTy};
+      for (const auto* item : idxItems) {
+        auto iit = C.val.find(item);
+        if (iit == C.val.end() || iit->second == kNoValue) return;
+        callArgs.push_back(iit->second);
+        paramTys.push_back(i64Ty);
+      }
+      const std::string addrFn =
+          isList ? std::string("buchar_list_addr")
+                 : "buchar_dynarray_addr" + std::to_string(idxItems.size());
+      ValueId elemAddr = dynarray_rt_call(C, addrFn, ptrTy, paramTys, callArgs);
+      C.addr[&node] = elemAddr;
+      if (is_inline_aggregate_elem(elemSemTy))
+        C.val[&node] = elemAddr;
+      else
+        C.val[&node] = C.B.load_ty(elemBir, elemAddr);
+      return;
+    }
+
     if (bk == "[]" && fieldSemTy
         && fieldSemTy->kind == ::bucle::sem::TypeKind::StaticArray
         && !fieldSemTy->params.empty()) {
@@ -3254,6 +3346,95 @@ void impl_buchar_lower_member_expr(
   }
 }
 
+// BUCHAR/5-26: a type a bracket literal builds. Mirrors the semantic
+// `buchar_literal_nesting_depth > 0` test that decides how a nested literal's
+// levels are partitioned; the two must agree or lowering reads a shape semantics
+// did not check.
+static bool buchar_literal_builds_type(const ::bucle::sem::Type* t) {
+  using K = ::bucle::sem::TypeKind;
+  return t && (t->kind == K::StaticArray || t->kind == K::DynArray
+            || t->kind == K::List || t->kind == K::HashSet);
+}
+
+// BUCHAR/5-26: fill inline static-array storage whose ELEMENT type is itself
+// built from a bracket literal. Walks only this array's own dimension levels and
+// hands each slot's sub-literal to the element type's own construction path, so
+// an inline `array` element recurses into its buffer while a `dynarray`/`list`/
+// `set` element is constructed and its ARC pointer stored.
+static void store_static_array_literal_of_collection(
+    Context& C, ValueId basePtr,
+    const ::bucle::sem::Type* arrSemTy,
+    const ::bucle::ast::BaseASTNode* litNode) {
+  const ::bucle::sem::Type* elemSemTy = arrSemTy->params[0];
+  ::bucle::bir::Type* elemTy = sem_to_bir_storage(C, elemSemTy);
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  const long long rank =
+      static_cast<long long>(arrSemTy->arrayDims.empty() ? 1
+                                                         : arrSemTy->arrayDims.size());
+  const long long total = arrSemTy->arraySize > 0 ? arrSemTy->arraySize : 0;
+
+  // Collect the element slots in row-major order: the nodes sitting exactly
+  // `rank` bracket levels down. Semantics has already checked every extent at
+  // those levels (buchar_claim_dense_literal_of_collection), so a shape that
+  // reaches here is well formed; the `total` guard stays as a defensive clamp.
+  std::vector<const ::bucle::ast::BaseASTNode*> slots;
+  std::function<void(const ::bucle::ast::BaseASTNode*, long long)> walk =
+      [&](const ::bucle::ast::BaseASTNode* n, long long level) {
+    if (!n) return;
+    std::string tn;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(n->nodeTypeId(), tn);
+    if (level < rank && tn.find("ArrayLiteralASTNode") != std::string::npos) {
+      const ::bucle::ast::BaseASTNode* head = nullptr;
+      n->getField("ELEMENTS", head);
+      for (const auto* item : collect_sequence_items(head)) walk(item, level + 1);
+      return;
+    }
+    slots.push_back(n);
+  };
+  walk(litNode, 0);
+
+  long long idx = 0;
+  for (const auto* slot : slots) {
+    if (idx >= total) break;
+    ValueId elemPtr = C.B.gep(elemTy, basePtr, C.B.const_i64(idx));
+    if (elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
+      // Inline element: recurse into its own buffer at this slot's address.
+      store_static_array_literal(C, elemPtr, elemSemTy, slot);
+    } else {
+      // ARC-pointer element: build the collection from its sub-literal and MOVE
+      // the result in. Semantics stamped the sub-literal with the element type,
+      // which is what lets the generic expression path build a list or set from
+      // it; a dynarray goes through its own constructor so extents are applied.
+      ValueId v = kNoValue;
+      if (elemSemTy->kind == ::bucle::sem::TypeKind::DynArray) {
+        v = construct_dynarray_value(C, elemSemTy, slot, ptrTy, nullptr);
+      } else if (C.lowerExprCallback) {
+        C.lowerExprCallback(slot);
+        auto vit = C.val.find(slot);
+        if (vit != C.val.end()) v = vit->second;
+        // The array owns what it stores, so the value stops being a statement
+        // temporary — the same move the scalar-leaf path makes (1-11/R1).
+        C.consumeArcTemp(v);
+      }
+      if (v == kNoValue) v = emit_class1_default_value(C, elemSemTy, nullptr, ptrTy);
+      if (v != kNoValue) C.B.store_ty(ptrTy, elemPtr, v);
+    }
+    ++idx;
+  }
+
+  // DG-INIT-B: `[]` is the zero-fill shorthand and names no slots at all, so
+  // every element is the empty collection its own declaration would have built.
+  // Without this the elements keep the null the zero-init wrote and the first
+  // runtime call on one dereferences it — the same silent failure slice 1 fixed
+  // for an uninitialised array, reached here through the literal instead.
+  for (; idx < total; ++idx) {
+    if (elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray) continue;
+    ValueId v = emit_class1_default_value(C, elemSemTy, nullptr, ptrTy);
+    if (v != kNoValue)
+      C.B.store_ty(ptrTy, C.B.gep(elemTy, basePtr, C.B.const_i64(idx)), v);
+  }
+}
+
 // Store an array-literal (possibly nested) into inline static-array storage at
 // `basePtr`, row-major. Mirrors the static-array variable initializer path so a
 // static-array record field (`Row(values=[1, 2])`) is initialised inline rather
@@ -3271,6 +3452,17 @@ static void store_static_array_literal(
   // narrow element buffer is packed at its declared width (BUCHAR/1-13).
   ::bucle::bir::Type* elemTy = sem_to_bir_storage(C, elemSemTy);
   const long long total = arrSemTy->arraySize > 0 ? arrSemTy->arraySize : 1;
+
+  // BUCHAR/5-26: an element type built from its own bracket literal owns the
+  // nesting levels below this array's dimensions, so each slot is one sub-literal
+  // rather than a run of scalars. The flatten below would run straight through
+  // that boundary and produce more leaves than the array has slots, which the
+  // overlong guard then discarded wholesale — the silent garbage read for
+  // `array[array[int, 2], 2] = [[1, 2], [3, 4]]`.
+  if (buchar_literal_builds_type(elemSemTy)) {
+    store_static_array_literal_of_collection(C, basePtr, arrSemTy, litNode);
+    return;
+  }
 
   std::vector<const ::bucle::ast::BaseASTNode*> leaves;
   std::function<void(const ::bucle::ast::BaseASTNode*)> flatten =
@@ -3350,6 +3542,27 @@ static void impl_buchar_lower_record_construct(
     ValueId structPtr = C.B.alloca_ty_hoisted(
         recBirTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
 
+    // BUCHAR/5-26: the construct temp is a bare alloca, so any field neither
+    // defaulted nor passed keeps stack garbage — and the consumer memcpys the
+    // whole struct out. That is harmless for a POD field but not for an
+    // ARC-owning one, whose scope-exit witness would release a garbage pointer.
+    // Zero the temp first so every unwritten ARC leaf reads null, mirroring the
+    // hoisted zero-init a declared aggregate local already gets (5-22).
+    if (::bucle::sem::helpers::transitivelyOwnsArc(recTy))
+        C.B.memset(structPtr, C.B.const_i64(0),
+                   C.B.size_of_ty(sem_to_bir_inline(C, recTy)));
+
+    // BUCHAR/5-26: which fields the default and argument passes below actually
+    // write. A collection field left unwritten by both must be default-
+    // constructed (it is an ARC pointer, and null is not an empty collection);
+    // constructing it up front instead would leak whatever those passes store
+    // over it. `fieldNames` and `fieldTypes` are filled in lockstep by the record
+    // declaration hook; sizing to the longer of the two keeps the default pass
+    // (which walks names) and the construction pass (which walks types) in range
+    // whatever happens upstream.
+    std::vector<bool> fieldWritten(
+        std::max(recTy->fieldNames.size(), recTy->fieldTypes.size()), false);
+
     // Emit default values for all fields first; provided args will overwrite later.
     if (C.lowerExprCallback && sit->second->declNode) {
         const ::bucle::ast::BaseASTNode* bodyNode = nullptr;
@@ -3364,6 +3577,7 @@ static void impl_buchar_lower_record_construct(
                 fdn->getField("DEFAULT", defNode);
                 if (defNode) {
                     const auto* fSemTy = recTy->fieldTypes[fi];
+                    fieldWritten[fi] = true;
                     ValueId fp = C.B.gep_struct(recBirTy, structPtr, static_cast<unsigned>(fi));
                     if (fSemTy && fSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
                         // FS-6(a): a fixed-string field default is a checked init
@@ -3380,7 +3594,16 @@ static void impl_buchar_lower_record_construct(
                         auto dv = C.val.find(defNode);
                         if (dv != C.val.end() && dv->second != kNoValue) {
                             ::bucle::bir::Type* ft = sem_to_bir(C, fSemTy);
-                            C.B.store_ty(ft, fp, dv->second);
+                            // 5-26: the temp must genuinely OWN every ARC field
+                            // it stores, because the consumer now moves it
+                            // rather than copying it in. A raw store left an
+                            // owned rvalue (a string literal) still registered
+                            // as a statement temp, so the statement boundary
+                            // freed the value the record had just taken — and a
+                            // borrowed source was stored without a retain.
+                            C.B.store_ty(ft, fp,
+                                copyin_arc_decl_value(C, defNode, fSemTy,
+                                                      dv->second));
                         }
                     }
                 }
@@ -3416,6 +3639,7 @@ static void impl_buchar_lower_record_construct(
 
         if (fieldIdx < recTy->fieldNames.size() && valueNode) {
             const auto* fSemTy = recTy->fieldTypes[fieldIdx];
+            fieldWritten[fieldIdx] = true;
             ValueId fieldPtr = C.B.gep_struct(recBirTy, structPtr,
                 static_cast<unsigned>(fieldIdx));
             if (fSemTy && fSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
@@ -3452,19 +3676,73 @@ static void impl_buchar_lower_record_construct(
                                C.B.size_of_ty(sem_to_bir_inline(C, fSemTy)));
                     if (arc_init_is_borrowed(C, valueNode))
                         aggregate_arc_op(C, fieldPtr, fSemTy, /*copy-in=*/0);
+                    else
+                        // 5-26: an owned inner-record rvalue is moved into this
+                        // field, so it stops being a statement temporary.
+                        C.consumeArcAggregateTemp(srcAddr);
                 }
             } else {
                 lower_operand_once(C, valueNode);
                 auto vit = C.val.find(valueNode);
                 if (vit != C.val.end() && vit->second != kNoValue) {
                     ::bucle::bir::Type* fieldBirTy = sem_to_bir(C, fSemTy);
+                    // 5-26: same ownership rule as the field-default path above —
+                    // the temp owns what it stores, so a borrowed argument is
+                    // retained/cloned and an owned one stops being a statement
+                    // temp. Previously the consumer's unconditional copy-in
+                    // covered both, at the cost of a leaked original.
                     ::bucle::lower::ops::impl_store_scalar(
-                        C, fSemTy, fieldBirTy, fieldPtr, vit->second);
+                        C, fSemTy, fieldBirTy, fieldPtr,
+                        copyin_arc_decl_value(C, valueNode, fSemTy, vit->second));
                 }
             }
         }
 
         argNode = child_field(*argNode, "NEXT");
+    }
+
+    // BUCHAR/5-26: default-construct every collection field the passes above left
+    // unwritten, so `R()` on a record with a `dynarray`/`list`/`set` field yields
+    // an empty collection rather than the null the zero-init leaves. A nested
+    // inline aggregate field is walked too, so a record of records composes.
+    for (std::size_t fi = 0; fi < recTy->fieldTypes.size(); ++fi) {
+        if (fieldWritten[fi]) continue;
+        const auto* fSemTy = recTy->fieldTypes[fi];
+        if (!::bucle::sem::helpers::transitivelyOwnsArc(fSemTy)) continue;
+        ValueId fp = C.B.gep_struct(recBirTy, structPtr, static_cast<unsigned>(fi));
+        if (fSemTy->kind == ::bucle::sem::TypeKind::DynArray
+            || fSemTy->kind == ::bucle::sem::TypeKind::List
+            || fSemTy->kind == ::bucle::sem::TypeKind::HashSet) {
+            ValueId v = emit_class1_default_value(C, fSemTy, nullptr,
+                                                  sem_to_bir(C, fSemTy));
+            if (v != kNoValue)
+                C.B.store_ty(C.B.typePtr(C.B.typeI8()), fp, v);
+        } else {
+            construct_arc_collection_members(C, fp, fSemTy);
+        }
+    }
+
+    // BUCHAR/5-26: the temp now OWNS every ARC field it holds, so an unbound
+    // record rvalue — `print(R().l.len)`, where nothing binds the record — must
+    // release those fields at the statement boundary. Registering it here is the
+    // aggregate counterpart of `noteArcTemp` on a collection constructor's
+    // result; a consumer that MOVES the temp (a declaration, an assignment, an
+    // enclosing aggregate) withdraws it with `consumeArcAggregateTemp`, exactly
+    // as a moved pointer is withdrawn. Registration is opt-in, so a site that
+    // forgets to withdraw leaks in the pre-existing direction rather than
+    // freeing a value its new owner still holds.
+    if (::bucle::sem::helpers::transitivelyOwnsArc(recTy)) {
+        // The drain dispatches through the per-type witness, and until now the
+        // witness was only ever ensured at an ARC-owning aggregate DECLARATION.
+        // A record that is constructed but never declared — exactly the unbound
+        // rvalue this registration exists for — had none, so the drain would
+        // find nothing to call and the fields would leak anyway. Emission is
+        // by-name and emit-once, so ensuring it here costs nothing when a
+        // declaration already did.
+        (void)::bucle::lower::ops::impl_ensure_aggregate_elem_witness(
+            C, recTy, "buchar_dynarray_clone", "buchar_list_clone",
+            "buchar_set_clone");
+        C.noteArcAggregateTemp(structPtr, recTy);
     }
 
     // DG-FS6-A: expose the constructed record as an address-only inline
@@ -5087,6 +5365,65 @@ static bool mark_aggregate_elem_witness(Context& C, ValueId coll,
   return true;
 }
 
+// BUCHAR/5-26: true when an initializer names no element at all — absent, or the
+// `[]` zero-fill shorthand. Those are exactly the forms that leave a container's
+// slots for the declaration to fill; any other initializer owns every slot.
+static bool buchar_literal_names_no_elements(
+    const ::bucle::ast::BaseASTNode* valNode) {
+  if (!valNode) return true;
+  std::string tn;
+  ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(valNode->nodeTypeId(), tn);
+  if (tn.find("ArrayLiteralASTNode") == std::string::npos) return false;
+  const ::bucle::ast::BaseASTNode* head = nullptr;
+  valNode->getField("ELEMENTS", head);
+  return collect_sequence_items(head).empty();
+}
+
+// BUCHAR/5-26: store a freshly constructed empty collection into every slot of an
+// already-allocated dynarray, as a runtime loop over its length.
+//
+// A static array knows its slot count at compile time and is filled by an
+// unrolled loop; a dynarray does not — its extent may be a runtime expression —
+// so the count is read back from the allocated array. `createBlock` moves the
+// insertion point, so each branch is emitted from the block captured before the
+// blocks were created, not from whichever was made last.
+static void emit_dynarray_element_construct_loop(
+    Context& C, ValueId arr, const ::bucle::sem::Type* elemSemTy) {
+  if (!C.currentFn || arr == kNoValue) return;
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+
+  ValueId len = dynarray_rt_call(C, "buchar_dynarray_len", i64Ty, {ptrTy}, {arr});
+  if (len == kNoValue) return;
+  ValueId iv = C.B.alloca_ty_hoisted(i64Ty, &C.currentFn->blocks.front(),
+                                     C.allocaInsertIdx);
+  C.B.store_ty(i64Ty, iv, C.B.const_i64(0));
+
+  auto* preBB = C.B.BB;
+  auto& condBB = C.B.createBlock(*C.currentFn, C.freshLabel("elemctor.cond"));
+  auto& bodyBB = C.B.createBlock(*C.currentFn, C.freshLabel("elemctor.body"));
+  auto& endBB  = C.B.createBlock(*C.currentFn, C.freshLabel("elemctor.end"));
+
+  C.B.positionAtEnd(preBB);
+  C.B.br(condBB.name);
+
+  C.B.positionAtEnd(&condBB);
+  ValueId cur = C.B.load_ty(i64Ty, iv);
+  ValueId more = C.B.icmp_i64(::bucle::bir::ICmpPred::SLT, cur, len);
+  C.B.cond_br(more, bodyBB.name, endBB.name);
+
+  C.B.positionAtEnd(&bodyBB);
+  ValueId idx = C.B.load_ty(i64Ty, iv);
+  ValueId dst = dynarray_rt_call(C, "buchar_dynarray_flat_addr", ptrTy,
+                                 {ptrTy, i64Ty}, {arr, idx});
+  ValueId v = emit_class1_default_value(C, elemSemTy, nullptr, ptrTy);
+  if (v != kNoValue && dst != kNoValue) C.B.store_ty(ptrTy, dst, v);
+  C.B.store_ty(i64Ty, iv, C.B.add_i64(idx, C.B.const_i64(1)));
+  C.B.br(condBB.name);
+
+  C.B.positionAtEnd(&endBB);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // construct_dynarray_value (5-11c G3)
 // Build a dynarray value from its initializer via the shared core Tier-B helper
@@ -5157,6 +5494,19 @@ static ValueId construct_dynarray_value(Context& C,
     // B3b Stage A: string-leaf inline-aggregate element → per-type witness.
     mark_aggregate_elem_witness(C, arr, elemSemTy, "buchar_dynarray_mark_witness");
   }
+  // BUCHAR/5-26: a dynarray whose ELEMENT is an ARC-pointer collection has one
+  // null pointer per slot after allocation, exactly as a record field and a
+  // static-array element did before slice 1 constructed them. Construct each
+  // element here, but only when the initializer named none: a populated literal
+  // already owns every slot, and constructing first would leak what it stores
+  // over. The loop runs over the allocated length rather than a compile-time
+  // count, so a runtime extent is covered by the same code.
+  if (arr != kNoValue && elemSemTy
+      && (elemSemTy->kind == ::bucle::sem::TypeKind::DynArray
+          || elemSemTy->kind == ::bucle::sem::TypeKind::List
+          || elemSemTy->kind == ::bucle::sem::TypeKind::HashSet)
+      && buchar_literal_names_no_elements(valNode))
+    emit_dynarray_element_construct_loop(C, arr, elemSemTy);
   if (arr == kNoValue) arr = C.B.ptr_null(birType);
   return arr;
 }
@@ -5807,6 +6157,96 @@ static ValueId emit_class1_default_value(Context& C,
     case K::SparseArray:
     case K::SparseMatrix: return emit_sparse_default_alloc(C, semTy, typeNode);
     default:             return kNoValue;
+  }
+}
+
+// BUCHAR/5-26: see the declaration near the top of this file.
+//
+// The walk mirrors emit_aggregate_arc_walk's addressing exactly — a Record/Tuple
+// member is a gep_struct on the aggregate's BIR struct, a StaticArray element a
+// gep_array on its inline [n x elem] buffer — so every member is constructed at
+// the very address the copy-in and destroy witnesses later visit. Diverging here
+// would construct one slot and release another.
+//
+// Only the three ARC-pointer collections are constructed. A `string` leaf keeps
+// its own declaration/assignment discipline (5-24), an `array` member is an
+// inline value needing no allocation, and a sparse member is out of this phase's
+// scope (DG-INIT-D gives it no literal form and it is not yet composable).
+//
+// `typeNode` is deliberately null: a member has no declaration-site type spec to
+// read runtime extents from, because a runtime extent expression belongs to the
+// aggregate's *declaration* scope, not to the construction site. Semantics
+// rejects a runtime-extent dynarray member (SG1) before lowering, so this walk
+// only ever sees compile-time extents, which the core allocator reads from the
+// interned `arrayDims`.
+static void construct_arc_collection_members(Context& C, ValueId addr,
+                                             const ::bucle::sem::Type* semTy) {
+  using K = ::bucle::sem::TypeKind;
+  if (!semTy || addr == kNoValue) return;
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto handleMember = [&](const ::bucle::sem::Type* mt, ValueId memberAddr) {
+    if (!mt || memberAddr == kNoValue) return;
+    if (mt->kind == K::DynArray || mt->kind == K::List || mt->kind == K::HashSet) {
+      ValueId v = emit_class1_default_value(C, mt, nullptr, sem_to_bir(C, mt));
+      if (v != kNoValue) C.B.store_ty(ptrTy, memberAddr, v);
+      return;
+    }
+    const bool nestedAggregate = mt->kind == K::Record || mt->kind == K::Tuple
+                              || mt->kind == K::StaticArray;
+    if (nestedAggregate && ::bucle::sem::helpers::transitivelyOwnsArc(mt))
+      construct_arc_collection_members(C, memberAddr, mt);
+  };
+  switch (semTy->kind) {
+    case K::Record: {
+      ::bucle::bir::Type* birTy = sem_to_bir(C, semTy);
+      for (std::size_t i = 0; i < semTy->fieldTypes.size(); ++i)
+        handleMember(semTy->fieldTypes[i],
+                     C.B.gep_struct(birTy, addr, static_cast<unsigned>(i)));
+      break;
+    }
+    case K::Tuple: {
+      ::bucle::bir::Type* birTy = sem_to_bir(C, semTy);
+      for (std::size_t i = 0; i < semTy->params.size(); ++i)
+        handleMember(semTy->params[i],
+                     C.B.gep_struct(birTy, addr, static_cast<unsigned>(i)));
+      break;
+    }
+    case K::StaticArray: {
+      const auto* elemTy = semTy->params.empty() ? nullptr : semTy->params[0];
+      if (!elemTy) break;
+      ::bucle::bir::Type* inlineTy = sem_to_bir_inline(C, semTy);
+      const long long n = semTy->arraySize > 0 ? semTy->arraySize : 0;
+      for (long long i = 0; i < n; ++i)
+        handleMember(elemTy, C.B.gep_array(inlineTy, addr, C.B.const_i64(i)));
+      break;
+    }
+    default: break;
+  }
+}
+
+// BUCHAR/5-26: see the declaration near the top of this file.
+static void construct_arc_elements_of_static_array(
+    Context& C, ValueId addr, const ::bucle::sem::Type* arrSemTy) {
+  if (!arrSemTy || arrSemTy->kind != ::bucle::sem::TypeKind::StaticArray
+      || arrSemTy->params.empty() || addr == kNoValue)
+    return;
+  const ::bucle::sem::Type* elemSemTy = arrSemTy->params[0];
+  ::bucle::bir::Type* inlineTy = sem_to_bir_inline(C, arrSemTy);
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  const long long n = arrSemTy->arraySize > 0 ? arrSemTy->arraySize : 0;
+  for (long long i = 0; i < n; ++i) {
+    ValueId elemAddr = C.B.gep_array(inlineTy, addr, C.B.const_i64(i));
+    if (elemSemTy->kind == ::bucle::sem::TypeKind::String) {
+      C.B.store_ty(ptrTy, elemAddr, emit_empty_arc_string(C));
+      continue;
+    }
+    ValueId v = emit_class1_default_value(C, elemSemTy, nullptr, ptrTy);
+    if (v != kNoValue) {
+      C.B.store_ty(ptrTy, elemAddr, v);
+      continue;
+    }
+    // A nested inline aggregate (record/tuple) owning ARC leaves.
+    construct_arc_collection_members(C, elemAddr, elemSemTy);
   }
 }
 
@@ -7055,6 +7495,32 @@ void impl_buchar_lower_assign(
     if (targetTy && (targetTy->kind == ::bucle::sem::TypeKind::DynArray
                   || targetTy->kind == ::bucle::sem::TypeKind::StaticArray))
       C.assignOwnedCollectionLiterals.insert(rhsNode);
+
+    // BUCHAR/5-26 (DG-INIT-B): `a = []` on a static array whose elements own ARC
+    // is claimed here. Core zeroes the buffer, which is the right resting state
+    // for a language that leaves an uninitialised ARC slot null — but BUCHAR
+    // default-CONSTRUCTS one (5-24 for `string`, slice 1 for the collections), so
+    // a null element would be the very unconstructed state slice 1 removed.
+    // Releasing the old elements and rebuilding them here keeps `a = []` meaning
+    // "a is now empty" rather than "a now holds freed pointers".
+    if (targetTy && targetTy->kind == ::bucle::sem::TypeKind::StaticArray
+        && !targetTy->params.empty()
+        && ::bucle::sem::helpers::transitivelyOwnsArc(targetTy)
+        && buchar_literal_names_no_elements(rhsNode)) {
+      if (C.lowerExprCallback) C.lowerExprCallback(lhsNode);
+      ValueId addrV = kNoValue;
+      auto ait = C.addr.find(lhsNode);
+      if (ait != C.addr.end()) addrV = ait->second;
+      if (addrV == kNoValue && lhsSym && C.slots.count(lhsSym))
+        addrV = C.slots.at(lhsSym);
+      if (addrV != kNoValue) {
+        aggregate_arc_op(C, addrV, targetTy, /*destroy=*/2);
+        C.B.memset(addrV, C.B.const_i64(0),
+                   C.B.size_of_ty(sem_to_bir_inline(C, targetTy)));
+        construct_arc_elements_of_static_array(C, addrV, targetTy);
+        return;
+      }
+    }
   }
 
   // Non-reference target: the generic core assignment path.

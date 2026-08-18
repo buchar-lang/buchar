@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t735_nested_literal_extent_error\main.bu:4:48: error: initializer has 3 element(s) in dimension 0 but 'array<list<int>>[2]' declares 2
+    var a: array[list[int], 2] = [[1], [2], [3]];
+-----------------------------------------------^

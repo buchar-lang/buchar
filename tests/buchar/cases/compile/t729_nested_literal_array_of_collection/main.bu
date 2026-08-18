@@ -1,0 +1,21 @@
+# BUCHAR/5-26 (DG-5-26-D): a nested bracket literal fills a static array whose
+# element type is itself a collection. The levels are partitioned between the
+# array's own dimensions and the element type's - before this the literal was
+# flattened straight through the element boundary and every scalar was judged
+# against a collection type.
+def use() -> int:
+    var d: array[dynarray[int, 2], 2] = [[1, 2], [3, 4]];
+    print(d[0][1]);          # 2
+    print(d[1][0]);          # 3
+
+    var l: array[list[int], 2] = [[1, 2], [3, 4, 5]];
+    print(l[0].len);         # 2
+    print(l[1].len);         # 3
+    print(l[1][2]);          # 5
+
+    var s: array[set[int], 2] = [[1, 2], [3, 4]];
+    print(s[0].len);         # 2
+    print(s[1].contains(4)); # true
+    return 0;
+::
+print(use());                # 0

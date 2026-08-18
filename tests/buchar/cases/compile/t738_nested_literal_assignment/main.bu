@@ -1,0 +1,19 @@
+# BUCHAR/5-26: the nested-literal partition applies to ASSIGNMENT as well as
+# declaration. The assignment path keeps its own flatten (it must release the
+# destination's old ARC leaves first, which the declaration path never needs), so
+# it needed the same element-boundary stop - without it `a = [[3, 4], [5]]` stored
+# four integers as list pointers and segfaulted on the first read.
+def use() -> int:
+    var a: array[list[int], 2] = [[1], [2]];
+    a = [[3, 4], [5]];
+    print(a[0].len);        # 2
+    print(a[1].len);        # 1
+    print(a[0][1]);         # 4
+
+    var d: dynarray[list[int], 2] = [[1], [2]];
+    d = [[7, 8, 9], [6]];
+    print(d[0].len);        # 3
+    print(d[1][0]);         # 6
+    return 0;
+::
+print(use());               # 0

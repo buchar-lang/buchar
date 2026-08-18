@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t737_array_of_array_error\main.bu:9:30: error: an 'array' element may not itself be an 'array'; write a rectangular grid as 'array[T, n, m]', or use 'dynarray' or 'list' as the outer container
+    var g: array[array[int, 2], 2];
+-----------------------------^

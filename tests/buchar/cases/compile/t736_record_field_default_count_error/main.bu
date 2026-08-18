@@ -1,0 +1,12 @@
+# BUCHAR/5-26 (DG-INIT-B at the field-default position): an over-long array
+# default used to be waved through - buchar_types_compatible reads an unclaimed
+# literal's null type as compatible - and lowering then discarded the whole
+# initializer, so the field read back garbage with no diagnostic.
+type R = record:
+    m: array[int, 2] = [1, 2, 3, 4, 5];
+::
+def use() -> int:
+    print(R().m[0]);
+    return 0;
+::
+print(use());

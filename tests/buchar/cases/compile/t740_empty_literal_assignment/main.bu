@@ -1,0 +1,29 @@
+# BUCHAR/5-26 (DG-INIT-B at the assignment position): `x = []` means zero-filled.
+# The assignment path stored nothing for it, so a POD target silently kept its
+# previous contents and an ARC target had its elements released and then read
+# back through the pointers that release left dangling. A POD target now zeroes;
+# an ARC target rebuilds the empty value each element would have been
+# default-constructed as.
+def use() -> int:
+    var n: array[int, 2] = [1, 2];
+    n = [];
+    print(n[0]);             # 0
+    print(n[1]);             # 0
+
+    # Concatenated rather than printed bare: this used to read back through the
+    # pointer the release left dangling, so the test has to show the element is a
+    # genuine empty string and not freed bytes that happen to start with a NUL.
+    var s: array[string, 2] = ["x", "y"];
+    s = [];
+    print(s[0] + "!");       # !
+    print(s[1] + "?");       # ?
+
+    var l: array[list[int], 2] = [[1], [2]];
+    l = [];
+    print(l[0].len);         # 0
+    l[0].append(5);
+    print(l[0].len);         # 1
+    print(l[1].len);         # 0
+    return 0;
+::
+print(use());                # 0

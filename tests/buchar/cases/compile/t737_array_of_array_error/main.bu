@@ -1,0 +1,12 @@
+# BUCHAR/5-26 (SG1): an `array` element may not itself be an `array`. A static
+# array's element decays to a pointer in both sem-to-BIR mappings, so an inline
+# array element is allocated one pointer wide and `g[0][1]` loads that pointer
+# and indexes through storage that was never allocated. Every other container
+# holds an array element correctly - `dynarray[array[int, 2], 2]` and
+# `list[array[int, 2]]` both work - so this is rejected rather than left to write
+# through an uninitialised pointer.
+def use() -> int:
+    var g: array[array[int, 2], 2];
+    return 0;
+::
+print(use());

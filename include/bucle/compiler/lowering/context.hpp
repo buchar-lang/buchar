@@ -124,7 +124,44 @@ struct LoweringContext {
   // frame, so its consumer still owns it.
   std::vector<std::vector<::bucle::bir::ValueId>> arcTempFrames;
 
-  void pushArcTempFrame() { arcTempFrames.emplace_back(); }
+  // BUCHAR/5-26: the aggregate half of the same registry. An unbound AGGREGATE
+  // rvalue — a record constructor used without binding it, as in `R().field` —
+  // owns ARC references through its fields, but it is an alloca rather than an
+  // ARC pointer, so `arc_release` is the wrong operation and the pointer registry
+  // above cannot hold it. Its entries carry the type as well as the address, so
+  // the drain can dispatch the per-type witness destroy.
+  //
+  // Frames stay in lockstep with `arcTempFrames`: pushed and popped together, so
+  // an aggregate temp is released at exactly the boundary a pointer temp is.
+  std::vector<std::vector<
+      std::pair<::bucle::bir::ValueId, const ::bucle::sem::Type*>>>
+      arcAggregateTempFrames;
+
+  void pushArcTempFrame() {
+    arcTempFrames.emplace_back();
+    arcAggregateTempFrames.emplace_back();
+  }
+
+  void noteArcAggregateTemp(::bucle::bir::ValueId addr,
+                            const ::bucle::sem::Type* semTy) {
+    if (addr == ::bucle::bir::kNoValue || !semTy) return;
+    if (arcAggregateTempFrames.empty()) arcAggregateTempFrames.emplace_back();
+    arcAggregateTempFrames.back().emplace_back(addr, semTy);
+  }
+
+  // Withdraw an aggregate temp whose ARC leaves were MOVED into a new owner.
+  void consumeArcAggregateTemp(::bucle::bir::ValueId addr) {
+    if (addr == ::bucle::bir::kNoValue) return;
+    for (std::size_t f = arcAggregateTempFrames.size(); f > 0; --f) {
+      auto& frame = arcAggregateTempFrames[f - 1];
+      for (std::size_t i = frame.size(); i > 0; --i) {
+        if (frame[i - 1].first == addr) {
+          frame.erase(frame.begin() + static_cast<std::ptrdiff_t>(i - 1));
+          return;
+        }
+      }
+    }
+  }
 
   void noteArcTemp(::bucle::bir::ValueId value) {
     if (value == ::bucle::bir::kNoValue) return;
