@@ -1,0 +1,4 @@
+let a: complex = complex("one", 2.);
+let b: complex = complex(1., true);
+print(a);
+print(b);

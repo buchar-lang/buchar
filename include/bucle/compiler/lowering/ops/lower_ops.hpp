@@ -63,6 +63,29 @@ bool impl_is_narrow_int(const ::bucle::sem::Type* semTy);
                                        ::bucle::bir::Type* valueBirTy,
                                        ::bucle::bir::ValueId address);
 
+// Materialise the implicit widening of a scalar value into the complex domain:
+// a value of `srcTy` becoming a value of `dstTy` where `dstTy` is Complex and
+// `srcTy` is not. Returns `value` untouched whenever that is not the situation,
+// so a call site can apply it unconditionally.
+//
+// BUCHAR/1-3B. This exists because the widening is otherwise invisible: the
+// BIR-to-LLVM store coercion repairs scalar-to-scalar mismatches (int to real
+// and back, narrow-int truncation), but a real value reaching a { f64, f64 }
+// slot matches none of its cases and is stored raw — writing eight bytes of a
+// sixteen-byte slot and leaving the imaginary component as whatever the storage
+// held. That is silent: it is a valid `store` under opaque pointers, so no
+// verifier objects, and it reads as correct wherever the storage happened to be
+// zeroed. Every producer of a complex-typed value must therefore widen here
+// rather than rely on the backstop.
+//
+// The layout comes from `bir_type`, so this cannot drift from the mapping the
+// storage paths use, and the domain question is asked of the 1-3A lattice so
+// the narrow integer spellings widen too.
+::bucle::bir::ValueId impl_widen_to_complex(LoweringContext& C,
+                                            const ::bucle::sem::Type* dstTy,
+                                            const ::bucle::sem::Type* srcTy,
+                                            ::bucle::bir::ValueId value);
+
 // Write a 64-bit scalar into `address`, truncating to the storage width first
 // when `semTy` is narrow, and storing `valueBirTy` unchanged otherwise.
 void impl_store_scalar(LoweringContext& C,

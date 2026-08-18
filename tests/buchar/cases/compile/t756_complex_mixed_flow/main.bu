@@ -1,0 +1,14 @@
+def pick(flag: bool, a: complex, b: complex) -> complex:
+  if flag:
+    return a;
+  ::
+  return b;
+::
+
+var acc: complex = complex(0., 0.);
+acc = pick(true, complex(1., 1.), complex(2., 2.));
+print(acc);
+acc = pick(false, complex(1., 1.), complex(2., 2.));
+print(acc);
+acc = pick(true, 10, 20.);
+print(acc);

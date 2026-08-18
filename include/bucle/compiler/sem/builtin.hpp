@@ -46,6 +46,12 @@ enum class BuiltinKind {
   CastFloat,
   CastStr,
   CastBool,
+  // Construct a complex value from its two real components: complex(re, im).
+  // The spelling and the argument contract are language policy (BUCHAR states
+  // both in its semantic tables and hooks); what is language-independent is
+  // that the result inhabits NumericDomain::Complex and is laid out as the
+  // { f64, f64 } pair both sem-to-BIR mappings agree on.
+  MakeComplex,
   // Float math builtins not covered by PASCALLI (f64 → f64).
   Floor,
   Ceil,

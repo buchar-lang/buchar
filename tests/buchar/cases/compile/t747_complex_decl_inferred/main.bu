@@ -1,0 +1,4 @@
+let z := complex(3., -4.);
+let w := complex(-1.5, 0.);
+print(z);
+print(w);

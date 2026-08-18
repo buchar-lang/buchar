@@ -1,0 +1,8 @@
+# Printing is a+bi / a-bi under the same numeric formatting policy as float.
+print(complex(1., 2.));
+print(complex(1., -2.));
+print(complex(-1., 2.));
+print(complex(-1., -2.));
+print(complex(0., 0.));
+print(complex(0., 1.));
+print(complex(2.5, 0.));

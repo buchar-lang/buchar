@@ -62,6 +62,7 @@
     "uint32",
     "uint64",
     "float",
+    "complex",
     "string"
   ],
   "tables": {
@@ -78,6 +79,7 @@
       "uint32": "CastInt",
       "uint64": "CastInt",
       "float": "CastFloat",
+      "complex": "MakeComplex",
       "str": "CastStr",
       "bool": "CastBool",
       "len": "Length",
@@ -124,6 +126,7 @@
       "Input": "string",
       "CastInt": "int",
       "CastFloat": "float",
+      "MakeComplex": "complex",
       "CastStr": "string",
       "CastBool": "bool",
       "Length": "int",
@@ -2985,6 +2988,12 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_validate_enum_builtin"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_validate_complex_builtin"
               }
             }
           ]

@@ -530,6 +530,27 @@ static void defineBucharPrintQuantityNoEolBodyIfNeeded(llvm::Module& M) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// buchar_print_complex_noeol(f64 re, f64 im) — prints "a+bi" / "a-bi"
+//
+// BUCHAR/1-3B. The components arrive as two plain doubles rather than as the
+// { f64, f64 } pair, so this helper makes no aggregate-ABI assumption (core's
+// Print arm unpacks them). `%g` is the same numeric formatting `float` uses;
+// `%+g` on the imaginary part is what produces the sign, so a negative
+// imaginary component reads `a-bi` rather than `a+-bi`.
+// ─────────────────────────────────────────────────────────────────────────────
+static void defineBucharPrintComplexNoEolBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_print_complex_noeol");
+  if (!W || !W->empty()) return;
+  auto& C   = M.getContext();
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* BB  = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* fmtG = getOrCreateCString(M, C, ".fmt.buchar.complex.noeol", "%g%+gi");
+  B.CreateCall(printfF, {cStringPtr(B, fmtG), W->getArg(0), W->getArg(1)});
+  B.CreateRetVoid();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // buchar_format_quantity(f64 value, ptr unit_name_cstr) -> BucharString*
 // Returns "value [unit]" as a managed BucharString — used by .view[U].
 // ─────────────────────────────────────────────────────────────────────────────
@@ -4854,6 +4875,7 @@ static void materializeBucharRuntime(llvm::Module& M) {
   // Type cast helpers (no string-struct dependency — must come before alloc chain).
   defineBucharPrintQuantityBodyIfNeeded(M);
   defineBucharPrintQuantityNoEolBodyIfNeeded(M);
+  defineBucharPrintComplexNoEolBodyIfNeeded(M);
   defineBucharFormatQuantityBodyIfNeeded(M);
   defineBucharCastToI64BodyIfNeeded(M);
   defineBucharCastToF64BodyIfNeeded(M);

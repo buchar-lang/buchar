@@ -610,6 +610,7 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "CastFloat") return BuiltinKind::CastFloat;
   if (value == "CastStr")   return BuiltinKind::CastStr;
   if (value == "CastBool")  return BuiltinKind::CastBool;
+  if (value == "MakeComplex") return BuiltinKind::MakeComplex;
   if (value == "Floor")     return BuiltinKind::Floor;
   if (value == "Ceil")      return BuiltinKind::Ceil;
   if (value == "Pi")        return BuiltinKind::Pi;

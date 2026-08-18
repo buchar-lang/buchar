@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t757_complex_narrow_decl_error\main.bu:2:18: error: type mismatch: cannot initialize 'float' from 'complex'
+let bad: float = z;
+-----------------^

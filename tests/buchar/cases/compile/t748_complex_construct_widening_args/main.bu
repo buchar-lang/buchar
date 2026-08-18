@@ -1,0 +1,9 @@
+# Each constructor argument widens to float independently.
+let a: complex = complex(1, 2);
+let b: complex = complex(1, 2.);
+let c: complex = complex(1., 2);
+let d: complex = complex(1., 2.);
+print(a);
+print(b);
+print(c);
+print(d);

@@ -49,6 +49,10 @@ namespace bucle::langs::buchar::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_COMPLEX; d.name="TOK_COMPLEX"; d.spelling="complex";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_BASEDIM; d.name="TOK_BASEDIM"; d.spelling="basedim";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}

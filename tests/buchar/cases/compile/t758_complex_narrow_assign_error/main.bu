@@ -1,0 +1,4 @@
+let z: complex = complex(1., 2.);
+var n: int = 0;
+n = z;
+print(n);

@@ -332,8 +332,44 @@ let inferred := 7;
 ```
 
 Integer type names are `int`, `int8`, `int16`, `int32`, `int64`, `uint8`,
-`uint16`, `uint32`, and `uint64`. Other primitive types are `float`, `bool`,
-`string`, and `void`.
+`uint16`, `uint32`, and `uint64`. Other primitive types are `float`, `complex`,
+`bool`, `string`, and `void`.
+
+### Complex numbers
+
+`complex` is a numeric scalar holding a real and an imaginary component, both
+`float`. Build one with `complex(re, im)`.
+
+```buchar
+let z: complex = complex(1., 2.);
+let w := complex(3., -4.);
+print(z);                  # 1+2i
+print(w);                  # 3-4i
+print(complex(0., 1.));    # 0+1i
+```
+
+An `int` or a `float` widens to `complex` wherever one is expected — at a
+declaration, an assignment, an argument, and a result. The imaginary component
+of a widened value is zero. The reverse direction is an error.
+
+```buchar
+def scale(z: complex) -> complex:
+  return z;
+::
+
+let a: complex = 5;        # 5+0i
+let b: complex = 2.5;      # 2.5+0i
+print(scale(7));           # 7+0i
+
+let bad: float = a;        # error: cannot initialize 'float' from 'complex'
+```
+
+Each constructor argument widens independently, and both are required.
+
+```buchar
+let c: complex = complex(1, 2.);   # 1+2i
+let d: complex = complex(1.);      # error: 'complex' expects 2 arguments (real, imaginary), got 1
+```
 
 ### Integer widths
 

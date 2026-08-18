@@ -129,6 +129,15 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
   if (t->name == "void"   || t->kind == ::bucle::sem::TypeKind::Void)    return C.B.typeVoid();
   if (t->name == "bool"   || t->kind == ::bucle::sem::TypeKind::Boolean) return C.B.typeI1();
   if (t->name == "float"  || t->kind == ::bucle::sem::TypeKind::Real)    return C.B.typeF64();
+  // BUCHAR/1-3B: a complex value is an inline pair of binary64 components, in
+  // (real, imaginary) order. The layout is stated identically in BOTH sem-to-BIR
+  // mappings on purpose — this one and the core `bir_type` in
+  // src/compiler/lowering/ops/lower_ops.cpp. A disagreement between them does
+  // not fail a build or a verifier; it silently corrupts every aggregate copy
+  // that carries a complex, because one side sizes the field and the other
+  // writes it. The struct name is part of that agreement.
+  if (t->kind == ::bucle::sem::TypeKind::Complex)
+    return C.B.typeStruct("complex", {C.B.typeF64(), C.B.typeF64()});
   if (t->name == "string" || t->kind == ::bucle::sem::TypeKind::String)  return C.B.typePtr(C.B.typeI8());
   if (t->kind == ::bucle::sem::TypeKind::FixedString)
     return C.B.typeFixedString(t->fixedStringCapacity);
@@ -757,6 +766,15 @@ struct GlobalValueLowerer {
       case ::bucle::sem::TypeKind::Word:
       case ::bucle::sem::TypeKind::Longword:
       case ::bucle::sem::TypeKind::Enum:
+      // BUCHAR/1-3B: complex is class 0 — a scalar. Its { f64, f64 }
+      // representation is a pair, but that does not make it a value composite:
+      // it owns no ARC, has no sub-buffers, and is always produced as an SSA
+      // value by `complex(re, im)` rather than as an addressable temporary. It
+      // therefore takes the same path `float` does — the global starts zeroed
+      // and the declaration stores the value whole. `fold_const_init` declines
+      // a struct BIR type, so no static initializer is folded, which is what
+      // makes `0. + 0.i` the zero state without a special case.
+      case ::bucle::sem::TypeKind::Complex:
         return 0;
       case ::bucle::sem::TypeKind::String:
       case ::bucle::sem::TypeKind::List:
@@ -1801,6 +1819,11 @@ void impl_buchar_lower_value_decl(
       // owning var — unless it is a fresh conversion result (already owned).
       if (!ownedByConversion)
         storeVal = copyin_arc_decl_value(C, valNode, semType, storeVal);
+      // BUCHAR/1-3B: `let z: complex = 1.;` widens here. Without it the f64 is
+      // stored raw into the 16-byte slot and the imaginary half keeps whatever
+      // the storage held — zero for a global, stack garbage for a local.
+      storeVal = ::bucle::lower::ops::impl_widen_to_complex(
+          C, semType, valueType, storeVal);
       ::bucle::lower::ops::impl_store_scalar(C, semType, birType, slot, storeVal);
     }
   }
@@ -2334,6 +2357,15 @@ void impl_buchar_lower_return(
 
   auto it = C.val.find(valNode);
   ValueId retVal = (it != C.val.end()) ? it->second : kNoValue;
+
+  // BUCHAR/1-3B: `def f() -> complex: return 1.;` widens to the declared
+  // result domain before the value leaves the frame.
+  if (C.S && retVal != kNoValue) {
+    auto rvit = C.S->resolvedType.find(valNode);
+    retVal = ::bucle::lower::ops::impl_widen_to_complex(
+        C, C.resultType,
+        (rvit != C.S->resolvedType.end()) ? rvit->second : nullptr, retVal);
+  }
 
   // An aggregate rvalue that exposes its result by ADDRESS rather than as an SSA
   // value — a record constructor (`return Point(x=3)`), a member/subscript
@@ -4051,6 +4083,13 @@ static bool buchar_lower_linalg_call(Context& C,
                                      const ::bucle::ast::BaseASTNode& node,
                                      const std::string& calleeField,
                                      const std::string& argumentsField);
+
+// BUCHAR/1-3B: `complex(re, im)`. Tier C — the spelling, the argument
+// contract, and the component order are BUCHAR policy (LA1), and the value
+// must never reach a generic arithmetic op (isGenericArithmeticDomain).
+static bool buchar_lower_make_complex(Context& C,
+                                      const ::bucle::ast::BaseASTNode& node,
+                                      const std::string& argumentsField);
 } // namespace
 
 // BUCHAR/1-13: defined with the other runtime guards below.
@@ -4066,6 +4105,7 @@ void impl_buchar_lower_call(
     const std::vector<std::string>& pureFns) {
 
     if (buchar_lower_linalg_call(C, node, calleeField, argumentsField)) return;
+    if (buchar_lower_make_complex(C, node, argumentsField)) return;
 
     if (C.S) {
         const auto* calleeNode = child_field(node, calleeField);
@@ -4544,6 +4584,75 @@ static bool buchar_lower_linalg_binary(Context& C,
 // than a `builtinFns` table entry because one name is not enough — the kernel is
 // selected by element type (_f64 / _i64), and the arguments are payload buffers
 // that must be extracted first. Returns false when the call is not one of these.
+// ─────────────────────────────────────────────────────────────────────────────
+// buchar_lower_make_complex  (BUCHAR/1-3B)
+//
+// `complex(re, im)` builds the inline { real, imaginary } binary64 pair.
+//
+// BIR has no `insertvalue`: aggregates are built through memory. The temporary
+// is an ordinary alloca, both components are stored through typed field GEPs,
+// and the whole struct is loaded back as one SSA value. The address is also
+// published in C.addr, because a complex is an inline aggregate and the sites
+// that copy one (a declaration into a global, later an aggregate member) want
+// an address rather than a re-materialised value.
+//
+// Integer arguments widen here rather than in sem: the declared contract is
+// that each argument widens to float, and `sitofp` is that widening. The
+// domain is asked of the 1-3A lattice so the narrow integer spellings widen
+// too — a plain `kind == Integer` test would silently pass an int8 through as
+// a raw i64 bit pattern reinterpreted as a double.
+// ─────────────────────────────────────────────────────────────────────────────
+static bool buchar_lower_make_complex(Context& C,
+                                      const ::bucle::ast::BaseASTNode& node,
+                                      const std::string& argumentsField) {
+  if (!C.S) return false;
+  auto cit = C.S->resolvedCall.find(&node);
+  if (cit == C.S->resolvedCall.end()) return false;
+  if (cit->second.builtin != ::bucle::sem::BuiltinKind::MakeComplex) return false;
+
+  std::vector<const ::bucle::ast::BaseASTNode*> args;
+  for (const auto* cur = child_field(node, argumentsField); cur; ) {
+    const ::bucle::ast::BaseASTNode* v = nullptr;
+    if (cur->getField("VALUE", v) && v) args.push_back(v);
+    const ::bucle::ast::BaseASTNode* nx = nullptr;
+    cur->getField("NEXT", nx);
+    cur = nx;
+  }
+  // Arity is a semantic error reported by hook_buchar_validate_complex_builtin,
+  // which has the source location. Declining here leaves the already-reported
+  // program to fail compilation rather than emitting a malformed value.
+  if (args.size() != 2) return false;
+
+  ValueId comp[2] = {kNoValue, kNoValue};
+  for (std::size_t i = 0; i < 2; ++i) {
+    ValueId v = buchar_linalg_operand(C, args[i]);
+    if (v == kNoValue) return false;
+    auto tit = C.S->resolvedType.find(args[i]);
+    const ::bucle::sem::Type* aTy =
+        (tit != C.S->resolvedType.end()) ? tit->second : nullptr;
+    if (::bucle::sem::domainOf(aTy) == ::bucle::sem::NumericDomain::Integer)
+      v = C.B.sitofp(v);
+    comp[i] = v;
+  }
+
+  // The layout comes from sem_to_bir rather than being restated here, so this
+  // site cannot drift from the mapping the storage and copy paths use. A node
+  // sem did not type as complex is declined instead of fabricated.
+  auto nit = C.S->resolvedType.find(&node);
+  const ::bucle::sem::Type* resTy =
+      (nit != C.S->resolvedType.end()) ? nit->second : nullptr;
+  if (!resTy || resTy->kind != ::bucle::sem::TypeKind::Complex) return false;
+  ::bucle::bir::Type* f64Ty  = C.B.typeF64();
+  ::bucle::bir::Type* cplxTy = sem_to_bir(C, resTy);
+
+  ValueId tmp = C.B.alloca_ty(cplxTy);
+  C.B.store_ty(f64Ty, C.B.gep_struct(cplxTy, tmp, 0), comp[0]);
+  C.B.store_ty(f64Ty, C.B.gep_struct(cplxTy, tmp, 1), comp[1]);
+  C.addr[&node] = tmp;
+  C.val[&node]  = C.B.load_ty(cplxTy, tmp);
+  return true;
+}
+
 static bool buchar_lower_linalg_call(Context& C,
                                      const ::bucle::ast::BaseASTNode& node,
                                      const std::string& calleeField,
