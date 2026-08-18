@@ -87,8 +87,8 @@ Codes in use:
 Codes in use:
 
 `0`, `1`, `1-1`, `1-2`, `1-4`, `1-4B follow-up`, `1-5`, `1-6`, `1-7`, `1-8`,
-`1-10`, `1-11`, `1-11R1`, `1-12`, `1-13`, `1-14`, `1a`, `1b`, `1c`, `1d`,
-`1e`, `2`, `2a`, `3-0`, `3-1`, `3-2A`, `3-2B`, `3-2C`, `3-2D`, `3-2E`,
+`1-10`, `1-11`, `1-11R1`, `1-12`, `1-13`, `1-14`, `1-15`, `1a`, `1b`, `1c`,
+`1d`, `1e`, `2`, `2a`, `3-0`, `3-1`, `3-2A`, `3-2B`, `3-2C`, `3-2D`, `3-2E`,
 `3-2E1 follow-up`, `3-2F`, `3-2G`, `3-2H`, `3-2I`, `3-2J`, `3-2K`, `3-2L`,
 `3-2M`, `3-2N`, `3-2O`, `3-2P`, `3-2R`, `3-2S`, `3-2T`, `3-2U`, `3-2V(a)`,
 `3-2V(c)`, `3-2W`, `3-2X`, `3-2Z`, `3-2Z1`, `3-3`, `3-4`, `3-6`, `3-6A`,
@@ -115,6 +115,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-15` | 2026-08-18 | `af9a66dd` | sparse stored-entry iteration - Added `for value at row, col in sparsematrix`, iteratin… |
 | `5-26` | 2026-08-18 | `74e94ce6` | ARC-pointer collections as aggregate members - Made `dynarray`, `list`, and `set` work… |
 | `1-14` | 2026-08-16 | `e2e0df37` | runtime-extent dynarray literal assignment preserves target shape - Fixed `dynarray[T,… |
 | `7-1` | 2026-08-16 | `1993a2b7` | complete the linear algebra standard library - Added the remaining float-monomorphic so… |
