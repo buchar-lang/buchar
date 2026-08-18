@@ -86,8 +86,8 @@ Codes in use:
 
 Codes in use:
 
-`0`, `1`, `1-1`, `1-2`, `1-3A`, `1-3B`, `1-4`, `1-4B follow-up`, `1-5`,
-`1-6`, `1-7`, `1-8`, `1-10`, `1-11`, `1-11R1`, `1-12`, `1-13`, `1-14`,
+`0`, `1`, `1-1`, `1-2`, `1-3A`, `1-3B`, `1-3C`, `1-4`, `1-4B follow-up`,
+`1-5`, `1-6`, `1-7`, `1-8`, `1-10`, `1-11`, `1-11R1`, `1-12`, `1-13`, `1-14`,
 `1-15`, `1-19`, `1a`, `1b`, `1c`, `1d`, `1e`, `2`, `2a`, `3-0`, `3-1`,
 `3-2A`, `3-2B`, `3-2C`, `3-2D`, `3-2E`, `3-2E1 follow-up`, `3-2F`, `3-2G`,
 `3-2H`, `3-2I`, `3-2J`, `3-2K`, `3-2L`, `3-2M`, `3-2N`, `3-2O`, `3-2P`,
@@ -115,6 +115,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `1-3C` | 2026-08-18 | pending | complex scalar algebra and `I` |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `1-3B` | 2026-08-18 | `6f51f1b0` | `complex` type, construction, storage, and widening - Added user-visible `complex` as a… |
 | `5-27` | 2026-08-18 | `7a80721c` | inline layout for nested static-array elements - Added true inline layout for `array[ar… |
@@ -423,7 +424,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-18 | `1f2f1934` | record BUCHAR/5-27 commit hash, regenerate index |
+| `—` | 2026-08-18 | `8c761c39` | record BUCHAR/1-3B commit hash, regenerate index |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |
 | `UPDATE-12` | 2026-08-06 | `5130ad2c` | documentation contracts for AI guides and work tracking - Add the language AI guide aut… |

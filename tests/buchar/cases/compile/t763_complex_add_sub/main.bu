@@ -1,0 +1,7 @@
+# BUCHAR/1-3C: addition and subtraction are componentwise.
+let z: complex = complex(1., 2.);
+let w: complex = complex(3., -4.);
+print(z + w);
+print(z - w);
+print(w - z);
+print(z + z + w);

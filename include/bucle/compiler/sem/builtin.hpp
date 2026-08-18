@@ -61,6 +61,14 @@ enum class BuiltinKind {
   // declare them in their builtins / builtinReturnTypes JSON tables).
   Pi,      // identifier constant (3.14159...)
   Euler,   // identifier constant (2.71828...)
+  // The imaginary unit, as an identifier constant beside Pi and Euler rather
+  // than a grammar token or a literal suffix. A token would reserve the
+  // spelling everywhere and forever, which is a high price for a constant; as
+  // a value builtin the ordinary binding rule already skips declaration roles
+  // and skips any identifier that resolved to a symbol, so a user's own `I`
+  // shadows it. Its type is the complex domain, so the language that spells it
+  // must also spell `complex` (BUCHAR/1-3C).
+  ImaginaryUnit,
   Sin,
   Cos,
   Tan,

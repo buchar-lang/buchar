@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t780_complex_exponent_error\main.bu:3:12: error: '^' does not accept a 'complex' exponent: raising to a complex power needs a branch-cut rule, which BUCHAR does not define yet
+let b := 2 ^ z;
+-----------^

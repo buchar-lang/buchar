@@ -551,6 +551,196 @@ static void defineBucharPrintComplexNoEolBodyIfNeeded(llvm::Module& M) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// buchar_complex_div(f64 ar, f64 ai, f64 br, f64 bi, f64* out)
+//
+// BUCHAR/1-3C. Complex division by Smith's algorithm rather than the textbook
+// formula. The naive form divides by `br*br + bi*bi`, which overflows to
+// infinity whenever either component exceeds about 1e154 and flushes to zero
+// below about 1e-162 - so `complex(1e200, 0.) / complex(1e200, 0.)` yields
+// `nan` instead of `1`, for operands nowhere near the edge of the format.
+// Smith's form factors out the larger component first, so the intermediate
+// stays within range for any operand pair the format can hold.
+//
+// The result travels through an out pointer rather than as a returned pair.
+// Every other complex helper here does the same, and the reason is the same:
+// by-value aggregate returns are the fragile part of any C ABI, and 1-3B made
+// no promise about how the `{ f64, f64 }` pair is passed. The caller allocates
+// the destination it was going to need anyway, because BIR has no
+// `insertvalue` and assembles every aggregate through memory.
+//
+// The two arms compute (a/b) as:
+//   |br| >= |bi|:  r = bi/br, d = br + bi*r, out = ((ar + ai*r)/d, (ai - ar*r)/d)
+//   otherwise:     r = br/bi, d = br*r + bi, out = ((ar*r + ai)/d, (ai*r - ar)/d)
+// ─────────────────────────────────────────────────────────────────────────────
+static void defineBucharComplexDivBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_complex_div");
+  if (!W || !W->empty()) return;
+  auto& C     = M.getContext();
+  auto* f64Ty = llvm::Type::getDoubleTy(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry",     W);
+  auto* bigBB   = llvm::BasicBlock::Create(C, "re.bigger", W);
+  auto* smlBB   = llvm::BasicBlock::Create(C, "im.bigger", W);
+  auto* doneBB  = llvm::BasicBlock::Create(C, "done",      W);
+
+  auto* ar  = W->getArg(0);
+  auto* ai  = W->getArg(1);
+  auto* br  = W->getArg(2);
+  auto* bi  = W->getArg(3);
+  auto* out = W->getArg(4);
+
+  llvm::IRBuilder<> B(entryBB);
+  auto* fabsFT = llvm::FunctionType::get(f64Ty, {f64Ty}, false);
+  auto* fabsF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("fabs", fabsFT).getCallee());
+  auto* absBr = B.CreateCall(fabsF, {br}, "absbr");
+  auto* absBi = B.CreateCall(fabsF, {bi}, "absbi");
+  B.CreateCondBr(B.CreateFCmpOGE(absBr, absBi), bigBB, smlBB);
+
+  // |br| >= |bi|: factor out br.
+  B.SetInsertPoint(bigBB);
+  auto* r1  = B.CreateFDiv(bi, br, "r");
+  auto* d1  = B.CreateFAdd(br, B.CreateFMul(bi, r1), "d");
+  auto* re1 = B.CreateFDiv(B.CreateFAdd(ar, B.CreateFMul(ai, r1)), d1, "re");
+  auto* im1 = B.CreateFDiv(B.CreateFSub(ai, B.CreateFMul(ar, r1)), d1, "im");
+  B.CreateBr(doneBB);
+
+  // |bi| > |br|: factor out bi.
+  B.SetInsertPoint(smlBB);
+  auto* r2  = B.CreateFDiv(br, bi, "r");
+  auto* d2  = B.CreateFAdd(B.CreateFMul(br, r2), bi, "d");
+  auto* re2 = B.CreateFDiv(B.CreateFAdd(B.CreateFMul(ar, r2), ai), d2, "re");
+  auto* im2 = B.CreateFDiv(B.CreateFSub(B.CreateFMul(ai, r2), ar), d2, "im");
+  B.CreateBr(doneBB);
+
+  B.SetInsertPoint(doneBB);
+  auto* re = B.CreatePHI(f64Ty, 2, "re");
+  auto* im = B.CreatePHI(f64Ty, 2, "im");
+  re->addIncoming(re1, bigBB);
+  re->addIncoming(re2, smlBB);
+  im->addIncoming(im1, bigBB);
+  im->addIncoming(im2, smlBB);
+  B.CreateStore(re, out);
+  B.CreateStore(im, B.CreateGEP(f64Ty, out, {llvm::ConstantInt::get(i64Ty, 1)}));
+  B.CreateRetVoid();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// buchar_complex_pow_int(f64 zr, f64 zi, i64 n, f64* out)
+//
+// BUCHAR/1-3C. `z ^ n` for every integer n, by exponentiation by squaring:
+// O(log |n|) complex multiplications, and exact for the small exponents that
+// dominate real code - `z ^ 2` is one multiply, where `exp(n * ln(z))` would
+// round twice through transcendentals and hand back 3.0000000000000004.
+//
+// The INT64_MIN case needs no special arm, which is worth stating because it
+// looks like it should. The magnitude is computed as `0 - n`, which for
+// INT64_MIN overflows back to INT64_MIN in two's complement; read as
+// *unsigned* that bit pattern is exactly 2^63, the magnitude wanted. Every
+// subsequent use of the counter is unsigned - `lshr` to halve it and a compare
+// against zero to stop - so the value is never interpreted as negative and the
+// arithmetic is correct rather than accidentally correct. A `-n` on a signed
+// counter would have been undefined behaviour at exactly this input.
+//
+// A negative exponent takes the reciprocal at the end rather than inverting the
+// base first: one division on the finished accumulator instead of one before a
+// loop that would then square the rounding error.
+// ─────────────────────────────────────────────────────────────────────────────
+static void defineBucharComplexPowIntBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_complex_pow_int");
+  if (!W || !W->empty()) return;
+  auto& C     = M.getContext();
+  auto* f64Ty = llvm::Type::getDoubleTy(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* divFT = llvm::FunctionType::get(
+      llvm::Type::getVoidTy(C), {f64Ty, f64Ty, f64Ty, f64Ty, ptrTy}, false);
+  auto* divF = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_complex_div", divFT).getCallee());
+
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry",    W);
+  auto* headBB  = llvm::BasicBlock::Create(C, "pow.head", W);
+  auto* bodyBB  = llvm::BasicBlock::Create(C, "pow.body", W);
+  auto* mulBB   = llvm::BasicBlock::Create(C, "pow.mul",  W);
+  auto* stepBB  = llvm::BasicBlock::Create(C, "pow.step", W);
+  auto* doneBB  = llvm::BasicBlock::Create(C, "pow.done", W);
+  auto* recipBB = llvm::BasicBlock::Create(C, "recip",    W);
+  auto* storeBB = llvm::BasicBlock::Create(C, "store",    W);
+
+  auto* zr  = W->getArg(0);
+  auto* zi  = W->getArg(1);
+  auto* n   = W->getArg(2);
+  auto* out = W->getArg(3);
+
+  auto* zero64 = llvm::ConstantInt::get(i64Ty, 0);
+  auto* one64  = llvm::ConstantInt::get(i64Ty, 1);
+  auto* zeroF  = llvm::ConstantFP::get(f64Ty, 0.0);
+  auto* oneF   = llvm::ConstantFP::get(f64Ty, 1.0);
+
+  llvm::IRBuilder<> B(entryBB);
+  auto* isNeg = B.CreateICmpSLT(n, zero64, "n.neg");
+  // Unsigned magnitude of n; see the header comment on INT64_MIN.
+  auto* mag = B.CreateSelect(isNeg, B.CreateSub(zero64, n), n, "mag");
+  B.CreateBr(headBB);
+
+  // head: accumulator (rr, ri), running square (br, bi), remaining bits m.
+  B.SetInsertPoint(headBB);
+  auto* m  = B.CreatePHI(i64Ty, 2, "m");
+  auto* rr = B.CreatePHI(f64Ty, 2, "rr");
+  auto* ri = B.CreatePHI(f64Ty, 2, "ri");
+  auto* br = B.CreatePHI(f64Ty, 2, "br");
+  auto* bi = B.CreatePHI(f64Ty, 2, "bi");
+  m->addIncoming(mag, entryBB);
+  rr->addIncoming(oneF, entryBB);
+  ri->addIncoming(zeroF, entryBB);
+  br->addIncoming(zr, entryBB);
+  bi->addIncoming(zi, entryBB);
+  B.CreateCondBr(B.CreateICmpNE(m, zero64), bodyBB, doneBB);
+
+  // body: fold the running square into the accumulator when this bit is set.
+  B.SetInsertPoint(bodyBB);
+  auto* bitSet = B.CreateICmpNE(B.CreateAnd(m, one64), zero64, "odd");
+  B.CreateCondBr(bitSet, mulBB, stepBB);
+
+  B.SetInsertPoint(mulBB);
+  auto* mrr = B.CreateFSub(B.CreateFMul(rr, br), B.CreateFMul(ri, bi), "mrr");
+  auto* mri = B.CreateFAdd(B.CreateFMul(rr, bi), B.CreateFMul(ri, br), "mri");
+  B.CreateBr(stepBB);
+
+  // step: square the base, halve the counter, and go round again.
+  B.SetInsertPoint(stepBB);
+  auto* arr = B.CreatePHI(f64Ty, 2, "arr");
+  auto* ari = B.CreatePHI(f64Ty, 2, "ari");
+  arr->addIncoming(rr, bodyBB);
+  arr->addIncoming(mrr, mulBB);
+  ari->addIncoming(ri, bodyBB);
+  ari->addIncoming(mri, mulBB);
+  auto* sbr = B.CreateFSub(B.CreateFMul(br, br), B.CreateFMul(bi, bi), "sbr");
+  auto* sbi = B.CreateFMul(llvm::ConstantFP::get(f64Ty, 2.0),
+                           B.CreateFMul(br, bi), "sbi");
+  auto* m2  = B.CreateLShr(m, one64, "m2");
+  m->addIncoming(m2, stepBB);
+  rr->addIncoming(arr, stepBB);
+  ri->addIncoming(ari, stepBB);
+  br->addIncoming(sbr, stepBB);
+  bi->addIncoming(sbi, stepBB);
+  B.CreateBr(headBB);
+
+  B.SetInsertPoint(doneBB);
+  B.CreateCondBr(isNeg, recipBB, storeBB);
+
+  // A negative exponent: 1 / z^|n|, written into out by the division helper.
+  B.SetInsertPoint(recipBB);
+  B.CreateCall(divF, {oneF, zeroF, rr, ri, out});
+  B.CreateRetVoid();
+
+  B.SetInsertPoint(storeBB);
+  B.CreateStore(rr, out);
+  B.CreateStore(ri, B.CreateGEP(f64Ty, out, {llvm::ConstantInt::get(i64Ty, 1)}));
+  B.CreateRetVoid();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // buchar_format_quantity(f64 value, ptr unit_name_cstr) -> BucharString*
 // Returns "value [unit]" as a managed BucharString — used by .view[U].
 // ─────────────────────────────────────────────────────────────────────────────
@@ -4876,6 +5066,13 @@ static void materializeBucharRuntime(llvm::Module& M) {
   defineBucharPrintQuantityBodyIfNeeded(M);
   defineBucharPrintQuantityNoEolBodyIfNeeded(M);
   defineBucharPrintComplexNoEolBodyIfNeeded(M);
+  // Power first, division second: the power helper's negative-exponent arm
+  // *declares* buchar_complex_div, and a declaration is what the div definer
+  // looks for. The reverse order leaves an undefined symbol in any program
+  // that writes `z ^ -n` without ever writing a complex `/`. This is the same
+  // declarer-before-definer ordering the string helpers above follow.
+  defineBucharComplexPowIntBodyIfNeeded(M);
+  defineBucharComplexDivBodyIfNeeded(M);
   defineBucharFormatQuantityBodyIfNeeded(M);
   defineBucharCastToI64BodyIfNeeded(M);
   defineBucharCastToF64BodyIfNeeded(M);

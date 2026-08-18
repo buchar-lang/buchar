@@ -1,0 +1,13 @@
+# Every mixed pairing joins to the complex domain, in both operand orders.
+let z: complex = complex(1., 2.);
+print(z + 1);
+print(1 + z);
+print(z + 1.5);
+print(1.5 + z);
+print(z - 1);
+print(1 - z);
+print(z * 2);
+print(2 * z);
+print(z * 0.5);
+print(z / 2);
+print(4 / complex(2., 0.));

@@ -1,0 +1,20 @@
+# Complex algebra across a call boundary: parameters, results, and a widened
+# argument all carry the pair.
+def poly(z: complex, c: complex) -> complex:
+  return z * z + c;
+::
+
+def scale(z: complex, k: float) -> complex:
+  return z * k;
+::
+
+let c: complex = complex(-1., 0.);
+var z: complex = complex(0., 0.);
+z = poly(z, c);
+print(z);
+z = poly(z, c);
+print(z);
+z = poly(z, c);
+print(z);
+print(scale(complex(1., 2.), 3.));
+print(poly(2, c));

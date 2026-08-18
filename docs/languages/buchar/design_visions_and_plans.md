@@ -367,17 +367,44 @@ makes ordering, `//`, and `%` reject complex operands by failing to match a
 table row, with no new rejection code.
 
 `I` is a value builtin beside `pi` and `e`, not a grammar token and not a
-lexical suffix such as `2i`. The value-builtin binding already skips declaration
-roles and any identifier that resolved to a symbol, so `let I := ...` shadows
-the constant rather than colliding with it, and BUCHAR names are case-sensitive,
-so `i` stays free as an index. A token would have removed `I` from the
-identifier space permanently in exchange for nothing; `2i` was rejected because
-`i` is the conventional index name.
+lexical suffix such as `2i`. A token would have removed `I` from the identifier
+space permanently in exchange for nothing; `2i` was rejected because `i` is the
+conventional index name. BUCHAR names are case-sensitive, so the lowercase `i`
+stays free as an index, which is what makes the uppercase spelling affordable.
+
+`let I := ...` does *not* shadow the constant: BUCHAR refuses to redeclare any
+value builtin at the top level, and `I` inherits that rule from `pi` and `e`
+unchanged. An earlier reading of the value-builtin binding - that it skips
+declaration roles and therefore permits shadowing - described the binding op but
+not the language, because a separate hook reports the redeclaration first. The
+constraint is real but narrow: a *parameter* or a nested binding named `I` is
+accepted, so only the top-level name is reserved.
 
 Components are read through `real(z)` and `imag(z)` rather than exposed as
 fields, so the two-`f64` representation stays private and can change. `z ^ n` is
 integer-exponent only in the first campaign, because a complex exponent is a
 branch-cut contract rather than an arithmetic one.
+
+### Operator table misses are reported, not lowered
+
+An operator typing row that matches no operand pair leaves the node typed
+`error` and says nothing. Before 1-3C the ill-typed expression then travelled to
+lowering and surfaced as raw LLVM - `icmp slt { double, double }` for `z < w`,
+`and double` for `1. and 2.`, an `fcmp` between a double and a pointer for
+`1. < "x"` - which is an SG1 violation regardless of which domain provoked it.
+
+The narrow fix available to 1-3C was a complex-only rejection hook. The general
+one was chosen instead: a single backstop hook reports any table miss, so the
+pre-existing non-complex cases are fixed by the same code rather than left as a
+known-bad neighbour of a freshly-correct one. It runs last among the binary
+hooks, because the five before it are allowed to repair a miss - quantity,
+linalg, string, record, and enum operand pairs all legitimately match no row and
+take their type from their own hook. Two suppressions keep it quiet where it has
+nothing to add: an operand already typed `error` was reported at its own site,
+and a diagnostic already standing at this operator's location means another hook
+owns the node. That second rule is load bearing, because every reporting hook
+leaves the `error` type in place after reporting, so "still `error`" alone does
+not distinguish an unreported miss from a reported one.
 
 `set[complex]` is a located semantic error, extending DG-5-B's unsupported
 key-class rule. A complex value is two `f64` components and inherits the same

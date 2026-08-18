@@ -1,0 +1,8 @@
+# Unary minus negates both components; unary plus is the identity.
+let z: complex = complex(1., 2.);
+let n: complex = complex(-3., 4.);
+print(-z);
+print(-n);
+print(+z);
+print(-(-z));
+print(z + -z);

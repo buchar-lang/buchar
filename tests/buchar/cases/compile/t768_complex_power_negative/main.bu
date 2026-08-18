@@ -1,0 +1,7 @@
+# A negative exponent takes the reciprocal of the finished accumulator.
+let z: complex = complex(1., 2.);
+print(z ^ -1);
+print(z ^ -2);
+print(complex(0., 1.) ^ -1);
+print(complex(2., 0.) ^ -2);
+print(z * (z ^ -1));

@@ -1,0 +1,9 @@
+# z ^ n by exponentiation by squaring, exact for small n.
+let z: complex = complex(1., 2.);
+print(z ^ 0);
+print(z ^ 1);
+print(z ^ 2);
+print(z ^ 3);
+print(complex(0., 1.) ^ 2);
+print(complex(0., 1.) ^ 4);
+print(complex(2., 0.) ^ 10);

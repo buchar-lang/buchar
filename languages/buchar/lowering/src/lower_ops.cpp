@@ -4767,6 +4767,289 @@ static bool buchar_lower_linalg_call(Context& C,
 
 } // namespace
 
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR/1-3C — complex scalar algebra
+//
+// This is Tier C by necessity rather than by preference, and the reason is the
+// one 1-3A recorded in `isGenericArithmeticDomain`. The generic BIR arithmetic
+// ops carry no domain: `add_i64` and `add_f64` are the same opcode, and
+// `bir_to_llvm.cpp` chooses `fadd` over `add` by asking the LLVM *operand* type
+// `isFloatingPointTy()`. A complex value is a `{ f64, f64 }` struct, for which
+// that predicate is false, so a complex operand reaching a generic op emits
+// integer instructions over an aggregate. Expanding the algebra into component
+// operations here is what makes that guard unnecessary rather than merely
+// correct.
+//
+// Components are read and written through a stack temporary and typed field
+// GEPs, because BIR has neither `extractvalue` nor `insertvalue`. Construction
+// and printing already use that idiom; the layout always comes from
+// `sem_to_bir`, never restated, so no site here can drift from the mapping the
+// storage and copy paths use.
+// ─────────────────────────────────────────────────────────────────────────────
+namespace {
+
+struct ComplexParts {
+  ValueId re = kNoValue;
+  ValueId im = kNoValue;
+};
+
+// The complex sem type governing an expression: the node's own type for
+// arithmetic, or whichever operand is complex for a comparison, whose node type
+// is bool. Returns null when neither is complex, which is how every entry point
+// below declines a node that is not its business.
+static const ::bucle::sem::Type* buchar_complex_type_of(
+    const ::bucle::sem::Type* a, const ::bucle::sem::Type* b) {
+  if (a && a->kind == ::bucle::sem::TypeKind::Complex) return a;
+  if (b && b->kind == ::bucle::sem::TypeKind::Complex) return b;
+  return nullptr;
+}
+
+// Split a complex SSA value into its two components.
+static ComplexParts buchar_complex_split(Context& C,
+                                         const ::bucle::sem::Type* cplxTy,
+                                         ValueId v) {
+  ComplexParts p;
+  if (v == kNoValue || !cplxTy) return p;
+  ::bucle::bir::Type* f64Ty = C.B.typeF64();
+  ::bucle::bir::Type* birTy = sem_to_bir(C, cplxTy);
+  ValueId tmp = C.B.alloca_ty(birTy);
+  C.B.store_ty(birTy, tmp, v);
+  p.re = C.B.load_ty(f64Ty, C.B.gep_struct(birTy, tmp, 0));
+  p.im = C.B.load_ty(f64Ty, C.B.gep_struct(birTy, tmp, 1));
+  return p;
+}
+
+// Assemble a complex value from two components. The backing temporary is
+// returned through `addrOut` when the caller wants it: a complex is an inline
+// aggregate, and the sites that copy one into a global or an aggregate member
+// want an address rather than a re-materialised value.
+static ValueId buchar_complex_pack(Context& C,
+                                   const ::bucle::sem::Type* cplxTy,
+                                   ValueId re, ValueId im,
+                                   ValueId* addrOut = nullptr) {
+  if (re == kNoValue || im == kNoValue || !cplxTy) return kNoValue;
+  ::bucle::bir::Type* f64Ty = C.B.typeF64();
+  ::bucle::bir::Type* birTy = sem_to_bir(C, cplxTy);
+  ValueId tmp = C.B.alloca_ty(birTy);
+  C.B.store_ty(f64Ty, C.B.gep_struct(birTy, tmp, 0), re);
+  C.B.store_ty(f64Ty, C.B.gep_struct(birTy, tmp, 1), im);
+  if (addrOut) *addrOut = tmp;
+  return C.B.load_ty(birTy, tmp);
+}
+
+// The components of an operand of any numeric domain, widened into the complex
+// domain: an integer is `sitofp`'d, a real is taken as it stands, and either
+// gets a zero imaginary part. This is `impl_widen_to_complex` expressed on
+// components rather than on the packed value, because the arithmetic below
+// wants the components separately anyway — routing through the packed helper
+// would pack a pair only to split it again on the next line.
+static ComplexParts buchar_complex_operand(Context& C,
+                                           const ::bucle::sem::Type* opTy,
+                                           const ::bucle::sem::Type* cplxTy,
+                                           ValueId v) {
+  ComplexParts p;
+  if (v == kNoValue) return p;
+  if (opTy && opTy->kind == ::bucle::sem::TypeKind::Complex)
+    return buchar_complex_split(C, cplxTy, v);
+  if (::bucle::sem::domainOf(opTy) == ::bucle::sem::NumericDomain::Integer)
+    v = C.B.sitofp(v);
+  p.re = v;
+  p.im = C.B.const_f64(0.0);
+  return p;
+}
+
+// A complex-valued runtime helper taking the two operands' components and an
+// out pointer. The destination is allocated here, handed over, and read back —
+// the same memory round-trip every aggregate takes, so the helper makes no
+// by-value aggregate ABI promise (1-3B made none).
+static ValueId buchar_complex_rt_binary(Context& C,
+                                        const std::string& name,
+                                        const ::bucle::sem::Type* cplxTy,
+                                        const std::vector<ValueId>& scalarArgs,
+                                        const std::vector<::bucle::bir::Type*>& scalarTys,
+                                        ValueId* addrOut) {
+  ::bucle::bir::Type* birTy = sem_to_bir(C, cplxTy);
+  ValueId dst = C.B.alloca_ty(birTy);
+  std::vector<ValueId> args = scalarArgs;
+  args.push_back(dst);
+  std::vector<::bucle::bir::Type*> tys = scalarTys;
+  tys.push_back(C.B.typePtr(C.B.typeF64()));
+  dynarray_rt_call(C, name, C.B.typeVoid(), tys, args);
+  if (addrOut) *addrOut = dst;
+  return C.B.load_ty(birTy, dst);
+}
+
+// Lower `oper` over two operands already reduced to components. Returns
+// kNoValue when the operator has no complex meaning, which cannot happen for a
+// node semantics accepted — hook_buchar_operand_type_error rejects the others
+// with a positioned diagnostic before lowering runs (SG1).
+static ValueId buchar_complex_arith(Context& C,
+                                    const std::string& oper,
+                                    const ::bucle::sem::Type* cplxTy,
+                                    const ComplexParts& a,
+                                    const ComplexParts& b,
+                                    ValueId* addrOut) {
+  auto* f64Ty = C.B.typeF64();
+  if (oper == "+")
+    return buchar_complex_pack(C, cplxTy, C.B.add_f64(a.re, b.re),
+                               C.B.add_f64(a.im, b.im), addrOut);
+  if (oper == "-")
+    return buchar_complex_pack(C, cplxTy, C.B.sub_f64(a.re, b.re),
+                               C.B.sub_f64(a.im, b.im), addrOut);
+  // (ar + ai i)(br + bi i) = (ar*br - ai*bi) + (ar*bi + ai*br) i
+  if (oper == "*")
+    return buchar_complex_pack(
+        C, cplxTy,
+        C.B.sub_f64(C.B.mul_f64(a.re, b.re), C.B.mul_f64(a.im, b.im)),
+        C.B.add_f64(C.B.mul_f64(a.re, b.im), C.B.mul_f64(a.im, b.re)),
+        addrOut);
+  // Division goes to the runtime rather than inline, because the numerically
+  // safe form branches on which denominator component is larger; inlining it
+  // would put a two-armed control-flow graph into every quotient's goldens for
+  // no gain over one call.
+  if (oper == "/")
+    return buchar_complex_rt_binary(C, "buchar_complex_div", cplxTy,
+                                    {a.re, a.im, b.re, b.im},
+                                    {f64Ty, f64Ty, f64Ty, f64Ty}, addrOut);
+  return kNoValue;
+}
+
+// Componentwise equality, AND-reduced, mirroring the record-equality shape
+// above. Returns kNoValue for any other operator.
+static ValueId buchar_complex_compare(Context& C,
+                                      const std::string& oper,
+                                      const ComplexParts& a,
+                                      const ComplexParts& b) {
+  if (oper != "==" && oper != "!=") return kNoValue;
+  ValueId reEq = C.B.fcmp_f64(ICmpPred::EQ, a.re, b.re);
+  ValueId imEq = C.B.fcmp_f64(ICmpPred::EQ, a.im, b.im);
+  ValueId both = C.B.and_i64(reEq, imEq);
+  if (oper == "!=")
+    return C.B.icmp_i64(ICmpPred::EQ, both, C.B.const_i1(false));
+  return both;
+}
+
+// `z ^ n`. The exponent is an integer-domain value, so it is already an i64 in
+// BIR; semantics has rejected a complex or fractional exponent with a located
+// message (hook_buchar_complex_binary_op), so no arm is needed for one here.
+static ValueId buchar_complex_pow(Context& C,
+                                  const ::bucle::sem::Type* cplxTy,
+                                  const ComplexParts& base,
+                                  ValueId exponent,
+                                  ValueId* addrOut) {
+  if (exponent == kNoValue) return kNoValue;
+  return buchar_complex_rt_binary(C, "buchar_complex_pow_int", cplxTy,
+                                  {base.re, base.im, exponent},
+                                  {C.B.typeF64(), C.B.typeF64(), C.B.typeI64()},
+                                  addrOut);
+}
+
+// Entry point: claim a binary node with a complex operand. Returns true when it
+// produced the node's value.
+static bool buchar_lower_complex_binary(Context& C,
+                                        const ::bucle::ast::BaseASTNode& node,
+                                        const std::string& oper,
+                                        const std::string& lhsField,
+                                        const std::string& rhsField) {
+  if (!C.S) return false;
+  const auto* lhsNode = child_field(node, lhsField);
+  const auto* rhsNode = child_field(node, rhsField);
+  if (!lhsNode || !rhsNode) return false;
+
+  auto lit = C.S->resolvedType.find(lhsNode);
+  auto rit = C.S->resolvedType.find(rhsNode);
+  const ::bucle::sem::Type* lTy =
+      (lit != C.S->resolvedType.end()) ? lit->second : nullptr;
+  const ::bucle::sem::Type* rTy =
+      (rit != C.S->resolvedType.end()) ? rit->second : nullptr;
+  const ::bucle::sem::Type* cplxTy = buchar_complex_type_of(lTy, rTy);
+  if (!cplxTy) return false;
+
+  ValueId L = buchar_linalg_operand(C, lhsNode);
+  ValueId R = buchar_linalg_operand(C, rhsNode);
+  if (L == kNoValue || R == kNoValue) return false;
+
+  // `z ^ n` keeps its exponent as a plain integer rather than widening it into
+  // the complex domain: it counts multiplications, it is not an operand of one.
+  if (oper == "^") {
+    if (!lTy || lTy->kind != ::bucle::sem::TypeKind::Complex) return false;
+    ComplexParts base = buchar_complex_split(C, cplxTy, L);
+    ValueId addr = kNoValue;
+    ValueId v = buchar_complex_pow(C, cplxTy, base, R, &addr);
+    if (v == kNoValue) return false;
+    C.val[&node] = v;
+    if (addr != kNoValue) C.addr[&node] = addr;
+    return true;
+  }
+
+  ComplexParts a = buchar_complex_operand(C, lTy, cplxTy, L);
+  ComplexParts b = buchar_complex_operand(C, rTy, cplxTy, R);
+  if (a.re == kNoValue || b.re == kNoValue) return false;
+
+  ValueId cmp = buchar_complex_compare(C, oper, a, b);
+  if (cmp != kNoValue) {
+    C.val[&node] = cmp;
+    return true;
+  }
+  ValueId addr = kNoValue;
+  ValueId v = buchar_complex_arith(C, oper, cplxTy, a, b, &addr);
+  if (v == kNoValue) return false;
+  C.val[&node] = v;
+  if (addr != kNoValue) C.addr[&node] = addr;
+  return true;
+}
+
+} // namespace
+
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_unary_op  (BUCHAR/1-3C)
+//
+// Unary minus on a complex negates both components. The generic op cannot: it
+// picks `sub_f64` when the result kind is Real and `sub_i64` otherwise, so a
+// complex operand took the integer arm and emitted `sub i64 0, { double,
+// double }` — an IR verification failure rather than a wrong answer, which is
+// the one mercy in that particular defect.
+//
+// Unary plus is the identity in every domain, so it needs no arm here; the
+// generic op already returns the operand untouched.
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_unary_op(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& operField,
+    const std::string& operandField) {
+  std::string oper;
+  node.getFieldStr(operField, oper);
+  const auto* operandNode = child_field(node, operandField);
+
+  if (C.S && oper == "-" && operandNode) {
+    const auto tyIt = C.S->resolvedType.find(operandNode);
+    const ::bucle::sem::Type* opTy =
+        (tyIt != C.S->resolvedType.end()) ? tyIt->second : nullptr;
+    if (opTy && opTy->kind == ::bucle::sem::TypeKind::Complex) {
+      ValueId v = buchar_linalg_operand(C, operandNode);
+      if (v != kNoValue) {
+        ComplexParts p = buchar_complex_split(C, opTy, v);
+        if (p.re != kNoValue) {
+          ValueId zero = C.B.const_f64(0.0);
+          ValueId addr = kNoValue;
+          ValueId neg = buchar_complex_pack(C, opTy,
+                                            C.B.sub_f64(zero, p.re),
+                                            C.B.sub_f64(zero, p.im), &addr);
+          if (neg != kNoValue) {
+            C.val[&node] = neg;
+            if (addr != kNoValue) C.addr[&node] = addr;
+            return;
+          }
+        }
+      }
+    }
+  }
+
+  ::bucle::lower::ops::impl_emit_unary_op(C, node, operField, operandField);
+}
+
 void impl_buchar_lower_binary_op(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
@@ -4782,6 +5065,12 @@ void impl_buchar_lower_binary_op(
 
   // 5-8b: linear algebra claims the node before the scalar arms see it.
   if (buchar_lower_linalg_binary(C, node, oper, lhsField, rhsField)) return;
+  // 1-3C: so does complex scalar algebra, and for a sharper reason than
+  // precedence. The generic op below selects its machine instruction from the
+  // LLVM operand type, and a `{ f64, f64 }` struct is not floating-point by that
+  // test, so a complex operand reaching it emits integer arithmetic over an
+  // aggregate. This claim is what keeps that unreachable.
+  if (buchar_lower_complex_binary(C, node, oper, lhsField, rhsField)) return;
   if (C.S && (oper == "==" || oper == "!=")) {
     const auto* lhsNode = child_field(node, lhsField);
     const auto* rhsNode = child_field(node, rhsField);
@@ -4910,6 +5199,28 @@ void impl_buchar_lower_identifier(
       }
       if (it->second.builtin == ::bucle::sem::BuiltinKind::Euler) {
         C.val[&node] = C.B.const_f64(2.718281828459045235360287471352662498);
+        return;
+      }
+      // BUCHAR/1-3C: `I` is the imaginary unit, a value builtin beside Pi and
+      // Euler rather than a grammar token. The constant is the pair {0., 1.},
+      // so unlike its two neighbours it is an aggregate and is assembled
+      // through a temporary — BIR has no `insertvalue`. The address is
+      // published for the same reason construction publishes one: a complex is
+      // an inline aggregate, and a site copying it into a global wants an
+      // address rather than a re-materialised value.
+      if (it->second.builtin == ::bucle::sem::BuiltinKind::ImaginaryUnit) {
+        const auto tyIt = C.S->resolvedType.find(&node);
+        const ::bucle::sem::Type* cplxTy =
+            (tyIt != C.S->resolvedType.end()) ? tyIt->second : nullptr;
+        if (cplxTy && cplxTy->kind == ::bucle::sem::TypeKind::Complex) {
+          ValueId addr = kNoValue;
+          ValueId v = buchar_complex_pack(C, cplxTy, C.B.const_f64(0.0),
+                                          C.B.const_f64(1.0), &addr);
+          if (v != kNoValue) {
+            C.val[&node] = v;
+            if (addr != kNoValue) C.addr[&node] = addr;
+          }
+        }
         return;
       }
     }
@@ -7495,15 +7806,14 @@ void impl_buchar_lower_aug_assign(
   const ::bucle::sem::Type* semType =
       isRef ? sym->declaredType->params[0] : sym->declaredType;
   ::bucle::bir::Type* birType = sem_to_bir(C, semType);
-  // BUCHAR/1-3A: same layer-boundary precondition as the generic binary op —
-  // a complex target's read-modify-write must be expanded into component
-  // arithmetic here rather than handed to the f64/i64 pair below, because a
-  // two-field struct takes the integer arm of every generic selector
-  // (BUCHAR/1-3C). Unreachable while no language spells `complex`.
-  if (::bucle::sem::domainOf(semType) == ::bucle::sem::NumericDomain::Complex
-      && !::bucle::sem::isGenericArithmeticDomain(
-             ::bucle::sem::domainOf(semType)))
-    return;
+  // BUCHAR/1-3C: a complex target's read-modify-write is expanded into
+  // component arithmetic rather than handed to the f64/i64 pair below, for the
+  // reason 1-3A recorded here: a two-field struct takes the integer arm of
+  // every generic selector. `v += z` is `v = v + z`, so the augmented form
+  // reuses the same component algebra the binary operator does — one
+  // implementation, and no way for the two spellings to disagree.
+  const bool complexTarget =
+      ::bucle::sem::domainOf(semType) == ::bucle::sem::NumericDomain::Complex;
   const bool fp = semType && semType->kind == ::bucle::sem::TypeKind::Real;
 
   ValueId storeAddr = slot;
@@ -7523,7 +7833,22 @@ void impl_buchar_lower_aug_assign(
   node.getFieldStr(opField, op);
 
   ValueId result = kNoValue;
-  if      (op == "+=") result = fp ? C.B.add_f64(lhsV, rhsV) : C.B.add_i64(lhsV, rhsV);
+  if (complexTarget) {
+    // The value operand widens into the complex domain exactly as it does at a
+    // declaration or an assignment, so `v += 1` and `v += 1.` mean what they
+    // say. `%=` has no complex meaning and is not reachable: the `%` row is
+    // spelled `integer`, so semantics has already refused it.
+    auto vtIt = C.S ? C.S->resolvedType.find(valueNode)
+                    : decltype(C.S->resolvedType)::iterator{};
+    const ::bucle::sem::Type* valTy =
+        (C.S && vtIt != C.S->resolvedType.end()) ? vtIt->second : nullptr;
+    ComplexParts a = buchar_complex_split(C, semType, lhsV);
+    ComplexParts b = buchar_complex_operand(C, valTy, semType, rhsV);
+    if (a.re == kNoValue || b.re == kNoValue) return;
+    const std::string binOp = op.substr(0, 1);
+    result = buchar_complex_arith(C, binOp, semType, a, b, nullptr);
+  }
+  else if (op == "+=") result = fp ? C.B.add_f64(lhsV, rhsV) : C.B.add_i64(lhsV, rhsV);
   else if (op == "-=") result = fp ? C.B.sub_f64(lhsV, rhsV) : C.B.sub_i64(lhsV, rhsV);
   else if (op == "*=") result = fp ? C.B.mul_f64(lhsV, rhsV) : C.B.mul_i64(lhsV, rhsV);
   else if (op == "/=") result = fp ? C.B.fdiv_f64(lhsV, rhsV) : C.B.sdiv_i64(lhsV, rhsV);

@@ -615,6 +615,7 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "Ceil")      return BuiltinKind::Ceil;
   if (value == "Pi")        return BuiltinKind::Pi;
   if (value == "Euler")     return BuiltinKind::Euler;
+  if (value == "ImaginaryUnit") return BuiltinKind::ImaginaryUnit;
   if (value == "Sin")       return BuiltinKind::Sin;
   if (value == "Cos")       return BuiltinKind::Cos;
   if (value == "Tan")       return BuiltinKind::Tan;

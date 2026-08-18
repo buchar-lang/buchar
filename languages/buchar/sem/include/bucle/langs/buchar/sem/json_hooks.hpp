@@ -123,6 +123,16 @@ void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s);
 // Check dimension arithmetic for UnaryOpASTNode (-/+) on a quantity operand.
 void hook_buchar_quantity_unary_op(::bucle::sem::SemOpState& s);
 
+// Reject the complex spellings of '^' that the scalar/join row types as
+// plausible: a complex exponent, and a non-integer exponent under a complex
+// base. BUCHAR/1-3C defines 'z ^ n' for integer n only.
+void hook_buchar_complex_binary_op(::bucle::sem::SemOpState& s);
+
+// SG1 backstop for the unary and binary operator typing tables: report a table
+// miss that no earlier hook claimed, positioned on the operator, instead of
+// letting an error-typed node reach lowering as raw LLVM. Runs last.
+void hook_buchar_operand_type_error(::bucle::sem::SemOpState& s);
+
 // Type-check ExpressionDeclASTNode: resolve formals to quantity types and
 // verify the body's inferred dimension matches the -> annotation (Decision C2).
 void hook_buchar_check_let_symbolic_decl(::bucle::sem::SemOpState& s);

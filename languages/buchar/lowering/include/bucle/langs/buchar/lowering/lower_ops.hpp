@@ -245,8 +245,19 @@ void impl_buchar_lower_binary_op(
     const std::string& stringEqFn,
     const std::vector<std::pair<std::string, std::string>>& stringViewFns);
 
-// IdentifierASTNode: emits compile-time constants for Pi and Euler built-in
-// identifiers; otherwise delegates to impl_load_symbol_value.
+// UnaryOpASTNode: negates a complex operand componentwise; otherwise forwards
+// unchanged to the generic impl_emit_unary_op. Shares its signature so the JSON
+// node mapping carries identical string arguments. Tier C because the generic
+// op selects `sub_i64` or `sub_f64` from the result kind, and a { f64, f64 }
+// pair is neither (BUCHAR/1-3C).
+void impl_buchar_lower_unary_op(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& operField,
+    const std::string& operandField);
+
+// IdentifierASTNode: emits compile-time constants for Pi, Euler, and the imaginary unit I
+// built-in identifiers; otherwise delegates to impl_load_symbol_value.
 void impl_buchar_lower_identifier(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,

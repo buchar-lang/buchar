@@ -698,7 +698,7 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
-      step.op = "emit_unary_op";
+      step.op = "buchar_lower_unary_op";
       step.args = ::nlohmann::json::parse("{\"operField\":\"op\",\"operandField\":\"OPERAND\"}");
       hook.steps.push_back(std::move(step));
     }

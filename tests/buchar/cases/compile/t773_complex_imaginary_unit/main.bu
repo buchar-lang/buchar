@@ -1,0 +1,9 @@
+# I is a value builtin beside pi and e, not a grammar token, so a case-sensitive
+# language leaves the lowercase spelling free as an ordinary identifier.
+print(I);
+print(I * I);
+print(I ^ 2);
+print(I ^ 4);
+print(2. * I);
+let i := 5;
+print(i);

@@ -1,0 +1,10 @@
+# v op= x is v = v op x, sharing one component implementation.
+var acc: complex = complex(1., 2.);
+acc += complex(3., -4.);
+print(acc);
+acc -= complex(1., 1.);
+print(acc);
+acc *= complex(0., 1.);
+print(acc);
+acc /= complex(0., 1.);
+print(acc);

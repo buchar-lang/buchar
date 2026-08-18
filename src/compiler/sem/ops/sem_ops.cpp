@@ -503,6 +503,7 @@ void impl_sem_bind_builtin_identifier(SemOpState& s, const std::string& tableNam
   if (kindName == "InputLn") bk = BuiltinKind::InputLn;
   if (kindName == "Pi")      bk = BuiltinKind::Pi;
   if (kindName == "Euler")   bk = BuiltinKind::Euler;
+  if (kindName == "ImaginaryUnit") bk = BuiltinKind::ImaginaryUnit;
   if (bk == BuiltinKind::None) return;
   CallBinding binding;
   binding.builtin = bk;
@@ -546,6 +547,7 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::Ceil:      kindName = "Ceil";      break;
     case BuiltinKind::Pi:        kindName = "Pi";        break;
     case BuiltinKind::Euler:     kindName = "Euler";     break;
+    case BuiltinKind::ImaginaryUnit: kindName = "ImaginaryUnit"; break;
     case BuiltinKind::Sin:       kindName = "Sin";       break;
     case BuiltinKind::Cos:       kindName = "Cos";       break;
     case BuiltinKind::Tan:       kindName = "Tan";       break;
