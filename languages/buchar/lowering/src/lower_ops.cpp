@@ -5087,7 +5087,11 @@ void impl_buchar_lower_for_in(
     if (!idxSyms[k]) continue;
     auto oit = C.slots.find(idxSyms[k]);
     if (oit != C.slots.end()) savedIdxSlots[k] = {true, oit->second};
-    idxSlots[k] = C.B.alloca_ty_hoisted(i64Ty, &C.currentFn->blocks.front(),
+    ::bucle::bir::Type* locatorBirTy = idxSyms[k]->declaredType
+        ? sem_to_bir(C, idxSyms[k]->declaredType) : i64Ty;
+    if (!locatorBirTy) locatorBirTy = i64Ty;
+    idxSlots[k] = C.B.alloca_ty_hoisted(locatorBirTy,
+                                        &C.currentFn->blocks.front(),
                                         C.allocaInsertIdx);
     C.slots[idxSyms[k]] = idxSlots[k];
   }
@@ -5101,6 +5105,7 @@ void impl_buchar_lower_for_in(
   ValueId stringBase = kNoValue;
   bool usesBorrowedElementAddress = true;
   bool usesHashSetSlots = false;
+  bool usesSparseEntries = false;
 
   switch (collTy->kind) {
     case ::bucle::sem::TypeKind::StaticArray:
@@ -5131,6 +5136,15 @@ void impl_buchar_lower_for_in(
       if (collection != kNoValue) {
         bound = dynarray_rt_call(C, "buchar_set_capacity", i64Ty, {ptrTy}, {collection});
         usesHashSetSlots = true;
+      }
+      break;
+    case ::bucle::sem::TypeKind::SparseMatrix:
+      collection = load_dynarray_ptr(C, sourceNode);
+      if (collection != kNoValue) {
+        bound = dynarray_rt_call(C, "buchar_sparsematrix_nnz", i64Ty,
+                                 {ptrTy}, {collection});
+        usesBorrowedElementAddress = false;
+        usesSparseEntries = true;
       }
       break;
     case ::bucle::sem::TypeKind::String:
@@ -5213,6 +5227,16 @@ void impl_buchar_lower_for_in(
       elemAddr = dynarray_rt_call(C, "buchar_set_slot_key", ptrTy,
                                   {ptrTy, i64Ty}, {collection, idx});
       break;
+    case ::bucle::sem::TypeKind::SparseMatrix:
+      if (valueSlot != kNoValue && idxSlots.size() == 2
+          && idxSlots[0] != kNoValue && idxSlots[1] != kNoValue) {
+        ValueId col = dynarray_rt_call(
+            C, "buchar_sparsematrix_entry_at", i64Ty,
+            {ptrTy, i64Ty, ptrTy, ptrTy},
+            {collection, idx, valueSlot, idxSlots[0]});
+        C.B.store_ty(i64Ty, idxSlots[1], col);
+      }
+      break;
     case ::bucle::sem::TypeKind::String:
       elemVal = dynarray_rt_call(C, "buchar_string_byte_at", i64Ty,
                                  {ptrTy, i64Ty}, {stringBase, idx});
@@ -5230,12 +5254,13 @@ void impl_buchar_lower_for_in(
     C.slots[varSym] = elemAddr;
     if (!is_inline_aggregate_elem(elemTy))
       elemVal = C.B.load_ty(elemBirTy, elemAddr);
-  } else if (valueSlot != kNoValue && elemVal != kNoValue) {
+  } else if (!usesSparseEntries
+             && valueSlot != kNoValue && elemVal != kNoValue) {
     C.B.store_ty(elemBirTy, valueSlot, elemVal);
   }
 
   // BUCHAR/5-11E: bind `at` index coordinates before the body (and predicate).
-  if (!idxSyms.empty())
+  if (!idxSyms.empty() && !usesSparseEntries)
     buchar_bind_foreach_indices(C, collTy, collection, idx, idxSlots);
 
   // BUCHAR/5-17C: evaluate the optional `where <expr>` predicate after the

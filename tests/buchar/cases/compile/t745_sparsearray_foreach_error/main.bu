@@ -1,0 +1,4 @@
+var k: sparsearray[float, 2, 3, 4];
+for value at i, j, q in k:
+    continue;
+::

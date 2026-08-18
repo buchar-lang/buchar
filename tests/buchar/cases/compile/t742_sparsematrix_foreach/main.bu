@@ -1,0 +1,33 @@
+# BUCHAR/1-15: finalised CSR iteration visits stored entries only, in
+# deterministic row-major order. The rectangular shape has holes, a leading
+# empty row between stored rows, a duplicate that finalisation sums, and an
+# explicit zero that finalisation drops.
+var k: sparsearray[float, 3, 5];
+k.add(2, 4, 7.);
+k.add(0, 3, 1.);
+k.add(2, 1, 2.);
+k.add(0, 3, 4.);
+k.add(1, 2, 0.);
+var a: sparsematrix[float, 3, 5] = sparsematrix[float, 3, 5](k);
+
+var seen: int = 0;
+for value at row, col in a:
+    print(row);
+    print(col);
+    print(value);
+    a.update(row, col, value + 10.);
+    print(value);  # by-value: `.update` cannot change the current binding
+    seen = seen + 1;
+::
+
+print(seen);
+print(a.nnz);
+print(a[0, 3]);
+print(a[1, 1]);
+
+var ek: sparsearray[float, 2, 4];
+let empty: sparsematrix[float, 2, 4] = sparsematrix[float, 2, 4](ek);
+for value at row, col in empty:
+    seen = seen + 100;
+::
+print(seen);

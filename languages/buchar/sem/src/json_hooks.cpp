@@ -5239,6 +5239,7 @@ static const ::bucle::sem::Type* buchar_node_type(
     const ::bucle::ast::BaseASTNode* node);
 static bool buchar_is_range_iterable(const ::bucle::ast::BaseASTNode* node);
 static ::bucle::sem::IterationInfo buchar_make_iteration_info(
+    ::bucle::sem::Context& sem,
     ::bucle::sem::IterationKind kind,
     const ::bucle::ast::BaseASTNode* baseExpr,
     const ::bucle::sem::Type* collectionTy,
@@ -5429,6 +5430,7 @@ void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s) {
     if (!iterTy && rangeNode && buchar_is_range_iterable(rangeNode)) {
         iterTy = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
         s.sem.iterationInfo[s.currentNode] = buchar_make_iteration_info(
+            s.sem,
             ::bucle::sem::IterationKind::IntegerRange,
             rangeNode, nullptr, iterTy);
     }
@@ -5437,6 +5439,7 @@ void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s) {
         iterTy = buchar_iterable_element_type(s.sem, rangeTy);
         if (iterTy) {
             s.sem.iterationInfo[rangeNode] = buchar_make_iteration_info(
+                s.sem,
                 ::bucle::sem::IterationKind::Collection,
                 rangeNode, rangeTy, iterTy);
         }
@@ -5445,9 +5448,20 @@ void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s) {
         iterTy = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
         if (rangeNode) {
             const ::bucle::sem::Type* rangeTy = buchar_node_type(s.sem, rangeNode);
-            if (!rangeTy || rangeTy->kind != ::bucle::sem::TypeKind::Error)
-                ::bucle::sem::helpers::addDiagnostic(
-                    s.sem, rangeNode, "for-in range is not iterable");
+            if (!rangeTy || rangeTy->kind != ::bucle::sem::TypeKind::Error) {
+                if (rangeTy
+                    && rangeTy->kind == ::bucle::sem::TypeKind::SparseArray) {
+                    ::bucle::sem::helpers::addDiagnostic(
+                        s.sem, rangeNode,
+                        "cannot iterate a COO 'sparsearray': it is an "
+                        "unfinalised assembly buffer whose duplicate "
+                        "contributions have no CSR traversal order; finalise "
+                        "it as a 'sparsematrix' first");
+                } else {
+                    ::bucle::sem::helpers::addDiagnostic(
+                        s.sem, rangeNode, "for-in range is not iterable");
+                }
+            }
         }
     }
 
@@ -5485,6 +5499,11 @@ void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s) {
                 else if (kind == ::bucle::sem::TypeKind::HashSet)
                     reject = "cannot take a mutable 'ref' alias over set keys: "
                              "mutating a key can violate set invariants";
+                else if (kind == ::bucle::sem::TypeKind::SparseMatrix)
+                    reject = "cannot take a mutable 'ref' alias over a "
+                             "'sparsematrix': stored-entry iteration yields "
+                             "values by copy; use '.update(row, col, value)' "
+                             "to change an existing entry";
                 else if (!itInfo.elementIsAddressable)
                     reject = "cannot take a mutable 'ref' alias: the element is "
                              "not addressable";
@@ -5533,11 +5552,11 @@ void hook_buchar_declare_for_var_int_type(::bucle::sem::SemOpState& s) {
 // hook_buchar_declare_for_indices  (BUCHAR/5-11E)
 //
 // Declare each `at <idx-list>` index name (ForASTNode.INDICES sequence) as an
-// immutable `int` binding in the loop's enclosing scope during collect_decls,
-// mirroring the element declaration in declare_for_var. Runs preorder so BODY /
-// WHERE references to an index resolve to a typed symbol. Rank/count validation
-// is deferred to resolve_types (hook_buchar_validate_for_indices), where the
-// iterable type is known.
+// immutable binding in the loop's enclosing scope during collect_decls,
+// mirroring the element declaration in declare_for_var. Its type comes from the
+// iterable's neutral locator contract during resolve_types, before BODY / WHERE
+// are visited. Dense and sparse coordinates are `int`; a future associative
+// collection can supply its key type without a second declaration path.
 // ─────────────────────────────────────────────────────────────────────────────
 void hook_buchar_declare_for_indices(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
@@ -5550,9 +5569,6 @@ void hook_buchar_declare_for_indices(::bucle::sem::SemOpState& s) {
     const ::bucle::sem::Scope* loopScope =
         osit != s.sem.owningScope.end() ? osit->second : s.enclosingScope;
     if (!loopScope) return;
-    const ::bucle::sem::Type* intTy =
-        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
-    if (!intTy) return;
     for (const ::bucle::ast::BaseASTNode* cur = indicesHead; cur; ) {
         const ::bucle::ast::BaseASTNode* itemNode = nullptr;
         cur->getField("ITEM", itemNode);
@@ -5563,10 +5579,7 @@ void hook_buchar_declare_for_indices(::bucle::sem::SemOpState& s) {
                 const auto* sym = ::bucle::sem::helpers::declareSymbol(
                     s.sem, loopScope, ::bucle::sem::SymbolKind::Variable,
                     name, itemNode, /*isMutable=*/false, s.package);
-                if (sym) {
-                    const_cast<::bucle::sem::Symbol*>(sym)->declaredType = intTy;
-                    s.sem.resolvedSymbol[itemNode] = sym;
-                }
+                if (sym) s.sem.resolvedSymbol[itemNode] = sym;
             }
         }
         const ::bucle::ast::BaseASTNode* next = nullptr;
@@ -5579,16 +5592,30 @@ void hook_buchar_declare_for_indices(::bucle::sem::SemOpState& s) {
 // hook_buchar_validate_for_indices  (BUCHAR/5-11E)
 //
 // In resolve_types (after hook_buchar_set_for_var_int_type has classified the
-// iterable into iterationInfo), validate the `at` index list: index count must
-// match the iterable coordinate rank, sets reject indexes, integer ranges reject
-// indexes, and index names must not duplicate the element name or each other.
-// Emits SG1 diagnostics before lowering; stamps each index NAME node int/RValue.
+// iterable into iterationInfo), validate the `at` locator list: its count and
+// types come from the neutral iteration contract, sets and integer ranges reject
+// locators, and names must not duplicate the element name or each other. Emits
+// SG1 diagnostics before lowering and types every locator before BODY / WHERE.
 // ─────────────────────────────────────────────────────────────────────────────
 void hook_buchar_validate_for_indices(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
+    auto iit = s.sem.iterationInfo.find(s.currentNode);
+    if (iit == s.sem.iterationInfo.end()) return;
+    const ::bucle::sem::IterationInfo& info = iit->second;
+    const ::bucle::sem::Type* collTy = info.collectionType;
+
     const ::bucle::ast::BaseASTNode* indicesHead = nullptr;
     s.currentNode->getField("INDICES", indicesHead);
-    if (!indicesHead) return;
+    if (!indicesHead) {
+        if (collTy
+            && collTy->kind == ::bucle::sem::TypeKind::SparseMatrix) {
+            ::bucle::sem::helpers::addDiagnostic(
+                s.sem, s.currentNode,
+                "stored-entry iteration over a 'sparsematrix' requires two "
+                "coordinate bindings - write 'for value at row, col in matrix'");
+        }
+        return;
+    }
 
     // Collect index name nodes and names.
     std::vector<const ::bucle::ast::BaseASTNode*> idxNodes;
@@ -5608,11 +5635,16 @@ void hook_buchar_validate_for_indices(::bucle::sem::SemOpState& s) {
     }
     if (idxNodes.empty()) return;
 
-    const ::bucle::sem::Type* intTy =
+    const ::bucle::sem::Type* fallbackTy =
         ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
-    for (const auto* n : idxNodes) {
-        s.sem.resolvedType[n] = intTy;
-        s.sem.valueCategory[n] = ::bucle::sem::ValueCategory::RValue;
+    for (std::size_t i = 0; i < idxNodes.size(); ++i) {
+        const ::bucle::sem::Type* locatorTy =
+            i < info.locatorTypes.size() ? info.locatorTypes[i] : fallbackTy;
+        auto sit = s.sem.resolvedSymbol.find(idxNodes[i]);
+        if (sit != s.sem.resolvedSymbol.end() && sit->second)
+            const_cast<::bucle::sem::Symbol*>(sit->second)->declaredType = locatorTy;
+        s.sem.resolvedType[idxNodes[i]] = locatorTy;
+        s.sem.valueCategory[idxNodes[i]] = ::bucle::sem::ValueCategory::RValue;
     }
 
     // Duplicate-name check across the element name and the index list.
@@ -5635,50 +5667,24 @@ void hook_buchar_validate_for_indices(::bucle::sem::SemOpState& s) {
         }
     }
 
-    // Determine the iterable's coordinate rank from the iteration classification.
-    auto iit = s.sem.iterationInfo.find(s.currentNode);
-    if (iit == s.sem.iterationInfo.end()) return;
-    const ::bucle::sem::IterationInfo& info = iit->second;
-
     if (info.kind == ::bucle::sem::IterationKind::IntegerRange) {
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
             "indexed foreach ('at') is not supported over an integer range");
         return;
     }
 
-    const ::bucle::sem::Type* collTy = info.collectionType;
     if (!collTy) return;
-
-    long long rank = -1;
-    switch (collTy->kind) {
-        case ::bucle::sem::TypeKind::StaticArray:
-            rank = static_cast<long long>(collTy->arrayDims.size());
-            if (rank < 1) rank = 1;
-            break;
-        case ::bucle::sem::TypeKind::DynArray:
-            rank = collTy->dynArrayRank > 0 ? collTy->dynArrayRank : 1;
-            break;
-        case ::bucle::sem::TypeKind::View:
-            // 5-23: indexed foreach over a rank-N view supplies N indices.
-            rank = collTy->dynArrayRank > 0 ? collTy->dynArrayRank : 1;
-            break;
-        case ::bucle::sem::TypeKind::List:
-        case ::bucle::sem::TypeKind::String:
-        case ::bucle::sem::TypeKind::FixedString:
-            rank = 1;
-            break;
-        case ::bucle::sem::TypeKind::HashSet:
-            ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
-                "indexed foreach ('at') is not supported over a set");
-            return;
-        default:
-            return;
+    if (collTy->kind == ::bucle::sem::TypeKind::HashSet) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "indexed foreach ('at') is not supported over a set");
+        return;
     }
 
-    if (static_cast<long long>(idxNodes.size()) != rank) {
+    if (idxNodes.size() != info.locatorTypes.size()) {
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
             "for-loop index count (" + std::to_string(idxNodes.size())
-            + ") does not match the iterable rank (" + std::to_string(rank)
+            + ") does not match the iterable rank ("
+            + std::to_string(info.locatorTypes.size())
             + ")");
     }
 }
@@ -6206,7 +6212,8 @@ static const ::bucle::sem::Type* buchar_iterable_element_type(
         || t->kind == ::bucle::sem::TypeKind::DynArray
         || t->kind == ::bucle::sem::TypeKind::View
         || t->kind == ::bucle::sem::TypeKind::List
-        || t->kind == ::bucle::sem::TypeKind::HashSet)
+        || t->kind == ::bucle::sem::TypeKind::HashSet
+        || t->kind == ::bucle::sem::TypeKind::SparseMatrix)
         return t->params.empty() ? nullptr : t->params[0];
     return nullptr;
 }
@@ -6237,6 +6244,7 @@ static bool buchar_is_range_iterable(const ::bucle::ast::BaseASTNode* node) {
 }
 
 static ::bucle::sem::IterationInfo buchar_make_iteration_info(
+    ::bucle::sem::Context& sem,
     ::bucle::sem::IterationKind kind,
     const ::bucle::ast::BaseASTNode* baseExpr,
     const ::bucle::sem::Type* collectionTy,
@@ -6247,9 +6255,37 @@ static ::bucle::sem::IterationInfo buchar_make_iteration_info(
     info.baseExpr = baseExpr;
     info.collectionType = collectionTy;
     info.elementType = elemTy;
+    const ::bucle::sem::Type* intTy =
+        ::bucle::sem::helpers::ensureBuiltinType(sem, "int");
+    if (kind == ::bucle::sem::IterationKind::Collection && collectionTy) {
+        std::size_t locatorCount = 0;
+        switch (collectionTy->kind) {
+            case ::bucle::sem::TypeKind::StaticArray:
+                locatorCount = collectionTy->arrayDims.empty()
+                    ? 1 : collectionTy->arrayDims.size();
+                break;
+            case ::bucle::sem::TypeKind::DynArray:
+            case ::bucle::sem::TypeKind::View:
+                locatorCount = collectionTy->dynArrayRank > 0
+                    ? static_cast<std::size_t>(collectionTy->dynArrayRank) : 1;
+                break;
+            case ::bucle::sem::TypeKind::List:
+            case ::bucle::sem::TypeKind::String:
+            case ::bucle::sem::TypeKind::FixedString:
+                locatorCount = 1;
+                break;
+            case ::bucle::sem::TypeKind::SparseMatrix:
+                locatorCount = 2;
+                break;
+            default:
+                break;
+        }
+        info.locatorTypes.assign(locatorCount, intTy);
+    }
     info.elementIsAddressable = collectionTy
         && collectionTy->kind != ::bucle::sem::TypeKind::String
-        && collectionTy->kind != ::bucle::sem::TypeKind::FixedString;
+        && collectionTy->kind != ::bucle::sem::TypeKind::FixedString
+        && collectionTy->kind != ::bucle::sem::TypeKind::SparseMatrix;
     info.borrowedReadOnly = true;
     return info;
 }

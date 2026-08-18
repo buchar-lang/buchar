@@ -2213,6 +2213,13 @@ changes an existing stored value and traps if the coordinate is absent.
 `A[i, j] = value` is always a compile error because CSR structure is immutable;
 structural changes belong in a `sparsearray`.
 
+`for value at row, col in A:` visits only stored entries, in deterministic CSR
+row-major order. Both coordinate bindings are required and have type `int`.
+The element is a value copy; mutable `for ref` traversal is rejected, while
+`.update(row, col, value)` remains the explicit way to replace an existing
+stored value. A COO `sparsearray` is not iterable because it is an unfinalised
+assembly buffer whose duplicate contributions have no CSR order.
+
 ### Linear algebra
 
 `*` contracts the last axis of the left collection with the first axis of the
