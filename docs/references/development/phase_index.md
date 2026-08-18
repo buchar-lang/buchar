@@ -99,21 +99,22 @@ Codes in use:
 `5-12/STATARRAYCALLFIX`, `5-12B`, `5-12B/ARC-RESIDUALS`, `5-12B/Slice-B`,
 `5-12B/Slice-C`, `5-14`, `5-15`, `5-16`, `5-17A`, `5-17B`, `5-17C`, `5-18`,
 `5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`, `5-22/E`, `5-22/F`,
-`5-23`, `5-24`, `5-25`, `5-26`, `7-1`, `DIM1 + DIM2`, `DIM4`, `DIM5-7`,
-`DYNARRAYVALUEINIT-B2`, `DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-A1+2`,
-`DYNARRAYVALUEINIT-B3b-A3`, `DYNARRAYVALUEINIT-B3b-C`,
-`DYNARRAYVALUEINIT-B3b-DGM`, `DYNARRAYVALUEINIT-B5`, `FS-5`, `PU-G1`,
-`RET-2`, `RET-3`, `RET-3b`, `SEX-1`, `SEX-3`, `SEX-4`, `SEX-5`, `AGGFIX`,
-`AGGREGATEVALUECOPY`, `ARRAYDIMCONST`, `BUBAS`, `CORE`, `CORE+`, `DECL`,
-`DIM`, `DOCS`, `DYNARRAYVALUEINIT-A`, `FMT-COMMAND`, `GRAMMAR`,
-`LISTCONSISTENCYFIX+AGGREGATEVALUECOPY`, `LISTLITERALINIT`, `LOWER`, `MATCH`,
-`MB`, `PASCALLI`, `PU-B`, `PU-C`, `PU-D`, `PU-E`, `PU-F`, `PU-G`,
-`PU-H + BUCLE/AST`, `PU-I`, `PU/A`, `SEM`, `STDLIB+DOCS`, `SV-FUNCTYPE`,
-`SV-RESERVED`, `SV-UNRESOLVED`, `SYN-IFELSE`, `TESTS`, `TUPLEFIX`,
-`TUPLELITERALTYPING`, `UNDECLUNKNIDENTFIX`
+`5-23`, `5-24`, `5-25`, `5-26`, `5-27`, `7-1`, `DIM1 + DIM2`, `DIM4`,
+`DIM5-7`, `DYNARRAYVALUEINIT-B2`, `DYNARRAYVALUEINIT-B3`,
+`DYNARRAYVALUEINIT-B3b-A1+2`, `DYNARRAYVALUEINIT-B3b-A3`,
+`DYNARRAYVALUEINIT-B3b-C`, `DYNARRAYVALUEINIT-B3b-DGM`,
+`DYNARRAYVALUEINIT-B5`, `FS-5`, `PU-G1`, `RET-2`, `RET-3`, `RET-3b`, `SEX-1`,
+`SEX-3`, `SEX-4`, `SEX-5`, `AGGFIX`, `AGGREGATEVALUECOPY`, `ARRAYDIMCONST`,
+`BUBAS`, `CORE`, `CORE+`, `DECL`, `DIM`, `DOCS`, `DYNARRAYVALUEINIT-A`,
+`FMT-COMMAND`, `GRAMMAR`, `LISTCONSISTENCYFIX+AGGREGATEVALUECOPY`,
+`LISTLITERALINIT`, `LOWER`, `MATCH`, `MB`, `PASCALLI`, `PU-B`, `PU-C`,
+`PU-D`, `PU-E`, `PU-F`, `PU-G`, `PU-H + BUCLE/AST`, `PU-I`, `PU/A`, `SEM`,
+`STDLIB+DOCS`, `SV-FUNCTYPE`, `SV-RESERVED`, `SV-UNRESOLVED`, `SYN-IFELSE`,
+`TESTS`, `TUPLEFIX`, `TUPLELITERALTYPING`, `UNDECLUNKNIDENTFIX`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `5-27` | 2026-08-18 | pending | inline layout for a nested value aggregate element |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `1-19` | 2026-08-18 | `482db469` | reject invalid member access and add string `.len` - Made member resolution total for e… |
 | `1-3A` | 2026-08-18 | `b8bfeed0` | explicit numeric-domain lattice - Added the shared `NumericDomain { None, Integer, Real… |
@@ -420,7 +421,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-18 | `62fcbbab` | record BUCHAR/1-3A commit hash, regenerate index |
+| `—` | 2026-08-18 | `4e6becfd` | record BUCHAR/1-19 commit hash, regenerate index |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |
 | `UPDATE-12` | 2026-08-06 | `5130ad2c` | documentation contracts for AI guides and work tracking - Add the language AI guide aut… |

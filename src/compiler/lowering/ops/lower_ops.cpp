@@ -254,7 +254,7 @@ static Type* bir_storage_type(LoweringContext& C, const ::bucle::sem::Type* ty) 
 static Type* bir_type_inline(LoweringContext& C, const ::bucle::sem::Type* ty) {
   if (ty && ty->kind == ::bucle::sem::TypeKind::StaticArray && !ty->params.empty()) {
     long long total = ty->arraySize > 0 ? ty->arraySize : 1;
-    return C.B.typeArray(bir_storage_type(C, ty->params[0]),
+    return C.B.typeArray(bir_type_inline(C, ty->params[0]),
                          static_cast<unsigned>(total));
   }
   return bir_storage_type(C, ty);

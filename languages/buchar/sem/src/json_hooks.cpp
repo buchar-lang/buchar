@@ -2968,24 +2968,6 @@ void hook_buchar_resolve_static_array_type(::bucle::sem::SemOpState& s) {
                                         elemNode ? elemNode : s.currentNode,
                                         "an array element");
 
-    // BUCHAR/5-26 (SG1): nor another `array`. A static array's element decays to
-    // a pointer in both sem-to-BIR mappings, so an inline array element is
-    // allocated one pointer wide and `g[0][1]` LOADS that pointer and indexes
-    // through it — storage that was never allocated. Every other container holds
-    // an array element correctly (`dynarray[array[int, 2], 2]` and
-    // `list[array[int, 2]]` both work), because their element buffers are sized
-    // from the inline layout; only array-in-array is unlaid. Rejected rather than
-    // left to write through an uninitialised pointer, until the inline element
-    // layout is carried through the two mappings, the declaration alloca, and
-    // subscript lowering together.
-    if (elemTy && elemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
-        ::bucle::sem::helpers::addDiagnostic(s.sem,
-            elemNode ? elemNode : s.currentNode,
-            "an 'array' element may not itself be an 'array'; write a "
-            "rectangular grid as 'array[T, n, m]', or use 'dynarray' or 'list' "
-            "as the outer container");
-    }
-
     // Collect dimensions. Each must be a compile-time integer constant — a
     // literal, a named `let`/`const`, or a const-expression over them — resolved
     // via the shared buchar_eval_integer_constant helper (the same path the

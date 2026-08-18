@@ -1,12 +1,41 @@
-# BUCHAR/5-26 (SG1): an `array` element may not itself be an `array`. A static
-# array's element decays to a pointer in both sem-to-BIR mappings, so an inline
-# array element is allocated one pointer wide and `g[0][1]` loads that pointer
-# and indexes through storage that was never allocated. Every other container
-# holds an array element correctly - `dynarray[array[int, 2], 2]` and
-# `list[array[int, 2]]` both work - so this is rejected rather than left to write
-# through an uninitialised pointer.
+# BUCHAR/5-27: a nested static-array element occupies its inline buffer. Chained
+# subscripts carry that buffer's address to the scalar leaf, including a folded
+# record-field subscript. Literal and grouped-declaration paths use the same
+# recursive layout.
+type Box = record:
+    grid: array[array[int, 2], 2];
+::
+
+def change(own a: array[array[int, 2], 2]) -> int:
+    a[1][0] = 70;
+    return a[1][0];
+::
+
 def use() -> int:
     var g: array[array[int, 2], 2];
+    g[0][0] = 10;
+    g[0][1] = 20;
+    g[1][0] = 30;
+    g[1][1] = 40;
+    print(g[0][1]);
+    print(g[1][0]);
+
+    var literal: array[array[int, 2], 2] = [[1, 2], [3, 4]];
+    print(literal[0][0]);
+    print(literal[1][1]);
+    print(change(literal));
+    print(literal[1][0]);
+
+    var left, right: array[array[int, 2], 2] = [[5, 6], [7, 8]],
+                                                    [[9, 10], [11, 12]];
+    print(left[1][0]);
+    print(right[0][1]);
+
+    var box: Box;
+    box.grid[0][1] = 50;
+    box.grid[1][0] = 60;
+    print(box.grid[0][1]);
+    print(box.grid[1][0]);
     return 0;
 ::
 print(use());
