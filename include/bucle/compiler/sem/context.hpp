@@ -48,6 +48,7 @@ struct IterationInfo {
   const bucle::ast::BaseASTNode* baseExpr = nullptr;
   const Type* collectionType = nullptr;
   const Type* elementType = nullptr;
+  std::vector<const Type*> locatorTypes;
   bool elementIsAddressable = false;
   bool borrowedReadOnly = true;
 };

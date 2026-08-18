@@ -1,0 +1,8 @@
+var k: sparsearray[float, 2, 3];
+let a: sparsematrix[float, 2, 3] = sparsematrix[float, 2, 3](k);
+for value in a:
+    continue;
+::
+for value at row in a:
+    continue;
+::

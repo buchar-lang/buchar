@@ -1,0 +1,8 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t743_sparsematrix_foreach_coordinates_error\main.bu:3:1: error: stored-entry iteration over a 'sparsematrix' requires two coordinate bindings - write 'for value at row, col in matrix'
+for value in a:
+^
+<repo>\tests\buchar\cases\compile\t743_sparsematrix_foreach_coordinates_error\main.bu:6:1: error: for-loop index count (1) does not match the iterable rank (2)
+for value at row in a:
+^

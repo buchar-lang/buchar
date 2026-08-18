@@ -111,7 +111,8 @@ void impl_buchar_lower_show(
     const std::string& bodyField);
 
 // ForASTNode: lower either integer range iteration or collection foreach using
-// semantic IterationInfo. Collection loops borrow original element storage.
+// semantic IterationInfo. Ordinary collection loops borrow original element
+// storage; sparse stored-entry iteration copies each value.
 void impl_buchar_lower_for_in(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,

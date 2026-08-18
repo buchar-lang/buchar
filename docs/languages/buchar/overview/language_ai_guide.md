@@ -103,6 +103,23 @@ for c at i in s:
 The index names are visible only in the loop body, and their count must match
 the source's rank. Sources include `array`, `dynarray`, `list`, and `string`.
 
+A finalised sparse matrix requires row and column bindings and visits stored
+entries only:
+
+```buchar
+var build: sparsearray[float, 2, 3];
+build.add(0, 2, 4.5);
+build.add(1, 0, -2.);
+let a: sparsematrix[float, 2, 3] = sparsematrix[float, 2, 3](build);
+for value at row, col in a:
+    print(row, col, value);  # 0 2 4.5 / 1 0 -2
+::
+```
+
+Sparse iteration is by value. Use `.update(row, col, value)` to replace an
+existing stored entry; `for ref` and iteration over an assembly `sparsearray`
+are rejected.
+
 ### For with a filter — `where`
 
 ```buchar

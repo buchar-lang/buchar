@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t745_sparsearray_foreach_error\main.bu:2:25: error: cannot iterate a COO 'sparsearray': it is an unfinalised assembly buffer whose duplicate contributions have no CSR traversal order; finalise it as a 'sparsematrix' first
+for value at i, j, q in k:
+------------------------^

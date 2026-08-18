@@ -4525,6 +4525,81 @@ static void defineBucharSparseMatrixFindBodyIfNeeded(llvm::Module& M) {
   B.CreateRet(llvm::ConstantInt::get(i64Ty, -1));
 }
 
+// buchar_sparsematrix_entry_at(i8* m, i64 idx, i8* out, i8* rowOut) -> i64
+// Copy CSR stored entry `idx` into `out`, write its row coordinate to rowOut,
+// and return its column coordinate. The value is copied deliberately: ordinary
+// sparse foreach is by-value and must not create a writable alias into the
+// finalised matrix. A binary search over row offsets locates the row without
+// scanning dense coordinates; idx is internal and already bounded by `.nnz`.
+static void defineBucharSparseMatrixEntryAtBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_sparsematrix_entry_at");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharSparseMatrixStructTy(C);
+  auto* memcpyF = getOrCreateMemcpy(M, C);
+  auto* zero  = llvm::ConstantInt::get(i64Ty, 0);
+  auto* one   = llvm::ConstantInt::get(i64Ty, 1);
+  auto* eight = llvm::ConstantInt::get(i64Ty, 8);
+
+  auto* entryBB  = llvm::BasicBlock::Create(C, "entry", W);
+  auto* headBB   = llvm::BasicBlock::Create(C, "row.head", W);
+  auto* bodyBB   = llvm::BasicBlock::Create(C, "row.body", W);
+  auto* advanceBB = llvm::BasicBlock::Create(C, "row.advance", W);
+  auto* shrinkBB = llvm::BasicBlock::Create(C, "row.shrink", W);
+  auto* doneBB   = llvm::BasicBlock::Create(C, "row.done", W);
+
+  llvm::IRBuilder<> B(entryBB);
+  auto* self = W->getArg(0);
+  auto* idx = W->getArg(1);
+  auto* out = W->getArg(2);
+  auto* rowOut = W->getArg(3);
+  auto* rows = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3));
+  auto* rowOff = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0));
+  B.CreateBr(headBB);
+
+  B.SetInsertPoint(headBB);
+  auto* lo = B.CreatePHI(i64Ty, 3, "lo");
+  auto* hi = B.CreatePHI(i64Ty, 3, "hi");
+  lo->addIncoming(zero, entryBB);
+  hi->addIncoming(rows, entryBB);
+  B.CreateCondBr(B.CreateICmpSLT(lo, hi), bodyBB, doneBB);
+
+  B.SetInsertPoint(bodyBB);
+  auto* mid = B.CreateAdd(lo, B.CreateSDiv(B.CreateSub(hi, lo),
+                                           llvm::ConstantInt::get(i64Ty, 2)));
+  auto* nextRow = B.CreateAdd(mid, one);
+  auto* nextOff = B.CreateLoad(
+      i64Ty, B.CreateGEP(i8Ty, rowOff, {B.CreateMul(nextRow, eight)}));
+  B.CreateCondBr(B.CreateICmpSLE(nextOff, idx), advanceBB, shrinkBB);
+
+  B.SetInsertPoint(advanceBB);
+  auto* advancedLo = B.CreateAdd(mid, one);
+  B.CreateBr(headBB);
+  lo->addIncoming(advancedLo, advanceBB);
+  hi->addIncoming(hi, advanceBB);
+
+  B.SetInsertPoint(shrinkBB);
+  B.CreateBr(headBB);
+  lo->addIncoming(lo, shrinkBB);
+  hi->addIncoming(mid, shrinkBB);
+
+  B.SetInsertPoint(doneBB);
+  B.CreateStore(lo, rowOut);
+  auto* colIdx = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 1));
+  auto* col = B.CreateLoad(
+      i64Ty, B.CreateGEP(i8Ty, colIdx, {B.CreateMul(idx, eight)}));
+  auto* values = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 2));
+  auto* elemSize = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 6));
+  B.CreateCall(memcpyF, {out, B.CreateGEP(i8Ty, values,
+                                          {B.CreateMul(idx, elemSize)}),
+                         elemSize});
+  B.CreateRet(col);
+}
+
 // buchar_sparsematrix_get(i8* m, i64 r, i64 c, i8* out) -> void
 // Copy the stored value into `out`, or zero it when the coordinate is not stored.
 // Byte-width generic, so one entry point serves every numeric element type.
@@ -4672,6 +4747,7 @@ static void materializeBucharSparseRuntime(llvm::Module& M) {
   defineBucharSparseMatrixFinalizeBodyIfNeeded(M);
   defineBucharSparseCoordErrorBodyIfNeeded(M);
   defineBucharSparseMatrixFindBodyIfNeeded(M);
+  defineBucharSparseMatrixEntryAtBodyIfNeeded(M);
   defineBucharSparseMatrixGetBodyIfNeeded(M);
   defineBucharSparseMatrixUpdateBodyIfNeeded(M);
   defineBucharSparseIndexErrorBodyIfNeeded(M);

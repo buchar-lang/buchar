@@ -1,0 +1,1 @@
+Sparse stored-entry iteration is by value, never by mutable alias.

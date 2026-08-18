@@ -81,16 +81,14 @@ def fill(n: int, x: float) -> vector[float, 1]:
     return v;
 ::
 
-# Materialise a CSR sparse matrix as a dense matrix. Sparse indexing returns
-# zero for a coordinate absent from the stored pattern.
+# Materialise a CSR sparse matrix as a zero-initialised dense matrix, assigning
+# only its stored entries. Finalisation has already dropped explicit zeros.
 def to_dense(a: sparsematrix[float, 1, 1]) -> matrix[float, 1, 1]:
     let rows: int = a.dimensions(0);
     let cols: int = a.dimensions(1);
     var m: matrix[float, rows, cols];
-    for i in range(rows):
-        for j in range(cols):
-            m[i, j] = a[i, j];
-        ::
+    for value at row, col in a:
+        m[row, col] = value;
     ::
     return m;
 ::
