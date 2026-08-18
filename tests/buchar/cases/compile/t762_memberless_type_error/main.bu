@@ -1,0 +1,13 @@
+var s: string = "abc";
+var fixed: string[8] = "hello";
+var i: int = 5;
+var f: float = 1.5;
+var b: bool = true;
+var a: array[int, 2] = [1, 2];
+
+print(s.nonsense);
+print(fixed.trim);
+print(i.foo);
+print(f.bar);
+print(b.baz);
+print(a.nope);

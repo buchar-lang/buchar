@@ -1,0 +1,125 @@
+module bucle-module {
+  func main(): i64 {
+    entry:
+      %1 = op.ptr()
+      %2 = ptr.null.ptr()
+      store.ptr(%1, %2)
+      %6 = op.ptr()
+      %10 = op.ptr()
+      %51 = alloca.ptr()
+      %3 = const.cstr "abc"
+      %4 = const.i64 3
+      %5 = call ptr @buchar_string_from_literal(%3, %4)
+      store.ptr(%1, %5)
+      %7 = const.i64 8
+      %8 = const.cstr "hello"
+      %9 = const.i64 5
+      call void @buchar_fixed_string_init_literal(%6, %7, %8, %9)
+      %39 = sizeof.array()
+      %40 = const.i64 0
+      memset %10, %40, %39
+      %41 = const.i64 0
+      %42 = gep.ptr(%10, %41)
+      %43 = const.cstr "x"
+      %44 = const.i64 1
+      %45 = call ptr @buchar_string_from_literal(%43, %44)
+      store.ptr(%42, %45)
+      %46 = const.i64 1
+      %47 = gep.ptr(%10, %46)
+      %48 = const.cstr "four"
+      %49 = const.i64 4
+      %50 = call ptr @buchar_string_from_literal(%48, %49)
+      store.ptr(%47, %50)
+      %52 = load.ptr(%1)
+      store.ptr(%51, %1)
+      %53 = load.ptr(%1)
+      %54 = call i64 @buchar_string_length(%53)
+      call void @buchar_print_i64_noeol(%54)
+      call void @write_newline()
+      %55 = call i64 @buchar_fixed_string_view_length(%6)
+      call void @buchar_print_i64_noeol(%55)
+      call void @write_newline()
+      %56 = const.i64 1
+      %57 = gep.ptr(%10, %56)
+      %58 = load.ptr(%57)
+      %59 = call i64 @buchar_string_length(%58)
+      call void @buchar_print_i64_noeol(%59)
+      call void @write_newline()
+      %60 = load.ptr(%51)
+      %61 = load.ptr(%60)
+      %62 = call i64 @buchar_string_length(%61)
+      call void @buchar_print_i64_noeol(%62)
+      call void @write_newline()
+      %63 = load.ptr(%1)
+      %64 = call ptr @buchar_string_view_data(%63)
+      %65 = call i64 @buchar_string_view_length(%63)
+      call void @buchar_print_i64_noeol(%65)
+      call void @write_newline()
+      %66 = op.ptr()
+      %67 = load.ptr(%66)
+      arc.release(%67)
+      %68 = op.ptr()
+      %69 = const.i64 2
+      call void @__arc_elem_witness_array_string__2_(%69, %68)
+      %70 = const.i64 0
+      ret.i64 %70
+  }
+  func buchar_string_from_literal(): ptr {
+  }
+  func buchar_fixed_string_init_literal(): void {
+  }
+  func __arc_elem_witness_array_string__2_(): void {
+    entry:
+      %11 = arg 0
+      %12 = arg 1
+      %13 = const.i64 2
+      %14 = icmp.eq.i1 %11, %13
+      condbr %14, destroy, chk_retain
+    chk_retain:
+      %15 = const.i64 1
+      %16 = icmp.eq.i1 %11, %15
+      condbr %16, retain, copyin
+    copyin:
+      %17 = const.i64 0
+      %18 = gep.array.array %12, %17
+      %19 = load.ptr(%18)
+      %20 = arc.retain.ptr(%19)
+      %21 = const.i64 1
+      %22 = gep.array.array %12, %21
+      %23 = load.ptr(%22)
+      %24 = arc.retain.ptr(%23)
+      ret.void
+    retain:
+      %25 = const.i64 0
+      %26 = gep.array.array %12, %25
+      %27 = load.ptr(%26)
+      %28 = arc.retain.ptr(%27)
+      %29 = const.i64 1
+      %30 = gep.array.array %12, %29
+      %31 = load.ptr(%30)
+      %32 = arc.retain.ptr(%31)
+      ret.void
+    destroy:
+      %33 = const.i64 0
+      %34 = gep.array.array %12, %33
+      %35 = load.ptr(%34)
+      arc.release(%35)
+      %36 = const.i64 1
+      %37 = gep.array.array %12, %36
+      %38 = load.ptr(%37)
+      arc.release(%38)
+      ret.void
+  }
+  func buchar_string_length(): i64 {
+  }
+  func buchar_print_i64_noeol(): void {
+  }
+  func write_newline(): void {
+  }
+  func buchar_fixed_string_view_length(): i64 {
+  }
+  func buchar_string_view_data(): ptr {
+  }
+  func buchar_string_view_length(): i64 {
+  }
+}

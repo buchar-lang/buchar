@@ -6290,10 +6290,10 @@ static ::bucle::sem::IterationInfo buchar_make_iteration_info(
     return info;
 }
 
-// Resolve MemberExprASTNode when the OBJECT has TypeKind::StaticArray.
-//   "rank"       → int (compile-time scalar: number of dimensions)
-//   "dimensions" → array<int>[N] (a 1-D static array of N ints, subscriptable)
-// All other member names on static arrays are silently ignored (leave untyped).
+// Resolve the BUCHAR member surface. Every object with a resolved, non-error
+// value type is either handled by one of the type-specific arms below or rejected
+// at the terminal fallback; no value-producing member expression may reach
+// lowering with a null resolvedType.
 void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
 
@@ -6317,6 +6317,20 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
             objTy = sit->second->declaredType;
     }
     if (!objTy) return;
+
+    if (objTy->kind == ::bucle::sem::TypeKind::String
+        || objTy->kind == ::bucle::sem::TypeKind::FixedString) {
+        if (memberName == "len") {
+            s.sem.resolvedType[s.currentNode] =
+                ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
+            ::bucle::sem::helpers::setValueCategory(
+                s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+            return;
+        }
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            objTy->name + " has no member '" + memberName + "'");
+        return;
+    }
 
     if (objTy->kind == ::bucle::sem::TypeKind::Record) {
         for (std::size_t i = 0; i < objTy->fieldNames.size(); ++i) {
@@ -6864,7 +6878,15 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
         return;
     }
 
-    if (objTy->kind != ::bucle::sem::TypeKind::StaticArray) return;
+    if (objTy->kind != ::bucle::sem::TypeKind::StaticArray) {
+        // An earlier semantic error owns its diagnostic. Unresolved structural
+        // member forms (dimension-system references today, qualified modules in
+        // BUCHAR/3-10) returned above because their OBJECT has no value type.
+        if (objTy->kind == ::bucle::sem::TypeKind::Error) return;
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            objTy->name + " has no member '" + memberName + "'");
+        return;
+    }
 
     const auto& dims = objTy->arrayDims;
     long long N = static_cast<long long>(dims.size());
@@ -6913,6 +6935,9 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
             s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
         return;
     }
+
+    ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+        objTy->name + " has no member '" + memberName + "'");
 }
 
 // Validate an ArrayLiteralASTNode initializer against the declared StaticArray

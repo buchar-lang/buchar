@@ -1,0 +1,10 @@
+var s: string = "abc";
+var fixed: string[8] = "hello";
+var values: array[string, 2] = ["x", "four"];
+var borrowed: ref[string] = ref s;
+
+print(s.len);
+print(fixed.len);
+print(values[1].len);
+print(borrowed.len);
+print(len(s));
