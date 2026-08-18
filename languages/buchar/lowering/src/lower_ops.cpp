@@ -244,7 +244,7 @@ static ::bucle::bir::Type* sem_to_bir_inline(Context& C,
                                              const ::bucle::sem::Type* t) {
   if (t && t->kind == ::bucle::sem::TypeKind::StaticArray && !t->params.empty()) {
     long long total = t->arraySize > 0 ? t->arraySize : 1;
-    return C.B.typeArray(sem_to_bir_storage(C, t->params[0]),
+    return C.B.typeArray(sem_to_bir_inline(C, t->params[0]),
                          static_cast<unsigned>(total));
   }
   return sem_to_bir_storage(C, t);
@@ -1493,7 +1493,7 @@ void impl_buchar_lower_value_decl(
   // the alloca count inside a hoisted instruction.
   if (semType && semType->kind == ::bucle::sem::TypeKind::StaticArray
       && !semType->params.empty()) {
-    ::bucle::bir::Type* elemTy = sem_to_bir_storage(C, semType->params[0]);
+    ::bucle::bir::Type* elemTy = sem_to_bir_inline(C, semType->params[0]);
     long long total = semType->arraySize > 0 ? semType->arraySize : 1;
     ValueId slot = promoted_slot(C, sym);
     if (slot == kNoValue) slot = C.B.alloca_array_const(elemTy, total,
@@ -1848,7 +1848,7 @@ void impl_buchar_lower_grouped_value_decl(
     // (identifier/field/element) via an inline memcpy from the source address.
     if (semType && semType->kind == ::bucle::sem::TypeKind::StaticArray
         && !semType->params.empty()) {
-      ::bucle::bir::Type* elemTy = sem_to_bir_storage(C, semType->params[0]);
+      ::bucle::bir::Type* elemTy = sem_to_bir_inline(C, semType->params[0]);
       long long total = semType->arraySize > 0 ? semType->arraySize : 1;
       ValueId slot = promoted_slot(C, sym);
       if (slot == kNoValue) slot = C.B.alloca_array_const(elemTy, total,
@@ -2183,7 +2183,7 @@ void impl_buchar_lower_def_fn(
         // `own`: an independent callee-local copy (Model B). Allocate a fresh
         // [total x elem] buffer and bulk-copy the borrowed source into it, so
         // mutating the parameter never reaches the caller's array.
-        ::bucle::bir::Type* elemTy = sem_to_bir_storage(C, arrSemTy->params[0]);
+        ::bucle::bir::Type* elemTy = sem_to_bir_inline(C, arrSemTy->params[0]);
         long long total = arrSemTy->arraySize > 0 ? arrSemTy->arraySize : 1;
         ValueId buf = C.B.alloca_array_const(
             elemTy, total, &C.currentFn->blocks.front(), C.allocaInsertIdx);
@@ -2832,7 +2832,7 @@ void impl_buchar_lower_member_expr(
         && fieldSemTy->kind == ::bucle::sem::TypeKind::StaticArray
         && !fieldSemTy->params.empty()) {
       const ::bucle::sem::Type* elemSemTy = fieldSemTy->params[0];
-      ::bucle::bir::Type* elemTy = sem_to_bir_storage(C, elemSemTy);
+      ::bucle::bir::Type* elemTy = sem_to_bir_inline(C, elemSemTy);
       const auto* bargs = child_field(node, "BRACKET_ARGS");
       lower_operand_items_once(C, bargs);
       auto idxItems = collect_sequence_items(bargs);
@@ -3383,7 +3383,7 @@ static void store_static_array_literal_of_collection(
     const ::bucle::sem::Type* arrSemTy,
     const ::bucle::ast::BaseASTNode* litNode) {
   const ::bucle::sem::Type* elemSemTy = arrSemTy->params[0];
-  ::bucle::bir::Type* elemTy = sem_to_bir_storage(C, elemSemTy);
+  ::bucle::bir::Type* elemTy = sem_to_bir_inline(C, elemSemTy);
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
   const long long rank =
       static_cast<long long>(arrSemTy->arrayDims.empty() ? 1
@@ -6967,7 +6967,8 @@ void impl_buchar_lower_subscript(
 
   // Storage type: it is both the GEP stride over the element buffer and the
   // width the element load reads (BUCHAR/1-13).
-  ::bucle::bir::Type* elemTy = sem_to_bir_storage(C, objSemTy->params[0]);
+  const ::bucle::sem::Type* elemSemTy = objSemTy->params[0];
+  ::bucle::bir::Type* elemTy = sem_to_bir_inline(C, elemSemTy);
 
   // Lower the object to obtain the base pointer from C.slots (do NOT load it).
   const ::bucle::sem::Symbol* arrSym = nullptr;
@@ -7024,11 +7025,11 @@ void impl_buchar_lower_subscript(
 
   // Expose both the address (for assignment target) and the loaded value.
   C.addr[&node] = elemPtr;
-  if (objSemTy->params[0]->kind == ::bucle::sem::TypeKind::FixedString)
+  if (is_inline_aggregate_elem(elemSemTy))
     C.val[&node] = elemPtr;
   else
     C.val[&node] = ::bucle::lower::ops::impl_load_scalar(
-        C, objSemTy->params[0], elemTy, elemPtr);
+        C, elemSemTy, elemTy, elemPtr);
 }
 
 // impl_buchar_lower_rebase
