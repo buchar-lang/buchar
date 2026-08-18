@@ -115,8 +115,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `1-3C` | 2026-08-18 | pending | complex scalar algebra and `I` |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-3C` | 2026-08-18 | `e9a769da` | complex scalar algebra and imaginary unit `I` - Added complex scalar arithmetic: unary… |
 | `5-28` | 2026-08-18 | `0cd3312a` | pass address-only aggregate rvalues as call arguments - Changed record and tuple value… |
 | `1-3B` | 2026-08-18 | `6f51f1b0` | `complex` type, construction, storage, and widening - Added user-visible `complex` as a… |
 | `5-27` | 2026-08-18 | `7a80721c` | inline layout for nested static-array elements - Added true inline layout for `array[ar… |
@@ -425,7 +425,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-18 | `8c761c39` | record BUCHAR/1-3B commit hash, regenerate index |
+| `—` | 2026-08-18 | `b7abe7b4` | record BUCHAR/5-28 commit hash, regenerate index |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |
 | `UPDATE-12` | 2026-08-06 | `5130ad2c` | documentation contracts for AI guides and work tracking - Add the language AI guide aut… |

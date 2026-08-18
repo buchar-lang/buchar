@@ -50,7 +50,7 @@ failure remain outside this phase.
 
 ## BUCHAR/1-3C - complex scalar algebra and `I`
 
-**Commit:** pending (2026-08-18)
+**Commit:** `e9a769da` (2026-08-18)
 
 Complex values now compute. Unary `+`/`-`; binary `+`, `-`, `*`, `/` with the
 domain join across every mixed pairing in both operand orders; `==` and `!=`;
