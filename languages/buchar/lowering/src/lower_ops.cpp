@@ -2686,11 +2686,9 @@ void impl_buchar_lower_noop(Context& C, const ::bucle::ast::BaseASTNode&) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // impl_buchar_lower_member_expr
-// Handles MemberExprASTNode when the object is a StaticArray.
-//   "rank"       → C.val[node] = const_i64(N)
-//   "dimensions" → C.val[node] = ptr to hoisted i64[N] array filled with
-//                  each dimension size. The subscript lowering then uses this
-//                  ptr via the existing StaticArray GEP path.
+// Lowers the BUCHAR member surface after semantics has rejected every unknown
+// member. String `.len` reuses the same representation-specific runtime helpers
+// as the free `len(s)` builtin.
 // ─────────────────────────────────────────────────────────────────────────────
 void impl_buchar_lower_member_expr(
     Context& C,
@@ -2707,16 +2705,34 @@ void impl_buchar_lower_member_expr(
   node.getFieldStr(memberField, memberName);
   if (memberName.empty()) return;
 
-  // Resolve the object's StaticArray type.
+  // Prefer the expression type stamped by semantics. In particular, an
+  // identifier bound to ref[T] resolves transparently as T even though the
+  // symbol retains its Reference declaredType for rebinding checks.
   const ::bucle::sem::Type* arrTy = nullptr;
   {
+    auto tit = C.S->resolvedType.find(objNode);
+    if (tit != C.S->resolvedType.end()) arrTy = tit->second;
+  }
+  if (!arrTy) {
     auto sit = C.S->resolvedSymbol.find(objNode);
     if (sit != C.S->resolvedSymbol.end() && sit->second)
       arrTy = sit->second->declaredType;
   }
-  if (!arrTy) {
-    auto tit = C.S->resolvedType.find(objNode);
-    if (tit != C.S->resolvedType.end()) arrTy = tit->second;
+  if (arrTy && (arrTy->kind == ::bucle::sem::TypeKind::String
+                || arrTy->kind == ::bucle::sem::TypeKind::FixedString)) {
+    if (memberName != "len") return;
+    lower_operand_once(C, objNode);
+    auto vit = C.val.find(objNode);
+    if (vit == C.val.end() || vit->second == kNoValue) return;
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    auto* i64Ty = C.B.typeI64();
+    const char* lengthFn =
+        arrTy->kind == ::bucle::sem::TypeKind::FixedString
+            ? "buchar_fixed_string_view_length"
+            : "buchar_string_length";
+    C.val[&node] = dynarray_rt_call(
+        C, lengthFn, i64Ty, {ptrTy}, {vit->second});
+    return;
   }
   if (arrTy && arrTy->kind == ::bucle::sem::TypeKind::Record) {
     // Find field index by name.

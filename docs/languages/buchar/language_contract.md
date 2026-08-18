@@ -299,6 +299,10 @@ without conversion. Unconstrained `Concat` and `Copy` expressions return ARC
 `string[N]`. A compiler optimisation may write such a result directly into a
 fixed destination, but it must preserve the same observable overflow behavior.
 
+Both representations expose the read-only `.len` property, which returns the
+current payload length as `int`. The free-function spelling `len(s)` remains
+equivalent.
+
 The default fixed-string parameter is an immutable borrow:
 
 ```buchar
