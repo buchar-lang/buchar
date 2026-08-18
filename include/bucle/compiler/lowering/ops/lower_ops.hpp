@@ -166,13 +166,16 @@ void impl_emit_binary_op(LoweringContext& C,
 //   bir::Function::isPure, which the backend realizes as LLVM attributes so the
 //   middle end may merge repeated calls with equal arguments. Core never decides
 //   that a name is pure; it only transports the language's claim (Tier B).
+// addressInlineAggregateArgs selects an address-passed record/tuple parameter
+// ABI; false preserves the ordinary by-value ABI for languages that omit it.
 void impl_emit_call(LoweringContext& C,
                     const ::bucle::ast::BaseASTNode& node,
                     const std::string& calleeField,
                     const std::string& argumentsField,
                     const std::vector<std::pair<std::string, std::string>>& builtinFns,
                     const std::vector<std::string>& pureFns = {},
-                    bool preferStringViews = true);
+                    bool preferStringViews = true,
+                    bool addressInlineAggregateArgs = false);
 
 void impl_lower_array_access(LoweringContext& C,
                              const ::bucle::ast::BaseASTNode& node,
