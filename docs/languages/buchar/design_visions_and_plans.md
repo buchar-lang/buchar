@@ -336,6 +336,51 @@ subscript assignment is rejected, while `.update` changes an existing stored
 coordinate. Trying to distinguish insertion at compile time was rejected because
 structural presence is runtime data.
 
+### Numeric domains and `complex` - DG-1-3-A and DG-1-3-B
+
+`complex` is a compiler-defined numeric scalar, not a library record and not a
+user-defined operator overload. A record gives no mathematical syntax, and
+general operator overloading is a far larger language feature than complex
+arithmetic needs - overload resolution, mixed-type dispatch, ambiguity
+diagnostics, and constant folding - so it is only worth building if BUCHAR wants
+overloading for its own sake. `complex[T]` was rejected as premature while there
+is exactly one floating-point domain to parameterise over.
+
+Representation is a neutral `TypeKind::Complex` over an ordinary BIR
+`struct { f64 real; f64 imag; }`. A dedicated BIR complex type and op family was
+rejected because it expands the verifier, printer, LLVM emitter, and every
+generic type switch before a second language needs it; a BUCHAR-only record-like
+type was rejected because it misclassifies a numeric scalar and would leak
+`.real`/`.imag` record semantics.
+
+The type is introduced through an explicit numeric-domain lattice
+(`Integer < Real < Complex`) in core, onto which the existing integer and float
+rules are re-expressed rather than merely extended. The alternative - adding
+complex beside the existing `bool fp = kind == Real` idiom - was rejected
+because `-Wswitch` is off in this build, so a domain spelled as a boolean gives
+no enumeration of its sites and every missed site silently takes the integer
+arm. The category name `numeric` deliberately stays `Integer | Real`: it is what
+makes ordering, `//`, and `%` reject complex operands by failing to match a
+table row, with no new rejection code.
+
+`I` is a value builtin beside `pi` and `e`, not a grammar token and not a
+lexical suffix such as `2i`. The value-builtin binding already skips declaration
+roles and any identifier that resolved to a symbol, so `let I := ...` shadows
+the constant rather than colliding with it, and BUCHAR names are case-sensitive,
+so `i` stays free as an index. A token would have removed `I` from the
+identifier space permanently in exchange for nothing; `2i` was rejected because
+`i` is the conventional index name.
+
+Components are read through `real(z)` and `imag(z)` rather than exposed as
+fields, so the two-`f64` representation stays private and can change. `z ^ n` is
+integer-exponent only in the first campaign, because a complex exponent is a
+branch-cut contract rather than an arithmetic one.
+
+`set[complex]` is a located semantic error, extending DG-5-B's unsupported
+key-class rule. A complex value is two `f64` components and inherits the same
+non-reflexive IEEE-754 equality that makes `set[float]` an error; admitting it
+would have made the float rejection arbitrary rather than principled.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

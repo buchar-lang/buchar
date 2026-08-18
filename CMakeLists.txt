@@ -348,6 +348,7 @@ add_library(bucle_sem STATIC
   ${BUCLE_SRC_DIR}/compiler/sem/hook_registry.cpp
   ${BUCLE_SRC_DIR}/compiler/sem/interpreter.cpp
   ${BUCLE_SRC_DIR}/compiler/sem/names.cpp
+  ${BUCLE_SRC_DIR}/compiler/sem/numeric_domain.cpp
   ${BUCLE_SRC_DIR}/compiler/sem/package.cpp
   ${BUCLE_SRC_DIR}/compiler/sem/printer.cpp
   ${BUCLE_SRC_DIR}/compiler/sem/validator.cpp

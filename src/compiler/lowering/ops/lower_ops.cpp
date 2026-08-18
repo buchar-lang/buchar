@@ -13,6 +13,7 @@
 #include <bucle/compiler/sem/builtin.hpp>
 #include <bucle/compiler/sem/context.hpp>
 #include <bucle/compiler/sem/helpers.hpp>
+#include <bucle/compiler/sem/numeric_domain.hpp>
 #include <bucle/compiler/sem/names.hpp>
 #include <bucle/compiler/sem/symbol.hpp>
 #include <bucle/compiler/sem/type.hpp>
@@ -1407,7 +1408,23 @@ void impl_emit_binary_op(LoweringContext& C,
   ValueId R = rhsNode ? C.val[rhsNode] : kNoValue;
   const auto* nTy = resolved_type(C, &node);
   const auto* lTy = resolved_type(C, lhsNode);
+  // BUCHAR/1-3A. `fp` tags the BIR result type; it does NOT select the machine
+  // instruction. `bir_to_llvm.cpp` chooses `fadd` over `add` from the LLVM
+  // operand type, which is why a PhysicalQuantity result — excluded here, since
+  // its kind is not Real — still lowers to floating-point arithmetic through its
+  // f64 operands. Leave the predicate exactly as it is: widening it would change
+  // BIR result tags across every quantity expression for no behavioural gain.
   const bool fp    = nTy && nTy->kind == ::bucle::sem::TypeKind::Real;
+  // A complex operand must never arrive here: its value is a two-field struct,
+  // for which the backend's `isFloatingPointTy()` test is false, so the generic
+  // arithmetic below would emit integer instructions over an aggregate. The
+  // owning language's Tier-C lowering expands complex algebra into component
+  // operations and claims the node before delegating (BUCHAR/1-3C). This is a
+  // layer-boundary precondition, unreachable while no language spells `complex`.
+  const ::bucle::sem::NumericDomain resultDomain = ::bucle::sem::domainOf(nTy);
+  if (resultDomain == ::bucle::sem::NumericDomain::Complex
+      && !::bucle::sem::isGenericArithmeticDomain(resultDomain))
+    return;
   // A PhysicalQuantity is an f64 magnitude, so it compares with fcmp exactly as
   // a Real does. Classifying it as non-floating sent every quantity comparison
   // to the integer branch, which emitted `icmp` over two doubles and failed IR

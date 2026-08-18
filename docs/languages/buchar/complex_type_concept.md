@@ -86,9 +86,11 @@ Complex
 
 and later perhaps rational, arbitrary precision, interval, dual numbers, etc.
 
-This does not need to be exposed as user syntax now. It is mainly an implementation direction that can prevent arithmetic rules from becoming hard-coded around only `int` and `float`.
+This does not need to be exposed as user syntax. It is an implementation direction that prevents arithmetic rules from being hard-coded around only `int` and `float`.
 
-**Conclusion:** useful internal preparation, but not required as a user-visible feature in the first phase.
+**Conclusion: adopted, and adopted first.** The domain lattice is built and the existing integer/float rules are re-expressed onto it *before* `complex` is introduced, because the alternative is a second boolean beside every existing `bool fp = kind == Real` test. `-Wswitch` is off in this build, so a domain spelled as a boolean gives no enumeration of its sites, and any site left unvisited silently takes the integer arm.
+
+The lattice is `Integer < Real < Complex`; a binary operator's result domain is the join of its operands' domains. It is internal: no `domain` keyword, no user-visible domain parameter. Rational, arbitrary-precision, interval, and dual numbers would extend the same lattice.
 
 ---
 
@@ -131,33 +133,24 @@ The physical representation must not leak into the source-language type semantic
 
 ## 5. Construction syntax
 
-The baseline constructor should be:
+Two forms, both in the first campaign rather than one deferred behind the other:
 
 ```buchar
-complex(real, imag)
+let z: complex = complex(1., 2.);
+let w := complex(3., -4.);
+let z: complex = 1. + 2. * I;
+let w := 3. - 4. * I;
 ```
 
-Example:
+The constructor `complex(re, im)` is explicit, unambiguous, and consistent with BUCHAR's existing constructor style. It is a builtin call, exactly as `float(x)` is, so it needs no new call syntax.
 
-```buchar
-let z: complex = complex(3., 4.);
-```
+`I` is the predefined imaginary unit, `complex(0., 1.)`, supplied as a **built-in symbolic constant beside `pi` and `e`** - not a declared grammar token. This is the mechanism BUCHAR already has: `pi` and `e` are entries in the `valueBuiltins` table, bound to an identifier only when it carries no declaration role and has not already resolved to a symbol. Three consequences follow, and they are why the constant is preferred to a token:
 
-This form is explicit, unambiguous, and consistent with BUCHAR's existing constructor style.
+- `let I := ...` shadows the constant instead of colliding with it, because the binding rule declines an identifier that already resolved;
+- BUCHAR names are case-sensitive, so `i` remains free as a loop index while `I` is the imaginary unit;
+- adding a grammar terminal renumbers every lexer terminal after it, which a table entry does not.
 
-An optional predefined imaginary unit may later be added:
-
-```buchar
-let z := 3. + 4. * I;
-```
-
-with:
-
-```text
-I : complex = complex(0., 1.)
-```
-
-A lexical imaginary suffix such as `2i` is not recommended because `i` is conventionally and heavily used as an index variable.
+A grammar token would buy nothing and would remove `I` from the identifier space permanently. A lexical suffix such as `2i` is rejected for the same reason it usually is: `i` is the conventional index name.
 
 ---
 
@@ -289,14 +282,15 @@ norm(z)      # -> float, |z|^2
 polar(r, p)  # -> complex, optional
 ```
 
-Recommended convention:
+The squared magnitude is worth having, because it avoids an unnecessary square root in numerical algorithms. Its **name is an open decision (DG-1-3-C)**, because `norm` is already taken: it is the compiler builtin for the Euclidean 2-norm of a vector, `sqrt(sum of squares)`. Reusing it for `|z|^2` would make the two disagree on a one-element vector - the 2-norm of `[z]` is `|z|`, while C++ `std::norm(z)` is `|z|^2`.
 
 ```text
 abs(z)  = |z|
-norm(z) = |z|^2
+abs2(z) = |z|^2      # recommended spelling; keeps norm() uniform
+norm(v) = sqrt(sum |v_i|^2)
 ```
 
-This distinction is useful in numerical algorithms because `norm(z)` avoids an unnecessary square root.
+The alternative is to import the C++ spelling and accept that `norm` means one thing on a scalar and another on a vector of them.
 
 ---
 
@@ -313,7 +307,9 @@ var A: matrix[complex, n, n];
 var rhs: vector[complex, n];
 ```
 
-This should allow the existing collection and linear-algebra infrastructure to generalize naturally to complex elements.
+This should allow the existing collection and linear-algebra infrastructure to generalize naturally to complex elements. Element sizing is already generic, so storage costs little; the specific work is default construction, the clone/destroy witness, printing, the sparse storage tag, and the numerical kernels.
+
+There is one deliberate exclusion. `set[complex]` is a semantic error, exactly as `set[float]` already is: a set hashes and compares its elements by value, and IEEE-754 equality is not reflexive, so a stored `NaN` component can never be found again. Every other container - `array`, `dynarray`, `list`, `vector`, `matrix`, `sparsearray`, `sparsematrix`, records, tuples, and their nestings - holds complex elements.
 
 Important target applications include:
 
@@ -422,7 +418,7 @@ let e := exp(z);
 let s := sqrt(z);
 ```
 
-Optional predefined constant:
+Predefined constant, in the same contract rather than optional:
 
 ```buchar
 let q := 1. + 2. * I;
@@ -445,8 +441,11 @@ complex %  complex    error
 
 ## 14. Implementation priorities
 
-A practical implementation order is:
+Staging, gates, and the per-stage audit inventories are owned by the phase
+specification, `docs/references/phases/buchar-1-3.md`, which splits this work
+into `1-3A` through `1-3G`. The conceptual order behind that split is:
 
+0. Build the explicit numeric-domain lattice (section 2.4) and re-express the existing integer/float rules onto it.
 1. Add `complex` to the semantic type system.
 2. Define construction with `complex(real, imag)`.
 3. Define implicit promotion from integer and `float` to `complex` in mixed arithmetic.

@@ -7,6 +7,7 @@
 #include <bucle/compiler/sem/helpers.hpp>
 
 #include <bucle/compiler/sem/names.hpp>
+#include <bucle/compiler/sem/numeric_domain.hpp>
 
 #include <algorithm>
 #include <charconv>
@@ -31,6 +32,7 @@ TypeKind builtin_type_kind(const std::string& name) {
   // BUCHAR-style short aliases (additive, backward-compatible)
   if (name == "bool")     return TypeKind::Boolean;
   if (name == "float")    return TypeKind::Real;
+  if (name == "complex")  return TypeKind::Complex;
   if (name == "int"    || name == "int64"  || name == "int32"
    || name == "int16"  || name == "int8")  return TypeKind::Integer;
   if (name == "uint64" || name == "uint32"
@@ -64,9 +66,27 @@ std::string canonical_operator(const std::string& text) {
 
 bool type_matches_name(const Type* type, const std::string& name) {
   if (!type) return false;
+  // "numeric" is deliberately the real-or-integer category and NOT the whole
+  // numeric lattice. Ordering, `//`, `%`, `div` and `mod` are spelled with it,
+  // and keeping it narrow is what makes those operators reject a complex
+  // operand by failing to match a row — no rejection code, no new diagnostic.
+  // The category that spans the lattice is "scalar" (BUCHAR/1-3A).
   if (name == "numeric") {
     return type->kind == TypeKind::Integer || type->kind == TypeKind::Real;
   }
+  // "scalar" is exactly "numeric" plus the complex domain, used with resultType
+  // "join" for the operators whose meaning is the same in every domain:
+  // + - * / ^ == !=. It is deliberately NOT `domainOf(type) != None`, which is
+  // the wider representation-level question: `domainOf` answers Real for a
+  // PhysicalQuantity and Integer for Char/Enum/Subrange because that is how
+  // they are laid out and computed, while the typing tables must leave all
+  // three to their owning hooks and ordinal rows exactly as `numeric` does.
+  if (name == "scalar") {
+    return type->kind == TypeKind::Integer
+        || type->kind == TypeKind::Real
+        || type->kind == TypeKind::Complex;
+  }
+  if (name == "complex") return type->kind == TypeKind::Complex;
   // "integer"/"real" are type-kind categories, not literal type names — they
   // must match any type of that kind (e.g. BUCHAR's concretely-named "int"),
   // not just types whose name happens to be the literal string "integer"/
@@ -411,6 +431,7 @@ bool areTypesStructurallyEquivalent(const Type* lhs, const Type* rhs) {
     case TypeKind::Void:
     case TypeKind::Integer:
     case TypeKind::Real:
+    case TypeKind::Complex:
     case TypeKind::Boolean:
     case TypeKind::String:
     case TypeKind::Char:
@@ -691,6 +712,34 @@ bool bindBuiltinCall(Context& sem,
   return true;
 }
 
+// The canonical type name of a numeric domain in one language. The integer and
+// real spellings are already language-parameterised (BUCHAR says `int`/`float`
+// where PASCALLI says `integer`/`real`), and the complex spelling is the domain
+// category name itself. This is what makes `resultType: "join"` produce a type
+// rather than only a domain, and what keeps `int8 + int8` widening to the
+// canonical 64-bit `int` exactly as the concrete `resultType: "int"` row did.
+//
+// The names come from the Context, not from `package.namePolicy`: the generated
+// `package.cpp` populates only `caseSensitive` and `canonicalization`, while the
+// literal spellings reach analysis through the semantic registry and are copied
+// onto the Context by `execution.cpp`. Reading them from the package would
+// silently yield the PASCALLI-shaped defaults in every language. The empty-string
+// fallback mirrors `infer_number_type_and_const` in sem_ops.cpp.
+static std::string domain_result_type_name(const Context& sem,
+                                           NumericDomain domain) {
+  switch (domain) {
+    case NumericDomain::Integer:
+      return sem.literalIntTypeName.empty() ? "integer" : sem.literalIntTypeName;
+    case NumericDomain::Real:
+      return sem.literalRealTypeName.empty() ? "real" : sem.literalRealTypeName;
+    case NumericDomain::Complex:
+      return domainCategoryName(domain);
+    case NumericDomain::None:
+      break;
+  }
+  return "error";
+}
+
 bool applyUnaryOperatorTyping(Context& sem,
                               const ::bucle::ast::BaseASTNode* node,
                               const std::string& oper,
@@ -712,7 +761,10 @@ bool applyUnaryOperatorTyping(Context& sem,
   for (const auto& row : rows) {
     if (canonical_operator(row.value("operator", "")) != canonOper) continue;
     if (!type_matches_name(operandType, row.value("operandType", ""))) continue;
-    sem.resolvedType[node] = ensureBuiltinType(sem, row.value("resultType", "error"));
+    std::string resultTypeName = row.value("resultType", "error");
+    if (resultTypeName == "join")
+      resultTypeName = domain_result_type_name(sem, domainOf(operandType));
+    sem.resolvedType[node] = ensureBuiltinType(sem, resultTypeName);
     if (err) err->clear();
     return true;
   }
@@ -745,7 +797,11 @@ bool applyBinaryOperatorTyping(Context& sem,
     if (canonical_operator(row.value("operator", "")) != canonOper) continue;
     if (!type_matches_name(lhsType, row.value("lhsType", ""))) continue;
     if (!type_matches_name(rhsType, row.value("rhsType", ""))) continue;
-    const std::string resultTypeName = row.value("resultType", "error");
+    std::string resultTypeName = row.value("resultType", "error");
+    if (resultTypeName == "join") {
+      resultTypeName = domain_result_type_name(
+          sem, joinDomains(domainOf(lhsType), domainOf(rhsType)));
+    }
     if (resultTypeName == "lhs")
       sem.resolvedType[node] = lhsType;
     else if (resultTypeName == "rhs")
