@@ -44,7 +44,7 @@ lookup per coordinate. COO contribution traversal and mutable aliases remain
 explicitly outside this phase.
 ## BUCHAR/1-3A - explicit numeric-domain lattice
 
-**Commit:** pending (2026-08-18)
+**Commit:** `b8bfeed0` (2026-08-18)
 
 First stage of the BUCHAR/1-3 campaign. Core gains an explicit numeric domain
 (`NumericDomain { None, Integer, Real, Complex }` with `domainOf`, rank, join,
