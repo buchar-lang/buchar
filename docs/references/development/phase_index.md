@@ -419,13 +419,15 @@ Codes in use:
 
 Codes in use:
 
-`UPDATE-12`, `UPDATE-13`, `UPDATE-14`, `AI-ROUTER-LIVE-INVENTORY`, `CLI`,
-`Languages`, `References`, `SANDBOX-REFACTOR`
+`UPDATE-12`, `UPDATE-13`, `UPDATE-14`, `UPDATE-15`,
+`AI-ROUTER-LIVE-INVENTORY`, `CLI`, `Languages`, `References`,
+`SANDBOX-REFACTOR`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-18 | `b7abe7b4` | record BUCHAR/5-28 commit hash, regenerate index |
+| `UPDATE-15` | 2026-08-19 | `5f401d37` | Update of the phase BUCHAR/1-18 |
+| `—` | 2026-08-18 | `e4a9f0a5` | record BUCHAR/1-3C commit hash, regenerate index |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |
 | `UPDATE-12` | 2026-08-06 | `5130ad2c` | documentation contracts for AI guides and work tracking - Add the language AI guide aut… |
