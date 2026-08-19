@@ -162,12 +162,12 @@ without placing a language name or ARC policy in core.
 This boundary is deliberately narrower than a common heap-string type. The
 fixed-string substrate can be shared now because its representation and
 operations are already common; the ARC descriptor layout and ownership model
-remain language-owned until the B1 decision establishes a shared contract.
+remain language-owned until BUCLE/RUNTIME establishes a shared contract.
 
 PASCALLI uses `PascalString { i64 len, i64 cap, i8* data }` as its ARC-managed heap
 string. BUCHAR uses `BucharString` with an identical layout but independently defined
-in its own runtime file, satisfying LA1 and LA4 as an interim measure. When the B1
-runtime ownership decision concludes:
+in its own runtime file, satisfying LA1 and LA4 as an interim measure. When
+BUCLE/RUNTIME reaches its shared-substrate slice:
 
 - Extract `BucleString { i64 len, i64 cap, i8* data }` into `llvm_runtime.cpp` as a
   generic BUCLE string type, alongside the existing generic I/O and ARC helpers.
@@ -180,7 +180,7 @@ runtime ownership decision concludes:
 - All language-specific string runtime functions (`pascal_string_from_literal`,
   `buchar_string_from_literal`, etc.) continue to live in the language runtime files.
 
-This extraction should coincide with the B1 decision, not precede it. The motivation is
+This extraction belongs to BUCLE/RUNTIME and should not precede it. The motivation is
 not performance — the struct layout duplication is trivial. The motivation is
 documentation: a named `BucleString` in `llvm_runtime.cpp` makes the shared string
 protocol visible and prevents future languages from inventing incompatible layouts.

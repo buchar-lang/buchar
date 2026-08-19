@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://buchar.local/schemas/runtime_abi.schema.json",
+  "title": "BUCLE runtime ABI description",
+  "description": "Canonical description of one owner's runtime ABI. Single source of truth for the generated C header included by runtime fragment sources, the generated LLVM declaration helpers used by lowering, and the symbol audit. See docs/references/phases/bucle-runtime.md (BUCLE/RUNTIME-0, DG-RT-C and DG-RT-E).",
+  "type": "object",
+  "required": ["owner", "abiVersion", "targetPrefix", "functions"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "owner": {
+      "enum": ["bucle", "buchar", "pascalli", "bubas"],
+      "description": "Who owns these symbols. BUCLE owns ARC, allocation and genuinely neutral primitives; each language owns its semantic runtime."
+    },
+    "abiVersion": {
+      "type": "integer", "minimum": 1,
+      "description": "Version of the WHOLE ABI - payload layouts and ownership rules, not only signatures. Changing what a handle payload means requires a new version, not a silent edit."
+    },
+    "targetPrefix": {
+      "type": "string", "pattern": "^[a-z]+_rt_v[0-9]+_$",
+      "description": "The versioned prefix these symbols take after the rename. RUNTIME-0 freezes it but renames nothing; the audit keys on legacyName."
+    },
+    "note": { "type": "array", "items": { "type": "string" } },
+    "domains": {
+      "type": "object", "additionalProperties": { "type": "string" },
+      "description": "Optional per-domain prose. Used by BUCHAR, whose surface is large enough to need grouping."
+    },
+    "functions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/function" }
+    },
+    "globals": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/global" }
+    },
+    "emittedNamePatterns": {
+      "type": "array", "items": { "type": "string" },
+      "description": "Regular expressions for emitted symbols that share the owner's prefix but are NOT runtime: generated user code. BUBAS lowers `def fn sq(x)` to bubas_fn_sq, so an audit keyed on the prefix alone would flag every DEF FN in every BASIC program. The versioned rename removes the ambiguity by construction; until then these exclusions are explicit and reviewable."
+    },
+    "stateNotes": { "type": "array", "items": { "type": "string" } },
+    "auditNotes": { "type": "array", "items": { "type": "string" } }
+  },
+  "$defs": {
+    "typeSpelling": {
+      "description": "Scalar spellings map to both C and LLVM. `cstr` is a NUL-terminated C string. `handle:X` is an ARC-managed opaque payload, emitted as X* in C and as an opaque pointer in LLVM. `ptr:X` is a non-ARC pointer whose intent is recorded but which is void* in C.",
+      "anyOf": [
+        { "enum": ["void", "i1", "i8", "i16", "i32", "i64",
+                   "u8", "u16", "u32", "u64", "f32", "f64", "ptr", "cstr"] },
+        { "type": "string", "pattern": "^(handle|ptr):[A-Za-z_][A-Za-z0-9_]*$" }
+      ]
+    },
+    "provenance": {
+      "enum": ["ir", "source", "external-object"],
+      "description": "Where the signature came from. `ir` means harvested from emitted unoptimized (-O 0) modules and therefore verified - the audit requires such a symbol to exist. `source` means read from the materializer because no program emits it. `external-object` means it is defined in a native archive rather than materialized, which today is only the HEAPTRC trace runtime."
+    },
+    "stateClass": {
+      "enum": ["none", "crt", "module", "arc-typeid", "arc-registry", "external"],
+      "description": "What mutable state the symbol touches. `none` is pure over its arguments. `crt` reaches C runtime state such as stdio or the RNG. `module` keeps its own runtime global - the class RUNTIME-1 makes per-program instead of per-module. `arc-typeid` reads or fills a per-type id cache. `arc-registry` touches the process-wide ARC registry. `external` lives outside the materialized runtime entirely."
+    },
+    "function": {
+      "type": "object",
+      "required": ["name", "legacyName", "visibility", "returns", "params", "state", "doc"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "description": "Suffix after targetPrefix." },
+        "legacyName": { "type": "string", "description": "The symbol emitted today. The audit keys on this." },
+        "domain": { "type": "string" },
+        "visibility": {
+          "enum": ["abi", "internal"],
+          "description": "`abi` is called by generated code and must keep its signature. `internal` is a runtime helper, measured as internal in every module that defines it, and may be internalized freely."
+        },
+        "returns": { "$ref": "#/$defs/typeSpelling" },
+        "params": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "type"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "type": { "$ref": "#/$defs/typeSpelling" }
+            }
+          }
+        },
+        "state": { "$ref": "#/$defs/stateClass" },
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "coverage": {
+          "enum": ["untested"],
+          "description": "Present when the symbol is reachable from a lowering table but emitted by no case in the corpus. Whether that is dead code or a test gap is for the owning conversion slice to decide."
+        },
+        "naming": {
+          "enum": ["unprefixed"],
+          "description": "Present when the symbol carries no owner prefix at all and therefore occupies the global C namespace of every generated program. Ten BUCLE symbols are in this state."
+        },
+        "doc": { "type": "string" }
+      }
+    },
+    "global": {
+      "type": "object",
+      "required": ["name", "legacyName", "type", "linkage", "state", "doc"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "legacyName": { "type": "string" },
+        "type": { "type": "string" },
+        "linkage": {
+          "enum": ["internal", "external", "linkonce_odr+comdat"],
+          "description": "`linkonce_odr+comdat` is the shared-across-modules form that makes every separately compiled module fold onto one instance."
+        },
+        "constant": { "type": "boolean" },
+        "state": { "$ref": "#/$defs/stateClass" },
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "doc": { "type": "string" }
+      }
+    }
+  }
+}

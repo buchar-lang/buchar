@@ -1,0 +1,4072 @@
+{
+  "$schema": "../../../docs/references/architecture/runtime_abi.schema.json",
+  "owner": "buchar",
+  "abiVersion": 1,
+  "targetPrefix": "buchar_rt_v1_",
+  "note": [
+    "Canonical description of the BUCHAR runtime ABI - by far the largest, and",
+    "the reason this campaign exists.",
+    "Every signature here has provenance ir: harvested from 632 unoptimized",
+    "(-O 0) program modules, with zero conflicting signatures. At -O 2 the",
+    "optimizer rewrites internal runtime signatures, so optimized IR is not",
+    "valid ground truth.",
+    "Pointer parameters beyond a collection receiver are described as plain ptr.",
+    "Refining them into payload types is real work and belongs with the domain",
+    "conversion slices (RUNTIME-5 and RUNTIME-6), not with the inventory.",
+    "legacyName is the symbol emitted today; renaming is not part of RUNTIME-0."
+  ],
+  "domains": {
+    "string": "ARC string, 19 symbols. Converted by RUNTIME-5 together with the scalar surface: they are one declarer-before-definer knot.",
+    "scalar": "Print, casts, rounding, quantity and complex helpers, and the error reporters, 30 symbols. RUNTIME-5.",
+    "dynarray": "Fixed-rank heap array, 20 symbols. RUNTIME-6.",
+    "list": "Growable 1-D collection, 25 symbols. RUNTIME-6.",
+    "set": "Open-addressing hash set, 15 symbols. RUNTIME-6.",
+    "sparsearray": "COO assembly form. RUNTIME-6.",
+    "sparsematrix": "CSR computation form. RUNTIME-6.",
+    "linalg": "25 kernels ALREADY authored in C and linked from embedded bitcode (buchar_linalg_rt.c). Nothing to convert; RUNTIME-2 moves them onto the fragment mechanism unchanged.",
+    "elem-arc": "Per-element ARC witnesses, 9 symbols. Program-specific glue and a candidate to remain IRBuilder-generated."
+  },
+  "functions": [
+    {
+      "name": "arc_elem_copyin",
+      "legacyName": "buchar_arc_elem_copyin",
+      "domain": "elem-arc",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "arc_elem_release",
+      "legacyName": "buchar_arc_elem_release",
+      "domain": "elem-arc",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "arc_elem_retain",
+      "legacyName": "buchar_arc_elem_retain",
+      "domain": "elem-arc",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "arc_elems_copyin_n",
+      "legacyName": "buchar_arc_elems_copyin_n",
+      "domain": "elem-arc",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "arc_elems_release_n",
+      "legacyName": "buchar_arc_elems_release_n",
+      "domain": "elem-arc",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "cast_f64_to_str",
+      "legacyName": "buchar_cast_f64_to_str",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "a0",
+          "type": "f64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "cast f64 to str."
+    },
+    {
+      "name": "cast_i64_to_str",
+      "legacyName": "buchar_cast_i64_to_str",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "cast i64 to str."
+    },
+    {
+      "name": "cast_to_f64",
+      "legacyName": "buchar_cast_to_f64",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "cast to f64."
+    },
+    {
+      "name": "cast_to_i64",
+      "legacyName": "buchar_cast_to_i64",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "cast to i64."
+    },
+    {
+      "name": "collection_convert_length_error",
+      "legacyName": "buchar_collection_convert_length_error",
+      "domain": "scalar",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Report a collection length mismatch and terminate."
+    },
+    {
+      "name": "complex_div",
+      "legacyName": "buchar_complex_div",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "f64"
+        },
+        {
+          "name": "a1",
+          "type": "f64"
+        },
+        {
+          "name": "a2",
+          "type": "f64"
+        },
+        {
+          "name": "a3",
+          "type": "f64"
+        },
+        {
+          "name": "a4",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Complex division by Smith's algorithm, avoiding overflow. Result returned through the trailing out-pointer."
+    },
+    {
+      "name": "complex_pow_int",
+      "legacyName": "buchar_complex_pow_int",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "f64"
+        },
+        {
+          "name": "a1",
+          "type": "f64"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Complex integer power by exponentiation by squaring, positive and negative exponents. Result returned through the trailing out-pointer."
+    },
+    {
+      "name": "dynarray_addr1",
+      "legacyName": "buchar_dynarray_addr1",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "handle:BucharDynArray",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "dynarray addr1."
+    },
+    {
+      "name": "dynarray_addr2",
+      "legacyName": "buchar_dynarray_addr2",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "handle:BucharDynArray",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "dynarray addr2."
+    },
+    {
+      "name": "dynarray_addr3",
+      "legacyName": "buchar_dynarray_addr3",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "handle:BucharDynArray",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "dynarray addr3."
+    },
+    {
+      "name": "dynarray_arc_destructor",
+      "legacyName": "buchar_dynarray_arc_destructor",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BucleArcTypeDesc::destructor slot for this collection; frees its owned sub-buffers."
+    },
+    {
+      "name": "dynarray_clone",
+      "legacyName": "buchar_dynarray_clone",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "handle:BucharDynArray",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "dynarray clone."
+    },
+    {
+      "name": "dynarray_commit",
+      "legacyName": "buchar_dynarray_commit",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "dynarray commit."
+    },
+    {
+      "name": "dynarray_dimension",
+      "legacyName": "buchar_dynarray_dimension",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "dynarray dimension."
+    },
+    {
+      "name": "dynarray_dimension_or",
+      "legacyName": "buchar_dynarray_dimension_or",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "dynarray dimension or."
+    },
+    {
+      "name": "dynarray_flat_addr",
+      "legacyName": "buchar_dynarray_flat_addr",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "dynarray flat addr."
+    },
+    {
+      "name": "dynarray_init",
+      "legacyName": "buchar_dynarray_init",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Idempotent ARC type registration for this collection."
+    },
+    {
+      "name": "dynarray_len",
+      "legacyName": "buchar_dynarray_len",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "dynarray len."
+    },
+    {
+      "name": "dynarray_mark_dynarray",
+      "legacyName": "buchar_dynarray_mark_dynarray",
+      "domain": "dynarray",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "dynarray_mark_list",
+      "legacyName": "buchar_dynarray_mark_list",
+      "domain": "dynarray",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "dynarray_mark_set",
+      "legacyName": "buchar_dynarray_mark_set",
+      "domain": "dynarray",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "dynarray_mark_string",
+      "legacyName": "buchar_dynarray_mark_string",
+      "domain": "dynarray",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "dynarray_mark_witness",
+      "legacyName": "buchar_dynarray_mark_witness",
+      "domain": "dynarray",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "dynarray_new",
+      "legacyName": "buchar_dynarray_new",
+      "domain": "dynarray",
+      "visibility": "internal",
+      "returns": "handle:BucharDynArray",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "dynarray new."
+    },
+    {
+      "name": "dynarray_oob",
+      "legacyName": "buchar_dynarray_oob",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Report an out-of-bounds access and terminate."
+    },
+    {
+      "name": "dynarray_resize_nd",
+      "legacyName": "buchar_dynarray_resize_nd",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "dynarray resize nd."
+    },
+    {
+      "name": "dynarray_set_extent",
+      "legacyName": "buchar_dynarray_set_extent",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "dynarray set extent."
+    },
+    {
+      "name": "elem_witness_dynarray",
+      "legacyName": "buchar_elem_witness_dynarray",
+      "domain": "elem-arc",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "elem_witness_list",
+      "legacyName": "buchar_elem_witness_list",
+      "domain": "elem-arc",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "elem_witness_set",
+      "legacyName": "buchar_elem_witness_set",
+      "domain": "elem-arc",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "elem_witness_string",
+      "legacyName": "buchar_elem_witness_string",
+      "domain": "elem-arc",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "fixed_string_capacity_error",
+      "legacyName": "buchar_fixed_string_capacity_error",
+      "domain": "scalar",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "fixed string capacity error."
+    },
+    {
+      "name": "fixed_string_copy",
+      "legacyName": "buchar_fixed_string_copy",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "fixed string copy."
+    },
+    {
+      "name": "fixed_string_from_arc",
+      "legacyName": "buchar_fixed_string_from_arc",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "fixed string from arc."
+    },
+    {
+      "name": "fixed_string_init_literal",
+      "legacyName": "buchar_fixed_string_init_literal",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "fixed string init literal."
+    },
+    {
+      "name": "fixed_string_ref_delete",
+      "legacyName": "buchar_fixed_string_ref_delete",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        },
+        {
+          "name": "a4",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "fixed string ref delete."
+    },
+    {
+      "name": "fixed_string_ref_insert",
+      "legacyName": "buchar_fixed_string_ref_insert",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "ptr"
+        },
+        {
+          "name": "a4",
+          "type": "i64"
+        },
+        {
+          "name": "a5",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "fixed string ref insert."
+    },
+    {
+      "name": "fixed_string_ref_length_address",
+      "legacyName": "buchar_fixed_string_ref_length_address",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "fixed string ref length address."
+    },
+    {
+      "name": "fixed_string_to_arc",
+      "legacyName": "buchar_fixed_string_to_arc",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "fixed string to arc."
+    },
+    {
+      "name": "fixed_string_view_data",
+      "legacyName": "buchar_fixed_string_view_data",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "fixed string view data."
+    },
+    {
+      "name": "fixed_string_view_length",
+      "legacyName": "buchar_fixed_string_view_length",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "fixed string view length."
+    },
+    {
+      "name": "format_quantity",
+      "legacyName": "buchar_format_quantity",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "a0",
+          "type": "f64"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "format quantity."
+    },
+    {
+      "name": "hash_bytes",
+      "legacyName": "buchar_hash_bytes",
+      "domain": "scalar",
+      "visibility": "internal",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Hash an arbitrary byte range; the shared hashing primitive for set and dynarray witnesses."
+    },
+    {
+      "name": "input",
+      "legacyName": "buchar_input",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Read one line from stdin. Uses a fixed 4096-byte private buffer and silently truncates longer lines; BUCHAR/1-18's successor phase replaces that behaviour."
+    },
+    {
+      "name": "linalg_axpby_f64",
+      "legacyName": "buchar_linalg_axpby_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "f64"
+        },
+        {
+          "name": "a4",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_axpby_i64",
+      "legacyName": "buchar_linalg_axpby_i64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        },
+        {
+          "name": "a4",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_axpy_f64",
+      "legacyName": "buchar_linalg_axpy_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "f64"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_axpy_i64",
+      "legacyName": "buchar_linalg_axpy_i64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_dot_f64",
+      "legacyName": "buchar_linalg_dot_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_dot_i64",
+      "legacyName": "buchar_linalg_dot_i64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_hadamard_f64",
+      "legacyName": "buchar_linalg_hadamard_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_hadamard_i64",
+      "legacyName": "buchar_linalg_hadamard_i64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_matmul_f64",
+      "legacyName": "buchar_linalg_matmul_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        },
+        {
+          "name": "a4",
+          "type": "i64"
+        },
+        {
+          "name": "a5",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_matmul_i64",
+      "legacyName": "buchar_linalg_matmul_i64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        },
+        {
+          "name": "a4",
+          "type": "i64"
+        },
+        {
+          "name": "a5",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_matvec_f64",
+      "legacyName": "buchar_linalg_matvec_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        },
+        {
+          "name": "a4",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_matvec_i64",
+      "legacyName": "buchar_linalg_matvec_i64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        },
+        {
+          "name": "a4",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_norm_f64",
+      "legacyName": "buchar_linalg_norm_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_norm_i64",
+      "legacyName": "buchar_linalg_norm_i64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_outer_f64",
+      "legacyName": "buchar_linalg_outer_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        },
+        {
+          "name": "a4",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_outer_i64",
+      "legacyName": "buchar_linalg_outer_i64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        },
+        {
+          "name": "a4",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_scale_f64",
+      "legacyName": "buchar_linalg_scale_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "f64"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_scale_i64",
+      "legacyName": "buchar_linalg_scale_i64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_spadd_f64",
+      "legacyName": "buchar_linalg_spadd_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "u32",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "ptr"
+        },
+        {
+          "name": "a4",
+          "type": "ptr"
+        },
+        {
+          "name": "a5",
+          "type": "ptr"
+        },
+        {
+          "name": "a6",
+          "type": "ptr"
+        },
+        {
+          "name": "a7",
+          "type": "ptr"
+        },
+        {
+          "name": "a8",
+          "type": "ptr"
+        },
+        {
+          "name": "a9",
+          "type": "ptr"
+        },
+        {
+          "name": "a10",
+          "type": "f64"
+        },
+        {
+          "name": "a11",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_spmm_f64",
+      "legacyName": "buchar_linalg_spmm_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "u32",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "ptr"
+        },
+        {
+          "name": "a4",
+          "type": "ptr"
+        },
+        {
+          "name": "a5",
+          "type": "ptr"
+        },
+        {
+          "name": "a6",
+          "type": "ptr"
+        },
+        {
+          "name": "a7",
+          "type": "ptr"
+        },
+        {
+          "name": "a8",
+          "type": "ptr"
+        },
+        {
+          "name": "a9",
+          "type": "ptr"
+        },
+        {
+          "name": "a10",
+          "type": "i64"
+        },
+        {
+          "name": "a11",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_spmv_f64",
+      "legacyName": "buchar_linalg_spmv_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "ptr"
+        },
+        {
+          "name": "a4",
+          "type": "ptr"
+        },
+        {
+          "name": "a5",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_spmv_i64",
+      "legacyName": "buchar_linalg_spmv_i64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "ptr"
+        },
+        {
+          "name": "a4",
+          "type": "ptr"
+        },
+        {
+          "name": "a5",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_spscale_f64",
+      "legacyName": "buchar_linalg_spscale_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "f64"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_transpose_f64",
+      "legacyName": "buchar_linalg_transpose_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "linalg_transpose_i64",
+      "legacyName": "buchar_linalg_transpose_i64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes."
+    },
+    {
+      "name": "list_addr",
+      "legacyName": "buchar_list_addr",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "list addr."
+    },
+    {
+      "name": "list_append",
+      "legacyName": "buchar_list_append",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "list append."
+    },
+    {
+      "name": "list_arc_destructor",
+      "legacyName": "buchar_list_arc_destructor",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BucleArcTypeDesc::destructor slot for this collection; frees its owned sub-buffers."
+    },
+    {
+      "name": "list_capacity",
+      "legacyName": "buchar_list_capacity",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "list capacity."
+    },
+    {
+      "name": "list_clear",
+      "legacyName": "buchar_list_clear",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "list clear."
+    },
+    {
+      "name": "list_clone",
+      "legacyName": "buchar_list_clone",
+      "domain": "list",
+      "visibility": "internal",
+      "returns": "handle:BucharList",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "list clone."
+    },
+    {
+      "name": "list_eq_with",
+      "legacyName": "buchar_list_eq_with",
+      "domain": "list",
+      "visibility": "internal",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "list eq with."
+    },
+    {
+      "name": "list_extend",
+      "legacyName": "buchar_list_extend",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "list extend."
+    },
+    {
+      "name": "list_hash_with",
+      "legacyName": "buchar_list_hash_with",
+      "domain": "list",
+      "visibility": "internal",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "list hash with."
+    },
+    {
+      "name": "list_init",
+      "legacyName": "buchar_list_init",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Idempotent ARC type registration for this collection."
+    },
+    {
+      "name": "list_insert",
+      "legacyName": "buchar_list_insert",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "list insert."
+    },
+    {
+      "name": "list_len",
+      "legacyName": "buchar_list_len",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "list len."
+    },
+    {
+      "name": "list_mark_dynarray",
+      "legacyName": "buchar_list_mark_dynarray",
+      "domain": "list",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "list_mark_list",
+      "legacyName": "buchar_list_mark_list",
+      "domain": "list",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "list_mark_set",
+      "legacyName": "buchar_list_mark_set",
+      "domain": "list",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "list_mark_string",
+      "legacyName": "buchar_list_mark_string",
+      "domain": "list",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "list_mark_witness",
+      "legacyName": "buchar_list_mark_witness",
+      "domain": "list",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "list_new",
+      "legacyName": "buchar_list_new",
+      "domain": "list",
+      "visibility": "internal",
+      "returns": "handle:BucharList",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "list new."
+    },
+    {
+      "name": "list_oob",
+      "legacyName": "buchar_list_oob",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Report an out-of-bounds access and terminate."
+    },
+    {
+      "name": "list_pop_at",
+      "legacyName": "buchar_list_pop_at",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "list pop at."
+    },
+    {
+      "name": "list_pop_last",
+      "legacyName": "buchar_list_pop_last",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "list pop last."
+    },
+    {
+      "name": "list_remove",
+      "legacyName": "buchar_list_remove",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "list remove."
+    },
+    {
+      "name": "list_remove_str",
+      "legacyName": "buchar_list_remove_str",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "list remove str."
+    },
+    {
+      "name": "list_reserve",
+      "legacyName": "buchar_list_reserve",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "list reserve."
+    },
+    {
+      "name": "list_reverse",
+      "legacyName": "buchar_list_reverse",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharList"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "list reverse."
+    },
+    {
+      "name": "narrow_cast_range_error",
+      "legacyName": "buchar_narrow_cast_range_error",
+      "domain": "scalar",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Report a narrowing-cast range violation and terminate."
+    },
+    {
+      "name": "print_bool_noeol",
+      "legacyName": "buchar_print_bool_noeol",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i1"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "print bool noeol."
+    },
+    {
+      "name": "print_complex_noeol",
+      "legacyName": "buchar_print_complex_noeol",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "f64"
+        },
+        {
+          "name": "a1",
+          "type": "f64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "print complex noeol."
+    },
+    {
+      "name": "print_f64_noeol",
+      "legacyName": "buchar_print_f64_noeol",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "f64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "print f64 noeol."
+    },
+    {
+      "name": "print_fixed_string_noeol",
+      "legacyName": "buchar_print_fixed_string_noeol",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "print fixed string noeol."
+    },
+    {
+      "name": "print_i64_noeol",
+      "legacyName": "buchar_print_i64_noeol",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "print i64 noeol."
+    },
+    {
+      "name": "print_quantity_noeol",
+      "legacyName": "buchar_print_quantity_noeol",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "f64"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "print quantity noeol."
+    },
+    {
+      "name": "print_sep",
+      "legacyName": "buchar_print_sep",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "print sep."
+    },
+    {
+      "name": "print_string_noeol",
+      "legacyName": "buchar_print_string_noeol",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "print string noeol."
+    },
+    {
+      "name": "round_to_i64",
+      "legacyName": "buchar_round_to_i64",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "f64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "round to i64."
+    },
+    {
+      "name": "set_add",
+      "legacyName": "buchar_set_add",
+      "domain": "set",
+      "visibility": "internal",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSet"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "set add."
+    },
+    {
+      "name": "set_arc_destructor",
+      "legacyName": "buchar_set_arc_destructor",
+      "domain": "set",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSet"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BucleArcTypeDesc::destructor slot for this collection; frees its owned sub-buffers."
+    },
+    {
+      "name": "set_capacity",
+      "legacyName": "buchar_set_capacity",
+      "domain": "set",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSet"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "set capacity."
+    },
+    {
+      "name": "set_clear",
+      "legacyName": "buchar_set_clear",
+      "domain": "set",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSet"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "set clear."
+    },
+    {
+      "name": "set_clone",
+      "legacyName": "buchar_set_clone",
+      "domain": "set",
+      "visibility": "internal",
+      "returns": "handle:BucharSet",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSet"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "set clone."
+    },
+    {
+      "name": "set_contains",
+      "legacyName": "buchar_set_contains",
+      "domain": "set",
+      "visibility": "internal",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSet"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "set contains."
+    },
+    {
+      "name": "set_init",
+      "legacyName": "buchar_set_init",
+      "domain": "set",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Idempotent ARC type registration for this collection."
+    },
+    {
+      "name": "set_len",
+      "legacyName": "buchar_set_len",
+      "domain": "set",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSet"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "set len."
+    },
+    {
+      "name": "set_mark_list",
+      "legacyName": "buchar_set_mark_list",
+      "domain": "set",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSet"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "set_mark_string",
+      "legacyName": "buchar_set_mark_string",
+      "domain": "set",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSet"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+    },
+    {
+      "name": "set_new",
+      "legacyName": "buchar_set_new",
+      "domain": "set",
+      "visibility": "internal",
+      "returns": "handle:BucharSet",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "set new."
+    },
+    {
+      "name": "set_rehash",
+      "legacyName": "buchar_set_rehash",
+      "domain": "set",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSet"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "set rehash."
+    },
+    {
+      "name": "set_remove",
+      "legacyName": "buchar_set_remove",
+      "domain": "set",
+      "visibility": "internal",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSet"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "set remove."
+    },
+    {
+      "name": "set_slot_key",
+      "legacyName": "buchar_set_slot_key",
+      "domain": "set",
+      "visibility": "abi",
+      "returns": "handle:BucharSet",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSet"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "set slot key."
+    },
+    {
+      "name": "set_slot_state",
+      "legacyName": "buchar_set_slot_state",
+      "domain": "set",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSet"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "set slot state."
+    },
+    {
+      "name": "sparse_absent_error",
+      "legacyName": "buchar_sparse_absent_error",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Report a read of an unstored sparse coordinate and terminate."
+    },
+    {
+      "name": "sparse_coord_error",
+      "legacyName": "buchar_sparse_coord_error",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Report an out-of-range sparse coordinate and terminate."
+    },
+    {
+      "name": "sparse_index_error",
+      "legacyName": "buchar_sparse_index_error",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Report an invalid sparse index and terminate."
+    },
+    {
+      "name": "sparsearray_add",
+      "legacyName": "buchar_sparsearray_add",
+      "domain": "sparsearray",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSparseArray"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "sparsearray add."
+    },
+    {
+      "name": "sparsearray_arc_destructor",
+      "legacyName": "buchar_sparsearray_arc_destructor",
+      "domain": "sparsearray",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSparseArray"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BucleArcTypeDesc::destructor slot for this collection; frees its owned sub-buffers."
+    },
+    {
+      "name": "sparsearray_clear",
+      "legacyName": "buchar_sparsearray_clear",
+      "domain": "sparsearray",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSparseArray"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "sparsearray clear."
+    },
+    {
+      "name": "sparsearray_extent",
+      "legacyName": "buchar_sparsearray_extent",
+      "domain": "sparsearray",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSparseArray"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "sparsearray extent."
+    },
+    {
+      "name": "sparsearray_init",
+      "legacyName": "buchar_sparsearray_init",
+      "domain": "sparsearray",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Idempotent ARC type registration for this collection."
+    },
+    {
+      "name": "sparsearray_new",
+      "legacyName": "buchar_sparsearray_new",
+      "domain": "sparsearray",
+      "visibility": "internal",
+      "returns": "handle:BucharSparseArray",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "sparsearray new."
+    },
+    {
+      "name": "sparsearray_nnz",
+      "legacyName": "buchar_sparsearray_nnz",
+      "domain": "sparsearray",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSparseArray"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "sparsearray nnz."
+    },
+    {
+      "name": "sparsearray_set_extent",
+      "legacyName": "buchar_sparsearray_set_extent",
+      "domain": "sparsearray",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSparseArray"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "sparsearray set extent."
+    },
+    {
+      "name": "sparsematrix_adopt",
+      "legacyName": "buchar_sparsematrix_adopt",
+      "domain": "sparsematrix",
+      "visibility": "internal",
+      "returns": "handle:BucharSparseMatrix",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSparseMatrix"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        },
+        {
+          "name": "a4",
+          "type": "i64"
+        },
+        {
+          "name": "a5",
+          "type": "i64"
+        },
+        {
+          "name": "a6",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "sparsematrix adopt."
+    },
+    {
+      "name": "sparsematrix_arc_destructor",
+      "legacyName": "buchar_sparsematrix_arc_destructor",
+      "domain": "sparsematrix",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSparseMatrix"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BucleArcTypeDesc::destructor slot for this collection; frees its owned sub-buffers."
+    },
+    {
+      "name": "sparsematrix_clone",
+      "legacyName": "buchar_sparsematrix_clone",
+      "domain": "sparsematrix",
+      "visibility": "internal",
+      "returns": "handle:BucharSparseMatrix",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSparseMatrix"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "sparsematrix clone."
+    },
+    {
+      "name": "sparsematrix_entry_at",
+      "legacyName": "buchar_sparsematrix_entry_at",
+      "domain": "sparsematrix",
+      "visibility": "internal",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSparseMatrix"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "sparsematrix entry at."
+    },
+    {
+      "name": "sparsematrix_extent",
+      "legacyName": "buchar_sparsematrix_extent",
+      "domain": "sparsematrix",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSparseMatrix"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "sparsematrix extent."
+    },
+    {
+      "name": "sparsematrix_finalize",
+      "legacyName": "buchar_sparsematrix_finalize",
+      "domain": "sparsematrix",
+      "visibility": "internal",
+      "returns": "handle:BucharSparseMatrix",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSparseMatrix"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "sparsematrix finalize."
+    },
+    {
+      "name": "sparsematrix_find",
+      "legacyName": "buchar_sparsematrix_find",
+      "domain": "sparsematrix",
+      "visibility": "internal",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSparseMatrix"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "sparsematrix find."
+    },
+    {
+      "name": "sparsematrix_get",
+      "legacyName": "buchar_sparsematrix_get",
+      "domain": "sparsematrix",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSparseMatrix"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "sparsematrix get."
+    },
+    {
+      "name": "sparsematrix_init",
+      "legacyName": "buchar_sparsematrix_init",
+      "domain": "sparsematrix",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Idempotent ARC type registration for this collection."
+    },
+    {
+      "name": "sparsematrix_new",
+      "legacyName": "buchar_sparsematrix_new",
+      "domain": "sparsematrix",
+      "visibility": "internal",
+      "returns": "handle:BucharSparseMatrix",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "sparsematrix new."
+    },
+    {
+      "name": "sparsematrix_nnz",
+      "legacyName": "buchar_sparsematrix_nnz",
+      "domain": "sparsematrix",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSparseMatrix"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "sparsematrix nnz."
+    },
+    {
+      "name": "sparsematrix_update",
+      "legacyName": "buchar_sparsematrix_update",
+      "domain": "sparsematrix",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSparseMatrix"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "sparsematrix update."
+    },
+    {
+      "name": "string_alloc",
+      "legacyName": "buchar_string_alloc",
+      "domain": "string",
+      "visibility": "internal",
+      "returns": "handle:BucharString",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Allocate an ARC-managed BucharString."
+    },
+    {
+      "name": "string_arc_destructor",
+      "legacyName": "buchar_string_arc_destructor",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharString"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BucleArcTypeDesc::destructor slot for BucharString."
+    },
+    {
+      "name": "string_byte_at",
+      "legacyName": "buchar_string_byte_at",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharString"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "string byte at."
+    },
+    {
+      "name": "string_eq",
+      "legacyName": "buchar_string_eq",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharString"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "string eq."
+    },
+    {
+      "name": "string_from_literal",
+      "legacyName": "buchar_string_from_literal",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "handle:BucharString",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharString"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Build an ARC string from a literal."
+    },
+    {
+      "name": "string_hash",
+      "legacyName": "buchar_string_hash",
+      "domain": "string",
+      "visibility": "internal",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharString"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "string hash."
+    },
+    {
+      "name": "string_length",
+      "legacyName": "buchar_string_length",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharString"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "string length."
+    },
+    {
+      "name": "string_ref_capacity",
+      "legacyName": "buchar_string_ref_capacity",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharString"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "string ref capacity."
+    },
+    {
+      "name": "string_ref_delete",
+      "legacyName": "buchar_string_ref_delete",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharString"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        },
+        {
+          "name": "a4",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "string ref delete."
+    },
+    {
+      "name": "string_ref_insert",
+      "legacyName": "buchar_string_ref_insert",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharString"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "ptr"
+        },
+        {
+          "name": "a4",
+          "type": "i64"
+        },
+        {
+          "name": "a5",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "string ref insert."
+    },
+    {
+      "name": "string_ref_length_address",
+      "legacyName": "buchar_string_ref_length_address",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "handle:BucharString",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharString"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "string ref length address."
+    },
+    {
+      "name": "string_reserve",
+      "legacyName": "buchar_string_reserve",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "handle:BucharString",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharString"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "string reserve."
+    },
+    {
+      "name": "string_view_concat",
+      "legacyName": "buchar_string_view_concat",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "handle:BucharString",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharString"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "string view concat."
+    },
+    {
+      "name": "string_view_copy",
+      "legacyName": "buchar_string_view_copy",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "handle:BucharString",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharString"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "string view copy."
+    },
+    {
+      "name": "string_view_data",
+      "legacyName": "buchar_string_view_data",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "handle:BucharString",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharString"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "string view data."
+    },
+    {
+      "name": "string_view_equal",
+      "legacyName": "buchar_string_view_equal",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharString"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "string view equal."
+    },
+    {
+      "name": "string_view_length",
+      "legacyName": "buchar_string_view_length",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharString"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "string view length."
+    },
+    {
+      "name": "string_view_pos",
+      "legacyName": "buchar_string_view_pos",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharString"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "string view pos."
+    },
+    {
+      "name": "strings_init",
+      "legacyName": "buchar_strings_init",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Idempotent ARC type registration for BucharString."
+    },
+    {
+      "name": "abs_i64",
+      "legacyName": "buchar_abs_i64",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Absolute value of a signed 64-bit integer."
+    },
+    {
+      "name": "trunc_to_i64",
+      "legacyName": "buchar_trunc_to_i64",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "f64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Truncate a real toward zero."
+    },
+    {
+      "name": "print_i64",
+      "legacyName": "buchar_print_i64",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Print an integer WITH a trailing newline. The corpus only ever emits the _noeol variant plus a separate newline, so this path is unexercised."
+    },
+    {
+      "name": "print_f64",
+      "legacyName": "buchar_print_f64",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "f64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Print a real with a trailing newline. Unexercised; see print_i64."
+    },
+    {
+      "name": "print_bool",
+      "legacyName": "buchar_print_bool",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i1"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Print a boolean with a trailing newline. Unexercised; see print_i64."
+    },
+    {
+      "name": "print_string",
+      "legacyName": "buchar_print_string",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Print a string with a trailing newline. Unexercised; see print_i64."
+    },
+    {
+      "name": "print_quantity",
+      "legacyName": "buchar_print_quantity",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "f64"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Print a dimensioned quantity as val [unit] with a trailing newline. Unexercised; see print_i64."
+    },
+    {
+      "name": "string_concat",
+      "legacyName": "buchar_string_concat",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "handle:BucharString",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharString"
+        },
+        {
+          "name": "a1",
+          "type": "handle:BucharString"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Concatenate two ARC strings. Named by impl_buchar_lower_binary_op, but the corpus only ever emits buchar_string_view_concat, so this path is unexercised - the same pattern as pascal_string_eq in PASCALLI."
+    },
+    {
+      "name": "fixed_string_byte_at",
+      "legacyName": "buchar_fixed_string_byte_at",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Byte at an index of inline fixed-string storage."
+    },
+    {
+      "name": "dynarray_append",
+      "legacyName": "buchar_dynarray_append",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Rank-1 push-back."
+    },
+    {
+      "name": "dynarray_capacity",
+      "legacyName": "buchar_dynarray_capacity",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Allocated capacity."
+    },
+    {
+      "name": "dynarray_resize",
+      "legacyName": "buchar_dynarray_resize",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Rank-1 length change."
+    },
+    {
+      "name": "dynarray_eq_with",
+      "legacyName": "buchar_dynarray_eq_with",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        },
+        {
+          "name": "a1",
+          "type": "handle:BucharDynArray"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Equality using a per-element witness."
+    },
+    {
+      "name": "dynarray_hash_with",
+      "legacyName": "buchar_dynarray_hash_with",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharDynArray"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Hash using a per-element witness."
+    },
+    {
+      "name": "sparsearray_clone",
+      "legacyName": "buchar_sparsearray_clone",
+      "domain": "sparsearray",
+      "visibility": "abi",
+      "returns": "handle:BucharSparseArray",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:BucharSparseArray"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Deep copy of a COO sparse array."
+    },
+    {
+      "name": "set_mark_dynarray",
+      "legacyName": "buchar_set_mark_dynarray",
+      "domain": "elem-arc",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Element-ARC witness marking dynarray elements of a set."
+    },
+    {
+      "name": "set_mark_witness",
+      "legacyName": "buchar_set_mark_witness",
+      "domain": "elem-arc",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Element-ARC witness dispatch for a set."
+    }
+  ],
+  "globals": [
+    {
+      "name": "BucharStringTypeId",
+      "legacyName": "kBucharStringTypeId",
+      "type": "u32",
+      "linkage": "linkonce_odr+comdat",
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Cached ARC type id for BucharString, shared across modules by makeSharedTypeIdCache so a program and its units agree on one id and consume one registry slot."
+    },
+    {
+      "name": "BucharDynArrayTypeId",
+      "legacyName": "kBucharDynArrayTypeId",
+      "type": "u32",
+      "linkage": "linkonce_odr+comdat",
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Cached ARC type id for BucharDynArray, shared across modules by makeSharedTypeIdCache so a program and its units agree on one id and consume one registry slot."
+    },
+    {
+      "name": "BucharListTypeId",
+      "legacyName": "kBucharListTypeId",
+      "type": "u32",
+      "linkage": "linkonce_odr+comdat",
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Cached ARC type id for BucharList, shared across modules by makeSharedTypeIdCache so a program and its units agree on one id and consume one registry slot."
+    },
+    {
+      "name": "BucharSetTypeId",
+      "legacyName": "kBucharSetTypeId",
+      "type": "u32",
+      "linkage": "linkonce_odr+comdat",
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Cached ARC type id for BucharSet, shared across modules by makeSharedTypeIdCache so a program and its units agree on one id and consume one registry slot."
+    },
+    {
+      "name": "BucharSparseArrayTypeId",
+      "legacyName": "kBucharSparseArrayTypeId",
+      "type": "u32",
+      "linkage": "linkonce_odr+comdat",
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Cached ARC type id for BucharSparseArray, shared across modules by makeSharedTypeIdCache so a program and its units agree on one id and consume one registry slot."
+    },
+    {
+      "name": "BucharSparseMatrixTypeId",
+      "legacyName": "kBucharSparseMatrixTypeId",
+      "type": "u32",
+      "linkage": "linkonce_odr+comdat",
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Cached ARC type id for BucharSparseMatrix, shared across modules by makeSharedTypeIdCache so a program and its units agree on one id and consume one registry slot."
+    },
+    {
+      "name": "BucharStringDesc",
+      "legacyName": "kBucharStringDesc",
+      "type": "BucleArcTypeDesc",
+      "linkage": "internal",
+      "constant": true,
+      "state": "none",
+      "provenance": "source",
+      "doc": "ARC type descriptor for BucharString."
+    },
+    {
+      "name": "BucharDynArrayDesc",
+      "legacyName": "kBucharDynArrayDesc",
+      "type": "BucleArcTypeDesc",
+      "linkage": "internal",
+      "constant": true,
+      "state": "none",
+      "provenance": "source",
+      "doc": "ARC type descriptor for BucharDynArray."
+    },
+    {
+      "name": "BucharListDesc",
+      "legacyName": "kBucharListDesc",
+      "type": "BucleArcTypeDesc",
+      "linkage": "internal",
+      "constant": true,
+      "state": "none",
+      "provenance": "source",
+      "doc": "ARC type descriptor for BucharList."
+    },
+    {
+      "name": "BucharSetDesc",
+      "legacyName": "kBucharSetDesc",
+      "type": "BucleArcTypeDesc",
+      "linkage": "internal",
+      "constant": true,
+      "state": "none",
+      "provenance": "source",
+      "doc": "ARC type descriptor for BucharSet."
+    },
+    {
+      "name": "BucharSparseArrayDesc",
+      "legacyName": "kBucharSparseArrayDesc",
+      "type": "BucleArcTypeDesc",
+      "linkage": "internal",
+      "constant": true,
+      "state": "none",
+      "provenance": "source",
+      "doc": "ARC type descriptor for BucharSparseArray."
+    },
+    {
+      "name": "BucharSparseMatrixDesc",
+      "legacyName": "kBucharSparseMatrixDesc",
+      "type": "BucleArcTypeDesc",
+      "linkage": "internal",
+      "constant": true,
+      "state": "none",
+      "provenance": "source",
+      "doc": "ARC type descriptor for BucharSparseMatrix."
+    }
+  ],
+  "stateNotes": [
+    "BUCHAR holds no runtime state beyond the six ARC type-id caches, which are",
+    "already shared correctly across modules, and the fixed 4096-byte input",
+    "buffer inside buchar_input.",
+    "That buffer is the one piece of BUCHAR runtime state that RUNTIME-1 makes",
+    "per-program rather than per-module."
+  ],
+  "auditNotes": [
+    "166 symbols, of which 25 are linalg kernels that already live in C. The",
+    "remaining 141 are what RUNTIME-5 and RUNTIME-6 convert.",
+    "74 of the 166 are internal in every module that defines them, so the true",
+    "externally visible surface is smaller than the symbol count suggests.",
+    "buchar_string_alloc, buchar_strings_init, buchar_string_from_literal,",
+    "Seventeen further symbols are named by the materializer but emitted by no",
+    "case in the corpus and are marked coverage untested - including all five",
+    "print-with-newline variants and buchar_string_concat, each superseded by a",
+    "_noeol or view-based path that the lowering prefers.",
+    "buchar_string_arc_destructor and buchar_narrow_cast_range_error are each",
+    "defined in 516 of 632 harvested modules - the duplication RUNTIME-1 removes."
+  ]
+}

@@ -218,6 +218,37 @@ add_custom_command(
 )
 add_custom_target(bucle_gen_templates DEPENDS "${_EMBEDDED_TEMPLATES_HPP}")
 
+# ---- runtime ABI headers (BUCLE/RUNTIME-0) ----
+# The *_abi.json descriptions are the single source of truth for every runtime
+# symbol's signature. They generate two headers per owner: the C declarations a
+# runtime fragment source includes, and the LLVM FunctionType/declaration
+# helpers lowering uses. Generating both is DG-RT-C; doing it here rather than
+# through `bucle gen` is DG-RT-E - `bucle gen` requires --language, and the
+# BUCLE core description has neither a manifest nor a language key.
+set(_RUNTIME_ABI_JSON
+  "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/bucle_abi.json"
+  "${CMAKE_SOURCE_DIR}/languages/buchar/runtime/buchar_abi.json"
+  "${CMAKE_SOURCE_DIR}/languages/pascalli/runtime/pascalli_abi.json"
+  "${CMAKE_SOURCE_DIR}/languages/bubas/runtime/bubas_abi.json"
+)
+set(_RUNTIME_ABI_DIR "${CMAKE_CURRENT_BINARY_DIR}/gen/runtime_abi")
+set(_RUNTIME_ABI_STAMP "${_RUNTIME_ABI_DIR}/.stamp")
+
+add_custom_command(
+  OUTPUT  "${_RUNTIME_ABI_STAMP}"
+  COMMAND ${CMAKE_COMMAND} -E make_directory "${_RUNTIME_ABI_DIR}"
+  COMMAND ${Python3_EXECUTABLE}
+          "${CMAKE_SOURCE_DIR}/src/gen/gen_runtime_abi.py"
+          "${_RUNTIME_ABI_DIR}"
+          ${_RUNTIME_ABI_JSON}
+  COMMAND ${CMAKE_COMMAND} -E touch "${_RUNTIME_ABI_STAMP}"
+  DEPENDS ${_RUNTIME_ABI_JSON}
+          "${CMAKE_SOURCE_DIR}/src/gen/gen_runtime_abi.py"
+  COMMENT "Generating runtime ABI headers -> gen/runtime_abi"
+  VERBATIM
+)
+add_custom_target(bucle_runtime_abi DEPENDS "${_RUNTIME_ABI_STAMP}")
+
 # ---- fmt core library ----
 add_library(bucle_fmt STATIC
   ${BUCLE_SRC_DIR}/fmt/fmt_opcode.cpp

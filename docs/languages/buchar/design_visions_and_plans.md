@@ -434,6 +434,76 @@ key-class rule. A complex value is two `f64` components and inherits the same
 non-reflexive IEEE-754 equality that makes `set[float]` an error; admitting it
 would have made the float rejection arbitrary rather than principled.
 
+## Input and output
+
+### DG-1-18-A — I/O runtime ownership, handle types, and API shape
+
+BUCHAR's I/O runtime is authored in C and embedded as bitcode, exactly as the
+5-8b linear-algebra kernels are. Materialising buffered parsers, framing
+scanners, and platform error handling through `IRBuilder` was rejected: a
+`strtod`-class token scanner is a maintenance liability in hand-built IR, and
+nobody unwinds one later. Waiting for BUCLE/B1 was rejected as blocking a
+language-local capability on a cross-language decision. Because programs already
+link `-defaultlib:msvcrt`, the bitcode path also needs no CRT declaration in
+core, so it is strictly cleaner under LA1 than the neutral-getter option it
+replaced.
+
+The payload boundary is inverted relative to 5-8b. There, kernels take raw
+buffers and lowering owns the layout, because the layout is lowering's. Handle
+state is runtime-private, so the C runtime owns those structs and lowering sees
+an opaque pointer; splitting them the 5-8b way would state the schema struct
+twice.
+
+Handles are one neutral core kind, `TypeKind::Resource` — an ARC-managed opaque
+payload pointer named by a language-supplied descriptor, reusing
+`BucleArcTypeDesc::destructor` as its close hook. Five separate core kinds for
+`file`, `binwriter`, `binreader`, `textwriter`, and `textreader` were rejected:
+`HashSet` and `SparseArray` earned core slots by being distinct representations,
+whereas these five are one representation wearing five names, and each would
+have to be hand-added to every core switch. Modelling a handle as a record
+holding a raw pointer was rejected because core would not treat it as ARC-owning,
+so ownership, scope-exit release, and destructor dispatch would all need
+special-casing around a value-shaped type.
+
+The API is method-first: constructors and the four one-shot conveniences stay
+free builtins, and everything else is a method. A method resolves entirely in
+the language tree, while each free builtin costs a core `BuiltinKind` entry and
+a core name-mapping line — so the concept document's full free-function surface
+would have put roughly twenty-three library names into core. Explicit naming,
+which that surface existed to protect, survives unchanged in the method spelling.
+
+### DG-1-18-D through DG-1-18-G — I/O under the deployment concept
+
+The deployment and runtime-ownership concept confirms DG-1-18-A rather than
+disturbing it: it reaches the same bitcode-first conclusion from the
+maintainability side, names an I/O runtime source in its own layout, and states
+the inverted payload boundary as policy. Four consequences were pinned so the
+campaign neither blocks on that concept's migration nor accrues debt against it.
+
+The I/O runtime holds no mutable process-wide state; every handle's file
+pointer, buffers, schema, and offsets live in its own ARC payload. Waiting for
+the concept's single-runtime-state phase was rejected as blocking a
+language-local capability on cross-language infrastructure, and building on
+today's per-module materialization was rejected because a split handle table or
+buffer pool is data corruption rather than the wasted registry slot the same
+split costs a string. A runtime with no globals cannot exhibit the hazard at
+all, which makes that migration a no-op for I/O.
+
+New runtime symbols take the versioned `buchar_rt_v1_*` prefix immediately. The
+surface has no existing callers, so matching the target convention costs nothing
+now and saves a rename across every lowering call site later; the mixed naming
+visible in the tree until the wider migration is accepted deliberately.
+
+One platform block owns every CRT call. Spreading `fopen`/`_fseeki64` through
+the runtime was rejected because the MSVCRT-to-MinGW-UCRT transition would then
+touch every function that seeks, and because a future Linux or macOS backend
+wants exactly one replaceable boundary.
+
+The bitcode stays a 5-8b-style one-off. Generalising the fragment/package
+mechanism inside the campaign was rejected as turning a BUCHAR language phase
+into BUCLE infrastructure affecting every language; the I/O bitcode migrates
+into that mechanism when it is built, alongside the linear-algebra bitcode.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

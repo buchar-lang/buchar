@@ -1,0 +1,790 @@
+{
+  "$schema": "../../../docs/references/architecture/runtime_abi.schema.json",
+  "owner": "pascalli",
+  "abiVersion": 1,
+  "targetPrefix": "pascalli_rt_v1_",
+  "note": [
+    "Canonical description of the PASCALLI runtime ABI.",
+    "Signatures with provenance ir were harvested from 632 unoptimized (-O 0)",
+    "program modules; at -O 2 the optimizer rewrites internal runtime signatures,",
+    "so optimized IR is not valid ground truth.",
+    "PascalString is { i64 len, i64 cap, i8* data } - the same physical layout as",
+    "BucharString, defined independently per LA1/LA4. RUNTIME-4 extracts the shared",
+    "BucleString protocol; the two remain DISTINCT ARC types regardless, because",
+    "ARC type identity is per language.",
+    "legacyName is the symbol emitted today; renaming is not part of RUNTIME-0."
+  ],
+  "functions": [
+    {
+      "name": "abs_i64",
+      "legacyName": "pascal_abs_i64",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Absolute value of an integer."
+    },
+    {
+      "name": "abs_f64",
+      "legacyName": "pascal_abs_f64",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Absolute value of a real."
+    },
+    {
+      "name": "sqrt",
+      "legacyName": "pascal_sqrt",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Square root."
+    },
+    {
+      "name": "round",
+      "legacyName": "pascal_round",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Round a real to an integer."
+    },
+    {
+      "name": "trunc",
+      "legacyName": "pascal_trunc",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Truncate a real toward zero."
+    },
+    {
+      "name": "ord_bool",
+      "legacyName": "pascal_ord_bool",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i1"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Ordinal value of a boolean."
+    },
+    {
+      "name": "set_fill_range",
+      "legacyName": "pascal_set_fill_range",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Fill a range of a set bitset word array. This is PASCALLI set-of, a value bitset, deliberately distinct from the BUCHAR set[T] hash table."
+    },
+    {
+      "name": "strings_init",
+      "legacyName": "pascal_strings_init",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Idempotent ARC type registration for PascalString."
+    },
+    {
+      "name": "string_alloc",
+      "legacyName": "pascal_string_alloc",
+      "visibility": "internal",
+      "returns": "handle:PascalString",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Allocate an ARC-managed PascalString. Internal in every module that defines it."
+    },
+    {
+      "name": "string_arc_destructor",
+      "legacyName": "pascal_string_arc_destructor",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "BucleArcTypeDesc::destructor slot for PascalString. Address-taken by the descriptor global, so it cannot be internalized."
+    },
+    {
+      "name": "string_from_literal",
+      "legacyName": "pascal_string_from_literal",
+      "visibility": "abi",
+      "returns": "handle:PascalString",
+      "params": [
+        {
+          "name": "a0",
+          "type": "cstr"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Build an ARC string from a literal."
+    },
+    {
+      "name": "string_concat",
+      "legacyName": "pascal_string_concat",
+      "visibility": "abi",
+      "returns": "handle:PascalString",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:PascalString"
+        },
+        {
+          "name": "a1",
+          "type": "handle:PascalString"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Concatenate two ARC strings; returns one owned reference."
+    },
+    {
+      "name": "string_copy",
+      "legacyName": "pascal_string_copy",
+      "visibility": "internal",
+      "returns": "handle:PascalString",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:PascalString"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Pascal Copy(s, index, count)."
+    },
+    {
+      "name": "string_delete",
+      "legacyName": "pascal_string_delete",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:PascalString"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Pascal Delete(s, index, count), in place."
+    },
+    {
+      "name": "string_insert",
+      "legacyName": "pascal_string_insert",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:PascalString"
+        },
+        {
+          "name": "a1",
+          "type": "handle:PascalString"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Pascal Insert(source, dest, index), in place."
+    },
+    {
+      "name": "string_length",
+      "legacyName": "pascal_string_length",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:PascalString"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Pascal Length(s)."
+    },
+    {
+      "name": "string_pos",
+      "legacyName": "pascal_string_pos",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:PascalString"
+        },
+        {
+          "name": "a1",
+          "type": "handle:PascalString"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Pascal Pos(needle, haystack); 0 when absent."
+    },
+    {
+      "name": "string_view_data",
+      "legacyName": "pascal_string_view_data",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:PascalString"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Address of an ARC string payload."
+    },
+    {
+      "name": "string_view_length",
+      "legacyName": "pascal_string_view_length",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:PascalString"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Length of an ARC string."
+    },
+    {
+      "name": "string_view_concat",
+      "legacyName": "pascal_string_view_concat",
+      "visibility": "abi",
+      "returns": "handle:PascalString",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Concatenate two (data,len) views into a new ARC string."
+    },
+    {
+      "name": "string_view_copy",
+      "legacyName": "pascal_string_view_copy",
+      "visibility": "abi",
+      "returns": "handle:PascalString",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Copy a substring of a (data,len) view into a new ARC string."
+    },
+    {
+      "name": "string_view_equal",
+      "legacyName": "pascal_string_view_equal",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Content equality of two (data,len) views."
+    },
+    {
+      "name": "string_view_pos",
+      "legacyName": "pascal_string_view_pos",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Pos over two (data,len) views."
+    },
+    {
+      "name": "fixed_string_copy",
+      "legacyName": "pascal_fixed_string_copy",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr:FixedStringStorage"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Checked copy into inline fixed-string storage."
+    },
+    {
+      "name": "fixed_string_from_arc",
+      "legacyName": "pascal_fixed_string_from_arc",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr:FixedStringStorage"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "handle:PascalString"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Copy an ARC string into inline fixed storage, capacity-checked."
+    },
+    {
+      "name": "fixed_string_to_arc",
+      "legacyName": "pascal_fixed_string_to_arc",
+      "visibility": "abi",
+      "returns": "handle:PascalString",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr:FixedStringStorage"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Copy inline fixed storage into a new ARC string."
+    },
+    {
+      "name": "fixed_string_init_literal",
+      "legacyName": "pascal_fixed_string_init_literal",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr:FixedStringStorage"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        },
+        {
+          "name": "a2",
+          "type": "cstr"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Initialise inline fixed storage from a literal."
+    },
+    {
+      "name": "fixed_string_view_data",
+      "legacyName": "pascal_fixed_string_view_data",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr:FixedStringStorage"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Address of inline fixed-string payload."
+    },
+    {
+      "name": "fixed_string_view_length",
+      "legacyName": "pascal_fixed_string_view_length",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr:FixedStringStorage"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Length of an inline fixed string."
+    },
+    {
+      "name": "fixed_string_ref_length_address",
+      "legacyName": "pascal_fixed_string_ref_length_address",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr:FixedStringStorage"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Address of an inline fixed-string length field."
+    },
+    {
+      "name": "fixed_string_ref_delete",
+      "legacyName": "pascal_fixed_string_ref_delete",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr:FixedStringStorage"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "i64"
+        },
+        {
+          "name": "a4",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Delete(s, index, count) over inline fixed storage."
+    },
+    {
+      "name": "fixed_string_ref_insert",
+      "legacyName": "pascal_fixed_string_ref_insert",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "ptr:FixedStringStorage"
+        },
+        {
+          "name": "a1",
+          "type": "ptr"
+        },
+        {
+          "name": "a2",
+          "type": "i64"
+        },
+        {
+          "name": "a3",
+          "type": "ptr"
+        },
+        {
+          "name": "a4",
+          "type": "i64"
+        },
+        {
+          "name": "a5",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Insert(source, dest, index) over inline fixed storage."
+    },
+    {
+      "name": "fixed_string_capacity_error",
+      "legacyName": "pascal_fixed_string_capacity_error",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "i64"
+        },
+        {
+          "name": "a1",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Report an inline fixed-string capacity overflow and terminate. Internal in every module that defines it."
+    },
+    {
+      "name": "string_ref_length_address",
+      "legacyName": "pascal_string_ref_length_address",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:PascalString"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Address of an ARC string length field, for in-place mutation. Mapped from the ArcLengthAddress builtin in the PASCALLI lowering table, but emitted by no case in the corpus; only the fixed-string variant appears."
+    },
+    {
+      "name": "string_ref_capacity",
+      "legacyName": "pascal_string_ref_capacity",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:PascalString"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Capacity field of an ARC string. Mapped from the ArcCapacity builtin in the PASCALLI lowering table, but emitted by no case in the corpus."
+    },
+    {
+      "name": "string_eq",
+      "legacyName": "pascal_string_eq",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:PascalString"
+        },
+        {
+          "name": "a1",
+          "type": "handle:PascalString"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Content equality of two ARC strings; returns 1 or 0. Named by impl_emit_binary_op for string comparison, but the corpus only ever emits pascal_string_view_equal, so this path is unexercised."
+    },
+    {
+      "name": "string_free",
+      "legacyName": "pascal_string_free",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:PascalString"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Release one ARC string reference. Emitted by no case in the corpus."
+    },
+    {
+      "name": "string_copy_heap",
+      "legacyName": "pascal_string_copy_heap",
+      "visibility": "abi",
+      "returns": "handle:PascalString",
+      "params": [
+        {
+          "name": "a0",
+          "type": "handle:PascalString"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "ARC retain: caller and assignee share one PascalString. Emitted by no case in the corpus."
+    }
+  ],
+  "globals": [
+    {
+      "name": "string_type_id",
+      "legacyName": "kPascalStringTypeId",
+      "type": "u32",
+      "linkage": "linkonce_odr+comdat",
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Cached ARC type id, shared across modules by makeSharedTypeIdCache so every unit agrees on one id. This is the pattern BUBAS diverges from."
+    },
+    {
+      "name": "string_desc",
+      "legacyName": "kPascalStringDesc",
+      "type": "BucleArcTypeDesc",
+      "linkage": "internal",
+      "constant": true,
+      "state": "none",
+      "provenance": "source",
+      "doc": "ARC type descriptor for PascalString."
+    }
+  ],
+  "stateNotes": [
+    "PASCALLI holds no runtime state beyond the ARC type-id cache; every string",
+    "function takes its storage as a parameter. That is a reason it is the",
+    "RUNTIME-3A pilot: the conversion carries no state-migration risk."
+  ],
+  "auditNotes": [
+    "PASCALLI is the only language whose harness observes sem, BIR, LLVM and",
+    "stdout, so a conversion regression surfaces loudly rather than silently.",
+    "Five symbols are reachable from the lowering but emitted by no case in the",
+    "corpus, and are marked coverage untested: string_ref_capacity, string_eq,",
+    "string_free, string_copy_heap and string_ref_length_address."
+  ]
+}

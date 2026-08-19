@@ -23,13 +23,14 @@ Codes in use:
 `B0-1`, `B0-2`, `B0-3`, `B0-4`, `B0-5`, `B2-1`, `B2-2`, `B2-3`, `B2-4`,
 `B2-5`, `B2-6`, `B3-1`, `B3-2`, `B3-3`, `B3-4`, `B3-5`, `B3-6/DOCS`, `FS-1`,
 `FS-2`, `FS-3`, `FS-4`, `FS-6`, `FS-7`, `FS-9`, `GR-0`, `GR-1`, `GR-2`,
-`GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`, `HARN-3`, `OPT-1`, `SYNERR-0`,
-`SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`,
-`SYNERR-5+4`, `CORE`, `DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`,
-`PASCALLI`, `SYNERR-T`
+`GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`, `HARN-3`, `OPT-1`, `RUNTIME-0`,
+`SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`,
+`SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`,
+`INFRA`, `PASCALLI`, `SYNERR-T`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `RUNTIME-0` | 2026-08-19 | pending | runtime ABI inventory, descriptions, generator, and audit |
 | `OPT-1` | 2026-08-07 | `0eece1f8` | middle-end pass pipeline and a purity channel - OptLevel now selects a default<On> Pass… |
 | `HARN-3` | 2026-08-01 | `801eda2d` | unified parallel test harness with campaign and diagnostics support - Replaced the sepa… |
 | `HEAPTRC-B` | 2026-07-27 | `3a745a5d` | Heap-balance check & tracing each leak to its source site (diagnostic regime) - Files c… |
@@ -419,13 +420,15 @@ Codes in use:
 
 Codes in use:
 
-`UPDATE-12`, `UPDATE-13`, `UPDATE-14`, `AI-ROUTER-LIVE-INVENTORY`, `CLI`,
-`Languages`, `References`, `SANDBOX-REFACTOR`
+`UPDATE-12`, `UPDATE-13`, `UPDATE-14`, `UPDATE-15`,
+`AI-ROUTER-LIVE-INVENTORY`, `CLI`, `Languages`, `References`,
+`SANDBOX-REFACTOR`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-18 | `b7abe7b4` | record BUCHAR/5-28 commit hash, regenerate index |
+| `UPDATE-15` | 2026-08-19 | `493fb3b0` | Update of the phase BUCHAR/1-18 |
+| `—` | 2026-08-18 | `e4a9f0a5` | record BUCHAR/1-3C commit hash, regenerate index |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |
 | `UPDATE-12` | 2026-08-06 | `5130ad2c` | documentation contracts for AI guides and work tracking - Add the language AI guide aut… |
