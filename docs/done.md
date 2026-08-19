@@ -2,7 +2,7 @@
 
 ## BUCLE/RUNTIME-2 - the fragment mechanism
 
-**Commit:** pending (2026-08-19)
+**Commit:** `761f64d0` (2026-08-19)
 
 Third slice of the BUCLE/RUNTIME campaign, and the scalability unlock. A runtime
 domain can now be authored in C17, compiled to compiler-matched bitcode by the
