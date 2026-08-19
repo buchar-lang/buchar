@@ -1,0 +1,9 @@
+# BUCLE/RUNTIME-1: several ARC types are registered across the module boundary.
+# Type ids are assigned in first-construction order, so this case and its
+# permutation t793 must agree on behaviour while assigning different ids - the
+# property that breaks the moment a program carries more than one registry.
+import store;
+
+print(first());           # one
+print(second().len);      # 2
+print(third().len);       # 1

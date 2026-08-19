@@ -18,7 +18,7 @@
       "visibility": "abi", "returns": "u32",
       "params": [{ "name": "desc", "type": "ptr:BucleArcTypeDesc" }],
       "state": "arc-registry", "provenance": "ir",
-      "doc": "Register one ARC type descriptor and return its stable id (>= 1; 0 means unregistered). The descriptor must outlive the program. Defined in 624 of 632 harvested modules - the single clearest measure of the per-module duplication RUNTIME-1 removes." },
+      "doc": "Register one ARC type descriptor and return its stable id (>= 1; 0 means unregistered). The descriptor must outlive the program. RUNTIME-1 gave the program one runtime module, so it is defined once per program; the harvest, which reads standalone per-file emissions, still shows it in 624 of 632 modules and remains the measure of what that duplication was." },
 
     { "name": "arc_alloc", "legacyName": "bucle_arc_alloc",
       "visibility": "abi", "returns": "ptr",
@@ -130,7 +130,7 @@
     { "name": "arc_registry", "legacyName": "bucle_arc_registry",
       "type": "array:64:ptr", "linkage": "linkonce_odr+comdat",
       "state": "arc-registry", "provenance": "source",
-      "doc": "The process-wide ARC type registry. LinkOnceODR with a COMDAT via makeSharedRuntimeGlobal so every separately compiled module folds onto one instance. CAPACITY IS FIXED AT 64 ENTRIES: an ArrayType of 64 pointers, with no overflow check recorded here. Each ARC type in a program consumes one slot, so variant, assoc, and the 1-18 resource handles all draw on the same budget. RUNTIME-0 records it; whether 64 needs raising or guarding is a question for RUNTIME-1." },
+      "doc": "The process-wide ARC type registry. LinkOnceODR with a COMDAT via makeSharedRuntimeGlobal so every separately compiled module folds onto one instance. CAPACITY IS FIXED AT 64 ENTRIES: an ArrayType of 64 pointers, with no overflow check recorded here. Each ARC type in a program consumes one slot, so variant, assoc, and the 1-18 resource handles all draw on the same budget. RUNTIME-0 records it. RUNTIME-1 did not change the budget - the COMDAT fold already made the registry per-program, so the slot count was never per-module - and whether 64 needs raising or guarding remains open for a later slice of the campaign." },
 
     { "name": "arc_count", "legacyName": "bucle_arc_count",
       "type": "u32", "linkage": "linkonce_odr+comdat",

@@ -1,0 +1,10 @@
+module store;
+
+def consume(own l: list[int]) -> int:
+    l.append(99);
+    return l.len;
+::
+
+def consume_string(own s: string) -> int:
+    return s.len;
+::

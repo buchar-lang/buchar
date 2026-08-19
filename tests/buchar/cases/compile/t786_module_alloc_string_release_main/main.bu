@@ -1,0 +1,9 @@
+# BUCLE/RUNTIME-1: an ARC string is allocated in the module and released in the
+# main program. Both modules now hold declarations only and bind to the one
+# `program_runtime.obj`, so allocation and release run against a single ARC
+# registry and a single type-id cache.
+import store;
+
+var greeting: string = make_greeting();
+print(greeting);          # hello module
+print(greeting.len);      # 12

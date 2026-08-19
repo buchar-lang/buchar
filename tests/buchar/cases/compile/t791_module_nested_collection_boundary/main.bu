@@ -1,0 +1,11 @@
+# BUCLE/RUNTIME-1: a nested collection crosses the module boundary. Three ARC
+# types are involved - the outer list, the inner list, and the string - and the
+# element witnesses that drive the nested release live in the program module
+# while the collection algorithms live in the runtime module.
+import nest_store;
+
+var rows: list[list[string]] = make_rows();
+print(rows.len);          # 2
+print(rows[0].len);       # 2
+print(rows[0][0]);        # a
+print(rows[1][0]);        # c

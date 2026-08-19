@@ -206,10 +206,21 @@ EXE compilation, obtain paths from `sem.unitFilePaths`, create the provider via
 `parse_file_with_spec`, and call `run_pipeline_on_ast(mode = Hardcoded)`. The
 outer mode governs the program, not dependency compilation.
 
-**P5 — Keep runtime definitions private in unit modules.** After
-`materializeBuiltinRuntime`, give `InternalLinkage` to every defined LLVM
-function in a unit (`BIR.isUnit`) that is not in `BIR.exportedFunctions`.
-Retain the `F.blocks.empty()` guard so declaration-only stubs stay external.
+**P5 — One runtime module per program.** A program build — `--emit exe`,
+`bucle run`, in-memory — materializes no runtime into its own modules. Main and
+every unit carry runtime declarations only; the collected union is materialized
+once into the program's runtime module and reaches the program as
+`program_runtime.obj` on the link line, or as one more module in the JIT domain.
+A unit never materializes a runtime, even emitted standalone. A standalone
+non-unit emission still does, so it stays independently linkable and remains the
+artifact the runtime ABI audit harvests. Both modes route through
+`finalize_program_runtime`, so neither can acquire a private runtime.
+
+This replaces the unit `InternalLinkage` demotion, which existed only because
+units carried duplicate runtime definitions. Its `F.blocks.empty()` guard in
+`bir_to_llvm.cpp` step 1 stays and matters more than before: every runtime
+symbol in a unit is now a declaration-only stub, and internalizing one would
+stop the unit binding to the program's runtime module.
 
 **P6 — Require parity coverage immediately.** New supported cases must pass
 dynamic and hardcoded comparison before goldens are accepted. No permanent

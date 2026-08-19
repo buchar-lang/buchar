@@ -1,0 +1,10 @@
+# BUCLE/RUNTIME-1: a list is allocated in the module and released in the main
+# program. The list ARC type is registered by whichever module runs first; one
+# runtime module means one registry slot for it.
+import store;
+
+var l: list[int] = make_list();
+print(l.len);             # 4
+l.append(5);
+print(l.len);             # 5
+print(l[0]);              # 1

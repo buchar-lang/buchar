@@ -14,8 +14,21 @@ calling convention to fastcc. Harvesting optimized IR reports one symbol with
 several different arities and looks like an ABI defect when it is not. At -O 0
 the same corpus yields exactly one signature per symbol.
 
+The committed baseline
+----------------------
+`--write-baseline` records the harvested ABI - owner, symbol, signature, and
+nothing corpus-dependent - into tests/runtime/runtime_abi_baseline.json, and
+`--check-baseline` compares a fresh harvest against it. That is what turns the
+audit from a consistency check into a regression detector: a change to the
+emitted runtime ABI arrives as a reviewable diff the way a golden does, instead
+of being visible only to whoever happens to re-run the harvest. Module and
+linkage counts are deliberately left out of the baseline, because a new test
+case would otherwise churn the file without the ABI having changed.
+
 Usage:
     python tests/runtime/harvest_runtime_abi.py [--out DIR] [--keep-ir]
+    python tests/runtime/harvest_runtime_abi.py --check-baseline
+    python tests/runtime/harvest_runtime_abi.py --write-baseline
 
 Writes DIR/inventory.json. Emitted IR goes under local/tmp/ per repository
 artifact policy and is removed afterwards unless --keep-ir is given.
@@ -32,6 +45,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEFAULT_OUT = ROOT / "local" / "tmp" / "runtime_abi"
+BASELINE = ROOT / "tests" / "runtime" / "runtime_abi_baseline.json"
 
 # One entry per language: (language key, case glob, source file name).
 SUITES = [
@@ -180,10 +194,53 @@ def harvest(ir_dir: pathlib.Path):
     return nmod, sorted(rows, key=lambda r: (r["owner"], r["name"])), conflicts
 
 
+def baseline_rows(rows):
+    """The ABI alone: owner, symbol, signature. No corpus-dependent counts."""
+    return [{"owner": r["owner"], "name": r["name"], "sig": r["sig"]}
+            for r in rows]
+
+
+def compare_baseline(rows) -> int:
+    """Report the harvested ABI against the committed baseline."""
+    if not BASELINE.exists():
+        print(f"ERROR: no baseline at {BASELINE.relative_to(ROOT).as_posix()}")
+        print("  run: python tests/runtime/harvest_runtime_abi.py --write-baseline")
+        return 2
+    want = {r["name"]: r for r in
+            json.loads(BASELINE.read_text(encoding="utf-8"))["symbols"]}
+    have = {r["name"]: r for r in baseline_rows(rows)}
+
+    added = sorted(set(have) - set(want))
+    removed = sorted(set(want) - set(have))
+    changed = sorted(n for n in set(want) & set(have)
+                     if want[n]["sig"] != have[n]["sig"])
+    if not (added or removed or changed):
+        print(f"OK: the emitted runtime ABI matches the baseline "
+              f"({len(want)} symbols)")
+        return 0
+
+    print("\nFAIL: the emitted runtime ABI differs from the baseline\n")
+    for name in added:
+        print(f"  + {have[name]['owner']}: {name} {have[name]['sig']}")
+    for name in removed:
+        print(f"  - {want[name]['owner']}: {name} {want[name]['sig']}")
+    for name in changed:
+        print(f"  ~ {have[name]['owner']}: {name}")
+        print(f"        baseline: {want[name]['sig']}")
+        print(f"        emitted:  {have[name]['sig']}")
+    print("\nIf the change is intended, review it and re-record with")
+    print("  python tests/runtime/harvest_runtime_abi.py --write-baseline")
+    return 1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(DEFAULT_OUT))
     ap.add_argument("--keep-ir", action="store_true")
+    ap.add_argument("--write-baseline", action="store_true",
+                    help="record the harvested ABI as the committed baseline")
+    ap.add_argument("--check-baseline", action="store_true",
+                    help="compare the harvested ABI against the committed baseline")
     args = ap.parse_args()
 
     out_dir = pathlib.Path(args.out)
@@ -220,6 +277,18 @@ def main() -> int:
     except ValueError:
         shown = str(inventory)
     print(f"wrote {shown}")
+
+    if args.write_baseline:
+        BASELINE.write_text(json.dumps({
+            "note": "Baseline runtime ABI emitted by the compile corpus at -O 0. "
+                    "Regenerate with harvest_runtime_abi.py --write-baseline; a "
+                    "diff here is a change to the runtime ABI.",
+            "symbols": baseline_rows(rows),
+        }, indent=1) + "\n", encoding="utf-8")
+        print(f"wrote {BASELINE.relative_to(ROOT).as_posix()} "
+              f"({len(rows)} symbols)")
+    if args.check_baseline:
+        return compare_baseline(rows)
     return 0
 
 

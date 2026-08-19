@@ -128,8 +128,8 @@
 
   "globals": [
     { "name": "string_type_id", "legacyName": "kBubasStringTypeId",
-      "type": "u32", "linkage": "internal", "state": "arc-typeid",
-      "doc": "Cached ARC type id. DIVERGENCE: BUCHAR and PASCALLI give the equivalent global LinkOnceODR + COMDAT via makeSharedTypeIdCache so every module agrees on one id; this one is plain InternalLinkage. Harmless only because BUBAS has no unit or module system, so a program is always one module. RUNTIME-1 normalises it." },
+      "type": "u32", "linkage": "linkonce_odr+comdat", "state": "arc-typeid",
+      "doc": "Cached ARC type id, LinkOnceODR + COMDAT like BUCHAR's and PASCALLI's, so every module agrees on one id and the type consumes one registry slot. RUNTIME-1 normalised this: it had been plain InternalLinkage, which was harmless only because BUBAS has no unit or module system and so is always one module - the divergence a passing suite could never have caught. tests/runtime/check_runtime_ownership.py asserts the linkage structurally." },
 
     { "name": "string_desc", "legacyName": "kBubasStringDesc",
       "type": "BucleArcTypeDesc", "linkage": "internal", "constant": true,
@@ -138,8 +138,8 @@
 
   "stateNotes": [
     "print_tab keeps a column counter and input_number/read_string share one",
-    "static input buffer. Both are per-module today, which is invisible only",
-    "because BUBAS programs are single-module. RUNTIME-1 makes them per-program.",
+    "static input buffer. Both used to be per-module, which was invisible only",
+    "because BUBAS programs are single-module; RUNTIME-1 made them per-program.",
     "rnd/rng_init use CRT rand()/srand(), so their state lives in the C runtime",
     "rather than in a BUCLE global. Under `bucle run` a BUBAS program therefore",
     "shares the compiler process's RNG; the fixed seed makes that unobservable",

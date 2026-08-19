@@ -15,6 +15,13 @@ would flag every DEF FN in every BASIC program. The versioned `*_rt_v1_*`
 rename removes the ambiguity by construction; until then the exclusions are
 explicit and reviewable.
 
+The inventory defaults to the committed baseline
+(tests/runtime/runtime_abi_baseline.json), so a fresh worktree runs this audit
+without first spending four minutes on a harvest. Pass --inventory to audit
+against a freshly harvested inventory instead; comparing that harvest to the
+baseline - which is what catches an unintended ABI change - is
+harvest_runtime_abi.py --check-baseline.
+
 Usage:
     python tests/runtime/check_runtime_abi.py [--inventory PATH]
 
@@ -28,7 +35,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-DEFAULT_INVENTORY = ROOT / "local" / "tmp" / "runtime_abi" / "inventory.json"
+DEFAULT_INVENTORY = ROOT / "tests" / "runtime" / "runtime_abi_baseline.json"
 
 DESCRIPTIONS = [
     ROOT / "src" / "compiler" / "backend" / "runtime" / "bucle_abi.json",
@@ -107,7 +114,7 @@ def main() -> int:
     inv_path = pathlib.Path(args.inventory)
     if not inv_path.exists():
         print(f"ERROR: no inventory at {inv_path}")
-        print("  run: python tests/runtime/harvest_runtime_abi.py")
+        print("  run: python tests/runtime/harvest_runtime_abi.py --write-baseline")
         return 2
     inv = json.loads(inv_path.read_text(encoding="utf-8"))
     emitted = {row["name"]: row for row in inv["symbols"]}
@@ -160,8 +167,8 @@ def main() -> int:
         if any(rx.match(name) for rx in exclusions):
             continue
         errors.append(
-            f"{row['owner']}: {name} {row['sig']} is emitted by "
-            f"{row['modules']} module(s) but no description covers it")
+            f"{row['owner']}: {name} {row['sig']} is emitted but no "
+            f"description covers it")
 
     for line in warnings:
         print(f"NOTE: {line}")
@@ -170,8 +177,9 @@ def main() -> int:
         for line in errors:
             print(f"  - {line}")
         return 1
-    print(f"OK: {len(described)} described symbols agree with {inv['modules']} "
-          f"harvested modules")
+    scope = (f"{inv['modules']} harvested modules" if "modules" in inv
+             else f"the {len(emitted)}-symbol baseline")
+    print(f"OK: {len(described)} described symbols agree with {scope}")
     return 0
 
 

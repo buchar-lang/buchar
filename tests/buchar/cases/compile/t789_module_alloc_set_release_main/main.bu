@@ -1,0 +1,9 @@
+# BUCLE/RUNTIME-1: a set is allocated in the module and released in the main
+# program.
+import store;
+
+var s: set[int] = make_set();
+print(s.len);             # 2
+print(s.contains(22));    # true
+s.add(33);
+print(s.len);             # 3

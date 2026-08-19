@@ -1,0 +1,7 @@
+module store;
+
+def make_list() -> list[int]:
+    var l: list[int] = list[int](1, 2, 3);
+    l.append(4);
+    return l;
+::

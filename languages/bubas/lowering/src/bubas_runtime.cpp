@@ -46,11 +46,24 @@ static llvm::Function* getOrCreateStrcmp(llvm::Module& M, llvm::LLVMContext& C) 
   return llvm::Function::Create(FT, llvm::Function::ExternalLinkage, "strcmp", &M);
 }
 
+// RUNTIME-1: the per-type ARC type-id cache is LinkOnceODR + COMDAT, matching
+// BUCHAR's makeSharedTypeIdCache and PASCALLI's equivalent. Every module's copy
+// folds into one instance, so the first module to construct a BUBAS string
+// registers the type and every other module sees the non-zero cached id - one
+// registry slot per ARC type regardless of how many modules use it.
+//
+// BUBAS has no unit or module system, so a BUBAS program is one module and this
+// was invisible as plain InternalLinkage. That is exactly why it diverged, and
+// why it is normalised structurally here rather than left to the suite to catch.
 static llvm::GlobalVariable* getOrCreateBubasStringTypeId(llvm::Module& M, llvm::LLVMContext& C) {
   if (auto* G = M.getNamedGlobal("kBubasStringTypeId")) return G;
   auto* i32Ty = llvm::Type::getInt32Ty(C);
-  return new llvm::GlobalVariable(M, i32Ty, false, llvm::GlobalValue::InternalLinkage,
-                                  llvm::ConstantInt::get(i32Ty, 0), "kBubasStringTypeId");
+  auto* G = new llvm::GlobalVariable(M, i32Ty, false,
+                                     llvm::GlobalValue::LinkOnceODRLinkage,
+                                     llvm::ConstantInt::get(i32Ty, 0),
+                                     "kBubasStringTypeId");
+  G->setComdat(M.getOrInsertComdat(G->getName()));   // COFF requires the COMDAT
+  return G;
 }
 
 static llvm::GlobalVariable* getOrCreateBubasStringDesc(llvm::Module& M, llvm::LLVMContext& C) {

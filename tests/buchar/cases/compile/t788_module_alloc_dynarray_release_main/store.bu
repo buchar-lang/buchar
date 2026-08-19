@@ -1,0 +1,6 @@
+module store;
+
+def make_buffer() -> dynarray[int, 3]:
+    var b: dynarray[int, 3] = [7, 8, 9];
+    return b;
+::
