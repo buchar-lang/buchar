@@ -5,7 +5,9 @@
 // BUCLE's Unified Chassis for Language Engineering
 
 #include <bucle/compiler/backend/runtime/llvm_runtime.hpp>
+
 #include <bucle/compiler/backend/runtime/llvm_runtime_helpers.hpp>
+#include <bucle/compiler/backend/runtime/runtime_fragment.hpp>
 
 #include <llvm/IR/Constants.h>
 #include <llvm/IR/DerivedTypes.h>
@@ -668,6 +670,14 @@ void registerLanguageRuntime(const std::string& langKey,
 }
 
 void materializeBuiltinRuntime(llvm::Module& module) {
+  // BUCLE/RUNTIME-2: a runtime fragment answers a declared-and-empty function
+  // exactly as an IRBuilder definer does, so the two are interchangeable to the
+  // module that needs the symbol. Fragments are linked first, which also means
+  // a definer whose symbol a fragment has taken over becomes a no-op by its own
+  // `if (!F || !F->empty()) return;` guard — that is how a domain migrates one
+  // symbol at a time without a flag.
+  linkRequiredRuntimeFragments(module);
+
   // Generic write helpers — language-agnostic; used by any language.
   defineWriteI64BodyIfNeeded(module);
   defineWriteF64BodyIfNeeded(module);
@@ -689,6 +699,13 @@ void materializeBuiltinRuntime(llvm::Module& module) {
     for (auto& [key, fn] : getLangRuntimeMap())
       fn(module);
   }
+
+  // A language materializer may itself declare a symbol a fragment provides -
+  // the same declarer-before-definer shape the IRBuilder materializers already
+  // handle among themselves. The second pass costs nothing once the first has
+  // satisfied a fragment, because a fragment with no empty declaration left to
+  // fill is skipped without being parsed.
+  linkRequiredRuntimeFragments(module);
 
   // ARC runtime (B0): must run after ALL language callbacks so every ARC
   // function declaration made by language string alloc/init chains is visible.

@@ -24,12 +24,13 @@ Codes in use:
 `B2-5`, `B2-6`, `B3-1`, `B3-2`, `B3-3`, `B3-4`, `B3-5`, `B3-6/DOCS`, `FS-1`,
 `FS-2`, `FS-3`, `FS-4`, `FS-6`, `FS-7`, `FS-9`, `GR-0`, `GR-1`, `GR-2`,
 `GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`, `HARN-3`, `OPT-1`, `RUNTIME-0`,
-`RUNTIME-1`, `SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`,
-`SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DOCS`, `GEN`, `HEAPTRC-A`,
-`HEAPTRC-B`, `INFRA`, `PASCALLI`, `SYNERR-T`
+`RUNTIME-1`, `RUNTIME-2`, `SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`,
+`SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DOCS`, `GEN`,
+`HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `PASCALLI`, `SYNERR-T`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `RUNTIME-2` | 2026-08-19 | pending | the fragment mechanism |
 | `RUNTIME-1` | 2026-08-19 | `9f50ae56` | one runtime module per program - Replaced per-module runtime ownership with one program… |
 | `RUNTIME-0` | 2026-08-19 | `161a144f` | runtime ABI inventory, generation, and audit foundation - Established the first BUCLE/R… |
 | `OPT-1` | 2026-08-07 | `0eece1f8` | middle-end pass pipeline and a purity channel - OptLevel now selects a default<On> Pass… |
@@ -428,7 +429,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-19 | `2d95d3c1` | record BUCLE/RUNTIME-0 commit hash, regenerate index |
+| `—` | 2026-08-19 | `26a0b835` | record BUCLE/RUNTIME-1 commit hash, regenerate index |
 | `UPDATE-15` | 2026-08-19 | `493fb3b0` | Update of the phase BUCHAR/1-18 |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |

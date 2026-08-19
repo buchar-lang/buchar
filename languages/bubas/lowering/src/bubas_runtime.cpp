@@ -8,6 +8,15 @@
 
 #include <bucle/compiler/backend/runtime/llvm_runtime.hpp>
 #include <bucle/compiler/backend/runtime/llvm_runtime_helpers.hpp>
+#include <bucle/compiler/backend/runtime/runtime_fragment.hpp>
+
+// BUCLE/RUNTIME-2: print and pow are no longer materialized here. They are
+// authored as C in languages/bubas/runtime/bubas_rt.c, compiled to bitcode by
+// the build (CMake target bucle_fragment_bubas_rt) and embedded here; the
+// remaining sixteen symbols below are still IRBuilder-materialized until
+// RUNTIME-3B, so a BUBAS program's runtime module is assembled from both at
+// once.
+#include "embedded_bubas_rt.hpp"
 
 namespace bucle::runtime {
 namespace {
@@ -95,74 +104,6 @@ static llvm::Function* getOrCreateBubasStringFromCstr(llvm::Module& M, llvm::LLV
   auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
   return getOrCreateStrFn(M, C, "bubas_string_from_cstr", ptrTy,
                           {ptrTy, llvm::Type::getInt64Ty(C)});
-}
-
-// ---- Print helpers ----
-
-static void defineBubasPrintNumberBodyIfNeeded(llvm::Module& M) {
-  llvm::Function* W = M.getFunction("bubas_print_number");
-  if (!W || !W->empty()) return;
-  auto& C = M.getContext();
-  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
-  llvm::IRBuilder<> B(BB);
-  auto* printfF = getOrCreatePrintf(M, C);
-  auto* fmtG    = getOrCreateCString(M, C, ".fmt.bubas.num", "%g");
-  B.CreateCall(printfF, {cStringPtr(B, fmtG), W->getArg(0)});
-  B.CreateRetVoid();
-}
-
-static void defineBubasPrintStringBodyIfNeeded(llvm::Module& M) {
-  llvm::Function* W = M.getFunction("bubas_print_string");
-  if (!W || !W->empty()) return;
-  auto& C = M.getContext();
-  auto* i8Ptr = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
-  auto* strTy = getBubasStringStructTy(C);
-  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
-  llvm::IRBuilder<> B(BB);
-  auto* printfF = getOrCreatePrintf(M, C);
-  auto* fmtG    = getOrCreateCString(M, C, ".fmt.bubas.str", "%s");
-  auto* data    = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, W->getArg(0), 1), "data");
-  B.CreateCall(printfF, {cStringPtr(B, fmtG), data});
-  B.CreateRetVoid();
-}
-
-static void defineBubasPrintNewlineBodyIfNeeded(llvm::Module& M) {
-  llvm::Function* W = M.getFunction("bubas_print_newline");
-  if (!W || !W->empty()) return;
-  auto& C = M.getContext();
-  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
-  llvm::IRBuilder<> B(BB);
-  auto* printfF = getOrCreatePrintf(M, C);
-  auto* fmtG    = getOrCreateCString(M, C, ".fmt.bubas.nl", "\n");
-  B.CreateCall(printfF, {cStringPtr(B, fmtG)});
-  B.CreateRetVoid();
-}
-
-static void defineBubasPrintTabBodyIfNeeded(llvm::Module& M) {
-  llvm::Function* W = M.getFunction("bubas_print_tab");
-  if (!W || !W->empty()) return;
-  auto& C = M.getContext();
-  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
-  llvm::IRBuilder<> B(BB);
-  auto* printfF = getOrCreatePrintf(M, C);
-  auto* fmtG    = getOrCreateCString(M, C, ".fmt.bubas.tab", "\t");
-  B.CreateCall(printfF, {cStringPtr(B, fmtG)});
-  B.CreateRetVoid();
-}
-
-static void defineBubasPowBodyIfNeeded(llvm::Module& M) {
-  llvm::Function* W = M.getFunction("bubas_pow");
-  if (!W || !W->empty()) return;
-  auto& C  = M.getContext();
-  auto* f64 = llvm::Type::getDoubleTy(C);
-  llvm::Function* powFn = M.getFunction("pow");
-  if (!powFn) {
-    auto* powTy = llvm::FunctionType::get(f64, {f64, f64}, false);
-    powFn = llvm::Function::Create(powTy, llvm::Function::ExternalLinkage, "pow", &M);
-  }
-  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
-  llvm::IRBuilder<> B(BB);
-  B.CreateRet(B.CreateCall(powFn, {W->getArg(0), W->getArg(1)}));
 }
 
 // ---- String runtime (BIR-6) ----
@@ -504,13 +445,16 @@ static void defineBubasErrorBodyIfNeeded(llvm::Module& M) {
 } // namespace
 
 void registerBubasRuntime() {
+  // The print/pow half of the BUBAS runtime, as a BUCLE/RUNTIME-2 fragment.
+  registerRuntimeFragment(RuntimeFragment{
+      "bubas_rt",
+      fragments::kBubasRuntimeBitcode,
+      fragments::kBubasRuntimeBitcode_size,
+      {"bubas_print_number", "bubas_print_string", "bubas_print_newline",
+       "bubas_print_tab", "bubas_pow"}});
+
     registerLanguageRuntime("bubas", [](llvm::Module& M) {
-      // Print helpers
-      defineBubasPrintNumberBodyIfNeeded(M);
-      defineBubasPrintStringBodyIfNeeded(M);
-      defineBubasPrintNewlineBodyIfNeeded(M);
-      defineBubasPrintTabBodyIfNeeded(M);
-      defineBubasPowBodyIfNeeded(M);
+      // Print helpers and pow are supplied by the bubas_rt fragment.
       // String runtime (BIR-6) — dependency order:
       //   from_cstr/concat/chr/str_fn declare bubas_string_alloc;
       //   bubas_string_alloc (when filled) declares bubas_strings_init;

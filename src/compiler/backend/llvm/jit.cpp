@@ -9,6 +9,7 @@
 #include <bucle/compiler/backend/llvm/opt_pipeline.hpp>
 
 #include <llvm/ExecutionEngine/Orc/AbsoluteSymbols.h>
+#include <llvm/ExecutionEngine/Orc/ExecutionUtils.h>
 #include <llvm/ExecutionEngine/Orc/JITTargetMachineBuilder.h>
 #include <llvm/ExecutionEngine/Orc/LLJIT.h>
 #include <llvm/ExecutionEngine/Orc/ThreadSafeModule.h>
@@ -96,6 +97,11 @@ int hostSnprintf(char* buffer, std::size_t size, const char* format, ...) {
   return result;
 }
 
+// The Windows UCRT declares printf/scanf/snprintf as inline shims over
+// __stdio_common_* rather than exporting them, so no amount of process searching
+// finds them and they are supplied by hand. Definitions in a JITDylib are found
+// before its generators run, so these keep winning over the process search added
+// below.
 llvm::Error defineHostRuntimeSymbols(llvm::orc::LLJIT& jit) {
   llvm::orc::SymbolMap symbols;
   symbols[jit.mangleAndIntern("printf")] = {
@@ -111,6 +117,45 @@ llvm::Error defineHostRuntimeSymbols(llvm::orc::LLJIT& jit) {
       llvm::orc::absoluteSymbols(std::move(symbols)));
 }
 
+// BUCLE/RUNTIME-2: everything else the runtime reaches - malloc, free, memset,
+// memcpy, pow, exit, atof, strcmp - is an ordinary export of the CRT the
+// compiler is itself linked against, so the process is the right place to look
+// for it.
+//
+// This is not a repair of a broken path: the object linking layer's memory
+// manager already falls back to an in-process search while it links an object,
+// which is why programs ran before this existed even though the JIT defined
+// only three symbols by hand. It states the policy instead of inheriting it
+// from an object-layer default - and, unlike that fallback, it answers a bare
+// `lookup`, which is what lets resolveSymbolsInJIT below check a fragment's
+// externals without executing anything that happens to call them.
+llvm::Error addProcessSymbolGenerator(llvm::orc::LLJIT& jit) {
+  auto generator = llvm::orc::DynamicLibrarySearchGenerator::GetForCurrentProcess(
+      jit.getDataLayout().getGlobalPrefix());
+  if (!generator) return generator.takeError();
+  jit.getMainJITDylib().addGenerator(std::move(*generator));
+  return llvm::Error::success();
+}
+
+// One LLJIT with the symbol resolution both consumers share.
+llvm::Expected<std::unique_ptr<llvm::orc::LLJIT>> makeJIT(OptLevel optLevel) {
+  initializeNativeTargetOnce();
+
+  auto targetBuilder = llvm::orc::JITTargetMachineBuilder::detectHost();
+  if (!targetBuilder) return targetBuilder.takeError();
+  targetBuilder->setCodeGenOptLevel(mapOptLevel(optLevel));
+
+  auto jit = llvm::orc::LLJITBuilder()
+                 .setJITTargetMachineBuilder(std::move(*targetBuilder))
+                 .create();
+  if (!jit) return jit.takeError();
+  if (llvm::Error error = defineHostRuntimeSymbols(**jit))
+    return std::move(error);
+  if (llvm::Error error = addProcessSymbolGenerator(**jit))
+    return std::move(error);
+  return jit;
+}
+
 } // namespace
 
 JITExecutionResult executeInMemory(std::vector<InMemoryModule> modules,
@@ -121,19 +166,9 @@ JITExecutionResult executeInMemory(std::vector<InMemoryModule> modules,
     return result;
   }
 
-  initializeNativeTargetOnce();
-
-  auto targetBuilder = llvm::orc::JITTargetMachineBuilder::detectHost();
-  if (!targetBuilder) return failure(targetBuilder.takeError());
-  targetBuilder->setCodeGenOptLevel(mapOptLevel(optLevel));
-
-  auto jitExpected = llvm::orc::LLJITBuilder()
-                         .setJITTargetMachineBuilder(std::move(*targetBuilder))
-                         .create();
+  auto jitExpected = makeJIT(optLevel);
   if (!jitExpected) return failure(jitExpected.takeError());
   std::unique_ptr<llvm::orc::LLJIT> jit = std::move(*jitExpected);
-  if (llvm::Error error = defineHostRuntimeSymbols(*jit))
-    return failure(std::move(error));
 
   for (auto& input : modules) {
     if (!input.context || !input.module) {
@@ -169,6 +204,26 @@ JITExecutionResult executeInMemory(std::vector<InMemoryModule> modules,
   JITExecutionResult result;
   result.ok = true;
   result.exitCode = exitCode;
+  return result;
+}
+
+JITSymbolResolution resolveSymbolsInJIT(const std::vector<std::string>& symbols) {
+  JITSymbolResolution result;
+
+  auto jitExpected = makeJIT(OptLevel::O0);
+  if (!jitExpected) {
+    result.error = llvm::toString(jitExpected.takeError());
+    return result;
+  }
+  std::unique_ptr<llvm::orc::LLJIT> jit = std::move(*jitExpected);
+
+  for (const std::string& symbol : symbols) {
+    auto found = jit->lookup(symbol);
+    if (found) continue;
+    llvm::consumeError(found.takeError());
+    result.unresolved.push_back(symbol);
+  }
+  result.ok = true;
   return result;
 }
 

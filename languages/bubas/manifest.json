@@ -172,7 +172,6 @@
         "interface/src/bubas_control_panel.cpp",
         "interface/src/provider_adapter.cpp",
         "interface/src/lowering_entrypoint.cpp",
-        "runtime/bubas_runtime.cpp",
         "tools/bubas/commands/fmt_command.cpp"
       ],
       "headers": [

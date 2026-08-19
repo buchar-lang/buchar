@@ -6,10 +6,18 @@
  *
  * BUCHAR/5-8b — linear-algebra compute kernels (DG-5-Y, DG-5-Z).
  *
- * Compiled to LLVM bitcode by the build (see CMakeLists.txt, target
- * buchar_linalg_rt_bc), embedded into the compiler as a byte array, and linked
- * into each program module by materializeBucharLinalgRuntime. Nothing extra
- * ships: the bitcode lives inside the compiler executable.
+ * A BUCLE/RUNTIME-2 runtime fragment: compiled to LLVM bitcode by the build
+ * (bucle_add_runtime_fragment in CMakeLists.txt), embedded into the compiler as
+ * a byte array, and linked into a module that has declared one of the kernels.
+ * Nothing extra ships: the bitcode lives inside the compiler executable.
+ *
+ * The CRT is reached only through bucle_rt_platform.h, so BUCLE/TOOLCHAIN
+ * changes that one header rather than every fragment. These kernels do not
+ * include the generated buchar_rt_abi.h: their descriptions spell every buffer
+ * `ptr`, because LLVM pointers are opaque and the descriptions were harvested
+ * from emitted IR, so the generated C prototypes would say `void*` where the
+ * kernels take `double*` and `const bu_i64*`. Giving the description a typed
+ * pointer spelling belongs with RUNTIME-7, which owns the kernel ABI contract.
  *
  * Deliberate boundary — these kernels know nothing about ARC or about the
  * BucharDynArray / BucharSparseMatrix payload structs. They take raw buffers
@@ -30,8 +38,7 @@
  * indices ascending within a row.
  */
 
-#include <stdlib.h>
-#include <string.h>
+#include "bucle_rt_platform.h"
 
 typedef long long bu_i64;
 
@@ -54,7 +61,7 @@ void buchar_linalg_matvec_f64(double* y, const double* a, const double* x,
  * striding for any matrix that does not fit in cache. */
 void buchar_linalg_matmul_f64(double* c, const double* a, const double* b,
                               bu_i64 m, bu_i64 k, bu_i64 n) {
-  memset(c, 0, (size_t)(m * n) * sizeof(double));
+  bucle_rt_zero(c, (size_t)(m * n) * sizeof(double));
   for (bu_i64 i = 0; i < m; ++i) {
     double* crow = c + i * n;
     const double* arow = a + i * k;
@@ -93,7 +100,7 @@ void buchar_linalg_matvec_i64(bu_i64* y, const bu_i64* a, const bu_i64* x,
 
 void buchar_linalg_matmul_i64(bu_i64* c, const bu_i64* a, const bu_i64* b,
                               bu_i64 m, bu_i64 k, bu_i64 n) {
-  memset(c, 0, (size_t)(m * n) * sizeof(bu_i64));
+  bucle_rt_zero(c, (size_t)(m * n) * sizeof(bu_i64));
   for (bu_i64 i = 0; i < m; ++i) {
     bu_i64* crow = c + i * n;
     const bu_i64* arow = a + i * k;
@@ -149,9 +156,9 @@ double buchar_linalg_norm_f64(const double* a, bu_i64 n) {
     }
   }
   if (scale == 0.0) return 0.0;
-  /* sqrt without <math.h>: two Newton steps off a hardware estimate would need
-   * an intrinsic, so defer to the compiler's builtin, which lowers to sqrtsd. */
-  return scale * __builtin_sqrt(ssq);
+  /* sqrt without <math.h>: the platform wrapper defers to the compiler's
+   * builtin, which lowers to sqrtsd rather than a libm call. */
+  return scale * bucle_rt_sqrt(ssq);
 }
 
 /* Integer twin. Returns double, not an integer: a 2-norm is a square root, and
@@ -163,7 +170,7 @@ double buchar_linalg_norm_i64(const bu_i64* a, bu_i64 n) {
     const double x = (double)a[i];
     ssq += x * x;
   }
-  return __builtin_sqrt(ssq);
+  return bucle_rt_sqrt(ssq);
 }
 
 /* c[m*n] = a[m] (x) b[n] — the outer product, rank 1 + rank 1 -> rank 2. */
@@ -268,10 +275,10 @@ int buchar_linalg_spadd_f64(bu_i64** outRowptr, bu_i64** outColidx,
   *outRowptr = NULL; *outColidx = NULL; *outVals = NULL; *outNnz = 0;
 
   const bu_i64 upper = arp[m] + brp[m];   /* worst case: no column coincides */
-  bu_i64* rp = (bu_i64*)malloc((size_t)(m + 1) * sizeof(bu_i64));
-  bu_i64* ci = (bu_i64*)malloc((size_t)(upper > 0 ? upper : 1) * sizeof(bu_i64));
-  double* vv = (double*)malloc((size_t)(upper > 0 ? upper : 1) * sizeof(double));
-  if (!rp || !ci || !vv) { free(rp); free(ci); free(vv); return 0; }
+  bu_i64* rp = (bu_i64*)bucle_rt_alloc((size_t)(m + 1) * sizeof(bu_i64));
+  bu_i64* ci = (bu_i64*)bucle_rt_alloc((size_t)(upper > 0 ? upper : 1) * sizeof(bu_i64));
+  double* vv = (double*)bucle_rt_alloc((size_t)(upper > 0 ? upper : 1) * sizeof(double));
+  if (!rp || !ci || !vv) { bucle_rt_free(rp); bucle_rt_free(ci); bucle_rt_free(vv); return 0; }
 
   bu_i64 w = 0;
   for (bu_i64 i = 0; i < m; ++i) {
@@ -318,10 +325,10 @@ int buchar_linalg_spmm_f64(bu_i64** outRowptr, bu_i64** outColidx,
                            bu_i64 m, bu_i64 n) {
   *outRowptr = NULL; *outColidx = NULL; *outVals = NULL; *outNnz = 0;
 
-  bu_i64* rp = (bu_i64*)malloc((size_t)(m + 1) * sizeof(bu_i64));
-  bu_i64* mark = (bu_i64*)malloc((size_t)(n > 0 ? n : 1) * sizeof(bu_i64));
-  double* acc = (double*)malloc((size_t)(n > 0 ? n : 1) * sizeof(double));
-  if (!rp || !mark || !acc) { free(rp); free(mark); free(acc); return 0; }
+  bu_i64* rp = (bu_i64*)bucle_rt_alloc((size_t)(m + 1) * sizeof(bu_i64));
+  bu_i64* mark = (bu_i64*)bucle_rt_alloc((size_t)(n > 0 ? n : 1) * sizeof(bu_i64));
+  double* acc = (double*)bucle_rt_alloc((size_t)(n > 0 ? n : 1) * sizeof(double));
+  if (!rp || !mark || !acc) { bucle_rt_free(rp); bucle_rt_free(mark); bucle_rt_free(acc); return 0; }
   for (bu_i64 j = 0; j < n; ++j) mark[j] = -1;
 
   /* Pass 1 — count. */
@@ -338,9 +345,9 @@ int buchar_linalg_spmm_f64(bu_i64** outRowptr, bu_i64** outColidx,
   }
   rp[m] = total;
 
-  bu_i64* ci = (bu_i64*)malloc((size_t)(total > 0 ? total : 1) * sizeof(bu_i64));
-  double* vv = (double*)malloc((size_t)(total > 0 ? total : 1) * sizeof(double));
-  if (!ci || !vv) { free(rp); free(mark); free(acc); free(ci); free(vv); return 0; }
+  bu_i64* ci = (bu_i64*)bucle_rt_alloc((size_t)(total > 0 ? total : 1) * sizeof(bu_i64));
+  double* vv = (double*)bucle_rt_alloc((size_t)(total > 0 ? total : 1) * sizeof(double));
+  if (!ci || !vv) { bucle_rt_free(rp); bucle_rt_free(mark); bucle_rt_free(acc); bucle_rt_free(ci); bucle_rt_free(vv); return 0; }
   for (bu_i64 j = 0; j < n; ++j) mark[j] = -1;
 
   /* Pass 2 — accumulate, then emit each touched column in ascending order.
@@ -371,8 +378,8 @@ int buchar_linalg_spmm_f64(bu_i64** outRowptr, bu_i64** outColidx,
     for (bu_i64 x = rowStart; x < w; ++x) vv[x] = acc[ci[x]];
   }
 
-  free(mark);
-  free(acc);
+  bucle_rt_free(mark);
+  bucle_rt_free(acc);
   *outRowptr = rp; *outColidx = ci; *outVals = vv; *outNnz = total;
   return 1;
 }

@@ -11,7 +11,11 @@
     "-O 2 the optimizer rewrites internal runtime signatures (dead-argument",
     "elimination, fastcc), so optimized IR is not valid ground truth.",
     "`legacyName` is the symbol emitted today. Renaming to targetPrefix is",
-    "deliberately NOT part of RUNTIME-0: the audit runs against legacyName."
+    "deliberately NOT part of RUNTIME-0: the audit runs against legacyName.",
+    "print_number, print_string, print_newline, print_tab and pow are defined by",
+    "the runtime fragment languages/bubas/runtime/bubas_rt.c, which includes the",
+    "bubas_rt_abi.h generated from this file; the rest are still materialized as",
+    "IR by languages/bubas/lowering/src/bubas_runtime.cpp until RUNTIME-3B."
   ],
 
   "functions": [
@@ -22,8 +26,9 @@
 
     { "name": "print_string", "legacyName": "bubas_print_string",
       "visibility": "abi", "returns": "void",
-      "params": [{ "name": "s", "type": "cstr" }],
-      "state": "crt", "doc": "Print a NUL-terminated string; null is ignored." },
+      "params": [{ "name": "s", "type": "handle:BubasString" }],
+      "state": "crt",
+      "doc": "Print the payload of an ARC string. The parameter was described `cstr` until RUNTIME-2, which is what the orphaned native file took; lowering has always passed the BubasString payload and the runtime has always read its data field. LLVM pointers are opaque, so the harvest could not tell the two apart." },
 
     { "name": "print_newline", "legacyName": "bubas_print_newline",
       "visibility": "abi", "returns": "void", "params": [],
@@ -31,8 +36,8 @@
 
     { "name": "print_tab", "legacyName": "bubas_print_tab",
       "visibility": "abi", "returns": "void", "params": [],
-      "state": "module",
-      "doc": "Advance to the next 14-column tab zone (ZX Spectrum comma). Column position is runtime state; see stateNotes." },
+      "state": "none",
+      "doc": "Emit one tab character for the BASIC comma separator. The 14-column zone tracking this described until RUNTIME-2 belonged to the orphaned native file, which nothing compiled; the emitted runtime has always printed a tab and every BUBAS golden records that." },
 
     { "name": "input_number", "legacyName": "bubas_input_number",
       "visibility": "abi", "returns": "f64", "params": [],
@@ -137,9 +142,9 @@
   ],
 
   "stateNotes": [
-    "print_tab keeps a column counter and input_number/read_string share one",
-    "static input buffer. Both used to be per-module, which was invisible only",
-    "because BUBAS programs are single-module; RUNTIME-1 made them per-program.",
+    "input_number and read_string share one static input buffer. It used to be",
+    "per-module, which was invisible only because BUBAS programs are",
+    "single-module; RUNTIME-1 made it per-program.",
     "rnd/rng_init use CRT rand()/srand(), so their state lives in the C runtime",
     "rather than in a BUCLE global. Under `bucle run` a BUBAS program therefore",
     "shares the compiler process's RNG; the fixed seed makes that unobservable",

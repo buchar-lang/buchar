@@ -9,16 +9,14 @@
 #include <bucle/compiler/backend/runtime/fixed_string_runtime.hpp>
 #include <bucle/compiler/backend/runtime/llvm_runtime.hpp>
 #include <bucle/compiler/backend/runtime/llvm_runtime_helpers.hpp>
+#include <bucle/compiler/backend/runtime/runtime_fragment.hpp>
 
-// BUCHAR/5-8b: the linear-algebra kernels are compiled from C to bitcode by the
-// build and embedded here (CMake target buchar_linalg_rt_bc), then parsed and
-// linked into each program module by materializeBucharLinalgRuntime.
-#include "embedded_linalg_rt.hpp"
-
-#include <llvm/Bitcode/BitcodeReader.h>
-#include <llvm/Linker/Linker.h>
-#include <llvm/Support/Error.h>
-#include <llvm/Support/MemoryBuffer.h>
+// BUCHAR/5-8b, on the BUCLE/RUNTIME-2 mechanism: the linear-algebra kernels are
+// compiled from C to bitcode by the build (CMake target
+// bucle_fragment_buchar_linalg_rt) and embedded here. Selecting, linking and
+// internalizing them is bucle::runtime::linkRequiredRuntimeFragments; this file
+// only says which symbols the fragment answers for.
+#include "embedded_buchar_linalg_rt.hpp"
 
 namespace bucle::runtime {
 namespace {
@@ -4969,80 +4967,6 @@ static void materializeBucharSparseRuntime(llvm::Module& M) {
   defineBucharSparseMatrixArcDestructorBodyIfNeeded(M);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// BUCHAR/5-8b — linear-algebra kernels (DG-5-Z)
-//
-// Unlike every other helper in this file, these bodies are not emitted with
-// IRBuilder. They are authored as C in languages/buchar/lowering/runtime/
-// buchar_linalg_rt.c, compiled to bitcode by the build, and embedded in the
-// compiler as a byte array; here that module is parsed and linked in. The
-// kernels are ordinary numeric loops over raw buffers, which C states far more
-// clearly than a few hundred IRBuilder calls, and sparse matrix-matrix product
-// in particular is not something to hand-emit.
-//
-// Nothing extra ships: the bitcode travels inside the compiler executable, and
-// because the definitions land in the module itself, `bucle run` (ORC LLJIT,
-// which performs no link step) works exactly as the ahead-of-time path does.
-//
-// Linked only when lowering has actually declared one of the kernels, so a
-// program that uses no linear algebra carries none of them. Linkage is forced
-// to internal afterwards for the same reason every other helper here is
-// internal: a unit module must not export them (P5).
-static void materializeBucharLinalgRuntime(llvm::Module& M) {
-  static const char* const kKernels[] = {
-      "buchar_linalg_matvec_f64",  "buchar_linalg_matvec_i64",
-      "buchar_linalg_matmul_f64",  "buchar_linalg_matmul_i64",
-      "buchar_linalg_axpby_f64",   "buchar_linalg_axpby_i64",
-      "buchar_linalg_scale_f64",   "buchar_linalg_scale_i64",
-      "buchar_linalg_spmv_f64",    "buchar_linalg_spmv_i64",
-      "buchar_linalg_spadd_f64",   "buchar_linalg_spmm_f64",
-      "buchar_linalg_spscale_f64",
-      "buchar_linalg_dot_f64",     "buchar_linalg_dot_i64",
-      "buchar_linalg_norm_f64",    "buchar_linalg_norm_i64",
-      "buchar_linalg_outer_f64",   "buchar_linalg_outer_i64",
-      "buchar_linalg_transpose_f64", "buchar_linalg_transpose_i64",
-      "buchar_linalg_hadamard_f64",  "buchar_linalg_hadamard_i64",
-      "buchar_linalg_axpy_f64",      "buchar_linalg_axpy_i64",
-  };
-
-  bool wanted = false;
-  for (const char* name : kKernels) {
-    llvm::Function* F = M.getFunction(name);
-    if (F && F->empty()) { wanted = true; break; }
-  }
-  if (!wanted) return;
-
-  llvm::StringRef bc(
-      reinterpret_cast<const char*>(
-          ::bucle::langs::buchar::lowering::kBucharLinalgBitcode),
-      ::bucle::langs::buchar::lowering::kBucharLinalgBitcode_size);
-  auto buf = llvm::MemoryBuffer::getMemBuffer(bc, "buchar_linalg_rt", false);
-  auto parsed = llvm::parseBitcodeFile(buf->getMemBufferRef(), M.getContext());
-  if (!parsed) {
-    // A corrupt embedded module is a build defect, not a program error: the
-    // bytes are produced by our own build step. Consume the error and leave the
-    // declarations empty so the failure surfaces at IR verification with the
-    // undefined symbol named, rather than as a silent miscompile.
-    llvm::consumeError(parsed.takeError());
-    return;
-  }
-
-  // The embedded module is built for the host by the same clang that builds the
-  // compiler, but the program module's triple/layout is set by the backend; take
-  // the destination's so the linker does not warn about a mismatch.
-  (*parsed)->setTargetTriple(M.getTargetTriple());
-  (*parsed)->setDataLayout(M.getDataLayout());
-
-  if (llvm::Linker::linkModules(M, std::move(*parsed),
-                                llvm::Linker::Flags::OverrideFromSrc))
-    return;
-
-  for (const char* name : kKernels) {
-    if (llvm::Function* F = M.getFunction(name))
-      if (!F->empty()) F->setLinkage(llvm::GlobalValue::InternalLinkage);
-  }
-}
-
 } // namespace
 
 // Called by materializeBuiltinRuntime via registerLanguageRuntime("buchar", ...).
@@ -5159,7 +5083,6 @@ static void materializeBucharRuntime(llvm::Module& M) {
     defineBucharDynArrayOobBodyIfNeeded(M);
     defineBucharDynArrayResizeNdBodyIfNeeded(M);
     materializeBucharSparseRuntime(M);
-    materializeBucharLinalgRuntime(M);
     defineBucharListNewBodyIfNeeded(M);
     defineBucharListInitBodyIfNeeded(M);
     defineBucharListArcDestructorBodyIfNeeded(M);
@@ -5221,6 +5144,29 @@ static void materializeBucharRuntime(llvm::Module& M) {
 
 void registerBucharRuntime() {
   registerLanguageRuntime("buchar", &materializeBucharRuntime);
+
+  // BUCHAR/5-8b's kernels, as a BUCLE/RUNTIME-2 fragment. Registering the symbol
+  // set here rather than deriving it from the bitcode keeps the fragment's ABI
+  // an explicit statement: a kernel that stops being part of the ABI has to be
+  // taken off this list, which is a reviewable line, rather than disappearing
+  // because a definition moved.
+  registerRuntimeFragment(RuntimeFragment{
+      "buchar_linalg_rt",
+      fragments::kBucharLinalgBitcode,
+      fragments::kBucharLinalgBitcode_size,
+      {"buchar_linalg_matvec_f64",    "buchar_linalg_matvec_i64",
+       "buchar_linalg_matmul_f64",    "buchar_linalg_matmul_i64",
+       "buchar_linalg_axpby_f64",     "buchar_linalg_axpby_i64",
+       "buchar_linalg_scale_f64",     "buchar_linalg_scale_i64",
+       "buchar_linalg_spmv_f64",      "buchar_linalg_spmv_i64",
+       "buchar_linalg_spadd_f64",     "buchar_linalg_spmm_f64",
+       "buchar_linalg_spscale_f64",
+       "buchar_linalg_dot_f64",       "buchar_linalg_dot_i64",
+       "buchar_linalg_norm_f64",      "buchar_linalg_norm_i64",
+       "buchar_linalg_outer_f64",     "buchar_linalg_outer_i64",
+       "buchar_linalg_transpose_f64", "buchar_linalg_transpose_i64",
+       "buchar_linalg_hadamard_f64",  "buchar_linalg_hadamard_i64",
+       "buchar_linalg_axpy_f64",      "buchar_linalg_axpy_i64"}});
 }
 
 } // namespace bucle::runtime
