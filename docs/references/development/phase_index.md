@@ -30,7 +30,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `RUNTIME-1` | 2026-08-19 | pending | one runtime module per program |
+| `RUNTIME-1` | 2026-08-19 | `9f50ae56` | one runtime module per program - Replaced per-module runtime ownership with one program… |
 | `RUNTIME-0` | 2026-08-19 | `161a144f` | runtime ABI inventory, generation, and audit foundation - Established the first BUCLE/R… |
 | `OPT-1` | 2026-08-07 | `0eece1f8` | middle-end pass pipeline and a purity channel - OptLevel now selects a default<On> Pass… |
 | `HARN-3` | 2026-08-01 | `801eda2d` | unified parallel test harness with campaign and diagnostics support - Replaced the sepa… |

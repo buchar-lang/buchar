@@ -2,7 +2,7 @@
 
 ## BUCLE/RUNTIME-1 - one runtime module per program
 
-**Commit:** pending (2026-08-19)
+**Commit:** `9f50ae56` (2026-08-19)
 
 Second slice of the BUCLE/RUNTIME campaign, and the ownership fix. A program's
 runtime state is no longer per-module: every module of a program - the main
