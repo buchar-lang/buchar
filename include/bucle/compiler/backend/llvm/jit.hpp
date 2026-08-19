@@ -48,6 +48,22 @@ struct JITExecutionResult {
 JITExecutionResult executeInMemory(std::vector<InMemoryModule> modules,
                                    OptLevel optLevel);
 
+// Which of `symbols` the JIT can resolve, using exactly the symbol resolution
+// `executeInMemory` installs: the hand-defined host thunks first, then the
+// process itself.
+//
+// BUCLE/RUNTIME-2 needs this because a C runtime fragment reaches a materially
+// larger CRT surface than the three symbols jit.cpp used to define by hand, and
+// an unreferenced external in a fragment is never materialized by an ordinary
+// run - so executing a program proves nothing about it. `bucle run
+// --check-runtime-fragments` enumerates the fragments' externals and asks here.
+struct JITSymbolResolution {
+  bool ok = false;                    // false only on JIT construction failure
+  std::vector<std::string> unresolved;
+  std::string error;
+};
+JITSymbolResolution resolveSymbolsInJIT(const std::vector<std::string>& symbols);
+
 } // namespace bucle::llvmutil
 
 #endif // BUCLE_COMPILER_BACKEND_LLVM_JIT_HPP

@@ -9,14 +9,85 @@
 
 #include <bucle/cli/cmd/run_engine.hpp>
 #include <bucle/cli/subcommand.hpp>
+#include <bucle/compiler/backend/llvm/jit.hpp>
+#include <bucle/compiler/backend/runtime/runtime_fragment.hpp>
+#include <bucle/compiler/frontend/lang/language_init.hpp>
+#include <bucle/compiler/frontend/lang/provider_registry.hpp>
 
 #include <cxxopts.hpp>
 
 #include <iostream>
+#include <set>
 #include <string>
 #include <vector>
 
 namespace bucle::cli {
+
+namespace {
+
+// BUCLE/RUNTIME-2. A runtime fragment is C, so it reaches a materially larger
+// CRT surface than the three symbols jit.cpp used to define by hand - and an
+// external a program never calls is never materialized, so running programs
+// proves nothing about it. This enumerates what every registered fragment
+// leaves undefined and asks the JIT to resolve each one, which is the check the
+// slice's sharp risk deserves.
+//
+// It lives on `run` because the fragment registry is populated by the language
+// composition adapters, which only this binary links, and because JIT symbol
+// resolution is exactly what `run` owns.
+int check_runtime_fragments() {
+  // Fragments register during language initialization, which is lazy and
+  // per-language; the check is about all of them.
+  for (const std::string& key : lang::ProviderRegistry::instance().keys())
+    lang::initLanguage(key);
+
+  const auto fragments = runtime::runtimeFragments();
+  if (fragments.empty()) {
+    std::cerr << "No runtime fragments are registered.\n";
+    return 1;
+  }
+
+  std::vector<runtime::RuntimeFragmentExternals> externals;
+  std::string error;
+  if (!runtime::collectRuntimeFragmentExternals(externals, error)) {
+    std::cerr << error << "\n";
+    return 1;
+  }
+
+  std::set<std::string> wanted;
+  int defects = 0;
+  for (const auto& fragment : externals) {
+    std::cout << fragment.fragment << ": " << fragment.undefined.size()
+              << " undefined external(s)\n";
+    for (const std::string& symbol : fragment.undefined) {
+      std::cout << "    " << symbol << "\n";
+      wanted.insert(symbol);
+    }
+    for (const std::string& symbol : fragment.missing) {
+      std::cerr << "    MISSING: " << symbol
+                << " is declared provided but is not defined by the bitcode\n";
+      ++defects;
+    }
+  }
+
+  const std::vector<std::string> symbols(wanted.begin(), wanted.end());
+  const llvmutil::JITSymbolResolution resolution =
+      llvmutil::resolveSymbolsInJIT(symbols);
+  if (!resolution.ok) {
+    std::cerr << "JIT construction failed: " << resolution.error << "\n";
+    return 1;
+  }
+  for (const std::string& symbol : resolution.unresolved) {
+    std::cerr << "UNRESOLVED under JIT: " << symbol << "\n";
+    ++defects;
+  }
+
+  std::cout << symbols.size() - resolution.unresolved.size() << "/"
+            << symbols.size() << " fragment externals resolve under JIT\n";
+  return defects == 0 ? 0 : 1;
+}
+
+} // namespace
 
 class RunCmd final : public Subcommand {
 public:
@@ -38,6 +109,10 @@ public:
       ("verify-bir", "Verify BIR", cxxopts::value<bool>()->default_value("true"))
       ("verify-llvm", "Verify LLVM IR", cxxopts::value<bool>()->default_value("true"))
       ("verbosity", "Verbosity 0..2", cxxopts::value<int>()->default_value("0"))
+      ("check-runtime-fragments",
+       "Diagnostic: list every runtime fragment's undefined externals and prove "
+       "each resolves under the JIT. Takes no input file.",
+       cxxopts::value<bool>()->default_value("false"))
       ("files", "Input program file", cxxopts::value<std::vector<std::string>>())
       ("h,help", "Show help");
 
@@ -57,6 +132,9 @@ public:
       std::cout << opts.help() << "\n";
       return 0;
     }
+
+    if (parsed["check-runtime-fragments"].as<bool>())
+      return check_runtime_fragments();
 
     const auto files = parsed.count("files")
         ? parsed["files"].as<std::vector<std::string>>()

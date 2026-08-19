@@ -33,10 +33,11 @@ llvm_map_components_to_libnames(llvm_libs_bucle
   MC
   TargetParser
   Passes
-  # BitReader + Linker: BUCHAR/5-8b embeds its linear-algebra kernels as bitcode
-  # compiled from C at build time and links that module into each program module
-  # (materializeBucharLinalgRuntime). Chosen over shipping a static archive so
-  # nothing travels beside the executable and `bucle run` needs no link step.
+  # BitReader + Linker: BUCLE/RUNTIME-2 embeds each runtime fragment as bitcode
+  # compiled from C at build time and links it into the module that declared one
+  # of its symbols (bucle::runtime::linkRequiredRuntimeFragments). Chosen over
+  # shipping a static archive so nothing travels beside the executable and
+  # `bucle run` needs no link step.
   BitReader
   Linker
 )
@@ -394,6 +395,7 @@ add_library(bucle::sem ALIAS bucle_sem)
 add_library(bucle_runtime STATIC
   ${BUCLE_SRC_DIR}/compiler/backend/runtime/fixed_string_runtime.cpp
   ${BUCLE_SRC_DIR}/compiler/backend/runtime/llvm_runtime.cpp
+  ${BUCLE_SRC_DIR}/compiler/backend/runtime/runtime_fragment.cpp
   ${BUCLE_SRC_DIR}/compiler/backend/runtime/runtime_module.cpp
 )
 target_include_directories(bucle_runtime PUBLIC ${BUCLE_INCLUDE_DIR} ${LLVM_INCLUDE_DIRS})
@@ -415,12 +417,12 @@ add_custom_command(TARGET bucle_heaptrc_rt POST_BUILD
   VERBATIM
 )
 
-# ---- BUCHAR/5-8b linear-algebra kernels: C -> bitcode -> embedded header ----
-# The kernels are authored in C, compiled to LLVM bitcode here, and embedded in
-# the compiler as a byte array; materializeBucharLinalgRuntime links that module
-# into each program module. Nothing extra ships next to the executable, and
-# `bucle run` works unchanged because the definitions are simply present in the
-# module rather than supplied by a link step.
+# ---- runtime fragments (BUCLE/RUNTIME-2) ----
+# A runtime fragment is one C translation unit compiled to LLVM bitcode here and
+# embedded in the compiler as a byte array; bucle::runtime links it into a module
+# that has declared one of the symbols it provides. Nothing extra ships next to
+# the executable, and `bucle run` works unchanged because the definitions are
+# simply present in the module rather than supplied by a link step.
 #
 # clang (not clang-cl) is required for -emit-llvm; it sits in the same bin
 # directory as the clang-cl the presets select, so it is derived rather than
@@ -428,34 +430,85 @@ add_custom_command(TARGET bucle_heaptrc_rt POST_BUILD
 get_filename_component(_BUCLE_CLANG_DIR "${CMAKE_C_COMPILER}" DIRECTORY)
 set(_BUCLE_CLANG "${_BUCLE_CLANG_DIR}/clang${CMAKE_EXECUTABLE_SUFFIX}")
 
-set(_BUCHAR_LINALG_C   "${CMAKE_SOURCE_DIR}/languages/buchar/lowering/runtime/buchar_linalg_rt.c")
-set(_BUCHAR_LINALG_BC  "${CMAKE_CURRENT_BINARY_DIR}/buchar/buchar_linalg_rt.bc")
-set(_BUCHAR_LINALG_HPP "${CMAKE_CURRENT_BINARY_DIR}/buchar/embedded_linalg_rt.hpp")
+set(_BUCLE_FRAGMENT_DIR "${CMAKE_CURRENT_BINARY_DIR}/gen/runtime_fragments")
+set(_BUCLE_FRAGMENT_PLATFORM_DIR
+    "${BUCLE_SRC_DIR}/compiler/backend/runtime/fragments")
 
-add_custom_command(
-  OUTPUT  "${_BUCHAR_LINALG_BC}"
-  COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/buchar"
-  # -fno-math-errno lets __builtin_sqrt lower to the sqrtsd intrinsic instead of
-  # a libm call: the 2-norm never reads errno, and the call would be the only
-  # external dependency these kernels have beyond malloc/free.
-  COMMAND "${_BUCLE_CLANG}"
-          -O2 -fno-math-errno
-          -emit-llvm -c "${_BUCHAR_LINALG_C}" -o "${_BUCHAR_LINALG_BC}"
-  DEPENDS "${_BUCHAR_LINALG_C}"
-  COMMENT "Compiling BUCHAR linalg kernels -> bitcode"
-  VERBATIM
-)
-add_custom_command(
-  OUTPUT  "${_BUCHAR_LINALG_HPP}"
-  COMMAND ${Python3_EXECUTABLE}
-          "${CMAKE_SOURCE_DIR}/languages/buchar/lowering/runtime/embed_bitcode.py"
-          "${_BUCHAR_LINALG_BC}" "${_BUCHAR_LINALG_HPP}" "kBucharLinalgBitcode"
-  DEPENDS "${_BUCHAR_LINALG_BC}"
-          "${CMAKE_SOURCE_DIR}/languages/buchar/lowering/runtime/embed_bitcode.py"
-  COMMENT "Embedding BUCHAR linalg bitcode -> embedded_linalg_rt.hpp"
-  VERBATIM
-)
-add_custom_target(buchar_linalg_rt_bc DEPENDS "${_BUCHAR_LINALG_HPP}")
+# bucle_add_runtime_fragment(<name> SOURCE <file.c> SYMBOL <ident> NAMESPACE <ns>)
+#
+# Emits <name>.bc and embedded_<name>.hpp into ${_BUCLE_FRAGMENT_DIR} and defines
+# the target bucle_fragment_<name>. The consumer adds ${_BUCLE_FRAGMENT_DIR} to
+# its include path, includes embedded_<name>.hpp, and registers the fragment with
+# registerRuntimeFragment.
+#
+# The .bc files share one directory on purpose: tests/runtime/ reads them there
+# to enumerate what the fragments leave undefined.
+#
+# The compile flags are the mechanism's contract, not a per-fragment preference:
+#   -O2                   fragments are optimized once, here, rather than in
+#                         every program that links them.
+#   -fno-math-errno       lets __builtin_sqrt lower to the sqrtsd intrinsic
+#                         instead of a libm call; no fragment reads errno.
+#   -fno-builtin-printf   the emitted CRT surface must be exactly what
+#   -fno-builtin-pow      bucle_rt_platform.h declares. Without them clang
+#                         rewrites printf into putchar and pow into the
+#                         llvm.pow intrinsic, so the surface stops being
+#                         readable from the bitcode and stops matching what
+#                         jit.cpp resolves by hand. One exclusion per declared
+#                         entry point clang would otherwise rewrite into a
+#                         different symbol; -fno-builtin wholesale is not used
+#                         because it also stops memset being recognized and
+#                         measurably pessimizes the numerical kernels.
+
+function(bucle_add_runtime_fragment NAME)
+  cmake_parse_arguments(_FRAG "" "SOURCE;SYMBOL;NAMESPACE" "" ${ARGN})
+  if(NOT _FRAG_SOURCE OR NOT _FRAG_SYMBOL OR NOT _FRAG_NAMESPACE)
+    message(FATAL_ERROR
+            "bucle_add_runtime_fragment(${NAME}): SOURCE, SYMBOL and NAMESPACE are required")
+  endif()
+
+  set(_bc  "${_BUCLE_FRAGMENT_DIR}/${NAME}.bc")
+  set(_hpp "${_BUCLE_FRAGMENT_DIR}/embedded_${NAME}.hpp")
+
+  add_custom_command(
+    OUTPUT  "${_bc}"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${_BUCLE_FRAGMENT_DIR}"
+    COMMAND "${_BUCLE_CLANG}"
+            -std=c17 -O2 -fno-math-errno -fno-builtin-printf -fno-builtin-pow
+            -I "${_BUCLE_FRAGMENT_PLATFORM_DIR}"
+            -I "${_RUNTIME_ABI_DIR}"
+            -emit-llvm -c "${_FRAG_SOURCE}" -o "${_bc}"
+    DEPENDS "${_FRAG_SOURCE}"
+            "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_platform.h"
+            "${_RUNTIME_ABI_STAMP}"
+    COMMENT "Compiling runtime fragment ${NAME} -> bitcode"
+    VERBATIM
+  )
+  add_custom_command(
+    OUTPUT  "${_hpp}"
+    COMMAND ${Python3_EXECUTABLE}
+            "${CMAKE_SOURCE_DIR}/src/gen/embed_bitcode.py"
+            "${_bc}" "${_hpp}" "${_FRAG_SYMBOL}" "${_FRAG_NAMESPACE}"
+    DEPENDS "${_bc}" "${CMAKE_SOURCE_DIR}/src/gen/embed_bitcode.py"
+    COMMENT "Embedding runtime fragment ${NAME} -> embedded_${NAME}.hpp"
+    VERBATIM
+  )
+  add_custom_target(bucle_fragment_${NAME} DEPENDS "${_hpp}")
+endfunction()
+
+# BUCHAR/5-8b's linear-algebra kernels, the fragment this mechanism generalizes.
+bucle_add_runtime_fragment(buchar_linalg_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/buchar/lowering/runtime/buchar_linalg_rt.c"
+  SYMBOL    "kBucharLinalgBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+# BUBAS print and pow: the language-runtime half of the acceptance proof, and the
+# case every later slice depends on - a program whose runtime module is assembled
+# from a fragment and from IRBuilder definers at the same time.
+bucle_add_runtime_fragment(bubas_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/bubas/runtime/bubas_rt.c"
+  SYMBOL    "kBubasRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
 
 # ---- passes (AST/BIR) ----
 add_library(bucle_passes STATIC
@@ -675,15 +728,16 @@ endif()
 # ---- BUCHAR provider adapter — generated cmake fragment ----
 include("${BUCLE_LANG_DIR}/buchar/cmake/buchar_init.cmake" OPTIONAL)
 
-# BUCHAR/5-8b: buchar_runtime.cpp includes the embedded linalg bitcode header.
-# Wired here rather than in buchar_init.cmake, which is generated from
+# BUCLE/RUNTIME-2: each language's runtime registration file includes the
+# embedded bitcode header of the fragment it registers.
+# Wired here rather than in <lang>_init.cmake, which is generated from
 # manifest.json and would lose a hand edit on the next regeneration; the
 # manifest describes source ownership and has no slot for a build-time
 # include directory or a custom-target dependency.
 if(TARGET bucle_lang_buchar_provider_adapter)
   target_include_directories(bucle_lang_buchar_provider_adapter PRIVATE
-    "${CMAKE_CURRENT_BINARY_DIR}/buchar")
-  add_dependencies(bucle_lang_buchar_provider_adapter buchar_linalg_rt_bc)
+    "${_BUCLE_FRAGMENT_DIR}")
+  add_dependencies(bucle_lang_buchar_provider_adapter bucle_fragment_buchar_linalg_rt)
 endif()
 
 # ---- BUCHAR formatter (OBJECT library so static init always links) ----
@@ -729,6 +783,14 @@ endif()
 
 # ---- BUBAS provider adapter — generated cmake fragment ----
 include("${BUCLE_LANG_DIR}/bubas/cmake/bubas_init.cmake" OPTIONAL)
+
+# BUCLE/RUNTIME-2: bubas_runtime.cpp includes the bubas_rt fragment's embedded
+# bitcode header. Wired here for the reason stated at the BUCHAR site above.
+if(TARGET bucle_lang_bubas_provider_adapter)
+  target_include_directories(bucle_lang_bubas_provider_adapter PRIVATE
+    "${_BUCLE_FRAGMENT_DIR}")
+  add_dependencies(bucle_lang_bubas_provider_adapter bucle_fragment_bubas_rt)
+endif()
 
 # ---- BUBAS formatter (OBJECT library so static init always links) ----
 set(_BUBAS_FMT_DIR "${BUCLE_LANG_DIR}/bubas/fmt")
