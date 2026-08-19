@@ -1,0 +1,6 @@
+module store;
+
+def make_greeting() -> string:
+    var s: string = "hello" + " " + "module";
+    return s;
+::

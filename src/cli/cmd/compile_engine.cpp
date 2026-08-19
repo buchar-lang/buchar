@@ -46,6 +46,7 @@
 #include <bucle/compiler/sem/printer.hpp>
 #include <bucle/compiler/dyn-lower/execution.hpp>
 #include <bucle/compiler/backend/runtime/llvm_runtime.hpp>
+#include <bucle/compiler/backend/runtime/runtime_module.hpp>
 
 #include <bucle/compiler/backend/llvm/pipeline.hpp>                
 
@@ -232,6 +233,61 @@ static inline bucle::llvmutil::OptLevel toLlOpt(bucle::cli::cmd::OptLevel o) {
 }
 
 // -------------------------------------------------------------------------------
+// BUCLE/RUNTIME-1 (DG-RT-A): materialize the program's runtime exactly once and
+// hand it to the program - as `program_runtime.obj` on the link line, or as one
+// more module in the JIT domain. Shared by the hardcoded and dynamic EXE paths.
+// Returns a run_compile status code.
+// -------------------------------------------------------------------------------
+static int finalize_program_runtime(
+    const CompileOptions& opt,
+    const ::bucle::runtime::ProgramRuntimeRequirements& requirements,
+    std::vector<std::string>& objPaths,
+    CompiledProgram* inMemoryProgram)
+{
+  if (requirements.empty()) return 0;
+
+  auto context = std::make_unique<llvm::LLVMContext>();
+  auto module  = ::bucle::runtime::buildProgramRuntimeModule(
+      *context, requirements, bucle::llvmutil::hostDataLayoutString());
+  if (!module) return 9;
+
+  // The runtime holds nearly every malloc/free the program performs, so the
+  // diagnostic regime has to reach it here rather than only in the user modules.
+  // The wrappers and their counters are LinkOnceODR, so a user module that also
+  // installs them folds with this one instead of colliding; the exit report is
+  // emitted only where `main` is, which is never this module.
+  if (opt.heaptrc || opt.heaptrc_trace)
+    ::bucle::runtime::installHeapTracking(
+        *module, opt.heaptrc_trace ? ::bucle::runtime::HeapTrackMode::Trace
+                                   : ::bucle::runtime::HeapTrackMode::Balance);
+
+  // A program that calls no runtime function at all needs no runtime object.
+  if (!::bucle::runtime::runtimeModuleHasDefinitions(*module)) return 0;
+
+  if (inMemoryProgram) {
+    if (opt.verify_llvm && llvm::verifyModule(*module, &llvm::errs())) {
+      llvm::errs() << "IR verification failed for the program runtime module.\n";
+      return 9;
+    }
+    inMemoryProgram->modules.push_back(
+        bucle::llvmutil::InMemoryModule(std::move(context), std::move(module)));
+    return 0;
+  }
+
+  bucle::llvmutil::EmitOptions eo;
+  eo.kind      = bucle::llvmutil::EmitKind::OBJ;
+  eo.opt       = toLlOpt(opt.opt);
+  eo.outDir    = opt.output_dir;
+  eo.baseInput = "program_runtime";
+  eo.verify    = opt.verify_llvm;
+  if (!bucle::llvmutil::optimizeAndEmit(*context, *module, eo)) return 9;
+
+  objPaths.push_back(bucle::cli::fsutil::deriveOutputPath(
+      "program_runtime", opt.output_dir, ".obj"));
+  return 0;
+}
+
+// -------------------------------------------------------------------------------
 // Unified pipeline for both dynamic & hardcoded paths.
 // Returns 0 on success; non-zero on failure (mirrors your existing codes).
 // -------------------------------------------------------------------------------
@@ -242,7 +298,9 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
                                const std::filesystem::path&   semanticContractPath = {},
                                const std::filesystem::path&   loweringContractPath = {},
                                std::vector<std::string>*      outUnitFilePaths = nullptr,
-                               bucle::llvmutil::InMemoryModule* outModule = nullptr)
+                               bucle::llvmutil::InMemoryModule* outModule = nullptr,
+                               ::bucle::runtime::ProgramRuntimeRequirements*
+                                   programRuntime = nullptr)
 {
   // 1) AST passes
   ::bucle::sem::SemanticExecutionOptions semOpt;
@@ -426,7 +484,25 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
     llmod = std::move(out->mod);
   }
 
-  ::bucle::runtime::materializeBuiltinRuntime(*llmod);
+  // BUCLE/RUNTIME-1: who owns the runtime bodies depends on what is being built.
+  //
+  //   Program build (--emit exe, `bucle run`, in-memory): every module of the
+  //     program - main and each used unit - carries runtime declarations only,
+  //     and the collected union is materialized once into the program's single
+  //     runtime module. Retires P5: a unit no longer holds a private copy of
+  //     anything, so there is nothing left to demote to InternalLinkage.
+  //
+  //   Standalone emission of a non-unit file: no link step follows, so the
+  //     module materializes its own runtime and stays independently linkable.
+  //     This is also the artifact the runtime ABI audit harvests.
+  //
+  //   Standalone emission of a unit file: a unit is never a program. It is
+  //     always linked against a module that owns the runtime, so it never
+  //     materializes one.
+  if (programRuntime)
+    programRuntime->collectFrom(*llmod);
+  else if (!birMod.isUnit)
+    ::bucle::runtime::materializeBuiltinRuntime(*llmod);
 
   // HEAPTRC diagnostic regime: redirect CRT allocators to tracking wrappers and
   // emit the exit report. Off by default, so release builds are unaffected. Runs
@@ -438,20 +514,6 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
     ::bucle::runtime::installHeapTracking(
         *llmod, opt.heaptrc_trace ? ::bucle::runtime::HeapTrackMode::Trace
                                   : ::bucle::runtime::HeapTrackMode::Balance);
-
-  // For unit modules, demote externally-defined runtime functions (not in
-  // exportedFunctions) to InternalLinkage so multiple units can be linked
-  // together without duplicate-symbol errors. BIR functions are already handled
-  // by the isUnit check in bir_to_llvm.cpp step 1; this covers the runtime
-  // functions added by materializeBuiltinRuntime which bypass that check.
-  if (birMod.isUnit) {
-    for (auto& F : *llmod) {
-      if (F.isDeclaration()) continue;
-      if (F.getLinkage() != llvm::GlobalValue::ExternalLinkage) continue;
-      if (birMod.exportedFunctions.count(F.getName().str())) continue;
-      F.setLinkage(llvm::GlobalValue::InternalLinkage);
-    }
-  }
 
   if (outModule) {
     if (opt.verify_llvm && llvm::verifyModule(*llmod, &llvm::errs())) {
@@ -554,6 +616,7 @@ static int run_compile_impl(const CompileOptions& opt,
 
       std::vector<std::string> allObjPaths;
       bool anyFailed = false;
+      ::bucle::runtime::ProgramRuntimeRequirements programRuntime;
 
       auto parseAndCompile = [&](const std::string& path,
                                  std::vector<std::string>* outUnitPaths) -> bool {
@@ -574,7 +637,7 @@ static int run_compile_impl(const CompileOptions& opt,
         bucle::llvmutil::InMemoryModule module;
         const int status = run_pipeline_on_ast(
             *root, *opt.language, objOpt, path, {}, {}, outUnitPaths,
-            inMemoryProgram ? &module : nullptr);
+            inMemoryProgram ? &module : nullptr, &programRuntime);
         if (status != 0) return false;
         if (inMemoryProgram)
           inMemoryProgram->modules.push_back(std::move(module));
@@ -594,9 +657,17 @@ static int run_compile_impl(const CompileOptions& opt,
         }
       }
 
-      if (inMemoryProgram)
-        return anyFailed || inMemoryProgram->modules.empty() ? (anyFailed ? 4 : 1) : 0;
+      if (inMemoryProgram) {
+        if (anyFailed || inMemoryProgram->modules.empty())
+          return anyFailed ? 4 : 1;
+        return finalize_program_runtime(opt, programRuntime, allObjPaths,
+                                        inMemoryProgram);
+      }
       if (anyFailed || allObjPaths.empty()) return anyFailed ? 4 : 1;
+
+      if (const int rt = finalize_program_runtime(opt, programRuntime,
+                                                  allObjPaths, nullptr))
+        return rt;
 
       const std::string exePath =
           bucle::cli::fsutil::deriveOutputPath(opt.files[0], opt.output_dir, ".exe");
@@ -768,6 +839,7 @@ static int run_compile_impl(const CompileOptions& opt,
     objOpt.emit = EmitKind::OBJ;
     std::vector<std::string> allObjPaths;
     bool anyFailed = false;
+    ::bucle::runtime::ProgramRuntimeRequirements programRuntime;
 
     auto parseAndCompileDyn = [&](const std::string& path,
                                    std::vector<std::string>* outUnitPaths) -> bool {
@@ -788,7 +860,7 @@ static int run_compile_impl(const CompileOptions& opt,
       const int status = run_pipeline_on_ast(
           *root, langKey, objOpt, path, semanticContractPath,
           loweringContractPath, outUnitPaths,
-          inMemoryProgram ? &module : nullptr);
+          inMemoryProgram ? &module : nullptr, &programRuntime);
       if (status != 0) return false;
       if (inMemoryProgram)
         inMemoryProgram->modules.push_back(std::move(module));
@@ -821,7 +893,8 @@ static int run_compile_impl(const CompileOptions& opt,
         bucle::llvmutil::InMemoryModule module;
         if (run_pipeline_on_ast(*unitRoot, langKey, hcOpt, unitPath, {}, {},
                                 nullptr,
-                                inMemoryProgram ? &module : nullptr) != 0) {
+                                inMemoryProgram ? &module : nullptr,
+                                &programRuntime) != 0) {
           anyFailed = true; continue;
         }
         if (inMemoryProgram)
@@ -831,9 +904,18 @@ static int run_compile_impl(const CompileOptions& opt,
       }
     }
 
-    if (inMemoryProgram)
-      return anyFailed || inMemoryProgram->modules.empty() ? (anyFailed ? 4 : 1) : 0;
+    if (inMemoryProgram) {
+      if (anyFailed || inMemoryProgram->modules.empty())
+        return anyFailed ? 4 : 1;
+      return finalize_program_runtime(opt, programRuntime, allObjPaths,
+                                      inMemoryProgram);
+    }
     if (anyFailed || allObjPaths.empty()) return anyFailed ? 4 : 1;
+
+    if (const int rt = finalize_program_runtime(opt, programRuntime,
+                                                allObjPaths, nullptr))
+      return rt;
+
     const std::string exePath =
         bucle::cli::fsutil::deriveOutputPath(opt.files[0], opt.output_dir, ".exe");
     return link_program(allObjPaths, exePath, opt);

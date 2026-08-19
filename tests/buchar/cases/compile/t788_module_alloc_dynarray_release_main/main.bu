@@ -1,0 +1,7 @@
+# BUCLE/RUNTIME-1: a dynarray is allocated in the module and released in the
+# main program.
+import store;
+
+var b: dynarray[int, 3] = make_buffer();
+print(b[0]);              # 7
+print(b[2]);              # 9

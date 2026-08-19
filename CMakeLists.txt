@@ -394,6 +394,7 @@ add_library(bucle::sem ALIAS bucle_sem)
 add_library(bucle_runtime STATIC
   ${BUCLE_SRC_DIR}/compiler/backend/runtime/fixed_string_runtime.cpp
   ${BUCLE_SRC_DIR}/compiler/backend/runtime/llvm_runtime.cpp
+  ${BUCLE_SRC_DIR}/compiler/backend/runtime/runtime_module.cpp
 )
 target_include_directories(bucle_runtime PUBLIC ${BUCLE_INCLUDE_DIR} ${LLVM_INCLUDE_DIRS})
 target_link_libraries(bucle_runtime PUBLIC ${llvm_libs_bucle})

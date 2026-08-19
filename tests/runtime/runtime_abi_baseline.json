@@ -1,0 +1,1180 @@
+{
+ "note": "Baseline runtime ABI emitted by the compile corpus at -O 0. Regenerate with harvest_runtime_abi.py --write-baseline; a diff here is a change to the runtime ABI.",
+ "symbols": [
+  {
+   "owner": "bubas",
+   "name": "bubas_chr",
+   "sig": "ptr(double)"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_code",
+   "sig": "double(ptr)"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_error",
+   "sig": "void(i64)"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_fn_avg",
+   "sig": "double(double, double)"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_fn_cube",
+   "sig": "double()"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_fn_sq",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_input_number",
+   "sig": "double()"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_pow",
+   "sig": "double(double, double)"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_print_newline",
+   "sig": "void()"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_print_number",
+   "sig": "void(double)"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_print_string",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_print_tab",
+   "sig": "void()"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_read_string",
+   "sig": "ptr()"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_rnd",
+   "sig": "double()"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_rng_init",
+   "sig": "void()"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_str_fn",
+   "sig": "ptr(double)"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_string_alloc",
+   "sig": "ptr(i64)"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_string_arc_destructor",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_string_concat",
+   "sig": "ptr(ptr, ptr)"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_string_from_cstr",
+   "sig": "ptr(ptr, i64)"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_strings_init",
+   "sig": "void()"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_val",
+   "sig": "double(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_arc_elem_copyin",
+   "sig": "void(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_arc_elem_release",
+   "sig": "void(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_arc_elem_retain",
+   "sig": "void(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_arc_elems_copyin_n",
+   "sig": "void(ptr, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_arc_elems_release_n",
+   "sig": "void(ptr, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_cast_f64_to_str",
+   "sig": "ptr(double)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_cast_i64_to_str",
+   "sig": "ptr(i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_cast_to_f64",
+   "sig": "double(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_cast_to_i64",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_collection_convert_length_error",
+   "sig": "void(i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_complex_div",
+   "sig": "void(double, double, double, double, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_complex_pow_int",
+   "sig": "void(double, double, i64, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_addr1",
+   "sig": "ptr(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_addr2",
+   "sig": "ptr(ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_addr3",
+   "sig": "ptr(ptr, i64, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_arc_destructor",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_clone",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_commit",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_dimension",
+   "sig": "i64(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_dimension_or",
+   "sig": "i64(ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_flat_addr",
+   "sig": "ptr(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_init",
+   "sig": "void()"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_len",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_mark_dynarray",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_mark_list",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_mark_set",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_mark_string",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_mark_witness",
+   "sig": "void(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_new",
+   "sig": "ptr(i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_oob",
+   "sig": "void(i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_resize_nd",
+   "sig": "void(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_set_extent",
+   "sig": "void(ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_elem_witness_dynarray",
+   "sig": "void(i64, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_elem_witness_list",
+   "sig": "void(i64, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_elem_witness_set",
+   "sig": "void(i64, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_elem_witness_string",
+   "sig": "void(i64, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_fixed_string_capacity_error",
+   "sig": "void(i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_fixed_string_copy",
+   "sig": "void(ptr, i64, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_fixed_string_from_arc",
+   "sig": "void(ptr, i64, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_fixed_string_init_literal",
+   "sig": "void(ptr, i64, ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_fixed_string_ref_delete",
+   "sig": "void(ptr, ptr, i64, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_fixed_string_ref_insert",
+   "sig": "void(ptr, ptr, i64, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_fixed_string_ref_length_address",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_fixed_string_to_arc",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_fixed_string_view_data",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_fixed_string_view_length",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_format_quantity",
+   "sig": "ptr(double, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_hash_bytes",
+   "sig": "i64(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_input",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_axpby_f64",
+   "sig": "void(ptr, ptr, ptr, double, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_axpby_i64",
+   "sig": "void(ptr, ptr, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_axpy_f64",
+   "sig": "void(ptr, ptr, double, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_axpy_i64",
+   "sig": "void(ptr, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_dot_f64",
+   "sig": "double(ptr, ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_dot_i64",
+   "sig": "i64(ptr, ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_hadamard_f64",
+   "sig": "void(ptr, ptr, ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_hadamard_i64",
+   "sig": "void(ptr, ptr, ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_matmul_f64",
+   "sig": "void(ptr, ptr, ptr, i64, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_matmul_i64",
+   "sig": "void(ptr, ptr, ptr, i64, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_matvec_f64",
+   "sig": "void(ptr, ptr, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_matvec_i64",
+   "sig": "void(ptr, ptr, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_norm_f64",
+   "sig": "double(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_norm_i64",
+   "sig": "double(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_outer_f64",
+   "sig": "void(ptr, ptr, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_outer_i64",
+   "sig": "void(ptr, ptr, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_scale_f64",
+   "sig": "void(ptr, ptr, double, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_scale_i64",
+   "sig": "void(ptr, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_spadd_f64",
+   "sig": "i32(ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, double, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_spmm_f64",
+   "sig": "i32(ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_spmv_f64",
+   "sig": "void(ptr, ptr, ptr, ptr, ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_spmv_i64",
+   "sig": "void(ptr, ptr, ptr, ptr, ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_spscale_f64",
+   "sig": "void(ptr, ptr, double, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_transpose_f64",
+   "sig": "void(ptr, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_transpose_i64",
+   "sig": "void(ptr, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_addr",
+   "sig": "ptr(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_append",
+   "sig": "void(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_arc_destructor",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_capacity",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_clear",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_clone",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_eq_with",
+   "sig": "i64(ptr, ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_extend",
+   "sig": "void(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_hash_with",
+   "sig": "i64(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_init",
+   "sig": "void()"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_insert",
+   "sig": "void(ptr, i64, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_len",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_mark_dynarray",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_mark_list",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_mark_set",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_mark_string",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_mark_witness",
+   "sig": "void(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_new",
+   "sig": "ptr(i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_oob",
+   "sig": "void(i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_pop_at",
+   "sig": "void(ptr, i64, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_pop_last",
+   "sig": "void(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_remove",
+   "sig": "void(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_remove_str",
+   "sig": "void(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_reserve",
+   "sig": "void(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_reverse",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_narrow_cast_range_error",
+   "sig": "void(i64, i64, i64, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_print_bool_noeol",
+   "sig": "void(i1)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_print_complex_noeol",
+   "sig": "void(double, double)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_print_f64_noeol",
+   "sig": "void(double)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_print_fixed_string_noeol",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_print_i64_noeol",
+   "sig": "void(i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_print_quantity_noeol",
+   "sig": "void(double, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_print_sep",
+   "sig": "void()"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_print_string_noeol",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_round_to_i64",
+   "sig": "i64(double)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_set_add",
+   "sig": "i64(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_set_arc_destructor",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_set_capacity",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_set_clear",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_set_clone",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_set_contains",
+   "sig": "i64(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_set_init",
+   "sig": "void()"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_set_len",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_set_mark_list",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_set_mark_string",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_set_new",
+   "sig": "ptr(i64, ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_set_rehash",
+   "sig": "void(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_set_remove",
+   "sig": "i64(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_set_slot_key",
+   "sig": "ptr(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_set_slot_state",
+   "sig": "i64(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparse_absent_error",
+   "sig": "void(i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparse_coord_error",
+   "sig": "void()"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparse_index_error",
+   "sig": "void(i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsearray_add",
+   "sig": "void(ptr, ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsearray_arc_destructor",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsearray_clear",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsearray_extent",
+   "sig": "i64(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsearray_init",
+   "sig": "void()"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsearray_new",
+   "sig": "ptr(i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsearray_nnz",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsearray_set_extent",
+   "sig": "void(ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsematrix_adopt",
+   "sig": "ptr(ptr, ptr, ptr, i64, i64, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsematrix_arc_destructor",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsematrix_clone",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsematrix_entry_at",
+   "sig": "i64(ptr, i64, ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsematrix_extent",
+   "sig": "i64(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsematrix_finalize",
+   "sig": "ptr(ptr, i64, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsematrix_find",
+   "sig": "i64(ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsematrix_get",
+   "sig": "void(ptr, i64, i64, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsematrix_init",
+   "sig": "void()"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsematrix_new",
+   "sig": "ptr(i64, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsematrix_nnz",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsematrix_update",
+   "sig": "void(ptr, i64, i64, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_string_alloc",
+   "sig": "ptr(i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_string_arc_destructor",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_string_byte_at",
+   "sig": "i64(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_string_eq",
+   "sig": "i64(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_string_from_literal",
+   "sig": "ptr(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_string_hash",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_string_length",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_string_ref_capacity",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_string_ref_delete",
+   "sig": "void(ptr, ptr, i64, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_string_ref_insert",
+   "sig": "void(ptr, ptr, i64, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_string_ref_length_address",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_string_reserve",
+   "sig": "ptr(ptr, i64, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_string_view_concat",
+   "sig": "ptr(ptr, i64, ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_string_view_copy",
+   "sig": "ptr(ptr, i64, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_string_view_data",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_string_view_equal",
+   "sig": "i64(ptr, i64, ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_string_view_length",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_string_view_pos",
+   "sig": "i64(ptr, i64, ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_strings_init",
+   "sig": "void()"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_arc_alloc",
+   "sig": "ptr(i32)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_arc_register_type",
+   "sig": "i32(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_arc_release",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_arc_retain",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "read_f64",
+   "sig": "double()"
+  },
+  {
+   "owner": "bucle",
+   "name": "read_i64",
+   "sig": "i64()"
+  },
+  {
+   "owner": "bucle",
+   "name": "read_line",
+   "sig": "ptr()"
+  },
+  {
+   "owner": "bucle",
+   "name": "write_bool",
+   "sig": "void(i1)"
+  },
+  {
+   "owner": "bucle",
+   "name": "write_char_i64",
+   "sig": "void(i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "write_cstr",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "write_f64",
+   "sig": "void(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "write_fixed_cstr",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "write_i64",
+   "sig": "void(i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "write_newline",
+   "sig": "void()"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_abs_f64",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_abs_i64",
+   "sig": "i64(i64)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_fixed_string_capacity_error",
+   "sig": "void(i64, i64)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_fixed_string_copy",
+   "sig": "void(ptr, i64, ptr)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_fixed_string_from_arc",
+   "sig": "void(ptr, i64, ptr)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_fixed_string_init_literal",
+   "sig": "void(ptr, i64, ptr, i64)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_fixed_string_ref_delete",
+   "sig": "void(ptr, ptr, i64, i64, i64)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_fixed_string_ref_insert",
+   "sig": "void(ptr, ptr, i64, ptr, i64, i64)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_fixed_string_ref_length_address",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_fixed_string_to_arc",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_fixed_string_view_data",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_fixed_string_view_length",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_ord_bool",
+   "sig": "i64(i1)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_round",
+   "sig": "i64(double)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_set_fill_range",
+   "sig": "void(ptr, i64, i64, i64)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_sqrt",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_string_alloc",
+   "sig": "ptr(i64)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_string_arc_destructor",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_string_concat",
+   "sig": "ptr(ptr, ptr)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_string_copy",
+   "sig": "ptr(ptr, i64, i64)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_string_delete",
+   "sig": "void(ptr, i64, i64)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_string_from_literal",
+   "sig": "ptr(ptr, i64)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_string_insert",
+   "sig": "void(ptr, ptr, i64)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_string_length",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_string_pos",
+   "sig": "i64(ptr, ptr)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_string_view_concat",
+   "sig": "ptr(ptr, i64, ptr, i64)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_string_view_copy",
+   "sig": "ptr(ptr, i64, i64, i64)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_string_view_data",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_string_view_equal",
+   "sig": "i64(ptr, i64, ptr, i64)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_string_view_length",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_string_view_pos",
+   "sig": "i64(ptr, i64, ptr, i64)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_strings_init",
+   "sig": "void()"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_trunc",
+   "sig": "i64(double)"
+  }
+ ]
+}

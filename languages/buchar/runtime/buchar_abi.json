@@ -4053,7 +4053,7 @@
     "BUCHAR holds no runtime state beyond the six ARC type-id caches, which are",
     "already shared correctly across modules, and the fixed 4096-byte input",
     "buffer inside buchar_input.",
-    "That buffer is the one piece of BUCHAR runtime state that RUNTIME-1 makes",
+    "That buffer is the one piece of BUCHAR runtime state that RUNTIME-1 made",
     "per-program rather than per-module."
   ],
   "auditNotes": [
@@ -4067,6 +4067,7 @@
     "print-with-newline variants and buchar_string_concat, each superseded by a",
     "_noeol or view-based path that the lowering prefers.",
     "buchar_string_arc_destructor and buchar_narrow_cast_range_error are each",
-    "defined in 516 of 632 harvested modules - the duplication RUNTIME-1 removes."
+    "defined in 516 of 632 harvested modules in the standalone per-file harvest -",
+    "the duplication RUNTIME-1 removed from the program link."
   ]
 }

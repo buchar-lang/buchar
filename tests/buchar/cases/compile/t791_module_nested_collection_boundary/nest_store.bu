@@ -1,0 +1,8 @@
+module nest_store;
+
+def make_rows() -> list[list[string]]:
+    var first: list[string] = list[string]("a", "b");
+    var second: list[string] = list[string]("c");
+    var rows: list[list[string]] = list[list[string]](first, second);
+    return rows;
+::

@@ -1,0 +1,8 @@
+# BUCLE/RUNTIME-1: the t792 permutation. The program constructs the ARC types in
+# a different order, so they take different registry ids, and the observable
+# behaviour is identical.
+import store;
+
+print(third().len);       # 1
+print(second().len);      # 2
+print(first());           # one

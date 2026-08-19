@@ -1,0 +1,10 @@
+# BUCLE/RUNTIME-1, the reverse direction: the main program allocates the ARC
+# values and the module's `own` parameters take ownership and release them. With
+# one runtime module the releasing code is the same code that allocated, rather
+# than a private per-module copy of it.
+import store;
+
+var l: list[int] = list[int](1, 2, 3);
+print(consume(l));        # 4
+var s: string = "abcd" + "ef";
+print(consume_string(s)); # 6
