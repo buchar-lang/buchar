@@ -31,7 +31,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `RUNTIME-6` | 2026-08-20 | pending | BUCHAR collections |
+| `RUNTIME-6` | 2026-08-20 | `274de894` | migrate BUCHAR collections to C runtime fragments - Converted 89 BUCHAR collection-runt… |
 | `RUNTIME-5` | 2026-08-20 | `ffef4b24` | migrate BUCHAR scalar, string, and complex runtime to C fragments - Converted 42 BUCHAR… |
 | `RUNTIME-4` | 2026-08-20 | `423d6554` | move shared string substrate into BUCLE - Centralized the shared string layouts in BUCL… |
 | `RUNTIME-3B` | 2026-08-20 | `2f02d021` | complete BUBAS runtime conversion to C fragments - Converted all 21 BUBAS runtime symbo… |

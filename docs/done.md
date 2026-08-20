@@ -2,7 +2,7 @@
 
 ## BUCLE/RUNTIME-6 - BUCHAR collections
 
-**Commit:** pending (2026-08-20)
+**Commit:** `274de894` (2026-08-20)
 
 Eighth slice of the BUCLE/RUNTIME campaign, and the one that empties the file
 the campaign was argued from. `buchar_runtime.cpp` fell from 3979 lines to 401;
