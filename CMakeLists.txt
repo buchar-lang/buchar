@@ -451,14 +451,17 @@ set(_BUCLE_FRAGMENT_PLATFORM_DIR
 #                         instead of a libm call; no fragment reads errno.
 #   -fno-builtin-printf   the emitted CRT surface must be exactly what
 #   -fno-builtin-pow      bucle_rt_platform.h declares. Without them clang
-#                         rewrites printf into putchar and pow into the
-#                         llvm.pow intrinsic, so the surface stops being
-#                         readable from the bitcode and stops matching what
-#                         jit.cpp resolves by hand. One exclusion per declared
-#                         entry point clang would otherwise rewrite into a
-#                         different symbol; -fno-builtin wholesale is not used
-#                         because it also stops memset being recognized and
-#                         measurably pessimizes the numerical kernels.
+#   -fno-builtin-round    rewrites printf into putchar, pow into the llvm.pow
+#                         intrinsic and round into llvm.round, so the surface
+#                         stops being readable from the bitcode and stops
+#                         matching what jit.cpp resolves by hand. One exclusion
+#                         per declared entry point clang would otherwise rewrite
+#                         into a different symbol, each one measured on the
+#                         emitted bitcode rather than assumed - memcmp and
+#                         strstr need none on this target. -fno-builtin
+#                         wholesale is not used because it also stops memset
+#                         being recognized and measurably pessimizes the
+#                         numerical kernels.
 
 function(bucle_add_runtime_fragment NAME)
   cmake_parse_arguments(_FRAG "" "SOURCE;SYMBOL;NAMESPACE" "" ${ARGN})
@@ -474,12 +477,14 @@ function(bucle_add_runtime_fragment NAME)
     OUTPUT  "${_bc}"
     COMMAND ${CMAKE_COMMAND} -E make_directory "${_BUCLE_FRAGMENT_DIR}"
     COMMAND "${_BUCLE_CLANG}"
-            -std=c17 -O2 -fno-math-errno -fno-builtin-printf -fno-builtin-pow
+            -std=c17 -O2 -fno-math-errno
+            -fno-builtin-printf -fno-builtin-pow -fno-builtin-round
             -I "${_BUCLE_FRAGMENT_PLATFORM_DIR}"
             -I "${_RUNTIME_ABI_DIR}"
             -emit-llvm -c "${_FRAG_SOURCE}" -o "${_bc}"
     DEPENDS "${_FRAG_SOURCE}"
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_platform.h"
+            "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_arc.h"
             "${_RUNTIME_ABI_STAMP}"
     COMMENT "Compiling runtime fragment ${NAME} -> bitcode"
     VERBATIM
@@ -508,6 +513,26 @@ bucle_add_runtime_fragment(buchar_linalg_rt
 bucle_add_runtime_fragment(bubas_rt
   SOURCE    "${CMAKE_SOURCE_DIR}/languages/bubas/runtime/bubas_rt.c"
   SYMBOL    "kBubasRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+# BUCLE/RUNTIME-3A - the PASCALLI pilot, three fragments for three ABI clusters
+# (DG-RT-B). The string closure is indivisible: alloc reaches strings_init,
+# which publishes the descriptor that names arc_destructor. The scalar builtins
+# and the set bitset share nothing with it or with each other, so a program that
+# uses sets and no strings links one small fragment.
+bucle_add_runtime_fragment(pascalli_string_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/pascalli/runtime/pascalli_string_rt.c"
+  SYMBOL    "kPascalliStringRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+bucle_add_runtime_fragment(pascalli_math_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/pascalli/runtime/pascalli_math_rt.c"
+  SYMBOL    "kPascalliMathRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+bucle_add_runtime_fragment(pascalli_set_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/pascalli/runtime/pascalli_set_rt.c"
+  SYMBOL    "kPascalliSetRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
 # ---- passes (AST/BIR) ----
@@ -761,6 +786,19 @@ endif()
 
 # ---- Pascalli provider adapter — generated cmake fragment ----
 include("${BUCLE_LANG_DIR}/pascalli/cmake/pascalli_init.cmake" OPTIONAL)
+
+# BUCLE/RUNTIME-3A: pascalli_runtime.cpp includes the three PASCALLI fragments'
+# embedded bitcode headers. Wired here for the reason stated at the BUCHAR site
+# above - pascalli_init.cmake is generated from manifest.json, so a hand edit
+# there would be lost to the next regeneration.
+if(TARGET bucle_lang_pascalli_provider_adapter)
+  target_include_directories(bucle_lang_pascalli_provider_adapter PRIVATE
+    "${_BUCLE_FRAGMENT_DIR}")
+  add_dependencies(bucle_lang_pascalli_provider_adapter
+    bucle_fragment_pascalli_string_rt
+    bucle_fragment_pascalli_math_rt
+    bucle_fragment_pascalli_set_rt)
+endif()
 
 # ---- Pascalli formatter (OBJECT library so static init always links) ----
 set(_PASCALLI_FMT_DIR "${BUCLE_LANG_DIR}/pascalli/fmt")

@@ -681,9 +681,8 @@
         }
       ],
       "state": "none",
-      "provenance": "source",
-      "coverage": "untested",
-      "doc": "Address of an ARC string length field, for in-place mutation. Mapped from the ArcLengthAddress builtin in the PASCALLI lowering table, but emitted by no case in the corpus; only the fixed-string variant appears."
+      "provenance": "ir",
+      "doc": "Address of an ARC string length field, for in-place mutation. Mapped from the ArcLengthAddress builtin in the PASCALLI lowering table; no case calls it, and it reaches emitted IR only as part of the string fragment's cluster."
     },
     {
       "name": "string_ref_capacity",
@@ -697,9 +696,8 @@
         }
       ],
       "state": "none",
-      "provenance": "source",
-      "coverage": "untested",
-      "doc": "Capacity field of an ARC string. Mapped from the ArcCapacity builtin in the PASCALLI lowering table, but emitted by no case in the corpus."
+      "provenance": "ir",
+      "doc": "Capacity field of an ARC string. Mapped from the ArcCapacity builtin in the PASCALLI lowering table; no case calls it, and it reaches emitted IR only as part of the string fragment's cluster."
     },
     {
       "name": "string_eq",
@@ -717,9 +715,8 @@
         }
       ],
       "state": "none",
-      "provenance": "source",
-      "coverage": "untested",
-      "doc": "Content equality of two ARC strings; returns 1 or 0. Named by impl_emit_binary_op for string comparison, but the corpus only ever emits pascal_string_view_equal, so this path is unexercised."
+      "provenance": "ir",
+      "doc": "Content equality of two ARC strings; returns 1 or 0. Named by impl_emit_binary_op for string comparison, but the corpus only ever calls pascal_string_view_equal, so this path is unexercised even though the cluster emits it."
     },
     {
       "name": "string_free",
@@ -733,9 +730,8 @@
         }
       ],
       "state": "none",
-      "provenance": "source",
-      "coverage": "untested",
-      "doc": "Release one ARC string reference. Emitted by no case in the corpus."
+      "provenance": "ir",
+      "doc": "Release one ARC string reference. No case calls it; it reaches emitted IR as part of the string fragment's cluster."
     },
     {
       "name": "string_copy_heap",
@@ -749,9 +745,24 @@
         }
       ],
       "state": "none",
-      "provenance": "source",
-      "coverage": "untested",
-      "doc": "ARC retain: caller and assignee share one PascalString. Emitted by no case in the corpus."
+      "provenance": "ir",
+      "doc": "ARC retain: caller and assignee share one PascalString. No case calls it; it reaches emitted IR as part of the string fragment's cluster."
+    },
+    {
+      "name": "write_cstr",
+      "legacyName": "write_cstr",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "s",
+          "type": "handle:PascalString"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "naming": "unprefixed",
+      "doc": "Write a PascalString payload to standard output. The one unprefixed name PASCALLI owns; see auditNotes."
     }
   ],
   "globals": [
@@ -759,10 +770,10 @@
       "name": "string_type_id",
       "legacyName": "kPascalStringTypeId",
       "type": "u32",
-      "linkage": "linkonce_odr+comdat",
+      "linkage": "internal",
       "state": "arc-typeid",
       "provenance": "source",
-      "doc": "Cached ARC type id, shared across modules by makeSharedTypeIdCache so every unit agrees on one id. This is the pattern BUBAS diverges from."
+      "doc": "Cached ARC type id, filled on first use by pascal_strings_init. Internal, and correct as internal since RUNTIME-1: a program has exactly one runtime module, so there is one definition of this cache and one registry slot for the type. RUNTIME-0 described it as linkonce_odr+comdat, matching BUCHAR's makeSharedTypeIdCache; the PASCALLI source has always emitted it internal, and RUNTIME-3A corrected the description rather than the linkage because per-module folding answers a per-module problem that no longer exists."
     },
     {
       "name": "string_desc",
@@ -783,8 +794,24 @@
   "auditNotes": [
     "PASCALLI is the only language whose harness observes sem, BIR, LLVM and",
     "stdout, so a conversion regression surfaces loudly rather than silently.",
-    "Five symbols are reachable from the lowering but emitted by no case in the",
-    "corpus, and are marked coverage untested: string_ref_capacity, string_eq,",
-    "string_free, string_copy_heap and string_ref_length_address."
+    "RUNTIME-0 marked five symbols coverage untested - string_ref_capacity,",
+    "string_eq, string_free, string_copy_heap and string_ref_length_address - as",
+    "reachable from the lowering but emitted by no case. RUNTIME-3A made all five",
+    "provenance ir: they belong to the string fragment's ABI cluster, so linking",
+    "that cluster for any one string function brings the whole closure into the",
+    "module, where at -O 0 nothing removes it. They are internalized and the",
+    "optimizer drops them at -O 2; the gain is that their signatures are now",
+    "checked against emitted IR instead of read off the source.",
+    "write_cstr carries no owner prefix and lived in bucle_abi.json until",
+    "RUNTIME-3A. PASCALLI is its only emitter and its only definer, and it does",
+    "not take the NUL-terminated string its name suggests - it takes a",
+    "PascalString handle. The name is frozen until the bucle_rt_v1_ rename, so",
+    "harvest_runtime_abi.py carries it explicitly as PASCALLI-owned; the prefix",
+    "table alone would still read it as BUCLE.",
+    "Twenty-five of these symbols are now defined by the three RUNTIME-3A",
+    "fragments rather than by IRBuilder. The fixed-string entries are not:",
+    "pascal_fixed_string_* and pascal_string_view_* come from the core,",
+    "name-parameterized fixed-string runtime shared with BUCHAR, which RUNTIME-4",
+    "and RUNTIME-5 own."
   ]
 }

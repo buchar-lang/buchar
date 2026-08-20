@@ -80,12 +80,6 @@
       "state": "crt", "provenance": "ir", "naming": "unprefixed",
       "doc": "Write one character from its ordinal code." },
 
-    { "name": "write_cstr", "legacyName": "write_cstr",
-      "visibility": "abi", "returns": "void",
-      "params": [{ "name": "s", "type": "cstr" }],
-      "state": "crt", "provenance": "ir", "naming": "unprefixed",
-      "doc": "Write a NUL-terminated string." },
-
     { "name": "write_fixed_cstr", "legacyName": "write_fixed_cstr",
       "visibility": "abi", "returns": "void",
       "params": [{ "name": "s", "type": "cstr" }],
@@ -147,8 +141,8 @@
   ],
 
   "auditNotes": [
-    "TEN symbols in this file carry no prefix at all: write_i64, write_f64,",
-    "write_bool, write_char_i64, write_cstr, write_fixed_cstr, write_newline,",
+    "NINE symbols in this file carry no prefix at all: write_i64, write_f64,",
+    "write_bool, write_char_i64, write_fixed_cstr, write_newline,",
     "read_i64, read_f64, read_line. They occupy the global C namespace of every",
     "generated program, so any C library a program links can collide with them.",
     "They are marked naming 'unprefixed'. This is the concrete defect the",
@@ -156,6 +150,13 @@
     "than ABI versioning alone.",
     "They are genuinely BUCLE-owned rather than a language's: core lowering",
     "emits write_i64 directly (src/compiler/lowering/ops/lower_ops.cpp), and",
-    "both PASCALLI and BUCHAR call them from their lowering engines."
+    "both PASCALLI and BUCHAR call them from their lowering engines.",
+    "RUNTIME-0 counted TEN, including write_cstr. RUNTIME-3A moved that one to",
+    "pascalli_abi.json: PASCALLI is its only emitter and its only definer, and",
+    "converting the PASCALLI runtime to C showed that it does not take the",
+    "NUL-terminated string its name and this description claimed - it takes a",
+    "PascalString handle and prints the payload's data. The name stays as it is",
+    "(RUNTIME-0 froze names), so harvest_runtime_abi.py carries it as the one",
+    "unprefixed PASCALLI symbol until the versioned rename."
   ]
 }
