@@ -23,6 +23,15 @@ runtime success or diagnostics, stdout, stdin-driven behavior, and
 compile-only behavior. BUCHAR additionally supports compile-log and saved-file
 goldens.
 
+BUCHAR runtime input files belong under a case-local `fixtures/` directory.
+The harness copies that directory into each mode's isolated output tree before
+running the emitted executable, whose working directory is the output tree.
+Programs therefore open fixtures through relative paths such as
+`fixtures/input.bud` and write relative outputs without touching the source
+tree. Add an empty `exe_only` marker to cases that require this executable
+filesystem contract; `--execution jit` reports those cases as skipped because
+the compiler and program share one repository-root process in that mode.
+
 ## Run strategies
 
 Run the full hardcoded regression suite when only backward consistency is

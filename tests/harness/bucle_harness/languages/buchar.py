@@ -20,6 +20,8 @@ GRAMMAR = ROOT / "languages" / LANGUAGE / "grammar" / "buchar.bgsyn"
 TMP_ROOT = ROOT / "local" / "tmp" / "unified_harness" / LANGUAGE / SUITE
 SAVE_SINK = ROOT / "local" / "tmp" / "buchar_save_sink"
 EXE_TIMEOUT = 5
+FIXTURES_DIR = "fixtures"
+EXE_ONLY_MARKER = "exe_only"
 
 EXPECTED_ERROR = "expected.error.txt"
 EXPECTED_STDOUT = "expected.stdout.txt"
@@ -150,6 +152,10 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
     if compile_result.returncode != 0 or (case.path / "compile_only").exists():
         return result
 
+    fixtures = case.path / FIXTURES_DIR
+    if fixtures.is_dir():
+        shutil.copytree(fixtures, output_dir / FIXTURES_DIR)
+
     stdin_path = case.path / "stdin.txt"
     stdin_text = stdin_path.read_text(encoding="utf-8") if stdin_path.exists() else None
     run_phase = "program execution"
@@ -175,7 +181,8 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
                 result.runtime_rc = -1
                 result.program_output = f"exe not found: {executable}\n"
                 return result
-            run_result = run_process([str(executable)], stdin_text=stdin_text,
+            run_result = run_process([str(executable)], cwd=output_dir,
+                                     stdin_text=stdin_text,
                                      timeout=EXE_TIMEOUT)
             stdout = run_result.stdout
         result.runtime_rc = run_result.returncode
@@ -207,8 +214,11 @@ def discover_cases(exact_cases: list[str], filters: list[str]) -> list[CaseSpec]
         source_text = source.read_text(encoding="utf-8")
         exclusive = ("local/tmp/buchar_save_sink" in source_text
                      or (case_dir / EXPECTED_SAVED_DIR).is_dir())
-        discovered.append(CaseSpec(LANGUAGE, SUITE, case_dir.name, case_dir,
-                                   exclusive=exclusive))
+        discovered.append(CaseSpec(
+            LANGUAGE, SUITE, case_dir.name, case_dir,
+            exclusive=exclusive,
+            exe_only=(case_dir / EXE_ONLY_MARKER).exists(),
+        ))
     return sorted(discovered, key=lambda case: case.path.as_posix())
 
 
@@ -337,6 +347,15 @@ def _validate_parity(case: CaseSpec, results: dict[str, ModeResult],
 
 
 def run_case(case_run: CaseRun) -> CaseResult:
+    if case_run.execution == "jit" and case_run.case.exe_only:
+        return CaseResult(
+            case_run.case,
+            False,
+            " (jit; exe-only)",
+            ["case requires an emitted executable and was not run"],
+            skipped=True,
+        )
+
     started = time.perf_counter()
     mode_results = {mode: _run_mode(case_run.case, mode, case_run.deep,
                                     case_run.execution)
@@ -368,6 +387,8 @@ def run_case(case_run: CaseRun) -> CaseResult:
         markers.append("expected-error")
     elif (case_run.case.path / "expect_runtime_error").exists():
         markers.append("expected-runtime-error")
+    if case_run.case.exe_only:
+        markers.append("exe-only")
     mode_label = ",".join(case_run.modes)
     suffix = f" ({'; '.join([mode_label, case_run.execution, *markers])})"
     return CaseResult(case_run.case, passed, suffix, details, timings, operations)

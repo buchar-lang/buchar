@@ -5,13 +5,15 @@ from .model import RunSummary
 
 def print_summary(summary: RunSummary, show_timings: bool) -> None:
     for result in summary.results:
-        status = "OK" if result.passed else "FAIL"
+        status = "SKIP" if result.skipped else ("OK" if result.passed else "FAIL")
         print(f"[{status:<4}] {result.case.name}{result.summary}")
         for detail in result.details:
             print(f"       {detail}")
 
-    passed = sum(result.passed for result in summary.results)
-    failed = len(summary.results) - passed
+    passed = sum(result.passed and not result.skipped
+                 for result in summary.results)
+    skipped = sum(result.skipped for result in summary.results)
+    failed = len(summary.results) - passed - skipped
     if show_timings:
         timing_totals: dict[str, float] = {}
         operation_totals: dict[str, int] = {}
@@ -28,4 +30,6 @@ def print_summary(summary: RunSummary, show_timings: bool) -> None:
         print(f"| wall-clock total | - | {summary.elapsed:.3f} |")
 
     suffix = " (stopped early)" if summary.stopped_early else ""
-    print(f"\n{'OK' if failed == 0 else 'FAIL'} ({passed} passed, {failed} failed){suffix}")
+    skip_text = f", {skipped} skipped" if skipped else ""
+    print(f"\n{'OK' if failed == 0 else 'FAIL'} "
+          f"({passed} passed, {failed} failed{skip_text}){suffix}")
