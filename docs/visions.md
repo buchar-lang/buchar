@@ -162,28 +162,63 @@ without placing a language name or ARC policy in core.
 This boundary is deliberately narrower than a common heap-string type. The
 fixed-string substrate can be shared now because its representation and
 operations are already common; the ARC descriptor layout and ownership model
-remain language-owned until BUCLE/RUNTIME establishes a shared contract.
+remain language-owned.
 
-PASCALLI uses `PascalString { i64 len, i64 cap, i8* data }` as its ARC-managed heap
-string. BUCHAR uses `BucharString` with an identical layout but independently defined
-in its own runtime file, satisfying LA1 and LA4 as an interim measure. When
-BUCLE/RUNTIME reaches its shared-substrate slice:
+**BUCLE/RUNTIME-4 landed the layout half of this.** PASCALLI wrote
+`struct PascalString { i64 len, i64 cap, i8* data }` and BUCHAR emitted
+`BucharString` with the identical layout, independently defined, which LA1 and
+LA4 permitted as an interim measure because neither tree could see the other.
+Both are now gone. `BucleString` is stated twice and nowhere else:
+`src/compiler/backend/runtime/fragments/bucle_rt_string.h` for a C fragment, and
+`getBucleStringStructTy` in `llvm_runtime_helpers.hpp` for a language whose
+string runtime is still IRBuilder. The motivation was never performance — the
+duplication cost nothing to execute and the extraction moved no emitted
+instruction. It was documentation, and the header carries it: a future language
+finds the protocol written down instead of inventing a fourth spelling.
 
-- Extract `BucleString { i64 len, i64 cap, i8* data }` into `llvm_runtime.cpp` as a
-  generic BUCLE string type, alongside the existing generic I/O and ARC helpers.
-- Both PASCALLI and BUCHAR deprecate their own struct definitions and reference
-  `BucleString` via a shared getter (e.g. `getBucleStringStructTy`).
-- Each language retains its own ARC type descriptor (`kPascalStringDesc`,
-  `kBucharStringDesc`) and destructor, since ARC type identity must remain distinct per
-  language — a PASCALLI string and a BUCHAR string are different types in the ARC registry
-  even when their payloads have the same layout.
-- All language-specific string runtime functions (`pascal_string_from_literal`,
-  `buchar_string_from_literal`, etc.) continue to live in the language runtime files.
+Each language keeps its own ARC type descriptor (`kPascalStringDesc`,
+`kBucharStringDesc`), its own destructor, and every one of its public runtime
+symbol names, so a PASCALLI string and a BUCHAR string remain distinct ARC types
+with identical payloads. That distinction is worth stating precisely, because
+the obvious justification for it is wrong. Nothing observes ARC type identity
+today: the two descriptors are field-for-field identical, `bucle_arc_type_id`
+and its two siblings are called by nothing, the registry's only use of a type id
+is finding a destructor at release, and a program is single-language by
+construction, so two string type ids never share a registry. The real reason is
+forward-looking — the descriptor's `copy`, `trace` and `repr` slots are language
+policy, and the first language to fill one (BUCHAR's symbolic heap walker is the
+near case for `trace`) would find a shared descriptor unable to serve both.
+Unified identity is a one-way door; a shared layout is not.
 
-This extraction belongs to BUCLE/RUNTIME and should not precede it. The motivation is
-not performance — the struct layout duplication is trivial. The motivation is
-documentation: a named `BucleString` in `llvm_runtime.cpp` makes the shared string
-protocol visible and prevents future languages from inventing incompatible layouts.
+A payload layout is not a type. That is the whole distinction this extraction
+draws, and the handle spellings preserve it: `handle:BucharString` remains
+BUCHAR's in `buchar_abi.json`, `PascalString` remains PASCALLI's in its
+generated ABI header, and both name an incomplete type that only its owning
+runtime completes.
+
+**RUNTIME-4 also converted the algorithms, which is where the extraction stopped
+being cosmetic.** `fixed_string_runtime.cpp` was 445 lines of IRBuilder
+implementing fifteen algorithms that were already BUCLE's, made
+name-parameterized over nineteen slots purely so each language could call them
+by its own prefix. It is now one C fragment under BUCLE names. Under **LA2**
+those ops moved from Tier B to Tier A — Tier B is "shared logic whose runtime
+names are parameters", and they qualified only because the names were
+parameters.
+
+The nineteen-name table became a five-symbol protocol. BUCLE declares
+`bucle_string_arc_{data,length,length_address,capacity,from_bytes}`; the owning
+language defines them. **A language now implements five small adapters and
+inherits fifteen algorithms**, rather than maintaining a name table that core
+threads through `lower_ops`, the dynamic interpreter and the generated emitter.
+62 name slots left the two `lower.json` files, and the emitted runtime ABI fell
+from 242 symbols to 224 because two copies of one algorithm set collapsed into
+one.
+
+That is the shape to hold to when a shared facility meets a language boundary:
+if only the *names* vary, the names are the defect, not the sharing. A textual
+conversion table in a language's lowering JSON is a cost that grows with every
+language and every op; a small named protocol the language implements is a cost
+that is paid once. Prefer the protocol.
 
 ---
 

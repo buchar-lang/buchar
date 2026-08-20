@@ -163,7 +163,7 @@
               "name": "text"
             },
             "stringFromLiteralFn": "buchar_string_from_literal",
-          "arcOwned": true
+            "arcOwned": true
           }
         }
       ]
@@ -228,15 +228,7 @@
             "lhsField": "LHS",
             "rhsField": "RHS",
             "stringConcatFn": "buchar_string_concat",
-            "stringEqFn": "buchar_string_eq",
-            "stringViewFns": {
-              "ArcData": "buchar_string_view_data",
-              "ArcLength": "buchar_string_view_length",
-              "FixedData": "buchar_fixed_string_view_data",
-              "FixedLength": "buchar_fixed_string_view_length",
-              "Concat": "buchar_string_view_concat",
-              "Equal": "buchar_string_view_equal"
-            }
+            "stringEqFn": "buchar_string_eq"
           }
         }
       ]
@@ -258,7 +250,6 @@
               "PrintF64NoEol": "buchar_print_f64_noeol",
               "PrintBoolNoEol": "buchar_print_bool_noeol",
               "PrintStringNoEol": "buchar_print_string_noeol",
-              "PrintFixedNoEol": "buchar_print_fixed_string_noeol",
               "PrintSep": "buchar_print_sep",
               "PrintNewline": "write_newline",
               "Input": "buchar_input",
@@ -267,24 +258,9 @@
               "CastStrI64": "buchar_cast_i64_to_str",
               "CastStrF64": "buchar_cast_f64_to_str",
               "Length": "buchar_string_length",
-              "ArcData": "buchar_string_view_data",
-              "ArcLength": "buchar_string_view_length",
-              "ArcLengthAddress": "buchar_string_ref_length_address",
-              "ArcCapacity": "buchar_string_ref_capacity",
-              "FixedData": "buchar_fixed_string_view_data",
-              "FixedLength": "buchar_fixed_string_view_length",
-              "FixedLengthAddress": "buchar_fixed_string_ref_length_address",
-              "FixedFromArc": "buchar_fixed_string_from_arc",
-              "FixedInitLiteral": "buchar_fixed_string_init_literal",
-              "FixedCopy": "buchar_fixed_string_copy",
-              "ViewConcat": "buchar_string_view_concat",
-              "ViewCopy": "buchar_string_view_copy",
-              "ViewPos": "buchar_string_view_pos",
               "ArcReserve": "buchar_string_reserve",
               "ArcInsert": "buchar_string_ref_insert",
-              "FixedInsert": "buchar_fixed_string_ref_insert",
               "ArcDelete": "buchar_string_ref_delete",
-              "FixedDelete": "buchar_fixed_string_ref_delete",
               "Sqrt": "sqrt",
               "Sin": "sin",
               "Cos": "cos",
@@ -310,9 +286,23 @@
               "PrintComplexNoEol": "buchar_print_complex_noeol"
             },
             "pureFns": [
-              "sin", "cos", "tan", "asin", "acos", "atan",
-              "exp", "log", "log10", "expm1", "log1p",
-              "sqrt", "fabs", "fmin", "fmax", "floor", "ceil"
+              "sin",
+              "cos",
+              "tan",
+              "asin",
+              "acos",
+              "atan",
+              "exp",
+              "log",
+              "log10",
+              "expm1",
+              "log1p",
+              "sqrt",
+              "fabs",
+              "fmin",
+              "fmax",
+              "floor",
+              "ceil"
             ]
           }
         }
@@ -394,10 +384,6 @@
             "lhsField": "TARGET",
             "rhsField": "VALUE",
             "setFillRangeFn": "",
-            "fixedInitLiteralFn": "buchar_fixed_string_init_literal",
-            "fixedCopyFn": "buchar_fixed_string_copy",
-            "arcToFixedFn": "buchar_fixed_string_from_arc",
-            "fixedToArcFn": "buchar_fixed_string_to_arc",
             "collectionCloneFns": {
               "dynarray": "buchar_dynarray_clone",
               "list": "buchar_list_clone",

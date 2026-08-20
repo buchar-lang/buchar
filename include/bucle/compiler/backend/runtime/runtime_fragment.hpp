@@ -8,6 +8,7 @@
 #define BUCLE_COMPILER_BACKEND_RUNTIME_RUNTIME_FRAGMENT_HPP
 
 #include <cstddef>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -56,6 +57,22 @@ std::vector<RuntimeFragment> runtimeFragments();
 // runtime ABI audit's ground truth and the optimizer already removes what is
 // unreachable.
 bool linkRequiredRuntimeFragments(llvm::Module& module);
+
+// BUCLE/RUNTIME-4: release the linkage exemption the fragment link had to hold.
+//
+// A symbol one fragment defines and another references must keep external
+// linkage *while fragments are being linked*, because internal linkage does not
+// participate in linking and the two fragments can arrive in either order. Once
+// every fragment that is going to be linked has been, that reason is spent: an
+// inter-fragment symbol nothing in the module references, and that the module
+// did not itself declare, is exactly the unused cluster member internalization
+// is meant to catch, and leaving it external would put the five ARC adapters
+// into every program whether or not it has a string.
+//
+// `preDeclared` is the module's own declaration set from before any
+// materialization - what the program actually asked the runtime for.
+void releaseRuntimeFragmentLinkageExemption(
+    llvm::Module& module, const std::set<std::string>& preDeclared);
 
 // One fragment's undefined external symbols - everything it references and does
 // not define.

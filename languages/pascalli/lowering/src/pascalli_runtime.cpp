@@ -19,7 +19,6 @@
 
 #include <bucle/langs/pascalli/lowering/runtime.hpp>
 
-#include <bucle/compiler/backend/runtime/fixed_string_runtime.hpp>
 #include <bucle/compiler/backend/runtime/llvm_runtime.hpp>
 #include <bucle/compiler/backend/runtime/runtime_fragment.hpp>
 
@@ -47,9 +46,13 @@ void registerPascalliRuntime() {
        "pascal_string_free", "pascal_string_copy_heap", "pascal_string_length",
        "pascal_string_eq", "pascal_string_pos", "pascal_string_concat",
        "pascal_string_copy", "pascal_string_insert", "pascal_string_delete",
-       "pascal_string_view_data", "pascal_string_view_length",
-       "pascal_string_ref_length_address", "pascal_string_ref_capacity",
-       "write_cstr"}});
+       "write_cstr",
+       // BUCLE/RUNTIME-4: the five-symbol ARC adapter protocol. BUCLE declares
+       // these; PASCALLI defines them, which is what lets the shared string
+       // fragment produce and consume a PASCALLI string without naming one.
+       "bucle_string_arc_data", "bucle_string_arc_length",
+       "bucle_string_arc_length_address", "bucle_string_arc_capacity",
+       "bucle_string_arc_from_bytes"}});
 
   registerRuntimeFragment(RuntimeFragment{
       "pascalli_math_rt",
@@ -64,33 +67,11 @@ void registerPascalliRuntime() {
       fragments::kPascalliSetRuntimeBitcode_size,
       {"pascal_set_fill_range"}});
 
-  registerLanguageRuntime("pascalli", [](llvm::Module& M) {
-    // The shared fixed-string runtime, parameterized by PASCALLI's names. It
-    // reaches the ARC string only through the view adapters the string fragment
-    // provides, and it may declare pascal_string_from_literal on demand - which
-    // materializeBuiltinRuntime's second fragment-link pass then answers.
-    ::bucle::runtime::materializeFixedStringRuntime(M, {
-      "pascal",
-      "write_fixed_cstr",
-      "pascal_fixed_string_capacity_error",
-      "pascal_fixed_string_init_literal",
-      "pascal_fixed_string_copy",
-      "pascal_fixed_string_from_arc",
-      "pascal_fixed_string_to_arc",
-      "pascal_fixed_string_view_data",
-      "pascal_fixed_string_view_length",
-      "pascal_fixed_string_ref_length_address",
-      "pascal_string_view_equal",
-      "pascal_string_view_concat",
-      "pascal_string_view_copy",
-      "pascal_string_view_pos",
-      "pascal_fixed_string_ref_insert",
-      "pascal_fixed_string_ref_delete",
-      "pascal_string_view_data",
-      "pascal_string_view_length",
-      "pascal_string_from_literal"
-    });
-  });
+  // BUCLE/RUNTIME-4: PASCALLI registers no language materializer. Everything it
+  // used to name here - the shared fixed-string algorithms - is BUCLE's own
+  // fragment now, selected by the BUCLE names lowering emits, and everything
+  // PASCALLI still owns is in the three fragments above. BUBAS reached this
+  // shape in RUNTIME-3B; PASCALLI reaches it here.
 }
 
 } // namespace bucle::runtime

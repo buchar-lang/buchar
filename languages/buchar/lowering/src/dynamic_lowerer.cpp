@@ -224,19 +224,12 @@ bool buchar_stmt_dispatcher(
   }
 
   if (opName == "buchar_lower_binary_op") {
-    const auto& svf_json = args.contains("stringViewFns") ? args["stringViewFns"] : nlohmann::json{};
-    std::vector<std::pair<std::string, std::string>> stringViewFns;
-    if (svf_json.is_object()) {
-      for (auto& [k, v] : svf_json.items())
-        if (v.is_string()) stringViewFns.emplace_back(k, v.get<std::string>());
-    }
     ops::impl_buchar_lower_binary_op(C, node,
         args.value("operField", "op"),
         args.value("lhsField",  "LHS"),
         args.value("rhsField",  "RHS"),
         args.value("stringConcatFn", ""),
-        args.value("stringEqFn",     ""),
-        stringViewFns);
+        args.value("stringEqFn",     ""));
     return true;
   }
 
@@ -266,10 +259,6 @@ bool buchar_stmt_dispatcher(
         args.value("lhsField", "TARGET"),
         args.value("rhsField", "VALUE"),
         args.value("setFillRangeFn",     ""),
-        args.value("fixedInitLiteralFn", ""),
-        args.value("fixedCopyFn",        ""),
-        args.value("arcToFixedFn",       ""),
-        args.value("fixedToArcFn",       ""),
         collectionCloneFns);
     return true;
   }

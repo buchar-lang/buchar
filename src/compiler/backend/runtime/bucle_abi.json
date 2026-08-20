@@ -12,126 +12,697 @@
     "signatures, so optimized IR is not valid ground truth.",
     "`legacyName` is the symbol emitted today; renaming is not part of RUNTIME-0."
   ],
-
   "functions": [
-    { "name": "arc_register_type", "legacyName": "bucle_arc_register_type",
-      "visibility": "abi", "returns": "u32",
-      "params": [{ "name": "desc", "type": "ptr:BucleArcTypeDesc" }],
-      "state": "arc-registry", "provenance": "ir",
-      "doc": "Register one ARC type descriptor and return its stable id (>= 1; 0 means unregistered). The descriptor must outlive the program. RUNTIME-1 gave the program one runtime module, so it is defined once per program; the harvest, which reads standalone per-file emissions, still shows it in 624 of 632 modules and remains the measure of what that duplication was." },
-
-    { "name": "arc_alloc", "legacyName": "bucle_arc_alloc",
-      "visibility": "abi", "returns": "ptr",
-      "params": [{ "name": "type_id", "type": "u32" }],
-      "state": "arc-registry", "provenance": "ir",
-      "doc": "Allocate one ARC object of the given type; returns the payload pointer with refcount 1, or null if the id is out of range or malloc fails." },
-
-    { "name": "arc_retain", "legacyName": "bucle_arc_retain",
-      "visibility": "abi", "returns": "ptr",
-      "params": [{ "name": "payload", "type": "ptr" }],
-      "state": "none", "provenance": "ir",
-      "doc": "Add one owned reference. Null-safe; returns its argument for chaining." },
-
-    { "name": "arc_release", "legacyName": "bucle_arc_release",
-      "visibility": "abi", "returns": "void",
-      "params": [{ "name": "payload", "type": "ptr" }],
-      "state": "none", "provenance": "ir",
-      "doc": "Drop one owned reference. Null-safe. At zero it calls the type's registered destructor, then frees header and payload together." },
-
-    { "name": "arc_type_id", "legacyName": "bucle_arc_type_id",
-      "visibility": "abi", "returns": "u32",
-      "params": [{ "name": "payload", "type": "ptr" }],
-      "state": "none", "provenance": "source", "coverage": "untested",
-      "doc": "Introspection: the type id in the object header. Undefined for null or non-ARC pointers. Exercised by no case in the harvested corpus." },
-
-    { "name": "arc_refcount", "legacyName": "bucle_arc_refcount",
-      "visibility": "abi", "returns": "u64",
-      "params": [{ "name": "payload", "type": "ptr" }],
-      "state": "none", "provenance": "source", "coverage": "untested",
-      "doc": "Introspection: the current reference count. Undefined for null or non-ARC pointers." },
-
-    { "name": "arc_type_desc", "legacyName": "bucle_arc_type_desc",
-      "visibility": "abi", "returns": "ptr:BucleArcTypeDesc",
-      "params": [{ "name": "type_id", "type": "u32" }],
-      "state": "arc-registry", "provenance": "source", "coverage": "untested",
-      "doc": "Introspection: the descriptor registered for an id, or null." },
-
-    { "name": "write_i64", "legacyName": "write_i64",
-      "visibility": "abi", "returns": "void",
-      "params": [{ "name": "value", "type": "i64" }],
-      "state": "crt", "provenance": "ir", "naming": "unprefixed",
-      "doc": "Generic integer write. Also the fallback for ordinal kinds, which all lower to i64." },
-
-    { "name": "write_f64", "legacyName": "write_f64",
-      "visibility": "abi", "returns": "void",
-      "params": [{ "name": "value", "type": "f64" }],
-      "state": "crt", "provenance": "ir", "naming": "unprefixed",
-      "doc": "Generic floating-point write." },
-
-    { "name": "write_bool", "legacyName": "write_bool",
-      "visibility": "abi", "returns": "void",
-      "params": [{ "name": "value", "type": "i1" }],
-      "state": "crt", "provenance": "ir", "naming": "unprefixed",
-      "doc": "Generic boolean write. Note the i1 parameter - the only i1 in the runtime ABI." },
-
-    { "name": "write_char_i64", "legacyName": "write_char_i64",
-      "visibility": "abi", "returns": "void",
-      "params": [{ "name": "code", "type": "i64" }],
-      "state": "crt", "provenance": "ir", "naming": "unprefixed",
-      "doc": "Write one character from its ordinal code." },
-
-    { "name": "write_fixed_cstr", "legacyName": "write_fixed_cstr",
-      "visibility": "abi", "returns": "void",
-      "params": [{ "name": "s", "type": "cstr" }],
-      "state": "crt", "provenance": "ir", "naming": "unprefixed",
-      "doc": "Write the payload of an inline fixed string." },
-
-    { "name": "write_newline", "legacyName": "write_newline",
-      "visibility": "abi", "returns": "void", "params": [],
-      "state": "crt", "provenance": "ir", "naming": "unprefixed",
-      "doc": "Emit one newline. Defined in 608 of 632 harvested modules." },
-
-    { "name": "read_i64", "legacyName": "read_i64",
-      "visibility": "abi", "returns": "i64", "params": [],
-      "state": "crt", "provenance": "ir", "naming": "unprefixed",
-      "doc": "Read one integer from stdin." },
-
-    { "name": "read_f64", "legacyName": "read_f64",
-      "visibility": "abi", "returns": "f64", "params": [],
-      "state": "crt", "provenance": "ir", "naming": "unprefixed",
-      "doc": "Read one real from stdin." },
-
-    { "name": "read_line", "legacyName": "read_line",
-      "visibility": "abi", "returns": "ptr", "params": [],
-      "state": "crt", "provenance": "ir", "naming": "unprefixed",
-      "doc": "Read one line from stdin." },
-
-    { "name": "heaptrc_register_functions", "legacyName": "bucle_heaptrc_register_functions",
-      "visibility": "abi", "returns": "void",
-      "params": [{ "name": "addrs", "type": "ptr" },
-                 { "name": "names", "type": "ptr" },
-                 { "name": "n", "type": "i64" }],
-      "state": "external", "provenance": "external-object",
-      "doc": "Hand the trace runtime this program's function address/name table. DEFINED IN A NATIVE ARCHIVE, not materialized: bucle_heaptrc_rt.lib is built as a static library, copied beside the CLI, and added to the program link only under --heaptrc-trace. It is the one runtime that ships as a separate artifact today, and the deployment concept's section 14 records it as the standing exception." },
-
-    { "name": "heaptrc_report", "legacyName": "bucle_heaptrc_report",
-      "visibility": "abi", "returns": "void", "params": [],
-      "state": "external", "provenance": "external-object",
-      "doc": "Emit the leak report at exit. Same archive and same exception as heaptrc_register_functions." }
+    {
+      "name": "arc_register_type",
+      "legacyName": "bucle_arc_register_type",
+      "visibility": "abi",
+      "returns": "u32",
+      "params": [
+        {
+          "name": "desc",
+          "type": "ptr:BucleArcTypeDesc"
+        }
+      ],
+      "state": "arc-registry",
+      "provenance": "ir",
+      "doc": "Register one ARC type descriptor and return its stable id (>= 1; 0 means unregistered). The descriptor must outlive the program. RUNTIME-1 gave the program one runtime module, so it is defined once per program; the harvest, which reads standalone per-file emissions, still shows it in 624 of 632 modules and remains the measure of what that duplication was."
+    },
+    {
+      "name": "arc_alloc",
+      "legacyName": "bucle_arc_alloc",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "type_id",
+          "type": "u32"
+        }
+      ],
+      "state": "arc-registry",
+      "provenance": "ir",
+      "doc": "Allocate one ARC object of the given type; returns the payload pointer with refcount 1, or null if the id is out of range or malloc fails."
+    },
+    {
+      "name": "arc_retain",
+      "legacyName": "bucle_arc_retain",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "payload",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Add one owned reference. Null-safe; returns its argument for chaining."
+    },
+    {
+      "name": "arc_release",
+      "legacyName": "bucle_arc_release",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "payload",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Drop one owned reference. Null-safe. At zero it calls the type's registered destructor, then frees header and payload together."
+    },
+    {
+      "name": "arc_type_id",
+      "legacyName": "bucle_arc_type_id",
+      "visibility": "abi",
+      "returns": "u32",
+      "params": [
+        {
+          "name": "payload",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Introspection: the type id in the object header. Undefined for null or non-ARC pointers. Exercised by no case in the harvested corpus."
+    },
+    {
+      "name": "arc_refcount",
+      "legacyName": "bucle_arc_refcount",
+      "visibility": "abi",
+      "returns": "u64",
+      "params": [
+        {
+          "name": "payload",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Introspection: the current reference count. Undefined for null or non-ARC pointers."
+    },
+    {
+      "name": "arc_type_desc",
+      "legacyName": "bucle_arc_type_desc",
+      "visibility": "abi",
+      "returns": "ptr:BucleArcTypeDesc",
+      "params": [
+        {
+          "name": "type_id",
+          "type": "u32"
+        }
+      ],
+      "state": "arc-registry",
+      "provenance": "source",
+      "coverage": "untested",
+      "doc": "Introspection: the descriptor registered for an id, or null."
+    },
+    {
+      "name": "write_i64",
+      "legacyName": "write_i64",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "value",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "naming": "unprefixed",
+      "doc": "Generic integer write. Also the fallback for ordinal kinds, which all lower to i64."
+    },
+    {
+      "name": "write_f64",
+      "legacyName": "write_f64",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "value",
+          "type": "f64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "naming": "unprefixed",
+      "doc": "Generic floating-point write."
+    },
+    {
+      "name": "write_bool",
+      "legacyName": "write_bool",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "value",
+          "type": "i1"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "naming": "unprefixed",
+      "doc": "Generic boolean write. Note the i1 parameter - the only i1 in the runtime ABI."
+    },
+    {
+      "name": "write_char_i64",
+      "legacyName": "write_char_i64",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "code",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "naming": "unprefixed",
+      "doc": "Write one character from its ordinal code."
+    },
+    {
+      "name": "write_newline",
+      "legacyName": "write_newline",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [],
+      "state": "crt",
+      "provenance": "ir",
+      "naming": "unprefixed",
+      "doc": "Emit one newline. Defined in 608 of 632 harvested modules."
+    },
+    {
+      "name": "read_i64",
+      "legacyName": "read_i64",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [],
+      "state": "crt",
+      "provenance": "ir",
+      "naming": "unprefixed",
+      "doc": "Read one integer from stdin."
+    },
+    {
+      "name": "read_f64",
+      "legacyName": "read_f64",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [],
+      "state": "crt",
+      "provenance": "ir",
+      "naming": "unprefixed",
+      "doc": "Read one real from stdin."
+    },
+    {
+      "name": "read_line",
+      "legacyName": "read_line",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [],
+      "state": "crt",
+      "provenance": "ir",
+      "naming": "unprefixed",
+      "doc": "Read one line from stdin."
+    },
+    {
+      "name": "heaptrc_register_functions",
+      "legacyName": "bucle_heaptrc_register_functions",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "addrs",
+          "type": "ptr"
+        },
+        {
+          "name": "names",
+          "type": "ptr"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "external",
+      "provenance": "external-object",
+      "doc": "Hand the trace runtime this program's function address/name table. DEFINED IN A NATIVE ARCHIVE, not materialized: bucle_heaptrc_rt.lib is built as a static library, copied beside the CLI, and added to the program link only under --heaptrc-trace. It is the one runtime that ships as a separate artifact today, and the deployment concept's section 14 records it as the standing exception."
+    },
+    {
+      "name": "heaptrc_report",
+      "legacyName": "bucle_heaptrc_report",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [],
+      "state": "external",
+      "provenance": "external-object",
+      "doc": "Emit the leak report at exit. Same archive and same exception as heaptrc_register_functions."
+    },
+    {
+      "name": "fixed_string_data",
+      "legacyName": "bucle_fixed_string_data",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "s",
+          "type": "ptr:FixedStringStorage"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Bytes of an inline fixed string: its storage plus the 4-byte length prefix."
+    },
+    {
+      "name": "fixed_string_length",
+      "legacyName": "bucle_fixed_string_length",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "s",
+          "type": "ptr:FixedStringStorage"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Content length of an inline fixed string, widened from its i32 field."
+    },
+    {
+      "name": "fixed_string_length_address",
+      "legacyName": "bucle_fixed_string_length_address",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "s",
+          "type": "ptr:FixedStringStorage"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Address of the i32 length field, for the in-place mutators."
+    },
+    {
+      "name": "fixed_string_init_literal",
+      "legacyName": "bucle_fixed_string_init_literal",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "dst",
+          "type": "ptr:FixedStringStorage"
+        },
+        {
+          "name": "capacity",
+          "type": "i64"
+        },
+        {
+          "name": "text",
+          "type": "cstr"
+        },
+        {
+          "name": "length",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Initialize a fixed string from literal bytes. Traps if length exceeds capacity."
+    },
+    {
+      "name": "fixed_string_copy",
+      "legacyName": "bucle_fixed_string_copy",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "dst",
+          "type": "ptr:FixedStringStorage"
+        },
+        {
+          "name": "capacity",
+          "type": "i64"
+        },
+        {
+          "name": "src",
+          "type": "ptr:FixedStringStorage"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Copy one fixed string into another. Traps if the source exceeds the destination capacity."
+    },
+    {
+      "name": "fixed_string_from_arc",
+      "legacyName": "bucle_fixed_string_from_arc",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "dst",
+          "type": "ptr:FixedStringStorage"
+        },
+        {
+          "name": "capacity",
+          "type": "i64"
+        },
+        {
+          "name": "src",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Copy a language ARC string into fixed storage, through the adapter protocol. Traps on overflow."
+    },
+    {
+      "name": "fixed_string_to_arc",
+      "legacyName": "bucle_fixed_string_to_arc",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "s",
+          "type": "ptr:FixedStringStorage"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Construct a language ARC string from fixed storage, through bucle_string_arc_from_bytes."
+    },
+    {
+      "name": "fixed_string_insert",
+      "legacyName": "bucle_fixed_string_insert",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "data",
+          "type": "ptr"
+        },
+        {
+          "name": "lengthAddress",
+          "type": "ptr"
+        },
+        {
+          "name": "capacity",
+          "type": "i64"
+        },
+        {
+          "name": "source",
+          "type": "cstr"
+        },
+        {
+          "name": "sourceLength",
+          "type": "i64"
+        },
+        {
+          "name": "position",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Insert bytes at a 1-based position, clamped to [1, len+1]. Traps if the result exceeds capacity."
+    },
+    {
+      "name": "fixed_string_delete",
+      "legacyName": "bucle_fixed_string_delete",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "data",
+          "type": "ptr"
+        },
+        {
+          "name": "lengthAddress",
+          "type": "ptr"
+        },
+        {
+          "name": "capacity",
+          "type": "i64"
+        },
+        {
+          "name": "position",
+          "type": "i64"
+        },
+        {
+          "name": "count",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Remove bytes at a 1-based position. Out-of-range position or non-positive count is a no-op. capacity is unused."
+    },
+    {
+      "name": "fixed_string_print",
+      "legacyName": "bucle_fixed_string_print",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "s",
+          "type": "ptr:FixedStringStorage"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Write the content of an inline fixed string without a newline. Replaces the unprefixed write_fixed_cstr."
+    },
+    {
+      "name": "fixed_string_capacity_error",
+      "legacyName": "bucle_fixed_string_capacity_error",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "length",
+          "type": "i64"
+        },
+        {
+          "name": "capacity",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Report a fixed-string capacity overflow and exit(1). The message is golden-observed."
+    },
+    {
+      "name": "string_view_equal",
+      "legacyName": "bucle_string_view_equal",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "aData",
+          "type": "cstr"
+        },
+        {
+          "name": "aLength",
+          "type": "i64"
+        },
+        {
+          "name": "bData",
+          "type": "cstr"
+        },
+        {
+          "name": "bLength",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Byte equality of two string views; 1 when equal, 0 otherwise."
+    },
+    {
+      "name": "string_view_concat",
+      "legacyName": "bucle_string_view_concat",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "aData",
+          "type": "cstr"
+        },
+        {
+          "name": "aLength",
+          "type": "i64"
+        },
+        {
+          "name": "bData",
+          "type": "cstr"
+        },
+        {
+          "name": "bLength",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Concatenate two string views into a fresh language ARC string."
+    },
+    {
+      "name": "string_view_copy",
+      "legacyName": "bucle_string_view_copy",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "data",
+          "type": "cstr"
+        },
+        {
+          "name": "length",
+          "type": "i64"
+        },
+        {
+          "name": "from",
+          "type": "i64"
+        },
+        {
+          "name": "count",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "1-based substring of a string view, clamped at both ends, as a fresh language ARC string."
+    },
+    {
+      "name": "string_view_pos",
+      "legacyName": "bucle_string_view_pos",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "subData",
+          "type": "cstr"
+        },
+        {
+          "name": "subLength",
+          "type": "i64"
+        },
+        {
+          "name": "sData",
+          "type": "cstr"
+        },
+        {
+          "name": "sLength",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "1-based index of a substring within a view, or 0. Searches with strstr, so both lengths are accepted and unused."
+    },
+    {
+      "name": "string_arc_data",
+      "legacyName": "bucle_string_arc_data",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "s",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "ADAPTER, defined by the owning language: bytes of its ARC string payload."
+    },
+    {
+      "name": "string_arc_length",
+      "legacyName": "bucle_string_arc_length",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "s",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "ADAPTER, defined by the owning language: content length of its ARC string."
+    },
+    {
+      "name": "string_arc_length_address",
+      "legacyName": "bucle_string_arc_length_address",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "s",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "ADAPTER, defined by the owning language: address of its ARC string length field."
+    },
+    {
+      "name": "string_arc_capacity",
+      "legacyName": "bucle_string_arc_capacity",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "s",
+          "type": "ptr"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "ADAPTER, defined by the owning language: usable bytes of its ARC string, excluding the NUL."
+    },
+    {
+      "name": "string_arc_from_bytes",
+      "legacyName": "bucle_string_arc_from_bytes",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "bytes",
+          "type": "cstr"
+        },
+        {
+          "name": "length",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "ADAPTER, defined by the owning language: construct its ARC string from a byte run."
+    }
   ],
-
   "globals": [
-    { "name": "arc_registry", "legacyName": "bucle_arc_registry",
-      "type": "array:64:ptr", "linkage": "linkonce_odr+comdat",
-      "state": "arc-registry", "provenance": "source",
-      "doc": "The process-wide ARC type registry. LinkOnceODR with a COMDAT via makeSharedRuntimeGlobal so every separately compiled module folds onto one instance. CAPACITY IS FIXED AT 64 ENTRIES: an ArrayType of 64 pointers, with no overflow check recorded here. Each ARC type in a program consumes one slot, so variant, assoc, and the 1-18 resource handles all draw on the same budget. RUNTIME-0 records it. RUNTIME-1 did not change the budget - the COMDAT fold already made the registry per-program, so the slot count was never per-module - and whether 64 needs raising or guarding remains open for a later slice of the campaign." },
-
-    { "name": "arc_count", "legacyName": "bucle_arc_count",
-      "type": "u32", "linkage": "linkonce_odr+comdat",
-      "state": "arc-registry", "provenance": "source",
-      "doc": "Next free registry slot; starts at 1 because id 0 is reserved for 'unregistered'. Shared by the same mechanism as arc_registry." }
+    {
+      "name": "arc_registry",
+      "legacyName": "bucle_arc_registry",
+      "type": "array:64:ptr",
+      "linkage": "linkonce_odr+comdat",
+      "state": "arc-registry",
+      "provenance": "source",
+      "doc": "The process-wide ARC type registry. LinkOnceODR with a COMDAT via makeSharedRuntimeGlobal so every separately compiled module folds onto one instance. CAPACITY IS FIXED AT 64 ENTRIES: an ArrayType of 64 pointers, with no overflow check recorded here. Each ARC type in a program consumes one slot, so variant, assoc, and the 1-18 resource handles all draw on the same budget. RUNTIME-0 records it. RUNTIME-1 did not change the budget - the COMDAT fold already made the registry per-program, so the slot count was never per-module - and whether 64 needs raising or guarding remains open for a later slice of the campaign."
+    },
+    {
+      "name": "arc_count",
+      "legacyName": "bucle_arc_count",
+      "type": "u32",
+      "linkage": "linkonce_odr+comdat",
+      "state": "arc-registry",
+      "provenance": "source",
+      "doc": "Next free registry slot; starts at 1 because id 0 is reserved for 'unregistered'. Shared by the same mechanism as arc_registry."
+    }
   ],
-
   "stateNotes": [
     "arc_registry and arc_count are the only genuinely process-wide runtime",
     "state in BUCLE, and they are already shared correctly across modules by",
@@ -139,7 +710,6 @@
     "pattern - except BUBAS's, which does not; see bubas_abi.json.",
     "The write_*/read_* helpers hold no state of their own; they call the CRT."
   ],
-
   "auditNotes": [
     "NINE symbols in this file carry no prefix at all: write_i64, write_f64,",
     "write_bool, write_char_i64, write_fixed_cstr, write_newline,",

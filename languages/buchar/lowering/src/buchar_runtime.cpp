@@ -6,7 +6,6 @@
 
 #include <bucle/langs/buchar/lowering/runtime.hpp>
 
-#include <bucle/compiler/backend/runtime/fixed_string_runtime.hpp>
 #include <bucle/compiler/backend/runtime/llvm_runtime.hpp>
 #include <bucle/compiler/backend/runtime/llvm_runtime_helpers.hpp>
 #include <bucle/compiler/backend/runtime/runtime_fragment.hpp>
@@ -33,16 +32,17 @@ static void makeSharedTypeIdCache(llvm::Module& M, llvm::GlobalVariable* G) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// BucharString struct: { i64 len, i64 cap, i8* data }
-// Same layout as PascalString; defined independently per LA1/LA4.
-// Field indices: 0 = len, 1 = cap, 2 = data.
+// The BUCHAR string payload is BucleString — { i64 len, i64 cap, i8* data },
+// field indices 0 = len, 1 = cap, 2 = data. BUCLE/RUNTIME-4 replaced the
+// private BucharString definition that used to sit here with the shared getter
+// in llvm_runtime_helpers.hpp, so this layout and the one PASCALLI's C fragment
+// reads through bucle_rt_string.h are the same statement rather than two that
+// happened to agree.
+//
+// Only the layout is shared. kBucharStringDesc below, buchar_string_arc_destructor,
+// and every buchar_string_* name stay BUCHAR's, so a BUCHAR string and a
+// PASCALLI string remain distinct ARC types with identical payloads.
 // ─────────────────────────────────────────────────────────────────────────────
-static llvm::StructType* getBucharStringStructTy(llvm::LLVMContext& C) {
-  if (auto* ty = llvm::StructType::getTypeByName(C, "BucharString")) return ty;
-  auto* i64Ty = llvm::Type::getInt64Ty(C);
-  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
-  return llvm::StructType::create(C, {i64Ty, i64Ty, ptrTy}, "BucharString");
-}
 
 static llvm::Function* getOrCreateBucharStringAlloc(llvm::Module& M, llvm::LLVMContext& C) {
   auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
@@ -71,7 +71,7 @@ static llvm::GlobalVariable* getOrCreateBucharStringDesc(llvm::Module& M, llvm::
       M.getOrInsertFunction("buchar_string_arc_destructor", dtorFT).getCallee());
   auto* descVal = llvm::ConstantStruct::get(descTy,
       {typeNameG,
-       llvm::ConstantInt::get(i64Ty, 24),  // payloadSize = sizeof(BucharString)
+       llvm::ConstantInt::get(i64Ty, 24),  // payloadSize = sizeof(BucleString)
        dtorF,
        null, null, null});
   return new llvm::GlobalVariable(M, descTy, /*isConstant=*/true,
@@ -128,13 +128,13 @@ static void defineBucharPrintBoolBodyIfNeeded(llvm::Module& M) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // buchar_string_arc_destructor(ptr payload) -> void
-// Frees the data buffer; ARC frees the BucharString struct itself.
+// Frees the data buffer; ARC frees the payload itself.
 static void defineBucharStringArcDestructorBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("buchar_string_arc_destructor");
   if (!W || !W->empty()) return;
   auto& C   = M.getContext();
   auto* i8Ptr = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
-  auto* strTy = getBucharStringStructTy(C);
+  auto* strTy = getBucleStringStructTy(C);
   auto* freeF = getOrCreateFree(M, C);
   auto* BB    = llvm::BasicBlock::Create(C, "entry", W);
   llvm::IRBuilder<> B(BB);
@@ -144,7 +144,7 @@ static void defineBucharStringArcDestructorBodyIfNeeded(llvm::Module& M) {
 }
 
 // buchar_strings_init() -> void
-// Idempotent: registers the BucharString ARC type if not yet registered.
+// Idempotent: registers the BUCHAR string ARC type if not yet registered.
 static void defineBucharStringsInitBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("buchar_strings_init");
   if (!W || !W->empty()) return;
@@ -168,7 +168,7 @@ static void defineBucharStringsInitBodyIfNeeded(llvm::Module& M) {
 }
 
 // buchar_string_alloc(i64 cap) -> ptr
-// ARC-managed BucharString; calls buchar_strings_init lazily.
+// ARC-managed BucleString payload; calls buchar_strings_init lazily.
 static void defineBucharStringAllocBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("buchar_string_alloc");
   if (!W || !W->empty()) return;
@@ -177,7 +177,7 @@ static void defineBucharStringAllocBodyIfNeeded(llvm::Module& M) {
   auto* i8Ty   = llvm::Type::getInt8Ty(C);
   auto* i32Ty  = llvm::Type::getInt32Ty(C);
   auto* i64Ty  = llvm::Type::getInt64Ty(C);
-  auto* strTy  = getBucharStringStructTy(C);
+  auto* strTy  = getBucleStringStructTy(C);
   auto* mallocF = getOrCreateMalloc(M, C);
   auto* allocF  = getOrCreateBucleArcAlloc(M, C);
   auto* tidG    = getOrCreateBucharStringTypeId(M, C);
@@ -208,7 +208,7 @@ static void defineBucharStringFromLiteralBodyIfNeeded(llvm::Module& M) {
   auto* W = llvm::cast<llvm::Function>(
       M.getOrInsertFunction("buchar_string_from_literal", fromLiteralTy).getCallee());
   if (!W->empty()) return;
-  auto* strTy  = getBucharStringStructTy(C);
+  auto* strTy  = getBucleStringStructTy(C);
   auto* allocF  = getOrCreateBucharStringAlloc(M, C);
   auto* memcpyF = getOrCreateMemcpy(M, C);
   auto* BB = llvm::BasicBlock::Create(C, "entry", W);
@@ -231,7 +231,7 @@ static void defineBucharStringConcatBodyIfNeeded(llvm::Module& M) {
   auto* i8Ty   = llvm::Type::getInt8Ty(C);
   auto* i8Ptr  = llvm::PointerType::get(i8Ty, 0);
   auto* i64Ty  = llvm::Type::getInt64Ty(C);
-  auto* strTy  = getBucharStringStructTy(C);
+  auto* strTy  = getBucleStringStructTy(C);
   auto* allocF  = getOrCreateBucharStringAlloc(M, C);
   auto* memcpyF = getOrCreateMemcpy(M, C);
   auto* BB = llvm::BasicBlock::Create(C, "entry", W);
@@ -264,7 +264,7 @@ static void defineBucharStringEqBodyIfNeeded(llvm::Module& M) {
   auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
   auto* i32Ty = llvm::Type::getInt32Ty(C);
   auto* i64Ty = llvm::Type::getInt64Ty(C);
-  auto* strTy = getBucharStringStructTy(C);
+  auto* strTy = getBucleStringStructTy(C);
   auto* memcmpF = getOrCreateStrFn(M, C, "memcmp", i32Ty, {i8Ptr, i8Ptr, i64Ty});
   auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
   auto* cmpBB   = llvm::BasicBlock::Create(C, "cmp",   W);
@@ -291,7 +291,7 @@ static void defineBucharStringLengthBodyIfNeeded(llvm::Module& M) {
   if (!W || !W->empty()) return;
   auto& C   = M.getContext();
   auto* i64Ty = llvm::Type::getInt64Ty(C);
-  auto* strTy = getBucharStringStructTy(C);
+  auto* strTy = getBucleStringStructTy(C);
   auto* BB    = llvm::BasicBlock::Create(C, "entry", W);
   llvm::IRBuilder<> B(BB);
   B.CreateRet(B.CreateLoad(i64Ty, B.CreateStructGEP(strTy, W->getArg(0), 0)));
@@ -304,7 +304,7 @@ static void defineBucharPrintStringBodyIfNeeded(llvm::Module& M) {
   if (!W || !W->empty()) return;
   auto& C   = M.getContext();
   auto* i8Ptr = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
-  auto* strTy  = getBucharStringStructTy(C);
+  auto* strTy  = getBucleStringStructTy(C);
   auto* printfF = getOrCreatePrintf(M, C);
   auto* BB      = llvm::BasicBlock::Create(C, "entry", W);
   llvm::IRBuilder<> B(BB);
@@ -363,7 +363,7 @@ static void defineBucharPrintStringNoEolBodyIfNeeded(llvm::Module& M) {
   if (!W || !W->empty()) return;
   auto& C   = M.getContext();
   auto* i8Ptr  = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
-  auto* strTy  = getBucharStringStructTy(C);
+  auto* strTy  = getBucleStringStructTy(C);
   auto* printfF = getOrCreatePrintf(M, C);
   auto* BB  = llvm::BasicBlock::Create(C, "entry", W);
   llvm::IRBuilder<> B(BB);
@@ -399,7 +399,7 @@ static void defineBucharCastToI64BodyIfNeeded(llvm::Module& M) {
   auto* i8Ty  = llvm::Type::getInt8Ty(C);
   auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
   auto* i64Ty = llvm::Type::getInt64Ty(C);
-  auto* strTy = getBucharStringStructTy(C);
+  auto* strTy = getBucleStringStructTy(C);
   auto* strtollFT = llvm::FunctionType::get(i64Ty, {i8Ptr, llvm::PointerType::get(i8Ptr, 0), llvm::Type::getInt32Ty(C)}, false);
   auto* strtollF  = llvm::cast<llvm::Function>(
       M.getOrInsertFunction("strtoll", strtollFT).getCallee());
@@ -420,7 +420,7 @@ static void defineBucharCastToF64BodyIfNeeded(llvm::Module& M) {
   auto* i8Ty  = llvm::Type::getInt8Ty(C);
   auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
   auto* f64Ty = llvm::Type::getDoubleTy(C);
-  auto* strTy = getBucharStringStructTy(C);
+  auto* strTy = getBucleStringStructTy(C);
   auto* strtodFT = llvm::FunctionType::get(f64Ty, {i8Ptr, llvm::PointerType::get(i8Ptr, 0)}, false);
   auto* strtodF  = llvm::cast<llvm::Function>(
       M.getOrInsertFunction("strtod", strtodFT).getCallee());
@@ -446,7 +446,7 @@ static void defineBucharInputBodyIfNeeded(llvm::Module& M) {
   auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
   auto* i32Ty = llvm::Type::getInt32Ty(C);
   auto* i64Ty = llvm::Type::getInt64Ty(C);
-  auto* strTy = getBucharStringStructTy(C);
+  auto* strTy = getBucleStringStructTy(C);
 
   // Global static 4096-byte input buffer (PrivateLinkage, zero-initialised).
   const int BUF_SIZE = 4096;
@@ -971,7 +971,7 @@ static void defineBucharStringViewAccessorsIfNeeded(llvm::Module& M) {
   auto* i8Ty = llvm::Type::getInt8Ty(C);
   auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
   auto* i64Ty = llvm::Type::getInt64Ty(C);
-  auto* strTy = getBucharStringStructTy(C);
+  auto* strTy = getBucleStringStructTy(C);
 
   const auto defineArcPointer = [&](const char* name, unsigned field) {
     llvm::Function* W = M.getFunction(name);
@@ -983,8 +983,12 @@ static void defineBucharStringViewAccessorsIfNeeded(llvm::Module& M) {
     else
       B.CreateRet(B.CreatePointerCast(B.CreateStructGEP(strTy, W->getArg(0), field), i8Ptr));
   };
-  defineArcPointer("buchar_string_view_data", 2);
-  defineArcPointer("buchar_string_ref_length_address", 0);
+  // BUCLE/RUNTIME-4: the five-symbol ARC adapter protocol. BUCLE declares these
+  // and BUCHAR defines them, which is how the shared string fragment reaches a
+  // BUCHAR string without naming one. They carried buchar_string_view_* names
+  // until this slice; nothing but the shared runtime ever called them.
+  defineArcPointer("bucle_string_arc_data", 2);
+  defineArcPointer("bucle_string_arc_length_address", 0);
 
   const auto defineArcInteger = [&](const char* name, unsigned field) {
     llvm::Function* W = M.getFunction(name);
@@ -993,9 +997,21 @@ static void defineBucharStringViewAccessorsIfNeeded(llvm::Module& M) {
     llvm::IRBuilder<> B(BB);
     B.CreateRet(B.CreateLoad(i64Ty, B.CreateStructGEP(strTy, W->getArg(0), field)));
   };
-  defineArcInteger("buchar_string_view_length", 0);
-  defineArcInteger("buchar_string_ref_capacity", 1);
+  defineArcInteger("bucle_string_arc_length", 0);
+  defineArcInteger("bucle_string_arc_capacity", 1);
 
+  // The constructor half. buchar_string_from_literal is the same operation
+  // under BUCHAR's own name, which lowering still emits directly for a string
+  // literal; this is the door BUCLE knocks on.
+  if (llvm::Function* W = M.getFunction("bucle_string_arc_from_bytes");
+      W && W->empty()) {
+    auto* fromLitFT = llvm::FunctionType::get(i8Ptr, {i8Ptr, i64Ty}, false);
+    auto* fromLitF = llvm::cast<llvm::Function>(
+        M.getOrInsertFunction("buchar_string_from_literal", fromLitFT).getCallee());
+    auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+    llvm::IRBuilder<> B(BB);
+    B.CreateRet(B.CreateCall(fromLitF, {W->getArg(0), W->getArg(1)}));
+  }
 }
 
 static void defineBucharStringByteAtBodyIfNeeded(llvm::Module& M) {
@@ -1004,7 +1020,7 @@ static void defineBucharStringByteAtBodyIfNeeded(llvm::Module& M) {
   auto& C = M.getContext();
   auto* i8Ty  = llvm::Type::getInt8Ty(C);
   auto* i64Ty = llvm::Type::getInt64Ty(C);
-  auto* strTy = getBucharStringStructTy(C);
+  auto* strTy = getBucleStringStructTy(C);
   auto* BB = llvm::BasicBlock::Create(C, "entry", W);
   llvm::IRBuilder<> B(BB);
   auto* data = B.CreateLoad(llvm::PointerType::get(i8Ty, 0),
@@ -1032,7 +1048,7 @@ static void defineBucharStringReserveBodyIfNeeded(llvm::Module& M) {
   auto& C = M.getContext();
   auto* i8Ptr = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
   auto* i64Ty = llvm::Type::getInt64Ty(C);
-  auto* strTy = getBucharStringStructTy(C);
+  auto* strTy = getBucleStringStructTy(C);
   auto* reallocF = getOrCreateRealloc(M, C);
   auto* entry = llvm::BasicBlock::Create(C, "entry", W);
   auto* grow = llvm::BasicBlock::Create(C, "grow", W);
@@ -2921,7 +2937,7 @@ static void defineBucharStringHashBodyIfNeeded(llvm::Module& M) {
   auto* i8Ty  = llvm::Type::getInt8Ty(C);
   auto* i64Ty = llvm::Type::getInt64Ty(C);
   auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
-  auto* strTy = getBucharStringStructTy(C);
+  auto* strTy = getBucleStringStructTy(C);
   auto* hbFT = llvm::FunctionType::get(i64Ty, {ptrTy, i64Ty}, false);
   auto* hbF  = llvm::cast<llvm::Function>(
       M.getOrInsertFunction("buchar_hash_bytes", hbFT).getCallee());
@@ -5022,26 +5038,10 @@ static void materializeBucharRuntime(llvm::Module& M) {
   defineBucharStringEqBodyIfNeeded(M);
   defineBucharStringLengthBodyIfNeeded(M);
   defineBucharPrintStringBodyIfNeeded(M);
-  ::bucle::runtime::materializeFixedStringRuntime(M, {
-      "buchar",
-      "buchar_print_fixed_string_noeol",
-      "buchar_fixed_string_capacity_error",
-      "buchar_fixed_string_init_literal",
-      "buchar_fixed_string_copy",
-      "buchar_fixed_string_from_arc",
-      "buchar_fixed_string_to_arc",
-      "buchar_fixed_string_view_data",
-      "buchar_fixed_string_view_length",
-      "buchar_fixed_string_ref_length_address",
-      "buchar_string_view_equal",
-      "buchar_string_view_concat",
-      "buchar_string_view_copy",
-      "buchar_string_view_pos",
-      "buchar_fixed_string_ref_insert",
-      "buchar_fixed_string_ref_delete",
-      "buchar_string_view_data",
-      "buchar_string_view_length",
-      "buchar_string_from_literal"});
+  // BUCLE/RUNTIME-4: the shared fixed-string algorithms are a BUCLE fragment
+  // under BUCLE names now, selected by what lowering emits. The nineteen-name
+  // table that used to sit here is gone; what remains for BUCHAR is the five
+  // adapters in defineBucharStringViewAccessorsIfNeeded.
   defineBucharConvertLengthErrorBodyIfNeeded(M);
   defineBucharNarrowCastRangeErrorBodyIfNeeded(M);
   defineBucharStringViewAccessorsIfNeeded(M);

@@ -14,8 +14,8 @@ module bucle-module {
       %8 = call ptr @read_line()
       %9 = call i64 @strlen(%8)
       %10 = const.i64 12
-      call void @pascal_fixed_string_init_literal(%1, %10, %8, %9)
-      call void @write_fixed_cstr(%1)
+      call void @bucle_fixed_string_init_literal(%1, %10, %8, %9)
+      call void @bucle_fixed_string_print(%1)
       call void @write_newline()
       %11 = const.i64 0
       ret.i32 %11
@@ -26,9 +26,9 @@ module bucle-module {
   }
   func strlen(): i64 {
   }
-  func pascal_fixed_string_init_literal(): void {
+  func bucle_fixed_string_init_literal(): void {
   }
-  func write_fixed_cstr(): void {
+  func bucle_fixed_string_print(): void {
   }
   func write_newline(): void {
   }
