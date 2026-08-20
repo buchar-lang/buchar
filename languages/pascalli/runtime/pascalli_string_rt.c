@@ -26,29 +26,34 @@
 
 #include "bucle_rt_platform.h"
 #include "bucle_rt_arc.h"
+#include "bucle_rt_string.h"
 #include "pascalli_rt_abi.h"
 
 /* pascalli_rt_abi.h declares the handle opaque, as a runtime payload should be
- * to anything but its owner. This file is that owner.
+ * to anything but its owner. This file is that owner, and what it owns is the
+ * type rather than the layout: RUNTIME-4 moved { i64 len, i64 cap, i8* data }
+ * to bucle_rt_string.h, where BUCHAR reads the same three fields, so the two
+ * spellings this file and buchar_runtime.cpp used to keep in step by hand are
+ * now one. Both invariants a producer here maintains - the trailing NUL, and
+ * `cap` excluding it - are stated there.
  *
- * { i64 len, i64 cap, i8* data } - the same physical layout as BucharString,
- * defined independently per LA1/LA4. RUNTIME-4 extracts the shared BucleString
- * protocol; a PASCALLI string and a BUCHAR string remain distinct ARC types
- * regardless, because ARC type identity is per language.
- *
- * `data` always holds `len` bytes followed by a NUL, so a payload can be handed
- * to a CRT string function; `cap` counts usable bytes excluding that NUL. */
-struct PascalString {
-  int64_t len;
-  int64_t cap;
-  char*   data;
-};
+ * The ARC type stays PASCALLI's. The descriptor, the destructor and every
+ * public name below are unchanged, so a PASCALLI string and a BUCHAR string
+ * remain distinct ARC types with identical payloads. */
+
+/* The generated header forward-declares PascalString as incomplete, which is
+ * what a handle should be to everything except its owner. This is the owner, so
+ * this is where the handle becomes the payload - and the only place the
+ * conversion is spelled. It compiles to nothing. */
+static inline BucleString* payload_of(void* s) {
+  return (BucleString*)s;
+}
 
 /* ── ARC type registration ──────────────────────────────────────────────── */
 
 static const BucleArcTypeDesc kPascalStringDesc = {
   "string",
-  sizeof(struct PascalString),
+  sizeof(BucleString),
   pascal_string_arc_destructor,
   0, 0, 0
 };
@@ -64,7 +69,7 @@ void pascal_strings_init(void) {
 }
 
 void pascal_string_arc_destructor(void* payload) {
-  bucle_rt_free(((struct PascalString*)payload)->data);
+  bucle_rt_free(((BucleString*)payload)->data);
 }
 
 /* Not called by generated code - lowering reaches strings only through the
@@ -74,22 +79,22 @@ void pascal_string_arc_destructor(void* payload) {
  * IR the runtime ABI audit reads has always contained. */
 PascalString* pascal_string_alloc(int64_t cap) {
   pascal_strings_init();
-  struct PascalString* s = bucle_arc_alloc(kPascalStringTypeId);
+  BucleString* s = bucle_arc_alloc(kPascalStringTypeId);
   s->len  = 0;
   s->cap  = cap;
   s->data = bucle_rt_alloc((size_t)cap + 1);
   s->data[0] = 0;
-  return s;
+  return (PascalString*)s;
 }
 
 /* ── construction and lifetime ──────────────────────────────────────────── */
 
 PascalString* pascal_string_from_literal(const char* text, int64_t len) {
-  struct PascalString* s = pascal_string_alloc(len);
+  BucleString* s = payload_of(pascal_string_alloc(len));
   bucle_rt_copy(s->data, text, (size_t)len);
   s->data[len] = 0;
   s->len = len;
-  return s;
+  return (PascalString*)s;
 }
 
 void pascal_string_free(PascalString* s) {
@@ -105,70 +110,88 @@ PascalString* pascal_string_copy_heap(PascalString* s) {
 /* ── queries ────────────────────────────────────────────────────────────── */
 
 int64_t pascal_string_length(PascalString* s) {
-  return s->len;
+  return payload_of(s)->len;
 }
 
 /* Content equality; Pascal `=` on strings. */
 int64_t pascal_string_eq(PascalString* a, PascalString* b) {
-  if (a->len != b->len) return 0;
-  return bucle_rt_equal(a->data, b->data, (size_t)a->len) ? 1 : 0;
+  const BucleString* x = payload_of(a);
+  const BucleString* y = payload_of(b);
+  if (x->len != y->len) return 0;
+  return bucle_rt_equal(x->data, y->data, (size_t)x->len) ? 1 : 0;
 }
 
 /* Pascal Pos: the 1-based index of `sub` within `s`, or 0 when absent. */
 int64_t pascal_string_pos(PascalString* sub, PascalString* s) {
-  const char* hit = bucle_rt_find(s->data, sub->data);
+  const char* hit = bucle_rt_find(payload_of(s)->data, payload_of(sub)->data);
   if (hit == 0) return 0;
-  return (int64_t)(hit - s->data) + 1;
+  return (int64_t)(hit - payload_of(s)->data) + 1;
 }
 
-/* ── views ──────────────────────────────────────────────────────────────────
+/* ── the BUCLE ARC adapter protocol ─────────────────────────────────────────
  *
- * The adapters the shared fixed-string runtime calls to read an ARC string
- * without knowing its layout. They are the reason that runtime can be
- * name-parameterized across PASCALLI and BUCHAR. */
+ * BUCLE's string algorithms produce and consume a PASCALLI string through
+ * exactly these five. BUCLE declares them in the generated bucle_rt_abi.h and
+ * PASCALLI defines them here, which is the whole of what adopting the shared
+ * string runtime costs - it replaced a nineteen-name table in
+ * pascalli_lower.json that core had to thread through three layers.
+ *
+ * They carried PASCALLI names until BUCLE/RUNTIME-4 (pascal_string_view_data
+ * and siblings). Nothing but the shared runtime ever called them, so the rename
+ * moved no language-visible surface. */
 
-void* pascal_string_view_data(PascalString* s) {
-  return s->data;
+void* bucle_string_arc_data(void* s) {
+  return payload_of(s)->data;
 }
 
-int64_t pascal_string_view_length(PascalString* s) {
-  return s->len;
+int64_t bucle_string_arc_length(void* s) {
+  return payload_of(s)->len;
 }
 
-void* pascal_string_ref_length_address(PascalString* s) {
-  return &s->len;
+void* bucle_string_arc_length_address(void* s) {
+  return &payload_of(s)->len;
 }
 
-int64_t pascal_string_ref_capacity(PascalString* s) {
-  return s->cap;
+int64_t bucle_string_arc_capacity(void* s) {
+  return payload_of(s)->cap;
+}
+
+/* The constructor half of the protocol. pascal_string_from_literal is the same
+ * operation under PASCALLI's own name, kept because lowering emits it directly
+ * for a string literal; this is the door BUCLE knocks on. */
+void* bucle_string_arc_from_bytes(const char* bytes, int64_t length) {
+  return pascal_string_from_literal(bytes, length);
 }
 
 /* ── derivation ─────────────────────────────────────────────────────────── */
 
 PascalString* pascal_string_concat(PascalString* a, PascalString* b) {
-  const int64_t alen   = a->len;
-  const int64_t blen   = b->len;
+  const BucleString* x = payload_of(a);
+  const BucleString* y = payload_of(b);
+  const int64_t alen   = x->len;
+  const int64_t blen   = y->len;
   const int64_t newlen = alen + blen;
-  struct PascalString* r = pascal_string_alloc(newlen);
-  bucle_rt_copy(r->data,        a->data, (size_t)alen);
-  bucle_rt_copy(r->data + alen, b->data, (size_t)blen);
+  BucleString* r = payload_of(pascal_string_alloc(newlen));
+  bucle_rt_copy(r->data,        x->data, (size_t)alen);
+  bucle_rt_copy(r->data + alen, y->data, (size_t)blen);
   r->data[newlen] = 0;
   r->len = newlen;
-  return r;
+  return (PascalString*)r;
 }
 
 /* Pascal Copy(s, from, count): `from` is 1-based and `count` is clamped to what
  * remains. A `from` below 1 produces a negative start, as it does today. */
 PascalString* pascal_string_copy(PascalString* s, int64_t from, int64_t count) {
+  const BucleString* src = payload_of(s);
   const int64_t start  = from - 1;
-  const int64_t avail  = s->len - start;
+  const int64_t avail  = src->len - start;
   const int64_t actual = (count <= avail) ? count : avail;
   const int64_t safe   = (actual < 0) ? 0 : actual;
-  struct PascalString* r = pascal_string_alloc(safe);
-  bucle_rt_copy(r->data, s->data + start, (size_t)safe);
+  BucleString* r = payload_of(pascal_string_alloc(safe));
+  bucle_rt_copy(r->data, src->data + start, (size_t)safe);
   r->data[safe] = 0;
   r->len = safe;
-  return r;
+  return (PascalString*)r;
 }
 
 /* ── in-place mutation ──────────────────────────────────────────────────── */
@@ -186,33 +209,37 @@ PascalString* pascal_string_copy(PascalString* s, int64_t from, int64_t count) {
  * so this is the body's own intent, restored. No test observes the difference,
  * which is precisely why converting the domain is where it surfaces. */
 void pascal_string_insert(PascalString* sub, PascalString* s, int64_t pos) {
-  const int64_t sublen = sub->len;
+  const BucleString* in = payload_of(sub);
+  BucleString* dst      = payload_of(s);
+
+  const int64_t sublen = in->len;
   if (sublen == 0) return;
 
-  const int64_t slen   = s->len;
+  const int64_t slen   = dst->len;
   const int64_t newlen = slen + sublen;
 
   const int64_t at0 = pos - 1;
   const int64_t at1 = (at0 < 0) ? 0 : at0;
   const int64_t at  = (at1 > slen) ? slen : at1;
 
-  if (newlen >= s->cap) {
+  if (newlen >= dst->cap) {
     const int64_t newcap = newlen + 16;
-    s->data = bucle_rt_realloc(s->data, (size_t)newcap);
-    s->cap  = newcap;
+    dst->data = bucle_rt_realloc(dst->data, (size_t)newcap);
+    dst->cap  = newcap;
   }
 
-  bucle_rt_move(s->data + at + sublen, s->data + at, (size_t)(slen - at));
-  bucle_rt_copy(s->data + at, sub->data, (size_t)sublen);
-  s->data[newlen] = 0;
-  s->len = newlen;
+  bucle_rt_move(dst->data + at + sublen, dst->data + at, (size_t)(slen - at));
+  bucle_rt_copy(dst->data + at, in->data, (size_t)sublen);
+  dst->data[newlen] = 0;
+  dst->len = newlen;
 }
 
 /* Pascal Delete(s, pos, count): removes `count` characters from `pos`, 1-based,
  * clamped to what remains. Out-of-range positions are the caller's problem here
  * as they are in the emitted IR. */
 void pascal_string_delete(PascalString* s, int64_t pos, int64_t count) {
-  const int64_t slen = s->len;
+  BucleString* dst   = payload_of(s);
+  const int64_t slen = dst->len;
   const int64_t at0  = pos - 1;
   if (at0 >= slen || count <= 0) return;
 
@@ -220,10 +247,10 @@ void pascal_string_delete(PascalString* s, int64_t pos, int64_t count) {
   const int64_t actual = (count <= avail) ? count : avail;
   const int64_t newlen = slen - actual;
 
-  bucle_rt_move(s->data + at0, s->data + at0 + actual,
+  bucle_rt_move(dst->data + at0, dst->data + at0 + actual,
                 (size_t)(avail - actual));
-  s->data[newlen] = 0;
-  s->len = newlen;
+  dst->data[newlen] = 0;
+  dst->len = newlen;
 }
 
 /* ── output ─────────────────────────────────────────────────────────────────
@@ -234,5 +261,5 @@ void pascal_string_delete(PascalString* s, int64_t pos, int64_t count) {
  * it takes a PascalString payload rather than the C string its name suggests -
  * the same description drift RUNTIME-2 found in the BUBAS print runtime. */
 void write_cstr(PascalString* s) {
-  bucle_rt_print_cstr(s->data);
+  bucle_rt_print_cstr(payload_of(s)->data);
 }

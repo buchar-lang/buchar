@@ -200,10 +200,6 @@ void impl_buchar_lower_assign(
     const std::string& lhsField,
     const std::string& rhsField,
     const std::string& setFillRangeFn,
-    const std::string& fixedInitLiteralFn,
-    const std::string& fixedCopyFn,
-    const std::string& arcToFixedFn,
-    const std::string& fixedToArcFn,
     const std::vector<std::pair<std::string, std::string>>& collectionCloneFns);
 
 // Subscript indexing a[i] for StaticArray. Sets C.addr[node] = GEP address
@@ -242,8 +238,7 @@ void impl_buchar_lower_binary_op(
     const std::string& lhsField,
     const std::string& rhsField,
     const std::string& stringConcatFn,
-    const std::string& stringEqFn,
-    const std::vector<std::pair<std::string, std::string>>& stringViewFns);
+    const std::string& stringEqFn);
 
 // UnaryOpASTNode: negates a complex operand componentwise; otherwise forwards
 // unchanged to the generic impl_emit_unary_op. Shares its signature so the JSON

@@ -393,7 +393,6 @@ add_library(bucle::sem ALIAS bucle_sem)
 
 # ---- runtime helpers ----
 add_library(bucle_runtime STATIC
-  ${BUCLE_SRC_DIR}/compiler/backend/runtime/fixed_string_runtime.cpp
   ${BUCLE_SRC_DIR}/compiler/backend/runtime/llvm_runtime.cpp
   ${BUCLE_SRC_DIR}/compiler/backend/runtime/runtime_fragment.cpp
   ${BUCLE_SRC_DIR}/compiler/backend/runtime/runtime_module.cpp
@@ -485,6 +484,7 @@ function(bucle_add_runtime_fragment NAME)
     DEPENDS "${_FRAG_SOURCE}"
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_platform.h"
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_arc.h"
+            "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_string.h"
             "${_RUNTIME_ABI_STAMP}"
     COMMENT "Compiling runtime fragment ${NAME} -> bitcode"
     VERBATIM
@@ -500,6 +500,23 @@ function(bucle_add_runtime_fragment NAME)
   )
   add_custom_target(bucle_fragment_${NAME} DEPENDS "${_hpp}")
 endfunction()
+
+# BUCLE/RUNTIME-4 - BUCLE's own string algorithms. The first fragment owned by
+# no language: fifteen byte-manipulation functions over the two layouts in
+# bucle_rt_string.h, reaching a language's ARC string only through the
+# five-symbol adapter protocol that language defines. It replaces
+# fixed_string_runtime.cpp, which emitted the same algorithms twice under two
+# name vocabularies supplied by two lowering JSON tables.
+bucle_add_runtime_fragment(bucle_string_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_string_rt.c"
+  SYMBOL    "kBucleStringRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+# runtime_fragment.cpp registers it, so the fragment mechanism's own translation
+# unit is the consumer here rather than a language provider adapter. The
+# fragment is BUCLE's, so it registers with no language in the picture.
+target_include_directories(bucle_runtime PRIVATE "${_BUCLE_FRAGMENT_DIR}")
+add_dependencies(bucle_runtime bucle_fragment_bucle_string_rt)
 
 # BUCHAR/5-8b's linear-algebra kernels, the fragment this mechanism generalizes.
 bucle_add_runtime_fragment(buchar_linalg_rt

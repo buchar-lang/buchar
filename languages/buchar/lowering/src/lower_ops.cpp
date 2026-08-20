@@ -288,9 +288,9 @@ static ::bucle::bir::Function* find_function(const ::bucle::bir::Module& M,
 
 static ValueId fixed_string_to_arc(Context& C, ValueId source) {
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
-  ::bucle::bir::Function* fn = find_function(C.M, "buchar_fixed_string_to_arc");
+  ::bucle::bir::Function* fn = find_function(C.M, "bucle_fixed_string_to_arc");
   if (!fn)
-    fn = &C.B.createFunction("buchar_fixed_string_to_arc",
+    fn = &C.B.createFunction("bucle_fixed_string_to_arc",
                              C.B.typeFnV(ptrTy, {ptrTy}));
   return C.B.call(*fn, {source}, ptrTy);
 }
@@ -987,9 +987,7 @@ struct GlobalValueLowerer {
     // init (ARC/fixed -> fixed, capacity-validated) into the global storage.
     if (d.storageClass == 2) {
       ::bucle::lower::ops::impl_initialize_fixed_string(
-          C, ptr, d.semTy, d.valueNode,
-          "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
-          "buchar_fixed_string_from_arc");
+          C, ptr, d.semTy, d.valueNode);
       return;
     }
     // 5-11b Stage 1b-2: a value-composite (POD static array / tuple / record)
@@ -1433,8 +1431,7 @@ static ::bucle::lower::ops::DynArrayRuntimeFns buchar_dynarray_fns() {
   // and trap on mismatch, reusing the conversion length trap.
   return {"buchar_dynarray_new", "buchar_dynarray_set_extent",
           "buchar_dynarray_commit", "buchar_dynarray_flat_addr",
-          "buchar_dynarray_clone", "buchar_fixed_string_init_literal",
-          "buchar_fixed_string_copy", "buchar_fixed_string_from_arc",
+          "buchar_dynarray_clone",
           "buchar_dynarray_len", "buchar_collection_convert_length_error"};
 }
 
@@ -1624,9 +1621,7 @@ void impl_buchar_lower_value_decl(
             // FS-6(a): a fixed-string array element is a checked init into the
             // inline element storage, not a struct store of a literal/ARC value.
             ::bucle::lower::ops::impl_initialize_fixed_string(
-                C, elemPtr, elemSemTy, leaf,
-                "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
-                "buchar_fixed_string_from_arc");
+                C, elemPtr, elemSemTy, leaf);
             ++idx;
             continue;
           }
@@ -1772,9 +1767,7 @@ void impl_buchar_lower_value_decl(
   const auto* valNode = child_field(node, valueField);
   if (semType && semType->kind == ::bucle::sem::TypeKind::FixedString) {
     ::bucle::lower::ops::impl_initialize_fixed_string(
-        C, slot, semType, valNode,
-        "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
-        "buchar_fixed_string_from_arc");
+        C, slot, semType, valNode);
     return;
   }
   // 5-12B Slice B0-B: an *uninitialised* ARC-owning local (a bare `var s: string;`
@@ -1966,9 +1959,7 @@ void impl_buchar_lower_grouped_value_decl(
 
     if (semType && semType->kind == ::bucle::sem::TypeKind::FixedString) {
       ::bucle::lower::ops::impl_initialize_fixed_string(
-          C, slot, semType, valueNode,
-          "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
-          "buchar_fixed_string_from_arc");
+          C, slot, semType, valueNode);
       continue;
     }
 
@@ -2199,10 +2190,10 @@ void impl_buchar_lower_def_fn(
         ValueId ownSlot = C.B.alloca_ty(structTy);
         auto* ptrTy = C.B.typePtr(C.B.typeI8());
         ::bucle::bir::Function* copyFn =
-            find_function(C.M, "buchar_fixed_string_copy");
+            find_function(C.M, "bucle_fixed_string_copy");
         if (!copyFn)
           copyFn = &C.B.createFunction(
-              "buchar_fixed_string_copy",
+              "bucle_fixed_string_copy",
               C.B.typeFnV(C.B.typeVoid(), {ptrTy, C.B.typeI64(), ptrTy}));
         C.B.call(*copyFn,
                  {ownSlot,
@@ -2344,9 +2335,7 @@ void impl_buchar_lower_return(
   if (C.resultType && C.resultType->kind == ::bucle::sem::TypeKind::FixedString &&
       C.resultSlot != kNoValue) {
     ::bucle::lower::ops::impl_initialize_fixed_string(
-        C, C.resultSlot, C.resultType, valNode,
-        "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
-        "buchar_fixed_string_from_arc");
+        C, C.resultSlot, C.resultType, valNode);
     // A fixed string is a non-ARC inline value copied into the caller's dest, so
     // no source is moved — release every ARC local normally.
     ::bucle::lower::ops::emit_scope_releases(C, nullptr);
@@ -2560,9 +2549,7 @@ void impl_buchar_lower_tuple_literal(
           && elemSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
         // Inline fixed-string element: checked init into the field storage.
         ::bucle::lower::ops::impl_initialize_fixed_string(
-            C, fieldPtr, elemSemTy, item,
-            "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
-            "buchar_fixed_string_from_arc");
+            C, fieldPtr, elemSemTy, item);
       } else if (elemSemTy
                  && elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
         std::string itemTn;
@@ -2794,7 +2781,7 @@ void impl_buchar_lower_member_expr(
     auto* i64Ty = C.B.typeI64();
     const char* lengthFn =
         arrTy->kind == ::bucle::sem::TypeKind::FixedString
-            ? "buchar_fixed_string_view_length"
+            ? "bucle_fixed_string_length"
             : "buchar_string_length";
     C.val[&node] = dynarray_rt_call(
         C, lengthFn, i64Ty, {ptrTy}, {vit->second});
@@ -3143,9 +3130,7 @@ void impl_buchar_lower_member_expr(
                                           C.allocaInsertIdx);
       if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
         ::bucle::lower::ops::impl_initialize_fixed_string(
-            C, tmp, elemSemTy, argN,
-            "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
-            "buchar_fixed_string_from_arc");
+            C, tmp, elemSemTy, argN);
         return tmp;
       }
       if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray
@@ -3570,9 +3555,7 @@ static void store_static_array_literal(
     ValueId elemPtr = C.B.gep(elemTy, basePtr, C.B.const_i64(idx));
     if (elemFixed) {
       ::bucle::lower::ops::impl_initialize_fixed_string(
-          C, elemPtr, elemSemTy, leaf,
-          "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
-          "buchar_fixed_string_from_arc");
+          C, elemPtr, elemSemTy, leaf);
       ++idx;
       continue;
     }
@@ -3666,9 +3649,7 @@ static void impl_buchar_lower_record_construct(
                         // FS-6(a): a fixed-string field default is a checked init
                         // into the inline field storage, not a struct store.
                         ::bucle::lower::ops::impl_initialize_fixed_string(
-                            C, fp, fSemTy, defNode,
-                            "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
-                            "buchar_fixed_string_from_arc");
+                            C, fp, fSemTy, defNode);
                     } else if (fSemTy
                                && fSemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
                         store_static_array_literal(C, fp, fSemTy, defNode);
@@ -3730,9 +3711,7 @@ static void impl_buchar_lower_record_construct(
                 // the inline field storage (length + payload + terminator), with
                 // compile-/run-time overflow handling, not a struct store.
                 ::bucle::lower::ops::impl_initialize_fixed_string(
-                    C, fieldPtr, fSemTy, valueNode,
-                    "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
-                    "buchar_fixed_string_from_arc");
+                    C, fieldPtr, fSemTy, valueNode);
             } else if (fSemTy
                        && fSemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
                 // A static-array field argument (`Row(values=[1, 2])`) initialises
@@ -5093,8 +5072,7 @@ void impl_buchar_lower_binary_op(
     const std::string& lhsField,
     const std::string& rhsField,
     const std::string& stringConcatFn,
-    const std::string& stringEqFn,
-    const std::vector<std::pair<std::string, std::string>>& stringViewFns) {
+    const std::string& stringEqFn) {
 
   std::string oper;
   node.getFieldStr(operField, oper);
@@ -5135,7 +5113,7 @@ void impl_buchar_lower_binary_op(
   // names, so the results are registered as frame temporaries (Tier B — the flag
   // is a parameter of the generic op; PASCALLI and BUBAS leave it false).
   ::bucle::lower::ops::impl_emit_binary_op(C, node, operField, lhsField, rhsField,
-      stringConcatFn, stringEqFn, stringViewFns,
+      stringConcatFn, stringEqFn,
       "buchar_cast_i64_to_str", "buchar_cast_f64_to_str",
       /*preferStringViews=*/true, /*arcOwnedStrings=*/true);
 }
@@ -5623,7 +5601,7 @@ void impl_buchar_lower_for_in(
     case ::bucle::sem::TypeKind::String:
       stringBase = load_dynarray_ptr(C, sourceNode);
       if (stringBase != kNoValue) {
-        bound = dynarray_rt_call(C, "buchar_string_view_length", i64Ty, {ptrTy},
+        bound = dynarray_rt_call(C, "bucle_string_arc_length", i64Ty, {ptrTy},
                                  {stringBase});
         usesBorrowedElementAddress = false;
       }
@@ -5631,7 +5609,7 @@ void impl_buchar_lower_for_in(
     case ::bucle::sem::TypeKind::FixedString:
       stringBase = buchar_expr_addr_or_value(C, sourceNode, true);
       if (stringBase != kNoValue) {
-        bound = dynarray_rt_call(C, "buchar_fixed_string_view_length", i64Ty,
+        bound = dynarray_rt_call(C, "bucle_fixed_string_length", i64Ty,
                                  {ptrTy}, {stringBase});
         usesBorrowedElementAddress = false;
       }
@@ -6098,9 +6076,7 @@ static void append_list_elements(
     // bulk-copy helper; scalars SSA-store.
     if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
       ::bucle::lower::ops::impl_initialize_fixed_string(
-          C, tmp, elemSemTy, argN,
-          "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
-          "buchar_fixed_string_from_arc");
+          C, tmp, elemSemTy, argN);
     } else if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray
         && !elemSemTy->params.empty()) {
       ValueId srcAddr = kNoValue;
@@ -6760,9 +6736,7 @@ static ValueId emit_set_elem_to_ptr(Context& C, const ::bucle::sem::Type* elemSe
                                       C.allocaInsertIdx);
   if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
     ::bucle::lower::ops::impl_initialize_fixed_string(
-        C, tmp, elemSemTy, argN,
-        "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
-        "buchar_fixed_string_from_arc");
+        C, tmp, elemSemTy, argN);
   } else if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray
              && !elemSemTy->params.empty()) {
     ValueId srcAddr = kNoValue;
@@ -7951,10 +7925,6 @@ void impl_buchar_lower_assign(
     const std::string& lhsField,
     const std::string& rhsField,
     const std::string& setFillRangeFn,
-    const std::string& fixedInitLiteralFn,
-    const std::string& fixedCopyFn,
-    const std::string& arcToFixedFn,
-    const std::string& fixedToArcFn,
     const std::vector<std::pair<std::string, std::string>>& collectionCloneFns) {
   const auto* lhsNode = child_field(node, lhsField);
   const auto* rhsNode = child_field(node, rhsField);
@@ -8047,8 +8017,7 @@ void impl_buchar_lower_assign(
 
   // Non-reference target: the generic core assignment path.
   ::bucle::lower::ops::impl_lower_assign(
-      C, node, lhsField, rhsField, setFillRangeFn, fixedInitLiteralFn,
-      fixedCopyFn, arcToFixedFn, fixedToArcFn, collectionCloneFns);
+      C, node, lhsField, rhsField, setFillRangeFn, collectionCloneFns);
 }
 
 } // namespace bucle::langs::buchar::lowering::ops

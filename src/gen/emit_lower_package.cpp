@@ -587,22 +587,12 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
   }
 
   if (op == "buchar_lower_binary_op") {
-    const Json& stringViewFns = A.contains("stringViewFns") ? A["stringViewFns"] : Json::object();
     os << I << BNS << "impl_buchar_lower_binary_op(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("operField",      "op"))  << ", "
        << ::bucle::gen::cxx_string_literal(A.value("lhsField",       "LHS")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("rhsField",       "RHS")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("stringConcatFn", ""))    << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("stringEqFn",     ""))    << ",\n";
-    os << I << "    {";
-    bool firstSVF = true;
-    for (const auto& [k, v] : stringViewFns.items()) {
-      if (!firstSVF) os << ", ";
-      os << "{" << ::bucle::gen::cxx_string_literal(k) << ", "
-         << ::bucle::gen::cxx_string_literal(v.get<std::string>()) << "}";
-      firstSVF = false;
-    }
-    os << "});\n";
+       << ::bucle::gen::cxx_string_literal(A.value("stringEqFn",     ""))    << ");\n";
     return true;
   }
 
@@ -636,11 +626,7 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
     os << I << BNS << "impl_buchar_lower_assign(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("lhsField",          "TARGET")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("rhsField",          "VALUE"))  << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("setFillRangeFn",    ""))       << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("fixedInitLiteralFn",""))       << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("fixedCopyFn",       ""))       << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("arcToFixedFn",      ""))       << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("fixedToArcFn",      ""));
+       << ::bucle::gen::cxx_string_literal(A.value("setFillRangeFn",    ""));
     os << ",\n" << I << "    {";
     bool firstCF = true;
     for (const auto& [k, fn] : cloneFns.items()) {
@@ -734,22 +720,12 @@ void emit_lower_step_body(std::ostringstream& os,
   }
 
   if (op == "emit_binary_op") {
-    const Json& stringViewFns = A.contains("stringViewFns") ? A["stringViewFns"] : Json::object();
     os << I << NS << "impl_emit_binary_op(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("operField",       "oper")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("lhsField",        "LHS"))  << ", "
        << ::bucle::gen::cxx_string_literal(A.value("rhsField",        "RHS"))  << ", "
        << ::bucle::gen::cxx_string_literal(A.value("stringConcatFn",  ""))     << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("stringEqFn",      ""))     << ",\n";
-    os << I << "    {";
-    bool firstSVF = true;
-    for (const auto& [k, v] : stringViewFns.items()) {
-      if (!firstSVF) os << ", ";
-      os << "{" << ::bucle::gen::cxx_string_literal(k) << ", "
-         << ::bucle::gen::cxx_string_literal(v.get<std::string>()) << "}";
-      firstSVF = false;
-    }
-    os << "}";
+       << ::bucle::gen::cxx_string_literal(A.value("stringEqFn",      ""));
     if (A.contains("preferStringViews")) {
       os << ", " << ::bucle::gen::cxx_string_literal(A.value("intToStrFn", ""))
          << ", " << ::bucle::gen::cxx_string_literal(A.value("floatToStrFn", ""))
@@ -790,16 +766,6 @@ void emit_lower_step_body(std::ostringstream& os,
        << ::bucle::gen::cxx_string_literal(A.value("lhsField",       "LHS")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("rhsField",       "RHS")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("setFillRangeFn", ""));
-    // The fixed-string args must precede the trailing collectionCloneFns map
-    // positionally, so emit them whenever either group is present.
-    if (A.contains("fixedInitLiteralFn") || A.contains("fixedCopyFn") ||
-        A.contains("arcToFixedFn") || A.contains("fixedToArcFn") ||
-        !cloneFns.empty()) {
-      os << ", " << ::bucle::gen::cxx_string_literal(A.value("fixedInitLiteralFn", ""))
-         << ", " << ::bucle::gen::cxx_string_literal(A.value("fixedCopyFn", ""))
-         << ", " << ::bucle::gen::cxx_string_literal(A.value("arcToFixedFn", ""))
-         << ", " << ::bucle::gen::cxx_string_literal(A.value("fixedToArcFn", ""));
-    }
     if (!cloneFns.empty()) {
       os << ",\n" << I << "    {";
       bool firstCF = true;
@@ -975,8 +941,7 @@ void emit_lower_step_body(std::ostringstream& os,
        << ::bucle::gen::cxx_string_literal(A.value("identField",      "IDENT"))          << ", "
        << ::bucle::gen::cxx_string_literal(A.value("parametersField", "PARAMETERS"))     << ", "
        << ::bucle::gen::cxx_string_literal(A.value("implField",       "IMPLEMENTATION")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("returnTypeField", "")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("fixedCopyFn",     "")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("returnTypeField", "")) << ");\n";
     return;
   }
 

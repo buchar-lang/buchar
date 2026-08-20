@@ -303,56 +303,6 @@
   },
   {
    "owner": "buchar",
-   "name": "buchar_fixed_string_capacity_error",
-   "sig": "void(i64, i64)"
-  },
-  {
-   "owner": "buchar",
-   "name": "buchar_fixed_string_copy",
-   "sig": "void(ptr, i64, ptr)"
-  },
-  {
-   "owner": "buchar",
-   "name": "buchar_fixed_string_from_arc",
-   "sig": "void(ptr, i64, ptr)"
-  },
-  {
-   "owner": "buchar",
-   "name": "buchar_fixed_string_init_literal",
-   "sig": "void(ptr, i64, ptr, i64)"
-  },
-  {
-   "owner": "buchar",
-   "name": "buchar_fixed_string_ref_delete",
-   "sig": "void(ptr, ptr, i64, i64, i64)"
-  },
-  {
-   "owner": "buchar",
-   "name": "buchar_fixed_string_ref_insert",
-   "sig": "void(ptr, ptr, i64, ptr, i64, i64)"
-  },
-  {
-   "owner": "buchar",
-   "name": "buchar_fixed_string_ref_length_address",
-   "sig": "ptr(ptr)"
-  },
-  {
-   "owner": "buchar",
-   "name": "buchar_fixed_string_to_arc",
-   "sig": "ptr(ptr)"
-  },
-  {
-   "owner": "buchar",
-   "name": "buchar_fixed_string_view_data",
-   "sig": "ptr(ptr)"
-  },
-  {
-   "owner": "buchar",
-   "name": "buchar_fixed_string_view_length",
-   "sig": "i64(ptr)"
-  },
-  {
-   "owner": "buchar",
    "name": "buchar_format_quantity",
    "sig": "ptr(double, ptr)"
   },
@@ -638,11 +588,6 @@
   },
   {
    "owner": "buchar",
-   "name": "buchar_print_fixed_string_noeol",
-   "sig": "void(ptr)"
-  },
-  {
-   "owner": "buchar",
    "name": "buchar_print_i64_noeol",
    "sig": "void(i64)"
   },
@@ -893,11 +838,6 @@
   },
   {
    "owner": "buchar",
-   "name": "buchar_string_ref_capacity",
-   "sig": "i64(ptr)"
-  },
-  {
-   "owner": "buchar",
    "name": "buchar_string_ref_delete",
    "sig": "void(ptr, ptr, i64, i64, i64)"
   },
@@ -908,43 +848,8 @@
   },
   {
    "owner": "buchar",
-   "name": "buchar_string_ref_length_address",
-   "sig": "ptr(ptr)"
-  },
-  {
-   "owner": "buchar",
    "name": "buchar_string_reserve",
    "sig": "ptr(ptr, i64, ptr)"
-  },
-  {
-   "owner": "buchar",
-   "name": "buchar_string_view_concat",
-   "sig": "ptr(ptr, i64, ptr, i64)"
-  },
-  {
-   "owner": "buchar",
-   "name": "buchar_string_view_copy",
-   "sig": "ptr(ptr, i64, i64, i64)"
-  },
-  {
-   "owner": "buchar",
-   "name": "buchar_string_view_data",
-   "sig": "ptr(ptr)"
-  },
-  {
-   "owner": "buchar",
-   "name": "buchar_string_view_equal",
-   "sig": "i64(ptr, i64, ptr, i64)"
-  },
-  {
-   "owner": "buchar",
-   "name": "buchar_string_view_length",
-   "sig": "i64(ptr)"
-  },
-  {
-   "owner": "buchar",
-   "name": "buchar_string_view_pos",
-   "sig": "i64(ptr, i64, ptr, i64)"
   },
   {
    "owner": "buchar",
@@ -970,6 +875,106 @@
    "owner": "bucle",
    "name": "bucle_arc_retain",
    "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_fixed_string_capacity_error",
+   "sig": "void(i64, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_fixed_string_copy",
+   "sig": "void(ptr, i64, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_fixed_string_data",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_fixed_string_delete",
+   "sig": "void(ptr, ptr, i64, i64, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_fixed_string_from_arc",
+   "sig": "void(ptr, i64, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_fixed_string_init_literal",
+   "sig": "void(ptr, i64, ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_fixed_string_insert",
+   "sig": "void(ptr, ptr, i64, ptr, i64, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_fixed_string_length",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_fixed_string_length_address",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_fixed_string_print",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_fixed_string_to_arc",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_string_arc_capacity",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_string_arc_data",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_string_arc_from_bytes",
+   "sig": "ptr(ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_string_arc_length",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_string_arc_length_address",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_string_view_concat",
+   "sig": "ptr(ptr, i64, ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_string_view_copy",
+   "sig": "ptr(ptr, i64, i64, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_string_view_equal",
+   "sig": "i64(ptr, i64, ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_string_view_pos",
+   "sig": "i64(ptr, i64, ptr, i64)"
   },
   {
    "owner": "bucle",
@@ -1003,11 +1008,6 @@
   },
   {
    "owner": "bucle",
-   "name": "write_fixed_cstr",
-   "sig": "void(ptr)"
-  },
-  {
-   "owner": "bucle",
    "name": "write_i64",
    "sig": "void(i64)"
   },
@@ -1025,56 +1025,6 @@
    "owner": "pascalli",
    "name": "pascal_abs_i64",
    "sig": "i64(i64)"
-  },
-  {
-   "owner": "pascalli",
-   "name": "pascal_fixed_string_capacity_error",
-   "sig": "void(i64, i64)"
-  },
-  {
-   "owner": "pascalli",
-   "name": "pascal_fixed_string_copy",
-   "sig": "void(ptr, i64, ptr)"
-  },
-  {
-   "owner": "pascalli",
-   "name": "pascal_fixed_string_from_arc",
-   "sig": "void(ptr, i64, ptr)"
-  },
-  {
-   "owner": "pascalli",
-   "name": "pascal_fixed_string_init_literal",
-   "sig": "void(ptr, i64, ptr, i64)"
-  },
-  {
-   "owner": "pascalli",
-   "name": "pascal_fixed_string_ref_delete",
-   "sig": "void(ptr, ptr, i64, i64, i64)"
-  },
-  {
-   "owner": "pascalli",
-   "name": "pascal_fixed_string_ref_insert",
-   "sig": "void(ptr, ptr, i64, ptr, i64, i64)"
-  },
-  {
-   "owner": "pascalli",
-   "name": "pascal_fixed_string_ref_length_address",
-   "sig": "ptr(ptr)"
-  },
-  {
-   "owner": "pascalli",
-   "name": "pascal_fixed_string_to_arc",
-   "sig": "ptr(ptr)"
-  },
-  {
-   "owner": "pascalli",
-   "name": "pascal_fixed_string_view_data",
-   "sig": "ptr(ptr)"
-  },
-  {
-   "owner": "pascalli",
-   "name": "pascal_fixed_string_view_length",
-   "sig": "i64(ptr)"
   },
   {
    "owner": "pascalli",
@@ -1155,46 +1105,6 @@
    "owner": "pascalli",
    "name": "pascal_string_pos",
    "sig": "i64(ptr, ptr)"
-  },
-  {
-   "owner": "pascalli",
-   "name": "pascal_string_ref_capacity",
-   "sig": "i64(ptr)"
-  },
-  {
-   "owner": "pascalli",
-   "name": "pascal_string_ref_length_address",
-   "sig": "ptr(ptr)"
-  },
-  {
-   "owner": "pascalli",
-   "name": "pascal_string_view_concat",
-   "sig": "ptr(ptr, i64, ptr, i64)"
-  },
-  {
-   "owner": "pascalli",
-   "name": "pascal_string_view_copy",
-   "sig": "ptr(ptr, i64, i64, i64)"
-  },
-  {
-   "owner": "pascalli",
-   "name": "pascal_string_view_data",
-   "sig": "ptr(ptr)"
-  },
-  {
-   "owner": "pascalli",
-   "name": "pascal_string_view_equal",
-   "sig": "i64(ptr, i64, ptr, i64)"
-  },
-  {
-   "owner": "pascalli",
-   "name": "pascal_string_view_length",
-   "sig": "i64(ptr)"
-  },
-  {
-   "owner": "pascalli",
-   "name": "pascal_string_view_pos",
-   "sig": "i64(ptr, i64, ptr, i64)"
   },
   {
    "owner": "pascalli",

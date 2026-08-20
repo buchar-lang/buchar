@@ -8,6 +8,11 @@
 
 #include <bucle/compiler/backend/runtime/llvm_runtime.hpp>
 
+// BUCLE/RUNTIME-4: BUCLE's own string algorithms. Every other fragment is
+// registered by the owning language's composition adapter; this one has no
+// owning language, so the mechanism's own translation unit registers it.
+#include "embedded_bucle_string_rt.hpp"
+
 #include <llvm/ADT/StringRef.h>
 #include <llvm/Bitcode/BitcodeReader.h>
 #include <llvm/IR/Attributes.h>
@@ -127,15 +132,52 @@ void stripFragmentCompileAttributes(llvm::Function& fn) {
     }
 }
 
+// BUCLE/RUNTIME-4: a symbol that some *other* fragment references must keep
+// external linkage, whatever this link asked for.
+//
+// Internal linkage does not participate in linking, so an internalized
+// definition is invisible to a fragment linked afterwards - the reference stays
+// undefined and reaches lld. That is exactly what the ARC adapter protocol
+// would hit: a language fragment defines bucle_string_arc_from_bytes and is
+// linked first, for one of its own symbols, at which point nothing in the
+// module has declared the adapter yet; BUCLE's string fragment is linked next
+// and references it.
+//
+// Answering that by ordering the fragments would make the registry order load
+// bearing, which is the fragility this campaign removes. Instead the rule
+// states the fact directly: the union of what every registered fragment leaves
+// undefined is the set of names fragments talk to each other through, and none
+// of them may be internalized. The set is derived from the registry, so a new
+// fragment extends it by existing - no list to maintain.
+const std::set<std::string>& interFragmentSymbols() {
+  static const std::set<std::string> symbols = [] {
+    std::set<std::string> undefined;
+    llvm::LLVMContext probeContext;
+    for (const RuntimeFragment& fragment : runtimeFragments()) {
+      std::unique_ptr<llvm::MemoryBuffer> owner;
+      auto parsed = llvm::parseBitcodeFile(fragmentBuffer(fragment, owner),
+                                           probeContext);
+      if (!parsed) { llvm::consumeError(parsed.takeError()); continue; }
+      for (const llvm::Function& fn : **parsed)
+        if (fn.isDeclaration() && fn.hasName() && !fn.isIntrinsic())
+          undefined.insert(fn.getName().str());
+    }
+    return undefined;
+  }();
+  return symbols;
+}
+
 void internalizeUnrequested(llvm::Module& module,
                             const std::set<std::string>& before,
                             const std::set<std::string>& required) {
+  const std::set<std::string>& shared = interFragmentSymbols();
   for (llvm::GlobalValue& value : module.global_values()) {
     if (value.isDeclaration()) continue;          // never touch a CRT import
     if (!value.hasName()) continue;
     const std::string name = value.getName().str();
     if (required.count(name)) continue;           // an answered requirement
     if (before.count(name)) continue;             // the module's own definition
+    if (shared.count(name)) continue;             // another fragment calls it
     if (value.hasLocalLinkage()) continue;
     value.setLinkage(llvm::GlobalValue::InternalLinkage);
   }
@@ -148,14 +190,81 @@ void registerRuntimeFragment(RuntimeFragment fragment) {
   fragmentRegistry().push_back(std::move(fragment));
 }
 
+namespace {
+
+// BUCLE/RUNTIME-4. A language fragment is registered by its composition
+// adapter, which is where a language-tree concern belongs (LA4). BUCLE's own
+// string fragment has no adapter to register it, so it registers here, on first
+// enumeration - not from a global constructor, which the C++ rules forbid, and
+// not from materializeBuiltinRuntime alone, because --check-runtime-fragments
+// enumerates the registry before it materializes anything.
+void registerCoreRuntimeFragments() {
+  static std::once_flag once;
+  std::call_once(once, [] {
+    registerRuntimeFragment(RuntimeFragment{
+        "bucle_string_rt",
+        fragments::kBucleStringRuntimeBitcode,
+        fragments::kBucleStringRuntimeBitcode_size,
+        {"bucle_fixed_string_data",
+         "bucle_fixed_string_length",
+         "bucle_fixed_string_length_address",
+         "bucle_fixed_string_init_literal",
+         "bucle_fixed_string_copy",
+         "bucle_fixed_string_from_arc",
+         "bucle_fixed_string_to_arc",
+         "bucle_fixed_string_insert",
+         "bucle_fixed_string_delete",
+         "bucle_fixed_string_print",
+         "bucle_fixed_string_capacity_error",
+         "bucle_string_view_equal",
+         "bucle_string_view_concat",
+         "bucle_string_view_copy",
+         "bucle_string_view_pos"}});
+  });
+}
+
+} // namespace
+
 std::vector<RuntimeFragment> runtimeFragments() {
+  registerCoreRuntimeFragments();
   std::lock_guard<std::mutex> lock(fragmentMutex());
   return fragmentRegistry();
 }
 
+namespace {
+
+// BUCLE/RUNTIME-4: a fragment is linked at most once into a module.
+//
+// materializeBuiltinRuntime links fragments, runs the language materializers,
+// then links again, because a materializer may declare a symbol a fragment
+// provides. That second pass can now re-reach a fragment already linked in the
+// first: BUCLE's string fragment declares the five-symbol ARC adapter protocol,
+// and the language fragment that *defines* that protocol may already have been
+// linked for one of its own symbols. Re-linking is not idempotent - the first
+// link internalized every symbol the module had not asked for, and an internal
+// definition cannot be overridden, so the second copy arrives beside it as
+// `name.NN` and the module carries two of everything.
+//
+// The test is the module's own contents rather than a record kept beside it: a
+// fragment is linked whole, so one of its symbols already carrying a body means
+// it has been. That holds under the mixed IRBuilder/fragment migration too,
+// because fragments are linked before any definer runs and a definer whose
+// symbol a fragment took over no-ops on its own empty-check.
+bool fragmentAlreadyLinked(const llvm::Module& module,
+                           const RuntimeFragment& fragment) {
+  for (const std::string& symbol : fragment.provides) {
+    const llvm::Function* fn = module.getFunction(symbol);
+    if (fn && !fn->isDeclaration()) return true;
+  }
+  return false;
+}
+
+} // namespace
+
 bool linkRequiredRuntimeFragments(llvm::Module& module) {
   bool linkedAny = false;
   for (const RuntimeFragment& fragment : runtimeFragments()) {
+    if (fragmentAlreadyLinked(module, fragment)) continue;
     // A requirement is a symbol this fragment provides that the module has
     // declared and left empty - exactly the condition every IRBuilder
     // materializer uses, so a fragment and a definer are interchangeable to the
@@ -211,6 +320,18 @@ bool linkRequiredRuntimeFragments(llvm::Module& module) {
     linkedAny = true;
   }
   return linkedAny;
+}
+
+void releaseRuntimeFragmentLinkageExemption(
+    llvm::Module& module, const std::set<std::string>& preDeclared) {
+  for (const std::string& name : interFragmentSymbols()) {
+    if (preDeclared.count(name)) continue;      // the program asked for it
+    llvm::Function* fn = module.getFunction(name);
+    if (!fn || fn->isDeclaration()) continue;
+    if (fn->hasLocalLinkage()) continue;
+    if (!fn->use_empty()) continue;             // another body still calls it
+    fn->setLinkage(llvm::GlobalValue::InternalLinkage);
+  }
 }
 
 bool collectRuntimeFragmentSurface(RuntimeFragmentSurface& out,

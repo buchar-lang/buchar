@@ -302,17 +302,12 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
   }
 
   if (op == "emit_binary_op") {
-    std::vector<std::pair<std::string, std::string>> stringViewFns;
-    if (args.contains("stringViewFns"))
-      for (const auto& [k, v] : args["stringViewFns"].items())
-        stringViewFns.push_back({k, v.get<std::string>()});
     ops::impl_emit_binary_op(C_, node,
       args.value("operField",       "oper"),
       args.value("lhsField",        "LHS"),
       args.value("rhsField",        "RHS"),
       args.value("stringConcatFn",  ""),
       args.value("stringEqFn",      ""),
-      stringViewFns,
       args.value("intToStrFn", ""),
       args.value("floatToStrFn", ""),
       args.value("preferStringViews", true),
@@ -347,10 +342,6 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
       args.value("lhsField",       "LHS"),
       args.value("rhsField",       "RHS"),
       args.value("setFillRangeFn", ""),
-      args.value("fixedInitLiteralFn", ""),
-      args.value("fixedCopyFn", ""),
-      args.value("arcToFixedFn", ""),
-      args.value("fixedToArcFn", ""),
       collectionCloneFns);
     return true;
   }
@@ -490,8 +481,7 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
       args.value("identField",      "IDENT"),
       args.value("parametersField", "PARAMETERS"),
       args.value("implField",       "IMPLEMENTATION"),
-      args.value("returnTypeField", ""),
-      args.value("fixedCopyFn",     ""));
+      args.value("returnTypeField", ""));
     return true;
   }
 

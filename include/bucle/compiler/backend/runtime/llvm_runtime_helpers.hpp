@@ -121,6 +121,21 @@ inline llvm::StructType* getBucleArcTypeDescStructTy(llvm::LLVMContext& C) {
                                   "BucleArcTypeDesc");
 }
 
+// BUCLE/RUNTIME-4: the shared heap-string payload, for a language whose string
+// runtime is still IRBuilder. { i64 len, i64 cap, i8* data } — the same layout
+// src/compiler/backend/runtime/fragments/bucle_rt_string.h states for a C
+// fragment, and that header is the authority this one must track.
+//
+// The layout is shared; the type is not. Each language keeps its own ARC type
+// descriptor, destructor, and public symbol names, so a PASCALLI string and a
+// BUCHAR string stay distinct ARC types with identical payloads.
+inline llvm::StructType* getBucleStringStructTy(llvm::LLVMContext& C) {
+  if (auto* ty = llvm::StructType::getTypeByName(C, "BucleString")) return ty;
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  return llvm::StructType::create(C, {i64Ty, i64Ty, ptrTy}, "BucleString");
+}
+
 // ARC function getters — used by language runtime setup and by core ARC definers.
 inline llvm::Function* getOrCreateBucleArcAlloc(llvm::Module& M, llvm::LLVMContext& C) {
   auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);

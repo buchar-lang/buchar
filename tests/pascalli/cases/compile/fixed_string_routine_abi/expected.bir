@@ -35,17 +35,17 @@ module bucle-module {
       %46 = const.i64 8
       %47 = const.cstr "hello"
       %48 = const.i64 5
-      call void @pascal_fixed_string_init_literal(%1, %46, %47, %48)
+      call void @bucle_fixed_string_init_literal(%1, %46, %47, %48)
       call void @transfer(%1, %1, %8, %15)
-      call void @write_fixed_cstr(%1)
+      call void @bucle_fixed_string_print(%1)
       call void @write_newline()
-      call void @write_fixed_cstr(%8)
+      call void @bucle_fixed_string_print(%8)
       call void @write_newline()
-      call void @write_fixed_cstr(%15)
+      call void @bucle_fixed_string_print(%15)
       call void @write_newline()
       %49 = alloca.ptr()
       call void @make(%49)
-      call void @write_fixed_cstr(%49)
+      call void @bucle_fixed_string_print(%49)
       call void @write_newline()
       %50 = const.i64 0
       ret.i32 %50
@@ -57,7 +57,7 @@ module bucle-module {
       %22 = arg 0
       %23 = alloca.ptr()
       %24 = const.i64 8
-      call void @pascal_fixed_string_copy(%23, %24, %22)
+      call void @bucle_fixed_string_copy(%23, %24, %22)
       %25 = arg 1
       %26 = arg 2
       %27 = arg 3
@@ -67,18 +67,18 @@ module bucle-module {
       %31 = const.i64 8
       %32 = const.cstr "copy"
       %33 = const.i64 4
-      call void @pascal_fixed_string_init_literal(%23, %31, %32, %33)
+      call void @bucle_fixed_string_init_literal(%23, %31, %32, %33)
       %34 = const.i64 12
-      call void @pascal_fixed_string_copy(%26, %34, %25)
+      call void @bucle_fixed_string_copy(%26, %34, %25)
       %35 = const.i64 8
-      call void @pascal_fixed_string_copy(%27, %35, %23)
+      call void @bucle_fixed_string_copy(%27, %35, %23)
       ret.void
   }
-  func pascal_fixed_string_copy(): void {
+  func bucle_fixed_string_copy(): void {
   }
   func pascal_string_from_literal(): ptr {
   }
-  func pascal_fixed_string_init_literal(): void {
+  func bucle_fixed_string_init_literal(): void {
   }
   func make(): void {
     entry:
@@ -89,10 +89,10 @@ module bucle-module {
       %40 = const.i64 8
       %41 = const.cstr "made"
       %42 = const.i64 4
-      call void @pascal_fixed_string_init_literal(%36, %40, %41, %42)
+      call void @bucle_fixed_string_init_literal(%36, %40, %41, %42)
       ret.void
   }
-  func write_fixed_cstr(): void {
+  func bucle_fixed_string_print(): void {
   }
   func write_newline(): void {
   }

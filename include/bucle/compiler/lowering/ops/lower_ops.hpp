@@ -147,7 +147,6 @@ void impl_emit_binary_op(LoweringContext& C,
                          const std::string& rhsField,
                          const std::string& stringConcatFn,
                          const std::string& stringEqFn,
-                         const std::vector<std::pair<std::string, std::string>>& stringViewFns = {},
                          const std::string& intToStrFn = {},
                          const std::string& floatToStrFn = {},
                          bool preferStringViews = true,
@@ -269,9 +268,6 @@ struct DynArrayRuntimeFns {
   std::string commitFn;
   std::string flatAddrFn;
   std::string cloneFn;
-  std::string fixedInitLiteralFn;
-  std::string fixedCopyFn;
-  std::string arcToFixedFn;
   // BUCHAR/1-12 (DG-INIT-B): a runtime-extent target cannot have its literal
   // element count checked at compile time, so the count is verified against the
   // allocated length at run time and trapped on mismatch. Both names are
@@ -326,10 +322,6 @@ void impl_lower_assign(LoweringContext& C,
                        const std::string& lhsField,
                        const std::string& rhsField,
                        const std::string& setFillRangeFn,
-                       const std::string& fixedInitLiteralFn = "",
-                       const std::string& fixedCopyFn = "",
-                       const std::string& arcToFixedFn = "",
-                       const std::string& fixedToArcFn = "",
                        const std::vector<std::pair<std::string, std::string>>&
                            collectionCloneFns = {});
 
@@ -337,10 +329,7 @@ bool impl_initialize_fixed_string(
     LoweringContext& C,
     ::bucle::bir::ValueId destination,
     const ::bucle::sem::Type* destinationType,
-    const ::bucle::ast::BaseASTNode* sourceNode,
-    const std::string& fixedInitLiteralFn,
-    const std::string& fixedCopyFn,
-    const std::string& arcToFixedFn);
+    const ::bucle::ast::BaseASTNode* sourceNode);
 
 // BUCHAR/5-26: is `sourceNode` a BORROWED lvalue — storage some other binding
 // keeps owning (a variable, a parameter, a field, an element) — as opposed to an
@@ -539,8 +528,7 @@ void impl_lower_routine_decl(LoweringContext& C,
                              const std::string& identField,
                              const std::string& parametersField,
                              const std::string& implField,
-                             const std::string& returnTypeField,
-                             const std::string& fixedCopyFn = "");
+                             const std::string& returnTypeField);
 
 } // namespace bucle::lower::ops
 
