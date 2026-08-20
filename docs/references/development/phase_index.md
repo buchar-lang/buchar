@@ -434,7 +434,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-20 | `46f5b6eb` | record BUCHAR/1-18Z commit hash, regenerate index |
+| `—` | 2026-08-20 | `f2f06c0d` | record BUCLE/RUNTIME-4 commit hash, regenerate index |
 | `UPDATE-15` | 2026-08-19 | `493fb3b0` | Update of the phase BUCHAR/1-18 |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |
