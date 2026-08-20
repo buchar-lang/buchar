@@ -52,7 +52,7 @@ explicit maintainer approval in their owning successor before implementation.
 
 ## BUCLE/RUNTIME-5 - BUCHAR scalar, string, and ARC knot
 
-**Commit:** pending (2026-08-20)
+**Commit:** `ffef4b24` (2026-08-20)
 
 Seventh slice of the BUCLE/RUNTIME campaign, and the one the campaign was
 argued from. `buchar_runtime.cpp` fell from 5172 lines to 3982; the 1190 lines
