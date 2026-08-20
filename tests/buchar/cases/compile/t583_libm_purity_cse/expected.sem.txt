@@ -6,17 +6,18 @@ types:
   t2: kind=Boolean name=bool
   t3: kind=Error name=tuple
   t4: kind=Integer name=int
-  t5: kind=Integer name=int8
-  t6: kind=Integer name=int16
-  t7: kind=Integer name=int32
+  t5: kind=Integer name=int8 width=8
+  t6: kind=Integer name=int16 width=16
+  t7: kind=Integer name=int32 width=32
   t8: kind=Integer name=int64
-  t9: kind=Longword name=uint8
-  t10: kind=Longword name=uint16
-  t11: kind=Longword name=uint32
+  t9: kind=Longword name=uint8 width=8
+  t10: kind=Longword name=uint16 width=16
+  t11: kind=Longword name=uint32 width=32
   t12: kind=Longword name=uint64
   t13: kind=Real name=float
-  t14: kind=String name=string
-  t15: kind=Function name=function params=[t13, t13]
+  t14: kind=Complex name=complex
+  t15: kind=String name=string
+  t16: kind=Function name=function params=[t13, t13]
 scopes:
   s0: kind=Global parent=- owner=n0
     name cos -> y3
@@ -26,7 +27,7 @@ scopes:
   s1: kind=Routine parent=s0 owner=n2
     name x -> y1
 symbols:
-  y0: kind=Function name=trig scope=s0 decl=n3 type=t15 mutable=false external=false
+  y0: kind=Function name=trig scope=s0 decl=n3 type=t16 mutable=false external=false
   y1: kind=Parameter name=x scope=s1 decl=n5 type=t13 mutable=true external=false
   y2: kind=Builtin name=sin scope=s0 decl=- type=- mutable=false external=false
   y3: kind=Builtin name=cos scope=s0 decl=- type=- mutable=false external=false
@@ -98,8 +99,8 @@ facts:
     n41 buchar::IdentifierASTNode -> y4
     n44 buchar::IdentifierASTNode -> y0
   resolvedType:
-    n2 buchar::DefFunctionDeclASTNode -> t15
-    n3 buchar::IdentifierASTNode -> t15
+    n2 buchar::DefFunctionDeclASTNode -> t16
+    n3 buchar::IdentifierASTNode -> t16
     n4 buchar::DefParamASTNode -> t13
     n5 buchar::IdentifierASTNode -> t13
     n6 buchar::PrimitiveTypeASTNode -> t13

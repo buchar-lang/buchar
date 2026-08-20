@@ -524,6 +524,30 @@ bucle_add_runtime_fragment(buchar_linalg_rt
   SYMBOL    "kBucharLinalgBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
+# BUCLE/RUNTIME-5 - the BUCHAR scalar, string and ARC runtime, three fragments
+# for three ABI clusters (DG-RT-B). buchar_string_rt.c is every symbol that
+# reads or writes a BucharString payload, so the layout has one C spelling;
+# buchar_complex_rt.c is the div/pow_int closure, which a program without
+# complex arithmetic never links; buchar_rt.c is the rest of the scalar
+# surface, which knows no payload at all. The sources live in
+# languages/buchar/runtime/ beside buchar_abi.json, not in the manifest -
+# handwrittenBuildFiles is the provider adapter's C++ list and a .c compiled to
+# bitcode cannot go there, which is the precedent buchar_linalg_rt.c set.
+bucle_add_runtime_fragment(buchar_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/buchar/runtime/buchar_rt.c"
+  SYMBOL    "kBucharRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+bucle_add_runtime_fragment(buchar_complex_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/buchar/runtime/buchar_complex_rt.c"
+  SYMBOL    "kBucharComplexRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+bucle_add_runtime_fragment(buchar_string_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/buchar/runtime/buchar_string_rt.c"
+  SYMBOL    "kBucharStringRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
 # BUCLE/RUNTIME-2 declared the first of these to prove the mechanism on a
 # language runtime; BUCLE/RUNTIME-3B completed the conversion and split BUBAS
 # along its one ABI boundary (DG-RT-B). bubas_string_rt.c is every symbol that
@@ -786,7 +810,11 @@ include("${BUCLE_LANG_DIR}/buchar/cmake/buchar_init.cmake" OPTIONAL)
 if(TARGET bucle_lang_buchar_provider_adapter)
   target_include_directories(bucle_lang_buchar_provider_adapter PRIVATE
     "${_BUCLE_FRAGMENT_DIR}")
-  add_dependencies(bucle_lang_buchar_provider_adapter bucle_fragment_buchar_linalg_rt)
+  add_dependencies(bucle_lang_buchar_provider_adapter
+    bucle_fragment_buchar_linalg_rt
+    bucle_fragment_buchar_rt
+    bucle_fragment_buchar_complex_rt
+    bucle_fragment_buchar_string_rt)
 endif()
 
 # ---- BUCHAR formatter (OBJECT library so static init always links) ----

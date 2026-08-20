@@ -6,25 +6,29 @@
   "note": [
     "Canonical description of the BUCHAR runtime ABI - by far the largest, and",
     "the reason this campaign exists.",
-    "Every signature here has provenance ir: harvested from 632 unoptimized",
+    "Every signature here has provenance ir: harvested from 639 unoptimized",
     "(-O 0) program modules, with zero conflicting signatures. At -O 2 the",
     "optimizer rewrites internal runtime signatures, so optimized IR is not",
     "valid ground truth.",
-    "Pointer parameters beyond a collection receiver are described as plain ptr.",
-    "Refining them into payload types is real work and belongs with the domain",
-    "conversion slices (RUNTIME-5 and RUNTIME-6), not with the inventory.",
-    "legacyName is the symbol emitted today; renaming is not part of RUNTIME-0."
+    "The string and scalar domains carry refined pointer spellings since",
+    "RUNTIME-5, which converted them: their fragment sources include the header",
+    "generated from this file, so a parameter described as a handle where the",
+    "code takes a byte run is a compile error rather than a comment that drifts.",
+    "The collection domains still describe every pointer beyond the receiver as",
+    "plain ptr - that refinement is RUNTIME-6's, with its conversion.",
+    "legacyName is the symbol emitted today; renaming is not part of this",
+    "campaign."
   ],
   "domains": {
-    "string": "ARC string, 19 symbols. Converted by RUNTIME-5 together with the scalar surface: they are one declarer-before-definer knot.",
-    "scalar": "Print, casts, rounding, quantity and complex helpers, and the error reporters, 30 symbols. RUNTIME-5.",
-    "dynarray": "Fixed-rank heap array, 20 symbols. RUNTIME-6.",
+    "string": "ARC string, 14 symbols. Converted by RUNTIME-5 into languages/buchar/runtime/buchar_string_rt.c, together with everything else that reads a BucharString payload: the whole closure is one fragment, because alloc reaches strings_init, strings_init publishes the descriptor that names arc_destructor, and every producer reaches alloc.",
+    "scalar": "Print, casts, rounding, quantity and complex helpers, and the error reporters, 28 symbols. Converted by RUNTIME-5 into two fragments: buchar_complex_rt.c is the div/pow_int closure, which a program without complex arithmetic never links, and buchar_rt.c is the rest - nothing in it knows a payload. The symbols that print or parse a string went to buchar_string_rt.c with the layout.",
+    "dynarray": "Fixed-rank heap array, 25 symbols. RUNTIME-6.",
     "list": "Growable 1-D collection, 25 symbols. RUNTIME-6.",
     "set": "Open-addressing hash set, 15 symbols. RUNTIME-6.",
     "sparsearray": "COO assembly form. RUNTIME-6.",
     "sparsematrix": "CSR computation form. RUNTIME-6.",
-    "linalg": "25 kernels ALREADY authored in C and linked from embedded bitcode (buchar_linalg_rt.c). Nothing to convert; RUNTIME-2 moves them onto the fragment mechanism unchanged.",
-    "elem-arc": "Per-element ARC witnesses, 9 symbols. Program-specific glue and a candidate to remain IRBuilder-generated."
+    "linalg": "25 kernels ALREADY authored in C and linked from embedded bitcode (buchar_linalg_rt.c). Nothing to convert; RUNTIME-2 moved them onto the fragment mechanism unchanged.",
+    "elem-arc": "Per-element ARC witnesses, 11 symbols. Program-specific glue and the boundary the concept's section 6 draws: these stay IRBuilder."
   },
   "functions": [
     {
@@ -148,32 +152,32 @@
       "legacyName": "buchar_cast_f64_to_str",
       "domain": "scalar",
       "visibility": "abi",
-      "returns": "ptr",
+      "returns": "handle:BucharString",
       "params": [
         {
-          "name": "a0",
+          "name": "value",
           "type": "f64"
         }
       ],
-      "state": "crt",
+      "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "cast f64 to str."
+      "doc": "str(float): the %g form as a new ARC string."
     },
     {
       "name": "cast_i64_to_str",
       "legacyName": "buchar_cast_i64_to_str",
       "domain": "scalar",
       "visibility": "abi",
-      "returns": "ptr",
+      "returns": "handle:BucharString",
       "params": [
         {
-          "name": "a0",
+          "name": "value",
           "type": "i64"
         }
       ],
-      "state": "crt",
+      "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "cast i64 to str."
+      "doc": "str(int): the decimal form as a new ARC string."
     },
     {
       "name": "cast_to_f64",
@@ -183,13 +187,13 @@
       "returns": "f64",
       "params": [
         {
-          "name": "a0",
-          "type": "ptr"
+          "name": "s",
+          "type": "handle:BucharString"
         }
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "cast to f64."
+      "doc": "float(string): parse a leading real, zero when absent."
     },
     {
       "name": "cast_to_i64",
@@ -199,33 +203,33 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
-          "type": "ptr"
+          "name": "s",
+          "type": "handle:BucharString"
         }
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "cast to i64."
+      "doc": "int(string): parse a leading base-10 integer, zero when absent."
     },
     {
       "name": "collection_convert_length_error",
       "legacyName": "buchar_collection_convert_length_error",
       "domain": "scalar",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "source_length",
           "type": "i64"
         },
         {
-          "name": "a1",
+          "name": "target_count",
           "type": "i64"
         }
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "Report a collection length mismatch and terminate."
+      "doc": "Report a collection length mismatch and terminate. Called by generated code, so the fragment link leaves it external where the IRBuilder definer forced it internal."
     },
     {
       "name": "complex_div",
@@ -235,29 +239,29 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "ar",
           "type": "f64"
         },
         {
-          "name": "a1",
+          "name": "ai",
           "type": "f64"
         },
         {
-          "name": "a2",
+          "name": "br",
           "type": "f64"
         },
         {
-          "name": "a3",
+          "name": "bi",
           "type": "f64"
         },
         {
-          "name": "a4",
+          "name": "out",
           "type": "ptr"
         }
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "Complex division by Smith's algorithm, avoiding overflow. Result returned through the trailing out-pointer."
+      "doc": "Complex division by Smith's algorithm, avoiding the overflow the textbook formula suffers above about 1e154. The result is written as two doubles through the trailing out-pointer."
     },
     {
       "name": "complex_pow_int",
@@ -267,25 +271,25 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "zr",
           "type": "f64"
         },
         {
-          "name": "a1",
+          "name": "zi",
           "type": "f64"
         },
         {
-          "name": "a2",
+          "name": "n",
           "type": "i64"
         },
         {
-          "name": "a3",
+          "name": "out",
           "type": "ptr"
         }
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "Complex integer power by exponentiation by squaring, positive and negative exponents. Result returned through the trailing out-pointer."
+      "doc": "Complex integer power by exponentiation by squaring, for every signed exponent including INT64_MIN. The result is written as two doubles through the trailing out-pointer."
     },
     {
       "name": "dynarray_addr1",
@@ -751,56 +755,56 @@
       "legacyName": "buchar_format_quantity",
       "domain": "scalar",
       "visibility": "abi",
-      "returns": "ptr",
+      "returns": "handle:BucharString",
       "params": [
         {
-          "name": "a0",
+          "name": "value",
           "type": "f64"
         },
         {
-          "name": "a1",
-          "type": "ptr"
+          "name": "unit",
+          "type": "cstr"
         }
       ],
-      "state": "crt",
+      "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "format quantity."
+      "doc": "`value [unit]` as a new ARC string, for .view[U]. Truncated to 127 bytes, as the snprintf the IRBuilder body used already was."
     },
     {
       "name": "hash_bytes",
       "legacyName": "buchar_hash_bytes",
-      "domain": "scalar",
+      "domain": "string",
       "visibility": "internal",
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "bytes",
           "type": "ptr"
         },
         {
-          "name": "a1",
+          "name": "length",
           "type": "i64"
         }
       ],
-      "state": "crt",
+      "state": "none",
       "provenance": "ir",
-      "doc": "Hash an arbitrary byte range; the shared hashing primitive for set and dynarray witnesses."
+      "doc": "FNV-1a 64-bit hash of a byte range, and the only thing buchar_string_hash does that is not reading the payload. Reaches no state at all - RUNTIME-0 classed it `crt` by domain rather than by body - and lives in the string fragment because its one caller does: DG-RT-B cuts between closures, not inside one."
     },
     {
       "name": "input",
       "legacyName": "buchar_input",
       "domain": "scalar",
       "visibility": "abi",
-      "returns": "ptr",
+      "returns": "handle:BucharString",
       "params": [
         {
-          "name": "a0",
-          "type": "ptr"
+          "name": "prompt",
+          "type": "handle:BucharString"
         }
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "Read one line from stdin. Uses a fixed 4096-byte private buffer and silently truncates longer lines; BUCHAR/1-18's successor phase replaces that behaviour."
+      "doc": "Read one line from stdin, after printing `prompt` when it is not null. Uses a fixed 4096-byte private buffer and silently truncates longer lines; BUCHAR/1-18's successor phase replaces that behaviour."
     },
     {
       "name": "linalg_axpby_f64",
@@ -2061,29 +2065,29 @@
       "name": "narrow_cast_range_error",
       "legacyName": "buchar_narrow_cast_range_error",
       "domain": "scalar",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "value",
           "type": "i64"
         },
         {
-          "name": "a1",
+          "name": "low",
           "type": "i64"
         },
         {
-          "name": "a2",
+          "name": "high",
           "type": "i64"
         },
         {
-          "name": "a3",
-          "type": "ptr"
+          "name": "type_name",
+          "type": "cstr"
         }
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "Report a narrowing-cast range violation and terminate."
+      "doc": "Report a narrowing-cast range violation and terminate. Called by generated code, so the fragment link leaves it external where the IRBuilder definer forced it internal."
     },
     {
       "name": "print_bool_noeol",
@@ -2093,13 +2097,13 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "value",
           "type": "i1"
         }
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "print bool noeol."
+      "doc": "Print `true` or `false` with no trailing newline."
     },
     {
       "name": "print_complex_noeol",
@@ -2109,17 +2113,17 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "re",
           "type": "f64"
         },
         {
-          "name": "a1",
+          "name": "im",
           "type": "f64"
         }
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "print complex noeol."
+      "doc": "Print a complex number as `a+bi` or `a-bi`, no trailing newline. The components arrive as two doubles, so the helper makes no aggregate-ABI assumption."
     },
     {
       "name": "print_f64_noeol",
@@ -2129,13 +2133,13 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "value",
           "type": "f64"
         }
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "print f64 noeol."
+      "doc": "Print a real with no trailing newline, in %g form."
     },
     {
       "name": "print_i64_noeol",
@@ -2145,13 +2149,13 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "value",
           "type": "i64"
         }
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "print i64 noeol."
+      "doc": "Print an integer with no trailing newline."
     },
     {
       "name": "print_quantity_noeol",
@@ -2161,17 +2165,17 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "value",
           "type": "f64"
         },
         {
-          "name": "a1",
-          "type": "ptr"
+          "name": "unit",
+          "type": "cstr"
         }
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "print quantity noeol."
+      "doc": "Print a dimensioned quantity as `value [unit]`, no trailing newline."
     },
     {
       "name": "print_sep",
@@ -2182,7 +2186,7 @@
       "params": [],
       "state": "crt",
       "provenance": "ir",
-      "doc": "print sep."
+      "doc": "Print the single space that separates variadic print arguments."
     },
     {
       "name": "print_string_noeol",
@@ -2192,13 +2196,13 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
-          "type": "ptr"
+          "name": "s",
+          "type": "handle:BucharString"
         }
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "print string noeol."
+      "doc": "Print an ARC string's payload with no trailing newline."
     },
     {
       "name": "round_to_i64",
@@ -2208,13 +2212,13 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "x",
           "type": "f64"
         }
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "round to i64."
+      "doc": "round(float): nearest integer, ties away from zero."
     },
     {
       "name": "set_add",
@@ -2491,17 +2495,17 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "row",
           "type": "i64"
         },
         {
-          "name": "a1",
+          "name": "column",
           "type": "i64"
         }
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "Report a read of an unstored sparse coordinate and terminate."
+      "doc": "Report a .update at an unstored sparse coordinate and terminate."
     },
     {
       "name": "sparse_coord_error",
@@ -2512,7 +2516,7 @@
       "params": [],
       "state": "crt",
       "provenance": "ir",
-      "doc": "Report an out-of-range sparse coordinate and terminate."
+      "doc": "Report a sparse coordinate outside the declared shape and terminate."
     },
     {
       "name": "sparse_index_error",
@@ -2522,17 +2526,17 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "row",
           "type": "i64"
         },
         {
-          "name": "a1",
+          "name": "column",
           "type": "i64"
         }
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "Report an invalid sparse index and terminate."
+      "doc": "Report an out-of-range sparsematrix index and terminate."
     },
     {
       "name": "sparsearray_add",
@@ -2968,13 +2972,13 @@
       "returns": "handle:BucharString",
       "params": [
         {
-          "name": "a0",
+          "name": "capacity",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Allocate an ARC-managed BucharString."
+      "doc": "Allocate an ARC-managed BucharString whose data buffer holds `capacity` bytes plus the trailing NUL. Not called by generated code - every producer below reaches it - so the fragment link internalizes it."
     },
     {
       "name": "string_arc_destructor",
@@ -2984,13 +2988,13 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
-          "type": "handle:BucharString"
+          "name": "payload",
+          "type": "ptr"
         }
       ],
-      "state": "arc-typeid",
+      "state": "none",
       "provenance": "ir",
-      "doc": "BucleArcTypeDesc::destructor slot for BucharString."
+      "doc": "BucleArcTypeDesc::destructor slot for BucharString: frees the data buffer. ARC frees the payload itself. Spelled as a plain pointer rather than a handle because the slot's type is void(*)(void*) and the descriptor initializer names it directly."
     },
     {
       "name": "string_byte_at",
@@ -3000,17 +3004,17 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "s",
           "type": "handle:BucharString"
         },
         {
-          "name": "a1",
+          "name": "index",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "string byte at."
+      "doc": "Zero-extended byte at an index of an ARC string's payload."
     },
     {
       "name": "string_eq",
@@ -3020,17 +3024,17 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "a",
           "type": "handle:BucharString"
         },
         {
-          "name": "a1",
-          "type": "ptr"
+          "name": "b",
+          "type": "handle:BucharString"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "string eq."
+      "doc": "Content equality of two ARC strings, 1 or 0. Both parameters are handles; RUNTIME-0 harvested the second as an opaque pointer."
     },
     {
       "name": "string_from_literal",
@@ -3040,33 +3044,33 @@
       "returns": "handle:BucharString",
       "params": [
         {
-          "name": "a0",
-          "type": "handle:BucharString"
+          "name": "bytes",
+          "type": "cstr"
         },
         {
-          "name": "a1",
+          "name": "length",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Build an ARC string from a literal."
+      "doc": "Build an ARC string by copying `length` bytes. RUNTIME-0 harvested the first parameter as an opaque pointer and described it as a BucharString handle; it has always been the source byte run."
     },
     {
       "name": "string_hash",
       "legacyName": "buchar_string_hash",
       "domain": "string",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "s",
           "type": "handle:BucharString"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "string hash."
+      "doc": "Content hash of an ARC string, over buchar_hash_bytes. Named by the set key-witness lowering, so generated code declares it and the fragment link leaves it external where the IRBuilder definer forced it internal."
     },
     {
       "name": "string_length",
@@ -3076,13 +3080,13 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "s",
           "type": "handle:BucharString"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "string length."
+      "doc": "Content length of an ARC string."
     },
     {
       "name": "string_ref_delete",
@@ -3092,29 +3096,29 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
-          "type": "handle:BucharString"
-        },
-        {
-          "name": "a1",
+          "name": "data",
           "type": "ptr"
         },
         {
-          "name": "a2",
+          "name": "length_address",
+          "type": "ptr"
+        },
+        {
+          "name": "capacity",
           "type": "i64"
         },
         {
-          "name": "a3",
+          "name": "position",
           "type": "i64"
         },
         {
-          "name": "a4",
+          "name": "count",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "string ref delete."
+      "doc": "Remove `count` bytes at a 1-based position in an ARC string's buffer. An out-of-range position or a non-positive count is a no-op; `capacity` is unused, deletion being unable to overflow."
     },
     {
       "name": "string_ref_insert",
@@ -3124,57 +3128,57 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
-          "type": "handle:BucharString"
-        },
-        {
-          "name": "a1",
+          "name": "data",
           "type": "ptr"
         },
         {
-          "name": "a2",
-          "type": "i64"
-        },
-        {
-          "name": "a3",
+          "name": "length_address",
           "type": "ptr"
         },
         {
-          "name": "a4",
+          "name": "capacity",
           "type": "i64"
         },
         {
-          "name": "a5",
+          "name": "source",
+          "type": "cstr"
+        },
+        {
+          "name": "source_length",
+          "type": "i64"
+        },
+        {
+          "name": "position",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "string ref insert."
+      "doc": "Insert a byte run at a 1-based position in an ARC string's buffer, clamped to [1, length + 1]. Takes the string as the (data, length_address, capacity) triple the lowering already computes rather than as a handle; `capacity` is unused, the caller having reserved through buchar_string_reserve first."
     },
     {
       "name": "string_reserve",
       "legacyName": "buchar_string_reserve",
       "domain": "string",
       "visibility": "abi",
-      "returns": "handle:BucharString",
+      "returns": "ptr",
       "params": [
         {
-          "name": "a0",
+          "name": "s",
           "type": "handle:BucharString"
         },
         {
-          "name": "a1",
+          "name": "capacity",
           "type": "i64"
         },
         {
-          "name": "a2",
+          "name": "source",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "string reserve."
+      "doc": "Grow an ARC string's buffer to `capacity` bytes if it is smaller, and return `source` relocated onto the new buffer when it pointed into the old one. The return is a byte pointer, not the handle RUNTIME-0's opaque harvest described."
     },
     {
       "name": "strings_init",
@@ -3185,7 +3189,7 @@
       "params": [],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Idempotent ARC type registration for BucharString."
+      "doc": "Idempotent ARC type registration for BucharString. Called by buchar_string_alloc on every allocation; the cached type id is what makes the second call free."
     },
     {
       "name": "abs_i64",
@@ -3195,14 +3199,13 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "x",
           "type": "i64"
         }
       ],
       "state": "crt",
-      "provenance": "source",
-      "coverage": "untested",
-      "doc": "Absolute value of a signed 64-bit integer."
+      "provenance": "ir",
+      "doc": "Absolute value of a signed 64-bit integer, computed on the unsigned reading so INT64_MIN maps to itself rather than trapping. Emitted since RUNTIME-5 because its cluster is linked whole."
     },
     {
       "name": "trunc_to_i64",
@@ -3212,14 +3215,13 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "x",
           "type": "f64"
         }
       ],
       "state": "crt",
-      "provenance": "source",
-      "coverage": "untested",
-      "doc": "Truncate a real toward zero."
+      "provenance": "ir",
+      "doc": "trunc(float): toward zero. Emitted since RUNTIME-5 because its cluster is linked whole."
     },
     {
       "name": "print_i64",
@@ -3229,14 +3231,13 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "value",
           "type": "i64"
         }
       ],
       "state": "crt",
-      "provenance": "source",
-      "coverage": "untested",
-      "doc": "Print an integer WITH a trailing newline. The corpus only ever emits the _noeol variant plus a separate newline, so this path is unexercised."
+      "provenance": "ir",
+      "doc": "Print a integer with a trailing newline. The corpus emits the _noeol variant plus a separate newline instead, so this path is unexercised; it reaches emitted IR since RUNTIME-5 because its cluster is linked whole."
     },
     {
       "name": "print_f64",
@@ -3246,14 +3247,13 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "value",
           "type": "f64"
         }
       ],
       "state": "crt",
-      "provenance": "source",
-      "coverage": "untested",
-      "doc": "Print a real with a trailing newline. Unexercised; see print_i64."
+      "provenance": "ir",
+      "doc": "Print a real with a trailing newline. The corpus emits the _noeol variant plus a separate newline instead, so this path is unexercised; it reaches emitted IR since RUNTIME-5 because its cluster is linked whole."
     },
     {
       "name": "print_bool",
@@ -3263,14 +3263,13 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "value",
           "type": "i1"
         }
       ],
       "state": "crt",
-      "provenance": "source",
-      "coverage": "untested",
-      "doc": "Print a boolean with a trailing newline. Unexercised; see print_i64."
+      "provenance": "ir",
+      "doc": "Print a boolean with a trailing newline. The corpus emits the _noeol variant plus a separate newline instead, so this path is unexercised; it reaches emitted IR since RUNTIME-5 because its cluster is linked whole."
     },
     {
       "name": "print_string",
@@ -3280,14 +3279,13 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
-          "type": "ptr"
+          "name": "s",
+          "type": "handle:BucharString"
         }
       ],
       "state": "crt",
-      "provenance": "source",
-      "coverage": "untested",
-      "doc": "Print a string with a trailing newline. Unexercised; see print_i64."
+      "provenance": "ir",
+      "doc": "Print an ARC string with a trailing newline. Unexercised; see buchar_print_i64."
     },
     {
       "name": "print_quantity",
@@ -3297,18 +3295,17 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "value",
           "type": "f64"
         },
         {
-          "name": "a1",
-          "type": "ptr"
+          "name": "unit",
+          "type": "cstr"
         }
       ],
       "state": "crt",
-      "provenance": "source",
-      "coverage": "untested",
-      "doc": "Print a dimensioned quantity as val [unit] with a trailing newline. Unexercised; see print_i64."
+      "provenance": "ir",
+      "doc": "Print a dimensioned quantity as `value [unit]` with a trailing newline. Unexercised; see buchar_print_i64."
     },
     {
       "name": "string_concat",
@@ -3318,18 +3315,17 @@
       "returns": "handle:BucharString",
       "params": [
         {
-          "name": "a0",
+          "name": "a",
           "type": "handle:BucharString"
         },
         {
-          "name": "a1",
+          "name": "b",
           "type": "handle:BucharString"
         }
       ],
       "state": "arc-typeid",
-      "provenance": "source",
-      "coverage": "untested",
-      "doc": "Concatenate two ARC strings. Named by impl_buchar_lower_binary_op, but the corpus only ever emits buchar_string_view_concat, so this path is unexercised - the same pattern as pascal_string_eq in PASCALLI."
+      "provenance": "ir",
+      "doc": "Concatenate two ARC strings. Named by impl_buchar_lower_binary_op but never reached - the lowering prefers bucle_string_view_concat - so until RUNTIME-5 no module emitted it. It is emitted now because its cluster is linked whole, which is what puts its signature under the audit."
     },
     {
       "name": "fixed_string_byte_at",
@@ -3339,18 +3335,17 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "storage",
           "type": "ptr"
         },
         {
-          "name": "a1",
+          "name": "index",
           "type": "i64"
         }
       ],
-      "state": "arc-typeid",
-      "provenance": "source",
-      "coverage": "untested",
-      "doc": "Byte at an index of inline fixed-string storage."
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Zero-extended byte at an index of inline fixed-string storage. Reaches no ARC state; emitted since RUNTIME-5 because its cluster is linked whole."
     },
     {
       "name": "dynarray_append",
@@ -3518,10 +3513,10 @@
       "name": "BucharStringTypeId",
       "legacyName": "kBucharStringTypeId",
       "type": "u32",
-      "linkage": "linkonce_odr+comdat",
+      "linkage": "internal",
       "state": "arc-typeid",
       "provenance": "source",
-      "doc": "Cached ARC type id for BucharString, shared across modules by makeSharedTypeIdCache so a program and its units agree on one id and consume one registry slot."
+      "doc": "Cached ARC type id for BucharString, filled on first use by buchar_strings_init. A file-scope static in buchar_string_rt.c, and correct as internal: RUNTIME-1 gave the program one runtime module, so there is one definition of the cache and one registry slot for the type. The LinkOnceODR+COMDAT form the other five caches still carry answers a per-module materialization problem this one no longer has."
     },
     {
       "name": "BucharDynArrayTypeId",
@@ -3576,7 +3571,7 @@
       "constant": true,
       "state": "none",
       "provenance": "source",
-      "doc": "ARC type descriptor for BucharString."
+      "doc": "ARC type descriptor for BucharString, a file-scope constant in buchar_string_rt.c. Its copy/trace/repr slots stay null and stay BUCHAR's: sharing BucleString's layout with PASCALLI never shared the type."
     },
     {
       "name": "BucharDynArrayDesc",
@@ -3630,24 +3625,36 @@
     }
   ],
   "stateNotes": [
-    "BUCHAR holds no runtime state beyond the six ARC type-id caches, which are",
-    "already shared correctly across modules, and the fixed 4096-byte input",
-    "buffer inside buchar_input.",
-    "That buffer is the one piece of BUCHAR runtime state that RUNTIME-1 made",
-    "per-program rather than per-module."
+    "BUCHAR holds no runtime state beyond the six ARC type-id caches and the",
+    "fixed 4096-byte input buffer inside buchar_input.",
+    "Both are per-program rather than per-module, and by two different routes.",
+    "The five collection caches are still IRBuilder-materialized once per",
+    "module and folded by LinkOnceODR + COMDAT; kBucharStringTypeId and the",
+    "input buffer are file-scope statics in buchar_string_rt.c, compiled into",
+    "the program's single runtime module exactly once, which is what RUNTIME-1",
+    "made the correct answer and RUNTIME-5 took. RUNTIME-6 retires the other",
+    "five the same way."
   ],
   "auditNotes": [
-    "166 symbols, of which 25 are linalg kernels that already live in C. The",
-    "remaining 141 are what RUNTIME-5 and RUNTIME-6 convert.",
-    "74 of the 166 are internal in every module that defines them, so the true",
+    "164 symbols. 25 are linear-algebra kernels that have always been C, and 42",
+    "more - the string and scalar domains - became C in RUNTIME-5. The",
+    "remaining 97 are what RUNTIME-6 converts.",
+    "70 of the 164 are internal in every module that defines them, so the true",
     "externally visible surface is smaller than the symbol count suggests.",
-    "buchar_string_alloc, buchar_strings_init, buchar_string_from_literal,",
-    "Seventeen further symbols are named by the materializer but emitted by no",
-    "case in the corpus and are marked coverage untested - including all five",
-    "print-with-newline variants and buchar_string_concat, each superseded by a",
-    "_noeol or view-based path that the lowering prefers.",
-    "buchar_string_arc_destructor and buchar_narrow_cast_range_error are each",
-    "defined in 516 of 632 harvested modules in the standalone per-file harvest -",
-    "the duplication RUNTIME-1 removed from the program link."
+    "RUNTIME-5 moved four out of that group and the reason is the mechanism",
+    "rather than a decision: the fragment link internalizes a provided symbol",
+    "the module did not declare and leaves the rest external, so",
+    "buchar_string_hash, buchar_collection_convert_length_error and",
+    "buchar_narrow_cast_range_error - each named by generated code - are",
+    "external now where their IRBuilder definers forced InternalLinkage, while",
+    "buchar_string_alloc and buchar_hash_bytes, which no generated code names,",
+    "stay internal.",
+    "Eight symbols are named by a lowering table but called by no case in the",
+    "corpus and are marked coverage untested. Nine others were in that state",
+    "until RUNTIME-5 and are not any more: they are emitted because a fragment",
+    "is linked whole, so their signatures are now checked against emitted IR",
+    "instead of read off a materializer. Whether they are dead code or a test",
+    "gap is still open, and is the same question at -O 2, where the linker",
+    "drops every one of them."
   ]
 }

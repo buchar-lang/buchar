@@ -1,0 +1,388 @@
+/* =============================================
+ * File: languages\buchar\runtime\buchar_string_rt.c
+ * =============================================
+ * This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+ * BUCHAR's Universal Computational Hammer for Analysis and Research
+ *
+ * BUCLE/RUNTIME-5 - the BUCHAR string and ARC runtime, as a runtime fragment.
+ *
+ * One fragment, one ABI cluster (DG-RT-B), and the cluster is the whole
+ * BucharString closure: `alloc` reaches `strings_init`, `strings_init`
+ * publishes the descriptor that names `arc_destructor`, and `from_literal`,
+ * `concat`, the two `str()` casts, `format_quantity` and `input` all reach
+ * `alloc`. Cutting inside it would reintroduce exactly the ordering fragility
+ * this campaign removes - the IRBuilder materializer had to say, in prose:
+ *
+ *     input() goes FIRST among string helpers so that its getOrInsertFunction
+ *     call for buchar_string_from_literal inserts the declaration before
+ *     defineBucharStringFromLiteralBodyIfNeeded runs and tries to fill it.
+ *     ... Materialise every producer first, then fill the alloc chain last.
+ *
+ * A translation unit has no such rule. That paragraph, and the alloc chain it
+ * governs, is what this file deletes rather than reorders.
+ *
+ * The boundary with buchar_rt.c is the payload layout, as it is in BUBAS: every
+ * symbol that reads or writes a BucharString is here, so `{ i64 len, i64 cap,
+ * i8* data }` has exactly one C spelling. That is why printing a string, and
+ * parsing one into a number, sit here while printing an integer does not.
+ *
+ * Faithfulness. Every body reproduces what the IRBuilder definers emitted,
+ * including where that is looser than a fresh implementation would be:
+ * `input` still truncates a line at 4095 characters and reports nothing,
+ * `cast_to_i64` and `cast_to_f64` still yield zero for text that is not a
+ * number, and `string_ref_insert` still trusts that its caller reserved
+ * capacity first. Each is a BUCHAR language decision - 1-18's successor phase
+ * owns the first of them - and none is a conversion's to make.
+ */
+
+#include "bucle_rt_platform.h"
+#include "bucle_rt_arc.h"
+#include "bucle_rt_string.h"
+#include "buchar_rt_abi.h"
+
+/* The generated header forward-declares BucharString as incomplete, which is
+ * what a handle should be to everything except its owner. This is the owner, so
+ * this is where the handle becomes the payload, and the only place the
+ * conversion is spelled. It compiles to nothing.
+ *
+ * What it becomes is BUCLE's: RUNTIME-4 moved { i64 len, i64 cap, i8* data } to
+ * bucle_rt_string.h, where PASCALLI reads the same three fields. The ARC type
+ * stays BUCHAR's - the descriptor, the destructor and every buchar_string_*
+ * name below - so a BUCHAR string and a PASCALLI string remain distinct ARC
+ * types with identical payloads. Both invariants a producer here maintains, the
+ * trailing NUL and `cap` excluding it, are stated there. */
+static inline BucleString* payload_of(void* s) {
+  return (BucleString*)s;
+}
+
+/* ── ARC type registration ──────────────────────────────────────────────── */
+
+static const BucleArcTypeDesc kBucharStringDesc = {
+  "string",
+  sizeof(BucleString),
+  buchar_string_arc_destructor,
+  0, 0, 0
+};
+
+/* The type-id cache. Internal, where the five collection caches the IRBuilder
+ * materializer still owns are LinkOnceODR + COMDAT - and internal is the right
+ * answer here rather than a divergence. That folding solves a per-module
+ * materialization problem: each module got its own copy of the cache and the
+ * COMDAT fold was what collapsed them onto one registry slot. RUNTIME-1 gave
+ * the program one runtime module, so this file is compiled into it once, there
+ * is one definition, and one slot. RUNTIME-6 retires the other five the same
+ * way. */
+static uint32_t kBucharStringTypeId = BUCLE_RT_ARC_UNREGISTERED;
+
+void buchar_strings_init(void) {
+  if (kBucharStringTypeId != BUCLE_RT_ARC_UNREGISTERED) return;
+  kBucharStringTypeId = bucle_arc_register_type((void*)&kBucharStringDesc);
+}
+
+/* The BucleArcTypeDesc::destructor slot: the payload owns its data buffer and
+ * ARC owns the payload. */
+void buchar_string_arc_destructor(void* payload) {
+  bucle_rt_free(payload_of(payload)->data);
+}
+
+/* Not called by generated code - every producer below reaches it - but
+ * deliberately not `static`: the fragment mechanism internalizes every provided
+ * symbol the module did not declare, so leaving it external here lets it be
+ * internalized there, which is the `internal` the emitted -O 0 IR the runtime
+ * ABI audit reads has always contained. */
+BucharString* buchar_string_alloc(int64_t capacity) {
+  buchar_strings_init();
+  BucleString* s = bucle_arc_alloc(kBucharStringTypeId);
+  s->len  = 0;
+  s->cap  = capacity;
+  s->data = bucle_rt_alloc((size_t)capacity + 1);
+  s->data[0] = 0;
+  return (BucharString*)s;
+}
+
+/* ── construction ───────────────────────────────────────────────────────── */
+
+BucharString* buchar_string_from_literal(const char* bytes, int64_t length) {
+  BucleString* s = payload_of(buchar_string_alloc(length));
+  bucle_rt_copy(s->data, bytes, (size_t)length);
+  s->data[length] = 0;
+  s->len = length;
+  return (BucharString*)s;
+}
+
+/* Named by the binary-operator lowering but never reached: `a + b` on two ARC
+ * strings goes through bucle_string_view_concat, which works over the (data,
+ * length) view both string kinds present. Kept because the operator table still
+ * names it, and now emitted, which is what puts its signature under the
+ * audit. */
+BucharString* buchar_string_concat(BucharString* a, BucharString* b) {
+  const BucleString* x = payload_of(a);
+  const BucleString* y = payload_of(b);
+  const int64_t length = x->len + y->len;
+  BucleString* r = payload_of(buchar_string_alloc(length));
+  bucle_rt_copy(r->data, x->data, (size_t)x->len);
+  bucle_rt_copy(r->data + x->len, y->data, (size_t)y->len);
+  r->data[length] = 0;
+  r->len = length;
+  return (BucharString*)r;
+}
+
+/* ── queries ────────────────────────────────────────────────────────────── */
+
+int64_t buchar_string_length(BucharString* s) {
+  return payload_of(s)->len;
+}
+
+int64_t buchar_string_eq(BucharString* a, BucharString* b) {
+  const BucleString* x = payload_of(a);
+  const BucleString* y = payload_of(b);
+  if (x->len != y->len) return 0;
+  return bucle_rt_equal(x->data, y->data, (size_t)x->len) ? 1 : 0;
+}
+
+/* FNV-1a over 64 bits. Here rather than in buchar_rt.c beside the other
+ * layout-free helpers because it has exactly one caller, the hash below, and
+ * DG-RT-B cuts between closures rather than inside one: split across two
+ * fragments it would become an inter-fragment symbol that neither could
+ * internalize, for no gain to any program. */
+int64_t buchar_hash_bytes(void* bytes, int64_t length) {
+  const unsigned char* p = (const unsigned char*)bytes;
+  uint64_t hash = UINT64_C(0xcbf29ce484222325);
+  for (int64_t i = 0; i < length; ++i) {
+    hash ^= (uint64_t)p[i];
+    hash *= UINT64_C(0x100000001b3);
+  }
+  return (int64_t)hash;
+}
+
+/* Content hash of the payload, for a `set[string]` key. */
+int64_t buchar_string_hash(BucharString* s) {
+  const BucleString* p = payload_of(s);
+  return buchar_hash_bytes(p->data, p->len);
+}
+
+/* Zero-extended, so a byte above 127 reads as 128..255 rather than as a
+ * negative number on a target whose `char` is signed. */
+int64_t buchar_string_byte_at(BucharString* s, int64_t index) {
+  return (int64_t)(uint8_t)payload_of(s)->data[index];
+}
+
+/* The same question of inline `string[N]` storage, whose layout is
+ * BucleFixedString - a 32-bit length followed by the bytes. */
+int64_t buchar_fixed_string_byte_at(void* storage, int64_t index) {
+  return (int64_t)(uint8_t)((BucleFixedString*)storage)->data[index];
+}
+
+/* ── in-place mutation ──────────────────────────────────────────────────────
+ *
+ * The lowering hands these the (data, length_address, capacity) triple it has
+ * already computed for the target rather than the handle, because the identical
+ * shape serves an inline `string[N]` through bucle_fixed_string_insert. Only
+ * `reserve` needs the handle, because only growing needs the payload. */
+
+/* Grow the buffer to `capacity` usable bytes if it is smaller, and hand back
+ * `source` relocated onto the new buffer when it pointed into the old one -
+ * which is what `s.insert(s, n)` needs, the source aliasing the destination
+ * realloc has just moved. A source that pointed elsewhere is returned
+ * unchanged. */
+void* buchar_string_reserve(BucharString* s, int64_t capacity, void* source) {
+  BucleString* p = payload_of(s);
+  if ((uint64_t)capacity <= (uint64_t)p->cap) return source;
+  const int aliases_data = ((char*)source == p->data);
+  char* resized = bucle_rt_realloc(p->data, (size_t)capacity + 1);
+  p->data = resized;
+  p->cap  = capacity;
+  return aliases_data ? (void*)resized : source;
+}
+
+/* Insert at a 1-based position, clamped to [1, length + 1].
+ *
+ * The source is copied to scratch before the destination is moved. That is not
+ * caution: an overlapping insert would otherwise read bytes the move has
+ * already overwritten. The emitted body did this and so does this one.
+ *
+ * `capacity` is accepted and unused - the caller reserved through
+ * buchar_string_reserve first, which is where an ARC string's growth happens -
+ * and kept so the pair of mutators takes the same leading triple as their
+ * fixed-string counterparts. */
+void buchar_string_ref_insert(void* data, void* length_address,
+                              int64_t capacity, const char* source,
+                              int64_t source_length, int64_t position) {
+  (void)capacity;
+  int64_t* length = (int64_t*)length_address;
+  const int64_t old_length = *length;
+  const int64_t new_length = old_length + source_length;
+
+  const int64_t lowered = (position < 1) ? 1 : position;
+  const int64_t end     = old_length + 1;
+  const int64_t clamped = ((uint64_t)lowered > (uint64_t)end) ? end : lowered;
+  const int64_t offset  = clamped - 1;
+
+  char* scratch =
+      bucle_rt_alloc((size_t)(source_length == 0 ? 1 : source_length));
+  bucle_rt_copy(scratch, source, (size_t)source_length);
+
+  char* destination = (char*)data + offset;
+  bucle_rt_move(destination + source_length, destination,
+                (size_t)(old_length - offset) + 1);
+  bucle_rt_copy(destination, scratch, (size_t)source_length);
+  bucle_rt_free(scratch);
+
+  *length = new_length;
+}
+
+/* Remove `count` bytes at a 1-based position. An out-of-range position or a
+ * non-positive count is a no-op, as it is in the emitted body; `capacity` is
+ * unused because deletion cannot overflow. */
+void buchar_string_ref_delete(void* data, void* length_address,
+                              int64_t capacity, int64_t position,
+                              int64_t count) {
+  (void)capacity;
+  int64_t* length = (int64_t*)length_address;
+  const int64_t old_length = *length;
+  if (position <= 0 || count <= 0) return;
+  if ((uint64_t)position > (uint64_t)old_length) return;
+
+  const int64_t offset    = position - 1;
+  const int64_t available = old_length - offset;
+  const int64_t removed =
+      ((uint64_t)count > (uint64_t)available) ? available : count;
+  const int64_t new_length = old_length - removed;
+
+  char* destination = (char*)data + offset;
+  bucle_rt_move(destination, destination + removed,
+                (size_t)(new_length - offset) + 1);
+  *length = new_length;
+}
+
+/* ── output ─────────────────────────────────────────────────────────────── */
+
+void buchar_print_string(BucharString* s) {
+  bucle_rt_print_cstr(payload_of(s)->data);
+  bucle_rt_print_cstr("\n");
+}
+
+void buchar_print_string_noeol(BucharString* s) {
+  bucle_rt_print_cstr(payload_of(s)->data);
+}
+
+/* ── casts between strings and numbers ──────────────────────────────────────
+ *
+ * The Python model: `int(s)` and `float(s)` parse a leading number and yield
+ * zero for text that is not one, reporting nothing. `str(n)` renders in the
+ * same form `print` uses. */
+
+int64_t buchar_cast_to_i64(BucharString* s) {
+  return bucle_rt_parse_i64(payload_of(s)->data);
+}
+
+double buchar_cast_to_f64(BucharString* s) {
+  return bucle_rt_parse_f64(payload_of(s)->data);
+}
+
+/* The buffers are the emitted bodies' 64 bytes; the count the formatter reports
+ * is trusted as the length, as it is there. Neither rendering can reach 64
+ * bytes, so the truncation never fires. */
+BucharString* buchar_cast_i64_to_str(int64_t value) {
+  char buffer[64];
+  const int written = bucle_rt_format_i64(buffer, sizeof buffer, value);
+  return buchar_string_from_literal(buffer, (int64_t)written);
+}
+
+BucharString* buchar_cast_f64_to_str(double value) {
+  char buffer[64];
+  const int written = bucle_rt_format_f64_g(buffer, sizeof buffer, value);
+  return buchar_string_from_literal(buffer, (int64_t)written);
+}
+
+/* ── dimensioned quantities ─────────────────────────────────────────────────
+ *
+ * `value [unit]` as an ARC string, for `.view[U]`. The print-only form is
+ * buchar_print_quantity in buchar_rt.c, which needs no payload.
+ *
+ * The emitted body formatted the whole thing with one snprintf into 128 bytes
+ * and then measured it with strlen, so a long unit name was silently truncated
+ * at 127 characters. The platform door offers `%g` and text rather than a
+ * format string, so the truncation is spelled here instead of inherited - the
+ * bytes are the same, and a unit name long enough to notice is 1-16's question,
+ * not a conversion's. */
+static int64_t append_bounded(char* buffer, int64_t size, int64_t at,
+                              const char* text) {
+  int64_t length = (int64_t)bucle_rt_length(text);
+  int64_t room = size - 1 - at;
+  if (room < 0) room = 0;
+  if (length > room) length = room;
+  bucle_rt_copy(buffer + at, text, (size_t)length);
+  buffer[at + length] = 0;
+  return at + length;
+}
+
+BucharString* buchar_format_quantity(double value, const char* unit) {
+  char buffer[128];
+  const int written = bucle_rt_format_f64_g(buffer, sizeof buffer, value);
+  int64_t at = (written < 0) ? 0 : (int64_t)written;
+  if (at > (int64_t)sizeof buffer - 1) at = (int64_t)sizeof buffer - 1;
+  at = append_bounded(buffer, (int64_t)sizeof buffer, at, " [");
+  at = append_bounded(buffer, (int64_t)sizeof buffer, at, unit);
+  at = append_bounded(buffer, (int64_t)sizeof buffer, at, "]");
+  return buchar_string_from_literal(buffer, at);
+}
+
+/* ── input ──────────────────────────────────────────────────────────────────
+ *
+ * The one piece of module state in the BUCHAR runtime, and per-program since
+ * RUNTIME-1 gave a program one runtime module. It is read and copied within a
+ * single call, so nothing outlives the return.
+ *
+ * The line is read with a scan set rather than a `read_line` helper because
+ * that is what the emitted body did, and for its reason: it avoids the Windows
+ * CRT stdin symbol. The newline the scan set leaves in the stream is consumed
+ * separately. */
+static char kInputBuffer[4096];
+
+BucharString* buchar_input(BucharString* prompt) {
+  kInputBuffer[0] = 0;
+  if (prompt) bucle_rt_print_cstr(payload_of(prompt)->data);
+  BUCLE_RT_READ_LINE(kInputBuffer, 4095);
+  bucle_rt_skip_char();
+  return buchar_string_from_literal(kInputBuffer,
+                                    (int64_t)bucle_rt_length(kInputBuffer));
+}
+
+/* ── the BUCLE ARC adapter protocol ─────────────────────────────────────────
+ *
+ * BUCLE's string algorithms produce and consume a BUCHAR string through exactly
+ * these five. BUCLE declares them in the generated bucle_rt_abi.h and BUCHAR
+ * defines them here, which is the whole of what adopting the shared string
+ * runtime costs - it replaced twenty-one name slots in buchar_lower.json that
+ * core had to thread through lower_ops, the dynamic interpreter and the
+ * generated emitter.
+ *
+ * They carried buchar_string_view_* names until BUCLE/RUNTIME-4. Nothing but
+ * the shared runtime ever called them.
+ *
+ * A program is single-language, so exactly one definition of each exists per
+ * program and the linker has no choice to make. */
+
+void* bucle_string_arc_data(void* s) {
+  return payload_of(s)->data;
+}
+
+int64_t bucle_string_arc_length(void* s) {
+  return payload_of(s)->len;
+}
+
+void* bucle_string_arc_length_address(void* s) {
+  return &payload_of(s)->len;
+}
+
+int64_t bucle_string_arc_capacity(void* s) {
+  return payload_of(s)->cap;
+}
+
+/* The constructor half. buchar_string_from_literal is the same operation under
+ * BUCHAR's own name, which lowering still emits directly for a string literal;
+ * this is the door BUCLE knocks on. */
+void* bucle_string_arc_from_bytes(const char* bytes, int64_t length) {
+  return buchar_string_from_literal(bytes, length);
+}

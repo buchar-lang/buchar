@@ -58,6 +58,14 @@ RUNTIME_OBJ = "program_runtime.obj"
 PROGRAMS = [
     ("buchar", "tests/buchar/cases/compile/t642_linalg_matmul/main.bu"),
     ("buchar", "tests/buchar/cases/compile/t641_linalg_spmv/main.bu"),
+    # RUNTIME-5's three fragments, chosen for the CRT names they pull:
+    # t24 reaches strtoll and atof through int()/float() and snprintf through
+    # str(), t15 reaches scanf through input(), t764 is the complex closure, and
+    # t308 is the only path that reaches the string hash.
+    ("buchar", "tests/buchar/cases/compile/t24_cast_builtins/main.bu"),
+    ("buchar", "tests/buchar/cases/compile/t15_input_noprompt/main.bu"),
+    ("buchar", "tests/buchar/cases/compile/t764_complex_mul_div/main.bu"),
+    ("buchar", "tests/buchar/cases/compile/t308_set_string_key/main.bu"),
     ("bubas", "tests/bubas/cases/compile/t10_expressions/main.bas"),
     ("bubas", "tests/bubas/cases/compile/t09_string_ops/main.bas"),
     ("pascalli", "tests/pascalli/cases/compile/uses_shared_string/main.pas"),
@@ -75,10 +83,13 @@ ALLOWED_CRT = {
     "malloc", "free", "memset", "memcpy", "memmove", "memcmp", "realloc",
     "strstr", "strcmp", "strlen", "pow", "round", "atof", "rand", "srand",
     "printf", "snprintf", "scanf", "exit",
-    # emitted by the IRBuilder materializers (RUNTIME-5/6 convert these)
+    # emitted by the IRBuilder materializers (RUNTIME-6 converts these) or by
+    # the lowering's own libm builtin table. `strtod` left with RUNTIME-5: its
+    # only emitter was buchar_cast_to_f64, which reaches the platform door's
+    # `atof` now - the same call with the end pointer discarded.
     "calloc", "abort",
     "sprintf", "fgets", "fflush", "puts", "putchar",
-    "atoi", "strncmp", "strtod", "strtoll",
+    "atoi", "strncmp", "strtoll",
     "sqrt", "fmod", "llabs",
     # UCRT stdio plumbing reachable from the above
     "__acrt_iob_func", "__stdio_common_vfprintf", "__stdio_common_vfscanf",
