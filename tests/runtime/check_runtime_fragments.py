@@ -66,6 +66,12 @@ PROGRAMS = [
     ("buchar", "tests/buchar/cases/compile/t15_input_noprompt/main.bu"),
     ("buchar", "tests/buchar/cases/compile/t764_complex_mul_div/main.bu"),
     ("buchar", "tests/buchar/cases/compile/t308_set_string_key/main.bu"),
+    # RUNTIME-6's two fragments. t253 exercises the list's shift-and-compare
+    # surface, which is where memmove and memcmp enter; t622 finalises a COO
+    # assembly into CSR, which is the sparse fragment's only path through
+    # calloc and through the coordinate reporter in buchar_rt.c.
+    ("buchar", "tests/buchar/cases/compile/t253_list_insert_remove/main.bu"),
+    ("buchar", "tests/buchar/cases/compile/t622_sparsematrix_finalize/main.bu"),
     ("bubas", "tests/bubas/cases/compile/t10_expressions/main.bas"),
     ("bubas", "tests/bubas/cases/compile/t09_string_ops/main.bas"),
     ("pascalli", "tests/pascalli/cases/compile/uses_shared_string/main.pas"),
@@ -80,14 +86,18 @@ PROGRAMS = [
 # surface and has to be a deliberate, reviewed addition.
 ALLOWED_CRT = {
     # bucle_rt_platform.h, the fragments' only door to the CRT
-    "malloc", "free", "memset", "memcpy", "memmove", "memcmp", "realloc",
+    "malloc", "calloc", "free", "memset", "memcpy", "memmove", "memcmp",
+    "realloc",
     "strstr", "strcmp", "strlen", "pow", "round", "atof", "rand", "srand",
     "printf", "snprintf", "scanf", "exit",
-    # emitted by the IRBuilder materializers (RUNTIME-6 converts these) or by
-    # the lowering's own libm builtin table. `strtod` left with RUNTIME-5: its
-    # only emitter was buchar_cast_to_f64, which reaches the platform door's
-    # `atof` now - the same call with the end pointer discarded.
-    "calloc", "abort",
+    # emitted by the IRBuilder materializers or by the lowering's own libm
+    # builtin table. `strtod` left with RUNTIME-5: its only emitter was
+    # buchar_cast_to_f64, which reaches the platform door's `atof` now - the
+    # same call with the end pointer discarded. `calloc` moved up with
+    # RUNTIME-6, which gave it a door of its own: the collection runtimes
+    # allocate a zero-filled bucket table or flat store, and an alloc-then-zero
+    # pair would leave the CRT to touch pages it never has to.
+    "abort",
     "sprintf", "fgets", "fflush", "puts", "putchar",
     "atoi", "strncmp", "strtoll",
     "sqrt", "fmod", "llabs",

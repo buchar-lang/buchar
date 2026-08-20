@@ -548,6 +548,22 @@ bucle_add_runtime_fragment(buchar_string_rt
   SYMBOL    "kBucharStringRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
+# BUCLE/RUNTIME-6 - the collections, two fragments for two ABI clusters.
+# buchar_collections_rt.c holds dynarray, list and set together because the
+# element-witness markers make the three a cycle in the call graph rather than
+# three separable domains; buchar_sparse_rt.c holds the COO/CSR pair, which
+# carries no element descriptor and reaches none of that cycle, so a program
+# that only assembles a sparse matrix links no hash table.
+bucle_add_runtime_fragment(buchar_collections_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/buchar/runtime/buchar_collections_rt.c"
+  SYMBOL    "kBucharCollectionsRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+bucle_add_runtime_fragment(buchar_sparse_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/buchar/runtime/buchar_sparse_rt.c"
+  SYMBOL    "kBucharSparseRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
 # BUCLE/RUNTIME-2 declared the first of these to prove the mechanism on a
 # language runtime; BUCLE/RUNTIME-3B completed the conversion and split BUBAS
 # along its one ABI boundary (DG-RT-B). bubas_string_rt.c is every symbol that
@@ -814,7 +830,9 @@ if(TARGET bucle_lang_buchar_provider_adapter)
     bucle_fragment_buchar_linalg_rt
     bucle_fragment_buchar_rt
     bucle_fragment_buchar_complex_rt
-    bucle_fragment_buchar_string_rt)
+    bucle_fragment_buchar_string_rt
+    bucle_fragment_buchar_collections_rt
+    bucle_fragment_buchar_sparse_rt)
 endif()
 
 # ---- BUCHAR formatter (OBJECT library so static init always links) ----

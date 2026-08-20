@@ -14,21 +14,23 @@
     "RUNTIME-5, which converted them: their fragment sources include the header",
     "generated from this file, so a parameter described as a handle where the",
     "code takes a byte run is a compile error rather than a comment that drifts.",
-    "The collection domains still describe every pointer beyond the receiver as",
-    "plain ptr - that refinement is RUNTIME-6's, with its conversion.",
+    "The collection domains carry the same refinement since RUNTIME-6, which",
+    "converted them, and the four drifts it exposed are corrected here: three",
+    "returns and two receivers described as the wrong handle, and one arity",
+    "the harvest never saw.",
     "legacyName is the symbol emitted today; renaming is not part of this",
     "campaign."
   ],
   "domains": {
     "string": "ARC string, 14 symbols. Converted by RUNTIME-5 into languages/buchar/runtime/buchar_string_rt.c, together with everything else that reads a BucharString payload: the whole closure is one fragment, because alloc reaches strings_init, strings_init publishes the descriptor that names arc_destructor, and every producer reaches alloc.",
     "scalar": "Print, casts, rounding, quantity and complex helpers, and the error reporters, 28 symbols. Converted by RUNTIME-5 into two fragments: buchar_complex_rt.c is the div/pow_int closure, which a program without complex arithmetic never links, and buchar_rt.c is the rest - nothing in it knows a payload. The symbols that print or parse a string went to buchar_string_rt.c with the layout.",
-    "dynarray": "Fixed-rank heap array, 25 symbols. RUNTIME-6.",
-    "list": "Growable 1-D collection, 25 symbols. RUNTIME-6.",
-    "set": "Open-addressing hash set, 15 symbols. RUNTIME-6.",
-    "sparsearray": "COO assembly form. RUNTIME-6.",
-    "sparsematrix": "CSR computation form. RUNTIME-6.",
+    "dynarray": "Fixed-rank heap array, 26 symbols. Converted by RUNTIME-6 into languages/buchar/runtime/buchar_collections_rt.c together with list and set: the element-witness markers make the three one cycle in the call graph, so no cut through them leaves independently linkable fragments. buchar_dynarray_addr4 joins the inventory with the conversion - it has been emitted since 5-3, and RUNTIME-0 harvested only the arities the corpus reached.",
+    "list": "Growable 1-D collection, 25 symbols. Converted by RUNTIME-6 into buchar_collections_rt.c with dynarray and set.",
+    "set": "Open-addressing hash set, 17 symbols. Converted by RUNTIME-6 into buchar_collections_rt.c with dynarray and list. The two markers RUNTIME-0 filed under elem-arc are here now: a marker writes the container's elemDesc field, so it belongs with the layout rather than with the witness it installs.",
+    "sparsearray": "COO assembly form, 9 symbols. Converted by RUNTIME-6 into buchar_sparse_rt.c. A fragment of its own: sparse elements are numeric, so neither sparse payload carries an element descriptor and neither reaches the dynarray/list/set closure.",
+    "sparsematrix": "CSR computation form, 12 symbols. Converted by RUNTIME-6 into buchar_sparse_rt.c with the COO form it is finalised from.",
     "linalg": "25 kernels ALREADY authored in C and linked from embedded bitcode (buchar_linalg_rt.c). Nothing to convert; RUNTIME-2 moved them onto the fragment mechanism unchanged.",
-    "elem-arc": "Per-element ARC witnesses, 11 symbols. Program-specific glue and the boundary the concept's section 6 draws: these stay IRBuilder."
+    "elem-arc": "Per-element ARC witnesses and their guarded dispatch, 9 symbols. Program-specific glue and the boundary the concept's section 6 draws: these stay IRBuilder. RUNTIME-6 moved the two set markers RUNTIME-0 filed here into the set domain and converted every marker with its container's layout."
   },
   "functions": [
     {
@@ -39,17 +41,17 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "elem_desc",
           "type": "ptr"
         },
         {
-          "name": "a1",
+          "name": "slot",
           "type": "ptr"
         }
       ],
       "state": "none",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "Guarded dispatch of the element witness's copy-in op over one slot, or a no-op when the element is POD and the witness null. Program-specific glue, so it stays IRBuilder - the boundary the concept's section 6 draws."
     },
     {
       "name": "arc_elem_release",
@@ -59,17 +61,17 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "elem_desc",
           "type": "ptr"
         },
         {
-          "name": "a1",
+          "name": "slot",
           "type": "ptr"
         }
       ],
       "state": "none",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "Guarded dispatch of the element witness's destroy op. Stays IRBuilder with the rest of the element-ARC layer."
     },
     {
       "name": "arc_elem_retain",
@@ -79,17 +81,17 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "elem_desc",
           "type": "ptr"
         },
         {
-          "name": "a1",
+          "name": "slot",
           "type": "ptr"
         }
       ],
       "state": "none",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "Guarded dispatch of the element witness's retain op - a move balance, not a value copy. Stays IRBuilder with the rest of the element-ARC layer."
     },
     {
       "name": "arc_elems_copyin_n",
@@ -99,25 +101,25 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "elem_desc",
           "type": "ptr"
         },
         {
-          "name": "a1",
+          "name": "data",
           "type": "ptr"
         },
         {
-          "name": "a2",
+          "name": "count",
           "type": "i64"
         },
         {
-          "name": "a3",
+          "name": "elem_size",
           "type": "i64"
         }
       ],
       "state": "none",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "Copy-in over `count` consecutive element slots. Stays IRBuilder with the rest of the element-ARC layer."
     },
     {
       "name": "arc_elems_release_n",
@@ -127,25 +129,25 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "elem_desc",
           "type": "ptr"
         },
         {
-          "name": "a1",
+          "name": "data",
           "type": "ptr"
         },
         {
-          "name": "a2",
+          "name": "count",
           "type": "i64"
         },
         {
-          "name": "a3",
+          "name": "elem_size",
           "type": "i64"
         }
       ],
       "state": "none",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "Destroy over `count` consecutive element slots. Stays IRBuilder with the rest of the element-ARC layer."
     },
     {
       "name": "cast_f64_to_str",
@@ -296,88 +298,88 @@
       "legacyName": "buchar_dynarray_addr1",
       "domain": "dynarray",
       "visibility": "abi",
-      "returns": "handle:BucharDynArray",
+      "returns": "ptr",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharDynArray"
         },
         {
-          "name": "a1",
+          "name": "i0",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "dynarray addr1."
+      "doc": "Bounds-checked element address of a rank-1 dynarray. RUNTIME-0 harvested the return as a BucharDynArray handle; it has always been an element address."
     },
     {
       "name": "dynarray_addr2",
       "legacyName": "buchar_dynarray_addr2",
       "domain": "dynarray",
       "visibility": "abi",
-      "returns": "handle:BucharDynArray",
+      "returns": "ptr",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharDynArray"
         },
         {
-          "name": "a1",
+          "name": "i0",
           "type": "i64"
         },
         {
-          "name": "a2",
+          "name": "i1",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "dynarray addr2."
+      "doc": "Bounds-checked element address of a rank-2 dynarray, row-major."
     },
     {
       "name": "dynarray_addr3",
       "legacyName": "buchar_dynarray_addr3",
       "domain": "dynarray",
       "visibility": "abi",
-      "returns": "handle:BucharDynArray",
+      "returns": "ptr",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharDynArray"
         },
         {
-          "name": "a1",
+          "name": "i0",
           "type": "i64"
         },
         {
-          "name": "a2",
+          "name": "i1",
           "type": "i64"
         },
         {
-          "name": "a3",
+          "name": "i2",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "dynarray addr3."
+      "doc": "Bounds-checked element address of a rank-3 dynarray, row-major."
     },
     {
       "name": "dynarray_arc_destructor",
       "legacyName": "buchar_dynarray_arc_destructor",
       "domain": "dynarray",
-      "visibility": "abi",
+      "visibility": "internal",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
-          "type": "handle:BucharDynArray"
+          "name": "payload",
+          "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "BucleArcTypeDesc::destructor slot for this collection; frees its owned sub-buffers."
+      "doc": "The BucleArcTypeDesc::destructor slot: release every element the buffer holds, then free the buffer and the shape vector. The parameter is a raw payload pointer because that is the slot's type; RUNTIME-0 described it as a handle."
     },
     {
       "name": "dynarray_clone",
@@ -387,13 +389,13 @@
       "returns": "handle:BucharDynArray",
       "params": [
         {
-          "name": "a0",
+          "name": "source",
           "type": "handle:BucharDynArray"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "dynarray clone."
+      "doc": "Independent deep copy (DG-5-N): the shape vector and the flat store are copied and each element is copied in, which is a retain for a string element and a deep clone for a value collection."
     },
     {
       "name": "dynarray_commit",
@@ -403,13 +405,13 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharDynArray"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "dynarray commit."
+      "doc": "Size and zero the flat store from the extents already set, and record the product as the capacity."
     },
     {
       "name": "dynarray_dimension",
@@ -419,17 +421,17 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharDynArray"
         },
         {
-          "name": "a1",
+          "name": "axis",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "dynarray dimension."
+      "doc": "The current extent of one axis - the runtime half of `.dimensions(i)`, which must keep failing loudly on a null array."
     },
     {
       "name": "dynarray_dimension_or",
@@ -439,21 +441,21 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharDynArray"
         },
         {
-          "name": "a1",
+          "name": "axis",
           "type": "i64"
         },
         {
-          "name": "a2",
+          "name": "fallback",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "dynarray dimension or."
+      "doc": "As dimension, but yields `fallback` for a null array instead of dereferencing it (BUCHAR/1-14, DG-1-14-A)."
     },
     {
       "name": "dynarray_flat_addr",
@@ -463,28 +465,28 @@
       "returns": "ptr",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharDynArray"
         },
         {
-          "name": "a1",
+          "name": "flat",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "dynarray flat addr."
+      "doc": "Row-major flat element address with no bounds check - declaration-time array-literal population emits exactly product(shape) writes with compile-time indices in range."
     },
     {
       "name": "dynarray_init",
       "legacyName": "buchar_dynarray_init",
       "domain": "dynarray",
-      "visibility": "abi",
+      "visibility": "internal",
       "returns": "void",
       "params": [],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Idempotent ARC type registration for this collection."
+      "doc": "Idempotent ARC type registration for BucharDynArray. Reached only from buchar_dynarray_new, so the fragment link internalizes it."
     },
     {
       "name": "dynarray_len",
@@ -494,137 +496,137 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharDynArray"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "dynarray len."
+      "doc": "The live element count, product(shape)."
     },
     {
       "name": "dynarray_mark_dynarray",
       "legacyName": "buchar_dynarray_mark_dynarray",
       "domain": "dynarray",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharDynArray"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "Install the dynarray element witness, so the array deep-clones what it holds."
     },
     {
       "name": "dynarray_mark_list",
       "legacyName": "buchar_dynarray_mark_list",
       "domain": "dynarray",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharDynArray"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "Install the list element witness, so the array deep-clones what it holds."
     },
     {
       "name": "dynarray_mark_set",
       "legacyName": "buchar_dynarray_mark_set",
       "domain": "dynarray",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharDynArray"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "Install the set element witness, so the array deep-clones what it holds."
     },
     {
       "name": "dynarray_mark_string",
       "legacyName": "buchar_dynarray_mark_string",
       "domain": "dynarray",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharDynArray"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "Install the string element witness, so the array retains what it holds."
     },
     {
       "name": "dynarray_mark_witness",
       "legacyName": "buchar_dynarray_mark_witness",
       "domain": "dynarray",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharDynArray"
         },
         {
-          "name": "a1",
+          "name": "witness",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "Install a witness emitted per type at lowering - the aggregate element case (B3b Stage A), where the address is passed rather than named."
     },
     {
       "name": "dynarray_new",
       "legacyName": "buchar_dynarray_new",
       "domain": "dynarray",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "handle:BucharDynArray",
       "params": [
         {
-          "name": "a0",
+          "name": "rank",
           "type": "i64"
         },
         {
-          "name": "a1",
+          "name": "elem_size",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "dynarray new."
+      "doc": "Allocate an empty ARC dynarray of the given rank: shape zero-filled, capacity 0, no backing store and no element witness."
     },
     {
       "name": "dynarray_oob",
       "legacyName": "buchar_dynarray_oob",
       "domain": "dynarray",
-      "visibility": "abi",
+      "visibility": "internal",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "index",
           "type": "i64"
         },
         {
-          "name": "a1",
+          "name": "bound",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Report an out-of-bounds access and terminate."
+      "doc": "Report a dynarray index out of range and terminate. Reached only from the four addressing entry points, so the fragment link internalizes it."
     },
     {
       "name": "dynarray_resize_nd",
@@ -634,17 +636,17 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharDynArray"
         },
         {
-          "name": "a1",
+          "name": "new_shape",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "dynarray resize nd."
+      "doc": "Per-axis resize at unchanged rank: the overlap is preserved by multi-index position, grown regions zero-filled and shrunk regions dropped. The new extents arrive as a caller-owned run of `rank` int64 values."
     },
     {
       "name": "dynarray_set_extent",
@@ -654,21 +656,21 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharDynArray"
         },
         {
-          "name": "a1",
+          "name": "axis",
           "type": "i64"
         },
         {
-          "name": "a2",
+          "name": "extent",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "dynarray set extent."
+      "doc": "Write one axis extent, before the store is committed."
     },
     {
       "name": "elem_witness_dynarray",
@@ -678,17 +680,17 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "op",
           "type": "i64"
         },
         {
-          "name": "a1",
+          "name": "slot",
           "type": "ptr"
         }
       ],
       "state": "none",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "The fixed element witness for a `dynarray` element: copy-in deep-clones, because a BUCHAR collection is a value. Stays IRBuilder."
     },
     {
       "name": "elem_witness_list",
@@ -698,17 +700,17 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "op",
           "type": "i64"
         },
         {
-          "name": "a1",
+          "name": "slot",
           "type": "ptr"
         }
       ],
       "state": "none",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "The fixed element witness for a `list` element: copy-in deep-clones. Stays IRBuilder."
     },
     {
       "name": "elem_witness_set",
@@ -718,17 +720,17 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "op",
           "type": "i64"
         },
         {
-          "name": "a1",
+          "name": "slot",
           "type": "ptr"
         }
       ],
       "state": "none",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "The fixed element witness for a `set` element: copy-in deep-clones. Stays IRBuilder."
     },
     {
       "name": "elem_witness_string",
@@ -738,17 +740,17 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "op",
           "type": "i64"
         },
         {
-          "name": "a1",
+          "name": "slot",
           "type": "ptr"
         }
       ],
       "state": "none",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "The fixed element witness for a `string` element: copy-in retains, because an ARC string is shared-immutable. Per-element-type glue, so it stays IRBuilder; the collection fragment names it from the markers."
     },
     {
       "name": "format_quantity",
@@ -1610,17 +1612,17 @@
       "returns": "ptr",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharList"
         },
         {
-          "name": "a1",
+          "name": "index",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "list addr."
+      "doc": "Bounds-checked element address."
     },
     {
       "name": "list_append",
@@ -1630,33 +1632,33 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharList"
         },
         {
-          "name": "a1",
+          "name": "element",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "list append."
+      "doc": "Push-back with growth, copying the element in - retained for a string, deep-cloned for a value collection, untouched for a POD."
     },
     {
       "name": "list_arc_destructor",
       "legacyName": "buchar_list_arc_destructor",
       "domain": "list",
-      "visibility": "abi",
+      "visibility": "internal",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
-          "type": "handle:BucharList"
+          "name": "payload",
+          "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "BucleArcTypeDesc::destructor slot for this collection; frees its owned sub-buffers."
+      "doc": "The BucleArcTypeDesc::destructor slot: release every live element, then free the backing store. The parameter is a raw payload pointer because that is the slot's type."
     },
     {
       "name": "list_capacity",
@@ -1666,13 +1668,13 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharList"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "list capacity."
+      "doc": "The allocated element slot count."
     },
     {
       "name": "list_clear",
@@ -1682,53 +1684,53 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharList"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "list clear."
+      "doc": "Release every live element and drop the count, keeping the buffer and the capacity."
     },
     {
       "name": "list_clone",
       "legacyName": "buchar_list_clone",
       "domain": "list",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "handle:BucharList",
       "params": [
         {
-          "name": "a0",
+          "name": "source",
           "type": "handle:BucharList"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "list clone."
+      "doc": "Independent deep copy (DG-5-N), sized as an exact fit rather than inheriting the source's doubling ladder."
     },
     {
       "name": "list_eq_with",
       "legacyName": "buchar_list_eq_with",
       "domain": "list",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "a",
           "type": "handle:BucharList"
         },
         {
-          "name": "a1",
-          "type": "ptr"
+          "name": "b",
+          "type": "handle:BucharList"
         },
         {
-          "name": "a2",
+          "name": "elem_witness",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "list eq with."
+      "doc": "Content equality for a list set key. RUNTIME-0 harvested the second receiver as an opaque pointer."
     },
     {
       "name": "list_extend",
@@ -1738,48 +1740,48 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharList"
         },
         {
-          "name": "a1",
-          "type": "ptr"
+          "name": "other",
+          "type": "handle:BucharList"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "list extend."
+      "doc": "Bulk-append another list's elements, copying each in. RUNTIME-0 harvested the second parameter as an opaque pointer; it has always been a list."
     },
     {
       "name": "list_hash_with",
       "legacyName": "buchar_list_hash_with",
       "domain": "list",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharList"
         },
         {
-          "name": "a1",
+          "name": "elem_witness",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "list hash with."
+      "doc": "Content hash for a list used as, or inside, a set key: the length is folded first, so `[]` and `[0]` do not hash alike (S-2b)."
     },
     {
       "name": "list_init",
       "legacyName": "buchar_list_init",
       "domain": "list",
-      "visibility": "abi",
+      "visibility": "internal",
       "returns": "void",
       "params": [],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Idempotent ARC type registration for this collection."
+      "doc": "Idempotent ARC type registration for BucharList. Reached only from buchar_list_new, so the fragment link internalizes it."
     },
     {
       "name": "list_insert",
@@ -1789,21 +1791,21 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharList"
         },
         {
-          "name": "a1",
+          "name": "index",
           "type": "i64"
         },
         {
-          "name": "a2",
+          "name": "element",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "list insert."
+      "doc": "Shift-right and store, with `index` clamped into [0, length]; clamping to the length makes it an append."
     },
     {
       "name": "list_len",
@@ -1813,133 +1815,133 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharList"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "list len."
+      "doc": "The live element count."
     },
     {
       "name": "list_mark_dynarray",
       "legacyName": "buchar_list_mark_dynarray",
       "domain": "list",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharList"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "Install the dynarray element witness, so the list deep-clones what it holds."
     },
     {
       "name": "list_mark_list",
       "legacyName": "buchar_list_mark_list",
       "domain": "list",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharList"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "Install the list element witness, so the list deep-clones what it holds."
     },
     {
       "name": "list_mark_set",
       "legacyName": "buchar_list_mark_set",
       "domain": "list",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharList"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "Install the set element witness, so the list deep-clones what it holds."
     },
     {
       "name": "list_mark_string",
       "legacyName": "buchar_list_mark_string",
       "domain": "list",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharList"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "Install the string element witness, so the list retains what it holds."
     },
     {
       "name": "list_mark_witness",
       "legacyName": "buchar_list_mark_witness",
       "domain": "list",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharList"
         },
         {
-          "name": "a1",
+          "name": "witness",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "Install a witness emitted per type at lowering - the aggregate element case (B3b Stage A)."
     },
     {
       "name": "list_new",
       "legacyName": "buchar_list_new",
       "domain": "list",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "handle:BucharList",
       "params": [
         {
-          "name": "a0",
+          "name": "elem_size",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "list new."
+      "doc": "Allocate an empty ARC list: no backing store, capacity 0, no element witness."
     },
     {
       "name": "list_oob",
       "legacyName": "buchar_list_oob",
       "domain": "list",
-      "visibility": "abi",
+      "visibility": "internal",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "index",
           "type": "i64"
         },
         {
-          "name": "a1",
+          "name": "bound",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Report an out-of-bounds access and terminate."
+      "doc": "Report a list index out of range and terminate. Reached only from the addressing and pop entry points."
     },
     {
       "name": "list_pop_at",
@@ -1949,21 +1951,21 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharList"
         },
         {
-          "name": "a1",
+          "name": "index",
           "type": "i64"
         },
         {
-          "name": "a2",
+          "name": "out",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "list pop at."
+      "doc": "Remove the element at `index` and move it to `out`, shifting the tail down."
     },
     {
       "name": "list_pop_last",
@@ -1973,17 +1975,17 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharList"
         },
         {
-          "name": "a1",
+          "name": "out",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "list pop last."
+      "doc": "Remove the last element and move it to `out`. A move rather than a copy: the caller receives the list's ownership, so nothing is released."
     },
     {
       "name": "list_remove",
@@ -1993,17 +1995,17 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharList"
         },
         {
-          "name": "a1",
+          "name": "element",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "list remove."
+      "doc": "Remove the first byte-equal occurrence, releasing it; a no-op when there is none."
     },
     {
       "name": "list_remove_str",
@@ -2013,37 +2015,37 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharList"
         },
         {
-          "name": "a1",
+          "name": "element",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "list remove str."
+      "doc": "The `string`-element variant of remove (B5-3, DG-B5-1a): the slot holds an ARC pointer, so the byte compare would match by object identity and this one compares content instead. `element` is the address of the target's slot, not the string handle."
     },
     {
       "name": "list_reserve",
       "legacyName": "buchar_list_reserve",
       "domain": "list",
-      "visibility": "abi",
+      "visibility": "internal",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharList"
         },
         {
-          "name": "a1",
+          "name": "min_capacity",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "list reserve."
+      "doc": "Grow the backing store until it holds `min_capacity` elements, doubling from a floor of four - and doubling until it fits rather than once, so a bulk extend needs one growth. Reached only from append, insert and extend."
     },
     {
       "name": "list_reverse",
@@ -2053,13 +2055,13 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharList"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "list reverse."
+      "doc": "In-place element reversal through one element-sized scratch buffer."
     },
     {
       "name": "narrow_cast_range_error",
@@ -2224,37 +2226,37 @@
       "name": "set_add",
       "legacyName": "buchar_set_add",
       "domain": "set",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSet"
         },
         {
-          "name": "a1",
+          "name": "key",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "set add."
+      "doc": "Insert a key with value semantics, growing first when the 0.75 load factor would be exceeded. 1 when newly inserted, 0 when already present."
     },
     {
       "name": "set_arc_destructor",
       "legacyName": "buchar_set_arc_destructor",
       "domain": "set",
-      "visibility": "abi",
+      "visibility": "internal",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
-          "type": "handle:BucharSet"
+          "name": "payload",
+          "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "BucleArcTypeDesc::destructor slot for this collection; frees its owned sub-buffers."
+      "doc": "The BucleArcTypeDesc::destructor slot: release every occupied key, then free the bucket table. The parameter is a raw payload pointer because that is the slot's type."
     },
     {
       "name": "set_capacity",
@@ -2264,76 +2266,76 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSet"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "set capacity."
+      "doc": "The bucket capacity, which read-only iteration walks: `for k in s` visits every slot and tests its state rather than compacting first."
     },
     {
       "name": "set_clear",
       "legacyName": "buchar_set_clear",
       "domain": "set",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSet"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "set clear."
+      "doc": "Release every live key and reset every slot, keeping the buffer and the capacity - so the tombstones go too."
     },
     {
       "name": "set_clone",
       "legacyName": "buchar_set_clone",
       "domain": "set",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "handle:BucharSet",
       "params": [
         {
-          "name": "a0",
+          "name": "source",
           "type": "handle:BucharSet"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "set clone."
+      "doc": "Independent deep copy (S-5), built by re-adding every live key so the per-key copy-in applies and the clone's table is sized for what it holds. The signature matches the pointer-element copy-in op, so buchar_elem_witness_set can name it."
     },
     {
       "name": "set_contains",
       "legacyName": "buchar_set_contains",
       "domain": "set",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSet"
         },
         {
-          "name": "a1",
+          "name": "key",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "set contains."
+      "doc": "1 when the key is present, else 0."
     },
     {
       "name": "set_init",
       "legacyName": "buchar_set_init",
       "domain": "set",
-      "visibility": "abi",
+      "visibility": "internal",
       "returns": "void",
       "params": [],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Idempotent ARC type registration for this collection."
+      "doc": "Idempotent ARC type registration for BucharSet. Reached only from buchar_set_new, so the fragment link internalizes it."
     },
     {
       "name": "set_len",
@@ -2343,69 +2345,69 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSet"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "set len."
+      "doc": "The live key count."
     },
     {
       "name": "set_mark_list",
       "legacyName": "buchar_set_mark_list",
       "domain": "set",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSet"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "Install the list key witness, so the set deep-clones the keys it holds."
     },
     {
       "name": "set_mark_string",
       "legacyName": "buchar_set_mark_string",
       "domain": "set",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSet"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Element-ARC witness: per-element retain/release/copy-in over a collection's payload. Program-specific glue, so it is a candidate to stay IRBuilder-generated after RUNTIME-6."
+      "doc": "Install the string key witness, so the set retains the keys it holds."
     },
     {
       "name": "set_new",
       "legacyName": "buchar_set_new",
       "domain": "set",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "handle:BucharSet",
       "params": [
         {
-          "name": "a0",
+          "name": "elem_size",
           "type": "i64"
         },
         {
-          "name": "a1",
+          "name": "elem_desc",
           "type": "ptr"
         },
         {
-          "name": "a2",
+          "name": "key_witness",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "set new."
+      "doc": "Allocate an empty ARC set: no bucket table, capacity 0. Both witnesses are installed here by lowering (S-4) - `elem_desc` is null for a POD key, `key_witness` never is once the set is used."
     },
     {
       "name": "set_rehash",
@@ -2415,57 +2417,57 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSet"
         },
         {
-          "name": "a1",
+          "name": "new_capacity",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "set rehash."
+      "doc": "Reallocate to `new_capacity` slots - a power of two - and reinsert every occupied key by move, dropping tombstones. Reached only from buchar_set_add."
     },
     {
       "name": "set_remove",
       "legacyName": "buchar_set_remove",
       "domain": "set",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSet"
         },
         {
-          "name": "a1",
+          "name": "key",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "set remove."
+      "doc": "Tombstone a live key, releasing it, and answer 1; 0 when it was absent. The used count is unchanged, because a tombstone still lengthens a probe. Shrink-on-remove is deferred."
     },
     {
       "name": "set_slot_key",
       "legacyName": "buchar_set_slot_key",
       "domain": "set",
       "visibility": "abi",
-      "returns": "handle:BucharSet",
+      "returns": "ptr",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSet"
         },
         {
-          "name": "a1",
+          "name": "index",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "set slot key."
+      "doc": "The inline key address of a slot, whose state the caller has already checked. RUNTIME-0 harvested the return as a BucharSet handle."
     },
     {
       "name": "set_slot_state",
@@ -2475,17 +2477,17 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSet"
         },
         {
-          "name": "a1",
+          "name": "index",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "set slot state."
+      "doc": "0 empty, 1 occupied, 2 tombstone. The index is read unsigned, so an out-of-range one answers empty rather than indexing backwards."
     },
     {
       "name": "sparse_absent_error",
@@ -2542,41 +2544,41 @@
       "name": "sparsearray_add",
       "legacyName": "buchar_sparsearray_add",
       "domain": "sparsearray",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSparseArray"
         },
         {
-          "name": "a1",
+          "name": "coordinates",
           "type": "ptr"
         },
         {
-          "name": "a2",
+          "name": "value",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "sparsearray add."
+      "doc": "Append one coordinate/value pair with no search and no ordering, which is what makes assembly O(1) per contribution. `coordinates` is a caller-owned run of `rank` int64 values."
     },
     {
       "name": "sparsearray_arc_destructor",
       "legacyName": "buchar_sparsearray_arc_destructor",
       "domain": "sparsearray",
-      "visibility": "abi",
+      "visibility": "internal",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
-          "type": "handle:BucharSparseArray"
+          "name": "payload",
+          "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "BucleArcTypeDesc::destructor slot for this collection; frees its owned sub-buffers."
+      "doc": "The BucleArcTypeDesc::destructor slot: free the coordinate, value and shape buffers. Sparse elements are numeric, so there is nothing to release first."
     },
     {
       "name": "sparsearray_clear",
@@ -2586,13 +2588,13 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSparseArray"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "sparsearray clear."
+      "doc": "Drop every entry but keep the buffers and the shape, so an assembly loop that clears and refills does not re-pay the growth."
     },
     {
       "name": "sparsearray_extent",
@@ -2602,48 +2604,48 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSparseArray"
         },
         {
-          "name": "a1",
+          "name": "axis",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "sparsearray extent."
+      "doc": "The declared extent of one axis."
     },
     {
       "name": "sparsearray_init",
       "legacyName": "buchar_sparsearray_init",
       "domain": "sparsearray",
-      "visibility": "abi",
+      "visibility": "internal",
       "returns": "void",
       "params": [],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Idempotent ARC type registration for this collection."
+      "doc": "Idempotent ARC type registration for BucharSparseArray. Reached only from buchar_sparsearray_new."
     },
     {
       "name": "sparsearray_new",
       "legacyName": "buchar_sparsearray_new",
       "domain": "sparsearray",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "handle:BucharSparseArray",
       "params": [
         {
-          "name": "a0",
+          "name": "rank",
           "type": "i64"
         },
         {
-          "name": "a1",
+          "name": "elem_size",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "sparsearray new."
+      "doc": "Allocate an empty COO array: no coordinates, no values, shape zero-filled."
     },
     {
       "name": "sparsearray_nnz",
@@ -2653,13 +2655,13 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSparseArray"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "sparsearray nnz."
+      "doc": "The stored entry count, duplicates included - they merge at finalisation."
     },
     {
       "name": "sparsearray_set_extent",
@@ -2669,121 +2671,121 @@
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSparseArray"
         },
         {
-          "name": "a1",
+          "name": "axis",
           "type": "i64"
         },
         {
-          "name": "a2",
+          "name": "extent",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "sparsearray set extent."
+      "doc": "Write one declared axis extent."
     },
     {
       "name": "sparsematrix_adopt",
       "legacyName": "buchar_sparsematrix_adopt",
       "domain": "sparsematrix",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "handle:BucharSparseMatrix",
       "params": [
         {
-          "name": "a0",
-          "type": "handle:BucharSparseMatrix"
-        },
-        {
-          "name": "a1",
+          "name": "row_offsets",
           "type": "ptr"
         },
         {
-          "name": "a2",
+          "name": "column_indices",
           "type": "ptr"
         },
         {
-          "name": "a3",
+          "name": "values",
+          "type": "ptr"
+        },
+        {
+          "name": "rows",
           "type": "i64"
         },
         {
-          "name": "a4",
+          "name": "columns",
           "type": "i64"
         },
         {
-          "name": "a5",
+          "name": "nnz",
           "type": "i64"
         },
         {
-          "name": "a6",
+          "name": "elem_size",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "sparsematrix adopt."
+      "doc": "Wrap three allocated CSR buffers in a fresh ARC matrix, taking ownership (BUCHAR/5-8b). RUNTIME-0 harvested the first parameter as a matrix handle; all three are raw buffers, which is the whole point of adopting."
     },
     {
       "name": "sparsematrix_arc_destructor",
       "legacyName": "buchar_sparsematrix_arc_destructor",
       "domain": "sparsematrix",
-      "visibility": "abi",
+      "visibility": "internal",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
-          "type": "handle:BucharSparseMatrix"
+          "name": "payload",
+          "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "BucleArcTypeDesc::destructor slot for this collection; frees its owned sub-buffers."
+      "doc": "The BucleArcTypeDesc::destructor slot: free the row-offset, column-index and value buffers."
     },
     {
       "name": "sparsematrix_clone",
       "legacyName": "buchar_sparsematrix_clone",
       "domain": "sparsematrix",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "handle:BucharSparseMatrix",
       "params": [
         {
-          "name": "a0",
+          "name": "source",
           "type": "handle:BucharSparseMatrix"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "sparsematrix clone."
+      "doc": "Independent deep copy (DG-5-N)."
     },
     {
       "name": "sparsematrix_entry_at",
       "legacyName": "buchar_sparsematrix_entry_at",
       "domain": "sparsematrix",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSparseMatrix"
         },
         {
-          "name": "a1",
+          "name": "index",
           "type": "i64"
         },
         {
-          "name": "a2",
+          "name": "out",
           "type": "ptr"
         },
         {
-          "name": "a3",
+          "name": "row_out",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "sparsematrix entry at."
+      "doc": "Copy stored entry `index` to `out`, write its row to `row_out`, and return its column. The value is copied deliberately: sparse foreach is by value and must not alias into a finalised matrix."
     },
     {
       "name": "sparsematrix_extent",
@@ -2793,45 +2795,45 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSparseMatrix"
         },
         {
-          "name": "a1",
+          "name": "axis",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "sparsematrix extent."
+      "doc": "Axis 0 is the row count, anything else the column count."
     },
     {
       "name": "sparsematrix_finalize",
       "legacyName": "buchar_sparsematrix_finalize",
       "domain": "sparsematrix",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "handle:BucharSparseMatrix",
       "params": [
         {
-          "name": "a0",
-          "type": "handle:BucharSparseMatrix"
+          "name": "coo",
+          "type": "handle:BucharSparseArray"
         },
         {
-          "name": "a1",
+          "name": "rows",
           "type": "i64"
         },
         {
-          "name": "a2",
+          "name": "columns",
           "type": "i64"
         },
         {
-          "name": "a3",
+          "name": "is_float",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "sparsematrix finalize."
+      "doc": "COO to CSR with the defined semantics of the conversion (DG-5-C): validate, sort, merge duplicates by summation, drop explicit zeros. `is_float` is not redundant with the element size - merging adds values, and i64 and f64 are both eight bytes - so the caller passes the tag. RUNTIME-0 harvested the first parameter as a matrix handle; it is the COO array being converted."
     },
     {
       "name": "sparsematrix_find",
@@ -2841,84 +2843,84 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSparseMatrix"
         },
         {
-          "name": "a1",
+          "name": "row",
           "type": "i64"
         },
         {
-          "name": "a2",
+          "name": "column",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "sparsematrix find."
+      "doc": "The index into the column/value buffers of one entry, or -1 when it is not stored. Binary search within the row, which the finalised column order makes valid. Reached only from get and update."
     },
     {
       "name": "sparsematrix_get",
       "legacyName": "buchar_sparsematrix_get",
       "domain": "sparsematrix",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSparseMatrix"
         },
         {
-          "name": "a1",
+          "name": "row",
           "type": "i64"
         },
         {
-          "name": "a2",
+          "name": "column",
           "type": "i64"
         },
         {
-          "name": "a3",
+          "name": "out",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "sparsematrix get."
+      "doc": "Copy the stored value to `out`, or zero it when the coordinate is not stored. A coordinate outside the shape is a fault, not an implicit zero."
     },
     {
       "name": "sparsematrix_init",
       "legacyName": "buchar_sparsematrix_init",
       "domain": "sparsematrix",
-      "visibility": "abi",
+      "visibility": "internal",
       "returns": "void",
       "params": [],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Idempotent ARC type registration for this collection."
+      "doc": "Idempotent ARC type registration for BucharSparseMatrix. Reached only from buchar_sparsematrix_new and buchar_sparsematrix_adopt."
     },
     {
       "name": "sparsematrix_new",
       "legacyName": "buchar_sparsematrix_new",
       "domain": "sparsematrix",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "handle:BucharSparseMatrix",
       "params": [
         {
-          "name": "a0",
+          "name": "rows",
           "type": "i64"
         },
         {
-          "name": "a1",
+          "name": "columns",
           "type": "i64"
         },
         {
-          "name": "a2",
+          "name": "elem_size",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "sparsematrix new."
+      "doc": "Allocate an empty CSR matrix. The row-offset vector is rows + 1 zeros, which is the valid encoding of `every row empty`, so a fresh matrix is already canonical."
     },
     {
       "name": "sparsematrix_nnz",
@@ -2928,41 +2930,41 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSparseMatrix"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "sparsematrix nnz."
+      "doc": "The stored entry count, after finalisation merged duplicates and dropped explicit zeros."
     },
     {
       "name": "sparsematrix_update",
       "legacyName": "buchar_sparsematrix_update",
       "domain": "sparsematrix",
-      "visibility": "internal",
+      "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharSparseMatrix"
         },
         {
-          "name": "a1",
+          "name": "row",
           "type": "i64"
         },
         {
-          "name": "a2",
+          "name": "column",
           "type": "i64"
         },
         {
-          "name": "a3",
+          "name": "value",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "sparsematrix update."
+      "doc": "Overwrite an already-stored value. A coordinate that is not stored is a fault: creating one would change the structure, which a finalised matrix does not do."
     },
     {
       "name": "string_alloc",
@@ -3351,60 +3353,60 @@
       "name": "dynarray_append",
       "legacyName": "buchar_dynarray_append",
       "domain": "dynarray",
-      "visibility": "abi",
+      "visibility": "internal",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharDynArray"
         },
         {
-          "name": "a1",
+          "name": "element",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
-      "provenance": "source",
+      "provenance": "ir",
       "coverage": "untested",
-      "doc": "Rank-1 push-back."
+      "doc": "Rank-1 push-back, growing from a floor of four by doubling. No element copy-in: the appending lowering hands over an owned value. RUNTIME-0 could not harvest it - nothing emitted it - so it was described from the source; the fragment link emits it now, and its signature is checked against emitted IR like every other."
     },
     {
       "name": "dynarray_capacity",
       "legacyName": "buchar_dynarray_capacity",
       "domain": "dynarray",
-      "visibility": "abi",
+      "visibility": "internal",
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharDynArray"
         }
       ],
       "state": "arc-typeid",
-      "provenance": "source",
+      "provenance": "ir",
       "coverage": "untested",
-      "doc": "Allocated capacity."
+      "doc": "The allocated element slot count. RUNTIME-0 could not harvest it - nothing emitted it - so it was described from the source; the fragment link emits it now, and its signature is checked against emitted IR like every other."
     },
     {
       "name": "dynarray_resize",
       "legacyName": "buchar_dynarray_resize",
       "domain": "dynarray",
-      "visibility": "abi",
+      "visibility": "internal",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharDynArray"
         },
         {
-          "name": "a1",
+          "name": "length",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
-      "provenance": "source",
+      "provenance": "ir",
       "coverage": "untested",
-      "doc": "Rank-1 length change."
+      "doc": "Rank-1 length change. Grown slots are zero-filled; a shrink drops the tail without releasing it. RUNTIME-0 could not harvest it - nothing emitted it - so it was described from the source; the fragment link emits it now, and its signature is checked against emitted IR like every other."
     },
     {
       "name": "dynarray_eq_with",
@@ -3414,22 +3416,22 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "a",
           "type": "handle:BucharDynArray"
         },
         {
-          "name": "a1",
+          "name": "b",
           "type": "handle:BucharDynArray"
         },
         {
-          "name": "a2",
+          "name": "elem_witness",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
-      "provenance": "source",
+      "provenance": "ir",
       "coverage": "untested",
-      "doc": "Equality using a per-element witness."
+      "doc": "Content equality for a dynarray set key: equal rank, equal shape, then elementwise through the element type's key witness. RUNTIME-0 harvested both receivers as opaque pointers. RUNTIME-0 could not harvest it - nothing emitted it - so it was described from the source; the fragment link emits it now, and its signature is checked against emitted IR like every other."
     },
     {
       "name": "dynarray_hash_with",
@@ -3439,18 +3441,18 @@
       "returns": "i64",
       "params": [
         {
-          "name": "a0",
+          "name": "self",
           "type": "handle:BucharDynArray"
         },
         {
-          "name": "a1",
+          "name": "elem_witness",
           "type": "ptr"
         }
       ],
       "state": "arc-typeid",
-      "provenance": "source",
+      "provenance": "ir",
       "coverage": "untested",
-      "doc": "Hash using a per-element witness."
+      "doc": "Content hash for a dynarray used as, or inside, a set key: the rank and each extent are folded first, then every element through the element type's own key witness (S-2b). RUNTIME-0 could not harvest it - nothing emitted it - so it was described from the source; the fragment link emits it now, and its signature is checked against emitted IR like every other."
     },
     {
       "name": "sparsearray_clone",
@@ -3460,52 +3462,84 @@
       "returns": "handle:BucharSparseArray",
       "params": [
         {
-          "name": "a0",
+          "name": "source",
           "type": "handle:BucharSparseArray"
         }
       ],
       "state": "arc-typeid",
-      "provenance": "source",
+      "provenance": "ir",
       "coverage": "untested",
-      "doc": "Deep copy of a COO sparse array."
+      "doc": "Independent deep copy (DG-5-N), sized as an exact fit. RUNTIME-0 could not harvest it - nothing emitted it - so it was described from the source; the fragment link emits it now, and its signature is checked against emitted IR like every other."
     },
     {
       "name": "set_mark_dynarray",
       "legacyName": "buchar_set_mark_dynarray",
-      "domain": "elem-arc",
+      "domain": "set",
       "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
-          "type": "ptr"
+          "name": "self",
+          "type": "handle:BucharSet"
         }
       ],
       "state": "none",
-      "provenance": "source",
+      "provenance": "ir",
       "coverage": "untested",
-      "doc": "Element-ARC witness marking dynarray elements of a set."
+      "doc": "Install the dynarray key witness, so the set deep-clones the keys it holds. RUNTIME-0 filed this one and mark_witness under elem-arc and harvested the receiver as an opaque pointer; both belong with the set. RUNTIME-0 could not harvest it - nothing emitted it - so it was described from the source; the fragment link emits it now, and its signature is checked against emitted IR like every other."
     },
     {
       "name": "set_mark_witness",
       "legacyName": "buchar_set_mark_witness",
-      "domain": "elem-arc",
+      "domain": "set",
       "visibility": "abi",
       "returns": "void",
       "params": [
         {
-          "name": "a0",
-          "type": "ptr"
+          "name": "self",
+          "type": "handle:BucharSet"
         },
         {
-          "name": "a1",
+          "name": "witness",
           "type": "ptr"
         }
       ],
       "state": "none",
-      "provenance": "source",
+      "provenance": "ir",
       "coverage": "untested",
-      "doc": "Element-ARC witness dispatch for a set."
+      "doc": "Install a witness emitted per type at lowering - the aggregate key case (B3b Stage A). RUNTIME-0 could not harvest it - nothing emitted it - so it was described from the source; the fragment link emits it now, and its signature is checked against emitted IR like every other."
+    },
+    {
+      "name": "dynarray_addr4",
+      "legacyName": "buchar_dynarray_addr4",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "self",
+          "type": "handle:BucharDynArray"
+        },
+        {
+          "name": "i0",
+          "type": "i64"
+        },
+        {
+          "name": "i1",
+          "type": "i64"
+        },
+        {
+          "name": "i2",
+          "type": "i64"
+        },
+        {
+          "name": "i3",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Bounds-checked element address of a rank-4 dynarray, row-major. Emitted since 5-3 and missing from RUNTIME-0's inventory, which harvested only the three arities the corpus reached."
     }
   ],
   "globals": [
@@ -3522,46 +3556,46 @@
       "name": "BucharDynArrayTypeId",
       "legacyName": "kBucharDynArrayTypeId",
       "type": "u32",
-      "linkage": "linkonce_odr+comdat",
+      "linkage": "internal",
       "state": "arc-typeid",
       "provenance": "source",
-      "doc": "Cached ARC type id for BucharDynArray, shared across modules by makeSharedTypeIdCache so a program and its units agree on one id and consume one registry slot."
+      "doc": "Cached ARC type id for BucharDynArray, filled on first use by buchar_dynarray_init. A file-scope static in buchar_collections_rt.c, and correct as internal: RUNTIME-1 gave the program one runtime module, so there is one definition of the cache and one registry slot for the type. The LinkOnceODR+COMDAT form it carried until RUNTIME-6 answered a per-module materialization problem it no longer has."
     },
     {
       "name": "BucharListTypeId",
       "legacyName": "kBucharListTypeId",
       "type": "u32",
-      "linkage": "linkonce_odr+comdat",
+      "linkage": "internal",
       "state": "arc-typeid",
       "provenance": "source",
-      "doc": "Cached ARC type id for BucharList, shared across modules by makeSharedTypeIdCache so a program and its units agree on one id and consume one registry slot."
+      "doc": "Cached ARC type id for BucharList, filled on first use by buchar_list_init. A file-scope static in buchar_collections_rt.c, and correct as internal: RUNTIME-1 gave the program one runtime module, so there is one definition of the cache and one registry slot for the type. The LinkOnceODR+COMDAT form it carried until RUNTIME-6 answered a per-module materialization problem it no longer has."
     },
     {
       "name": "BucharSetTypeId",
       "legacyName": "kBucharSetTypeId",
       "type": "u32",
-      "linkage": "linkonce_odr+comdat",
+      "linkage": "internal",
       "state": "arc-typeid",
       "provenance": "source",
-      "doc": "Cached ARC type id for BucharSet, shared across modules by makeSharedTypeIdCache so a program and its units agree on one id and consume one registry slot."
+      "doc": "Cached ARC type id for BucharSet, filled on first use by buchar_set_init. A file-scope static in buchar_collections_rt.c, and correct as internal: RUNTIME-1 gave the program one runtime module, so there is one definition of the cache and one registry slot for the type. The LinkOnceODR+COMDAT form it carried until RUNTIME-6 answered a per-module materialization problem it no longer has."
     },
     {
       "name": "BucharSparseArrayTypeId",
       "legacyName": "kBucharSparseArrayTypeId",
       "type": "u32",
-      "linkage": "linkonce_odr+comdat",
+      "linkage": "internal",
       "state": "arc-typeid",
       "provenance": "source",
-      "doc": "Cached ARC type id for BucharSparseArray, shared across modules by makeSharedTypeIdCache so a program and its units agree on one id and consume one registry slot."
+      "doc": "Cached ARC type id for BucharSparseArray, filled on first use by buchar_sparsearray_init. A file-scope static in buchar_sparse_rt.c, and correct as internal: RUNTIME-1 gave the program one runtime module, so there is one definition of the cache and one registry slot for the type. The LinkOnceODR+COMDAT form it carried until RUNTIME-6 answered a per-module materialization problem it no longer has."
     },
     {
       "name": "BucharSparseMatrixTypeId",
       "legacyName": "kBucharSparseMatrixTypeId",
       "type": "u32",
-      "linkage": "linkonce_odr+comdat",
+      "linkage": "internal",
       "state": "arc-typeid",
       "provenance": "source",
-      "doc": "Cached ARC type id for BucharSparseMatrix, shared across modules by makeSharedTypeIdCache so a program and its units agree on one id and consume one registry slot."
+      "doc": "Cached ARC type id for BucharSparseMatrix, filled on first use by buchar_sparsematrix_init. A file-scope static in buchar_sparse_rt.c, and correct as internal: RUNTIME-1 gave the program one runtime module, so there is one definition of the cache and one registry slot for the type. The LinkOnceODR+COMDAT form it carried until RUNTIME-6 answered a per-module materialization problem it no longer has."
     },
     {
       "name": "BucharStringDesc",
@@ -3581,7 +3615,7 @@
       "constant": true,
       "state": "none",
       "provenance": "source",
-      "doc": "ARC type descriptor for BucharDynArray."
+      "doc": "ARC type descriptor for BucharDynArray, a file-scope constant in buchar_collections_rt.c. Its copy/trace/repr slots stay null."
     },
     {
       "name": "BucharListDesc",
@@ -3591,7 +3625,7 @@
       "constant": true,
       "state": "none",
       "provenance": "source",
-      "doc": "ARC type descriptor for BucharList."
+      "doc": "ARC type descriptor for BucharList, a file-scope constant in buchar_collections_rt.c. Its copy/trace/repr slots stay null."
     },
     {
       "name": "BucharSetDesc",
@@ -3601,7 +3635,7 @@
       "constant": true,
       "state": "none",
       "provenance": "source",
-      "doc": "ARC type descriptor for BucharSet."
+      "doc": "ARC type descriptor for BucharSet, a file-scope constant in buchar_collections_rt.c. Its copy/trace/repr slots stay null."
     },
     {
       "name": "BucharSparseArrayDesc",
@@ -3611,7 +3645,7 @@
       "constant": true,
       "state": "none",
       "provenance": "source",
-      "doc": "ARC type descriptor for BucharSparseArray."
+      "doc": "ARC type descriptor for BucharSparseArray, a file-scope constant in buchar_sparse_rt.c. Its copy/trace/repr slots stay null."
     },
     {
       "name": "BucharSparseMatrixDesc",
@@ -3621,7 +3655,7 @@
       "constant": true,
       "state": "none",
       "provenance": "source",
-      "doc": "ARC type descriptor for BucharSparseMatrix."
+      "doc": "ARC type descriptor for BucharSparseMatrix, a file-scope constant in buchar_sparse_rt.c. Its copy/trace/repr slots stay null."
     }
   ],
   "stateNotes": [

@@ -186,14 +186,28 @@ def check_program(nm: str, language: str, source: pathlib.Path,
 
 # A converted runtime's ARC type-id cache, and the program to read it out of.
 # Extended as each slice converts one: RUNTIME-3B for BUBAS, RUNTIME-5 for
-# BUCHAR's string cache. The five BUCHAR collection caches are still IRBuilder
-# and still LinkOnceODR + COMDAT, so they are deliberately not listed - RUNTIME-6
-# adds them when it converts them.
+# BUCHAR's string cache, RUNTIME-6 for the five collection caches - which is the
+# whole set, so nothing here is waiting on a later slice any more.
+#
+# Each entry needs a program that actually constructs the type, because the
+# cache is only emitted where its `<type>_init` is. The BUCHAR string entry is a
+# multi-unit program on purpose: units are where a per-module cache would show
+# up as two definitions.
 CONVERTED_TYPE_ID_CACHES = [
     ("bubas", "tests/bubas/cases/compile/t12_string_var/main.bas",
      "kBubasStringTypeId"),
     ("buchar", "tests/buchar/cases/compile/t326_module_arc_string_array_global/main.bu",
      "kBucharStringTypeId"),
+    ("buchar", "tests/buchar/cases/compile/t244_dynarray_basic/main.bu",
+     "kBucharDynArrayTypeId"),
+    ("buchar", "tests/buchar/cases/compile/t253_list_insert_remove/main.bu",
+     "kBucharListTypeId"),
+    ("buchar", "tests/buchar/cases/compile/t308_set_string_key/main.bu",
+     "kBucharSetTypeId"),
+    ("buchar", "tests/buchar/cases/compile/t622_sparsematrix_finalize/main.bu",
+     "kBucharSparseArrayTypeId"),
+    ("buchar", "tests/buchar/cases/compile/t622_sparsematrix_finalize/main.bu",
+     "kBucharSparseMatrixTypeId"),
 ]
 
 
@@ -206,7 +220,8 @@ def check_type_id_linkage(compiler: pathlib.Path) -> list:
     into a C fragment is a file-scope `static`, and RUNTIME-1 had already made
     the runtime module per program, so there is now exactly one definition and
     `internal` is the correct linkage - the shape kPascalStringTypeId reached in
-    RUNTIME-3A, kBubasStringTypeId in RUNTIME-3B, and kBucharStringTypeId here.
+    RUNTIME-3A, kBubasStringTypeId in RUNTIME-3B, kBucharStringTypeId in
+    RUNTIME-5, and the five collection caches in RUNTIME-6.
 
     What the check protects has changed with it. It is no longer about folding
     duplicates; it is that the cache must never acquire external linkage, which
@@ -217,7 +232,7 @@ def check_type_id_linkage(compiler: pathlib.Path) -> list:
     """
     failures = []
     for language, relative, cache in CONVERTED_TYPE_ID_CACHES:
-        out_dir = OUT_ROOT / f"{language}_linkage"
+        out_dir = OUT_ROOT / f"{language}_linkage_{cache}"
         if out_dir.exists():
             shutil.rmtree(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
