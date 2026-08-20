@@ -31,7 +31,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `RUNTIME-4` | 2026-08-20 | pending | BUCLE shared substrate |
+| `RUNTIME-4` | 2026-08-20 | `423d6554` | move shared string substrate into BUCLE - Centralized the shared string layouts in BUCL… |
 | `RUNTIME-3B` | 2026-08-20 | `2f02d021` | complete BUBAS runtime conversion to C fragments - Converted all 21 BUBAS runtime symbo… |
 | `RUNTIME-3A` | 2026-08-20 | `bcbd82c6` | convert the PASCALLI runtime to C fragments - Converted all 25 PASCALLI IRBuilder-defin… |
 | `RUNTIME-2` | 2026-08-19 | `761f64d0` | generalized embedded runtime fragments - Added a generic runtime-fragment mechanism: C1… |

@@ -2,7 +2,7 @@
 
 ## BUCLE/RUNTIME-4 - BUCLE shared substrate
 
-**Commit:** pending (2026-08-20)
+**Commit:** `423d6554` (2026-08-20)
 
 Sixth slice of the BUCLE/RUNTIME campaign, and the one that removes a
 textual conversion table from the middle of BUCLE. `docs/visions.md` has carried
