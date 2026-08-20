@@ -1,0 +1,24 @@
+import sparse;
+import linalg;
+
+# Symmetric and indefinite: eigenvalues are -1 and 1.
+var entries: sparsearray[float, 2, 2];
+entries.add(0, 1, 1.);
+entries.add(1, 0, 1.);
+let a: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](entries);
+var b: vector[float, 2];
+b[0] = 1.; b[1] = 2.;
+var solution: vector[float, 2];
+let options: solver_options = solver_options(
+    max_iterations=10, tolerance=0.000000000001, restart=2);
+print(linsolve_minres(a, b, ref solution, options) == ns_success);
+print(relresidual(a, solution, b) < 0.000000001);
+print(solution[0]);
+print(solution[1]);
+
+var zero_rhs: vector[float, 2];
+print(linsolve_minres(a, zero_rhs, ref solution, options) == ns_success);
+
+let no_iterations: solver_options = solver_options(
+    max_iterations=0, tolerance=0.000000000001, restart=2);
+print(linsolve_minres(a, b, ref solution, no_iterations) == ns_iteration_limit);

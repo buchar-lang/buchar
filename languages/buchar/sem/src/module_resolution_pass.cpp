@@ -474,8 +474,8 @@ materialize_named_type(const ::bucle::ast::BaseASTNode* typeDeclNode,
 // 5-11b Stage 3 (DG-5-Q → Q-A): materialise a module-exported function's full
 // signature into an equivalent `TypeKind::Function` type in the importing
 // Context — params[0] = return type (or void), params[1..n] = materialised
-// parameter types. BUCHAR parameters are Value-mode only (mirrors
-// hook_buchar_resolve_def_fn_type), so every mode is `Value`. Returns nullptr if
+// parameter types. `ref` is encoded as TypeKind::Reference and `own` as
+// ParamMode::Copy, mirroring hook_buchar_resolve_def_fn_type. Returns nullptr if
 // the return type or any parameter type is a composite that cannot yet be
 // materialised cross-module (the caller then keeps the 5-11a diagnostic).
 // Injecting the real Function type — rather than the bare return type, as prior
@@ -513,6 +513,30 @@ materialize_function_signature(const ::bucle::ast::BaseASTNode* defFnNode,
        param = get_child(*param, "NEXT")) {
     const auto* pTy = materialize_type_spec(get_child(*param, "TYPE"), sem, us);
     if (!pTy) return nullptr;   // composite parameter not yet materialisable
+    // The retained module AST stores the annotated referent type, not the
+    // sugared ref[T] type built in the module's own semantic context. Recreate
+    // that wrapper in the importing context so a cross-module call has exactly
+    // the same signature as an in-file call.
+    std::string referenceMode;
+    param->getFieldStr("mode", referenceMode);
+    if (referenceMode == "ref"
+        && pTy->kind != ::bucle::sem::TypeKind::Reference) {
+      const ::bucle::sem::Type* refTy = nullptr;
+      for (const auto& candidate : sem.types) {
+        if (candidate && candidate->kind == ::bucle::sem::TypeKind::Reference
+            && !candidate->params.empty() && candidate->params[0] == pTy) {
+          refTy = candidate.get();
+          break;
+        }
+      }
+      if (!refTy) {
+        auto* created = sem.createType(::bucle::sem::TypeKind::Reference,
+                                       "ref<" + pTy->name + ">");
+        created->params.push_back(pTy);
+        refTy = created;
+      }
+      pTy = refTy;
+    }
     paramTypes.push_back(pTy);
     // 5-12: mirror hook_buchar_resolve_def_fn_type — an `own` parameter is carried
     // as ParamMode::Copy so the importer's call sites pass an independent copy;

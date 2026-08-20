@@ -1017,14 +1017,39 @@ let n := norm(v);                           # 3.74166
 var o: matrix[float, 3, 3] = outer(v, w);   # the same matrix as v >< w
 var h: vector[float, 3] = hadamard(v, w);   # [4, 10, 18] — elementwise
 var t: matrix[float, 3, 2] = transpose(a);  # [1, 4, 2, 5, 3, 6]
-axpy(10., v, w);                            # w = w + 10. * v, in place
+axpy(10., v, ref w);                        # w = w + 10. * v, in place
 print(w[0]);                                # 14
+
+var work: vector[float, 3];
+scale_into(2., v, ref work);                 # work is [2, 4, 6]
+hadamard_into(v, w, ref work);               # writes elementwise product
 ```
 
 - Every one of them takes dense vectors or matrices; a sparse argument is
   rejected by name.
 - `norm(v)` is `float`, or the element's own dimension for a dimensioned vector.
 - `dot`, `outer` and `hadamard` need two vectors, `transpose` a matrix.
+- `scale_into`, `hadamard_into`, `spmv_into`, and `axpy` reuse the destination
+  named by their explicit `ref` argument.
+
+### Sparse iterative solvers
+
+```buchar
+import sparse;
+
+var solution: vector[float, 3];
+let options: solver_options = solver_options(
+    max_iterations=100, tolerance=1.e-10, restart=20);
+let status: numerical_status =
+    linsolve_cg(a, b, ref solution, options);
+print(status == ns_success);                 # true
+```
+
+CG and PCG require a symmetric positive-definite matrix; PCG uses the Jacobi
+diagonal preconditioner. MINRES accepts symmetric-indefinite matrices. BiCGSTAB,
+GMRES, and TFQMR handle general nonsymmetric matrices. Every solver overwrites
+the caller-owned solution from a zero initial guess and reports convergence,
+invalid input, breakdown, or the iteration limit through `numerical_status`.
 
 ### String operations
 

@@ -1,0 +1,26 @@
+import sparse;
+import linalg;
+
+var entries: sparsearray[float, 2, 2];
+entries.add(0, 0, 4.); entries.add(0, 1, 1.);
+entries.add(1, 0, 2.); entries.add(1, 1, 3.);
+let a: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](entries);
+var b: vector[float, 2];
+b[0] = 6.; b[1] = 8.;
+var solution: vector[float, 2];
+let options: solver_options = solver_options(
+    max_iterations=20, tolerance=0.000000000001, restart=2);
+print(linsolve_tfqmr(a, b, ref solution, options) == ns_success);
+print(relresidual(a, solution, b) < 0.000000001);
+
+var empty_entries: sparsearray[float, 2, 2];
+let zero_matrix: sparsematrix[float, 2, 2] =
+    sparsematrix[float, 2, 2](empty_entries);
+print(linsolve_tfqmr(zero_matrix, b, ref solution, options) == ns_breakdown);
+
+var zero_rhs: vector[float, 2];
+print(linsolve_tfqmr(a, zero_rhs, ref solution, options) == ns_success);
+
+let no_iterations: solver_options = solver_options(
+    max_iterations=0, tolerance=0.000000000001, restart=2);
+print(linsolve_tfqmr(a, b, ref solution, no_iterations) == ns_iteration_limit);

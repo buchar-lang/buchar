@@ -499,8 +499,17 @@ static ValueId load_dynarray_ptr(Context& C, const ::bucle::ast::BaseASTNode* ob
   const ::bucle::sem::Symbol* sym = nullptr;
   auto sit = C.S->resolvedSymbol.find(objNode);
   if (sit != C.S->resolvedSymbol.end()) sym = sit->second;
-  if (sym && C.slots.count(sym))
-    return C.B.load_ty(ptrTy, C.slots.at(sym));
+  if (sym && C.slots.count(sym)) {
+    ValueId slot = C.slots.at(sym);
+    if (sym->declaredType
+        && sym->declaredType->kind == ::bucle::sem::TypeKind::Reference) {
+      // A ref-to-collection parameter slot holds the caller's handle address;
+      // load that address, then load the ARC payload pointer stored there.
+      const ValueId handleAddress = C.B.load_ty(ptrTy, slot);
+      return C.B.load_ty(ptrTy, handleAddress);
+    }
+    return C.B.load_ty(ptrTy, slot);
+  }
   auto vit = C.val.find(objNode);
   if ((vit == C.val.end() || vit->second == kNoValue) && C.lowerExprCallback) {
     C.lowerExprCallback(objNode);
@@ -4680,7 +4689,9 @@ static bool buchar_lower_linalg_call(Context& C,
   using BK = ::bucle::sem::BuiltinKind;
   const BK bk = cit->second.builtin;
   if (bk != BK::Dot && bk != BK::Outer && bk != BK::Norm
-      && bk != BK::Transpose && bk != BK::Axpy && bk != BK::Hadamard) return false;
+      && bk != BK::Transpose && bk != BK::Axpy && bk != BK::Hadamard
+      && bk != BK::ScaleInto && bk != BK::HadamardInto
+      && bk != BK::SpmvInto) return false;
 
   // Argument value nodes, in source order.
   std::vector<const ::bucle::ast::BaseASTNode*> args;
@@ -4703,7 +4714,8 @@ static bool buchar_lower_linalg_call(Context& C,
 
   // The scalar factor of axpy sits at position 0; every other builtin's
   // collection arguments start there.
-  const std::size_t firstVec = (bk == BK::Axpy) ? 1u : 0u;
+  const std::size_t firstVec =
+      (bk == BK::Axpy || bk == BK::ScaleInto || bk == BK::SpmvInto) ? 1u : 0u;
   const bool f64 = buchar_linalg_is_f64(typeOf(args[firstVec]));
   const char* sfx = f64 ? "_f64" : "_i64";
 
@@ -4716,6 +4728,14 @@ static bool buchar_lower_linalg_call(Context& C,
   std::vector<ValueId> v;
   for (const auto* a : args) v.push_back(buchar_linalg_operand(C, a));
   for (ValueId id : v) if (id == kNoValue) return false;
+
+  // An explicit `ref` expression lowers to the address of the caller's
+  // dynarray handle. The kernels operate on the existing payload, not on that
+  // handle slot, so destination-oriented calls load it exactly once here.
+  if (bk == BK::Axpy || bk == BK::ScaleInto || bk == BK::HadamardInto
+      || bk == BK::SpmvInto) {
+    v[2] = C.B.load_ty(ptrTy, v[2]);
+  }
 
   const ValueId aLen = buchar_linalg_extent(C, v[firstVec], 0);
 
@@ -4773,6 +4793,31 @@ static bool buchar_lower_linalg_call(Context& C,
                        {ptrTy, ptrTy, elemTy, i64Ty},
                        {buchar_linalg_data(C, v[2]), buchar_linalg_data(C, v[1]),
                         v[0], aLen});
+      return true;
+    }
+    case BK::ScaleInto: {
+      dynarray_rt_call(C, std::string("buchar_linalg_scale") + sfx, voidTy,
+                       {ptrTy, ptrTy, elemTy, i64Ty},
+                       {buchar_linalg_data(C, v[2]), buchar_linalg_data(C, v[1]),
+                        v[0], aLen});
+      return true;
+    }
+    case BK::HadamardInto: {
+      dynarray_rt_call(C, std::string("buchar_linalg_hadamard") + sfx, voidTy,
+                       {ptrTy, ptrTy, ptrTy, i64Ty},
+                       {buchar_linalg_data(C, v[2]), buchar_linalg_data(C, v[0]),
+                        buchar_linalg_data(C, v[1]), aLen});
+      return true;
+    }
+    case BK::SpmvInto: {
+      const ValueId rows = buchar_linalg_csr_field(C, v[0], 3, i64Ty);
+      dynarray_rt_call(C, std::string("buchar_linalg_spmv") + sfx, voidTy,
+                       {ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty},
+                       {buchar_linalg_data(C, v[2]),
+                        buchar_linalg_csr_field(C, v[0], 0, ptrTy),
+                        buchar_linalg_csr_field(C, v[0], 1, ptrTy),
+                        buchar_linalg_csr_field(C, v[0], 2, ptrTy),
+                        buchar_linalg_data(C, v[1]), rows});
       return true;
     }
     default:
@@ -7257,8 +7302,7 @@ void impl_buchar_lower_subscript(
     // ref slot directly to the caller's element-zero pointer, so the shared
     // slots[sym] base-pointer path (below) is already correct — no extra load.
     if (objSemTy && objSemTy->kind == ::bucle::sem::TypeKind::Reference
-        && !objSemTy->params.empty() && objSemTy->params[0]
-        && objSemTy->params[0]->kind == ::bucle::sem::TypeKind::StaticArray)
+        && !objSemTy->params.empty() && objSemTy->params[0])
       objSemTy = objSemTy->params[0];
   }
 

@@ -1,268 +1,557 @@
-# sparse.bu — iterative solvers for sparse linear systems, written in BUCHAR
-# Part of the BUCHAR standard library.
-# Import with: import sparse;
-#
-# These are algorithms, not representations: the kernels they stand on (SpMV via
-# `A * x`, dot, norm, axpy) are builtins because a language without overloading
-# cannot write one that serves both float and quantity elements. Everything
-# above that line — the iteration, the stopping test, the breakdown checks — is
-# policy a physicist should be able to read and fork, so it lives here in
-# BUCHAR rather than behind a C entry point.
-#
-# Method selection is by distinct name until keyword arguments land: a compiler
-# checks a name and cannot check a string.
-#
-# Direct/factorising methods (sparse LU, Cholesky, ordering) are deliberately
-# absent. They stay C-backed behind the same naming scheme when they arrive.
-#
-# All four take a maximum iteration count and an absolute residual tolerance,
-# and all four return the best iterate they reached — a solver that has not
-# converged still returns its answer, and `linalg.relresidual` is how a caller
-# checks it rather than trusting the return.
+# sparse.bu — allocation-aware iterative solvers for sparse linear systems
+# Part of the BUCHAR standard library. Import with: import sparse;
 
 module sparse;
 
-# Conjugate gradient. Requires A symmetric positive definite; on anything else
-# the iteration is not merely slow but meaningless, and the denominator guard
-# below is what stops it dividing by zero rather than a promise of correctness.
+type numerical_status = enum[
+    ns_success,
+    ns_iteration_limit,
+    ns_breakdown,
+    ns_invalid_input,
+    ns_singular,
+    ns_not_positive_definite
+];
+
+type solver_options = record:
+    max_iterations: int = 100;
+    tolerance: float = 0.0000000001;
+    restart: int = 30;
+::
+
+def _copy_into(source: vector[float, 1],
+               ref destination: vector[float, 1]) -> void:
+    scale_into(1., source, ref destination);
+::
+
+def _clear(ref destination: vector[float, 1]) -> void:
+    scale_into(0., destination, ref destination);
+::
+
+def _scale_inplace(factor: float,
+                   ref destination: vector[float, 1]) -> void:
+    scale_into(factor, destination, ref destination);
+::
+
+def _valid_solver_input(a: sparsematrix[float, 1, 1],
+                        b: vector[float, 1],
+                        solution: vector[float, 1],
+                        options: solver_options) -> bool:
+    if a.dimensions(0) != a.dimensions(1):
+        return false;
+    ::
+    if a.dimensions(1) != b.dimensions(0):
+        return false;
+    ::
+    if solution.dimensions(0) != b.dimensions(0):
+        return false;
+    ::
+    if options.max_iterations < 0:
+        return false;
+    ::
+    if options.tolerance <= 0.:
+        return false;
+    ::
+    if options.restart <= 0:
+        return false;
+    ::
+    return true;
+::
+
+def jacobi_precondition(a: sparsematrix[float, 1, 1],
+                        ref inverse_diagonal: vector[float, 1])
+                        -> numerical_status:
+    let n: int = a.dimensions(0);
+    if a.dimensions(1) != n:
+        return ns_invalid_input;
+    ::
+    if inverse_diagonal.dimensions(0) != n:
+        return ns_invalid_input;
+    ::
+    for i in range(n):
+        let diagonal: float = a[i, i];
+        if diagonal == 0.:
+            return ns_singular;
+        ::
+        inverse_diagonal[i] = 1. / diagonal;
+    ::
+    return ns_success;
+::
+
 def linsolve_cg(a: sparsematrix[float, 1, 1], b: vector[float, 1],
-                maxit: int, tol: float) -> vector[float, 1]:
+                ref solution: vector[float, 1], options: solver_options)
+                -> numerical_status:
+    if not _valid_solver_input(a, b, solution, options):
+        return ns_invalid_input;
+    ::
+    _clear(ref solution);
+
     let n: int = b.dimensions(0);
-    var x: vector[float, n];
-    var r: vector[float, n] = b;
-    var p: vector[float, n] = b;
-    var rsold: float = dot(r, r);
-
-    if norm(b) == 0.:
-        return x;
+    var residual: vector[float, n];
+    var direction: vector[float, n];
+    var product: vector[float, n];
+    _copy_into(b, ref residual);
+    _copy_into(b, ref direction);
+    var residual_squared: float = dot(residual, residual);
+    if sqrt(residual_squared) < options.tolerance:
+        return ns_success;
     ::
 
-    for k in range(maxit):
-        var ap: vector[float, n] = a * p;
-        let denom: float = dot(p, ap);
-        if denom == 0.:
-            return x;
+    for iteration in range(options.max_iterations):
+        spmv_into(a, direction, ref product);
+        let denominator: float = dot(direction, product);
+        if denominator <= 0.:
+            return ns_not_positive_definite;
         ::
-        let alpha: float = rsold / denom;
-        x = x + alpha * p;
-        r = r - alpha * ap;
-        let rsnew: float = dot(r, r);
-        if sqrt(rsnew) < tol:
-            return x;
+        let alpha: float = residual_squared / denominator;
+        axpy(alpha, direction, ref solution);
+        axpy(-alpha, product, ref residual);
+        let next_residual_squared: float = dot(residual, residual);
+        if sqrt(next_residual_squared) < options.tolerance:
+            return ns_success;
         ::
-        p = r + (rsnew / rsold) * p;
-        rsold = rsnew;
+        if residual_squared == 0.:
+            return ns_breakdown;
+        ::
+        _scale_inplace(next_residual_squared / residual_squared, ref direction);
+        axpy(1., residual, ref direction);
+        residual_squared = next_residual_squared;
     ::
-    return x;
+    return ns_iteration_limit;
 ::
 
-# Jacobi. The weakest method here and the only one that can be written without
-# a Krylov space: each sweep solves the diagonal alone and treats everything
-# else as a correction. Converges only for diagonally dominant systems, which
-# is why it earns its place as a preconditioner rather than a solver.
 def linsolve_jacobi(a: sparsematrix[float, 1, 1], b: vector[float, 1],
-                    maxit: int, tol: float) -> vector[float, 1]:
-    let n: int = b.dimensions(0);
-    var x: vector[float, n];
-
-    for k in range(maxit):
-        var xn: vector[float, n];
-        for i in range(n):
-            let d: float = a[i, i];
-            if d == 0.:
-                return x;
-            ::
-            xn[i] = x[i] + (b[i] - (a * x)[i]) / d;
-        ::
-        x = xn;
-        if norm(b - a * x) < tol:
-            return x;
-        ::
+                    ref solution: vector[float, 1], options: solver_options)
+                    -> numerical_status:
+    if not _valid_solver_input(a, b, solution, options):
+        return ns_invalid_input;
     ::
-    return x;
+    _clear(ref solution);
+    let n: int = b.dimensions(0);
+    var inverse_diagonal: vector[float, n];
+    let precondition_status: numerical_status =
+        jacobi_precondition(a, ref inverse_diagonal);
+    if precondition_status != ns_success:
+        return precondition_status;
+    ::
+
+    var product: vector[float, n];
+    var residual: vector[float, n];
+    var correction: vector[float, n];
+    for iteration in range(options.max_iterations):
+        spmv_into(a, solution, ref product);
+        _copy_into(b, ref residual);
+        axpy(-1., product, ref residual);
+        if norm(residual) < options.tolerance:
+            return ns_success;
+        ::
+        hadamard_into(inverse_diagonal, residual, ref correction);
+        axpy(1., correction, ref solution);
+    ::
+    spmv_into(a, solution, ref product);
+    _copy_into(b, ref residual);
+    axpy(-1., product, ref residual);
+    if norm(residual) < options.tolerance:
+        return ns_success;
+    ::
+    return ns_iteration_limit;
 ::
 
-# BiCGSTAB. The general-purpose choice when A is not symmetric: it keeps CG's
-# short recurrence (so cost per step does not grow) at the price of two
-# matrix-vector products per iteration and the possibility of breakdown, which
-# the rho/omega guards below detect and stop on rather than propagate as NaN.
+def linsolve_pcg(a: sparsematrix[float, 1, 1], b: vector[float, 1],
+                 ref solution: vector[float, 1], options: solver_options)
+                 -> numerical_status:
+    if not _valid_solver_input(a, b, solution, options):
+        return ns_invalid_input;
+    ::
+    _clear(ref solution);
+    let n: int = b.dimensions(0);
+    var inverse_diagonal: vector[float, n];
+    let precondition_status: numerical_status =
+        jacobi_precondition(a, ref inverse_diagonal);
+    if precondition_status != ns_success:
+        return precondition_status;
+    ::
+    for i in range(n):
+        if inverse_diagonal[i] <= 0.:
+            return ns_not_positive_definite;
+        ::
+    ::
+
+    var residual: vector[float, n];
+    var preconditioned: vector[float, n];
+    var direction: vector[float, n];
+    var product: vector[float, n];
+    _copy_into(b, ref residual);
+    if norm(residual) < options.tolerance:
+        return ns_success;
+    ::
+    hadamard_into(inverse_diagonal, residual, ref preconditioned);
+    _copy_into(preconditioned, ref direction);
+    var rz: float = dot(residual, preconditioned);
+    if rz <= 0.:
+        return ns_not_positive_definite;
+    ::
+
+    for iteration in range(options.max_iterations):
+        spmv_into(a, direction, ref product);
+        let denominator: float = dot(direction, product);
+        if denominator <= 0.:
+            return ns_not_positive_definite;
+        ::
+        let alpha: float = rz / denominator;
+        axpy(alpha, direction, ref solution);
+        axpy(-alpha, product, ref residual);
+        if norm(residual) < options.tolerance:
+            return ns_success;
+        ::
+        hadamard_into(inverse_diagonal, residual, ref preconditioned);
+        let next_rz: float = dot(residual, preconditioned);
+        if rz == 0.:
+            return ns_breakdown;
+        ::
+        _scale_inplace(next_rz / rz, ref direction);
+        axpy(1., preconditioned, ref direction);
+        rz = next_rz;
+    ::
+    return ns_iteration_limit;
+::
+
 def linsolve_bicgstab(a: sparsematrix[float, 1, 1], b: vector[float, 1],
-                      maxit: int, tol: float) -> vector[float, 1]:
+                      ref solution: vector[float, 1], options: solver_options)
+                      -> numerical_status:
+    if not _valid_solver_input(a, b, solution, options):
+        return ns_invalid_input;
+    ::
+    _clear(ref solution);
     let n: int = b.dimensions(0);
-    var x: vector[float, n];
-    var r: vector[float, n] = b;
-    var rhat: vector[float, n] = b;
-    var p: vector[float, n] = b;
-    var rho: float = dot(rhat, r);
-
-    if norm(b) == 0.:
-        return x;
+    var residual: vector[float, n];
+    var shadow: vector[float, n];
+    var direction: vector[float, n];
+    var product: vector[float, n];
+    var intermediate: vector[float, n];
+    var second_product: vector[float, n];
+    _copy_into(b, ref residual);
+    _copy_into(b, ref shadow);
+    _copy_into(b, ref direction);
+    var rho: float = dot(shadow, residual);
+    if norm(residual) < options.tolerance:
+        return ns_success;
     ::
 
-    for k in range(maxit):
-        var v: vector[float, n] = a * p;
-        let rv: float = dot(rhat, v);
-        if rv == 0.:
-            return x;
+    for iteration in range(options.max_iterations):
+        spmv_into(a, direction, ref product);
+        let shadow_product: float = dot(shadow, product);
+        if shadow_product == 0.:
+            return ns_breakdown;
         ::
-        let alpha: float = rho / rv;
-        var s: vector[float, n] = r - alpha * v;
-        if norm(s) < tol:
-            x = x + alpha * p;
-            return x;
+        let alpha: float = rho / shadow_product;
+        _copy_into(residual, ref intermediate);
+        axpy(-alpha, product, ref intermediate);
+        if norm(intermediate) < options.tolerance:
+            axpy(alpha, direction, ref solution);
+            return ns_success;
         ::
-        var t: vector[float, n] = a * s;
-        let tt: float = dot(t, t);
-        if tt == 0.:
-            return x;
+        spmv_into(a, intermediate, ref second_product);
+        let product_squared: float = dot(second_product, second_product);
+        if product_squared == 0.:
+            return ns_breakdown;
         ::
-        let omega: float = dot(t, s) / tt;
-        x = x + alpha * p + omega * s;
-        r = s - omega * t;
-        if norm(r) < tol:
-            return x;
+        let omega: float = dot(second_product, intermediate) / product_squared;
+        axpy(alpha, direction, ref solution);
+        axpy(omega, intermediate, ref solution);
+        _copy_into(intermediate, ref residual);
+        axpy(-omega, second_product, ref residual);
+        if norm(residual) < options.tolerance:
+            return ns_success;
         ::
-        let rhonew: float = dot(rhat, r);
-        # Parenthesised deliberately: `or` binds tighter than `==` in the
-        # BUCHAR grammar, so the bare form parses as `omega == (0. or rho) == 0.`
-        # and does not compile.
-        if (omega == 0.) or (rho == 0.):
-            return x;
+        if omega == 0.:
+            return ns_breakdown;
         ::
-        let beta: float = (rhonew / rho) * (alpha / omega);
-        p = r + beta * (p - omega * v);
-        rho = rhonew;
+        if rho == 0.:
+            return ns_breakdown;
+        ::
+        let next_rho: float = dot(shadow, residual);
+        if next_rho == 0.:
+            return ns_breakdown;
+        ::
+        let beta: float = (next_rho / rho) * (alpha / omega);
+        axpy(-omega, product, ref direction);
+        _scale_inplace(beta, ref direction);
+        axpy(1., residual, ref direction);
+        rho = next_rho;
     ::
-    return x;
+    return ns_iteration_limit;
 ::
 
-# GMRES, restarted every `restart` iterations. Minimises the residual over the
-# whole Krylov space rather than a short recurrence, so it converges where
-# BiCGSTAB stagnates — but the basis it must store grows with each inner step,
-# which is what restarting bounds. Householder would be steadier; the Givens
-# rotations used here are the standard trade for a readable implementation.
 def linsolve_gmres(a: sparsematrix[float, 1, 1], b: vector[float, 1],
-                   maxit: int, tol: float, restart: int) -> vector[float, 1]:
+                   ref solution: vector[float, 1], options: solver_options)
+                   -> numerical_status:
+    if not _valid_solver_input(a, b, solution, options):
+        return ns_invalid_input;
+    ::
+    _clear(ref solution);
     let n: int = b.dimensions(0);
-    var x: vector[float, n];
-    let m: int = restart;
-
-    if norm(b) == 0.:
-        return x;
+    let restart: int = options.restart;
+    let restart_plus_one: int = restart + 1;
+    var basis: matrix[float, restart_plus_one, n];
+    var hessenberg: matrix[float, restart_plus_one, restart];
+    var cosine: vector[float, restart];
+    var sine: vector[float, restart];
+    var rotated_rhs: vector[float, restart_plus_one];
+    var coefficients: vector[float, restart];
+    var residual: vector[float, n];
+    var basis_i: vector[float, n];
+    var basis_k: vector[float, n];
+    var work: vector[float, n];
+    var product: vector[float, n];
+    if norm(b) < options.tolerance:
+        return ns_success;
     ::
 
-    for outer in range(maxit):
-        var r: vector[float, n] = b - a * x;
-        let beta: float = norm(r);
-        if beta < tol:
-            return x;
+    for outer_iteration in range(options.max_iterations):
+        spmv_into(a, solution, ref product);
+        _copy_into(b, ref residual);
+        axpy(-1., product, ref residual);
+        let beta: float = norm(residual);
+        if beta < options.tolerance:
+            return ns_success;
         ::
-
-        # Krylov basis, one row per inner step, plus the Hessenberg matrix and
-        # the Givens rotations that keep it triangular as it grows.
-        #
-        # Bind this repeated extent once so the basis and rotation storage use
-        # the same value. Compound collection extents are accepted too.
-        let m1: int = m + 1;
-        var q: matrix[float, m1, n];
-        var h: matrix[float, m1, m];
-        var cs: vector[float, m];
-        var sn: vector[float, m];
-        var g: vector[float, m1];
-
         for j in range(n):
-            q[0, j] = r[j] / beta;
+            basis[0, j] = residual[j] / beta;
         ::
-        g[0] = beta;
-
+        rotated_rhs[0] = beta;
         var used: int = 0;
-        for i in range(m):
-            # Arnoldi: expand the basis by one vector, orthogonalised against
-            # every earlier one (modified Gram-Schmidt).
-            var qi: vector[float, n];
+        for i in range(restart):
             for j in range(n):
-                qi[j] = q[i, j];
+                basis_i[j] = basis[i, j];
             ::
-            var w: vector[float, n] = a * qi;
+            spmv_into(a, basis_i, ref work);
             for k in range(i + 1):
-                var qk: vector[float, n];
                 for j in range(n):
-                    qk[j] = q[k, j];
+                    basis_k[j] = basis[k, j];
                 ::
-                let hkl: float = dot(w, qk);
-                h[k, i] = hkl;
-                w = w - hkl * qk;
+                let projection: float = dot(work, basis_k);
+                hessenberg[k, i] = projection;
+                axpy(-projection, basis_k, ref work);
             ::
-            let hnext: float = norm(w);
-            h[i + 1, i] = hnext;
-
-            # Apply the rotations accumulated so far, then a fresh one that
-            # zeroes the new subdiagonal entry.
+            let next_norm: float = norm(work);
+            hessenberg[i + 1, i] = next_norm;
             for k in range(i):
-                let t1: float = cs[k] * h[k, i] + sn[k] * h[k + 1, i];
-                let t2: float = -sn[k] * h[k, i] + cs[k] * h[k + 1, i];
-                h[k, i] = t1;
-                h[k + 1, i] = t2;
+                let upper: float = cosine[k] * hessenberg[k, i]
+                    + sine[k] * hessenberg[k + 1, i];
+                let lower: float = -sine[k] * hessenberg[k, i]
+                    + cosine[k] * hessenberg[k + 1, i];
+                hessenberg[k, i] = upper;
+                hessenberg[k + 1, i] = lower;
             ::
-            let denom: float = sqrt(h[i, i] * h[i, i] + hnext * hnext);
-            if denom == 0.:
-                used = i;
-                break;
+            let rotation_norm: float = sqrt(
+                hessenberg[i, i] * hessenberg[i, i] + next_norm * next_norm);
+            if rotation_norm == 0.:
+                return ns_breakdown;
             ::
-            cs[i] = h[i, i] / denom;
-            sn[i] = hnext / denom;
-            h[i, i] = cs[i] * h[i, i] + sn[i] * hnext;
-            h[i + 1, i] = 0.;
-            g[i + 1] = -sn[i] * g[i];
-            g[i] = cs[i] * g[i];
+            cosine[i] = hessenberg[i, i] / rotation_norm;
+            sine[i] = next_norm / rotation_norm;
+            hessenberg[i, i] = cosine[i] * hessenberg[i, i]
+                + sine[i] * next_norm;
+            hessenberg[i + 1, i] = 0.;
+            rotated_rhs[i + 1] = -sine[i] * rotated_rhs[i];
+            rotated_rhs[i] = cosine[i] * rotated_rhs[i];
             used = i + 1;
-
-            if hnext == 0.:
-                break;
-            ::
-            for j in range(n):
-                q[i + 1, j] = w[j] / hnext;
-            ::
-            if abs(g[i + 1]) < tol:
-                break;
-            ::
-        ::
-
-        # Back-substitute the triangular system, then form the correction.
-        if used > 0:
-            var y: vector[float, m];
-            for ii in range(used):
-                let i: int = used - 1 - ii;
-                var s: float = g[i];
-                for k in range(i + 1, used):
-                    s = s - h[i, k] * y[k];
-                ::
-                if h[i, i] == 0.:
-                    return x;
-                ::
-                y[i] = s / h[i, i];
-            ::
-            for i in range(used):
-                var qi: vector[float, n];
+            if next_norm != 0.:
                 for j in range(n):
-                    qi[j] = q[i, j];
+                    basis[i + 1, j] = work[j] / next_norm;
                 ::
-                x = x + y[i] * qi;
+            ::
+            if abs(rotated_rhs[i + 1]) < options.tolerance:
+                break;
+            ::
+            if next_norm == 0.:
+                break;
             ::
         ::
-
-        if norm(b - a * x) < tol:
-            return x;
+        for reverse_index in range(used):
+            let i: int = used - 1 - reverse_index;
+            var value: float = rotated_rhs[i];
+            for k in range(i + 1, used):
+                value = value - hessenberg[i, k] * coefficients[k];
+            ::
+            if hessenberg[i, i] == 0.:
+                return ns_breakdown;
+            ::
+            coefficients[i] = value / hessenberg[i, i];
+        ::
+        for i in range(used):
+            for j in range(n):
+                basis_i[j] = basis[i, j];
+            ::
+            axpy(coefficients[i], basis_i, ref solution);
         ::
     ::
-    return x;
+    spmv_into(a, solution, ref product);
+    _copy_into(b, ref residual);
+    axpy(-1., product, ref residual);
+    if norm(residual) < options.tolerance:
+        return ns_success;
+    ::
+    return ns_iteration_limit;
 ::
 
-# The default. Dispatches to CG, which is the right answer for the symmetric
-# positive-definite systems that dominate the finite-element work this exists
-# to serve; anything else should name its method, because the compiler can
-# check a name and cannot check an assumption.
+def linsolve_minres(a: sparsematrix[float, 1, 1], b: vector[float, 1],
+                    ref solution: vector[float, 1], options: solver_options)
+                    -> numerical_status:
+    if not _valid_solver_input(a, b, solution, options):
+        return ns_invalid_input;
+    ::
+    _clear(ref solution);
+    let n: int = b.dimensions(0);
+    var previous_residual: vector[float, n];
+    var residual: vector[float, n];
+    var lanczos: vector[float, n];
+    var work: vector[float, n];
+    var direction: vector[float, n];
+    var previous_direction: vector[float, n];
+    var older_direction: vector[float, n];
+    _copy_into(b, ref residual);
+    var beta: float = norm(residual);
+    if beta < options.tolerance:
+        return ns_success;
+    ::
+    var previous_beta: float = 0.;
+    var diagonal_bar: float = 0.;
+    var epsilon: float = 0.;
+    var residual_estimate: float = beta;
+    var cosine: float = -1.;
+    var sine: float = 0.;
+
+    for iteration in range(options.max_iterations):
+        scale_into(1. / beta, residual, ref lanczos);
+        spmv_into(a, lanczos, ref work);
+        if iteration > 0:
+            if previous_beta == 0.:
+                return ns_breakdown;
+            ::
+            axpy(-(beta / previous_beta), previous_residual, ref work);
+        ::
+        let alpha: float = dot(lanczos, work);
+        axpy(-(alpha / beta), residual, ref work);
+        _copy_into(residual, ref previous_residual);
+        _copy_into(work, ref residual);
+        previous_beta = beta;
+        beta = norm(residual);
+        let old_epsilon: float = epsilon;
+        let delta: float = cosine * diagonal_bar + sine * alpha;
+        let gamma_bar: float = sine * diagonal_bar - cosine * alpha;
+        epsilon = sine * beta;
+        diagonal_bar = -cosine * beta;
+        let gamma: float = sqrt(gamma_bar * gamma_bar + beta * beta);
+        if gamma == 0.:
+            if abs(residual_estimate) < options.tolerance:
+                return ns_success;
+            ::
+            return ns_breakdown;
+        ::
+        cosine = gamma_bar / gamma;
+        sine = beta / gamma;
+        let phi: float = cosine * residual_estimate;
+        residual_estimate = sine * residual_estimate;
+        _copy_into(previous_direction, ref older_direction);
+        _copy_into(direction, ref previous_direction);
+        _copy_into(lanczos, ref direction);
+        axpy(-old_epsilon, older_direction, ref direction);
+        axpy(-delta, previous_direction, ref direction);
+        _scale_inplace(1. / gamma, ref direction);
+        axpy(phi, direction, ref solution);
+        if abs(residual_estimate) < options.tolerance:
+            return ns_success;
+        ::
+    ::
+    return ns_iteration_limit;
+::
+
+def linsolve_tfqmr(a: sparsematrix[float, 1, 1], b: vector[float, 1],
+                   ref solution: vector[float, 1], options: solver_options)
+                   -> numerical_status:
+    if not _valid_solver_input(a, b, solution, options):
+        return ns_invalid_input;
+    ::
+    _clear(ref solution);
+    let n: int = b.dimensions(0);
+    var shadow: vector[float, n];
+    var residual: vector[float, n];
+    var y_first: vector[float, n];
+    var y_second: vector[float, n];
+    var u_first: vector[float, n];
+    var u_second: vector[float, n];
+    var product: vector[float, n];
+    var direction: vector[float, n];
+    var temporary: vector[float, n];
+    _copy_into(b, ref shadow);
+    _copy_into(b, ref residual);
+    _copy_into(b, ref y_first);
+    spmv_into(a, y_first, ref product);
+    _copy_into(product, ref u_first);
+    var tau: float = norm(residual);
+    if tau < options.tolerance:
+        return ns_success;
+    ::
+    var rho: float = dot(shadow, residual);
+    var theta: float = 0.;
+    var eta: float = 0.;
+
+    for iteration in range(options.max_iterations):
+        if rho == 0.:
+            return ns_breakdown;
+        ::
+        let sigma: float = dot(shadow, product);
+        if sigma == 0.:
+            return ns_breakdown;
+        ::
+        let alpha: float = rho / sigma;
+        _copy_into(y_first, ref y_second);
+        axpy(-alpha, product, ref y_second);
+        spmv_into(a, y_second, ref u_second);
+        axpy(-alpha, u_first, ref residual);
+        let first_factor: float = theta * theta * eta / alpha;
+        _scale_inplace(first_factor, ref direction);
+        axpy(1., y_first, ref direction);
+        theta = norm(residual) / tau;
+        let first_cosine: float = 1. / sqrt(1. + theta * theta);
+        tau = tau * theta * first_cosine;
+        eta = first_cosine * first_cosine * alpha;
+        axpy(eta, direction, ref solution);
+        if tau * sqrt(float(2 * iteration + 1)) < options.tolerance:
+            return ns_success;
+        ::
+        axpy(-alpha, u_second, ref residual);
+        let second_factor: float = theta * theta * eta / alpha;
+        _scale_inplace(second_factor, ref direction);
+        axpy(1., y_second, ref direction);
+        theta = norm(residual) / tau;
+        let second_cosine: float = 1. / sqrt(1. + theta * theta);
+        tau = tau * theta * second_cosine;
+        eta = second_cosine * second_cosine * alpha;
+        axpy(eta, direction, ref solution);
+        if tau * sqrt(float(2 * iteration + 2)) < options.tolerance:
+            return ns_success;
+        ::
+        let next_rho: float = dot(shadow, residual);
+        if rho == 0.:
+            return ns_breakdown;
+        ::
+        let recurrence_beta: float = next_rho / rho;
+        _copy_into(residual, ref y_first);
+        axpy(recurrence_beta, y_second, ref y_first);
+        spmv_into(a, y_first, ref u_first);
+        _copy_into(u_second, ref temporary);
+        axpy(recurrence_beta, product, ref temporary);
+        _copy_into(u_first, ref product);
+        axpy(recurrence_beta, temporary, ref product);
+        rho = next_rho;
+    ::
+    return ns_iteration_limit;
+::
+
 def linsolve(a: sparsematrix[float, 1, 1], b: vector[float, 1],
-             maxit: int, tol: float) -> vector[float, 1]:
-    return linsolve_cg(a, b, maxit, tol);
+             ref solution: vector[float, 1], options: solver_options)
+             -> numerical_status:
+    return linsolve_cg(a, b, ref solution, options);
 ::

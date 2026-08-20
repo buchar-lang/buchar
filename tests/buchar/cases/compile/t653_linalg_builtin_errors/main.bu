@@ -16,5 +16,5 @@ let e5 := norm(sm);
 using SI:
     var d: vector[meter, 2];
     var f: vector[newton, 2];
-    axpy(2., d, f);
+    axpy(2., d, ref f);
 ::

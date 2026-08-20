@@ -5,6 +5,9 @@ It records settled decisions only. Rationale lives in
 `design_visions_and_plans.md`; implementation history lives in `docs/done.md`
 and Git. Open work is derived from this contract rather than stored here.
 
+Source spelling and mutation-signalling conventions are governed by the
+[BUCHAR Style Contract](buchar_style_contract.md).
+
 This contract separates implemented behavior from future plans. Text marked
 **Implemented now** describes current grammar and semantic behavior under
 `languages/buchar/`. A future form is labelled explicitly and is not accepted
@@ -2231,8 +2234,11 @@ right; a scalar operand scales. Thus vector-vector is an inner product,
 matrix-vector and vector-matrix produce vectors, and matrix-matrix produces a
 matrix. `+` and `-` are elementwise. `><` is the dense vector outer product,
 with multiplicative precedence and left associativity; `outer(a, b)` is the
-equivalent function. `hadamard`, `dot`, `norm`, `transpose`, and `axpy` provide
-the named dense kernels.
+equivalent function. `hadamard`, `dot`, `norm`, and `transpose` provide named
+value-returning dense kernels. Destination operations reuse existing storage:
+`scale_into(s, x, ref y)`, `hadamard_into(x, z, ref y)`,
+`spmv_into(A, x, ref y)`, and `axpy(s, x, ref y)`. Their destination extent and
+element dimension must match the result, and `ref` is mandatory at the call.
 
 Collection/collection division and matrix power are not implemented. Sparse and
 dense storage classes are not mixed implicitly. Sparse matrices support sparse
@@ -2243,6 +2249,15 @@ collection. Dimension propagation follows scalar quantity algebra, including
 `dim(A * x) = dim(A) · dim(x)` and
 `dim(linsolve(A, b)) = dim(b) / dim(A)`. Heterogeneous per-row or per-column
 dimensions are not represented.
+
+The sparse standard library exports `numerical_status`, `solver_options`,
+`jacobi_precondition`, and the unified `linsolve_*` family. Every iterative
+solver has the form
+`linsolve_method(A, b, ref solution, options) -> numerical_status`, starts from
+a zero solution, and leaves its best iterate in caller-owned storage. Success,
+invalid input, singularity, loss of positive definiteness, recurrence breakdown,
+and iteration exhaustion are enum outcomes prefixed `ns_`; no numerical value
+is an error sentinel.
 
 ---
 
