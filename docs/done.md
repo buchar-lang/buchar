@@ -2,7 +2,7 @@
 
 ## BUCLE/RUNTIME-3A - PASCALLI pilot
 
-**Commit:** pending (2026-08-20)
+**Commit:** `bcbd82c6` (2026-08-20)
 
 Fourth slice of the BUCLE/RUNTIME campaign, and the first real conversion.
 `languages/pascalli/lowering/src/pascalli_runtime.cpp` fell from 627 lines to
