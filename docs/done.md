@@ -175,7 +175,7 @@ recorded.
 
 ## BUCHAR/1-18Z - isolate harness runtime files
 
-**Commit:** pending (2026-08-20)
+**Commit:** `98acab76` (2026-08-20)
 
 Established a hermetic runtime-filesystem contract for BUCHAR compile cases.
 Compilation remains rooted at the repository for Symbolic VM path compatibility,

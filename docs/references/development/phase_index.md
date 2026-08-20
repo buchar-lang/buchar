@@ -121,8 +121,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `1-18Z` | 2026-08-20 | pending | isolate harness runtime files |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-18Z` | 2026-08-20 | `98acab76` | isolate harness runtime files - Established a hermetic filesystem contract for BUCHAR c… |
 | `1-3C` | 2026-08-18 | `e9a769da` | complex scalar algebra and imaginary unit `I` - Added complex scalar arithmetic: unary… |
 | `5-28` | 2026-08-18 | `0cd3312a` | pass address-only aggregate rvalues as call arguments - Changed record and tuple value… |
 | `1-3B` | 2026-08-18 | `6f51f1b0` | `complex` type, construction, storage, and widening - Added user-visible `complex` as a… |
@@ -433,7 +433,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-20 | `ab89e78b` | record BUCLE/RUNTIME-3A commit hash, regenerate index |
+| `—` | 2026-08-20 | `66b842a3` | record BUCLE/RUNTIME-3B commit hash, regenerate index |
 | `UPDATE-15` | 2026-08-19 | `493fb3b0` | Update of the phase BUCHAR/1-18 |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |
