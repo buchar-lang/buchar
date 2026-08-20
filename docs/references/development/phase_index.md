@@ -107,7 +107,7 @@ Codes in use:
 `5-12B/Slice-B`, `5-12B/Slice-C`, `5-14`, `5-15`, `5-16`, `5-17A`, `5-17B`,
 `5-17C`, `5-18`, `5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`,
 `5-22/E`, `5-22/F`, `5-23`, `5-24`, `5-25`, `5-26`, `5-27`, `5-28`, `7-1`,
-`DIM1 + DIM2`, `DIM4`, `DIM5-7`, `DYNARRAYVALUEINIT-B2`,
+`7-2`, `DIM1 + DIM2`, `DIM4`, `DIM5-7`, `DYNARRAYVALUEINIT-B2`,
 `DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-A1+2`,
 `DYNARRAYVALUEINIT-B3b-A3`, `DYNARRAYVALUEINIT-B3b-C`,
 `DYNARRAYVALUEINIT-B3b-DGM`, `DYNARRAYVALUEINIT-B5`, `FS-5`, `PU-G1`,
@@ -123,6 +123,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `7-2` | 2026-08-20 | `0a21002a` | stage the sparse solver campaign |
 | `1-18Z` | 2026-08-20 | `98acab76` | isolate harness runtime files - Established a hermetic filesystem contract for BUCHAR c… |
 | `1-3C` | 2026-08-18 | `e9a769da` | complex scalar algebra and imaginary unit `I` - Added complex scalar arithmetic: unary… |
 | `5-28` | 2026-08-18 | `0cd3312a` | pass address-only aggregate rvalues as call arguments - Changed record and tuple value… |

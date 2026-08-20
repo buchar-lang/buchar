@@ -2,7 +2,7 @@
 
 ## BUCHAR/7-2 - stage the sparse solver campaign
 
-**Commit:** `pending` (2026-08-20)
+**Commit:** `0a21002a` (2026-08-20)
 
 Completed the research and implementation planning for the former single sparse
 solver phase, and split its open implementation into three dependency-ordered
