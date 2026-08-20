@@ -11,6 +11,7 @@ class CaseSpec:
     name: str
     path: pathlib.Path
     exclusive: bool = False
+    exe_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,7 @@ class CaseResult:
     details: list[str] = field(default_factory=list)
     timings: dict[str, float] = field(default_factory=dict)
     operations: dict[str, int] = field(default_factory=dict)
+    skipped: bool = False
 
 
 @dataclass
@@ -39,4 +41,6 @@ class RunSummary:
 
     @property
     def passed(self) -> bool:
-        return bool(self.results) and all(result.passed for result in self.results)
+        return bool(self.results) and all(
+            result.passed or result.skipped for result in self.results
+        )

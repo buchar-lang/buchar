@@ -62,6 +62,20 @@ class SchedulerTests(unittest.TestCase):
         self.assertFalse(summary.passed)
         self.assertIn("RuntimeError: boom", summary.results[0].details)
 
+    def test_skipped_case_does_not_trigger_fail_fast(self):
+        runs = [self.make_run("exe-only"), self.make_run("ordinary")]
+        executed = []
+
+        def runner(case_run: CaseRun) -> CaseResult:
+            executed.append(case_run.case.name)
+            if case_run.case.name == "exe-only":
+                return CaseResult(case_run.case, False, "", skipped=True)
+            return CaseResult(case_run.case, True, "")
+
+        summary = run_cases(runs, runner, jobs=1, fail_fast=True)
+        self.assertTrue(summary.passed)
+        self.assertEqual(["exe-only", "ordinary"], executed)
+
     def test_job_validation(self):
         self.assertGreaterEqual(resolve_jobs("auto"), 1)
         self.assertEqual(3, resolve_jobs("3"))

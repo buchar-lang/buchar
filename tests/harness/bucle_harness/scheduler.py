@@ -55,7 +55,7 @@ def _run_parallel(runs: list[CaseRun], runner: CaseRunner, jobs: int,
                 case_run = pending.pop(future)
                 result = _result_or_failure(future, case_run)
                 results[case_run.case.path] = result
-                if fail_fast and not result.passed:
+                if fail_fast and not (result.passed or result.skipped):
                     stopped = True
                 if not stopped:
                     submit_next()
@@ -80,7 +80,7 @@ def run_cases(runs: list[CaseRun], runner: CaseRunner, jobs: int,
         for case_run in exclusive:
             result = runner(case_run)
             collected[case_run.case.path] = result
-            if fail_fast and not result.passed:
+            if fail_fast and not (result.passed or result.skipped):
                 stopped = True
                 break
 
