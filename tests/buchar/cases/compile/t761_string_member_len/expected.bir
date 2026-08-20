@@ -14,7 +14,7 @@ module bucle-module {
       %7 = const.i64 8
       %8 = const.cstr "hello"
       %9 = const.i64 5
-      call void @buchar_fixed_string_init_literal(%6, %7, %8, %9)
+      call void @bucle_fixed_string_init_literal(%6, %7, %8, %9)
       %39 = sizeof.array()
       %40 = const.i64 0
       memset %10, %40, %39
@@ -36,7 +36,7 @@ module bucle-module {
       %54 = call i64 @buchar_string_length(%53)
       call void @buchar_print_i64_noeol(%54)
       call void @write_newline()
-      %55 = call i64 @buchar_fixed_string_view_length(%6)
+      %55 = call i64 @bucle_fixed_string_length(%6)
       call void @buchar_print_i64_noeol(%55)
       call void @write_newline()
       %56 = const.i64 1
@@ -51,8 +51,8 @@ module bucle-module {
       call void @buchar_print_i64_noeol(%62)
       call void @write_newline()
       %63 = load.ptr(%1)
-      %64 = call ptr @buchar_string_view_data(%63)
-      %65 = call i64 @buchar_string_view_length(%63)
+      %64 = call ptr @bucle_string_arc_data(%63)
+      %65 = call i64 @bucle_string_arc_length(%63)
       call void @buchar_print_i64_noeol(%65)
       call void @write_newline()
       %66 = op.ptr()
@@ -66,7 +66,7 @@ module bucle-module {
   }
   func buchar_string_from_literal(): ptr {
   }
-  func buchar_fixed_string_init_literal(): void {
+  func bucle_fixed_string_init_literal(): void {
   }
   func __arc_elem_witness_array_string__2_(): void {
     entry:
@@ -116,10 +116,10 @@ module bucle-module {
   }
   func write_newline(): void {
   }
-  func buchar_fixed_string_view_length(): i64 {
+  func bucle_fixed_string_length(): i64 {
   }
-  func buchar_string_view_data(): ptr {
+  func bucle_string_arc_data(): ptr {
   }
-  func buchar_string_view_length(): i64 {
+  func bucle_string_arc_length(): i64 {
   }
 }

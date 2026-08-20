@@ -25,12 +25,13 @@ Codes in use:
 `FS-2`, `FS-3`, `FS-4`, `FS-6`, `FS-7`, `FS-9`, `GR-0`, `GR-1`, `GR-2`,
 `GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`, `HARN-3`, `OPT-1`, `RUNTIME-0`,
 `RUNTIME-1`, `RUNTIME-2`, `RUNTIME-3A`, `RUNTIME-3B`, `RUNTIME-4`,
-`SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`,
-`SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`,
-`INFRA`, `PASCALLI`, `SYNERR-T`
+`RUNTIME-5`, `SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`,
+`SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DOCS`, `GEN`, `HEAPTRC-A`,
+`HEAPTRC-B`, `INFRA`, `PASCALLI`, `SYNERR-T`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `RUNTIME-5` | 2026-08-20 | pending | BUCHAR scalar, string, and ARC knot |
 | `RUNTIME-4` | 2026-08-20 | `423d6554` | move shared string substrate into BUCLE - Centralized the shared string layouts in BUCL… |
 | `RUNTIME-3B` | 2026-08-20 | `2f02d021` | complete BUBAS runtime conversion to C fragments - Converted all 21 BUBAS runtime symbo… |
 | `RUNTIME-3A` | 2026-08-20 | `bcbd82c6` | convert the PASCALLI runtime to C fragments - Converted all 25 PASCALLI IRBuilder-defin… |

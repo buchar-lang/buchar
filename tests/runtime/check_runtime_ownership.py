@@ -19,6 +19,10 @@ compile cases stay green either way - which is precisely how the linkage of
 invariant is therefore asserted structurally here, where a regression is visible,
 instead of being inferred from a passing suite.
 
+The same reasoning covers a cache that has moved into a C fragment: it becomes a
+file-scope `static`, which is `internal` and correct - see check_type_id_linkage
+below for why the assertion inverted rather than lapsed.
+
 The runtime symbol set is read from the `*_abi.json` descriptions rather than
 from a name prefix: BUBAS lowers `def fn sq(x)` to `bubas_fn_sq`, so a
 prefix-keyed audit would flag every DEF FN in every BASIC program.
@@ -180,42 +184,65 @@ def check_program(nm: str, language: str, source: pathlib.Path,
     return failures
 
 
-def check_bubas_type_id_linkage(compiler: pathlib.Path) -> list:
-    """The BUBAS ARC type-id cache is internal - one definition per program.
+# A converted runtime's ARC type-id cache, and the program to read it out of.
+# Extended as each slice converts one: RUNTIME-3B for BUBAS, RUNTIME-5 for
+# BUCHAR's string cache. The five BUCHAR collection caches are still IRBuilder
+# and still LinkOnceODR + COMDAT, so they are deliberately not listed - RUNTIME-6
+# adds them when it converts them.
+CONVERTED_TYPE_ID_CACHES = [
+    ("bubas", "tests/bubas/cases/compile/t12_string_var/main.bas",
+     "kBubasStringTypeId"),
+    ("buchar", "tests/buchar/cases/compile/t326_module_arc_string_array_global/main.bu",
+     "kBucharStringTypeId"),
+]
 
-    RUNTIME-1 asserted LinkOnceODR + COMDAT here, because the IRBuilder definers
-    materialized a copy of the cache into every module and the COMDAT fold was
-    what collapsed them onto one registry slot. RUNTIME-3B moved the cache into
-    bubas_string_rt.c as a file-scope `static`, and RUNTIME-1 had already made
+
+def check_type_id_linkage(compiler: pathlib.Path) -> list:
+    """A converted ARC type-id cache is internal - one definition per program.
+
+    RUNTIME-1 asserted LinkOnceODR + COMDAT on these, because the IRBuilder
+    definers materialized a copy of the cache into every module and the COMDAT
+    fold was what collapsed them onto one registry slot. A cache that has moved
+    into a C fragment is a file-scope `static`, and RUNTIME-1 had already made
     the runtime module per program, so there is now exactly one definition and
-    `internal` is the correct linkage - the same shape kPascalStringTypeId took
-    in RUNTIME-3A.
+    `internal` is the correct linkage - the shape kPascalStringTypeId reached in
+    RUNTIME-3A, kBubasStringTypeId in RUNTIME-3B, and kBucharStringTypeId here.
 
     What the check protects has changed with it. It is no longer about folding
     duplicates; it is that the cache must never acquire external linkage, which
     would give a program with more than one runtime module two of them. BUBAS is
     one module today, so nothing about a passing suite would notice either way -
-    which is why this is asserted structurally rather than inferred.
+    which is why this is asserted structurally rather than inferred. BUCHAR has
+    units, so the multi-unit program above is the one read.
     """
-    out_dir = OUT_ROOT / "bubas_linkage"
-    if out_dir.exists():
-        shutil.rmtree(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    source = ROOT / "tests/bubas/cases/compile/t12_string_var/main.bas"
-    subprocess.run(
-        [str(compiler), "compile", "--language", "bubas", "--mode", "hardcoded",
-         "-O", "0", "--emit", "ll", "--output-dir", str(out_dir), str(source)],
-        capture_output=True, text=True)
-    ir_path = out_dir / "main.ll"
-    if not ir_path.exists():
-        return ["bubas: could not emit IR for the type-id linkage check"]
-    for line in ir_path.read_text(encoding="utf-8").splitlines():
-        if line.startswith("@kBubasStringTypeId"):
-            if "internal" in line:
-                return []
-            return [f"bubas: kBubasStringTypeId is not internal: "
-                    f"{line.strip()}"]
-    return ["bubas: kBubasStringTypeId not found in the emitted IR"]
+    failures = []
+    for language, relative, cache in CONVERTED_TYPE_ID_CACHES:
+        out_dir = OUT_ROOT / f"{language}_linkage"
+        if out_dir.exists():
+            shutil.rmtree(out_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        source = ROOT / relative
+        subprocess.run(
+            [str(compiler), "compile", "--language", language,
+             "--mode", "hardcoded", "-O", "0", "--emit", "ll",
+             "--output-dir", str(out_dir), str(source)],
+            capture_output=True, text=True)
+        ir_path = out_dir / f"{source.stem}.ll"
+        if not ir_path.exists():
+            failures.append(f"{language}: could not emit IR for the {cache} "
+                            f"linkage check")
+            continue
+        found = False
+        for line in ir_path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("@" + cache):
+                found = True
+                if "internal" not in line:
+                    failures.append(f"{language}: {cache} is not internal: "
+                                    f"{line.strip()}")
+                break
+        if not found:
+            failures.append(f"{language}: {cache} not found in the emitted IR")
+    return failures
 
 
 def main() -> int:
@@ -242,9 +269,10 @@ def main() -> int:
         print(f"[{status}] {language}/{source.parent.name}")
         failures += program_failures
 
-    linkage_failures = check_bubas_type_id_linkage(compiler)
+    linkage_failures = check_type_id_linkage(compiler)
     print(f"[{'ok' if not linkage_failures else 'FAIL'}] "
-          f"bubas kBubasStringTypeId linkage")
+          f"converted ARC type-id cache linkage "
+          f"({len(CONVERTED_TYPE_ID_CACHES)} checked)")
     failures += linkage_failures
 
     if not args.keep and OUT_ROOT.exists():

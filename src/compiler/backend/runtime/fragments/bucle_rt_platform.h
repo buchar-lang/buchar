@@ -53,6 +53,7 @@ extern size_t strlen(const char* text);
 extern double pow(double base, double exponent);
 extern double round(double x);
 extern double atof(const char* text);
+extern long long strtoll(const char* text, char** end, int base);
 extern int    rand(void);
 extern void   srand(unsigned int seed);
 extern int    printf(const char* format, ...);
@@ -109,6 +110,12 @@ BUCLE_RT_INLINE double bucle_rt_pow(double base, double exponent) {
   return pow(base, exponent);
 }
 
+/* Magnitude of a real. Lowers to an `and` of the sign bit rather than a libm
+ * call - fabs sets no errno and has no edge case a call would handle
+ * differently - and it is what the optimizer already turns an emitted `fabs`
+ * call into, so the -O 2 IR is unchanged by preferring the builtin here. */
+BUCLE_RT_INLINE double bucle_rt_abs_f64(double x) { return __builtin_fabs(x); }
+
 /* Half away from zero, which no cast and no rounding-mode instruction gives:
  * (int64_t)x truncates and roundsd rounds half to even. This one has to stay a
  * call. */
@@ -128,6 +135,21 @@ BUCLE_RT_INLINE void bucle_rt_print_f64_g(double value) {
 
 BUCLE_RT_INLINE void bucle_rt_print_i64(int64_t value) {
   printf("%lld", value);
+}
+
+/* The unsigned reading of the same 64 bits. A separate door rather than a cast
+ * at the call site because the conversion is the *format's*, not the caller's:
+ * a runtime that reports a length as %llu keeps reporting a negative one as a
+ * very large number, which is a diagnostic's wording to change and not a
+ * conversion's. */
+BUCLE_RT_INLINE void bucle_rt_print_u64(uint64_t value) {
+  printf("%llu", value);
+}
+
+/* Always carries a sign, so a caller printing a complex number's imaginary part
+ * gets `a-bi` rather than `a+-bi` without inspecting the value itself. */
+BUCLE_RT_INLINE void bucle_rt_print_f64_g_signed(double value) {
+  printf("%+g", value);
 }
 
 /* ── standard input ─────────────────────────────────────────────────────────
@@ -155,6 +177,21 @@ BUCLE_RT_INLINE int bucle_rt_read_f64(double* out) {
 #define BUCLE_RT_STRINGIZE(x) BUCLE_RT_STRINGIZE_(x)
 #define BUCLE_RT_READ_WORD(buffer, max_chars)   scanf(" %" BUCLE_RT_STRINGIZE(max_chars) "s", (buffer))
 
+/* Everything up to the next newline, which stays in the stream - a caller that
+ * wants the line consumed follows with bucle_rt_skip_char. Leading whitespace
+ * is NOT skipped, unlike READ_WORD, so an empty line reads as an empty result
+ * rather than blocking for the next non-blank one; the scan set is what gives
+ * that, and it is why this cannot be spelled with `%s`.
+ *
+ * A macro for READ_WORD's reason: the field width lives inside the format
+ * string. The buffer must hold max_chars + 1. */
+#define BUCLE_RT_READ_LINE(buffer, max_chars)   scanf("%" BUCLE_RT_STRINGIZE(max_chars) "[^\n]", (buffer))
+
+/* Consume one character without storing it - the newline BUCLE_RT_READ_LINE
+ * leaves behind. `%*c` takes no argument, so unlike the readers this one is an
+ * ordinary wrapper. */
+BUCLE_RT_INLINE void bucle_rt_skip_char(void) { scanf("%*c"); }
+
 /* ── formatting ─────────────────────────────────────────────────────────────
  *
  * Returns the length the formatted text would have had, as snprintf does, so a
@@ -163,6 +200,11 @@ BUCLE_RT_INLINE int bucle_rt_read_f64(double* out) {
 BUCLE_RT_INLINE int bucle_rt_format_f64_g(char* buffer, size_t size,
                                           double value) {
   return snprintf(buffer, size, "%g", value);
+}
+
+BUCLE_RT_INLINE int bucle_rt_format_i64(char* buffer, size_t size,
+                                        int64_t value) {
+  return snprintf(buffer, size, "%lld", value);
 }
 
 /* ── process ────────────────────────────────────────────────────────────────
@@ -209,10 +251,19 @@ BUCLE_RT_INLINE size_t bucle_rt_length(const char* text) {
   return strlen(text);
 }
 
-/* Parse a leading number, as BASIC VAL does: no error is reported and a
- * non-numeric prefix yields zero. */
+/* Parse a leading real. No error is reported and a non-numeric prefix yields
+ * zero - BASIC's VAL and BUCHAR's float(string) both want exactly that, so the
+ * door offers it and neither language restates it. `atof` is strtod with the
+ * end pointer discarded, which is what both callers pass. */
 BUCLE_RT_INLINE double bucle_rt_parse_f64(const char* text) {
   return atof(text);
+}
+
+/* Parse a leading base-10 integer. No error is reported and a non-numeric
+ * prefix yields zero, which is strtoll's own behaviour with a discarded end
+ * pointer - the same contract bucle_rt_parse_f64 offers for reals. */
+BUCLE_RT_INLINE int64_t bucle_rt_parse_i64(const char* text) {
+  return (int64_t)strtoll(text, 0, 10);
 }
 
 #endif /* BUCLE_RT_PLATFORM_H */

@@ -1,0 +1,180 @@
+/* =============================================
+ * File: languages\buchar\runtime\buchar_rt.c
+ * =============================================
+ * This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+ * BUCHAR's Universal Computational Hammer for Analysis and Research
+ *
+ * BUCLE/RUNTIME-5 - the BUCHAR scalar runtime, as a runtime fragment.
+ *
+ * One fragment, one ABI cluster (DG-RT-B), and the cut is the payload layout:
+ * nothing here knows what a BucharString is. Printing an integer, rounding a
+ * real and reporting a runtime error share no state and no type, and a BUCHAR
+ * program that never builds a string links this file alone.
+ *
+ * The functions that do touch a string payload but read only its bytes -
+ * printing it, parsing it, formatting into it - are in buchar_string_rt.c
+ * beside the layout, so the layout has exactly one C spelling. The complex
+ * helpers are in buchar_complex_rt.c, because `buchar_complex_pow_int` calls
+ * `buchar_complex_div` and nothing outside that pair calls either: a program
+ * with no complex arithmetic should not carry them, and the ordering that pair
+ * required in prose - power declares division, so power must be materialized
+ * first - is a property of the IRBuilder materializer that a translation unit
+ * simply does not have.
+ *
+ * The merge inside this file is DG-RT-B's second rule rather than convenience:
+ * these are singleton components in the runtime call graph, reached together by
+ * any program that prints at all, and splitting them one per file would trade a
+ * few hundred bytes for fifteen fragments.
+ *
+ * Faithfulness. Every body reproduces what the IRBuilder definers emitted,
+ * including where that is looser than a fresh implementation would be:
+ * `trunc_to_i64` converts out-of-range reals to poison rather than clamping,
+ * and `collection_convert_length_error` reports its two signed lengths through
+ * an unsigned conversion, so a negative one reads as a very large number. Each
+ * is a BUCHAR language decision and none is a conversion's to make.
+ */
+
+#include "bucle_rt_platform.h"
+#include "buchar_rt_abi.h"
+
+/* ── printing, with a trailing newline ──────────────────────────────────────
+ *
+ * The lowering reaches for the _noeol variants below plus a separate
+ * `write_newline` in every case the corpus covers, so these five are emitted
+ * and never called. They are still the ABI: the builtin table names them, and
+ * since RUNTIME-5 the fragment link brings them into every program that prints,
+ * which is what finally puts their signatures under the ABI audit rather than
+ * leaving them read off a materializer.
+ *
+ * Two calls where the IRBuilder body used one `printf` with an embedded `\n`.
+ * The platform door offers text and numbers rather than a format string - the
+ * same shape `bubas_error` took in RUNTIME-3B - and the bytes reaching stdout
+ * are the same. */
+
+void buchar_print_i64(int64_t value) {
+  bucle_rt_print_i64(value);
+  bucle_rt_print_cstr("\n");
+}
+
+void buchar_print_f64(double value) {
+  bucle_rt_print_f64_g(value);
+  bucle_rt_print_cstr("\n");
+}
+
+void buchar_print_bool(bool value) {
+  bucle_rt_print_cstr(value ? "true\n" : "false\n");
+}
+
+/* ── printing, without one ──────────────────────────────────────────────── */
+
+void buchar_print_i64_noeol(int64_t value) { bucle_rt_print_i64(value); }
+
+void buchar_print_f64_noeol(double value) { bucle_rt_print_f64_g(value); }
+
+void buchar_print_bool_noeol(bool value) {
+  bucle_rt_print_cstr(value ? "true" : "false");
+}
+
+/* The separator between variadic print arguments. */
+void buchar_print_sep(void) { bucle_rt_print_cstr(" "); }
+
+/* ── dimensioned quantities ─────────────────────────────────────────────────
+ *
+ * `value [unit]`, where the unit arrives as a NUL-terminated name the compiler
+ * placed in the module rather than as a runtime string, so neither of these
+ * needs the string payload. The ARC-string form of the same rendering is
+ * buchar_format_quantity, which does, and lives with the layout. */
+
+void buchar_print_quantity(double value, const char* unit) {
+  bucle_rt_print_f64_g(value);
+  bucle_rt_print_cstr(" [");
+  bucle_rt_print_cstr(unit);
+  bucle_rt_print_cstr("]\n");
+}
+
+void buchar_print_quantity_noeol(double value, const char* unit) {
+  bucle_rt_print_f64_g(value);
+  bucle_rt_print_cstr(" [");
+  bucle_rt_print_cstr(unit);
+  bucle_rt_print_cstr("]");
+}
+
+/* ── real to integer ────────────────────────────────────────────────────────
+ *
+ * `round` is half away from zero, which no cast and no rounding-mode
+ * instruction gives, so it stays a call through the platform door. `trunc` is
+ * the cast itself: the conversion truncates toward zero on its own, which is
+ * why the IRBuilder body called no CRT function either. */
+
+int64_t buchar_round_to_i64(double x) { return (int64_t)bucle_rt_round(x); }
+
+int64_t buchar_trunc_to_i64(double x) { return (int64_t)x; }
+
+/* Computed on the unsigned reading of the value. `-x` on a signed INT64_MIN is
+ * undefined behaviour in C, where the emitted `sub i64 0, x` simply wrapped
+ * back to INT64_MIN - so the unsigned form is what reproduces the IR exactly
+ * instead of merely usually. */
+int64_t buchar_abs_i64(int64_t x) {
+  return x < 0 ? (int64_t)(0u - (uint64_t)x) : x;
+}
+
+/* ── error reporters ────────────────────────────────────────────────────────
+ *
+ * Each prints one located message and terminates. `bucle_rt_exit` is declared
+ * _Noreturn, so a body ending in it ends in `unreachable` - which is what the
+ * IRBuilder definers spelled by hand after the exit call.
+ *
+ * These five carried InternalLinkage in the IRBuilder definers even though
+ * generated code calls two of them. The fragment link internalizes a provided
+ * symbol the module did not declare and leaves the rest external, so the two
+ * the program asks for are external now; the description records the change
+ * rather than the file forcing the old answer back. */
+
+void buchar_collection_convert_length_error(int64_t source_length,
+                                            int64_t target_count) {
+  bucle_rt_print_cstr("runtime error: collection conversion length mismatch "
+                      "(source length=");
+  bucle_rt_print_u64((uint64_t)source_length);
+  bucle_rt_print_cstr(", target element count=");
+  bucle_rt_print_u64((uint64_t)target_count);
+  bucle_rt_print_cstr(")\n");
+  bucle_rt_exit(1);
+}
+
+void buchar_narrow_cast_range_error(int64_t value, int64_t low, int64_t high,
+                                    const char* type_name) {
+  bucle_rt_print_cstr("runtime error: value ");
+  bucle_rt_print_i64(value);
+  bucle_rt_print_cstr(" is out of range for '");
+  bucle_rt_print_cstr(type_name);
+  bucle_rt_print_cstr("' (");
+  bucle_rt_print_i64(low);
+  bucle_rt_print_cstr(" to ");
+  bucle_rt_print_i64(high);
+  bucle_rt_print_cstr(")\n");
+  bucle_rt_exit(1);
+}
+
+void buchar_sparse_index_error(int64_t row, int64_t column) {
+  bucle_rt_print_cstr("sparsematrix index [");
+  bucle_rt_print_i64(row);
+  bucle_rt_print_cstr(", ");
+  bucle_rt_print_i64(column);
+  bucle_rt_print_cstr("] out of range\n");
+  bucle_rt_exit(1);
+}
+
+void buchar_sparse_absent_error(int64_t row, int64_t column) {
+  bucle_rt_print_cstr("sparsematrix .update at [");
+  bucle_rt_print_i64(row);
+  bucle_rt_print_cstr(", ");
+  bucle_rt_print_i64(column);
+  bucle_rt_print_cstr("]: no stored entry there; a finalised matrix cannot "
+                      "gain one\n");
+  bucle_rt_exit(1);
+}
+
+void buchar_sparse_coord_error(void) {
+  bucle_rt_print_cstr("sparse coordinate outside the declared matrix shape\n");
+  bucle_rt_exit(1);
+}
