@@ -567,6 +567,9 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::Transpose: kindName = "Transpose"; break;
     case BuiltinKind::Axpy:      kindName = "Axpy";      break;
     case BuiltinKind::Hadamard:  kindName = "Hadamard";  break;
+    case BuiltinKind::ScaleInto: kindName = "ScaleInto"; break;
+    case BuiltinKind::HadamardInto: kindName = "HadamardInto"; break;
+    case BuiltinKind::SpmvInto: kindName = "SpmvInto"; break;
     default: break;
   }
   if (kindName.empty()) return;

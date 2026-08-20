@@ -9,6 +9,7 @@ tuples, grouped declarations, and a compile parity harness.
 
 * [AI Guide](overview/language_ai_guide.md)
 * [Language Contract](language_contract.md)
+* [BUCHAR Style Contract](buchar_style_contract.md)
 * [Design Rationale](design_visions_and_plans.md)
 * [Language Overview](overview/language_overview.md)
 * [Implementation Status](overview/implementation_status.md)

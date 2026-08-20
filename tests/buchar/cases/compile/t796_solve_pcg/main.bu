@@ -1,0 +1,26 @@
+import sparse;
+import linalg;
+
+var entries: sparsearray[float, 3, 3];
+entries.add(0, 0, 2.);
+entries.add(1, 1, 4.);
+entries.add(2, 2, 5.);
+let a: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](entries);
+var b: vector[float, 3];
+b[0] = 2.; b[1] = 8.; b[2] = 15.;
+var solution: vector[float, 3];
+let one_iteration: solver_options = solver_options(
+    max_iterations=1, tolerance=0.000000000001, restart=3);
+print(linsolve_pcg(a, b, ref solution, one_iteration) == ns_success);
+print(relresidual(a, solution, b) < 0.000000001);
+print(solution[0]);
+print(solution[1]);
+print(solution[2]);
+
+var zero_rhs: vector[float, 3];
+print(linsolve_pcg(a, zero_rhs, ref solution, one_iteration) == ns_success);
+print(norm(solution));
+
+let no_iterations: solver_options = solver_options(
+    max_iterations=0, tolerance=0.000000000001, restart=3);
+print(linsolve_pcg(a, b, ref solution, no_iterations) == ns_iteration_limit);

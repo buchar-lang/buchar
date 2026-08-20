@@ -139,6 +139,8 @@ needed.
 ### Language experiment
 
 - Read: `docs/languages/<lang>/overview/language_ai_guide.md`.
+- When writing or changing BUCHAR source, also read:
+  `docs/languages/buchar/buchar_style_contract.md`.
 - Copy the nearest accepted snippet into `local/playground/<lang>/`.
 - Put every emitted artifact under `local/` or `out/`.
 

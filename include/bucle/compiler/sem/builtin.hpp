@@ -100,6 +100,9 @@ enum class BuiltinKind {
   // type-directed returns. Their return types are computed rather than named,
   // so the owning language supplies a hook (`builtinReturnTypes` can express a
   // named type or `arg0`, and none of these is either).
+  ScaleInto,     // scalar x vector -> existing destination
+  HadamardInto,  // vector x vector -> existing destination
+  SpmvInto,      // sparse matrix x vector -> existing destination
   Dot,        // vector × vector → element scalar
   Outer,      // vector × vector → matrix
   Norm,       // vector → element scalar (2-norm)

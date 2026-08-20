@@ -45,8 +45,11 @@ remain in the BUCHAR language tree.
 
 ## Naming Conventions
 
-BUCHAR follows Python-style naming throughout. The rules below are authoritative
-for all new language constructs and standard library files.
+The [BUCHAR Style Contract](../buchar_style_contract.md) is authoritative for
+new and substantially changed source. BUCHAR follows lowercase `snake_case`
+throughout, uses declaration keywords to signal binding categories, reserves a
+leading underscore for module privacy, and requires `ref` at mutating call
+boundaries. The summary below records the identifier spelling rules.
 
 ### Identifiers
 
@@ -85,7 +88,7 @@ import cgs_si_conv;
 
 ### Rationale
 
-Python-style snake_case applies to all identifiers and file names. Dim-system
+Lowercase snake_case applies to all ordinary identifiers and file names. Dim-system
 names are the single exception because they are physical abbreviations (`SI`,
 `CGS`, `FPS`) whose uppercase form is the established international convention
 and whose mixed-case variants (`AbsFPS`, `GravFPS`) reflect the abbreviated

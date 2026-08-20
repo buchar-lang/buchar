@@ -26,6 +26,40 @@ convenience:
 
 ## Declarations and values
 
+### BUCHAR source culture
+
+BUCHAR uses one lowercase `snake_case` vocabulary rather than changing case by
+identifier category. The declaration keywords `type`, `let`, and `var` are the
+category signal, and `ref` makes mutation explicit at declaration and call
+sites. A leading underscore has the single module-level meaning "not exported";
+`UPPER_SNAKE_CASE` is reserved for genuine module constants. Semantic
+highlighting, rather than a Hungarian prefix embedded in every use, provides
+the at-use distinction between types and mutable or immutable bindings.
+
+Enum values are unqualified, so they carry a compact prefix formed from the
+initial letters of their enum type: `numerical_status` therefore owns
+`ns_success`, `ns_breakdown`, and related values. Repeating the complete type
+name was rejected as visually heavy, while unprefixed values collide in the
+module's ordinary lexical scope.
+
+Numerical mutation uses caller-owned destinations and explicit `ref` calls.
+The `_into` suffix names a separately supplied destination and `_inplace` names
+a transformed operand. Sparse solvers consequently return a status and receive
+their reusable solution buffer before their options:
+`solver(a, b, ref solution, options)`. This keeps numerical values free of error
+sentinels and removes result allocation from repeated solves.
+
+### DG-7-2-A-A — invalid Jacobi diagonal
+
+Jacobi preconditioner construction writes into caller-owned storage and returns
+`ns_singular` when a diagonal entry is missing or zero. Writing a zero
+reciprocal was rejected because zero is a valid numerical value and would defer
+the real error into an unrelated Krylov denominator. Trapping was rejected
+because the iterative-solver family already has recoverable convergence and
+breakdown outcomes. The explicit status preserves the best available output,
+matches the small status-return strategy used by native numerical kernels, and
+never permits an accidental NaN to choose policy.
+
 ### Enumeration surface
 
 Enums reuse the existing ordinal primitive and generic lowering. BUCHAR chose

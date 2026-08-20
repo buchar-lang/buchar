@@ -1,0 +1,27 @@
+var source: vector[float, 3];
+source[0] = 1.; source[1] = 2.; source[2] = 3.;
+var other: vector[float, 3];
+other[0] = 4.; other[1] = 5.; other[2] = 6.;
+var destination: vector[float, 3];
+
+scale_into(2., source, ref destination);
+print(destination[0]);
+print(destination[2]);
+
+hadamard_into(source, other, ref destination);
+print(destination[0]);
+print(destination[2]);
+
+var entries: sparsearray[float, 3, 3];
+entries.add(0, 0, 2.);
+entries.add(1, 1, 3.);
+entries.add(2, 2, 4.);
+let system_matrix: sparsematrix[float, 3, 3] =
+    sparsematrix[float, 3, 3](entries);
+spmv_into(system_matrix, source, ref destination);
+print(destination[0]);
+print(destination[2]);
+
+axpy(-1., source, ref destination);
+print(destination[0]);
+print(destination[2]);

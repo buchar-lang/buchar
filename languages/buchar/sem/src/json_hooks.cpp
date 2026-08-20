@@ -2198,6 +2198,18 @@ static bool buchar_types_compatible(
             actual->params.empty() ? nullptr : actual->params[0];
         return buchar_types_compatible(e, a);
     }
+    // References preserve the compatibility contract of their referent. In
+    // particular, ref[dynarray[T,n]] is rank-compatible across runtime extents
+    // just as the underlying dynarray is; comparing the synthetic ref type name
+    // would incorrectly make the decorative extent part of reference identity.
+    if (expected->kind == ::bucle::sem::TypeKind::Reference) {
+        if (actual->kind != ::bucle::sem::TypeKind::Reference) return false;
+        const ::bucle::sem::Type* e =
+            expected->params.empty() ? nullptr : expected->params[0];
+        const ::bucle::sem::Type* a =
+            actual->params.empty() ? nullptr : actual->params[0];
+        return buchar_types_compatible(e, a);
+    }
     if (expected->name != actual->name) return false;
     if (expected->params.size() != actual->params.size()) return false;
     for (std::size_t i = 0; i < expected->params.size(); ++i) {
@@ -4290,7 +4302,9 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
 
     using BK = ::bucle::sem::BuiltinKind;
     if (bk != BK::Dot && bk != BK::Outer && bk != BK::Norm
-        && bk != BK::Transpose && bk != BK::Axpy && bk != BK::Hadamard) return;
+        && bk != BK::Transpose && bk != BK::Axpy && bk != BK::Hadamard
+        && bk != BK::ScaleInto && bk != BK::HadamardInto
+        && bk != BK::SpmvInto) return;
 
     const ::bucle::ast::BaseASTNode* argsHead = nullptr;
     s.currentNode->getField("ARGS", argsHead);
@@ -4307,16 +4321,118 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         auto it = s.sem.resolvedType.find(args[i]);
         return (it != s.sem.resolvedType.end()) ? it->second : nullptr;
     };
+    auto refTargetType = [&](std::size_t i) -> const ::bucle::sem::Type* {
+        const auto* t = argType(i);
+        if (!t || t->kind != ::bucle::sem::TypeKind::Reference
+            || t->params.empty()) return nullptr;
+        return t->params[0];
+    };
 
     const char* name =
         bk == BK::Dot ? "dot" : bk == BK::Outer ? "outer" :
         bk == BK::Norm ? "norm" : bk == BK::Transpose ? "transpose" :
-        bk == BK::Axpy ? "axpy" : "hadamard";
+        bk == BK::Axpy ? "axpy" : bk == BK::Hadamard ? "hadamard" :
+        bk == BK::ScaleInto ? "scale_into" :
+        bk == BK::HadamardInto ? "hadamard_into" : "spmv_into";
     const std::size_t want =
-        (bk == BK::Norm || bk == BK::Transpose) ? 1u : (bk == BK::Axpy ? 3u : 2u);
+        (bk == BK::Norm || bk == BK::Transpose) ? 1u
+        : (bk == BK::Dot || bk == BK::Outer || bk == BK::Hadamard) ? 2u : 3u;
     if (args.size() != want) {
         fail(std::string("'") + name + "' takes " + std::to_string(want)
              + " argument(s), got " + std::to_string(args.size()));
+        return;
+    }
+
+    auto isVector = [](const ::bucle::sem::Type* t) {
+        return t && t->kind == ::bucle::sem::TypeKind::DynArray
+            && t->dynArrayRank == 1;
+    };
+    auto setVoid = [&]() {
+        ::bucle::sem::helpers::setValueCategory(
+            s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "void");
+    };
+
+    // Destination kernels require an explicit `ref` expression. Besides making
+    // mutation visible at the call site, this gives lowering the address of the
+    // caller's ARC handle while the kernel still receives the existing payload.
+    if (bk == BK::SpmvInto) {
+        const auto* matrix = argType(0);
+        const auto* input = argType(1);
+        const auto* output = refTargetType(2);
+        if (!matrix || matrix->kind != ::bucle::sem::TypeKind::SparseMatrix
+            || matrix->dynArrayRank != 2 || !isVector(input) || !isVector(output)) {
+            fail("'spmv_into' takes a sparse matrix, a vector, and 'ref' vector destination");
+            return;
+        }
+        const long long cols = buchar_linalg_extent(matrix, 1);
+        const long long inLen = buchar_linalg_extent(input, 0);
+        const long long rows = buchar_linalg_extent(matrix, 0);
+        const long long outLen = buchar_linalg_extent(output, 0);
+        if (buchar_linalg_extents_conflict(cols, inLen)
+            || buchar_linalg_extents_conflict(rows, outLen)) {
+            fail("'spmv_into' operand and destination lengths do not match the matrix");
+            return;
+        }
+        const DimVector resultDim = dimMul(
+            buchar_linalg_dim(buchar_linalg_elem(matrix)),
+            buchar_linalg_dim(buchar_linalg_elem(input)));
+        if (!dimEq(resultDim, buchar_linalg_dim(buchar_linalg_elem(output)))) {
+            fail("'spmv_into' destination element dimension must match the product");
+            return;
+        }
+        setVoid();
+        return;
+    }
+
+    if (bk == BK::ScaleInto) {
+        const auto* scalar = argType(0);
+        const auto* input = argType(1);
+        const auto* output = refTargetType(2);
+        if (!buchar_is_linalg_scalar(scalar) || !isVector(input) || !isVector(output)) {
+            fail("'scale_into' takes a scalar, a vector, and 'ref' vector destination");
+            return;
+        }
+        if (buchar_linalg_extents_conflict(buchar_linalg_extent(input, 0),
+                                           buchar_linalg_extent(output, 0))) {
+            fail("'scale_into' input and destination lengths must match");
+            return;
+        }
+        const DimVector resultDim = dimMul(
+            buchar_linalg_dim(scalar), buchar_linalg_dim(buchar_linalg_elem(input)));
+        if (!dimEq(resultDim, buchar_linalg_dim(buchar_linalg_elem(output)))) {
+            fail("'scale_into' destination element dimension must match the product");
+            return;
+        }
+        setVoid();
+        return;
+    }
+
+    if (bk == BK::HadamardInto) {
+        const auto* left = argType(0);
+        const auto* right = argType(1);
+        const auto* output = refTargetType(2);
+        if (!isVector(left) || !isVector(right) || !isVector(output)) {
+            fail("'hadamard_into' takes two vectors and a 'ref' vector destination");
+            return;
+        }
+        const long long leftLen = buchar_linalg_extent(left, 0);
+        const long long rightLen = buchar_linalg_extent(right, 0);
+        const long long outLen = buchar_linalg_extent(output, 0);
+        if (buchar_linalg_extents_conflict(leftLen, rightLen)
+            || buchar_linalg_extents_conflict(leftLen, outLen)) {
+            fail("'hadamard_into' vector lengths must match");
+            return;
+        }
+        const DimVector resultDim = dimMul(
+            buchar_linalg_dim(buchar_linalg_elem(left)),
+            buchar_linalg_dim(buchar_linalg_elem(right)));
+        if (!dimEq(resultDim, buchar_linalg_dim(buchar_linalg_elem(output)))) {
+            fail("'hadamard_into' destination element dimension must match the product");
+            return;
+        }
+        setVoid();
         return;
     }
 
@@ -4350,15 +4466,18 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
     // Everything else takes rank-1 vectors.
     const std::size_t firstVec = (bk == BK::Axpy) ? 1u : 0u;
     for (std::size_t i = firstVec; i < args.size(); ++i) {
-        const auto* t = argType(i);
+        const auto* t = (bk == BK::Axpy && i == 2) ? refTargetType(i) : argType(i);
         if (!t || t->kind != ::bucle::sem::TypeKind::DynArray || t->dynArrayRank != 1) {
-            fail(std::string("'") + name + "' takes vector argument(s)");
+            fail(std::string("'") + name + "' takes vector argument(s)"
+                 + (bk == BK::Axpy ? "; its destination must use 'ref'" : ""));
             return;
         }
     }
 
     const auto* a = argType(firstVec);
-    const auto* b = (args.size() > firstVec + 1) ? argType(firstVec + 1) : nullptr;
+    const auto* b = (args.size() > firstVec + 1)
+        ? ((bk == BK::Axpy) ? refTargetType(firstVec + 1) : argType(firstVec + 1))
+        : nullptr;
     const DimVector aDim = buchar_linalg_dim(buchar_linalg_elem(a));
     const DimVector bDim = b ? buchar_linalg_dim(buchar_linalg_elem(b)) : DimVector{};
 

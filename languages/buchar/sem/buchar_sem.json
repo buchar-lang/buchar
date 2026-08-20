@@ -115,7 +115,10 @@
       "norm": "Norm",
       "transpose": "Transpose",
       "axpy": "Axpy",
-      "hadamard": "Hadamard"
+      "hadamard": "Hadamard",
+      "scale_into": "ScaleInto",
+      "hadamard_into": "HadamardInto",
+      "spmv_into": "SpmvInto"
     },
     "valueBuiltins": {
       "pi": "Pi",
@@ -161,7 +164,10 @@
       "Pi": "float",
       "Euler": "float",
       "ImaginaryUnit": "complex",
-      "Axpy": "void"
+      "Axpy": "void",
+      "ScaleInto": "void",
+      "HadamardInto": "void",
+      "SpmvInto": "void"
     },
     "integerTypes": [
       "int",

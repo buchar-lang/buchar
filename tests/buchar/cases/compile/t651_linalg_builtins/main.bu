@@ -21,6 +21,6 @@ var t: matrix[float, 3, 2] = transpose(a);
 print(t[0,1]);
 print(t[2,0]);
 
-axpy(10., v, u);
+axpy(10., v, ref u);
 print(u[0]);
 print(u[2]);

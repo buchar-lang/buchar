@@ -1,0 +1,19 @@
+import sparse;
+
+var entries: sparsearray[float, 3, 3];
+entries.add(0, 0, 2.);
+entries.add(1, 1, 4.);
+entries.add(2, 2, 5.);
+let a: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](entries);
+var inverse_diagonal: vector[float, 3];
+print(jacobi_precondition(a, ref inverse_diagonal) == ns_success);
+print(inverse_diagonal[0]);
+print(inverse_diagonal[1]);
+print(inverse_diagonal[2]);
+
+var singular_entries: sparsearray[float, 2, 2];
+singular_entries.add(0, 0, 1.);
+let singular: sparsematrix[float, 2, 2] =
+    sparsematrix[float, 2, 2](singular_entries);
+var singular_inverse: vector[float, 2];
+print(jacobi_precondition(singular, ref singular_inverse) == ns_singular);

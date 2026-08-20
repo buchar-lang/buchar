@@ -16,5 +16,5 @@ let e4 := transpose(v);
 let e5 := norm(sm);
 --------------^
 <repo>\tests\buchar\cases\compile\t653_linalg_builtin_errors\main.bu:19:9: error: 'axpy' would add quantity[meter] to quantity[kilogram*meter*second^-2]: dimensions must be identical
-    axpy(2., d, f);
+    axpy(2., d, ref f);
 --------^

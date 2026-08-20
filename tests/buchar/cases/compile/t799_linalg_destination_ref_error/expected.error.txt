@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t799_linalg_destination_ref_error\main.bu:3:5: error: 'axpy' takes vector argument(s); its destination must use 'ref'
+axpy(1., source, destination);
+----^

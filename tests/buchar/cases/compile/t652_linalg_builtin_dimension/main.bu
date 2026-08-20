@@ -13,6 +13,6 @@ using SI:
     print(len);
     var dyad: matrix[work, 2, 2] = outer(d, f);
     print(dyad[1,0]);
-    axpy(2., d, d);
+    axpy(2., d, ref d);
     print(d[0]);
 ::

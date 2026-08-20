@@ -14,20 +14,27 @@ let a: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](k);
 
 var b: vector[float, 4];
 b[0]=1.; b[1]=2.; b[2]=3.; b[3]=4.;
+let options: solver_options = solver_options(
+    max_iterations=500, tolerance=0.000000001, restart=4);
 
-var xc: vector[float, 4] = linsolve_cg(a, b, 200, 0.000000001);
+var xc: vector[float, 4];
+print(linsolve_cg(a, b, ref xc, options) == ns_success);
 print(relresidual(a, xc, b) < 0.000001);
 
-var xj: vector[float, 4] = linsolve_jacobi(a, b, 500, 0.000000001);
+var xj: vector[float, 4];
+print(linsolve_jacobi(a, b, ref xj, options) == ns_success);
 print(relresidual(a, xj, b) < 0.000001);
 
-var xb: vector[float, 4] = linsolve_bicgstab(a, b, 200, 0.000000001);
+var xb: vector[float, 4];
+print(linsolve_bicgstab(a, b, ref xb, options) == ns_success);
 print(relresidual(a, xb, b) < 0.000001);
 
-var xg: vector[float, 4] = linsolve_gmres(a, b, 20, 0.000000001, 4);
+var xg: vector[float, 4];
+print(linsolve_gmres(a, b, ref xg, options) == ns_success);
 print(relresidual(a, xg, b) < 0.000001);
 
-var xd: vector[float, 4] = linsolve(a, b, 200, 0.000000001);
+var xd: vector[float, 4];
+print(linsolve(a, b, ref xd, options) == ns_success);
 print(relresidual(a, xd, b) < 0.000001);
 
 # A diagonal system has an answer that can be checked exactly.
@@ -36,12 +43,14 @@ dk.add(0,0,4.); dk.add(1,1,3.); dk.add(2,2,2.);
 let d: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](dk);
 var db: vector[float, 3];
 db[0]=8.; db[1]=9.; db[2]=4.;
-var dx: vector[float, 3] = linsolve(d, db, 100, 0.000000001);
+var dx: vector[float, 3];
+print(linsolve(d, db, ref dx, options) == ns_success);
 print(dx[0]);
 print(dx[1]);
 print(dx[2]);
 
 # A zero right-hand side has the zero solution, and no iteration should run.
 var zb: vector[float, 3];
-var zx: vector[float, 3] = linsolve(d, zb, 100, 0.000000001);
+var zx: vector[float, 3];
+print(linsolve(d, zb, ref zx, options) == ns_success);
 print(zx[0]);
