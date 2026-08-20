@@ -57,19 +57,38 @@ std::vector<RuntimeFragment> runtimeFragments();
 // unreachable.
 bool linkRequiredRuntimeFragments(llvm::Module& module);
 
-// One fragment's undefined external symbols - what it expects the host to
-// supply, which on the JIT path is the process itself.
+// One fragment's undefined external symbols - everything it references and does
+// not define.
 struct RuntimeFragmentExternals {
   std::string fragment;
   std::vector<std::string> undefined;   // referenced, not defined, not intrinsic
   std::vector<std::string> missing;     // declared in `provides`, absent from bitcode
 };
 
-// Parse every registered fragment and report what it leaves undefined. Returns
-// false and fills `error` when a fragment's embedded bitcode does not parse,
-// which is a build defect rather than a program error.
-bool collectRuntimeFragmentExternals(std::vector<RuntimeFragmentExternals>& out,
-                                     std::string& error);
+// Every fragment's undefined externals, and the union of them split by who
+// answers each one.
+//
+// The split is the whole point. An external is not automatically the host's
+// problem: BUCLE/RUNTIME-3A's PASCALLI string fragment calls bucle_arc_alloc and
+// three siblings, which no fragment provides and the process certainly does not
+// export - they are filled by the IRBuilder ARC definers into the same runtime
+// module the fragment was linked into. Only what materializeBuiltinRuntime
+// cannot answer is a demand on the host, and only that has to resolve under the
+// JIT.
+struct RuntimeFragmentSurface {
+  std::vector<RuntimeFragmentExternals> fragments;
+  std::vector<std::string> runtimeSupplied;  // materializeBuiltinRuntime fills it
+  std::vector<std::string> hostSupplied;     // the process must export it
+};
+
+// Parse every registered fragment, report what each leaves undefined, and
+// partition the union by asking the real mechanism rather than a maintained
+// list: the externals are declared into a probe module, materializeBuiltinRuntime
+// runs over it, and whatever acquired a body is runtime-supplied. Returns false
+// and fills `error` when a fragment's embedded bitcode does not parse, which is
+// a build defect rather than a program error.
+bool collectRuntimeFragmentSurface(RuntimeFragmentSurface& out,
+                                   std::string& error);
 
 } // namespace bucle::runtime
 

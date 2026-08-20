@@ -17,7 +17,6 @@
 #include <cxxopts.hpp>
 
 #include <iostream>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -47,22 +46,19 @@ int check_runtime_fragments() {
     return 1;
   }
 
-  std::vector<runtime::RuntimeFragmentExternals> externals;
+  runtime::RuntimeFragmentSurface surface;
   std::string error;
-  if (!runtime::collectRuntimeFragmentExternals(externals, error)) {
+  if (!runtime::collectRuntimeFragmentSurface(surface, error)) {
     std::cerr << error << "\n";
     return 1;
   }
 
-  std::set<std::string> wanted;
   int defects = 0;
-  for (const auto& fragment : externals) {
+  for (const auto& fragment : surface.fragments) {
     std::cout << fragment.fragment << ": " << fragment.undefined.size()
               << " undefined external(s)\n";
-    for (const std::string& symbol : fragment.undefined) {
+    for (const std::string& symbol : fragment.undefined)
       std::cout << "    " << symbol << "\n";
-      wanted.insert(symbol);
-    }
     for (const std::string& symbol : fragment.missing) {
       std::cerr << "    MISSING: " << symbol
                 << " is declared provided but is not defined by the bitcode\n";
@@ -70,9 +66,18 @@ int check_runtime_fragments() {
     }
   }
 
-  const std::vector<std::string> symbols(wanted.begin(), wanted.end());
+  // BUCLE/RUNTIME-3A: an external is not automatically the host's problem. The
+  // PASCALLI string fragment calls bucle_arc_alloc and three siblings, which no
+  // fragment provides and no process exports - they are filled by the IRBuilder
+  // ARC definers into the same runtime module the fragment was linked into.
+  // Asking the JIT for them would fail and would mean nothing.
+  std::cout << "runtime-supplied (" << surface.runtimeSupplied.size() << "):";
+  for (const std::string& symbol : surface.runtimeSupplied)
+    std::cout << " " << symbol;
+  std::cout << "\n";
+
   const llvmutil::JITSymbolResolution resolution =
-      llvmutil::resolveSymbolsInJIT(symbols);
+      llvmutil::resolveSymbolsInJIT(surface.hostSupplied);
   if (!resolution.ok) {
     std::cerr << "JIT construction failed: " << resolution.error << "\n";
     return 1;
@@ -82,8 +87,9 @@ int check_runtime_fragments() {
     ++defects;
   }
 
-  std::cout << symbols.size() - resolution.unresolved.size() << "/"
-            << symbols.size() << " fragment externals resolve under JIT\n";
+  std::cout << surface.hostSupplied.size() - resolution.unresolved.size() << "/"
+            << surface.hostSupplied.size()
+            << " fragment externals resolve under JIT\n";
   return defects == 0 ? 0 : 1;
 }
 

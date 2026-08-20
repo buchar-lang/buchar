@@ -63,6 +63,11 @@ OWNER_PREFIX = [
     ("bubas", "bubas_"),
 ]
 UNPREFIXED_BUCLE = ("write_", "read_")
+# The one unprefixed name a language owns. write_cstr matches UNPREFIXED_BUCLE
+# but PASCALLI is its only emitter and its only definer, and it takes a
+# PascalString handle rather than a C string; see pascalli_abi.json auditNotes.
+# The bucle_rt_v1_ rename removes the exception by construction.
+UNPREFIXED_OWNED = {"write_cstr": "pascalli"}
 
 _HEADER = re.compile(
     r'^(define|declare)\s+(.*?)@"?([A-Za-z_$][\w$.]*)"?\s*\((.*)$')
@@ -89,6 +94,8 @@ def find_compiler() -> pathlib.Path:
 
 
 def owner_of(name: str):
+    if name in UNPREFIXED_OWNED:
+        return UNPREFIXED_OWNED[name]
     for owner, prefix in OWNER_PREFIX:
         if name.startswith(prefix):
             return owner
@@ -259,8 +266,12 @@ def main() -> int:
 
     nmod, rows, conflicts = harvest(ir_dir)
     inventory = out_dir / "inventory.json"
+    # newline="\n" on both writers: the repository is .gitattributes eol=lf, and
+    # write_text on Windows would translate every line ending, turning a
+    # re-recorded baseline into a whole-file diff nobody can review.
     inventory.write_text(json.dumps(
-        {"modules": nmod, "symbols": rows}, indent=1), encoding="utf-8")
+        {"modules": nmod, "symbols": rows}, indent=1),
+        encoding="utf-8", newline="\n")
     print(f"scanned {nmod} modules; {len(rows)} runtime symbols")
 
     if conflicts:
@@ -284,7 +295,7 @@ def main() -> int:
                     "Regenerate with harvest_runtime_abi.py --write-baseline; a "
                     "diff here is a change to the runtime ABI.",
             "symbols": baseline_rows(rows),
-        }, indent=1) + "\n", encoding="utf-8")
+        }, indent=1) + "\n", encoding="utf-8", newline="\n")
         print(f"wrote {BASELINE.relative_to(ROOT).as_posix()} "
               f"({len(rows)} symbols)")
     if args.check_baseline:

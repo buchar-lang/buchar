@@ -259,12 +259,16 @@ wrappers, generic read/write helpers, and ARC infrastructure only.
 A runtime authored as C is a **fragment** and follows the same boundary. Its
 source and its `*_abi.json` description live in the language tree, the build
 declares it with `bucle_add_runtime_fragment`, and the language registers it
-with `registerRuntimeFragment` beside its materializer. A fragment reaches the
-C runtime only through `src/compiler/backend/runtime/fragments/`
-`bucle_rt_platform.h`. Selecting, linking, and internalizing fragments is core
-and carries no language name. A fragment and an IRBuilder definer are
-interchangeable to the module that needs a symbol, so a domain converts one
-symbol at a time.
+with `registerRuntimeFragment` beside its materializer. A fragment includes
+exactly three headers: `bucle_rt_platform.h` for the C runtime,
+`bucle_rt_arc.h` for the ARC object model when it allocates, both under
+`src/compiler/backend/runtime/fragments/`, and its own generated
+`<owner>_rt_abi.h`. It restates neither a CRT declaration nor an ARC layout of
+its own. Selecting, linking, and internalizing fragments is core and carries no
+language name, as is neutralizing the compile-time stamp clang leaves on a
+fragment body so it inlines into generated code exactly as an IRBuilder body
+does. A fragment and an IRBuilder definer are interchangeable to the module that
+needs a symbol, so a domain converts one symbol at a time.
 
 **LA5 — Apply the Tier-C three-site rule.** A Tier-C op must update the
 language's `registerLanguageOpcodes` registration, its

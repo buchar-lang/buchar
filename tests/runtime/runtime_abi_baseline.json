@@ -988,11 +988,6 @@
   },
   {
    "owner": "bucle",
-   "name": "write_cstr",
-   "sig": "void(ptr)"
-  },
-  {
-   "owner": "bucle",
    "name": "write_f64",
    "sig": "void(double)"
   },
@@ -1113,8 +1108,23 @@
   },
   {
    "owner": "pascalli",
+   "name": "pascal_string_copy_heap",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "pascalli",
    "name": "pascal_string_delete",
    "sig": "void(ptr, i64, i64)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_string_eq",
+   "sig": "i64(ptr, ptr)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_string_free",
+   "sig": "void(ptr)"
   },
   {
    "owner": "pascalli",
@@ -1135,6 +1145,16 @@
    "owner": "pascalli",
    "name": "pascal_string_pos",
    "sig": "i64(ptr, ptr)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_string_ref_capacity",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "pascal_string_ref_length_address",
+   "sig": "ptr(ptr)"
   },
   {
    "owner": "pascalli",
@@ -1175,6 +1195,11 @@
    "owner": "pascalli",
    "name": "pascal_trunc",
    "sig": "i64(double)"
+  },
+  {
+   "owner": "pascalli",
+   "name": "write_cstr",
+   "sig": "void(ptr)"
   }
  ]
 }

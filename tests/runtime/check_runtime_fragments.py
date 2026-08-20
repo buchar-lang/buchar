@@ -46,14 +46,20 @@ OUT_ROOT = ROOT / "local" / "tmp" / "runtime_fragments"
 RUNTIME_OBJ = "program_runtime.obj"
 
 # One program per language whose runtime module actually contains fragment code:
-# BUCHAR reaches the linear-algebra kernels, BUBAS reaches print and pow.
-# PASCALLI owns no fragment yet (RUNTIME-3A converts it) and is still checked,
-# because its runtime module must not acquire a fragment's CRT surface either.
+# BUCHAR reaches the linear-algebra kernels, BUBAS reaches print and pow, and
+# PASCALLI reaches all three of its RUNTIME-3A fragments. The PASCALLI entries
+# are chosen for the CRT names they pull rather than for coverage: a string
+# program reaches strstr through Pos, a scalar program reaches round, and a
+# cross-unit program is the one that proves the cluster survives the unit
+# boundary. What the whole cluster *contains* is irrelevant here - the runtime
+# module is optimized, so only what a program calls reaches this audit.
 PROGRAMS = [
     ("buchar", "tests/buchar/cases/compile/t642_linalg_matmul/main.bu"),
     ("buchar", "tests/buchar/cases/compile/t641_linalg_spmv/main.bu"),
     ("bubas", "tests/bubas/cases/compile/t10_expressions/main.bas"),
     ("pascalli", "tests/pascalli/cases/compile/uses_shared_string/main.pas"),
+    ("pascalli", "tests/pascalli/cases/compile/string_functions/main.pas"),
+    ("pascalli", "tests/pascalli/cases/compile/std_functions/main.pas"),
 ]
 
 # What a program's runtime module is allowed to require of the C runtime.
@@ -63,9 +69,10 @@ PROGRAMS = [
 # surface and has to be a deliberate, reviewed addition.
 ALLOWED_CRT = {
     # bucle_rt_platform.h, the fragments' only door to the CRT
-    "malloc", "free", "memset", "memcpy", "pow", "printf",
-    # emitted by the IRBuilder materializers (RUNTIME-3A/3B/5/6 convert these)
-    "calloc", "realloc", "memmove", "exit", "abort",
+    "malloc", "free", "memset", "memcpy", "memmove", "memcmp", "realloc",
+    "strstr", "pow", "round", "printf",
+    # emitted by the IRBuilder materializers (RUNTIME-3B/5/6 convert these)
+    "calloc", "exit", "abort",
     "scanf", "snprintf", "sprintf", "fgets", "fflush", "puts", "putchar",
     "atof", "atoi", "strcmp", "strlen", "strncmp", "strtod", "strtoll",
     "rand", "srand", "sqrt", "fmod", "llabs",
