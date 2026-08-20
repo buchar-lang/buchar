@@ -344,6 +344,11 @@ bool collectRuntimeFragmentSurface(RuntimeFragmentSurface& out,
   std::map<std::string, llvm::FunctionType*> functionExternals;
   std::set<std::string> dataExternals;
 
+  // BUCLE/RUNTIME-6. Every symbol every fragment provides, with its defined
+  // type, so the probe below can ask for all of them at once. See the probe for
+  // why asking for only the externals is not enough.
+  std::map<std::string, llvm::FunctionType*> providedSymbols;
+
   for (const RuntimeFragment& fragment : runtimeFragments()) {
     std::unique_ptr<llvm::MemoryBuffer> owner;
     auto parsed = llvm::parseBitcodeFile(fragmentBuffer(fragment, owner), context);
@@ -390,6 +395,8 @@ bool collectRuntimeFragmentSurface(RuntimeFragmentSurface& out,
       const llvm::Function* defined = module.getFunction(symbol);
       if (!defined || defined->isDeclaration())
         externals.missing.push_back(symbol);
+      else
+        providedSymbols.emplace(symbol, defined->getFunctionType());
     }
     out.fragments.push_back(std::move(externals));
   }
@@ -397,8 +404,24 @@ bool collectRuntimeFragmentSurface(RuntimeFragmentSurface& out,
   // The probe. Declaring every external into one module and running the real
   // materialization over it answers "who supplies this?" with the mechanism
   // itself rather than with a list somebody has to remember to update.
+  //
+  // It asks for every *provided* symbol as well, so that every registered
+  // fragment is required and linked in the first pass. Asking only for the
+  // externals leaves a fragment to be selected by the second pass instead -
+  // one whose sole requirement is a symbol an IRBuilder definer declared while
+  // filling something - and that late link arrives carrying declarations of
+  // names the definer has already defined with local linkage. Local symbols do
+  // not participate in linking, so LLVM renames the body to `name.NN` and the
+  // module is left with a fresh undefined external, which reads here as a
+  // symbol the host must supply when it is one the runtime supplies. Nothing
+  // in a real compilation reaches that ordering - a fragment is linked in the
+  // first pass whenever a program needs any of it, and would fail loudly at
+  // link time if it were not - but the probe deliberately declares nothing a
+  // program declares, so it is exactly where the ordering shows up.
   llvm::Module probe("bucle.fragment.externals.probe", context);
   for (const auto& [name, type] : functionExternals)
+    probe.getOrInsertFunction(name, type);
+  for (const auto& [name, type] : providedSymbols)
     probe.getOrInsertFunction(name, type);
   materializeBuiltinRuntime(probe);
 

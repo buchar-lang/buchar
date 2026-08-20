@@ -1,0 +1,948 @@
+/* =============================================
+ * File: languages\buchar\runtime\buchar_collections_rt.c
+ * =============================================
+ * This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+ * BUCHAR's Universal Computational Hammer for Analysis and Research
+ *
+ * BUCLE/RUNTIME-6 - the BUCHAR dynarray, list and set runtime, as a runtime
+ * fragment.
+ *
+ * One fragment for three containers, because they are one ABI cluster rather
+ * than three (DG-RT-B). The tie is not the shared vocabulary - `elemSize`,
+ * `elemDesc`, the copy-in discipline - which would only be a family
+ * resemblance. It is a genuine cycle in the call graph, through the element
+ * witnesses: `buchar_dynarray_mark_list` installs the witness that deep-clones
+ * a list element, so it names `buchar_list_clone`; `buchar_list_mark_dynarray`
+ * names `buchar_dynarray_clone` back; and `buchar_set_mark_list` with
+ * `buchar_list_mark_set` closes the third side. A `list[dynarray[T]]` and a
+ * `dynarray[list[T]]` are both ordinary BUCHAR types, so no cut through that
+ * cycle leaves two independently linkable fragments.
+ *
+ * The boundary that does hold is RUNTIME-5's: every symbol that reads or writes
+ * one of these three payloads is here, so each layout has exactly one C
+ * spelling. That is why the `*_mark_*` families live here and the witnesses
+ * they install do not - a marker writes the `elemDesc` field and must know the
+ * layout, while a witness only ever sees an element slot.
+ *
+ * What stays IRBuilder, and why. The element-ARC layer - the four fixed
+ * witnesses, the three guarded dispatchers and the two count loops - is the
+ * boundary the concept's section 6 draws and the slice statement repeats: a
+ * witness is per-element-type glue, and the aggregate case is already emitted
+ * per type by lowering rather than written anywhere. This file declares them
+ * through the generated header and calls them; `buchar_runtime.cpp` fills them
+ * after the fragment link, which is the mixed IRBuilder/fragment assembly the
+ * mechanism exists for.
+ *
+ * The sparse containers are a separate fragment. They carry no element
+ * descriptor, no witness and no hash table - semantics rejects a non-numeric
+ * sparse element - so they share nothing with this closure but the ARC
+ * allocator, and a program that assembles a stiffness matrix should not link an
+ * open-addressing set to do it.
+ *
+ * Faithfulness. Every body reproduces what the IRBuilder definers emitted,
+ * including where that is looser than a fresh implementation would be:
+ * `buchar_dynarray_commit` frees the old buffer without releasing the ARC
+ * elements in it, `buchar_dynarray_resize` neither retains what it keeps nor
+ * releases what it drops, `buchar_list_pop_last` and `buchar_list_pop_at` move
+ * ownership to the out-parameter without balancing it, and `buchar_set_remove`
+ * never shrinks. Each is a BUCHAR language decision recorded against its own
+ * phase, and none is a conversion's to make.
+ */
+
+#include "bucle_rt_platform.h"
+#include "bucle_rt_arc.h"
+#include "buchar_rt_abi.h"
+
+/* -- the three payloads ----------------------------------------------------
+ *
+ * The generated header forward-declares each as an incomplete struct, which is
+ * what a handle should be to everything except its owner. This is the owner, so
+ * this is where the handle becomes the payload.
+ *
+ * `elemDesc` is the element ownership witness `void(i64 op, i8* slot)`, or null
+ * for a POD element: op 0 copies a value in, op 1 retains it as a move, op 2
+ * destroys it. It is borrowed - a function's address, never freed - and the
+ * guarded dispatchers no-op on null, which is what keeps a POD collection
+ * paying nothing for the discipline. */
+
+struct BucharDynArray {
+  void*    data;      /* flat row-major store, cap * elemSize bytes, or null */
+  int64_t* shape;     /* rank extents; product(shape) is the live count      */
+  int64_t  rank;      /* compile-time rank, >= 1                             */
+  int64_t  cap;       /* allocated element slots, >= product(shape)          */
+  int64_t  elemSize;
+  void*    elemDesc;
+};
+
+struct BucharList {
+  void*   data;       /* contiguous store, cap * elemSize bytes, or null */
+  int64_t len;
+  int64_t cap;        /* doubling growth from 4 */
+  int64_t elemSize;
+  void*   elemDesc;
+};
+
+/* Open addressing, linear probing, tombstone deletion, grow-only. `cap` is
+ * always a power of two, so a probe index is `hash & (cap - 1)`.
+ *
+ * AoS slot layout (DG-5-B): { i8 state; i8[7] pad; i64 hash; i8[elemSize] key }
+ * with stride 16 + align8(elemSize). It is not a C struct because the key is
+ * inline and its size is a runtime value, which is also why the slot accessors
+ * below are byte offsets rather than field names.
+ *
+ * `keyWitness` is a second, differently shaped witness - `i64(i64 op, i8* a,
+ * i8* b)`, op 0 the hash of *a, op 1 the equality of *a and *b - installed at
+ * construction and never null once the set is used. It is per-key-type and
+ * emitted by lowering, exactly as an aggregate `elemDesc` is. */
+struct BucharSet {
+  void*   buckets;    /* one allocation of cap slots, or null when cap == 0    */
+  int64_t count;      /* live keys                                            */
+  int64_t used;       /* occupied + tombstoned; drives the 0.75 growth trigger */
+  int64_t cap;
+  int64_t elemSize;
+  void*   elemDesc;
+  void*   keyWitness;
+};
+
+#define BUCHAR_SET_EMPTY      0
+#define BUCHAR_SET_OCCUPIED   1
+#define BUCHAR_SET_TOMBSTONE  2
+
+#define BUCHAR_SET_KEY_OP_HASH  0
+#define BUCHAR_SET_KEY_OP_EQ    1
+
+typedef int64_t (*BucharSetKeyWitness)(int64_t op, void* a, void* b);
+
+static int64_t set_stride(int64_t elem_size) {
+  return 16 + ((elem_size + 7) & ~(int64_t)7);
+}
+
+static char* set_slot(const struct BucharSet* self, int64_t index,
+                      int64_t stride) {
+  return (char*)self->buckets + index * stride;
+}
+
+static int8_t set_slot_state_of(const char* slot) {
+  return *(const int8_t*)slot;
+}
+
+static int64_t set_slot_hash_of(const char* slot) {
+  return *(const int64_t*)(slot + 8);
+}
+
+static void* set_slot_key_of(char* slot) { return slot + 16; }
+
+static int64_t set_call_key_witness(const struct BucharSet* self, int64_t op,
+                                    void* a, void* b) {
+  return ((BucharSetKeyWitness)self->keyWitness)(op, a, b);
+}
+
+/* FNV-1a, the combine the core set-key witness uses, so a collection leaf
+ * hashed here folds into the same stream. */
+#define BUCHAR_FNV_BASIS UINT64_C(0xcbf29ce484222325)
+
+static uint64_t fnv_combine(uint64_t accumulator, uint64_t value) {
+  return (accumulator ^ value) * UINT64_C(0x100000001b3);
+}
+
+/* The delegated element key witness a collection leaf is handed: the same
+ * `i64(i64 op, i8* a, i8* b)` shape a set stores, passed in per call rather
+ * than held, because here the collection is the key and its element type is the
+ * caller's knowledge (S-2b, Option 1). */
+typedef int64_t (*BucharElemKeyWitness)(int64_t op, void* a, void* b);
+
+static int64_t call_elem_key_witness(void* witness, int64_t op, void* a,
+                                     void* b) {
+  return ((BucharElemKeyWitness)witness)(op, a, b);
+}
+
+/* == dynarray ============================================================== */
+
+static const BucleArcTypeDesc kBucharDynArrayDesc = {
+  "dynarray",
+  sizeof(struct BucharDynArray),
+  buchar_dynarray_arc_destructor,
+  0, 0, 0
+};
+
+/* Internal, where the IRBuilder definer made this LinkOnceODR + COMDAT. That
+ * folding solved a per-module materialization problem: every module got its own
+ * copy of the cache and the COMDAT fold was what collapsed them onto one
+ * registry slot. RUNTIME-1 gave the program one runtime module, so this file is
+ * compiled into it once, there is one definition and one slot - the answer
+ * kBucharStringTypeId reached in RUNTIME-5, and the same for the four caches
+ * below. */
+static uint32_t kBucharDynArrayTypeId = BUCLE_RT_ARC_UNREGISTERED;
+
+void buchar_dynarray_init(void) {
+  if (kBucharDynArrayTypeId != BUCLE_RT_ARC_UNREGISTERED) return;
+  kBucharDynArrayTypeId = bucle_arc_register_type((void*)&kBucharDynArrayDesc);
+}
+
+/* The BucleArcTypeDesc::destructor slot. `cap` rather than product(shape) is
+ * the element count to release: commit and resize_nd both leave them equal, and
+ * `cap` is the extent the buffer actually has. */
+void buchar_dynarray_arc_destructor(void* payload) {
+  struct BucharDynArray* self = (struct BucharDynArray*)payload;
+  buchar_arc_elems_release_n(self->elemDesc, self->data, self->cap,
+                             self->elemSize);
+  bucle_rt_free(self->data);   /* free(NULL) is a no-op for an empty array */
+  bucle_rt_free(self->shape);
+}
+
+BucharDynArray* buchar_dynarray_new(int64_t rank, int64_t elem_size) {
+  buchar_dynarray_init();
+  struct BucharDynArray* self = bucle_arc_alloc(kBucharDynArrayTypeId);
+  self->data     = 0;
+  self->shape    = bucle_rt_alloc_zeroed((size_t)rank, sizeof(int64_t));
+  self->rank     = rank;
+  self->cap      = 0;
+  self->elemSize = elem_size;
+  self->elemDesc = 0;
+  return (BucharDynArray*)self;
+}
+
+void buchar_dynarray_set_extent(BucharDynArray* self, int64_t axis,
+                                int64_t extent) {
+  self->shape[axis] = extent;
+}
+
+static int64_t dynarray_product_of_shape(const struct BucharDynArray* self) {
+  int64_t product = 1;
+  for (int64_t axis = 0; axis < self->rank; ++axis) product *= self->shape[axis];
+  return product;
+}
+
+/* Declaration-time allocation: the extents have been set, so the flat store can
+ * be sized. Deliberately does not release what the old buffer held - a commit
+ * follows a fresh construction, and the paths that replace a populated array
+ * are clone and resize_nd. */
+void buchar_dynarray_commit(BucharDynArray* self) {
+  const int64_t product = dynarray_product_of_shape(self);
+  bucle_rt_free(self->data);
+  self->data = bucle_rt_alloc_zeroed((size_t)product, (size_t)self->elemSize);
+  self->cap  = product;
+}
+
+int64_t buchar_dynarray_len(BucharDynArray* self) {
+  return dynarray_product_of_shape(self);
+}
+
+int64_t buchar_dynarray_capacity(BucharDynArray* self) { return self->cap; }
+
+/* The runtime half of `.dimensions(i)`, which must keep failing loudly on a
+ * null array. */
+int64_t buchar_dynarray_dimension(BucharDynArray* self, int64_t axis) {
+  return self->shape[axis];
+}
+
+/* BUCHAR/1-14 (DG-1-14-A) reads the extents of the array an assignment is about
+ * to replace, and that target slot can still hold the hoisted null of 5-22. The
+ * caller passes the declared extent as the fallback, so a null target allocates
+ * exactly as it did before 1-14 and lands on the 1-12 length guard. Kept
+ * separate from the reader above for that reason alone. */
+int64_t buchar_dynarray_dimension_or(BucharDynArray* self, int64_t axis,
+                                     int64_t fallback) {
+  if (!self) return fallback;
+  return self->shape[axis];
+}
+
+/* Rank-1 push-back. No element copy-in: the appending lowering hands over an
+ * owned value rather than a borrowed one. */
+void buchar_dynarray_append(BucharDynArray* self, void* element) {
+  const int64_t length = self->shape[0];
+  if (length >= self->cap) {
+    const int64_t capacity = self->cap < 4 ? 4 : self->cap * 2;
+    self->data = bucle_rt_realloc(self->data,
+                                  (size_t)(capacity * self->elemSize));
+    self->cap  = capacity;
+  }
+  bucle_rt_copy((char*)self->data + length * self->elemSize, element,
+                (size_t)self->elemSize);
+  self->shape[0] = length + 1;
+}
+
+/* Rank-1 length change. Grown slots are zero-filled; a shrink drops the tail
+ * without releasing it, which is a 5-3 residual that resize_nd below does
+ * handle and this path does not. */
+void buchar_dynarray_resize(BucharDynArray* self, int64_t length) {
+  const int64_t previous = self->shape[0];
+  if (length > self->cap) {
+    self->data = bucle_rt_realloc(self->data,
+                                  (size_t)(length * self->elemSize));
+    self->cap  = length;
+  }
+  if (length > previous)
+    bucle_rt_zero((char*)self->data + previous * self->elemSize,
+                  (size_t)((length - previous) * self->elemSize));
+  self->shape[0] = length;
+}
+
+/* Terminating range diagnostic. The IRBuilder body spelled this as one printf
+ * with an embedded format; the platform door offers text and numbers, and the
+ * bytes reaching stdout are the same. */
+void buchar_dynarray_oob(int64_t index, int64_t bound) {
+  bucle_rt_print_cstr("dynarray index ");
+  bucle_rt_print_i64(index);
+  bucle_rt_print_cstr(" out of range [0, ");
+  bucle_rt_print_i64(bound);
+  bucle_rt_print_cstr(")\n");
+  bucle_rt_exit(1);
+}
+
+/* Row-major flat offset from `shape`, with a per-axis bounds check. One helper
+ * behind four entry points: the rank is a compile-time property of the indexed
+ * type, so lowering picks the arity and the loop unrolls at each of them. */
+static void* dynarray_addr(struct BucharDynArray* self, const int64_t* index,
+                           int64_t axes) {
+  int64_t flat = 0;
+  for (int64_t axis = 0; axis < axes; ++axis) {
+    const int64_t bound = self->shape[axis];
+    if (index[axis] < 0 || index[axis] >= bound)
+      buchar_dynarray_oob(index[axis], bound);
+    flat = flat * bound + index[axis];
+  }
+  return (char*)self->data + flat * self->elemSize;
+}
+
+void* buchar_dynarray_addr1(BucharDynArray* self, int64_t i0) {
+  const int64_t index[1] = { i0 };
+  return dynarray_addr(self, index, 1);
+}
+
+void* buchar_dynarray_addr2(BucharDynArray* self, int64_t i0, int64_t i1) {
+  const int64_t index[2] = { i0, i1 };
+  return dynarray_addr(self, index, 2);
+}
+
+void* buchar_dynarray_addr3(BucharDynArray* self, int64_t i0, int64_t i1,
+                            int64_t i2) {
+  const int64_t index[3] = { i0, i1, i2 };
+  return dynarray_addr(self, index, 3);
+}
+
+void* buchar_dynarray_addr4(BucharDynArray* self, int64_t i0, int64_t i1,
+                            int64_t i2, int64_t i3) {
+  const int64_t index[4] = { i0, i1, i2, i3 };
+  return dynarray_addr(self, index, 4);
+}
+
+/* No bounds check by contract: declaration-time array-literal population emits
+ * exactly product(shape) writes with compile-time flat indices in range. */
+void* buchar_dynarray_flat_addr(BucharDynArray* self, int64_t flat) {
+  return (char*)self->data + flat * self->elemSize;
+}
+
+/* Value semantics (DG-5-N): `var b = a` must not alias, so the clone copies the
+ * shape vector and the flat store and then copies each element *in*, which is a
+ * retain for a shared-immutable string and a deep clone for a value collection.
+ * A no-op when elemDesc is null. */
+BucharDynArray* buchar_dynarray_clone(BucharDynArray* source) {
+  struct BucharDynArray* src = (struct BucharDynArray*)source;
+  struct BucharDynArray* self =
+      (struct BucharDynArray*)buchar_dynarray_new(src->rank, src->elemSize);
+  self->elemDesc = src->elemDesc;    /* borrowed, as everywhere else */
+  bucle_rt_copy(self->shape, src->shape, (size_t)(src->rank * 8));
+  self->cap = src->cap;
+  if (src->cap > 0) {
+    const size_t bytes = (size_t)(src->cap * src->elemSize);
+    void* data = bucle_rt_alloc(bytes);
+    bucle_rt_copy(data, src->data, bytes);
+    self->data = data;
+    buchar_arc_elems_copyin_n(src->elemDesc, data, src->cap, src->elemSize);
+  }
+  return (BucharDynArray*)self;
+}
+
+/* Per-axis resize at unchanged rank: the overlapping block is preserved by
+ * multi-index position, grown regions are zero-filled and shrunk regions
+ * dropped.
+ *
+ * The element balance is a move rather than a copy: each survivor is retained
+ * as it lands in the new buffer and then every old element is released, so
+ * ownership transfers and only the dropped ones are actually freed. */
+void buchar_dynarray_resize_nd(BucharDynArray* self, void* shape) {
+  const int64_t* new_shape = (const int64_t*)shape;
+  const int64_t  rank      = self->rank;
+  const int64_t  elem_size = self->elemSize;
+  void*          old_data  = self->data;
+  void*          elem_desc = self->elemDesc;
+  const int64_t  old_cap   = self->cap;
+
+  const size_t bytes  = (size_t)(rank * 8);
+  int64_t* overlap    = bucle_rt_alloc(bytes);   /* per-axis min(old, new) */
+  int64_t* old_stride = bucle_rt_alloc(bytes);   /* old row-major strides  */
+  int64_t* new_stride = bucle_rt_alloc(bytes);   /* new row-major strides  */
+
+  int64_t new_total = 1;
+  int64_t overlap_total = 1;
+  for (int64_t axis = 0; axis < rank; ++axis) {
+    const int64_t old_extent = self->shape[axis];
+    const int64_t new_extent = new_shape[axis];
+    const int64_t both = old_extent < new_extent ? old_extent : new_extent;
+    overlap[axis]  = both;
+    new_total     *= new_extent;
+    overlap_total *= both;
+  }
+  int64_t accumulated_old = 1;
+  int64_t accumulated_new = 1;
+  for (int64_t axis = rank - 1; axis >= 0; --axis) {
+    old_stride[axis] = accumulated_old;
+    new_stride[axis] = accumulated_new;
+    accumulated_old *= self->shape[axis];
+    accumulated_new *= new_shape[axis];
+  }
+
+  void* new_data = bucle_rt_alloc_zeroed((size_t)new_total, (size_t)elem_size);
+  for (int64_t k = 0; k < overlap_total; ++k) {
+    int64_t remainder  = k;
+    int64_t old_offset = 0;
+    int64_t new_offset = 0;
+    for (int64_t axis = rank - 1; axis >= 0; --axis) {
+      const int64_t coordinate = remainder % overlap[axis];
+      remainder  /= overlap[axis];
+      old_offset += coordinate * old_stride[axis];
+      new_offset += coordinate * new_stride[axis];
+    }
+    char* destination = (char*)new_data + new_offset * elem_size;
+    bucle_rt_copy(destination, (char*)old_data + old_offset * elem_size,
+                  (size_t)elem_size);
+    buchar_arc_elem_retain(elem_desc, destination);
+  }
+
+  buchar_arc_elems_release_n(elem_desc, old_data, old_cap, elem_size);
+  bucle_rt_free(old_data);
+  self->data = new_data;
+  self->cap  = new_total;
+  for (int64_t axis = 0; axis < rank; ++axis)
+    self->shape[axis] = new_shape[axis];
+  bucle_rt_free(overlap);
+  bucle_rt_free(old_stride);
+  bucle_rt_free(new_stride);
+}
+
+/* A dynarray used as, or inside, a set key hashes by content. The rank and each
+ * extent are folded first, so the same elements in different shapes do not
+ * collide, and each element is delegated to its own type's key witness. */
+int64_t buchar_dynarray_hash_with(BucharDynArray* self, void* elem_witness) {
+  uint64_t accumulator = fnv_combine(BUCHAR_FNV_BASIS, (uint64_t)self->rank);
+  int64_t count = 1;
+  for (int64_t axis = 0; axis < self->rank; ++axis) {
+    const int64_t extent = self->shape[axis];
+    accumulator = fnv_combine(accumulator, (uint64_t)extent);
+    count *= extent;
+  }
+  for (int64_t i = 0; i < count; ++i) {
+    const int64_t element = call_elem_key_witness(
+        elem_witness, 0, (char*)self->data + i * self->elemSize, 0);
+    accumulator = fnv_combine(accumulator, (uint64_t)element);
+  }
+  return (int64_t)accumulator;
+}
+
+int64_t buchar_dynarray_eq_with(BucharDynArray* a, BucharDynArray* b,
+                                void* elem_witness) {
+  if (a->rank != b->rank) return 0;
+  int64_t count = 1;
+  for (int64_t axis = 0; axis < a->rank; ++axis) {
+    if (a->shape[axis] != b->shape[axis]) return 0;
+    count *= a->shape[axis];
+  }
+  for (int64_t i = 0; i < count; ++i) {
+    const int64_t offset = i * a->elemSize;
+    if (!call_elem_key_witness(elem_witness, 1, (char*)a->data + offset,
+                               (char*)b->data + offset))
+      return 0;
+  }
+  return 1;
+}
+
+/* == list ================================================================== */
+
+static const BucleArcTypeDesc kBucharListDesc = {
+  "list",
+  sizeof(struct BucharList),
+  buchar_list_arc_destructor,
+  0, 0, 0
+};
+
+static uint32_t kBucharListTypeId = BUCLE_RT_ARC_UNREGISTERED;
+
+void buchar_list_init(void) {
+  if (kBucharListTypeId != BUCLE_RT_ARC_UNREGISTERED) return;
+  kBucharListTypeId = bucle_arc_register_type((void*)&kBucharListDesc);
+}
+
+void buchar_list_arc_destructor(void* payload) {
+  struct BucharList* self = (struct BucharList*)payload;
+  buchar_arc_elems_release_n(self->elemDesc, self->data, self->len,
+                             self->elemSize);
+  bucle_rt_free(self->data);   /* free(NULL) is a no-op for an empty list */
+}
+
+BucharList* buchar_list_new(int64_t elem_size) {
+  buchar_list_init();
+  struct BucharList* self = bucle_arc_alloc(kBucharListTypeId);
+  self->data     = 0;
+  self->len      = 0;
+  self->cap      = 0;
+  self->elemSize = elem_size;
+  self->elemDesc = 0;
+  return (BucharList*)self;
+}
+
+int64_t buchar_list_len(BucharList* self) { return self->len; }
+
+int64_t buchar_list_capacity(BucharList* self) { return self->cap; }
+
+/* Doubling from a floor of four, and doubling until `min_capacity` fits rather
+ * than once: a single bulk insert - `extend` - must not need a second growth. */
+void buchar_list_reserve(BucharList* self, int64_t min_capacity) {
+  const int64_t capacity = self->cap;
+  if (capacity >= min_capacity) return;
+  int64_t grown = capacity < 4 ? 4 : capacity;
+  while (grown < min_capacity) grown *= 2;
+  self->data = bucle_rt_realloc(self->data, (size_t)(grown * self->elemSize));
+  self->cap  = grown;
+}
+
+void buchar_list_oob(int64_t index, int64_t bound) {
+  bucle_rt_print_cstr("list index ");
+  bucle_rt_print_i64(index);
+  bucle_rt_print_cstr(" out of range [0, ");
+  bucle_rt_print_i64(bound);
+  bucle_rt_print_cstr(")\n");
+  bucle_rt_exit(1);
+}
+
+void* buchar_list_addr(BucharList* self, int64_t index) {
+  if (index < 0 || index >= self->len) buchar_list_oob(index, self->len);
+  return (char*)self->data + index * self->elemSize;
+}
+
+/* The list co-owns what it holds, so an element entering it is copied in -
+ * retained for a shared-immutable string, deep-cloned for a value collection,
+ * and left alone for a POD. */
+void buchar_list_append(BucharList* self, void* element) {
+  const int64_t length = self->len;
+  buchar_list_reserve(self, length + 1);
+  char* destination = (char*)self->data + length * self->elemSize;
+  bucle_rt_copy(destination, element, (size_t)self->elemSize);
+  buchar_arc_elem_copyin(self->elemDesc, destination);
+  self->len = length + 1;
+}
+
+/* `index` is clamped into [0, len]; clamping to len makes it an append. */
+void buchar_list_insert(BucharList* self, int64_t index, void* element) {
+  const int64_t length = self->len;
+  int64_t at = index < 0 ? 0 : index;
+  if (at > length) at = length;
+  buchar_list_reserve(self, length + 1);
+  char* slot = (char*)self->data + at * self->elemSize;
+  bucle_rt_move(slot + self->elemSize, slot,
+                (size_t)((length - at) * self->elemSize));
+  bucle_rt_copy(slot, element, (size_t)self->elemSize);
+  buchar_arc_elem_copyin(self->elemDesc, slot);
+  self->len = length + 1;
+}
+
+/* Both pops move the element out rather than copying it: the caller receives
+ * the list's ownership, so neither releases. */
+void buchar_list_pop_last(BucharList* self, void* out) {
+  const int64_t length = self->len;
+  if (length <= 0) buchar_list_oob(0, 0);
+  const int64_t last = length - 1;
+  bucle_rt_copy(out, (char*)self->data + last * self->elemSize,
+                (size_t)self->elemSize);
+  self->len = last;
+}
+
+void buchar_list_pop_at(BucharList* self, int64_t index, void* out) {
+  const int64_t length = self->len;
+  if (index < 0 || index >= length) buchar_list_oob(index, length);
+  char* slot = (char*)self->data + index * self->elemSize;
+  bucle_rt_copy(out, slot, (size_t)self->elemSize);
+  bucle_rt_move(slot, slot + self->elemSize,
+                (size_t)((length - index - 1) * self->elemSize));
+  self->len = length - 1;
+}
+
+/* Removes the first byte-equal occurrence, and is a no-op when there is none. */
+void buchar_list_remove(BucharList* self, void* element) {
+  const int64_t length    = self->len;
+  const int64_t elem_size = self->elemSize;
+  char* const   data      = (char*)self->data;
+  for (int64_t i = 0; i < length; ++i) {
+    char* slot = data + i * elem_size;
+    if (!bucle_rt_equal(slot, element, (size_t)elem_size)) continue;
+    buchar_arc_elem_release(self->elemDesc, slot);
+    bucle_rt_move(slot, slot + elem_size,
+                  (size_t)((length - i - 1) * elem_size));
+    self->len = length - 1;
+    return;
+  }
+}
+
+/* B5-3 (DG-B5-1a). A `string` element slot holds an ARC pointer, so the byte
+ * compare above matches by object identity; this variant compares content,
+ * which is what makes `l.remove("lit")` drop an equal-but-distinct string.
+ * Lowering picks it by element type, and everything else is identical. */
+void buchar_list_remove_str(BucharList* self, void* element) {
+  BucharString* wanted = *(BucharString**)element;
+  const int64_t length    = self->len;
+  const int64_t elem_size = self->elemSize;
+  char* const   data      = (char*)self->data;
+  for (int64_t i = 0; i < length; ++i) {
+    char* slot = data + i * elem_size;
+    if (!buchar_string_eq(*(BucharString**)slot, wanted)) continue;
+    buchar_arc_elem_release(self->elemDesc, slot);
+    bucle_rt_move(slot, slot + elem_size,
+                  (size_t)((length - i - 1) * elem_size));
+    self->len = length - 1;
+    return;
+  }
+}
+
+void buchar_list_extend(BucharList* self, BucharList* other) {
+  const int64_t length    = self->len;
+  const int64_t elem_size = self->elemSize;
+  const int64_t added     = other->len;
+  void*         source    = other->data;
+  buchar_list_reserve(self, length + added);
+  char* destination = (char*)self->data + length * elem_size;
+  bucle_rt_copy(destination, source, (size_t)(added * elem_size));
+  buchar_arc_elems_copyin_n(self->elemDesc, destination, added, elem_size);
+  self->len = length + added;
+}
+
+void buchar_list_reverse(BucharList* self) {
+  const int64_t elem_size = self->elemSize;
+  const int64_t length    = self->len;
+  char* const   data      = (char*)self->data;
+  void* scratch = bucle_rt_alloc((size_t)elem_size);
+  for (int64_t i = 0; i < length - 1 - i; ++i) {
+    char* low  = data + i * elem_size;
+    char* high = data + (length - 1 - i) * elem_size;
+    bucle_rt_copy(scratch, low, (size_t)elem_size);
+    bucle_rt_copy(low, high, (size_t)elem_size);
+    bucle_rt_copy(high, scratch, (size_t)elem_size);
+  }
+  bucle_rt_free(scratch);
+}
+
+/* Drops every element but keeps the buffer and the capacity. */
+void buchar_list_clear(BucharList* self) {
+  buchar_arc_elems_release_n(self->elemDesc, self->data, self->len,
+                             self->elemSize);
+  self->len = 0;
+}
+
+BucharList* buchar_list_clone(BucharList* source) {
+  struct BucharList* src = (struct BucharList*)source;
+  const int64_t elem_size = src->elemSize;
+  const int64_t length    = src->len;
+  struct BucharList* self = (struct BucharList*)buchar_list_new(elem_size);
+  self->elemDesc = src->elemDesc;
+  if (length > 0) {
+    const size_t bytes = (size_t)(length * elem_size);
+    void* data = bucle_rt_alloc(bytes);
+    bucle_rt_copy(data, src->data, bytes);
+    self->data = data;
+    self->len  = length;
+    self->cap  = length;          /* an exact fit, not the doubling ladder */
+    buchar_arc_elems_copyin_n(src->elemDesc, data, length, elem_size);
+  }
+  return (BucharList*)self;
+}
+
+/* The length is folded first, so `[]` and `[0]` do not hash alike. */
+int64_t buchar_list_hash_with(BucharList* self, void* elem_witness) {
+  uint64_t accumulator = fnv_combine(BUCHAR_FNV_BASIS, (uint64_t)self->len);
+  for (int64_t i = 0; i < self->len; ++i) {
+    const int64_t element = call_elem_key_witness(
+        elem_witness, 0, (char*)self->data + i * self->elemSize, 0);
+    accumulator = fnv_combine(accumulator, (uint64_t)element);
+  }
+  return (int64_t)accumulator;
+}
+
+int64_t buchar_list_eq_with(BucharList* a, BucharList* b, void* elem_witness) {
+  if (a->len != b->len) return 0;
+  for (int64_t i = 0; i < a->len; ++i) {
+    const int64_t offset = i * a->elemSize;
+    if (!call_elem_key_witness(elem_witness, 1, (char*)a->data + offset,
+                               (char*)b->data + offset))
+      return 0;
+  }
+  return 1;
+}
+
+/* == set =================================================================== */
+
+static const BucleArcTypeDesc kBucharSetDesc = {
+  "set",
+  sizeof(struct BucharSet),
+  buchar_set_arc_destructor,
+  0, 0, 0
+};
+
+static uint32_t kBucharSetTypeId = BUCLE_RT_ARC_UNREGISTERED;
+
+void buchar_set_init(void) {
+  if (kBucharSetTypeId != BUCLE_RT_ARC_UNREGISTERED) return;
+  kBucharSetTypeId = bucle_arc_register_type((void*)&kBucharSetDesc);
+}
+
+/* Both witnesses are installed at construction by lowering (S-4): `elem_desc`
+ * is null for a POD key, `key_witness` never is once the set is used. */
+BucharSet* buchar_set_new(int64_t elem_size, void* elem_desc,
+                          void* key_witness) {
+  buchar_set_init();
+  struct BucharSet* self = bucle_arc_alloc(kBucharSetTypeId);
+  self->buckets    = 0;
+  self->count      = 0;
+  self->used       = 0;
+  self->cap        = 0;
+  self->elemSize   = elem_size;
+  self->elemDesc   = elem_desc;
+  self->keyWitness = key_witness;
+  return (BucharSet*)self;
+}
+
+void buchar_set_arc_destructor(void* payload) {
+  struct BucharSet* self = (struct BucharSet*)payload;
+  const int64_t stride = set_stride(self->elemSize);
+  for (int64_t i = 0; i < self->cap; ++i) {
+    char* slot = set_slot(self, i, stride);
+    if (set_slot_state_of(slot) == BUCHAR_SET_OCCUPIED)
+      buchar_arc_elem_release(self->elemDesc, set_slot_key_of(slot));
+  }
+  bucle_rt_free(self->buckets);   /* free(NULL) is a no-op for an empty set */
+}
+
+int64_t buchar_set_len(BucharSet* self) { return self->count; }
+
+/* The bucket capacity, which read-only iteration walks: `for k in s` visits
+ * every slot and tests its state rather than compacting first. */
+int64_t buchar_set_capacity(BucharSet* self) { return self->cap; }
+
+/* Unsigned, so a negative index reads as far past the end and answers empty
+ * rather than indexing backwards. */
+int64_t buchar_set_slot_state(BucharSet* self, int64_t index) {
+  if ((uint64_t)index >= (uint64_t)self->cap) return BUCHAR_SET_EMPTY;
+  return (int64_t)(uint8_t)set_slot_state_of(
+      set_slot(self, index, set_stride(self->elemSize)));
+}
+
+/* The inline key address of a slot. The caller has already checked its state. */
+void* buchar_set_slot_key(BucharSet* self, int64_t index) {
+  return set_slot_key_of(set_slot(self, index, set_stride(self->elemSize)));
+}
+
+/* Reallocate to `new_capacity` slots - a power of two - and reinsert every
+ * occupied key by move, dropping tombstones. No duplicate check and no copy-in:
+ * the keys are already the set's, and a rehash only relocates them. */
+void buchar_set_rehash(BucharSet* self, int64_t new_capacity) {
+  const int64_t stride = set_stride(self->elemSize);
+  char* old_buckets = (char*)self->buckets;
+  const int64_t old_capacity = self->cap;
+  char* new_buckets = bucle_rt_alloc_zeroed((size_t)new_capacity,
+                                            (size_t)stride);
+  const int64_t mask = new_capacity - 1;
+  for (int64_t i = 0; i < old_capacity; ++i) {
+    char* from = old_buckets + i * stride;
+    if (set_slot_state_of(from) != BUCHAR_SET_OCCUPIED) continue;
+    const int64_t hash = set_slot_hash_of(from);
+    int64_t index = hash & mask;
+    /* Zero-filled, so occupied is the only state a probe can collide with. */
+    while (set_slot_state_of(new_buckets + index * stride) ==
+           BUCHAR_SET_OCCUPIED)
+      index = (index + 1) & mask;
+    char* into = new_buckets + index * stride;
+    *(int8_t*)into = BUCHAR_SET_OCCUPIED;
+    *(int64_t*)(into + 8) = hash;
+    bucle_rt_copy(into + 16, from + 16, (size_t)self->elemSize);
+  }
+  bucle_rt_free(old_buckets);
+  self->buckets = new_buckets;
+  self->used    = self->count;   /* the tombstones are gone */
+  self->cap     = new_capacity;
+}
+
+/* 1 when the key was newly inserted, 0 when it was already present. The key is
+ * copied in with value semantics, and the table grows before the probe when the
+ * 0.75 load factor would be exceeded, so the probe always runs in the table the
+ * insert will use. */
+int64_t buchar_set_add(BucharSet* self, void* key) {
+  if (self->cap == 0 || (self->used + 1) * 4 > self->cap * 3)
+    buchar_set_rehash(self, self->cap == 0 ? 8 : self->cap * 2);
+
+  const int64_t stride = set_stride(self->elemSize);
+  const int64_t hash =
+      set_call_key_witness(self, BUCHAR_SET_KEY_OP_HASH, key, 0);
+  const int64_t mask = self->cap - 1;
+  int64_t index = hash & mask;
+  int64_t first_tombstone = -1;
+  for (;;) {
+    char* slot = set_slot(self, index, stride);
+    const int8_t state = set_slot_state_of(slot);
+    if (state == BUCHAR_SET_EMPTY) break;
+    if (state == BUCHAR_SET_TOMBSTONE) {
+      /* Remember the first, so reusing it does not lengthen the probe. */
+      if (first_tombstone == -1) first_tombstone = index;
+    } else if (set_slot_hash_of(slot) == hash &&
+               set_call_key_witness(self, BUCHAR_SET_KEY_OP_EQ,
+                                    set_slot_key_of(slot), key)) {
+      return 0;
+    }
+    index = (index + 1) & mask;
+  }
+
+  const int reused = first_tombstone != -1;
+  char* slot = set_slot(self, reused ? first_tombstone : index, stride);
+  *(int8_t*)slot = BUCHAR_SET_OCCUPIED;
+  *(int64_t*)(slot + 8) = hash;
+  bucle_rt_copy(set_slot_key_of(slot), key, (size_t)self->elemSize);
+  buchar_arc_elem_copyin(self->elemDesc, set_slot_key_of(slot));
+  self->count += 1;
+  if (!reused) self->used += 1;   /* a tombstone was already counted */
+  return 1;
+}
+
+int64_t buchar_set_contains(BucharSet* self, void* key) {
+  if (self->cap == 0) return 0;
+  const int64_t stride = set_stride(self->elemSize);
+  const int64_t hash =
+      set_call_key_witness(self, BUCHAR_SET_KEY_OP_HASH, key, 0);
+  const int64_t mask = self->cap - 1;
+  int64_t index = hash & mask;
+  for (;;) {
+    char* slot = set_slot(self, index, stride);
+    const int8_t state = set_slot_state_of(slot);
+    if (state == BUCHAR_SET_EMPTY) return 0;
+    if (state == BUCHAR_SET_OCCUPIED && set_slot_hash_of(slot) == hash &&
+        set_call_key_witness(self, BUCHAR_SET_KEY_OP_EQ,
+                             set_slot_key_of(slot), key))
+      return 1;
+    index = (index + 1) & mask;
+  }
+}
+
+/* 1 when a live key was tombstoned, else 0. `used` is unchanged on purpose: a
+ * tombstone still lengthens a probe, so it still counts against the load
+ * factor. Shrink-on-remove is deferred. */
+int64_t buchar_set_remove(BucharSet* self, void* key) {
+  if (self->cap == 0) return 0;
+  const int64_t stride = set_stride(self->elemSize);
+  const int64_t hash =
+      set_call_key_witness(self, BUCHAR_SET_KEY_OP_HASH, key, 0);
+  const int64_t mask = self->cap - 1;
+  int64_t index = hash & mask;
+  for (;;) {
+    char* slot = set_slot(self, index, stride);
+    const int8_t state = set_slot_state_of(slot);
+    if (state == BUCHAR_SET_EMPTY) return 0;
+    if (state == BUCHAR_SET_OCCUPIED && set_slot_hash_of(slot) == hash &&
+        set_call_key_witness(self, BUCHAR_SET_KEY_OP_EQ,
+                             set_slot_key_of(slot), key)) {
+      buchar_arc_elem_release(self->elemDesc, set_slot_key_of(slot));
+      *(int8_t*)slot = BUCHAR_SET_TOMBSTONE;
+      self->count -= 1;
+      return 1;
+    }
+    index = (index + 1) & mask;
+  }
+}
+
+/* Releases every live key and resets every slot, keeping the buffer and the
+ * capacity - so the tombstones go too, and `used` returns to zero with
+ * `count`. */
+void buchar_set_clear(BucharSet* self) {
+  const int64_t stride = set_stride(self->elemSize);
+  for (int64_t i = 0; i < self->cap; ++i) {
+    char* slot = set_slot(self, i, stride);
+    if (set_slot_state_of(slot) == BUCHAR_SET_OCCUPIED)
+      buchar_arc_elem_release(self->elemDesc, set_slot_key_of(slot));
+  }
+  if (self->cap > 0)
+    bucle_rt_zero(self->buckets, (size_t)(self->cap * stride));
+  self->count = 0;
+  self->used  = 0;
+}
+
+/* S-5. Built by re-adding every live key rather than by copying the table,
+ * because `buchar_set_add` is where the per-key copy-in lives: the clone then
+ * shares no ARC storage with its source, and its table is sized for what it
+ * actually holds rather than inheriting the source's tombstones. The signature
+ * matches the pointer-element copy-in op, so buchar_elem_witness_set can name
+ * it directly. */
+BucharSet* buchar_set_clone(BucharSet* source) {
+  struct BucharSet* src = (struct BucharSet*)source;
+  const int64_t stride = set_stride(src->elemSize);
+  BucharSet* clone = buchar_set_new(src->elemSize, src->elemDesc,
+                                    src->keyWitness);
+  for (int64_t i = 0; i < src->cap; ++i) {
+    char* slot = set_slot(src, i, stride);
+    if (set_slot_state_of(slot) == BUCHAR_SET_OCCUPIED)
+      buchar_set_add(clone, set_slot_key_of(slot));
+  }
+  return clone;
+}
+
+/* == element-witness markers ===============================================
+ *
+ * Each writes one witness function's address into a container's elemDesc slot,
+ * which is why they are here with the layouts rather than with the witnesses.
+ * One marker per (container, element kind), so which witness bodies the
+ * IRBuilder side is asked to fill still follows from what a program marks -
+ * a fragment is linked whole, so the granularity no longer decides which
+ * *markers* arrive, only which witnesses they name.
+ *
+ * `_mark_witness` is the aggregate case (B3b Stage A): a record, tuple or
+ * static-array element has a witness emitted per type at lowering, so its
+ * address is passed in rather than named here. */
+
+void buchar_dynarray_mark_string(BucharDynArray* self) {
+  self->elemDesc = (void*)buchar_elem_witness_string;
+}
+void buchar_dynarray_mark_dynarray(BucharDynArray* self) {
+  self->elemDesc = (void*)buchar_elem_witness_dynarray;
+}
+void buchar_dynarray_mark_list(BucharDynArray* self) {
+  self->elemDesc = (void*)buchar_elem_witness_list;
+}
+void buchar_dynarray_mark_set(BucharDynArray* self) {
+  self->elemDesc = (void*)buchar_elem_witness_set;
+}
+void buchar_dynarray_mark_witness(BucharDynArray* self, void* witness) {
+  self->elemDesc = witness;
+}
+
+void buchar_list_mark_string(BucharList* self) {
+  self->elemDesc = (void*)buchar_elem_witness_string;
+}
+void buchar_list_mark_dynarray(BucharList* self) {
+  self->elemDesc = (void*)buchar_elem_witness_dynarray;
+}
+void buchar_list_mark_list(BucharList* self) {
+  self->elemDesc = (void*)buchar_elem_witness_list;
+}
+void buchar_list_mark_set(BucharList* self) {
+  self->elemDesc = (void*)buchar_elem_witness_set;
+}
+void buchar_list_mark_witness(BucharList* self, void* witness) {
+  self->elemDesc = witness;
+}
+
+void buchar_set_mark_string(BucharSet* self) {
+  self->elemDesc = (void*)buchar_elem_witness_string;
+}
+void buchar_set_mark_dynarray(BucharSet* self) {
+  self->elemDesc = (void*)buchar_elem_witness_dynarray;
+}
+void buchar_set_mark_list(BucharSet* self) {
+  self->elemDesc = (void*)buchar_elem_witness_list;
+}
+void buchar_set_mark_witness(BucharSet* self, void* witness) {
+  self->elemDesc = witness;
+}

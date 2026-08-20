@@ -1,0 +1,500 @@
+/* =============================================
+ * File: languages\buchar\runtime\buchar_sparse_rt.c
+ * =============================================
+ * This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+ * BUCHAR's Universal Computational Hammer for Analysis and Research
+ *
+ * BUCLE/RUNTIME-6 - the BUCHAR sparse runtime (BUCHAR/5-8a, DG-5-C), as a
+ * runtime fragment.
+ *
+ * A fragment of its own, and the cut is the sharpest one this slice makes.
+ * Sparse elements are numeric - semantics rejects anything else - so neither
+ * payload carries an element descriptor, neither needs a witness, and nothing
+ * here reaches the dynarray/list/set closure or is reached from it. A program
+ * that assembles a stiffness matrix and factorises it therefore links this file
+ * and not an open-addressing hash table; the two fragments meet only at
+ * `bucle_arc_alloc` and at the three error reporters in buchar_rt.c, which
+ * every BUCHAR program that prints already has.
+ *
+ * Two representations, because assembly and computation want opposite things.
+ * COO is O(1) per contribution and tolerates duplicates; CSR is ordered,
+ * duplicate-free and binary-searchable. `buchar_sparsematrix_finalize` is the
+ * one-way door between them, and it is where the defined semantics of the
+ * conversion live: validate, sort, merge duplicates by summation, drop explicit
+ * zeros.
+ *
+ * Faithfulness. Every body reproduces what the IRBuilder definers emitted, and
+ * two places where the shape changed without the bytes changing are recorded at
+ * their sites: the insertion sort's guard and the merge step's
+ * previous-column read are short-circuited here, where the emitted IR computed
+ * both operands before combining them - which in the sort's case meant reading
+ * one element before the start of the column buffer on every row that begins at
+ * index zero. The value was discarded either way, so no program could observe
+ * it; in C it would be undefined behaviour rather than a harmless load, and a
+ * conversion does not get to leave that in.
+ */
+
+#include "bucle_rt_platform.h"
+#include "bucle_rt_arc.h"
+#include "buchar_rt_abi.h"
+
+/* -- the two payloads ------------------------------------------------------
+ *
+ * Both put every owned pointer first, which is not cosmetic: it is what lets
+ * one destructor shape serve both.
+ *
+ * COO, rank N. `coords` is interleaved as coords[k * rank + axis] rather than
+ * one array per axis, so an entry is one contiguous run - which is what both
+ * appending and the permutation step of finalisation touch. The
+ * structure-of-arrays layout pays off only in a vectorised sort, which is not
+ * what this phase builds. Duplicates are legal and merge at finalisation. */
+struct BucharSparseArray {
+  int64_t* coords;    /* cap * rank coordinates */
+  void*    values;    /* cap * elemSize bytes   */
+  int64_t* shape;     /* rank extents           */
+  int64_t  rank;
+  int64_t  nnz;       /* live entries, duplicates included */
+  int64_t  cap;       /* allocated entry slots, doubling from 8 */
+  int64_t  elemSize;
+};
+
+/* CSR, rank 2. Row r occupies [rowOffsets[r], rowOffsets[r + 1]) and its column
+ * indices ascend, which is what makes the binary search below valid. */
+struct BucharSparseMatrix {
+  int64_t* rowOffsets;    /* rows + 1 entries */
+  int64_t* colIndices;    /* nnz entries      */
+  void*    values;        /* nnz * elemSize bytes */
+  int64_t  rows;
+  int64_t  cols;
+  int64_t  nnz;
+  int64_t  elemSize;
+};
+
+/* Merging duplicates *adds* values, and i64 and f64 are both eight bytes, so
+ * the element size cannot tell `add` from `fadd`. The element type is known at
+ * compile time, so finalize takes the tag and this union carries the two
+ * readings of the same bits - the C spelling of the bitcast pair the IRBuilder
+ * body used. */
+typedef union {
+  double  real;
+  int64_t bits;
+} BucharSparseNumber;
+
+/* == shared helpers ======================================================== */
+
+/* Copy `bytes` through a fresh allocation. A zero length yields null, which is
+ * exactly what an empty sparse buffer already holds. */
+static void* dup_buffer(const void* source, int64_t bytes) {
+  if (bytes == 0) return 0;
+  void* buffer = bucle_rt_alloc((size_t)bytes);
+  bucle_rt_copy(buffer, source, (size_t)bytes);
+  return buffer;
+}
+
+/* Both payloads keep their values as raw bytes, so a numeric read goes through
+ * the element size the payload carries. Every caller here has elemSize 8. */
+static BucharSparseNumber value_at(const void* values, int64_t index,
+                                   int64_t elem_size) {
+  BucharSparseNumber number;
+  number.real = *(const double*)((const char*)values + index * elem_size);
+  return number;
+}
+
+static void set_value_at(void* values, int64_t index, int64_t elem_size,
+                         BucharSparseNumber number) {
+  *(double*)((char*)values + index * elem_size) = number.real;
+}
+
+/* == sparsearray (COO) ===================================================== */
+
+static const BucleArcTypeDesc kBucharSparseArrayDesc = {
+  "sparsearray",
+  sizeof(struct BucharSparseArray),
+  buchar_sparsearray_arc_destructor,
+  0, 0, 0
+};
+
+/* File-scope, so internal - RUNTIME-1 gave the program one runtime module, so
+ * one definition and one registry slot. See buchar_collections_rt.c for the
+ * full argument. */
+static uint32_t kBucharSparseArrayTypeId = BUCLE_RT_ARC_UNREGISTERED;
+
+void buchar_sparsearray_init(void) {
+  if (kBucharSparseArrayTypeId != BUCLE_RT_ARC_UNREGISTERED) return;
+  kBucharSparseArrayTypeId =
+      bucle_arc_register_type((void*)&kBucharSparseArrayDesc);
+}
+
+/* free(NULL) is well defined, so an empty payload needs no special case. */
+void buchar_sparsearray_arc_destructor(void* payload) {
+  struct BucharSparseArray* self = (struct BucharSparseArray*)payload;
+  bucle_rt_free(self->coords);
+  bucle_rt_free(self->values);
+  bucle_rt_free(self->shape);
+}
+
+BucharSparseArray* buchar_sparsearray_new(int64_t rank, int64_t elem_size) {
+  buchar_sparsearray_init();
+  struct BucharSparseArray* self = bucle_arc_alloc(kBucharSparseArrayTypeId);
+  self->coords   = 0;
+  self->values   = 0;
+  self->shape    = bucle_rt_alloc_zeroed((size_t)rank, sizeof(int64_t));
+  self->rank     = rank;
+  self->nnz      = 0;
+  self->cap      = 0;
+  self->elemSize = elem_size;
+  return (BucharSparseArray*)self;
+}
+
+void buchar_sparsearray_set_extent(BucharSparseArray* self, int64_t axis,
+                                   int64_t extent) {
+  self->shape[axis] = extent;
+}
+
+int64_t buchar_sparsearray_extent(BucharSparseArray* self, int64_t axis) {
+  return self->shape[axis];
+}
+
+int64_t buchar_sparsearray_nnz(BucharSparseArray* self) { return self->nnz; }
+
+/* Drops every entry but keeps the buffers: an assembly loop that clears and
+ * refills should not re-pay the growth, and the shape is unchanged. */
+void buchar_sparsearray_clear(BucharSparseArray* self) { self->nnz = 0; }
+
+/* Append one coordinate/value pair. No search and no ordering: that is what
+ * makes assembly O(1) per contribution, and the whole reason COO exists as a
+ * separate type. Growth doubles from 8, so a full assembly is amortised
+ * linear. */
+void buchar_sparsearray_add(BucharSparseArray* self, void* coordinates,
+                            void* value) {
+  const int64_t rank = self->rank;
+  const int64_t nnz  = self->nnz;
+  const int64_t elem_size = self->elemSize;
+  if ((uint64_t)nnz >= (uint64_t)self->cap) {
+    const int64_t capacity = self->cap == 0 ? 8 : self->cap * 2;
+    self->coords = bucle_rt_realloc(self->coords,
+                                    (size_t)(capacity * rank * 8));
+    self->values = bucle_rt_realloc(self->values,
+                                    (size_t)(capacity * elem_size));
+    self->cap    = capacity;
+  }
+  bucle_rt_copy(self->coords + nnz * rank, coordinates, (size_t)(rank * 8));
+  bucle_rt_copy((char*)self->values + nnz * elem_size, value,
+                (size_t)elem_size);
+  self->nnz = nnz + 1;
+}
+
+/* Deep copy: BUCHAR collections are value types (DG-5-N), so `var b = a` must
+ * not alias - two ARC-owning slots pointing at one payload would double-free.
+ * The clone's capacity is an exact fit rather than the source's growth ladder. */
+BucharSparseArray* buchar_sparsearray_clone(BucharSparseArray* source) {
+  struct BucharSparseArray* src = (struct BucharSparseArray*)source;
+  const int64_t rank = src->rank;
+  const int64_t nnz  = src->nnz;
+  const int64_t elem_size = src->elemSize;
+  struct BucharSparseArray* dst =
+      (struct BucharSparseArray*)buchar_sparsearray_new(rank, elem_size);
+  /* `new` already allocated rank * 8 zeroed bytes, so copy over them. */
+  bucle_rt_copy(dst->shape, src->shape, (size_t)(rank * 8));
+  dst->coords = dup_buffer(src->coords, nnz * rank * 8);
+  dst->values = dup_buffer(src->values, nnz * elem_size);
+  dst->nnz = nnz;
+  dst->cap = nnz;
+  return (BucharSparseArray*)dst;
+}
+
+/* == sparsematrix (CSR) ==================================================== */
+
+static const BucleArcTypeDesc kBucharSparseMatrixDesc = {
+  "sparsematrix",
+  sizeof(struct BucharSparseMatrix),
+  buchar_sparsematrix_arc_destructor,
+  0, 0, 0
+};
+
+static uint32_t kBucharSparseMatrixTypeId = BUCLE_RT_ARC_UNREGISTERED;
+
+void buchar_sparsematrix_init(void) {
+  if (kBucharSparseMatrixTypeId != BUCLE_RT_ARC_UNREGISTERED) return;
+  kBucharSparseMatrixTypeId =
+      bucle_arc_register_type((void*)&kBucharSparseMatrixDesc);
+}
+
+void buchar_sparsematrix_arc_destructor(void* payload) {
+  struct BucharSparseMatrix* self = (struct BucharSparseMatrix*)payload;
+  bucle_rt_free(self->rowOffsets);
+  bucle_rt_free(self->colIndices);
+  bucle_rt_free(self->values);
+}
+
+/* An empty CSR matrix. `rowOffsets` is rows + 1 zeros, which is the valid
+ * encoding of "every row empty" - so a freshly built matrix is already
+ * canonical, not a special case the readers must test for. */
+BucharSparseMatrix* buchar_sparsematrix_new(int64_t rows, int64_t columns,
+                                            int64_t elem_size) {
+  buchar_sparsematrix_init();
+  struct BucharSparseMatrix* self = bucle_arc_alloc(kBucharSparseMatrixTypeId);
+  self->rowOffsets = bucle_rt_alloc_zeroed((size_t)(rows + 1), sizeof(int64_t));
+  self->colIndices = 0;
+  self->values     = 0;
+  self->rows       = rows;
+  self->cols       = columns;
+  self->nnz        = 0;
+  self->elemSize   = elem_size;
+  return (BucharSparseMatrix*)self;
+}
+
+/* BUCHAR/5-8b: wrap three allocated CSR buffers in a fresh ARC sparsematrix,
+ * taking ownership of them. The sparse kernels cannot know their result's
+ * nonzero count before they run, so they allocate their own buffers and hand
+ * them back; this turns that raw triple into a first-class value.
+ *
+ * Deliberately not built on buchar_sparsematrix_new, which allocates a
+ * rowOffsets array of its own - adopting means installing the caller's buffer,
+ * so a second allocation would leak. The destructor is the ordinary one: it
+ * frees exactly these three pointers, which is why a kernel must allocate them
+ * with the same allocator the runtime frees with. */
+BucharSparseMatrix* buchar_sparsematrix_adopt(void* row_offsets,
+                                              void* column_indices,
+                                              void* values, int64_t rows,
+                                              int64_t columns, int64_t nnz,
+                                              int64_t elem_size) {
+  buchar_sparsematrix_init();
+  struct BucharSparseMatrix* self = bucle_arc_alloc(kBucharSparseMatrixTypeId);
+  self->rowOffsets = (int64_t*)row_offsets;
+  self->colIndices = (int64_t*)column_indices;
+  self->values     = values;
+  self->rows       = rows;
+  self->cols       = columns;
+  self->nnz        = nnz;
+  self->elemSize   = elem_size;
+  return (BucharSparseMatrix*)self;
+}
+
+/* Axis 0 is the row count, anything else the column count. */
+int64_t buchar_sparsematrix_extent(BucharSparseMatrix* self, int64_t axis) {
+  return axis == 0 ? self->rows : self->cols;
+}
+
+int64_t buchar_sparsematrix_nnz(BucharSparseMatrix* self) { return self->nnz; }
+
+BucharSparseMatrix* buchar_sparsematrix_clone(BucharSparseMatrix* source) {
+  struct BucharSparseMatrix* src = (struct BucharSparseMatrix*)source;
+  const int64_t rows = src->rows;
+  const int64_t nnz  = src->nnz;
+  const int64_t elem_size = src->elemSize;
+  struct BucharSparseMatrix* dst =
+      (struct BucharSparseMatrix*)buchar_sparsematrix_new(rows, src->cols,
+                                                          elem_size);
+  /* `new` allocated (rows + 1) * 8 zeroed bytes; copy over them. */
+  bucle_rt_copy(dst->rowOffsets, src->rowOffsets, (size_t)((rows + 1) * 8));
+  dst->colIndices = dup_buffer(src->colIndices, nnz * 8);
+  dst->values     = dup_buffer(src->values, nnz * elem_size);
+  dst->nnz        = nnz;
+  return (BucharSparseMatrix*)dst;
+}
+
+/* COO -> CSR, with the defined semantics of the conversion (DG-5-C): validate
+ * coordinates, sort, merge duplicates by summation, drop explicit zeros.
+ *
+ * Shape: a counting sort by row (O(nnz)), then an insertion sort by column
+ * within each row. Per-row insertion is O(nnz_r^2), which is the right trade
+ * for the FEM case this exists to serve - rows hold tens of entries, and the
+ * alternative is a general sort with far more to get wrong. Compaction is in
+ * place, because the write cursor never overtakes the read cursor: merging and
+ * zero-dropping only ever remove entries. */
+BucharSparseMatrix* buchar_sparsematrix_finalize(BucharSparseArray* coo,
+                                                 int64_t rows, int64_t columns,
+                                                 int64_t is_float) {
+  struct BucharSparseArray* source = (struct BucharSparseArray*)coo;
+  const int64_t elem_size = source->elemSize;
+  const int64_t nnz = source->nnz;
+  struct BucharSparseMatrix* dst =
+      (struct BucharSparseMatrix*)buchar_sparsematrix_new(rows, columns,
+                                                          elem_size);
+  if (nnz == 0) return (BucharSparseMatrix*)dst;
+
+  const int64_t* coords = source->coords;
+  int64_t* row_offsets = dst->rowOffsets;
+
+  /* Pass 1 - count entries per row into rowOffsets[r + 1], validating. */
+  for (int64_t k = 0; k < nnz; ++k) {
+    const int64_t row = coords[k * 2];
+    const int64_t column = coords[k * 2 + 1];
+    if (row < 0 || row >= rows || column < 0 || column >= columns)
+      buchar_sparse_coord_error();
+    row_offsets[row + 1] += 1;
+  }
+  /* Pass 2 - prefix sum, so rowOffsets[r] is where row r begins. */
+  for (int64_t r = 0; r < rows; ++r)
+    row_offsets[r + 1] += row_offsets[r];
+
+  /* Scatter into fresh column/value buffers through a cursor copy. */
+  int64_t* columns_buffer = bucle_rt_alloc_zeroed((size_t)nnz, sizeof(int64_t));
+  void*    values_buffer  = bucle_rt_alloc_zeroed((size_t)nnz,
+                                                  (size_t)elem_size);
+  int64_t* cursor = bucle_rt_alloc_zeroed((size_t)(rows + 1), sizeof(int64_t));
+  bucle_rt_copy(cursor, row_offsets, (size_t)((rows + 1) * 8));
+  for (int64_t k = 0; k < nnz; ++k) {
+    const int64_t row = coords[k * 2];
+    const int64_t at = cursor[row]++;
+    columns_buffer[at] = coords[k * 2 + 1];
+    bucle_rt_copy((char*)values_buffer + at * elem_size,
+                  (const char*)source->values + k * elem_size,
+                  (size_t)elem_size);
+  }
+
+  /* Per row: insertion-sort by column, then merge duplicates and drop zeros,
+   * compacting into a write cursor that spans the whole matrix. The new row
+   * offsets are built alongside and copied back at the end, because the old
+   * ones are still being read. */
+  int64_t* new_offsets = bucle_rt_alloc_zeroed((size_t)(rows + 1),
+                                               sizeof(int64_t));
+  int64_t write = 0;
+  for (int64_t r = 0; r < rows; ++r) {
+    const int64_t row_start = row_offsets[r];
+    const int64_t row_end   = row_offsets[r + 1];
+    new_offsets[r] = write;
+
+    /* Insertion sort of [row_start, row_end) by column. The guard is
+     * short-circuited: the emitted IR loaded columns_buffer[j - 1] before
+     * testing j > row_start, which read one element before the buffer whenever
+     * a row began at index zero. The value was discarded either way. */
+    for (int64_t i = row_start; i < row_end; ++i) {
+      int64_t j = i;
+      while (j > row_start && columns_buffer[j] < columns_buffer[j - 1]) {
+        const int64_t column = columns_buffer[j];
+        columns_buffer[j]     = columns_buffer[j - 1];
+        columns_buffer[j - 1] = column;
+        const BucharSparseNumber high = value_at(values_buffer, j, elem_size);
+        const BucharSparseNumber low  = value_at(values_buffer, j - 1,
+                                                 elem_size);
+        set_value_at(values_buffer, j, elem_size, low);
+        set_value_at(values_buffer, j - 1, elem_size, high);
+        --j;
+      }
+    }
+
+    /* Merge equal columns by summation, compacting to `write`. Short-circuited
+     * for the same reason as the sort above: the emitted IR read a previous
+     * column through a select that steered the index to zero when there was no
+     * previous entry. */
+    const int64_t row_write_start = write;
+    for (int64_t k = row_start; k < row_end; ++k) {
+      const int64_t column = columns_buffer[k];
+      const BucharSparseNumber value = value_at(values_buffer, k, elem_size);
+      if (write > row_write_start && columns_buffer[write - 1] == column) {
+        const BucharSparseNumber previous =
+            value_at(values_buffer, write - 1, elem_size);
+        BucharSparseNumber sum;
+        if (is_float != 0) sum.real = previous.real + value.real;
+        else               sum.bits = previous.bits + value.bits;
+        set_value_at(values_buffer, write - 1, elem_size, sum);
+      } else {
+        columns_buffer[write] = column;
+        set_value_at(values_buffer, write, elem_size, value);
+        ++write;
+      }
+    }
+
+    /* Drop the explicit zeros cancellation produced in this row. */
+    int64_t keep = row_write_start;
+    for (int64_t p = row_write_start; p < write; ++p) {
+      const BucharSparseNumber value = value_at(values_buffer, p, elem_size);
+      const int is_zero = is_float != 0 ? (value.real == 0.0)
+                                        : (value.bits == 0);
+      if (is_zero) continue;
+      columns_buffer[keep] = columns_buffer[p];
+      set_value_at(values_buffer, keep, elem_size, value);
+      ++keep;
+    }
+    write = keep;
+  }
+  new_offsets[rows] = write;
+  bucle_rt_copy(row_offsets, new_offsets, (size_t)((rows + 1) * 8));
+  bucle_rt_free(new_offsets);
+  bucle_rt_free(cursor);
+
+  /* The two buffers keep their nnz-sized allocation: the compaction only ever
+   * shrank what they hold, and nothing here re-reads their extent. */
+  dst->colIndices = columns_buffer;
+  dst->values     = values_buffer;
+  dst->nnz        = write;
+  return (BucharSparseMatrix*)dst;
+}
+
+/* The index into colIndices/values of entry (row, column), or -1 when it is not
+ * stored. Binary search within the row, which the finalised column order makes
+ * valid: O(log nnz_r).
+ *
+ * A coordinate outside the shape is a fault, not an implicit zero - asking for
+ * A[9,9] of a 4x4 is a bug, whereas asking for an unstored A[1,2] is the
+ * ordinary case and answers zero. */
+int64_t buchar_sparsematrix_find(BucharSparseMatrix* self, int64_t row,
+                                 int64_t column) {
+  if (row < 0 || row >= self->rows || column < 0 || column >= self->cols)
+    buchar_sparse_index_error(row, column);
+  int64_t low  = self->rowOffsets[row];
+  int64_t high = self->rowOffsets[row + 1];
+  while (low < high) {
+    const int64_t middle = low + (high - low) / 2;
+    const int64_t at = self->colIndices[middle];
+    if (at == column) return middle;
+    if (at < column) low = middle + 1;
+    else             high = middle;
+  }
+  return -1;
+}
+
+/* Copy stored entry `index` into `out`, write its row coordinate to `row_out`,
+ * and return its column coordinate. The value is copied deliberately: ordinary
+ * sparse foreach is by value and must not create a writable alias into the
+ * finalised matrix. A binary search over the row offsets locates the row
+ * without scanning coordinates; `index` is internal and already bounded by
+ * `.nnz`. */
+int64_t buchar_sparsematrix_entry_at(BucharSparseMatrix* self, int64_t index,
+                                     void* out, void* row_out) {
+  int64_t low  = 0;
+  int64_t high = self->rows;
+  while (low < high) {
+    const int64_t middle = low + (high - low) / 2;
+    if (self->rowOffsets[middle + 1] <= index) low = middle + 1;
+    else                                       high = middle;
+  }
+  *(int64_t*)row_out = low;
+  bucle_rt_copy(out, (const char*)self->values + index * self->elemSize,
+                (size_t)self->elemSize);
+  return self->colIndices[index];
+}
+
+/* Copy the stored value into `out`, or zero it when the coordinate is not
+ * stored. Byte-width generic, so one entry point serves every numeric element
+ * type. */
+void buchar_sparsematrix_get(BucharSparseMatrix* self, int64_t row,
+                             int64_t column, void* out) {
+  const int64_t elem_size = self->elemSize;
+  const int64_t index = buchar_sparsematrix_find(self, row, column);
+  if (index >= 0)
+    bucle_rt_copy(out, (const char*)self->values + index * elem_size,
+                  (size_t)elem_size);
+  else
+    bucle_rt_zero(out, (size_t)elem_size);
+}
+
+/* Overwrite an already-stored value. A coordinate that is not stored is a
+ * fault: creating one would change the structure, which a finalised matrix does
+ * not do. */
+void buchar_sparsematrix_update(BucharSparseMatrix* self, int64_t row,
+                                int64_t column, void* value) {
+  const int64_t elem_size = self->elemSize;
+  const int64_t index = buchar_sparsematrix_find(self, row, column);
+  if (index < 0) {
+    /* The reporter terminates, so the emitted IR ended this arm in
+     * `unreachable`. It lives in another fragment, so this one cannot see that
+     * and the return states it. */
+    buchar_sparse_absent_error(row, column);
+    return;
+  }
+  bucle_rt_copy((char*)self->values + index * elem_size, value,
+                (size_t)elem_size);
+}

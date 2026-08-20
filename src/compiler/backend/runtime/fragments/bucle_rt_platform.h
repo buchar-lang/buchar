@@ -41,6 +41,7 @@
 
 /* ── the permitted CRT surface, declared rather than included ────────────── */
 extern void* malloc(size_t size);
+extern void* calloc(size_t count, size_t size);
 extern void* realloc(void* block, size_t size);
 extern void  free(void* block);
 extern void* memset(void* dst, int value, size_t size);
@@ -64,6 +65,19 @@ _Noreturn extern void exit(int status);
 /* ── memory ─────────────────────────────────────────────────────────────── */
 
 BUCLE_RT_INLINE void* bucle_rt_alloc(size_t size) { return malloc(size); }
+
+/* `count` elements of `size` bytes, zero-filled. A door of its own rather than
+ * alloc-then-zero, for two reasons: the zeroing is the allocator's, so a large
+ * block can come from freshly mapped pages nothing has to touch; and the
+ * emitted call is `calloc`, which is the name HEAPTRC's redirect pass is keyed
+ * on and the name the IRBuilder collection definers already emitted, so the
+ * conversion neither widens the CRT surface nor moves an allocation out of
+ * --heaptrc's view. Every caller is a collection runtime allocating exactly
+ * that shape: a committed dynarray, a set's bucket table, a CSR row-offset
+ * vector. */
+BUCLE_RT_INLINE void* bucle_rt_alloc_zeroed(size_t count, size_t size) {
+  return calloc(count, size);
+}
 
 BUCLE_RT_INLINE void* bucle_rt_realloc(void* block, size_t size) {
   return realloc(block, size);

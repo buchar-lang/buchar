@@ -203,8 +203,23 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_dynarray_addr4",
+   "sig": "ptr(ptr, i64, i64, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_append",
+   "sig": "void(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_dynarray_arc_destructor",
    "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_capacity",
+   "sig": "i64(ptr)"
   },
   {
    "owner": "buchar",
@@ -228,8 +243,18 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_dynarray_eq_with",
+   "sig": "i64(ptr, ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_dynarray_flat_addr",
    "sig": "ptr(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_hash_with",
+   "sig": "i64(ptr, ptr)"
   },
   {
    "owner": "buchar",
@@ -275,6 +300,11 @@
    "owner": "buchar",
    "name": "buchar_dynarray_oob",
    "sig": "void(i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_dynarray_resize",
+   "sig": "void(ptr, i64)"
   },
   {
    "owner": "buchar",
@@ -688,6 +718,11 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_set_mark_dynarray",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_set_mark_list",
    "sig": "void(ptr)"
   },
@@ -695,6 +730,11 @@
    "owner": "buchar",
    "name": "buchar_set_mark_string",
    "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_set_mark_witness",
+   "sig": "void(ptr, ptr)"
   },
   {
    "owner": "buchar",
@@ -750,6 +790,11 @@
    "owner": "buchar",
    "name": "buchar_sparsearray_clear",
    "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_sparsearray_clone",
+   "sig": "ptr(ptr)"
   },
   {
    "owner": "buchar",
