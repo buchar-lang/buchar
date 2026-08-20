@@ -13,8 +13,8 @@ emitted object symbol tables, rejecting:
 Why this exists rather than trusting the suites
 -----------------------------------------------
 BUBAS has no unit or module system, so a BUBAS program is always one module and
-cannot exhibit the duplicate-runtime hazard whatever this slice does to it. Its
-18 compile cases stay green either way - which is precisely how the linkage of
+cannot exhibit the duplicate-runtime hazard whatever a slice does to it. Its 18
+compile cases stay green either way - which is precisely how the linkage of
 `kBubasStringTypeId` came to diverge from BUCHAR's and PASCALLI's unnoticed. The
 invariant is therefore asserted structurally here, where a regression is visible,
 instead of being inferred from a passing suite.
@@ -181,10 +181,21 @@ def check_program(nm: str, language: str, source: pathlib.Path,
 
 
 def check_bubas_type_id_linkage(compiler: pathlib.Path) -> list:
-    """The BUBAS ARC type-id cache uses the shared LinkOnceODR + COMDAT pattern.
+    """The BUBAS ARC type-id cache is internal - one definition per program.
 
-    BUBAS is one module today, so nothing about a passing suite would notice this
-    reverting to InternalLinkage - which is how it diverged before RUNTIME-1.
+    RUNTIME-1 asserted LinkOnceODR + COMDAT here, because the IRBuilder definers
+    materialized a copy of the cache into every module and the COMDAT fold was
+    what collapsed them onto one registry slot. RUNTIME-3B moved the cache into
+    bubas_string_rt.c as a file-scope `static`, and RUNTIME-1 had already made
+    the runtime module per program, so there is now exactly one definition and
+    `internal` is the correct linkage - the same shape kPascalStringTypeId took
+    in RUNTIME-3A.
+
+    What the check protects has changed with it. It is no longer about folding
+    duplicates; it is that the cache must never acquire external linkage, which
+    would give a program with more than one runtime module two of them. BUBAS is
+    one module today, so nothing about a passing suite would notice either way -
+    which is why this is asserted structurally rather than inferred.
     """
     out_dir = OUT_ROOT / "bubas_linkage"
     if out_dir.exists():
@@ -200,9 +211,9 @@ def check_bubas_type_id_linkage(compiler: pathlib.Path) -> list:
         return ["bubas: could not emit IR for the type-id linkage check"]
     for line in ir_path.read_text(encoding="utf-8").splitlines():
         if line.startswith("@kBubasStringTypeId"):
-            if "linkonce_odr" in line and "comdat" in line:
+            if "internal" in line:
                 return []
-            return [f"bubas: kBubasStringTypeId is not LinkOnceODR + COMDAT: "
+            return [f"bubas: kBubasStringTypeId is not internal: "
                     f"{line.strip()}"]
     return ["bubas: kBubasStringTypeId not found in the emitted IR"]
 

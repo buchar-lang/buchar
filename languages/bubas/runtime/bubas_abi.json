@@ -12,10 +12,12 @@
     "elimination, fastcc), so optimized IR is not valid ground truth.",
     "`legacyName` is the symbol emitted today. Renaming to targetPrefix is",
     "deliberately NOT part of RUNTIME-0: the audit runs against legacyName.",
-    "print_number, print_string, print_newline, print_tab and pow are defined by",
-    "the runtime fragment languages/bubas/runtime/bubas_rt.c, which includes the",
-    "bubas_rt_abi.h generated from this file; the rest are still materialized as",
-    "IR by languages/bubas/lowering/src/bubas_runtime.cpp until RUNTIME-3B."
+    "Since RUNTIME-3B every symbol here is defined by a runtime fragment that",
+    "includes the bubas_rt_abi.h generated from this file, and BUBAS",
+    "materializes no runtime IR at all. Two fragments for two ABI clusters:",
+    "languages/bubas/runtime/bubas_string_rt.c is everything that knows the",
+    "BubasString layout, and bubas_rt.c is the scalar surface, which a BUBAS",
+    "program with no strings links alone."
   ],
 
   "functions": [
@@ -36,18 +38,18 @@
 
     { "name": "print_tab", "legacyName": "bubas_print_tab",
       "visibility": "abi", "returns": "void", "params": [],
-      "state": "none",
+      "state": "crt",
       "doc": "Emit one tab character for the BASIC comma separator. The 14-column zone tracking this described until RUNTIME-2 belonged to the orphaned native file, which nothing compiled; the emitted runtime has always printed a tab and every BUBAS golden records that." },
 
     { "name": "input_number", "legacyName": "bubas_input_number",
       "visibility": "abi", "returns": "f64", "params": [],
-      "state": "module",
-      "doc": "Read one number from stdin through the shared input buffer." },
+      "state": "crt",
+      "doc": "Read one number from stdin into a stack slot. Described as `module` until RUNTIME-3B, on the strength of a shared input buffer it has never had: the emitted body allocas its destination and the buffer belongs to read_string alone." },
 
     { "name": "read_string", "legacyName": "bubas_read_string",
       "visibility": "abi", "returns": "handle:BubasString", "params": [],
       "state": "module",
-      "doc": "Read one line from stdin into a new ARC string." },
+      "doc": "Read one whitespace-delimited word from stdin into a new ARC string, truncated at 255 characters. Classed `module` for the static buffer it owns - the one piece of module state in the BUBAS runtime - although it also reaches the type-id cache through string_from_cstr." },
 
     { "name": "pow", "legacyName": "bubas_pow",
       "visibility": "abi", "returns": "f64",
@@ -57,8 +59,8 @@
     { "name": "sgn", "legacyName": "bubas_sgn",
       "visibility": "abi", "returns": "f64",
       "params": [{ "name": "x", "type": "f64" }],
-      "state": "none", "provenance": "source", "coverage": "untested",
-      "doc": "BASIC SGN. Reachable from the grammar ('SGN' in bubas_arithmetics.bgsyn, lowered at bubas_lower_ops.cpp) but exercised by no case in tests/bubas, so its signature comes from the materializer rather than from emitted IR." },
+      "state": "none", "provenance": "ir",
+      "doc": "BASIC SGN. Reachable from the grammar ('SGN' in bubas_arithmetics.bgsyn, lowered at bubas_lower_ops.cpp) but called by no case in tests/bubas. Its signature was read off the materializer until RUNTIME-3B put it in the scalar fragment, whose cluster every BUBAS program links: it now reaches emitted IR uncalled, and is checked against it." },
 
     { "name": "rnd", "legacyName": "bubas_rnd",
       "visibility": "abi", "returns": "f64", "params": [],
@@ -73,7 +75,7 @@
     { "name": "chr", "legacyName": "bubas_chr",
       "visibility": "abi", "returns": "handle:BubasString",
       "params": [{ "name": "code", "type": "f64" }],
-      "state": "none", "doc": "BASIC CHR$." },
+      "state": "arc-typeid", "doc": "BASIC CHR$. Allocates through string_alloc, so it reaches the type-id cache." },
 
     { "name": "code", "legacyName": "bubas_code",
       "visibility": "abi", "returns": "f64",
@@ -83,7 +85,7 @@
     { "name": "str_fn", "legacyName": "bubas_str_fn",
       "visibility": "abi", "returns": "handle:BubasString",
       "params": [{ "name": "value", "type": "f64" }],
-      "state": "none", "doc": "BASIC STR$." },
+      "state": "arc-typeid", "doc": "BASIC STR$, in the %g display style print uses. Allocates through string_from_cstr, so it reaches the type-id cache." },
 
     { "name": "val", "legacyName": "bubas_val",
       "visibility": "abi", "returns": "f64",
@@ -121,20 +123,20 @@
       "visibility": "abi", "returns": "f64",
       "params": [{ "name": "a", "type": "handle:BubasString" },
                  { "name": "b", "type": "handle:BubasString" }],
-      "state": "none", "provenance": "source", "coverage": "untested",
-      "doc": "Lexicographic comparison. Returns f64, not an integer: the lowering declares it f64 in both bubas_lower_ops.cpp and context.cpp and compares the result against 0.0. Exercised by no case in tests/bubas." },
+      "state": "none", "provenance": "ir",
+      "doc": "Lexicographic comparison. Returns f64, not an integer: the lowering declares it f64 in both bubas_lower_ops.cpp and context.cpp and compares the result against 0.0. Called by no case in tests/bubas; it reaches emitted IR as part of the string fragment's cluster, which is where its signature is now checked." },
 
     { "name": "string_arc_destructor", "legacyName": "bubas_string_arc_destructor",
       "visibility": "abi", "returns": "void",
       "params": [{ "name": "payload", "type": "ptr" }],
       "state": "none",
-      "doc": "BucleArcTypeDesc::destructor slot for BubasString. Address-taken by the descriptor global, so it cannot be internalized." }
+      "doc": "BucleArcTypeDesc::destructor slot for BubasString. Reached only through the descriptor global, never called by generated code, and internalized in every module that defines it." }
   ],
 
   "globals": [
     { "name": "string_type_id", "legacyName": "kBubasStringTypeId",
-      "type": "u32", "linkage": "linkonce_odr+comdat", "state": "arc-typeid",
-      "doc": "Cached ARC type id, LinkOnceODR + COMDAT like BUCHAR's and PASCALLI's, so every module agrees on one id and the type consumes one registry slot. RUNTIME-1 normalised this: it had been plain InternalLinkage, which was harmless only because BUBAS has no unit or module system and so is always one module - the divergence a passing suite could never have caught. tests/runtime/check_runtime_ownership.py asserts the linkage structurally." },
+      "type": "u32", "linkage": "internal", "state": "arc-typeid",
+      "doc": "Cached ARC type id, filled on first use by strings_init. RUNTIME-1 found it plain InternalLinkage where BUCHAR's and PASCALLI's were LinkOnceODR + COMDAT and normalised it, because the IRBuilder definers materialized a copy per module and the COMDAT fold was what collapsed them onto one registry slot. RUNTIME-3B moved it into the string fragment as a file-scope static: a program has exactly one runtime module, so one internal definition is now the whole story, as it is for kPascalStringTypeId. tests/runtime/check_runtime_ownership.py asserts the linkage structurally." },
 
     { "name": "string_desc", "legacyName": "kBubasStringDesc",
       "type": "BucleArcTypeDesc", "linkage": "internal", "constant": true,
@@ -142,9 +144,17 @@
   ],
 
   "stateNotes": [
-    "input_number and read_string share one static input buffer. It used to be",
-    "per-module, which was invisible only because BUBAS programs are",
-    "single-module; RUNTIME-1 made it per-program.",
+    "read_string owns the only piece of module state in the BUBAS runtime: one",
+    "256-byte input buffer, read and copied within a single call so nothing",
+    "outlives the return. It used to be per-module, which was invisible only",
+    "because BUBAS programs are single-module; RUNTIME-1 made it per-program and",
+    "RUNTIME-3B moved it into the fragment as an ordinary C file-scope static.",
+    "input_number shares nothing with it - it reads into a stack slot - which is",
+    "a correction to what this file said before RUNTIME-3B.",
+    "Neither reader checks its conversion count, so a failed INPUT yields",
+    "whatever the destination held. That is the emitted runtime's behaviour,",
+    "preserved by the conversion; making it a diagnostic is a BUBAS language",
+    "decision.",
     "rnd/rng_init use CRT rand()/srand(), so their state lives in the C runtime",
     "rather than in a BUCLE global. Under `bucle run` a BUBAS program therefore",
     "shares the compiler process's RNG; the fixed seed makes that unobservable",

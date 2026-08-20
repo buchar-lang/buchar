@@ -507,12 +507,19 @@ bucle_add_runtime_fragment(buchar_linalg_rt
   SYMBOL    "kBucharLinalgBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
-# BUBAS print and pow: the language-runtime half of the acceptance proof, and the
-# case every later slice depends on - a program whose runtime module is assembled
-# from a fragment and from IRBuilder definers at the same time.
+# BUCLE/RUNTIME-2 declared the first of these to prove the mechanism on a
+# language runtime; BUCLE/RUNTIME-3B completed the conversion and split BUBAS
+# along its one ABI boundary (DG-RT-B). bubas_string_rt.c is every symbol that
+# knows the BubasString layout, so the layout has one C spelling; bubas_rt.c is
+# the scalar surface, and a BUBAS program with no strings links it alone.
 bucle_add_runtime_fragment(bubas_rt
   SOURCE    "${CMAKE_SOURCE_DIR}/languages/bubas/runtime/bubas_rt.c"
   SYMBOL    "kBubasRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+bucle_add_runtime_fragment(bubas_string_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/bubas/runtime/bubas_string_rt.c"
+  SYMBOL    "kBubasStringRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
 # BUCLE/RUNTIME-3A - the PASCALLI pilot, three fragments for three ABI clusters
@@ -822,12 +829,14 @@ endif()
 # ---- BUBAS provider adapter — generated cmake fragment ----
 include("${BUCLE_LANG_DIR}/bubas/cmake/bubas_init.cmake" OPTIONAL)
 
-# BUCLE/RUNTIME-2: bubas_runtime.cpp includes the bubas_rt fragment's embedded
-# bitcode header. Wired here for the reason stated at the BUCHAR site above.
+# BUCLE/RUNTIME-3B: bubas_runtime.cpp includes both BUBAS fragments' embedded
+# bitcode headers. Wired here for the reason stated at the BUCHAR site above.
 if(TARGET bucle_lang_bubas_provider_adapter)
   target_include_directories(bucle_lang_bubas_provider_adapter PRIVATE
     "${_BUCLE_FRAGMENT_DIR}")
-  add_dependencies(bucle_lang_bubas_provider_adapter bucle_fragment_bubas_rt)
+  add_dependencies(bucle_lang_bubas_provider_adapter
+    bucle_fragment_bubas_rt
+    bucle_fragment_bubas_string_rt)
 endif()
 
 # ---- BUBAS formatter (OBJECT library so static init always links) ----

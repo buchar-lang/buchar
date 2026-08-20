@@ -78,6 +78,11 @@
   },
   {
    "owner": "bubas",
+   "name": "bubas_sgn",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bubas",
    "name": "bubas_str_fn",
    "sig": "ptr(double)"
   },
@@ -90,6 +95,11 @@
    "owner": "bubas",
    "name": "bubas_string_arc_destructor",
    "sig": "void(ptr)"
+  },
+  {
+   "owner": "bubas",
+   "name": "bubas_string_cmp",
+   "sig": "double(ptr, ptr)"
   },
   {
    "owner": "bubas",

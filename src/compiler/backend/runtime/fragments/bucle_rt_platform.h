@@ -48,9 +48,17 @@ extern void* memcpy(void* dst, const void* src, size_t size);
 extern void* memmove(void* dst, const void* src, size_t size);
 extern int   memcmp(const void* a, const void* b, size_t size);
 extern char* strstr(const char* haystack, const char* needle);
+extern int    strcmp(const char* a, const char* b);
+extern size_t strlen(const char* text);
 extern double pow(double base, double exponent);
 extern double round(double x);
+extern double atof(const char* text);
+extern int    rand(void);
+extern void   srand(unsigned int seed);
 extern int    printf(const char* format, ...);
+extern int    snprintf(char* buffer, size_t size, const char* format, ...);
+extern int    scanf(const char* format, ...);
+_Noreturn extern void exit(int status);
 
 /* ── memory ─────────────────────────────────────────────────────────────── */
 
@@ -118,6 +126,65 @@ BUCLE_RT_INLINE void bucle_rt_print_f64_g(double value) {
   printf("%g", value);
 }
 
+BUCLE_RT_INLINE void bucle_rt_print_i64(int64_t value) {
+  printf("%lld", value);
+}
+
+/* ── standard input ─────────────────────────────────────────────────────────
+ *
+ * Both readers leave their destination untouched when the conversion fails,
+ * which is what the IRBuilder bodies they replace already did: neither checks
+ * the return value, so a failed read yields whatever the storage held. That is
+ * a language question - a BASIC INPUT that rejects `abc` is a diagnostic
+ * decision, not a platform one - so the door reports the count and the caller
+ * decides. */
+
+BUCLE_RT_INLINE int bucle_rt_read_f64(double* out) {
+  return scanf("%lf", out);
+}
+
+/* One whitespace-delimited word, leading whitespace skipped, at most
+ * `max_chars` characters plus the NUL - so the buffer must hold max_chars + 1.
+ *
+ * A macro rather than a wrapper because scanf takes its field width inside the
+ * format string, where it has to be a literal: a `size_t capacity` parameter
+ * cannot reach it. Every caller's buffer is a fixed-size array, so the width is
+ * a constant at every call site anyway, and spelling it as a macro keeps the
+ * CRT surface pinned to `scanf` exactly as a wrapper would. */
+#define BUCLE_RT_STRINGIZE_(x) #x
+#define BUCLE_RT_STRINGIZE(x) BUCLE_RT_STRINGIZE_(x)
+#define BUCLE_RT_READ_WORD(buffer, max_chars)   scanf(" %" BUCLE_RT_STRINGIZE(max_chars) "s", (buffer))
+
+/* ── formatting ─────────────────────────────────────────────────────────────
+ *
+ * Returns the length the formatted text would have had, as snprintf does, so a
+ * caller that trusts its buffer can use the result as the length directly. */
+
+BUCLE_RT_INLINE int bucle_rt_format_f64_g(char* buffer, size_t size,
+                                          double value) {
+  return snprintf(buffer, size, "%g", value);
+}
+
+/* ── process ────────────────────────────────────────────────────────────────
+ *
+ * Declared _Noreturn above, so a runtime body that ends in this one ends in
+ * `unreachable`, which is what the IRBuilder definers spelled by hand. */
+
+_Noreturn BUCLE_RT_INLINE void bucle_rt_exit(int status) { exit(status); }
+
+/* ── pseudo-random source ───────────────────────────────────────────────────
+ *
+ * CRT state, deliberately: a language runtime that kept its own generator would
+ * still have to seed it, and no language has asked for a reproducible stream
+ * independent of the process. The consequence is worth stating - under
+ * `bucle run` the compiled program shares the *compiler process's* RNG, because
+ * the JIT executes inside it. A fixed seed makes that unobservable; it stops
+ * being unobservable the moment a language lets a program choose its seed. */
+
+BUCLE_RT_INLINE int bucle_rt_random(void) { return rand(); }
+
+BUCLE_RT_INLINE void bucle_rt_seed_random(unsigned int seed) { srand(seed); }
+
 /* ── strings ────────────────────────────────────────────────────────────────
  *
  * Both operands must be NUL-terminated; every BUCLE string payload is. Returns
@@ -125,6 +192,27 @@ BUCLE_RT_INLINE void bucle_rt_print_f64_g(double value) {
 BUCLE_RT_INLINE const char* bucle_rt_find(const char* haystack,
                                           const char* needle) {
   return strstr(haystack, needle);
+}
+
+/* Three-way ordering of two NUL-terminated payloads, as strcmp gives it: the
+ * sign is meaningful and the magnitude is not. bucle_rt_equal above answers the
+ * commoner question over a known length; this one is for a caller that needs
+ * `<` and `>` as well. */
+BUCLE_RT_INLINE int bucle_rt_compare(const char* a, const char* b) {
+  return strcmp(a, b);
+}
+
+/* The NUL-terminated length of a payload the runtime did not itself measure -
+ * a buffer filled by the CRT, in practice. A runtime string carries its own
+ * length and must not be measured with this. */
+BUCLE_RT_INLINE size_t bucle_rt_length(const char* text) {
+  return strlen(text);
+}
+
+/* Parse a leading number, as BASIC VAL does: no error is reported and a
+ * non-numeric prefix yields zero. */
+BUCLE_RT_INLINE double bucle_rt_parse_f64(const char* text) {
+  return atof(text);
 }
 
 #endif /* BUCLE_RT_PLATFORM_H */

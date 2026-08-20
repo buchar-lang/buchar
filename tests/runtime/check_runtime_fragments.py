@@ -46,8 +46,10 @@ OUT_ROOT = ROOT / "local" / "tmp" / "runtime_fragments"
 RUNTIME_OBJ = "program_runtime.obj"
 
 # One program per language whose runtime module actually contains fragment code:
-# BUCHAR reaches the linear-algebra kernels, BUBAS reaches print and pow, and
-# PASCALLI reaches all three of its RUNTIME-3A fragments. The PASCALLI entries
+# BUCHAR reaches the linear-algebra kernels, BUBAS reaches each of its two
+# RUNTIME-3B fragments - t10 the scalar surface alone, t09 the string cluster
+# with it - and PASCALLI reaches all three of its RUNTIME-3A fragments. The
+# PASCALLI entries
 # are chosen for the CRT names they pull rather than for coverage: a string
 # program reaches strstr through Pos, a scalar program reaches round, and a
 # cross-unit program is the one that proves the cluster survives the unit
@@ -57,6 +59,7 @@ PROGRAMS = [
     ("buchar", "tests/buchar/cases/compile/t642_linalg_matmul/main.bu"),
     ("buchar", "tests/buchar/cases/compile/t641_linalg_spmv/main.bu"),
     ("bubas", "tests/bubas/cases/compile/t10_expressions/main.bas"),
+    ("bubas", "tests/bubas/cases/compile/t09_string_ops/main.bas"),
     ("pascalli", "tests/pascalli/cases/compile/uses_shared_string/main.pas"),
     ("pascalli", "tests/pascalli/cases/compile/string_functions/main.pas"),
     ("pascalli", "tests/pascalli/cases/compile/std_functions/main.pas"),
@@ -70,12 +73,13 @@ PROGRAMS = [
 ALLOWED_CRT = {
     # bucle_rt_platform.h, the fragments' only door to the CRT
     "malloc", "free", "memset", "memcpy", "memmove", "memcmp", "realloc",
-    "strstr", "pow", "round", "printf",
-    # emitted by the IRBuilder materializers (RUNTIME-3B/5/6 convert these)
-    "calloc", "exit", "abort",
-    "scanf", "snprintf", "sprintf", "fgets", "fflush", "puts", "putchar",
-    "atof", "atoi", "strcmp", "strlen", "strncmp", "strtod", "strtoll",
-    "rand", "srand", "sqrt", "fmod", "llabs",
+    "strstr", "strcmp", "strlen", "pow", "round", "atof", "rand", "srand",
+    "printf", "snprintf", "scanf", "exit",
+    # emitted by the IRBuilder materializers (RUNTIME-5/6 convert these)
+    "calloc", "abort",
+    "sprintf", "fgets", "fflush", "puts", "putchar",
+    "atoi", "strncmp", "strtod", "strtoll",
+    "sqrt", "fmod", "llabs",
     # UCRT stdio plumbing reachable from the above
     "__acrt_iob_func", "__stdio_common_vfprintf", "__stdio_common_vfscanf",
     # Not a call: the MSVC marker every object touching floating point carries,
