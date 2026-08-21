@@ -57,7 +57,7 @@ TO_LLVM = {
 
 
 def llvm_type(spelled: str) -> str:
-    if spelled.startswith(("handle:", "ptr:", "array:")):
+    if spelled.startswith(("handle:", "ptr:", "array:", "buf:")):
         return "ptr"
     if spelled not in TO_LLVM:
         raise KeyError(spelled)

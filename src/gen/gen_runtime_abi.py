@@ -59,9 +59,44 @@ BANNER = """// =============================================
 """
 
 
+def buffer_type(spelled: str) -> str:
+    """`buf:[const ]E[ restrict]` -> the real C pointer type.
+
+    DG-RT-F: the trailing `restrict` is the parameter's aliasing class. It is
+    carried into the C declaration because that is where it pays - clang emits
+    a runtime overlap check and raises the vectorisation threshold without it -
+    and it is stated per parameter because the elementwise kernels are called
+    with an aliased destination on purpose.
+    """
+    body = spelled.split(":", 1)[1]
+    is_const = body.startswith("const ")
+    if is_const:
+        body = body[len("const "):]
+    is_restrict = body.endswith(" restrict")
+    if is_restrict:
+        body = body[:-len(" restrict")]
+    # A trailing `*` on the element is a buffer OF buffers - the out-parameters
+    # of the two allocating sparse kernels, which hand a freshly allocated
+    # buffer back to the caller.
+    indirection = "*"
+    if body.endswith("*"):
+        body = body[:-1]
+        indirection = "**"
+    if body == "ptr":
+        elem = "void*"
+    elif body in SCALARS:
+        elem = SCALARS[body][0]
+    else:
+        raise SystemExit(f"unknown buffer element spelling: {spelled}")
+    return ("const " if is_const else "") + elem + indirection + (
+        " restrict" if is_restrict else "")
+
+
 def c_type(spelled: str) -> str:
     if spelled.startswith("handle:"):
         return spelled.split(":", 1)[1] + "*"
+    if spelled.startswith("buf:"):
+        return buffer_type(spelled)
     if spelled.startswith("ptr:"):
         return "void*"          # opaque to C; the description records the intent
     if spelled not in SCALARS:
@@ -70,7 +105,10 @@ def c_type(spelled: str) -> str:
 
 
 def llvm_type(spelled: str) -> str:
-    if spelled.startswith(("handle:", "ptr:")):
+    # LLVM pointers are opaque, so every buffer flavour - typed, const or
+    # restrict - is the same `ptr` there. That is what keeps this slice from
+    # moving a single harvested signature.
+    if spelled.startswith(("handle:", "ptr:", "buf:")):
         return "PtrTy(C)"
     if spelled not in SCALARS:
         raise SystemExit(f"unknown type spelling: {spelled}")

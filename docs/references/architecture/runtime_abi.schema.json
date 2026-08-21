@@ -42,11 +42,15 @@
   },
   "$defs": {
     "typeSpelling": {
-      "description": "Scalar spellings map to both C and LLVM. `cstr` is a NUL-terminated C string. `handle:X` is an ARC-managed opaque payload, emitted as X* in C and as an opaque pointer in LLVM. `ptr:X` is a non-ARC pointer whose intent is recorded but which is void* in C.",
+      "description": "Scalar spellings map to both C and LLVM. `cstr` is a NUL-terminated C string. `handle:X` is an ARC-managed opaque payload, emitted as X* in C and as an opaque pointer in LLVM. `ptr:X` is a non-ARC pointer whose intent is recorded but which is void* in C. `buf:[const ]E[ restrict]` is a typed element buffer, emitted as the real C pointer type - this is the spelling a numerical kernel needs, because `void*` where the kernel takes `double*` is an incompatible declaration in C rather than merely a coarser one. Every pointer flavour is still an opaque `ptr` in LLVM, so a buffer's spelling never moves the harvested signature.",
       "anyOf": [
         { "enum": ["void", "i1", "i8", "i16", "i32", "i64",
                    "u8", "u16", "u32", "u64", "f32", "f64", "ptr", "cstr"] },
-        { "type": "string", "pattern": "^(handle|ptr):[A-Za-z_][A-Za-z0-9_]*$" }
+        { "type": "string", "pattern": "^(handle|ptr):[A-Za-z_][A-Za-z0-9_]*$" },
+        { "type": "string",
+          "pattern": "^buf:(const )?(i8|i16|i32|i64|u8|u16|u32|u64|f32|f64|ptr)[*]?( restrict)?$",
+          "description": "DG-RT-F: the trailing `restrict` IS the parameter's aliasing class, stated per parameter rather than assumed for the whole ABI. Present means the buffer may not overlap any other parameter of the call; absent means exact overlap is permitted and the kernel body must remain correct under it. An elementwise kernel omits it - `scale_into(f, d, ref d)` is the natural spelling of a Krylov direction update and the standard library already relies on it - while a reducing or structural kernel (matvec, matmul, transpose, outer, spmv) requires it, because a destination that aliases a source there reads values the same call has already overwritten."
+        }
       ]
     },
     "provenance": {
