@@ -25,13 +25,15 @@ Codes in use:
 `FS-2`, `FS-3`, `FS-4`, `FS-6`, `FS-7`, `FS-9`, `GR-0`, `GR-1`, `GR-2`,
 `GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`, `HARN-3`, `OPT-1`, `RUNTIME-0`,
 `RUNTIME-1`, `RUNTIME-2`, `RUNTIME-3A`, `RUNTIME-3B`, `RUNTIME-4`,
-`RUNTIME-5`, `RUNTIME-6`, `RUNTIME-7A`, `SYNERR-0`, `SYNERR-1`, `SYNERR-1b`,
-`SYNERR-2`, `SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`, `CORE`,
-`DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `PASCALLI`, `SYNERR-T`
+`RUNTIME-5`, `RUNTIME-6`, `RUNTIME-7A`, `RUNTIME-7B`, `SYNERR-0`, `SYNERR-1`,
+`SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`,
+`CORE`, `DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `PASCALLI`,
+`SYNERR-T`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `RUNTIME-7A` | 2026-08-21 | pending | typed, aliasing-classified kernel pointers |
+| `RUNTIME-7B` | 2026-08-21 | pending | the linear-algebra extent contract |
+| `RUNTIME-7A` | 2026-08-21 | `774dddb1` | typed and alias-classified kernel pointers - Extended the runtime ABI schema with typed… |
 | `RUNTIME-6` | 2026-08-20 | `274de894` | migrate BUCHAR collections to C runtime fragments - Converted 89 BUCHAR collection-runt… |
 | `RUNTIME-5` | 2026-08-20 | `ffef4b24` | migrate BUCHAR scalar, string, and complex runtime to C fragments - Converted 42 BUCHAR… |
 | `RUNTIME-4` | 2026-08-20 | `423d6554` | move shared string substrate into BUCLE - Centralized the shared string layouts in BUCL… |

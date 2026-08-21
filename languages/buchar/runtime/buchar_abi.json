@@ -1605,6 +1605,34 @@
       "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes. Buffers must not overlap."
     },
     {
+      "name": "linalg_extent_error",
+      "legacyName": "buchar_linalg_extent_error",
+      "domain": "linalg",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "op",
+          "type": "cstr"
+        },
+        {
+          "name": "role",
+          "type": "cstr"
+        },
+        {
+          "name": "required",
+          "type": "i64"
+        },
+        {
+          "name": "actual",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Report a linear-algebra operand or destination whose runtime extent does not match the length the call derived from another operand, and terminate. The kernels take one length and raw buffers, so this cannot be detected below the lowering boundary: scale_into is given the source length and spmv is never given the matrix's column count at all. Semantics rejects a mismatch it can see, but an extent is runtime state (DG-5-P), so this is the conformance trap buchar_linalg_extents_conflict has always deferred to. DG-RT-H puts the comparison in lowering, which is the side that knows which operand is the destination; `op` and `role` are its literals."
+    },
+    {
       "name": "list_addr",
       "legacyName": "buchar_list_addr",
       "domain": "list",

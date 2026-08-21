@@ -155,6 +155,36 @@ void buchar_narrow_cast_range_error(int64_t value, int64_t low, int64_t high,
   bucle_rt_exit(1);
 }
 
+/* BUCLE/RUNTIME-7 (7-B, DG-RT-H): a linear-algebra operand or destination whose
+ * runtime extent does not match the one the call derived from another operand.
+ *
+ * The kernels take raw buffers and one length, so nothing below the lowering
+ * boundary can detect this: `scale_into` receives the *source* length and
+ * writes that many elements into whatever the destination pointer addresses,
+ * and `spmv` is never told the matrix's column count at all, so it cannot know
+ * that the vector it gathers from is too short. Semantics rejects a mismatch it
+ * can see, but an extent is runtime state (DG-5-P) - `.resize()` changes one,
+ * and a `vector[float, 1]` parameter carries a rank marker rather than a length
+ * - so the static check is not the whole answer and never claimed to be. This
+ * is the runtime conformance trap buchar_linalg_extents_conflict has always
+ * deferred to.
+ *
+ * `op` and `role` are compile-time literals from lowering, which is the side
+ * that knows which operand is the destination and which is the matrix. */
+void buchar_linalg_extent_error(const char* op, const char* role,
+                                int64_t required, int64_t actual) {
+  bucle_rt_print_cstr("runtime error: '");
+  bucle_rt_print_cstr(op);
+  bucle_rt_print_cstr("' ");
+  bucle_rt_print_cstr(role);
+  bucle_rt_print_cstr(" length ");
+  bucle_rt_print_i64(actual);
+  bucle_rt_print_cstr(" does not match the required length ");
+  bucle_rt_print_i64(required);
+  bucle_rt_print_cstr("\n");
+  bucle_rt_exit(1);
+}
+
 void buchar_sparse_index_error(int64_t row, int64_t column) {
   bucle_rt_print_cstr("sparsematrix index [");
   bucle_rt_print_i64(row);

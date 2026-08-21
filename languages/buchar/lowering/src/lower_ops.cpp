@@ -4289,6 +4289,45 @@ static ValueId buchar_linalg_extent(Context& C, ValueId arr, long long axis) {
                           {arr, C.B.const_i64(axis)});
 }
 
+// BUCLE/RUNTIME-7 (7-B, DG-RT-H): trap when a runtime extent does not match the
+// length this call derived from another operand.
+//
+// Lowering owns the check because lowering is the only side that *can* make it.
+// A kernel receives raw buffers and one length: `scale_into` is handed the
+// source length and writes that many elements into whatever the destination
+// pointer addresses, and `spmv` is never given the matrix's column count at
+// all, so neither could detect the mismatch even if it wanted to. Semantics
+// rejects a mismatch between two compile-time extents, but an extent is runtime
+// state (DG-5-P) — `.resize()` changes one and a `vector[T, 1]` parameter
+// carries a rank marker rather than a length — so the static rule was never the
+// whole answer, and `buchar_linalg_extents_conflict` has always named a runtime
+// conformance trap as the rest of it. This is that trap.
+//
+// Every other element access BUCHAR owns is bounds-checked; before this, the
+// kernel boundary was the one place a whole buffer was written without one.
+static void buchar_linalg_require_extent(Context& C, const char* op,
+                                         const char* role,
+                                         ValueId required, ValueId actual) {
+  if (!C.currentFn || required == kNoValue || actual == kNoValue) return;
+  auto* i64Ty = C.B.typeI64();
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  ValueId bad = C.B.icmp_i64(ICmpPred::NE, actual, required);
+
+  // createBlock moves the insertion point, so branch from the captured
+  // predecessor rather than from whichever block was created last.
+  auto* preBB = C.B.BB;
+  auto& errBB = C.B.createBlock(*C.currentFn, C.freshLabel("linalg.extent.err"));
+  auto& okBB  = C.B.createBlock(*C.currentFn, C.freshLabel("linalg.extent.ok"));
+  C.B.positionAtEnd(preBB);
+  C.B.cond_br(bad, errBB.name, okBB.name);
+  C.B.positionAtEnd(&errBB);
+  dynarray_rt_call(C, "buchar_linalg_extent_error", C.B.typeVoid(),
+                   {ptrTy, ptrTy, i64Ty, i64Ty},
+                   {C.B.const_cstr(op), C.B.const_cstr(role), required, actual});
+  C.B.br(okBB.name);  // the helper exits(1); keep the CFG well-formed
+  C.B.positionAtEnd(&okBB);
+}
+
 // One CSR field of a sparsematrix payload, by index (0 rowOffsets, 1 colIndices,
 // 2 values, 3 rows, 4 cols, 5 nnz, 6 elemSize).
 static ValueId buchar_linalg_csr_field(Context& C, ValueId mat, unsigned idx,
@@ -4467,6 +4506,15 @@ static bool buchar_lower_linalg_binary(Context& C,
       // for computed matrices too.
       const ValueId rows = buchar_linalg_csr_field(C, lv, 3, i64Ty);
       const ValueId cols = buchar_linalg_csr_field(C, lv, 4, i64Ty);
+      // 7-B: the row-wise merge walks both operands' row-offset arrays to the
+      // LEFT operand's row count, so a shorter right operand is read past its
+      // end. Columns are checked too: a merged entry keeps its column index,
+      // and the result is described with the left operand's shape.
+      buchar_linalg_require_extent(C, oper.c_str(), "right operand rows", rows,
+                                   buchar_linalg_csr_field(C, rv, 3, i64Ty));
+      buchar_linalg_require_extent(C, oper.c_str(), "right operand columns",
+                                   cols,
+                                   buchar_linalg_csr_field(C, rv, 4, i64Ty));
       C.val[&node] = buchar_linalg_sparse_kernel(
           C, "buchar_linalg_spadd_f64",
           {ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, f64Ty, i64Ty},
@@ -4486,6 +4534,13 @@ static bool buchar_lower_linalg_binary(Context& C,
       ext.push_back(buchar_linalg_extent(C, lv, i));
     ValueId n = ext[0];
     for (std::size_t i = 1; i < ext.size(); ++i) n = C.B.mul_i64(n, ext[i]);
+    // 7-B: the element count comes from the left operand and the kernel reads
+    // that many from the right, so the right is checked per axis rather than on
+    // the product — a 2x6 and a 3x4 hold the same number of elements and are
+    // still not the same shape.
+    for (long long i = 0; i < lRank && i < rRank; ++i)
+      buchar_linalg_require_extent(C, oper.c_str(), "right operand", ext[i],
+                                   buchar_linalg_extent(C, rv, i));
 
     const ValueId s = (oper == "-")
         ? (f64 ? C.B.const_f64(-1.0) : C.B.const_i64(-1))
@@ -4521,6 +4576,12 @@ static bool buchar_lower_linalg_binary(Context& C,
   // ── SpMV: sparse matrix times dense vector ──────────────────────────────
   if (lSparse && rRank == 1) {
     const ValueId rows = buchar_linalg_csr_field(C, lv, 3, i64Ty);
+    // 7-B: the kernel gathers x[colidx[p]] and is never told the column bound,
+    // so a vector shorter than the matrix is an out-of-bounds read the kernel
+    // structurally cannot detect.
+    buchar_linalg_require_extent(C, "*", "vector operand",
+                                 buchar_linalg_csr_field(C, lv, 4, i64Ty),
+                                 buchar_linalg_extent(C, rv, 0));
     const ValueId out  = buchar_linalg_alloc_result(C, resTy, {rows});
     dynarray_rt_call(C, std::string("buchar_linalg_spmv") + sfx, voidTy,
                      {ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty},
@@ -4536,6 +4597,11 @@ static bool buchar_lower_linalg_binary(Context& C,
   if (lSparse && rSparse) {
     const ValueId rows = buchar_linalg_csr_field(C, lv, 3, i64Ty);
     const ValueId cols = buchar_linalg_csr_field(C, rv, 4, i64Ty);
+    // 7-B: Gustavson's inner pass indexes B's row-offset array with A's column
+    // indices, so B must have exactly as many rows as A has columns.
+    buchar_linalg_require_extent(C, "*", "right operand rows",
+                                 buchar_linalg_csr_field(C, lv, 4, i64Ty),
+                                 buchar_linalg_csr_field(C, rv, 3, i64Ty));
     C.val[&node] = buchar_linalg_sparse_kernel(
         C, "buchar_linalg_spmm_f64",
         {ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
@@ -4555,6 +4621,11 @@ static bool buchar_lower_linalg_binary(Context& C,
   // The contracted extent is the left operand's last axis; what each operand
   // does not contribute survives, left operand's leading axes first.
   const ValueId inner = buchar_linalg_extent(C, lv, lRank == 2 ? 1 : 0);
+  // 7-B: the contracted extent is the left operand's, and every shape below
+  // reads the right operand along it — as a length when the right is rank 1,
+  // as its row count when the right is rank 2.
+  buchar_linalg_require_extent(C, "*", "contracted extent of the right operand",
+                               inner, buchar_linalg_extent(C, rv, 0));
 
   if (lRank == 1 && rRank == 1) {
     // Inner product: matvec with a single output row, so no separate kernel is
@@ -4738,6 +4809,44 @@ static bool buchar_lower_linalg_call(Context& C,
   }
 
   const ValueId aLen = buchar_linalg_extent(C, v[firstVec], 0);
+
+  // 7-B: `aLen` is derived from one operand and then applied to every other
+  // buffer the kernel touches, so each of those is checked against it before
+  // the kernel sees a raw pointer. `spmv_into` is checked against the matrix
+  // instead, on both sides: the kernel gathers x through column indices it is
+  // never told the bound of, and writes one element per row.
+  const char* opName =
+      bk == BK::Dot ? "dot" : bk == BK::Hadamard ? "hadamard" :
+      bk == BK::Axpy ? "axpy" : bk == BK::ScaleInto ? "scale_into" :
+      bk == BK::HadamardInto ? "hadamard_into" :
+      bk == BK::SpmvInto ? "spmv_into" : nullptr;
+  switch (bk) {
+    case BK::Dot:
+    case BK::Hadamard:
+      buchar_linalg_require_extent(C, opName, "second operand", aLen,
+                                   buchar_linalg_extent(C, v[1], 0));
+      break;
+    case BK::Axpy:
+    case BK::ScaleInto:
+      buchar_linalg_require_extent(C, opName, "destination", aLen,
+                                   buchar_linalg_extent(C, v[2], 0));
+      break;
+    case BK::HadamardInto:
+      buchar_linalg_require_extent(C, opName, "second operand", aLen,
+                                   buchar_linalg_extent(C, v[1], 0));
+      buchar_linalg_require_extent(C, opName, "destination", aLen,
+                                   buchar_linalg_extent(C, v[2], 0));
+      break;
+    case BK::SpmvInto:
+      buchar_linalg_require_extent(C, opName, "operand",
+                                   buchar_linalg_csr_field(C, v[0], 4, i64Ty),
+                                   aLen);
+      buchar_linalg_require_extent(C, opName, "destination",
+                                   buchar_linalg_csr_field(C, v[0], 3, i64Ty),
+                                   buchar_linalg_extent(C, v[2], 0));
+      break;
+    default: break;   // norm, outer and transpose derive nothing from another
+  }
 
   switch (bk) {
     case BK::Dot: {

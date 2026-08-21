@@ -1,0 +1,11 @@
+# The operators are covered too, not only the named builtins: a dense product
+# contracts the left operand's last axis against the right operand's first.
+def product(a: matrix[float, 1, 1], b: matrix[float, 1, 1])
+            -> matrix[float, 1, 1]:
+    return a * b;
+::
+
+var p: matrix[float, 2, 3];
+var q: matrix[float, 5, 2];
+var r: matrix[float, 2, 2] = product(p, q);
+print(r[0, 0]);

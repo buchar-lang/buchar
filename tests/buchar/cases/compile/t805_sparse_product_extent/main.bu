@@ -1,0 +1,15 @@
+# Gustavson's inner pass indexes B's row-offset array with A's column indices,
+# so B must have exactly as many rows as A has columns.
+def product(a: sparsematrix[float, 1, 1], b: sparsematrix[float, 1, 1])
+            -> sparsematrix[float, 1, 1]:
+    return a * b;
+::
+
+var pe: sparsearray[float, 2, 3];
+pe.add(0, 0, 1.);
+var qe: sparsearray[float, 5, 2];
+qe.add(0, 0, 1.);
+let p: sparsematrix[float, 2, 3] = sparsematrix[float, 2, 3](pe);
+let q: sparsematrix[float, 5, 2] = sparsematrix[float, 5, 2](qe);
+let r: sparsematrix[float, 2, 2] = product(p, q);
+print(r.dimensions(0));

@@ -1,0 +1,9 @@
+# The read side of the same hole: `dot` takes its length from the first operand
+# and reads that many elements from the second.
+def inner(a: vector[float, 1], b: vector[float, 1]) -> float:
+    return dot(a, b);
+::
+
+var a: vector[float, 4];
+var b: vector[float, 2];
+print(inner(a, b));

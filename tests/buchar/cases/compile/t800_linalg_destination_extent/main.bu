@@ -1,0 +1,13 @@
+# BUCLE/RUNTIME-7 (7-B): a destination shorter than its source is trapped rather
+# than written past its end. Both extents are compile-time known where the
+# collections are declared, but a `vector[float, 1]` parameter carries a rank
+# marker rather than a length, so semantics cannot compare them and the kernel
+# is handed the SOURCE length to write.
+def widen(source: vector[float, 1], ref destination: vector[float, 1]) -> void:
+    scale_into(1., source, ref destination);
+::
+
+var source: vector[float, 8];
+var destination: vector[float, 2];
+widen(source, ref destination);
+print(destination[0]);

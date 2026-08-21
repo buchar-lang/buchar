@@ -388,6 +388,11 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_linalg_extent_error",
+   "sig": "void(ptr, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_linalg_hadamard_f64",
    "sig": "void(ptr, ptr, ptr, i64)"
   },
