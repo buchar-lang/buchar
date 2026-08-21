@@ -185,6 +185,60 @@ void buchar_linalg_extent_error(const char* op, const char* role,
   bucle_rt_exit(1);
 }
 
+/* BUCLE/RUNTIME-7 (7-C, DG-RT-D): a numerical kernel failed, and the call site
+ * it was reached through has nowhere to put the result.
+ *
+ * The reporting policy 7-C pins keys on the CALL SITE rather than on the
+ * category: an operator or a plain builtin has no surface channel for a status
+ * - `let c = a * b;` cannot yield one, and DG-5-D, which governs how options
+ * and results are eventually spelled, is still open - so those trap here. A
+ * kernel reached through a builtin declared to return `numerical_status`
+ * returns it as a value instead and never arrives at this function.
+ *
+ * This is also the only place the category vocabulary is spelled outside
+ * bucle_rt_status.h. Lowering hard-codes exactly one value from it - that
+ * success is zero - and passes the raw pair through, so there is no C++ table
+ * of category names that could drift from this one. */
+void buchar_linalg_status_error(const char* op, int32_t category,
+                                int64_t position) {
+  bucle_rt_print_cstr("runtime error: '");
+  bucle_rt_print_cstr(op);
+  bucle_rt_print_cstr("' ");
+  switch (category) {
+    case BUCLE_RT_STATUS_ALLOCATION_FAILED:
+      bucle_rt_print_cstr("ran out of memory building the result");
+      break;
+    case BUCLE_RT_STATUS_INVALID_INPUT:
+      bucle_rt_print_cstr("rejected its input");
+      break;
+    case BUCLE_RT_STATUS_SINGULAR:
+      bucle_rt_print_cstr("found the matrix singular");
+      break;
+    case BUCLE_RT_STATUS_NOT_POSITIVE_DEFINITE:
+      bucle_rt_print_cstr("found the matrix not positive definite");
+      break;
+    case BUCLE_RT_STATUS_BREAKDOWN:
+      bucle_rt_print_cstr("broke down");
+      break;
+    case BUCLE_RT_STATUS_ITERATION_LIMIT:
+      bucle_rt_print_cstr("reached its iteration limit");
+      break;
+    default:
+      /* A category this runtime does not know is still a failure, and losing
+       * it silently is the defect 7-C exists to remove. */
+      bucle_rt_print_cstr("failed with status ");
+      bucle_rt_print_i64((int64_t)category);
+      break;
+  }
+  /* -1 is the spelling for "this category carries no position". */
+  if (position >= 0) {
+    bucle_rt_print_cstr(" at ");
+    bucle_rt_print_i64(position);
+  }
+  bucle_rt_print_cstr("\n");
+  bucle_rt_exit(1);
+}
+
 void buchar_sparse_index_error(int64_t row, int64_t column) {
   bucle_rt_print_cstr("sparsematrix index [");
   bucle_rt_print_i64(row);

@@ -454,12 +454,12 @@
   {
    "owner": "buchar",
    "name": "buchar_linalg_spadd_f64",
-   "sig": "i32(ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, double, i64)"
+   "sig": "void(ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, double, i64)"
   },
   {
    "owner": "buchar",
    "name": "buchar_linalg_spmm_f64",
-   "sig": "i32(ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, i64, i64)"
+   "sig": "void(ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, i64, i64)"
   },
   {
    "owner": "buchar",
@@ -475,6 +475,11 @@
    "owner": "buchar",
    "name": "buchar_linalg_spscale_f64",
    "sig": "void(ptr, ptr, double, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_status_error",
+   "sig": "void(ptr, i32, i64)"
   },
   {
    "owner": "buchar",

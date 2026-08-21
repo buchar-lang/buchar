@@ -93,6 +93,8 @@ def buffer_type(spelled: str) -> str:
 
 
 def c_type(spelled: str) -> str:
+    if spelled == "status":
+        return "bucle_rt_status"
     if spelled.startswith("handle:"):
         return spelled.split(":", 1)[1] + "*"
     if spelled.startswith("buf:"):
@@ -104,12 +106,35 @@ def c_type(spelled: str) -> str:
     return SCALARS[spelled][0]
 
 
+def llvm_signature(fn) -> tuple:
+    """The LLVM return type and parameter list, after the sret rewrite.
+
+    A `status` return is not a type substitution but a shape change: a 16-byte
+    struct is returned in memory on this target, so clang compiles the fragment
+    definition to a void function taking the result slot as a hidden first
+    pointer parameter. The declaration has to be spelled the same way or the
+    module link reconciles two different functions under one name - silently,
+    which is precisely the failure the description exists to prevent.
+
+    The audit performs this identical rewrite, so the harvested signature and
+    the described one agree without either side special-casing the other.
+    """
+    params = [llvm_type(p["type"]) for p in fn["params"]]
+    if fn["returns"] == "status":
+        return "llvm::Type::getVoidTy(C)", ["PtrTy(C)"] + params
+    return llvm_type(fn["returns"]), params
+
+
 def llvm_type(spelled: str) -> str:
     # LLVM pointers are opaque, so every buffer flavour - typed, const or
     # restrict - is the same `ptr` there. That is what keeps this slice from
     # moving a single harvested signature.
     if spelled.startswith(("handle:", "ptr:", "buf:")):
         return "PtrTy(C)"
+    if spelled == "status":
+        raise SystemExit(
+            "`status` is a return shape, not a parameter type; "
+            "route it through llvm_signature")
     if spelled not in SCALARS:
         raise SystemExit(f"unknown type spelling: {spelled}")
     return SCALARS[spelled][1]
@@ -135,8 +160,13 @@ def emit_c_header(doc, source_name: str, out_path: pathlib.Path) -> None:
     g = guard(owner, "abi")
     lines = [BANNER.format(path=out_path.name, source=source_name),
              f"#ifndef {g}", f"#define {g}", "",
-             "#include <stdint.h>", "#include <stdbool.h>", "",
-             "#ifdef __cplusplus", 'extern "C" {', "#endif", ""]
+             "#include <stdint.h>", "#include <stdbool.h>", ""]
+    # The status layout is BUCLE's and shared, so it is included rather than
+    # restated once per owner - the same rule bucle_rt_arc.h follows for the
+    # ARC layouts.
+    if any(fn["returns"] == "status" for fn in doc["functions"]):
+        lines += ['#include "bucle_rt_status.h"', ""]
+    lines += ["#ifdef __cplusplus", 'extern "C" {', "#endif", ""]
     handles = handle_types(doc)
     if handles:
         lines.append("// Opaque payload handles; layout is private to the runtime.")
@@ -174,11 +204,14 @@ def emit_llvm_header(doc, source_name: str, out_path: pathlib.Path) -> None:
              "}", ""]
     for fn in sorted(doc["functions"], key=lambda f: f["legacyName"]):
         legacy = fn["legacyName"]
-        args = ", ".join(llvm_type(p["type"]) for p in fn["params"])
+        ret, param_list = llvm_signature(fn)
+        args = ", ".join(param_list)
+        sret = (" - returns bucle_rt_status through the leading sret pointer"
+                if fn["returns"] == "status" else "")
         lines += [
-            f"// {legacy}",
+            f"// {legacy}{sret}",
             f"inline llvm::FunctionType* ty_{legacy}(llvm::LLVMContext& C) {{",
-            f"  return llvm::FunctionType::get({llvm_type(fn['returns'])},",
+            f"  return llvm::FunctionType::get({ret},",
             f"                                 {{{args}}}, false);",
             "}",
             f"inline llvm::FunctionCallee decl_{legacy}(llvm::Module& M) {{",

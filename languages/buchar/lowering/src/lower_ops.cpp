@@ -4339,31 +4339,111 @@ static ValueId buchar_linalg_csr_field(Context& C, ValueId mat, unsigned idx,
   return C.B.load_ty(fieldTy, C.B.gep_struct(csrTy, mat, idx));
 }
 
+// BUCLE/RUNTIME-7 (7-C, DG-RT-D): the layout of bucle_rt_status.
+//
+// This is the compiler-side authority that header names: it must stay
+// {i32 category, i64 position}, because the slot allocated here is the memory
+// the compiled kernel writes its return value into.
+static ::bucle::bir::Type* buchar_linalg_status_ty(Context& C) {
+  return C.B.typeStruct("BucleRtStatus", {C.B.typeI32(), C.B.typeI64()});
+}
+
+// BUCLE/RUNTIME-7 (7-C, DG-RT-D): trap on a failed kernel status.
+//
+// Deliberately ignorant of the category vocabulary. The only value from
+// bucle_rt_status.h that appears in C++ is zero, meaning success; the raw pair
+// goes to buchar_linalg_status_error, which owns the mapping to text. That is
+// what keeps the two sides from drifting - there is no table here to drift.
+//
+// The reporting policy 7-C pins keys on the call site rather than the category:
+// this helper serves the sparse operators, which have no surface channel for a
+// status, so every non-zero category traps. A future factorization builtin
+// declared to return `numerical_status` converts the pair to that enum instead
+// and does not come through here.
+static void buchar_linalg_trap_on_status(Context& C, const char* op,
+                                         ValueId statusSlot) {
+  if (!C.currentFn || statusSlot == kNoValue) return;
+  auto* i32Ty = C.B.typeI32();
+  auto* i64Ty = C.B.typeI64();
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+
+  auto* statusTy = buchar_linalg_status_ty(C);
+  // The category is passed to the reporter at its declared i32 width and
+  // widened only for the comparison, the builder's integer compare being
+  // 64-bit. Signedness is irrelevant to a test against zero; sext is the
+  // honest choice for a signed field.
+  const ValueId category =
+      C.B.load_ty(i32Ty, C.B.gep_struct(statusTy, statusSlot, 0));
+  const ValueId position =
+      C.B.load_ty(i64Ty, C.B.gep_struct(statusTy, statusSlot, 1));
+  const ValueId bad = C.B.icmp_i64(ICmpPred::NE, C.B.widen_int(category, false),
+                                   C.B.const_i64(0));
+
+  // createBlock moves the insertion point, so branch from the captured
+  // predecessor rather than from whichever block was created last.
+  auto* preBB = C.B.BB;
+  auto& errBB = C.B.createBlock(*C.currentFn, C.freshLabel("linalg.status.err"));
+  auto& okBB  = C.B.createBlock(*C.currentFn, C.freshLabel("linalg.status.ok"));
+  C.B.positionAtEnd(preBB);
+  C.B.cond_br(bad, errBB.name, okBB.name);
+  C.B.positionAtEnd(&errBB);
+  dynarray_rt_call(C, "buchar_linalg_status_error", C.B.typeVoid(),
+                   {ptrTy, i32Ty, i64Ty},
+                   {C.B.const_cstr(op), category, position});
+  C.B.br(okBB.name);  // the reporter exits(1); keep the CFG well-formed
+  C.B.positionAtEnd(&okBB);
+}
+
 // Call a sparse kernel that allocates its own CSR result, then adopt the three
 // buffers it returns into an ARC sparsematrix. `extraArgs` follows the four
 // out-parameter slots the kernels share; `rows`/`cols` describe the result.
 //
-// The kernels signal allocation failure by returning 0 with the out parameters
-// left null. Adopting nulls yields an empty matrix rather than a crash, which is
-// the same degradation an out-of-memory dynarray already takes.
+// The kernels report failure through a bucle_rt_status, which is 16 bytes and
+// therefore returned in memory on this target: the slot is the call's hidden
+// leading pointer argument, and the LLVM declaration is a void function whose
+// first parameter is that slot. gen_runtime_abi.py and the ABI audit perform
+// the same rewrite from the `status` spelling, so all three agree.
+//
+// Before 7-C the bare `int` these kernels returned was discarded here, and the
+// null out parameters an allocation failure leaves behind were adopted into an
+// ARC matrix - so running out of memory produced a silently empty result. It
+// now traps.
 static ValueId buchar_linalg_sparse_kernel(
-    Context& C, const std::string& kernel,
+    Context& C, const std::string& kernel, const char* op,
     const std::vector<::bucle::bir::Type*>& extraTys,
     const std::vector<ValueId>& extraArgs,
     ValueId rows, ValueId cols) {
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
   auto* i64Ty = C.B.typeI64();
 
-  const ValueId outRp  = C.B.alloca_ty(ptrTy);
-  const ValueId outCi  = C.B.alloca_ty(ptrTy);
-  const ValueId outVal = C.B.alloca_ty(ptrTy);
-  const ValueId outNnz = C.B.alloca_ty(i64Ty);
+  // Hoisted to the entry block, which is what every other slot-allocating site
+  // in this file already does. These five were the exception, and a plain
+  // alloca in an expression's own block is inside the loop when the expression
+  // is: `for i in range(n): let s = p + q;` grew the stack by a frame's worth of
+  // slots per iteration and exhausted it, measured to die between 1e3 and 5e4
+  // iterations, at -O 0 and -O 2 alike - the optimizer does not hoist a
+  // non-entry alloca. That predates 7-C, which found it by adding a fifth slot
+  // to the four already there; the slots are written by the call and read
+  // immediately after, so sharing one set across iterations is what they always
+  // wanted.
+  auto slot = [&](::bucle::bir::Type* ty) {
+    return C.currentFn
+        ? C.B.alloca_ty_hoisted(ty, &C.currentFn->blocks.front(),
+                                C.allocaInsertIdx)
+        : C.B.alloca_ty(ty);
+  };
+  const ValueId status = slot(buchar_linalg_status_ty(C));
+  const ValueId outRp  = slot(ptrTy);
+  const ValueId outCi  = slot(ptrTy);
+  const ValueId outVal = slot(ptrTy);
+  const ValueId outNnz = slot(i64Ty);
 
-  std::vector<::bucle::bir::Type*> tys{ptrTy, ptrTy, ptrTy, ptrTy};
-  std::vector<ValueId> args{outRp, outCi, outVal, outNnz};
+  std::vector<::bucle::bir::Type*> tys{ptrTy, ptrTy, ptrTy, ptrTy, ptrTy};
+  std::vector<ValueId> args{status, outRp, outCi, outVal, outNnz};
   tys.insert(tys.end(), extraTys.begin(), extraTys.end());
   args.insert(args.end(), extraArgs.begin(), extraArgs.end());
-  dynarray_rt_call(C, kernel, C.B.typeI32(), tys, args);
+  dynarray_rt_call(C, kernel, C.B.typeVoid(), tys, args);
+  buchar_linalg_trap_on_status(C, op, status);
 
   return dynarray_rt_call(
       C, "buchar_sparsematrix_adopt", ptrTy,
@@ -4516,7 +4596,7 @@ static bool buchar_lower_linalg_binary(Context& C,
                                    cols,
                                    buchar_linalg_csr_field(C, rv, 4, i64Ty));
       C.val[&node] = buchar_linalg_sparse_kernel(
-          C, "buchar_linalg_spadd_f64",
+          C, "buchar_linalg_spadd_f64", oper.c_str(),
           {ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, f64Ty, i64Ty},
           {buchar_linalg_csr_field(C, lv, 0, ptrTy),
            buchar_linalg_csr_field(C, lv, 1, ptrTy),
@@ -4603,7 +4683,7 @@ static bool buchar_lower_linalg_binary(Context& C,
                                  buchar_linalg_csr_field(C, lv, 4, i64Ty),
                                  buchar_linalg_csr_field(C, rv, 3, i64Ty));
     C.val[&node] = buchar_linalg_sparse_kernel(
-        C, "buchar_linalg_spmm_f64",
+        C, "buchar_linalg_spmm_f64", "*",
         {ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
         {buchar_linalg_csr_field(C, lv, 0, ptrTy),
          buchar_linalg_csr_field(C, lv, 1, ptrTy),

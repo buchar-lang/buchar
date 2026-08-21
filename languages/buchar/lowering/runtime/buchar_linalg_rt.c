@@ -290,29 +290,33 @@ void buchar_linalg_spmv_i64(int64_t* restrict y,
 /* C = A + s*B, all CSR, A and B both m-by-n. Row-parallel merge of two ascending
  * column runs; s is -1.0 for subtraction. Allocates the result buffers and
  * returns them through the out parameters — the caller wraps them in the ARC
- * object, whose destructor frees exactly these three. Returns 0 on allocation
- * failure, with every out parameter left null.
+ * object, whose destructor frees exactly these three. On allocation failure
+ * every out parameter is left null and the status carries
+ * BUCLE_RT_STATUS_ALLOCATION_FAILED.
  *
  * An entry that cancels exactly is dropped, which keeps the invariant the
  * 5-8a finalisation established: a stored zero never exists, so nnz always
  * means what it says. */
-int buchar_linalg_spadd_f64(int64_t** restrict outRowptr,
-                            int64_t** restrict outColidx,
-                            double** restrict outVals,
-                            int64_t* restrict outNnz,
-                            const int64_t* restrict arp,
-                            const int64_t* restrict aci,
-                            const double* restrict av,
-                            const int64_t* restrict brp,
-                            const int64_t* restrict bci,
-                            const double* restrict bv, double s, int64_t m) {
+bucle_rt_status buchar_linalg_spadd_f64(int64_t** restrict outRowptr,
+                                        int64_t** restrict outColidx,
+                                        double** restrict outVals,
+                                        int64_t* restrict outNnz,
+                                        const int64_t* restrict arp,
+                                        const int64_t* restrict aci,
+                                        const double* restrict av,
+                                        const int64_t* restrict brp,
+                                        const int64_t* restrict bci,
+                                        const double* restrict bv, double s, int64_t m) {
   *outRowptr = NULL; *outColidx = NULL; *outVals = NULL; *outNnz = 0;
 
   const bu_i64 upper = arp[m] + brp[m];   /* worst case: no column coincides */
   bu_i64* rp = (bu_i64*)bucle_rt_alloc((size_t)(m + 1) * sizeof(bu_i64));
   bu_i64* ci = (bu_i64*)bucle_rt_alloc((size_t)(upper > 0 ? upper : 1) * sizeof(bu_i64));
   double* vv = (double*)bucle_rt_alloc((size_t)(upper > 0 ? upper : 1) * sizeof(double));
-  if (!rp || !ci || !vv) { bucle_rt_free(rp); bucle_rt_free(ci); bucle_rt_free(vv); return 0; }
+  if (!rp || !ci || !vv) {
+    bucle_rt_free(rp); bucle_rt_free(ci); bucle_rt_free(vv);
+    return bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, m);
+  }
 
   bu_i64 w = 0;
   for (bu_i64 i = 0; i < m; ++i) {
@@ -336,7 +340,7 @@ int buchar_linalg_spadd_f64(int64_t** restrict outRowptr,
   rp[m] = w;
 
   *outRowptr = rp; *outColidx = ci; *outVals = vv; *outNnz = w;
-  return 1;
+  return bucle_rt_status_ok();
 }
 
 /* C = A * B, all CSR; A is m-by-k, B is k-by-n. Gustavson's algorithm: one pass
@@ -350,22 +354,28 @@ int buchar_linalg_spadd_f64(int64_t** restrict outRowptr,
  * pointers the caller will own, and the counting pass is cheap next to the
  * multiply itself.
  *
- * Returns 0 on allocation failure, with every out parameter left null. */
-int buchar_linalg_spmm_f64(int64_t** restrict outRowptr,
-                           int64_t** restrict outColidx,
-                           double** restrict outVals, int64_t* restrict outNnz,
-                           const int64_t* restrict arp,
-                           const int64_t* restrict aci,
-                           const double* restrict av,
-                           const int64_t* restrict brp,
-                           const int64_t* restrict bci,
-                           const double* restrict bv, int64_t m, int64_t n) {
+ * On allocation failure every out parameter is left null and the status
+ * carries BUCLE_RT_STATUS_ALLOCATION_FAILED, whose position is the row the
+ * failing pass had reached - the counting pass reports the row count itself,
+ * since it had already sized the whole result. */
+bucle_rt_status buchar_linalg_spmm_f64(int64_t** restrict outRowptr,
+                                       int64_t** restrict outColidx,
+                                       double** restrict outVals, int64_t* restrict outNnz,
+                                       const int64_t* restrict arp,
+                                       const int64_t* restrict aci,
+                                       const double* restrict av,
+                                       const int64_t* restrict brp,
+                                       const int64_t* restrict bci,
+                                       const double* restrict bv, int64_t m, int64_t n) {
   *outRowptr = NULL; *outColidx = NULL; *outVals = NULL; *outNnz = 0;
 
   bu_i64* rp = (bu_i64*)bucle_rt_alloc((size_t)(m + 1) * sizeof(bu_i64));
   bu_i64* mark = (bu_i64*)bucle_rt_alloc((size_t)(n > 0 ? n : 1) * sizeof(bu_i64));
   double* acc = (double*)bucle_rt_alloc((size_t)(n > 0 ? n : 1) * sizeof(double));
-  if (!rp || !mark || !acc) { bucle_rt_free(rp); bucle_rt_free(mark); bucle_rt_free(acc); return 0; }
+  if (!rp || !mark || !acc) {
+    bucle_rt_free(rp); bucle_rt_free(mark); bucle_rt_free(acc);
+    return bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, 0);
+  }
   for (bu_i64 j = 0; j < n; ++j) mark[j] = -1;
 
   /* Pass 1 — count. */
@@ -384,7 +394,11 @@ int buchar_linalg_spmm_f64(int64_t** restrict outRowptr,
 
   bu_i64* ci = (bu_i64*)bucle_rt_alloc((size_t)(total > 0 ? total : 1) * sizeof(bu_i64));
   double* vv = (double*)bucle_rt_alloc((size_t)(total > 0 ? total : 1) * sizeof(double));
-  if (!ci || !vv) { bucle_rt_free(rp); bucle_rt_free(mark); bucle_rt_free(acc); bucle_rt_free(ci); bucle_rt_free(vv); return 0; }
+  if (!ci || !vv) {
+    bucle_rt_free(rp); bucle_rt_free(mark); bucle_rt_free(acc);
+    bucle_rt_free(ci); bucle_rt_free(vv);
+    return bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, m);
+  }
   for (bu_i64 j = 0; j < n; ++j) mark[j] = -1;
 
   /* Pass 2 — accumulate, then emit each touched column in ascending order.
@@ -418,7 +432,7 @@ int buchar_linalg_spmm_f64(int64_t** restrict outRowptr,
   bucle_rt_free(mark);
   bucle_rt_free(acc);
   *outRowptr = rp; *outColidx = ci; *outVals = vv; *outNnz = total;
-  return 1;
+  return bucle_rt_status_ok();
 }
 
 /* Scale every stored value; the pattern is unchanged, so the caller reuses the

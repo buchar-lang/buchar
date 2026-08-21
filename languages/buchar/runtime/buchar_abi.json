@@ -1333,7 +1333,7 @@
       "legacyName": "buchar_linalg_spadd_f64",
       "domain": "linalg",
       "visibility": "internal",
-      "returns": "i32",
+      "returns": "status",
       "params": [
         {
           "name": "outRowptr",
@@ -1386,14 +1386,14 @@
       ],
       "state": "none",
       "provenance": "ir",
-      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes. Buffers must not overlap."
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes. Buffers must not overlap. Returns a bucle_rt_status (DG-RT-D): the bare `int` it returned before could not distinguish an allocation failure from a numerical one, and lowering discarded it entirely, so an out-of-memory result was adopted as an empty matrix with no diagnostic. Reached only through an operator, which has no surface channel for a status, so lowering traps on any non-zero category."
     },
     {
       "name": "linalg_spmm_f64",
       "legacyName": "buchar_linalg_spmm_f64",
       "domain": "linalg",
       "visibility": "internal",
-      "returns": "i32",
+      "returns": "status",
       "params": [
         {
           "name": "outRowptr",
@@ -1446,7 +1446,7 @@
       ],
       "state": "none",
       "provenance": "ir",
-      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes. Buffers must not overlap."
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes. Buffers must not overlap. Returns a bucle_rt_status (DG-RT-D): the bare `int` it returned before could not distinguish an allocation failure from a numerical one, and lowering discarded it entirely, so an out-of-memory result was adopted as an empty matrix with no diagnostic. Reached only through an operator, which has no surface channel for a status, so lowering traps on any non-zero category."
     },
     {
       "name": "linalg_spmv_f64",
@@ -1631,6 +1631,30 @@
       "state": "crt",
       "provenance": "ir",
       "doc": "Report a linear-algebra operand or destination whose runtime extent does not match the length the call derived from another operand, and terminate. The kernels take one length and raw buffers, so this cannot be detected below the lowering boundary: scale_into is given the source length and spmv is never given the matrix's column count at all. Semantics rejects a mismatch it can see, but an extent is runtime state (DG-5-P), so this is the conformance trap buchar_linalg_extents_conflict has always deferred to. DG-RT-H puts the comparison in lowering, which is the side that knows which operand is the destination; `op` and `role` are its literals."
+    },
+    {
+      "name": "linalg_status_error",
+      "legacyName": "buchar_linalg_status_error",
+      "domain": "linalg",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "op",
+          "type": "cstr"
+        },
+        {
+          "name": "category",
+          "type": "i32"
+        },
+        {
+          "name": "position",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Report a failed numerical kernel and terminate. Owns the mapping from a bucle_rt_status category to text, which is why lowering hard-codes only that success is zero and passes the raw pair through: no C++ table restates this vocabulary, so none can drift from it. Per the 7-C reporting policy the channel is a property of the call site rather than of the category - a kernel reached through an operator or a plain builtin has nowhere to put a status and therefore traps here, while one reached through a builtin declared to return numerical_status returns it instead."
     },
     {
       "name": "list_addr",
