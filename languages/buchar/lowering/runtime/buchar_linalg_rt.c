@@ -43,10 +43,21 @@
  *
  * The two exceptions are the sparse-times-sparse product and the sparse sum,
  * whose result nonzero count is not known before the computation runs. Those
- * allocate their own CSR buffers with malloc and hand them back through out
- * parameters; the caller wraps them in an ARC object and frees them through the
- * ordinary sparse destructor, which already calls free on exactly these three
- * buffers.
+ * allocate their own CSR buffers and hand them back through out parameters; the
+ * caller wraps them in an ARC object and frees them through the ordinary sparse
+ * destructor, which already calls free on exactly these three buffers.
+ *
+ * BUCLE/RUNTIME-7 (7-E) states that as a contract rather than leaving it as
+ * precedent. Both kernels allocate through a bucle_rt_workspace, which owns the
+ * bookkeeping and not the allocation policy: a request is sticky-failing so one
+ * test replaces one null check per block, scratch and result are distinguished
+ * at request time, and every exit runs through exactly one terminator - abort,
+ * which frees the whole table so a failed kernel leaves its out parameters null
+ * and nothing half-built, or commit, which drops the scratch and releases the
+ * results as plain allocations the ARC destructor can free. The four
+ * hand-written free lists that used to encode this are gone, and the byte-count
+ * overflow the sizes were computed with is now the door's to check. See
+ * bucle_rt_workspace.h.
  *
  * Dense storage is row-major throughout: A[i*n + j] for an m-by-n matrix.
  * CSR follows the 5-8a payload: row r occupies [rowptr[r], rowptr[r+1]), column
@@ -54,6 +65,7 @@
  */
 
 #include "bucle_rt_platform.h"
+#include "bucle_rt_workspace.h"
 #include "buchar_rt_abi.h"
 
 /* Exactly the generated header's index type, so a prototype and a definition
@@ -351,11 +363,17 @@ void buchar_linalg_spmv_i64(int64_t* restrict y,
 }
 
 /* C = A + s*B, all CSR, A and B both m-by-n. Row-parallel merge of two ascending
- * column runs; s is -1.0 for subtraction. Allocates the result buffers and
- * returns them through the out parameters — the caller wraps them in the ARC
- * object, whose destructor frees exactly these three. On allocation failure
- * every out parameter is left null and the status carries
- * BUCLE_RT_STATUS_ALLOCATION_FAILED.
+ * column runs; s is -1.0 for subtraction. Allocates the result buffers through
+ * a workspace and returns them through the out parameters — the caller wraps
+ * them in the ARC object, whose destructor frees exactly these three. On
+ * allocation failure the abort gives every block back, every out parameter is
+ * left null, and the status carries BUCLE_RT_STATUS_ALLOCATION_FAILED.
+ *
+ * `upper` is a sum of two indices and each buffer's byte count is a product, so
+ * both are now checked: the workspace rejects a negative extent, which is how an
+ * overflowed sum arrives, and a byte count that would wrap size_t. It also
+ * carries the `upper > 0 ? upper : 1` this used to spell at each call, so an
+ * empty result still yields three distinct freeable buffers.
  *
  * An entry that cancels exactly is dropped, which keeps the invariant the
  * 5-8a finalisation established: a stored zero never exists, so nnz always
@@ -372,14 +390,14 @@ bucle_rt_status buchar_linalg_spadd_f64(int64_t** restrict outRowptr,
                                         const double* restrict bv, double s, int64_t m) {
   *outRowptr = NULL; *outColidx = NULL; *outVals = NULL; *outNnz = 0;
 
+  bucle_rt_workspace ws = bucle_rt_ws_open();
   const bu_i64 upper = arp[m] + brp[m];   /* worst case: no column coincides */
-  bu_i64* rp = (bu_i64*)bucle_rt_alloc((size_t)(m + 1) * sizeof(bu_i64));
-  bu_i64* ci = (bu_i64*)bucle_rt_alloc((size_t)(upper > 0 ? upper : 1) * sizeof(bu_i64));
-  double* vv = (double*)bucle_rt_alloc((size_t)(upper > 0 ? upper : 1) * sizeof(double));
-  if (!rp || !ci || !vv) {
-    bucle_rt_free(rp); bucle_rt_free(ci); bucle_rt_free(vv);
-    return bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, m);
-  }
+  bu_i64* rp = (bu_i64*)bucle_rt_ws_result(&ws, m + 1, sizeof(bu_i64));
+  bu_i64* ci = (bu_i64*)bucle_rt_ws_result(&ws, upper, sizeof(bu_i64));
+  double* vv = (double*)bucle_rt_ws_result(&ws, upper, sizeof(double));
+  if (bucle_rt_ws_failed(&ws))
+    return bucle_rt_ws_abort(
+        &ws, bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, m));
 
   bu_i64 w = 0;
   for (bu_i64 i = 0; i < m; ++i) {
@@ -402,6 +420,7 @@ bucle_rt_status buchar_linalg_spadd_f64(int64_t** restrict outRowptr,
   }
   rp[m] = w;
 
+  bucle_rt_ws_commit(&ws);
   *outRowptr = rp; *outColidx = ci; *outVals = vv; *outNnz = w;
   return bucle_rt_status_ok();
 }
@@ -420,7 +439,16 @@ bucle_rt_status buchar_linalg_spadd_f64(int64_t** restrict outRowptr,
  * On allocation failure every out parameter is left null and the status
  * carries BUCLE_RT_STATUS_ALLOCATION_FAILED, whose position is the row the
  * failing pass had reached - the counting pass reports the row count itself,
- * since it had already sized the whole result. */
+ * since it had already sized the whole result.
+ *
+ * This is the kernel the workspace was designed against, because it is the one
+ * that already had the shape a factorization has: it mixes scratch (mark, acc)
+ * with result buffers (rowptr, colidx, vals), and it requests two of the results
+ * *after* the counting pass has already filled a third. The second failure path
+ * therefore had to free a five-pointer set naming both kinds, written out by
+ * hand and correct only as long as nobody added a sixth. Abort now frees exactly
+ * that set because it is the table, and commit frees exactly the scratch because
+ * that is what the flags say. */
 bucle_rt_status buchar_linalg_spmm_f64(int64_t** restrict outRowptr,
                                        int64_t** restrict outColidx,
                                        double** restrict outVals, int64_t* restrict outNnz,
@@ -432,13 +460,13 @@ bucle_rt_status buchar_linalg_spmm_f64(int64_t** restrict outRowptr,
                                        const double* restrict bv, int64_t m, int64_t n) {
   *outRowptr = NULL; *outColidx = NULL; *outVals = NULL; *outNnz = 0;
 
-  bu_i64* rp = (bu_i64*)bucle_rt_alloc((size_t)(m + 1) * sizeof(bu_i64));
-  bu_i64* mark = (bu_i64*)bucle_rt_alloc((size_t)(n > 0 ? n : 1) * sizeof(bu_i64));
-  double* acc = (double*)bucle_rt_alloc((size_t)(n > 0 ? n : 1) * sizeof(double));
-  if (!rp || !mark || !acc) {
-    bucle_rt_free(rp); bucle_rt_free(mark); bucle_rt_free(acc);
-    return bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, 0);
-  }
+  bucle_rt_workspace ws = bucle_rt_ws_open();
+  bu_i64* rp   = (bu_i64*)bucle_rt_ws_result(&ws, m + 1, sizeof(bu_i64));
+  bu_i64* mark = (bu_i64*)bucle_rt_ws_scratch(&ws, n, sizeof(bu_i64));
+  double* acc  = (double*)bucle_rt_ws_scratch(&ws, n, sizeof(double));
+  if (bucle_rt_ws_failed(&ws))
+    return bucle_rt_ws_abort(
+        &ws, bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, 0));
   for (bu_i64 j = 0; j < n; ++j) mark[j] = -1;
 
   /* Pass 1 — count. */
@@ -455,13 +483,11 @@ bucle_rt_status buchar_linalg_spmm_f64(int64_t** restrict outRowptr,
   }
   rp[m] = total;
 
-  bu_i64* ci = (bu_i64*)bucle_rt_alloc((size_t)(total > 0 ? total : 1) * sizeof(bu_i64));
-  double* vv = (double*)bucle_rt_alloc((size_t)(total > 0 ? total : 1) * sizeof(double));
-  if (!ci || !vv) {
-    bucle_rt_free(rp); bucle_rt_free(mark); bucle_rt_free(acc);
-    bucle_rt_free(ci); bucle_rt_free(vv);
-    return bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, m);
-  }
+  bu_i64* ci = (bu_i64*)bucle_rt_ws_result(&ws, total, sizeof(bu_i64));
+  double* vv = (double*)bucle_rt_ws_result(&ws, total, sizeof(double));
+  if (bucle_rt_ws_failed(&ws))
+    return bucle_rt_ws_abort(
+        &ws, bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, m));
   for (bu_i64 j = 0; j < n; ++j) mark[j] = -1;
 
   /* Pass 2 — accumulate, then emit each touched column in ascending order.
@@ -492,8 +518,7 @@ bucle_rt_status buchar_linalg_spmm_f64(int64_t** restrict outRowptr,
     for (bu_i64 x = rowStart; x < w; ++x) vv[x] = acc[ci[x]];
   }
 
-  bucle_rt_free(mark);
-  bucle_rt_free(acc);
+  bucle_rt_ws_commit(&ws);   /* frees mark and acc; releases rp, ci, vv */
   *outRowptr = rp; *outColidx = ci; *outVals = vv; *outNnz = total;
   return bucle_rt_status_ok();
 }

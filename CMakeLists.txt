@@ -486,6 +486,7 @@ function(bucle_add_runtime_fragment NAME)
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_arc.h"
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_string.h"
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_status.h"
+            "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_workspace.h"
             "${_RUNTIME_ABI_STAMP}"
     COMMENT "Compiling runtime fragment ${NAME} -> bitcode"
     VERBATIM

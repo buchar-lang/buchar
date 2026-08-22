@@ -26,13 +26,14 @@ Codes in use:
 `GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`, `HARN-3`, `OPT-1`, `RUNTIME-0`,
 `RUNTIME-1`, `RUNTIME-2`, `RUNTIME-3A`, `RUNTIME-3B`, `RUNTIME-4`,
 `RUNTIME-5`, `RUNTIME-6`, `RUNTIME-7A`, `RUNTIME-7B`, `RUNTIME-7C`,
-`RUNTIME-7D`, `SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`,
-`SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DOCS`, `GEN`, `HEAPTRC-A`,
-`HEAPTRC-B`, `INFRA`, `PASCALLI`, `SYNERR-T`
+`RUNTIME-7D`, `RUNTIME-7E`, `SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`,
+`SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DOCS`, `GEN`,
+`HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `PASCALLI`, `SYNERR-T`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `RUNTIME-7D` | 2026-08-22 | `1eb7dad1` | enforce the non-finite numerical contract - Fixed a compound solver failure where reuse… |
+| `RUNTIME-7E` | 2026-08-22 | pending | the workspace ownership convention |
+| `RUNTIME-7D` | 2026-08-22 | `b335ba25` | enforce the non-finite numerical contract - Fixed a compound solver failure where reuse… |
 | `RUNTIME-7C` | 2026-08-21 | `fac16e17` | kernel status channel and reporting policy - Added `bucle_rt_status { category, positio… |
 | `RUNTIME-7B` | 2026-08-21 | `e07e8a56` | enforce the linear-algebra extent contract - Added runtime extent checks at the BUCHAR… |
 | `RUNTIME-7A` | 2026-08-21 | `774dddb1` | typed and alias-classified kernel pointers - Extended the runtime ABI schema with typed… |

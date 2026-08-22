@@ -1,0 +1,50 @@
+# BUCLE/RUNTIME-7 (7-E): the sparse sum allocates its three CSR result buffers
+# through a bucle_rt_workspace and releases them at commit. Every stored value
+# below is produced by the kernel and read back through the ARC object the
+# caller adopted them into, so a wrong pointer leaving commit is a wrong number
+# or a crash here rather than a silent leak.
+#
+# The four shapes a merge has to get right are all present in one pair: an exact
+# cancellation, which the kernel drops so that a stored zero never exists; a
+# column only one operand carries, inside a row they share; a row only one
+# operand touches at all; and a plain coincidence.
+var ka: sparsearray[float, 4, 4];
+ka.add(0, 0, 2.);
+ka.add(0, 2, 3.);
+ka.add(2, 1, 5.);
+ka.add(3, 3, 7.);
+let a: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](ka);
+
+var kb: sparsearray[float, 4, 4];
+kb.add(0, 0, -2.);
+kb.add(0, 1, 4.);
+kb.add(1, 3, 6.);
+kb.add(3, 3, 1.);
+let b: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](kb);
+
+let sum: sparsematrix[float, 4, 4] = a + b;
+print(sum.nnz);        # 5 - the (0,0) pair cancelled and is not stored
+print(sum[0, 0]);      # 0  (absent, read as zero)
+print(sum[0, 1]);      # 4
+print(sum[0, 2]);      # 3
+print(sum[1, 3]);      # 6
+print(sum[2, 1]);      # 5
+print(sum[3, 3]);      # 8
+
+# Subtraction is the same kernel with s = -1, so it exercises the same buffers
+# with nothing cancelling: every column of both operands survives.
+let diff: sparsematrix[float, 4, 4] = a - b;
+print(diff.nnz);       # 6
+print(diff[0, 0]);     # 4
+print(diff[0, 1]);     # -4
+print(diff[0, 2]);     # 3
+print(diff[1, 3]);     # -6
+print(diff[3, 3]);     # 6
+
+# Row-major CSR order with ascending columns inside a row, read off the buffers
+# commit released rather than off the assembly buffer.
+for value at row, col in sum:
+    print(row);
+    print(col);
+    print(value);
+::
