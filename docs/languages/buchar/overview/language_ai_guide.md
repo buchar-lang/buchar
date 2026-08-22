@@ -1022,7 +1022,18 @@ print(w[0]);                                # 14
 
 var work: vector[float, 3];
 scale_into(2., v, ref work);                 # work is [2, 4, 6]
+divide_into(v, 2., ref work);                # work is [0.5, 1, 1.5]
 hadamard_into(v, w, ref work);               # writes elementwise product
+```
+
+`divide_into` divides; it is not `scale_into` with a reciprocal. `x * (1/s)` and
+`x / s` differ in the last bits, so reach for the one that says what you mean:
+
+```buchar
+var q: vector[int, 3] = [7, 8, 9];
+var r: vector[int, 3];
+divide_into(q, 2, ref r);                    # 3 4 4 — truncating, like 7 / 2
+print(r[0]);                                 # 3
 ```
 
 Setting and copying are separate functions, and they differ in what the first
@@ -1051,12 +1062,37 @@ fill_into(source, ref target);   # error: 'fill_into' broadcasts one scalar valu
 copy_into(2.5, ref target);      # error: 'copy_into' copies a vector
 ```
 
+A rank-1 `view` goes wherever a `vector` goes, read or written, and nothing is
+copied — a row or a column of a matrix is worked on where it lies:
+
+```buchar
+var m: matrix[float, 3, 4] = [1., 2., 3., 4., 5., 6., 7., 8., 9., 10., 11., 12.];
+var u: vector[float, 4] = [1., 1., 1., 1.];
+var c: vector[float, 3] = [1., 1., 1.];
+
+var row: view[float, 4] = view[float, 1, ..](m);    # 5 6 7 8
+var col: view[float, 3] = view[float, .., 2](m);    # 3 7 11
+
+print(dot(u, row));                  # 26
+print(dot(c, col));                  # 21
+axpy(2., row, ref u);                # u = [11, 13, 15, 17]
+print(u[3]);                         # 17
+fill_into(0., ref col);              # writes through to m
+print(m[1, 2]);                      # 0
+```
+
 - Every one of them takes dense vectors or matrices; a sparse argument is
   rejected by name.
+- A rank-1 `view` is a vector argument everywhere, including the `ref`
+  destination; a rank-2 one is not, and the operators (`*`, `+`, `-`, `><`)
+  take collections rather than views.
 - `norm(v)` is `float`, or the element's own dimension for a dimensioned vector.
 - `dot`, `outer` and `hadamard` need two vectors, `transpose` a matrix.
-- `scale_into`, `hadamard_into`, `spmv_into`, `copy_into` and `axpy` reuse the
-  destination named by their explicit `ref` argument.
+- `scale_into`, `divide_into`, `hadamard_into`, `spmv_into`, `copy_into` and
+  `axpy` reuse the destination named by their explicit `ref` argument.
+- `scale_into(s, v, ref d)` takes the scalar first and `divide_into(v, s, ref d)`
+  the vector, each in the order the operation reads: `d = s * v` and `d = v / s`.
+  `divide_into` follows `/` exactly — truncating for `int`, IEEE for `float`.
 - `fill_into(value, ref d)` takes one number; `copy_into(source, ref d)` takes a
   vector. Each rejects the other's first argument.
 - `fill_into` is the one that needs no source, so its length is the

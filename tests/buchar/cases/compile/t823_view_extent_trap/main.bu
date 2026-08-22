@@ -1,0 +1,22 @@
+# BUCLE/RUNTIME-7 (7-F): 7-B's extent trap reads a view's length from the
+# descriptor, not from its declared extents.
+#
+# A view's extents are decorative (DG-5-V): compatibility is rank-only, and a
+# cropped view's real shape is runtime state. So the length lowering compares
+# has to be shape[0] out of the descriptor, exactly as a vector's comes from the
+# payload rather than from the type. A rank marker on both parameters is what
+# defeats the static check and leaves only the runtime one - the same shape as
+# t803, with a borrowed second operand instead of an owned one.
+def inner(a: vector[float, 1], b: view[float, 1]) -> float:
+    return dot(a, b);
+::
+
+var m: matrix[float, 3, 4] = [1., 2., 3., 4.,
+                              5., 6., 7., 8.,
+                              9., 10., 11., 12.];
+var a: vector[float, 4] = [1., 1., 1., 1.];
+
+# Rank reduction to a column gives three elements, against the four `a` carries.
+# Neither length is visible to semantics through the two rank markers.
+var col: view[float, 3] = view[float, .., 0](m);
+print(inner(a, col));

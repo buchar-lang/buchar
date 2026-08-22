@@ -4303,7 +4303,7 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
     using BK = ::bucle::sem::BuiltinKind;
     if (bk != BK::Dot && bk != BK::Outer && bk != BK::Norm
         && bk != BK::Transpose && bk != BK::Axpy && bk != BK::Hadamard
-        && bk != BK::ScaleInto && bk != BK::HadamardInto
+        && bk != BK::ScaleInto && bk != BK::DivideInto && bk != BK::HadamardInto
         && bk != BK::SpmvInto && bk != BK::FillInto
         && bk != BK::CopyInto) return;
 
@@ -4334,6 +4334,7 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         bk == BK::Norm ? "norm" : bk == BK::Transpose ? "transpose" :
         bk == BK::Axpy ? "axpy" : bk == BK::Hadamard ? "hadamard" :
         bk == BK::ScaleInto ? "scale_into" :
+        bk == BK::DivideInto ? "divide_into" :
         bk == BK::HadamardInto ? "hadamard_into" :
         bk == BK::FillInto ? "fill_into" :
         bk == BK::CopyInto ? "copy_into" : "spmv_into";
@@ -4347,8 +4348,17 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         return;
     }
 
+    // BUCLE/RUNTIME-7 (7-F): a rank-1 `view` is a vector operand everywhere a
+    // `vector` is. It carries the same element type in params[0] and the same
+    // decorative extents in arrayDims, so buchar_linalg_elem and
+    // buchar_linalg_extent read it unchanged; what differs is only that its
+    // storage is borrowed and strided, which is the kernels' business and not
+    // this hook's. Rank 2 is deliberately not admitted: the matrix kernels
+    // assume a contiguous row-major buffer, and a leading-dimension contract
+    // for them is not part of this slice.
     auto isVector = [](const ::bucle::sem::Type* t) {
-        return t && t->kind == ::bucle::sem::TypeKind::DynArray
+        return t && (t->kind == ::bucle::sem::TypeKind::DynArray
+                     || t->kind == ::bucle::sem::TypeKind::View)
             && t->dynArrayRank == 1;
     };
     auto setVoid = [&]() {
@@ -4407,6 +4417,43 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
             buchar_linalg_dim(scalar), buchar_linalg_dim(buchar_linalg_elem(input)));
         if (!dimEq(resultDim, buchar_linalg_dim(buchar_linalg_elem(output)))) {
             fail("'scale_into' destination element dimension must match the product");
+            return;
+        }
+        setVoid();
+        return;
+    }
+
+    // BUCLE/RUNTIME-7 (7-F): dividing, as itself rather than as a reciprocal
+    // multiply. The shape is scale_into's exactly - a scalar, a vector, and a
+    // `ref` vector destination - and the one thing that differs is the
+    // dimension rule: scaling MULTIPLIES the two dimensions and dividing
+    // DIVIDES them, so a `vector[quantity[m]]` over a `quantity[s]` lands in
+    // `vector[quantity[m/s]]`. Spelling that as scale_into(1/s, ...) would have
+    // been dimensionally right and numerically wrong; here it is both.
+    if (bk == BK::DivideInto) {
+        const auto* input = argType(0);
+        const auto* scalar = argType(1);
+        const auto* output = refTargetType(2);
+        // The argument order is the family's - the vector first here, because
+        // the divisor is the second operand of the division it names, and
+        // `divide_into(v, 2., ref d)` reads as `d = v / 2` where the reverse
+        // would read as `d = 2 / v`.
+        if (!isVector(input) || !buchar_is_linalg_scalar(scalar)
+            || !isVector(output)) {
+            fail("'divide_into' takes a vector, a scalar divisor, and 'ref' "
+                 "vector destination");
+            return;
+        }
+        if (buchar_linalg_extents_conflict(buchar_linalg_extent(input, 0),
+                                           buchar_linalg_extent(output, 0))) {
+            fail("'divide_into' input and destination lengths must match");
+            return;
+        }
+        const DimVector resultDim = dimDiv(
+            buchar_linalg_dim(buchar_linalg_elem(input)),
+            buchar_linalg_dim(scalar));
+        if (!dimEq(resultDim, buchar_linalg_dim(buchar_linalg_elem(output)))) {
+            fail("'divide_into' destination element dimension must match the quotient");
             return;
         }
         setVoid();
@@ -4526,11 +4573,11 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         return;
     }
 
-    // Everything else takes rank-1 vectors.
+    // Everything else takes rank-1 vectors — or, since 7-F, rank-1 views.
     const std::size_t firstVec = (bk == BK::Axpy) ? 1u : 0u;
     for (std::size_t i = firstVec; i < args.size(); ++i) {
         const auto* t = (bk == BK::Axpy && i == 2) ? refTargetType(i) : argType(i);
-        if (!t || t->kind != ::bucle::sem::TypeKind::DynArray || t->dynArrayRank != 1) {
+        if (!isVector(t)) {
             fail(std::string("'") + name + "' takes vector argument(s)"
                  + (bk == BK::Axpy ? "; its destination must use 'ref'" : ""));
             return;

@@ -636,6 +636,7 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "Axpy")      return BuiltinKind::Axpy;
   if (value == "Hadamard")  return BuiltinKind::Hadamard;
   if (value == "ScaleInto") return BuiltinKind::ScaleInto;
+  if (value == "DivideInto") return BuiltinKind::DivideInto;
   if (value == "HadamardInto") return BuiltinKind::HadamardInto;
   if (value == "FillInto") return BuiltinKind::FillInto;
   if (value == "CopyInto") return BuiltinKind::CopyInto;

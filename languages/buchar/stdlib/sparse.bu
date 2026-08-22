@@ -307,8 +307,6 @@ def linsolve_gmres(a: sparsematrix[float, 1, 1], b: vector[float, 1],
     var rotated_rhs: vector[float, restart_plus_one];
     var coefficients: vector[float, restart];
     var residual: vector[float, n];
-    var basis_i: vector[float, n];
-    var basis_k: vector[float, n];
     var work: vector[float, n];
     var product: vector[float, n];
     if norm(b) < options.tolerance:
@@ -323,20 +321,24 @@ def linsolve_gmres(a: sparsematrix[float, 1, 1], b: vector[float, 1],
         if beta < options.tolerance:
             return ns_success;
         ::
-        for j in range(n):
-            basis[0, j] = residual[j] / beta;
-        ::
+        # `divide_into` rather than `scale_into(1. / beta, ...)`: the two are
+        # different operations, x * (1/b) not being x / b in binary64, and the
+        # kernel that divides is what lets this stop being an element loop
+        # without changing a digit of what the solver computes.
+        var basis_first: view[float, n] = view[float, 0, ..](basis);
+        divide_into(residual, beta, ref basis_first);
         rotated_rhs[0] = beta;
         var used: int = 0;
         for i in range(restart):
-            for j in range(n):
-                basis_i[j] = basis[i, j];
-            ::
+            # BUCLE/RUNTIME-7 (7-F): a basis row reaches the kernels as a
+            # borrowed strided window rather than as a copy. A row of a
+            # row-major matrix has stride 1, so these reads run the same
+            # contiguous kernel loop a `vector` operand would - the element
+            # loop that stood here is gone, not merely made cheaper.
+            var basis_i: view[float, n] = view[float, i, ..](basis);
             spmv_into(a, basis_i, ref work);
             for k in range(i + 1):
-                for j in range(n):
-                    basis_k[j] = basis[k, j];
-                ::
+                var basis_k: view[float, n] = view[float, k, ..](basis);
                 let projection: float = dot(work, basis_k);
                 hessenberg[k, i] = projection;
                 axpy(-projection, basis_k, ref work);
@@ -365,9 +367,8 @@ def linsolve_gmres(a: sparsematrix[float, 1, 1], b: vector[float, 1],
             rotated_rhs[i] = cosine[i] * rotated_rhs[i];
             used = i + 1;
             if next_norm != 0.:
-                for j in range(n):
-                    basis[i + 1, j] = work[j] / next_norm;
-                ::
+                var basis_next: view[float, n] = view[float, i + 1, ..](basis);
+                divide_into(work, next_norm, ref basis_next);
             ::
             if abs(rotated_rhs[i + 1]) < options.tolerance:
                 break;
@@ -388,9 +389,7 @@ def linsolve_gmres(a: sparsematrix[float, 1, 1], b: vector[float, 1],
             coefficients[i] = value / hessenberg[i, i];
         ::
         for i in range(used):
-            for j in range(n):
-                basis_i[j] = basis[i, j];
-            ::
+            var basis_i: view[float, n] = view[float, i, ..](basis);
             axpy(coefficients[i], basis_i, ref solution);
         ::
     ::

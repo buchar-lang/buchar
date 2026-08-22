@@ -59,6 +59,25 @@
  * overflow the sizes were computed with is now the door's to check. See
  * bucle_rt_workspace.h.
  *
+ * BUCLE/RUNTIME-7 (7-F) gives every rank-1 kernel an element stride beside each
+ * buffer it walks, because a `view` operand is a borrowed strided window rather
+ * than a contiguous buffer and copying one out is what the slice exists to
+ * remove. A stride is counted in ELEMENTS, never bytes, and is the step between
+ * consecutive indices of the operand in the storage it borrows - so a whole
+ * dynarray payload passes 1, a row of a row-major matrix also passes 1, and a
+ * column of an m-by-n matrix passes n.
+ *
+ * Each such kernel branches once on its strides being all 1 and runs the loop it
+ * ran before. That guard is the reason the contiguous path is not paid for at
+ * all: a matrix ROW is stride 1, so the case this slice was written for reaches
+ * the vectorized loop, and no caller has to know which loop it wants. The
+ * exceptions are noted at the kernel that makes them, and each is a loop that
+ * would not vectorize at any stride.
+ *
+ * The rank-2 kernels - matvec, matmul, transpose - and the operator-only
+ * axpby/spscale take no stride: the operators stay dynarray-only, so no view
+ * reaches them.
+ *
  * Dense storage is row-major throughout: A[i*n + j] for an m-by-n matrix.
  * CSR follows the 5-8a payload: row r occupies [rowptr[r], rowptr[r+1]), column
  * indices ascending within a row.
@@ -112,9 +131,13 @@ void buchar_linalg_axpby_f64(double* out, const double* a, const double* b,
 }
 
 /* out[n] = a[n] * s */
-void buchar_linalg_scale_f64(double* out, const double* a, double s,
-                             int64_t n) {
-  for (bu_i64 i = 0; i < n; ++i) out[i] = a[i] * s;
+void buchar_linalg_scale_f64(double* out, int64_t so, const double* a,
+                             int64_t sa, double s, int64_t n) {
+  if (so == 1 && sa == 1) {
+    for (bu_i64 i = 0; i < n; ++i) out[i] = a[i] * s;
+    return;
+  }
+  for (bu_i64 i = 0; i < n; ++i) out[i * so] = a[i * sa] * s;
 }
 
 /* Integer twins. `int` elements are admitted by semantics, and i64 and f64 are
@@ -152,23 +175,71 @@ void buchar_linalg_axpby_i64(int64_t* out, const int64_t* a, const int64_t* b,
   for (bu_i64 i = 0; i < n; ++i) out[i] = a[i] + s * b[i];
 }
 
-void buchar_linalg_scale_i64(int64_t* out, const int64_t* a, int64_t s,
-                             int64_t n) {
-  for (bu_i64 i = 0; i < n; ++i) out[i] = a[i] * s;
+void buchar_linalg_scale_i64(int64_t* out, int64_t so, const int64_t* a,
+                             int64_t sa, int64_t s, int64_t n) {
+  if (so == 1 && sa == 1) {
+    for (bu_i64 i = 0; i < n; ++i) out[i] = a[i] * s;
+    return;
+  }
+  for (bu_i64 i = 0; i < n; ++i) out[i * so] = a[i * sa] * s;
+}
+
+/* out[n] = a[n] / s.
+ *
+ * BUCLE/RUNTIME-7 (7-F): the division is real, and that is the entire point of
+ * the kernel existing beside `scale`. `scale_into(1/s, a, ref d)` computes
+ * x * (1/s), which is not x / s in binary64, so a standard-library loop that
+ * divides could not be spelled as a kernel without changing the arithmetic. The
+ * two GMRES basis normalisations are exactly that loop.
+ *
+ * Both twins follow the language's own `/`: IEEE-754 for reals, so a zero
+ * divisor yields an infinity or a NaN rather than trapping, and truncating for
+ * integers, matching `let q: int = 7 / 2;` giving 3. An integer zero divisor is
+ * undefined here for the same reason it is undefined for the scalar operator -
+ * this adds no new hazard class, and DG-RT-J's answer covers the operator and
+ * this kernel together when 7-J implements it.
+ *
+ * Neither destination carries `restrict`: the standard library divides in place. */
+void buchar_linalg_divide_f64(double* out, int64_t so, const double* a,
+                              int64_t sa, double s, int64_t n) {
+  if (so == 1 && sa == 1) {
+    for (bu_i64 i = 0; i < n; ++i) out[i] = a[i] / s;
+    return;
+  }
+  for (bu_i64 i = 0; i < n; ++i) out[i * so] = a[i * sa] / s;
+}
+
+void buchar_linalg_divide_i64(int64_t* out, int64_t so, const int64_t* a,
+                              int64_t sa, int64_t s, int64_t n) {
+  if (so == 1 && sa == 1) {
+    for (bu_i64 i = 0; i < n; ++i) out[i] = a[i] / s;
+    return;
+  }
+  for (bu_i64 i = 0; i < n; ++i) out[i * so] = a[i * sa] / s;
 }
 
 /* ── named kernels behind the builtins (DG-5-Z) ─────────────────────────── */
 
 /* Inner product. Also reachable as `a * b`; both spellings lower to this. */
-double buchar_linalg_dot_f64(const double* a, const double* b, int64_t n) {
+double buchar_linalg_dot_f64(const double* a, int64_t sa, const double* b,
+                             int64_t sb, int64_t n) {
   double acc = 0.0;
-  for (bu_i64 i = 0; i < n; ++i) acc += a[i] * b[i];
+  if (sa == 1 && sb == 1) {
+    for (bu_i64 i = 0; i < n; ++i) acc += a[i] * b[i];
+    return acc;
+  }
+  for (bu_i64 i = 0; i < n; ++i) acc += a[i * sa] * b[i * sb];
   return acc;
 }
 
-bu_i64 buchar_linalg_dot_i64(const int64_t* a, const int64_t* b, int64_t n) {
+bu_i64 buchar_linalg_dot_i64(const int64_t* a, int64_t sa, const int64_t* b,
+                             int64_t sb, int64_t n) {
   bu_i64 acc = 0;
-  for (bu_i64 i = 0; i < n; ++i) acc += a[i] * b[i];
+  if (sa == 1 && sb == 1) {
+    for (bu_i64 i = 0; i < n; ++i) acc += a[i] * b[i];
+    return acc;
+  }
+  for (bu_i64 i = 0; i < n; ++i) acc += a[i * sa] * b[i * sb];
   return acc;
 }
 
@@ -176,7 +247,7 @@ bu_i64 buchar_linalg_dot_i64(const int64_t* a, const int64_t* b, int64_t n) {
  * scaling by the running maximum keeps `norm(v)` finite when the squares would
  * overflow, which is the difference between a working and a useless norm in an
  * iterative solver's stopping test. */
-double buchar_linalg_norm_f64(const double* a, int64_t n) {
+double buchar_linalg_norm_f64(const double* a, int64_t sa, int64_t n) {
   /* BUCLE/RUNTIME-7 (7-D): non-finite operands are settled before the scaled
    * recurrence runs, because the recurrence cannot represent either answer and
    * got both wrong in ways that read as success:
@@ -203,8 +274,13 @@ double buchar_linalg_norm_f64(const double* a, int64_t n) {
    * keeps its payload and no infinity constant is needed. */
   double scale = 0.0, ssq = 1.0, infinite = 0.0;
   int sawInfinite = 0;
+  /* 7-F: no unit-stride fast path here, and the reason is measured rather than
+   * assumed. Three data-dependent branches per element keep this loop scalar at
+   * every stride, so the index multiply is noise beside them - unlike the
+   * elementwise kernels below, whose contiguous loops vectorize and therefore
+   * do carry the guard. */
   for (bu_i64 i = 0; i < n; ++i) {
-    const double v = a[i];
+    const double v = a[i * sa];
     if (v != v) return v;                    /* NaN dominates everything */
     const double x = v < 0.0 ? -v : v;
     if (x == 0.0) continue;
@@ -243,50 +319,83 @@ double buchar_linalg_norm_f64(const double* a, int64_t n) {
  *
  * Neither reads the destination, so both are correct under exact overlap and
  * neither destination carries `restrict`. */
-void buchar_linalg_fill_f64(double* d, double value, int64_t n) {
-  for (bu_i64 i = 0; i < n; ++i) d[i] = value;
+void buchar_linalg_fill_f64(double* d, int64_t sd, double value, int64_t n) {
+  if (sd == 1) {
+    for (bu_i64 i = 0; i < n; ++i) d[i] = value;
+    return;
+  }
+  for (bu_i64 i = 0; i < n; ++i) d[i * sd] = value;
 }
 
-void buchar_linalg_fill_i64(int64_t* d, int64_t value, int64_t n) {
-  for (bu_i64 i = 0; i < n; ++i) d[i] = value;
+void buchar_linalg_fill_i64(int64_t* d, int64_t sd, int64_t value, int64_t n) {
+  if (sd == 1) {
+    for (bu_i64 i = 0; i < n; ++i) d[i] = value;
+    return;
+  }
+  for (bu_i64 i = 0; i < n; ++i) d[i * sd] = value;
 }
 
-void buchar_linalg_copy_f64(double* d, const double* a, int64_t n) {
-  for (bu_i64 i = 0; i < n; ++i) d[i] = a[i];
+void buchar_linalg_copy_f64(double* d, int64_t sd, const double* a, int64_t sa,
+                            int64_t n) {
+  if (sd == 1 && sa == 1) {
+    for (bu_i64 i = 0; i < n; ++i) d[i] = a[i];
+    return;
+  }
+  for (bu_i64 i = 0; i < n; ++i) d[i * sd] = a[i * sa];
 }
 
-void buchar_linalg_copy_i64(int64_t* d, const int64_t* a, int64_t n) {
-  for (bu_i64 i = 0; i < n; ++i) d[i] = a[i];
+void buchar_linalg_copy_i64(int64_t* d, int64_t sd, const int64_t* a,
+                            int64_t sa, int64_t n) {
+  if (sd == 1 && sa == 1) {
+    for (bu_i64 i = 0; i < n; ++i) d[i] = a[i];
+    return;
+  }
+  for (bu_i64 i = 0; i < n; ++i) d[i * sd] = a[i * sa];
 }
 
 /* Integer twin. Returns double, not an integer: a 2-norm is a square root, and
  * rounding it to an integer would be a silently wrong answer rather than a
  * cheaper one. Semantics types `norm(vector[int])` as `float` to match. */
-double buchar_linalg_norm_i64(const int64_t* a, int64_t n) {
+double buchar_linalg_norm_i64(const int64_t* a, int64_t sa, int64_t n) {
   double ssq = 0.0;
   for (bu_i64 i = 0; i < n; ++i) {
-    const double x = (double)a[i];
+    const double x = (double)a[i * sa];
     ssq += x * x;
   }
   return bucle_rt_sqrt(ssq);
 }
 
 /* c[m*n] = a[m] (x) b[n] — the outer product, rank 1 + rank 1 -> rank 2. */
+/* 7-F: `c` carries no stride because it is never a view - the outer product
+ * always returns a value, so lowering allocates the destination and it is
+ * contiguous by construction. `a` is read once per row, so its stride is
+ * applied unconditionally; `b` is read in the inner loop, so that one gets the
+ * guard. */
 void buchar_linalg_outer_f64(double* restrict c, const double* restrict a,
-                             const double* restrict b, int64_t m, int64_t n) {
+                             int64_t sa, const double* restrict b, int64_t sb,
+                             int64_t m, int64_t n) {
   for (bu_i64 i = 0; i < m; ++i) {
-    const double ai = a[i];
+    const double ai = a[i * sa];
     double* row = c + i * n;
-    for (bu_i64 j = 0; j < n; ++j) row[j] = ai * b[j];
+    if (sb == 1) {
+      for (bu_i64 j = 0; j < n; ++j) row[j] = ai * b[j];
+    } else {
+      for (bu_i64 j = 0; j < n; ++j) row[j] = ai * b[j * sb];
+    }
   }
 }
 
 void buchar_linalg_outer_i64(int64_t* restrict c, const int64_t* restrict a,
-                             const int64_t* restrict b, int64_t m, int64_t n) {
+                             int64_t sa, const int64_t* restrict b, int64_t sb,
+                             int64_t m, int64_t n) {
   for (bu_i64 i = 0; i < m; ++i) {
-    const bu_i64 ai = a[i];
+    const bu_i64 ai = a[i * sa];
     bu_i64* row = c + i * n;
-    for (bu_i64 j = 0; j < n; ++j) row[j] = ai * b[j];
+    if (sb == 1) {
+      for (bu_i64 j = 0; j < n; ++j) row[j] = ai * b[j];
+    } else {
+      for (bu_i64 j = 0; j < n; ++j) row[j] = ai * b[j * sb];
+    }
   }
 }
 
@@ -311,54 +420,96 @@ void buchar_linalg_transpose_i64(int64_t* restrict c,
 }
 
 /* Elementwise (Hadamard) product — what `*` deliberately does not mean. */
-void buchar_linalg_hadamard_f64(double* c, const double* a, const double* b,
+void buchar_linalg_hadamard_f64(double* c, int64_t sc, const double* a,
+                                int64_t sa, const double* b, int64_t sb,
                                 int64_t n) {
-  for (bu_i64 i = 0; i < n; ++i) c[i] = a[i] * b[i];
+  if (sc == 1 && sa == 1 && sb == 1) {
+    for (bu_i64 i = 0; i < n; ++i) c[i] = a[i] * b[i];
+    return;
+  }
+  for (bu_i64 i = 0; i < n; ++i) c[i * sc] = a[i * sa] * b[i * sb];
 }
 
-void buchar_linalg_hadamard_i64(int64_t* c, const int64_t* a, const int64_t* b,
+void buchar_linalg_hadamard_i64(int64_t* c, int64_t sc, const int64_t* a,
+                                int64_t sa, const int64_t* b, int64_t sb,
                                 int64_t n) {
-  for (bu_i64 i = 0; i < n; ++i) c[i] = a[i] * b[i];
+  if (sc == 1 && sa == 1 && sb == 1) {
+    for (bu_i64 i = 0; i < n; ++i) c[i] = a[i] * b[i];
+    return;
+  }
+  for (bu_i64 i = 0; i < n; ++i) c[i * sc] = a[i * sa] * b[i * sb];
 }
 
 /* y += s*x, in place. The one builtin that mutates rather than returning, which
  * is why it exists at all: the innermost update of every Krylov solver, where a
  * fresh vector per iteration is the allocation that dominates. */
-void buchar_linalg_axpy_f64(double* y, const double* x, double s, int64_t n) {
-  for (bu_i64 i = 0; i < n; ++i) y[i] += s * x[i];
+void buchar_linalg_axpy_f64(double* y, int64_t sy, const double* x, int64_t sx,
+                            double s, int64_t n) {
+  if (sy == 1 && sx == 1) {
+    for (bu_i64 i = 0; i < n; ++i) y[i] += s * x[i];
+    return;
+  }
+  for (bu_i64 i = 0; i < n; ++i) y[i * sy] += s * x[i * sx];
 }
 
-void buchar_linalg_axpy_i64(int64_t* y, const int64_t* x, int64_t s,
-                            int64_t n) {
-  for (bu_i64 i = 0; i < n; ++i) y[i] += s * x[i];
+void buchar_linalg_axpy_i64(int64_t* y, int64_t sy, const int64_t* x,
+                            int64_t sx, int64_t s, int64_t n) {
+  if (sy == 1 && sx == 1) {
+    for (bu_i64 i = 0; i < n; ++i) y[i] += s * x[i];
+    return;
+  }
+  for (bu_i64 i = 0; i < n; ++i) y[i * sy] += s * x[i * sx];
 }
 
 /* ── sparse kernels (CSR) ───────────────────────────────────────────────── */
 
 /* y[m] = A * x[n], A in CSR with m rows. The result is dense: a sparse matrix
  * times a dense vector has no exploitable zero pattern. */
-void buchar_linalg_spmv_f64(double* restrict y, const int64_t* restrict rowptr,
+/* 7-F: rowptr, colidx and vals are CSR buffers owned by the sparse payload and
+ * can never be a view, so only the two dense operands carry a stride. `x` is
+ * indexed through colidx inside the hot loop, which is the one place a runtime
+ * multiply per nonzero would show, so the guard covers it. */
+void buchar_linalg_spmv_f64(double* restrict y, int64_t sy,
+                            const int64_t* restrict rowptr,
                             const int64_t* restrict colidx,
                             const double* restrict vals,
-                            const double* restrict x, int64_t m) {
+                            const double* restrict x, int64_t sx, int64_t m) {
+  if (sy == 1 && sx == 1) {
+    for (bu_i64 i = 0; i < m; ++i) {
+      double acc = 0.0;
+      const bu_i64 end = rowptr[i + 1];
+      for (bu_i64 p = rowptr[i]; p < end; ++p) acc += vals[p] * x[colidx[p]];
+      y[i] = acc;
+    }
+    return;
+  }
   for (bu_i64 i = 0; i < m; ++i) {
     double acc = 0.0;
     const bu_i64 end = rowptr[i + 1];
-    for (bu_i64 p = rowptr[i]; p < end; ++p) acc += vals[p] * x[colidx[p]];
-    y[i] = acc;
+    for (bu_i64 p = rowptr[i]; p < end; ++p) acc += vals[p] * x[colidx[p] * sx];
+    y[i * sy] = acc;
   }
 }
 
-void buchar_linalg_spmv_i64(int64_t* restrict y,
+void buchar_linalg_spmv_i64(int64_t* restrict y, int64_t sy,
                             const int64_t* restrict rowptr,
                             const int64_t* restrict colidx,
                             const int64_t* restrict vals,
-                            const int64_t* restrict x, int64_t m) {
+                            const int64_t* restrict x, int64_t sx, int64_t m) {
+  if (sy == 1 && sx == 1) {
+    for (bu_i64 i = 0; i < m; ++i) {
+      bu_i64 acc = 0;
+      const bu_i64 end = rowptr[i + 1];
+      for (bu_i64 p = rowptr[i]; p < end; ++p) acc += vals[p] * x[colidx[p]];
+      y[i] = acc;
+    }
+    return;
+  }
   for (bu_i64 i = 0; i < m; ++i) {
     bu_i64 acc = 0;
     const bu_i64 end = rowptr[i + 1];
-    for (bu_i64 p = rowptr[i]; p < end; ++p) acc += vals[p] * x[colidx[p]];
-    y[i] = acc;
+    for (bu_i64 p = rowptr[i]; p < end; ++p) acc += vals[p] * x[colidx[p] * sx];
+    y[i * sy] = acc;
   }
 }
 

@@ -4237,6 +4237,17 @@ static ValueId buchar_emit_record_eq(
 
 } // namespace
 
+// BUCLE/RUNTIME-7 (7-F): the view descriptor readers, declared here because the
+// linear-algebra block below needs them and their definitions sit with the rest
+// of the 5-23 view lowering further down. They are file-scope statics, so the
+// declaration has to be file-scope too — repeating it inside the anonymous
+// namespace would declare a different function that never gets defined.
+static ValueId buchar_view_addr(Context& C, const ::bucle::ast::BaseASTNode* node);
+static ValueId buchar_view_axis(Context& C, const ::bucle::sem::Type* viewTy,
+                                ValueId viewAddr, unsigned field, long long k);
+static ValueId buchar_view_data(Context& C, const ::bucle::sem::Type* viewTy,
+                                ValueId viewAddr);
+
 // ─────────────────────────────────────────────────────────────────────────────
 // BUCHAR/5-8b — linear-algebra operator lowering (DG-5-Y as amended)
 //
@@ -4287,6 +4298,73 @@ static ValueId buchar_linalg_extent(Context& C, ValueId arr, long long axis) {
   return dynarray_rt_call(C, "buchar_dynarray_dimension", C.B.typeI64(),
                           {C.B.typePtr(C.B.typeI8()), C.B.typeI64()},
                           {arr, C.B.const_i64(axis)});
+}
+
+// BUCLE/RUNTIME-7 (7-F): a rank-1 kernel operand, resolved to the three things
+// the kernels actually take — a base pointer, an element stride, and a length.
+//
+// A `vector` and a rank-1 `view` are the same operand to semantics but not to
+// lowering: a vector is an ARC payload whose elements are contiguous, while a
+// view is a borrowed { data, shape, stride } descriptor living in a frame slot.
+// Resolving both to this one shape is what lets every call site below emit one
+// call rather than branching on the operand kind.
+struct LinalgVec {
+  // The dynarray payload pointer, or the address of the view descriptor.
+  ValueId handle = kNoValue;
+  // Non-null exactly when `handle` is a view descriptor address.
+  const ::bucle::sem::Type* viewTy = nullptr;
+};
+
+// Resolve one argument. `refPosition` says the argument is spelled `ref x`,
+// which lowers to the address of the caller's storage: for a vector that is the
+// ARC handle slot and has to be loaded to reach the payload, while for a view it
+// is already the descriptor address and must NOT be — loading there would read
+// field 0 and silently discard the shape and stride.
+static LinalgVec buchar_linalg_vec(Context& C,
+                                   const ::bucle::ast::BaseASTNode* n,
+                                   const ::bucle::sem::Type* semTy,
+                                   bool refPosition) {
+  LinalgVec r;
+  const ::bucle::sem::Type* t = semTy;
+  if (t && t->kind == ::bucle::sem::TypeKind::Reference && !t->params.empty())
+    t = t->params[0];
+  if (t && t->kind == ::bucle::sem::TypeKind::View) {
+    r.viewTy = t;
+    // A view *variable* is addressable through its symbol slot; a view
+    // *construct* used inline exposes its descriptor through C.addr. C.val
+    // holds the loaded struct in the second case, which is why this asks for
+    // the address rather than reading C.val the way the vector path does.
+    r.handle = refPosition ? buchar_linalg_operand(C, n)
+                           : buchar_view_addr(C, n);
+    return r;
+  }
+  r.handle = buchar_linalg_operand(C, n);
+  if (r.handle != kNoValue && refPosition)
+    r.handle = C.B.load_ty(C.B.typePtr(C.B.typeI8()), r.handle);
+  return r;
+}
+
+static ValueId buchar_linalg_vec_data(Context& C, const LinalgVec& v) {
+  if (v.handle == kNoValue) return kNoValue;
+  return v.viewTy ? buchar_view_data(C, v.viewTy, v.handle)
+                  : buchar_linalg_data(C, v.handle);
+}
+
+// Element stride of an operand. A dynarray payload is contiguous, so this is
+// the literal 1 — which is also what lets the kernels' unit-stride guard fold
+// away entirely at every contiguous call site once the fragment is inlined.
+static ValueId buchar_linalg_vec_stride(Context& C, const LinalgVec& v) {
+  if (!v.viewTy) return C.B.const_i64(1);
+  return v.handle == kNoValue ? kNoValue
+                              : buchar_view_axis(C, v.viewTy, v.handle, 2, 0);
+}
+
+// Length of a rank-1 operand: shape[0] for a view, axis 0 of the payload
+// otherwise. Runtime state on both sides, for the reason DG-5-P records.
+static ValueId buchar_linalg_vec_len(Context& C, const LinalgVec& v) {
+  if (v.handle == kNoValue) return kNoValue;
+  return v.viewTy ? buchar_view_axis(C, v.viewTy, v.handle, 1, 0)
+                  : buchar_linalg_extent(C, v.handle, 0);
 }
 
 // BUCLE/RUNTIME-7 (7-B, DG-RT-H): trap when a runtime extent does not match the
@@ -4570,8 +4648,12 @@ static bool buchar_lower_linalg_binary(Context& C,
     const ValueId out  = buchar_linalg_alloc_result(C, resTy, ext);
     const ValueId outD = buchar_linalg_data(C, out);
     const ValueId inD  = buchar_linalg_data(C, coll);
+    // 7-F: the operators stay dynarray-only, so every buffer here is a
+    // contiguous payload and the stride is the literal 1.
+    const ValueId one = C.B.const_i64(1);
     dynarray_rt_call(C, std::string("buchar_linalg_scale") + sfx, voidTy,
-                     {ptrTy, ptrTy, elemTy, i64Ty}, {outD, inD, scalar, n});
+                     {ptrTy, i64Ty, ptrTy, i64Ty, elemTy, i64Ty},
+                     {outD, one, inD, one, scalar, n});
     C.val[&node] = out;
     return true;
   }
@@ -4643,10 +4725,11 @@ static bool buchar_lower_linalg_binary(Context& C,
     const ValueId aLen = buchar_linalg_extent(C, lv, 0);
     const ValueId bLen = buchar_linalg_extent(C, rv, 0);
     const ValueId out  = buchar_linalg_alloc_result(C, resTy, {aLen, bLen});
+    const ValueId one = C.B.const_i64(1);
     dynarray_rt_call(C, std::string("buchar_linalg_outer") + sfx, voidTy,
-                     {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
-                     {buchar_linalg_data(C, out), buchar_linalg_data(C, lv),
-                      buchar_linalg_data(C, rv), aLen, bLen});
+                     {ptrTy, ptrTy, i64Ty, ptrTy, i64Ty, i64Ty, i64Ty},
+                     {buchar_linalg_data(C, out), buchar_linalg_data(C, lv), one,
+                      buchar_linalg_data(C, rv), one, aLen, bLen});
     C.val[&node] = out;
     return true;
   }
@@ -4663,13 +4746,14 @@ static bool buchar_lower_linalg_binary(Context& C,
                                  buchar_linalg_csr_field(C, lv, 4, i64Ty),
                                  buchar_linalg_extent(C, rv, 0));
     const ValueId out  = buchar_linalg_alloc_result(C, resTy, {rows});
+    const ValueId one = C.B.const_i64(1);
     dynarray_rt_call(C, std::string("buchar_linalg_spmv") + sfx, voidTy,
-                     {ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty},
-                     {buchar_linalg_data(C, out),
+                     {ptrTy, i64Ty, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
+                     {buchar_linalg_data(C, out), one,
                       buchar_linalg_csr_field(C, lv, 0, ptrTy),
                       buchar_linalg_csr_field(C, lv, 1, ptrTy),
                       buchar_linalg_csr_field(C, lv, 2, ptrTy),
-                      buchar_linalg_data(C, rv), rows});
+                      buchar_linalg_data(C, rv), one, rows});
     C.val[&node] = out;
     return true;
   }
@@ -4841,7 +4925,7 @@ static bool buchar_lower_linalg_call(Context& C,
   const BK bk = cit->second.builtin;
   if (bk != BK::Dot && bk != BK::Outer && bk != BK::Norm
       && bk != BK::Transpose && bk != BK::Axpy && bk != BK::Hadamard
-      && bk != BK::ScaleInto && bk != BK::HadamardInto
+      && bk != BK::ScaleInto && bk != BK::DivideInto && bk != BK::HadamardInto
       && bk != BK::SpmvInto && bk != BK::FillInto
       && bk != BK::CopyInto) return false;
 
@@ -4892,17 +4976,26 @@ static bool buchar_lower_linalg_call(Context& C,
   for (const auto* a : args) v.push_back(buchar_linalg_operand(C, a));
   for (ValueId id : v) if (id == kNoValue) return false;
 
-  // An explicit `ref` expression lowers to the address of the caller's
-  // dynarray handle. The kernels operate on the existing payload, not on that
-  // handle slot, so destination-oriented calls load it exactly once here.
-  if (bk == BK::Axpy || bk == BK::ScaleInto || bk == BK::HadamardInto
-      || bk == BK::SpmvInto) {
-    v[2] = C.B.load_ty(ptrTy, v[2]);
-  } else if (bk == BK::FillInto || bk == BK::CopyInto) {
-    v[1] = C.B.load_ty(ptrTy, v[1]);   // two arguments, so the ref is at 1
-  }
+  // BUCLE/RUNTIME-7 (7-F): every rank-1 position is resolved through
+  // buchar_linalg_vec, which takes a `vector` and a `view` to the same
+  // { data, stride, length } triple. The destination of a mutating builtin is
+  // the `ref` position, and it is the one place where the two kinds differ in
+  // how the address is reached — see buchar_linalg_vec.
+  //
+  // A scalar factor, and spmv_into's sparse matrix, keep reading `v` directly:
+  // neither is a rank-1 buffer and neither carries a stride.
+  const std::size_t refPos =
+      (bk == BK::Axpy || bk == BK::ScaleInto || bk == BK::DivideInto
+       || bk == BK::HadamardInto || bk == BK::SpmvInto) ? 2u
+      : (bk == BK::FillInto || bk == BK::CopyInto) ? 1u
+      : args.size();   // no destination argument at all
+  std::vector<LinalgVec> vec(args.size());
+  for (std::size_t i = 0; i < args.size(); ++i)
+    vec[i] = buchar_linalg_vec(C, args[i], typeOf(args[i]), i == refPos);
+  for (std::size_t i = 0; i < args.size(); ++i)
+    if (vec[i].handle == kNoValue) return false;
 
-  const ValueId aLen = buchar_linalg_extent(C, v[firstVec], 0);
+  const ValueId aLen = buchar_linalg_vec_len(C, vec[firstVec]);
 
   // 7-B: `aLen` is derived from one operand and then applied to every other
   // buffer the kernel touches, so each of those is checked against it before
@@ -4912,6 +5005,7 @@ static bool buchar_lower_linalg_call(Context& C,
   const char* opName =
       bk == BK::Dot ? "dot" : bk == BK::Hadamard ? "hadamard" :
       bk == BK::Axpy ? "axpy" : bk == BK::ScaleInto ? "scale_into" :
+      bk == BK::DivideInto ? "divide_into" :
       bk == BK::HadamardInto ? "hadamard_into" :
       bk == BK::SpmvInto ? "spmv_into" :
       bk == BK::CopyInto ? "copy_into" : nullptr;
@@ -4919,27 +5013,28 @@ static bool buchar_lower_linalg_call(Context& C,
     case BK::Dot:
     case BK::Hadamard:
       buchar_linalg_require_extent(C, opName, "second operand", aLen,
-                                   buchar_linalg_extent(C, v[1], 0));
+                                   buchar_linalg_vec_len(C, vec[1]));
       break;
     case BK::Axpy:
     case BK::ScaleInto:
+    case BK::DivideInto:
       buchar_linalg_require_extent(C, opName, "destination", aLen,
-                                   buchar_linalg_extent(C, v[2], 0));
+                                   buchar_linalg_vec_len(C, vec[2]));
       break;
     case BK::CopyInto:
       // 7-B's rule applies unchanged: the length comes from the source and the
       // kernel writes that many elements into the destination.
       buchar_linalg_require_extent(C, opName, "destination", aLen,
-                                   buchar_linalg_extent(C, v[1], 0));
+                                   buchar_linalg_vec_len(C, vec[1]));
       break;
     case BK::FillInto:
       break;   // the length IS the destination's; there is nothing to compare
 
     case BK::HadamardInto:
       buchar_linalg_require_extent(C, opName, "second operand", aLen,
-                                   buchar_linalg_extent(C, v[1], 0));
+                                   buchar_linalg_vec_len(C, vec[1]));
       buchar_linalg_require_extent(C, opName, "destination", aLen,
-                                   buchar_linalg_extent(C, v[2], 0));
+                                   buchar_linalg_vec_len(C, vec[2]));
       break;
     case BK::SpmvInto:
       buchar_linalg_require_extent(C, opName, "operand",
@@ -4947,42 +5042,56 @@ static bool buchar_lower_linalg_call(Context& C,
                                    aLen);
       buchar_linalg_require_extent(C, opName, "destination",
                                    buchar_linalg_csr_field(C, v[0], 3, i64Ty),
-                                   buchar_linalg_extent(C, v[2], 0));
+                                   buchar_linalg_vec_len(C, vec[2]));
       break;
     default: break;   // norm, outer and transpose derive nothing from another
   }
+
+  // 7-F: a freshly allocated result is a contiguous dynarray payload, so the
+  // destination stride of the two allocating builtins is the literal 1.
+  const ValueId one = C.B.const_i64(1);
 
   switch (bk) {
     case BK::Dot: {
       C.val[&node] = dynarray_rt_call(
           C, std::string("buchar_linalg_dot") + sfx, elemTy,
-          {ptrTy, ptrTy, i64Ty},
-          {buchar_linalg_data(C, v[0]), buchar_linalg_data(C, v[1]), aLen});
+          {ptrTy, i64Ty, ptrTy, i64Ty, i64Ty},
+          {buchar_linalg_vec_data(C, vec[0]), buchar_linalg_vec_stride(C, vec[0]),
+           buchar_linalg_vec_data(C, vec[1]), buchar_linalg_vec_stride(C, vec[1]),
+           aLen});
       return true;
     }
     case BK::Norm: {
       // Always f64 out, whatever the element width: a 2-norm is a square root.
       C.val[&node] = dynarray_rt_call(
-          C, std::string("buchar_linalg_norm") + sfx, f64Ty, {ptrTy, i64Ty},
-          {buchar_linalg_data(C, v[0]), aLen});
+          C, std::string("buchar_linalg_norm") + sfx, f64Ty,
+          {ptrTy, i64Ty, i64Ty},
+          {buchar_linalg_vec_data(C, vec[0]),
+           buchar_linalg_vec_stride(C, vec[0]), aLen});
       return true;
     }
     case BK::Hadamard: {
       const ValueId out = buchar_linalg_alloc_result(C, resTy, {aLen});
       dynarray_rt_call(C, std::string("buchar_linalg_hadamard") + sfx, voidTy,
-                       {ptrTy, ptrTy, ptrTy, i64Ty},
-                       {buchar_linalg_data(C, out), buchar_linalg_data(C, v[0]),
-                        buchar_linalg_data(C, v[1]), aLen});
+                       {ptrTy, i64Ty, ptrTy, i64Ty, ptrTy, i64Ty, i64Ty},
+                       {buchar_linalg_data(C, out), one,
+                        buchar_linalg_vec_data(C, vec[0]),
+                        buchar_linalg_vec_stride(C, vec[0]),
+                        buchar_linalg_vec_data(C, vec[1]),
+                        buchar_linalg_vec_stride(C, vec[1]), aLen});
       C.val[&node] = out;
       return true;
     }
     case BK::Outer: {
-      const ValueId bLen = buchar_linalg_extent(C, v[1], 0);
+      const ValueId bLen = buchar_linalg_vec_len(C, vec[1]);
       const ValueId out  = buchar_linalg_alloc_result(C, resTy, {aLen, bLen});
       dynarray_rt_call(C, std::string("buchar_linalg_outer") + sfx, voidTy,
-                       {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
-                       {buchar_linalg_data(C, out), buchar_linalg_data(C, v[0]),
-                        buchar_linalg_data(C, v[1]), aLen, bLen});
+                       {ptrTy, ptrTy, i64Ty, ptrTy, i64Ty, i64Ty, i64Ty},
+                       {buchar_linalg_data(C, out),
+                        buchar_linalg_vec_data(C, vec[0]),
+                        buchar_linalg_vec_stride(C, vec[0]),
+                        buchar_linalg_vec_data(C, vec[1]),
+                        buchar_linalg_vec_stride(C, vec[1]), aLen, bLen});
       C.val[&node] = out;
       return true;
     }
@@ -5003,47 +5112,72 @@ static bool buchar_lower_linalg_call(Context& C,
       // the whole reason it exists — a Krylov iteration that allocated a fresh
       // vector per update would spend its time in the allocator.
       dynarray_rt_call(C, std::string("buchar_linalg_axpy") + sfx, voidTy,
-                       {ptrTy, ptrTy, elemTy, i64Ty},
-                       {buchar_linalg_data(C, v[2]), buchar_linalg_data(C, v[1]),
-                        v[0], aLen});
+                       {ptrTy, i64Ty, ptrTy, i64Ty, elemTy, i64Ty},
+                       {buchar_linalg_vec_data(C, vec[2]),
+                        buchar_linalg_vec_stride(C, vec[2]),
+                        buchar_linalg_vec_data(C, vec[1]),
+                        buchar_linalg_vec_stride(C, vec[1]), v[0], aLen});
       return true;
     }
     case BK::ScaleInto: {
       dynarray_rt_call(C, std::string("buchar_linalg_scale") + sfx, voidTy,
-                       {ptrTy, ptrTy, elemTy, i64Ty},
-                       {buchar_linalg_data(C, v[2]), buchar_linalg_data(C, v[1]),
-                        v[0], aLen});
+                       {ptrTy, i64Ty, ptrTy, i64Ty, elemTy, i64Ty},
+                       {buchar_linalg_vec_data(C, vec[2]),
+                        buchar_linalg_vec_stride(C, vec[2]),
+                        buchar_linalg_vec_data(C, vec[1]),
+                        buchar_linalg_vec_stride(C, vec[1]), v[0], aLen});
+      return true;
+    }
+    case BK::DivideInto: {
+      // The divisor is argument 1 and the source argument 0, the mirror of
+      // scale_into - so the kernel's operand order is the same and only the
+      // call site's indices differ.
+      dynarray_rt_call(C, std::string("buchar_linalg_divide") + sfx, voidTy,
+                       {ptrTy, i64Ty, ptrTy, i64Ty, elemTy, i64Ty},
+                       {buchar_linalg_vec_data(C, vec[2]),
+                        buchar_linalg_vec_stride(C, vec[2]),
+                        buchar_linalg_vec_data(C, vec[0]),
+                        buchar_linalg_vec_stride(C, vec[0]), v[1], aLen});
       return true;
     }
     case BK::FillInto: {
       dynarray_rt_call(C, std::string("buchar_linalg_fill") + sfx, voidTy,
-                       {ptrTy, elemTy, i64Ty},
-                       {buchar_linalg_data(C, v[1]), v[0], aLen});
+                       {ptrTy, i64Ty, elemTy, i64Ty},
+                       {buchar_linalg_vec_data(C, vec[1]),
+                        buchar_linalg_vec_stride(C, vec[1]), v[0], aLen});
       return true;
     }
     case BK::CopyInto: {
       dynarray_rt_call(C, std::string("buchar_linalg_copy") + sfx, voidTy,
-                       {ptrTy, ptrTy, i64Ty},
-                       {buchar_linalg_data(C, v[1]),
-                        buchar_linalg_data(C, v[0]), aLen});
+                       {ptrTy, i64Ty, ptrTy, i64Ty, i64Ty},
+                       {buchar_linalg_vec_data(C, vec[1]),
+                        buchar_linalg_vec_stride(C, vec[1]),
+                        buchar_linalg_vec_data(C, vec[0]),
+                        buchar_linalg_vec_stride(C, vec[0]), aLen});
       return true;
     }
     case BK::HadamardInto: {
       dynarray_rt_call(C, std::string("buchar_linalg_hadamard") + sfx, voidTy,
-                       {ptrTy, ptrTy, ptrTy, i64Ty},
-                       {buchar_linalg_data(C, v[2]), buchar_linalg_data(C, v[0]),
-                        buchar_linalg_data(C, v[1]), aLen});
+                       {ptrTy, i64Ty, ptrTy, i64Ty, ptrTy, i64Ty, i64Ty},
+                       {buchar_linalg_vec_data(C, vec[2]),
+                        buchar_linalg_vec_stride(C, vec[2]),
+                        buchar_linalg_vec_data(C, vec[0]),
+                        buchar_linalg_vec_stride(C, vec[0]),
+                        buchar_linalg_vec_data(C, vec[1]),
+                        buchar_linalg_vec_stride(C, vec[1]), aLen});
       return true;
     }
     case BK::SpmvInto: {
       const ValueId rows = buchar_linalg_csr_field(C, v[0], 3, i64Ty);
       dynarray_rt_call(C, std::string("buchar_linalg_spmv") + sfx, voidTy,
-                       {ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty},
-                       {buchar_linalg_data(C, v[2]),
+                       {ptrTy, i64Ty, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
+                       {buchar_linalg_vec_data(C, vec[2]),
+                        buchar_linalg_vec_stride(C, vec[2]),
                         buchar_linalg_csr_field(C, v[0], 0, ptrTy),
                         buchar_linalg_csr_field(C, v[0], 1, ptrTy),
                         buchar_linalg_csr_field(C, v[0], 2, ptrTy),
-                        buchar_linalg_data(C, v[1]), rows});
+                        buchar_linalg_vec_data(C, vec[1]),
+                        buchar_linalg_vec_stride(C, vec[1]), rows});
       return true;
     }
     default:
@@ -5601,8 +5735,33 @@ static long long buchar_view_rank(const ::bucle::sem::Type* ty) {
 }
 
 // Address of a view descriptor (its alloca / storage slot), or kNoValue.
+//
+// A `ref v: view[T, n]` parameter needs one more step, and it is the one every
+// other collection kind does not. The subscript path unwraps the Reference
+// *type* so this branch fires at all, but `slots[sym]` for a `ref` parameter is
+// the reference slot - an `alloca ptr` holding the caller's descriptor address -
+// rather than the descriptor. The comment beside that unwrap explains why the
+// omission looked right: for `ref a: array[T, n]` the prologue binds the slot
+// straight to the caller's element-zero pointer, so no load is wanted. A view's
+// prologue stores a pointer, so a load is.
+//
+// Without it, field 0 read the descriptor's own address as if it were `data`
+// and field 2 read sixteen bytes past an eight-byte alloca, so the garbage
+// there scaled the element offset - an out-of-bounds stack read that happened
+// to fault rather than corrupt. Every view site funnels through here, so
+// subscripting, `for … in`, `.dimensions()`, view-of-view construction and the
+// linear-algebra kernel operands are all fixed at once.
 static ValueId buchar_view_addr(Context& C, const ::bucle::ast::BaseASTNode* node) {
-  return buchar_expr_addr_or_value(C, node, /*preferAddr=*/true);
+  ValueId addr = buchar_expr_addr_or_value(C, node, /*preferAddr=*/true);
+  if (addr == kNoValue || !C.S || !node) return addr;
+  auto sit = C.S->resolvedSymbol.find(node);
+  if (sit == C.S->resolvedSymbol.end() || !sit->second) return addr;
+  const ::bucle::sem::Type* declTy = sit->second->declaredType;
+  if (declTy && declTy->kind == ::bucle::sem::TypeKind::Reference
+      && !declTy->params.empty() && declTy->params[0]
+      && declTy->params[0]->kind == ::bucle::sem::TypeKind::View)
+    addr = C.B.load_ty(C.B.typePtr(C.B.typeI8()), addr);
+  return addr;
 }
 
 // Load shape[k] (axisIdx 1) or stride[k] (axisIdx 2) from a view descriptor.

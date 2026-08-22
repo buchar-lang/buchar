@@ -1,0 +1,50 @@
+# BUCLE/RUNTIME-7 (7-F): a rank-1 view is a read-only kernel operand, at unit
+# stride and at any other.
+#
+# Both spellings matter and they exercise different halves of the kernel. A row
+# of a row-major matrix is contiguous, so it takes the unit-stride arm - the
+# same loop a `vector` operand takes, which is what keeps the contiguous path
+# free. A column steps by the row length, so it takes the general arm. The two
+# must agree with the same answers computed element by element.
+var m: matrix[float, 3, 4] = [1., 2., 3., 4.,
+                              5., 6., 7., 8.,
+                              9., 10., 11., 12.];
+var u: vector[float, 4] = [1., 2., 3., 4.];
+var c: vector[float, 3] = [1., 2., 3.];
+
+var row: view[float, 4] = view[float, 1, ..](m);   # 5 6 7 8, stride 1
+var col: view[float, 3] = view[float, .., 2](m);   # 3 7 11, stride 4
+
+print(dot(u, row));            # 5 + 12 + 21 + 32
+print(dot(row, u));            # the same, operands swapped
+print(dot(c, col));            # 3 + 14 + 33
+print(norm(row));              # sqrt(25+36+49+64)
+print(norm(col));              # sqrt(9+49+121)
+
+# A whole row of a rank-2 view of the same matrix: rank reduction reaches the
+# same elements through a second descriptor rather than through the source.
+var block: view[float, 2, 4] = view[float, 1..2, ..](m);
+print(block.dimensions(0));
+print(block.dimensions(1));
+
+# The element loop these replace, kept as the check on both arms.
+var manual: float = 0.;
+for j in range(4):
+    manual = manual + u[j] * m[1, j];
+::
+print(manual);
+
+var manual_col: float = 0.;
+for i in range(3):
+    manual_col = manual_col + c[i] * m[i, 2];
+::
+print(manual_col);
+
+# An integer vector reaches the i64 twin of each kernel, strided the same way.
+var mi: matrix[int, 2, 3] = [1, 2, 3, 4, 5, 6];
+var ui: vector[int, 2] = [10, 20];
+var coli: view[int, 2] = view[int, .., 1](mi);     # 2 5, stride 3
+print(dot(ui, coli));                              # 20 + 100
+
+# A view construct used inline as an argument, with no variable to hold it.
+print(dot(ui, view[int, .., 0](mi)));              # 10*1 + 20*4

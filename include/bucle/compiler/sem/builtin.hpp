@@ -101,6 +101,7 @@ enum class BuiltinKind {
   // so the owning language supplies a hook (`builtinReturnTypes` can express a
   // named type or `arg0`, and none of these is either).
   ScaleInto,     // scalar x vector -> existing destination
+  DivideInto,    // vector / scalar -> existing destination
   HadamardInto,  // vector x vector -> existing destination
   SpmvInto,      // sparse matrix x vector -> existing destination
   FillInto,      // scalar -> existing destination (set every element)
