@@ -117,6 +117,8 @@
       "axpy": "Axpy",
       "hadamard": "Hadamard",
       "scale_into": "ScaleInto",
+      "fill_into": "FillInto",
+      "copy_into": "CopyInto",
       "hadamard_into": "HadamardInto",
       "spmv_into": "SpmvInto"
     },
@@ -166,6 +168,8 @@
       "ImaginaryUnit": "complex",
       "Axpy": "void",
       "ScaleInto": "void",
+      "FillInto": "void",
+      "CopyInto": "void",
       "HadamardInto": "void",
       "SpmvInto": "void"
     },

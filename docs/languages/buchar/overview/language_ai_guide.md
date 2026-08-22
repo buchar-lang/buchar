@@ -1025,12 +1025,46 @@ scale_into(2., v, ref work);                 # work is [2, 4, 6]
 hadamard_into(v, w, ref work);               # writes elementwise product
 ```
 
+Setting and copying are separate functions, and they differ in what the first
+argument is:
+
+```buchar
+var work: vector[float, 3];
+
+fill_into(0., ref work);                     # a NUMBER, written to every element
+print(work[1]);                              # 0
+fill_into(1.5, ref work);                    # every element becomes 1.5
+print(work[0]);                              # 1.5
+
+copy_into(v, ref work);                      # a VECTOR, copied element by element
+print(work[2]);                              # 3
+
+var counts: vector[int, 4];
+fill_into(7, ref counts);                    # the element type decides the value
+print(counts[3]);                            # 7
+```
+
+```buchar
+var source: vector[float, 3] = [1., 2., 3.];
+var target: vector[float, 3];
+fill_into(source, ref target);   # error: 'fill_into' broadcasts one scalar value
+copy_into(2.5, ref target);      # error: 'copy_into' copies a vector
+```
+
 - Every one of them takes dense vectors or matrices; a sparse argument is
   rejected by name.
 - `norm(v)` is `float`, or the element's own dimension for a dimensioned vector.
 - `dot`, `outer` and `hadamard` need two vectors, `transpose` a matrix.
-- `scale_into`, `hadamard_into`, `spmv_into`, and `axpy` reuse the destination
-  named by their explicit `ref` argument.
+- `scale_into`, `hadamard_into`, `spmv_into`, `copy_into` and `axpy` reuse the
+  destination named by their explicit `ref` argument.
+- `fill_into(value, ref d)` takes one number; `copy_into(source, ref d)` takes a
+  vector. Each rejects the other's first argument.
+- `fill_into` is the one that needs no source, so its length is the
+  destination's own and it stays correct after `d.resize(n)`. Every other
+  destination function requires the lengths to match.
+- Setting and copying are not arithmetic: `fill_into(0., ref d)` clears `d`
+  whatever it held, where multiplying by zero would leave a `nan` or an
+  infinity in place.
 
 ### Sparse iterative solvers
 

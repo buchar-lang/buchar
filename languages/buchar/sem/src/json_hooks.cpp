@@ -4304,7 +4304,8 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
     if (bk != BK::Dot && bk != BK::Outer && bk != BK::Norm
         && bk != BK::Transpose && bk != BK::Axpy && bk != BK::Hadamard
         && bk != BK::ScaleInto && bk != BK::HadamardInto
-        && bk != BK::SpmvInto) return;
+        && bk != BK::SpmvInto && bk != BK::FillInto
+        && bk != BK::CopyInto) return;
 
     const ::bucle::ast::BaseASTNode* argsHead = nullptr;
     s.currentNode->getField("ARGS", argsHead);
@@ -4333,10 +4334,13 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         bk == BK::Norm ? "norm" : bk == BK::Transpose ? "transpose" :
         bk == BK::Axpy ? "axpy" : bk == BK::Hadamard ? "hadamard" :
         bk == BK::ScaleInto ? "scale_into" :
-        bk == BK::HadamardInto ? "hadamard_into" : "spmv_into";
+        bk == BK::HadamardInto ? "hadamard_into" :
+        bk == BK::FillInto ? "fill_into" :
+        bk == BK::CopyInto ? "copy_into" : "spmv_into";
     const std::size_t want =
         (bk == BK::Norm || bk == BK::Transpose) ? 1u
-        : (bk == BK::Dot || bk == BK::Outer || bk == BK::Hadamard) ? 2u : 3u;
+        : (bk == BK::Dot || bk == BK::Outer || bk == BK::Hadamard
+           || bk == BK::FillInto || bk == BK::CopyInto) ? 2u : 3u;
     if (args.size() != want) {
         fail(std::string("'") + name + "' takes " + std::to_string(want)
              + " argument(s), got " + std::to_string(args.size()));
@@ -4403,6 +4407,65 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
             buchar_linalg_dim(scalar), buchar_linalg_dim(buchar_linalg_elem(input)));
         if (!dimEq(resultDim, buchar_linalg_dim(buchar_linalg_elem(output)))) {
             fail("'scale_into' destination element dimension must match the product");
+            return;
+        }
+        setVoid();
+        return;
+    }
+
+    // BUCLE/RUNTIME-7 (7-D): setting and moving, as themselves rather than as
+    // arithmetic. `fill_into` takes no source, so unlike every other kernel
+    // here its length comes from the destination; `copy_into` is the one
+    // destination kernel whose element dimension must match rather than
+    // multiply, a move being dimensionally neutral.
+    if (bk == BK::FillInto) {
+        const auto* scalar = argType(0);
+        const auto* output = refTargetType(1);
+        // The realistic mistake is reaching for the wrong half of the pair, so
+        // the diagnostic names it and points at the other one. Saying only what
+        // the builtin requires leaves the reader to work out that a vector
+        // first argument means they wanted `copy_into`.
+        if (isVector(scalar)) {
+            fail("'fill_into' broadcasts one scalar value over every element of "
+                 "the destination; to copy a vector into another vector use "
+                 "'copy_into'");
+            return;
+        }
+        if (!buchar_is_linalg_scalar(scalar) || !isVector(output)) {
+            fail("'fill_into' takes a scalar value and a 'ref' vector "
+                 "destination");
+            return;
+        }
+        if (!dimEq(buchar_linalg_dim(scalar),
+                   buchar_linalg_dim(buchar_linalg_elem(output)))) {
+            fail("'fill_into' value dimension must match the destination element");
+            return;
+        }
+        setVoid();
+        return;
+    }
+
+    if (bk == BK::CopyInto) {
+        const auto* input = argType(0);
+        const auto* output = refTargetType(1);
+        // The mirror of the fill_into case above, for the same reason.
+        if (buchar_is_linalg_scalar(input)) {
+            fail("'copy_into' copies a vector into another vector; to set every "
+                 "element to one scalar value use 'fill_into'");
+            return;
+        }
+        if (!isVector(input) || !isVector(output)) {
+            fail("'copy_into' takes a vector and a 'ref' vector destination");
+            return;
+        }
+        if (buchar_linalg_extents_conflict(buchar_linalg_extent(input, 0),
+                                           buchar_linalg_extent(output, 0))) {
+            fail("'copy_into' source and destination lengths must match");
+            return;
+        }
+        if (!dimEq(buchar_linalg_dim(buchar_linalg_elem(input)),
+                   buchar_linalg_dim(buchar_linalg_elem(output)))) {
+            fail("'copy_into' source and destination element dimensions must match");
             return;
         }
         setVoid();

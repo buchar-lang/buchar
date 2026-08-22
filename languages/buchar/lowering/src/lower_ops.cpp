@@ -4842,7 +4842,8 @@ static bool buchar_lower_linalg_call(Context& C,
   if (bk != BK::Dot && bk != BK::Outer && bk != BK::Norm
       && bk != BK::Transpose && bk != BK::Axpy && bk != BK::Hadamard
       && bk != BK::ScaleInto && bk != BK::HadamardInto
-      && bk != BK::SpmvInto) return false;
+      && bk != BK::SpmvInto && bk != BK::FillInto
+      && bk != BK::CopyInto) return false;
 
   // Argument value nodes, in source order.
   std::vector<const ::bucle::ast::BaseASTNode*> args;
@@ -4864,10 +4865,21 @@ static bool buchar_lower_linalg_call(Context& C,
       (nit != C.S->resolvedType.end()) ? nit->second : nullptr;
 
   // The scalar factor of axpy sits at position 0; every other builtin's
-  // collection arguments start there.
+  // collection arguments start there. BUCLE/RUNTIME-7 (7-D): `fill_into` has no
+  // source collection at all, so both its element type and its length come from
+  // the destination - the only kernel here that reads neither from an operand.
   const std::size_t firstVec =
-      (bk == BK::Axpy || bk == BK::ScaleInto || bk == BK::SpmvInto) ? 1u : 0u;
-  const bool f64 = buchar_linalg_is_f64(typeOf(args[firstVec]));
+      (bk == BK::Axpy || bk == BK::ScaleInto || bk == BK::SpmvInto) ? 1u
+      : (bk == BK::FillInto) ? 1u : 0u;
+  // A `ref` argument's sem type is a Reference wrapping the collection, so the
+  // element lives one level deeper than buchar_linalg_is_f64 expects.
+  const ::bucle::sem::Type* firstVecTy = typeOf(args[firstVec]);
+  if (bk == BK::FillInto && firstVecTy
+      && firstVecTy->kind == ::bucle::sem::TypeKind::Reference
+      && !firstVecTy->params.empty()) {
+    firstVecTy = firstVecTy->params[0];
+  }
+  const bool f64 = buchar_linalg_is_f64(firstVecTy);
   const char* sfx = f64 ? "_f64" : "_i64";
 
   auto* ptrTy  = C.B.typePtr(C.B.typeI8());
@@ -4886,6 +4898,8 @@ static bool buchar_lower_linalg_call(Context& C,
   if (bk == BK::Axpy || bk == BK::ScaleInto || bk == BK::HadamardInto
       || bk == BK::SpmvInto) {
     v[2] = C.B.load_ty(ptrTy, v[2]);
+  } else if (bk == BK::FillInto || bk == BK::CopyInto) {
+    v[1] = C.B.load_ty(ptrTy, v[1]);   // two arguments, so the ref is at 1
   }
 
   const ValueId aLen = buchar_linalg_extent(C, v[firstVec], 0);
@@ -4899,7 +4913,8 @@ static bool buchar_lower_linalg_call(Context& C,
       bk == BK::Dot ? "dot" : bk == BK::Hadamard ? "hadamard" :
       bk == BK::Axpy ? "axpy" : bk == BK::ScaleInto ? "scale_into" :
       bk == BK::HadamardInto ? "hadamard_into" :
-      bk == BK::SpmvInto ? "spmv_into" : nullptr;
+      bk == BK::SpmvInto ? "spmv_into" :
+      bk == BK::CopyInto ? "copy_into" : nullptr;
   switch (bk) {
     case BK::Dot:
     case BK::Hadamard:
@@ -4911,6 +4926,15 @@ static bool buchar_lower_linalg_call(Context& C,
       buchar_linalg_require_extent(C, opName, "destination", aLen,
                                    buchar_linalg_extent(C, v[2], 0));
       break;
+    case BK::CopyInto:
+      // 7-B's rule applies unchanged: the length comes from the source and the
+      // kernel writes that many elements into the destination.
+      buchar_linalg_require_extent(C, opName, "destination", aLen,
+                                   buchar_linalg_extent(C, v[1], 0));
+      break;
+    case BK::FillInto:
+      break;   // the length IS the destination's; there is nothing to compare
+
     case BK::HadamardInto:
       buchar_linalg_require_extent(C, opName, "second operand", aLen,
                                    buchar_linalg_extent(C, v[1], 0));
@@ -4989,6 +5013,19 @@ static bool buchar_lower_linalg_call(Context& C,
                        {ptrTy, ptrTy, elemTy, i64Ty},
                        {buchar_linalg_data(C, v[2]), buchar_linalg_data(C, v[1]),
                         v[0], aLen});
+      return true;
+    }
+    case BK::FillInto: {
+      dynarray_rt_call(C, std::string("buchar_linalg_fill") + sfx, voidTy,
+                       {ptrTy, elemTy, i64Ty},
+                       {buchar_linalg_data(C, v[1]), v[0], aLen});
+      return true;
+    }
+    case BK::CopyInto: {
+      dynarray_rt_call(C, std::string("buchar_linalg_copy") + sfx, voidTy,
+                       {ptrTy, ptrTy, i64Ty},
+                       {buchar_linalg_data(C, v[1]),
+                        buchar_linalg_data(C, v[0]), aLen});
       return true;
     }
     case BK::HadamardInto: {

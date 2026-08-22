@@ -18,13 +18,21 @@ type solver_options = record:
     restart: int = 30;
 ::
 
+# Setting and moving, spelled as themselves. Both were arithmetic until
+# BUCLE/RUNTIME-7 (7-D), and one of the two was wrong for it: clearing was
+# `scale_into(0., d, ref d)`, and multiplying by zero does not clear, because
+# 0 * Inf and 0 * NaN are both NaN. A workspace vector left non-finite by an
+# earlier solve therefore survived the clear meant to reset it, and the solver
+# started from poison - reporting ns_success on an answer that was never a
+# number. Copying was `scale_into(1., s, ref d)`, numerically correct but a
+# multiply per element on what is a move.
 def _copy_into(source: vector[float, 1],
                ref destination: vector[float, 1]) -> void:
-    scale_into(1., source, ref destination);
+    copy_into(source, ref destination);
 ::
 
 def _clear(ref destination: vector[float, 1]) -> void:
-    scale_into(0., destination, ref destination);
+    fill_into(0., ref destination);
 ::
 
 def _scale_inplace(factor: float,

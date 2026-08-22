@@ -378,6 +378,16 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_linalg_copy_f64",
+   "sig": "void(ptr, ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_copy_i64",
+   "sig": "void(ptr, ptr, i64)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_linalg_dot_f64",
    "sig": "double(ptr, ptr, i64)"
   },
@@ -390,6 +400,16 @@
    "owner": "buchar",
    "name": "buchar_linalg_extent_error",
    "sig": "void(ptr, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_fill_f64",
+   "sig": "void(ptr, double, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_fill_i64",
+   "sig": "void(ptr, i64, i64)"
   },
   {
    "owner": "buchar",

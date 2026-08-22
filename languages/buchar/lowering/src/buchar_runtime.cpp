@@ -395,7 +395,9 @@ void registerBucharRuntime() {
        "buchar_linalg_outer_f64",     "buchar_linalg_outer_i64",
        "buchar_linalg_transpose_f64", "buchar_linalg_transpose_i64",
        "buchar_linalg_hadamard_f64",  "buchar_linalg_hadamard_i64",
-       "buchar_linalg_axpy_f64",      "buchar_linalg_axpy_i64"}});
+       "buchar_linalg_axpy_f64",      "buchar_linalg_axpy_i64",
+       "buchar_linalg_fill_f64",      "buchar_linalg_fill_i64",
+       "buchar_linalg_copy_f64",      "buchar_linalg_copy_i64"}});
 }
 
 } // namespace bucle::runtime

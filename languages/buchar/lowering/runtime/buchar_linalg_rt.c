@@ -165,10 +165,43 @@ bu_i64 buchar_linalg_dot_i64(const int64_t* a, const int64_t* b, int64_t n) {
  * overflow, which is the difference between a working and a useless norm in an
  * iterative solver's stopping test. */
 double buchar_linalg_norm_f64(const double* a, int64_t n) {
-  double scale = 0.0, ssq = 1.0;
+  /* BUCLE/RUNTIME-7 (7-D): non-finite operands are settled before the scaled
+   * recurrence runs, because the recurrence cannot represent either answer and
+   * got both wrong in ways that read as success:
+   *
+   *   all NaN    ->  0.0    every comparison against a NaN is false, so the
+   *                         running maximum never fired, `scale` stayed 0, and
+   *                         the "nothing but zeros" arm answered 0. A solver
+   *                         testing this residual against a tolerance saw
+   *                         convergence and returned ns_success on a NaN answer.
+   *   two Inf    ->  NaN    the second infinity took the `else` arm, where
+   *                         Inf/Inf is NaN and poisoned the running sum.
+   *
+   * One infinity was already right, and a NaN mixed with finite values was too,
+   * which is what let both defects survive: they need a whole vector of one
+   * kind to show.
+   *
+   * The tests are arithmetic rather than <math.h> classifiers, which a fragment
+   * has no door to: `v != v` holds only for NaN, and for a non-zero x,
+   * `x * 0.5 == x` holds only for an infinity. Both are measured to survive -O2
+   * here - clang may not fold them without -ffinite-math-only, which this
+   * fragment is not built with.
+   *
+   * Each returns the observed value rather than a synthesized one, so a NaN
+   * keeps its payload and no infinity constant is needed. */
+  double scale = 0.0, ssq = 1.0, infinite = 0.0;
+  int sawInfinite = 0;
   for (bu_i64 i = 0; i < n; ++i) {
-    const double x = a[i] < 0.0 ? -a[i] : a[i];
+    const double v = a[i];
+    if (v != v) return v;                    /* NaN dominates everything */
+    const double x = v < 0.0 ? -v : v;
     if (x == 0.0) continue;
+    if (x * 0.5 == x) {                      /* infinite; keep scanning for a
+                                              * NaN, which would outrank it */
+      sawInfinite = 1;
+      infinite = x;
+      continue;
+    }
     if (scale < x) {
       const double r = scale / x;
       ssq = 1.0 + ssq * r * r;
@@ -178,10 +211,40 @@ double buchar_linalg_norm_f64(const double* a, int64_t n) {
       ssq += r * r;
     }
   }
+  if (sawInfinite) return infinite;
   if (scale == 0.0) return 0.0;
   /* sqrt without <math.h>: the platform wrapper defers to the compiler's
    * builtin, which lowers to sqrtsd rather than a libm call. */
   return scale * bucle_rt_sqrt(ssq);
+}
+
+/* BUCLE/RUNTIME-7 (7-D): set and copy, as themselves rather than as arithmetic.
+ *
+ * The standard library spelled both through `scale_into`, and one of the two
+ * was wrong for it. Clearing was `scale_into(0., d, ref d)`, and multiplying by
+ * zero does not clear: 0 * Inf and 0 * NaN are both NaN, so a workspace vector
+ * that had gone non-finite stayed non-finite through the clear that was meant
+ * to reset it, and the next iteration started from poison. Copying was
+ * `scale_into(1., s, ref d)`, which is numerically correct - 1 * x is x for
+ * every x including NaN and -0.0 - but spends a multiply per element on a move
+ * the compiler would otherwise turn into memcpy.
+ *
+ * Neither reads the destination, so both are correct under exact overlap and
+ * neither destination carries `restrict`. */
+void buchar_linalg_fill_f64(double* d, double value, int64_t n) {
+  for (bu_i64 i = 0; i < n; ++i) d[i] = value;
+}
+
+void buchar_linalg_fill_i64(int64_t* d, int64_t value, int64_t n) {
+  for (bu_i64 i = 0; i < n; ++i) d[i] = value;
+}
+
+void buchar_linalg_copy_f64(double* d, const double* a, int64_t n) {
+  for (bu_i64 i = 0; i < n; ++i) d[i] = a[i];
+}
+
+void buchar_linalg_copy_i64(int64_t* d, const int64_t* a, int64_t n) {
+  for (bu_i64 i = 0; i < n; ++i) d[i] = a[i];
 }
 
 /* Integer twin. Returns double, not an integer: a 2-norm is a square root, and

@@ -1,0 +1,60 @@
+# BUCLE/RUNTIME-7 (7-D): the non-finite contract for `norm`. Two independent
+# defects lived here, and each needed a whole vector of one kind to show, which
+# is why the mixed cases stayed right and both survived: an all-NaN vector
+# answered 0.0, because every comparison against a NaN is false so the running
+# maximum never fired and the "nothing but zeros" arm answered; two infinities
+# answered NaN, the second one reaching an Inf/Inf inside the scaled sum.
+#
+# The NaN assertions are spelled as a pair of ORDERED comparisons rather than
+# the usual `x != x`, because BUCHAR lowers `!=` on reals to `fcmp one` -
+# ordered not-equal - so `nan != nan` is false and `nan == nan` is false too.
+# A value that is neither `< 1.` nor `>= 1.` is unordered against 1., which for
+# a real is exactly the NaN case. That is a defect in its own right and belongs
+# to 7-J, the arithmetic and floating-point contract; this case works within the
+# semantics as they are rather than pinning them.
+
+var zero: float = 0.;
+let nan: float = zero / zero;
+let inf: float = 1. / zero;
+
+# All NaN: answered 0.0, which a solver read as a converged residual.
+var all_nan: vector[float, 3];
+all_nan[0] = nan; all_nan[1] = nan; all_nan[2] = nan;
+print(norm(all_nan) < 1.);
+print(norm(all_nan) >= 1.);
+
+# NaN among finite values: already right, and stays right.
+var mixed: vector[float, 3];
+mixed[0] = 1.; mixed[1] = nan; mixed[2] = 2.;
+print(norm(mixed) < 1.);
+print(norm(mixed) >= 1.);
+
+# Two infinities: answered NaN. An infinity is ordered, so it compares.
+var two_inf: vector[float, 2];
+two_inf[0] = inf; two_inf[1] = inf;
+print(norm(two_inf) >= 1.);
+print(norm(two_inf) * 0.5 == norm(two_inf));
+
+# One infinity: already right.
+var one_inf: vector[float, 2];
+one_inf[0] = inf; one_inf[1] = 1.;
+print(norm(one_inf) * 0.5 == norm(one_inf));
+
+# A NaN outranks an infinity however the two are ordered in the vector.
+var inf_then_nan: vector[float, 2];
+inf_then_nan[0] = inf; inf_then_nan[1] = nan;
+print(inf_then_nan[0] >= 1.);
+print(norm(inf_then_nan) < 1.);
+print(norm(inf_then_nan) >= 1.);
+
+var nan_then_inf: vector[float, 2];
+nan_then_inf[0] = nan; nan_then_inf[1] = inf;
+print(norm(nan_then_inf) < 1.);
+print(norm(nan_then_inf) >= 1.);
+
+# Finite vectors are untouched by any of it, zeros included.
+var finite: vector[float, 3];
+finite[0] = 3.; finite[1] = 4.; finite[2] = 0.;
+print(norm(finite));
+var zeros: vector[float, 3];
+print(norm(zeros));

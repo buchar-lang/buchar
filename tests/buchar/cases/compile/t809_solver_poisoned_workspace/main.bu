@@ -1,0 +1,35 @@
+# BUCLE/RUNTIME-7 (7-D): the compound failure the slice exists for. A solver
+# clears its solution vector, forms a residual from it, and tests that
+# residual's norm against a tolerance. Handed a vector left non-finite by an
+# earlier solve - the ordinary case once workspace is reused - the clear left it
+# NaN, the residual went all-NaN, and norm answered 0.0, so `0.0 < tolerance`
+# held on the first iteration and every solver in the family reported
+# ns_success on an answer that was never a number.
+import sparse;
+
+var zero: float = 0.;
+let nan: float = zero / zero;
+
+var entries: sparsearray[float, 3, 3];
+entries.add(0, 0, 4.);
+entries.add(1, 1, 4.);
+entries.add(2, 2, 4.);
+let a: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](entries);
+
+var b: vector[float, 3];
+b[0] = 4.; b[1] = 8.; b[2] = 12.;
+
+let opts: solver_options = solver_options(
+    max_iterations=50, tolerance=0.000000000001, restart=3);
+
+var solution: vector[float, 3];
+solution[0] = nan; solution[1] = nan; solution[2] = nan;
+print(linsolve_cg(a, b, ref solution, opts) == ns_success);
+print(solution[0]); print(solution[1]); print(solution[2]);
+
+# The same vector reused a second time, which is the pattern that produced the
+# poison in the first place.
+var again: vector[float, 3];
+again[0] = nan; again[1] = nan; again[2] = nan;
+print(linsolve_bicgstab(a, b, ref again, opts) == ns_success);
+print(again[2]);

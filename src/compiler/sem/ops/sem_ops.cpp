@@ -569,6 +569,8 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::Hadamard:  kindName = "Hadamard";  break;
     case BuiltinKind::ScaleInto: kindName = "ScaleInto"; break;
     case BuiltinKind::HadamardInto: kindName = "HadamardInto"; break;
+    case BuiltinKind::FillInto: kindName = "FillInto"; break;
+    case BuiltinKind::CopyInto: kindName = "CopyInto"; break;
     case BuiltinKind::SpmvInto: kindName = "SpmvInto"; break;
     default: break;
   }

@@ -103,6 +103,8 @@ enum class BuiltinKind {
   ScaleInto,     // scalar x vector -> existing destination
   HadamardInto,  // vector x vector -> existing destination
   SpmvInto,      // sparse matrix x vector -> existing destination
+  FillInto,      // scalar -> existing destination (set every element)
+  CopyInto,      // vector -> existing destination (move every element)
   Dot,        // vector × vector → element scalar
   Outer,      // vector × vector → matrix
   Norm,       // vector → element scalar (2-norm)

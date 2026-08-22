@@ -1,0 +1,53 @@
+# BUCLE/RUNTIME-7 (7-D): setting and moving, as themselves rather than as
+# arithmetic. Clearing used to be `scale_into(0., d, ref d)`, and multiplying by
+# zero does not clear - 0 * Inf and 0 * NaN are both NaN - so a workspace left
+# non-finite survived the clear meant to reset it.
+#
+# The NaN assertions are spelled as a pair of ORDERED comparisons rather than
+# the usual `x != x`, because BUCHAR lowers `!=` on reals to `fcmp one` -
+# ordered not-equal - so `nan != nan` is false and `nan == nan` is false too.
+# A value that is neither `< 1.` nor `>= 1.` is unordered against 1., which for
+# a real is exactly the NaN case. That is a defect in its own right and belongs
+# to 7-J, the arithmetic and floating-point contract; this case works within the
+# semantics as they are rather than pinning them.
+
+var zero: float = 0.;
+let nan: float = zero / zero;
+let inf: float = 1. / zero;
+
+var poisoned: vector[float, 3];
+poisoned[0] = inf; poisoned[1] = nan; poisoned[2] = 5.;
+fill_into(0., ref poisoned);
+print(poisoned[0]);                    # the two that a multiply could not clear
+print(poisoned[1]);
+print(poisoned[2]);
+
+var filled: vector[float, 3];
+fill_into(2.5, ref filled);
+print(filled[0]); print(filled[2]);
+
+# A move is exact for every value, so a NaN survives it as a NaN rather than
+# being turned into one or out of one.
+var source: vector[float, 3];
+source[0] = 7.; source[1] = nan; source[2] = 9.;
+var destination: vector[float, 3];
+copy_into(source, ref destination);
+print(destination[0]);
+print(destination[1] < 1.);
+print(destination[1] >= 1.);
+print(destination[2]);
+
+# Both are element-typed, not float-only.
+var counts: vector[int, 3];
+fill_into(4, ref counts);
+print(counts[0]);
+var copied: vector[int, 3];
+copy_into(counts, ref copied);
+print(copied[2]);
+
+# fill_into takes its length from the destination, being the one kernel in the
+# family with no source operand at all - including after a resize.
+var resized: vector[float, 5];
+resized.resize(2);
+fill_into(1., ref resized);
+print(resized[0]); print(resized[1]);
