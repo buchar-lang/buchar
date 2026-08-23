@@ -1,0 +1,23 @@
+# BUCLE/RUNTIME-7 (7-K): 7-B's extent contract reaches the map family unchanged.
+#
+# The length comes from the source and the kernel writes that many elements into
+# the destination, exactly as `copy_into` does - so the destination is the buffer
+# that would otherwise be written past its end. DG-RT-H puts the comparison in
+# lowering, which is the side that knows which operand is the destination; the
+# kernel is given one length and two raw pointers and cannot see the difference.
+#
+# The static check is defeated the way t801 and t828 defeat it: a rank marker on
+# a parameter carries no length, and `.resize()` moves the runtime one anyway.
+def rooted(x: vector[float, 1], ref d: vector[float, 1]) -> void:
+    sqrt_into(x, ref d);
+::
+
+var x: vector[float, 4] = [1., 4., 9., 16.];
+var d: vector[float, 4] = [0., 0., 0., 0.];
+rooted(x, ref d);
+print(d[3]);                       # 4
+
+var short: dynarray[float, 4] = [0., 0., 0., 0.];
+short.resize(2);
+rooted(x, ref short);
+print(short[0]);

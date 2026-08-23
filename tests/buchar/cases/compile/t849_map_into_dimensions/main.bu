@@ -1,0 +1,44 @@
+# BUCLE/RUNTIME-7 (7-K): the family is not dimensionally uniform, and typing it
+# in the semantic hook rather than leaving it to the generic collection
+# compatibility check is what makes the destination's element type checked
+# rather than assumed. Three rules, one per column of the members table:
+#
+#   sqrt halves the dimension, matching the scalar sugar - sqrt(q) is q^(1/2);
+#   abs, floor and ceil carry it through unchanged;
+#   the eleven transcendentals require it absent, which is BUCHAR-DIM6 applied
+#   per vector instead of per element.
+basedim SI = meter kilogram second;
+
+# sqrt: [m^2] in, [m] out. The destination's element type is a DIFFERENT type
+# from the source's, which is the case a same-element rule would get wrong.
+var area: vector[quantity[meter^2], 3] = [4., 9., 16.];
+var side: vector[quantity[meter], 3] = [0., 0., 0.];
+sqrt_into(area, ref side);
+print(side[0]);                    # 2 [meter]
+print(side[2]);                    # 4 [meter]
+
+# A compound dimension halves componentwise.
+var d2: vector[quantity[meter^2 / second^2], 2] = [4., 100.];
+var d1: vector[quantity[meter / second], 2] = [0., 0.];
+sqrt_into(d2, ref d1);
+print(d1[1]);                      # 10 [meter*second^-1]
+
+# abs / floor / ceil preserve. This is a DEPARTURE from the scalar `floor` and
+# `ceil`, whose declared return type is `float` and which therefore drop a
+# dimension silently. A typed destination cannot express that drop, and
+# preserving is the answer that agrees with what the reader wrote.
+var s: vector[quantity[meter], 4] = [-1.5, 2.5, -3.5, 4.5];
+var r: vector[quantity[meter], 4] = [0., 0., 0., 0.];
+abs_into(s, ref r);
+print(r[0]);                       # 1.5 [meter]
+floor_into(s, ref r);
+print(r[0]);                       # -2 [meter]
+ceil_into(s, ref r);
+print(r[0]);                       # -1 [meter]
+
+# A dimensionless quantity is a plain float here, exactly as it is everywhere
+# else the dimension algebra runs, so a transcendental accepts it.
+var ratio: vector[float, 2] = [0., 1.];
+var out: vector[float, 2] = [0., 0.];
+exp_into(ratio, ref out);
+print(out[0]);                     # 1

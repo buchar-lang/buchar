@@ -1665,6 +1665,518 @@
       "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCLE/RUNTIME-7 (7-F): out[i] = a[i] / s, the division taken as itself. It exists beside scale because scale_into(1/s, a, ref d) computes x * (1/s), which is not x / s in binary64, so a standard-library loop that divides - the two GMRES basis normalisations - could not become a kernel call without changing the arithmetic. Follows the language's own `/`: IEEE-754 for reals, truncating for integers. An integer zero divisor is undefined exactly as it is for the scalar operator, so this adds no new hazard class and DG-RT-J covers both together. Destination may alias the source (exact overlap only). Each buffer carries an element stride so a borrowed `view` reaches it without being copied out first."
     },
     {
+      "name": "linalg_sqrt_f64",
+      "legacyName": "buchar_linalg_sqrt_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "d",
+          "type": "buf:f64"
+        },
+        {
+          "name": "sd",
+          "type": "i64"
+        },
+        {
+          "name": "a",
+          "type": "buf:const f64"
+        },
+        {
+          "name": "sa",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCLE/RUNTIME-7 (7-K): the elementwise map family DG-RT-K resolved to option (a), one kernel per member. d[i] = sqrt(a[i]), computed through the bucle_rt_* door rather than through the bucle_math_* symbol, so the door inlines into the loop. The body then vectorizes at the fragment's x86-64-v3 target (7-H) into a single instruction over <4 x double>, which the language's own per-element loop cannot reach: since RUNTIME-1 the scalar builtin's leaf lives in program_runtime.obj and is a call across an object boundary. Destination may alias the source (exact overlap only); the standard spelling sqrt_into(v, ref v) is legal. Each buffer carries an element stride so a borrowed `view` reaches it without being copied out first."
+    },
+    {
+      "name": "linalg_abs_f64",
+      "legacyName": "buchar_linalg_abs_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "d",
+          "type": "buf:f64"
+        },
+        {
+          "name": "sd",
+          "type": "i64"
+        },
+        {
+          "name": "a",
+          "type": "buf:const f64"
+        },
+        {
+          "name": "sa",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCLE/RUNTIME-7 (7-K): the elementwise map family DG-RT-K resolved to option (a), one kernel per member. d[i] = |a[i]|, computed through the bucle_rt_* door rather than through the bucle_math_* symbol, so the door inlines into the loop. The body then vectorizes at the fragment's x86-64-v3 target (7-H) into a single instruction over <4 x double>, which the language's own per-element loop cannot reach: since RUNTIME-1 the scalar builtin's leaf lives in program_runtime.obj and is a call across an object boundary. Destination may alias the source (exact overlap only); the standard spelling abs_into(v, ref v) is legal. Each buffer carries an element stride so a borrowed `view` reaches it without being copied out first."
+    },
+    {
+      "name": "linalg_floor_f64",
+      "legacyName": "buchar_linalg_floor_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "d",
+          "type": "buf:f64"
+        },
+        {
+          "name": "sd",
+          "type": "i64"
+        },
+        {
+          "name": "a",
+          "type": "buf:const f64"
+        },
+        {
+          "name": "sa",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCLE/RUNTIME-7 (7-K): the elementwise map family DG-RT-K resolved to option (a), one kernel per member. d[i] = floor(a[i]), computed through the bucle_rt_* door rather than through the bucle_math_* symbol, so the door inlines into the loop. The body stays one CRT call per element rather than becoming vroundpd, because 7-I added -fno-builtin-floor and -fno-builtin-ceil to the fragment build so the emitted bitcode names its CRT dependency instead of hiding it behind llvm.floor. That is an ownership property the campaign established deliberately, so 7-K records the lost vectorization as a finding rather than reversing it. Destination may alias the source (exact overlap only); the standard spelling floor_into(v, ref v) is legal. Each buffer carries an element stride so a borrowed `view` reaches it without being copied out first."
+    },
+    {
+      "name": "linalg_ceil_f64",
+      "legacyName": "buchar_linalg_ceil_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "d",
+          "type": "buf:f64"
+        },
+        {
+          "name": "sd",
+          "type": "i64"
+        },
+        {
+          "name": "a",
+          "type": "buf:const f64"
+        },
+        {
+          "name": "sa",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCLE/RUNTIME-7 (7-K): the elementwise map family DG-RT-K resolved to option (a), one kernel per member. d[i] = ceil(a[i]), computed through the bucle_rt_* door rather than through the bucle_math_* symbol, so the door inlines into the loop. The body stays one CRT call per element rather than becoming vroundpd, because 7-I added -fno-builtin-floor and -fno-builtin-ceil to the fragment build so the emitted bitcode names its CRT dependency instead of hiding it behind llvm.floor. That is an ownership property the campaign established deliberately, so 7-K records the lost vectorization as a finding rather than reversing it. Destination may alias the source (exact overlap only); the standard spelling ceil_into(v, ref v) is legal. Each buffer carries an element stride so a borrowed `view` reaches it without being copied out first."
+    },
+    {
+      "name": "linalg_sin_f64",
+      "legacyName": "buchar_linalg_sin_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "d",
+          "type": "buf:f64"
+        },
+        {
+          "name": "sd",
+          "type": "i64"
+        },
+        {
+          "name": "a",
+          "type": "buf:const f64"
+        },
+        {
+          "name": "sa",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCLE/RUNTIME-7 (7-K): the elementwise map family DG-RT-K resolved to option (a), one kernel per member. d[i] = sin(a[i]), computed through the bucle_rt_* door rather than through the bucle_math_* symbol, so the door inlines into the loop. This member stays one CRT call per element, exactly as the language's own loop is; what the kernel saves is the loop's own overhead, not the call. There is no vector math library here and 7-J's -ffp-contract=off is not fast-math. Destination may alias the source (exact overlap only); the standard spelling sin_into(v, ref v) is legal. Each buffer carries an element stride so a borrowed `view` reaches it without being copied out first."
+    },
+    {
+      "name": "linalg_cos_f64",
+      "legacyName": "buchar_linalg_cos_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "d",
+          "type": "buf:f64"
+        },
+        {
+          "name": "sd",
+          "type": "i64"
+        },
+        {
+          "name": "a",
+          "type": "buf:const f64"
+        },
+        {
+          "name": "sa",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCLE/RUNTIME-7 (7-K): the elementwise map family DG-RT-K resolved to option (a), one kernel per member. d[i] = cos(a[i]), computed through the bucle_rt_* door rather than through the bucle_math_* symbol, so the door inlines into the loop. This member stays one CRT call per element, exactly as the language's own loop is; what the kernel saves is the loop's own overhead, not the call. There is no vector math library here and 7-J's -ffp-contract=off is not fast-math. Destination may alias the source (exact overlap only); the standard spelling cos_into(v, ref v) is legal. Each buffer carries an element stride so a borrowed `view` reaches it without being copied out first."
+    },
+    {
+      "name": "linalg_tan_f64",
+      "legacyName": "buchar_linalg_tan_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "d",
+          "type": "buf:f64"
+        },
+        {
+          "name": "sd",
+          "type": "i64"
+        },
+        {
+          "name": "a",
+          "type": "buf:const f64"
+        },
+        {
+          "name": "sa",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCLE/RUNTIME-7 (7-K): the elementwise map family DG-RT-K resolved to option (a), one kernel per member. d[i] = tan(a[i]), computed through the bucle_rt_* door rather than through the bucle_math_* symbol, so the door inlines into the loop. This member stays one CRT call per element, exactly as the language's own loop is; what the kernel saves is the loop's own overhead, not the call. There is no vector math library here and 7-J's -ffp-contract=off is not fast-math. Destination may alias the source (exact overlap only); the standard spelling tan_into(v, ref v) is legal. Each buffer carries an element stride so a borrowed `view` reaches it without being copied out first."
+    },
+    {
+      "name": "linalg_asin_f64",
+      "legacyName": "buchar_linalg_asin_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "d",
+          "type": "buf:f64"
+        },
+        {
+          "name": "sd",
+          "type": "i64"
+        },
+        {
+          "name": "a",
+          "type": "buf:const f64"
+        },
+        {
+          "name": "sa",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCLE/RUNTIME-7 (7-K): the elementwise map family DG-RT-K resolved to option (a), one kernel per member. d[i] = asin(a[i]), computed through the bucle_rt_* door rather than through the bucle_math_* symbol, so the door inlines into the loop. This member stays one CRT call per element, exactly as the language's own loop is; what the kernel saves is the loop's own overhead, not the call. There is no vector math library here and 7-J's -ffp-contract=off is not fast-math. Destination may alias the source (exact overlap only); the standard spelling asin_into(v, ref v) is legal. Each buffer carries an element stride so a borrowed `view` reaches it without being copied out first."
+    },
+    {
+      "name": "linalg_acos_f64",
+      "legacyName": "buchar_linalg_acos_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "d",
+          "type": "buf:f64"
+        },
+        {
+          "name": "sd",
+          "type": "i64"
+        },
+        {
+          "name": "a",
+          "type": "buf:const f64"
+        },
+        {
+          "name": "sa",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCLE/RUNTIME-7 (7-K): the elementwise map family DG-RT-K resolved to option (a), one kernel per member. d[i] = acos(a[i]), computed through the bucle_rt_* door rather than through the bucle_math_* symbol, so the door inlines into the loop. This member stays one CRT call per element, exactly as the language's own loop is; what the kernel saves is the loop's own overhead, not the call. There is no vector math library here and 7-J's -ffp-contract=off is not fast-math. Destination may alias the source (exact overlap only); the standard spelling acos_into(v, ref v) is legal. Each buffer carries an element stride so a borrowed `view` reaches it without being copied out first."
+    },
+    {
+      "name": "linalg_atan_f64",
+      "legacyName": "buchar_linalg_atan_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "d",
+          "type": "buf:f64"
+        },
+        {
+          "name": "sd",
+          "type": "i64"
+        },
+        {
+          "name": "a",
+          "type": "buf:const f64"
+        },
+        {
+          "name": "sa",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCLE/RUNTIME-7 (7-K): the elementwise map family DG-RT-K resolved to option (a), one kernel per member. d[i] = atan(a[i]), computed through the bucle_rt_* door rather than through the bucle_math_* symbol, so the door inlines into the loop. This member stays one CRT call per element, exactly as the language's own loop is; what the kernel saves is the loop's own overhead, not the call. There is no vector math library here and 7-J's -ffp-contract=off is not fast-math. Destination may alias the source (exact overlap only); the standard spelling atan_into(v, ref v) is legal. Each buffer carries an element stride so a borrowed `view` reaches it without being copied out first."
+    },
+    {
+      "name": "linalg_exp_f64",
+      "legacyName": "buchar_linalg_exp_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "d",
+          "type": "buf:f64"
+        },
+        {
+          "name": "sd",
+          "type": "i64"
+        },
+        {
+          "name": "a",
+          "type": "buf:const f64"
+        },
+        {
+          "name": "sa",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCLE/RUNTIME-7 (7-K): the elementwise map family DG-RT-K resolved to option (a), one kernel per member. d[i] = exp(a[i]), computed through the bucle_rt_* door rather than through the bucle_math_* symbol, so the door inlines into the loop. This member stays one CRT call per element, exactly as the language's own loop is; what the kernel saves is the loop's own overhead, not the call. There is no vector math library here and 7-J's -ffp-contract=off is not fast-math. Destination may alias the source (exact overlap only); the standard spelling exp_into(v, ref v) is legal. Each buffer carries an element stride so a borrowed `view` reaches it without being copied out first."
+    },
+    {
+      "name": "linalg_ln_f64",
+      "legacyName": "buchar_linalg_ln_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "d",
+          "type": "buf:f64"
+        },
+        {
+          "name": "sd",
+          "type": "i64"
+        },
+        {
+          "name": "a",
+          "type": "buf:const f64"
+        },
+        {
+          "name": "sa",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCLE/RUNTIME-7 (7-K): the elementwise map family DG-RT-K resolved to option (a), one kernel per member. d[i] = ln(a[i]), computed through the bucle_rt_* door rather than through the bucle_math_* symbol, so the door inlines into the loop. This member stays one CRT call per element, exactly as the language's own loop is; what the kernel saves is the loop's own overhead, not the call. There is no vector math library here and 7-J's -ffp-contract=off is not fast-math. Destination may alias the source (exact overlap only); the standard spelling ln_into(v, ref v) is legal. Each buffer carries an element stride so a borrowed `view` reaches it without being copied out first."
+    },
+    {
+      "name": "linalg_log10_f64",
+      "legacyName": "buchar_linalg_log10_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "d",
+          "type": "buf:f64"
+        },
+        {
+          "name": "sd",
+          "type": "i64"
+        },
+        {
+          "name": "a",
+          "type": "buf:const f64"
+        },
+        {
+          "name": "sa",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCLE/RUNTIME-7 (7-K): the elementwise map family DG-RT-K resolved to option (a), one kernel per member. d[i] = log10(a[i]), computed through the bucle_rt_* door rather than through the bucle_math_* symbol, so the door inlines into the loop. This member stays one CRT call per element, exactly as the language's own loop is; what the kernel saves is the loop's own overhead, not the call. There is no vector math library here and 7-J's -ffp-contract=off is not fast-math. Destination may alias the source (exact overlap only); the standard spelling log10_into(v, ref v) is legal. Each buffer carries an element stride so a borrowed `view` reaches it without being copied out first."
+    },
+    {
+      "name": "linalg_expm1_f64",
+      "legacyName": "buchar_linalg_expm1_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "d",
+          "type": "buf:f64"
+        },
+        {
+          "name": "sd",
+          "type": "i64"
+        },
+        {
+          "name": "a",
+          "type": "buf:const f64"
+        },
+        {
+          "name": "sa",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCLE/RUNTIME-7 (7-K): the elementwise map family DG-RT-K resolved to option (a), one kernel per member. d[i] = expm1(a[i]), computed through the bucle_rt_* door rather than through the bucle_math_* symbol, so the door inlines into the loop. This member stays one CRT call per element, exactly as the language's own loop is; what the kernel saves is the loop's own overhead, not the call. There is no vector math library here and 7-J's -ffp-contract=off is not fast-math. Destination may alias the source (exact overlap only); the standard spelling expm1_into(v, ref v) is legal. Each buffer carries an element stride so a borrowed `view` reaches it without being copied out first."
+    },
+    {
+      "name": "linalg_log1p_f64",
+      "legacyName": "buchar_linalg_log1p_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "d",
+          "type": "buf:f64"
+        },
+        {
+          "name": "sd",
+          "type": "i64"
+        },
+        {
+          "name": "a",
+          "type": "buf:const f64"
+        },
+        {
+          "name": "sa",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCLE/RUNTIME-7 (7-K): the elementwise map family DG-RT-K resolved to option (a), one kernel per member. d[i] = log1p(a[i]), computed through the bucle_rt_* door rather than through the bucle_math_* symbol, so the door inlines into the loop. This member stays one CRT call per element, exactly as the language's own loop is; what the kernel saves is the loop's own overhead, not the call. There is no vector math library here and 7-J's -ffp-contract=off is not fast-math. Destination may alias the source (exact overlap only); the standard spelling log1p_into(v, ref v) is legal. Each buffer carries an element stride so a borrowed `view` reaches it without being copied out first."
+    },
+    {
+      "name": "linalg_abs_i64",
+      "legacyName": "buchar_linalg_abs_i64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "d",
+          "type": "buf:i64"
+        },
+        {
+          "name": "sd",
+          "type": "i64"
+        },
+        {
+          "name": "a",
+          "type": "buf:const i64"
+        },
+        {
+          "name": "sa",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. BUCLE/RUNTIME-7 (7-K): the map family's one integer twin, and the one place the slice departs from DG-RT-K's `f64 only`. That restriction is argued from transcendentals - `sin` over an int vector has no meaning and no destination to land in - and magnitude is not one of them: the scalar `abs` returns arg0, so an abs_into that declined an int vector would be the one member whose whole-vector form is narrower than its per-element form. The negation goes through unsigned exactly as buchar_abs_i64 writes it, so INT64_MIN maps to itself. Destination may alias the source (exact overlap only). Each buffer carries an element stride so a borrowed `view` reaches it without being copied out first."
+    },
+    {
       "name": "linalg_spadd_f64",
       "legacyName": "buchar_linalg_spadd_f64",
       "domain": "linalg",

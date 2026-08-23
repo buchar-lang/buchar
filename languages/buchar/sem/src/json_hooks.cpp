@@ -3923,6 +3923,72 @@ static const ::bucle::sem::Type* buchar_linalg_elem(const ::bucle::sem::Type* t)
     return (t && !t->params.empty()) ? t->params[0] : nullptr;
 }
 
+// ── BUCLE/RUNTIME-7 (7-K): the elementwise map family ────────────────────────
+//
+// DG-RT-K resolved to option (a): one `<fn>_into(v, ref d)` per member of the
+// elementary-function family, over exactly the unary real leaves 7-I made
+// owned. The rule that fixes membership is stated once, here: unary, real to
+// real, and already a `bucle_math_*` leaf. `min`/`max`/`pow` are binary and
+// `round`/`trunc` land in an int, so none of the five is a member.
+//
+// Three columns rather than one, because the family is not dimensionally
+// uniform and the whole point of typing it here is that the destination's
+// element type is checked rather than assumed:
+//
+//   dimensionless - the eleven transcendentals, which BUCHAR-DIM6 already
+//     refuses to apply to a dimensioned scalar. `exp(3 m)` is meaningless per
+//     element and no more meaningful per vector.
+//   halvesDimension - `sqrt` alone, matching the scalar sugar
+//     hook_buchar_math_fn_dimensionless_check applies: sqrt(q) is q^(1/2), so
+//     `sqrt_into(vector[quantity[m^2]], ref d)` needs `d` over `quantity[m]`.
+//   admitsInteger - `abs` alone. The scalar returns `arg0`, so declining an
+//     int vector would make this the one member narrower than its per-element
+//     form; every other member over an int either has no meaning (the
+//     transcendentals) or is the identity (`floor`, `ceil`) or truncates its
+//     own answer (`sqrt`).
+//
+// `abs`, `floor` and `ceil` carry the source's dimension through unchanged.
+// That is a DEPARTURE from the scalar `floor`/`ceil`, whose declared return
+// type is `float` and which therefore drop a dimension silently; a typed
+// destination cannot express that drop, and preserving is the answer that makes
+// `floor_into(v, ref d)` agree with what the reader wrote. The scalar side is
+// recorded as a finding rather than changed here.
+//
+// The lowering side keeps its own table of the same members in
+// languages/buchar/lowering/src/lower_ops.cpp - it needs the kernel stem and
+// nothing else, so the two are not copies of one another. What both depend on
+// is `isMapIntoBuiltin`, which is the membership test and lives with the enum.
+struct BucharMapMember {
+    ::bucle::sem::BuiltinKind bk;
+    const char* name;
+    bool dimensionless;
+    bool halvesDimension;
+    bool admitsInteger;
+};
+
+static const BucharMapMember* buchar_map_member(::bucle::sem::BuiltinKind bk) {
+    using BK = ::bucle::sem::BuiltinKind;
+    static const BucharMapMember kMembers[] = {
+        {BK::SqrtInto,  "sqrt_into",  false, true,  false},
+        {BK::AbsInto,   "abs_into",   false, false, true },
+        {BK::FloorInto, "floor_into", false, false, false},
+        {BK::CeilInto,  "ceil_into",  false, false, false},
+        {BK::SinInto,   "sin_into",   true,  false, false},
+        {BK::CosInto,   "cos_into",   true,  false, false},
+        {BK::TanInto,   "tan_into",   true,  false, false},
+        {BK::AsinInto,  "asin_into",  true,  false, false},
+        {BK::AcosInto,  "acos_into",  true,  false, false},
+        {BK::AtanInto,  "atan_into",  true,  false, false},
+        {BK::ExpInto,   "exp_into",   true,  false, false},
+        {BK::LnInto,    "ln_into",    true,  false, false},
+        {BK::Log10Into, "log10_into", true,  false, false},
+        {BK::Expm1Into, "expm1_into", true,  false, false},
+        {BK::Log1pInto, "log1p_into", true,  false, false},
+    };
+    for (const auto& m : kMembers) if (m.bk == bk) return &m;
+    return nullptr;
+}
+
 // Dimension of a scalar type; the empty vector for anything not dimensioned,
 // which is exactly how hook_buchar_quantity_binary_op treats a plain float.
 static DimVector buchar_linalg_dim(const ::bucle::sem::Type* t) {
@@ -4306,7 +4372,12 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         && bk != BK::ScaleInto && bk != BK::DivideInto && bk != BK::HadamardInto
         && bk != BK::SpmvInto && bk != BK::FillInto
         && bk != BK::CopyInto && bk != BK::AxpbyInto && bk != BK::Sum
-        && bk != BK::Minimum && bk != BK::Maximum) return;
+        && bk != BK::Minimum && bk != BK::Maximum
+        && !::bucle::sem::isMapIntoBuiltin(bk)) return;
+
+    // BUCLE/RUNTIME-7 (7-K): fifteen members share one arm and one table, so
+    // the family enters here as a single test rather than fifteen `bk !=`.
+    const BucharMapMember* mapMember = buchar_map_member(bk);
 
     const ::bucle::ast::BaseASTNode* argsHead = nullptr;
     s.currentNode->getField("ARGS", argsHead);
@@ -4342,12 +4413,13 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         bk == BK::AxpbyInto ? "axpby_into" :
         bk == BK::Sum ? "sum" :
         bk == BK::Minimum ? "minimum" :
-        bk == BK::Maximum ? "maximum" : "spmv_into";
+        bk == BK::Maximum ? "maximum" :
+        mapMember ? mapMember->name : "spmv_into";
     const std::size_t want =
         (bk == BK::Norm || bk == BK::Transpose || bk == BK::Sum
          || bk == BK::Minimum || bk == BK::Maximum) ? 1u
         : (bk == BK::Dot || bk == BK::Outer || bk == BK::Hadamard
-           || bk == BK::FillInto || bk == BK::CopyInto) ? 2u
+           || bk == BK::FillInto || bk == BK::CopyInto || mapMember) ? 2u
         : (bk == BK::AxpbyInto) ? 4u : 3u;
     if (args.size() != want) {
         fail(std::string("'") + name + "' takes " + std::to_string(want)
@@ -4401,6 +4473,100 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
             buchar_linalg_dim(buchar_linalg_elem(input)));
         if (!dimEq(resultDim, buchar_linalg_dim(buchar_linalg_elem(output)))) {
             fail("'spmv_into' destination element dimension must match the product");
+            return;
+        }
+        setVoid();
+        return;
+    }
+
+    // ── BUCLE/RUNTIME-7 (7-K): the elementwise map family ────────────────────
+    //
+    // `<fn>_into(v, ref d)` is `copy_into`'s shape with a function applied on
+    // the way, so everything structural is copy_into's: a rank-1 vector or view
+    // source, a `ref` rank-1 destination, and the length taken from the source
+    // and required of the destination. What is NOT copy_into's is the element
+    // rule, and it is why the family is typed here rather than left to the
+    // generic collection compatibility check - the destination's element type
+    // is a different type from the source's for `sqrt`, must be dimensionless
+    // for the transcendentals, and may be an int only for `abs`.
+    if (mapMember) {
+        const auto* input = argType(0);
+        const auto* output = refTargetType(1);
+        if (!isVector(input) || !isVector(output)) {
+            fail(std::string("'") + name
+                 + "' takes a vector and a 'ref' vector destination");
+            return;
+        }
+        const auto* srcElem = buchar_linalg_elem(input);
+        const auto* dstElem = buchar_linalg_elem(output);
+        auto isInt = [](const ::bucle::sem::Type* t) {
+            return t && t->kind == ::bucle::sem::TypeKind::Integer;
+        };
+        auto isReal = [](const ::bucle::sem::Type* t) {
+            return t && (t->kind == ::bucle::sem::TypeKind::Real
+                      || t->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
+        };
+        if (buchar_linalg_extents_conflict(buchar_linalg_extent(input, 0),
+                                           buchar_linalg_extent(output, 0))) {
+            fail(std::string("'") + name
+                 + "' input and destination lengths must match");
+            return;
+        }
+        if (isInt(srcElem)) {
+            // DG-RT-K restricted the family to f64 and argued it from the
+            // transcendentals. `abs` is the member the argument does not reach,
+            // so it is the member that keeps its integer form; see the table.
+            if (!mapMember->admitsInteger) {
+                fail(std::string("'") + name
+                     + "' needs a real element type; '"
+                     + (srcElem ? srcElem->name : std::string("?"))
+                     + "' is an integer");
+                return;
+            }
+            if (!isInt(dstElem)) {
+                fail(std::string("'") + name
+                     + "' destination element type must match the operand's");
+                return;
+            }
+            setVoid();
+            return;
+        }
+        if (!isReal(srcElem) || !isReal(dstElem)) {
+            fail(std::string("'") + name
+                 + "' needs numeric elements: '"
+                 + ((!isReal(srcElem) ? srcElem : dstElem)
+                        ? (!isReal(srcElem) ? srcElem : dstElem)->name
+                        : std::string("?"))
+                 + "' is not float or a dimensioned quantity");
+            return;
+        }
+        const DimVector srcDim = buchar_linalg_dim(srcElem);
+        const DimVector dstDim = buchar_linalg_dim(dstElem);
+        if (mapMember->dimensionless) {
+            // BUCHAR-DIM6, applied per vector instead of per element. The
+            // diagnostic deliberately reads like the scalar one.
+            if (!srcDim.empty()) {
+                fail(std::string("argument to '") + name
+                     + "' must be dimensionless; quantity ["
+                     + dimStr(srcDim) + "] is not allowed");
+                return;
+            }
+            if (!dstDim.empty()) {
+                fail(std::string("'") + name
+                     + "' destination element must be dimensionless");
+                return;
+            }
+            setVoid();
+            return;
+        }
+        const DimVector wantDim =
+            mapMember->halvesDimension
+                ? dimPow(srcDim, ::bucle::sem::Rational(1, 2))
+                : srcDim;
+        if (!dimEq(wantDim, dstDim)) {
+            fail(std::string("'") + name
+                 + "' destination element dimension must be ["
+                 + dimStr(wantDim) + "]");
             return;
         }
         setVoid();

@@ -411,7 +411,18 @@ void registerBucharRuntime() {
        "buchar_linalg_copy_f64",      "buchar_linalg_copy_i64",
        "buchar_linalg_sum_f64",       "buchar_linalg_sum_i64",
        "buchar_linalg_min_f64",       "buchar_linalg_min_i64",
-       "buchar_linalg_max_f64",       "buchar_linalg_max_i64"}});
+       "buchar_linalg_max_f64",       "buchar_linalg_max_i64",
+       // BUCLE/RUNTIME-7 (7-K): the elementwise map family. Sixteen names for
+       // fifteen builtins - only `abs` has an integer twin, magnitude being the
+       // one member whose per-element form already accepts an int.
+       "buchar_linalg_sqrt_f64",      "buchar_linalg_abs_f64",
+       "buchar_linalg_abs_i64",       "buchar_linalg_floor_f64",
+       "buchar_linalg_ceil_f64",      "buchar_linalg_sin_f64",
+       "buchar_linalg_cos_f64",       "buchar_linalg_tan_f64",
+       "buchar_linalg_asin_f64",      "buchar_linalg_acos_f64",
+       "buchar_linalg_atan_f64",      "buchar_linalg_exp_f64",
+       "buchar_linalg_ln_f64",        "buchar_linalg_log10_f64",
+       "buchar_linalg_expm1_f64",     "buchar_linalg_log1p_f64"}});
 }
 
 } // namespace bucle::runtime

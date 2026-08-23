@@ -646,6 +646,22 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "Minimum")   return BuiltinKind::Minimum;
   if (value == "Maximum")   return BuiltinKind::Maximum;
   if (value == "Swap")      return BuiltinKind::Swap;
+  // BUCLE/RUNTIME-7 (7-K): the elementwise map family.
+  if (value == "SqrtInto")   return BuiltinKind::SqrtInto;
+  if (value == "AbsInto")    return BuiltinKind::AbsInto;
+  if (value == "FloorInto")  return BuiltinKind::FloorInto;
+  if (value == "CeilInto")   return BuiltinKind::CeilInto;
+  if (value == "SinInto")    return BuiltinKind::SinInto;
+  if (value == "CosInto")    return BuiltinKind::CosInto;
+  if (value == "TanInto")    return BuiltinKind::TanInto;
+  if (value == "AsinInto")   return BuiltinKind::AsinInto;
+  if (value == "AcosInto")   return BuiltinKind::AcosInto;
+  if (value == "AtanInto")   return BuiltinKind::AtanInto;
+  if (value == "ExpInto")    return BuiltinKind::ExpInto;
+  if (value == "LnInto")     return BuiltinKind::LnInto;
+  if (value == "Log10Into")  return BuiltinKind::Log10Into;
+  if (value == "Expm1Into")  return BuiltinKind::Expm1Into;
+  if (value == "Log1pInto")  return BuiltinKind::Log1pInto;
   return BuiltinKind::None;
 }
 

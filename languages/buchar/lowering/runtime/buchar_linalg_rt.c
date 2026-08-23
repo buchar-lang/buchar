@@ -408,6 +408,105 @@ void buchar_linalg_copy_i64(int64_t* d, int64_t sd, const int64_t* a,
   for (bu_i64 i = 0; i < n; ++i) d[i * sd] = a[i * sa];
 }
 
+/* ── the elementwise map family (7-K) ────────────────────────────────────────
+ *
+ * DG-RT-K resolved to option (a): one kernel per member, shaped exactly like
+ * `copy_into` because that is what these are - a move with a function applied
+ * on the way. The gate's own argument against them was that the kernel "would
+ * buy one call per vector instead of one per element", and that undersells two
+ * of the three things it buys.
+ *
+ * WHAT IT ACTUALLY BUYS. Each body calls a `bucle_rt_*` door, not the
+ * `bucle_math_*` symbol - the "share the door" half of the mechanism
+ * bucle_math_rt.c's header states, and the same choice pascal_sqrt already
+ * makes. A door is `always_inline`, so:
+ *
+ *   - sqrt and abs become instructions inside the loop, and at this fragment's
+ *     x86-64-v3 target (7-H) the loop then vectorizes: the emitted bitcode is
+ *     llvm.sqrt.v4f64 and llvm.fabs.v4f64 over `<4 x double>`. The language's
+ *     own `for i: d[i] = sqrt(v[i]);` cannot reach that, because since
+ *     RUNTIME-1 the scalar builtin's `bucle_math_sqrt` lives in
+ *     program_runtime.obj and is a call across an object boundary that no later
+ *     pass can inline back.
+ *   - the other thirteen stay one CRT call per element, exactly as the language
+ *     loop is, and save only the loop's own overhead. This is the honest half
+ *     of the gate's objection and it stands: there is no vector math library
+ *     here, and 7-J's `-ffp-contract=off` is not fast-math.
+ *
+ * WHY floor AND ceil ARE IN THE SECOND GROUP, which is the one result here that
+ * is a choice rather than a fact. `__builtin_floor` would lower to llvm.floor
+ * and vectorize to vroundpd exactly as sqrt does - but 7-I added
+ * `-fno-builtin-floor` and `-fno-builtin-ceil` to the fragment build precisely
+ * so the emitted bitcode NAMES its CRT dependency rather than hiding it behind
+ * an intrinsic, which is what makes the CRT-surface audit readable and what
+ * jit.cpp resolves by hand. Reversing that here would trade an ownership
+ * property the campaign spent a slice establishing for two vectorized loops
+ * nothing in the corpus calls. It is recorded as a finding instead.
+ *
+ * WHY NO `restrict`, and it is the same reason as every other elementwise
+ * kernel above: `sqrt_into(v, ref v)` is a legal and expected call.
+ *
+ * WHY A MACRO. Sixteen bodies that differ in one token. The prototypes are
+ * still generated from buchar_abi.json into buchar_rt_abi.h and still checked
+ * against these definitions by the compiler, so the macro shortens the file
+ * without weakening what DG-RT-C made the description responsible for. */
+
+#define BUCHAR_LINALG_MAP_F64(NAME, DOOR)                                     \
+  void buchar_linalg_##NAME##_f64(double* d, int64_t sd, const double* a,     \
+                                  int64_t sa, int64_t n) {                    \
+    if (sd == 1 && sa == 1) {                                                 \
+      for (bu_i64 i = 0; i < n; ++i) d[i] = DOOR(a[i]);                       \
+      return;                                                                 \
+    }                                                                         \
+    for (bu_i64 i = 0; i < n; ++i) d[i * sd] = DOOR(a[i * sa]);               \
+  }
+
+/* Algebraic members. sqrt and abs vectorize; floor and ceil are CRT calls,
+ * deliberately - see the note above. */
+BUCHAR_LINALG_MAP_F64(sqrt,  bucle_rt_sqrt)
+BUCHAR_LINALG_MAP_F64(abs,   bucle_rt_abs_f64)
+BUCHAR_LINALG_MAP_F64(floor, bucle_rt_floor)
+BUCHAR_LINALG_MAP_F64(ceil,  bucle_rt_ceil)
+
+/* Transcendental members: one CRT call per element, and the loop is the gain. */
+BUCHAR_LINALG_MAP_F64(sin,   bucle_rt_sin)
+BUCHAR_LINALG_MAP_F64(cos,   bucle_rt_cos)
+BUCHAR_LINALG_MAP_F64(tan,   bucle_rt_tan)
+BUCHAR_LINALG_MAP_F64(asin,  bucle_rt_asin)
+BUCHAR_LINALG_MAP_F64(acos,  bucle_rt_acos)
+BUCHAR_LINALG_MAP_F64(atan,  bucle_rt_atan)
+BUCHAR_LINALG_MAP_F64(exp,   bucle_rt_exp)
+BUCHAR_LINALG_MAP_F64(ln,    bucle_rt_log)
+BUCHAR_LINALG_MAP_F64(log10, bucle_rt_log10)
+BUCHAR_LINALG_MAP_F64(expm1, bucle_rt_expm1)
+BUCHAR_LINALG_MAP_F64(log1p, bucle_rt_log1p)
+
+#undef BUCHAR_LINALG_MAP_F64
+
+/* The family's one integer twin, and the one place 7-K departs from DG-RT-K's
+ * "f64 only". That restriction is argued from transcendentals - `sin` over an
+ * `int` vector has no meaning and no destination to land in - and magnitude is
+ * not one of them: the scalar `abs` returns `arg0`, so `abs(x)` over an int is
+ * an int today, and an `abs_into` that declined an int vector would be the one
+ * member whose whole-vector form is narrower than its per-element form.
+ *
+ * The negation is written through unsigned exactly as buchar_abs_i64 writes it,
+ * so INT64_MIN maps to itself rather than trapping. 7-J's `-fwrapv` would make
+ * the plain `-x` defined too; the unsigned spelling says so without depending
+ * on a build flag. */
+void buchar_linalg_abs_i64(int64_t* d, int64_t sd, const int64_t* a, int64_t sa,
+                           int64_t n) {
+  if (sd == 1 && sa == 1) {
+    for (bu_i64 i = 0; i < n; ++i)
+      d[i] = a[i] < 0 ? (int64_t)(0u - (uint64_t)a[i]) : a[i];
+    return;
+  }
+  for (bu_i64 i = 0; i < n; ++i) {
+    const int64_t x = a[i * sa];
+    d[i * sd] = x < 0 ? (int64_t)(0u - (uint64_t)x) : x;
+  }
+}
+
 /* Integer twin. Returns double, not an integer: a 2-norm is a square root, and
  * rounding it to an integer would be a silently wrong answer rather than a
  * cheaper one. Semantics types `norm(vector[int])` as `float` to match. */

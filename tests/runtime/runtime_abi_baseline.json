@@ -358,6 +358,31 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_linalg_abs_f64",
+   "sig": "void(ptr, i64, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_abs_i64",
+   "sig": "void(ptr, i64, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_acos_f64",
+   "sig": "void(ptr, i64, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_asin_f64",
+   "sig": "void(ptr, i64, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_atan_f64",
+   "sig": "void(ptr, i64, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_linalg_axpby_f64",
    "sig": "void(ptr, i64, ptr, i64, ptr, i64, double, i64)"
   },
@@ -378,12 +403,22 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_linalg_ceil_f64",
+   "sig": "void(ptr, i64, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_linalg_copy_f64",
    "sig": "void(ptr, i64, ptr, i64, i64)"
   },
   {
    "owner": "buchar",
    "name": "buchar_linalg_copy_i64",
+   "sig": "void(ptr, i64, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_cos_f64",
    "sig": "void(ptr, i64, ptr, i64, i64)"
   },
   {
@@ -413,6 +448,16 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_linalg_exp_f64",
+   "sig": "void(ptr, i64, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_expm1_f64",
+   "sig": "void(ptr, i64, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_linalg_extent_error",
    "sig": "void(ptr, ptr, i64, i64)"
   },
@@ -428,6 +473,11 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_linalg_floor_f64",
+   "sig": "void(ptr, i64, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_linalg_hadamard_f64",
    "sig": "void(ptr, i64, ptr, i64, ptr, i64, i64)"
   },
@@ -435,6 +485,21 @@
    "owner": "buchar",
    "name": "buchar_linalg_hadamard_i64",
    "sig": "void(ptr, i64, ptr, i64, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_ln_f64",
+   "sig": "void(ptr, i64, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_log10_f64",
+   "sig": "void(ptr, i64, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_log1p_f64",
+   "sig": "void(ptr, i64, ptr, i64, i64)"
   },
   {
    "owner": "buchar",
@@ -508,6 +573,11 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_linalg_sin_f64",
+   "sig": "void(ptr, i64, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_linalg_spadd_f64",
    "sig": "void(ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, double, i64)"
   },
@@ -538,6 +608,11 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_linalg_sqrt_f64",
+   "sig": "void(ptr, i64, ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_linalg_status_error",
    "sig": "void(ptr, i32, i64)"
   },
@@ -550,6 +625,11 @@
    "owner": "buchar",
    "name": "buchar_linalg_sum_i64",
    "sig": "i64(ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_linalg_tan_f64",
+   "sig": "void(ptr, i64, ptr, i64, i64)"
   },
   {
    "owner": "buchar",

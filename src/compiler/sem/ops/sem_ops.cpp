@@ -638,6 +638,22 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::Minimum:   kindName = "Minimum";   break;
     case BuiltinKind::Maximum:   kindName = "Maximum";   break;
     case BuiltinKind::Swap:      kindName = "Swap";      break;
+    // BUCLE/RUNTIME-7 (7-K): the elementwise map family.
+    case BuiltinKind::SqrtInto:  kindName = "SqrtInto";  break;
+    case BuiltinKind::AbsInto:   kindName = "AbsInto";   break;
+    case BuiltinKind::FloorInto: kindName = "FloorInto"; break;
+    case BuiltinKind::CeilInto:  kindName = "CeilInto";  break;
+    case BuiltinKind::SinInto:   kindName = "SinInto";   break;
+    case BuiltinKind::CosInto:   kindName = "CosInto";   break;
+    case BuiltinKind::TanInto:   kindName = "TanInto";   break;
+    case BuiltinKind::AsinInto:  kindName = "AsinInto";  break;
+    case BuiltinKind::AcosInto:  kindName = "AcosInto";  break;
+    case BuiltinKind::AtanInto:  kindName = "AtanInto";  break;
+    case BuiltinKind::ExpInto:   kindName = "ExpInto";   break;
+    case BuiltinKind::LnInto:    kindName = "LnInto";    break;
+    case BuiltinKind::Log10Into: kindName = "Log10Into"; break;
+    case BuiltinKind::Expm1Into: kindName = "Expm1Into"; break;
+    case BuiltinKind::Log1pInto: kindName = "Log1pInto"; break;
     default: break;
   }
   if (kindName.empty()) return;

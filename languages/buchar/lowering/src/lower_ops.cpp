@@ -4285,6 +4285,40 @@ static bool buchar_linalg_is_f64(const ::bucle::sem::Type* collTy) {
             || e->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
 }
 
+// BUCLE/RUNTIME-7 (7-K): the elementwise map family's kernel stem.
+//
+// One row per member, and one column: lowering needs the kernel's name and
+// nothing else. The semantic side keeps its own table in
+// languages/buchar/sem/src/json_hooks.cpp with the columns IT needs - the
+// diagnostic spelling and the three dimension classes - so the two are not
+// copies and neither is the membership authority. `isMapIntoBuiltin` is, and it
+// lives with the enum in include/bucle/compiler/sem/builtin.hpp.
+//
+// The stem is the language's own name for the function, not the CRT's: `ln`
+// rather than `log`, matching the builtin the programmer wrote and matching
+// how `divide`/`scale` are named after `divide_into`/`scale_into`.
+static const char* buchar_map_kernel_stem(::bucle::sem::BuiltinKind bk) {
+  using BK = ::bucle::sem::BuiltinKind;
+  switch (bk) {
+    case BK::SqrtInto:  return "sqrt";
+    case BK::AbsInto:   return "abs";
+    case BK::FloorInto: return "floor";
+    case BK::CeilInto:  return "ceil";
+    case BK::SinInto:   return "sin";
+    case BK::CosInto:   return "cos";
+    case BK::TanInto:   return "tan";
+    case BK::AsinInto:  return "asin";
+    case BK::AcosInto:  return "acos";
+    case BK::AtanInto:  return "atan";
+    case BK::ExpInto:   return "exp";
+    case BK::LnInto:    return "ln";
+    case BK::Log10Into: return "log10";
+    case BK::Expm1Into: return "expm1";
+    case BK::Log1pInto: return "log1p";
+    default: return nullptr;
+  }
+}
+
 static ValueId buchar_linalg_operand(Context& C,
                                      const ::bucle::ast::BaseASTNode* n) {
   if (!n) return kNoValue;
@@ -5033,7 +5067,13 @@ static bool buchar_lower_linalg_call(Context& C,
       && bk != BK::ScaleInto && bk != BK::DivideInto && bk != BK::HadamardInto
       && bk != BK::SpmvInto && bk != BK::FillInto
       && bk != BK::CopyInto && bk != BK::AxpbyInto && bk != BK::Sum
-      && bk != BK::Minimum && bk != BK::Maximum) return false;
+      && bk != BK::Minimum && bk != BK::Maximum
+      && !::bucle::sem::isMapIntoBuiltin(bk)) return false;
+
+  // BUCLE/RUNTIME-7 (7-K): non-null exactly for the fifteen map members, which
+  // reach every switch below through this one value rather than through fifteen
+  // labels each.
+  const char* mapStem = buchar_map_kernel_stem(bk);
 
   // Argument value nodes, in source order.
   std::vector<const ::bucle::ast::BaseASTNode*> args;
@@ -5093,7 +5133,7 @@ static bool buchar_lower_linalg_call(Context& C,
   const std::size_t refPos =
       (bk == BK::Axpy || bk == BK::ScaleInto || bk == BK::DivideInto
        || bk == BK::HadamardInto || bk == BK::SpmvInto) ? 2u
-      : (bk == BK::FillInto || bk == BK::CopyInto) ? 1u
+      : (bk == BK::FillInto || bk == BK::CopyInto || mapStem) ? 1u
       : (bk == BK::AxpbyInto) ? 3u
       : args.size();   // no destination argument at all
   std::vector<LinalgVec> vec(args.size());
@@ -5119,6 +5159,21 @@ static bool buchar_lower_linalg_call(Context& C,
       bk == BK::AxpbyInto ? "axpby_into" :
       bk == BK::Minimum ? "minimum" :
       bk == BK::Maximum ? "maximum" : nullptr;
+  // 7-K: the map family's extent diagnostic names the builtin the programmer
+  // wrote, so the stem grows the suffix back here rather than being stored twice.
+  std::string mapOpName;
+  if (mapStem) {
+    mapOpName = std::string(mapStem) + "_into";
+    opName = mapOpName.c_str();
+  }
+  // 7-K: the map family's one conformance rule, and 7-B's rule unchanged - the
+  // length comes from the source and the kernel writes that many elements into
+  // the destination, exactly as copy_into does. The switch below leaves the
+  // family to its `default`, which is correct: there is nothing else to check.
+  if (mapStem)
+    buchar_linalg_require_extent(C, opName, "destination", aLen,
+                                 buchar_linalg_vec_len(C, vec[1]));
+
   switch (bk) {
     case BK::Dot:
     case BK::Hadamard:
@@ -5176,6 +5231,21 @@ static bool buchar_lower_linalg_call(Context& C,
   // 7-F: a freshly allocated result is a contiguous dynarray payload, so the
   // destination stride of the two allocating builtins is the literal 1.
   const ValueId one = C.B.const_i64(1);
+
+  // 7-K: `<fn>_into(v, ref d)` is copy_into's call shape with the function in
+  // the kernel's name. Emitted here rather than as fifteen `case` labels below,
+  // because every member emits the same instruction and differs only in `sfx`
+  // and the stem - and `abs` is the only member that ever reaches `_i64`, the
+  // semantic arm having declined an int operand for the other fourteen.
+  if (mapStem) {
+    dynarray_rt_call(C, std::string("buchar_linalg_") + mapStem + sfx, voidTy,
+                     {ptrTy, i64Ty, ptrTy, i64Ty, i64Ty},
+                     {buchar_linalg_vec_data(C, vec[1]),
+                      buchar_linalg_vec_stride(C, vec[1]),
+                      buchar_linalg_vec_data(C, vec[0]),
+                      buchar_linalg_vec_stride(C, vec[0]), aLen});
+    return true;
+  }
 
   switch (bk) {
     case BK::Dot: {
