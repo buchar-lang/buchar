@@ -1,0 +1,76 @@
+# BUCLE/RUNTIME-7 (7-G): the ARC balance a handle swap has to preserve.
+#
+# The claim is that no reference count moves: each object keeps the single
+# reference it had, in the other variable, so every scope still releases exactly
+# what it owns and exactly once. This case is the shapes where a mis-balance
+# would show as a wrong answer, a use-after-free or a leak rather than as a
+# comment - element-owning collections, scope exits, `ref` parameters that
+# outlive the callee, and a side whose old object is dropped after the swap.
+#
+# A heap-balance assertion is BUCLE/HARN-4's channel and not available to a
+# case yet; what a case CAN do is exercise the paths often enough that a broken
+# balance stops being survivable.
+
+# A swap inside a function, on the caller's variables through `ref` - the
+# callee's frame owns neither, and both must survive its exit intact.
+def exchange(ref x: list[string], ref y: list[string]) -> void:
+    swap(ref x, ref y);
+::
+var first: list[string] = ["ada", "grace"];
+var second: list[string] = ["alan"];
+exchange(ref first, ref second);
+print(first[0]);                   # alan
+print(second[1]);                  # grace
+
+# Swapping with a callee LOCAL, which is released at the callee's exit. The
+# object the caller handed in is what dies there, and the object the local held
+# is what the caller keeps - so a swap that retained instead of moving would
+# leak, and one that released both would leave the caller reading freed memory.
+def replace(ref target: list[string]) -> void:
+    var fresh: list[string] = ["new"];
+    swap(ref target, ref fresh);
+::
+var held: list[string] = ["old", "older"];
+replace(ref held);
+print(held[0]);                    # new
+held.append("second");
+print(held.len);                   # 2
+print(held[1]);                    # second
+
+# Dropping one side after the swap: `spare` is reassigned, releasing what the
+# swap moved into it, while `keep` goes on using what it received.
+var keep: list[string] = ["kept"];
+var spare: list[string] = ["doomed"];
+swap(ref keep, ref spare);
+spare = ["replacement"];
+print(keep[0]);                    # doomed
+print(spare[0]);                   # replacement
+
+# Repeatedly, so a per-swap imbalance compounds instead of hiding. Each pass
+# builds a fresh string list, swaps it in, and lets the displaced one die at the
+# end of the iteration.
+var rolling: list[string] = ["start"];
+for i in range(500):
+    var made: list[string] = ["a", "b", "c"];
+    swap(ref rolling, ref made);
+::
+print(rolling.len);                # 3
+print(rolling[2]);                 # c
+
+# The same for a nested collection, where the witness walk is a level deeper.
+var outer_a: list[list[int]] = [[1, 2], [3]];
+var outer_b: list[list[int]] = [[9]];
+for i in range(200):
+    swap(ref outer_a, ref outer_b);
+::
+print(outer_a.len);                # 2 - an even number of swaps
+print(outer_b[0][0]);              # 9
+
+# And for a string, whose payload is shared-immutable rather than cloned.
+var s1: string = "left";
+var s2: string = "right";
+for i in range(500):
+    swap(ref s1, ref s2);
+::
+print(s1);                         # left
+print(s2);                         # right

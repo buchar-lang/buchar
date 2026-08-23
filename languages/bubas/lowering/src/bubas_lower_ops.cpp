@@ -1102,18 +1102,30 @@ void impl_lower_bubas_numeric_unary_fn(Context& C,
   if (argNode && C.lowerExprCallback) C.lowerExprCallback(argNode);
   ValueId argV = (argNode && C.val.count(argNode)) ? C.val[argNode] : C.B.const_f64(0.0);
   auto* f64Ty = C.B.typeF64();
+  // BUCLE/RUNTIME-7 (7-I). These eleven used to be the bare libm names - fabs,
+  // acos, sin - which this op emitted as external calls into the user's own
+  // module: they reached no fragment, no ABI description and no audit, and they
+  // put eleven unowned symbols and a whole CRT DLL into every BASIC program
+  // that used one. BUCHAR's builtin table had the same defect, so the eighteen
+  // shared leaves became one BUCLE fragment (bucle_math_rt.c) that both
+  // languages name; BUBAS defines none of them and gains no symbol of its own.
+  //
+  // bubas_sgn stays BUBAS's, and it is the boundary rather than an exception:
+  // SGN is a language's own three-way answer, not a libm leaf. bubas_pow is the
+  // same case, and INT is the one name here where BASIC's spelling and the
+  // shared symbol disagree - INT(x) is a floor and not a truncation.
   std::string rtName;
-  if      (name == "ABS") rtName = "fabs";
-  else if (name == "ACS") rtName = "acos";
-  else if (name == "ASN") rtName = "asin";
-  else if (name == "ATN") rtName = "atan";
-  else if (name == "COS") rtName = "cos";
-  else if (name == "EXP") rtName = "exp";
-  else if (name == "INT") rtName = "floor";
-  else if (name == "LN")  rtName = "log";
-  else if (name == "SIN") rtName = "sin";
-  else if (name == "SQR") rtName = "sqrt";
-  else if (name == "TAN") rtName = "tan";
+  if      (name == "ABS") rtName = "bucle_math_abs_f64";
+  else if (name == "ACS") rtName = "bucle_math_acos";
+  else if (name == "ASN") rtName = "bucle_math_asin";
+  else if (name == "ATN") rtName = "bucle_math_atan";
+  else if (name == "COS") rtName = "bucle_math_cos";
+  else if (name == "EXP") rtName = "bucle_math_exp";
+  else if (name == "INT") rtName = "bucle_math_floor";
+  else if (name == "LN")  rtName = "bucle_math_log";
+  else if (name == "SIN") rtName = "bucle_math_sin";
+  else if (name == "SQR") rtName = "bucle_math_sqrt";
+  else if (name == "TAN") rtName = "bucle_math_tan";
   else if (name == "SGN") rtName = "bubas_sgn";
   if (rtName.empty()) {
     C.val[&node]   = C.B.const_f64(0.0);

@@ -209,8 +209,8 @@ exit:                                             ; preds = %do_retain, %entry
 declare dso_local noundef i32 @printf(ptr noundef readonly captures(none), ...) local_unnamed_addr #9
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none) uwtable
-define dso_local range(i64 0, -9223372036854775808) i64 @pascal_abs_i64(i64 noundef %0) local_unnamed_addr #10 {
-  %2 = tail call i64 @llvm.abs.i64(i64 %0, i1 true)
+define dso_local noundef range(i64 0, -9223372036854775807) i64 @pascal_abs_i64(i64 noundef %0) local_unnamed_addr #10 {
+  %2 = tail call i64 @llvm.abs.i64(i64 %0, i1 false)
   ret i64 %2
 }
 

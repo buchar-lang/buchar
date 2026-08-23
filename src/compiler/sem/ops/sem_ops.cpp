@@ -488,6 +488,66 @@ void impl_sem_apply_binary_operator_typing(SemOpState& s,
   std::string err;
   helpers::applyBinaryOperatorTyping(s.sem, s.currentNode, oper, lhsType, rhsType,
                                      s.package, tableName, &err);
+
+  // BUCLE/RUNTIME-7 (7-J), DG-RT-J: a provable integer zero divisor is a
+  // semantic error, not a runtime one.
+  //
+  // SG1 already says semantics owns what it can prove and that the backend is
+  // not a diagnostic fallback, and the split is the one collection extents use:
+  // reject what the source states, trap what only the run knows. What made it
+  // urgent is that the old behaviour was not merely undefined but visibly
+  // inconsistent - the same division killed the process or printed a number
+  // depending only on whether the divisor happened to fold.
+  //
+  // Only the INTEGER divisions. A real zero divisor is IEEE-754: `1. / 0.` is
+  // an infinity, which is a value the non-finite contract already reasons
+  // about, and rejecting it would be inventing a rule the arithmetic does not
+  // have.
+  //
+  // `constValue` is the whole proof, and deliberately so: it holds a literal's
+  // value and an immutable binding's folded initializer and nothing else, so
+  // this rejects what the program wrote and never speculates about what a
+  // variable will hold. A reference to a named constant is resolved the way
+  // every other constant consumer resolves one - through the symbol to its
+  // declaration node - because the hook that folds a `let` records the value
+  // against the DECLARATION, not against each later mention of it. The gate is
+  // IMMUTABILITY rather than SymbolKind::Constant: BUCHAR's `let` declares a
+  // Variable that cannot be assigned to, and it is exactly the binding whose
+  // folded initializer stays true. A mutable binding is skipped even where a
+  // language folded its initializer, because the program may assign to it
+  // before the division runs.
+  //
+  // Nothing here rewrites the node's resolved type. The diagnostic already
+  // stops the compile, and marking the expression `error` only provoked a
+  // second, misleading complaint from the operator-table check that runs after
+  // this one.
+  if (oper == "/" || oper == "div" || oper == "//" || oper == "mod"
+      || oper == "%") {
+    const bool integerDivision =
+        lhsType && rhsType
+        && helpers::isIntegerFamilyKind(lhsType->kind)
+        && helpers::isIntegerFamilyKind(rhsType->kind);
+    if (integerDivision && rhsNode) {
+      const ConstValue* divisor = nullptr;
+      auto direct = s.sem.constValue.find(rhsNode);
+      if (direct != s.sem.constValue.end()) {
+        divisor = &direct->second;
+      } else {
+        auto symIt = s.sem.resolvedSymbol.find(rhsNode);
+        if (symIt != s.sem.resolvedSymbol.end() && symIt->second
+            && !symIt->second->isMutable
+            && symIt->second->declNode) {
+          auto declIt = s.sem.constValue.find(symIt->second->declNode);
+          if (declIt != s.sem.constValue.end()) divisor = &declIt->second;
+        }
+      }
+      if (divisor && divisor->kind == ConstValue::Kind::Int
+          && divisor->intValue == 0) {
+        helpers::addDiagnostic(s.sem, rhsNode,
+            "division by zero: the divisor of '" + oper + "' is zero");
+      }
+    }
+  }
 }
 
 void impl_sem_bind_builtin_identifier(SemOpState& s, const std::string& tableName) {
@@ -568,8 +628,32 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::Axpy:      kindName = "Axpy";      break;
     case BuiltinKind::Hadamard:  kindName = "Hadamard";  break;
     case BuiltinKind::ScaleInto: kindName = "ScaleInto"; break;
+    case BuiltinKind::DivideInto: kindName = "DivideInto"; break;
     case BuiltinKind::HadamardInto: kindName = "HadamardInto"; break;
+    case BuiltinKind::FillInto: kindName = "FillInto"; break;
+    case BuiltinKind::CopyInto: kindName = "CopyInto"; break;
     case BuiltinKind::SpmvInto: kindName = "SpmvInto"; break;
+    case BuiltinKind::AxpbyInto: kindName = "AxpbyInto"; break;
+    case BuiltinKind::Sum:       kindName = "Sum";       break;
+    case BuiltinKind::Minimum:   kindName = "Minimum";   break;
+    case BuiltinKind::Maximum:   kindName = "Maximum";   break;
+    case BuiltinKind::Swap:      kindName = "Swap";      break;
+    // BUCLE/RUNTIME-7 (7-K): the elementwise map family.
+    case BuiltinKind::SqrtInto:  kindName = "SqrtInto";  break;
+    case BuiltinKind::AbsInto:   kindName = "AbsInto";   break;
+    case BuiltinKind::FloorInto: kindName = "FloorInto"; break;
+    case BuiltinKind::CeilInto:  kindName = "CeilInto";  break;
+    case BuiltinKind::SinInto:   kindName = "SinInto";   break;
+    case BuiltinKind::CosInto:   kindName = "CosInto";   break;
+    case BuiltinKind::TanInto:   kindName = "TanInto";   break;
+    case BuiltinKind::AsinInto:  kindName = "AsinInto";  break;
+    case BuiltinKind::AcosInto:  kindName = "AcosInto";  break;
+    case BuiltinKind::AtanInto:  kindName = "AtanInto";  break;
+    case BuiltinKind::ExpInto:   kindName = "ExpInto";   break;
+    case BuiltinKind::LnInto:    kindName = "LnInto";    break;
+    case BuiltinKind::Log10Into: kindName = "Log10Into"; break;
+    case BuiltinKind::Expm1Into: kindName = "Expm1Into"; break;
+    case BuiltinKind::Log1pInto: kindName = "Log1pInto"; break;
     default: break;
   }
   if (kindName.empty()) return;

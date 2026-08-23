@@ -88,7 +88,7 @@ pascal_string_from_literal.exit:                  ; preds = %pascal_strings_init
   br label %pascal_string_insert.exit
 
 pascal_string_insert.exit:                        ; preds = %pascal_string_from_literal.exit, %14
-  %16 = tail call dereferenceable_or_null(33) ptr @realloc(ptr noundef nonnull %9, i64 noundef range(i64 -9223372036854775792, -9223372036854775808) 33) #16
+  %16 = tail call dereferenceable_or_null(33) ptr @realloc(ptr noundef nonnull %9, i64 noundef 33) #16
   store ptr %16, ptr %10, align 8
   store i64 33, ptr %8, align 8
   %17 = getelementptr inbounds nuw i8, ptr %16, i64 5
@@ -113,7 +113,7 @@ pascal_string_insert.exit:                        ; preds = %pascal_string_from_
   store i32 %count.i.i34, ptr @kPascalStringTypeId, align 4
   br label %do_release.i
 
-do_release.i:                                     ; preds = %pascal_string_insert.exit, %23
+do_release.i:                                     ; preds = %23, %pascal_string_insert.exit
   %25 = getelementptr inbounds nuw i8, ptr %16, i64 17
   store i8 33, ptr %25, align 1
   %26 = load ptr, ptr %10, align 8
@@ -347,9 +347,9 @@ define dso_local void @pascal_string_insert(ptr noundef readonly captures(none) 
 
 6:                                                ; preds = %3
   %7 = load i64, ptr %1, align 8
-  %8 = add nsw i64 %7, %4
-  %9 = tail call i64 @llvm.smax.i64(i64 %2, i64 1)
-  %10 = add nsw i64 %9, -1
+  %8 = add i64 %7, %4
+  %9 = add i64 %2, -1
+  %10 = tail call i64 @llvm.smax.i64(i64 %9, i64 0)
   %11 = tail call i64 @llvm.smin.i64(i64 %10, i64 %7)
   %12 = getelementptr inbounds nuw i8, ptr %1, i64 8
   %13 = load i64, ptr %12, align 8
@@ -362,17 +362,17 @@ define dso_local void @pascal_string_insert(ptr noundef readonly captures(none) 
   br label %23
 
 18:                                               ; preds = %6
-  %19 = add nsw i64 %8, 16
+  %19 = add i64 %8, 16
   %20 = getelementptr inbounds nuw i8, ptr %1, i64 16
   %21 = load ptr, ptr %20, align 8
-  %22 = tail call ptr @realloc(ptr noundef %21, i64 noundef range(i64 -9223372036854775792, -9223372036854775808) %19) #16
+  %22 = tail call ptr @realloc(ptr noundef %21, i64 noundef %19) #16
   store ptr %22, ptr %20, align 8
   store i64 %19, ptr %12, align 8
   br label %23
 
 23:                                               ; preds = %15, %18
   %24 = phi ptr [ %17, %15 ], [ %22, %18 ]
-  %25 = sub nsw i64 %7, %11
+  %25 = sub i64 %7, %11
   %26 = getelementptr inbounds nuw i8, ptr %1, i64 16
   %27 = getelementptr inbounds i8, ptr %24, i64 %11
   %28 = getelementptr inbounds i8, ptr %27, i64 %4

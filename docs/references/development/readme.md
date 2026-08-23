@@ -18,6 +18,7 @@ agent sessions.
 * [`work_tracking_contract.md`](./work_tracking_contract.md)
 * [`phase_index.md`](./phase_index.md) — generated
 * [`git_pipeline.md`](./git_pipeline.md)
+* [`llvm_mingw_toolchain_setup.md`](./llvm_mingw_toolchain_setup.md)
 * [`reading_of_small_floats_from_strings.md`](./reading_of_small_floats_from_strings.md)
 
 ## Fast Start

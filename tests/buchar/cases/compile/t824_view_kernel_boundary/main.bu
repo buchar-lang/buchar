@@ -1,0 +1,19 @@
+# BUCLE/RUNTIME-7 (7-F): where the view surface stops, stated by diagnostic.
+#
+# Two boundaries, both deliberate. A rank-2 view is not a matrix operand: the
+# matrix kernels assume a contiguous row-major buffer, and a leading-dimension
+# contract for them is a separate thing from a per-buffer element stride. And
+# the operators keep taking collections rather than views - they allocate a
+# result and the borrow has no part in that - so `><` declines a pair of views
+# by name even though `outer` accepts exactly the same two operands.
+var m: matrix[float, 3, 4] = [1., 2., 3., 4.,
+                              5., 6., 7., 8.,
+                              9., 10., 11., 12.];
+var block: view[float, 2, 4] = view[float, 1..2, ..](m);
+var row: view[float, 4] = view[float, 0, ..](m);
+var col: view[float, 3] = view[float, .., 0](m);
+
+var t: matrix[float, 4, 2] = transpose(block);
+let o: matrix[float, 3, 4] = col >< row;
+print(t[0, 0]);
+print(o[0, 0]);

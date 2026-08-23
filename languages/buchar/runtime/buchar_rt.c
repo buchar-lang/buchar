@@ -155,6 +155,111 @@ void buchar_narrow_cast_range_error(int64_t value, int64_t low, int64_t high,
   bucle_rt_exit(1);
 }
 
+/* BUCLE/RUNTIME-7 (7-B, DG-RT-H): a linear-algebra operand or destination whose
+ * runtime extent does not match the one the call derived from another operand.
+ *
+ * The kernels take raw buffers and one length, so nothing below the lowering
+ * boundary can detect this: `scale_into` receives the *source* length and
+ * writes that many elements into whatever the destination pointer addresses,
+ * and `spmv` is never told the matrix's column count at all, so it cannot know
+ * that the vector it gathers from is too short. Semantics rejects a mismatch it
+ * can see, but an extent is runtime state (DG-5-P) - `.resize()` changes one,
+ * and a `vector[float, 1]` parameter carries a rank marker rather than a length
+ * - so the static check is not the whole answer and never claimed to be. This
+ * is the runtime conformance trap buchar_linalg_extents_conflict has always
+ * deferred to.
+ *
+ * `op` and `role` are compile-time literals from lowering, which is the side
+ * that knows which operand is the destination and which is the matrix. */
+void buchar_linalg_extent_error(const char* op, const char* role,
+                                int64_t required, int64_t actual) {
+  bucle_rt_print_cstr("runtime error: '");
+  bucle_rt_print_cstr(op);
+  bucle_rt_print_cstr("' ");
+  bucle_rt_print_cstr(role);
+  bucle_rt_print_cstr(" length ");
+  bucle_rt_print_i64(actual);
+  bucle_rt_print_cstr(" does not match the required length ");
+  bucle_rt_print_i64(required);
+  bucle_rt_print_cstr("\n");
+  bucle_rt_exit(1);
+}
+
+/* BUCLE/RUNTIME-7 (7-G): a whole-vector reduction with no identity was handed
+ * an empty operand.
+ *
+ * `sum` has an identity and answers 0 for an empty vector; `minimum` and
+ * `maximum` have none, and inventing one - the largest representable value, say
+ * - would be a kernel manufacturing an answer the data never contained, which
+ * is the first rule of the non-finite contract in a different dress. Lowering
+ * makes the test rather than the kernel, for DG-RT-H's reason: it is the side
+ * that holds the operand's runtime length before any pointer reaches C, and the
+ * kernel's own loop would have to read a[0] to discover it had nothing to read.
+ *
+ * `op` is a compile-time literal from lowering, so the message names the
+ * builtin the program actually called. */
+void buchar_linalg_empty_error(const char* op) {
+  bucle_rt_print_cstr("runtime error: '");
+  bucle_rt_print_cstr(op);
+  bucle_rt_print_cstr("' needs at least one element, and its operand is "
+                      "empty\n");
+  bucle_rt_exit(1);
+}
+
+/* BUCLE/RUNTIME-7 (7-C, DG-RT-D): a numerical kernel failed, and the call site
+ * it was reached through has nowhere to put the result.
+ *
+ * The reporting policy 7-C pins keys on the CALL SITE rather than on the
+ * category: an operator or a plain builtin has no surface channel for a status
+ * - `let c = a * b;` cannot yield one, and DG-5-D, which governs how options
+ * and results are eventually spelled, is still open - so those trap here. A
+ * kernel reached through a builtin declared to return `numerical_status`
+ * returns it as a value instead and never arrives at this function.
+ *
+ * This is also the only place the category vocabulary is spelled outside
+ * bucle_rt_status.h. Lowering hard-codes exactly one value from it - that
+ * success is zero - and passes the raw pair through, so there is no C++ table
+ * of category names that could drift from this one. */
+void buchar_linalg_status_error(const char* op, int32_t category,
+                                int64_t position) {
+  bucle_rt_print_cstr("runtime error: '");
+  bucle_rt_print_cstr(op);
+  bucle_rt_print_cstr("' ");
+  switch (category) {
+    case BUCLE_RT_STATUS_ALLOCATION_FAILED:
+      bucle_rt_print_cstr("ran out of memory building the result");
+      break;
+    case BUCLE_RT_STATUS_INVALID_INPUT:
+      bucle_rt_print_cstr("rejected its input");
+      break;
+    case BUCLE_RT_STATUS_SINGULAR:
+      bucle_rt_print_cstr("found the matrix singular");
+      break;
+    case BUCLE_RT_STATUS_NOT_POSITIVE_DEFINITE:
+      bucle_rt_print_cstr("found the matrix not positive definite");
+      break;
+    case BUCLE_RT_STATUS_BREAKDOWN:
+      bucle_rt_print_cstr("broke down");
+      break;
+    case BUCLE_RT_STATUS_ITERATION_LIMIT:
+      bucle_rt_print_cstr("reached its iteration limit");
+      break;
+    default:
+      /* A category this runtime does not know is still a failure, and losing
+       * it silently is the defect 7-C exists to remove. */
+      bucle_rt_print_cstr("failed with status ");
+      bucle_rt_print_i64((int64_t)category);
+      break;
+  }
+  /* -1 is the spelling for "this category carries no position". */
+  if (position >= 0) {
+    bucle_rt_print_cstr(" at ");
+    bucle_rt_print_i64(position);
+  }
+  bucle_rt_print_cstr("\n");
+  bucle_rt_exit(1);
+}
+
 void buchar_sparse_index_error(int64_t row, int64_t column) {
   bucle_rt_print_cstr("sparsematrix index [");
   bucle_rt_print_i64(row);

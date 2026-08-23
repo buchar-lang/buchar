@@ -12,8 +12,10 @@
 #include <bucle/langs/pascalli/ast/pascalli_statements.hpp>
 #include <bucle/langs/pascalli/ast/pascalli_declarations.hpp>
 #include <bucle/compiler/bir/instruction.hpp>
+#include <bucle/compiler/lowering/ops/lower_ops.hpp>
 #include <bucle/compiler/sem/builtin.hpp>
 #include <bucle/compiler/sem/names.hpp>
+#include <bucle/compiler/sem/helpers.hpp>
 #include <bucle/compiler/sem/symbol.hpp>
 #include <bucle/compiler/sem/type.hpp>
 
@@ -289,10 +291,32 @@ void BirLowererVisitor::visit(const BinaryOperatorASTNode& n) {
 
   // Tier 1: *, /, div, mod, and, shr, shl, <<, >>
   if (op == "*") { C.val[&n] = fp ? C.B.mul_f64(L, R) : C.B.mul_i64(L, R); return; }
-  // '/' is always real division in Pascal; 'div' is integer truncating division
-  if (op == "/") { C.val[&n] = fp ? C.B.fdiv_f64(L, R) : C.B.sdiv_i64(L, R); return; }
-  if (op == "div")              { C.val[&n] = C.B.sdiv_i64(L, R); return; }
-  if (op == "mod")              { C.val[&n] = C.B.srem_i64(L, R); return; }
+  // '/' is always real division in Pascal; 'div' is integer truncating division.
+  // BUCLE/RUNTIME-7 (7-J), DG-RT-J: the integer spellings carry the shared
+  // zero-divisor guard. Pascal's own answer to `x div 0` is a runtime error, so
+  // this is the language's documented behaviour rather than a new rule; the
+  // report and its wording are BUCLE's, one body for all three languages.
+  const auto* rhsTy = resolved_type(C, n.get_RHS());
+  const bool intDivisor =
+      rhsTy && ::bucle::sem::helpers::isIntegerFamilyKind(rhsTy->kind)
+      && !::bucle::lower::ops::impl_divisor_is_proven_nonzero(C, n.get_RHS());
+  if (op == "/") {
+    if (fp) { C.val[&n] = C.B.fdiv_f64(L, R); return; }
+    if (intDivisor)
+      ::bucle::lower::ops::impl_emit_nonzero_divisor_guard(C, "/", R);
+    C.val[&n] = C.B.sdiv_i64(L, R);
+    return;
+  }
+  if (op == "div")              {
+    if (intDivisor)
+      ::bucle::lower::ops::impl_emit_nonzero_divisor_guard(C, "div", R);
+    C.val[&n] = C.B.sdiv_i64(L, R); return;
+  }
+  if (op == "mod")              {
+    if (intDivisor)
+      ::bucle::lower::ops::impl_emit_nonzero_divisor_guard(C, "mod", R);
+    C.val[&n] = C.B.srem_i64(L, R); return;
+  }
   if (op == "and") {
     if (nodeTy && nodeTy->kind == ::bucle::sem::TypeKind::Boolean && C.currentFn) {
       ValueId lv = (L != kNoValue) ? L : C.B.const_i1(false);

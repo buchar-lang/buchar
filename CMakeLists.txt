@@ -433,7 +433,8 @@ set(_BUCLE_FRAGMENT_DIR "${CMAKE_CURRENT_BINARY_DIR}/gen/runtime_fragments")
 set(_BUCLE_FRAGMENT_PLATFORM_DIR
     "${BUCLE_SRC_DIR}/compiler/backend/runtime/fragments")
 
-# bucle_add_runtime_fragment(<name> SOURCE <file.c> SYMBOL <ident> NAMESPACE <ns>)
+# bucle_add_runtime_fragment(<name> SOURCE <file.c> SYMBOL <ident> NAMESPACE <ns>
+#                            [TARGET <arch>])
 #
 # Emits <name>.bc and embedded_<name>.hpp into ${_BUCLE_FRAGMENT_DIR} and defines
 # the target bucle_fragment_<name>. The consumer adds ${_BUCLE_FRAGMENT_DIR} to
@@ -451,8 +452,8 @@ set(_BUCLE_FRAGMENT_PLATFORM_DIR
 #   -fno-builtin-printf   the emitted CRT surface must be exactly what
 #   -fno-builtin-pow      bucle_rt_platform.h declares. Without them clang
 #   -fno-builtin-round    rewrites printf into putchar, pow into the llvm.pow
-#                         intrinsic and round into llvm.round, so the surface
-#                         stops being readable from the bitcode and stops
+#   (and the thirteen     intrinsic and round into llvm.round, so the surface
+#    math names below)    stops being readable from the bitcode and stops
 #                         matching what jit.cpp resolves by hand. One exclusion
 #                         per declared entry point clang would otherwise rewrite
 #                         into a different symbol, each one measured on the
@@ -461,12 +462,90 @@ set(_BUCLE_FRAGMENT_PLATFORM_DIR
 #                         wholesale is not used because it also stops memset
 #                         being recognized and measurably pessimizes the
 #                         numerical kernels.
+#
+#   -ffp-contract=off     BUCLE/RUNTIME-7 (7-J). Clang's default is
+#   -fwrapv               FP_CONTRACT ON, so a fragment fuses a multiply and an
+#                         add into one rounding while generated IRBuilder code,
+#                         which carries no fast-math flag, never does. The two
+#                         sides then disagree about the arithmetic of the same
+#                         expression - 7-G measured that disagreement and could
+#                         not resolve it, because no fused kernel reproduces
+#                         both of the two spellings it replaced. Turning
+#                         contraction off makes all three agree instead:
+#                         axpby_into, copy_into-then-axpy and
+#                         scale_into-then-axpy round the product separately and
+#                         then add, exactly as the language's own loop does.
+#                         Measured cost on the numerical fragment, interleaved,
+#                         best of five, three rounds, in cache and out: none -
+#                         dot is bound on its reduction dependency chain and
+#                         axpy and matmul on load/store, so the 116 fmuladd
+#                         calls this removes were never the limit.
+#
+#                         -fwrapv states the same agreement for the integers.
+#                         Generated arithmetic carries no nsw/nuw, so overflow
+#                         is two's-complement wraparound; C leaves signed
+#                         overflow undefined, so without this flag a fragment
+#                         may assume what a generated body may not. Measured on
+#                         the emitted bitcode: <4 x double> count unchanged and
+#                         under a dozen IR lines moved across three fragments.
+#
+#                         Both are properties of the mechanism rather than of a
+#                         fragment: a runtime symbol must mean the same thing
+#                         whichever side authored it, so there is no fragment
+#                         that should opt out.
+#
+#                         BUCLE/RUNTIME-7 (7-I) adds thirteen of them at once,
+#                         for bucle_math_rt.c's doors. Measured on the emitted
+#                         bitcode: sin, cos, tan, asin, acos, atan, exp, log,
+#                         log10, floor and ceil are each rewritten into the llvm
+#                         intrinsic of the same name, and every one of those
+#                         lowers back to a libcall at the generic baseline - so
+#                         without the exclusion the fragment CALLS the CRT while
+#                         its bitcode names only an intrinsic, which is exactly
+#                         the state --check-runtime-fragments cannot enumerate.
+#                         fmin and fmax are excluded for a second reason:
+#                         llvm.minnum IS instructions on SSE2, but clang stamps
+#                         the call `nsz`, and this slice moves no arithmetic.
+#                         expm1 and log1p have no intrinsic and need none, which
+#                         is why the list is thirteen rather than fifteen.
+#
+# BUCLE/RUNTIME-7 (7-H) resolves DG-RT-G and adds TARGET, the one flag that is a
+# per-fragment property rather than a property of the mechanism. Without it a
+# fragment compiles for the generic baseline, so clang's vectorizer freezes the
+# loop width at 128 bits inside the bitcode; the target attributes RUNTIME-3A
+# strips at link time let the backend re-encode that with VEX and FMA, which is
+# why the shipped kernel emits vfmadd213pd, but nothing widens it afterwards.
+# The width is chosen here or not at all.
+#
+#   TARGET <arch>         passed to clang as -march=<arch>. Numerical fragments
+#                         pass x86-64-v3; collection, string, scalar and
+#                         structural fragments take the portable default,
+#                         because a loop that does not vectorize gains nothing
+#                         from a wider one and a scalar door gains nothing at
+#                         all.
+#
+# Raising a fragment's target does NOT mean preserving its target-cpu and
+# target-features attributes past the link - the thing the stripper's own
+# comment calls "a decision, not a default". The decision is to keep stripping,
+# for two independent reasons. Preserving them would cap the backend at the
+# named architecture where the module's target machine is the host CPU, and it
+# would restore exactly the inliner refusal ("a callee's target features must be
+# a subset of the caller's") that RUNTIME-3A removed. Stripping is safe here
+# because a raised -march changes what the vectorizer CHOOSES and not what the
+# IR is expressible in: the emitted bitcode carries wider <4 x double>
+# operations and no x86 target intrinsic at all, so a backend without AVX2
+# legalizes it into narrower pairs and stays correct.
 
 function(bucle_add_runtime_fragment NAME)
-  cmake_parse_arguments(_FRAG "" "SOURCE;SYMBOL;NAMESPACE" "" ${ARGN})
+  cmake_parse_arguments(_FRAG "" "SOURCE;SYMBOL;NAMESPACE;TARGET" "" ${ARGN})
   if(NOT _FRAG_SOURCE OR NOT _FRAG_SYMBOL OR NOT _FRAG_NAMESPACE)
     message(FATAL_ERROR
             "bucle_add_runtime_fragment(${NAME}): SOURCE, SYMBOL and NAMESPACE are required")
+  endif()
+
+  set(_march "")
+  if(_FRAG_TARGET)
+    set(_march "-march=${_FRAG_TARGET}")
   endif()
 
   set(_bc  "${_BUCLE_FRAGMENT_DIR}/${NAME}.bc")
@@ -477,7 +556,14 @@ function(bucle_add_runtime_fragment NAME)
     COMMAND ${CMAKE_COMMAND} -E make_directory "${_BUCLE_FRAGMENT_DIR}"
     COMMAND "${_BUCLE_CLANG}"
             -std=c17 -O2 -fno-math-errno
+            -ffp-contract=off -fwrapv
             -fno-builtin-printf -fno-builtin-pow -fno-builtin-round
+            -fno-builtin-sin -fno-builtin-cos -fno-builtin-tan
+            -fno-builtin-asin -fno-builtin-acos -fno-builtin-atan
+            -fno-builtin-exp -fno-builtin-log -fno-builtin-log10
+            -fno-builtin-floor -fno-builtin-ceil
+            -fno-builtin-fmin -fno-builtin-fmax
+            ${_march}
             -I "${_BUCLE_FRAGMENT_PLATFORM_DIR}"
             -I "${_RUNTIME_ABI_DIR}"
             -emit-llvm -c "${_FRAG_SOURCE}" -o "${_bc}"
@@ -485,6 +571,8 @@ function(bucle_add_runtime_fragment NAME)
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_platform.h"
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_arc.h"
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_string.h"
+            "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_status.h"
+            "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_workspace.h"
             "${_RUNTIME_ABI_STAMP}"
     COMMENT "Compiling runtime fragment ${NAME} -> bitcode"
     VERBATIM
@@ -512,17 +600,51 @@ bucle_add_runtime_fragment(bucle_string_rt
   SYMBOL    "kBucleStringRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
-# runtime_fragment.cpp registers it, so the fragment mechanism's own translation
-# unit is the consumer here rather than a language provider adapter. The
-# fragment is BUCLE's, so it registers with no language in the picture.
+# BUCLE/RUNTIME-7 (7-I) - BUCLE's second unowned fragment, and DG-RT-I amended.
+# The gate approved a BUCHAR fragment modelled on pascalli_math_rt.c; the survey
+# that implemented it found the same defect in BUBAS, whose ABS/ACS/ASN/ATN/COS/
+# EXP/INT/LN/SIN/SQR/TAN lower to bare libm names in the user's module exactly as
+# BUCHAR's seventeen builtins do. Every one of these eighteen is a leaf over
+# binary64 with no language policy in it, so they are BUCLE's by LA1's own test
+# and both languages name the same symbols. PASCALLI keeps its own five, which
+# each carry a decision, and shares these implementations through the
+# always_inline bucle_rt_* doors instead.
+bucle_add_runtime_fragment(bucle_math_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_math_rt.c"
+  SYMBOL    "kBucleMathRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+# BUCLE/RUNTIME-7 (7-J) - the arithmetic contract's runtime half, and BUCLE's
+# third unowned fragment. One symbol: the terminating report for an integer
+# divisor that was zero at run time, which core lowering emits for all three
+# languages and therefore may not name any of them (LA1). It is not three more
+# lines in bucle_math_rt.c because a fragment cluster is linked whole, so that
+# would put the whole libm surface into the -O 0 declaration set of a program
+# whose only arithmetic is an integer division.
+bucle_add_runtime_fragment(bucle_arith_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_arith_rt.c"
+  SYMBOL    "kBucleArithRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+# runtime_fragment.cpp registers all three, so the fragment mechanism's own
+# translation unit is the consumer here rather than a language provider adapter.
+# They are BUCLE's, so they register with no language in the picture.
 target_include_directories(bucle_runtime PRIVATE "${_BUCLE_FRAGMENT_DIR}")
-add_dependencies(bucle_runtime bucle_fragment_bucle_string_rt)
+add_dependencies(bucle_runtime bucle_fragment_bucle_string_rt
+                               bucle_fragment_bucle_math_rt
+                               bucle_fragment_bucle_arith_rt)
 
 # BUCHAR/5-8b's linear-algebra kernels, the fragment this mechanism generalizes.
+#
+# BUCLE/RUNTIME-7 (7-H): the numerical fragment, and today the only one. Every
+# other fragment is a collection, a string, a scalar door or a structural
+# assembly pass; this one is where the dense element loops are, so it is the one
+# TARGET applies to. x86-64-v3 is AVX2 + FMA, per DG-RT-G.
 bucle_add_runtime_fragment(buchar_linalg_rt
   SOURCE    "${CMAKE_SOURCE_DIR}/languages/buchar/lowering/runtime/buchar_linalg_rt.c"
   SYMBOL    "kBucharLinalgBitcode"
-  NAMESPACE "bucle::runtime::fragments")
+  NAMESPACE "bucle::runtime::fragments"
+  TARGET    "x86-64-v3")
 
 # BUCLE/RUNTIME-5 - the BUCHAR scalar, string and ARC runtime, three fragments
 # for three ABI clusters (DG-RT-B). buchar_string_rt.c is every symbol that

@@ -1,0 +1,6 @@
+# BUCLE/RUNTIME-7 (7-D): the mirror of t811. Reaching for `copy_into` with a
+# scalar is the same confusion from the other side, and the diagnostic points
+# back at `fill_into` the same way.
+var destination: vector[float, 3];
+copy_into(2.5, ref destination);
+print(destination[0]);

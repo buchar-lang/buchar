@@ -1,0 +1,59 @@
+# BUCLE/RUNTIME-7 (7-F): a rank-1 view is a kernel DESTINATION too, and the
+# write goes through to the storage it borrows.
+#
+# This is the half that constrains lowering rather than the kernels. A `ref`
+# argument naming a vector lowers to the address of the caller's ARC handle,
+# which has to be loaded to reach the payload; a `ref` argument naming a view is
+# already the descriptor's address, and loading there would read field 0 and
+# silently drop the shape and the stride. The proof is that a strided
+# destination lands on the right elements and touches no others.
+var m: matrix[float, 3, 4] = [1., 2., 3., 4.,
+                              5., 6., 7., 8.,
+                              9., 10., 11., 12.];
+var c: vector[float, 3] = [100., 200., 300.];
+
+var col: view[float, 3] = view[float, .., 1](m);   # m[0,1] m[1,1] m[2,1]
+copy_into(c, ref col);
+print(m[0, 1]);
+print(m[1, 1]);
+print(m[2, 1]);
+print(m[0, 0]);                # untouched neighbours on both sides
+print(m[0, 2]);
+print(m[2, 0]);
+print(m[2, 2]);
+
+fill_into(-1., ref col);
+print(m[0, 1]);
+print(m[2, 1]);
+print(m[1, 0]);                # still 5
+
+var row: view[float, 4] = view[float, 2, ..](m);   # contiguous destination
+fill_into(0., ref row);
+print(m[2, 0]);
+print(m[2, 3]);
+print(m[1, 3]);                # the row above is untouched
+
+# col is -1 -1 0 here: the row fill above crossed it at m[2,1], which is the
+# point of clearing a contiguous row and a strided column through one buffer.
+axpy(2., c, ref col);
+print(m[0, 1]);                # -1 + 200
+print(m[1, 1]);                # -1 + 400
+print(m[2, 1]);                # 0 + 600
+
+scale_into(0.5, c, ref col);
+print(m[0, 1]);
+print(m[2, 1]);
+
+# A view over a `dynarray` rather than a matrix: the same descriptor, a source
+# whose extents are runtime state.
+var d: dynarray[int, 2, 5];
+for i in range(2):
+    for j in range(5):
+        d[i, j] = 0;
+    ::
+::
+var drow: view[int, 5] = view[int, 1, ..](d);
+fill_into(9, ref drow);
+print(d[1, 0]);
+print(d[1, 4]);
+print(d[0, 0]);

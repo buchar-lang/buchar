@@ -42,11 +42,16 @@
   },
   "$defs": {
     "typeSpelling": {
-      "description": "Scalar spellings map to both C and LLVM. `cstr` is a NUL-terminated C string. `handle:X` is an ARC-managed opaque payload, emitted as X* in C and as an opaque pointer in LLVM. `ptr:X` is a non-ARC pointer whose intent is recorded but which is void* in C.",
+      "description": "Scalar spellings map to both C and LLVM. `cstr` is a NUL-terminated C string. `handle:X` is an ARC-managed opaque payload, emitted as X* in C and as an opaque pointer in LLVM. `ptr:X` is a non-ARC pointer whose intent is recorded but which is void* in C. `buf:[const ]E[ restrict]` is a typed element buffer, emitted as the real C pointer type - this is the spelling a numerical kernel needs, because `void*` where the kernel takes `double*` is an incompatible declaration in C rather than merely a coarser one. Every pointer flavour is still an opaque `ptr` in LLVM, so a buffer's spelling never moves the harvested signature. `status` is the structured kernel result of DG-RT-D, valid as a return type only: `bucle_rt_status` in C, and in LLVM a `void` return with one pointer parameter prepended, because a 16-byte struct is returned in memory on this target. It is the one spelling whose C and LLVM forms differ in shape rather than only in precision, and the generator, the audit and lowering model that prepend identically so the declaration still matches the compiled fragment.",
       "anyOf": [
         { "enum": ["void", "i1", "i8", "i16", "i32", "i64",
-                   "u8", "u16", "u32", "u64", "f32", "f64", "ptr", "cstr"] },
-        { "type": "string", "pattern": "^(handle|ptr):[A-Za-z_][A-Za-z0-9_]*$" }
+                   "u8", "u16", "u32", "u64", "f32", "f64", "ptr", "cstr",
+                   "status"] },
+        { "type": "string", "pattern": "^(handle|ptr):[A-Za-z_][A-Za-z0-9_]*$" },
+        { "type": "string",
+          "pattern": "^buf:(const )?(i8|i16|i32|i64|u8|u16|u32|u64|f32|f64|ptr)[*]?( restrict)?$",
+          "description": "DG-RT-F: the trailing `restrict` IS the parameter's aliasing class, stated per parameter rather than assumed for the whole ABI. Present means the buffer may not overlap any other parameter of the call; absent means exact overlap is permitted and the kernel body must remain correct under it. An elementwise kernel omits it - `scale_into(f, d, ref d)` is the natural spelling of a Krylov direction update and the standard library already relies on it - while a reducing or structural kernel (matvec, matmul, transpose, outer, spmv) requires it, because a destination that aliases a source there reads values the same call has already overwritten."
+        }
       ]
     },
     "provenance": {
@@ -87,6 +92,10 @@
         "coverage": {
           "enum": ["untested"],
           "description": "Present when the symbol is reachable from a lowering table but emitted by no case in the corpus. Whether that is dead code or a test gap is for the owning conversion slice to decide."
+        },
+        "implementation": {
+          "enum": ["crt", "instruction", "bucle"],
+          "description": "BUCLE/RUNTIME-7 (DG-RT-I): where the body's arithmetic actually comes from, stated per symbol so it can move one symbol at a time. `crt` forwards to a C runtime entry point declared in bucle_rt_platform.h. `instruction` reaches a machine instruction through a compiler builtin and no library at all. `bucle` means BUCLE owns the algorithm. The elementary functions are `crt` today because writing correctly-rounded transcendentals was rejected as a numerical-library project this campaign should not absorb; the field is what makes the eventual migration a reviewable per-symbol diff rather than a rewrite, and because every language names the same symbol, one such change reaches all of them at once. Absent where the distinction does not arise - a symbol whose body IS the runtime algorithm."
         },
         "naming": {
           "enum": ["unprefixed"],

@@ -12,6 +12,10 @@
     "signatures, so optimized IR is not valid ground truth.",
     "`legacyName` is the symbol emitted today; renaming is not part of RUNTIME-0."
   ],
+  "domains": {
+    "math": "The elementary functions, 18 symbols, in src/compiler/backend/runtime/fragments/bucle_math_rt.c. BUCLE's rather than a language's because every one is a leaf over binary64 with no language policy in it: BUCHAR's seventeen scalar math builtins and BUBAS's eleven name these same symbols, and neither language defines one of its own. A language that adds a decision - PASCALLI's -0.0 reading of Abs, its half-away-from-zero Round into an int64 - keeps a symbol of its own and shares the implementation the other way, through the always_inline bucle_rt_* door in bucle_rt_platform.h.",
+    "arith": "The arithmetic contract's runtime half, 1 symbol, in src/compiler/backend/runtime/fragments/bucle_arith_rt.c. Separate from math because a fragment cluster is linked whole: a program that divides two integers must not acquire the whole libm surface to say so. Core lowering is its only emitter, which is why it carries no language name."
+  },
   "functions": [
     {
       "name": "arc_register_type",
@@ -681,6 +685,341 @@
       "state": "none",
       "provenance": "source",
       "doc": "ADAPTER, defined by the owning language: construct its ARC string from a byte run."
+    },
+    {
+      "name": "math_pow",
+      "legacyName": "bucle_math_pow",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "base",
+          "type": "f64"
+        },
+        {
+          "name": "exponent",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "crt",
+      "doc": "base raised to exponent, and the kernel of the power operator core lowering emits for every language it lowers one for. IEEE-754 pow including its edge cases: pow(x, 0.0) is 1.0 for every x, NaN among them."
+    },
+    {
+      "name": "math_sqrt",
+      "legacyName": "bucle_math_sqrt",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "instruction",
+      "doc": "Non-negative square root, and one of the two symbols here that is an instruction rather than a call - sqrtsd, exact by IEEE-754. A negative argument yields NaN and sets no errno any caller reads, which is bucle_rt_platform.h's stated policy rather than this slice's."
+    },
+    {
+      "name": "math_floor",
+      "legacyName": "bucle_math_floor",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "crt",
+      "doc": "Largest integral value not greater than x, as a double. Exact. A call rather than roundsd because llvm.floor.f64 is an instruction only from SSE4.1 and the fragments compile for the generic baseline, so the builtin spelling would become a libcall the bitcode no longer names."
+    },
+    {
+      "name": "math_ceil",
+      "legacyName": "bucle_math_ceil",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "crt",
+      "doc": "Smallest integral value not less than x, as a double. Exact, and a call for floor's reason."
+    },
+    {
+      "name": "math_abs_f64",
+      "legacyName": "bucle_math_abs_f64",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "instruction",
+      "doc": "Magnitude of a real: an `and` of the sign bit, not a call, so -0.0 maps to 0.0. That is exactly where PASCALLI's pascal_abs_f64 deliberately differs, and the reason PASCALLI keeps a symbol of its own instead of naming this one."
+    },
+    {
+      "name": "math_fmin",
+      "legacyName": "bucle_math_fmin",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "a",
+          "type": "f64"
+        },
+        {
+          "name": "b",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "crt",
+      "doc": "IEEE-754 minNum: a NaN operand loses to a number, and the ordering of -0.0 against +0.0 is unspecified. This is the scalar reading of `min`; the linear-algebra `minimum` reduction propagates a NaN instead, and DG-RT-J owns reconciling the two."
+    },
+    {
+      "name": "math_fmax",
+      "legacyName": "bucle_math_fmax",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "a",
+          "type": "f64"
+        },
+        {
+          "name": "b",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "crt",
+      "doc": "IEEE-754 maxNum, the mirror of fmin including its NaN reading."
+    },
+    {
+      "name": "math_sin",
+      "legacyName": "bucle_math_sin",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "crt",
+      "doc": "Sine of x in radians."
+    },
+    {
+      "name": "math_cos",
+      "legacyName": "bucle_math_cos",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "crt",
+      "doc": "Cosine of x in radians."
+    },
+    {
+      "name": "math_tan",
+      "legacyName": "bucle_math_tan",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "crt",
+      "doc": "Tangent of x in radians."
+    },
+    {
+      "name": "math_asin",
+      "legacyName": "bucle_math_asin",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "crt",
+      "doc": "Arc sine in radians; NaN outside [-1, 1]."
+    },
+    {
+      "name": "math_acos",
+      "legacyName": "bucle_math_acos",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "crt",
+      "doc": "Arc cosine in radians; NaN outside [-1, 1]."
+    },
+    {
+      "name": "math_atan",
+      "legacyName": "bucle_math_atan",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "crt",
+      "doc": "Arc tangent in radians, principal branch."
+    },
+    {
+      "name": "math_exp",
+      "legacyName": "bucle_math_exp",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "crt",
+      "doc": "e raised to x."
+    },
+    {
+      "name": "math_log",
+      "legacyName": "bucle_math_log",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "crt",
+      "doc": "Natural logarithm; NaN for a negative argument and -infinity at zero. Carries the CRT's name rather than either language's - BUCHAR writes `ln`, BASIC writes `LN` - so the door, the LLVM intrinsic and this symbol share one vocabulary and nothing translates between them."
+    },
+    {
+      "name": "math_log10",
+      "legacyName": "bucle_math_log10",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "crt",
+      "doc": "Base-10 logarithm, with log's edge cases."
+    },
+    {
+      "name": "math_expm1",
+      "legacyName": "bucle_math_expm1",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "crt",
+      "doc": "exp(x) - 1, accurate near zero where the obvious spelling loses every significant digit to cancellation."
+    },
+    {
+      "name": "math_log1p",
+      "legacyName": "bucle_math_log1p",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "crt",
+      "doc": "log(1 + x), accurate near zero for expm1's reason."
+    },
+    {
+      "name": "arith_divide_by_zero",
+      "legacyName": "bucle_arith_divide_by_zero",
+      "domain": "arith",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "op",
+          "type": "cstr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Report an integer division or remainder whose divisor was zero at run time, and terminate. DG-RT-J splits the hazard: semantics rejects a divisor it can prove is zero, and this catches the rest. Lowering keeps emitting an ordinary sdiv/srem behind a compare-and-branch rather than routing the division through a runtime call, so the guard folds away when the divisor is a constant the optimizer can see is non-zero. `op` is lowering's literal, so `mod` and `//` name themselves."
     }
   ],
   "globals": [

@@ -101,15 +101,61 @@ enum class BuiltinKind {
   // so the owning language supplies a hook (`builtinReturnTypes` can express a
   // named type or `arg0`, and none of these is either).
   ScaleInto,     // scalar x vector -> existing destination
+  DivideInto,    // vector / scalar -> existing destination
   HadamardInto,  // vector x vector -> existing destination
   SpmvInto,      // sparse matrix x vector -> existing destination
+  FillInto,      // scalar -> existing destination (set every element)
+  CopyInto,      // vector -> existing destination (move every element)
   Dot,        // vector × vector → element scalar
   Outer,      // vector × vector → matrix
   Norm,       // vector → element scalar (2-norm)
   Transpose,  // matrix → matrix
   Axpy,       // (scalar, vector, vector) → void, updates the third in place
-  Hadamard    // vector × vector → vector (elementwise)
+  Hadamard,   // vector × vector → vector (elementwise)
+  // The fused update: (vector, scalar, vector, vector) → void, d = x + s*y.
+  // One pass over memory where the destination-taking pair it replaces made
+  // two, and the two spellings that pair took — copy-then-axpy and
+  // scale-then-axpy — are both this expression.
+  AxpbyInto,
+  // Whole-vector reductions beside Dot and Norm. Sum has an identity and
+  // answers it for an empty operand; Minimum and Maximum have none.
+  Sum,        // vector → element scalar
+  Minimum,    // vector → element scalar
+  Maximum,    // vector → element scalar
+  // (collection, collection) → void, exchanging two ARC handles in place. Not a
+  // linear-algebra kernel and not restricted to one: any two same-typed ARC
+  // collection variables, swapped in O(1) rather than element by element.
+  Swap,
+  // BUCLE/RUNTIME-7 (7-K): the elementwise map family, DG-RT-K option (a).
+  // One member per unary real elementary function, each `<fn>_into(v, ref d)`
+  // writing `d[i] = <fn>(v[i])` through a rank-1 kernel. Kept CONTIGUOUS and
+  // bracketed by isMapIntoBuiltin below, so a consumer writes one arm over the
+  // family and a table beside it, rather than fifteen `case` labels in each of
+  // the four places a builtin is named.
+  SqrtInto,
+  AbsInto,
+  FloorInto,
+  CeilInto,
+  SinInto,
+  CosInto,
+  TanInto,
+  AsinInto,
+  AcosInto,
+  AtanInto,
+  ExpInto,
+  LnInto,
+  Log10Into,
+  Expm1Into,
+  Log1pInto
 };
+
+// True for a member of the 7-K elementwise map family. The enumerators above are
+// contiguous by construction; adding one inside that block extends this without
+// touching the predicate. No alias enumerator marks the bounds, because a second
+// enumerator with the same value would collide in any switch that named both.
+inline bool isMapIntoBuiltin(BuiltinKind k) {
+  return k >= BuiltinKind::SqrtInto && k <= BuiltinKind::Log1pInto;
+}
 
 struct CallBinding {
   const Symbol* calleeSymbol = nullptr;

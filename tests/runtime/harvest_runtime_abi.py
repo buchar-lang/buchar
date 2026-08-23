@@ -80,9 +80,20 @@ _ATTRS = {
     "inreg", "returned", "readonly", "readnone", "writeonly", "nocapture",
     "nofree", "nosync", "willreturn", "hidden", "protected", "default",
     "fastcc", "coldcc", "tailcc",
+    # BUCLE/RUNTIME-7 (7-C): the attributes clang puts on a memory-returned
+    # struct's hidden result pointer. Without them the harvested signature
+    # carried `ptr dead_on_unwind writable sret(...)` where the description can
+    # only say `ptr`, so a `status` return could never be described at all.
+    "dead_on_unwind", "writable",
 }
+# `sret(T)` is dropped rather than normalised: T is the result struct, and the
+# same kernel harvests as `sret(%struct.bucle_rt_status)` from a module that
+# kept the fragment's named type and as `sret({ i32, i64 })` from one where the
+# linker unified it with lowering's anonymous literal. That is one ABI under two
+# spellings, and counting it as two was the "symbol carries more than one
+# signature" warning this slice first produced.
 _ATTR_PREFIX = ("#", "%", "!", "captures", "dereferenceable", "align",
-                "range", "initializes", "memory")
+                "range", "initializes", "memory", "sret")
 
 
 def find_compiler() -> pathlib.Path:

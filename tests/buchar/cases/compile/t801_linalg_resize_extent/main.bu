@@ -1,0 +1,9 @@
+# The declared extents match exactly, and `.resize()` then makes the declared
+# extent a lie - extents are runtime state (DG-5-P). Semantics has nothing left
+# to compare, so this trap is the only thing between the call and a heap
+# overwrite of six elements.
+var source: vector[float, 8];
+var destination: vector[float, 8];
+destination.resize(2);
+axpy(1., source, ref destination);
+print(destination[0]);

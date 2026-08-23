@@ -12,6 +12,8 @@
 // registered by the owning language's composition adapter; this one has no
 // owning language, so the mechanism's own translation unit registers it.
 #include "embedded_bucle_string_rt.hpp"
+#include "embedded_bucle_math_rt.hpp"
+#include "embedded_bucle_arith_rt.hpp"
 
 #include <llvm/ADT/StringRef.h>
 #include <llvm/Bitcode/BitcodeReader.h>
@@ -86,12 +88,26 @@ std::set<std::string> globalValueNames(const llvm::Module& module) {
 //   target-cpu     a callee's target features must be a subset of the caller's,
 //   tune-cpu       and a function an IRBuilder definer built has none, because
 //   target-features the module inherits the backend's target machine instead.
-//                  Dropping them is safe rather than merely convenient:
-//                  fragments are compiled with no -march and no -mtune, so the
-//                  attributes name exactly the generic baseline the destination
-//                  module's target machine selects anyway. A fragment that ever
-//                  needs a richer subtarget would need these preserved and its
-//                  callers given the same ones - a decision, not a default.
+//                  Dropping them is safe rather than merely convenient. For a
+//                  fragment compiled with no -march the attributes name exactly
+//                  the generic baseline the destination module's target machine
+//                  selects anyway.
+//
+//                  BUCLE/RUNTIME-7 (7-H) is the case this comment used to defer
+//                  - "a fragment that ever needs a richer subtarget", which
+//                  buchar_linalg_rt.c now is at x86-64-v3 - and it is answered
+//                  by stripping these too, not by preserving them. What -march
+//                  buys is a wider choice by clang's own vectorizer, and that
+//                  choice is already spent: it is in the emitted <4 x double>
+//                  operations, which survive the strip. What the attributes
+//                  would buy afterwards is a CAP, because the destination
+//                  module's target machine is the host CPU, which is at least
+//                  as rich; and their cost is the inliner refusal above, since
+//                  no caller carries a matching set. Correctness does not
+//                  depend on the raised target either: a numerical fragment is
+//                  built from portable C and its bitcode names no x86 intrinsic,
+//                  so a backend without AVX2 legalizes the wider operations
+//                  into narrower ones rather than failing to select them.
 //
 // The cost of not doing this was a real call per PASCALLI Length(), Concat() and
 // string write. It is visible here and not in RUNTIME-2 because the BUCHAR
@@ -220,6 +236,57 @@ void registerCoreRuntimeFragments() {
          "bucle_string_view_concat",
          "bucle_string_view_copy",
          "bucle_string_view_pos"}});
+
+    // BUCLE/RUNTIME-7 (7-I). The elementary functions, and the second fragment
+    // BUCLE owns outright. It registers here for the same reason the string one
+    // does - no language adapter owns it - and that is the point rather than a
+    // convenience: BUCHAR's seventeen scalar math builtins and BUBAS's eleven
+    // name these same eighteen symbols, so the fragment must be reachable
+    // without either language's provider being in the picture.
+    //
+    // The list is stated here rather than derived from the bitcode for the
+    // reason every other `provides` list gives, and RUNTIME-7 (7-G) recorded
+    // what an omission actually costs: the mechanism selects the fragment,
+    // leaves the symbol undefined, and the program fails at the LINK rather
+    // than here.
+    registerRuntimeFragment(RuntimeFragment{
+        "bucle_math_rt",
+        fragments::kBucleMathRuntimeBitcode,
+        fragments::kBucleMathRuntimeBitcode_size,
+        {"bucle_math_pow",
+         "bucle_math_sqrt",
+         "bucle_math_floor",
+         "bucle_math_ceil",
+         "bucle_math_abs_f64",
+         "bucle_math_fmin",
+         "bucle_math_fmax",
+         "bucle_math_sin",
+         "bucle_math_cos",
+         "bucle_math_tan",
+         "bucle_math_asin",
+         "bucle_math_acos",
+         "bucle_math_atan",
+         "bucle_math_exp",
+         "bucle_math_log",
+         "bucle_math_log10",
+         "bucle_math_expm1",
+         "bucle_math_log1p"}});
+
+    // BUCLE/RUNTIME-7 (7-J). The arithmetic contract's runtime half: one
+    // terminating report for an integer divisor that was zero at run time.
+    // Core lowering emits it for whichever of the three languages is compiling,
+    // so it registers here for the same reason the other two do - no language
+    // adapter owns it, and requiring one would put a core-emitted symbol behind
+    // a language provider that may not be in the picture at all.
+    //
+    // It is a fragment of its own rather than three lines in bucle_math_rt: a
+    // cluster is linked whole, so a program that only divides two integers
+    // would otherwise carry the whole libm declaration set to say so.
+    registerRuntimeFragment(RuntimeFragment{
+        "bucle_arith_rt",
+        fragments::kBucleArithRuntimeBitcode,
+        fragments::kBucleArithRuntimeBitcode_size,
+        {"bucle_arith_divide_by_zero"}});
   });
 }
 

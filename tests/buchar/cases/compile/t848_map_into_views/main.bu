@@ -1,0 +1,44 @@
+# BUCLE/RUNTIME-7 (7-K): a rank-1 `view` is a map-family operand and a map-family
+# destination, on 7-F's terms and with no new mechanism.
+#
+# Each kernel takes the { data, stride, length } triple every other rank-1
+# kernel takes, so a borrowed matrix row or column reaches it without being
+# copied out first. The unit-stride branch is the loop the contiguous case ran
+# before; a column exercises the strided one on both sides at once.
+var m: matrix[float, 3, 4] = [[ 1.,  4.,  9., 16.],
+                              [25., 36., 49., 64.],
+                              [81., 100., 121., 144.]];
+
+# A contiguous row, read.
+var row: view[float, 4] = view[float, 1, ..](m);
+var d: vector[float, 4] = [0., 0., 0., 0.];
+sqrt_into(row, ref d);
+print(d[0]);                       # 5
+print(d[3]);                       # 8
+
+# A strided column, read: stride 4 through the row-major buffer.
+var col: view[float, 3] = view[float, .., 2](m);
+var c: vector[float, 3] = [0., 0., 0.];
+sqrt_into(col, ref c);
+print(c[0]);                       # 3
+print(c[1]);                       # 7
+print(c[2]);                       # 11
+
+# A strided column, WRITTEN. The destination is the `ref` position, which is the
+# one place a view and a vector differ in how lowering reaches the address.
+var target: matrix[float, 3, 2] = [[0., 0.], [0., 0.], [0., 0.]];
+var dst: view[float, 3] = view[float, .., 1](target);
+abs_into(c, ref dst);
+print(target[0, 1]);               # 3
+print(target[2, 1]);               # 11
+print(target[0, 0]);               # 0 - the untouched column
+
+# Both sides strided, and both sides the SAME storage: a column mapped onto
+# itself. Exact overlap is the only aliasing the contract admits and it is the
+# one that occurs.
+var mm: matrix[float, 2, 2] = [[4., 9.], [16., 25.]];
+var self: view[float, 2] = view[float, .., 0](mm);
+sqrt_into(self, ref self);
+print(mm[0, 0]);                   # 2
+print(mm[1, 0]);                   # 4
+print(mm[0, 1]);                   # 9 - the other column is untouched

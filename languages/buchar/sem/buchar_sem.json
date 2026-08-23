@@ -117,8 +117,31 @@
       "axpy": "Axpy",
       "hadamard": "Hadamard",
       "scale_into": "ScaleInto",
+      "divide_into": "DivideInto",
+      "fill_into": "FillInto",
+      "copy_into": "CopyInto",
       "hadamard_into": "HadamardInto",
-      "spmv_into": "SpmvInto"
+      "spmv_into": "SpmvInto",
+      "axpby_into": "AxpbyInto",
+      "sum": "Sum",
+      "minimum": "Minimum",
+      "maximum": "Maximum",
+      "swap": "Swap",
+      "sqrt_into": "SqrtInto",
+      "abs_into": "AbsInto",
+      "floor_into": "FloorInto",
+      "ceil_into": "CeilInto",
+      "sin_into": "SinInto",
+      "cos_into": "CosInto",
+      "tan_into": "TanInto",
+      "asin_into": "AsinInto",
+      "acos_into": "AcosInto",
+      "atan_into": "AtanInto",
+      "exp_into": "ExpInto",
+      "ln_into": "LnInto",
+      "log10_into": "Log10Into",
+      "expm1_into": "Expm1Into",
+      "log1p_into": "Log1pInto"
     },
     "valueBuiltins": {
       "pi": "Pi",
@@ -166,8 +189,28 @@
       "ImaginaryUnit": "complex",
       "Axpy": "void",
       "ScaleInto": "void",
+      "DivideInto": "void",
+      "FillInto": "void",
+      "CopyInto": "void",
       "HadamardInto": "void",
-      "SpmvInto": "void"
+      "SpmvInto": "void",
+      "AxpbyInto": "void",
+      "Swap": "void",
+      "SqrtInto": "void",
+      "AbsInto": "void",
+      "FloorInto": "void",
+      "CeilInto": "void",
+      "SinInto": "void",
+      "CosInto": "void",
+      "TanInto": "void",
+      "AsinInto": "void",
+      "AcosInto": "void",
+      "AtanInto": "void",
+      "ExpInto": "void",
+      "LnInto": "void",
+      "Log10Into": "void",
+      "Expm1Into": "void",
+      "Log1pInto": "void"
     },
     "integerTypes": [
       "int",
@@ -2996,6 +3039,12 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_linalg_call_type"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_swap_call_type"
               }
             },
             {

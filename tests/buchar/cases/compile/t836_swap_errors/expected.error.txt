@@ -1,0 +1,35 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:17:5: error: 'swap' takes two 'ref' arguments; both variables are rewritten
+swap(a, b);
+----^
+<repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:18:5: error: 'swap' takes two 'ref' arguments; both variables are rewritten
+swap(ref a, b);
+----^
+<repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:21:5: error: 'swap' takes 2 argument(s), got 1
+swap(ref a);
+----^
+<repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:22:5: error: 'swap' takes 2 argument(s), got 3
+swap(ref a, ref b, ref i);
+----^
+<repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:27:5: error: 'swap' exchanges two collection handles - a 'string', 'vector', 'matrix', 'dynarray', 'list', 'set', 'sparsearray' or 'sparsematrix'; a value type is copied rather than exchanged and a 'view' borrows rather than owns
+swap(ref n, ref n);
+----^
+<repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:28:5: error: 'swap' exchanges two collection handles - a 'string', 'vector', 'matrix', 'dynarray', 'list', 'set', 'sparsearray' or 'sparsematrix'; a value type is copied rather than exchanged and a 'view' borrows rather than owns
+swap(ref rec, ref rec);
+----^
+<repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:35:5: error: 'swap' exchanges two collection handles - a 'string', 'vector', 'matrix', 'dynarray', 'list', 'set', 'sparsearray' or 'sparsematrix'; a value type is copied rather than exchanged and a 'view' borrows rather than owns
+swap(ref row, ref col);
+----^
+<repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:40:5: error: 'swap' needs two collections of one type: 'dynarray<float>[3]' and 'dynarray<int>[3]' differ
+swap(ref a, ref i);
+----^
+<repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:41:5: error: 'swap' needs two collections of one type: 'dynarray<float>[3]' and 'dynarray<float>[2,2]' differ
+swap(ref a, ref m);
+----^
+<repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:42:5: error: 'swap' needs two collections of one type: 'dynarray<float>[3]' and 'string' differ
+swap(ref a, ref text);
+----^
+<repo>\tests\buchar\cases\compile\t836_swap_errors\main.bu:43:5: error: 'swap' needs two collections of one type: 'list<int>' and 'dynarray<float>[3]' differ
+swap(ref l, ref a);
+----^

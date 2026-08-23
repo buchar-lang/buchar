@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Audit the BUCLE/RUNTIME-2 fragment mechanism.
 
-Two checks, both about the boundary between a runtime fragment and its host.
+Four checks, all about the boundary between a runtime fragment and its host.
 
 1. Every fragment's undefined externals resolve under the JIT.
 
@@ -19,7 +19,21 @@ Two checks, both about the boundary between a runtime fragment and its host.
    inline over __stdio_common_vfprintf), so no out-of-process approximation of
    JIT symbol resolution gives the right answer.
 
-2. The program runtime object asks the host for nothing unexpected.
+2. Every fragment is compiled at the SIMD baseline the mechanism states for it.
+
+   BUCLE/RUNTIME-7 (7-H) raised the numerical fragment to x86-64-v3, and the
+   whole of what that buys is a choice clang's vectorizer makes while compiling
+   the fragment: 256-bit loops instead of 128-bit ones. Nothing downstream can
+   recover it - the target attributes are stripped at link time, and a loop
+   already vectorized narrow is not re-vectorized wide - so deleting one CMake
+   argument would silently return the kernels to half speed with every test
+   still passing. This check is what makes that a failure instead.
+
+   It asserts the attribute AND the width, because the attribute alone is only
+   the request. A future clang that stamps x86-64-v3 and still emits
+   <2 x double> would satisfy the first and defeat the point.
+
+3. The program runtime object asks the host for nothing unexpected.
 
    `program_runtime.obj` carries the whole of a program's runtime, fragments
    included, so its undefined symbols are exactly what the runtime requires of
@@ -27,11 +41,51 @@ Two checks, both about the boundary between a runtime fragment and its host.
    widens the CRT surface shows up here as a new name rather than being
    discovered by BUCLE/TOOLCHAIN. The allowlist below is that surface, stated.
 
+4. The program's OWN module asks the host for nothing.
+
+   Check 3 reads program_runtime.obj, which is where a fragment's CRT calls
+   land. It therefore could not see the gap BUCLE/RUNTIME-7 (7-I) closed:
+   BUCHAR's seventeen scalar math builtins and BUBAS's eleven were mapped in
+   the language lowering tables straight to libm names, and lowering emitted
+   those as external calls into the USER's module, one object further out than
+   anything here looked. They reached no fragment, no ABI description and no
+   audit, and the whole campaign could report a pinned CRT surface while every
+   program using `sin` imported a CRT DLL check 3 never read.
+
+   The rule is sharper than check 3's because it can be: a program module may
+   name an owner-prefixed runtime symbol, `_fltused`, and a symbol some other
+   object of the SAME compile defines - which is what a unit's functions are.
+   There is no CRT allowlist, because the right number of CRT names in a
+   program module is zero. The rule was measured before it was written - it
+   holds over 94 BUCHAR programs spanning units, records, collections and the
+   kernels - and negative-tested on both paths that feed it: pointing BUCHAR's
+   `Tan` in buchar_lower.json, and BUBAS's `SIN` in its Tier-C op, back at the
+   libm spelling each fails this check by name.
+
+5. Every fragment computes the arithmetic generated code computes.
+
+   BUCLE/RUNTIME-7 (7-J). Clang's default is FP_CONTRACT ON, so a C fragment
+   fused a multiply and an add into one rounding while generated IRBuilder
+   code, which carries no fast-math flag, never did - and the two sides then
+   disagreed about the arithmetic of the same expression. 7-G measured that
+   disagreement on `axpby_into` and could not resolve it, because no fused
+   kernel reproduces both spellings it replaced; with contraction off all three
+   agree. `-fwrapv` states the same agreement for the integers, generated
+   arithmetic carrying no nsw/nuw.
+
+   The two are checked differently because they are observable differently.
+   Contraction leaves an exact mark in the bitcode - llvm.fmuladd, or a
+   `contract` fast-math flag - so the rule is zero, in every fragment. Signed
+   wrap leaves none: -fwrapv removes most of the nsw flags but the optimizer
+   re-derives some from provable ranges, so a count is not a contract. That one
+   is pinned at the source instead, by reading the flag list in CMakeLists.txt,
+   which is the thing a slice would delete.
+
 Usage:
     python tests/runtime/check_runtime_fragments.py [--keep]
 
-Exit code 0 when both checks pass. Objects are emitted under local/tmp/ per
-repository artifact policy.
+Exit code 0 when all five checks pass. Objects are emitted under local/tmp/
+per repository artifact policy.
 """
 
 import argparse
@@ -72,6 +126,16 @@ PROGRAMS = [
     # calloc and through the coordinate reporter in buchar_rt.c.
     ("buchar", "tests/buchar/cases/compile/t253_list_insert_remove/main.bu"),
     ("buchar", "tests/buchar/cases/compile/t622_sparsematrix_finalize/main.bu"),
+    # BUCLE/RUNTIME-7 (7-I)'s fragment, in the two languages that name it.
+    # Both cases take their argument from stdin, and that is what makes them
+    # the ones to read rather than the older t120/t121/t17: those call each
+    # builtin on a LITERAL, and while these were spelled as the bare libm names
+    # a literal folded - LLVM answered sin(0.) at compile time, so no call ever
+    # reached an object file and check 4 below would have passed on a program
+    # that still had the defect. An argument the optimizer cannot see is the
+    # whole point of both cases.
+    ("buchar", "tests/buchar/cases/compile/t839_math_runtime_arguments/main.bu"),
+    ("bubas", "tests/bubas/cases/compile/t19_math_runtime_arguments/main.bas"),
     ("bubas", "tests/bubas/cases/compile/t10_expressions/main.bas"),
     ("bubas", "tests/bubas/cases/compile/t09_string_ops/main.bas"),
     ("pascalli", "tests/pascalli/cases/compile/uses_shared_string/main.pas"),
@@ -101,12 +165,163 @@ ALLOWED_CRT = {
     "sprintf", "fgets", "fflush", "puts", "putchar",
     "atoi", "strncmp", "strtoll",
     "sqrt", "fmod", "llabs",
+    # BUCLE/RUNTIME-7 (7-I), through bucle_math_rt.c and the doors it reaches
+    # them by. These are not new demands on the C runtime - every one of them
+    # was already in the import table of any program that called the matching
+    # builtin - they are the same demands moved from the program's own module
+    # into the runtime module, where this audit can see them at all.
+    #
+    # Which of the fifteen actually appear depends on the host: the fragment
+    # compiles for the generic baseline, but RUNTIME-3A strips its target
+    # attributes at the link, so the program runtime module optimizes them
+    # under the HOST's target machine. floor, ceil, fmin, fmax - and sqrt and
+    # fabs before them - become roundsd, minsd/maxsd and sqrtsd there rather
+    # than calls. They are listed because the fragment is entitled to them,
+    # not because a measurement here found them.
+    "floor", "ceil", "fmin", "fmax",
+    "sin", "cos", "tan", "asin", "acos", "atan",
+    "exp", "log", "log10", "expm1", "log1p",
     # UCRT stdio plumbing reachable from the above
     "__acrt_iob_func", "__stdio_common_vfprintf", "__stdio_common_vfscanf",
     # Not a call: the MSVC marker every object touching floating point carries,
     # which the linker uses to pull in the FP support it needs.
     "_fltused",
 }
+
+
+# BUCLE/RUNTIME-7 (7-H): the SIMD baseline stated per fragment, the same way
+# ALLOWED_CRT states the CRT surface. A fragment named here is compiled with
+# -march=<value> by bucle_add_runtime_fragment; a fragment absent from it takes
+# the portable default, and every one of those must agree with the others on
+# what that default is, so a stray -march cannot arrive unnoticed either.
+#
+# Only the numerical fragment is raised. The rest are collections, strings,
+# scalar doors and structural assembly passes - loops that do not vectorize gain
+# nothing from a wider vector, and raising them would narrow the hardware the
+# runtime runs on for no measured return.
+FRAGMENT_TARGETS = {
+    "buchar_linalg_rt": "x86-64-v3",
+}
+
+# A raised fragment must actually contain the wider operation. This is the
+# property the slice bought; the attribute above is only what asked for it.
+WIDE_VECTOR_MARK = "<4 x double>"
+
+_TARGET_CPU = re.compile(r'"target-cpu"="([^"]*)"')
+
+
+def find_llvm_dis() -> str:
+    found = shutil.which("llvm-dis") or shutil.which("llvm-dis.exe")
+    if found:
+        return found
+    raise SystemExit("llvm-dis not found on PATH; it reads the fragment bitcode")
+
+
+def fragment_bitcode_dir(compiler: pathlib.Path) -> pathlib.Path:
+    # <build>/bin/Release/bucle.exe -> <build>/gen/runtime_fragments
+    directory = compiler.parents[2] / "gen" / "runtime_fragments"
+    if not directory.is_dir():
+        raise SystemExit(f"fragment bitcode directory not found: {directory}")
+    return directory
+
+
+def check_fragment_targets(compiler: pathlib.Path) -> list:
+    disassembler = find_llvm_dis()
+    failures = []
+    portable = {}
+
+    for bitcode in sorted(fragment_bitcode_dir(compiler).glob("*.bc")):
+        name = bitcode.stem
+        result = subprocess.run([disassembler, str(bitcode), "-o", "-"],
+                                capture_output=True, text=True)
+        if result.returncode != 0:
+            failures.append(f"{name}: llvm-dis failed: {result.stderr.strip()}")
+            continue
+        text = result.stdout
+        stamped = set(_TARGET_CPU.findall(text))
+        if len(stamped) != 1:
+            failures.append(f"{name}: expected one target-cpu in the bitcode, "
+                            f"found {sorted(stamped) or 'none'}")
+            continue
+        actual = stamped.pop()
+
+        expected = FRAGMENT_TARGETS.get(name)
+        if expected is None:
+            portable.setdefault(actual, []).append(name)
+            print(f"[ok] {name} portable baseline ({actual})")
+            continue
+
+        if actual != expected:
+            failures.append(f"{name}: declared TARGET {expected} did not reach "
+                            f"the bitcode, which is stamped {actual} - check "
+                            f"bucle_add_runtime_fragment in CMakeLists.txt")
+            continue
+        if WIDE_VECTOR_MARK not in text:
+            failures.append(f"{name}: stamped {actual} but its bitcode contains "
+                            f"no {WIDE_VECTOR_MARK} operation, so the raised "
+                            f"target bought no width")
+            continue
+        print(f"[ok] {name} raised baseline ({actual}, vectorized wide)")
+
+    if len(portable) > 1:
+        failures.append("fragments left at the portable default disagree on it: "
+                        + "; ".join(f"{cpu}: {', '.join(sorted(names))}"
+                                    for cpu, names in sorted(portable.items())))
+    return failures
+
+
+# BUCLE/RUNTIME-7 (7-J). The two flags that make a fragment's arithmetic the
+# same arithmetic generated code performs. They are properties of the mechanism
+# rather than of any fragment, so they live in the shared flag list and every
+# fragment carries them.
+ARITHMETIC_FLAGS = ("-ffp-contract=off", "-fwrapv")
+
+# What contraction leaves behind when it happens. llvm.fmuladd is FP_CONTRACT
+# ON's spelling; the `contract` fast-math flag is -ffp-contract=fast's. Either
+# one in a fragment means the flag stopped reaching the compile.
+_CONTRACTED = re.compile(r"llvm\.fmuladd\.|"
+                         r"= (?:fadd|fsub|fmul|fdiv|fneg)[a-z ]* contract\b")
+
+
+def check_fragment_arithmetic(compiler: pathlib.Path) -> list:
+    """Fragments must not contract, and the flag list must still ask for it."""
+    failures = []
+
+    cmakelists = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
+    start = cmakelists.find("function(bucle_add_runtime_fragment")
+    end = cmakelists.find("endfunction()", start) if start >= 0 else -1
+    if start < 0 or end < 0:
+        failures.append("bucle_add_runtime_fragment not found in CMakeLists.txt, "
+                        "so the fragment compile flags could not be read")
+    else:
+        body = cmakelists[start:end]
+        for flag in ARITHMETIC_FLAGS:
+            if flag not in body:
+                failures.append(
+                    f"bucle_add_runtime_fragment no longer passes {flag}; a "
+                    f"fragment would then compute arithmetic generated code "
+                    f"does not - see BUCLE/RUNTIME-7 (7-J)")
+            else:
+                print(f"[ok] fragment compile flags carry {flag}")
+
+    disassembler = find_llvm_dis()
+    for bitcode in sorted(fragment_bitcode_dir(compiler).glob("*.bc")):
+        name = bitcode.stem
+        result = subprocess.run([disassembler, str(bitcode), "-o", "-"],
+                                capture_output=True, text=True)
+        if result.returncode != 0:
+            failures.append(f"{name}: llvm-dis failed: {result.stderr.strip()}")
+            continue
+        hits = _CONTRACTED.findall(result.stdout)
+        if hits:
+            failures.append(
+                f"{name}: {len(hits)} contracted floating-point operations in "
+                f"the bitcode, so -ffp-contract=off did not reach it - the "
+                f"fragment rounds once where generated code rounds twice")
+            continue
+        print(f"[ok] {name} uncontracted")
+
+    return failures
 
 
 def find_compiler() -> pathlib.Path:
@@ -139,11 +354,32 @@ def check_jit_resolution(compiler: pathlib.Path) -> list:
     return []
 
 
+# Every prefix a runtime symbol can carry: the four owners, plus the unprefixed
+# read/write helpers bucle_abi.json files under naming "unprefixed" and the ARC
+# type-descriptor globals lowering emits per program. bucle_abi.json's own audit
+# note calls that set the concrete defect the bucle_rt_v1_ rename fixes; until
+# then it is stated here once and read by checks 3 and 4.
+OWNED_PREFIXES = ("bucle_", "buchar_", "pascal_", "bubas_",
+                  "write_", "read_", "k")
+
 _NM_LINE = re.compile(r"^\s*(?:[0-9a-fA-F]+)?\s*([A-Za-z?])\s+(\S+)\s*$")
 
 
 def undefined_symbols(nm: str, obj: pathlib.Path) -> set:
     result = subprocess.run([nm, "--undefined-only", str(obj)],
+                            capture_output=True, text=True)
+    if result.returncode != 0:
+        raise SystemExit(f"llvm-nm failed on {obj}: {result.stderr.strip()}")
+    names = set()
+    for line in result.stdout.splitlines():
+        match = _NM_LINE.match(line)
+        if match:
+            names.add(match.group(2))
+    return names
+
+
+def defined_symbols(nm: str, obj: pathlib.Path) -> set:
+    result = subprocess.run([nm, "--defined-only", str(obj)],
                             capture_output=True, text=True)
     if result.returncode != 0:
         raise SystemExit(f"llvm-nm failed on {obj}: {result.stderr.strip()}")
@@ -179,15 +415,54 @@ def check_runtime_surface(nm: str, language: str, source: pathlib.Path,
     # A runtime symbol left undefined here is answered by another of the
     # program's own objects, which is ordinary; only CRT-shaped names matter,
     # and those are the ones no owner prefix claims.
-    owned = ("bucle_", "buchar_", "pascal_", "bubas_", "write_", "read_", "k")
     unexpected = sorted(
         name for name in undefined_symbols(nm, runtime_obj)
-        if not name.startswith(owned) and name not in ALLOWED_CRT)
+        if not name.startswith(OWNED_PREFIXES) and name not in ALLOWED_CRT)
     if unexpected:
         return [f"{label}: {RUNTIME_OBJ} requires CRT symbols outside the "
                 f"stated surface: {', '.join(unexpected)}"]
     print(f"[ok] {label} runtime CRT surface")
     return []
+
+
+def check_program_module_surface(nm: str, language: str, source: pathlib.Path,
+                                 out_dir: pathlib.Path) -> list:
+    """BUCLE/RUNTIME-7 (7-I): a program's own module names no CRT symbol.
+
+    The one object check 3 cannot reach, and the one the elementary functions
+    were hiding in. No allowlist: a program module is entitled to the runtime's
+    own vocabulary, to `_fltused`, and to whatever the rest of ITS OWN compile
+    defines - a unit's functions and globals, which are undefined here for an
+    ordinary linking reason and have nothing to do with the C runtime.
+    """
+    label = f"{language}/{source.parent.name}"
+    objects = sorted(out_dir.glob("*.obj"))
+    modules = [obj for obj in objects if obj.name != RUNTIME_OBJ]
+    if not modules:
+        return [f"{label}: no program module was emitted"]
+
+    # Every symbol this program supplies itself, the runtime module included:
+    # it is the program's other half, not the host.
+    supplied = set()
+    for obj in objects:
+        supplied |= defined_symbols(nm, obj)
+
+    failures = []
+    for module in modules:
+        unexpected = sorted(
+            name for name in undefined_symbols(nm, module)
+            if not name.startswith(OWNED_PREFIXES)
+            and name != "_fltused"
+            and name not in supplied)
+        if unexpected:
+            failures.append(
+                f"{label}: {module.name} asks the host for symbols the runtime "
+                f"does not own: {', '.join(unexpected)} - a lowering table "
+                f"naming a C library function directly, which is what "
+                f"BUCLE/RUNTIME-7 (7-I) removed")
+    if not failures:
+        print(f"[ok] {label} program module surface")
+    return failures
 
 
 def main() -> int:
@@ -201,12 +476,15 @@ def main() -> int:
     print(f"compiler: {compiler.relative_to(ROOT).as_posix()}")
 
     failures = check_jit_resolution(compiler)
+    failures += check_fragment_targets(compiler)
+    failures += check_fragment_arithmetic(compiler)
 
     for language, relative in PROGRAMS:
         source = ROOT / relative
         out_dir = OUT_ROOT / language / source.parent.name
         build(compiler, language, source, out_dir)
         failures += check_runtime_surface(nm, language, source, out_dir)
+        failures += check_program_module_surface(nm, language, source, out_dir)
 
     if not args.keep and OUT_ROOT.exists():
         shutil.rmtree(OUT_ROOT, ignore_errors=True)

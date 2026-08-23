@@ -1,0 +1,77 @@
+# BUCLE/RUNTIME-7 (7-K): the elementwise map family, DG-RT-K option (a).
+#
+# One `<fn>_into(v, ref d)` per member of the elementary-function family 7-I
+# made owned. The membership rule is stated once, in the table in
+# languages/buchar/sem/src/json_hooks.cpp: unary, real to real, and already a
+# `bucle_math_*` leaf. `min`/`max`/`pow` are binary and `round`/`trunc` land in
+# an int, so none of the five is a member.
+#
+# Every value below is chosen so the expected answer is exact in binary64 - the
+# kernel calls the same `bucle_rt_*` door the scalar builtin's leaf calls, and
+# this case asserts THAT rather than any particular libm's last bits.
+var v: vector[float, 4] = [1., 4., 9., 16.];
+var d: vector[float, 4] = [0., 0., 0., 0.];
+
+sqrt_into(v, ref d);
+print(d[0]);                       # 1
+print(d[3]);                       # 4
+
+# The four algebraic members. These are the ones that become instructions
+# inside the loop, the door being always_inline and the fragment targeting
+# x86-64-v3 since 7-H - so the loop vectorizes where the language's own
+# per-element call across the program_runtime.obj boundary cannot.
+var g: vector[float, 4] = [-1.5, 2.5, -3.5, 4.5];
+abs_into(g, ref d);
+print(d[0]);                       # 1.5
+print(d[2]);                       # 3.5
+floor_into(g, ref d);
+print(d[0]);                       # -2
+print(d[1]);                       # 2
+ceil_into(g, ref d);
+print(d[0]);                       # -1
+print(d[1]);                       # 3
+
+# The eleven transcendentals. One CRT call per element, exactly as the
+# language's own loop is; what the kernel saves is the loop, not the call.
+var z: vector[float, 3] = [0., 0., 0.];
+var w: vector[float, 3] = [0., 0., 0.];
+exp_into(z, ref w);
+print(w[0]);                       # 1
+ln_into(w, ref w);
+print(w[0]);                       # 0
+
+var t: vector[float, 2] = [1., 100.];
+var u: vector[float, 2] = [0., 0.];
+log10_into(t, ref u);
+print(u[0]);                       # 0
+print(u[1]);                       # 2
+
+expm1_into(z, ref w);
+print(w[0]);                       # 0
+log1p_into(z, ref w);
+print(w[0]);                       # 0
+
+sin_into(z, ref w);
+print(w[0]);                       # 0
+cos_into(z, ref w);
+print(w[0]);                       # 1
+tan_into(z, ref w);
+print(w[0]);                       # 0
+asin_into(z, ref w);
+print(w[0]);                       # 0
+atan_into(z, ref w);
+print(w[0]);                       # 0
+
+var ones: vector[float, 2] = [1., 1.];
+var two: vector[float, 2] = [0., 0.];
+acos_into(ones, ref two);
+print(two[0]);                     # 0
+
+# Aliasing: the destination may be the source. No member reads an element it
+# has already written, so exact overlap is correct and no kernel buffer carries
+# `restrict` - the same contract every other elementwise kernel states.
+var a: vector[float, 3] = [1., 4., 9.];
+sqrt_into(a, ref a);
+print(a[1]);                       # 2
+sqrt_into(a, ref a);
+print(a[1]);                       # 1.41421

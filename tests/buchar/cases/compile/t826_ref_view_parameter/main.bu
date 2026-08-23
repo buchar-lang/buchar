@@ -1,0 +1,96 @@
+# BUCLE/RUNTIME-7 (7-F): a `ref v: view[T, n]` parameter reaches the descriptor,
+# not the reference slot.
+#
+# This was a live defect, and it looked like a design restriction - DG-5-S had
+# considered and REJECTED an escape restriction, so a view was never meant to be
+# parameter-only. Every view operation resolves its descriptor through one
+# function; for a `ref` parameter that returned `slots[sym]`, which is the
+# reference slot - an `alloca ptr` holding the caller's descriptor address -
+# rather than the descriptor. The subscript path unwraps the Reference TYPE so
+# the view branch fires, but the slot was never dereferenced, so field 0 read
+# the descriptor's own address as if it were `data`, and field 2 read sixteen
+# bytes past an eight-byte alloca. The garbage there scaled the element offset.
+#
+# The comment beside that unwrap records why the omission looked right: for
+# `ref a: array[T, n]` the prologue binds the slot straight to the caller's
+# element-zero pointer, so no load is wanted there. A view's prologue stores a
+# pointer, so a load is. `ref[dynarray]`, `ref[array]`, `ref[list]` and
+# `ref[matrix]` were all already correct - view was the only broken kind.
+#
+# No function here is named `write_*`: the runtime ABI harvester treats that
+# as an unprefixed BUCLE runtime prefix, so such a name in a case turns up in
+# the harvested inventory as a runtime symbol and fails the baseline check.
+#
+# `for x in r` over a `ref` parameter is deliberately absent below: it is
+# declined for every collection kind alike, view included, so it is a uniform
+# limitation rather than anything this fix owns.
+def poke_row(ref r: view[float, 4]) -> void:
+    r[0] = 99.;
+::
+
+def measure(ref r: view[float, 4]) -> int:
+    return r.dimensions(0);
+::
+
+def second_of(ref r: view[float, 4]) -> float:
+    return r[1];
+::
+
+def kernel(ref r: view[float, 4], u: vector[float, 4]) -> float:
+    return dot(u, r);
+::
+
+var m: matrix[float, 3, 4] = [1., 2., 3., 4.,
+                              5., 6., 7., 8.,
+                              9., 10., 11., 12.];
+var u: vector[float, 4] = [1., 1., 1., 1.];
+var row: view[float, 4] = view[float, 1, ..](m);   # 5 6 7 8, stride 1
+
+print(measure(ref row));           # 4
+print(second_of(ref row));         # 6
+print(kernel(ref row, u));         # 26
+poke_row(ref row);
+print(m[1, 0]);                    # 99 - the write reached the source
+print(kernel(ref row, u));         # 99 + 6 + 7 + 8 = 120
+
+# A strided view through the same parameter shape. Stride is field 2, which is
+# the one that used to be read off the end of the slot, so a non-unit stride is
+# what actually distinguishes a fixed resolver from a lucky one.
+def strided_sum(ref r: view[float, 3], u: vector[float, 3]) -> float:
+    return dot(u, r);
+::
+
+def strided_fill(ref r: view[float, 3], value: float) -> void:
+    fill_into(value, ref r);
+::
+
+def strided_extent(ref r: view[float, 3]) -> int:
+    return r.dimensions(0);
+::
+
+var ones3: vector[float, 3] = [1., 1., 1.];
+var col: view[float, 3] = view[float, .., 2](m);   # 3 7 11, stride 4
+print(strided_extent(ref col));    # 3
+print(strided_sum(ref col, ones3));# 21
+strided_fill(ref col, 5.);
+print(m[0, 2]);                    # 5
+print(m[1, 2]);                    # 5
+print(m[2, 2]);                    # 5
+print(m[0, 1]);                    # 2 - neighbours untouched
+print(m[1, 3]);                    # 8
+
+# A view of a dynarray, reached the same way, so the fix is not specific to a
+# matrix source.
+var d: dynarray[int, 2, 5];
+for i in range(2):
+    for j in range(5):
+        d[i, j] = 0;
+    ::
+::
+def poke_int(ref r: view[int, 5]) -> void:
+    r[4] = 77;
+::
+var drow: view[int, 5] = view[int, 1, ..](d);
+poke_int(ref drow);
+print(d[1, 4]);                    # 77
+print(d[0, 4]);                    # 0

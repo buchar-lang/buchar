@@ -1,0 +1,24 @@
+# BUCLE/RUNTIME-7 (7-G): 7-B's extent contract reaches the fused kernel, and it
+# has to, because `axpby_into` derives one length from its first operand and
+# then walks THREE buffers with it - one more than any kernel 7-B was written
+# against.
+#
+# The static check is defeated the way t801 defeats it: a rank marker on the
+# parameters carries no length, and `.resize()` moves the runtime one anyway. So
+# what is left is the trap lowering emits per buffer, and the destination is the
+# one that would otherwise be written past its end.
+def fuse(x: vector[float, 1], y: vector[float, 1],
+         ref d: vector[float, 1]) -> void:
+    axpby_into(x, 2., y, ref d);
+::
+
+var x: vector[float, 4] = [1., 1., 1., 1.];
+var y: vector[float, 4] = [2., 2., 2., 2.];
+var d: vector[float, 4] = [0., 0., 0., 0.];
+fuse(x, y, ref d);
+print(d[0]);                       # 5
+
+var short: dynarray[float, 4] = [0., 0., 0., 0.];
+short.resize(2);
+fuse(x, y, ref short);
+print(short[0]);

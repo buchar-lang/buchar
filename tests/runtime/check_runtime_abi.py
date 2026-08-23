@@ -57,7 +57,7 @@ TO_LLVM = {
 
 
 def llvm_type(spelled: str) -> str:
-    if spelled.startswith(("handle:", "ptr:", "array:")):
+    if spelled.startswith(("handle:", "ptr:", "array:", "buf:")):
         return "ptr"
     if spelled not in TO_LLVM:
         raise KeyError(spelled)
@@ -65,8 +65,15 @@ def llvm_type(spelled: str) -> str:
 
 
 def expected_signature(fn: dict) -> str:
-    params = ", ".join(llvm_type(p["type"]) for p in fn.get("params", []))
-    return f'{llvm_type(fn["returns"])}({params})'
+    params = [llvm_type(p["type"]) for p in fn.get("params", [])]
+    # A `status` return is returned in memory on this target, so the compiled
+    # function is void and takes the result slot as a hidden leading pointer.
+    # gen_runtime_abi.py performs this same rewrite when it emits the
+    # declaration; doing it here too is what keeps the described signature and
+    # the harvested one comparable.
+    if fn["returns"] == "status":
+        return f'void({", ".join(["ptr"] + params)})'
+    return f'{llvm_type(fn["returns"])}({", ".join(params)})'
 
 
 # The constraints runtime_abi.schema.json states, enforced here so the schema is

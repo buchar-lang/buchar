@@ -1,0 +1,30 @@
+# BUCLE/RUNTIME-7 (7-K): `abs_into` is the family's one integer member, and the
+# one place the slice departs from DG-RT-K's "f64 only".
+#
+# That restriction is argued from the transcendentals - `sin` over an int vector
+# has no meaning and no destination to land in - and magnitude is not one of
+# them. The scalar `abs` returns `arg0`, so an `abs_into` that declined an int
+# vector would be the one member whose whole-vector form is narrower than its
+# per-element form. Every other member over an int either has no meaning, or is
+# the identity (`floor`, `ceil`), or truncates its own answer (`sqrt`), and the
+# semantic arm declines all fourteen; t851 asserts that.
+var v: vector[int, 5] = [-7, 0, 5, -1, 100];
+var d: vector[int, 5] = [0, 0, 0, 0, 0];
+abs_into(v, ref d);
+print(d[0]);                       # 7
+print(d[1]);                       # 0
+print(d[2]);                       # 5
+print(d[3]);                       # 1
+print(d[4]);                       # 100
+
+# In place, exactly as the real twin.
+abs_into(d, ref d);
+print(d[0]);                       # 7
+
+# A dynarray is a vector operand wherever a vector is, and its length is
+# runtime state rather than a static extent.
+var dyn: dynarray[int, 4] = [-2, -4, -6, -8];
+var out: dynarray[int, 4] = [0, 0, 0, 0];
+abs_into(dyn, ref out);
+print(out[0]);                     # 2
+print(out[3]);                     # 8

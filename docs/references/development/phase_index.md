@@ -25,12 +25,26 @@ Codes in use:
 `FS-2`, `FS-3`, `FS-4`, `FS-6`, `FS-7`, `FS-9`, `GR-0`, `GR-1`, `GR-2`,
 `GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`, `HARN-3`, `OPT-1`, `RUNTIME-0`,
 `RUNTIME-1`, `RUNTIME-2`, `RUNTIME-3A`, `RUNTIME-3B`, `RUNTIME-4`,
-`RUNTIME-5`, `RUNTIME-6`, `SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`,
-`SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DOCS`, `GEN`,
-`HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `PASCALLI`, `SYNERR-T`
+`RUNTIME-5`, `RUNTIME-6`, `RUNTIME-7A`, `RUNTIME-7B`, `RUNTIME-7C`,
+`RUNTIME-7D`, `RUNTIME-7E`, `RUNTIME-7F`, `RUNTIME-7G`, `RUNTIME-7H`,
+`RUNTIME-7I`, `RUNTIME-7J`, `RUNTIME-7K`, `SYNERR-0`, `SYNERR-1`,
+`SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`,
+`CORE`, `DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `PASCALLI`,
+`SYNERR-T`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `RUNTIME-7K` | 2026-08-23 | pending | the elementwise map family |
+| `RUNTIME-7J` | 2026-08-23 | `2806302f` | define the arithmetic and floating-point contract - Added complementary integer zero-di… |
+| `RUNTIME-7I` | 2026-08-23 | `1153f5a0` | move elementary functions into one shared runtime fragment - Added shared `bucle_math_r… |
+| `RUNTIME-7H` | 2026-08-23 | `75135f58` | establish the SIMD baseline for numerical fragments - Extended `bucle_add_runtime_fragm… |
+| `RUNTIME-7G` | 2026-08-23 | `409e9a65` | fused updates, reductions, and O(1) ARC handle swap - Added `axpby_into(x, s, y, ref d)… |
+| `RUNTIME-7F` | 2026-08-22 | `1ccec8cd` | strided kernels and rank-1 view operands - Added element strides to every rank-1 linear… |
+| `RUNTIME-7E` | 2026-08-22 | `aa0d7e89` | define kernel workspace ownership and handover - Added `bucle_rt_workspace.h` as the ex… |
+| `RUNTIME-7D` | 2026-08-22 | `b335ba25` | enforce the non-finite numerical contract - Fixed a compound solver failure where reuse… |
+| `RUNTIME-7C` | 2026-08-21 | `fac16e17` | kernel status channel and reporting policy - Added `bucle_rt_status { category, positio… |
+| `RUNTIME-7B` | 2026-08-21 | `e07e8a56` | enforce the linear-algebra extent contract - Added runtime extent checks at the BUCHAR… |
+| `RUNTIME-7A` | 2026-08-21 | `774dddb1` | typed and alias-classified kernel pointers - Extended the runtime ABI schema with typed… |
 | `RUNTIME-6` | 2026-08-20 | `274de894` | migrate BUCHAR collections to C runtime fragments - Converted 89 BUCHAR collection-runt… |
 | `RUNTIME-5` | 2026-08-20 | `ffef4b24` | migrate BUCHAR scalar, string, and complex runtime to C fragments - Converted 42 BUCHAR… |
 | `RUNTIME-4` | 2026-08-20 | `423d6554` | move shared string substrate into BUCLE - Centralized the shared string layouts in BUCL… |
@@ -438,7 +452,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-20 | `a2c4fe41` | record BUCLE/RUNTIME-6 commit hash, regenerate index |
+| `—` | 2026-08-20 | `6ad195fd` | record BUCHAR/7-2A commit hash, regenerate index |
 | `UPDATE-15` | 2026-08-19 | `493fb3b0` | Update of the phase BUCHAR/1-18 |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |

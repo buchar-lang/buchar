@@ -1,0 +1,80 @@
+# BUCLE/RUNTIME-7 (7-F): dividing, as itself rather than as a reciprocal
+# multiply.
+#
+# The kernel exists beside `scale_into` for one reason: x * (1/s) is not x / s
+# in binary64. A standard-library loop that divides - GMRES normalises its basis
+# vectors twice per restart cycle - could not become a kernel call without it,
+# because the cheap substitution would have changed what the solver computes.
+# The last two prints are the whole argument: divide_into agrees with the
+# element loop it replaces, and disagrees with the reciprocal that would have
+# been the shortcut.
+basedim SI = meter kilogram second;
+dim speed = meter / second;
+
+var v: vector[float, 4] = [1., 2., 3., 7.];
+var d: vector[float, 4] = [0., 0., 0., 0.];
+divide_into(v, 2., ref d);
+print(d[0]);                       # 0.5
+print(d[1]);                       # 1
+print(d[3]);                       # 3.5
+
+# In place: the destination aliases the source, which is why neither buffer
+# carries `restrict`.
+divide_into(d, 0.5, ref d);
+print(d[3]);                       # 7
+
+# The integer twin follows `/` exactly - truncating, as `let q: int = 7 / 2;`
+# gives 3 rather than 3.5.
+var q: vector[int, 3] = [7, 8, 9];
+var r: vector[int, 3] = [0, 0, 0];
+divide_into(q, 2, ref r);
+print(r[0]);                       # 3
+print(r[1]);                       # 4
+print(r[2]);                       # 4
+
+# A borrowed source and a borrowed destination, both strided.
+var m: matrix[float, 3, 4] = [1., 2., 3., 4.,
+                              5., 6., 7., 8.,
+                              9., 10., 11., 12.];
+var col: view[float, 3] = view[float, .., 2](m);    # 3 7 11, stride 4
+var out: view[float, 3] = view[float, .., 0](m);
+divide_into(col, 2., ref out);
+print(m[0, 0]);                    # 1.5
+print(m[1, 0]);                    # 3.5
+print(m[2, 0]);                    # 5.5
+print(m[0, 1]);                    # 2, untouched
+
+# Dimensions divide rather than multiply, which is the one rule that differs
+# from scale_into: a length over a time is a speed. Getting this backwards is
+# the mistake the hook exists to catch, so the check is not decorative.
+using SI:
+    var metres: vector[meter, 3] = [10., 20., 30.];
+    var seconds: second = 2.;
+    var speeds: vector[speed, 3];
+    divide_into(metres, seconds, ref speeds);
+    print(speeds[0]);              # 5
+    print(speeds[2]);              # 15
+::
+
+# Bit-exact against the element loop it replaces...
+var src: vector[float, 6] = [1., 3., 7., 11., 13., 49.];
+var byKernel: vector[float, 6] = [0., 0., 0., 0., 0., 0.];
+var byLoop: vector[float, 6] = [0., 0., 0., 0., 0., 0.];
+var byRecip: vector[float, 6] = [0., 0., 0., 0., 0., 0.];
+divide_into(src, 3., ref byKernel);
+for i in range(6):
+    byLoop[i] = src[i] / 3.;
+::
+scale_into(1. / 3., src, ref byRecip);
+var loopMatches: int = 0;
+var recipDiffers: int = 0;
+for i in range(6):
+    if byKernel[i] == byLoop[i]:
+        loopMatches = loopMatches + 1;
+    ::
+    if byKernel[i] != byRecip[i]:
+        recipDiffers = recipDiffers + 1;
+    ::
+::
+print(loopMatches);                # 6 - the kernel divides
+print(recipDiffers > 0);           # true - and a reciprocal would not have

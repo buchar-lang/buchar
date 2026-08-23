@@ -1,0 +1,16 @@
+# BUCLE/RUNTIME-7 (7-J), DG-RT-J: an integer divisor that is zero only at run
+# time reports and terminates, where it used to be undefined behaviour that
+# killed the process with no diagnostic at all.
+#
+# The divisor is a `var`, which is the whole point: semantics rejects every
+# divisor it can prove (t841), and this is the half it cannot see. A `let` or a
+# literal would be diagnosed at compile time and this case would not build.
+#
+# The message names the operator the program wrote rather than "division", so
+# `mod` and `//` report as themselves.
+var divisor: int = 0;
+var value: int = 10;
+
+print("before");
+print(value // divisor);
+print("unreachable");

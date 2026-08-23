@@ -1,0 +1,23 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t829_axpby_into_errors\main.bu:15:11: error: 'axpby_into' vector lengths must match
+axpby_into(a, 2., b, ref d);
+----------^
+<repo>\tests\buchar\cases\compile\t829_axpby_into_errors\main.bu:18:11: error: 'axpby_into' takes a vector, a scalar factor, a second vector, and 'ref' vector destination
+axpby_into(a, 2., a, d);
+----------^
+<repo>\tests\buchar\cases\compile\t829_axpby_into_errors\main.bu:21:11: error: 'axpby_into' takes 4 argument(s), got 3
+axpby_into(a, 2., ref d);
+----------^
+<repo>\tests\buchar\cases\compile\t829_axpby_into_errors\main.bu:24:11: error: 'axpby_into' takes a vector, a scalar factor, a second vector, and 'ref' vector destination
+axpby_into(2., 2., a, ref d);
+----------^
+<repo>\tests\buchar\cases\compile\t829_axpby_into_errors\main.bu:25:11: error: 'axpby_into' takes a vector, a scalar factor, a second vector, and 'ref' vector destination
+axpby_into(a, 2., m, ref d);
+----------^
+<repo>\tests\buchar\cases\compile\t829_axpby_into_errors\main.bu:34:15: error: 'axpby_into' would add quantity[meter*second] to quantity[meter]: dimensions must be identical
+    axpby_into(metres, secs, metres, ref out);
+--------------^
+<repo>\tests\buchar\cases\compile\t829_axpby_into_errors\main.bu:38:15: error: 'axpby_into' destination element dimension must match the sum
+    axpby_into(metres, 2., metres, ref speeds);
+--------------^

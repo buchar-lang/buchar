@@ -1,0 +1,21 @@
+# BUCLE/RUNTIME-7 (7-G): a reduction with no identity, handed an empty operand.
+#
+# `sum` has an identity and answers it. `minimum` and `maximum` have none, and
+# synthesizing one - the largest representable value, say - would be a kernel
+# manufacturing a value the data never held, which is the first rule of the
+# non-finite contract wearing different clothes.
+#
+# Lowering makes the test rather than the kernel, for DG-RT-H's reason: it holds
+# the operand's runtime length before any pointer reaches C, while the kernel
+# would have to read a[0] to discover it had nothing to read. An extent is
+# runtime state (DG-5-P), so `.resize(0)` is what gets there - a `vector[T, 0]`
+# is not how a program arrives at this.
+var v: dynarray[float, 3] = [3., 1., 4.];
+print(minimum(v));                 # 1
+print(maximum(v));                 # 4
+print(sum(v));                     # 8
+
+v.resize(0);
+print(sum(v));                     # 0 - the identity, and not a trap
+print(minimum(v));
+print(999);

@@ -1,0 +1,68 @@
+# BUCLE/RUNTIME-7 (7-G): `swap(ref a, ref b)`, the O(1) handle exchange.
+#
+# The operation is the handle's, not the elements'. A collection variable holds
+# one ARC pointer, so exchanging two of them is two loads and two crossed
+# stores whatever the collections contain - and no reference count moves,
+# because each object keeps the single reference it had, in the other variable.
+#
+# MINRES is what this was written from: it rotates three direction vectors and
+# two residuals per iteration, which was five whole-vector copies where the
+# algorithm only ever wanted to rename them.
+var a: vector[float, 3] = [1., 2., 3.];
+var b: vector[float, 3] = [10., 20., 30.];
+swap(ref a, ref b);
+print(a[0]);                       # 10
+print(b[2]);                       # 3
+
+# A three-way rotation, which is what a recurrence actually wants: after these
+# two swaps `a` holds what `b` held, `b` what `c` held, and `c` what `a` held.
+var c: vector[float, 3] = [100., 200., 300.];
+swap(ref a, ref b);
+swap(ref b, ref c);
+print(a[0]);                       # 1
+print(b[0]);                       # 100
+print(c[0]);                       # 10
+
+# Swapping a variable with itself is a no-op rather than a hazard.
+swap(ref a, ref a);
+print(a[0]);                       # 1
+
+# Lengths need not agree: a swap writes no element, so there is nothing for a
+# length to conform to, and an extent is runtime state anyway (DG-5-P).
+var short: dynarray[float, 2] = [7., 8.];
+var long: dynarray[float, 4] = [1., 1., 1., 1.];
+swap(ref short, ref long);
+print(short.dimensions(0));        # 4
+print(long.dimensions(0));         # 2
+print(long[1]);                    # 8
+
+# Rank 2 swaps as readily as rank 1 - the handle is the same handle.
+var m: matrix[float, 2, 2] = [1., 2., 3., 4.];
+var n: matrix[float, 2, 2] = [9., 9., 9., 9.];
+swap(ref m, ref n);
+print(m[1, 1]);                    # 9
+print(n[1, 1]);                    # 4
+
+# Through `ref` parameters, which forward the caller's slots rather than local
+# copies - so the caller's variables are what get rewritten.
+def rotate(ref x: vector[float, 1], ref y: vector[float, 1],
+           ref z: vector[float, 1]) -> void:
+    swap(ref x, ref y);
+    swap(ref y, ref z);
+::
+var p: vector[float, 2] = [1., 1.];
+var q: vector[float, 2] = [2., 2.];
+var r: vector[float, 2] = [3., 3.];
+rotate(ref p, ref q, ref r);
+print(p[0]);                       # 2
+print(q[0]);                       # 3
+print(r[0]);                       # 1
+
+# The kernels see the exchange, because they read the payload the handle now
+# names rather than a cached pointer.
+var x: vector[float, 3] = [1., 1., 1.];
+var y: vector[float, 3] = [2., 2., 2.];
+swap(ref x, ref y);
+print(dot(x, y));                  # 6
+axpy(1., x, ref y);
+print(y[0]);                       # 3

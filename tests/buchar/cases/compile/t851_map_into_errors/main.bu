@@ -1,0 +1,55 @@
+# BUCLE/RUNTIME-7 (7-K): what the map family declines, and why each rejection is
+# a semantic diagnostic rather than something lowering discovers.
+#
+# SG1 owns this: a type, kind or dimension mismatch is reported with a source
+# location before LLVM emission. The extent rule is the one that is NOT here -
+# an extent is runtime state (DG-5-P), so a mismatch two static extents disagree
+# on is caught here while everything else traps, and t850 covers that half.
+basedim SI = meter kilogram second;
+
+var v: vector[float, 3] = [1., 2., 3.];
+var iv: vector[int, 3] = [1, 2, 3];
+var d3: vector[float, 3] = [0., 0., 0.];
+var d4: vector[float, 4] = [0., 0., 0., 0.];
+var id3: vector[int, 3] = [0, 0, 0];
+var q: vector[quantity[meter], 3] = [1., 2., 3.];
+var q2: vector[quantity[meter^2], 3] = [1., 4., 9.];
+
+# Arity: two arguments, a vector and a `ref` destination.
+sqrt_into(v);
+sqrt_into(v, ref d3, ref d3);
+
+# The destination must be an explicit `ref`, so the mutation is visible where
+# the call is written.
+sqrt_into(v, d3);
+
+# Two static extents that disagree are a compile-time answer.
+sqrt_into(v, ref d4);
+
+# Thirteen of the fifteen members decline an integer operand. `sin` over an int
+# has no meaning; `sqrt` would truncate its own answer; `floor` and `ceil` are
+# the identity. `abs` is the exception and t847 covers it.
+sin_into(iv, ref id3);
+sqrt_into(iv, ref id3);
+floor_into(iv, ref id3);
+
+# The destination's element family must match the operand's.
+sqrt_into(v, ref id3);
+abs_into(iv, ref d3);
+
+# A transcendental requires a dimensionless element, on both sides. This is
+# BUCHAR-DIM6 per vector, and the diagnostic deliberately reads like the scalar.
+exp_into(q, ref d3);
+exp_into(v, ref q);
+
+# sqrt halves; a destination that repeats the operand's dimension is wrong.
+sqrt_into(q2, ref q2);
+
+# abs, floor and ceil preserve; a halved destination is wrong for them.
+abs_into(q2, ref q);
+
+# Neither side may be rank 2. The matrix kernels assume a contiguous row-major
+# buffer and the family is rank-1 only, exactly as 7-F left the view surface.
+var m: matrix[float, 2, 2] = [[1., 4.], [9., 16.]];
+var mo: matrix[float, 2, 2] = [[0., 0.], [0., 0.]];
+sqrt_into(m, ref mo);

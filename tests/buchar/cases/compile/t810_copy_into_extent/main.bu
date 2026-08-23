@@ -1,0 +1,13 @@
+# BUCLE/RUNTIME-7 (7-D): the new destination builtin joins 7-B's extent
+# contract. `copy_into` takes its length from the source and writes that many
+# elements into the destination, so a short destination is trapped rather than
+# written past its end. A `vector[float, 1]` parameter carries a rank marker
+# rather than a length, so semantics cannot compare the two.
+def move(source: vector[float, 1], ref destination: vector[float, 1]) -> void:
+    copy_into(source, ref destination);
+::
+
+var source: vector[float, 8];
+var destination: vector[float, 2];
+move(source, ref destination);
+print(destination[0]);

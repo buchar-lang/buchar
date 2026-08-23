@@ -18,13 +18,21 @@ type solver_options = record:
     restart: int = 30;
 ::
 
+# Setting and moving, spelled as themselves. Both were arithmetic until
+# BUCLE/RUNTIME-7 (7-D), and one of the two was wrong for it: clearing was
+# `scale_into(0., d, ref d)`, and multiplying by zero does not clear, because
+# 0 * Inf and 0 * NaN are both NaN. A workspace vector left non-finite by an
+# earlier solve therefore survived the clear meant to reset it, and the solver
+# started from poison - reporting ns_success on an answer that was never a
+# number. Copying was `scale_into(1., s, ref d)`, numerically correct but a
+# multiply per element on what is a move.
 def _copy_into(source: vector[float, 1],
                ref destination: vector[float, 1]) -> void:
-    scale_into(1., source, ref destination);
+    copy_into(source, ref destination);
 ::
 
 def _clear(ref destination: vector[float, 1]) -> void:
-    scale_into(0., destination, ref destination);
+    fill_into(0., ref destination);
 ::
 
 def _scale_inplace(factor: float,
@@ -112,8 +120,10 @@ def linsolve_cg(a: sparsematrix[float, 1, 1], b: vector[float, 1],
         if residual_squared == 0.:
             return ns_breakdown;
         ::
-        _scale_inplace(next_residual_squared / residual_squared, ref direction);
-        axpy(1., residual, ref direction);
+        # 7-G: `d = r + beta*d`, the other shape the fused kernel exists for.
+        # Scaling in place and then adding read and wrote the direction twice.
+        axpby_into(residual, next_residual_squared / residual_squared,
+                   direction, ref direction);
         residual_squared = next_residual_squared;
     ::
     return ns_iteration_limit;
@@ -139,8 +149,11 @@ def linsolve_jacobi(a: sparsematrix[float, 1, 1], b: vector[float, 1],
     var correction: vector[float, n];
     for iteration in range(options.max_iterations):
         spmv_into(a, solution, ref product);
-        _copy_into(b, ref residual);
-        axpy(-1., product, ref residual);
+        # BUCLE/RUNTIME-7 (7-G): the residual in one pass. Copy-then-axpy read
+        # and wrote `residual` twice for an expression that touches each element
+        # once; at any problem size worth solving that second pass is a second
+        # trip to memory, not a second pass over registers.
+        axpby_into(b, -1., product, ref residual);
         if norm(residual) < options.tolerance:
             return ns_success;
         ::
@@ -148,8 +161,7 @@ def linsolve_jacobi(a: sparsematrix[float, 1, 1], b: vector[float, 1],
         axpy(1., correction, ref solution);
     ::
     spmv_into(a, solution, ref product);
-    _copy_into(b, ref residual);
-    axpy(-1., product, ref residual);
+    axpby_into(b, -1., product, ref residual);
     if norm(residual) < options.tolerance:
         return ns_success;
     ::
@@ -170,8 +182,12 @@ def linsolve_pcg(a: sparsematrix[float, 1, 1], b: vector[float, 1],
     if precondition_status != ns_success:
         return precondition_status;
     ::
-    for i in range(n):
-        if inverse_diagonal[i] <= 0.:
+    # 7-G: one reduction rather than n bounds-checked element reads. The guard
+    # is the reduction's contract rather than this solver's special case:
+    # `minimum` has no answer for an empty vector, and an empty system has no
+    # diagonal entry that could be non-positive.
+    if n > 0:
+        if minimum(inverse_diagonal) <= 0.:
             return ns_not_positive_definite;
         ::
     ::
@@ -208,8 +224,7 @@ def linsolve_pcg(a: sparsematrix[float, 1, 1], b: vector[float, 1],
         if rz == 0.:
             return ns_breakdown;
         ::
-        _scale_inplace(next_rz / rz, ref direction);
-        axpy(1., preconditioned, ref direction);
+        axpby_into(preconditioned, next_rz / rz, direction, ref direction);
         rz = next_rz;
     ::
     return ns_iteration_limit;
@@ -244,8 +259,7 @@ def linsolve_bicgstab(a: sparsematrix[float, 1, 1], b: vector[float, 1],
             return ns_breakdown;
         ::
         let alpha: float = rho / shadow_product;
-        _copy_into(residual, ref intermediate);
-        axpy(-alpha, product, ref intermediate);
+        axpby_into(residual, -alpha, product, ref intermediate);
         if norm(intermediate) < options.tolerance:
             axpy(alpha, direction, ref solution);
             return ns_success;
@@ -258,8 +272,7 @@ def linsolve_bicgstab(a: sparsematrix[float, 1, 1], b: vector[float, 1],
         let omega: float = dot(second_product, intermediate) / product_squared;
         axpy(alpha, direction, ref solution);
         axpy(omega, intermediate, ref solution);
-        _copy_into(intermediate, ref residual);
-        axpy(-omega, second_product, ref residual);
+        axpby_into(intermediate, -omega, second_product, ref residual);
         if norm(residual) < options.tolerance:
             return ns_success;
         ::
@@ -275,8 +288,7 @@ def linsolve_bicgstab(a: sparsematrix[float, 1, 1], b: vector[float, 1],
         ::
         let beta: float = (next_rho / rho) * (alpha / omega);
         axpy(-omega, product, ref direction);
-        _scale_inplace(beta, ref direction);
-        axpy(1., residual, ref direction);
+        axpby_into(residual, beta, direction, ref direction);
         rho = next_rho;
     ::
     return ns_iteration_limit;
@@ -299,8 +311,6 @@ def linsolve_gmres(a: sparsematrix[float, 1, 1], b: vector[float, 1],
     var rotated_rhs: vector[float, restart_plus_one];
     var coefficients: vector[float, restart];
     var residual: vector[float, n];
-    var basis_i: vector[float, n];
-    var basis_k: vector[float, n];
     var work: vector[float, n];
     var product: vector[float, n];
     if norm(b) < options.tolerance:
@@ -309,26 +319,29 @@ def linsolve_gmres(a: sparsematrix[float, 1, 1], b: vector[float, 1],
 
     for outer_iteration in range(options.max_iterations):
         spmv_into(a, solution, ref product);
-        _copy_into(b, ref residual);
-        axpy(-1., product, ref residual);
+        axpby_into(b, -1., product, ref residual);
         let beta: float = norm(residual);
         if beta < options.tolerance:
             return ns_success;
         ::
-        for j in range(n):
-            basis[0, j] = residual[j] / beta;
-        ::
+        # `divide_into` rather than `scale_into(1. / beta, ...)`: the two are
+        # different operations, x * (1/b) not being x / b in binary64, and the
+        # kernel that divides is what lets this stop being an element loop
+        # without changing a digit of what the solver computes.
+        var basis_first: view[float, n] = view[float, 0, ..](basis);
+        divide_into(residual, beta, ref basis_first);
         rotated_rhs[0] = beta;
         var used: int = 0;
         for i in range(restart):
-            for j in range(n):
-                basis_i[j] = basis[i, j];
-            ::
+            # BUCLE/RUNTIME-7 (7-F): a basis row reaches the kernels as a
+            # borrowed strided window rather than as a copy. A row of a
+            # row-major matrix has stride 1, so these reads run the same
+            # contiguous kernel loop a `vector` operand would - the element
+            # loop that stood here is gone, not merely made cheaper.
+            var basis_i: view[float, n] = view[float, i, ..](basis);
             spmv_into(a, basis_i, ref work);
             for k in range(i + 1):
-                for j in range(n):
-                    basis_k[j] = basis[k, j];
-                ::
+                var basis_k: view[float, n] = view[float, k, ..](basis);
                 let projection: float = dot(work, basis_k);
                 hessenberg[k, i] = projection;
                 axpy(-projection, basis_k, ref work);
@@ -357,9 +370,8 @@ def linsolve_gmres(a: sparsematrix[float, 1, 1], b: vector[float, 1],
             rotated_rhs[i] = cosine[i] * rotated_rhs[i];
             used = i + 1;
             if next_norm != 0.:
-                for j in range(n):
-                    basis[i + 1, j] = work[j] / next_norm;
-                ::
+                var basis_next: view[float, n] = view[float, i + 1, ..](basis);
+                divide_into(work, next_norm, ref basis_next);
             ::
             if abs(rotated_rhs[i + 1]) < options.tolerance:
                 break;
@@ -380,15 +392,12 @@ def linsolve_gmres(a: sparsematrix[float, 1, 1], b: vector[float, 1],
             coefficients[i] = value / hessenberg[i, i];
         ::
         for i in range(used):
-            for j in range(n):
-                basis_i[j] = basis[i, j];
-            ::
+            var basis_i: view[float, n] = view[float, i, ..](basis);
             axpy(coefficients[i], basis_i, ref solution);
         ::
     ::
     spmv_into(a, solution, ref product);
-    _copy_into(b, ref residual);
-    axpy(-1., product, ref residual);
+    axpby_into(b, -1., product, ref residual);
     if norm(residual) < options.tolerance:
         return ns_success;
     ::
@@ -433,8 +442,17 @@ def linsolve_minres(a: sparsematrix[float, 1, 1], b: vector[float, 1],
         ::
         let alpha: float = dot(lanczos, work);
         axpy(-(alpha / beta), residual, ref work);
-        _copy_into(residual, ref previous_residual);
-        _copy_into(work, ref residual);
+        # BUCLE/RUNTIME-7 (7-G): the Lanczos recurrence renames its vectors, and
+        # `swap` renames them. Exchanging two ARC handles is two loads and two
+        # crossed stores whatever n is, where the copies these replace were five
+        # whole-vector passes per iteration - and no reference count moves,
+        # because each vector keeps the one reference it had, in the other name.
+        #
+        # What the vector left behind holds is junk, and that is safe here only
+        # because it is written whole before it is read: `work` by the spmv at
+        # the top of the next iteration, `lanczos` by the scale above it.
+        swap(ref previous_residual, ref residual);
+        swap(ref residual, ref work);
         previous_beta = beta;
         beta = norm(residual);
         let old_epsilon: float = epsilon;
@@ -453,9 +471,9 @@ def linsolve_minres(a: sparsematrix[float, 1, 1], b: vector[float, 1],
         sine = beta / gamma;
         let phi: float = cosine * residual_estimate;
         residual_estimate = sine * residual_estimate;
-        _copy_into(previous_direction, ref older_direction);
-        _copy_into(direction, ref previous_direction);
-        _copy_into(lanczos, ref direction);
+        swap(ref older_direction, ref previous_direction);
+        swap(ref previous_direction, ref direction);
+        swap(ref direction, ref lanczos);
         axpy(-old_epsilon, older_direction, ref direction);
         axpy(-delta, previous_direction, ref direction);
         _scale_inplace(1. / gamma, ref direction);
@@ -506,13 +524,11 @@ def linsolve_tfqmr(a: sparsematrix[float, 1, 1], b: vector[float, 1],
             return ns_breakdown;
         ::
         let alpha: float = rho / sigma;
-        _copy_into(y_first, ref y_second);
-        axpy(-alpha, product, ref y_second);
+        axpby_into(y_first, -alpha, product, ref y_second);
         spmv_into(a, y_second, ref u_second);
         axpy(-alpha, u_first, ref residual);
         let first_factor: float = theta * theta * eta / alpha;
-        _scale_inplace(first_factor, ref direction);
-        axpy(1., y_first, ref direction);
+        axpby_into(y_first, first_factor, direction, ref direction);
         theta = norm(residual) / tau;
         let first_cosine: float = 1. / sqrt(1. + theta * theta);
         tau = tau * theta * first_cosine;
@@ -523,8 +539,7 @@ def linsolve_tfqmr(a: sparsematrix[float, 1, 1], b: vector[float, 1],
         ::
         axpy(-alpha, u_second, ref residual);
         let second_factor: float = theta * theta * eta / alpha;
-        _scale_inplace(second_factor, ref direction);
-        axpy(1., y_second, ref direction);
+        axpby_into(y_second, second_factor, direction, ref direction);
         theta = norm(residual) / tau;
         let second_cosine: float = 1. / sqrt(1. + theta * theta);
         tau = tau * theta * second_cosine;
@@ -538,13 +553,10 @@ def linsolve_tfqmr(a: sparsematrix[float, 1, 1], b: vector[float, 1],
             return ns_breakdown;
         ::
         let recurrence_beta: float = next_rho / rho;
-        _copy_into(residual, ref y_first);
-        axpy(recurrence_beta, y_second, ref y_first);
+        axpby_into(residual, recurrence_beta, y_second, ref y_first);
         spmv_into(a, y_first, ref u_first);
-        _copy_into(u_second, ref temporary);
-        axpy(recurrence_beta, product, ref temporary);
-        _copy_into(u_first, ref product);
-        axpy(recurrence_beta, temporary, ref product);
+        axpby_into(u_second, recurrence_beta, product, ref temporary);
+        axpby_into(u_first, recurrence_beta, temporary, ref product);
         rho = next_rho;
     ::
     return ns_iteration_limit;

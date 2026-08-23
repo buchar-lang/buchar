@@ -1,0 +1,13 @@
+# BUCLE/RUNTIME-7 (7-D): `fill_into` and `copy_into` are a pair and are easy to
+# reach into the wrong half of, so each diagnostic names the mistake and points
+# at the other one rather than only restating what it requires.
+#
+#   fill_into(value, ref d)    d[i] = value      broadcasts ONE number
+#   copy_into(source, ref d)   d[i] = source[i]  copies a VECTOR
+#
+# Passing a vector where the value goes is the mistake this case pins. SG1 puts
+# it in semantics: it is a type error, visible without running anything.
+var values: vector[float, 3];
+var destination: vector[float, 3];
+fill_into(values, ref destination);
+print(destination[0]);

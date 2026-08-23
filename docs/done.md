@@ -1,5 +1,1628 @@
 # BUCLE / BUCHAR / PASCALLI / BUBAS — Done
 
+## BUCLE/RUNTIME-7K - the elementwise map family
+
+**Commit:** pending (2026-08-23)
+
+`DG-RT-K` resolved to option (a) and implemented: fifteen `<fn>_into(v, ref d)`
+builtins over sixteen kernels, and the measurement the gate said nobody had
+taken. The ABI baseline moves 277 to 293; no symbol was removed and none changed
+signature.
+
+**The family is a rule, not a list.** Unary, real to real, and already a
+`bucle_math_*` leaf 7-I made owned. That admits `sqrt abs floor ceil sin cos tan
+asin acos atan exp ln log10 expm1 log1p` and excludes exactly five of the
+eighteen leaves - `pow`, `fmin` and `fmax` are binary, `round` and `trunc` land
+in an int and have no real destination. The gate estimated "roughly thirteen";
+the rule says fifteen, and the two the estimate dropped (`floor`, `ceil`) have
+no principle separating them from `abs`. A later slice extends the family by
+satisfying the rule rather than by arguing taste.
+
+**The measurement splits the family in two, and the gate expected one answer.**
+Interleaved, three passes each, same machine and session:
+
+| Member | Working set | Kernel | Language loop | Ratio |
+| --- | --- | --- | --- | --- |
+| `sqrt_into` | 40000 (in cache) | 0.19 s | 1.34 s | 7.0x |
+| `sqrt_into` | 4000000 (out of cache) | 0.57 s | 1.24 s | 2.2x |
+| `exp_into` | 40000 (in cache) | 13.4 s | 13.7 s | within noise |
+
+The gap is not the loop overhead option (d) assumed. Each body calls a
+`bucle_rt_*` door rather than the `bucle_math_*` symbol - "share the door", the
+mechanism `bucle_math_rt.c`'s header states and `pascal_sqrt` already uses - and
+a door is `always_inline`, so `sqrt` becomes an instruction inside the loop and
+then vectorizes at the fragment's `x86-64-v3` target: the emitted bitcode is
+`llvm.sqrt.v4f64` over `<4 x double>`. The language's own
+`for i in range(n): d[i] = sqrt(v[i]);` cannot reach that at any optimization
+level, because since RUNTIME-1 the scalar builtin's leaf lives in
+`program_runtime.obj` and is a call across an object boundary. `exp_into` is the
+honest half of option (d)'s objection and it stands.
+
+**Sixteen kernels for fifteen builtins.** `buchar_linalg_abs_i64` is the one
+departure from the gate's "`f64` only", which is argued from transcendentals and
+does not reach magnitude: the scalar `abs` returns `arg0`, so declining an int
+vector would make `abs_into` the one member whose whole-vector form is narrower
+than its per-element form.
+
+**Structurally the family is `copy_into`; what it adds is an element rule.**
+A rank-1 vector or `view` source, a `ref` rank-1 destination, the length taken
+from the source and required of the destination by lowering (DG-RT-H), a stride
+per buffer (7-F), and no `restrict`, `sqrt_into(v, ref v)` being a legal call.
+The element rule is why the family is typed in the semantic hook rather than
+left to the generic compatibility check: `sqrt` halves the destination's
+dimension, `abs`/`floor`/`ceil` preserve it, and the eleven transcendentals
+require it absent on both sides - BUCHAR-DIM6 applied per vector.
+
+**One membership authority, two single-purpose tables.** `isMapIntoBuiltin` in
+`include/bucle/compiler/sem/builtin.hpp`, with the enumerators contiguous so it
+can be. The semantic hook indexes its own table for the diagnostic spelling and
+the three dimension classes; lowering indexes its own for the kernel stem. The
+two are not copies and neither can silently disagree about who is a member.
+
+**Files changed.** `include/bucle/compiler/sem/builtin.hpp`,
+`src/compiler/sem/helpers.cpp`, `src/compiler/sem/ops/sem_ops.cpp`,
+`languages/buchar/lowering/runtime/buchar_linalg_rt.c`,
+`languages/buchar/lowering/src/buchar_runtime.cpp`,
+`languages/buchar/lowering/src/lower_ops.cpp`,
+`languages/buchar/runtime/buchar_abi.json`,
+`languages/buchar/sem/buchar_sem.json`,
+`languages/buchar/sem/src/json_hooks.cpp`,
+`tests/runtime/runtime_abi_baseline.json`, six new cases t846-t851, and the
+documentation set. Regenerated and submitted: `languages/buchar/sem/src/package.cpp`.
+
+**Validated.** BUCHAR compile parity 832/832, PASCALLI compile parity deep
+101/101, BUBAS compile parity 17/17, BUCHAR frontend parity 2/2, runtime ABI
+audit (295 described symbols against the 293-symbol baseline), fragment audit,
+ownership audit, regeneration idempotence including Dev/Stable equivalence, and
+clean Dev and Stable builds. No failures.
+
+**Remaining risk.** Two findings recorded in `docs/todo.md` and not fixed here.
+`floor` and `ceil` are algebraic and would vectorize to `vroundpd`, and do not,
+because 7-I's `-fno-builtin-floor` / `-fno-builtin-ceil` keeps the emitted CRT
+surface readable - a genuine tension in which the audit currently wins, and not
+a tradeoff to reverse inside a slice that did not establish it. And the scalar
+`floor(q)` / `ceil(q)` drop a dimension silently while `floor_into` and
+`ceil_into` preserve it, so the two forms now disagree for a dimensioned
+operand; changing a scalar type rule under a runtime phase was declined. The
+transcendental members remain unmeasured against any caller, having none in the
+corpus - they cost one macro line each and buy the loop, which is what the
+measurement says and no more.
+
+## BUCLE/RUNTIME-7J - the arithmetic and floating-point contract
+
+**Commit:** `2806302f` (2026-08-23)
+
+The last slice of the RUNTIME campaign. DG-RT-J's zero-divisor split is built,
+and the three questions 7-D and 7-G handed forward are settled - each by
+removing a divergence rather than choosing a side to live with. The ABI baseline
+moves 275 to 277; no symbol was removed and none changed signature.
+
+**A zero divisor, in the two halves the gate named.** Semantics rejects every
+integer divisor it can prove is zero - a literal, or an immutable binding whose
+initializer folded - and lowering guards the rest with a compare against zero
+and a branch to `bucle_arith_divide_by_zero`. Before this, `a // z` killed the
+process with no diagnostic while `10 // z` printed a number, the difference
+being only whether the divisor happened to fold; SG1 already said semantics owns
+what it can prove, and collection extents already used exactly this split.
+
+The two halves are exactly complementary rather than merely adjacent, and that
+turned out to matter more than expected. Lowering reads the same proof semantics
+reads, and skips the guard for a divisor proven NON-zero - so `17 div 5` emits
+the instructions it always emitted, with no branch, no literal, and no reporter
+in the program's runtime module at all. `bitwise_integer_ops`, which is a
+PASCALLI deep-golden case built entirely out of constant `div` and `mod`, is
+byte-identical through a change to the operator it exercises. The first
+implementation guarded unconditionally and moved that golden; the complementary
+version is both cheaper and more obviously correct.
+
+A compare-and-branch around an ordinary `sdiv`/`srem`, not a runtime symbol that
+divides. The division stays visible to the backend and the guard folds away
+wherever the optimizer can see the divisor is non-zero. The reporter is BUCLE's
+because the five spellings - `/`, `div`, `//`, `mod`, `%` - are lowered by core,
+which serves three languages and may name none of them (LA1); it is a fragment
+of its OWN, `bucle_arith_rt.c`, rather than three lines in `bucle_math_rt.c`,
+because a cluster is linked whole and a program that divides two integers must
+not acquire the entire libm declaration set to say so.
+
+**Contraction, and the disagreement 7-G recorded and could not resolve.**
+Clang's default is `FP_CONTRACT ON`, so a fragment fused a multiply and an add
+into one rounding while generated IRBuilder code, carrying no fast-math flag,
+never did - 116 `llvm.fmuladd` calls in the numerical fragment alone. 7-G met
+the consequence head on: `copy_into`-then-`axpy` was already one multiply-add
+while `scale_into`-then-`axpy` rounded the product first, so no fused kernel
+reproduced both spellings and `t827` could assert only a bound on the second.
+
+`-ffp-contract=off` on every fragment dissolves it rather than picking a winner.
+With the product rounded separately, `axpby_into`, `copy_into`-then-`axpy` and
+`scale_into`-then-`axpy` are all the same arithmetic, and `t827`'s bound is now
+an exact match on all six elements.
+
+Measured cost: none. Interleaved, best of five, three rounds, in cache (n=2000
+`dot`/`axpy`, 120x120 `matmul`) and out of it (n=40000, 300x300). `off` was
+faster in five of the twelve comparisons and every answer was bit-identical.
+The reason is structural rather than lucky: `dot` is bound on its reduction
+dependency chain, where an FMA and an add have the same latency, and `axpy` and
+`matmul` are bound on load/store. The fused instruction was never the limit, so
+this is the rare contract question where the principled answer is also free.
+
+**Wraparound, stated on both sides.** Generated integer arithmetic carries no
+`nsw`/`nuw`, so overflow is defined two's-complement wraparound. `-fwrapv` makes
+the fragments agree instead of carrying C's undefined behaviour. Both flags are
+properties of the MECHANISM rather than of a fragment - a runtime symbol must
+mean the same thing whichever side authored it - so they join the shared flag
+list and no fragment opts out.
+
+Measured, and this one is not free. The numerical fragment is unaffected:
+`<4 x double>` count unchanged at 325. The string fragments move only `nsw`
+flags and one derived `range` attribute, with no instruction added or removed.
+One loop pays: `pascal_set_fill_range` loses a 2x unroll clang had justified
+with signed-overflow reasoning, 75 IR lines to 43. Eight PASCALLI `expected.ll`
+goldens moved as a result, and no `expected.stdout.txt`, `expected.sem.txt` or
+`expected.bir` did - the behaviour is identical and only the shape changed.
+
+**A NaN is not hidden by a selection, at either arity.** 7-G pinned `minimum`
+and `maximum` on the non-finite contract's rule 2 - a NaN dominates, because
+nothing is ordered against it and a workspace holding one is exactly the poison
+a solver must not read as a number - and recorded that the scalar `min(a, b)`
+and `max(a, b)` disagreed, reaching libm `fmin`/`fmax`, which return the non-NaN
+operand. A program got either behaviour depending on which spelling it reached
+for, and `t831` stated that as a test.
+
+They converge on the reduction's answer rather than libm's, because the
+reduction's behaviour was chosen on a numerical-computing argument and the
+scalar's was inherited from whichever libm happened to be linked. Three lines
+each in `bucle_math_rt.c`, at no ABI cost, and the non-NaN path still goes
+through the platform door so the `-0.0`/`+0.0` case moves nowhere.
+
+**`!=` on reals is UNORDERED, and the ordering operators stay ordered.** `one`
+made `!=` and `==` something other than negations of each other - both answered
+false for a NaN - so a language whose purpose is numerical computing had no
+idiomatic way to detect one at all. `t807` and `t831` both worked around it with
+a pair of ordered comparisons and said so in their headers, which is how the
+defect stayed visible long enough to be assigned here. `une` restores the
+negation identity, makes `x != x` the NaN test, and is what C, C++ and IEEE-754
+mean by `!=`. It differs from `one` only when an operand is a NaN, so the change
+reaches exactly the programs that were getting the wrong answer and no others.
+
+`<`, `<=`, `>` and `>=` stay ordered, which is the other half of the same
+statement: an unordered `<` would let a NaN win a convergence test. One site in
+`bir_to_llvm.cpp` serves all three languages - BUCHAR's `!=`, PASCALLI's and
+BUBAS's `<>` - and the same site carries the `x != 0.0` truth test each of them
+lowers a real condition through, where unordered is also what C means by
+`if (x)`.
+
+**One defect the survey turned up, and it is the largest thing in the slice.**
+`A / s` on a collection was lowered as `A * (1/s)`: one kernel for both
+operators, one division instead of one per element. That is the exact trade 7-F
+rejected by name when it added `divide_into` for the two loops that normalise a
+GMRES basis vector, left standing in the operator because nobody had looked
+there. The reals lost their last bits to it. The INTEGERS lost everything - the
+reciprocal of any divisor with magnitude above one truncates to zero, so `v / 2`
+answered a vector of zeros. Measured on the committed compiler before the
+change: `[10, 21, 33] / 2` printed `0 0 0`; it now prints `5 10 16`.
+
+`buchar_linalg_divide_f64` and `_i64` already existed, so the dense fix is a
+routing change at no ABI cost. The sparse arm had no kernel that divided and
+gains `buchar_linalg_spdivide_f64`, this slice's one new language-owned symbol.
+`t844` pins both halves, including the evidence that the distinction is real
+rather than theoretical: `7. / 3.` and `7. * (1. / 3.)` disagree, and the case
+asserts that the operator now follows the first.
+
+**Where the guard is emitted, which is five sites and deliberately not seven.**
+Core's binary operators, BUCHAR's `/=` and `%=`, BUCHAR's `divide_into` and its
+collection `/`, and PASCALLI's `/`, `div` and `mod`. The internal `sdiv`/`srem`
+in index arithmetic - flat-offset decomposition, stride division - are NOT
+guarded: their divisors are extents and strides the compiler itself produced,
+and a zero there is a defect in the compiler rather than in the program.
+
+**A trap worth recording, because it cost a build.** The guard first tested the
+surrounding `fp` flag, which tags the BIR RESULT and is deliberately false for a
+`PhysicalQuantity`. A quantity division arrives on the non-`fp` path and still
+lowers to `fdiv`, because `bir_to_llvm` picks the instruction from the LLVM
+operand type - so `meter / second` compared a `double` against an `i64` zero and
+failed IR verification. The comment beside `fp` in `impl_emit_binary_op` warns
+about exactly this, from the other direction. The guard now reads the DIVISOR's
+own semantic type, and each caller supplies what it knows: core from the type, a
+kernel call site from the element width it already dispatched on.
+
+**Files changed**
+
+- `CMakeLists.txt` - `-ffp-contract=off` and `-fwrapv` in the shared fragment
+  flag list, with the measurement behind each; the `bucle_arith_rt` fragment.
+- `src/compiler/backend/runtime/fragments/bucle_arith_rt.c` - new; one symbol.
+- `src/compiler/backend/runtime/fragments/bucle_math_rt.c` - `bucle_math_fmin`
+  and `bucle_math_fmax` propagate a NaN.
+- `src/compiler/backend/runtime/bucle_abi.json` - the `arith` domain and its
+  one entry.
+- `src/compiler/backend/runtime/runtime_fragment.cpp` - registration, beside the
+  string and math fragments, with no language in the picture.
+- `src/compiler/lowering/bir_to_llvm.cpp` - `Fcmp` `NE` is `FCmpUNE`.
+- `src/compiler/lowering/ops/lower_ops.cpp`,
+  `include/bucle/compiler/lowering/ops/lower_ops.hpp` -
+  `impl_emit_nonzero_divisor_guard` and `impl_divisor_is_proven_nonzero`, and
+  the five core division arms.
+- `src/compiler/sem/ops/sem_ops.cpp` - the semantic zero-divisor diagnostic, in
+  the shared binary-operator typing op so all three languages get it.
+- `languages/buchar/lowering/src/lower_ops.cpp` - `/=` and `%=`, `divide_into`,
+  and the collection `/` routed to the divide kernels.
+- `languages/buchar/lowering/runtime/buchar_linalg_rt.c`,
+  `languages/buchar/runtime/buchar_abi.json`,
+  `languages/buchar/lowering/src/buchar_runtime.cpp` -
+  `buchar_linalg_spdivide_f64`, described and listed in `provides`.
+- `languages/pascalli/lowering/src/bir_lowerer.cpp` - `/`, `div` and `mod`.
+- `tests/runtime/check_runtime_fragments.py` - check 5.
+- `tests/runtime/runtime_abi_baseline.json` - re-recorded, 275 to 277.
+- `tests/buchar/cases/compile/t840`..`t845` - new.
+- `tests/pascalli/cases/compile/divide_by_zero_runtime/`,
+  `divide_by_zero_constant/` - new.
+- `tests/bubas/cases/compile/t20_nan_comparison/` - new.
+- `tests/buchar/cases/compile/t827_axpby_into/` - the bound becomes an exact
+  match; `t831_reduction_non_finite/` - the divergence it recorded is resolved;
+  `t807`, `t808` - headers corrected, the workaround they describe is no longer
+  forced.
+- Eight PASCALLI `expected.ll` goldens - `-fwrapv`.
+- `docs/languages/buchar/overview/language_ai_guide.md`,
+  `docs/languages/pascalli/overview/language_ai_guide.md` - dividing by zero,
+  comparing reals, integer wraparound; the stale `min`/`max` claim corrected.
+- `docs/todo.md`, `docs/done.md`,
+  `docs/references/phases/bucle-runtime.md`.
+
+**Generated files regenerated**
+
+None. No grammar, AST, semantic or lowering JSON changed, so `bucle gen` and
+`bucle submit` had nothing to carry; the runtime ABI headers and the fragment
+bitcode are build outputs of the CMake step. Idempotence and Dev/Stable
+equivalence hold for all three languages.
+
+**Validated**
+
+- `clang-cl-release (buchar/dev)` and `clang-cl-release (buchar/stable)`:
+  configure and build clean.
+- BUCHAR compile, `--strategy parity`: **826/826**.
+- PASCALLI compile, `--strategy parity --deep`: **101/101** - the harness that
+  compares LLVM IR, and the one that observed `-fwrapv`.
+- BUBAS compile **17/17** and frontend **15/15**, `--strategy parity`.
+- `check_runtime_abi.py`: 279 described symbols agree with the re-recorded
+  277-symbol baseline; the harvest diff is two additions and nothing else.
+- `check_runtime_fragments.py`: 36/36 externals resolve under the JIT, all 14
+  fragments at their stated baseline and all 14 uncontracted, 15 CRT surfaces
+  and 15 program-module surfaces clean.
+- `check_runtime_ownership.py`: holds.
+- Negative-tested: deleting `-fwrapv` and deleting `-ffp-contract=off` each fail
+  check 5 by name; the contraction regex was checked against fragment bitcode
+  compiled at `on` (116 hits), `fast` (322) and `off` (0).
+- Contraction benchmark: `buchar_linalg_rt.c` compiled twice, at
+  `-ffp-contract=on` and `=off`, linked against one driver calling `dot`, `axpy`
+  and `matmul`; run interleaved, best of five, three rounds, at both working-set
+  sizes.
+- The integer-collection defect measured on the committed compiler
+  (`out/build/clang-release-win`) before and after.
+- `python tests/harness/test.py idempotence` for buchar, pascalli and bubas.
+
+**Remaining risk**
+
+- **`-fwrapv` costs one loop its unroll, and nothing measures the runtime
+  effect.** `pascal_set_fill_range` is not hot and the IR shrank rather than
+  grew, but the audit checks the flag's presence rather than any performance
+  property, so a future fragment whose hot loop depends on signed-overflow
+  reasoning would pay silently. The numerical fragment was checked explicitly
+  and is unaffected.
+- **The zero-divisor guard is proven only where semantics folds.** A divisor
+  that is constant in fact but not in `constValue` - a parameter always passed
+  the same literal, a value read once and never reassigned - still pays the
+  branch. That is the intended boundary, not a gap, but it means the cost is
+  paid by more programs than strictly need it.
+- **`DG-RT-K` remains open**, unchanged by this slice. The elementwise map
+  family still has no gate and no caller.
+- **The failure paths added by 7-C and 7-E remain unexecutable** until
+  `BUCLE/HARN-5` lands. This slice adds no allocating path, so it inherits that
+  gap without widening it.
+- **`bucle_arith_divide_by_zero` is not reached by any allocation-free error
+  path test in PASCALLI's deep goldens beyond the one new case**, because a
+  runtime-error case has no `expected.ll`. The BIR shape of the guard is pinned
+  by `divide_by_zero_runtime`'s `expected.bir`.
+
+## BUCLE/RUNTIME-7I - the elementary functions, as one shared fragment
+
+**Commit:** `1153f5a0` (2026-08-23)
+
+DG-RT-I, amended by the maintainer before implementation. The eighteen
+elementary functions become `bucle_math_rt.c`, a fragment BUCLE owns and both
+BUCHAR and BUBAS name, and the import audit learns to read the one object every
+earlier check looked past. The ABI baseline moves 257 to 275; nothing was
+removed, nothing changed signature, and no golden moved.
+
+**What was actually wrong.** BUCHAR's seventeen scalar math builtins were mapped
+in `buchar_lower.json` straight to bare libm names - `sin`, `exp`, `fabs`,
+`fmin` - and lowering emitted those as external calls into the USER's own module.
+They reached no fragment, no platform header, no ABI description and no audit.
+The survey found the same defect in BUBAS, whose
+`ABS ACS ASN ATN COS EXP INT LN SIN SQR TAN` do exactly the same thing from
+`bubas_lower_ops.cpp`, and an eighteenth name nobody had counted: the `^`
+operator's kernel, emitted as `pow` by core lowering itself. PASCALLI is clean
+and was already.
+
+**One fragment, not one per language, and that was the maintainer's call rather
+than the gate's.** DG-RT-I approved a `buchar_math_rt.c` modelled on
+`pascalli_math_rt.c`; a per-language fragment would have fixed one language and
+left the other spelling `sin` in its user modules. Every one of the eighteen is a
+leaf over binary64 with no language policy in it at all - `sin(x)` is `sin(x)` in
+BASIC and in BUCHAR - which is precisely the test LA1 applies and the same test
+that put the shared string algorithms in `bucle_string_rt.c`. `bucle_math_pow`
+needs no `lower.json` parameter either: BUCLE owns the name as well as the logic,
+which is Tier-A vocabulary in LA2's sense.
+
+**PASCALLI keeps its own five, and that is the boundary rather than an
+oversight.** `pascal_abs_f64` returns `-0.0` where `fabs` returns `0.0`,
+`pascal_round` is half away from zero *into* an `int64`, `pascal_trunc` is a
+conversion rather than a call. Each carries a decision, so each stays - and each
+shares this fragment's implementations the other way, through the
+`always_inline` `bucle_rt_*` doors, which is what `pascal_sqrt` already did.
+Rewiring it to `bucle_math_sqrt` would trade an inlined `sqrtsd` for a
+cross-fragment call. Sharing the door and sharing the symbol are two mechanisms,
+and a language picks the one that fits what it is adding.
+
+**Fifteen doors rather than the gate's eleven, and the four extra were measured
+rather than counted.** The eleven are the transcendentals. `floor`, `ceil`,
+`fmin` and `fmax` are four more bare libm names in the same tables and had to
+move with the rest or the audit's whole point is defeated. `floor` and `ceil` do
+not become `__builtin_floor` although that is equally exact: `llvm.floor.f64` is
+`roundsd` only from SSE4.1, and the fragments compile for the generic baseline,
+so the builtin becomes a libcall the bitcode no longer NAMES.
+
+**The exclusion list grew by thirteen for the reason it exists.** Measured on the
+emitted bitcode: `sin cos tan asin acos atan exp log log10 floor ceil` are each
+rewritten by clang into the `llvm` intrinsic of the same name, and every one of
+those lowers back to a libcall at the generic baseline - so without
+`-fno-builtin-<n>` the fragment CALLS the CRT while its bitcode names only an
+intrinsic, which is exactly the state `--check-runtime-fragments` cannot
+enumerate. `fmin`/`fmax` are excluded for a second reason: `llvm.minnum` IS
+instructions on SSE2, but clang stamps the call `nsz` and this slice moves no
+arithmetic. `expm1` and `log1p` have no intrinsic and needed no flag. The first
+build proved the point on itself - `asin`, `acos` and `atan` were assumed to have
+none, the bitcode said `llvm.asin.f64`, and three flags were added.
+
+**The fourth audit check, and why six slices could not see this.** Check 3 reads
+`program_runtime.obj`, which is where a fragment's CRT calls land. The defect was
+one object further out. Check 4 reads the program's own module and allows
+exactly three things: an owner-prefixed runtime symbol, `_fltused`, and a symbol
+some other object of the same compile defines - which is what a unit's functions
+are. There is no CRT allowlist, because the right number of CRT names in a
+program module is zero. The rule was measured before it was written, over 94
+BUCHAR programs spanning units, records, collections and the kernels, and
+negative-tested on both paths that feed it: pointing BUCHAR's `Tan` in
+`buchar_lower.json`, and BUBAS's `SIN` in its Tier-C op, back at the libm
+spelling each fails the check by name.
+
+**A literal-argument case cannot observe this defect, which is how it survived.**
+While these were spelled `sin`, LLVM recognized the name and answered `sin(0.)`
+at compile time - nine of seventeen calls in a literal-argument program folded
+away, so no call reached an object file and `t33` and `t119` through `t124`
+passed with seventeen unowned symbols in the module. `t839` and BUBAS `t19` take
+their argument from stdin for exactly that reason, and the audit reads those two
+rather than the older cases. The first negative test of the new check passed
+wrongly on `t17`'s `sin(0)` before this was understood.
+
+**What the slice does NOT buy, stated because it is easy to overclaim.**
+`api-ms-win-crt-math-l1-1-0.dll` is still in the import table of a program that
+calls `sin`, and has to be: nothing here writes a sine. What moved is WHERE the
+dependency enters - out of the user's own module, which no audit read, into
+`program_runtime.obj`, which two of them do - and behind one file
+`BUCLE/TOOLCHAIN` can swap. Encapsulation and auditability, not removal. The
+`implementation` field in the description is the migration path the gate asked
+for: `crt` today, `bucle` when a symbol is worth writing, and because every
+language names the same symbol one such change reaches all of them at once.
+
+**Cost, measured.** Six of the eighteen stop being CRT calls at all once the
+program runtime module optimizes them under the host's target machine:
+`bucle_math_sqrt` is `vsqrtsd; ret`, `bucle_math_floor` is `vroundsd; ret`, and
+`bucle_math_fmin` is `vminsd/vcmpunordsd/vblendvpd; ret`. The eleven
+transcendentals become a bare tail `jmp`; 50 million `sin` calls through one
+measure 579 ms against 571 ms direct, interleaved and best of five, inside a
+571-632 ms spread - so the extra branch costs nothing beside the callee. The one
+real loss is the constant folding above, which no program outside a test relies
+on.
+
+**Files changed**
+
+- `src/compiler/backend/runtime/fragments/bucle_rt_platform.h` - fifteen
+  elementary-function doors and the CRT declarations they forward to, with the
+  policy stated at the two that do not forward.
+- `src/compiler/backend/runtime/fragments/bucle_math_rt.c` - new; the eighteen
+  shared leaves.
+- `src/compiler/backend/runtime/bucle_abi.json` - the `math` domain, eighteen
+  entries carrying the new `implementation` field.
+- `docs/references/architecture/runtime_abi.schema.json` - `implementation`.
+- `CMakeLists.txt` - the fragment, and thirteen `-fno-builtin-<n>` exclusions
+  with the measurement that produced each group.
+- `src/compiler/backend/runtime/runtime_fragment.cpp` - registration, beside the
+  string fragment, with no language in the picture.
+- `languages/buchar/lowering/buchar_lower.json` - seventeen `builtinFns` values
+  and the `pureFns` list.
+- `src/compiler/lowering/ops/lower_ops.cpp` - the `^` operator's kernel is
+  `bucle_math_pow`.
+- `languages/bubas/lowering/src/bubas_lower_ops.cpp` - eleven names, and the
+  boundary at `bubas_sgn` stated.
+- `tests/runtime/check_runtime_fragments.py` - check 4, the fifteen names in
+  `ALLOWED_CRT`, and the two runtime-argument programs.
+- `tests/runtime/runtime_abi_baseline.json` - re-recorded, 257 to 275.
+- `tests/buchar/cases/compile/t839_math_runtime_arguments/`,
+  `tests/bubas/cases/compile/t19_math_runtime_arguments/` - new.
+- `docs/todo.md`, `docs/done.md`,
+  `docs/references/phases/bucle-runtime.md` - 7-I landed, DG-RT-I amended,
+  `DG-RT-K` opened for the elementwise map family.
+
+**Generated files regenerated**
+
+`bucle gen --language buchar` and `bucle submit --language buchar --what all`
+(66 files) for the lowering table. The fragment bitcode and its embedded header
+are build outputs. Idempotence and Dev/Stable equivalence both hold.
+
+**Validated**
+
+- `clang-cl-release (buchar/dev)` and `clang-cl-release (buchar/stable)`:
+  configure and build clean.
+- BUCHAR compile, `--strategy parity`: **820/820**.
+- PASCALLI compile, `--strategy parity --deep`: **99/99** - the harness that
+  compares LLVM IR, and the language whose fragment was deliberately left alone.
+- BUBAS compile **16/16** and frontend **15/15**, `--strategy parity`.
+- `check_runtime_abi.py`: 277 described symbols agree with the re-recorded
+  275-symbol baseline; the harvest diff is eighteen additions and nothing else.
+- `check_runtime_fragments.py`: **36/36** externals resolve under the JIT (21
+  before), all 13 fragments at their stated baseline, 15 CRT surfaces and 15
+  program-module surfaces clean.
+- `check_runtime_ownership.py`: holds.
+- Negative-tested: `Tan` and `SIN` each pointed back at the libm spelling, each
+  caught by name.
+- JIT parity spot-checked on `t120`, `t121`, `t122`, `t119`, `t124` and `t33`
+  via `bucle run`, all matching their AOT goldens.
+- `python tests/harness/test.py idempotence --language buchar`: idempotent, and
+  Dev/Stable equivalent.
+
+**Remaining risk**
+
+- **`DG-RT-K` is open and nothing implements it.** The elementwise map family
+  7-G handed to this slice has its door now and still has no gate and no caller,
+  so it was written up as a gate rather than invented. That is a deviation from
+  the phase text, which assigned the family to 7-I.
+- **BUBAS `t19` took a case number nobody reserved.** The maintainer reserved
+  `t839` onward for BUCHAR; the BUBAS sequence had no reservation, and `t19` is
+  simply the next free number in it. Renumber if a parallel worktree claims it.
+- **The two negative tests are the only proof check 4 bites**, and both were run
+  by hand. Nothing in the harness re-runs them, exactly as `7-H`'s target audit
+  is one Python script rather than a suite.
+- **Constant folding at a math call site is gone for good**, not only for
+  literal arguments in tests. A program computing `exp(1.)` as a loop invariant
+  now calls at run time. No corpus program does; the loss is real and unmeasured
+  beyond that.
+- **The CRT dependency is unchanged in kind.** The math DLL is still imported.
+  `implementation: "crt"` records that per symbol, and only a BUCLE
+  implementation would change it - which the gate declined and this slice did
+  not revisit.
+
+## BUCLE/RUNTIME-7H - the SIMD baseline for numerical fragments
+
+**Commit:** `75135f58` (2026-08-23)
+
+DG-RT-G, implemented as one CMake argument. `bucle_add_runtime_fragment` now
+takes a `TARGET`, `buchar_linalg_rt.c` passes `x86-64-v3`, and every other
+fragment keeps the portable default. No kernel source changed, no signature
+changed, no symbol was added or removed, and the ABI baseline stays at 257.
+
+**What the flag actually buys, and why nothing else could.** The fragments
+compile with no `-march`, so clang's vectorizer freezes the loop width at 128
+bits inside the bitcode - and that decision is final. RUNTIME-3A's attribute
+stripping lets the backend re-encode the result with VEX and FMA, which is why
+the shipped baseline kernel already emitted `vfmadd213pd`, but a loop already
+vectorized narrow is not re-vectorized wide by the program's own optimizer. The
+width is chosen while the fragment is compiled or it is not chosen at all.
+Measured on the emitted bitcode: 179 `<2 x double>` operations before, 426
+`<4 x double>` after.
+
+**Measured interleaved, best of eleven, process start-up (10.4 ms) subtracted,
+both builds printing the identical answer.** Both compilers are the same
+compiler built twice, differing only in that argument:
+
+| program | working set | before | after | |
+| --- | --- | --- | --- | --- |
+| `axpy`, n=2000 x 50000 | 32 KB, in L1/L2 | 26.5 ms | **14.8 ms** | **1.79x** |
+| `matmul`, 300x300 x 10 | 2.1 MB, in L3 | 88.5 ms | **56.2 ms** | **1.57x** |
+| `axpy`, n=20000 x 25000 | 320 KB, in L2/L3 | 206.3 ms | **159.5 ms** | **1.29x** |
+| `dot`, n=500000 x 1000 | 8 MB, out of cache | 821.5 ms | 794.8 ms | 1.03x |
+| `axpy`, n=500000 x 1000 | 8 MB, out of cache | 771.1 ms | 815.8 ms | within noise |
+| GMRES(30), n=2000 sparse | - | 95.3 ms | 89.8 ms | 1.06x |
+
+**The out-of-cache rows are the honest ones to read next to the top one**, and
+they are the same lesson `7-G` recorded from the other direction. An `axpy` over
+8 MB is memory-bandwidth-bound: the loop waits on DRAM whether it asks for 128
+bits at a time or 256, so a wider vector buys nothing. Re-measured fifteen times
+each, that row's spread is 585-978 ms on both builds - the 0.95x in the table is
+inside it, not a regression. DG-RT-G's own 1.9x was quoted on `axpy` alone; 1.79x
+in cache is that figure, and the useful statement is that this slice is worth
+1.3x-1.8x where the data is resident and nothing where it is not.
+
+**The strip stays, and that was the decision rather than the default.** The
+stripper's comment had explicitly deferred this case - "a fragment that ever
+needs a richer subtarget would need these preserved and its callers given the
+same ones - a decision, not a default" - and the answer is to keep stripping, for
+two independent reasons. Preserving `target-cpu`/`target-features` would *cap*
+the backend at x86-64-v3 where the module's target machine is the host CPU,
+which is at least as rich; and it would restore exactly the inliner refusal
+RUNTIME-3A removed, since no generated caller carries a matching feature set.
+Verified on the emitted executable rather than argued: zero `ymm` registers
+before, 44 after, and 10 `vfmadd` before against 24 after.
+
+**Correctness does not depend on the raised target**, which is what makes
+stripping safe. The kernels are portable C with no intrinsic and no pragma, and
+the v3 bitcode names no `llvm.x86.*` intrinsic at all - the only declaration
+changes are the width suffixes on target-neutral intrinsics (`llvm.fmuladd.v4f64`
+for `v2f64`, and the same for `smin`/`smax`/`vector.reduce.add`). A backend
+without AVX2 legalizes those into narrower pairs. The defined-symbol surface and
+the undefined non-intrinsic surface are byte-identical.
+
+**The arithmetic does not move either, and this one had to be checked**, because
+`7-G` left an open question about contraction. No fast-math flag is in play, so
+no floating-point reduction is vectorized at either width: `dot`, `norm` and
+`sum` stay scalar and left-to-right, and the wider loops are the elementwise
+ones, where each lane performs the same multiply and the same add it performed
+before. Confirmed by the bitcode carrying no `llvm.vector.reduce.f*` and no
+`reassoc`, and by 819 BUCHAR cases - `t827` and `t838` among them, which pin the
+fused-update arithmetic - passing unchanged.
+
+**A raised target is invisible to every language harness, so it gets an audit.**
+Same answers, same goldens, same CRT surface: deleting the `TARGET` line would
+return the kernels to half speed with all 819 cases still green, which is the
+`provides` failure mode `7-G` found wearing different clothes.
+`check_runtime_fragments.py` gains a third check that states the baseline per
+fragment the way `ALLOWED_CRT` states the CRT surface, and asserts two things
+rather than one: that the declared target reached the bitcode, and that the
+bitcode actually contains a `<4 x double>` operation - because the attribute
+alone is only the request, and a future clang could stamp it and still emit
+narrow loops. Fragments left at the default must also agree with each other on
+what the default is, so a stray `-march` cannot arrive unnoticed either. The
+check was negative-tested: with the `TARGET` line removed and the fragment
+rebuilt, it fails with the name of the CMake call to look at.
+
+**Only one fragment is raised, and the criterion is measurement rather than
+category.** `buchar_sparse_rt.c` sounds numerical and is not - it is COO
+assembly, binary search and prefix sums, loops that do not vectorize at any
+width. `buchar_complex_rt.c` and `pascalli_math_rt.c` are scalar doors. The
+collection and string fragments are the ones DG-RT-G named. Raising any of them
+would narrow the hardware the runtime runs on for no measured return.
+
+**Files changed**
+
+- `CMakeLists.txt` - `TARGET` argument on `bucle_add_runtime_fragment`, passed
+  through as `-march=`; `buchar_linalg_rt` declares `x86-64-v3`; the function's
+  comment block, which is the mechanism's contract, states why TARGET is the one
+  per-fragment flag and why raising it does not mean preserving the attributes.
+- `src/compiler/backend/runtime/runtime_fragment.cpp` - the stripper's comment,
+  which had deferred this case, now answers it.
+- `languages/buchar/lowering/runtime/buchar_linalg_rt.c` - header comment: the
+  file is compiled at v3, nothing in it assumes so, and no rounding moves.
+- `tests/runtime/check_runtime_fragments.py` - the third check and its
+  docstring.
+- `docs/todo.md`, `docs/references/phases/bucle-runtime.md` - 7-H landed; the
+  campaign resumes at 7-I or 7-J.
+
+**Generated files regenerated**
+
+None. The slice touches no canonical language input and no generator; the
+fragment bitcode and its embedded header are build outputs, rebuilt by CMake.
+
+**Validated**
+
+- `clang-cl-release (buchar/dev)` and `clang-cl-release (buchar/stable)`:
+  configure and build clean.
+- BUCHAR compile, `--strategy parity`: **819/819**.
+- PASCALLI compile, `--strategy parity --deep`: **99/99** - the harness that
+  compares LLVM IR, so an unintended inlining or attribute change would show
+  here.
+- BUBAS compile **15/15** and frontend **15/15**, `--strategy parity`.
+- `check_runtime_abi.py`: 259 described symbols agree with the 257-symbol
+  baseline, unchanged.
+- `check_runtime_fragments.py`: 21/21 externals resolve under the JIT, all 12
+  fragments at their stated baseline, 13 CRT surfaces unchanged.
+- `check_runtime_ownership.py`: holds.
+- JIT parity spot-checked on `t642_linalg_matmul`, `t641_linalg_spmv` and
+  `t838_stdlib_fused_solvers` via `bucle run`, all matching their AOT goldens -
+  the JIT builds its target machine with `detectHost()`, so it sees the wider
+  operations the same way.
+
+**Remaining risk**
+
+- **The accepted cost of DG-RT-G is now real but not newly binding.** A BUCHAR
+  binary carrying these kernels wants Haswell-era hardware. It already did: the
+  backend builds its target machine from `getHostCPUName()`, so every program
+  this compiler emits is already tuned to the machine that compiled it. The
+  raised fragment target widens what the kernels ask for; it does not introduce
+  the dependency.
+- **Only one machine measured, and it is the machine that compiles.** Every
+  figure above is one host. The in-cache/out-of-cache boundary that decides
+  whether this slice is worth 1.79x or nothing is a property of that host's
+  cache hierarchy, so the ratios travel less well than the direction does.
+- **No language-level regression case.** Vector width is not observable from a
+  `.bu` program - same answer, same output - so the audit is the whole guard.
+  That is deliberate, but it means the protection is one Python script rather
+  than the harness.
+- **Multi-versioning remains unbuilt**, as DG-RT-G decided. If a portability
+  requirement appears, the follow-on is load-time dispatch, and the ISA-dependent
+  path it would put inside the ABI audit's ground truth is the reason it was
+  declined now.
+
+## BUCLE/RUNTIME-7G - fused and reducing kernels, and an O(1) handle swap
+
+**Commit:** `409e9a65` (2026-08-23)
+
+Three additions the standard library was paying for in whole passes over memory:
+a fused `axpby_into` so `d = b - A*x` and `d = r + beta*d` are one pass each,
+three whole-vector reductions beside `dot` and `norm`, and `swap` - an exchange
+of two ARC handles that renames a vector instead of copying it.
+
+**The elementwise half is deferred, and that was a gate rather than a decision
+taken here.** 7-G was staged as "fused, elementwise and reduction kernels"; the
+elementwise family has no caller in the corpus, and `bucle_rt_platform.h` has no
+`exp`, `ln` or trig door, so its members would have been whatever arithmetic
+alone can reach. The phase specification already says `7-I` "is what makes 7-G's
+elementwise half meaningful", and the maintainer chose to wait for it. What
+landed is the two halves that have measured callers plus the swap.
+
+**Measured, interleaved, best of nine, both builds printing the identical
+answer.** A 500000-row tridiagonal system, sixty iterations, three repeats -
+large enough that the seven working vectors do not fit in last-level cache,
+which turns out to be the whole story:
+
+| solver | before | after | |
+| --- | --- | --- | --- |
+| MINRES, 500000 (out of cache) | 3.348 s | **2.354 s** | **1.42x** |
+| CG, 500000 (out of cache) | 1.692 s | 1.602 s | 1.06x |
+| MINRES, 40000 (fits in L3) | 1.105 s | 1.161 s | within noise |
+
+Setup is measured separately (0.168 s) and subtracted; both builds are compiled
+by the same compiler from the same solver source, differing only in the two
+spellings, so nothing but the kernels moves.
+
+**The 40000 row is the honest one to lead with.** At that size all seven MINRES
+vectors are 2.2 MB together and live in L3, so the five copies per iteration ran
+at cache bandwidth and cost about what the swap costs - the change is invisible,
+and a first pass at that size would have reported "no effect" for a slice that
+is worth 1.42x one order of magnitude up. A copy is only expensive when it is a
+trip to memory.
+
+**`axpby_into(x, s, y, ref d)` writes `d = x + s*y`.** Four arguments rather
+than a two-scalar `alpha*x + beta*y`: every fusable site in the corpus has
+alpha = 1, and a runtime multiply by a runtime 1.0 is a multiply the kernel
+would perform per element without being asked. Eleven call sites converted -
+five of the `copy_into`-then-`axpy` residual shape, six of the
+`scale_into`-then-`axpy` update shape - across CG, PCG, BiCGSTAB, GMRES, Jacobi
+and TFQMR.
+
+It costs **no new symbol**: `buchar_linalg_axpby` already existed as the `+` and
+`-` operators' kernel with exactly this expression, so the builtin reaches the
+kernel the operators reach, and the kernel gains 7-F's strides on the way. The
+operator path is unchanged and that is checked rather than assumed: all three
+strides are the literal 1 at those call sites, the emitted -O2 IR shows the
+fragment inlining with the guard folded away and the `fadd <2 x double>` loop
+intact, and the benchmark's import table is byte-identical before and after.
+
+**Where the arithmetic does move, stated rather than left to be discovered.**
+The two spellings `axpby_into` replaces do not agree with each other on a target
+whose multiply-add fuses. `copy_into`-then-`axpy` is already one multiply-add
+over the same three operands, so the fused kernel matches it bit for bit;
+`scale_into`-then-`axpy` rounds the product before adding it, so it rounds twice
+where the fused kernel rounds once. The fused answer is the more accurate of the
+two and never a cheaper neighbour of either - but the last bits do move at the
+six update sites, and which way is the target's. `t827` asserts the exact match
+against the first spelling and only a bound against the second, because a golden
+must not pin a target's choice. 7-J owns the contraction contract; this kernel
+is not an exception to it in either direction.
+
+**Three reductions: `sum`, `minimum`, `maximum`.** Six symbols, the same
+`{ data, stride, length }` triple `norm` takes, so a matrix row or column
+reduces where it lies. The element type is the answer's type - a sum of `int` is
+an `int` that wraps as `+` does, a minimum of `vector[meter]` is a `meter` - so
+unlike `norm` none of them widens. `sum` accumulates left to right because that
+is the order the BUCHAR loop it replaces accumulates in; pairwise summation is a
+better answer under a different name.
+
+**A selection reads the non-finite contract differently from a combining
+reduction.** 7-D's rule 2 says a reduction propagates NaN, and `minimum` and
+`maximum` do - a NaN anywhere gives that NaN, with its payload, because nothing
+is ordered against it and because a workspace holding one is exactly the poison
+7-D exists to stop a solver reading as a number. An infinity is not special: it
+wins when it is the extremum and loses when it is not, so the maximum of
+`[1., -inf]` is `1.`. This **diverges from the scalar `min(a, b)` and
+`max(a, b)`**, which lower to libm `fmin`/`fmax` and return the non-NaN operand,
+hiding it. `t831` states the divergence as a test rather than only as a comment;
+whether the two should converge is 7-J's, being a floating-point contract
+question rather than a mechanical fix.
+
+**An empty operand is a trap, not an invented answer.** `sum` has an identity
+and returns 0. `minimum` and `maximum` have none, and synthesizing one - the
+largest representable value, say - would be a kernel manufacturing a value the
+data never held, which is the first rule of the non-finite contract in different
+clothes. Lowering makes the test for DG-RT-H's reason: it holds the operand's
+runtime length before any pointer reaches C, while the kernel would have to read
+`a[0]` to discover it had nothing to read. One new symbol,
+`buchar_linalg_empty_error`, so the message names the builtin the program
+called.
+
+**`swap(ref a, ref b)` costs no runtime symbol at all** - two loads and two
+crossed stores on the variables' handle slots. No reference count moves: each
+object keeps the single reference it had, in the other variable, so every scope
+still releases exactly what it owns and exactly once. `--heaptrc` over `t837`'s
+4059 allocations reports balance.
+
+The surface is every ARC-managed handle kind - `string`, `dynarray` (so `vector`
+and `matrix`), `list`, `set`, `sparsearray`, `sparsematrix` - rather than the
+numeric ones the solvers needed, because the operation is the handle's and the
+handle is one pointer whatever it points at. A `view` is declined although a
+descriptor swap would also be cheap: a view borrows, so exchanging two of them
+swaps what they point at while their owners keep what they own, which is a
+different operation needing its own name and its own lifetime story. A value
+kind is declined because swapping one is a copy through a temporary, which would
+make the name a lie about the cost. Extents are deliberately not compared: an
+extent is runtime state (DG-5-P) and a swap writes no element.
+
+MINRES is what it was written from. Its Lanczos recurrence renames five vectors
+per iteration - two residuals and a three-way direction rotation - and each was
+a whole-vector copy. The rewrite is safe only because every vector a swap
+displaces is written whole before it is read again, which the code now says at
+the swaps rather than leaving to be worked out.
+
+**A latent gap closed alongside, because the new error symbol would have joined
+it.** `buchar_linalg_extent_error` and `buchar_linalg_status_error` are defined
+in `buchar_rt.c` but were absent from that fragment's `provides` list, so a
+program that called a kernel and printed nothing would declare the symbol, find
+no fragment claiming it, and fail at the link. Every BUCHAR program prints,
+which is why it never showed. All three reporters are now listed.
+
+**Cost.** Seven new symbols - six reductions and the empty-operand reporter -
+and two signature changes for `axpby`'s strides, so the baseline moves 250 to
+257. `swap` and `axpby_into` add none.
+
+**Files changed**
+
+- `languages/buchar/lowering/runtime/buchar_linalg_rt.c` - strides and the
+  unit-stride guard on both `axpby` kernels; the six reduction kernels.
+- `languages/buchar/runtime/buchar_rt.c` - `buchar_linalg_empty_error`.
+- `languages/buchar/runtime/buchar_abi.json` - two entries gain strides, seven
+  are new.
+- `languages/buchar/lowering/src/buchar_runtime.cpp` - six kernel names in the
+  fragment symbol vector, and the three linear-algebra reporters in
+  `buchar_rt`'s.
+- `include/bucle/compiler/sem/builtin.hpp`, `src/compiler/sem/helpers.cpp`,
+  `src/compiler/sem/ops/sem_ops.cpp` - `AxpbyInto`, `Sum`, `Minimum`, `Maximum`
+  and `Swap`, the three core sites a new builtin needs.
+- `languages/buchar/sem/buchar_sem.json` - the five builtins, two void returns,
+  and the `hook_buchar_swap_call_type` step.
+- `languages/buchar/sem/include/.../json_hooks.hpp`,
+  `languages/buchar/sem/src/json_hooks.cpp` - the typing rules, the new hook and
+  its registration.
+- `languages/buchar/lowering/src/lower_ops.cpp` - the fused and reducing call
+  sites, `buchar_linalg_require_nonempty`, `buchar_lower_swap_call`, and the
+  operator `axpby` site's three unit strides.
+- `languages/buchar/stdlib/sparse.bu` - eleven fused updates, five swaps in
+  MINRES, and PCG's positivity scan as one `minimum`.
+- `docs/languages/buchar/overview/language_ai_guide.md` - `axpby_into`, the
+  reductions and a `swap` section.
+- `docs/references/phases/bucle-runtime.md`, `docs/todo.md` - 7-G recorded and
+  its elementwise half handed to 7-I.
+- `tests/buchar/cases/compile/t827`-`t838`,
+  `tests/runtime/runtime_abi_baseline.json`.
+
+**Generated files regenerated**
+
+- `languages/buchar/sem/src/package.cpp` via `bucle gen` + `bucle submit`
+  (66 files promoted, no other content change).
+- `out/generated/.../buchar_rt_abi.h` (build step, from the description).
+- `docs/references/development/phase_index.md` - which also picks up
+  `RUNTIME-7F`'s landed commit hash.
+
+**Validated**
+
+- BUCHAR compile 819/819 hardcoded and dynamic parity (807 before, twelve new).
+- PASCALLI 99/99, BUBAS 15/15, both under parity.
+- Runtime ABI audit against a fresh harvest: 259 described symbols agree with
+  677 harvested modules; baseline re-recorded at 257 symbols - seven added, two
+  `sig` lines changed, none removed.
+- Fragment mechanism and runtime ownership audits hold.
+- Regeneration idempotence and Dev/Stable equivalence: no churn.
+- JIT (`bucle run`) output identical to AOT on all twelve new cases.
+- Import table of the benchmark byte-identical before and after.
+- Operator path A/B on emitted -O2 IR: the guard folds, the vectorized `fadd`
+  loop is unchanged.
+- `--heaptrc` balance on `t837`: 4059 allocations, 4059 frees.
+
+**Remaining risk**
+
+- The six `scale_into`-then-`axpy` sites now round once where they rounded
+  twice, on any target whose multiply-add fuses. Nothing in the corpus shows the
+  difference - every solver golden is unchanged - but it is an arithmetic change
+  in the standard library, and the argument that it is the better rounding is
+  not the same as the argument that it is the same rounding.
+- The MINRES measurement is one problem on one machine, and its size is chosen
+  to put the working set out of cache. In-cache, the swap buys nothing
+  measurable; the slice is worth what it is worth at the sizes a direct solver
+  would meet, not at every size.
+- `minimum` and `maximum` propagate a NaN where the scalar `min`/`max` hide one.
+  Until 7-J settles it, a program can get either behaviour depending on which
+  spelling it reaches for, which is a real inconsistency and not only a
+  documented one.
+- `buchar_linalg_sum_i64`, `min_i64` and `max_i64` have no caller in the
+  standard library; they are checked as linked definitions and by `t830` rather
+  than by use.
+- `BUCLE/HARN-5`'s gap is inherited unchanged: this slice adds no allocating
+  kernel, so it adds no new unexecutable failure path.
+
+**One finding that now has an owner: `BUCHAR/1-21`**
+
+- An unbound ARC value returned by a CALL is never released, at any scope.
+  Found while establishing that `swap` is heap-balanced, in a program with no
+  collection and no linear algebra in it at all: `print(concat(a, b))` leaks two
+  blocks, and so do `print(str(42))`, `print(copy(s, 0, 1))` and a user `def`
+  returning a `string`. Binding is what saves it - `let c = concat(a, b);` is
+  balanced - and the string `+` operator is balanced too, so the operator path
+  registers its temporary where the call path does not.
+- It compounds rather than sitting still: 1000 iterations of `len(str(i))` leak
+  2000 blocks, and `l.append(str(i))` leaks its argument every pass. That makes
+  it the same missing `noteArcTemp` as `BUCHAR/1-20` reached through the other
+  producer, and the worse of the two - 1-20 is the operator half, 1-21 the call
+  half, and both wait on `BUCLE/HARN-4` for a regression channel.
+
+## BUCLE/RUNTIME-7F - strided kernels and view operands
+
+**Commit:** `1ccec8cd` (2026-08-22)
+
+The largest measured item in the numerical stack, and the one slice of RUNTIME-7
+that is a speed change rather than a contract change. Every rank-1 kernel now
+carries an element stride beside each buffer it walks, and a rank-1 `view` is a
+kernel operand and a kernel destination everywhere a `vector` is - so GMRES's
+basis rows are worked on where they lie instead of being copied out one element
+at a time.
+
+**The measurement the slice was written from.** An element-by-element row copy
+runs at 4.84-5.63 ns per element against 0.61-0.76 for `copy_into`, on 248M
+moves. GMRES(30) at n=2000 spends about 1.11M bounds-checked element accesses
+per outer iteration on basis-row copying, against 31 SpMVs of ~6000 nonzeros -
+roughly half its runtime. Views do not make that copying cheaper; they delete
+it, because `dot` and `axpy` read the borrowed row directly.
+
+**Result, four builds run round-robin so machine drift hits all of them equally,
+best of fifteen each, every one printing the identical 168.101:**
+
+| build | best of 15 | |
+| --- | --- | --- |
+| pre-7F, element loops | 0.561 s | 1.00x |
+| 7-F views, division still element loops | 0.163 s | 3.44x |
+| 7-F views + `divide_into` | **0.134 s** | **4.19x** |
+| 7-F views + reciprocal multiply (rejected) | 0.131 s | 4.30x |
+
+The output is bit-identical because the reading loops that converted give `dot`
+and `axpy` the same values in the same order, and the two writing loops became a
+kernel that divides rather than one that scales by a reciprocal.
+
+**Interleave, or do not quote a ratio.** A first pass measured the same two
+builds at 0.511 s and 0.242 s, which moves the ratio from 2.1x to 3.4x purely on
+when each run happened. Only the round-robin figures above are comparable, and
+the earlier ones are recorded here because the difference is larger than most of
+the effects this campaign has been arguing about.
+
+**The design turns on one fact: a matrix row is stride 1.** That rules out the
+obvious alternative, a parallel `_strided` kernel family with the contiguous
+kernels left byte-identical, because a static "is this operand a view" dispatch
+at the call site would send exactly the case this slice exists for down the slow
+kernel. The guard is a runtime all-unit-strides test inside the kernel instead,
+which is what BLAS spells `incx == 1`. It also saves sixteen baseline symbols
+and sixteen more hand-maintained names in the fragment's symbol vector, where an
+omission builds and links cleanly and fails only at run time.
+
+**The guard costs the contiguous path nothing, and that is checked rather than
+assumed.** The emitted `-O2` IR shows the fragment inlining at the call site with
+the stride comparison folded away completely - the caller goes from the extent
+check straight into the same vectorized loop it had before, with no `icmp` on a
+stride anywhere in it. Measured: 0.175 s against 0.172 s on a copy-bound
+program, and the GMRES program's import table is byte-identical before and after.
+
+**Two kernels state an exception, each at the kernel that makes it.** `norm`
+applies its stride unconditionally: three data-dependent branches per element
+keep that loop scalar at every stride, so the index multiply is noise beside
+them and a duplicated 25-line body would buy nothing. `outer` guards only its
+inner operand - the outer one is read once per row, and its destination is never
+a view at all, the outer product always returning a value lowering allocates.
+
+**`divide_into`, the one builtin the slice adds.** GMRES normalises a basis
+vector twice per restart cycle - `basis[0, j] = residual[j] / beta` and
+`basis[i+1, j] = work[j] / next_norm` - and `scale_into` multiplies. `x * (1/b)`
+is not `x / b` in binary64, so the cheap substitution would have traded the
+solver's arithmetic for speed. `divide_into(v, s, ref d)` computes `d = v / s`
+following the language's own `/`: IEEE for reals, truncating for integers, so
+`divide_into(q, 2, ref r)` on `[7, 8, 9]` gives `[3, 4, 4]` exactly as `7 / 2`
+gives 3. The argument order is the vector first, because the divisor is the
+second operand of the division it names.
+
+That the distinction is real rather than theoretical is checked in `t825`:
+`divide_into(src, 3.)` and `scale_into(1./3., src)` disagree on one element of
+six, and `fdiv` survives the -O2 IR. That it costs nothing is the table above -
+the reciprocal build is 0.003 s faster, inside the noise.
+
+**Recorded honestly, because it cuts the other way:** on this problem the
+reciprocal is *not* observably different in the answer. The two agree to about
+twelve significant digits, so deferring these loops - which is what this slice
+first did - would have been safe in practice, and the justification given for
+deferring them was stronger than the evidence then in hand. The kernel is right
+anyway, because that agreement is a property of this problem rather than of the
+method: near a tolerance boundary a last-ulp change moves an iteration count.
+
+The dimension rule is the one thing `divide_into` does not share with
+`scale_into`: scaling multiplies the two dimensions and dividing divides them,
+so a `vector[meter]` over a `second` lands in `vector[speed]`.
+
+**Where the surface stops, and why.** A rank-2 view is not a matrix operand: the
+matrix kernels assume a contiguous row-major buffer, and a leading-dimension
+contract is a different thing from a per-buffer element stride. The operators -
+`*`, `+`, `-`, `><` - keep taking collections, so `axpby`, `matvec`, `matmul`,
+`transpose` and `spscale` carry no stride at all. `col >< row` is declined by
+name while `outer(col, row)` accepts the same two operands; `t824` states that
+boundary rather than leaving it as a gap someone rediscovers.
+
+**The one place lowering had to learn a real distinction.** A `ref` argument
+naming a vector lowers to the address of the caller's ARC handle and has to be
+loaded to reach the payload; a `ref` argument naming a view is already the
+descriptor's address, and loading there would read field 0 and silently discard
+the shape and the stride. `buchar_linalg_vec` is where the two kinds meet and
+the only place that knows they differ - every call site below it emits one call
+against one `{ data, stride, length }` triple.
+
+**A defect fixed alongside, because this slice made it reachable.** A
+`ref v: view[T, n]` parameter resolved to the reference slot rather than to the
+descriptor. It looked like a design restriction - a view usable only as a plain
+parameter - but `DG-5-S` considered an escape restriction ("locals and
+parameters only") as its Option 3 and explicitly rejected it, choosing unchecked
+lifetime, so no such rule was ever intended.
+
+The cause is one omission in the view descriptor resolver, which every view site
+funnels through. The subscript path unwraps the Reference *type* so the view
+branch fires, but `slots[sym]` for a `ref` parameter is the reference slot - an
+`alloca ptr` holding the caller's descriptor address - and it was never
+dereferenced. So field 0 read the descriptor's own address as if it were `data`,
+and field 2 read sixteen bytes past an eight-byte alloca, the garbage there
+scaling the element offset. It faulted rather than corrupted, which is luck.
+
+The comment beside that unwrap records why the omission looked right: for `ref a:
+array[T, n]` the prologue binds the slot straight to the caller's element-zero
+pointer, so no load is wanted there. A view's prologue stores a pointer, so a
+load is. Surveyed across the family - `ref[dynarray]`, `ref[array]`, `ref[list]`
+and `ref[matrix]` all wrote through correctly - so `view` was the only broken
+kind, an isolated omission rather than a systemic gap. 7-F is what makes it
+matter rather than merely exist: a `ref view` is now a legal kernel operand.
+
+**Cost.** Eighteen signatures changed - nine operations across f64 and i64 - at
+no new symbol, plus the two `divide_into` twins, so the baseline moves 248 to
+250. An integer zero divisor is undefined in `divide_into` exactly as it is for
+the scalar `/` operator - `let q: int = 7 / z;` with a runtime zero faults today
+- so it adds no new hazard class, and DG-RT-J covers the operator and the kernel
+together when 7-J implements it.
+
+**Files changed**
+
+- `languages/buchar/lowering/runtime/buchar_linalg_rt.c` - strides on nine
+  kernels across both element widths, each with the unit-stride guard or a
+  stated exception; the two `divide` kernels; the header states the contract.
+- `languages/buchar/runtime/buchar_abi.json` - eighteen entries gain their
+  stride parameters, two entries are new.
+- `languages/buchar/lowering/src/buchar_runtime.cpp` - the two new names in the
+  fragment symbol vector, which is the constraint this campaign warns about.
+- `include/bucle/compiler/sem/builtin.hpp`, `src/compiler/sem/helpers.cpp`,
+  `src/compiler/sem/ops/sem_ops.cpp` - `DivideInto`, the three core sites a new
+  builtin needs.
+- `languages/buchar/sem/buchar_sem.json` - the builtin and its void return.
+- `languages/buchar/sem/src/json_hooks.cpp` - `isVector` admits a rank-1 view,
+  the generic rank-1 loop routes through it, and `divide_into`'s typing rule.
+- `languages/buchar/lowering/src/lower_ops.cpp` - `LinalgVec` and its three
+  readers; the twelve builtin and three operator call sites; the `ref[view]`
+  dereference in the view descriptor resolver.
+- `languages/buchar/stdlib/sparse.bu` - GMRES reads its basis rows as views and
+  normalises them with `divide_into`; the two scratch vectors that held a
+  copied-out row are gone.
+- `docs/languages/buchar/overview/language_ai_guide.md` - views as kernel
+  arguments and `divide_into`, snippets and bullets.
+- `docs/references/phases/bucle-runtime.md`, `docs/todo.md` - the resolved
+  stride contract, the measurement discipline, and `7-G`'s inherited constraint.
+- `tests/buchar/cases/compile/t819`-`t826`,
+  `tests/runtime/runtime_abi_baseline.json`.
+
+**Generated files regenerated**
+
+- `languages/buchar/sem/src/package.cpp` via `bucle gen` + `bucle submit`
+  (66 files promoted, no other content change).
+- `out/generated/.../buchar_rt_abi.h` (build-step, from the description).
+- `docs/references/development/phase_index.md` - which also picks up
+  `RUNTIME-7E`'s landed commit hash.
+
+**Validated**
+
+- BUCHAR compile 807/807 hardcoded and dynamic parity (799 before, eight new).
+- PASCALLI 99/99, BUBAS 15/15.
+- Runtime ABI audit against a fresh harvest: 252 described symbols agree with
+  668 harvested modules; baseline re-recorded at 250 symbols - eighteen `sig`
+  lines changed, two symbols added, none removed.
+- Fragment mechanism and runtime ownership audits hold.
+- Regeneration idempotence and Dev/Stable equivalence: no churn.
+- JIT (`bucle run`) output identical to AOT on the view cases.
+- Import table of the GMRES program byte-identical to the pre-change build.
+- Contiguous path A/B: 0.175 s (pre-7F compiler) against 0.172 s, best of nine.
+- `divide_into` bit-exact against the element loop it replaces, and measurably
+  different from the reciprocal (`t825`).
+
+**Remaining risk**
+
+- The unit-stride guard's cost is measured on the inliner's current decision. A
+  future call site the inliner declined would pay one predictable branch per
+  call rather than per element, which is small but not zero, and nothing asserts
+  the inlining rather than measuring it.
+- Strided `spmv_into` gathers `x[colidx[p] * sx]`. That arm is exercised by
+  `t822` but has no large-input performance measurement; only the unit-stride
+  arm was timed at scale.
+- `divide_into`'s integer twin inherits `7-J`'s undefined zero divisor. It has
+  no caller in the corpus either, so it is checked as a linked definition and by
+  `t825` rather than by the standard library.
+- `BUCLE/HARN-5`'s gap is inherited unchanged: this slice adds no allocating
+  kernel, so it adds no new unexecutable failure path, but the existing ones
+  stay unexecutable.
+
+**Two findings that belong to nobody yet**
+
+- `for x in r` over a `ref` parameter is declined for *every* collection kind -
+  `dynarray`, `list` and `view` alike - so it is a uniform limitation rather
+  than a view defect. Not touched here; noted because the `ref[view]` fix
+  invites the assumption that it should now work.
+- A BUCHAR function named `write_*` is harvested as a BUCLE runtime symbol and
+  fails the ABI baseline check, because `write_` is an unprefixed BUCLE runtime
+  prefix. Found by naming a test helper `write_through`. The harvester's own
+  comment anticipates this ("the `bucle_rt_v1_` rename removes the exception by
+  construction"); until then a case cannot use that name, which `t826` records.
+
+## BUCLE/RUNTIME-7E - the workspace ownership convention
+
+**Commit:** `aa0d7e89` (2026-08-22)
+
+Closes the first of the three bullets RUNTIME-7 was written with: who allocates
+a kernel's scratch, who frees it, and how a kernel-allocated buffer crosses into
+ARC ownership. `bucle_rt_workspace.h` states it, and the two kernels that already
+allocate are re-expressed onto it so it is a contract rather than a precedent.
+
+**What the precedent actually cost.** `buchar_linalg_spadd_f64` and
+`buchar_linalg_spmm_f64` each hand-rolled the convention: three or five
+`bucle_rt_alloc` calls, a null test, and a free list written out by hand on every
+failure path - two of them in `spmm`, naming different pointer sets, the second
+being a five-pointer set mixing scratch with results and correct only as long as
+nobody added a sixth. `spadd` also sized its buffers with an unchecked
+`(size_t)(m + 1) * sizeof(bu_i64)`, from an `upper` that is itself the sum of two
+indices. That does not scale to a supernodal Cholesky, which wants seven or eight
+blocks and whose interesting failures - singular at column k, not positive
+definite at column k - happen in the middle of the computation rather than at its
+start.
+
+**Three properties, each replacing something written by hand.** A request is
+sticky-failing, so a kernel asks for its blocks in a row and tests once rather
+than testing each with its own cleanup. Scratch and result are distinguished at
+request time by which door was called, not at cleanup time by remembering which
+is which. And every exit runs through exactly one terminator: `abort` frees the
+whole table whatever the flags say - so a failed kernel leaves its out parameters
+null and nothing half-built, which is what lets the caller trap on the status
+instead of adopting a partial result - while `commit` frees the scratch and
+releases the rest. `abort` returns the status it is given, so the pairing is
+visible inside the `return` at every exit.
+
+**The handover rule constrains the layout.** A released block is plain allocator
+memory - no header, no offset - so the pointer reaching
+`buchar_sparsematrix_adopt` is the pointer the ARC destructor hands to `free`.
+That rules out the more compact intrusive list of block headers, which would give
+ARC a pointer past the start of its own allocation. It is also why the case that
+tests it is a case that *releases* results rather than one that reads them.
+
+**Measured: no ABI at all.** Every door is `always_inline`. The fragment defines
+the same 25 symbols as before, leaves the same two undefined (`malloc`, `free`),
+the emitted import table is the same 49 entries, and the runtime ABI baseline
+stays at 248. That was the deciding property at the gate. The alternative put on
+the table - the same semantics as six exported BUCLE runtime symbols - buys one
+out-of-line definition instead of an inlined copy per exit path, for two callers
+today, at the price of six baseline entries and six hand-maintained names in
+`buchar_runtime.cpp`'s symbol vector, where an omission fails only at run time.
+
+**The argument for exporting turned out to be about something else.** It was that
+a solver could hold a workspace across iterations. That is decided by where the
+struct is *stored*, not by how the doors are linked: a kernel taking
+`bucle_rt_workspace*` reaches inline doors identically, and lowering already
+allocates and mirrors a struct of exactly this kind in the entry block for
+`bucle_rt_status`. For the Krylov family, whose loop is in `sparse.bu` rather
+than in C, it would have to become a value the surface language holds and ARC
+releases - `DG-5-D`'s to spell. Nothing here forecloses either shape.
+
+**Two real defects closed on the way, both in sizing.** A negative extent - how
+an overflowed index sum arrives - and a byte count that would wrap `size_t` are
+now ordinary sticky failures reported as `ALLOCATION_FAILED`, where `spadd`
+previously multiplied without checking. And the `upper > 0 ? upper : 1` each call
+site used to spell moved into the door, so a zero-length request still yields a
+distinct freeable pointer: an empty result stays an ordinary result rather than
+three nulls the adopt path and the destructor would each have to special-case.
+
+**Files changed** - `src/compiler/backend/runtime/fragments/bucle_rt_workspace.h`
+(new), `languages/buchar/lowering/runtime/buchar_linalg_rt.c`, `CMakeLists.txt`
+(the fragment build's header dependency), `AGENTS.md` and `CLAUDE.md` (the
+fragment's permitted header set, which the sentence had already outgrown at 7-C),
+plus `docs/references/phases/bucle-runtime.md` and `docs/todo.md`.
+
+**Generated files regenerated** - none. No canonical description, grammar or
+template changed, so `buchar_rt_abi.h` and the semantic products are unchanged;
+regeneration idempotence and Dev/Stable equivalence were run to confirm it rather
+than assumed.
+
+**Validated** - both release presets built. BUCHAR compile parity 799/799 and
+frontend 2/2, PASCALLI 99/99, BUBAS 15/15, 0 failures, no golden churn in the
+existing cases. Runtime ABI audit OK, 250 described against an unchanged
+248-symbol baseline; `--check-runtime-fragments` 21/21 under JIT; runtime
+ownership invariant holds; fragment CRT-surface audit holds; regeneration
+idempotence OK and Dev/Stable equivalence holds for BUCHAR's 66 indexed files;
+`validate_agent_docs.py` OK; `git diff --check` clean. The fragment bitcode was
+read directly: no `bucle_rt_ws_*` symbol survives, which is the inlining claim
+checked rather than asserted.
+
+**Cases t814-t818.** `t814` and `t815` are behaviour preservation for the two
+kernels through the four merge shapes and through Gustavson's two passes, `t815`
+also pinning that a row gathered out of order is still emitted ascending. `t816`
+is the empty result from both kernels, including the product's, where the
+zero-length request is made only after a non-empty one has already succeeded, and
+it feeds an empty result back in as an operand. `t817` puts several workspaces
+alive in one statement and then in a loop. `t818` is the handover rule, released
+three hundred times across a call boundary, because a released block is only
+observably right when something frees it. Every expected value was computed from
+the algorithm before the goldens were written, and all five matched on the first
+run.
+
+**A defect found while validating, outside this slice.** An ARC collection
+temporary produced by a linear-algebra operator and consumed as an operand by
+another operator in the same statement is never released. `(a + b) + b` leaks the
+inner sum - four blocks for `sparsematrix`, three for a dense `matrix` - while
+the flat `a + b` in the next statement is balanced, and nested string
+concatenation is balanced, which places it in lowering's linalg operator arm
+rather than in ARC or in the kernels. It was measured identically on a compiler
+rebuilt from the committed 7-D kernels, so it predates this slice. The cause is
+located: `buchar_lower_linalg_binary` never registers its result with
+`noteArcTemp`, which every collection constructor in the same file does, so a
+bound result balances and an unbound one has no owner. Not fixed here - it spans
+every collection-returning linalg operator, dense and sparse alike, which is
+wider than the kernel boundary this slice owns - and scheduled as `BUCHAR/1-20`,
+behind `BUCLE/HARN-4` for the heap-balance channel a regression test needs.
+
+**Remaining risk** - the failure paths still have no fault injection. `abort` is
+reached only by an allocation that fails, a wrapped byte count or a full table,
+and no harness door produces any of the three, so the atomicity claim is argued
+from the code and from the success paths rather than executed. That is 7-C's gap
+restated, now with more code behind it, and it is scheduled as `BUCLE/HARN-5`
+over a fault-injecting variant of HEAPTRC's redirect pass. `BUCLE_RT_WS_CAPACITY` is 16 against
+`spmm`'s five, and exceeding it is a checked `ALLOCATION_FAILED` rather than
+corruption - but a kernel that wants more blocks than that gets a misleading
+category, and nothing warns at compile time. The convention has one consumer
+family; whether it survives contact with a real factorization is what the first
+direct-solver phase will find out.
+
+## BUCLE/RUNTIME-7D - the non-finite contract
+
+**Commit:** `b335ba25` (2026-08-22)
+
+Pins the non-finite contract and fixes the three defects that violated it. The
+headline one is a compound: **every solver in the family could return
+`ns_success` on an answer that was never a number.**
+
+**How the compound worked.** A solver clears its solution vector, forms a
+residual from it, and tests that residual's norm against a tolerance. Given a
+caller's vector left non-finite by an earlier solve - the ordinary case when
+workspace is reused, which is exactly what 7-2A made the family do - `_clear`
+left it NaN, because clearing was spelled `scale_into(0., d, ref d)` and
+`0 * NaN` is NaN. The residual then went all-NaN, and `norm` of an all-NaN
+vector answered **0.0**. So `0.0 < tolerance` held on the first iteration and
+the solver reported success. Both halves are measured directly; the composition
+of them is what the two together produce.
+
+**`norm` was wrong in two ways, not the one the phase recorded.** Measured
+before the fix:
+
+| input | answered | should be |
+| --- | --- | --- |
+| all NaN | `0` | `nan` |
+| NaN mixed with finite | `nan` | `nan` |
+| two infinities | `-nan(ind)` | `inf` |
+| one infinity | `inf` | `inf` |
+
+The all-NaN case is the recorded defect: every comparison against a NaN is
+false, so the running maximum never fired, `scale` stayed 0, and the "nothing
+but zeros" arm answered. The two-infinity case was **not** recorded and is
+independent: the second infinity took the `else` arm, where `Inf/Inf` is NaN and
+poisoned the running sum. Both need a whole vector of one kind to show, which is
+why the mixed cases stayed right and the defects survived.
+
+**`fill_into` and `copy_into` are new builtins.** Clearing and copying stop
+being spelled as arithmetic. `fill_into` fixes a correctness defect - a multiply
+by zero cannot clear a NaN or an infinity - while `copy_into` fixes only cost,
+`1 * x` being exactly `x` for every `x` including NaN and `-0.0`, but a multiply
+per element on what is a move. `fill_into` is the only kernel in the family that
+reads neither element type nor length from an operand: it has no source, so both
+come from the destination, and it is correspondingly the only one with no extent
+comparison to make.
+
+**The classifiers are arithmetic, and that is measured rather than assumed.** A
+fragment has no door to `<math.h>`, so the tests are `v != v` for NaN and, for
+non-zero `x`, `x * 0.5 == x` for an infinity. Both survive `-O2` at the
+fragment's own flags, which do not include `-ffinite-math-only`. Each returns
+the observed value rather than a synthesized one, so a NaN keeps its payload and
+no infinity constant - and therefore no new header - is required.
+
+**Adding a builtin is eight sites, and the eighth fails silently.** The two
+description tables and the enum are not enough: `helpers.cpp` (string to enum),
+`sem_ops.cpp` (enum to string), the language sem hook, and lowering all need it,
+which is seven. The eighth is the fragment's symbol vector in
+`buchar_runtime.cpp`, and omitting it builds clean, links clean, and fails only
+when a program calls the builtin, as a JIT `Symbols not found`. That is how it
+was found here, and it is now recorded as a standing constraint in `todo.md`.
+
+**Files changed** - `languages/buchar/lowering/runtime/buchar_linalg_rt.c` (the
+`norm` contract and the four new kernels),
+`languages/buchar/runtime/buchar_abi.json`,
+`languages/buchar/lowering/src/buchar_runtime.cpp`,
+`include/bucle/compiler/sem/builtin.hpp`, `src/compiler/sem/helpers.cpp`,
+`src/compiler/sem/ops/sem_ops.cpp`, `languages/buchar/sem/buchar_sem.json`,
+`languages/buchar/sem/src/json_hooks.cpp`,
+`languages/buchar/lowering/src/lower_ops.cpp`,
+`languages/buchar/stdlib/sparse.bu`, and
+`tests/runtime/runtime_abi_baseline.json`, plus
+`docs/references/phases/bucle-runtime.md` and `docs/todo.md`.
+
+**Generated files regenerated** - `bucle gen --language buchar` followed by
+`bucle submit --language buchar --what all`, 66 files promoted, of which
+`languages/buchar/sem/src/package.cpp` is the one that changed - the two new
+builtin names and their return types. The ABI headers are build artifacts. The
+baseline is re-recorded and the diff is exactly four added entries, 244 symbols
+to 248.
+
+**Validated** - both release presets built. BUCHAR compile parity 787/787,
+PASCALLI 99/99, BUBAS 15/15, all 0 failures and no golden churn - the new
+builtins are identifiers rather than lexer terminals, so no `id=NNNN` in an
+error golden shifted. Runtime ABI audit OK, 250 described against the
+re-recorded 248-symbol baseline; `--check-runtime-fragments` 21/21 under JIT;
+runtime ownership invariant holds; fragment CRT-surface audit holds;
+regeneration idempotence OK for all three languages and Dev/Stable equivalence
+holds; `validate_agent_docs.py` OK; `git diff --check` clean. End to end: a CG
+solve handed a solution vector of NaNs now clears it and returns the exact
+answer, where the composition above would previously have reported success
+without touching it.
+
+**Cases t807-t812**, covering this slice and 7-C's, the block from `t806` having
+been assigned after both landed. `t807` pins the whole `norm` table including
+the ordering cases a NaN and an infinity make together; `t808` covers both new
+builtins, including that a move preserves a NaN rather than manufacturing or
+destroying one, and that `fill_into` takes its length from the destination even
+after a resize; `t809` is the compound solver failure, from a poisoned vector
+through to the exact answer, on two solvers; `t810` extends 7-B's extent trap to
+`copy_into`; `t811` and `t813` are the semantic diagnostics. `t812` is 7-C's
+alloca hoist,
+and its teeth were checked rather than assumed - reverting the hoist and
+rebuilding makes it produce no output at all, against a golden of two numbers.
+
+**The pair's diagnostics name the mistake rather than the requirement.**
+`fill_into` and `copy_into` are easy to reach into the wrong half of - the first
+broadcasts one number, the second copies a vector - and the first version of
+each diagnostic only restated what the builtin required, leaving the reader to
+deduce that a vector first argument meant they wanted the other one. Both now
+say so: passing a vector to `fill_into` points at `copy_into`, and passing a
+scalar to `copy_into` points back. This came from the maintainer reading `t811`
+and finding the program plausible and the message unhelpful, which it was.
+
+**A defect found while writing them, outside this slice.** BUCHAR lowers `!=` on
+reals to `fcmp one` - *ordered* not-equal - so `nan != nan` is false, and
+`nan == nan` is false as well. The two cannot both be false if `!=` is the
+negation of `==`, so this is an internal inconsistency rather than only a
+departure from IEEE 754, and with no NaN-testing builtin either it leaves a
+BUCHAR program no idiomatic way to detect a NaN. It is recorded as a constraint
+on `7-J`, which owns the arithmetic and floating-point contract, and not fixed
+here: changing a comparison operator's meaning language-wide is not this slice's
+to decide. The cases work within the semantics as they are, asserting through a
+pair of ordered comparisons - a value neither `< 1.` nor `>= 1.` is unordered
+against 1., which for a real is exactly the NaN case.
+
+**Remaining risk** - `_copy_into` in `sparse.bu` is now a thin
+alias for the builtin and was kept only to avoid churning 34 call sites; it
+should go when something else touches them. The contract is stated for `norm`,
+`fill_into` and `copy_into`, which are the kernels that violated it - `dot`,
+`matvec` and the sparse kernels propagate non-finiteness through plain
+arithmetic and were checked to need nothing, but they have no case of their own.
+Nothing in the contract addresses signalling NaNs or the FP environment; that is
+7-J's, along with the `fcmp one` defect above.
+
+## BUCLE/RUNTIME-7C - the kernel status channel and the reporting policy
+
+**Commit:** `fac16e17` (2026-08-21)
+
+Resolves DG-RT-D and pins the reporting policy RUNTIME-7 owed, closing the
+defect the campaign was argued from: `buchar_linalg_spadd_f64` and
+`buchar_linalg_spmm_f64` returned a bare `int` whose 0 could not distinguish an
+allocation failure from a numerical one, and lowering discarded it entirely.
+The null out-parameters an allocation failure leaves behind were adopted into an
+ARC sparsematrix, so exhausting memory in `a + b` produced a **silently empty
+result** in the shipped compiler. Both kernels now return a `bucle_rt_status`
+carrying a category and a position, and lowering traps on any non-zero category.
+
+**DG-RT-D is amended, because on this target its three options are one option.**
+The gate approved "a small return struct" and rejected both "a packed integer"
+and "an out-parameter struct" on the grounds that they cost the same at the ABI
+level. Measuring what each actually compiles to at the fragment's own flags and
+triple shows the distinction does not exist here: a returned struct over eight
+bytes *is* the rejected out-parameter struct - `void @f(ptr sret(%struct.st),
+i64)` - and one at eight bytes or under *is* the rejected packed integer -
+`i64 @f(i64)`, both fields in RAX. There is no LLVM-level struct return on
+`x86_64-pc-windows-msvc` at all, and which of the two rejected forms a C author
+gets is decided by the field widths alone. What survives is the gate's real
+content, which was never about the ABI: the kernel author writes named fields
+instead of hand-rolling sentinel overloading. The maintainer chose the 16-byte
+form with a 64-bit position - a position is a BUCHAR index, and BUCHAR indices
+are 64-bit - so the pair returns in memory.
+
+**The reporting policy keys on the call site, not the category.** A kernel
+reached through an operator or a plain builtin traps, because `let c = a * b;`
+has nowhere to put a status and `DG-5-D`, which governs how options and results
+are eventually spelled, is still open. A kernel reached through a builtin
+declared to return `numerical_status` returns it and never reaches the trap.
+Keying on the category was rejected for making the surface incoherent: under an
+operator a "recoverable" category would have to trap anyway, so the category
+would not in fact be deciding. `ALLOCATION_FAILED` therefore has no counterpart
+in BUCHAR's `numerical_status`, a program having no answer to out-of-memory.
+
+**`status` is the one spelling whose C and LLVM forms differ in shape.** Three
+places perform the identical rewrite - drop the return to `void`, prepend one
+pointer parameter: `gen_runtime_abi.py` when it emits the declaration,
+`check_runtime_abi.py` when it builds the expected signature, and lowering when
+it emits the call. A fourth had to change before the description could express
+it at all. The harvester's attribute table predates `sret` and left
+`dead_on_unwind`, `writable` and `sret(T)` in the harvested signature; worse,
+`T` is not stable across the corpus, the same kernel harvesting as
+`sret(%struct.bucle_rt_status)` where the fragment's named type survived and as
+`sret({ i32, i64 })` where the linker unified it with lowering's anonymous
+literal - one ABI counted as two divergent signatures. Both are normalized away.
+
+**Nothing in C++ restates the category vocabulary.** Lowering knows exactly one
+value from `bucle_rt_status.h` - that success is zero - and passes the raw pair
+to `buchar_linalg_status_error`, which owns the mapping to text. There is no
+category table on the compiler side, so there is none to drift.
+
+**Verified against the emitted artifact, not only the sources.** The compiled
+fragment and the emitted call are both `void(ptr, ptr x10, double, i64)`; the
+program module holds one definition under one name, with no rename and no
+bitcast, and the LLVM linker unified `%struct.bucle_rt_status` with lowering's
+`{ i32, i64 }` - which is the proof the two layouts agree rather than merely
+being intended to. The failure path is unreachable from any BUCHAR program, so
+it was exercised by temporarily injecting an allocation failure into `spadd`,
+rebuilding, and running both paths: JIT and static link each reported
+`runtime error: '+' ran out of memory building the result at 7` and exited 1.
+The position arriving intact is the part that matters - a wrong return shape
+would corrupt the second field, not the first. The injection was reverted and
+the compiler rebuilt before validation.
+
+**A stack-exhaustion defect found on the way, and fixed.** The five
+out-parameter slots this helper allocates sat in the expression's own block
+rather than the entry block - the one site in BUCHAR lowering that did, against
+roughly twenty in the same file that use `alloca_ty_hoisted`. A plain alloca in
+an expression's block is *inside the loop* when the expression is, so
+
+```buchar
+for i in range(n):
+    let s: sparsematrix[float, 3, 3] = p + p;
+```
+
+grew the stack by a set of slots per iteration and exhausted it, dying between
+1e3 and 5e4 iterations at `-O 0` and `-O 2` alike - the optimizer does not hoist
+a non-entry alloca. Dense operators were unaffected, which is what made the
+defect narrow enough to fix here rather than gate on: it belonged to this one
+helper. It predates 7-C by four slots and was found because 7-C added a fifth.
+Hoisting them fixes it - the slots are written by the call and read immediately
+after, so one set shared across iterations is what they always wanted - and the
+same loop at two million iterations now completes with the right answer. This is
+outside the slice specification and is reported as a deviation rather than
+folded in silently; the alternative was to leave a crash in the loop-over-sparse
+pattern the campaign exists to serve, having just made it measurably worse.
+
+**Files changed** - `src/compiler/backend/runtime/fragments/bucle_rt_status.h`
+(new; the layout and the category vocabulary),
+`docs/references/architecture/runtime_abi.schema.json`,
+`src/gen/gen_runtime_abi.py`, `tests/runtime/check_runtime_abi.py`,
+`tests/runtime/harvest_runtime_abi.py`,
+`languages/buchar/runtime/buchar_abi.json`,
+`languages/buchar/lowering/runtime/buchar_linalg_rt.c`,
+`languages/buchar/runtime/buchar_rt.c`,
+`languages/buchar/lowering/src/lower_ops.cpp` (the status channel and the
+alloca hoist), `CMakeLists.txt`, and
+`tests/runtime/runtime_abi_baseline.json`, plus
+`docs/references/phases/bucle-runtime.md` and `docs/todo.md`.
+
+**Generated files regenerated** - the ABI headers are build artifacts rebuilt by
+the `bucle_runtime_abi` target; no indexed language product changed, so no
+submit step is involved. The baseline is re-recorded and the diff is exactly
+three entries: the two kernels moving from `i32(...)` to `void(ptr, ...)`, and
+`buchar_linalg_status_error` as `void(ptr, i32, i64)`, 243 symbols to 244.
+
+**Validated** - both release presets built. BUCHAR compile parity 787/787,
+PASCALLI 99/99, BUBAS 15/15, all 0 failures and no golden churn. Runtime ABI
+audit OK, 246 described symbols against the re-recorded 244-symbol baseline, and
+the "symbol carries more than one signature" warning this slice first produced
+is gone. `--check-runtime-fragments` 21/21 under JIT; runtime ownership
+invariant holds; fragment CRT-surface audit holds; regeneration idempotence and
+Dev/Stable equivalence OK; `validate_agent_docs.py` OK; `git diff --check`
+clean.
+
+**Remaining risk** - no test case is added, and for two different reasons, one
+of which is a real gap. The status trap cannot be provoked from a BUCHAR program
+at all, so its message is covered only by the injection probe described above;
+making it testable needs a fault-injection door, which is a decision this slice
+did not have and did not take. The alloca hoist, by contrast, *is* testable and
+has no case only because 7-C was assigned no test-case numbers - a regression
+there would be silent and the loop would start crashing again. The success
+path is regression-covered by the existing sparse operator cases. The call site
+carries no `sret` attribute - BIR has no channel for parameter attributes - which
+is ABI-correct on this target, where the attribute only adds that the callee
+also returns the pointer in RAX and the caller ignores it, but it would need
+revisiting for a target whose struct return is not memory-based. Five of the
+seven categories have no producer yet: they exist for the direct solvers 7-E
+onward, and until one exists only `ALLOCATION_FAILED` is ever emitted.
+
+## BUCLE/RUNTIME-7B - the linear-algebra extent contract
+
+**Commit:** `e07e8a56` (2026-08-21)
+
+Closes the hole the 7-2A review measured: the kernel boundary was the one place
+in BUCHAR that wrote a whole buffer with no bounds check. `scale_into` with a
+destination shorter than its source wrote past the end - silently for a small
+overrun, fatally for a large one - while one line away `d[5]` on a two-element
+vector reported `dynarray index 5 out of range [0, 2)`. Semantics rejects a
+mismatch between two compile-time extents, but an extent is runtime state
+(DG-5-P): `.resize()` changes one, and a `vector[float, 1]` parameter carries a
+rank marker rather than a length, so both defeat the static rule. This is the
+runtime conformance trap `buchar_linalg_extents_conflict` has always deferred
+to.
+
+**Nine sites, not one.** The survey found the same defect wherever a length is
+derived from one operand and applied to another buffer, so the slice fixes the
+family rather than the reported case: the four destination builtins
+(`axpy`, `scale_into`, `hadamard_into`, `spmv_into`), the two read-side builtins
+(`dot`, `hadamard`), and the operators - dense `+`/`-` per axis, dense `*` on
+the contracted extent, sparse `+` on rows and columns, sparse `*` on B's rows
+against A's columns, and `A * v` on the vector against the matrix's columns.
+`norm`, `outer` and `transpose` derive nothing from another operand and are
+untouched.
+
+**DG-RT-H is right, for a better reason than it was argued with.** The gate
+chose lowering over the kernel partly because a lowering-side diagnostic would
+carry a source position "matching `buchar_dynarray_oob`" - and that is simply
+wrong, because `buchar_dynarray_oob` carries no source position either; the
+existing standard is an unlocated runtime message. The real reason is
+structural: **some of these checks are impossible below the lowering boundary.**
+`buchar_linalg_spmv` gathers `x[colidx[p]]` and is never given the matrix's
+column count, so it cannot detect a short vector however much it wanted to, and
+a dense product's contracted extent comes from the left operand, which the
+kernel sees only as a length it was told. Lowering knows the operands' roles;
+the kernel sees raw pointers. `buchar_linalg_extent_error` takes the operation
+and the role as literals from lowering for the same reason.
+
+**What it costs, measured rather than asserted.** The deterministic part:
+**+101 instructions and +1 KB** in a representative numerical program, from
+never-taken, well-predicted branches. The runtime part is not measurable: an
+interleaved A/B of two compilers built minutes apart - identical but for the
+check emission - put checks-*on* 8.5% ahead of checks-off across nine
+alternating pairs, which cannot be causal and means the effect is under this
+machine's noise floor of roughly +-10%. An earlier reading of "+25%" during
+implementation was that same noise and is withdrawn. The result is unsurprising
+on reflection: seven predicted branches per Krylov iteration against a loop
+moving 112 KB through memory.
+
+**Files changed** - `languages/buchar/lowering/src/lower_ops.cpp` (the
+`buchar_linalg_require_extent` emitter and the nine call sites),
+`languages/buchar/runtime/buchar_rt.c` (`buchar_linalg_extent_error`),
+`languages/buchar/runtime/buchar_abi.json`, and
+`tests/runtime/runtime_abi_baseline.json`. Added `t800` through `t806`.
+
+**Generated files regenerated** - the ABI headers are build artifacts rebuilt by
+the `bucle_runtime_abi` target; no indexed language product changed, so no
+submit step is involved. The harvested baseline is re-recorded and the diff is
+exactly one line - `buchar_linalg_extent_error` as `void(ptr, ptr, i64, i64)`,
+242 symbols to 243 - which also confirms 7-A moved no signature.
+`phase_index.md` picks up `RUNTIME-7A`'s landed commit hash.
+
+**Validated** - BUCHAR compile parity 787/787, PASCALLI 99/99, BUBAS 15/15, all
+0 failures, with no golden churn in the 780 pre-existing cases. Runtime ABI
+audit OK against the re-recorded baseline; `--check-runtime-fragments` 21/21
+under JIT; fragment CRT-surface audit holds; regeneration idempotence OK;
+`validate_agent_docs.py` OK; `git diff --check` clean. Each of the nine sites
+was additionally exercised by hand under `local/playground/buchar/` before the
+cases were written, including the two paths that previously corrupted the heap.
+
+**Remaining risk** - the trap message is now a golden in six cases, so rewording
+it churns them. The checks are emitted per call and nothing hoists them out of a
+loop, because `buchar_dynarray_dimension` is an opaque external call: if a
+future measurement ever does show a cost, the fix is a cheaper extent read
+rather than fewer checks, and it belongs with the 7-G speed work. The contract
+is enforced on BUCHAR lowering only - a kernel called from anywhere else is
+unguarded - which is what DG-RT-H chose and stays true while lowering is the
+only caller. `buchar_linalg_extents_conflict`'s static rule is unchanged and
+still passes a mismatch between two rank markers straight through to this trap.
+
+## BUCLE/RUNTIME-7A - typed, aliasing-classified kernel pointers
+
+**Commit:** `774dddb1` (2026-08-21)
+
+First slice of BUCLE/RUNTIME-7, and the one the campaign had already written
+down as owed: `buchar_linalg_rt.c` was the single fragment that could not
+include its own generated header, so DG-RT-C held everywhere except the kernels
+it matters most for. `runtime_abi.schema.json` gains a typed buffer spelling -
+`buf:[const ]E[ restrict]`, plus `buf:E*` for the two allocating sparse kernels'
+out-parameters - and all 25 linear-algebra entries in `buchar_abi.json` are
+retyped from `ptr`/`aN` to real element types and real parameter names. The
+generated prototypes now say `double* restrict` and `const int64_t*` where they
+said `void*`, the fragment includes `buchar_rt_abi.h`, and a drift between
+description and definition is a compile error rather than a comment.
+
+**DG-RT-F is resolved at per-parameter granularity, and the split is measured
+rather than asserted.** A blanket `restrict` was rejected on a fact: `sparse.bu`
+already calls `scale_into(f, d, ref d)` as both `_scale_inplace` and `_clear`,
+so it would have made shipped standard-library calls undefined. Compiling the
+fragment with and without the qualifiers, `matvec_f64` sheds ten overlap-check
+pairs, `outer_f64` and `transpose_f64` four each, and `axpy_f64` and
+`hadamard_f64` are byte-for-byte unchanged - the elementwise kernels keeping
+exact overlap legal is the point, not an oversight.
+
+**The harvested baseline did not move.** LLVM pointers are opaque, so every
+`buf:` flavour erases to the same `ptr` and no signature changed; the audit
+reports 244 described symbols against the unchanged 242-symbol baseline. The one
+correction is `spadd`/`spmm`, described as returning `u32` where they return
+`int` - `i32` is the honest spelling and erases identically. `restrict` reaches
+the optimizer through the *definitions*, which is where it takes effect, so the
+speed is bought without an ABI revision.
+
+DG-RT-F/G/H/I/J are recorded in `docs/references/phases/bucle-runtime.md` beside
+A-E, and RUNTIME-7 is restaged there as ten slices, widened past its original
+three bullets by two classes of gap the 7-2A review measured: the kernel
+boundary is the one place in BUCHAR that writes a whole buffer with no bounds
+check, and the contract stopped at linear algebra while the seventeen elementary
+functions bypass the fragment mechanism entirely.
+
+**Files changed** - `docs/references/architecture/runtime_abi.schema.json`,
+`src/gen/gen_runtime_abi.py`, `tests/runtime/check_runtime_abi.py`,
+`languages/buchar/runtime/buchar_abi.json`,
+`languages/buchar/lowering/runtime/buchar_linalg_rt.c`, plus
+`docs/references/phases/bucle-runtime.md` and `docs/todo.md` for the gates and
+the staging.
+
+**Generated files regenerated** - the ABI headers are build artifacts and are
+rebuilt by the `bucle_runtime_abi` target; no indexed language product changed,
+so no submit step is involved. `docs/references/development/phase_index.md` was
+already stale before this slice - the committed file records `a2c4fe41` where
+the generator produces `6ad195fd`, the DOCS workflow being unable to record the
+hash of the commit that records it - and this regeneration corrects that line.
+
+**Validated** - both release presets built. BUCHAR compile parity 780/780,
+PASCALLI 99/99, BUBAS 15/15, all with 0 failures. Runtime ABI audit OK against
+the unchanged baseline; `bucle run --check-runtime-fragments` resolves 21/21
+externals under JIT; the fragment CRT-surface audit holds; regeneration
+idempotence OK across all three languages; `validate_agent_docs.py` OK;
+`git diff --check` clean.
+
+**Remaining risk** - none in slice scope. The aliasing classes are a contract the
+C compiler enforces on the fragment but not on callers, so a future kernel added
+with `restrict` and called with an aliased destination would be undefined
+behaviour that nothing detects; 7-B's extent check is the natural place to add a
+caller-side assertion if that becomes a real risk. The nine remaining slices are
+unstarted, and the three critical defects the review found - unchecked
+destination extents, `norm` answering 0.0 for an all-NaN vector, and `_clear`
+multiplying by zero - are still live, owned by 7-B and 7-D.
+
 ## BUCLE/RUNTIME-6 - BUCHAR collections
 
 **Commit:** `274de894` (2026-08-20)

@@ -1,0 +1,23 @@
+# BUCLE/RUNTIME-7 (7-G): what the reductions decline, reported by semantics with
+# a source location (SG1) rather than discovered by a kernel.
+var v: vector[float, 3] = [1., 2., 3.];
+var m: matrix[float, 2, 2] = [1., 2., 3., 4.];
+var k: sparsearray[float, 2, 2];
+k.add(0, 0, 1.);
+let s: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](k);
+
+# One argument. The name says which reduction, not how many operands it takes.
+print(sum(v, v));
+print(minimum());
+
+# Rank 1 only. A matrix has no single ordering to reduce along, and choosing one
+# silently is what this declines rather than what it guesses.
+print(maximum(m));
+
+# Dense only, by name - the same rule the rest of the family uses.
+print(sum(s));
+
+# A scalar is not a vector, and neither is a string.
+print(minimum(2.5));
+var text: string = "abc";
+print(maximum(text));

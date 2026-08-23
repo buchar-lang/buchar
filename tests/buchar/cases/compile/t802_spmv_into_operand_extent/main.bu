@@ -1,0 +1,16 @@
+# A check no kernel could make: buchar_linalg_spmv gathers x[colidx[p]] and is
+# never given the matrix's column count, so it cannot know the vector is short.
+# DG-RT-H puts the comparison in lowering, which does know the matrix.
+def apply(a: sparsematrix[float, 1, 1], x: vector[float, 1],
+          ref y: vector[float, 1]) -> void:
+    spmv_into(a, x, ref y);
+::
+
+var ent: sparsearray[float, 3, 3];
+ent.add(0, 0, 2.);
+ent.add(1, 1, 3.);
+let m: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](ent);
+var x: vector[float, 2];
+var y: vector[float, 3];
+apply(m, x, ref y);
+print(y[0]);

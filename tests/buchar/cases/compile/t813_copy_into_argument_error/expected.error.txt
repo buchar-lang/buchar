@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t813_copy_into_argument_error\main.bu:5:10: error: 'copy_into' copies a vector into another vector; to set every element to one scalar value use 'fill_into'
+copy_into(2.5, ref destination);
+---------^

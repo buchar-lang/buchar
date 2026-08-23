@@ -1,0 +1,52 @@
+# BUCLE/RUNTIME-7 (7-E): the handover rule, exercised by the destructor rather
+# than by the reader.
+#
+# A block released by bucle_rt_ws_commit is plain allocator memory - no header,
+# no offset - so the pointer the kernel writes into its out parameter is the one
+# the ARC sparse destructor will hand back to free. That is why the workspace is
+# a side table and not an intrusive list of block headers, and it is invisible to
+# a program that only reads a result: it shows only when the result is released.
+#
+# So this case releases them, hundreds of times, across a call boundary. Each
+# reassignment drops the previous matrix's last reference and frees the three
+# buffers a kernel allocated inside a function that has already returned.
+def combine(x: sparsematrix[float, 3, 3],
+            y: sparsematrix[float, 3, 3]) -> sparsematrix[float, 3, 3]:
+    return x * y + x;
+::
+
+var ka: sparsearray[float, 3, 3];
+ka.add(0, 0, 2.);
+ka.add(1, 1, 3.);
+ka.add(1, 2, 1.);
+ka.add(2, 2, 4.);
+let a: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](ka);
+
+var kb: sparsearray[float, 3, 3];
+kb.add(0, 0, 1.);
+kb.add(1, 1, 2.);
+kb.add(2, 2, 1.);
+let b: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](kb);
+
+var m: sparsematrix[float, 3, 3] = combine(a, b);
+print(m.nnz);          # 4
+print(m[0, 0]);        # 4
+print(m[1, 1]);        # 9
+print(m[1, 2]);        # 2
+print(m[2, 2]);        # 8
+
+var total: float = 0.;
+for i in range(300):
+    m = combine(a, b);
+    total = total + m[0, 0];
+::
+print(total);          # 300 * 4
+
+# The result of one call feeding the next, so a matrix built from released
+# buffers is itself an operand and the chain of ownership is two deep.
+let once: sparsematrix[float, 3, 3] = combine(a, b);
+let twice: sparsematrix[float, 3, 3] = combine(once, b);
+print(twice.nnz);      # 4
+print(twice[0, 0]);    # 8
+print(twice[1, 1]);    # 27
+print(twice[2, 2]);    # 16
