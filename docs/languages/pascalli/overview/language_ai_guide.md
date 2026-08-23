@@ -263,6 +263,15 @@ i := i div 2;
 i := i mod 3
 ```
 
+`/` always yields a real; `div` and `mod` are the integer pair. A `div` or `mod`
+divisor the compiler can prove is zero — a literal, or a `const` — is rejected;
+the rest is a runtime error.
+
+```pascal
+i := 17 div 0;                  { error: division by zero: the divisor of 'div' is zero }
+i := value div divisor;         { runtime error: 'div' divisor is zero }
+```
+
 ### Unary
 ```pascal
 i := -i;

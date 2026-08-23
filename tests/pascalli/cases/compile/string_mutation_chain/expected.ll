@@ -72,7 +72,7 @@ pascal_string_delete.exit:                        ; preds = %pascal_strings_init
   br label %bucle_arc_release.exit
 
 bucle_arc_release.exit:                           ; preds = %11, %pascal_string_delete.exit
-  %13 = tail call dereferenceable_or_null(22) ptr @realloc(ptr noundef nonnull %5, i64 noundef range(i64 -9223372036854775792, -9223372036854775808) 22) #17
+  %13 = tail call dereferenceable_or_null(22) ptr @realloc(ptr noundef nonnull %5, i64 noundef 22) #17
   %14 = getelementptr inbounds nuw i8, ptr %13, i64 3
   tail call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 1 dereferenceable(3) %14, ptr noundef nonnull align 1 dereferenceable(3) @.str.lit.12, i64 3, i1 false)
   %15 = getelementptr inbounds nuw i8, ptr %13, i64 6
@@ -279,9 +279,9 @@ define dso_local void @pascal_string_insert(ptr noundef readonly captures(none) 
 
 6:                                                ; preds = %3
   %7 = load i64, ptr %1, align 8
-  %8 = add nsw i64 %7, %4
-  %9 = tail call i64 @llvm.smax.i64(i64 %2, i64 1)
-  %10 = add nsw i64 %9, -1
+  %8 = add i64 %7, %4
+  %9 = add i64 %2, -1
+  %10 = tail call i64 @llvm.smax.i64(i64 %9, i64 0)
   %11 = tail call i64 @llvm.smin.i64(i64 %10, i64 %7)
   %12 = getelementptr inbounds nuw i8, ptr %1, i64 8
   %13 = load i64, ptr %12, align 8
@@ -294,17 +294,17 @@ define dso_local void @pascal_string_insert(ptr noundef readonly captures(none) 
   br label %23
 
 18:                                               ; preds = %6
-  %19 = add nsw i64 %8, 16
+  %19 = add i64 %8, 16
   %20 = getelementptr inbounds nuw i8, ptr %1, i64 16
   %21 = load ptr, ptr %20, align 8
-  %22 = tail call ptr @realloc(ptr noundef %21, i64 noundef range(i64 -9223372036854775792, -9223372036854775808) %19) #17
+  %22 = tail call ptr @realloc(ptr noundef %21, i64 noundef %19) #17
   store ptr %22, ptr %20, align 8
   store i64 %19, ptr %12, align 8
   br label %23
 
 23:                                               ; preds = %15, %18
   %24 = phi ptr [ %17, %15 ], [ %22, %18 ]
-  %25 = sub nsw i64 %7, %11
+  %25 = sub i64 %7, %11
   %26 = getelementptr inbounds nuw i8, ptr %1, i64 16
   %27 = getelementptr inbounds i8, ptr %24, i64 %11
   %28 = getelementptr inbounds i8, ptr %27, i64 %4
@@ -333,20 +333,20 @@ declare void @llvm.memmove.p0.p0.i64(ptr writeonly captures(none), ptr readonly 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(readwrite, inaccessiblemem: none, target_mem: none) uwtable
 define dso_local void @pascal_string_delete(ptr noundef captures(none) %0, i64 noundef %1, i64 noundef %2) local_unnamed_addr #13 {
   %4 = load i64, ptr %0, align 8
-  %5 = icmp sgt i64 %1, %4
-  %6 = icmp slt i64 %2, 1
-  %7 = or i1 %6, %5
-  br i1 %7, label %20, label %8
+  %5 = add i64 %1, -1
+  %6 = icmp sge i64 %5, %4
+  %7 = icmp slt i64 %2, 1
+  %8 = or i1 %7, %6
+  br i1 %8, label %20, label %9
 
-8:                                                ; preds = %3
-  %9 = add nsw i64 %1, -1
-  %10 = sub nsw i64 %4, %9
+9:                                                ; preds = %3
+  %10 = sub i64 %4, %5
   %11 = tail call i64 @llvm.smin.i64(i64 %2, i64 %10)
-  %12 = sub nsw i64 %4, %11
-  %13 = sub nsw i64 %10, %11
+  %12 = sub i64 %4, %11
+  %13 = sub i64 %10, %11
   %14 = getelementptr inbounds nuw i8, ptr %0, i64 16
   %15 = load ptr, ptr %14, align 8
-  %16 = getelementptr inbounds i8, ptr %15, i64 %9
+  %16 = getelementptr inbounds i8, ptr %15, i64 %5
   %17 = getelementptr inbounds i8, ptr %16, i64 %11
   tail call void @llvm.memmove.p0.p0.i64(ptr align 1 %16, ptr align 1 %17, i64 %13, i1 false)
   %18 = load ptr, ptr %14, align 8
@@ -355,7 +355,7 @@ define dso_local void @pascal_string_delete(ptr noundef captures(none) %0, i64 n
   store i64 %12, ptr %0, align 8
   br label %20
 
-20:                                               ; preds = %3, %8
+20:                                               ; preds = %3, %9
   ret void
 }
 

@@ -27,13 +27,14 @@ Codes in use:
 `RUNTIME-1`, `RUNTIME-2`, `RUNTIME-3A`, `RUNTIME-3B`, `RUNTIME-4`,
 `RUNTIME-5`, `RUNTIME-6`, `RUNTIME-7A`, `RUNTIME-7B`, `RUNTIME-7C`,
 `RUNTIME-7D`, `RUNTIME-7E`, `RUNTIME-7F`, `RUNTIME-7G`, `RUNTIME-7H`,
-`RUNTIME-7I`, `SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`,
-`SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DOCS`, `GEN`, `HEAPTRC-A`,
-`HEAPTRC-B`, `INFRA`, `PASCALLI`, `SYNERR-T`
+`RUNTIME-7I`, `RUNTIME-7J`, `SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`,
+`SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DOCS`, `GEN`,
+`HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `PASCALLI`, `SYNERR-T`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `RUNTIME-7I` | 2026-08-23 | pending | the elementary functions, as one shared fragment |
+| `RUNTIME-7J` | 2026-08-23 | pending | the arithmetic and floating-point contract |
+| `RUNTIME-7I` | 2026-08-23 | `1153f5a0` | move elementary functions into one shared runtime fragment - Added shared `bucle_math_r… |
 | `RUNTIME-7H` | 2026-08-23 | `75135f58` | establish the SIMD baseline for numerical fragments - Extended `bucle_add_runtime_fragm… |
 | `RUNTIME-7G` | 2026-08-23 | `409e9a65` | fused updates, reductions, and O(1) ARC handle swap - Added `axpby_into(x, s, y, ref d)… |
 | `RUNTIME-7F` | 2026-08-22 | `1ccec8cd` | strided kernels and rank-1 view operands - Added element strides to every rank-1 linear… |

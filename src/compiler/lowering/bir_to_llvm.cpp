@@ -597,7 +597,30 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM,
               break;
             }
 
-            // Op::Fcmp — floating-point comparison (ordered)
+            // Op::Fcmp — floating-point comparison.
+            //
+            // Ordered everywhere except NE, which is UNORDERED not-equal.
+            // BUCLE/RUNTIME-7 (7-J) settled that: `one` made `!=` and `==`
+            // something other than negations of each other, because both
+            // answered false for a NaN, and a language whose purpose is
+            // numerical computing then had no idiomatic way to detect one -
+            // t807 and t831 both work around it with a pair of ordered
+            // comparisons and say so in their headers. `une` restores the
+            // negation identity, makes `x != x` the NaN test, and is what C,
+            // C++ and IEEE-754 mean by `!=`. It differs from `one` only when an
+            // operand is a NaN; for every other value the two are the same
+            // instruction, so the change reaches exactly the programs that were
+            // getting the wrong answer.
+            //
+            // The ORDERING predicates stay ordered, which is the other half of
+            // the same statement: `<` on a NaN must be false, not true, and an
+            // unordered `<` would make sorting and convergence tests silently
+            // admit one.
+            //
+            // The site is shared, so this is one rule for all three languages -
+            // BUCHAR's `!=`, PASCALLI's and BUBAS's `<>`, and the `x != 0.0`
+            // truth test each of them lowers a real condition through, where
+            // unordered is also what C means by `if (x)`.
             if (I.op == Op::Fcmp) {
               if (I.ops.size() < 2) break;
               llvm::Value* L = valueOrNull(I.ops[0]);
@@ -607,7 +630,7 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM,
               using P = bucle::bir::ICmpPred;
               switch (I.icmpPred) {
                 case P::EQ:  V = B.CreateFCmpOEQ(L, R); break;
-                case P::NE:  V = B.CreateFCmpONE(L, R); break;
+                case P::NE:  V = B.CreateFCmpUNE(L, R); break;
                 case P::SLT: V = B.CreateFCmpOLT(L, R); break;
                 case P::SLE: V = B.CreateFCmpOLE(L, R); break;
                 case P::SGT: V = B.CreateFCmpOGT(L, R); break;

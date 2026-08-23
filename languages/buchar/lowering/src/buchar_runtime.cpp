@@ -400,7 +400,7 @@ void registerBucharRuntime() {
        "buchar_linalg_divide_f64",    "buchar_linalg_divide_i64",
        "buchar_linalg_spmv_f64",      "buchar_linalg_spmv_i64",
        "buchar_linalg_spadd_f64",     "buchar_linalg_spmm_f64",
-       "buchar_linalg_spscale_f64",
+       "buchar_linalg_spscale_f64", "buchar_linalg_spdivide_f64",
        "buchar_linalg_dot_f64",       "buchar_linalg_dot_i64",
        "buchar_linalg_norm_f64",      "buchar_linalg_norm_i64",
        "buchar_linalg_outer_f64",     "buchar_linalg_outer_i64",

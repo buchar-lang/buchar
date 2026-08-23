@@ -1,0 +1,44 @@
+# BUCLE/RUNTIME-7 (7-J): the scalar `min(a, b)` and `max(a, b)` PROPAGATE a NaN,
+# so they agree with the whole-vector `minimum` and `maximum`.
+#
+# 7-G pinned the reductions on the non-finite contract's rule 2 - a NaN
+# dominates, because nothing is ordered against it and a workspace holding one
+# is exactly the poison a solver must not read as a number - and recorded that
+# the scalar spelling disagreed: it reached libm fmin, which returns the non-NaN
+# operand and therefore HIDES one. A program got either behaviour depending on
+# which spelling it reached for. t831 stated that divergence as a test; this
+# case is the same fact after it was settled.
+#
+# The reductions' answer won rather than libm's, because the reductions'
+# behaviour was chosen on a numerical-computing argument and the scalar's was
+# inherited from whichever libm happened to be linked.
+var zero: float = 0.;
+let nan: float = zero / zero;
+let inf: float = 1. / zero;
+
+# A NaN in either position dominates, and `x != x` now says so directly.
+let lo: float = min(nan, 1.);
+let hi: float = max(nan, 1.);
+print(lo != lo);                   # true
+print(hi != hi);                   # true
+
+let lo2: float = min(1., nan);
+let hi2: float = max(1., nan);
+print(lo2 != lo2);                 # true
+print(hi2 != hi2);                 # true
+
+# The scalar and the reduction now answer the same thing over the same values.
+var pair: vector[float, 2];
+pair[0] = nan; pair[1] = 1.;
+let red: float = minimum(pair);
+print((lo != lo) == (red != red)); # true
+
+# Ordinary values are untouched.
+print(min(2., 1.));                # 1
+print(max(2., 1.));                # 2
+print(min(-1., 1.));               # -1
+
+# An infinity is NOT special: it wins as an extremum and loses otherwise.
+print(min(inf, 1.));               # 1
+print(max(inf, 1.) > 1.);          # true
+print(min(-inf, 1.) < 1.);         # true

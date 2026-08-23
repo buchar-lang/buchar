@@ -70,8 +70,8 @@ using SI:
 ::
 
 # Bit-exact against copy-then-axpy, the spelling the residual sites used. Both
-# emit the same multiply-add over the same three operands, so the two agree on
-# every target whatever that multiply-add lowers to.
+# emit the same multiply and the same addition over the same three operands, so
+# the two agree on every target.
 var src: vector[float, 6] = [1., 3., 7., 11., 13., 49.];
 var acc: vector[float, 6] = [2., 5., 17., 23., 31., 61.];
 var fused: vector[float, 6] = [0., 0., 0., 0., 0., 0.];
@@ -89,25 +89,26 @@ for i in range(6):
 ::
 print(matches);                    # 6
 
-# The other spelling, scale-then-axpy, is NOT asserted bit for bit, and the
-# reason is worth stating rather than leaving as a gap. `scale_into` rounds the
-# product before `axpy` adds it, so that pair rounds twice where the fused
-# kernel rounds once on a target whose multiply-add fuses. The fused answer is
-# the more accurate of the two, never a cheaper neighbour of either, but the
-# last bits do move - and which way they move is the target's, so a golden must
-# not pin them. What IS pinned here is that the two stay close: a relative
-# difference this far below the tolerance any solver uses cannot change an
-# iteration count, and 7-J owns the contraction contract that decides it.
+# The other spelling, scale-then-axpy, agrees bit for bit too - and it did not
+# when this case was written. 7-G could assert only a BOUND here, because
+# `scale_into` rounds the product before `axpy` adds it while the fused kernel
+# rounded once on a target whose multiply-add fuses, so no fused kernel
+# reproduced both pairs and a golden could not pin which way the last bits went.
+#
+# BUCLE/RUNTIME-7 (7-J) settled it by removing the disagreement rather than
+# choosing a side: every runtime fragment now compiles at -ffp-contract=off, so
+# a fragment rounds a product exactly where generated code rounds one, and all
+# THREE spellings become the same arithmetic. Measured cost on the numerical
+# fragment, interleaved, in cache and out: none.
 copy_into(acc, ref fused);
 copy_into(acc, ref pair);
 axpby_into(src, factor, fused, ref fused);
 scale_into(factor, pair, ref pair);
 axpy(1., src, ref pair);
-var worst: float = 0.;
+var scaled: int = 0;
 for i in range(6):
-    let gap: float = abs(fused[i] - pair[i]) / abs(pair[i]);
-    if gap > worst:
-        worst = gap;
+    if fused[i] == pair[i]:
+        scaled = scaled + 1;
     ::
 ::
-print(worst < 1.e-15);             # true
+print(scaled);                     # 6

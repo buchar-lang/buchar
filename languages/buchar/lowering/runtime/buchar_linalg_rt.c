@@ -857,3 +857,21 @@ void buchar_linalg_spscale_f64(double* out, const double* vals, double s,
                                int64_t nnz) {
   for (bu_i64 i = 0; i < nnz; ++i) out[i] = vals[i] * s;
 }
+
+/* BUCLE/RUNTIME-7 (7-J): the same, dividing.
+ *
+ * `A / s` on a sparse matrix used to reach spscale with a reciprocal, which is
+ * the substitution 7-F rejected for the dense case and which this slice removes
+ * from the operator everywhere rather than in the half that had a kernel.
+ * Scaling by 1/s and dividing by s differ in the last bits for most divisors,
+ * and a matrix a solver divides is one whose residual is later compared against
+ * a tolerance.
+ *
+ * A zero divisor is IEEE here, as it is in every real division this runtime
+ * performs: the stored values become infinities or NaNs and the non-finite
+ * contract's reporting rules apply downstream. Only the integers trap, and the
+ * sparse surface is f64-only, so there is no integer twin to write. */
+void buchar_linalg_spdivide_f64(double* out, const double* vals, double s,
+                                int64_t nnz) {
+  for (bu_i64 i = 0; i < nnz; ++i) out[i] = vals[i] / s;
+}

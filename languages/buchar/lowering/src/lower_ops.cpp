@@ -4654,11 +4654,24 @@ static bool buchar_lower_linalg_binary(Context& C,
   if ((oper == "*" || oper == "/") && (lColl != rColl)) {
     const ValueId coll   = lColl ? lv : rv;
     ValueId       scalar = lColl ? rv : lv;
-    // `A / s` is `A * (1/s)`: one kernel serves both, and the reciprocal is a
-    // single division instead of one per element.
-    if (oper == "/")
-      scalar = f64 ? C.B.fdiv_f64(C.B.const_f64(1.0), scalar)
-                   : C.B.sdiv_i64(C.B.const_i64(1), scalar);
+    // BUCLE/RUNTIME-7 (7-J): `A / s` DIVIDES. It used to be spelled `A * (1/s)`
+    // - one kernel for both operators, one division instead of one per element -
+    // and that is the trade 7-F rejected by name for the two loops that
+    // normalise a GMRES basis vector: `x * (1/b)` is not `x / b` in binary64,
+    // and a compiler must not spend a program's arithmetic on its own speed.
+    // The reals lost their last bits to it; the INTEGERS lost everything, since
+    // the reciprocal of any |s| > 1 truncates to zero and `v / 2` answered a
+    // vector of zeros. `buchar_linalg_divide_f64` and `_i64` already exist -
+    // 7-F added them for `divide_into` - so this is a routing change at no ABI
+    // cost, and the divisor reaches the kernel as itself.
+    const char* kernel = (oper == "/") ? "buchar_linalg_divide"
+                                       : "buchar_linalg_scale";
+    // 7-J, DG-RT-J: the integer kernel's `a[i] / s` is undefined for a zero `s`.
+    // One test at the call site, where the divisor is still a scalar.
+    const auto* scalarNode = lColl ? rhsNode : lhsNode;
+    if (oper == "/" && !f64
+        && !::bucle::lower::ops::impl_divisor_is_proven_nonzero(C, scalarNode))
+      ::bucle::lower::ops::impl_emit_nonzero_divisor_guard(C, "/", scalar);
 
     if (lSparse || rSparse) {
       // Scaling preserves the pattern exactly, so the cheapest correct result is
@@ -4666,7 +4679,11 @@ static bool buchar_lower_linalg_binary(Context& C,
       // and the clone already owns buffers the destructor will free.
       const ValueId cl = dynarray_rt_call(C, "buchar_sparsematrix_clone", ptrTy,
                                           {ptrTy}, {coll});
-      dynarray_rt_call(C, "buchar_linalg_spscale_f64", voidTy,
+      // 7-J: the sparse arm divides too. It is f64-only, so `spdivide` has no
+      // integer twin and no guard - a real zero divisor is IEEE here as it is
+      // for every other real division in this runtime.
+      dynarray_rt_call(C, (oper == "/") ? "buchar_linalg_spdivide_f64"
+                                        : "buchar_linalg_spscale_f64", voidTy,
                        {ptrTy, ptrTy, f64Ty, i64Ty},
                        {buchar_linalg_csr_field(C, cl, 2, ptrTy),
                         buchar_linalg_csr_field(C, cl, 2, ptrTy), scalar,
@@ -4687,7 +4704,7 @@ static bool buchar_lower_linalg_binary(Context& C,
     // 7-F: the operators stay dynarray-only, so every buffer here is a
     // contiguous payload and the stride is the literal 1.
     const ValueId one = C.B.const_i64(1);
-    dynarray_rt_call(C, std::string("buchar_linalg_scale") + sfx, voidTy,
+    dynarray_rt_call(C, std::string(kernel) + sfx, voidTy,
                      {ptrTy, i64Ty, ptrTy, i64Ty, elemTy, i64Ty},
                      {outD, one, inD, one, scalar, n});
     C.val[&node] = out;
@@ -5241,6 +5258,15 @@ static bool buchar_lower_linalg_call(Context& C,
       // The divisor is argument 1 and the source argument 0, the mirror of
       // scale_into - so the kernel's operand order is the same and only the
       // call site's indices differ.
+      //
+      // 7-J: the integer kernel's `a[i] / s` was undefined for a zero `s`, which
+      // the kernel's own comment recorded as DG-RT-J's to answer. The divisor is
+      // a scalar, so the answer is one test at the call site rather than one per
+      // element - the same reason DG-RT-H put the extent test here.
+      if (!f64
+          && !::bucle::lower::ops::impl_divisor_is_proven_nonzero(C, args[1]))
+        ::bucle::lower::ops::impl_emit_nonzero_divisor_guard(
+            C, "divide_into", v[1]);
       dynarray_rt_call(C, std::string("buchar_linalg_divide") + sfx, voidTy,
                        {ptrTy, i64Ty, ptrTy, i64Ty, elemTy, i64Ty},
                        {buchar_linalg_vec_data(C, vec[2]),
@@ -8429,8 +8455,21 @@ void impl_buchar_lower_aug_assign(
   else if (op == "+=") result = fp ? C.B.add_f64(lhsV, rhsV) : C.B.add_i64(lhsV, rhsV);
   else if (op == "-=") result = fp ? C.B.sub_f64(lhsV, rhsV) : C.B.sub_i64(lhsV, rhsV);
   else if (op == "*=") result = fp ? C.B.mul_f64(lhsV, rhsV) : C.B.mul_i64(lhsV, rhsV);
-  else if (op == "/=") result = fp ? C.B.fdiv_f64(lhsV, rhsV) : C.B.sdiv_i64(lhsV, rhsV);
-  else if (op == "%=") result = C.B.srem_i64(lhsV, rhsV);
+  // 7-J: a compound assignment divides exactly as its binary spelling does, so
+  // it carries the same guard. `a /= b` and `a = a / b` must not differ in
+  // whether a zero divisor is reported. The test is the operand's own integer
+  // kind rather than `!fp`: a PhysicalQuantity is not Real, arrives here on the
+  // non-`fp` path, and still divides in floating point.
+  else if (op == "/=" || op == "%=") {
+    const bool intDivisor =
+        semType && ::bucle::sem::helpers::isIntegerFamilyKind(semType->kind)
+        && !::bucle::lower::ops::impl_divisor_is_proven_nonzero(C, valueNode);
+    if (intDivisor)
+      ::bucle::lower::ops::impl_emit_nonzero_divisor_guard(C, op.c_str(), rhsV);
+    if (op == "%=") result = C.B.srem_i64(lhsV, rhsV);
+    else            result = fp ? C.B.fdiv_f64(lhsV, rhsV)
+                                : C.B.sdiv_i64(lhsV, rhsV);
+  }
   if (result == kNoValue) return;
 
   C.B.store_ty(birType, storeAddr, result);

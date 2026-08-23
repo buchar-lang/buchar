@@ -1,0 +1,41 @@
+# BUCLE/RUNTIME-7 (7-J): `!=` on reals is UNORDERED not-equal, and the ordering
+# operators stay ordered.
+#
+# Both halves of one statement. `!=` used to lower to `fcmp one`, so `nan != nan`
+# was false and `nan == nan` was false too - the two were not negations of each
+# other, and a language whose purpose is numerical computing had no idiomatic
+# way to detect a NaN at all. t807 and t831 both had to spell the test as a pair
+# of ordered comparisons and say so in their headers. `une` restores the
+# negation identity and makes `x != x` mean what it means in C, C++ and
+# IEEE-754. It differs from `one` only when an operand is a NaN.
+#
+# The ordering operators are the other half: `<` on a NaN must stay false, or
+# sorting and convergence tests would silently admit one.
+var zero: float = 0.;
+let nan: float = zero / zero;
+let inf: float = 1. / zero;
+
+# The NaN test, spelled the way every other language spells it.
+print(nan != nan);                 # true
+print(nan == nan);                 # false
+
+# ... and the identity that makes it work: for EVERY value, one of these holds.
+print((nan != nan) == (not (nan == nan)));    # true
+print((1. != 2.) == (not (1. == 2.)));        # true
+print((2. != 2.) == (not (2. == 2.)));        # true
+
+# Ordinary values are untouched: `une` and `one` are the same instruction here.
+print(1. != 2.);                   # true
+print(2. != 2.);                   # false
+print(1. == 1.);                   # true
+
+# Ordering stays ORDERED: every comparison against a NaN is false, including
+# the negated-looking ones, which is what "unordered" means.
+print(nan < 1.);                   # false
+print(nan >= 1.);                  # false
+print(nan > 1.);                   # false
+print(nan <= 1.);                  # false
+
+# An infinity is ordered and compares normally.
+print(inf > 1.);                   # true
+print(inf != inf);                 # false

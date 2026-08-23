@@ -463,6 +463,37 @@ set(_BUCLE_FRAGMENT_PLATFORM_DIR
 #                         being recognized and measurably pessimizes the
 #                         numerical kernels.
 #
+#   -ffp-contract=off     BUCLE/RUNTIME-7 (7-J). Clang's default is
+#   -fwrapv               FP_CONTRACT ON, so a fragment fuses a multiply and an
+#                         add into one rounding while generated IRBuilder code,
+#                         which carries no fast-math flag, never does. The two
+#                         sides then disagree about the arithmetic of the same
+#                         expression - 7-G measured that disagreement and could
+#                         not resolve it, because no fused kernel reproduces
+#                         both of the two spellings it replaced. Turning
+#                         contraction off makes all three agree instead:
+#                         axpby_into, copy_into-then-axpy and
+#                         scale_into-then-axpy round the product separately and
+#                         then add, exactly as the language's own loop does.
+#                         Measured cost on the numerical fragment, interleaved,
+#                         best of five, three rounds, in cache and out: none -
+#                         dot is bound on its reduction dependency chain and
+#                         axpy and matmul on load/store, so the 116 fmuladd
+#                         calls this removes were never the limit.
+#
+#                         -fwrapv states the same agreement for the integers.
+#                         Generated arithmetic carries no nsw/nuw, so overflow
+#                         is two's-complement wraparound; C leaves signed
+#                         overflow undefined, so without this flag a fragment
+#                         may assume what a generated body may not. Measured on
+#                         the emitted bitcode: <4 x double> count unchanged and
+#                         under a dozen IR lines moved across three fragments.
+#
+#                         Both are properties of the mechanism rather than of a
+#                         fragment: a runtime symbol must mean the same thing
+#                         whichever side authored it, so there is no fragment
+#                         that should opt out.
+#
 #                         BUCLE/RUNTIME-7 (7-I) adds thirteen of them at once,
 #                         for bucle_math_rt.c's doors. Measured on the emitted
 #                         bitcode: sin, cos, tan, asin, acos, atan, exp, log,
@@ -525,6 +556,7 @@ function(bucle_add_runtime_fragment NAME)
     COMMAND ${CMAKE_COMMAND} -E make_directory "${_BUCLE_FRAGMENT_DIR}"
     COMMAND "${_BUCLE_CLANG}"
             -std=c17 -O2 -fno-math-errno
+            -ffp-contract=off -fwrapv
             -fno-builtin-printf -fno-builtin-pow -fno-builtin-round
             -fno-builtin-sin -fno-builtin-cos -fno-builtin-tan
             -fno-builtin-asin -fno-builtin-acos -fno-builtin-atan
@@ -582,12 +614,25 @@ bucle_add_runtime_fragment(bucle_math_rt
   SYMBOL    "kBucleMathRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
-# runtime_fragment.cpp registers both, so the fragment mechanism's own
+# BUCLE/RUNTIME-7 (7-J) - the arithmetic contract's runtime half, and BUCLE's
+# third unowned fragment. One symbol: the terminating report for an integer
+# divisor that was zero at run time, which core lowering emits for all three
+# languages and therefore may not name any of them (LA1). It is not three more
+# lines in bucle_math_rt.c because a fragment cluster is linked whole, so that
+# would put the whole libm surface into the -O 0 declaration set of a program
+# whose only arithmetic is an integer division.
+bucle_add_runtime_fragment(bucle_arith_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_arith_rt.c"
+  SYMBOL    "kBucleArithRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+# runtime_fragment.cpp registers all three, so the fragment mechanism's own
 # translation unit is the consumer here rather than a language provider adapter.
 # They are BUCLE's, so they register with no language in the picture.
 target_include_directories(bucle_runtime PRIVATE "${_BUCLE_FRAGMENT_DIR}")
 add_dependencies(bucle_runtime bucle_fragment_bucle_string_rt
-                               bucle_fragment_bucle_math_rt)
+                               bucle_fragment_bucle_math_rt
+                               bucle_fragment_bucle_arith_rt)
 
 # BUCHAR/5-8b's linear-algebra kernels, the fragment this mechanism generalizes.
 #

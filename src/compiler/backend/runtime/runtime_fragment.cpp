@@ -13,6 +13,7 @@
 // owning language, so the mechanism's own translation unit registers it.
 #include "embedded_bucle_string_rt.hpp"
 #include "embedded_bucle_math_rt.hpp"
+#include "embedded_bucle_arith_rt.hpp"
 
 #include <llvm/ADT/StringRef.h>
 #include <llvm/Bitcode/BitcodeReader.h>
@@ -270,6 +271,22 @@ void registerCoreRuntimeFragments() {
          "bucle_math_log10",
          "bucle_math_expm1",
          "bucle_math_log1p"}});
+
+    // BUCLE/RUNTIME-7 (7-J). The arithmetic contract's runtime half: one
+    // terminating report for an integer divisor that was zero at run time.
+    // Core lowering emits it for whichever of the three languages is compiling,
+    // so it registers here for the same reason the other two do - no language
+    // adapter owns it, and requiring one would put a core-emitted symbol behind
+    // a language provider that may not be in the picture at all.
+    //
+    // It is a fragment of its own rather than three lines in bucle_math_rt: a
+    // cluster is linked whole, so a program that only divides two integers
+    // would otherwise carry the whole libm declaration set to say so.
+    registerRuntimeFragment(RuntimeFragment{
+        "bucle_arith_rt",
+        fragments::kBucleArithRuntimeBitcode,
+        fragments::kBucleArithRuntimeBitcode_size,
+        {"bucle_arith_divide_by_zero"}});
   });
 }
 

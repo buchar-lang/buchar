@@ -62,10 +62,29 @@ Four checks, all about the boundary between a runtime fragment and its host.
    `Tan` in buchar_lower.json, and BUBAS's `SIN` in its Tier-C op, back at the
    libm spelling each fails this check by name.
 
+5. Every fragment computes the arithmetic generated code computes.
+
+   BUCLE/RUNTIME-7 (7-J). Clang's default is FP_CONTRACT ON, so a C fragment
+   fused a multiply and an add into one rounding while generated IRBuilder
+   code, which carries no fast-math flag, never did - and the two sides then
+   disagreed about the arithmetic of the same expression. 7-G measured that
+   disagreement on `axpby_into` and could not resolve it, because no fused
+   kernel reproduces both spellings it replaced; with contraction off all three
+   agree. `-fwrapv` states the same agreement for the integers, generated
+   arithmetic carrying no nsw/nuw.
+
+   The two are checked differently because they are observable differently.
+   Contraction leaves an exact mark in the bitcode - llvm.fmuladd, or a
+   `contract` fast-math flag - so the rule is zero, in every fragment. Signed
+   wrap leaves none: -fwrapv removes most of the nsw flags but the optimizer
+   re-derives some from provable ranges, so a count is not a contract. That one
+   is pinned at the source instead, by reading the flag list in CMakeLists.txt,
+   which is the thing a slice would delete.
+
 Usage:
     python tests/runtime/check_runtime_fragments.py [--keep]
 
-Exit code 0 when all four checks pass. Objects are emitted under local/tmp/
+Exit code 0 when all five checks pass. Objects are emitted under local/tmp/
 per repository artifact policy.
 """
 
@@ -251,6 +270,60 @@ def check_fragment_targets(compiler: pathlib.Path) -> list:
     return failures
 
 
+# BUCLE/RUNTIME-7 (7-J). The two flags that make a fragment's arithmetic the
+# same arithmetic generated code performs. They are properties of the mechanism
+# rather than of any fragment, so they live in the shared flag list and every
+# fragment carries them.
+ARITHMETIC_FLAGS = ("-ffp-contract=off", "-fwrapv")
+
+# What contraction leaves behind when it happens. llvm.fmuladd is FP_CONTRACT
+# ON's spelling; the `contract` fast-math flag is -ffp-contract=fast's. Either
+# one in a fragment means the flag stopped reaching the compile.
+_CONTRACTED = re.compile(r"llvm\.fmuladd\.|"
+                         r"= (?:fadd|fsub|fmul|fdiv|fneg)[a-z ]* contract\b")
+
+
+def check_fragment_arithmetic(compiler: pathlib.Path) -> list:
+    """Fragments must not contract, and the flag list must still ask for it."""
+    failures = []
+
+    cmakelists = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
+    start = cmakelists.find("function(bucle_add_runtime_fragment")
+    end = cmakelists.find("endfunction()", start) if start >= 0 else -1
+    if start < 0 or end < 0:
+        failures.append("bucle_add_runtime_fragment not found in CMakeLists.txt, "
+                        "so the fragment compile flags could not be read")
+    else:
+        body = cmakelists[start:end]
+        for flag in ARITHMETIC_FLAGS:
+            if flag not in body:
+                failures.append(
+                    f"bucle_add_runtime_fragment no longer passes {flag}; a "
+                    f"fragment would then compute arithmetic generated code "
+                    f"does not - see BUCLE/RUNTIME-7 (7-J)")
+            else:
+                print(f"[ok] fragment compile flags carry {flag}")
+
+    disassembler = find_llvm_dis()
+    for bitcode in sorted(fragment_bitcode_dir(compiler).glob("*.bc")):
+        name = bitcode.stem
+        result = subprocess.run([disassembler, str(bitcode), "-o", "-"],
+                                capture_output=True, text=True)
+        if result.returncode != 0:
+            failures.append(f"{name}: llvm-dis failed: {result.stderr.strip()}")
+            continue
+        hits = _CONTRACTED.findall(result.stdout)
+        if hits:
+            failures.append(
+                f"{name}: {len(hits)} contracted floating-point operations in "
+                f"the bitcode, so -ffp-contract=off did not reach it - the "
+                f"fragment rounds once where generated code rounds twice")
+            continue
+        print(f"[ok] {name} uncontracted")
+
+    return failures
+
+
 def find_compiler() -> pathlib.Path:
     for candidate in (
         ROOT / "out/build/clang-release-dev-win/bin/Release/bucle.exe",
@@ -404,6 +477,7 @@ def main() -> int:
 
     failures = check_jit_resolution(compiler)
     failures += check_fragment_targets(compiler)
+    failures += check_fragment_arithmetic(compiler)
 
     for language, relative in PROGRAMS:
         source = ROOT / relative

@@ -1901,6 +1901,34 @@
       "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes. Destination may alias a source buffer (exact overlap only)."
     },
     {
+      "name": "linalg_spdivide_f64",
+      "legacyName": "buchar_linalg_spdivide_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "out",
+          "type": "buf:f64"
+        },
+        {
+          "name": "vals",
+          "type": "buf:const f64"
+        },
+        {
+          "name": "s",
+          "type": "f64"
+        },
+        {
+          "name": "nnz",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Destination may alias a source buffer (exact overlap only). BUCLE/RUNTIME-7 (7-J): the sparse `A / s`, which used to reach linalg_spscale_f64 with a reciprocal - the substitution 7-F rejected by name for the dense case, kept only because the sparse half had no kernel that divided. Scaling by 1/s and dividing by s differ in the last bits for most divisors. f64-only, like the whole sparse surface, so there is no integer twin and no zero-divisor guard: a real zero divisor is IEEE here as it is everywhere else in this runtime."
+    },
+    {
       "name": "linalg_transpose_f64",
       "legacyName": "buchar_linalg_transpose_f64",
       "domain": "linalg",

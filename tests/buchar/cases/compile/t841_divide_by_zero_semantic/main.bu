@@ -1,0 +1,18 @@
+# BUCLE/RUNTIME-7 (7-J), DG-RT-J: a divisor semantics can PROVE is zero is a
+# compile-time diagnostic, not a runtime one.
+#
+# SG1 says semantics owns what it can prove and that the backend is not a
+# diagnostic fallback, and the split is the one collection extents already use.
+# What made it urgent is that the old behaviour was not merely undefined but
+# visibly inconsistent - the same division killed the process or printed a
+# number depending only on whether the divisor happened to fold.
+#
+# Two proofs, and they are the only two: a literal, and an immutable binding
+# whose initializer folded. A `var` is never proven and traps at run time
+# instead (t840).
+var value: int = 10;
+let zero: int = 0;
+
+print(value // 0);
+print(value % 0);
+print(value / zero);

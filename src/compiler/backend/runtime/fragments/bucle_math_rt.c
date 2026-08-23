@@ -44,11 +44,14 @@
  * -O 0 is the same cost RUNTIME-3A, 3B, 5 and 6 each recorded, and the same
  * gain: an uncalled signature is checked against emitted IR.
  *
- * NO ARITHMETIC MOVES HERE. Every body computes what the lowering table's libm
- * name computed before, and 7-J owns every question about what these OUGHT to
- * compute. Two exceptions are stated at the doors rather than here, because
- * they are the doors' and predate this slice: bucle_rt_sqrt is sqrtsd and
- * bucle_rt_abs_f64 is an `and` of the sign bit, both exact, both errno-free.
+ * ONE PLACE ARITHMETIC HAS MOVED, and 7-I did not move it. Every body computed
+ * what the lowering table's libm name computed before; 7-J, which owns what
+ * these OUGHT to compute, changed bucle_math_fmin and bucle_math_fmax to
+ * propagate a NaN so the scalar selections agree with the whole-vector ones.
+ * The reason is at those two bodies. Two further departures are stated at the
+ * doors rather than here, because they are the doors' and predate both slices:
+ * bucle_rt_sqrt is sqrtsd and bucle_rt_abs_f64 is an `and` of the sign bit,
+ * both exact, both errno-free.
  */
 
 #include "bucle_rt_platform.h"
@@ -77,8 +80,35 @@ double bucle_math_ceil(double x) { return bucle_rt_ceil(x); }
  * with buchar_abs_i64 readable. */
 double bucle_math_abs_f64(double x) { return bucle_rt_abs_f64(x); }
 
-double bucle_math_fmin(double a, double b) { return bucle_rt_fmin(a, b); }
-double bucle_math_fmax(double a, double b) { return bucle_rt_fmax(a, b); }
+/* BUCLE/RUNTIME-7 (7-J): the two-operand selections PROPAGATE a NaN, and this
+ * is the one place in this file where arithmetic moved.
+ *
+ * 7-G pinned the whole-vector reductions on 7-D's rule 2 - a NaN dominates,
+ * because nothing is ordered against it and a workspace holding one is exactly
+ * the poison a solver must not read as a number - and recorded that the SCALAR
+ * spelling disagreed: `min(a, b)` reached libm fmin, which returns the non-NaN
+ * operand and therefore hides one. A program got either behaviour depending on
+ * which spelling it reached for, which t831 states as a test.
+ *
+ * They converge on the reductions' answer rather than on libm's. The
+ * reductions' behaviour was chosen on a numerical-computing argument; the
+ * scalar's was inherited from whatever libm happened to be linked. Nothing is
+ * added to the ABI - these are the same two symbols with three more lines.
+ *
+ * `x != x` is C's unordered inequality and is the NaN test; no fast-math flag
+ * reaches this fragment, so it survives to the bitcode. The non-NaN path still
+ * goes through the door, so the -0.0/+0.0 case moves nowhere. */
+double bucle_math_fmin(double a, double b) {
+  if (a != a) return a;
+  if (b != b) return b;
+  return bucle_rt_fmin(a, b);
+}
+
+double bucle_math_fmax(double a, double b) {
+  if (a != a) return a;
+  if (b != b) return b;
+  return bucle_rt_fmax(a, b);
+}
 
 /* ── trigonometric ──────────────────────────────────────────────────────── */
 

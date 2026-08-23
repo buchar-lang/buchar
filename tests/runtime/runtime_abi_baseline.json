@@ -513,6 +513,11 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_linalg_spdivide_f64",
+   "sig": "void(ptr, ptr, double, i64)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_linalg_spmm_f64",
    "sig": "void(ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, i64, i64)"
   },
@@ -1040,6 +1045,11 @@
    "owner": "bucle",
    "name": "bucle_arc_retain",
    "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_arith_divide_by_zero",
+   "sig": "void(ptr)"
   },
   {
    "owner": "bucle",

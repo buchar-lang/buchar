@@ -18,6 +18,7 @@ derived from compile/runtime cases.
 - A `let`/`var` either annotates its type (`let x: int = 1;`) or infers with
   `:=` (`let x := 1;`). A bare `=` without an annotation does not parse.
 - Function return types use `->`; integer division is `//`.
+- Integer arithmetic wraps around on overflow; it is never undefined.
 - Collection indices are zero-based. Multidimensional indices are comma-separated.
 - Numeric loops are written `range(...)`. The `..` token is a **closed** bound
   and appears only in view slice specifiers and symbolic bounds.
@@ -334,6 +335,36 @@ let inferred := 7;
 Integer type names are `int`, `int8`, `int16`, `int32`, `int64`, `uint8`,
 `uint16`, `uint32`, and `uint64`. Other primitive types are `float`, `complex`,
 `bool`, `string`, and `void`.
+
+### Dividing by zero
+
+```buchar
+var value: int = 10;
+let zero: int = 0;
+let bad := value // zero;       # error: division by zero: the divisor of '//' is zero
+
+var divisor: int = 0;
+print(value // divisor);        # runtime error: '//' divisor is zero
+```
+
+- A provable integer divisor of zero — a literal, or a folded `let` — is
+  rejected; the rest is a runtime error.
+- A real divisor is never rejected: `1. / 0.` is an infinity, `0. / 0.` a `nan`.
+
+### Comparing reals and detecting a `nan`
+
+```buchar
+var zero: float = 0.;
+let nan: float = zero / zero;
+
+print(nan != nan);              # true  — this is the `nan` test
+print(nan == nan);              # false
+print(nan < 1.);                # false
+print(nan >= 1.);               # false
+```
+
+- `!=` is the exact negation of `==` for every value, `nan` included.
+- `<`, `<=`, `>` and `>=` are all false when either side is a `nan`.
 
 ### Complex numbers
 
@@ -1127,9 +1158,8 @@ print(m[1, 2]);                      # 0
   is an `int`, a minimum of `vector[meter]` is a `meter` - and none of them
   widens. `sum` of an empty vector is `0`; `minimum` and `maximum` of one is a
   runtime error, having no answer to give.
-- A `nan` anywhere in a vector makes `sum`, `minimum` and `maximum` answer
-  `nan`. The two-argument `min(a, b)` and `max(a, b)` do not: they return the
-  other operand.
+- A `nan` anywhere makes `sum`, `minimum`, `maximum`, `min(a, b)` and
+  `max(a, b)` all answer `nan`.
 - `scale_into(s, v, ref d)` takes the scalar first and `divide_into(v, s, ref d)`
   the vector, each in the order the operation reads: `d = s * v` and `d = v / s`.
   `divide_into` follows `/` exactly — truncating for `int`, IEEE for `float`.

@@ -41,7 +41,7 @@ pascal_strings_init.exit:                         ; preds = %entry, %2
   br label %.preheader.i
 
 .preheader.i:                                     ; preds = %.preheader.i, %pascal_strings_init.exit
-  %5 = phi i64 [ %19, %.preheader.i ], [ 97, %pascal_strings_init.exit ]
+  %5 = phi i64 [ %12, %.preheader.i ], [ 97, %pascal_strings_init.exit ]
   %6 = and i64 %5, 63
   %7 = shl nuw i64 1, %6
   %8 = lshr i64 %5, 6
@@ -50,31 +50,23 @@ pascal_strings_init.exit:                         ; preds = %entry, %2
   %11 = or i64 %7, %10
   store i64 %11, ptr %9, align 8
   %12 = add nuw nsw i64 %5, 1
-  %13 = and i64 %12, 63
-  %14 = shl nuw i64 1, %13
-  %15 = lshr i64 %12, 6
-  %16 = getelementptr inbounds nuw [8 x i8], ptr %4, i64 %15
-  %17 = load i64, ptr %16, align 8
-  %18 = or i64 %14, %17
-  store i64 %18, ptr %16, align 8
-  %19 = add nuw nsw i64 %5, 2
-  %20 = icmp eq i64 %12, 122
-  br i1 %20, label %pascal_set_fill_range.exit, label %.preheader.i, !llvm.loop !9
+  %exitcond = icmp eq i64 %12, 123
+  br i1 %exitcond, label %pascal_set_fill_range.exit, label %.preheader.i, !llvm.loop !9
 
 pascal_set_fill_range.exit:                       ; preds = %.preheader.i
-  %21 = getelementptr inbounds nuw i8, ptr %4, i64 8
-  %22 = load i64, ptr %21, align 8
-  %23 = lshr i64 %22, 33
-  %.lobit = and i64 %23, 1
-  %24 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit)
+  %13 = getelementptr inbounds nuw i8, ptr %4, i64 8
+  %14 = load i64, ptr %13, align 8
+  %15 = lshr i64 %14, 33
+  %.lobit = and i64 %15, 1
+  %16 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit)
   %putchar.i3 = tail call i32 @putchar(i32 10)
-  %25 = lshr i64 %22, 58
-  %.lobit10 = and i64 %25, 1
-  %26 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit10)
+  %17 = lshr i64 %14, 58
+  %.lobit10 = and i64 %17, 1
+  %18 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit10)
   %putchar.i5 = tail call i32 @putchar(i32 10)
-  %27 = lshr i64 %22, 1
-  %.lobit11 = and i64 %27, 1
-  %28 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit11)
+  %19 = lshr i64 %14, 1
+  %.lobit11 = and i64 %19, 1
+  %20 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %.lobit11)
   %putchar.i7 = tail call i32 @putchar(i32 10)
   ret i32 0
 }
@@ -217,56 +209,24 @@ declare dso_local noundef i32 @printf(ptr noundef readonly captures(none), ...) 
 ; Function Attrs: nofree norecurse nosync nounwind memory(argmem: readwrite) uwtable
 define dso_local void @pascal_set_fill_range(ptr noundef captures(none) %0, i64 noundef %1, i64 noundef %2, i64 noundef %3) local_unnamed_addr #10 {
   %5 = icmp sgt i64 %1, %2
-  br i1 %5, label %.loopexit, label %6
+  br i1 %5, label %.loopexit, label %.preheader
 
-6:                                                ; preds = %4
-  %7 = add i64 %2, %1
-  %8 = and i64 %7, 1
-  %9 = icmp eq i64 %8, 0
-  br i1 %9, label %10, label %19
-
-10:                                               ; preds = %6
-  %11 = sub nsw i64 %1, %3
-  %12 = and i64 %11, 63
-  %13 = shl nuw i64 1, %12
-  %14 = lshr i64 %11, 6
-  %15 = getelementptr inbounds nuw [8 x i8], ptr %0, i64 %14
-  %16 = load i64, ptr %15, align 8
-  %17 = or i64 %16, %13
-  store i64 %17, ptr %15, align 8
-  %18 = add i64 %1, 1
-  br label %19
-
-19:                                               ; preds = %10, %6
-  %20 = phi i64 [ %1, %6 ], [ %18, %10 ]
-  %21 = icmp eq i64 %2, %1
-  br i1 %21, label %.loopexit, label %.preheader
-
-.loopexit:                                        ; preds = %.preheader, %19, %4
+.loopexit:                                        ; preds = %.preheader, %4
   ret void
 
-.preheader:                                       ; preds = %19, %.preheader
-  %22 = phi i64 [ %38, %.preheader ], [ %20, %19 ]
-  %23 = sub nsw i64 %22, %3
-  %24 = and i64 %23, 63
-  %25 = shl nuw i64 1, %24
-  %26 = lshr i64 %23, 6
-  %27 = getelementptr inbounds nuw [8 x i8], ptr %0, i64 %26
-  %28 = load i64, ptr %27, align 8
-  %29 = or i64 %25, %28
-  store i64 %29, ptr %27, align 8
-  %30 = add i64 %22, 1
-  %31 = sub nsw i64 %30, %3
-  %32 = and i64 %31, 63
-  %33 = shl nuw i64 1, %32
-  %34 = lshr i64 %31, 6
-  %35 = getelementptr inbounds nuw [8 x i8], ptr %0, i64 %34
-  %36 = load i64, ptr %35, align 8
-  %37 = or i64 %33, %36
-  store i64 %37, ptr %35, align 8
-  %38 = add i64 %22, 2
-  %39 = icmp eq i64 %30, %2
-  br i1 %39, label %.loopexit, label %.preheader, !llvm.loop !9
+.preheader:                                       ; preds = %4, %.preheader
+  %6 = phi i64 [ %14, %.preheader ], [ %1, %4 ]
+  %7 = sub i64 %6, %3
+  %8 = and i64 %7, 63
+  %9 = shl nuw i64 1, %8
+  %10 = lshr i64 %7, 6
+  %11 = getelementptr inbounds nuw [8 x i8], ptr %0, i64 %10
+  %12 = load i64, ptr %11, align 8
+  %13 = or i64 %9, %12
+  store i64 %13, ptr %11, align 8
+  %14 = add i64 %6, 1
+  %15 = icmp sgt i64 %14, %2
+  br i1 %15, label %.loopexit, label %.preheader, !llvm.loop !9
 }
 
 ; Function Attrs: nofree nounwind

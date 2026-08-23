@@ -528,7 +528,7 @@ define dso_local i64 @pascal_string_length(ptr noundef readonly captures(none) %
 }
 
 ; Function Attrs: mustprogress nofree norecurse nounwind willreturn memory(read, inaccessiblemem: none, target_mem: none) uwtable
-define dso_local range(i64 -9223372036854775807, -9223372036854775808) i64 @pascal_string_pos(ptr noundef readonly captures(none) %0, ptr noundef readonly captures(none) %1) local_unnamed_addr #11 {
+define dso_local i64 @pascal_string_pos(ptr noundef readonly captures(none) %0, ptr noundef readonly captures(none) %1) local_unnamed_addr #11 {
   %3 = getelementptr inbounds nuw i8, ptr %0, i64 16
   %4 = load ptr, ptr %3, align 8
   %5 = getelementptr inbounds nuw i8, ptr %1, i64 16
@@ -573,7 +573,7 @@ define dso_local noalias noundef ptr @pascal_string_concat(ptr noundef readonly 
 9:                                                ; preds = %._crit_edge, %7
   %desc.i = phi ptr [ %desc.i.pre, %._crit_edge ], [ @kPascalStringDesc, %7 ]
   %10 = phi i32 [ %5, %._crit_edge ], [ %count.i, %7 ]
-  %11 = add nsw i64 %4, %3
+  %11 = add i64 %4, %3
   %szp.i = getelementptr inbounds nuw i8, ptr %desc.i, i64 8
   %psize.i = load i64, ptr %szp.i, align 4
   %total.i = add i64 %psize.i, 16
@@ -630,8 +630,8 @@ define dso_local noalias noundef ptr @pascal_string_copy(ptr noundef readonly ca
 9:                                                ; preds = %._crit_edge, %7
   %desc.i = phi ptr [ %desc.i.pre, %._crit_edge ], [ @kPascalStringDesc, %7 ]
   %10 = phi i32 [ %5, %._crit_edge ], [ %count.i, %7 ]
-  %11 = add nsw i64 %1, -1
-  %12 = sub nsw i64 %4, %11
+  %11 = add i64 %1, -1
+  %12 = sub i64 %4, %11
   %13 = tail call i64 @llvm.smin.i64(i64 %2, i64 %12)
   %14 = tail call i64 @llvm.smax.i64(i64 %13, i64 0)
   %szp.i = getelementptr inbounds nuw i8, ptr %desc.i, i64 8

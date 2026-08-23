@@ -11,14 +11,18 @@
 # number. An infinity is NOT special: it wins when it is the extremum and loses
 # when it is not, so the maximum of [1., -inf] is 1. rather than an infinity.
 #
-# Recorded because it is a real divergence rather than an oversight: the SCALAR
-# `min(a, b)` and `max(a, b)` lower to libm fmin/fmax, which return the non-NaN
-# operand and therefore HIDE a NaN. 7-J owns whether the two should converge.
+# 7-G recorded a real divergence here: the SCALAR `min(a, b)` and `max(a, b)`
+# reached libm fmin/fmax, which return the non-NaN operand and therefore HIDE a
+# NaN, so a program got either behaviour depending on which spelling it used.
+# BUCLE/RUNTIME-7 (7-J) converged them on the reduction's answer - the
+# reduction's behaviour was chosen on a numerical-computing argument and the
+# scalar's was inherited from libm - so the last two lines below changed. t843
+# is the same fact stated from the scalar side.
 #
-# The NaN assertions are a pair of ORDERED comparisons for t807's reason:
-# BUCHAR lowers `!=` on reals to `fcmp one`, so `nan != nan` is false and
-# `nan == nan` is false too, and a value that is neither `< 1.` nor `>= 1.` is
-# unordered against 1. - which for a real is exactly the NaN case.
+# The NaN assertions stay a pair of ORDERED comparisons, which is now a choice
+# rather than a workaround: 7-J made `!=` unordered, so `nan != nan` would work
+# too, but a value that is neither `< 1.` nor `>= 1.` is unordered against 1.
+# and that is what these lines are about. t842 covers the operator itself.
 var zero: float = 0.;
 let nan: float = zero / zero;
 let inf: float = 1. / zero;
@@ -65,9 +69,9 @@ hi[0] = 1.; hi[1] = inf; hi[2] = 2.;
 print(maximum(hi) * 0.5 == maximum(hi));   # true
 print(minimum(hi) == 1.);                  # true
 
-# The whole-vector form reports what the two-argument scalar form hides. This
-# is the divergence, stated as a test rather than only as a comment.
-print(min(nan, 1.) == 1.);         # true  - fmin drops the NaN
+# The two forms now report the same thing. Before 7-J the first line was `true`
+# and the second `false`, which is the divergence 7-G stated here as a test.
+print(min(nan, 1.) == 1.);         # false - the scalar keeps the NaN too
 var pair: vector[float, 2];
 pair[0] = nan; pair[1] = 1.;
-print(minimum(pair) == 1.);        # false - the reduction keeps it
+print(minimum(pair) == 1.);        # false - as the reduction always did

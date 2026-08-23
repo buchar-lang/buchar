@@ -13,7 +13,8 @@
     "`legacyName` is the symbol emitted today; renaming is not part of RUNTIME-0."
   ],
   "domains": {
-    "math": "The elementary functions, 18 symbols, in src/compiler/backend/runtime/fragments/bucle_math_rt.c. BUCLE's rather than a language's because every one is a leaf over binary64 with no language policy in it: BUCHAR's seventeen scalar math builtins and BUBAS's eleven name these same symbols, and neither language defines one of its own. A language that adds a decision - PASCALLI's -0.0 reading of Abs, its half-away-from-zero Round into an int64 - keeps a symbol of its own and shares the implementation the other way, through the always_inline bucle_rt_* door in bucle_rt_platform.h."
+    "math": "The elementary functions, 18 symbols, in src/compiler/backend/runtime/fragments/bucle_math_rt.c. BUCLE's rather than a language's because every one is a leaf over binary64 with no language policy in it: BUCHAR's seventeen scalar math builtins and BUBAS's eleven name these same symbols, and neither language defines one of its own. A language that adds a decision - PASCALLI's -0.0 reading of Abs, its half-away-from-zero Round into an int64 - keeps a symbol of its own and shares the implementation the other way, through the always_inline bucle_rt_* door in bucle_rt_platform.h.",
+    "arith": "The arithmetic contract's runtime half, 1 symbol, in src/compiler/backend/runtime/fragments/bucle_arith_rt.c. Separate from math because a fragment cluster is linked whole: a program that divides two integers must not acquire the whole libm surface to say so. Core lowering is its only emitter, which is why it carries no language name."
   },
   "functions": [
     {
@@ -1002,6 +1003,23 @@
       "provenance": "ir",
       "implementation": "crt",
       "doc": "log(1 + x), accurate near zero for expm1's reason."
+    },
+    {
+      "name": "arith_divide_by_zero",
+      "legacyName": "bucle_arith_divide_by_zero",
+      "domain": "arith",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "op",
+          "type": "cstr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Report an integer division or remainder whose divisor was zero at run time, and terminate. DG-RT-J splits the hazard: semantics rejects a divisor it can prove is zero, and this catches the rest. Lowering keeps emitting an ordinary sdiv/srem behind a compare-and-branch rather than routing the division through a runtime call, so the guard folds away when the divisor is a constant the optimizer can see is non-zero. `op` is lowering's literal, so `mod` and `//` name themselves."
     }
   ],
   "globals": [

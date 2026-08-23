@@ -1,0 +1,20 @@
+# BUCLE/RUNTIME-7 (7-J), DG-RT-J: the integer `divide_into` kernel's zero
+# divisor, which the kernel's own comment left to this slice to answer.
+#
+# `buchar_linalg_divide_i64` computes `a[i] / s` in C, where a zero `s` is
+# undefined behaviour exactly as it was for the scalar operator. DG-RT-J covers
+# the operator and the kernel together, so the same report and the same wording
+# serve both - and the test is at the CALL SITE rather than inside the loop,
+# because the divisor is one scalar and the kernel would otherwise re-test it
+# per element. That is DG-RT-H's reason for the extent check, applied again.
+#
+# The divisor is a `var` for t840's reason: a literal or a folded `let` never
+# reaches lowering at all.
+var divisor: int = 0;
+var v: vector[int, 3];
+v[0] = 10; v[1] = 20; v[2] = 30;
+var d: vector[int, 3];
+
+print("before");
+divide_into(v, divisor, ref d);
+print("unreachable");

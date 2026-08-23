@@ -1008,6 +1008,86 @@ static void lower_subroutine_body(
 // impl_* function bodies
 // ============================================================
 
+// ---- The arithmetic contract (BUCLE/RUNTIME-7, 7-J) ----
+
+// BUCLE/RUNTIME-7 (7-J), DG-RT-J: the runtime half of the zero-divisor split.
+//
+// Semantics owns the divisor it can prove (SG1), which is a literal zero or a
+// constant folded to one; everything else is runtime state, and until this
+// existed an integer division by a runtime zero was undefined behaviour that
+// killed the process with no diagnostic at all. One line away the language does
+// this properly - a dynarray index out of range says which index and which
+// bound - and the split here is the one collection extents already use.
+//
+// A compare-and-branch around an ordinary sdiv/srem rather than a runtime
+// symbol that divides: the guard then folds away completely wherever the
+// optimizer can see the divisor is non-zero, which is every constant divisor
+// the semantic check let through, and the division itself stays visible to the
+// backend. Routing every integer division through a call would have cost the
+// numerical code the instruction to buy a check it does not need.
+//
+// `op` is the operator the program wrote, so `mod` and `//` report as
+// themselves. Emitting it as a literal here is what lets the runtime carry one
+// body for five operators in three languages.
+// BUCLE/RUNTIME-7 (7-J), DG-RT-J: the lowering half of the split's own test.
+//
+// Semantics rejects every divisor it can prove is zero, so a divisor it proved
+// is something ELSE needs no runtime check at all - and skipping the guard
+// there is what keeps `17 div 5` emitting exactly the instructions it always
+// emitted, with no branch, no literal and no reporter linked into a program
+// that cannot reach it. The optimizer would fold the branch away regardless,
+// but not before the reporter had entered the program's runtime module.
+//
+// The proof is read the same way the semantic check reads it - the node's own
+// folded value, or an immutable binding's through its declaration - so the two
+// halves cover exactly complementary sets and neither guesses.
+bool impl_divisor_is_proven_nonzero(LoweringContext& C,
+                                    const ::bucle::ast::BaseASTNode* node) {
+  if (!C.S || !node) return false;
+  const ::bucle::sem::ConstValue* value = nullptr;
+  auto direct = C.S->constValue.find(node);
+  if (direct != C.S->constValue.end()) {
+    value = &direct->second;
+  } else {
+    auto sym = C.S->resolvedSymbol.find(node);
+    if (sym != C.S->resolvedSymbol.end() && sym->second
+        && !sym->second->isMutable && sym->second->declNode) {
+      auto decl = C.S->constValue.find(sym->second->declNode);
+      if (decl != C.S->constValue.end()) value = &decl->second;
+    }
+  }
+  return value && value->kind == ::bucle::sem::ConstValue::Kind::Int
+      && value->intValue != 0;
+}
+
+// The caller establishes that `divisor` is an INTEGER value before calling;
+// this emits `icmp eq i64` and would fail IR verification over anything else.
+// Each caller knows it differently - core from the divisor's own semantic
+// type, a kernel call site from the element width it already dispatched on -
+// and neither can read it off the BIR value, whose arithmetic ops carry no
+// domain at all.
+void impl_emit_nonzero_divisor_guard(LoweringContext& C, const char* op,
+                                     ValueId divisor) {
+  if (!C.currentFn || divisor == kNoValue) return;
+  auto* i8PtrTy = C.B.typePtr(C.B.typeI8());
+  ValueId zero = C.B.icmp_i64(ICmpPred::EQ, divisor, C.B.const_i64(0));
+
+  // createBlock moves the insertion point, so branch from the captured
+  // predecessor rather than from whichever block was created last.
+  auto* preBB = C.B.BB;
+  auto& errBB = C.B.createBlock(*C.currentFn, C.freshLabel("divzero.err"));
+  auto& okBB  = C.B.createBlock(*C.currentFn, C.freshLabel("divzero.ok"));
+  C.B.positionAtEnd(preBB);
+  C.B.cond_br(zero, errBB.name, okBB.name);
+  C.B.positionAtEnd(&errBB);
+  Function* reportFn = ensure_fn(C, "bucle_arith_divide_by_zero",
+                                 C.B.typeVoid(), {i8PtrTy});
+  (void)C.B.call_v(*reportFn, std::vector<ValueId>{C.B.const_cstr(op)},
+                   C.B.typeVoid());
+  C.B.br(okBB.name);  // the reporter exits(1); keep the CFG well-formed
+  C.B.positionAtEnd(&okBB);
+}
+
 // ---- Narrow integer storage (BUCHAR/1-13) ----
 
 bool impl_is_narrow_int(const ::bucle::sem::Type* semTy) {
@@ -1680,11 +1760,27 @@ void impl_emit_binary_op(LoweringContext& C,
     return;
   }
   if (oper == "*")   { C.val[&node] = fp ? C.B.mul_f64(L,R)  : C.B.mul_i64(L,R);  return; }
-  if (oper == "/")   { C.val[&node] = fp ? C.B.fdiv_f64(L,R) : C.B.sdiv_i64(L,R); return; }
-  if (oper == "div") { C.val[&node] = C.B.sdiv_i64(L,R); return; }
-  if (oper == "//")  { C.val[&node] = C.B.sdiv_i64(L,R); return; } // integer floor div
-  if (oper == "mod") { C.val[&node] = C.B.srem_i64(L,R); return; }
-  if (oper == "%")   { C.val[&node] = C.B.srem_i64(L,R); return; }
+  // BUCLE/RUNTIME-7 (7-J), DG-RT-J. `intDivisor` reads the DIVISOR's own type
+  // rather than the surrounding `fp` flag, which tags the BIR result and is
+  // deliberately false for a PhysicalQuantity: `meter / second` arrives on the
+  // non-`fp` path and still lowers to `fdiv`, because bir_to_llvm picks the
+  // instruction from the LLVM operand type. Guarding on `fp` emitted
+  // `icmp eq double, i64` and failed IR verification for every quantity
+  // division - which is the defect the comment beside `fp` above warns about,
+  // arrived at from the other direction.
+  const bool intDivisor =
+      rTy && ::bucle::sem::helpers::isIntegerFamilyKind(rTy->kind)
+      && !impl_divisor_is_proven_nonzero(C, rhsNode);
+  if (oper == "/")   {
+    if (fp) { C.val[&node] = C.B.fdiv_f64(L,R); return; }
+    if (intDivisor) impl_emit_nonzero_divisor_guard(C, "/", R);
+    C.val[&node] = C.B.sdiv_i64(L,R);
+    return;
+  }
+  if (oper == "div") { if (intDivisor) impl_emit_nonzero_divisor_guard(C, "div", R); C.val[&node] = C.B.sdiv_i64(L,R); return; }
+  if (oper == "//")  { if (intDivisor) impl_emit_nonzero_divisor_guard(C, "//",  R); C.val[&node] = C.B.sdiv_i64(L,R); return; } // integer floor div
+  if (oper == "mod") { if (intDivisor) impl_emit_nonzero_divisor_guard(C, "mod", R); C.val[&node] = C.B.srem_i64(L,R); return; }
+  if (oper == "%")   { if (intDivisor) impl_emit_nonzero_divisor_guard(C, "%",   R); C.val[&node] = C.B.srem_i64(L,R); return; }
   if (oper == "and") {
     const bool boolAnd = nTy && nTy->kind == ::bucle::sem::TypeKind::Boolean;
     if (boolAnd && C.currentFn) {

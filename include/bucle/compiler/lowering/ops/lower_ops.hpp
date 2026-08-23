@@ -53,6 +53,37 @@ namespace bucle::lower::ops {
 // its two conversions therefore have to be emitted.
 bool impl_is_narrow_int(const ::bucle::sem::Type* semTy);
 
+// BUCLE/RUNTIME-7 (7-J), DG-RT-J: guard an integer division whose divisor is
+// runtime state. Emits a compare against zero and a branch to a terminating
+// report, leaving the caller to emit the ordinary sdiv/srem afterwards; the
+// whole guard folds away wherever the optimizer can see the divisor is
+// non-zero, which is every constant divisor the semantic check let through.
+//
+// `op` is the operator the program wrote - `/`, `div`, `//`, `mod`, `%` - or
+// the builtin's own name, and reaches the message as a literal. Core emits it
+// for the shared binary operators; a language calls it wherever it lowers an
+// integer division of its own, which is what keeps one contract behind five
+// spellings in three languages.
+//
+// BUCLE/RUNTIME-7 (7-J), DG-RT-J: true when semantics folded `node` to a
+// non-zero integer constant, and the caller therefore needs no runtime guard -
+// semantics has already rejected every constant divisor that WAS zero. Reads
+// the node's own folded value, or an immutable binding's through its
+// declaration, which is the same proof the semantic half uses, so the two
+// cover complementary sets.
+bool impl_divisor_is_proven_nonzero(LoweringContext& C,
+                                    const ::bucle::ast::BaseASTNode* node);
+
+// The caller establishes that `divisor` is an INTEGER value: this emits an
+// `icmp eq i64` and would fail IR verification over anything else. Core reads
+// the divisor's own semantic type, a kernel call site reads the element width
+// it already dispatched on, and neither can read it off the BIR value, whose
+// arithmetic ops carry no domain. A no-op outside a function body, or when
+// `divisor` is kNoValue.
+void impl_emit_nonzero_divisor_guard(LoweringContext& C,
+                                     const char* op,
+                                     ::bucle::bir::ValueId divisor);
+
 // Read a scalar out of `address`: loads at the storage width and sign- or
 // zero-extends to 64 bits when `semTy` is narrow, and is a plain load of
 // `valueBirTy` otherwise. `valueBirTy` is the caller's own value type, so the

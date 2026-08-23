@@ -6,12 +6,12 @@
 # answered NaN, the second one reaching an Inf/Inf inside the scaled sum.
 #
 # The NaN assertions are spelled as a pair of ORDERED comparisons rather than
-# the usual `x != x`, because BUCHAR lowers `!=` on reals to `fcmp one` -
-# ordered not-equal - so `nan != nan` is false and `nan == nan` is false too.
-# A value that is neither `< 1.` nor `>= 1.` is unordered against 1., which for
-# a real is exactly the NaN case. That is a defect in its own right and belongs
-# to 7-J, the arithmetic and floating-point contract; this case works within the
-# semantics as they are rather than pinning them.
+# the usual `x != x`. When this case was written that was forced: BUCHAR lowered
+# `!=` on reals to `fcmp one`, so `nan != nan` was false and `nan == nan` was
+# false too, and the language had no idiomatic NaN test at all. 7-J made `!=`
+# unordered, so `x != x` works now - and t842 covers it - but the spelling here
+# is left as it is, because a value that is neither `< 1.` nor `>= 1.` is
+# unordered against 1., which is what these assertions are actually about.
 
 var zero: float = 0.;
 let nan: float = zero / zero;

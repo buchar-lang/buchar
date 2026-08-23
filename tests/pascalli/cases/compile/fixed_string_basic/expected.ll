@@ -241,7 +241,7 @@ bucle_fixed_string_insert.exit:                   ; preds = %pascal_string_from_
   %77 = getelementptr i8, ptr %76, i64 -1
   %78 = add nuw nsw i64 %71, 2
   %79 = sub nuw nsw i64 %78, %75
-  call void @llvm.memmove.p0.p0.i64(ptr nonnull align 1 %76, ptr align 1 %77, i64 range(i64 -9223372036854775805, -9223372036854775807) %79, i1 false)
+  call void @llvm.memmove.p0.p0.i64(ptr nonnull align 1 %76, ptr align 1 %77, i64 %79, i1 false)
   store i8 88, ptr %77, align 1
   %80 = trunc nuw nsw i64 %72 to i32
   store i32 %80, ptr %7, align 8
@@ -254,7 +254,7 @@ bucle_fixed_string_insert.exit:                   ; preds = %pascal_string_from_
   %85 = getelementptr inbounds nuw i8, ptr %7, i64 6
   %86 = sub nuw nsw i64 %71, %84
   %87 = getelementptr inbounds nuw i8, ptr %85, i64 %84
-  call void @llvm.memmove.p0.p0.i64(ptr nonnull align 2 %85, ptr nonnull align 1 %87, i64 range(i64 -9223372036854775805, -9223372036854775807) %86, i1 false)
+  call void @llvm.memmove.p0.p0.i64(ptr nonnull align 2 %85, ptr nonnull align 1 %87, i64 %86, i1 false)
   %88 = trunc nuw nsw i64 %84 to i32
   %89 = sub nsw i32 %80, %88
   store i32 %89, ptr %7, align 8
@@ -732,7 +732,7 @@ bucle_string_arc_from_bytes.exit:                 ; preds = %._crit_edge.i, %5
 
 ; Function Attrs: mustprogress nounwind willreturn memory(readwrite, target_mem: none) uwtable
 define dso_local noalias noundef ptr @bucle_string_view_concat(ptr noundef readonly captures(none) %0, i64 noundef %1, ptr noundef readonly captures(none) %2, i64 noundef %3) local_unnamed_addr #18 {
-  %5 = add nsw i64 %3, %1
+  %5 = add i64 %3, %1
   %6 = add i64 %5, 1
   %7 = tail call ptr @malloc(i64 noundef %6) #22
   tail call void @llvm.memcpy.p0.p0.i64(ptr align 1 %7, ptr align 1 %0, i64 %1, i1 false)
@@ -817,7 +817,7 @@ bucle_string_arc_from_bytes.exit:                 ; preds = %._crit_edge.i, %7
   %12 = tail call i64 @llvm.umin.i64(i64 %11, i64 %1)
   %13 = getelementptr inbounds nuw i8, ptr %0, i64 %12
   %14 = tail call i64 @llvm.smax.i64(i64 %3, i64 0)
-  %15 = sub nsw i64 %1, %12
+  %15 = sub i64 %1, %12
   %16 = tail call i64 @llvm.umin.i64(i64 %14, i64 %15)
   %szp.i.i = getelementptr inbounds nuw i8, ptr %desc.i.i, i64 8
   %psize.i.i = load i64, ptr %szp.i.i, align 4
@@ -863,7 +863,7 @@ define dso_local range(i64 0, 2) i64 @bucle_string_view_equal(ptr noundef readon
 }
 
 ; Function Attrs: mustprogress nofree norecurse nounwind willreturn memory(argmem: read) uwtable
-define dso_local range(i64 -9223372036854775807, -9223372036854775808) i64 @bucle_string_view_pos(ptr noundef readonly captures(none) %0, i64 noundef %1, ptr noundef %2, i64 noundef %3) local_unnamed_addr #19 {
+define dso_local i64 @bucle_string_view_pos(ptr noundef readonly captures(none) %0, i64 noundef %1, ptr noundef %2, i64 noundef %3) local_unnamed_addr #19 {
   %5 = tail call ptr @strstr(ptr noundef nonnull dereferenceable(1) %2, ptr noundef nonnull dereferenceable(1) %0) #23
   %6 = icmp eq ptr %5, null
   %7 = ptrtoint ptr %5 to i64
@@ -878,7 +878,7 @@ define dso_local range(i64 -9223372036854775807, -9223372036854775808) i64 @bucl
 define dso_local void @bucle_fixed_string_insert(ptr noundef captures(none) %0, ptr noundef captures(none) %1, i64 noundef %2, ptr noundef readonly captures(none) %3, i64 noundef %4, i64 noundef %5) local_unnamed_addr #20 {
   %7 = load i32, ptr %1, align 4
   %8 = zext i32 %7 to i64
-  %9 = add nsw i64 %4, %8
+  %9 = add i64 %4, %8
   %10 = icmp sgt i64 %9, %2
   br i1 %10, label %11, label %12
 
@@ -898,7 +898,7 @@ define dso_local void @bucle_fixed_string_insert(ptr noundef captures(none) %0, 
   %20 = add nuw nsw i64 %8, 2
   %21 = sub nsw i64 %20, %15
   %22 = getelementptr inbounds i8, ptr %19, i64 %4
-  tail call void @llvm.memmove.p0.p0.i64(ptr align 1 %22, ptr align 1 %19, i64 range(i64 -9223372036854775805, -9223372036854775807) %21, i1 false)
+  tail call void @llvm.memmove.p0.p0.i64(ptr align 1 %22, ptr align 1 %19, i64 %21, i1 false)
   tail call void @llvm.memcpy.p0.p0.i64(ptr align 1 %19, ptr align 1 %17, i64 %4, i1 false)
   tail call void @free(ptr noundef %17)
   %23 = trunc i64 %9 to i32
@@ -929,7 +929,7 @@ define dso_local void @bucle_fixed_string_delete(ptr noundef captures(none) %0, 
   %19 = add nuw i64 %3, %16
   %20 = sub i64 %18, %19
   %21 = getelementptr inbounds nuw i8, ptr %17, i64 %16
-  tail call void @llvm.memmove.p0.p0.i64(ptr align 1 %17, ptr align 1 %21, i64 range(i64 -9223372036854775805, -9223372036854775807) %20, i1 false)
+  tail call void @llvm.memmove.p0.p0.i64(ptr align 1 %17, ptr align 1 %21, i64 %20, i1 false)
   %22 = trunc i64 %16 to i32
   %23 = sub i32 %6, %22
   store i32 %23, ptr %1, align 4
