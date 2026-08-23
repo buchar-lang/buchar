@@ -86,12 +86,26 @@ std::set<std::string> globalValueNames(const llvm::Module& module) {
 //   target-cpu     a callee's target features must be a subset of the caller's,
 //   tune-cpu       and a function an IRBuilder definer built has none, because
 //   target-features the module inherits the backend's target machine instead.
-//                  Dropping them is safe rather than merely convenient:
-//                  fragments are compiled with no -march and no -mtune, so the
-//                  attributes name exactly the generic baseline the destination
-//                  module's target machine selects anyway. A fragment that ever
-//                  needs a richer subtarget would need these preserved and its
-//                  callers given the same ones - a decision, not a default.
+//                  Dropping them is safe rather than merely convenient. For a
+//                  fragment compiled with no -march the attributes name exactly
+//                  the generic baseline the destination module's target machine
+//                  selects anyway.
+//
+//                  BUCLE/RUNTIME-7 (7-H) is the case this comment used to defer
+//                  - "a fragment that ever needs a richer subtarget", which
+//                  buchar_linalg_rt.c now is at x86-64-v3 - and it is answered
+//                  by stripping these too, not by preserving them. What -march
+//                  buys is a wider choice by clang's own vectorizer, and that
+//                  choice is already spent: it is in the emitted <4 x double>
+//                  operations, which survive the strip. What the attributes
+//                  would buy afterwards is a CAP, because the destination
+//                  module's target machine is the host CPU, which is at least
+//                  as rich; and their cost is the inliner refusal above, since
+//                  no caller carries a matching set. Correctness does not
+//                  depend on the raised target either: a numerical fragment is
+//                  built from portable C and its bitcode names no x86 intrinsic,
+//                  so a backend without AVX2 legalizes the wider operations
+//                  into narrower ones rather than failing to select them.
 //
 // The cost of not doing this was a real call per PASCALLI Length(), Concat() and
 // string write. It is visible here and not in RUNTIME-2 because the BUCHAR

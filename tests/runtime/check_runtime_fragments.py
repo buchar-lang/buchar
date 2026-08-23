@@ -19,7 +19,21 @@ Two checks, both about the boundary between a runtime fragment and its host.
    inline over __stdio_common_vfprintf), so no out-of-process approximation of
    JIT symbol resolution gives the right answer.
 
-2. The program runtime object asks the host for nothing unexpected.
+2. Every fragment is compiled at the SIMD baseline the mechanism states for it.
+
+   BUCLE/RUNTIME-7 (7-H) raised the numerical fragment to x86-64-v3, and the
+   whole of what that buys is a choice clang's vectorizer makes while compiling
+   the fragment: 256-bit loops instead of 128-bit ones. Nothing downstream can
+   recover it - the target attributes are stripped at link time, and a loop
+   already vectorized narrow is not re-vectorized wide - so deleting one CMake
+   argument would silently return the kernels to half speed with every test
+   still passing. This check is what makes that a failure instead.
+
+   It asserts the attribute AND the width, because the attribute alone is only
+   the request. A future clang that stamps x86-64-v3 and still emits
+   <2 x double> would satisfy the first and defeat the point.
+
+3. The program runtime object asks the host for nothing unexpected.
 
    `program_runtime.obj` carries the whole of a program's runtime, fragments
    included, so its undefined symbols are exactly what the runtime requires of
@@ -30,8 +44,8 @@ Two checks, both about the boundary between a runtime fragment and its host.
 Usage:
     python tests/runtime/check_runtime_fragments.py [--keep]
 
-Exit code 0 when both checks pass. Objects are emitted under local/tmp/ per
-repository artifact policy.
+Exit code 0 when all three checks pass. Objects are emitted under local/tmp/
+per repository artifact policy.
 """
 
 import argparse
@@ -107,6 +121,87 @@ ALLOWED_CRT = {
     # which the linker uses to pull in the FP support it needs.
     "_fltused",
 }
+
+
+# BUCLE/RUNTIME-7 (7-H): the SIMD baseline stated per fragment, the same way
+# ALLOWED_CRT states the CRT surface. A fragment named here is compiled with
+# -march=<value> by bucle_add_runtime_fragment; a fragment absent from it takes
+# the portable default, and every one of those must agree with the others on
+# what that default is, so a stray -march cannot arrive unnoticed either.
+#
+# Only the numerical fragment is raised. The rest are collections, strings,
+# scalar doors and structural assembly passes - loops that do not vectorize gain
+# nothing from a wider vector, and raising them would narrow the hardware the
+# runtime runs on for no measured return.
+FRAGMENT_TARGETS = {
+    "buchar_linalg_rt": "x86-64-v3",
+}
+
+# A raised fragment must actually contain the wider operation. This is the
+# property the slice bought; the attribute above is only what asked for it.
+WIDE_VECTOR_MARK = "<4 x double>"
+
+_TARGET_CPU = re.compile(r'"target-cpu"="([^"]*)"')
+
+
+def find_llvm_dis() -> str:
+    found = shutil.which("llvm-dis") or shutil.which("llvm-dis.exe")
+    if found:
+        return found
+    raise SystemExit("llvm-dis not found on PATH; it reads the fragment bitcode")
+
+
+def fragment_bitcode_dir(compiler: pathlib.Path) -> pathlib.Path:
+    # <build>/bin/Release/bucle.exe -> <build>/gen/runtime_fragments
+    directory = compiler.parents[2] / "gen" / "runtime_fragments"
+    if not directory.is_dir():
+        raise SystemExit(f"fragment bitcode directory not found: {directory}")
+    return directory
+
+
+def check_fragment_targets(compiler: pathlib.Path) -> list:
+    disassembler = find_llvm_dis()
+    failures = []
+    portable = {}
+
+    for bitcode in sorted(fragment_bitcode_dir(compiler).glob("*.bc")):
+        name = bitcode.stem
+        result = subprocess.run([disassembler, str(bitcode), "-o", "-"],
+                                capture_output=True, text=True)
+        if result.returncode != 0:
+            failures.append(f"{name}: llvm-dis failed: {result.stderr.strip()}")
+            continue
+        text = result.stdout
+        stamped = set(_TARGET_CPU.findall(text))
+        if len(stamped) != 1:
+            failures.append(f"{name}: expected one target-cpu in the bitcode, "
+                            f"found {sorted(stamped) or 'none'}")
+            continue
+        actual = stamped.pop()
+
+        expected = FRAGMENT_TARGETS.get(name)
+        if expected is None:
+            portable.setdefault(actual, []).append(name)
+            print(f"[ok] {name} portable baseline ({actual})")
+            continue
+
+        if actual != expected:
+            failures.append(f"{name}: declared TARGET {expected} did not reach "
+                            f"the bitcode, which is stamped {actual} - check "
+                            f"bucle_add_runtime_fragment in CMakeLists.txt")
+            continue
+        if WIDE_VECTOR_MARK not in text:
+            failures.append(f"{name}: stamped {actual} but its bitcode contains "
+                            f"no {WIDE_VECTOR_MARK} operation, so the raised "
+                            f"target bought no width")
+            continue
+        print(f"[ok] {name} raised baseline ({actual}, vectorized wide)")
+
+    if len(portable) > 1:
+        failures.append("fragments left at the portable default disagree on it: "
+                        + "; ".join(f"{cpu}: {', '.join(sorted(names))}"
+                                    for cpu, names in sorted(portable.items())))
+    return failures
 
 
 def find_compiler() -> pathlib.Path:
@@ -201,6 +296,7 @@ def main() -> int:
     print(f"compiler: {compiler.relative_to(ROOT).as_posix()}")
 
     failures = check_jit_resolution(compiler)
+    failures += check_fragment_targets(compiler)
 
     for language, relative in PROGRAMS:
         source = ROOT / relative

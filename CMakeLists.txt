@@ -433,7 +433,8 @@ set(_BUCLE_FRAGMENT_DIR "${CMAKE_CURRENT_BINARY_DIR}/gen/runtime_fragments")
 set(_BUCLE_FRAGMENT_PLATFORM_DIR
     "${BUCLE_SRC_DIR}/compiler/backend/runtime/fragments")
 
-# bucle_add_runtime_fragment(<name> SOURCE <file.c> SYMBOL <ident> NAMESPACE <ns>)
+# bucle_add_runtime_fragment(<name> SOURCE <file.c> SYMBOL <ident> NAMESPACE <ns>
+#                            [TARGET <arch>])
 #
 # Emits <name>.bc and embedded_<name>.hpp into ${_BUCLE_FRAGMENT_DIR} and defines
 # the target bucle_fragment_<name>. The consumer adds ${_BUCLE_FRAGMENT_DIR} to
@@ -461,12 +462,44 @@ set(_BUCLE_FRAGMENT_PLATFORM_DIR
 #                         wholesale is not used because it also stops memset
 #                         being recognized and measurably pessimizes the
 #                         numerical kernels.
+#
+# BUCLE/RUNTIME-7 (7-H) resolves DG-RT-G and adds TARGET, the one flag that is a
+# per-fragment property rather than a property of the mechanism. Without it a
+# fragment compiles for the generic baseline, so clang's vectorizer freezes the
+# loop width at 128 bits inside the bitcode; the target attributes RUNTIME-3A
+# strips at link time let the backend re-encode that with VEX and FMA, which is
+# why the shipped kernel emits vfmadd213pd, but nothing widens it afterwards.
+# The width is chosen here or not at all.
+#
+#   TARGET <arch>         passed to clang as -march=<arch>. Numerical fragments
+#                         pass x86-64-v3; collection, string, scalar and
+#                         structural fragments take the portable default,
+#                         because a loop that does not vectorize gains nothing
+#                         from a wider one and a scalar door gains nothing at
+#                         all.
+#
+# Raising a fragment's target does NOT mean preserving its target-cpu and
+# target-features attributes past the link - the thing the stripper's own
+# comment calls "a decision, not a default". The decision is to keep stripping,
+# for two independent reasons. Preserving them would cap the backend at the
+# named architecture where the module's target machine is the host CPU, and it
+# would restore exactly the inliner refusal ("a callee's target features must be
+# a subset of the caller's") that RUNTIME-3A removed. Stripping is safe here
+# because a raised -march changes what the vectorizer CHOOSES and not what the
+# IR is expressible in: the emitted bitcode carries wider <4 x double>
+# operations and no x86 target intrinsic at all, so a backend without AVX2
+# legalizes it into narrower pairs and stays correct.
 
 function(bucle_add_runtime_fragment NAME)
-  cmake_parse_arguments(_FRAG "" "SOURCE;SYMBOL;NAMESPACE" "" ${ARGN})
+  cmake_parse_arguments(_FRAG "" "SOURCE;SYMBOL;NAMESPACE;TARGET" "" ${ARGN})
   if(NOT _FRAG_SOURCE OR NOT _FRAG_SYMBOL OR NOT _FRAG_NAMESPACE)
     message(FATAL_ERROR
             "bucle_add_runtime_fragment(${NAME}): SOURCE, SYMBOL and NAMESPACE are required")
+  endif()
+
+  set(_march "")
+  if(_FRAG_TARGET)
+    set(_march "-march=${_FRAG_TARGET}")
   endif()
 
   set(_bc  "${_BUCLE_FRAGMENT_DIR}/${NAME}.bc")
@@ -478,6 +511,7 @@ function(bucle_add_runtime_fragment NAME)
     COMMAND "${_BUCLE_CLANG}"
             -std=c17 -O2 -fno-math-errno
             -fno-builtin-printf -fno-builtin-pow -fno-builtin-round
+            ${_march}
             -I "${_BUCLE_FRAGMENT_PLATFORM_DIR}"
             -I "${_RUNTIME_ABI_DIR}"
             -emit-llvm -c "${_FRAG_SOURCE}" -o "${_bc}"
@@ -521,10 +555,16 @@ target_include_directories(bucle_runtime PRIVATE "${_BUCLE_FRAGMENT_DIR}")
 add_dependencies(bucle_runtime bucle_fragment_bucle_string_rt)
 
 # BUCHAR/5-8b's linear-algebra kernels, the fragment this mechanism generalizes.
+#
+# BUCLE/RUNTIME-7 (7-H): the numerical fragment, and today the only one. Every
+# other fragment is a collection, a string, a scalar door or a structural
+# assembly pass; this one is where the dense element loops are, so it is the one
+# TARGET applies to. x86-64-v3 is AVX2 + FMA, per DG-RT-G.
 bucle_add_runtime_fragment(buchar_linalg_rt
   SOURCE    "${CMAKE_SOURCE_DIR}/languages/buchar/lowering/runtime/buchar_linalg_rt.c"
   SYMBOL    "kBucharLinalgBitcode"
-  NAMESPACE "bucle::runtime::fragments")
+  NAMESPACE "bucle::runtime::fragments"
+  TARGET    "x86-64-v3")
 
 # BUCLE/RUNTIME-5 - the BUCHAR scalar, string and ARC runtime, three fragments
 # for three ABI clusters (DG-RT-B). buchar_string_rt.c is every symbol that

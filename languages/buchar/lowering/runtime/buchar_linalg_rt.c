@@ -86,6 +86,17 @@
  * addition the two passes it replaces performed, and `sum` accumulates
  * left to right because that is what the BUCHAR loop it replaces does.
  *
+ * BUCLE/RUNTIME-7 (7-H) compiles this file, and only this file, at x86-64-v3
+ * (DG-RT-G). It changes nothing written below: there is no intrinsic, no
+ * pragma and no ISA assumption in the source, and the flag lives in
+ * bucle_add_runtime_fragment's TARGET argument in CMakeLists.txt. What it
+ * changes is the width clang's vectorizer chooses for the loops here - 256 bits
+ * rather than 128 - which is a choice nothing downstream can revisit, because a
+ * loop already vectorized narrow is not re-vectorized wide by the program's own
+ * optimizer. Real-valued reductions stay scalar and left to right either way,
+ * because no fast-math flag is in play, so a wider loop is faster and not
+ * differently rounded.
+ *
  * Dense storage is row-major throughout: A[i*n + j] for an m-by-n matrix.
  * CSR follows the 5-8a payload: row r occupies [rowptr[r], rowptr[r+1]), column
  * indices ascending within a row.
