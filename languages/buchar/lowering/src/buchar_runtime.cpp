@@ -35,8 +35,8 @@ namespace {
 // ─────────────────────────────────────────────────────────────────────────────
 // The BUCHAR runtime is five C fragments now, registered below:
 //
-//   buchar_rt.c              print, rounding, abs and the five error reporters -
-//                            nothing that knows a payload
+//   buchar_rt.c              print, rounding, abs and the eight error reporters
+//                            - nothing that knows a payload
 //   buchar_complex_rt.c      print/div/pow_int, one closure of its own
 //   buchar_string_rt.c       the whole BucharString closure, the two cast pairs,
 //                            format_quantity, input, and the five
@@ -275,7 +275,17 @@ void registerBucharRuntime() {
        "buchar_narrow_cast_range_error",
        "buchar_sparse_index_error",
        "buchar_sparse_absent_error",
-       "buchar_sparse_coord_error"}});
+       "buchar_sparse_coord_error",
+       // The three linear-algebra reporters lowering traps through. The first
+       // two are defined in buchar_rt.c and were absent from this list, which is
+       // the omission this list exists to make visible: a program that called a
+       // kernel and printed nothing would declare the symbol, find no fragment
+       // claiming it, and fail at the link. Every BUCHAR program prints, so it
+       // never showed. BUCLE/RUNTIME-7 (7-G) adds the third and closes all
+       // three together rather than joining the hazard.
+       "buchar_linalg_extent_error",
+       "buchar_linalg_status_error",
+       "buchar_linalg_empty_error"}});
 
   registerRuntimeFragment(RuntimeFragment{
       "buchar_complex_rt",
@@ -398,7 +408,10 @@ void registerBucharRuntime() {
        "buchar_linalg_hadamard_f64",  "buchar_linalg_hadamard_i64",
        "buchar_linalg_axpy_f64",      "buchar_linalg_axpy_i64",
        "buchar_linalg_fill_f64",      "buchar_linalg_fill_i64",
-       "buchar_linalg_copy_f64",      "buchar_linalg_copy_i64"}});
+       "buchar_linalg_copy_f64",      "buchar_linalg_copy_i64",
+       "buchar_linalg_sum_f64",       "buchar_linalg_sum_i64",
+       "buchar_linalg_min_f64",       "buchar_linalg_min_i64",
+       "buchar_linalg_max_f64",       "buchar_linalg_max_i64"}});
 }
 
 } // namespace bucle::runtime

@@ -1,0 +1,43 @@
+# BUCLE/RUNTIME-7 (7-G): where `swap` stops, and why each boundary is a rule
+# rather than a gap.
+var a: vector[float, 3] = [1., 2., 3.];
+var b: vector[float, 3] = [4., 5., 6.];
+var i: vector[int, 3] = [1, 2, 3];
+var m: matrix[float, 2, 2] = [1., 2., 3., 4.];
+var text: string = "abc";
+var l: list[int];
+var n: int = 7;
+type point = record:
+    x: int;
+::
+var rec: point = point(x=1);
+
+# Both arguments are `ref`: a swap rewrites both variables, and that is visible
+# at the call site rather than inferred from the name.
+swap(a, b);
+swap(ref a, b);
+
+# Two arguments, no more and no fewer.
+swap(ref a);
+swap(ref a, ref b, ref i);
+
+# A value type is copied through a temporary rather than exchanged, which would
+# make the name a lie about the cost. A scalar, a record and a static array are
+# all declined for that one reason.
+swap(ref n, ref n);
+swap(ref rec, ref rec);
+
+# A view borrows. Exchanging two descriptors would swap what they point AT
+# while their owners keep what they own, which is a different operation with a
+# different lifetime story - so it is declined by name rather than guessed at.
+var row: view[float, 2] = view[float, 0, ..](m);
+var col: view[float, 2] = view[float, .., 0](m);
+swap(ref row, ref col);
+
+# Same kind, same element, same rank. Extents are deliberately NOT compared -
+# an extent is runtime state (DG-5-P) and a swap writes no element - but a
+# different element type or a different family is a different handle.
+swap(ref a, ref i);
+swap(ref a, ref m);
+swap(ref a, ref text);
+swap(ref l, ref a);

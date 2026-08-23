@@ -1,0 +1,68 @@
+# BUCLE/RUNTIME-7 (7-G): the whole-vector reductions, beside `dot` and `norm`.
+#
+# Written out in BUCHAR, a reduction costs a bounds-checked runtime call per
+# element and never vectorizes. These take the same { data, stride, length }
+# triple `dot` takes, so a matrix row or column reduces where it lies.
+#
+# The element type is the answer's type - a sum of `int` is `int`, and a sum of
+# `meter` is a `meter`. None of the three widens, which is the one thing they do
+# not share with `norm`, whose answer is a square root and therefore real.
+basedim SI = meter kilogram second;
+
+var v: vector[float, 5] = [3., 1., 4., 1., 5.];
+print(sum(v));                     # 14
+print(minimum(v));                 # 1
+print(maximum(v));                 # 5
+
+# The integer twins wrap on overflow exactly as `+` does; the answer is `int`.
+var q: vector[int, 4] = [7, -2, 5, -9];
+print(sum(q));                     # 1
+print(minimum(q));                 # -9
+print(maximum(q));                 # 7
+
+# A single element is its own extremum, and its own sum.
+var one: vector[float, 1] = [2.5];
+print(sum(one));                   # 2.5
+print(minimum(one));               # 2.5
+print(maximum(one));               # 2.5
+
+# `sum` has an identity and answers it. `minimum` and `maximum` have none, and
+# an empty operand is a trap rather than an invented answer - see t832.
+var empty: dynarray[int, 3] = [1, 2, 3];
+empty.resize(0);
+print(sum(empty));                 # 0
+
+# Borrowed operands. A row of a row-major matrix is stride 1 and reaches the
+# same contiguous loop a vector does; a column is stride n.
+var m: matrix[float, 3, 4] = [1., 2., 3., 4.,
+                              5., 6., 7., 8.,
+                              9., 10., 11., 12.];
+var row: view[float, 4] = view[float, 1, ..](m);
+var col: view[float, 3] = view[float, .., 2](m);
+print(sum(row));                   # 26
+print(minimum(row));               # 5
+print(maximum(row));               # 8
+print(sum(col));                   # 21
+print(minimum(col));               # 3
+print(maximum(col));               # 11
+
+# A dimensioned vector keeps its dimension: neither summing nor selecting
+# multiplies or divides one.
+using SI:
+    var metres: vector[meter, 3] = [10., 4., 7.];
+    print(sum(metres));            # 21 [meter]
+    print(minimum(metres));        # 4 [meter]
+    print(maximum(metres));        # 10 [meter]
+::
+
+# A rank marker parameter reaches them, so the length is the payload's rather
+# than the type's - the same rule every other kernel follows.
+def spread(x: vector[float, 1]) -> float:
+    return maximum(x) - minimum(x);
+::
+def spread_view(x: view[float, 1]) -> float:
+    return maximum(x) - minimum(x);
+::
+print(spread(v));                  # 4
+print(spread_view(row));           # 3
+print(spread_view(col));           # 8

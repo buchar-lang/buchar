@@ -573,6 +573,11 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::FillInto: kindName = "FillInto"; break;
     case BuiltinKind::CopyInto: kindName = "CopyInto"; break;
     case BuiltinKind::SpmvInto: kindName = "SpmvInto"; break;
+    case BuiltinKind::AxpbyInto: kindName = "AxpbyInto"; break;
+    case BuiltinKind::Sum:       kindName = "Sum";       break;
+    case BuiltinKind::Minimum:   kindName = "Minimum";   break;
+    case BuiltinKind::Maximum:   kindName = "Maximum";   break;
+    case BuiltinKind::Swap:      kindName = "Swap";      break;
     default: break;
   }
   if (kindName.empty()) return;

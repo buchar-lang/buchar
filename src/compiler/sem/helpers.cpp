@@ -641,6 +641,11 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "FillInto") return BuiltinKind::FillInto;
   if (value == "CopyInto") return BuiltinKind::CopyInto;
   if (value == "SpmvInto") return BuiltinKind::SpmvInto;
+  if (value == "AxpbyInto") return BuiltinKind::AxpbyInto;
+  if (value == "Sum")       return BuiltinKind::Sum;
+  if (value == "Minimum")   return BuiltinKind::Minimum;
+  if (value == "Maximum")   return BuiltinKind::Maximum;
+  if (value == "Swap")      return BuiltinKind::Swap;
   return BuiltinKind::None;
 }
 

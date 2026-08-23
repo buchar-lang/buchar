@@ -4305,7 +4305,8 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         && bk != BK::Transpose && bk != BK::Axpy && bk != BK::Hadamard
         && bk != BK::ScaleInto && bk != BK::DivideInto && bk != BK::HadamardInto
         && bk != BK::SpmvInto && bk != BK::FillInto
-        && bk != BK::CopyInto) return;
+        && bk != BK::CopyInto && bk != BK::AxpbyInto && bk != BK::Sum
+        && bk != BK::Minimum && bk != BK::Maximum) return;
 
     const ::bucle::ast::BaseASTNode* argsHead = nullptr;
     s.currentNode->getField("ARGS", argsHead);
@@ -4337,11 +4338,17 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         bk == BK::DivideInto ? "divide_into" :
         bk == BK::HadamardInto ? "hadamard_into" :
         bk == BK::FillInto ? "fill_into" :
-        bk == BK::CopyInto ? "copy_into" : "spmv_into";
+        bk == BK::CopyInto ? "copy_into" :
+        bk == BK::AxpbyInto ? "axpby_into" :
+        bk == BK::Sum ? "sum" :
+        bk == BK::Minimum ? "minimum" :
+        bk == BK::Maximum ? "maximum" : "spmv_into";
     const std::size_t want =
-        (bk == BK::Norm || bk == BK::Transpose) ? 1u
+        (bk == BK::Norm || bk == BK::Transpose || bk == BK::Sum
+         || bk == BK::Minimum || bk == BK::Maximum) ? 1u
         : (bk == BK::Dot || bk == BK::Outer || bk == BK::Hadamard
-           || bk == BK::FillInto || bk == BK::CopyInto) ? 2u : 3u;
+           || bk == BK::FillInto || bk == BK::CopyInto) ? 2u
+        : (bk == BK::AxpbyInto) ? 4u : 3u;
     if (args.size() != want) {
         fail(std::string("'") + name + "' takes " + std::to_string(want)
              + " argument(s), got " + std::to_string(args.size()));
@@ -4454,6 +4461,58 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
             buchar_linalg_dim(scalar));
         if (!dimEq(resultDim, buchar_linalg_dim(buchar_linalg_elem(output)))) {
             fail("'divide_into' destination element dimension must match the quotient");
+            return;
+        }
+        setVoid();
+        return;
+    }
+
+    // BUCLE/RUNTIME-7 (7-G): the fused update, `d = x + s*y` in one pass.
+    //
+    // Every fusable pair the standard library had takes this shape, in one of
+    // two spellings: `copy_into(b, ref r); axpy(-1., p, ref r)` for a residual,
+    // and `scale_into(beta, d, ref d); axpy(1., r, ref d)` for a direction
+    // update. The scale sits on the SECOND operand rather than the first
+    // because that is where both spellings put it - the destination is the
+    // vector being scaled in the second, and the second spelling is the one
+    // where the destination legitimately aliases an operand.
+    //
+    // Four arguments rather than a two-scalar `alpha*x + beta*y`: every call
+    // site in the corpus has alpha = 1, and a runtime multiply by a runtime 1.0
+    // is a multiply the fused kernel would perform per element without ever
+    // being asked for.
+    if (bk == BK::AxpbyInto) {
+        const auto* x = argType(0);
+        const auto* scalar = argType(1);
+        const auto* y = argType(2);
+        const auto* output = refTargetType(3);
+        if (!isVector(x) || !buchar_is_linalg_scalar(scalar) || !isVector(y)
+            || !isVector(output)) {
+            fail("'axpby_into' takes a vector, a scalar factor, a second vector, "
+                 "and 'ref' vector destination");
+            return;
+        }
+        const long long xn = buchar_linalg_extent(x, 0);
+        const long long yn = buchar_linalg_extent(y, 0);
+        const long long dn = buchar_linalg_extent(output, 0);
+        if (buchar_linalg_extents_conflict(xn, yn)
+            || buchar_linalg_extents_conflict(xn, dn)) {
+            fail("'axpby_into' vector lengths must match");
+            return;
+        }
+        // The sum is dimensionally homogeneous: s*y must be addable to x, and
+        // the destination holds what the sum is. Scaling a `vector[speed]` by a
+        // `second` and adding it to a `vector[meter]` is the case this rejects.
+        const DimVector xDim = buchar_linalg_dim(buchar_linalg_elem(x));
+        const DimVector termDim = dimMul(
+            buchar_linalg_dim(scalar), buchar_linalg_dim(buchar_linalg_elem(y)));
+        if (!dimEq(xDim, termDim)) {
+            fail("'axpby_into' would add " + dimStr(termDim) + " to "
+                 + dimStr(xDim) + ": dimensions must be identical");
+            return;
+        }
+        if (!dimEq(xDim, buchar_linalg_dim(buchar_linalg_elem(output)))) {
+            fail("'axpby_into' destination element dimension must match the sum");
             return;
         }
         setVoid();
@@ -4604,6 +4663,22 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         return;
     }
 
+    // ── sum / minimum / maximum: whole-vector reductions to one element ────
+    //
+    // The element type itself, unchanged: summing a `vector[meter]` gives a
+    // `meter` and so does taking its smallest element, neither operation
+    // multiplying or dividing a dimension. That is why these do not go through
+    // buchar_linalg_result_elem, which exists for the two-operand kinds whose
+    // result dimension is a product.
+    //
+    // No widening either. `sum(vector[int])` is `int` and wraps exactly as `+`
+    // does; answering `float` to avoid an overflow would be a different
+    // operation wearing the same name.
+    if (bk == BK::Sum || bk == BK::Minimum || bk == BK::Maximum) {
+        s.sem.resolvedType[s.currentNode] = buchar_linalg_elem(a);
+        return;
+    }
+
     const long long an = buchar_linalg_extent(a, 0);
     const long long bn = b ? buchar_linalg_extent(b, 0) : -1;
 
@@ -4654,6 +4729,92 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
     s.sem.resolvedType[s.currentNode] = (bk == BK::Dot)
         ? elem
         : ensureDynArrayType(s.sem, elem, {an >= 0 ? an : bn});
+}
+
+// BUCLE/RUNTIME-7 (7-G): `swap(ref a, ref b)`, an O(1) exchange of two ARC
+// collection handles.
+//
+// The operation is the handle's, not the elements'. A `vector`, `list`, `set`,
+// `string`, `sparsearray` or `sparsematrix` variable holds one ARC pointer, so
+// exchanging two of them is two loads and two crossed stores whatever the
+// collections contain, and no reference count moves: each object keeps the one
+// reference it had, in the other variable. MINRES is the caller this was
+// written from - it rotates three direction vectors and two residuals per
+// iteration, which was five whole-vector copies where the algorithm only ever
+// wanted to rename them.
+//
+// The kinds admitted are exactly the ARC-managed handle kinds. A `view` is
+// declined although a descriptor swap would also be cheap: a view borrows, so
+// swapping two of them exchanges what they point AT while their owners keep
+// what they own, which is a different operation from this one and would need
+// its own name and its own lifetime story. Value kinds - `array`, a record, a
+// `fixedstring`, a scalar - are declined because a swap of those is a copy
+// through a temporary and would make the name a lie about the cost.
+static bool buchar_swap_kind(const ::bucle::sem::Type* t) {
+    using K = ::bucle::sem::TypeKind;
+    if (!t) return false;
+    return t->kind == K::String || t->kind == K::DynArray || t->kind == K::List
+        || t->kind == K::HashSet || t->kind == K::SparseArray
+        || t->kind == K::SparseMatrix;
+}
+
+void hook_buchar_swap_call_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    auto callIt = s.sem.resolvedCall.find(s.currentNode);
+    if (callIt == s.sem.resolvedCall.end()) return;
+    if (callIt->second.builtin != ::bucle::sem::BuiltinKind::Swap) return;
+
+    const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+    s.currentNode->getField("ARGS", argsHead);
+    const auto args = buchar_call_args(argsHead);
+
+    const ::bucle::sem::Type* errTy =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+    auto fail = [&](const std::string& msg) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode, msg);
+        s.sem.resolvedType[s.currentNode] = errTy;
+    };
+    if (args.size() != 2) {
+        fail("'swap' takes 2 argument(s), got " + std::to_string(args.size()));
+        return;
+    }
+    auto referent = [&](std::size_t i) -> const ::bucle::sem::Type* {
+        auto it = s.sem.resolvedType.find(args[i]);
+        const auto* t = (it != s.sem.resolvedType.end()) ? it->second : nullptr;
+        if (!t || t->kind != ::bucle::sem::TypeKind::Reference
+            || t->params.empty()) return nullptr;
+        return t->params[0];
+    };
+    const auto* a = referent(0);
+    const auto* b = referent(1);
+    if (!a || !b) {
+        fail("'swap' takes two 'ref' arguments; both variables are rewritten");
+        return;
+    }
+    if (!buchar_swap_kind(a) || !buchar_swap_kind(b)) {
+        fail("'swap' exchanges two collection handles - a 'string', 'vector', "
+             "'matrix', 'dynarray', 'list', 'set', 'sparsearray' or "
+             "'sparsematrix'; a value type is copied rather than exchanged and "
+             "a 'view' borrows rather than owns");
+        return;
+    }
+    // Same kind, same rank, same element. Extents are deliberately NOT compared:
+    // an extent is runtime state (DG-5-P) that `.resize()` already changes, and
+    // a swap writes no element, so there is nothing for a length to conform to.
+    const bool sameElem =
+        (a->params.empty() && b->params.empty())
+        || (!a->params.empty() && !b->params.empty() && a->params[0] == b->params[0]);
+    if (a->kind != b->kind || a->dynArrayRank != b->dynArrayRank || !sameElem
+        || (a->kind == ::bucle::sem::TypeKind::SparseMatrix
+            && a->sparseStorage != b->sparseStorage)) {
+        fail("'swap' needs two collections of one type: '" + a->name
+             + "' and '" + b->name + "' differ");
+        return;
+    }
+    ::bucle::sem::helpers::setValueCategory(
+        s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+    s.sem.resolvedType[s.currentNode] =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "void");
 }
 
 // ── BUCHAR/1-1: `ref[T]` first-class writable reference type ─────────────────
@@ -9346,6 +9507,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_linalg_call_type",
         &hook_buchar_linalg_call_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_swap_call_type",
+        &hook_buchar_swap_call_type);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_string_binary_op",
         &hook_buchar_string_binary_op);

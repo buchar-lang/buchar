@@ -111,7 +111,21 @@ enum class BuiltinKind {
   Norm,       // vector → element scalar (2-norm)
   Transpose,  // matrix → matrix
   Axpy,       // (scalar, vector, vector) → void, updates the third in place
-  Hadamard    // vector × vector → vector (elementwise)
+  Hadamard,   // vector × vector → vector (elementwise)
+  // The fused update: (vector, scalar, vector, vector) → void, d = x + s*y.
+  // One pass over memory where the destination-taking pair it replaces made
+  // two, and the two spellings that pair took — copy-then-axpy and
+  // scale-then-axpy — are both this expression.
+  AxpbyInto,
+  // Whole-vector reductions beside Dot and Norm. Sum has an identity and
+  // answers it for an empty operand; Minimum and Maximum have none.
+  Sum,        // vector → element scalar
+  Minimum,    // vector → element scalar
+  Maximum,    // vector → element scalar
+  // (collection, collection) → void, exchanging two ARC handles in place. Not a
+  // linear-algebra kernel and not restricted to one: any two same-typed ARC
+  // collection variables, swapped in O(1) rather than element by element.
+  Swap
 };
 
 struct CallBinding {

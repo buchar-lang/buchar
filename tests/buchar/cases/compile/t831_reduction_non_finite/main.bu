@@ -1,0 +1,73 @@
+# BUCLE/RUNTIME-7 (7-G): the non-finite contract for the reductions, and the
+# one place a SELECTION reads 7-D's rule 2 differently from a combining one.
+#
+# `sum` combines, so it inherits IEEE addition unchanged: a NaN anywhere gives
+# NaN, and an infinity anywhere gives an infinity unless the opposite one also
+# appears, at which point the sum is genuinely undefined and IEEE says NaN.
+#
+# `minimum` and `maximum` select. A NaN dominates, because nothing is ordered
+# against it and no selection over it means anything - and because a workspace
+# holding one is exactly the poison 7-D exists to stop a solver reading as a
+# number. An infinity is NOT special: it wins when it is the extremum and loses
+# when it is not, so the maximum of [1., -inf] is 1. rather than an infinity.
+#
+# Recorded because it is a real divergence rather than an oversight: the SCALAR
+# `min(a, b)` and `max(a, b)` lower to libm fmin/fmax, which return the non-NaN
+# operand and therefore HIDE a NaN. 7-J owns whether the two should converge.
+#
+# The NaN assertions are a pair of ORDERED comparisons for t807's reason:
+# BUCHAR lowers `!=` on reals to `fcmp one`, so `nan != nan` is false and
+# `nan == nan` is false too, and a value that is neither `< 1.` nor `>= 1.` is
+# unordered against 1. - which for a real is exactly the NaN case.
+var zero: float = 0.;
+let nan: float = zero / zero;
+let inf: float = 1. / zero;
+
+# sum: a NaN anywhere gives NaN.
+var with_nan: vector[float, 3];
+with_nan[0] = 1.; with_nan[1] = nan; with_nan[2] = 2.;
+print(sum(with_nan) < 1.);         # false
+print(sum(with_nan) >= 1.);        # false
+
+# sum: one infinity gives that infinity.
+var with_inf: vector[float, 3];
+with_inf[0] = 1.; with_inf[1] = inf; with_inf[2] = 2.;
+print(sum(with_inf) >= 1.);                          # true
+print(sum(with_inf) * 0.5 == sum(with_inf));         # true
+
+# minimum / maximum: a NaN dominates, wherever it sits in the vector.
+print(minimum(with_nan) < 1.);     # false
+print(minimum(with_nan) >= 1.);    # false
+print(maximum(with_nan) < 1.);     # false
+print(maximum(with_nan) >= 1.);    # false
+
+var nan_first: vector[float, 3];
+nan_first[0] = nan; nan_first[1] = 5.; nan_first[2] = 6.;
+print(minimum(nan_first) >= 1.);   # false
+print(maximum(nan_first) >= 1.);   # false
+
+# ... and the same is true of a strided operand, which walks the other loop.
+var m: matrix[float, 2, 3];
+m[0, 0] = 1.; m[0, 1] = 2.; m[0, 2] = 3.;
+m[1, 0] = 4.; m[1, 1] = nan; m[1, 2] = 6.;
+var col: view[float, 2] = view[float, .., 1](m);
+print(minimum(col) < 1.);          # false
+print(minimum(col) >= 1.);         # false
+
+# An infinity is ordinary: it wins as an extremum and loses otherwise.
+var lo: vector[float, 3];
+lo[0] = 1.; lo[1] = -inf; lo[2] = 2.;
+print(minimum(lo) * 0.5 == minimum(lo));   # true - the minimum IS -inf
+print(maximum(lo) == 2.);                  # true - and the maximum is not
+
+var hi: vector[float, 3];
+hi[0] = 1.; hi[1] = inf; hi[2] = 2.;
+print(maximum(hi) * 0.5 == maximum(hi));   # true
+print(minimum(hi) == 1.);                  # true
+
+# The whole-vector form reports what the two-argument scalar form hides. This
+# is the divergence, stated as a test rather than only as a comment.
+print(min(nan, 1.) == 1.);         # true  - fmin drops the NaN
+var pair: vector[float, 2];
+pair[0] = nan; pair[1] = 1.;
+print(minimum(pair) == 1.);        # false - the reduction keeps it

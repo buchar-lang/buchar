@@ -651,6 +651,7 @@ static bool buchar_resolve_types_process(
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
       ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGS", "VALUE", true);
       hook_buchar_linalg_call_type(_s);
+      hook_buchar_swap_call_type(_s);
       hook_buchar_resolve_record_construct(_s);
       hook_buchar_math_fn_dimensionless_check(_s);
       hook_buchar_validate_enum_builtin(_s);

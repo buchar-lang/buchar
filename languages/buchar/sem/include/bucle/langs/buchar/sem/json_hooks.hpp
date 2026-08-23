@@ -106,6 +106,13 @@ void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s);
 // those kinds are absent from that table and this hook is the sole authority.
 void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s);
 
+// BUCLE/RUNTIME-7 (7-G): argument checks for `swap`, which exchanges two
+// same-typed ARC collection handles in place. A hook of its own rather than a
+// case in the linear-algebra one because it is not a kernel and not restricted
+// to numeric collections: `string`, `list`, `set` and both sparse kinds are
+// swappable for the same reason a `vector` is, the handle being what moves.
+void hook_buchar_swap_call_type(::bucle::sem::SemOpState& s);
+
 // Structural equality for record types. Types `record == record` / `record != record`
 // as bool when both operands are the same record type and every field is
 // equality-comparable. Mismatched record types or non-comparable fields are

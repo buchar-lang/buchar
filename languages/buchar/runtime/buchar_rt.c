@@ -185,6 +185,27 @@ void buchar_linalg_extent_error(const char* op, const char* role,
   bucle_rt_exit(1);
 }
 
+/* BUCLE/RUNTIME-7 (7-G): a whole-vector reduction with no identity was handed
+ * an empty operand.
+ *
+ * `sum` has an identity and answers 0 for an empty vector; `minimum` and
+ * `maximum` have none, and inventing one - the largest representable value, say
+ * - would be a kernel manufacturing an answer the data never contained, which
+ * is the first rule of the non-finite contract in a different dress. Lowering
+ * makes the test rather than the kernel, for DG-RT-H's reason: it is the side
+ * that holds the operand's runtime length before any pointer reaches C, and the
+ * kernel's own loop would have to read a[0] to discover it had nothing to read.
+ *
+ * `op` is a compile-time literal from lowering, so the message names the
+ * builtin the program actually called. */
+void buchar_linalg_empty_error(const char* op) {
+  bucle_rt_print_cstr("runtime error: '");
+  bucle_rt_print_cstr(op);
+  bucle_rt_print_cstr("' needs at least one element, and its operand is "
+                      "empty\n");
+  bucle_rt_exit(1);
+}
+
 /* BUCLE/RUNTIME-7 (7-C, DG-RT-D): a numerical kernel failed, and the call site
  * it was reached through has nowhere to put the result.
  *

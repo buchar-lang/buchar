@@ -1,0 +1,113 @@
+# BUCLE/RUNTIME-7 (7-G): the fused update, `d = x + s*y` in one pass.
+#
+# Every fusable pair the standard library had takes this shape, in one of two
+# spellings - `copy_into(b, ref r); axpy(-1., p, ref r)` for a residual, and
+# `scale_into(beta, d, ref d); axpy(1., r, ref d)` for a direction update - and
+# both read and wrote the destination twice for an expression that touches each
+# element once. The last block is the whole claim: the fused kernel agrees with
+# both pairs bit for bit, so this is a pass over memory removed rather than an
+# arithmetic changed.
+basedim SI = meter kilogram second;
+
+var v: vector[float, 4] = [1., 2., 3., 4.];
+var w: vector[float, 4] = [10., 20., 30., 40.];
+var d: vector[float, 4] = [0., 0., 0., 0.];
+axpby_into(v, 2., w, ref d);
+print(d[0]);                       # 21
+print(d[3]);                       # 84
+
+# The destination legitimately aliases the second operand - that IS the
+# direction update - which is why neither buffer in the kernel carries
+# `restrict`.
+axpby_into(v, 3., d, ref d);
+print(d[0]);                       # 64
+print(d[3]);                       # 256
+
+# The residual shape, r = b - A*x, is the same kernel with s = -1.
+var b: vector[float, 3] = [10., 10., 10.];
+var p: vector[float, 3] = [1., 2., 3.];
+var r: vector[float, 3] = [0., 0., 0.];
+axpby_into(b, -1., p, ref r);
+print(r[0]);                       # 9
+print(r[2]);                       # 7
+
+# The integer twin wraps exactly as `+` and `*` do.
+var qi: vector[int, 3] = [1, 2, 3];
+var wi: vector[int, 3] = [10, 10, 10];
+var di: vector[int, 3] = [0, 0, 0];
+axpby_into(qi, -2, wi, ref di);
+print(di[0]);                      # -19
+print(di[2]);                      # -17
+
+# Borrowed operands and a borrowed destination, all three strided. A row of a
+# row-major matrix has stride 1; a column has stride n.
+var m: matrix[float, 3, 4] = [1., 2., 3., 4.,
+                              5., 6., 7., 8.,
+                              9., 10., 11., 12.];
+var row0: view[float, 4] = view[float, 0, ..](m);
+var row1: view[float, 4] = view[float, 1, ..](m);
+var out: view[float, 4] = view[float, 2, ..](m);
+axpby_into(row0, 2., row1, ref out);
+print(m[2, 0]);                    # 11
+print(m[2, 3]);                    # 20
+
+var c0: view[float, 3] = view[float, .., 0](m);
+var c1: view[float, 3] = view[float, .., 1](m);
+var dest: vector[float, 3] = [0., 0., 0.];
+axpby_into(c0, 10., c1, ref dest);
+print(dest[0]);                    # 21
+print(dest[2]);                    # 151 - column 0 already carries the row
+                                   #       this case wrote two blocks above
+
+# Dimensions are homogeneous: s*y must be addable to x, and the destination
+# holds what the sum is. A metre plus a metre is a metre.
+using SI:
+    var metres: vector[meter, 3] = [1., 2., 3.];
+    var more: vector[meter, 3] = [10., 10., 10.];
+    var total: vector[meter, 3];
+    axpby_into(metres, 2., more, ref total);
+    print(total[0]);               # 21 [meter]
+::
+
+# Bit-exact against copy-then-axpy, the spelling the residual sites used. Both
+# emit the same multiply-add over the same three operands, so the two agree on
+# every target whatever that multiply-add lowers to.
+var src: vector[float, 6] = [1., 3., 7., 11., 13., 49.];
+var acc: vector[float, 6] = [2., 5., 17., 23., 31., 61.];
+var fused: vector[float, 6] = [0., 0., 0., 0., 0., 0.];
+var pair: vector[float, 6] = [0., 0., 0., 0., 0., 0.];
+let factor: float = 1. / 3.;
+
+axpby_into(src, factor, acc, ref fused);
+copy_into(src, ref pair);
+axpy(factor, acc, ref pair);
+var matches: int = 0;
+for i in range(6):
+    if fused[i] == pair[i]:
+        matches = matches + 1;
+    ::
+::
+print(matches);                    # 6
+
+# The other spelling, scale-then-axpy, is NOT asserted bit for bit, and the
+# reason is worth stating rather than leaving as a gap. `scale_into` rounds the
+# product before `axpy` adds it, so that pair rounds twice where the fused
+# kernel rounds once on a target whose multiply-add fuses. The fused answer is
+# the more accurate of the two, never a cheaper neighbour of either, but the
+# last bits do move - and which way they move is the target's, so a golden must
+# not pin them. What IS pinned here is that the two stay close: a relative
+# difference this far below the tolerance any solver uses cannot change an
+# iteration count, and 7-J owns the contraction contract that decides it.
+copy_into(acc, ref fused);
+copy_into(acc, ref pair);
+axpby_into(src, factor, fused, ref fused);
+scale_into(factor, pair, ref pair);
+axpy(1., src, ref pair);
+var worst: float = 0.;
+for i in range(6):
+    let gap: float = abs(fused[i] - pair[i]) / abs(pair[i]);
+    if gap > worst:
+        worst = gap;
+    ::
+::
+print(worst < 1.e-15);             # true

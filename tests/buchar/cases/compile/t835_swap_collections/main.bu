@@ -1,0 +1,69 @@
+# BUCLE/RUNTIME-7 (7-G): `swap` is not a linear-algebra kernel and is not
+# restricted to one. Every ARC-managed handle kind BUCHAR has is swappable for
+# the same reason a `vector` is - the handle is what moves, and it is one
+# pointer whatever it points at.
+#
+# The kinds are exactly those: `string`, `dynarray` (so `vector` and `matrix`),
+# `list`, `set`, `sparsearray` and `sparsematrix`. A `view` borrows rather than
+# owns and a value type is copied rather than exchanged; both are declined by
+# name in t836.
+var s1: string = "left";
+var s2: string = "right";
+swap(ref s1, ref s2);
+print(s1);                         # right
+print(s2);                         # left
+
+var l1: list[int] = [1, 2, 3];
+var l2: list[int] = [9];
+swap(ref l1, ref l2);
+print(l1.len);                  # 1
+print(l2.len);                  # 3
+print(l1[0]);                      # 9
+print(l2[2]);                      # 3
+
+var t1: set[int] = set[int]();
+t1.add(1); t1.add(2); t1.add(3);
+var t2: set[int] = set[int]();
+t2.add(7);
+swap(ref t1, ref t2);
+print(t1.len);                  # 1
+print(t2.len);                  # 3
+print(t1.contains(7));             # true
+print(t2.contains(2));             # true
+
+var k1: sparsearray[float, 3, 3];
+k1.add(0, 0, 5.);
+var k2: sparsearray[float, 3, 3];
+k2.add(1, 1, 6.);
+k2.add(2, 2, 7.);
+swap(ref k1, ref k2);
+print(k1.nnz);                     # 2
+print(k2.nnz);                     # 1
+
+var m1: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](k1);
+var m2: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](k2);
+swap(ref m1, ref m2);
+print(m1.nnz);                     # 1
+print(m2.nnz);                     # 2
+print(m1[0, 0]);                   # 5
+
+# Element-owning collections are the case worth checking rather than assuming:
+# the swap moves the container handle and never touches an element, so every
+# per-element reference count is exactly where it was.
+var names: list[string] = ["ada", "grace"];
+var others: list[string] = ["alan"];
+swap(ref names, ref others);
+print(names[0]);                   # alan
+print(others[1]);                  # grace
+names.append("turing");
+print(names.len);               # 2
+print(others.len);              # 2
+
+# In a loop, so a leak or a double release would compound rather than hide.
+var u: vector[float, 3] = [1., 2., 3.];
+var w: vector[float, 3] = [4., 5., 6.];
+for i in range(1000):
+    swap(ref u, ref w);
+::
+print(u[0]);                       # 1 - an even number of swaps
+print(w[0]);                       # 4

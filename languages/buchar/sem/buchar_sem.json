@@ -121,7 +121,12 @@
       "fill_into": "FillInto",
       "copy_into": "CopyInto",
       "hadamard_into": "HadamardInto",
-      "spmv_into": "SpmvInto"
+      "spmv_into": "SpmvInto",
+      "axpby_into": "AxpbyInto",
+      "sum": "Sum",
+      "minimum": "Minimum",
+      "maximum": "Maximum",
+      "swap": "Swap"
     },
     "valueBuiltins": {
       "pi": "Pi",
@@ -173,7 +178,9 @@
       "FillInto": "void",
       "CopyInto": "void",
       "HadamardInto": "void",
-      "SpmvInto": "void"
+      "SpmvInto": "void",
+      "AxpbyInto": "void",
+      "Swap": "void"
     },
     "integerTypes": [
       "int",
@@ -3002,6 +3009,12 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_linalg_call_type"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_swap_call_type"
               }
             },
             {

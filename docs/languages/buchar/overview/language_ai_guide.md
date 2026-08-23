@@ -1024,6 +1024,35 @@ var work: vector[float, 3];
 scale_into(2., v, ref work);                 # work is [2, 4, 6]
 divide_into(v, 2., ref work);                # work is [0.5, 1, 1.5]
 hadamard_into(v, w, ref work);               # writes elementwise product
+axpby_into(v, 2., w, ref work);              # work = v + 2.*w, in one pass
+```
+
+`axpby_into(x, s, y, ref d)` writes `d = x + s*y` in a single pass, which is
+what `copy_into` followed by `axpy`, or `scale_into` followed by `axpy`, spelled
+in two:
+
+```buchar
+var r: vector[float, 3] = [10., 10., 10.];
+var p: vector[float, 3] = [1., 2., 3.];
+var out: vector[float, 3];
+axpby_into(r, -1., p, ref out);              # out = r - p, so [9, 8, 7]
+print(out[2]);                               # 7
+
+axpby_into(p, 2., out, ref out);             # the destination may be an operand
+print(out[0]);                               # 19
+```
+
+`sum`, `minimum` and `maximum` reduce a whole vector to one element, beside
+`dot` and `norm`:
+
+```buchar
+var z: vector[float, 5] = [3., 1., 4., 1., 5.];
+print(sum(z));                               # 14
+print(minimum(z));                           # 1
+print(maximum(z));                           # 5
+
+var counts: vector[int, 3] = [7, -2, 5];
+print(sum(counts));                          # 10 - an int, and it wraps as + does
 ```
 
 `divide_into` divides; it is not `scale_into` with a reciprocal. `x * (1/s)` and
@@ -1088,8 +1117,19 @@ print(m[1, 2]);                      # 0
   take collections rather than views.
 - `norm(v)` is `float`, or the element's own dimension for a dimensioned vector.
 - `dot`, `outer` and `hadamard` need two vectors, `transpose` a matrix.
-- `scale_into`, `divide_into`, `hadamard_into`, `spmv_into`, `copy_into` and
-  `axpy` reuse the destination named by their explicit `ref` argument.
+- `scale_into`, `divide_into`, `hadamard_into`, `spmv_into`, `copy_into`,
+  `axpby_into` and `axpy` reuse the destination named by their explicit `ref`
+  argument.
+- `axpby_into(x, s, y, ref d)` is `d = x + s*y`; `d` may be `y`, which is how an
+  in-place update is spelled. Both operands and the destination must be one
+  length, and `s * y` must have `x`'s dimension.
+- `sum`, `minimum` and `maximum` answer the element's own type - a sum of `int`
+  is an `int`, a minimum of `vector[meter]` is a `meter` - and none of them
+  widens. `sum` of an empty vector is `0`; `minimum` and `maximum` of one is a
+  runtime error, having no answer to give.
+- A `nan` anywhere in a vector makes `sum`, `minimum` and `maximum` answer
+  `nan`. The two-argument `min(a, b)` and `max(a, b)` do not: they return the
+  other operand.
 - `scale_into(s, v, ref d)` takes the scalar first and `divide_into(v, s, ref d)`
   the vector, each in the order the operation reads: `d = s * v` and `d = v / s`.
   `divide_into` follows `/` exactly — truncating for `int`, IEEE for `float`.
@@ -1101,6 +1141,36 @@ print(m[1, 2]);                      # 0
 - Setting and copying are not arithmetic: `fill_into(0., ref d)` clears `d`
   whatever it held, where multiplying by zero would leave a `nan` or an
   infinity in place.
+
+### Swapping two collections
+
+`swap(ref a, ref b)` exchanges two collection variables without touching a
+single element - what moves is the handle, so the cost is the same whether the
+collections hold three values or three million:
+
+```buchar
+var a: vector[float, 3] = [1., 2., 3.];
+var b: vector[float, 3] = [10., 20., 30.];
+swap(ref a, ref b);
+print(a[0]);                                 # 10
+print(b[2]);                                 # 3
+
+var first: list[string] = ["ada", "grace"];
+var second: list[string] = ["alan"];
+swap(ref first, ref second);
+print(first[0]);                             # alan
+print(second.len);                           # 2
+```
+
+- Both arguments are `ref`, because both variables are rewritten.
+- The two must be the same type: same kind, same element, same rank. Their
+  lengths need not match, since a swap writes no element.
+- Works on every owning collection - `string`, `vector`, `matrix`, `dynarray`,
+  `list`, `set`, `sparsearray`, `sparsematrix`. A `view` borrows rather than
+  owns and is rejected; so is a value type such as a number, a record or an
+  `array`, which would be copied rather than exchanged.
+- A three-way rotation is two swaps, and the vector left holding the displaced
+  value is only safe to reuse once it has been written whole again.
 
 ### Sparse iterative solvers
 

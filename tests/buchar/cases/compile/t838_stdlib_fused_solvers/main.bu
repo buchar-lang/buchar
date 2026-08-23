@@ -1,0 +1,96 @@
+# BUCLE/RUNTIME-7 (7-G): the standard library over the fused kernel and the
+# handle swap, checked where the rewrite could have gone wrong.
+#
+# Eleven copy-then-axpy and scale-then-axpy pairs became `axpby_into`, and five
+# whole-vector copies per MINRES iteration became five swaps. Both rewrites are
+# invisible in a converged answer, which is exactly why they need a case that
+# looks at more than convergence: MINRES's swaps leave junk in the vector each
+# swap displaces, and that is safe ONLY because every one of them is written
+# whole before it is read again. A rotation written one swap short, or one that
+# left a stale handle behind, converges to the wrong place or not at all.
+import sparse;
+import linalg;
+
+# A symmetric indefinite system - MINRES's own case, and one CG has no right to
+# solve. The Lanczos recurrence is what the swaps rotate.
+var k: sparsearray[float, 4, 4];
+k.add(0,0,2.); k.add(0,1,1.);
+k.add(1,0,1.); k.add(1,1,-3.); k.add(1,2,1.);
+k.add(2,1,1.); k.add(2,2,4.); k.add(2,3,1.);
+k.add(3,2,1.); k.add(3,3,-1.);
+let a: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](k);
+
+var b: vector[float, 4];
+b[0]=1.; b[1]=2.; b[2]=3.; b[3]=4.;
+let options: solver_options = solver_options(
+    max_iterations=500, tolerance=0.000000001, restart=4);
+
+var xm: vector[float, 4];
+print(linsolve_minres(a, b, ref xm, options) == ns_success);
+print(relresidual(a, xm, b) < 0.000001);
+
+# Run it twice into the same destination. A stale handle left by a swap would
+# make the second solve start from the first one's workspace rather than from a
+# cleared one.
+print(linsolve_minres(a, b, ref xm, options) == ns_success);
+print(relresidual(a, xm, b) < 0.000001);
+
+# A different right-hand side through the same solver, immediately after - the
+# vectors the swaps displaced are the ones this reuses.
+var b2: vector[float, 4];
+b2[0]=-2.; b2[1]=5.; b2[2]=0.; b2[3]=1.;
+var xm2: vector[float, 4];
+print(linsolve_minres(a, b2, ref xm2, options) == ns_success);
+print(relresidual(a, xm2, b2) < 0.000001);
+
+# TFQMR carries six fused updates, more than any other solver here, on a
+# nonsymmetric system.
+var nk: sparsearray[float, 4, 4];
+nk.add(0,0,4.); nk.add(0,1,1.);
+nk.add(1,0,2.); nk.add(1,1,5.); nk.add(1,2,1.);
+nk.add(2,1,1.); nk.add(2,2,6.); nk.add(2,3,2.);
+nk.add(3,2,1.); nk.add(3,3,3.);
+let na: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](nk);
+
+var xt: vector[float, 4];
+print(linsolve_tfqmr(na, b, ref xt, options) == ns_success);
+print(relresidual(na, xt, b) < 0.000001);
+
+var xbi: vector[float, 4];
+print(linsolve_bicgstab(na, b, ref xbi, options) == ns_success);
+print(relresidual(na, xbi, b) < 0.000001);
+
+var xg: vector[float, 4];
+print(linsolve_gmres(na, b, ref xg, options) == ns_success);
+print(relresidual(na, xg, b) < 0.000001);
+
+# PCG's positivity scan is a reduction now rather than an n-element loop, and it
+# still reports what it reported: a negative diagonal entry is not positive
+# definite, whatever the rest of the matrix looks like.
+var bad: sparsearray[float, 3, 3];
+bad.add(0,0,4.); bad.add(1,1,-1.); bad.add(2,2,2.);
+let badm: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](bad);
+var bb: vector[float, 3];
+bb[0]=1.; bb[1]=1.; bb[2]=1.;
+var xp: vector[float, 3];
+print(linsolve_pcg(badm, bb, ref xp, options) == ns_not_positive_definite);
+
+var good: sparsearray[float, 3, 3];
+good.add(0,0,4.); good.add(1,1,3.); good.add(2,2,2.);
+let goodm: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](good);
+var xp2: vector[float, 3];
+print(linsolve_pcg(goodm, bb, ref xp2, options) == ns_success);
+print(relresidual(goodm, xp2, bb) < 0.000001);
+
+# A diagonal system has an answer that can be checked exactly, so the fused
+# residual is measured against arithmetic rather than against a tolerance.
+var dk: sparsearray[float, 3, 3];
+dk.add(0,0,4.); dk.add(1,1,3.); dk.add(2,2,2.);
+let d: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](dk);
+var db: vector[float, 3];
+db[0]=8.; db[1]=9.; db[2]=4.;
+var dx: vector[float, 3];
+print(linsolve_minres(d, db, ref dx, options) == ns_success);
+print(dx[0]);                      # 2
+print(dx[1]);                      # 3
+print(dx[2]);                      # 2

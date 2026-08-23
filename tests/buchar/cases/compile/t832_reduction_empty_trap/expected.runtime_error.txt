@@ -1,0 +1,5 @@
+1
+4
+8
+0
+runtime error: 'minimum' needs at least one element, and its operand is empty

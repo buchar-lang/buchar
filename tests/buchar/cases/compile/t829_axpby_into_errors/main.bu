@@ -1,0 +1,39 @@
+# BUCLE/RUNTIME-7 (7-G): what `axpby_into` declines, and why each is a semantic
+# error rather than something the kernel discovers.
+#
+# SG1: every one of these is a type, arity or dimension mismatch, so it is
+# reported here with a source location rather than left to lowering or to LLVM.
+basedim SI = meter kilogram second;
+dim speed = meter / second;
+
+var a: vector[float, 3] = [1., 2., 3.];
+var b: vector[float, 4] = [1., 2., 3., 4.];
+var d: vector[float, 3] = [0., 0., 0.];
+var m: matrix[float, 2, 2] = [1., 2., 3., 4.];
+
+# Lengths must agree across all three buffers, not just the two operands.
+axpby_into(a, 2., b, ref d);
+
+# The destination is a `ref` argument; mutation is visible at the call site.
+axpby_into(a, 2., a, d);
+
+# Four arguments, in the order the expression reads: x, s, y, ref d.
+axpby_into(a, 2., ref d);
+
+# A scalar where a vector belongs, and a matrix where a vector belongs.
+axpby_into(2., 2., a, ref d);
+axpby_into(a, 2., m, ref d);
+
+# The sum is dimensionally homogeneous. Scaling a length by a time gives an
+# area-of-sorts that no length can be added to, and that is the mistake the
+# rule exists to catch.
+using SI:
+    var metres: vector[meter, 3] = [1., 2., 3.];
+    var secs: second = 2.;
+    var out: vector[meter, 3];
+    axpby_into(metres, secs, metres, ref out);
+
+    # Right term, wrong destination: metres per second is not metres.
+    var speeds: vector[speed, 3];
+    axpby_into(metres, 2., metres, ref speeds);
+::

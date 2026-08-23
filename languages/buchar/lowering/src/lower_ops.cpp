@@ -4112,6 +4112,14 @@ static bool buchar_lower_linalg_call(Context& C,
 static bool buchar_lower_make_complex(Context& C,
                                       const ::bucle::ast::BaseASTNode& node,
                                       const std::string& argumentsField);
+
+// BUCLE/RUNTIME-7 (7-G): `swap(ref a, ref b)`. Declared here for the reason the
+// linear-algebra call is: it consults helpers defined below and must be tried
+// before the generic builtin path, which would look for a runtime name it has
+// none of.
+static bool buchar_lower_swap_call(Context& C,
+                                   const ::bucle::ast::BaseASTNode& node,
+                                   const std::string& argumentsField);
 } // namespace
 
 // BUCHAR/1-13: defined with the other runtime guards below.
@@ -4127,6 +4135,7 @@ void impl_buchar_lower_call(
     const std::vector<std::string>& pureFns) {
 
     if (buchar_lower_linalg_call(C, node, calleeField, argumentsField)) return;
+    if (buchar_lower_swap_call(C, node, argumentsField)) return;
     if (buchar_lower_make_complex(C, node, argumentsField)) return;
 
     if (C.S) {
@@ -4402,6 +4411,33 @@ static void buchar_linalg_require_extent(Context& C, const char* op,
   dynarray_rt_call(C, "buchar_linalg_extent_error", C.B.typeVoid(),
                    {ptrTy, ptrTy, i64Ty, i64Ty},
                    {C.B.const_cstr(op), C.B.const_cstr(role), required, actual});
+  C.B.br(okBB.name);  // the helper exits(1); keep the CFG well-formed
+  C.B.positionAtEnd(&okBB);
+}
+
+// BUCLE/RUNTIME-7 (7-G): trap when a reduction with no identity is handed an
+// empty operand.
+//
+// `sum` answers 0 and needs none of this; `minimum` and `maximum` have no
+// identity, and a kernel that invented one - the largest representable value,
+// say - would be manufacturing an answer the data never held. The test is here
+// for DG-RT-H's reason rather than a new one: lowering already holds the
+// operand's runtime length, while the kernel would have to read a[0] to
+// discover there was nothing to read.
+static void buchar_linalg_require_nonempty(Context& C, const char* op,
+                                           ValueId length) {
+  if (!C.currentFn || length == kNoValue) return;
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  ValueId empty = C.B.icmp_i64(ICmpPred::SLE, length, C.B.const_i64(0));
+
+  auto* preBB = C.B.BB;
+  auto& errBB = C.B.createBlock(*C.currentFn, C.freshLabel("linalg.empty.err"));
+  auto& okBB  = C.B.createBlock(*C.currentFn, C.freshLabel("linalg.empty.ok"));
+  C.B.positionAtEnd(preBB);
+  C.B.cond_br(empty, errBB.name, okBB.name);
+  C.B.positionAtEnd(&errBB);
+  dynarray_rt_call(C, "buchar_linalg_empty_error", C.B.typeVoid(), {ptrTy},
+                   {C.B.const_cstr(op)});
   C.B.br(okBB.name);  // the helper exits(1); keep the CFG well-formed
   C.B.positionAtEnd(&okBB);
 }
@@ -4708,10 +4744,17 @@ static bool buchar_lower_linalg_binary(Context& C,
         ? (f64 ? C.B.const_f64(-1.0) : C.B.const_i64(-1))
         : (f64 ? C.B.const_f64(1.0)  : C.B.const_i64(1));
     const ValueId out = buchar_linalg_alloc_result(C, resTy, ext);
+    // 7-G: the kernel now carries a stride per buffer, because `axpby_into`
+    // reaches the same one and a view is a legal operand there. The operators
+    // still take collections only, so all three strides are the literal 1 — and
+    // that is exactly what folds the kernel's unit-stride guard away at this
+    // call site, leaving the loop this operator emitted before.
+    const ValueId unit = C.B.const_i64(1);
     dynarray_rt_call(C, std::string("buchar_linalg_axpby") + sfx, voidTy,
-                     {ptrTy, ptrTy, ptrTy, elemTy, i64Ty},
-                     {buchar_linalg_data(C, out), buchar_linalg_data(C, lv),
-                      buchar_linalg_data(C, rv), s, n});
+                     {ptrTy, i64Ty, ptrTy, i64Ty, ptrTy, i64Ty, elemTy, i64Ty},
+                     {buchar_linalg_data(C, out), unit,
+                      buchar_linalg_data(C, lv), unit,
+                      buchar_linalg_data(C, rv), unit, s, n});
     C.val[&node] = out;
     return true;
   }
@@ -4912,6 +4955,51 @@ static bool buchar_lower_make_complex(Context& C,
   return true;
 }
 
+// BUCLE/RUNTIME-7 (7-G): `swap(ref a, ref b)` — two loads and two crossed
+// stores, and nothing else.
+//
+// Every kind semantics admits here is one ARC handle in one frame slot, so the
+// exchange is the pointers' and never the elements'. No reference count moves
+// either: each object keeps the single reference it had, in the other variable,
+// so scope exit still releases each object exactly once. That is what makes the
+// operation O(1) in the collection's size rather than merely cheaper than a
+// copy — MINRES rotates five whole vectors per iteration where the algorithm
+// only ever wanted to rename them.
+//
+// A `ref` argument lowers to the address of the caller's handle storage, which
+// is precisely what has to be written, so nothing here needs the payload and no
+// runtime symbol is involved. A `ref` parameter forwards the caller's slot, so
+// swapping through one writes the caller's variables rather than local copies.
+static bool buchar_lower_swap_call(Context& C,
+                                   const ::bucle::ast::BaseASTNode& node,
+                                   const std::string& argumentsField) {
+  if (!C.S) return false;
+  auto cit = C.S->resolvedCall.find(&node);
+  if (cit == C.S->resolvedCall.end()) return false;
+  if (cit->second.builtin != ::bucle::sem::BuiltinKind::Swap) return false;
+
+  std::vector<const ::bucle::ast::BaseASTNode*> args;
+  for (const auto* cur = child_field(node, argumentsField); cur; ) {
+    const ::bucle::ast::BaseASTNode* v = nullptr;
+    if (cur->getField("VALUE", v) && v) args.push_back(v);
+    const ::bucle::ast::BaseASTNode* nx = nullptr;
+    cur->getField("NEXT", nx);
+    cur = nx;
+  }
+  if (args.size() != 2) return false;
+
+  const ValueId aAddr = buchar_linalg_operand(C, args[0]);
+  const ValueId bAddr = buchar_linalg_operand(C, args[1]);
+  if (aAddr == kNoValue || bAddr == kNoValue) return false;
+
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  const ValueId aVal = C.B.load_ty(ptrTy, aAddr);
+  const ValueId bVal = C.B.load_ty(ptrTy, bAddr);
+  C.B.store_ty(ptrTy, aAddr, bVal);
+  C.B.store_ty(ptrTy, bAddr, aVal);
+  return true;
+}
+
 static bool buchar_lower_linalg_call(Context& C,
                                      const ::bucle::ast::BaseASTNode& node,
                                      const std::string& calleeField,
@@ -4927,7 +5015,8 @@ static bool buchar_lower_linalg_call(Context& C,
       && bk != BK::Transpose && bk != BK::Axpy && bk != BK::Hadamard
       && bk != BK::ScaleInto && bk != BK::DivideInto && bk != BK::HadamardInto
       && bk != BK::SpmvInto && bk != BK::FillInto
-      && bk != BK::CopyInto) return false;
+      && bk != BK::CopyInto && bk != BK::AxpbyInto && bk != BK::Sum
+      && bk != BK::Minimum && bk != BK::Maximum) return false;
 
   // Argument value nodes, in source order.
   std::vector<const ::bucle::ast::BaseASTNode*> args;
@@ -4988,6 +5077,7 @@ static bool buchar_lower_linalg_call(Context& C,
       (bk == BK::Axpy || bk == BK::ScaleInto || bk == BK::DivideInto
        || bk == BK::HadamardInto || bk == BK::SpmvInto) ? 2u
       : (bk == BK::FillInto || bk == BK::CopyInto) ? 1u
+      : (bk == BK::AxpbyInto) ? 3u
       : args.size();   // no destination argument at all
   std::vector<LinalgVec> vec(args.size());
   for (std::size_t i = 0; i < args.size(); ++i)
@@ -5008,7 +5098,10 @@ static bool buchar_lower_linalg_call(Context& C,
       bk == BK::DivideInto ? "divide_into" :
       bk == BK::HadamardInto ? "hadamard_into" :
       bk == BK::SpmvInto ? "spmv_into" :
-      bk == BK::CopyInto ? "copy_into" : nullptr;
+      bk == BK::CopyInto ? "copy_into" :
+      bk == BK::AxpbyInto ? "axpby_into" :
+      bk == BK::Minimum ? "minimum" :
+      bk == BK::Maximum ? "maximum" : nullptr;
   switch (bk) {
     case BK::Dot:
     case BK::Hadamard:
@@ -5035,6 +5128,22 @@ static bool buchar_lower_linalg_call(Context& C,
                                    buchar_linalg_vec_len(C, vec[1]));
       buchar_linalg_require_extent(C, opName, "destination", aLen,
                                    buchar_linalg_vec_len(C, vec[2]));
+      break;
+    case BK::AxpbyInto:
+      // 7-B unchanged: the length comes from the first operand and reaches
+      // three buffers, so the other two are checked against it. The scalar sits
+      // between them, which is why the operand indices are 2 and 3.
+      buchar_linalg_require_extent(C, opName, "second operand", aLen,
+                                   buchar_linalg_vec_len(C, vec[2]));
+      buchar_linalg_require_extent(C, opName, "destination", aLen,
+                                   buchar_linalg_vec_len(C, vec[3]));
+      break;
+    case BK::Minimum:
+    case BK::Maximum:
+      // Not an extent conformance: nothing here is derived from another
+      // operand. A reduction with no identity simply has no answer for an
+      // empty operand, and lowering is where that is knowable.
+      buchar_linalg_require_nonempty(C, opName, aLen);
       break;
     case BK::SpmvInto:
       buchar_linalg_require_extent(C, opName, "operand",
@@ -5154,6 +5263,36 @@ static bool buchar_lower_linalg_call(Context& C,
                         buchar_linalg_vec_stride(C, vec[1]),
                         buchar_linalg_vec_data(C, vec[0]),
                         buchar_linalg_vec_stride(C, vec[0]), aLen});
+      return true;
+    }
+    case BK::AxpbyInto: {
+      // d = x + s*y, one pass. The destination is the `ref` argument and may
+      // alias the second operand - `axpby_into(r, beta, d, ref d)` is the
+      // direction update every Krylov solver in the standard library performs -
+      // which is why neither buffer in this kernel carries `restrict`.
+      dynarray_rt_call(C, std::string("buchar_linalg_axpby") + sfx, voidTy,
+                       {ptrTy, i64Ty, ptrTy, i64Ty, ptrTy, i64Ty, elemTy, i64Ty},
+                       {buchar_linalg_vec_data(C, vec[3]),
+                        buchar_linalg_vec_stride(C, vec[3]),
+                        buchar_linalg_vec_data(C, vec[0]),
+                        buchar_linalg_vec_stride(C, vec[0]),
+                        buchar_linalg_vec_data(C, vec[2]),
+                        buchar_linalg_vec_stride(C, vec[2]), v[1], aLen});
+      return true;
+    }
+    case BK::Sum:
+    case BK::Minimum:
+    case BK::Maximum: {
+      // Whole-vector reductions, the same { data, stride, length } triple `norm`
+      // takes. The element type is the answer's type - a sum of `int` is `int` -
+      // so unlike `norm` these do not widen.
+      const char* kernel = (bk == BK::Sum) ? "buchar_linalg_sum"
+                         : (bk == BK::Minimum) ? "buchar_linalg_min"
+                                               : "buchar_linalg_max";
+      C.val[&node] = dynarray_rt_call(
+          C, std::string(kernel) + sfx, elemTy, {ptrTy, i64Ty, i64Ty},
+          {buchar_linalg_vec_data(C, vec[0]),
+           buchar_linalg_vec_stride(C, vec[0]), aLen});
       return true;
     }
     case BK::HadamardInto: {

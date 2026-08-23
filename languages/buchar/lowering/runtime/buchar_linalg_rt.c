@@ -75,8 +75,16 @@
  * would not vectorize at any stride.
  *
  * The rank-2 kernels - matvec, matmul, transpose - and the operator-only
- * axpby/spscale take no stride: the operators stay dynarray-only, so no view
- * reaches them.
+ * spscale take no stride: the operators stay dynarray-only, so no view reaches
+ * them.
+ *
+ * BUCLE/RUNTIME-7 (7-G) adds the fused and reducing halves of the same
+ * contract. `axpby` stops being operator-only - it is now also the `axpby_into`
+ * builtin, so it joins the strided family - and `sum`, `min` and `max` join
+ * `dot` and `norm` as whole-vector reductions. Nothing here is re-associated or
+ * re-spelled on the way: the fused loop performs the same multiply and the same
+ * addition the two passes it replaces performed, and `sum` accumulates
+ * left to right because that is what the BUCHAR loop it replaces does.
  *
  * Dense storage is row-major throughout: A[i*n + j] for an m-by-n matrix.
  * CSR follows the 5-8a payload: row r occupies [rowptr[r], rowptr[r+1]), column
@@ -124,10 +132,41 @@ void buchar_linalg_matmul_f64(double* restrict c, const double* restrict a,
   }
 }
 
-/* out[n] = a[n] + s*b[n]; s is -1.0 for subtraction and 1.0 for addition. */
-void buchar_linalg_axpby_f64(double* out, const double* a, const double* b,
-                             double s, int64_t n) {
-  for (bu_i64 i = 0; i < n; ++i) out[i] = a[i] + s * b[i];
+/* out[n] = a[n] + s*b[n].
+ *
+ * Two callers with one shape. The `+` and `-` operators reach it with s = 1.0
+ * and s = -1.0 and a freshly allocated destination; BUCLE/RUNTIME-7 (7-G) adds
+ * the `axpby_into` builtin, which is the same expression with the destination
+ * named and the scale a runtime value. Both spellings the standard library used
+ * to need two passes for - `d = b - A*x` written as copy-then-axpy, and
+ * `d = r + beta*d` written as scale-then-axpy - are this one loop.
+ *
+ * The fused form reads and writes the destination once instead of twice, which
+ * is the whole gain: these vectors do not fit in cache in any problem worth
+ * solving, so the second pass is a second trip to memory rather than a second
+ * pass over registers.
+ *
+ * Arithmetic, stated rather than assumed. `a[i] + s*b[i]` is one multiply and
+ * one add in the source order the two-pass spelling had, so the fused kernel
+ * computes what the loop it replaces computed - the addition is commutative and
+ * the multiply is the same multiply. What the C statement permits is
+ * CONTRACTION into an fma, which would round once where the two-pass rounds
+ * twice; every other kernel in this file already permits it (dot, axpy and
+ * matvec all emit llvm.fmuladd), the current fragment target has no FMA so the
+ * intrinsic expands to a separate multiply and add, and DG-RT-G's move to
+ * x86-64-v3 in 7-H is where that stops being true. 7-J owns the contraction
+ * contract; this kernel is not an exception to it in either direction.
+ *
+ * No `restrict`: `axpby_into(r, beta, d, ref d)` aliases the destination with
+ * the second operand by design, and the operators alias nothing. */
+void buchar_linalg_axpby_f64(double* out, int64_t so, const double* a,
+                             int64_t sa, const double* b, int64_t sb, double s,
+                             int64_t n) {
+  if (so == 1 && sa == 1 && sb == 1) {
+    for (bu_i64 i = 0; i < n; ++i) out[i] = a[i] + s * b[i];
+    return;
+  }
+  for (bu_i64 i = 0; i < n; ++i) out[i * so] = a[i * sa] + s * b[i * sb];
 }
 
 /* out[n] = a[n] * s */
@@ -170,9 +209,14 @@ void buchar_linalg_matmul_i64(int64_t* restrict c, const int64_t* restrict a,
   }
 }
 
-void buchar_linalg_axpby_i64(int64_t* out, const int64_t* a, const int64_t* b,
+void buchar_linalg_axpby_i64(int64_t* out, int64_t so, const int64_t* a,
+                             int64_t sa, const int64_t* b, int64_t sb,
                              int64_t s, int64_t n) {
-  for (bu_i64 i = 0; i < n; ++i) out[i] = a[i] + s * b[i];
+  if (so == 1 && sa == 1 && sb == 1) {
+    for (bu_i64 i = 0; i < n; ++i) out[i] = a[i] + s * b[i];
+    return;
+  }
+  for (bu_i64 i = 0; i < n; ++i) out[i * so] = a[i * sa] + s * b[i * sb];
 }
 
 void buchar_linalg_scale_i64(int64_t* out, int64_t so, const int64_t* a,
@@ -363,6 +407,128 @@ double buchar_linalg_norm_i64(const int64_t* a, int64_t sa, int64_t n) {
     ssq += x * x;
   }
   return bucle_rt_sqrt(ssq);
+}
+
+/* -- whole-vector reductions (BUCLE/RUNTIME-7, 7-G) ---------------------- */
+
+/* Three reductions beside `dot` and `norm`, each collapsing a rank-1 operand to
+ * one scalar. They exist for the reason the elementwise kernels do: written out
+ * in BUCHAR, `for i in range(n): if v[i] < best: best = v[i];` costs a
+ * bounds-checked runtime call per element and never vectorizes, while the same
+ * loop here is one call and, for the integer twins, a vector reduction.
+ *
+ * Each carries the unit-stride guard, so a matrix row or column reduces where it
+ * lies. The f64 loops do not vectorize at either stride - reassociating a
+ * floating-point reduction is not permitted at these flags, and must not be,
+ * since it would change the answer - but the guard still removes an index
+ * multiply per element, which is what it removes for `dot`.
+ *
+ * An empty operand is the caller's error rather than an answer: `sum` has an
+ * identity and returns it, while `minimum` and `maximum` have none, so lowering
+ * traps before the call rather than letting a kernel invent an extremum. */
+
+/* Naive left-to-right accumulation, which is what it must be: a BUCHAR loop
+ * spelling `total = total + v[i]` sums in exactly this order, and a kernel
+ * replacing that loop reports the same digits. Pairwise or compensated
+ * summation is a different (better) answer and would belong to a differently
+ * named builtin. */
+double buchar_linalg_sum_f64(const double* a, int64_t sa, int64_t n) {
+  double acc = 0.0;
+  if (sa == 1) {
+    for (bu_i64 i = 0; i < n; ++i) acc += a[i];
+    return acc;
+  }
+  for (bu_i64 i = 0; i < n; ++i) acc += a[i * sa];
+  return acc;
+}
+
+/* The integer twin wraps on overflow exactly as `+` does, which is the same
+ * choice `dot` already made: a kernel is not the place a language acquires a
+ * new arithmetic. */
+bu_i64 buchar_linalg_sum_i64(const int64_t* a, int64_t sa, int64_t n) {
+  bu_i64 acc = 0;
+  if (sa == 1) {
+    for (bu_i64 i = 0; i < n; ++i) acc += a[i];
+    return acc;
+  }
+  for (bu_i64 i = 0; i < n; ++i) acc += a[i * sa];
+  return acc;
+}
+
+/* Smallest and largest element.
+ *
+ * The non-finite rule (7-D, rule 2) applies, and applies differently to a
+ * SELECTION than it does to a combining reduction. A NaN anywhere gives NaN,
+ * because a NaN is unordered against everything and no selection over it means
+ * anything - and because a workspace holding one is exactly the poison 7-D
+ * exists to stop a solver reading as a number. An infinity is not special: it
+ * wins when it is the extremum and loses when it is not, so `maximum` of
+ * [1.0, -inf] is 1.0 rather than an infinity. Both return the value observed in
+ * the buffer, so a NaN keeps its payload.
+ *
+ * Recorded because it is a real divergence and not an oversight: the SCALAR
+ * builtins `min(a, b)` and `max(a, b)` lower to libm `fmin`/`fmax`, which
+ * return the non-NaN operand and therefore hide a NaN rather than reporting
+ * it. Whether the two-argument form should keep IEEE minNum semantics while the
+ * whole-vector form propagates is a floating-point contract question, which is
+ * 7-J's; this kernel takes the reading that does not lose a NaN, matching every
+ * other reduction in this file. */
+double buchar_linalg_min_f64(const double* a, int64_t sa, int64_t n) {
+  double best = a[0];
+  if (best != best) return best;
+  if (sa == 1) {
+    for (bu_i64 i = 1; i < n; ++i) {
+      const double v = a[i];
+      if (v != v) return v;
+      if (v < best) best = v;
+    }
+    return best;
+  }
+  for (bu_i64 i = 1; i < n; ++i) {
+    const double v = a[i * sa];
+    if (v != v) return v;
+    if (v < best) best = v;
+  }
+  return best;
+}
+
+double buchar_linalg_max_f64(const double* a, int64_t sa, int64_t n) {
+  double best = a[0];
+  if (best != best) return best;
+  if (sa == 1) {
+    for (bu_i64 i = 1; i < n; ++i) {
+      const double v = a[i];
+      if (v != v) return v;
+      if (best < v) best = v;
+    }
+    return best;
+  }
+  for (bu_i64 i = 1; i < n; ++i) {
+    const double v = a[i * sa];
+    if (v != v) return v;
+    if (best < v) best = v;
+  }
+  return best;
+}
+
+bu_i64 buchar_linalg_min_i64(const int64_t* a, int64_t sa, int64_t n) {
+  bu_i64 best = a[0];
+  if (sa == 1) {
+    for (bu_i64 i = 1; i < n; ++i) if (a[i] < best) best = a[i];
+    return best;
+  }
+  for (bu_i64 i = 1; i < n; ++i) if (a[i * sa] < best) best = a[i * sa];
+  return best;
+}
+
+bu_i64 buchar_linalg_max_i64(const int64_t* a, int64_t sa, int64_t n) {
+  bu_i64 best = a[0];
+  if (sa == 1) {
+    for (bu_i64 i = 1; i < n; ++i) if (best < a[i]) best = a[i];
+    return best;
+  }
+  for (bu_i64 i = 1; i < n; ++i) if (best < a[i * sa]) best = a[i * sa];
+  return best;
 }
 
 /* c[m*n] = a[m] (x) b[n] — the outer product, rank 1 + rank 1 -> rank 2. */
