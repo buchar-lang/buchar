@@ -93,6 +93,10 @@
           "enum": ["untested"],
           "description": "Present when the symbol is reachable from a lowering table but emitted by no case in the corpus. Whether that is dead code or a test gap is for the owning conversion slice to decide."
         },
+        "implementation": {
+          "enum": ["crt", "instruction", "bucle"],
+          "description": "BUCLE/RUNTIME-7 (DG-RT-I): where the body's arithmetic actually comes from, stated per symbol so it can move one symbol at a time. `crt` forwards to a C runtime entry point declared in bucle_rt_platform.h. `instruction` reaches a machine instruction through a compiler builtin and no library at all. `bucle` means BUCLE owns the algorithm. The elementary functions are `crt` today because writing correctly-rounded transcendentals was rejected as a numerical-library project this campaign should not absorb; the field is what makes the eventual migration a reviewable per-symbol diff rather than a rewrite, and because every language names the same symbol, one such change reaches all of them at once. Absent where the distinction does not arise - a symbol whose body IS the runtime algorithm."
+        },
         "naming": {
           "enum": ["unprefixed"],
           "description": "Present when the symbol carries no owner prefix at all and therefore occupies the global C namespace of every generated program. Ten BUCLE symbols are in this state."

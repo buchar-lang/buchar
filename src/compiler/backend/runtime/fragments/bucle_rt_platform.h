@@ -53,6 +53,21 @@ extern int    strcmp(const char* a, const char* b);
 extern size_t strlen(const char* text);
 extern double pow(double base, double exponent);
 extern double round(double x);
+extern double floor(double x);
+extern double ceil(double x);
+extern double fmin(double a, double b);
+extern double fmax(double a, double b);
+extern double sin(double x);
+extern double cos(double x);
+extern double tan(double x);
+extern double asin(double x);
+extern double acos(double x);
+extern double atan(double x);
+extern double exp(double x);
+extern double log(double x);
+extern double log10(double x);
+extern double expm1(double x);
+extern double log1p(double x);
 extern double atof(const char* text);
 extern long long strtoll(const char* text, char** end, int base);
 extern int    rand(void);
@@ -134,6 +149,75 @@ BUCLE_RT_INLINE double bucle_rt_abs_f64(double x) { return __builtin_fabs(x); }
  * (int64_t)x truncates and roundsd rounds half to even. This one has to stay a
  * call. */
 BUCLE_RT_INLINE double bucle_rt_round(double x) { return round(x); }
+
+/* ── the elementary functions ───────────────────────────────────────────────
+ *
+ * BUCLE/RUNTIME-7 (7-I) resolves DG-RT-I. Before it, BUCHAR's seventeen scalar
+ * math builtins and BUBAS's eleven were mapped in the language lowering tables
+ * straight to these libm names, which lowering emitted as external calls into
+ * the *user's own* module: they reached no fragment, no ABI description and no
+ * audit, and they put a whole CRT DLL into every program that used them.
+ * bucle_math_rt.c is the fragment that ends that, and these are the doors it
+ * reaches the CRT through - the same discipline as every other entry point
+ * here, and the reason the CRT swap BUCLE/TOOLCHAIN performs still changes one
+ * file.
+ *
+ * Each one forwards. The value a program computes does not move with this
+ * slice: it is the same CRT function the lowering table named before, reached
+ * under a symbol that has an owner. 7-J owns every question about what these
+ * ought to compute - contraction, the NaN reading of fmin/fmax - and this
+ * header states no answer to any of them.
+ *
+ * There is no correctly-rounded BUCLE implementation behind any of them, and
+ * that was the decision rather than an omission: writing one is a numerical
+ * library project this campaign should not absorb. The migration path is per
+ * symbol - bucle_abi.json carries an `implementation` field, so one door at a
+ * time can stop forwarding once accuracy or a vector form justifies it, and
+ * every language gets the change at once because they all name the same symbol.
+ *
+ * Two of them do NOT forward, and follow bucle_rt_sqrt's precedent instead:
+ * bucle_rt_abs_f64 above is an `and` of the sign bit, and bucle_rt_sqrt is the
+ * sqrtsd instruction. Both are exact, neither sets an errno any caller reads,
+ * and each narrows the CRT surface by a name. floor and ceil do not join them
+ * although __builtin_floor is equally exact: llvm.floor.f64 is roundsd only
+ * from SSE4.1, and the fragments compile for the generic baseline, so the
+ * builtin becomes a libcall to `floor` that the bitcode no longer NAMES -
+ * measured on the emitted bitcode, and exactly the readability the
+ * -fno-builtin-* flags in bucle_add_runtime_fragment exist to preserve.
+ */
+
+BUCLE_RT_INLINE double bucle_rt_floor(double x) { return floor(x); }
+BUCLE_RT_INLINE double bucle_rt_ceil(double x) { return ceil(x); }
+
+/* IEEE-754 minNum/maxNum as C spells them: a NaN operand loses to a number,
+ * and the ordering of -0.0 against +0.0 is unspecified. That last clause is
+ * why these forward rather than becoming __builtin_fmin - llvm.minnum.f64 IS
+ * instructions on the SSE2 baseline, so the surface argument does not apply,
+ * but clang stamps the call `nsz` and this slice moves no arithmetic. */
+BUCLE_RT_INLINE double bucle_rt_fmin(double a, double b) { return fmin(a, b); }
+BUCLE_RT_INLINE double bucle_rt_fmax(double a, double b) { return fmax(a, b); }
+
+BUCLE_RT_INLINE double bucle_rt_sin(double x) { return sin(x); }
+BUCLE_RT_INLINE double bucle_rt_cos(double x) { return cos(x); }
+BUCLE_RT_INLINE double bucle_rt_tan(double x) { return tan(x); }
+BUCLE_RT_INLINE double bucle_rt_asin(double x) { return asin(x); }
+BUCLE_RT_INLINE double bucle_rt_acos(double x) { return acos(x); }
+BUCLE_RT_INLINE double bucle_rt_atan(double x) { return atan(x); }
+
+BUCLE_RT_INLINE double bucle_rt_exp(double x) { return exp(x); }
+
+/* The natural logarithm. Spelled as the CRT and LLVM spell it rather than as
+ * the languages do - BUCHAR writes `ln`, BASIC writes `LN` - so the door, the
+ * intrinsic and the shared symbol carry one vocabulary and nothing translates
+ * between them. bucle_rt_log10 and bucle_rt_log1p sit beside it for the same
+ * reason. */
+BUCLE_RT_INLINE double bucle_rt_log(double x) { return log(x); }
+BUCLE_RT_INLINE double bucle_rt_log10(double x) { return log10(x); }
+
+/* exp(x)-1 and log(1+x), accurate near zero where the obvious spellings are
+ * not. Neither has an LLVM intrinsic, so neither needs an exclusion flag. */
+BUCLE_RT_INLINE double bucle_rt_expm1(double x) { return expm1(x); }
+BUCLE_RT_INLINE double bucle_rt_log1p(double x) { return log1p(x); }
 
 /* ── standard output ────────────────────────────────────────────────────── */
 

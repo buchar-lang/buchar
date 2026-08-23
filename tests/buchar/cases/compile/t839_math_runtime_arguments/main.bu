@@ -1,0 +1,50 @@
+# BUCLE/RUNTIME-7 (7-I): every elementary function, over an argument the
+# optimizer cannot see.
+#
+# The argument comes from input() on purpose, and it is the whole design of this
+# case. Every existing math case - t33, t119 through t124 - calls its builtin on
+# a literal, and a literal folds: while these were spelled as the bare libm
+# names, LLVM recognized `sin` and answered sin(0.) at compile time, so the call
+# never reached an object file and the audit that reads one saw nothing. That is
+# how seventeen unowned symbols and a CRT DLL stayed in every program's own
+# module without a single case noticing.
+#
+# So this case exists to make the CALLS observable, and
+# tests/runtime/check_runtime_fragments.py reads the object it produces. The
+# printed answers matter less than the fact that eighteen calls survive to be
+# printed at all.
+var x: float = float(input());
+
+# Trigonometric, and their inverses over the same argument.
+print(sin(x));
+print(cos(x));
+print(tan(x));
+print(asin(x));
+print(acos(x));
+print(atan(x));
+
+# Exponential and logarithmic. expm1 and log1p are the pair that is accurate
+# near zero, and the only two of the fifteen doors clang leaves as plain calls.
+print(exp(x));
+print(ln(1. + x));
+print(log10(1. + x));
+print(expm1(x));
+print(log1p(x));
+
+# Roots, magnitude, and the two selections. min and max keep the scalar reading
+# of a NaN - a NaN operand loses to a number - which is not what the `minimum`
+# reduction over a vector does; BUCLE/RUNTIME-7 (7-J) owns reconciling them.
+print(sqrt(x));
+print(abs(0. - x));
+print(min(x, 1.));
+print(max(x, 1.));
+
+# Rounding toward each infinity, as reals. round() and trunc() are BUCHAR's own
+# - they answer an int - so they are not part of the shared set and stay in
+# buchar_rt.c.
+print(floor(x + 0.6));
+print(ceil(x));
+
+# The power operator, which no builtin table names: core lowering emits its
+# kernel directly, and it was the eighteenth bare libm name in the module.
+print(x ^ 3.);

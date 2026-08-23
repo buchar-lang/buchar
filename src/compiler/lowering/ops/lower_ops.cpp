@@ -1735,7 +1735,18 @@ void impl_emit_binary_op(LoweringContext& C,
   }
   if (oper == "xor") { C.val[&node] = C.B.xor_i64(L,R);  return; }
   if (oper == "^") {
-    // Power operator.  For float results always call pow(base_f64, exp_f64).
+    // Power operator.  For float results always call the shared kernel with
+    // (base_f64, exp_f64).
+    //
+    // BUCLE/RUNTIME-7 (7-I): the name used to be the bare libm `pow`, which
+    // this op emitted into the USER's module - reaching no fragment, no ABI
+    // description and no audit, and putting an unowned symbol in the global C
+    // namespace of every program with a power operator in it.
+    // bucle_math_pow is Tier-A vocabulary in LA2's sense: BUCLE owns the name
+    // as well as the logic, so it needs no lower.json parameter and no
+    // per-language table.  A language whose power operator means something
+    // else already lowers it itself - BUBAS reaches bubas_pow from its own
+    // Tier-C op - and is unaffected.
     // When the exponent is a (p/q) BinaryOpASTNode, integer division would give
     // the wrong runtime value (e.g. 1/2 = 0).  Detect the pattern and emit the
     // exact double at compile time.  For plain integer literals do the same.
@@ -1776,7 +1787,8 @@ void impl_emit_binary_op(LoweringContext& C,
     if (L != kNoValue && expKnown) {
       ValueId baseF64 = fp ? L : C.B.sitofp(L);
       ValueId expF64  = C.B.const_f64(expDouble);
-      auto* powFn = ensure_fn(C, "pow", C.B.typeF64(), {C.B.typeF64(), C.B.typeF64()});
+      auto* powFn = ensure_fn(C, "bucle_math_pow", C.B.typeF64(),
+                                 {C.B.typeF64(), C.B.typeF64()});
       ValueId res = C.B.call_v(*powFn, std::vector<ValueId>{baseF64, expF64}, C.B.typeF64());
       const bool intResult = nTy && nTy->kind == ::bucle::sem::TypeKind::Integer;
       C.val[&node] = intResult ? C.B.fptosi(res) : res;
@@ -1786,7 +1798,8 @@ void impl_emit_binary_op(LoweringContext& C,
     if (L != kNoValue && R != kNoValue) {
       ValueId baseF64 = fp ? L : C.B.sitofp(L);
       ValueId expF64  = fp ? R : C.B.sitofp(R);
-      auto* powFn = ensure_fn(C, "pow", C.B.typeF64(), {C.B.typeF64(), C.B.typeF64()});
+      auto* powFn = ensure_fn(C, "bucle_math_pow", C.B.typeF64(),
+                                 {C.B.typeF64(), C.B.typeF64()});
       ValueId res = C.B.call_v(*powFn, std::vector<ValueId>{baseF64, expF64}, C.B.typeF64());
       const bool intResult = nTy && nTy->kind == ::bucle::sem::TypeKind::Integer;
       C.val[&node] = intResult ? C.B.fptosi(res) : res;

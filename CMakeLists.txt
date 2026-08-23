@@ -452,8 +452,8 @@ set(_BUCLE_FRAGMENT_PLATFORM_DIR
 #   -fno-builtin-printf   the emitted CRT surface must be exactly what
 #   -fno-builtin-pow      bucle_rt_platform.h declares. Without them clang
 #   -fno-builtin-round    rewrites printf into putchar, pow into the llvm.pow
-#                         intrinsic and round into llvm.round, so the surface
-#                         stops being readable from the bitcode and stops
+#   (and the thirteen     intrinsic and round into llvm.round, so the surface
+#    math names below)    stops being readable from the bitcode and stops
 #                         matching what jit.cpp resolves by hand. One exclusion
 #                         per declared entry point clang would otherwise rewrite
 #                         into a different symbol, each one measured on the
@@ -462,6 +462,21 @@ set(_BUCLE_FRAGMENT_PLATFORM_DIR
 #                         wholesale is not used because it also stops memset
 #                         being recognized and measurably pessimizes the
 #                         numerical kernels.
+#
+#                         BUCLE/RUNTIME-7 (7-I) adds thirteen of them at once,
+#                         for bucle_math_rt.c's doors. Measured on the emitted
+#                         bitcode: sin, cos, tan, asin, acos, atan, exp, log,
+#                         log10, floor and ceil are each rewritten into the llvm
+#                         intrinsic of the same name, and every one of those
+#                         lowers back to a libcall at the generic baseline - so
+#                         without the exclusion the fragment CALLS the CRT while
+#                         its bitcode names only an intrinsic, which is exactly
+#                         the state --check-runtime-fragments cannot enumerate.
+#                         fmin and fmax are excluded for a second reason:
+#                         llvm.minnum IS instructions on SSE2, but clang stamps
+#                         the call `nsz`, and this slice moves no arithmetic.
+#                         expm1 and log1p have no intrinsic and need none, which
+#                         is why the list is thirteen rather than fifteen.
 #
 # BUCLE/RUNTIME-7 (7-H) resolves DG-RT-G and adds TARGET, the one flag that is a
 # per-fragment property rather than a property of the mechanism. Without it a
@@ -511,6 +526,11 @@ function(bucle_add_runtime_fragment NAME)
     COMMAND "${_BUCLE_CLANG}"
             -std=c17 -O2 -fno-math-errno
             -fno-builtin-printf -fno-builtin-pow -fno-builtin-round
+            -fno-builtin-sin -fno-builtin-cos -fno-builtin-tan
+            -fno-builtin-asin -fno-builtin-acos -fno-builtin-atan
+            -fno-builtin-exp -fno-builtin-log -fno-builtin-log10
+            -fno-builtin-floor -fno-builtin-ceil
+            -fno-builtin-fmin -fno-builtin-fmax
             ${_march}
             -I "${_BUCLE_FRAGMENT_PLATFORM_DIR}"
             -I "${_RUNTIME_ABI_DIR}"
@@ -548,11 +568,26 @@ bucle_add_runtime_fragment(bucle_string_rt
   SYMBOL    "kBucleStringRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
-# runtime_fragment.cpp registers it, so the fragment mechanism's own translation
-# unit is the consumer here rather than a language provider adapter. The
-# fragment is BUCLE's, so it registers with no language in the picture.
+# BUCLE/RUNTIME-7 (7-I) - BUCLE's second unowned fragment, and DG-RT-I amended.
+# The gate approved a BUCHAR fragment modelled on pascalli_math_rt.c; the survey
+# that implemented it found the same defect in BUBAS, whose ABS/ACS/ASN/ATN/COS/
+# EXP/INT/LN/SIN/SQR/TAN lower to bare libm names in the user's module exactly as
+# BUCHAR's seventeen builtins do. Every one of these eighteen is a leaf over
+# binary64 with no language policy in it, so they are BUCLE's by LA1's own test
+# and both languages name the same symbols. PASCALLI keeps its own five, which
+# each carry a decision, and shares these implementations through the
+# always_inline bucle_rt_* doors instead.
+bucle_add_runtime_fragment(bucle_math_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_math_rt.c"
+  SYMBOL    "kBucleMathRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+# runtime_fragment.cpp registers both, so the fragment mechanism's own
+# translation unit is the consumer here rather than a language provider adapter.
+# They are BUCLE's, so they register with no language in the picture.
 target_include_directories(bucle_runtime PRIVATE "${_BUCLE_FRAGMENT_DIR}")
-add_dependencies(bucle_runtime bucle_fragment_bucle_string_rt)
+add_dependencies(bucle_runtime bucle_fragment_bucle_string_rt
+                               bucle_fragment_bucle_math_rt)
 
 # BUCHAR/5-8b's linear-algebra kernels, the fragment this mechanism generalizes.
 #

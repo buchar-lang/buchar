@@ -12,6 +12,7 @@
 // registered by the owning language's composition adapter; this one has no
 // owning language, so the mechanism's own translation unit registers it.
 #include "embedded_bucle_string_rt.hpp"
+#include "embedded_bucle_math_rt.hpp"
 
 #include <llvm/ADT/StringRef.h>
 #include <llvm/Bitcode/BitcodeReader.h>
@@ -234,6 +235,41 @@ void registerCoreRuntimeFragments() {
          "bucle_string_view_concat",
          "bucle_string_view_copy",
          "bucle_string_view_pos"}});
+
+    // BUCLE/RUNTIME-7 (7-I). The elementary functions, and the second fragment
+    // BUCLE owns outright. It registers here for the same reason the string one
+    // does - no language adapter owns it - and that is the point rather than a
+    // convenience: BUCHAR's seventeen scalar math builtins and BUBAS's eleven
+    // name these same eighteen symbols, so the fragment must be reachable
+    // without either language's provider being in the picture.
+    //
+    // The list is stated here rather than derived from the bitcode for the
+    // reason every other `provides` list gives, and RUNTIME-7 (7-G) recorded
+    // what an omission actually costs: the mechanism selects the fragment,
+    // leaves the symbol undefined, and the program fails at the LINK rather
+    // than here.
+    registerRuntimeFragment(RuntimeFragment{
+        "bucle_math_rt",
+        fragments::kBucleMathRuntimeBitcode,
+        fragments::kBucleMathRuntimeBitcode_size,
+        {"bucle_math_pow",
+         "bucle_math_sqrt",
+         "bucle_math_floor",
+         "bucle_math_ceil",
+         "bucle_math_abs_f64",
+         "bucle_math_fmin",
+         "bucle_math_fmax",
+         "bucle_math_sin",
+         "bucle_math_cos",
+         "bucle_math_tan",
+         "bucle_math_asin",
+         "bucle_math_acos",
+         "bucle_math_atan",
+         "bucle_math_exp",
+         "bucle_math_log",
+         "bucle_math_log10",
+         "bucle_math_expm1",
+         "bucle_math_log1p"}});
   });
 }
 

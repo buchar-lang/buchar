@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Audit the BUCLE/RUNTIME-2 fragment mechanism.
 
-Two checks, both about the boundary between a runtime fragment and its host.
+Four checks, all about the boundary between a runtime fragment and its host.
 
 1. Every fragment's undefined externals resolve under the JIT.
 
@@ -41,10 +41,31 @@ Two checks, both about the boundary between a runtime fragment and its host.
    widens the CRT surface shows up here as a new name rather than being
    discovered by BUCLE/TOOLCHAIN. The allowlist below is that surface, stated.
 
+4. The program's OWN module asks the host for nothing.
+
+   Check 3 reads program_runtime.obj, which is where a fragment's CRT calls
+   land. It therefore could not see the gap BUCLE/RUNTIME-7 (7-I) closed:
+   BUCHAR's seventeen scalar math builtins and BUBAS's eleven were mapped in
+   the language lowering tables straight to libm names, and lowering emitted
+   those as external calls into the USER's module, one object further out than
+   anything here looked. They reached no fragment, no ABI description and no
+   audit, and the whole campaign could report a pinned CRT surface while every
+   program using `sin` imported a CRT DLL check 3 never read.
+
+   The rule is sharper than check 3's because it can be: a program module may
+   name an owner-prefixed runtime symbol, `_fltused`, and a symbol some other
+   object of the SAME compile defines - which is what a unit's functions are.
+   There is no CRT allowlist, because the right number of CRT names in a
+   program module is zero. The rule was measured before it was written - it
+   holds over 94 BUCHAR programs spanning units, records, collections and the
+   kernels - and negative-tested on both paths that feed it: pointing BUCHAR's
+   `Tan` in buchar_lower.json, and BUBAS's `SIN` in its Tier-C op, back at the
+   libm spelling each fails this check by name.
+
 Usage:
     python tests/runtime/check_runtime_fragments.py [--keep]
 
-Exit code 0 when all three checks pass. Objects are emitted under local/tmp/
+Exit code 0 when all four checks pass. Objects are emitted under local/tmp/
 per repository artifact policy.
 """
 
@@ -86,6 +107,16 @@ PROGRAMS = [
     # calloc and through the coordinate reporter in buchar_rt.c.
     ("buchar", "tests/buchar/cases/compile/t253_list_insert_remove/main.bu"),
     ("buchar", "tests/buchar/cases/compile/t622_sparsematrix_finalize/main.bu"),
+    # BUCLE/RUNTIME-7 (7-I)'s fragment, in the two languages that name it.
+    # Both cases take their argument from stdin, and that is what makes them
+    # the ones to read rather than the older t120/t121/t17: those call each
+    # builtin on a LITERAL, and while these were spelled as the bare libm names
+    # a literal folded - LLVM answered sin(0.) at compile time, so no call ever
+    # reached an object file and check 4 below would have passed on a program
+    # that still had the defect. An argument the optimizer cannot see is the
+    # whole point of both cases.
+    ("buchar", "tests/buchar/cases/compile/t839_math_runtime_arguments/main.bu"),
+    ("bubas", "tests/bubas/cases/compile/t19_math_runtime_arguments/main.bas"),
     ("bubas", "tests/bubas/cases/compile/t10_expressions/main.bas"),
     ("bubas", "tests/bubas/cases/compile/t09_string_ops/main.bas"),
     ("pascalli", "tests/pascalli/cases/compile/uses_shared_string/main.pas"),
@@ -115,6 +146,22 @@ ALLOWED_CRT = {
     "sprintf", "fgets", "fflush", "puts", "putchar",
     "atoi", "strncmp", "strtoll",
     "sqrt", "fmod", "llabs",
+    # BUCLE/RUNTIME-7 (7-I), through bucle_math_rt.c and the doors it reaches
+    # them by. These are not new demands on the C runtime - every one of them
+    # was already in the import table of any program that called the matching
+    # builtin - they are the same demands moved from the program's own module
+    # into the runtime module, where this audit can see them at all.
+    #
+    # Which of the fifteen actually appear depends on the host: the fragment
+    # compiles for the generic baseline, but RUNTIME-3A strips its target
+    # attributes at the link, so the program runtime module optimizes them
+    # under the HOST's target machine. floor, ceil, fmin, fmax - and sqrt and
+    # fabs before them - become roundsd, minsd/maxsd and sqrtsd there rather
+    # than calls. They are listed because the fragment is entitled to them,
+    # not because a measurement here found them.
+    "floor", "ceil", "fmin", "fmax",
+    "sin", "cos", "tan", "asin", "acos", "atan",
+    "exp", "log", "log10", "expm1", "log1p",
     # UCRT stdio plumbing reachable from the above
     "__acrt_iob_func", "__stdio_common_vfprintf", "__stdio_common_vfscanf",
     # Not a call: the MSVC marker every object touching floating point carries,
@@ -234,11 +281,32 @@ def check_jit_resolution(compiler: pathlib.Path) -> list:
     return []
 
 
+# Every prefix a runtime symbol can carry: the four owners, plus the unprefixed
+# read/write helpers bucle_abi.json files under naming "unprefixed" and the ARC
+# type-descriptor globals lowering emits per program. bucle_abi.json's own audit
+# note calls that set the concrete defect the bucle_rt_v1_ rename fixes; until
+# then it is stated here once and read by checks 3 and 4.
+OWNED_PREFIXES = ("bucle_", "buchar_", "pascal_", "bubas_",
+                  "write_", "read_", "k")
+
 _NM_LINE = re.compile(r"^\s*(?:[0-9a-fA-F]+)?\s*([A-Za-z?])\s+(\S+)\s*$")
 
 
 def undefined_symbols(nm: str, obj: pathlib.Path) -> set:
     result = subprocess.run([nm, "--undefined-only", str(obj)],
+                            capture_output=True, text=True)
+    if result.returncode != 0:
+        raise SystemExit(f"llvm-nm failed on {obj}: {result.stderr.strip()}")
+    names = set()
+    for line in result.stdout.splitlines():
+        match = _NM_LINE.match(line)
+        if match:
+            names.add(match.group(2))
+    return names
+
+
+def defined_symbols(nm: str, obj: pathlib.Path) -> set:
+    result = subprocess.run([nm, "--defined-only", str(obj)],
                             capture_output=True, text=True)
     if result.returncode != 0:
         raise SystemExit(f"llvm-nm failed on {obj}: {result.stderr.strip()}")
@@ -274,15 +342,54 @@ def check_runtime_surface(nm: str, language: str, source: pathlib.Path,
     # A runtime symbol left undefined here is answered by another of the
     # program's own objects, which is ordinary; only CRT-shaped names matter,
     # and those are the ones no owner prefix claims.
-    owned = ("bucle_", "buchar_", "pascal_", "bubas_", "write_", "read_", "k")
     unexpected = sorted(
         name for name in undefined_symbols(nm, runtime_obj)
-        if not name.startswith(owned) and name not in ALLOWED_CRT)
+        if not name.startswith(OWNED_PREFIXES) and name not in ALLOWED_CRT)
     if unexpected:
         return [f"{label}: {RUNTIME_OBJ} requires CRT symbols outside the "
                 f"stated surface: {', '.join(unexpected)}"]
     print(f"[ok] {label} runtime CRT surface")
     return []
+
+
+def check_program_module_surface(nm: str, language: str, source: pathlib.Path,
+                                 out_dir: pathlib.Path) -> list:
+    """BUCLE/RUNTIME-7 (7-I): a program's own module names no CRT symbol.
+
+    The one object check 3 cannot reach, and the one the elementary functions
+    were hiding in. No allowlist: a program module is entitled to the runtime's
+    own vocabulary, to `_fltused`, and to whatever the rest of ITS OWN compile
+    defines - a unit's functions and globals, which are undefined here for an
+    ordinary linking reason and have nothing to do with the C runtime.
+    """
+    label = f"{language}/{source.parent.name}"
+    objects = sorted(out_dir.glob("*.obj"))
+    modules = [obj for obj in objects if obj.name != RUNTIME_OBJ]
+    if not modules:
+        return [f"{label}: no program module was emitted"]
+
+    # Every symbol this program supplies itself, the runtime module included:
+    # it is the program's other half, not the host.
+    supplied = set()
+    for obj in objects:
+        supplied |= defined_symbols(nm, obj)
+
+    failures = []
+    for module in modules:
+        unexpected = sorted(
+            name for name in undefined_symbols(nm, module)
+            if not name.startswith(OWNED_PREFIXES)
+            and name != "_fltused"
+            and name not in supplied)
+        if unexpected:
+            failures.append(
+                f"{label}: {module.name} asks the host for symbols the runtime "
+                f"does not own: {', '.join(unexpected)} - a lowering table "
+                f"naming a C library function directly, which is what "
+                f"BUCLE/RUNTIME-7 (7-I) removed")
+    if not failures:
+        print(f"[ok] {label} program module surface")
+    return failures
 
 
 def main() -> int:
@@ -303,6 +410,7 @@ def main() -> int:
         out_dir = OUT_ROOT / language / source.parent.name
         build(compiler, language, source, out_dir)
         failures += check_runtime_surface(nm, language, source, out_dir)
+        failures += check_program_module_surface(nm, language, source, out_dir)
 
     if not args.keep and OUT_ROOT.exists():
         shutil.rmtree(OUT_ROOT, ignore_errors=True)

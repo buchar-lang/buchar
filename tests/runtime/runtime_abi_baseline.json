@@ -1098,6 +1098,96 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_math_abs_f64",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_math_acos",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_math_asin",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_math_atan",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_math_ceil",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_math_cos",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_math_exp",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_math_expm1",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_math_floor",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_math_fmax",
+   "sig": "double(double, double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_math_fmin",
+   "sig": "double(double, double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_math_log",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_math_log10",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_math_log1p",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_math_pow",
+   "sig": "double(double, double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_math_sin",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_math_sqrt",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_math_tan",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_string_arc_capacity",
    "sig": "i64(ptr)"
   },
