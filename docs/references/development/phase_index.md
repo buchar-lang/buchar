@@ -34,7 +34,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `TOOLCHAIN` | 2026-08-24 | pending | link-path hygiene, the explicit target descriptor, and the private MinGW-UCRT sysroot (… |
+| `TOOLCHAIN` | 2026-08-24 | `94eec847` | explicit MinGW-UCRT target, private sysroot, and link-path hygiene - Landed T1-T3 of th… |
 | `HARN-6` | 2026-08-24 | `88a6d05d` | a golden may not name the directory it was recorded in |
 | `RUNTIME-7K` | 2026-08-23 | `aa2057c5` | add the elementwise map kernel family - Resolved DG-RT-K with fifteen `<fn>_into(v, ref… |
 | `RUNTIME-7J` | 2026-08-23 | `2806302f` | define the arithmetic and floating-point contract - Added complementary integer zero-di… |
