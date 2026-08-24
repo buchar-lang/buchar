@@ -715,11 +715,11 @@ attributes #17 = { cold noreturn nounwind }
 !llvm.module.flags = !{!7, !8, !9, !10}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 23.0.0git (https://github.com/llvm/llvm-project.git 537f1240c9cd0ea7fdd4355400e2a8868d09ead5)", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "E:/Pavel/Sandbox/buchar-claude/languages/buchar/runtime\\buchar_rt.c", directory: "E:\\Pavel\\Sandbox\\buchar-claude\\out\\build\\clang-release-dev-win")
+!1 = !DIFile(filename: "<repo>/languages/buchar/runtime\\buchar_rt.c", directory: "<build>")
 !2 = distinct !DICompileUnit(language: DW_LANG_C11, file: !3, producer: "clang version 23.0.0git (https://github.com/llvm/llvm-project.git 537f1240c9cd0ea7fdd4355400e2a8868d09ead5)", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!3 = !DIFile(filename: "E:/Pavel/Sandbox/buchar-claude/languages/buchar/runtime\\buchar_string_rt.c", directory: "E:\\Pavel\\Sandbox\\buchar-claude\\out\\build\\clang-release-dev-win")
+!3 = !DIFile(filename: "<repo>/languages/buchar/runtime\\buchar_string_rt.c", directory: "<build>")
 !4 = distinct !DICompileUnit(language: DW_LANG_C11, file: !5, producer: "clang version 23.0.0git (https://github.com/llvm/llvm-project.git 537f1240c9cd0ea7fdd4355400e2a8868d09ead5)", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!5 = !DIFile(filename: "E:/Pavel/Sandbox/buchar-claude/src/compiler/backend/runtime/fragments\\bucle_string_rt.c", directory: "E:\\Pavel\\Sandbox\\buchar-claude\\out\\build\\clang-release-dev-win")
+!5 = !DIFile(filename: "<repo>/src/compiler/backend/runtime/fragments\\bucle_string_rt.c", directory: "<build>")
 !6 = !{!"clang version 23.0.0git (https://github.com/llvm/llvm-project.git 537f1240c9cd0ea7fdd4355400e2a8868d09ead5)"}
 !7 = !{i32 2, !"Debug Info Version", i32 3}
 !8 = !{i32 8, !"PIC Level", i32 2}

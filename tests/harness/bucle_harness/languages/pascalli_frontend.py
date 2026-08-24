@@ -16,8 +16,10 @@ def normalize(text: str | None) -> str:
     ).replace(
         "tests/pascalli/cases/frontend/errors", "tests/pascalli/cases/frontend/errors"
     )
+    # `<repo>` is the alternative because norm_text now replaces the worktree
+    # root before this runs, so the drive-letter form no longer reaches here.
     normalized = re.sub(
-        r"[A-Za-z]:/[^:\r\n]*?/tests/pascalli/cases/frontend",
+        r"(?:[A-Za-z]:/[^:\r\n]*?|<repo>)/tests/pascalli/cases/frontend",
         "tests/pascalli/cases/frontend", normalized,
     )
     return TOKEN_ID_RE.sub("id=<id>", normalized)

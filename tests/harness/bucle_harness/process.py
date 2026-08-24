@@ -11,11 +11,51 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 LANGUAGES_DIR = (ROOT / "languages").resolve()
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 
+# A golden must not name the directory it was recorded in. Two absolute paths
+# reach captured output, and both are recording-machine state rather than
+# compiler behaviour:
+#
+#   The worktree root, through a compiler diagnostic. A PASCALLI expect_error
+#   golden carried the recording worktree's full path and therefore passed in
+#   exactly that one directory and failed in every other checkout.
+#
+#   The CMake build directory, through the !DIFile(directory:) debug metadata
+#   that embedded runtime-fragment bitcode carries into every module it is
+#   linked into. That one also differs between the Dev and Stable presets, so a
+#   deep expected.ll recorded under one preset could not be reproduced by the
+#   other even in the same worktree.
+#
+# Both are replaced with stable tokens on BOTH sides of every comparison,
+# because norm_text is what produces captured output and what reads goldens.
+# `<repo>` is the token buchar.py already used for its compile logs.
+#
+# This normalizes the OBSERVATION, not the emission: generated IR still names
+# the build machine, which the deployment concept forbids in a shipped package.
+# That belongs to whoever owns fragment debug info, not to the harness.
+_ROOT_FORMS = (
+    # LLVM IR escapes backslashes, so the doubled form is a distinct string.
+    # Replaced first; it does not contain the single-backslash form.
+    str(ROOT).replace("\\", "\\\\"),
+    str(ROOT),
+    ROOT.as_posix(),
+)
+# Applied after the root, so the text already reads "<repo>" here. One or more
+# separators, because the doubled-backslash form survives as two characters.
+_BUILD_DIR_RE = re.compile(r"<repo>[\\/]+out[\\/]+build[\\/]+[A-Za-z0-9._()-]+")
+
+
+def normalize_roots(text: str) -> str:
+    """Replace recording-machine paths with stable tokens."""
+    for form in _ROOT_FORMS:
+        text = text.replace(form, "<repo>")
+    return _BUILD_DIR_RE.sub("<build>", text)
+
 
 def norm_text(text: str | None) -> str:
     if not text:
         return ""
-    return ANSI_RE.sub("", text).replace("\r\n", "\n").rstrip() + "\n"
+    cleaned = ANSI_RE.sub("", text).replace("\r\n", "\n")
+    return normalize_roots(cleaned).rstrip() + "\n"
 
 
 def strip_bucle_banner(text: str) -> str:
