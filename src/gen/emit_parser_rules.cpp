@@ -535,12 +535,16 @@ bool emit_parser_rules(const IRProgram& prog,
             };
         }
 
-        // 1) Build a stable callee index over all rules by name (used by emit_rules_tu)
+        // 1) Build a stable callee index over all rules by name (used by emit_rules_tu).
+        // prog.byName is a std::unordered_map: walking it directly would assign
+        // case-tag integers in an order that depends on which toolchain built
+        // bucle.exe (MSVC STL vs. libc++ — BUCLE/TOOLCHAIN), so sort by name first.
         std::unordered_map<std::string,int> calleeIndex;
         {
             int idx = 0;
-            for (const auto& kv : prog.byName) {
-                calleeIndex.emplace(kv.first, idx++);
+            for (const auto& [name, rule] : ::bucle::gen::sorted_by_key(prog.byName)) {
+                (void)rule;
+                calleeIndex.emplace(name, idx++);
             }
         }
 

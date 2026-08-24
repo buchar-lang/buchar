@@ -109,58 +109,42 @@ public:
   }
 
   void dispatchExpr(const ::bucle::ast::BaseASTNode& node) {
-    if (node_type_matches(node,"UnaryOperatorASTNode")) { exec_UnaryOperatorASTNode(node); return; }
-    if (node_type_matches(node,"NumberASTNode")) { exec_NumberASTNode(node); return; }
     if (node_type_matches(node,"ArrayAccessASTNode")) { exec_ArrayAccessASTNode(node); return; }
     if (node_type_matches(node,"BinaryOperatorASTNode")) { exec_BinaryOperatorASTNode(node); return; }
     if (node_type_matches(node,"FunctionCallASTNode")) { exec_FunctionCallASTNode(node); return; }
     if (node_type_matches(node,"IdentifierASTNode")) { exec_IdentifierASTNode(node); return; }
-    if (node_type_matches(node,"StringArgNumericFunctionASTNode")) { exec_StringArgNumericFunctionASTNode(node); return; }
+    if (node_type_matches(node,"NumberASTNode")) { exec_NumberASTNode(node); return; }
     if (node_type_matches(node,"NumericUnaryFunctionASTNode")) { exec_NumericUnaryFunctionASTNode(node); return; }
     if (node_type_matches(node,"RandomNumberASTNode")) { exec_RandomNumberASTNode(node); return; }
     if (node_type_matches(node,"StringASTNode")) { exec_StringASTNode(node); return; }
+    if (node_type_matches(node,"StringArgNumericFunctionASTNode")) { exec_StringArgNumericFunctionASTNode(node); return; }
     if (node_type_matches(node,"StringUnaryFunctionASTNode")) { exec_StringUnaryFunctionASTNode(node); return; }
+    if (node_type_matches(node,"UnaryOperatorASTNode")) { exec_UnaryOperatorASTNode(node); return; }
   }
 
   void dispatchStmt(const ::bucle::ast::BaseASTNode& node) {
     if (node_type_matches(node,"AssignmentASTNode")) { exec_AssignmentASTNode(node); return; }
-    if (node_type_matches(node,"ReturnStatementASTNode")) { exec_ReturnStatementASTNode(node); return; }
-    if (node_type_matches(node,"GosubStatementASTNode")) { exec_GosubStatementASTNode(node); return; }
     if (node_type_matches(node,"DimStatementASTNode")) { exec_DimStatementASTNode(node); return; }
     if (node_type_matches(node,"ForStatementASTNode")) { exec_ForStatementASTNode(node); return; }
-    if (node_type_matches(node,"IfStatementASTNode")) { exec_IfStatementASTNode(node); return; }
     if (node_type_matches(node,"FunctionDeclarationASTNode")) { exec_FunctionDeclarationASTNode(node); return; }
+    if (node_type_matches(node,"GosubStatementASTNode")) { exec_GosubStatementASTNode(node); return; }
     if (node_type_matches(node,"GotoStatementASTNode")) { exec_GotoStatementASTNode(node); return; }
+    if (node_type_matches(node,"IfStatementASTNode")) { exec_IfStatementASTNode(node); return; }
     if (node_type_matches(node,"InputStatementASTNode")) { exec_InputStatementASTNode(node); return; }
-    if (node_type_matches(node,"PrintStatementASTNode")) { exec_PrintStatementASTNode(node); return; }
     if (node_type_matches(node,"NextStatementASTNode")) { exec_NextStatementASTNode(node); return; }
+    if (node_type_matches(node,"PrintStatementASTNode")) { exec_PrintStatementASTNode(node); return; }
     if (node_type_matches(node,"ProgramBlockASTNode")) { exec_ProgramBlockASTNode(node); return; }
     if (node_type_matches(node,"ProgramLineASTNode")) { exec_ProgramLineASTNode(node); return; }
+    if (node_type_matches(node,"ReturnStatementASTNode")) { exec_ReturnStatementASTNode(node); return; }
     if (node_type_matches(node,"StopStatementASTNode")) { exec_StopStatementASTNode(node); return; }
-  }
-
-  void exec_AssignmentASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_assign(C_, node, "TARGET", "VALUE");
-  }
-
-  void exec_UnaryOperatorASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::bubas::lowering::ops::impl_emit_f64_unary(C_, node, "oper", "OPERAND");
-  }
-
-  void exec_NumberASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::bubas::lowering::ops::impl_emit_f64_const(C_, node, "value");
   }
 
   void exec_ArrayAccessASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_array_access(C_, node, "ARRAY_VAR", "INDEX", "role");
   }
 
-  void exec_ReturnStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::bubas::lowering::ops::impl_lower_sm_return(C_, node);
-  }
-
-  void exec_GosubStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::bubas::lowering::ops::impl_lower_sm_gosub(C_, node, "TARGET");
+  void exec_AssignmentASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_assign(C_, node, "TARGET", "VALUE");
   }
 
   void exec_BinaryOperatorASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -171,20 +155,20 @@ public:
     ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_dim(C_, node, "IDENT", "DIMENSIONS");
   }
 
-  void exec_FunctionCallASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_fn_call(C_, node, "CALLEE", "ARGUMENTS");
-  }
-
   void exec_ForStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::bubas::lowering::ops::impl_lower_sm_for(C_, node, "VARIABLE", "FROM", "TO", "STEP");
   }
 
-  void exec_IfStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::bubas::lowering::ops::impl_lower_basic_if(C_, node, "CONDITION", "THEN_BRANCH");
+  void exec_FunctionCallASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_fn_call(C_, node, "CALLEE", "ARGUMENTS");
   }
 
   void exec_FunctionDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_def_fn(C_, node, "NAME", "PARAMETERS", "BODY");
+  }
+
+  void exec_GosubStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::bubas::lowering::ops::impl_lower_sm_gosub(C_, node, "TARGET");
   }
 
   void exec_GotoStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -195,24 +179,28 @@ public:
     ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_identifier(C_, node, "identifier", "role");
   }
 
-  void exec_InputStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_input(C_, node, "TARGET");
+  void exec_IfStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::bubas::lowering::ops::impl_lower_basic_if(C_, node, "CONDITION", "THEN_BRANCH");
   }
 
-  void exec_PrintStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::bubas::lowering::ops::impl_lower_basic_print(C_, node, "SEQUENCE", "bubas_print_number", "bubas_print_string", "bubas_print_newline", "bubas_print_tab");
+  void exec_InputStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_input(C_, node, "TARGET");
   }
 
   void exec_NextStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::bubas::lowering::ops::impl_lower_sm_next(C_, node, "VARIABLE");
   }
 
-  void exec_StringArgNumericFunctionASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_string_arg_numeric_fn(C_, node, "name", "ARG");
+  void exec_NumberASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::bubas::lowering::ops::impl_emit_f64_const(C_, node, "value");
   }
 
   void exec_NumericUnaryFunctionASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_numeric_unary_fn(C_, node, "name", "ARG");
+  }
+
+  void exec_PrintStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::bubas::lowering::ops::impl_lower_basic_print(C_, node, "SEQUENCE", "bubas_print_number", "bubas_print_string", "bubas_print_newline", "bubas_print_tab");
   }
 
   void exec_ProgramBlockASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -227,6 +215,10 @@ public:
     ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_rnd(C_, node);
   }
 
+  void exec_ReturnStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::bubas::lowering::ops::impl_lower_sm_return(C_, node);
+  }
+
   void exec_StopStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::bubas::lowering::ops::impl_lower_basic_stop(C_, node);
   }
@@ -235,8 +227,16 @@ public:
     ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_string_literal(C_, node, "text");
   }
 
+  void exec_StringArgNumericFunctionASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_string_arg_numeric_fn(C_, node, "name", "ARG");
+  }
+
   void exec_StringUnaryFunctionASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_string_unary_fn(C_, node, "name", "ARG");
+  }
+
+  void exec_UnaryOperatorASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::bubas::lowering::ops::impl_emit_f64_unary(C_, node, "oper", "OPERAND");
   }
 
 private:

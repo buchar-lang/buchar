@@ -445,7 +445,7 @@ static std::string emit_formatter_source(const ::bucle::fmt::FmtPackage& pkg,
     const std::string CLASS  = "Generated" + pascal + "Formatter";
     const std::string hdrInc = "bucle/langs/" + pkg.language + "/fmt/" + pkg.language + "_formatter.hpp";
     bool hasTerminators = false;
-    for (const auto& [nodeType, hook] : pkg.hooks) {
+    for (const auto& [nodeType, hook] : ::bucle::gen::sorted_by_key(pkg.hooks)) {
         (void)nodeType;
         if (!hook.terminator.empty()) {
             hasTerminators = true;
@@ -501,7 +501,7 @@ static std::string emit_formatter_source(const ::bucle::fmt::FmtPackage& pkg,
         os << "    const auto sep = type_name.rfind(\"::\");\n";
         os << "    const std::string local = (sep != std::string::npos)\n";
         os << "        ? type_name.substr(sep + 2) : type_name;\n";
-        for (const auto& [nodeType, hook] : pkg.hooks) {
+        for (const auto& [nodeType, hook] : ::bucle::gen::sorted_by_key(pkg.hooks)) {
             if (!hook.terminator.empty()) {
                 os << "    if (local == " << ::bucle::gen::cxx_string_literal(nodeType) << ") return "
                    << ::bucle::gen::cxx_string_literal(hook.terminator) << ";\n";
@@ -521,7 +521,7 @@ static std::string emit_formatter_source(const ::bucle::fmt::FmtPackage& pkg,
         os << "        const auto sep = type_name.rfind(\"::\");\n";
         os << "        const std::string local = (sep != std::string::npos)\n";
         os << "            ? type_name.substr(sep + 2) : type_name;\n";
-        for (const auto& [nodeType, rank] : pkg.nodePrecedenceOverrides) {
+        for (const auto& [nodeType, rank] : ::bucle::gen::sorted_by_key(pkg.nodePrecedenceOverrides)) {
             os << "        if (local == " << ::bucle::gen::cxx_string_literal(nodeType)
                << ") return " << rank << ";\n";
         }
@@ -564,7 +564,7 @@ static std::string emit_formatter_source(const ::bucle::fmt::FmtPackage& pkg,
     if (!pkg.variants.empty()) {
         os << "static bool\n";
         os << "format_variant(const std::string& name, const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx) {\n";
-        for (const auto& [variantName, hook] : pkg.variants) {
+        for (const auto& [variantName, hook] : ::bucle::gen::sorted_by_key(pkg.variants)) {
             os << "    if (name == " << ::bucle::gen::cxx_string_literal(variantName) << ") {\n";
             for (const auto& instr : hook.instructions)
                 emit_instruction(os, pkg, instr, "        ");
@@ -585,7 +585,7 @@ static std::string emit_formatter_source(const ::bucle::fmt::FmtPackage& pkg,
     os << "    const auto _sep = type_name.rfind(\"::\");\n";
     os << "    const std::string& _local = (_sep != std::string::npos) ? type_name.substr(_sep + 2) : type_name;\n\n";
 
-    for (const auto& [nodeType, hook] : pkg.hooks) {
+    for (const auto& [nodeType, hook] : ::bucle::gen::sorted_by_key(pkg.hooks)) {
         os << "    if (_local == " << ::bucle::gen::cxx_string_literal(nodeType) << ") {\n";
         for (const auto& instr : hook.instructions)
             emit_instruction(os, pkg, instr, "        ");
@@ -767,7 +767,7 @@ static std::string emit_formatter_ctor(const ::bucle::fmt::FmtPackage& pkg,
     const std::string CLASS  = "Generated" + pascal + "Formatter";
     std::ostringstream os;
     os << CLASS << "::" << CLASS << "() {\n";
-    for (const auto& [op, rank] : pkg.operatorPrecedence) {
+    for (const auto& [op, rank] : ::bucle::gen::sorted_by_key(pkg.operatorPrecedence)) {
         os << "    prec_table_[" << ::bucle::gen::cxx_string_literal(op)
            << "] = " << rank << ";\n";
     }

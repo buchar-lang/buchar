@@ -108,65 +108,48 @@ public:
 
   void dispatchExpr(const ::bucle::ast::BaseASTNode& node) {
     if (node_type_matches(node,"AddressOfASTNode")) { exec_AddressOfASTNode(node); return; }
-    if (node_type_matches(node,"UnaryOperatorASTNode")) { exec_UnaryOperatorASTNode(node); return; }
-    if (node_type_matches(node,"NumberASTNode")) { exec_NumberASTNode(node); return; }
     if (node_type_matches(node,"ArrayAccessASTNode")) { exec_ArrayAccessASTNode(node); return; }
-    if (node_type_matches(node,"FunctionCallASTNode")) { exec_FunctionCallASTNode(node); return; }
     if (node_type_matches(node,"BinaryOperatorASTNode")) { exec_BinaryOperatorASTNode(node); return; }
-    if (node_type_matches(node,"DereferenceASTNode")) { exec_DereferenceASTNode(node); return; }
     if (node_type_matches(node,"BooleanASTNode")) { exec_BooleanASTNode(node); return; }
+    if (node_type_matches(node,"DereferenceASTNode")) { exec_DereferenceASTNode(node); return; }
     if (node_type_matches(node,"FieldAccessASTNode")) { exec_FieldAccessASTNode(node); return; }
+    if (node_type_matches(node,"FunctionCallASTNode")) { exec_FunctionCallASTNode(node); return; }
     if (node_type_matches(node,"IdentifierASTNode")) { exec_IdentifierASTNode(node); return; }
     if (node_type_matches(node,"NilLiteralASTNode")) { exec_NilLiteralASTNode(node); return; }
+    if (node_type_matches(node,"NumberASTNode")) { exec_NumberASTNode(node); return; }
     if (node_type_matches(node,"SetLiteralASTNode")) { exec_SetLiteralASTNode(node); return; }
     if (node_type_matches(node,"StringASTNode")) { exec_StringASTNode(node); return; }
+    if (node_type_matches(node,"UnaryOperatorASTNode")) { exec_UnaryOperatorASTNode(node); return; }
   }
 
   void dispatchStmt(const ::bucle::ast::BaseASTNode& node) {
-    if (node_type_matches(node,"ProcedureDeclarationASTNode")) { exec_ProcedureDeclarationASTNode(node); return; }
     if (node_type_matches(node,"AssignmentStatementASTNode")) { exec_AssignmentStatementASTNode(node); return; }
-    if (node_type_matches(node,"WhileStatementASTNode")) { exec_WhileStatementASTNode(node); return; }
-    if (node_type_matches(node,"IfStatementASTNode")) { exec_IfStatementASTNode(node); return; }
-    if (node_type_matches(node,"FunctionDeclarationASTNode")) { exec_FunctionDeclarationASTNode(node); return; }
     if (node_type_matches(node,"CaseStatementASTNode")) { exec_CaseStatementASTNode(node); return; }
     if (node_type_matches(node,"CompoundStatementASTNode")) { exec_CompoundStatementASTNode(node); return; }
     if (node_type_matches(node,"DisposeStmtASTNode")) { exec_DisposeStmtASTNode(node); return; }
-    if (node_type_matches(node,"ProgramDeclarationASTNode")) { exec_ProgramDeclarationASTNode(node); return; }
     if (node_type_matches(node,"ForStatementASTNode")) { exec_ForStatementASTNode(node); return; }
+    if (node_type_matches(node,"FunctionDeclarationASTNode")) { exec_FunctionDeclarationASTNode(node); return; }
     if (node_type_matches(node,"GotoStatementASTNode")) { exec_GotoStatementASTNode(node); return; }
-    if (node_type_matches(node,"VarDeclarationBlockASTNode")) { exec_VarDeclarationBlockASTNode(node); return; }
+    if (node_type_matches(node,"IfStatementASTNode")) { exec_IfStatementASTNode(node); return; }
     if (node_type_matches(node,"LabelEntryPointASTNode")) { exec_LabelEntryPointASTNode(node); return; }
     if (node_type_matches(node,"LoopControlStatementASTNode")) { exec_LoopControlStatementASTNode(node); return; }
     if (node_type_matches(node,"NewStmtASTNode")) { exec_NewStmtASTNode(node); return; }
     if (node_type_matches(node,"ProcedureCallStatementASTNode")) { exec_ProcedureCallStatementASTNode(node); return; }
+    if (node_type_matches(node,"ProcedureDeclarationASTNode")) { exec_ProcedureDeclarationASTNode(node); return; }
+    if (node_type_matches(node,"ProgramDeclarationASTNode")) { exec_ProgramDeclarationASTNode(node); return; }
     if (node_type_matches(node,"RepeatStatementASTNode")) { exec_RepeatStatementASTNode(node); return; }
     if (node_type_matches(node,"UnitDeclarationASTNode")) { exec_UnitDeclarationASTNode(node); return; }
+    if (node_type_matches(node,"VarDeclarationBlockASTNode")) { exec_VarDeclarationBlockASTNode(node); return; }
     if (node_type_matches(node,"VarDeclarationItemASTNode")) { exec_VarDeclarationItemASTNode(node); return; }
-  }
-
-  void exec_ProcedureDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_routine_decl(C_, node, "Procedure", "IDENT", "PARAMETERS", "IMPLEMENTATION", "");
+    if (node_type_matches(node,"WhileStatementASTNode")) { exec_WhileStatementASTNode(node); return; }
   }
 
   void exec_AddressOfASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_lower_address_of(C_, node, "VARIABLE");
   }
 
-  void exec_UnaryOperatorASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_emit_unary_op(C_, node, "oper", "OPERAND");
-  }
-
-  void exec_NumberASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_emit_number_const(C_, node, "value");
-  }
-
   void exec_ArrayAccessASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_lower_array_access(C_, node, "ARRAY_VAR", "INDEX", "role");
-  }
-
-  void exec_FunctionCallASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_emit_call(C_, node, "CALLEE", "ARGUMENTS",
-        {{"Abs", "pascal_abs_i64"}, {"AbsReal", "pascal_abs_f64"}, {"Concat", "pascal_string_concat"}, {"Copy", "pascal_string_copy"}, {"Delete", "pascal_string_delete"}, {"Insert", "pascal_string_insert"}, {"Length", "pascal_string_length"}, {"Ord", "pascal_ord_bool"}, {"Pos", "pascal_string_pos"}, {"Round", "pascal_round"}, {"Sqrt", "pascal_sqrt"}, {"Trunc", "pascal_trunc"}}, {}, false);
   }
 
   void exec_AssignmentStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -175,22 +158,6 @@ public:
 
   void exec_BinaryOperatorASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_emit_binary_op(C_, node, "oper", "LHS", "RHS", "", "pascal_string_eq", "", "", false);
-  }
-
-  void exec_WhileStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_while(C_, node, "CONDITION", "BODY");
-  }
-
-  void exec_DereferenceASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_deref(C_, node, "POINTER", "role");
-  }
-
-  void exec_IfStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_if(C_, node, "CONDITION", "THEN_BRANCH", "ELSE_BRANCH");
-  }
-
-  void exec_FunctionDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_routine_decl(C_, node, "Function", "IDENT", "PARAMETERS", "IMPLEMENTATION", "RETURNTYPE");
   }
 
   void exec_BooleanASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -205,6 +172,10 @@ public:
     ::bucle::lower::ops::impl_lower_sequence_stmts(C_, node, "STATEMENTS");
   }
 
+  void exec_DereferenceASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_lower_deref(C_, node, "POINTER", "role");
+  }
+
   void exec_DisposeStmtASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_lower_dispose_stmt(C_, node, "POINTER_VAR");
   }
@@ -213,13 +184,17 @@ public:
     ::bucle::lower::ops::impl_lower_field_access(C_, node, "RECORD_VAR", "FIELD_NAME", "role");
   }
 
-  void exec_ProgramDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_program(C_, node, "DECLARATIONS", "MAIN",
-        {"pascal_strings_init"});
-  }
-
   void exec_ForStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_lower_for(C_, node, "VARIABLE", "INITIALIZATION", "CONDITION", "BODY", "STEP_VALUE");
+  }
+
+  void exec_FunctionCallASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_emit_call(C_, node, "CALLEE", "ARGUMENTS",
+        {{"Abs", "pascal_abs_i64"}, {"AbsReal", "pascal_abs_f64"}, {"Concat", "pascal_string_concat"}, {"Copy", "pascal_string_copy"}, {"Delete", "pascal_string_delete"}, {"Insert", "pascal_string_insert"}, {"Length", "pascal_string_length"}, {"Ord", "pascal_ord_bool"}, {"Pos", "pascal_string_pos"}, {"Round", "pascal_round"}, {"Sqrt", "pascal_sqrt"}, {"Trunc", "pascal_trunc"}}, {}, false);
+  }
+
+  void exec_FunctionDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_lower_routine_decl(C_, node, "Function", "IDENT", "PARAMETERS", "IMPLEMENTATION", "RETURNTYPE");
   }
 
   void exec_GotoStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -232,8 +207,8 @@ public:
         "pascal_string_from_literal");
   }
 
-  void exec_VarDeclarationBlockASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_sequence_stmts(C_, node, "VARIABLES");
+  void exec_IfStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_lower_if(C_, node, "CONDITION", "THEN_BRANCH", "ELSE_BRANCH");
   }
 
   void exec_LabelEntryPointASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -252,12 +227,25 @@ public:
     ::bucle::lower::ops::impl_lower_nil(C_, node);
   }
 
+  void exec_NumberASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_emit_number_const(C_, node, "value");
+  }
+
   void exec_ProcedureCallStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_lower_call_stmt(C_, node, "CALLEE", "ARGUMENTS",
         {{"boolean", "write_bool"}, {"byte", "write_i64"}, {"cardinal", "write_i64"}, {"char", "write_char_i64"}, {"integer", "write_i64"}, {"longword", "write_i64"}, {"real", "write_f64"}, {"shortint", "write_i64"}, {"string", "write_cstr"}, {"subrange", "write_i64"}, {"word", "write_i64"}},
         "write_newline",
         {{"fixed-string", "read_line"}, {"integer", "read_i64"}, {"real", "read_f64"}, {"string", "read_line"}},
         {{"Delete", "pascal_string_delete"}, {"Insert", "pascal_string_insert"}}, false);
+  }
+
+  void exec_ProcedureDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_lower_routine_decl(C_, node, "Procedure", "IDENT", "PARAMETERS", "IMPLEMENTATION", "");
+  }
+
+  void exec_ProgramDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_lower_program(C_, node, "DECLARATIONS", "MAIN",
+        {"pascal_strings_init"});
   }
 
   void exec_RepeatStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -272,13 +260,25 @@ public:
     ::bucle::lower::ops::impl_emit_const_cstr(C_, node, "text", "", "pascal_string_from_literal");
   }
 
+  void exec_UnaryOperatorASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_emit_unary_op(C_, node, "oper", "OPERAND");
+  }
+
   void exec_UnitDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_lower_unit(C_, node, "NAME", "IMPLEMENTATION", "INITIALIZATION", "FINALIZATION",
         {"pascal_strings_init"});
   }
 
+  void exec_VarDeclarationBlockASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_lower_sequence_stmts(C_, node, "VARIABLES");
+  }
+
   void exec_VarDeclarationItemASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_alloca_decl_idents(C_, node, "IDENTIFIERS");
+  }
+
+  void exec_WhileStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_lower_while(C_, node, "CONDITION", "BODY");
   }
 
 private:

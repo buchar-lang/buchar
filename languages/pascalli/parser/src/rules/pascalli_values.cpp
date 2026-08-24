@@ -753,7 +753,7 @@ struct _Node_rvalue {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_rvalue g_nodes_rvalue[] = {
-  { 2, 0, -1, -1, nullptr, 0, 4, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 17, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int PascalliParser::parse_rvalue() {
@@ -819,7 +819,7 @@ int PascalliParser::parse_rvalue() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 4: mr = this->parse_expression(); break;
+          case 17: mr = this->parse_expression(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -871,10 +871,10 @@ struct _Node_cvalue {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_cvalue g_nodes_cvalue[] = {
-  { 2, 0, -1, 1, nullptr, 0, 20, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 2, nullptr, 0, 22, "<string>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 3, nullptr, 0, 2, "<true>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 26, "<false>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 1, nullptr, 0, 41, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 2, nullptr, 0, 63, "<string>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 3, nullptr, 0, 68, "<true>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 19, "<false>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int PascalliParser::parse_cvalue() {
@@ -940,10 +940,10 @@ int PascalliParser::parse_cvalue() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 20: mr = this->parse_number(); break;
-          case 22: mr = this->parse_string(); break;
-          case 2: mr = this->parse_true(); break;
-          case 26: mr = this->parse_false(); break;
+          case 41: mr = this->parse_number(); break;
+          case 63: mr = this->parse_string(); break;
+          case 68: mr = this->parse_true(); break;
+          case 19: mr = this->parse_false(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -995,7 +995,7 @@ struct _Node_lvalue {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_lvalue g_nodes_lvalue[] = {
-  { 2, 0, -1, -1, nullptr, 0, 11, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int PascalliParser::parse_lvalue() {
@@ -1061,7 +1061,7 @@ int PascalliParser::parse_lvalue() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 11: mr = this->parse_identifier(); break;
+          case 27: mr = this->parse_identifier(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

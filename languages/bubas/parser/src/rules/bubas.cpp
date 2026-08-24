@@ -30,7 +30,7 @@ struct _Node_start {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_start g_nodes_start[] = {
-  { 2, 0, -1, -1, nullptr, 0, 12, "<program>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 33, "<program>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BubasParser::parse_start() {
@@ -96,7 +96,7 @@ int BubasParser::parse_start() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 12: mr = this->parse_program(); break;
+          case 33: mr = this->parse_program(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
