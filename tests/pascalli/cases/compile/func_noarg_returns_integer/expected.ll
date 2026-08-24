@@ -202,7 +202,7 @@ attributes #10 = { nofree nounwind "no-trapping-math"="true" "stack-protector-bu
 !llvm.module.flags = !{!3, !4, !5, !6}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 23.0.0git (https://github.com/llvm/llvm-project.git 537f1240c9cd0ea7fdd4355400e2a8868d09ead5)", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
-!1 = !DIFile(filename: "E:/Pavel/Sandbox/buchar-claude/languages/pascalli/runtime\\pascalli_string_rt.c", directory: "E:\\Pavel\\Sandbox\\buchar-claude\\out\\build\\clang-release-dev-win")
+!1 = !DIFile(filename: "<repo>/languages/pascalli/runtime\\pascalli_string_rt.c", directory: "<build>")
 !2 = !{!"clang version 23.0.0git (https://github.com/llvm/llvm-project.git 537f1240c9cd0ea7fdd4355400e2a8868d09ead5)"}
 !3 = !{i32 2, !"Debug Info Version", i32 3}
 !4 = !{i32 8, !"PIC Level", i32 2}

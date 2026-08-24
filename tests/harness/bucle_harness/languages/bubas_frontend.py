@@ -12,8 +12,11 @@ TOKEN_ID_RE = re.compile(r"\bid=\d+\b")
 
 def normalize(text: str | None) -> str:
     cleaned = norm_text(text).replace("\\", "/")
+    # `<repo>` is the alternative because norm_text now replaces the worktree
+    # root before this runs, so the drive-letter form no longer reaches here.
     cleaned = re.sub(
-        r"[A-Za-z]:/[^:\r\n]*?/tests/bubas/(programs|cases/frontend/smoke/[^/\r\n]+)",
+        r"(?:[A-Za-z]:/[^:\r\n]*?|<repo>)"
+        r"/tests/bubas/(programs|cases/frontend/smoke/[^/\r\n]+)",
         "tests/bubas/cases/frontend", cleaned,
     )
     cleaned = TOKEN_ID_RE.sub("id=<id>", cleaned)
