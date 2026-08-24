@@ -148,9 +148,9 @@ struct _Node_argument_list {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_argument_list g_nodes_argument_list[] = {
-  { 2, 0, 1, -1, g_code_argument_list_0, (int)(sizeof(g_code_argument_list_0)/sizeof(g_code_argument_list_0[0])), 37, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, g_code_argument_list_0, (int)(sizeof(g_code_argument_list_0)/sizeof(g_code_argument_list_0[0])), 54, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2007, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 1, -1, g_code_argument_list_2, (int)(sizeof(g_code_argument_list_2)/sizeof(g_code_argument_list_2[0])), 37, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, g_code_argument_list_2, (int)(sizeof(g_code_argument_list_2)/sizeof(g_code_argument_list_2[0])), 54, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, g_code_argument_list_3, (int)(sizeof(g_code_argument_list_3)/sizeof(g_code_argument_list_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -217,7 +217,7 @@ int PascalliParser::parse_argument_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 37: mr = this->parse_rvalue(); break;
+          case 54: mr = this->parse_rvalue(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -287,7 +287,7 @@ struct _Node_procedure_param_list {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_procedure_param_list g_nodes_procedure_param_list[] = {
-  { 2, 0, 1, 2, nullptr, 0, 53, "<param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, 2, nullptr, 0, 44, "<param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2035, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2035, -1, -1, g_code_procedure_param_list_2, (int)(sizeof(g_code_procedure_param_list_2)/sizeof(g_code_procedure_param_list_2[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -355,7 +355,7 @@ int PascalliParser::parse_procedure_param_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 53: mr = this->parse_param_list(); break;
+          case 44: mr = this->parse_param_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -425,7 +425,7 @@ struct _Node_function_param_list {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_function_param_list g_nodes_function_param_list[] = {
-  { 2, 0, 1, 2, nullptr, 0, 53, "<param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, 2, nullptr, 0, 44, "<param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2034, -1, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2034, -1, -1, g_code_function_param_list_2, (int)(sizeof(g_code_function_param_list_2)/sizeof(g_code_function_param_list_2[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -493,7 +493,7 @@ int PascalliParser::parse_function_param_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 53: mr = this->parse_param_list(); break;
+          case 44: mr = this->parse_param_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -679,9 +679,9 @@ struct _Node_param_variables_sequence {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_param_variables_sequence g_nodes_param_variables_sequence[] = {
-  { 2, 0, 1, -1, g_code_param_variables_sequence_0, (int)(sizeof(g_code_param_variables_sequence_0)/sizeof(g_code_param_variables_sequence_0[0])), 11, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, g_code_param_variables_sequence_0, (int)(sizeof(g_code_param_variables_sequence_0)/sizeof(g_code_param_variables_sequence_0[0])), 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2007, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 1, -1, g_code_param_variables_sequence_2, (int)(sizeof(g_code_param_variables_sequence_2)/sizeof(g_code_param_variables_sequence_2[0])), 11, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, g_code_param_variables_sequence_2, (int)(sizeof(g_code_param_variables_sequence_2)/sizeof(g_code_param_variables_sequence_2[0])), 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, g_code_param_variables_sequence_3, (int)(sizeof(g_code_param_variables_sequence_3)/sizeof(g_code_param_variables_sequence_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -748,7 +748,7 @@ int PascalliParser::parse_param_variables_sequence() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 11: mr = this->parse_identifier(); break;
+          case 27: mr = this->parse_identifier(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1025,20 +1025,20 @@ struct _Node_param_declaration_item {
 };
 static const _Node_param_declaration_item g_nodes_param_declaration_item[] = {
   { 1, 2061, 1, 4, nullptr, 0, -1, "'var'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, nullptr, 0, 23, "<param_variables_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 2, -1, nullptr, 0, 45, "<param_variables_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2034, 3, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_param_declaration_item_3, (int)(sizeof(g_code_param_declaration_item_3)/sizeof(g_code_param_declaration_item_3[0])), 54, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_param_declaration_item_3, (int)(sizeof(g_code_param_declaration_item_3)/sizeof(g_code_param_declaration_item_3[0])), 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2040, 5, 8, nullptr, 0, -1, "'const'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 6, -1, nullptr, 0, 23, "<param_variables_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 6, -1, nullptr, 0, 45, "<param_variables_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2034, 7, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_param_declaration_item_7, (int)(sizeof(g_code_param_declaration_item_7)/sizeof(g_code_param_declaration_item_7[0])), 54, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_param_declaration_item_7, (int)(sizeof(g_code_param_declaration_item_7)/sizeof(g_code_param_declaration_item_7[0])), 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2062, 9, 12, nullptr, 0, -1, "'out'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 10, -1, nullptr, 0, 23, "<param_variables_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 10, -1, nullptr, 0, 45, "<param_variables_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2034, 11, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_param_declaration_item_11, (int)(sizeof(g_code_param_declaration_item_11)/sizeof(g_code_param_declaration_item_11[0])), 54, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 13, -1, nullptr, 0, 23, "<param_variables_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_param_declaration_item_11, (int)(sizeof(g_code_param_declaration_item_11)/sizeof(g_code_param_declaration_item_11[0])), 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 13, -1, nullptr, 0, 45, "<param_variables_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2034, 14, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_param_declaration_item_14, (int)(sizeof(g_code_param_declaration_item_14)/sizeof(g_code_param_declaration_item_14[0])), 54, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_param_declaration_item_14, (int)(sizeof(g_code_param_declaration_item_14)/sizeof(g_code_param_declaration_item_14[0])), 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int PascalliParser::parse_param_declaration_item() {
@@ -1104,8 +1104,8 @@ int PascalliParser::parse_param_declaration_item() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 23: mr = this->parse_param_variables_sequence(); break;
-          case 54: mr = this->parse_type_specification(); break;
+          case 45: mr = this->parse_param_variables_sequence(); break;
+          case 71: mr = this->parse_type_specification(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1326,9 +1326,9 @@ struct _Node_param_list {
 };
 static const _Node_param_list g_nodes_param_list[] = {
   { 1, 2000, 1, -1, g_code_param_list_0, (int)(sizeof(g_code_param_list_0)/sizeof(g_code_param_list_0[0])), -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_param_list_1, (int)(sizeof(g_code_param_list_1)/sizeof(g_code_param_list_1[0])), 48, "<param_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 2, -1, g_code_param_list_1, (int)(sizeof(g_code_param_list_1)/sizeof(g_code_param_list_1[0])), 43, "<param_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2035, 3, 4, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_param_list_3, (int)(sizeof(g_code_param_list_3)/sizeof(g_code_param_list_3[0])), 48, "<param_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 2, -1, g_code_param_list_3, (int)(sizeof(g_code_param_list_3)/sizeof(g_code_param_list_3[0])), 43, "<param_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, 5, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2001, -1, -1, g_code_param_list_5, (int)(sizeof(g_code_param_list_5)/sizeof(g_code_param_list_5[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -1396,7 +1396,7 @@ int PascalliParser::parse_param_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 48: mr = this->parse_param_declaration_item(); break;
+          case 43: mr = this->parse_param_declaration_item(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

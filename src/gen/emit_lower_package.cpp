@@ -65,6 +65,21 @@ std::string engine_source_rel(const ::bucle::lower::LoweringPackage& pkg) {
   return "languages\\" + pkg.language + "\\lowering\\src\\lowering_engine.cpp";
 }
 
+// `nodeHooks` is a std::unordered_map, whose iteration order is standard-
+// library-implementation-defined — it differs between an MSVC-STL-built
+// `bucle.exe` and a libc++-built one (BUCLE/TOOLCHAIN), so emitting it in
+// insertion/bucket order makes generated text depend on which toolchain built
+// the compiler. Sorting by node name keeps every emitter below deterministic
+// regardless of host toolchain.
+std::vector<std::pair<std::string, ::bucle::lower::LoweringNodeHook>>
+sortedNodeHooks(const ::bucle::lower::LoweringPackage& pkg) {
+  std::vector<std::pair<std::string, ::bucle::lower::LoweringNodeHook>> out(
+      pkg.nodeHooks.begin(), pkg.nodeHooks.end());
+  std::sort(out.begin(), out.end(),
+            [](const auto& a, const auto& b) { return a.first < b.first; });
+  return out;
+}
+
 // ---- Existing package emitters (unchanged) ----
 
 std::string emit_package_header(const ::bucle::lower::LoweringPackage& pkg,
@@ -102,7 +117,7 @@ std::string emit_package_source(const ::bucle::lower::LoweringPackage& pkg,
   os << "  package.generatedOutRoot = " << ::bucle::gen::cxx_string_literal(pkg.generatedOutRoot) << ";\n";
   os << "  package.hooksDecl = " << json_expr(pkg.hooksDecl) << ";\n\n";
 
-  for (const auto& [nodeName, hook] : pkg.nodeHooks) {
+  for (const auto& [nodeName, hook] : sortedNodeHooks(pkg)) {
     os << "  {\n";
     os << "    ::bucle::lower::LoweringNodeHook hook;\n";
     os << "    hook.mode = " << ::bucle::gen::cxx_string_literal(hook.mode) << ";\n";
@@ -1096,7 +1111,7 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
 
   // dispatchExpr — routes to exec methods for expr hooks
   os << "  void dispatchExpr(const ::bucle::ast::BaseASTNode& node) {\n";
-  for (const auto& [nodeName, hook] : pkg.nodeHooks) {
+  for (const auto& [nodeName, hook] : sortedNodeHooks(pkg)) {
     if (hook.mode != "expr") continue;
     os << "    if (node_type_matches(node," << ::bucle::gen::cxx_string_literal(nodeName) << ")) { exec_"
        << nodeName << "(node); return; }\n";
@@ -1105,7 +1120,7 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
 
   // dispatchStmt — routes to exec methods for stmt hooks
   os << "  void dispatchStmt(const ::bucle::ast::BaseASTNode& node) {\n";
-  for (const auto& [nodeName, hook] : pkg.nodeHooks) {
+  for (const auto& [nodeName, hook] : sortedNodeHooks(pkg)) {
     if (hook.mode == "expr") continue;
     os << "    if (node_type_matches(node," << ::bucle::gen::cxx_string_literal(nodeName) << ")) { exec_"
        << nodeName << "(node); return; }\n";
@@ -1113,7 +1128,7 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
   os << "  }\n\n";
 
   // Per-hook exec methods
-  for (const auto& [nodeName, hook] : pkg.nodeHooks) {
+  for (const auto& [nodeName, hook] : sortedNodeHooks(pkg)) {
     os << "  void exec_" << nodeName << "(const ::bucle::ast::BaseASTNode& node) {\n";
     for (const auto& step : hook.steps)
       emit_lower_step_body(os, step, pkg.language);

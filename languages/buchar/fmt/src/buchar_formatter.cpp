@@ -45,40 +45,40 @@ node_terminator(const ::bucle::ast::BaseASTNode& node) {
     const auto sep = type_name.rfind("::");
     const std::string local = (sep != std::string::npos)
         ? type_name.substr(sep + 2) : type_name;
-    if (local == "QuantityTypeASTNode") return ";";
-    if (local == "ViewTypeASTNode") return ";";
-    if (local == "AssignmentASTNode") return ";";
-    if (local == "BasedimDeclASTNode") return ";";
     if (local == "ArrayTypeASTNode") return ";";
+    if (local == "AssignmentASTNode") return ";";
     if (local == "AugAssignASTNode") return ";";
-    if (local == "QuantityArrayTypeASTNode") return ";";
-    if (local == "LoopControlASTNode") return ";";
-    if (local == "FixedStringTypeASTNode") return ";";
-    if (local == "SetTypeASTNode") return ";";
-    if (local == "ListTypeASTNode") return ";";
-    if (local == "DimDeclASTNode") return ";";
+    if (local == "BasedimDeclASTNode") return ";";
     if (local == "CallASTNode") return ";";
-    if (local == "GroupedValueDeclASTNode") return ";";
     if (local == "DefTypeSpecASTNode") return ";";
-    if (local == "ReturnASTNode") return ";";
+    if (local == "DimDeclASTNode") return ";";
     if (local == "DimNameASTNode") return ";";
     if (local == "DynArrayTypeASTNode") return ";";
     if (local == "EnumTypeASTNode") return ";";
     if (local == "ExpressionDeclASTNode") return ";";
     if (local == "ExpressionGroupDeclASTNode") return ";";
-    if (local == "ModuleDeclarationASTNode") return ";";
-    if (local == "PrimitiveTypeASTNode") return ";";
+    if (local == "FixedStringTypeASTNode") return ";";
+    if (local == "GroupedValueDeclASTNode") return ";";
     if (local == "LetValueDeclASTNode") return ";";
+    if (local == "ListTypeASTNode") return ";";
+    if (local == "LoopControlASTNode") return ";";
     if (local == "MemberExprASTNode") return ";";
+    if (local == "ModuleDeclarationASTNode") return ";";
     if (local == "PrefixDeclASTNode") return ";";
+    if (local == "PrimitiveTypeASTNode") return ";";
+    if (local == "QuantityArrayTypeASTNode") return ";";
+    if (local == "QuantityTypeASTNode") return ";";
     if (local == "RefTypeASTNode") return ";";
-    if (local == "SymbolicASTNode") return ";";
+    if (local == "ReturnASTNode") return ";";
+    if (local == "SetTypeASTNode") return ";";
     if (local == "StaticArrayTypeASTNode") return ";";
+    if (local == "SymbolicASTNode") return ";";
     if (local == "TupleTypeASTNode") return ";";
     if (local == "TupleUnpackASTNode") return ";";
     if (local == "UnitDeclASTNode") return ";";
     if (local == "UsesDeclarationASTNode") return ";";
     if (local == "VarValueDeclASTNode") return ";";
+    if (local == "ViewTypeASTNode") return ";";
     return "";
 }
 
@@ -165,61 +165,6 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
     const auto _sep = type_name.rfind("::");
     const std::string& _local = (_sep != std::string::npos) ? type_name.substr(_sep + 2) : type_name;
 
-    if (_local == "QuantityTypeASTNode") {
-        ctx.emit_keyword("quantity");
-        ctx.emit_token("[");
-        {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "dim_expr");
-            if (c) format_node(*c, ctx);
-        }
-        ctx.emit_token("]");
-        return true;
-    }
-
-    if (_local == "ViewTypeASTNode") {
-        ctx.emit_keyword("view");
-        ctx.emit_token("[");
-        {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "element_type");
-            if (c) format_node(*c, ctx);
-        }
-        {
-            if (get_child_ptr(node, "dims"))
-                ctx.emit_token(", ");
-        }
-        {
-            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "dims");
-            bool first = true;
-            while (seq) {
-                const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
-                if (item) {
-                    if (!first) ctx.emit_token(", ");
-                    format_node(*item, ctx);
-                    first = false;
-                }
-                seq = get_child_ptr(*seq, "next");
-            }
-        }
-        ctx.emit_token("]");
-        return true;
-    }
-
-    if (_local == "AssignmentASTNode") {
-        ctx.emit_comments_before(
-            node.hasToken() ? node.getToken().loc.line : 0u,
-            node.hasToken() ? node.getToken().loc.column : 0u);
-        {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "target");
-            if (c) format_node(*c, ctx);
-        }
-        ctx.emit_token(" = ");
-        {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "value");
-            if (c) format_child_expr(node, *c, ctx);
-        }
-        return true;
-    }
-
     if (_local == "ArgItemASTNode") {
         {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "name");
@@ -233,197 +178,6 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "value");
             if (c) format_child_expr(node, *c, ctx);
         }
-        return true;
-    }
-
-    if (_local == "RecordTypeBodyASTNode") {
-        ctx.emit_keyword("record");
-        ctx.emit_token(":");
-        ctx.push_indent();
-        ctx.emit_newline();
-        {
-            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "fields");
-            bool first = true;
-            while (seq) {
-                if (!first) {
-                    ctx.emit_token(";");
-                    ctx.emit_newline();
-                }
-                format_node(*seq, ctx);
-                first = false;
-                seq = get_child_ptr(*seq, "next");
-            }
-        }
-        ctx.emit_token(";");
-        ctx.pop_indent();
-        ctx.emit_newline();
-        ctx.emit_token("::");
-        return true;
-    }
-
-    if (_local == "BasedimDeclASTNode") {
-        ctx.emit_comments_before(
-            node.hasToken() ? node.getToken().loc.line : 0u,
-            node.hasToken() ? node.getToken().loc.column : 0u);
-        ctx.emit_keyword("basedim");
-        ctx.emit_space();
-        {
-            std::string _s;
-            get_scalar(node, "system_name", _s);
-            ctx.emit_token(_s);
-        }
-        ctx.emit_token(" = ");
-        {
-            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "bases");
-            bool first = true;
-            while (seq) {
-                if (!first) ctx.emit_token(" ");
-                format_node(*seq, ctx);
-                first = false;
-                seq = get_child_ptr(*seq, "next");
-            }
-        }
-        return true;
-    }
-
-    if (_local == "InitializationBlockASTNode") {
-        ctx.emit_comments_before(
-            node.hasToken() ? node.getToken().loc.line : 0u,
-            node.hasToken() ? node.getToken().loc.column : 0u);
-        ctx.emit_keyword("initialization");
-        ctx.emit_token(":");
-        ctx.push_indent();
-        ctx.emit_newline();
-        {
-            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "body");
-            bool first = true;
-            while (seq) {
-                if (!first) {
-                    ctx.emit_newline();
-                }
-                format_node(*seq, ctx);
-                first = false;
-                seq = get_child_ptr(*seq, "next");
-            }
-        }
-        ctx.pop_indent();
-        ctx.emit_newline();
-        ctx.emit_token("::");
-        return true;
-    }
-
-    if (_local == "MatchASTNode") {
-        ctx.emit_comments_before(
-            node.hasToken() ? node.getToken().loc.line : 0u,
-            node.hasToken() ? node.getToken().loc.column : 0u);
-        ctx.emit_keyword("match");
-        ctx.emit_space();
-        {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "value");
-            if (c) format_child_expr(node, *c, ctx);
-        }
-        ctx.emit_token(":");
-        ctx.push_indent();
-        ctx.emit_newline();
-        {
-            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "items");
-            bool first = true;
-            while (seq) {
-                const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
-                if (item) {
-                    if (!first) { ctx.emit_token(""); ctx.emit_newline(); }
-                    format_node(*item, ctx);
-                    first = false;
-                }
-                seq = get_child_ptr(*seq, "next");
-            }
-        }
-        {
-            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "otherwise");
-            if (seq) {
-                ctx.emit_newline();
-                ctx.emit_keyword("else:");
-                ctx.push_indent();
-                while (seq) {
-                    ctx.emit_newline();
-                    format_node(*seq, ctx);
-                    seq = get_child_ptr(*seq, "next");
-                }
-                ctx.pop_indent();
-            }
-        }
-        ctx.pop_indent();
-        ctx.emit_newline();
-        ctx.emit_token("::");
-        return true;
-    }
-
-    if (_local == "DeriveDeclASTNode") {
-        ctx.emit_comments_before(
-            node.hasToken() ? node.getToken().loc.line : 0u,
-            node.hasToken() ? node.getToken().loc.column : 0u);
-        ctx.emit_keyword("derive");
-        ctx.emit_space();
-        {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "name");
-            if (c) format_node(*c, ctx);
-        }
-        ctx.emit_token("(");
-        {
-            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "formals");
-            bool first = true;
-            while (seq) {
-                if (!first) ctx.emit_token(", ");
-                format_node(*seq, ctx);
-                first = false;
-                seq = get_child_ptr(*seq, "next");
-            }
-        }
-        ctx.emit_token(") -> (");
-        {
-            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "outputs");
-            bool first = true;
-            while (seq) {
-                const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
-                if (item) {
-                    if (!first) ctx.emit_token(", ");
-                    format_node(*item, ctx);
-                    first = false;
-                }
-                seq = get_child_ptr(*seq, "next");
-            }
-        }
-        ctx.emit_token("):");
-        ctx.push_indent();
-        ctx.emit_newline();
-        {
-            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "body");
-            bool first = true;
-            while (seq) {
-                const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
-                if (item) {
-                    if (!first) { ctx.emit_token(";"); ctx.emit_newline(); }
-                    format_node(*item, ctx);
-                    first = false;
-                }
-                seq = get_child_ptr(*seq, "next");
-            }
-        }
-        ctx.emit_token(";");
-        ctx.pop_indent();
-        ctx.emit_newline();
-        ctx.emit_token("::");
-        return true;
-    }
-
-    if (_local == "ArrayTypeASTNode") {
-        ctx.emit_keyword("array");
-        ctx.emit_token("[");
-        {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "element_type");
-            if (c) format_node(*c, ctx);
-        }
-        ctx.emit_token("]");
         return true;
     }
 
@@ -453,6 +207,52 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
+    if (_local == "ArrayLiteralASTNode") {
+        ctx.emit_token("[");
+        {
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "elements");
+            bool first = true;
+            while (seq) {
+                const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
+                if (item) {
+                    if (!first) ctx.emit_token(", ");
+                    format_node(*item, ctx);
+                    first = false;
+                }
+                seq = get_child_ptr(*seq, "next");
+            }
+        }
+        ctx.emit_token("]");
+        return true;
+    }
+
+    if (_local == "ArrayTypeASTNode") {
+        ctx.emit_keyword("array");
+        ctx.emit_token("[");
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "element_type");
+            if (c) format_node(*c, ctx);
+        }
+        ctx.emit_token("]");
+        return true;
+    }
+
+    if (_local == "AssignmentASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "target");
+            if (c) format_node(*c, ctx);
+        }
+        ctx.emit_token(" = ");
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "value");
+            if (c) format_child_expr(node, *c, ctx);
+        }
+        return true;
+    }
+
     if (_local == "AugAssignASTNode") {
         ctx.emit_comments_before(
             node.hasToken() ? node.getToken().loc.line : 0u,
@@ -475,113 +275,6 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
-    if (_local == "QuantityArrayTypeASTNode") {
-        ctx.emit_keyword("quantity");
-        ctx.emit_token("[");
-        {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "dim_expr");
-            if (c) format_node(*c, ctx);
-        }
-        ctx.emit_token(", ");
-        {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "size_node");
-            if (c) format_node(*c, ctx);
-        }
-        ctx.emit_token("]");
-        return true;
-    }
-
-    if (_local == "ArrayLiteralASTNode") {
-        ctx.emit_token("[");
-        {
-            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "elements");
-            bool first = true;
-            while (seq) {
-                const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
-                if (item) {
-                    if (!first) ctx.emit_token(", ");
-                    format_node(*item, ctx);
-                    first = false;
-                }
-                seq = get_child_ptr(*seq, "next");
-            }
-        }
-        ctx.emit_token("]");
-        return true;
-    }
-
-    if (_local == "LoopControlASTNode") {
-        ctx.emit_comments_before(
-            node.hasToken() ? node.getToken().loc.line : 0u,
-            node.hasToken() ? node.getToken().loc.column : 0u);
-        {
-            std::string _s;
-            get_scalar(node, "type", _s);
-            ctx.emit_token(_s);
-        }
-        return true;
-    }
-
-    if (_local == "RulesDeclASTNode") {
-        ctx.emit_comments_before(
-            node.hasToken() ? node.getToken().loc.line : 0u,
-            node.hasToken() ? node.getToken().loc.column : 0u);
-        ctx.emit_keyword("rules");
-        ctx.emit_space();
-        {
-            std::string _s;
-            get_scalar(node, "source_name", _s);
-            ctx.emit_token(_s);
-        }
-        ctx.emit_token(" -> ");
-        {
-            std::string _s;
-            get_scalar(node, "target_name", _s);
-            ctx.emit_token(_s);
-        }
-        ctx.emit_token(":");
-        ctx.push_indent();
-        ctx.emit_newline();
-        {
-            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "rules");
-            bool first = true;
-            while (seq) {
-                const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
-                if (item) {
-                    if (!first) { ctx.emit_token(";"); ctx.emit_newline(); }
-                    format_node(*item, ctx);
-                    first = false;
-                }
-                seq = get_child_ptr(*seq, "next");
-            }
-        }
-        ctx.emit_token(";");
-        ctx.pop_indent();
-        ctx.emit_newline();
-        ctx.emit_token("::");
-        return true;
-    }
-
-    if (_local == "FixedStringTypeASTNode") {
-        ctx.emit_keyword("string");
-        ctx.emit_token("[");
-        {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "capacity");
-            if (c) format_child_expr(node, *c, ctx);
-        }
-        ctx.emit_token("]");
-        return true;
-    }
-
-    if (_local == "BoolLiteralASTNode") {
-        {
-            std::string _s;
-            get_scalar(node, "text", _s);
-            ctx.emit_token(_s);
-        }
-        return true;
-    }
-
     if (_local == "BaseNameItemASTNode") {
         {
             std::string _s;
@@ -591,26 +284,27 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
-    if (_local == "SetTypeASTNode") {
-        ctx.emit_keyword("set");
-        ctx.emit_token("[");
-        {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "element_type");
-            if (c) format_node(*c, ctx);
-        }
-        ctx.emit_token("]");
-        return true;
-    }
-
-    if (_local == "DimUnaryOpASTNode") {
+    if (_local == "BasedimDeclASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
+        ctx.emit_keyword("basedim");
+        ctx.emit_space();
         {
             std::string _s;
-            get_scalar(node, "op", _s);
+            get_scalar(node, "system_name", _s);
             ctx.emit_token(_s);
         }
+        ctx.emit_token(" = ");
         {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "operand");
-            if (c) format_child_expr(node, *c, ctx);
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "bases");
+            bool first = true;
+            while (seq) {
+                if (!first) ctx.emit_token(" ");
+                format_node(*seq, ctx);
+                first = false;
+                seq = get_child_ptr(*seq, "next");
+            }
         }
         return true;
     }
@@ -634,32 +328,11 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
-    if (_local == "ListTypeASTNode") {
-        ctx.emit_keyword("list");
-        ctx.emit_token("[");
-        {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "element_type");
-            if (c) format_node(*c, ctx);
-        }
-        ctx.emit_token("]");
-        return true;
-    }
-
-    if (_local == "DimDeclASTNode") {
-        ctx.emit_comments_before(
-            node.hasToken() ? node.getToken().loc.line : 0u,
-            node.hasToken() ? node.getToken().loc.column : 0u);
-        ctx.emit_keyword("dim");
-        ctx.emit_space();
+    if (_local == "BoolLiteralASTNode") {
         {
             std::string _s;
-            get_scalar(node, "name", _s);
+            get_scalar(node, "text", _s);
             ctx.emit_token(_s);
-        }
-        ctx.emit_token(" = ");
-        {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "dim_expr");
-            if (c) format_node(*c, ctx);
         }
         return true;
     }
@@ -684,84 +357,6 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             }
         }
         ctx.emit_token(")");
-        return true;
-    }
-
-    if (_local == "FinalizationBlockASTNode") {
-        ctx.emit_comments_before(
-            node.hasToken() ? node.getToken().loc.line : 0u,
-            node.hasToken() ? node.getToken().loc.column : 0u);
-        ctx.emit_keyword("finalization");
-        ctx.emit_token(":");
-        ctx.push_indent();
-        ctx.emit_newline();
-        {
-            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "body");
-            bool first = true;
-            while (seq) {
-                if (!first) {
-                    ctx.emit_newline();
-                }
-                format_node(*seq, ctx);
-                first = false;
-                seq = get_child_ptr(*seq, "next");
-            }
-        }
-        ctx.pop_indent();
-        ctx.emit_newline();
-        ctx.emit_token("::");
-        return true;
-    }
-
-    if (_local == "GroupedValueDeclASTNode") {
-        ctx.emit_comments_before(
-            node.hasToken() ? node.getToken().loc.line : 0u,
-            node.hasToken() ? node.getToken().loc.column : 0u);
-        {
-            std::string _s;
-            get_scalar(node, "mutability", _s);
-            if (_s == "false")
-                ctx.emit_keyword("let");
-        }
-        {
-            std::string _s;
-            get_scalar(node, "mutability", _s);
-            if (_s == "true")
-                ctx.emit_keyword("var");
-        }
-        ctx.emit_space();
-        {
-            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "names");
-            bool first = true;
-            while (seq) {
-                const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
-                if (item) {
-                    if (!first) ctx.emit_token(", ");
-                    format_node(*item, ctx);
-                    first = false;
-                }
-                seq = get_child_ptr(*seq, "next");
-            }
-        }
-        ctx.emit_token(": ");
-        {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "type");
-            if (c) format_node(*c, ctx);
-        }
-        ctx.emit_token(" = ");
-        {
-            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "values");
-            bool first = true;
-            while (seq) {
-                const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
-                if (item) {
-                    if (!first) ctx.emit_token(", ");
-                    format_node(*item, ctx);
-                    first = false;
-                }
-                seq = get_child_ptr(*seq, "next");
-            }
-        }
         return true;
     }
 
@@ -901,14 +496,6 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
-    if (_local == "SequenceItemASTNode") {
-        {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "item");
-            if (c) format_node(*c, ctx);
-        }
-        return true;
-    }
-
     if (_local == "DefTypeSpecASTNode") {
         ctx.emit_keyword("def");
         ctx.emit_token("(");
@@ -933,28 +520,61 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
-    if (_local == "ReturnASTNode") {
+    if (_local == "DeriveDeclASTNode") {
         ctx.emit_comments_before(
             node.hasToken() ? node.getToken().loc.line : 0u,
             node.hasToken() ? node.getToken().loc.column : 0u);
-        ctx.emit_keyword("return");
+        ctx.emit_keyword("derive");
+        ctx.emit_space();
         {
-            if (get_child_ptr(node, "value"))
-                ctx.emit_token(" ");
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "name");
+            if (c) format_node(*c, ctx);
         }
+        ctx.emit_token("(");
         {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "value");
-            if (c) format_child_expr(node, *c, ctx);
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "formals");
+            bool first = true;
+            while (seq) {
+                if (!first) ctx.emit_token(", ");
+                format_node(*seq, ctx);
+                first = false;
+                seq = get_child_ptr(*seq, "next");
+            }
         }
-        return true;
-    }
-
-    if (_local == "NumberLiteralASTNode") {
+        ctx.emit_token(") -> (");
         {
-            std::string _s;
-            get_scalar(node, "text", _s);
-            ctx.emit_token(_s);
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "outputs");
+            bool first = true;
+            while (seq) {
+                const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
+                if (item) {
+                    if (!first) ctx.emit_token(", ");
+                    format_node(*item, ctx);
+                    first = false;
+                }
+                seq = get_child_ptr(*seq, "next");
+            }
         }
+        ctx.emit_token("):");
+        ctx.push_indent();
+        ctx.emit_newline();
+        {
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "body");
+            bool first = true;
+            while (seq) {
+                const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
+                if (item) {
+                    if (!first) { ctx.emit_token(";"); ctx.emit_newline(); }
+                    format_node(*item, ctx);
+                    first = false;
+                }
+                seq = get_child_ptr(*seq, "next");
+            }
+        }
+        ctx.emit_token(";");
+        ctx.pop_indent();
+        ctx.emit_newline();
+        ctx.emit_token("::");
         return true;
     }
 
@@ -977,20 +597,21 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
-    if (_local == "SliceSpecASTNode") {
-        {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "lower");
-            if (c) format_child_expr(node, *c, ctx);
-        }
+    if (_local == "DimDeclASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
+        ctx.emit_keyword("dim");
+        ctx.emit_space();
         {
             std::string _s;
-            get_scalar(node, "is_range", _s);
-            if (_s == "true")
-                ctx.emit_token(" .. ");
+            get_scalar(node, "name", _s);
+            ctx.emit_token(_s);
         }
+        ctx.emit_token(" = ");
         {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "upper");
-            if (c) format_child_expr(node, *c, ctx);
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "dim_expr");
+            if (c) format_node(*c, ctx);
         }
         return true;
     }
@@ -1027,6 +648,19 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
+    if (_local == "DimUnaryOpASTNode") {
+        {
+            std::string _s;
+            get_scalar(node, "op", _s);
+            ctx.emit_token(_s);
+        }
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "operand");
+            if (c) format_child_expr(node, *c, ctx);
+        }
+        return true;
+    }
+
     if (_local == "DynArrayConstructorASTNode") {
         {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "type");
@@ -1049,16 +683,6 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         {
             if (get_child_ptr(node, "args"))
                 ctx.emit_token(")");
-        }
-        return true;
-    }
-
-    if (_local == "RefExprASTNode") {
-        ctx.emit_keyword("ref");
-        ctx.emit_space();
-        {
-            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "operand");
-            if (c) format_node(*c, ctx);
         }
         return true;
     }
@@ -1182,20 +806,6 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
-    if (_local == "ModuleDeclarationASTNode") {
-        ctx.emit_comments_before(
-            node.hasToken() ? node.getToken().loc.line : 0u,
-            node.hasToken() ? node.getToken().loc.column : 0u);
-        ctx.emit_keyword("module");
-        ctx.emit_space();
-        {
-            std::string _s;
-            get_scalar(node, "name", _s);
-            ctx.emit_token(_s);
-        }
-        return true;
-    }
-
     if (_local == "FieldDeclASTNode") {
         {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "name");
@@ -1217,17 +827,11 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
-    if (_local == "ShowDeclASTNode") {
+    if (_local == "FinalizationBlockASTNode") {
         ctx.emit_comments_before(
             node.hasToken() ? node.getToken().loc.line : 0u,
             node.hasToken() ? node.getToken().loc.column : 0u);
-        ctx.emit_keyword("show");
-        ctx.emit_space();
-        {
-            std::string _s;
-            get_scalar(node, "target_name", _s);
-            ctx.emit_token(_s);
-        }
+        ctx.emit_keyword("finalization");
         ctx.emit_token(":");
         ctx.push_indent();
         ctx.emit_newline();
@@ -1246,6 +850,17 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         ctx.pop_indent();
         ctx.emit_newline();
         ctx.emit_token("::");
+        return true;
+    }
+
+    if (_local == "FixedStringTypeASTNode") {
+        ctx.emit_keyword("string");
+        ctx.emit_token("[");
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "capacity");
+            if (c) format_child_expr(node, *c, ctx);
+        }
+        ctx.emit_token("]");
         return true;
     }
 
@@ -1331,16 +946,59 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
-    if (_local == "IdentifierASTNode") {
+    if (_local == "GroupedValueDeclASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
         {
             std::string _s;
-            get_scalar(node, "name", _s);
-            ctx.emit_token(_s);
+            get_scalar(node, "mutability", _s);
+            if (_s == "false")
+                ctx.emit_keyword("let");
+        }
+        {
+            std::string _s;
+            get_scalar(node, "mutability", _s);
+            if (_s == "true")
+                ctx.emit_keyword("var");
+        }
+        ctx.emit_space();
+        {
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "names");
+            bool first = true;
+            while (seq) {
+                const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
+                if (item) {
+                    if (!first) ctx.emit_token(", ");
+                    format_node(*item, ctx);
+                    first = false;
+                }
+                seq = get_child_ptr(*seq, "next");
+            }
+        }
+        ctx.emit_token(": ");
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "type");
+            if (c) format_node(*c, ctx);
+        }
+        ctx.emit_token(" = ");
+        {
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "values");
+            bool first = true;
+            while (seq) {
+                const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
+                if (item) {
+                    if (!first) ctx.emit_token(", ");
+                    format_node(*item, ctx);
+                    first = false;
+                }
+                seq = get_child_ptr(*seq, "next");
+            }
         }
         return true;
     }
 
-    if (_local == "PrimitiveTypeASTNode") {
+    if (_local == "IdentifierASTNode") {
         {
             std::string _s;
             get_scalar(node, "name", _s);
@@ -1389,6 +1047,32 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
                 ctx.pop_indent();
             }
         }
+        ctx.emit_newline();
+        ctx.emit_token("::");
+        return true;
+    }
+
+    if (_local == "InitializationBlockASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
+        ctx.emit_keyword("initialization");
+        ctx.emit_token(":");
+        ctx.push_indent();
+        ctx.emit_newline();
+        {
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "body");
+            bool first = true;
+            while (seq) {
+                if (!first) {
+                    ctx.emit_newline();
+                }
+                format_node(*seq, ctx);
+                first = false;
+                seq = get_child_ptr(*seq, "next");
+            }
+        }
+        ctx.pop_indent();
         ctx.emit_newline();
         ctx.emit_token("::");
         return true;
@@ -1464,6 +1148,17 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
+    if (_local == "ListTypeASTNode") {
+        ctx.emit_keyword("list");
+        ctx.emit_token("[");
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "element_type");
+            if (c) format_node(*c, ctx);
+        }
+        ctx.emit_token("]");
+        return true;
+    }
+
     if (_local == "ListingLiteralASTNode") {
         ctx.emit_token("{");
         {
@@ -1480,6 +1175,64 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             }
         }
         ctx.emit_token("}");
+        return true;
+    }
+
+    if (_local == "LoopControlASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
+        {
+            std::string _s;
+            get_scalar(node, "type", _s);
+            ctx.emit_token(_s);
+        }
+        return true;
+    }
+
+    if (_local == "MatchASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
+        ctx.emit_keyword("match");
+        ctx.emit_space();
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "value");
+            if (c) format_child_expr(node, *c, ctx);
+        }
+        ctx.emit_token(":");
+        ctx.push_indent();
+        ctx.emit_newline();
+        {
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "items");
+            bool first = true;
+            while (seq) {
+                const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
+                if (item) {
+                    if (!first) { ctx.emit_token(""); ctx.emit_newline(); }
+                    format_node(*item, ctx);
+                    first = false;
+                }
+                seq = get_child_ptr(*seq, "next");
+            }
+        }
+        {
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "otherwise");
+            if (seq) {
+                ctx.emit_newline();
+                ctx.emit_keyword("else:");
+                ctx.push_indent();
+                while (seq) {
+                    ctx.emit_newline();
+                    format_node(*seq, ctx);
+                    seq = get_child_ptr(*seq, "next");
+                }
+                ctx.pop_indent();
+            }
+        }
+        ctx.pop_indent();
+        ctx.emit_newline();
+        ctx.emit_token("::");
         return true;
     }
 
@@ -1547,6 +1300,29 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
+    if (_local == "ModuleDeclarationASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
+        ctx.emit_keyword("module");
+        ctx.emit_space();
+        {
+            std::string _s;
+            get_scalar(node, "name", _s);
+            ctx.emit_token(_s);
+        }
+        return true;
+    }
+
+    if (_local == "NumberLiteralASTNode") {
+        {
+            std::string _s;
+            get_scalar(node, "text", _s);
+            ctx.emit_token(_s);
+        }
+        return true;
+    }
+
     if (_local == "PrefixDeclASTNode") {
         ctx.emit_comments_before(
             node.hasToken() ? node.getToken().loc.line : 0u,
@@ -1562,6 +1338,15 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         {
             std::string _s;
             get_scalar(node, "factor", _s);
+            ctx.emit_token(_s);
+        }
+        return true;
+    }
+
+    if (_local == "PrimitiveTypeASTNode") {
+        {
+            std::string _s;
+            get_scalar(node, "name", _s);
             ctx.emit_token(_s);
         }
         return true;
@@ -1583,6 +1368,33 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
                 seq = get_child_ptr(*seq, "next");
             }
         }
+        return true;
+    }
+
+    if (_local == "QuantityArrayTypeASTNode") {
+        ctx.emit_keyword("quantity");
+        ctx.emit_token("[");
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "dim_expr");
+            if (c) format_node(*c, ctx);
+        }
+        ctx.emit_token(", ");
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "size_node");
+            if (c) format_node(*c, ctx);
+        }
+        ctx.emit_token("]");
+        return true;
+    }
+
+    if (_local == "QuantityTypeASTNode") {
+        ctx.emit_keyword("quantity");
+        ctx.emit_token("[");
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "dim_expr");
+            if (c) format_node(*c, ctx);
+        }
+        ctx.emit_token("]");
         return true;
     }
 
@@ -1618,6 +1430,41 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
+    if (_local == "RecordTypeBodyASTNode") {
+        ctx.emit_keyword("record");
+        ctx.emit_token(":");
+        ctx.push_indent();
+        ctx.emit_newline();
+        {
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "fields");
+            bool first = true;
+            while (seq) {
+                if (!first) {
+                    ctx.emit_token(";");
+                    ctx.emit_newline();
+                }
+                format_node(*seq, ctx);
+                first = false;
+                seq = get_child_ptr(*seq, "next");
+            }
+        }
+        ctx.emit_token(";");
+        ctx.pop_indent();
+        ctx.emit_newline();
+        ctx.emit_token("::");
+        return true;
+    }
+
+    if (_local == "RefExprASTNode") {
+        ctx.emit_keyword("ref");
+        ctx.emit_space();
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "operand");
+            if (c) format_node(*c, ctx);
+        }
+        return true;
+    }
+
     if (_local == "RefTypeASTNode") {
         ctx.emit_keyword("ref");
         ctx.emit_token("[");
@@ -1629,46 +1476,67 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
-    if (_local == "SymbolicASTNode") {
-        ctx.emit_token("@");
+    if (_local == "ReturnASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
+        ctx.emit_keyword("return");
+        {
+            if (get_child_ptr(node, "value"))
+                ctx.emit_token(" ");
+        }
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "value");
+            if (c) format_child_expr(node, *c, ctx);
+        }
+        return true;
+    }
+
+    if (_local == "RulesDeclASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
+        ctx.emit_keyword("rules");
+        ctx.emit_space();
         {
             std::string _s;
-            get_scalar(node, "operation_name", _s);
+            get_scalar(node, "source_name", _s);
             ctx.emit_token(_s);
         }
+        ctx.emit_token(" -> ");
         {
-            if (get_child_ptr(node, "params"))
-                ctx.emit_token("[");
+            std::string _s;
+            get_scalar(node, "target_name", _s);
+            ctx.emit_token(_s);
         }
+        ctx.emit_token(":");
+        ctx.push_indent();
+        ctx.emit_newline();
         {
-            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "params");
-            bool first = true;
-            while (seq) {
-                if (!first) ctx.emit_token(", ");
-                format_node(*seq, ctx);
-                first = false;
-                seq = get_child_ptr(*seq, "next");
-            }
-        }
-        {
-            if (get_child_ptr(node, "params"))
-                ctx.emit_token("]");
-        }
-        ctx.emit_token("(");
-        {
-            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "operands");
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "rules");
             bool first = true;
             while (seq) {
                 const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
                 if (item) {
-                    if (!first) ctx.emit_token(", ");
+                    if (!first) { ctx.emit_token(";"); ctx.emit_newline(); }
                     format_node(*item, ctx);
                     first = false;
                 }
                 seq = get_child_ptr(*seq, "next");
             }
         }
-        ctx.emit_token(")");
+        ctx.emit_token(";");
+        ctx.pop_indent();
+        ctx.emit_newline();
+        ctx.emit_token("::");
+        return true;
+    }
+
+    if (_local == "SequenceItemASTNode") {
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "item");
+            if (c) format_node(*c, ctx);
+        }
         return true;
     }
 
@@ -1697,6 +1565,67 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         {
             if (get_child_ptr(node, "args"))
                 ctx.emit_token(")");
+        }
+        return true;
+    }
+
+    if (_local == "SetTypeASTNode") {
+        ctx.emit_keyword("set");
+        ctx.emit_token("[");
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "element_type");
+            if (c) format_node(*c, ctx);
+        }
+        ctx.emit_token("]");
+        return true;
+    }
+
+    if (_local == "ShowDeclASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
+        ctx.emit_keyword("show");
+        ctx.emit_space();
+        {
+            std::string _s;
+            get_scalar(node, "target_name", _s);
+            ctx.emit_token(_s);
+        }
+        ctx.emit_token(":");
+        ctx.push_indent();
+        ctx.emit_newline();
+        {
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "body");
+            bool first = true;
+            while (seq) {
+                if (!first) {
+                    ctx.emit_newline();
+                }
+                format_node(*seq, ctx);
+                first = false;
+                seq = get_child_ptr(*seq, "next");
+            }
+        }
+        ctx.pop_indent();
+        ctx.emit_newline();
+        ctx.emit_token("::");
+        return true;
+    }
+
+    if (_local == "SliceSpecASTNode") {
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "lower");
+            if (c) format_child_expr(node, *c, ctx);
+        }
+        {
+            std::string _s;
+            get_scalar(node, "is_range", _s);
+            if (_s == "true")
+                ctx.emit_token(" .. ");
+        }
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "upper");
+            if (c) format_child_expr(node, *c, ctx);
         }
         return true;
     }
@@ -1784,6 +1713,49 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             }
         }
         ctx.emit_token("]");
+        return true;
+    }
+
+    if (_local == "SymbolicASTNode") {
+        ctx.emit_token("@");
+        {
+            std::string _s;
+            get_scalar(node, "operation_name", _s);
+            ctx.emit_token(_s);
+        }
+        {
+            if (get_child_ptr(node, "params"))
+                ctx.emit_token("[");
+        }
+        {
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "params");
+            bool first = true;
+            while (seq) {
+                if (!first) ctx.emit_token(", ");
+                format_node(*seq, ctx);
+                first = false;
+                seq = get_child_ptr(*seq, "next");
+            }
+        }
+        {
+            if (get_child_ptr(node, "params"))
+                ctx.emit_token("]");
+        }
+        ctx.emit_token("(");
+        {
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "operands");
+            bool first = true;
+            while (seq) {
+                const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
+                if (item) {
+                    if (!first) ctx.emit_token(", ");
+                    format_node(*item, ctx);
+                    first = false;
+                }
+                seq = get_child_ptr(*seq, "next");
+            }
+        }
+        ctx.emit_token(")");
         return true;
     }
 
@@ -1996,38 +1968,6 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
-    if (_local == "UsingDeclASTNode") {
-        ctx.emit_comments_before(
-            node.hasToken() ? node.getToken().loc.line : 0u,
-            node.hasToken() ? node.getToken().loc.column : 0u);
-        ctx.emit_keyword("using");
-        ctx.emit_space();
-        {
-            std::string _s;
-            get_scalar(node, "system_name", _s);
-            ctx.emit_token(_s);
-        }
-        ctx.emit_token(":");
-        ctx.push_indent();
-        ctx.emit_newline();
-        {
-            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "body");
-            bool first = true;
-            while (seq) {
-                if (!first) {
-                    ctx.emit_newline();
-                }
-                format_node(*seq, ctx);
-                first = false;
-                seq = get_child_ptr(*seq, "next");
-            }
-        }
-        ctx.pop_indent();
-        ctx.emit_newline();
-        ctx.emit_token("::");
-        return true;
-    }
-
     if (_local == "UnitDeclASTNode") {
         ctx.emit_comments_before(
             node.hasToken() ? node.getToken().loc.line : 0u,
@@ -2058,6 +1998,38 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             get_scalar(node, "module_name", _s);
             ctx.emit_token(_s);
         }
+        return true;
+    }
+
+    if (_local == "UsingDeclASTNode") {
+        ctx.emit_comments_before(
+            node.hasToken() ? node.getToken().loc.line : 0u,
+            node.hasToken() ? node.getToken().loc.column : 0u);
+        ctx.emit_keyword("using");
+        ctx.emit_space();
+        {
+            std::string _s;
+            get_scalar(node, "system_name", _s);
+            ctx.emit_token(_s);
+        }
+        ctx.emit_token(":");
+        ctx.push_indent();
+        ctx.emit_newline();
+        {
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "body");
+            bool first = true;
+            while (seq) {
+                if (!first) {
+                    ctx.emit_newline();
+                }
+                format_node(*seq, ctx);
+                first = false;
+                seq = get_child_ptr(*seq, "next");
+            }
+        }
+        ctx.pop_indent();
+        ctx.emit_newline();
+        ctx.emit_token("::");
         return true;
     }
 
@@ -2140,6 +2112,34 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             if (get_child_ptr(node, "args"))
                 ctx.emit_token(")");
         }
+        return true;
+    }
+
+    if (_local == "ViewTypeASTNode") {
+        ctx.emit_keyword("view");
+        ctx.emit_token("[");
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "element_type");
+            if (c) format_node(*c, ctx);
+        }
+        {
+            if (get_child_ptr(node, "dims"))
+                ctx.emit_token(", ");
+        }
+        {
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "dims");
+            bool first = true;
+            while (seq) {
+                const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
+                if (item) {
+                    if (!first) ctx.emit_token(", ");
+                    format_node(*item, ctx);
+                    first = false;
+                }
+                seq = get_child_ptr(*seq, "next");
+            }
+        }
+        ctx.emit_token("]");
         return true;
     }
 
@@ -2235,15 +2235,14 @@ bool GeneratedBucharFormatter::format(
 }
 
 GeneratedBucharFormatter::GeneratedBucharFormatter() {
-    prec_table_["<"] = 10;
-    prec_table_["//"] = 50;
     prec_table_["!="] = 10;
-    prec_table_["-"] = 40;
     prec_table_["%"] = 50;
     prec_table_["*"] = 50;
-    prec_table_["not"] = 60;
     prec_table_["+"] = 40;
+    prec_table_["-"] = 40;
     prec_table_["/"] = 50;
+    prec_table_["//"] = 50;
+    prec_table_["<"] = 10;
     prec_table_["<="] = 10;
     prec_table_["=="] = 10;
     prec_table_[">"] = 10;
@@ -2251,6 +2250,7 @@ GeneratedBucharFormatter::GeneratedBucharFormatter() {
     prec_table_[">="] = 10;
     prec_table_["^"] = 70;
     prec_table_["and"] = 30;
+    prec_table_["not"] = 60;
     prec_table_["or"] = 20;
 }
 

@@ -30,9 +30,9 @@ struct _Node_start {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_start g_nodes_start[] = {
-  { 2, 0, 1, 2, nullptr, 0, 49, "<program_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, 2, nullptr, 0, 50, "<program_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2004, -1, -1, nullptr, 0, -1, "'.'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 3, -1, nullptr, 0, 60, "<unit_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, -1, nullptr, 0, 73, "<unit_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2004, -1, -1, nullptr, 0, -1, "'.'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -99,8 +99,8 @@ int PascalliParser::parse_start() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 49: mr = this->parse_program_sequence(); break;
-          case 60: mr = this->parse_unit_sequence(); break;
+          case 50: mr = this->parse_program_sequence(); break;
+          case 73: mr = this->parse_unit_sequence(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

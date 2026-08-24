@@ -272,9 +272,9 @@ struct _Node_string_subscript_content {
 };
 static const _Node_string_subscript_content g_nodes_string_subscript_content[] = {
   { 1, 2039, 1, 2, g_code_string_subscript_content_0, (int)(sizeof(g_code_string_subscript_content_0)/sizeof(g_code_string_subscript_content_0[0])), -1, "'to'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 43, "<string_to_bound_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 3, -1, nullptr, 0, 13, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 44, "<string_after_first_num>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 49, "<string_to_bound_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, -1, nullptr, 0, 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 43, "<string_after_first_num>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BubasParser::parse_string_subscript_content() {
@@ -340,9 +340,9 @@ int BubasParser::parse_string_subscript_content() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 43: mr = this->parse_string_to_bound_opt(); break;
-          case 13: mr = this->parse_expression(); break;
-          case 44: mr = this->parse_string_after_first_num(); break;
+          case 49: mr = this->parse_string_to_bound_opt(); break;
+          case 6: mr = this->parse_expression(); break;
+          case 43: mr = this->parse_string_after_first_num(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -428,7 +428,7 @@ struct _Node_string_to_bound_opt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_string_to_bound_opt g_nodes_string_to_bound_opt[] = {
-  { 2, 0, -1, 1, g_code_string_to_bound_opt_0, (int)(sizeof(g_code_string_to_bound_opt_0)/sizeof(g_code_string_to_bound_opt_0[0])), 13, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 1, g_code_string_to_bound_opt_0, (int)(sizeof(g_code_string_to_bound_opt_0)/sizeof(g_code_string_to_bound_opt_0[0])), 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -495,7 +495,7 @@ int BubasParser::parse_string_to_bound_opt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 13: mr = this->parse_expression(); break;
+          case 6: mr = this->parse_expression(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -788,10 +788,10 @@ struct _Node_string_after_first_num {
 };
 static const _Node_string_after_first_num g_nodes_string_after_first_num[] = {
   { 1, 2039, 1, 2, g_code_string_after_first_num_0, (int)(sizeof(g_code_string_after_first_num_0)/sizeof(g_code_string_after_first_num_0[0])), -1, "'to'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 43, "<string_to_bound_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 49, "<string_to_bound_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2036, 3, 5, g_code_string_after_first_num_2, (int)(sizeof(g_code_string_after_first_num_2)/sizeof(g_code_string_after_first_num_2[0])), -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 4, -1, g_code_string_after_first_num_3, (int)(sizeof(g_code_string_after_first_num_3)/sizeof(g_code_string_after_first_num_3[0])), 13, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 9, "<string_more_array_indices>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 4, -1, g_code_string_after_first_num_3, (int)(sizeof(g_code_string_after_first_num_3)/sizeof(g_code_string_after_first_num_3[0])), 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 47, "<string_more_array_indices>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, g_code_string_after_first_num_5, (int)(sizeof(g_code_string_after_first_num_5)/sizeof(g_code_string_after_first_num_5[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -858,9 +858,9 @@ int BubasParser::parse_string_after_first_num() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 43: mr = this->parse_string_to_bound_opt(); break;
-          case 13: mr = this->parse_expression(); break;
-          case 9: mr = this->parse_string_more_array_indices(); break;
+          case 49: mr = this->parse_string_to_bound_opt(); break;
+          case 6: mr = this->parse_expression(); break;
+          case 47: mr = this->parse_string_more_array_indices(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1021,7 +1021,7 @@ struct _Node_string_more_array_indices {
 };
 static const _Node_string_more_array_indices g_nodes_string_more_array_indices[] = {
   { 1, 2036, 1, 2, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 0, -1, g_code_string_more_array_indices_1, (int)(sizeof(g_code_string_more_array_indices_1)/sizeof(g_code_string_more_array_indices_1[0])), 13, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 0, -1, g_code_string_more_array_indices_1, (int)(sizeof(g_code_string_more_array_indices_1)/sizeof(g_code_string_more_array_indices_1[0])), 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, g_code_string_more_array_indices_2, (int)(sizeof(g_code_string_more_array_indices_2)/sizeof(g_code_string_more_array_indices_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -1088,7 +1088,7 @@ int BubasParser::parse_string_more_array_indices() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 13: mr = this->parse_expression(); break;
+          case 6: mr = this->parse_expression(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

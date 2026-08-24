@@ -23,7 +23,7 @@ Codes in use:
 `B0-1`, `B0-2`, `B0-3`, `B0-4`, `B0-5`, `B2-1`, `B2-2`, `B2-3`, `B2-4`,
 `B2-5`, `B2-6`, `B3-1`, `B3-2`, `B3-3`, `B3-4`, `B3-5`, `B3-6/DOCS`, `FS-1`,
 `FS-2`, `FS-3`, `FS-4`, `FS-6`, `FS-7`, `FS-9`, `GR-0`, `GR-1`, `GR-2`,
-`GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`, `HARN-3`, `HARN-6`, `OPT-1`,
+`GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`, `GR-10`, `HARN-3`, `HARN-6`, `OPT-1`,
 `RUNTIME-0`, `RUNTIME-1`, `RUNTIME-2`, `RUNTIME-3A`, `RUNTIME-3B`,
 `RUNTIME-4`, `RUNTIME-5`, `RUNTIME-6`, `RUNTIME-7A`, `RUNTIME-7B`,
 `RUNTIME-7C`, `RUNTIME-7D`, `RUNTIME-7E`, `RUNTIME-7F`, `RUNTIME-7G`,
@@ -34,6 +34,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `GR-10` | 2026-08-24 | pending | deterministic generator output regardless of host toolchain |
 | `TOOLCHAIN` | 2026-08-24 | `94eec847` | explicit MinGW-UCRT target, private sysroot, and link-path hygiene - Landed T1-T3 of th… |
 | `HARN-6` | 2026-08-24 | `88a6d05d` | a golden may not name the directory it was recorded in |
 | `RUNTIME-7K` | 2026-08-23 | `aa2057c5` | add the elementwise map kernel family - Resolved DG-RT-K with fifteen `<fn>_into(v, ref… |

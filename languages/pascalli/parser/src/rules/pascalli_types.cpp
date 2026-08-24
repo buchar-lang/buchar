@@ -199,8 +199,8 @@ struct _Node_type_alias_declaration {
 };
 static const _Node_type_alias_declaration g_nodes_type_alias_declaration[] = {
   { 1, 2082, 1, -1, g_code_type_alias_declaration_0, (int)(sizeof(g_code_type_alias_declaration_0)/sizeof(g_code_type_alias_declaration_0[0])), -1, "'type'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_type_alias_declaration_1, (int)(sizeof(g_code_type_alias_declaration_1)/sizeof(g_code_type_alias_declaration_1[0])), 75, "<type_alias_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, 3, g_code_type_alias_declaration_2, (int)(sizeof(g_code_type_alias_declaration_2)/sizeof(g_code_type_alias_declaration_2[0])), 75, "<type_alias_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 2, -1, g_code_type_alias_declaration_1, (int)(sizeof(g_code_type_alias_declaration_1)/sizeof(g_code_type_alias_declaration_1[0])), 70, "<type_alias_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 2, 3, g_code_type_alias_declaration_2, (int)(sizeof(g_code_type_alias_declaration_2)/sizeof(g_code_type_alias_declaration_2[0])), 70, "<type_alias_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, g_code_type_alias_declaration_3, (int)(sizeof(g_code_type_alias_declaration_3)/sizeof(g_code_type_alias_declaration_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -267,7 +267,7 @@ int PascalliParser::parse_type_alias_declaration() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 75: mr = this->parse_type_alias_item(); break;
+          case 70: mr = this->parse_type_alias_item(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -916,11 +916,11 @@ struct _Node_type_specification {
 static const _Node_type_specification g_nodes_type_specification[] = {
   { 5, 0, 1, 3, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_type_specification_0, 19, -1, "<identifier>, <number>, '(', '^', 'procedure', 'function', 'integer', 'real', 'string', 'boolean', 'char', 'byte', 'shortint', 'word', 'longword', 'cardinal', 'set', 'array', 'record'", 1 },
   { 1, 2005, 2, -1, nullptr, 0, -1, "'^'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_type_specification_2, (int)(sizeof(g_code_type_specification_2)/sizeof(g_code_type_specification_2[0])), 54, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_type_specification_2, (int)(sizeof(g_code_type_specification_2)/sizeof(g_code_type_specification_2[0])), 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2069, -1, 4, g_code_type_specification_3, (int)(sizeof(g_code_type_specification_3)/sizeof(g_code_type_specification_3[0])), -1, "'integer'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2070, -1, 5, g_code_type_specification_4, (int)(sizeof(g_code_type_specification_4)/sizeof(g_code_type_specification_4[0])), -1, "'real'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2071, 6, 7, g_code_type_specification_5, (int)(sizeof(g_code_type_specification_5)/sizeof(g_code_type_specification_5[0])), -1, "'string'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 71, "<string_capacity_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 64, "<string_capacity_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2072, -1, 8, g_code_type_specification_7, (int)(sizeof(g_code_type_specification_7)/sizeof(g_code_type_specification_7[0])), -1, "'boolean'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2073, -1, 9, g_code_type_specification_8, (int)(sizeof(g_code_type_specification_8)/sizeof(g_code_type_specification_8[0])), -1, "'char'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2074, -1, 10, g_code_type_specification_9, (int)(sizeof(g_code_type_specification_9)/sizeof(g_code_type_specification_9[0])), -1, "'byte'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
@@ -929,28 +929,28 @@ static const _Node_type_specification g_nodes_type_specification[] = {
   { 1, 2077, -1, 13, g_code_type_specification_12, (int)(sizeof(g_code_type_specification_12)/sizeof(g_code_type_specification_12[0])), -1, "'longword'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2078, -1, 14, g_code_type_specification_13, (int)(sizeof(g_code_type_specification_13)/sizeof(g_code_type_specification_13[0])), -1, "'cardinal'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 1004, -1, 15, g_code_type_specification_14, (int)(sizeof(g_code_type_specification_14)/sizeof(g_code_type_specification_14[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 16, nullptr, 0, 72, "<record_type_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 17, nullptr, 0, 73, "<enum_type_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 18, nullptr, 0, 13, "<subrange_type_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 16, nullptr, 0, 51, "<record_type_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 17, nullptr, 0, 16, "<enum_type_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 18, nullptr, 0, 65, "<subrange_type_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2044, 19, 21, g_code_type_specification_18, (int)(sizeof(g_code_type_specification_18)/sizeof(g_code_type_specification_18[0])), -1, "'procedure'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 19, 20, g_code_type_specification_19, (int)(sizeof(g_code_type_specification_19)/sizeof(g_code_type_specification_19[0])), 53, "<param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 19, 20, g_code_type_specification_19, (int)(sizeof(g_code_type_specification_19)/sizeof(g_code_type_specification_19[0])), 44, "<param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, g_code_type_specification_20, (int)(sizeof(g_code_type_specification_20)/sizeof(g_code_type_specification_20[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2045, 22, 26, g_code_type_specification_21, (int)(sizeof(g_code_type_specification_21)/sizeof(g_code_type_specification_21[0])), -1, "'function'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 22, 23, g_code_type_specification_22, (int)(sizeof(g_code_type_specification_22)/sizeof(g_code_type_specification_22[0])), 53, "<param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 22, 23, g_code_type_specification_22, (int)(sizeof(g_code_type_specification_22)/sizeof(g_code_type_specification_22[0])), 44, "<param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, 24, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2034, 25, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_type_specification_25, (int)(sizeof(g_code_type_specification_25)/sizeof(g_code_type_specification_25[0])), 54, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_type_specification_25, (int)(sizeof(g_code_type_specification_25)/sizeof(g_code_type_specification_25[0])), 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2079, 27, 29, nullptr, 0, -1, "'set'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2037, 28, -1, nullptr, 0, -1, "'of'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_type_specification_28, (int)(sizeof(g_code_type_specification_28)/sizeof(g_code_type_specification_28[0])), 54, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_type_specification_28, (int)(sizeof(g_code_type_specification_28)/sizeof(g_code_type_specification_28[0])), 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2080, 30, -1, nullptr, 0, -1, "'array'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2002, 31, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 32, -1, nullptr, 0, 20, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 32, -1, nullptr, 0, 41, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2006, 33, -1, nullptr, 0, -1, "'..'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 34, -1, nullptr, 0, 20, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 34, -1, nullptr, 0, 41, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2003, 35, -1, nullptr, 0, -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2037, 36, -1, g_code_type_specification_35, (int)(sizeof(g_code_type_specification_35)/sizeof(g_code_type_specification_35[0])), -1, "'of'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_type_specification_36, (int)(sizeof(g_code_type_specification_36)/sizeof(g_code_type_specification_36[0])), 54, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_type_specification_36, (int)(sizeof(g_code_type_specification_36)/sizeof(g_code_type_specification_36[0])), 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int PascalliParser::parse_type_specification() {
@@ -1016,13 +1016,13 @@ int PascalliParser::parse_type_specification() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 54: mr = this->parse_type_specification(); break;
-          case 71: mr = this->parse_string_capacity_opt(); break;
-          case 72: mr = this->parse_record_type_spec(); break;
-          case 73: mr = this->parse_enum_type_spec(); break;
-          case 13: mr = this->parse_subrange_type_spec(); break;
-          case 53: mr = this->parse_param_list(); break;
-          case 20: mr = this->parse_number(); break;
+          case 71: mr = this->parse_type_specification(); break;
+          case 64: mr = this->parse_string_capacity_opt(); break;
+          case 51: mr = this->parse_record_type_spec(); break;
+          case 16: mr = this->parse_enum_type_spec(); break;
+          case 65: mr = this->parse_subrange_type_spec(); break;
+          case 44: mr = this->parse_param_list(); break;
+          case 41: mr = this->parse_number(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1151,7 +1151,7 @@ struct _Node_string_capacity_opt {
 };
 static const _Node_string_capacity_opt g_nodes_string_capacity_opt[] = {
   { 1, 2002, 1, 3, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, nullptr, 0, 34, "<simple_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 2, -1, nullptr, 0, 59, "<simple_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2003, -1, -1, g_code_string_capacity_opt_2, (int)(sizeof(g_code_string_capacity_opt_2)/sizeof(g_code_string_capacity_opt_2[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, g_code_string_capacity_opt_3, (int)(sizeof(g_code_string_capacity_opt_3)/sizeof(g_code_string_capacity_opt_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -1219,7 +1219,7 @@ int PascalliParser::parse_string_capacity_opt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 34: mr = this->parse_simple_expression(); break;
+          case 59: mr = this->parse_simple_expression(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1440,8 +1440,8 @@ struct _Node_record_type_spec {
 };
 static const _Node_record_type_spec g_nodes_record_type_spec[] = {
   { 1, 2081, 1, -1, g_code_record_type_spec_0, (int)(sizeof(g_code_record_type_spec_0)/sizeof(g_code_record_type_spec_0[0])), -1, "'record'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_record_type_spec_1, (int)(sizeof(g_code_record_type_spec_1)/sizeof(g_code_record_type_spec_1[0])), 74, "<field_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, 3, g_code_record_type_spec_2, (int)(sizeof(g_code_record_type_spec_2)/sizeof(g_code_record_type_spec_2[0])), 74, "<field_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 2, -1, g_code_record_type_spec_1, (int)(sizeof(g_code_record_type_spec_1)/sizeof(g_code_record_type_spec_1[0])), 21, "<field_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 2, 3, g_code_record_type_spec_2, (int)(sizeof(g_code_record_type_spec_2)/sizeof(g_code_record_type_spec_2[0])), 21, "<field_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, 4, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2039, -1, -1, g_code_record_type_spec_4, (int)(sizeof(g_code_record_type_spec_4)/sizeof(g_code_record_type_spec_4[0])), -1, "'end'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -1509,7 +1509,7 @@ int PascalliParser::parse_record_type_spec() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 74: mr = this->parse_field_declaration_item(); break;
+          case 21: mr = this->parse_field_declaration_item(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1808,9 +1808,9 @@ struct _Node_enum_type_spec {
 };
 static const _Node_enum_type_spec g_nodes_enum_type_spec[] = {
   { 1, 2000, 1, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_enum_type_spec_1, (int)(sizeof(g_code_enum_type_spec_1)/sizeof(g_code_enum_type_spec_1[0])), 11, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 2, -1, g_code_enum_type_spec_1, (int)(sizeof(g_code_enum_type_spec_1)/sizeof(g_code_enum_type_spec_1[0])), 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2007, 3, 4, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, -1, g_code_enum_type_spec_3, (int)(sizeof(g_code_enum_type_spec_3)/sizeof(g_code_enum_type_spec_3[0])), 11, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 2, -1, g_code_enum_type_spec_3, (int)(sizeof(g_code_enum_type_spec_3)/sizeof(g_code_enum_type_spec_3[0])), 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, 5, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2001, -1, -1, g_code_enum_type_spec_5, (int)(sizeof(g_code_enum_type_spec_5)/sizeof(g_code_enum_type_spec_5[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -1878,7 +1878,7 @@ int PascalliParser::parse_enum_type_spec() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 11: mr = this->parse_identifier(); break;
+          case 27: mr = this->parse_identifier(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1980,9 +1980,9 @@ struct _Node_subrange_type_spec {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_subrange_type_spec g_nodes_subrange_type_spec[] = {
-  { 2, 0, 1, -1, nullptr, 0, 20, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, nullptr, 0, 41, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2006, 2, -1, nullptr, 0, -1, "'..'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_subrange_type_spec_2, (int)(sizeof(g_code_subrange_type_spec_2)/sizeof(g_code_subrange_type_spec_2[0])), 20, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_subrange_type_spec_2, (int)(sizeof(g_code_subrange_type_spec_2)/sizeof(g_code_subrange_type_spec_2[0])), 41, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int PascalliParser::parse_subrange_type_spec() {
@@ -2048,7 +2048,7 @@ int PascalliParser::parse_subrange_type_spec() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 20: mr = this->parse_number(); break;
+          case 41: mr = this->parse_number(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2176,9 +2176,9 @@ struct _Node_field_declaration_item {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_field_declaration_item g_nodes_field_declaration_item[] = {
-  { 2, 0, 1, -1, nullptr, 0, 11, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, nullptr, 0, 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2034, 2, -1, g_code_field_declaration_item_1, (int)(sizeof(g_code_field_declaration_item_1)/sizeof(g_code_field_declaration_item_1[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 3, -1, nullptr, 0, 54, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, -1, nullptr, 0, 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2035, -1, -1, g_code_field_declaration_item_3, (int)(sizeof(g_code_field_declaration_item_3)/sizeof(g_code_field_declaration_item_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -2245,8 +2245,8 @@ int PascalliParser::parse_field_declaration_item() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 11: mr = this->parse_identifier(); break;
-          case 54: mr = this->parse_type_specification(); break;
+          case 27: mr = this->parse_identifier(); break;
+          case 71: mr = this->parse_type_specification(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2374,9 +2374,9 @@ struct _Node_type_alias_item {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_type_alias_item g_nodes_type_alias_item[] = {
-  { 2, 0, 1, -1, nullptr, 0, 11, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, nullptr, 0, 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2024, 2, -1, g_code_type_alias_item_1, (int)(sizeof(g_code_type_alias_item_1)/sizeof(g_code_type_alias_item_1[0])), -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 3, -1, nullptr, 0, 54, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, -1, nullptr, 0, 71, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2035, -1, -1, g_code_type_alias_item_3, (int)(sizeof(g_code_type_alias_item_3)/sizeof(g_code_type_alias_item_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -2443,8 +2443,8 @@ int PascalliParser::parse_type_alias_item() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 11: mr = this->parse_identifier(); break;
-          case 54: mr = this->parse_type_specification(); break;
+          case 27: mr = this->parse_identifier(); break;
+          case 71: mr = this->parse_type_specification(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

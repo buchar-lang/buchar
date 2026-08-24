@@ -109,101 +109,77 @@ public:
   }
 
   void dispatchExpr(const ::bucle::ast::BaseASTNode& node) {
-    if (node_type_matches(node,"ArrayTypeASTNode")) { exec_ArrayTypeASTNode(node); return; }
     if (node_type_matches(node,"ArrayConstructorASTNode")) { exec_ArrayConstructorASTNode(node); return; }
-    if (node_type_matches(node,"QuantityArrayTypeASTNode")) { exec_QuantityArrayTypeASTNode(node); return; }
     if (node_type_matches(node,"ArrayLiteralASTNode")) { exec_ArrayLiteralASTNode(node); return; }
-    if (node_type_matches(node,"ViewTypeASTNode")) { exec_ViewTypeASTNode(node); return; }
-    if (node_type_matches(node,"SetTypeASTNode")) { exec_SetTypeASTNode(node); return; }
+    if (node_type_matches(node,"ArrayTypeASTNode")) { exec_ArrayTypeASTNode(node); return; }
     if (node_type_matches(node,"BinaryOpASTNode")) { exec_BinaryOpASTNode(node); return; }
     if (node_type_matches(node,"BoolLiteralASTNode")) { exec_BoolLiteralASTNode(node); return; }
-    if (node_type_matches(node,"ListTypeASTNode")) { exec_ListTypeASTNode(node); return; }
     if (node_type_matches(node,"CallASTNode")) { exec_CallASTNode(node); return; }
-    if (node_type_matches(node,"TupleLiteralASTNode")) { exec_TupleLiteralASTNode(node); return; }
-    if (node_type_matches(node,"StringLiteralASTNode")) { exec_StringLiteralASTNode(node); return; }
     if (node_type_matches(node,"DynArrayConstructorASTNode")) { exec_DynArrayConstructorASTNode(node); return; }
     if (node_type_matches(node,"IdentifierASTNode")) { exec_IdentifierASTNode(node); return; }
     if (node_type_matches(node,"ListConstructorASTNode")) { exec_ListConstructorASTNode(node); return; }
-    if (node_type_matches(node,"SparseMatrixConstructorASTNode")) { exec_SparseMatrixConstructorASTNode(node); return; }
+    if (node_type_matches(node,"ListTypeASTNode")) { exec_ListTypeASTNode(node); return; }
     if (node_type_matches(node,"MemberExprASTNode")) { exec_MemberExprASTNode(node); return; }
     if (node_type_matches(node,"NumberLiteralASTNode")) { exec_NumberLiteralASTNode(node); return; }
+    if (node_type_matches(node,"QuantityArrayTypeASTNode")) { exec_QuantityArrayTypeASTNode(node); return; }
     if (node_type_matches(node,"RefExprASTNode")) { exec_RefExprASTNode(node); return; }
     if (node_type_matches(node,"SetConstructorASTNode")) { exec_SetConstructorASTNode(node); return; }
+    if (node_type_matches(node,"SetTypeASTNode")) { exec_SetTypeASTNode(node); return; }
+    if (node_type_matches(node,"SparseMatrixConstructorASTNode")) { exec_SparseMatrixConstructorASTNode(node); return; }
     if (node_type_matches(node,"StaticArrayTypeASTNode")) { exec_StaticArrayTypeASTNode(node); return; }
-    if (node_type_matches(node,"ViewConstructorASTNode")) { exec_ViewConstructorASTNode(node); return; }
+    if (node_type_matches(node,"StringLiteralASTNode")) { exec_StringLiteralASTNode(node); return; }
     if (node_type_matches(node,"SubscriptASTNode")) { exec_SubscriptASTNode(node); return; }
+    if (node_type_matches(node,"TupleLiteralASTNode")) { exec_TupleLiteralASTNode(node); return; }
     if (node_type_matches(node,"TupleTypeASTNode")) { exec_TupleTypeASTNode(node); return; }
     if (node_type_matches(node,"UnaryOpASTNode")) { exec_UnaryOpASTNode(node); return; }
+    if (node_type_matches(node,"ViewConstructorASTNode")) { exec_ViewConstructorASTNode(node); return; }
+    if (node_type_matches(node,"ViewTypeASTNode")) { exec_ViewTypeASTNode(node); return; }
   }
 
   void dispatchStmt(const ::bucle::ast::BaseASTNode& node) {
-    if (node_type_matches(node,"WhileASTNode")) { exec_WhileASTNode(node); return; }
-    if (node_type_matches(node,"BasedimDeclASTNode")) { exec_BasedimDeclASTNode(node); return; }
-    if (node_type_matches(node,"MatchASTNode")) { exec_MatchASTNode(node); return; }
-    if (node_type_matches(node,"AugAssignASTNode")) { exec_AugAssignASTNode(node); return; }
     if (node_type_matches(node,"AssignmentASTNode")) { exec_AssignmentASTNode(node); return; }
-    if (node_type_matches(node,"UsingDeclASTNode")) { exec_UsingDeclASTNode(node); return; }
-    if (node_type_matches(node,"RulesDeclASTNode")) { exec_RulesDeclASTNode(node); return; }
-    if (node_type_matches(node,"LoopControlASTNode")) { exec_LoopControlASTNode(node); return; }
-    if (node_type_matches(node,"WithASTNode")) { exec_WithASTNode(node); return; }
-    if (node_type_matches(node,"DimDeclASTNode")) { exec_DimDeclASTNode(node); return; }
-    if (node_type_matches(node,"UsesDeclarationASTNode")) { exec_UsesDeclarationASTNode(node); return; }
+    if (node_type_matches(node,"AugAssignASTNode")) { exec_AugAssignASTNode(node); return; }
+    if (node_type_matches(node,"BasedimDeclASTNode")) { exec_BasedimDeclASTNode(node); return; }
     if (node_type_matches(node,"ConversionRuleASTNode")) { exec_ConversionRuleASTNode(node); return; }
     if (node_type_matches(node,"DefFunctionDeclASTNode")) { exec_DefFunctionDeclASTNode(node); return; }
+    if (node_type_matches(node,"DimDeclASTNode")) { exec_DimDeclASTNode(node); return; }
     if (node_type_matches(node,"EnumTypeASTNode")) { exec_EnumTypeASTNode(node); return; }
     if (node_type_matches(node,"EnumValueASTNode")) { exec_EnumValueASTNode(node); return; }
     if (node_type_matches(node,"ExpressionDeclASTNode")) { exec_ExpressionDeclASTNode(node); return; }
     if (node_type_matches(node,"FieldDeclASTNode")) { exec_FieldDeclASTNode(node); return; }
-    if (node_type_matches(node,"ShowDeclASTNode")) { exec_ShowDeclASTNode(node); return; }
     if (node_type_matches(node,"ForASTNode")) { exec_ForASTNode(node); return; }
     if (node_type_matches(node,"GroupedValueDeclASTNode")) { exec_GroupedValueDeclASTNode(node); return; }
     if (node_type_matches(node,"IfASTNode")) { exec_IfASTNode(node); return; }
     if (node_type_matches(node,"LetValueDeclASTNode")) { exec_LetValueDeclASTNode(node); return; }
-    if (node_type_matches(node,"VarValueDeclASTNode")) { exec_VarValueDeclASTNode(node); return; }
-    if (node_type_matches(node,"ReturnASTNode")) { exec_ReturnASTNode(node); return; }
+    if (node_type_matches(node,"LoopControlASTNode")) { exec_LoopControlASTNode(node); return; }
+    if (node_type_matches(node,"MatchASTNode")) { exec_MatchASTNode(node); return; }
     if (node_type_matches(node,"PrefixDeclASTNode")) { exec_PrefixDeclASTNode(node); return; }
     if (node_type_matches(node,"ProgramASTNode")) { exec_ProgramASTNode(node); return; }
     if (node_type_matches(node,"RebaseDeclASTNode")) { exec_RebaseDeclASTNode(node); return; }
     if (node_type_matches(node,"RecordTypeBodyASTNode")) { exec_RecordTypeBodyASTNode(node); return; }
-    if (node_type_matches(node,"TypeDeclASTNode")) { exec_TypeDeclASTNode(node); return; }
+    if (node_type_matches(node,"ReturnASTNode")) { exec_ReturnASTNode(node); return; }
+    if (node_type_matches(node,"RulesDeclASTNode")) { exec_RulesDeclASTNode(node); return; }
     if (node_type_matches(node,"SequenceItemASTNode")) { exec_SequenceItemASTNode(node); return; }
+    if (node_type_matches(node,"ShowDeclASTNode")) { exec_ShowDeclASTNode(node); return; }
     if (node_type_matches(node,"StmtItemASTNode")) { exec_StmtItemASTNode(node); return; }
     if (node_type_matches(node,"TupleUnpackASTNode")) { exec_TupleUnpackASTNode(node); return; }
-  }
-
-  void exec_WhileASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_while(C_, node, "COND", "BODY");
-  }
-
-  void exec_BasedimDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
-  }
-
-  void exec_MatchASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_case(C_, node, "VALUE", "ITEMS", "SELECTORS", "BODY", "OTHERWISE");
-  }
-
-  void exec_ArrayTypeASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
+    if (node_type_matches(node,"TypeDeclASTNode")) { exec_TypeDeclASTNode(node); return; }
+    if (node_type_matches(node,"UsesDeclarationASTNode")) { exec_UsesDeclarationASTNode(node); return; }
+    if (node_type_matches(node,"UsingDeclASTNode")) { exec_UsingDeclASTNode(node); return; }
+    if (node_type_matches(node,"VarValueDeclASTNode")) { exec_VarValueDeclASTNode(node); return; }
+    if (node_type_matches(node,"WhileASTNode")) { exec_WhileASTNode(node); return; }
+    if (node_type_matches(node,"WithASTNode")) { exec_WithASTNode(node); return; }
   }
 
   void exec_ArrayConstructorASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_array_construct(C_, node, "ARGS");
   }
 
-  void exec_AugAssignASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_aug_assign(C_, node, "op", "TARGET", "VALUE");
-  }
-
-  void exec_QuantityArrayTypeASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
-  }
-
   void exec_ArrayLiteralASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_list_construct(C_, node, "ELEMENTS");
   }
 
-  void exec_ViewTypeASTNode(const ::bucle::ast::BaseASTNode& node) {
+  void exec_ArrayTypeASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
   }
 
@@ -212,11 +188,11 @@ public:
         {{"dynarray", "buchar_dynarray_clone"}, {"dynarray_commit", "buchar_dynarray_commit"}, {"dynarray_dimension_or", "buchar_dynarray_dimension_or"}, {"dynarray_flat_addr", "buchar_dynarray_flat_addr"}, {"dynarray_len", "buchar_dynarray_len"}, {"dynarray_length_error", "buchar_collection_convert_length_error"}, {"dynarray_mark_dynarray", "buchar_dynarray_mark_dynarray"}, {"dynarray_mark_list", "buchar_dynarray_mark_list"}, {"dynarray_mark_set", "buchar_dynarray_mark_set"}, {"dynarray_mark_string", "buchar_dynarray_mark_string"}, {"dynarray_mark_witness", "buchar_dynarray_mark_witness"}, {"dynarray_new", "buchar_dynarray_new"}, {"dynarray_set_extent", "buchar_dynarray_set_extent"}, {"list", "buchar_list_clone"}, {"set", "buchar_set_clone"}});
   }
 
-  void exec_UsingDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_using(C_, node, "BODY");
+  void exec_AugAssignASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_aug_assign(C_, node, "op", "TARGET", "VALUE");
   }
 
-  void exec_SetTypeASTNode(const ::bucle::ast::BaseASTNode& node) {
+  void exec_BasedimDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
   }
 
@@ -224,28 +200,8 @@ public:
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_binary_op(C_, node, "op", "LHS", "RHS", "buchar_string_concat", "buchar_string_eq");
   }
 
-  void exec_RulesDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
-  }
-
-  void exec_LoopControlASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_loop_ctrl(C_, node, "type");
-  }
-
   void exec_BoolLiteralASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_emit_const_i1(C_, node, "text", false);
-  }
-
-  void exec_WithASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_with(C_, node, "BINDINGS", "BODY");
-  }
-
-  void exec_ListTypeASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
-  }
-
-  void exec_DimDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
   }
 
   void exec_CallASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -254,24 +210,16 @@ public:
         {"bucle_math_sin", "bucle_math_cos", "bucle_math_tan", "bucle_math_asin", "bucle_math_acos", "bucle_math_atan", "bucle_math_exp", "bucle_math_log", "bucle_math_log10", "bucle_math_expm1", "bucle_math_log1p", "bucle_math_sqrt", "bucle_math_abs_f64", "bucle_math_fmin", "bucle_math_fmax", "bucle_math_floor", "bucle_math_ceil"});
   }
 
-  void exec_UsesDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
-  }
-
   void exec_ConversionRuleASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
-  }
-
-  void exec_TupleLiteralASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_tuple_literal(C_, node, "ELEMENTS");
   }
 
   void exec_DefFunctionDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_def_fn(C_, node, "NAME", "PARAMS", "RETURN_TYPE", "BODY");
   }
 
-  void exec_StringLiteralASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_emit_const_cstr(C_, node, "text", "", "buchar_string_from_literal", true);
+  void exec_DimDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
   }
 
   void exec_DynArrayConstructorASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -292,10 +240,6 @@ public:
 
   void exec_FieldDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
-  }
-
-  void exec_ShowDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_show(C_, node, "BODY");
   }
 
   void exec_ForASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -319,24 +263,24 @@ public:
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_value_decl(C_, node, "NAME", "TYPE", "VALUE");
   }
 
-  void exec_VarValueDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_value_decl(C_, node, "NAME", "TYPE", "VALUE");
-  }
-
   void exec_ListConstructorASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_list_construct(C_, node, "ARGS");
   }
 
-  void exec_SparseMatrixConstructorASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_sparsematrix_construct(C_, node, "ARGS");
+  void exec_ListTypeASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
+  }
+
+  void exec_LoopControlASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_lower_loop_ctrl(C_, node, "type");
+  }
+
+  void exec_MatchASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_lower_case(C_, node, "VALUE", "ITEMS", "SELECTORS", "BODY", "OTHERWISE");
   }
 
   void exec_MemberExprASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_member_expr(C_, node, "OBJECT", "member_name");
-  }
-
-  void exec_ReturnASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_return(C_, node, "VALUE");
   }
 
   void exec_NumberLiteralASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -351,6 +295,10 @@ public:
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_program(C_, node, "DECLS", {});
   }
 
+  void exec_QuantityArrayTypeASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
+  }
+
   void exec_RebaseDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_rebase(C_, node, "BODY");
   }
@@ -359,12 +307,16 @@ public:
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
   }
 
-  void exec_TypeDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
-  }
-
   void exec_RefExprASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_ref_expr(C_, node, "OPERAND");
+  }
+
+  void exec_ReturnASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_return(C_, node, "VALUE");
+  }
+
+  void exec_RulesDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
   }
 
   void exec_SequenceItemASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -375,20 +327,36 @@ public:
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_set_construct(C_, node, "ARGS");
   }
 
-  void exec_StaticArrayTypeASTNode(const ::bucle::ast::BaseASTNode& node) {
+  void exec_SetTypeASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
   }
 
-  void exec_ViewConstructorASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_view_construct(C_, node, "ARGS");
+  void exec_ShowDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_show(C_, node, "BODY");
+  }
+
+  void exec_SparseMatrixConstructorASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_sparsematrix_construct(C_, node, "ARGS");
+  }
+
+  void exec_StaticArrayTypeASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
   }
 
   void exec_StmtItemASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_stmt_sequence(C_, node, "STMT", "NEXT");
   }
 
+  void exec_StringLiteralASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_emit_const_cstr(C_, node, "text", "", "buchar_string_from_literal", true);
+  }
+
   void exec_SubscriptASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_subscript(C_, node, "OBJECT", "INDICES");
+  }
+
+  void exec_TupleLiteralASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_tuple_literal(C_, node, "ELEMENTS");
   }
 
   void exec_TupleTypeASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -399,8 +367,40 @@ public:
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_tuple_unpack(C_, node, "TARGETS", "VALUE");
   }
 
+  void exec_TypeDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
+  }
+
   void exec_UnaryOpASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_unary_op(C_, node, "op", "OPERAND");
+  }
+
+  void exec_UsesDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
+  }
+
+  void exec_UsingDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_using(C_, node, "BODY");
+  }
+
+  void exec_VarValueDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_value_decl(C_, node, "NAME", "TYPE", "VALUE");
+  }
+
+  void exec_ViewConstructorASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_view_construct(C_, node, "ARGS");
+  }
+
+  void exec_ViewTypeASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
+  }
+
+  void exec_WhileASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_lower_while(C_, node, "COND", "BODY");
+  }
+
+  void exec_WithASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_with(C_, node, "BINDINGS", "BODY");
   }
 
 private:
