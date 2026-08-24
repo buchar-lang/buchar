@@ -288,3 +288,46 @@ source at substantially greater type-system cost.
 Consequently, dimension-polymorphic record schemas remain inexpressible, and
 bare generic `quantity`, exported symbolic `block`, `@dimension`, and `@units`
 are not scheduled language features.
+
+---
+
+## The program target is decoupled from the host toolchain
+
+A BUCHAR/PASCALLI/BUBAS program's target — ABI, CPU baseline, C runtime,
+linker — must never be inferred from whatever toolchain built the compiler
+itself. `bucle.exe`/`buchar.exe` may be built with MSVC clang-cl or with a
+self-hosted LLVM-MinGW toolchain; either way, `--emit exe` must produce the
+same program. See `docs/languages/buchar/deployment_and_runtime_ownership_concept.md`
+for the full deployment rationale and `docs/references/phases/bucle-toolchain.md`
+for the implementation staging.
+
+### DG-TC-A — what a BUCHAR program targets
+
+Resolved: **MinGW-UCRT is the only target.** The MSVC-style `lld::WinLink`
+driver and its `-defaultlib:msvcrt`/`-defaultlib:legacy_stdio_definitions`
+recipe were deleted from `linkObjects()` rather than kept as a fallback behind
+a flag. One target means one link recipe and one set of goldens; a regression
+in the deleted MSVC path is now caught by its absence rather than by a second
+path quietly rotting unexercised.
+
+### DG-TC-B — program CPU baseline
+
+Resolved: **`x86-64-v3` (AVX2 + FMA) is the default baseline**, matching the
+baseline `BUCLE/RUNTIME-7H` already builds the numeric runtime fragments at
+(DG-RT-G) — one CPU floor for both the fragments and the programs that call
+them, rather than a fragment built wide and a program that can't use it.
+`--cpu native` (`EmitOptions::cpuNative`) opts into `getHostCPUName()` for a
+build tuned to the compiling machine. This trades away 7-H's/7-K's measured
+speedups on a plain default build in exchange for AVX2 being a stated,
+consistent requirement rather than an accident of the build machine's CPU.
+
+### DG-TC-C — sysroot delivery
+
+Resolved: **a directory beside the compiler executable**, packaged by CMake
+(`BUCLE_TARGET_SYSROOT_SOURCE`) into `<exe dir>/lib/targets/x86_64-windows-ucrt/`
+with a `toolchain.json` manifest, and located at run time relative to the
+running executable (`GetModuleFileNameW`), never through an environment
+variable. Thirteen files, ~4.3 MB, inspectable, and a missing or corrupt file
+produces a diagnostic instead of a silent wrong link. Embedding the sysroot in
+the executable remains a possible later packaging refinement; it does not
+change this architecture.

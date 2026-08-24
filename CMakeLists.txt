@@ -779,9 +779,115 @@ target_compile_definitions(bucle_llvmutil PRIVATE LLD_HAS_DRIVERS)
 target_link_libraries(bucle_llvmutil PUBLIC
   ${llvm_libs_bucle}
   bucle_llvmopt
+  bucle_utils
   lldCommon
-  lldCOFF
+  lldMinGW
 )
+
+# ---- Target sysroot for BUCHAR-generated programs (BUCLE/TOOLCHAIN, T3) ----
+# `--emit exe` links every generated program against the private LLVM-MinGW
+# UCRT sysroot (concept 4), never against whatever toolchain built the
+# compiler itself (DG-TC-A: MinGW-UCRT is the only program target). This
+# packages that sysroot beside the CLI executables so pipeline.cpp's
+# linkObjects() can locate it relative to its own running exe.
+#
+# BUCLE_TARGET_SYSROOT_SOURCE must point at an LLVM-MinGW UCRT installation
+# root (the directory containing x86_64-w64-mingw32/ and lib/clang/). Every
+# release preset should set it, including the clang-cl ones: this is target
+# selection for the *programs* buchar.exe emits, unrelated to which toolchain
+# built buchar.exe itself.
+if(DEFINED BUCLE_TARGET_SYSROOT_SOURCE AND NOT BUCLE_TARGET_SYSROOT_SOURCE STREQUAL "")
+  set(_MG_ROOT "${BUCLE_TARGET_SYSROOT_SOURCE}")
+  set(_MG_LIB  "${_MG_ROOT}/x86_64-w64-mingw32/lib")
+
+  set(_MG_BUILTINS "")
+  file(GLOB _MG_CLANG_VER_DIRS "${_MG_ROOT}/lib/clang/*")
+  foreach(_d IN LISTS _MG_CLANG_VER_DIRS)
+    if(EXISTS "${_d}/lib/windows/libclang_rt.builtins-x86_64.a")
+      set(_MG_BUILTINS "${_d}/lib/windows/libclang_rt.builtins-x86_64.a")
+    endif()
+  endforeach()
+
+  set(_MG_SYSROOT_FILES
+    "${_MG_LIB}/crt2.o" "${_MG_LIB}/crtbegin.o" "${_MG_LIB}/crtend.o"
+    "${_MG_LIB}/libmingw32.a" "${_MG_LIB}/libmingwex.a" "${_MG_LIB}/libmoldname.a"
+    "${_MG_LIB}/libunwind.a" "${_MG_LIB}/libmsvcrt.a" "${_MG_LIB}/libkernel32.a"
+    "${_MG_LIB}/libadvapi32.a" "${_MG_LIB}/libshell32.a" "${_MG_LIB}/libuser32.a"
+  )
+  set(_MG_MISSING FALSE)
+  foreach(_f IN LISTS _MG_SYSROOT_FILES)
+    if(NOT EXISTS "${_f}")
+      set(_MG_MISSING TRUE)
+    endif()
+  endforeach()
+  if(NOT _MG_BUILTINS)
+    set(_MG_MISSING TRUE)
+  endif()
+
+  if(_MG_MISSING)
+    message(WARNING "BUCLE_TARGET_SYSROOT_SOURCE='${_MG_ROOT}' is missing one or "
+                     "more required sysroot files; '--emit exe' will fail at run "
+                     "time with a diagnostic until this is corrected.")
+  else()
+    # Stage at configure time (static toolchain files, no build dependency),
+    # then copy into the per-config runtime output directory at build time so
+    # $<CONFIG> resolves correctly.
+    set(_MG_STAGE "${CMAKE_BINARY_DIR}/gen/target_sysroot")
+    file(MAKE_DIRECTORY "${_MG_STAGE}/crt" "${_MG_STAGE}/lib" "${_MG_STAGE}/builtins")
+    file(COPY "${_MG_LIB}/crt2.o" "${_MG_LIB}/crtbegin.o" "${_MG_LIB}/crtend.o"
+         DESTINATION "${_MG_STAGE}/crt")
+    file(COPY
+         "${_MG_LIB}/libmingw32.a" "${_MG_LIB}/libmingwex.a" "${_MG_LIB}/libmoldname.a"
+         "${_MG_LIB}/libunwind.a" "${_MG_LIB}/libmsvcrt.a" "${_MG_LIB}/libkernel32.a"
+         "${_MG_LIB}/libadvapi32.a" "${_MG_LIB}/libshell32.a" "${_MG_LIB}/libuser32.a"
+         DESTINATION "${_MG_STAGE}/lib")
+    file(COPY "${_MG_BUILTINS}" DESTINATION "${_MG_STAGE}/builtins")
+    if(EXISTS "${_MG_ROOT}/LICENSE.TXT")
+      file(COPY "${_MG_ROOT}/LICENSE.TXT" DESTINATION "${_MG_STAGE}")
+    endif()
+
+    # Manifest (concept 4.3). The library group is repeated because that is
+    # what the reference `clang --target=x86_64-w64-windows-gnu -### ...`
+    # driver invocation emits: GNU-flavour archive resolution is single-pass,
+    # and the two groups close the circular mingwex/msvcrt dependency. Proven
+    # byte-identical against the MSVC-linked build for t846, t308 and t253
+    # (see docs/references/phases/bucle-toolchain.md).
+    file(WRITE "${_MG_STAGE}/toolchain.json" [=[{
+  "targetTriple": "x86_64-w64-windows-gnu",
+  "objectFormat": "coff",
+  "machine": "i386pep",
+  "cpuBaseline": "x86-64-v3",
+  "subsystem": "console",
+  "entryPoint": "mainCRTStartup",
+  "minWindowsVersion": "10.0",
+  "runtimeAbi": "ucrt",
+  "startupObjects": ["crt/crt2.o", "crt/crtbegin.o"],
+  "crtEndObject": "crt/crtend.o",
+  "libraryDirs": ["lib", "builtins"],
+  "defaultLibs": [
+    "mingw32", "builtins/libclang_rt.builtins-x86_64.a", "unwind", "moldname", "mingwex", "msvcrt",
+    "advapi32", "shell32", "user32", "kernel32",
+    "mingw32", "builtins/libclang_rt.builtins-x86_64.a", "unwind", "moldname", "mingwex", "msvcrt",
+    "kernel32"
+  ]
+}
+]=])
+
+    add_custom_target(bucle_target_sysroot ALL
+      COMMAND ${CMAKE_COMMAND} -E make_directory
+              "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/lib/targets/x86_64-windows-ucrt"
+      COMMAND ${CMAKE_COMMAND} -E copy_directory
+              "${_MG_STAGE}"
+              "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/lib/targets/x86_64-windows-ucrt"
+      COMMENT "Packaging the LLVM-MinGW UCRT target sysroot beside the compiler executables"
+      VERBATIM
+    )
+  endif()
+else()
+  message(STATUS "BUCLE_TARGET_SYSROOT_SOURCE not set: '--emit exe' will fail at "
+                  "run time (no target sysroot packaged). Set it to an LLVM-MinGW "
+                  "UCRT installation root to enable EXE emission.")
+endif()
 
 # ---- LLVM ORC in-memory execution ----
 add_library(bucle_jit STATIC

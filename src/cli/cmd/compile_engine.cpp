@@ -108,7 +108,7 @@ static int link_program(const std::vector<std::string>& objs,
     extraObjs.push_back(rt);
     extraLibs.push_back("kernel32");   // RtlCaptureStackBackTrace
   }
-  if (!bucle::llvmutil::linkObjects(objs, exePath, extraObjs, extraLibs)) return 9;
+  if (!bucle::llvmutil::linkObjects(objs, exePath, extraObjs, extraLibs, opt.verbosity > 0)) return 9;
   std::cout << "wrote " << exePath << "\n";
   return 0;
 }
@@ -275,11 +275,13 @@ static int finalize_program_runtime(
   }
 
   bucle::llvmutil::EmitOptions eo;
-  eo.kind      = bucle::llvmutil::EmitKind::OBJ;
-  eo.opt       = toLlOpt(opt.opt);
-  eo.outDir    = opt.output_dir;
-  eo.baseInput = "program_runtime";
-  eo.verify    = opt.verify_llvm;
+  eo.kind        = bucle::llvmutil::EmitKind::OBJ;
+  eo.opt         = toLlOpt(opt.opt);
+  eo.outDir      = opt.output_dir;
+  eo.baseInput   = "program_runtime";
+  eo.verify      = opt.verify_llvm;
+  eo.cpuNative   = opt.cpu_native;
+  eo.verboseLink = opt.verbosity > 0;
   if (!bucle::llvmutil::optimizeAndEmit(*context, *module, eo)) return 9;
 
   objPaths.push_back(bucle::cli::fsutil::deriveOutputPath(
@@ -527,11 +529,13 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
 
   // 6) LLVM pipeline + emission
   bucle::llvmutil::EmitOptions eo;
-  eo.kind     = toLlEmit(opt.emit);
-  eo.opt      = toLlOpt(opt.opt);
-  eo.outDir   = opt.output_dir;
-  eo.baseInput= baseInputPath;
-  eo.verify   = opt.verify_llvm;
+  eo.kind        = toLlEmit(opt.emit);
+  eo.opt         = toLlOpt(opt.opt);
+  eo.outDir      = opt.output_dir;
+  eo.baseInput   = baseInputPath;
+  eo.verify      = opt.verify_llvm;
+  eo.cpuNative   = opt.cpu_native;
+  eo.verboseLink = opt.verbosity > 0;
 
   if (!bucle::llvmutil::optimizeAndEmit(*llctx, *llmod, eo))
     return 9;

@@ -47,7 +47,7 @@ public:
     void setLanguageKey(std::string langKey);
     const std::string& languagePrefix()  const noexcept;
 
-    void setPreserveHandleOnAttach(bool on);
+    void setPreserveHandleOnAttach(bool on) noexcept;
 
     void setSyntaxCheck(bool enable);
 

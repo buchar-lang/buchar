@@ -25,6 +25,12 @@ struct EmitOptions {
   std::optional<std::string> outDir;
   std::string baseInput;         // for deriving output file name
   bool verify = true;
+  // Program target CPU (BUCLE/TOOLCHAIN DG-TC-B): the default is the portable
+  // x86-64-v3 baseline generated programs are distributed with. `cpuNative`
+  // is the explicit opt-in (`--cpu native`) for a build tuned to this machine.
+  bool cpuNative = false;
+  // Print the complete logical link recipe before invoking LLD (concept 4.4).
+  bool verboseLink = false;
 };
 
 bool optimizeAndEmit(llvm::LLVMContext& C, llvm::Module& M, const EmitOptions& opt);
@@ -37,13 +43,18 @@ bool optimizeAndEmit(llvm::LLVMContext& C, llvm::Module& M, const EmitOptions& o
 // layout mis-measures any aggregate with alignment padding.
 std::string hostDataLayoutString();
 
-// Link one or more object files into a single executable.
+// Link one or more object files into a single executable against the private
+// LLVM-MinGW UCRT target sysroot (BUCLE/TOOLCHAIN T3) — the only program
+// target per DG-TC-A. The sysroot is located beside this running executable;
+// linking fails with a diagnostic if it is missing or incomplete.
 // Used by the compile engine when building multi-file programs (program + unit objects).
 // `extraObjs` are additional object files to link (e.g. the HEAPTRC runtime under
-// --heaptrc-trace); `extraDefaultLibs` are extra `-defaultlib:` names (e.g. kernel32).
+// --heaptrc-trace); `extraDefaultLibs` are extra default library names (e.g. kernel32),
+// linked in addition to the sysroot's own default set.
 bool linkObjects(const std::vector<std::string>& objPaths, const std::string& exePath,
                  const std::vector<std::string>& extraObjs = {},
-                 const std::vector<std::string>& extraDefaultLibs = {});
+                 const std::vector<std::string>& extraDefaultLibs = {},
+                 bool verboseLink = false);
 
 }
 

@@ -43,6 +43,7 @@ public:
       ("verify-llvm", "Verify LLVM", cxxopts::value<bool>()->default_value("true"))
       ("heaptrc", "Heap-balance leak check at exit (diagnostic; -gh analogue)", cxxopts::value<bool>()->default_value("false"))
       ("heaptrc-trace", "Leak backtraces at exit (diagnostic Tier B; implies --heaptrc)", cxxopts::value<bool>()->default_value("false"))
+      ("cpu", "Program CPU baseline: x86-64-v3 (default) | native", cxxopts::value<std::string>()->default_value("x86-64-v3"))
 
       ("log-lexer-engine", "Log lexer", cxxopts::value<bool>()->default_value("false"))
       ("log-ast-engine",   "Log AST engine", cxxopts::value<bool>()->default_value("false"))
@@ -98,6 +99,11 @@ public:
     o.heaptrc = res["heaptrc"].as<bool>();
     o.heaptrc_trace = res["heaptrc-trace"].as<bool>();
     if (o.heaptrc_trace) o.heaptrc = true;
+
+    const auto cpu = res["cpu"].as<std::string>();
+    if      (cpu == "x86-64-v3") o.cpu_native = false;
+    else if (cpu == "native")    o.cpu_native = true;
+    else { std::cerr << "Unknown --cpu (expected x86-64-v3 or native)\n"; return 2; }
 
     o.log_lexer_engine = res["log-lexer-engine"].as<bool>();
     o.log_ast_engine   = res["log-ast-engine"].as<bool>();

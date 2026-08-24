@@ -17,10 +17,10 @@ def ArcTanTaylorAccuracy(x: float, requiredError: float) -> tuple[float, int]:
 
     denominator = 2 * k + 1;
     term = numerator / denominator;
-  .
+  ::
 
   return sum, iterations;
-.
+::
 
 var accuracy: float = 0.000001;
 
