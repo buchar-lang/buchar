@@ -34,7 +34,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `RUNTIME-7K` | 2026-08-23 | pending | the elementwise map family |
+| `RUNTIME-7K` | 2026-08-23 | `aa2057c5` | add the elementwise map kernel family - Resolved DG-RT-K with fifteen `<fn>_into(v, ref… |
 | `RUNTIME-7J` | 2026-08-23 | `2806302f` | define the arithmetic and floating-point contract - Added complementary integer zero-di… |
 | `RUNTIME-7I` | 2026-08-23 | `1153f5a0` | move elementary functions into one shared runtime fragment - Added shared `bucle_math_r… |
 | `RUNTIME-7H` | 2026-08-23 | `75135f58` | establish the SIMD baseline for numerical fragments - Extended `bucle_add_runtime_fragm… |

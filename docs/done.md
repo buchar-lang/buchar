@@ -2,7 +2,7 @@
 
 ## BUCLE/RUNTIME-7K - the elementwise map family
 
-**Commit:** pending (2026-08-23)
+**Commit:** `aa2057c5` (2026-08-23)
 
 `DG-RT-K` resolved to option (a) and implemented: fifteen `<fn>_into(v, ref d)`
 builtins over sixteen kernels, and the measurement the gate said nobody had
