@@ -23,17 +23,18 @@ Codes in use:
 `B0-1`, `B0-2`, `B0-3`, `B0-4`, `B0-5`, `B2-1`, `B2-2`, `B2-3`, `B2-4`,
 `B2-5`, `B2-6`, `B3-1`, `B3-2`, `B3-3`, `B3-4`, `B3-5`, `B3-6/DOCS`, `FS-1`,
 `FS-2`, `FS-3`, `FS-4`, `FS-6`, `FS-7`, `FS-9`, `GR-0`, `GR-1`, `GR-2`,
-`GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`, `HARN-3`, `OPT-1`, `RUNTIME-0`,
-`RUNTIME-1`, `RUNTIME-2`, `RUNTIME-3A`, `RUNTIME-3B`, `RUNTIME-4`,
-`RUNTIME-5`, `RUNTIME-6`, `RUNTIME-7A`, `RUNTIME-7B`, `RUNTIME-7C`,
-`RUNTIME-7D`, `RUNTIME-7E`, `RUNTIME-7F`, `RUNTIME-7G`, `RUNTIME-7H`,
-`RUNTIME-7I`, `RUNTIME-7J`, `RUNTIME-7K`, `SYNERR-0`, `SYNERR-1`,
-`SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`,
-`CORE`, `DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `PASCALLI`,
-`SYNERR-T`
+`GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`, `HARN-3`, `HARN-6`, `OPT-1`,
+`RUNTIME-0`, `RUNTIME-1`, `RUNTIME-2`, `RUNTIME-3A`, `RUNTIME-3B`,
+`RUNTIME-4`, `RUNTIME-5`, `RUNTIME-6`, `RUNTIME-7A`, `RUNTIME-7B`,
+`RUNTIME-7C`, `RUNTIME-7D`, `RUNTIME-7E`, `RUNTIME-7F`, `RUNTIME-7G`,
+`RUNTIME-7H`, `RUNTIME-7I`, `RUNTIME-7J`, `RUNTIME-7K`, `SYNERR-0`,
+`SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`,
+`SYNERR-5+4`, `CORE`, `DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`,
+`PASCALLI`, `SYNERR-T`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `HARN-6` | 2026-08-24 | `88a6d05d` | a golden may not name the directory it was recorded in |
 | `RUNTIME-7K` | 2026-08-23 | `aa2057c5` | add the elementwise map kernel family - Resolved DG-RT-K with fifteen `<fn>_into(v, ref… |
 | `RUNTIME-7J` | 2026-08-23 | `2806302f` | define the arithmetic and floating-point contract - Added complementary integer zero-di… |
 | `RUNTIME-7I` | 2026-08-23 | `1153f5a0` | move elementary functions into one shared runtime fragment - Added shared `bucle_math_r… |
@@ -452,7 +453,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-20 | `6ad195fd` | record BUCHAR/7-2A commit hash, regenerate index |
+| `—` | 2026-08-24 | `53baa63a` | record BUCLE/RUNTIME-7 commit hash, regenerate index |
 | `UPDATE-15` | 2026-08-19 | `493fb3b0` | Update of the phase BUCHAR/1-18 |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |
