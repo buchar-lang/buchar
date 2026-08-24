@@ -12,20 +12,20 @@ def ArcTanTaylor(x : float, terms : int) -> float:
         power = power * x2;
         sign = -sign;
         k = k + 1;
-        .
+    ::
     return sum;
-    .
+::
 
 
 def PiByLeibniz(terms: int) -> float:
     return 4.0 * ArcTanTaylor(1.0, terms);
-    .
+::
 
 def PiByMachin(terms: int) -> float:
     var a := ArcTanTaylor(1.0 / 5.0, terms);
     var b := ArcTanTaylor(1.0 / 239.0, terms);
     return 16.0 * a - 4.0 * b;
-    .
+::
 
 var n : int = 20;
 var pi1 : float = PiByLeibniz(n);

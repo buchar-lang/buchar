@@ -5,7 +5,7 @@ rules SI -> CGS:
     rule centimeter = 1/100  * SI.meter;
     rule gram       = 1/1000 * SI.kilogram;
     rule second     = SI.second;
-.
+::
 
 using SI:
     var mass: kilogram = 5.;
@@ -24,8 +24,8 @@ using SI:
 
         print(mass);
         print(dist);
-    .
+    ::
 
     print(mass);
     print(dist);
-.
+::

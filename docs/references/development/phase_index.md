@@ -30,10 +30,11 @@ Codes in use:
 `RUNTIME-7H`, `RUNTIME-7I`, `RUNTIME-7J`, `RUNTIME-7K`, `SYNERR-0`,
 `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`,
 `SYNERR-5+4`, `CORE`, `DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`,
-`PASCALLI`, `SYNERR-T`
+`PASCALLI`, `SYNERR-T`, `TOOLCHAIN`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `TOOLCHAIN` | 2026-08-24 | pending | link-path hygiene, the explicit target descriptor, and the private MinGW-UCRT sysroot (… |
 | `HARN-6` | 2026-08-24 | `88a6d05d` | a golden may not name the directory it was recorded in |
 | `RUNTIME-7K` | 2026-08-23 | `aa2057c5` | add the elementwise map kernel family - Resolved DG-RT-K with fifteen `<fn>_into(v, ref… |
 | `RUNTIME-7J` | 2026-08-23 | `2806302f` | define the arithmetic and floating-point contract - Added complementary integer zero-di… |
@@ -453,7 +454,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-24 | `53baa63a` | record BUCLE/RUNTIME-7 commit hash, regenerate index |
+| `—` | 2026-08-24 | `3aa4b625` | record BUCLE/HARN-6 commit hash, regenerate index |
 | `UPDATE-15` | 2026-08-19 | `493fb3b0` | Update of the phase BUCHAR/1-18 |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |

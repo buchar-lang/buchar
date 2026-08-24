@@ -46,6 +46,10 @@ struct CompileOptions {
   bool heaptrc = false;                                // HEAPTRC balance check (Tier A, -gh analogue)
   bool heaptrc_trace = false;                          // HEAPTRC leak tracing (Tier B; implies heaptrc)
 
+  // Program CPU baseline (BUCLE/TOOLCHAIN DG-TC-B): the default is the
+  // portable x86-64-v3 baseline; --cpu native opts into this machine's CPU.
+  bool cpu_native = false;
+
   // pass controls (names are resolved in PassManager)
   std::vector<std::string> ast_passes; // ordered
   std::vector<std::string> bir_passes; // ordered

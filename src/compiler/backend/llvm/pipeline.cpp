@@ -48,22 +48,60 @@
 #include <llvm/MC/TargetRegistry.h>
 #include <llvm/TargetParser/Host.h>
 
+#include <bucle/util/json_wrapper.hpp>
+
 #include <cstdlib>
+#include <filesystem>
 #include <memory>
 #include <system_error>
 #include <string>
 #include <vector>
 #include <optional>
 
+#if defined(_WIN32)
+#include <windows.h>
+#endif
+
 // --- LLD public API (must define driver set before including) ---
 #define LLD_HAS_DRIVERS
 #include "lld/Common/Driver.h"
 #include "lld/Common/ErrorHandler.h"
 
-// register only the COFF (Windows) driver
-LLD_HAS_DRIVER(coff)
+// Register only the GNU-flavour MinGW driver. BUCLE/TOOLCHAIN DG-TC-A makes
+// the private LLVM-MinGW UCRT sysroot the only program target; the MSVC-style
+// WinLink driver is not linked in, so a regression in the deleted path is
+// caught by the suite rather than silently kept alive behind it.
+LLD_HAS_DRIVER(mingw)
 
 namespace bucle::llvmutil {
+
+// The one program target (BUCLE/TOOLCHAIN DG-TC-A). Generated-program target
+// selection must not be inferred from the host that built the compiler
+// (concept 3.2) — every BUCHAR/PASCALLI/BUBAS program targets this triple
+// regardless of which toolchain built bucle.exe/buchar.exe itself.
+static constexpr const char* kProgramTargetTriple = "x86_64-w64-windows-gnu";
+
+// Portable default CPU baseline (BUCLE/TOOLCHAIN DG-TC-B), matching the
+// AVX2+FMA baseline BUCLE/RUNTIME-7H already builds the numeric fragments at
+// (DG-RT-G). `--cpu native` opts into `getHostCPUName()` instead.
+static constexpr const char* kProgramCpuBaseline = "x86-64-v3";
+
+// The private target sysroot ships as `<exe dir>/lib/targets/x86_64-windows-ucrt/`
+// (see CMakeLists.txt's target-sysroot packaging step). Never an environment
+// variable or a build-machine absolute path (concept 4.2/4.3).
+static constexpr const char* kTargetSysrootRelDir = "lib/targets/x86_64-windows-ucrt";
+
+#if defined(_WIN32)
+// Directory containing the running executable, or empty on failure. Mirrors
+// compile_engine.cpp's locate_heaptrc_runtime_obj(), which resolves the
+// HEAPTRC runtime the same way.
+static std::filesystem::path thisExecutableDir() {
+  wchar_t buf[MAX_PATH];
+  DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH);
+  if (n == 0 || n >= MAX_PATH) return {};
+  return std::filesystem::path(buf).parent_path();
+}
+#endif
 
 static std::string changeExtension(const std::string& base, const char* newExt) {
   llvm::SmallString<256> P(base);
@@ -130,24 +168,28 @@ static bool initTargetOnce() {
   return true;
 }
 
-// Create a TargetMachine for the host. `O` selects the instruction-selection
-// optimisation level only; the middle end is chosen separately in
-// runMiddleEndPipeline.
-static std::unique_ptr<llvm::TargetMachine> createHostTargetMachine(OptLevel O) {
+// Create a TargetMachine for the one program target (kProgramTargetTriple),
+// never for whatever ABI happens to have built this compiler (concept 3.2).
+// `O` selects the instruction-selection optimisation level only; the middle
+// end is chosen separately in runMiddleEndPipeline. `cpuNative` is the
+// `--cpu native` opt-in (DG-TC-B); the default is the portable baseline.
+static std::unique_ptr<llvm::TargetMachine> createHostTargetMachine(OptLevel O, bool cpuNative) {
   initTargetOnce(); // InitializeNativeTarget/AsmPrinter/AsmParser
 
-  std::string triple = llvm::sys::getDefaultTargetTriple();
+  std::string triple = kProgramTargetTriple;
 
   std::string err;
   const llvm::Target* T = llvm::TargetRegistry::lookupTarget(triple, err);
   if (!T) { llvm::errs() << "lookupTarget: " << err << "\n"; return nullptr; }
+
+  std::string cpu = cpuNative ? llvm::sys::getHostCPUName().str() : kProgramCpuBaseline;
 
   llvm::TargetOptions topts;
   auto RM = std::optional<llvm::Reloc::Model>(); // use default
   auto CGOpt = mapOptLevel(O);
   std::unique_ptr<llvm::TargetMachine> TM(
       T->createTargetMachine(llvm::Triple(triple),
-                             llvm::sys::getHostCPUName().str(), // CPU
+                             cpu,
                              "",                                // features
                              topts, RM, std::nullopt, CGOpt));
 
@@ -155,30 +197,32 @@ static std::unique_ptr<llvm::TargetMachine> createHostTargetMachine(OptLevel O) 
   return TM;
 }
 
-// Stamp the host triple and data layout onto the module. Middle-end passes read
-// pointer sizes and alignments off the module's data layout, so this must
-// happen before any pass runs — not just before object emission, which is where
-// it used to live. A side effect is that emitted .ll and .bc now carry the
-// `target datalayout` / `target triple` header a real compiler emits.
+// Stamp the program triple and data layout onto the module. Middle-end passes
+// read pointer sizes and alignments off the module's data layout, so this
+// must happen before any pass runs — not just before object emission, which
+// is where it used to live. A side effect is that emitted .ll and .bc now
+// carry the `target datalayout` / `target triple` header a real compiler
+// emits. The CPU baseline does not affect data layout, so the caller need not
+// supply `cpuNative` here.
 std::string hostDataLayoutString() {
-  std::unique_ptr<llvm::TargetMachine> TM = createHostTargetMachine(OptLevel::O0);
+  std::unique_ptr<llvm::TargetMachine> TM = createHostTargetMachine(OptLevel::O0, /*cpuNative=*/false);
   if (!TM) return {};
   return TM->createDataLayout().getStringRepresentation();
 }
 
-static bool setHostModuleLayout(llvm::Module& M, OptLevel O) {
-  std::unique_ptr<llvm::TargetMachine> TM = createHostTargetMachine(O);
+static bool setHostModuleLayout(llvm::Module& M, OptLevel O, bool cpuNative) {
+  std::unique_ptr<llvm::TargetMachine> TM = createHostTargetMachine(O, cpuNative);
   if (!TM) return false;
-  M.setTargetTriple(llvm::Triple(llvm::sys::getDefaultTargetTriple()));
+  M.setTargetTriple(llvm::Triple(kProgramTargetTriple));
   M.setDataLayout(TM->createDataLayout());
   return true;
 }
 
-static bool emitOBJ(llvm::Module& M, const std::string& path, OptLevel O) {
-  std::unique_ptr<llvm::TargetMachine> TM = createHostTargetMachine(O);
+static bool emitOBJ(llvm::Module& M, const std::string& path, OptLevel O, bool cpuNative) {
+  std::unique_ptr<llvm::TargetMachine> TM = createHostTargetMachine(O, cpuNative);
   if (!TM) return false;
 
-  M.setTargetTriple(llvm::Triple(llvm::sys::getDefaultTargetTriple()));
+  M.setTargetTriple(llvm::Triple(kProgramTargetTriple));
   M.setDataLayout(TM->createDataLayout());
 
   // open output
@@ -201,70 +245,148 @@ static bool emitOBJ(llvm::Module& M, const std::string& path, OptLevel O) {
   return true;
 }
 
+#if defined(_WIN32)
+// The subset of toolchain.json (concept 4.3) that the GNU-flavour link
+// recipe needs. Everything is stored as an absolute path already joined to
+// the sysroot root, so linkObjects never re-derives one.
+struct TargetSysroot {
+  std::string machine;                 // e.g. "i386pep", for `-m`
+  std::vector<std::string> startupObjects;  // in link order, before the objects
+  std::string crtEndObject;
+  std::vector<std::string> libraryDirs;     // for `-L`
+  // Each entry is either a bare library name (becomes `-l<name>`) or an
+  // archive path ending in ".a" (linked by its full sysroot-relative path,
+  // e.g. the compiler-rt builtins archive).
+  std::vector<std::string> defaultLibs;
+};
+
+// Locate and parse the private target sysroot's manifest, relative to this
+// running executable (concept 4.2: never an environment variable, never a
+// build-machine absolute path). Returns std::nullopt with `*err` set to a
+// diagnostic when the sysroot is missing or malformed (concept 16.1).
+static std::optional<TargetSysroot> loadTargetSysroot(std::string& err) {
+  std::filesystem::path exeDir = thisExecutableDir();
+  if (exeDir.empty()) { err = "could not determine the compiler's own executable path"; return std::nullopt; }
+
+  std::filesystem::path sysrootDir = exeDir / kTargetSysrootRelDir;
+  std::filesystem::path manifestPath = sysrootDir / "toolchain.json";
+  if (!std::filesystem::exists(manifestPath)) {
+    err = "target sysroot not found at '" + sysrootDir.string() +
+          "' (toolchain.json missing) - configure BUCLE_TARGET_SYSROOT_SOURCE and rebuild";
+    return std::nullopt;
+  }
+
+  bucle::util::json::Json j;
+  std::string loadErr;
+  if (!bucle::util::json::load_file(manifestPath.string(), j, &loadErr)) {
+    err = "target sysroot manifest '" + manifestPath.string() + "' is corrupt: " + loadErr;
+    return std::nullopt;
+  }
+
+  TargetSysroot sr;
+  try {
+    sr.machine = j.at("machine").get<std::string>();
+    for (const auto& s : j.at("startupObjects"))
+      sr.startupObjects.push_back((sysrootDir / s.get<std::string>()).string());
+    sr.crtEndObject = (sysrootDir / j.at("crtEndObject").get<std::string>()).string();
+    for (const auto& s : j.at("libraryDirs"))
+      sr.libraryDirs.push_back((sysrootDir / s.get<std::string>()).string());
+    for (const auto& s : j.at("defaultLibs"))
+      sr.defaultLibs.push_back(s.get<std::string>());
+  } catch (const std::exception& e) {
+    err = "target sysroot manifest '" + manifestPath.string() + "' is missing a required field: " + e.what();
+    return std::nullopt;
+  }
+
+  for (const auto& o : sr.startupObjects)
+    if (!std::filesystem::exists(o)) { err = "target sysroot startup object missing: " + o; return std::nullopt; }
+  if (!std::filesystem::exists(sr.crtEndObject)) { err = "target sysroot startup object missing: " + sr.crtEndObject; return std::nullopt; }
+
+  return sr;
+}
+#endif
+
 bool linkObjects(const std::vector<std::string>& objPaths, const std::string& exePath,
                  const std::vector<std::string>& extraObjs,
-                 const std::vector<std::string>& extraDefaultLibs) {
+                 const std::vector<std::string>& extraDefaultLibs,
+                 bool verboseLink) {
 #if defined(_WIN32)
   using namespace llvm;
 
-  // Build LLD argument vector
-  llvm::SmallVector<const char*, 32> args;
-  std::string outFlag = std::string("-out:") + exePath;
+  std::string sysrootErr;
+  std::optional<TargetSysroot> sysroot = loadTargetSysroot(sysrootErr);
+  if (!sysroot) {
+    llvm::errs() << "linkObjects: " << sysrootErr << "\n";
+    return false;
+  }
 
-  args.push_back("lld-link");                 // argv[0] (ignored but required)
-  args.push_back(outFlag.c_str());
-  for (const auto& p : objPaths)
-    args.push_back(p.c_str());               // stable: objPaths outlives args
-  for (const auto& p : extraObjs)
-    args.push_back(p.c_str());               // stable: extraObjs outlives args
+  // Every argument string is built into stable storage up front (T1: the
+  // previous BUCLE_LIBPATHS loop reused one thread_local std::string across
+  // iterations and pushed pointers into it, so every `-L` beyond the first
+  // aliased the last one) and only then turned into `const char*` for LLD.
+  std::vector<std::string> argStrings;
+  argStrings.push_back("ld.lld");                       // argv[0] (ignored but required)
+  argStrings.push_back(std::string("-m"));
+  argStrings.push_back(sysroot->machine);
+  argStrings.push_back("-Bdynamic");
+  // Concept 4.4's "-lldignoreenv" targets the WinLink (COFF) driver's %LIB%
+  // lookup. It does not exist as a GNU-flavour option — `-l` there is the
+  // "link library" prefix, so passing it searches for a nonexistent
+  // "libldignoreenv". The MinGW driver never consults %LIB% in the first
+  // place, so the deterministic-linking requirement is satisfied by driver
+  // choice (DG-TC-A) rather than by an explicit flag.
+  argStrings.push_back("-o");
+  argStrings.push_back(exePath);
+
+  for (const auto& o : sysroot->startupObjects) argStrings.push_back(o);
+
+  for (const auto& d : sysroot->libraryDirs) argStrings.push_back(std::string("-L") + d);
+
+  // Optional: extra library search paths from env BUCLE_LIBPATHS (semicolon-separated).
+  // Concept 4.2: not the normal deployment path, but kept available for developers.
+  if (const char* envLibPaths = std::getenv("BUCLE_LIBPATHS")) {
+    llvm::SmallVector<llvm::StringRef, 8> splits;
+    llvm::StringRef(envLibPaths).split(splits, ';', /*MaxSplit*/-1, /*KeepEmpty*/false);
+    for (auto s : splits) argStrings.push_back(std::string("-L") + s.str());
+  }
+
+  for (const auto& p : objPaths)   argStrings.push_back(p);
+  for (const auto& p : extraObjs)  argStrings.push_back(p);
+
+  std::filesystem::path sysrootDir = std::filesystem::path(thisExecutableDir()) / kTargetSysrootRelDir;
+  for (const auto& lib : sysroot->defaultLibs) {
+    if (lib.size() > 2 && lib.compare(lib.size() - 2, 2, ".a") == 0)
+      argStrings.push_back((sysrootDir / lib).string());
+    else
+      argStrings.push_back(std::string("-l") + lib);
+  }
 
   // Extra default libs requested by the caller (e.g. kernel32 for HEAPTRC trace).
-  std::vector<std::string> callerLibFlags;
-  callerLibFlags.reserve(extraDefaultLibs.size());
   for (const auto& s : extraDefaultLibs)
-    if (!s.empty()) callerLibFlags.push_back(std::string("-defaultlib:") + s);
-  for (const auto& f : callerLibFlags)
-    args.push_back(f.c_str());               // stable: callerLibFlags outlives args
-
-  // Basic console app + CRT for printf-family
-  args.push_back("-defaultlib:msvcrt");
-  args.push_back("-defaultlib:legacy_stdio_definitions");
-  args.push_back("-subsystem:console");
-
-  // Entry via C runtime (ok even if your 'main' is i32(), it just ignores argc/argv)
-  // If you ever switch to a freestanding program, use "-entry:main" instead.
-  args.push_back("-entry:mainCRTStartup");
-
-  // Optional: add library search paths from env BUCLE_LIBPATHS (semicolon-separated)
-  if (const char* envLibPaths = std::getenv("BUCLE_LIBPATHS")) {
-    std::string paths = envLibPaths;
-    llvm::SmallVector<llvm::StringRef, 8> splits;
-    llvm::StringRef(paths).split(splits, ';', /*MaxSplit*/-1, /*KeepEmpty*/false);
-    for (auto s : splits) {
-      static thread_local std::string buf; // okay since we immediately use c_str()
-      buf = std::string("-libpath:") + s.str();
-      args.push_back(buf.c_str());
-    }
-  }
+    if (!s.empty()) argStrings.push_back(std::string("-l") + s);
 
   // Optional: extra default libs via env BUCLE_DEFAULTLIBS (semicolon-separated)
   if (const char* envLibs = std::getenv("BUCLE_DEFAULTLIBS")) {
-    std::string libs = envLibs;
     llvm::SmallVector<llvm::StringRef, 8> splits;
-    llvm::StringRef(libs).split(splits, ';', /*MaxSplit*/-1, /*KeepEmpty*/false);
-    // keep stable storage for c_str()
-    static thread_local std::vector<std::string> libFlags;
-    libFlags.clear();
-    for (auto s : splits) {
-      if (s.empty()) continue;
-      libFlags.push_back(std::string("-defaultlib:") + s.str());
-    }
-    for (auto& f : libFlags) args.push_back(f.c_str());
+    llvm::StringRef(envLibs).split(splits, ';', /*MaxSplit*/-1, /*KeepEmpty*/false);
+    for (auto s : splits)
+      if (!s.empty()) argStrings.push_back(std::string("-l") + s.str());
   }
 
-  // Driver table: COFF only (faster + avoids pulling other drivers)
+  argStrings.push_back(sysroot->crtEndObject);
+
+  llvm::SmallVector<const char*, 48> args;
+  args.reserve(argStrings.size());
+  for (const auto& s : argStrings) args.push_back(s.c_str()); // stable: argStrings outlives args
+
+  if (verboseLink) {
+    llvm::errs() << "bucle: link recipe:\n";
+    for (const auto& s : argStrings) llvm::errs() << "  " << s << "\n";
+  }
+
+  // Driver table: MinGW (GNU-flavour) only, per DG-TC-A.
   static const lld::DriverDef drivers[] = {
-    { lld::WinLink, &lld::coff::link }
+    { lld::MinGW, &lld::mingw::link }
   };
 
   // Call LLD
@@ -275,14 +397,14 @@ bool linkObjects(const std::vector<std::string>& objPaths, const std::string& ex
       // Fatal/unrecoverable: let LLD cleanup and exit; we mirror behaviour by returning false
       // (If you prefer, you can call lld::exitLld(res.retCode); but returning false is cleaner here)
     }
-    llvm::errs() << "lld-link failed with code " << res.retCode << "\n";
+    llvm::errs() << "ld.lld failed with code " << res.retCode << "\n";
     return false;
   }
 
   //llvm::outs() << "wrote " << exePath << "\n";
   return true;
 #else
-  (void)objPaths; (void)exePath; (void)extraObjs; (void)extraDefaultLibs;
+  (void)objPaths; (void)exePath; (void)extraObjs; (void)extraDefaultLibs; (void)verboseLink;
   return false;
 #endif
 }
@@ -300,7 +422,7 @@ bool optimizeAndEmit(llvm::LLVMContext& C, llvm::Module& M, const EmitOptions& o
   // Middle-end optimisation runs ahead of the emission switch so that every
   // kind observes the same IR: `--emit ll` and `--emit bc` show what the object
   // is actually built from rather than the unoptimised lowering. O0 skips it.
-  if (!setHostModuleLayout(M, opt.opt)) return false;
+  if (!setHostModuleLayout(M, opt.opt, opt.cpuNative)) return false;
   runMiddleEndPipeline(M, opt.opt);
 
   if (opt.verify) {
@@ -325,23 +447,22 @@ bool optimizeAndEmit(llvm::LLVMContext& C, llvm::Module& M, const EmitOptions& o
     }
     case EmitKind::OBJ: {
       auto out = deriveOutputPath(opt.baseInput, opt.outDir, ".obj");
-      if (!emitOBJ(M, out, opt.opt)) return false;
+      if (!emitOBJ(M, out, opt.opt, opt.cpuNative)) return false;
       llvm::outs() << "wrote " << out << "\n";
       return true;
     }
     case EmitKind::EXE: {
       // Compile to object first, then link via linkObjects (single-file path).
       auto obj = deriveOutputPath(opt.baseInput, opt.outDir, ".obj");
-      if (!emitOBJ(M, obj, opt.opt)) return false;
+      if (!emitOBJ(M, obj, opt.opt, opt.cpuNative)) return false;
 
 #if defined(_WIN32)
       auto exe = deriveOutputPath(opt.baseInput, opt.outDir, ".exe");
-      if (linkObjects({obj}, exe)) {
+      if (linkObjects({obj}, exe, {}, {}, opt.verboseLink)) {
         llvm::outs() << "wrote " << exe << "\n";
         return true;
       } else {
-        llvm::outs() << "left object at " << obj
-                     << " (set LLD_LINK to lld-link.exe to auto-link)\n";
+        llvm::outs() << "left object at " << obj << "\n";
         return true;
       }
 #else

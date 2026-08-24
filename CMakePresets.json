@@ -7,6 +7,92 @@
   },
   "configurePresets": [
     {
+      "name": "llvm-mingw-release-dev",
+      "displayName": "[Win] LLVM-MinGW UCRT x64 [Release] (buchar/dev)",
+      "description": "Native Windows MinGW-ABI build using the self-built LLVM-MinGW SDK",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/build/llvm-mingw-release-dev-win",
+      "environment": {
+        "PATH": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;$penv{PATH}"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+
+        "CMAKE_MAKE_PROGRAM": "E:/Code/msys64/mingw64/bin/ninja.exe",
+        "CMAKE_C_COMPILER": "E:/Code/llvm-mingw-built-full/bin/x86_64-w64-mingw32-clang.exe",
+        "CMAKE_CXX_COMPILER": "E:/Code/llvm-mingw-built-full/bin/x86_64-w64-mingw32-clang++.exe",
+        "CMAKE_RC_COMPILER": "E:/Code/llvm-mingw-built-full/bin/x86_64-w64-mingw32-windres.exe",
+        "CMAKE_AR": "E:/Code/llvm-mingw-built-full/bin/llvm-ar.exe",
+        "CMAKE_RANLIB": "E:/Code/llvm-mingw-built-full/bin/llvm-ranlib.exe",
+
+        "Python3_EXECUTABLE": "E:/Code/msys64/mingw64/bin/python3.exe",
+
+        "LLVM_USE_DIA_SDK": "OFF",
+        "LLVM_DIR": "E:/Code/llvm-mingw-built-full/lib/cmake/llvm",
+        "LLD_DIR": "E:/Code/llvm-mingw-built-full/lib/cmake/lld",
+
+        "BUCLE_ENABLED_LANGS": "buchar;pascalli;bubas",
+        "BUCLE_TARGET_SYSROOT_SOURCE": "E:/Code/llvm-mingw-built-full",
+
+        "BUCLE_LANG_BUCHAR_SOURCE": "Dev",
+        "BUCLE_LANG_BUCHAR_AST_SOURCE": "Dev",
+        "BUCLE_LANG_BUCHAR_SEM_SOURCE": "Dev",
+        "BUCLE_LANG_BUCHAR_LOWER_SOURCE": "Dev",
+
+        "BUCLE_LANG_PASCALLI_SOURCE": "Dev",
+        "BUCLE_LANG_PASCALLI_AST_SOURCE": "Dev",
+        "BUCLE_LANG_PASCALLI_SEM_SOURCE": "Dev",
+        "BUCLE_LANG_PASCALLI_LOWER_SOURCE": "Dev",
+
+        "BUCLE_LANG_BUBAS_SOURCE": "Dev",
+        "BUCLE_LANG_BUBAS_AST_SOURCE": "Dev",
+        "BUCLE_LANG_BUBAS_SEM_SOURCE": "Dev",
+        "BUCLE_LANG_BUBAS_LOWER_SOURCE": "Dev"
+      }
+    },
+    { "name": "llvm-mingw-release-stable",
+      "displayName": "[Win] LLVM-MinGW UCRT x64 [Release] (buchar/stable)",
+      "description": "Native Windows MinGW-ABI build using the self-built LLVM-MinGW SDK",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/build/llvm-mingw-release-stable-win",
+      "environment": {
+        "PATH": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;$penv{PATH}"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+
+        "CMAKE_MAKE_PROGRAM": "E:/Code/msys64/mingw64/bin/ninja.exe",
+        "CMAKE_C_COMPILER": "E:/Code/llvm-mingw-built-full/bin/x86_64-w64-mingw32-clang.exe",
+        "CMAKE_CXX_COMPILER": "E:/Code/llvm-mingw-built-full/bin/x86_64-w64-mingw32-clang++.exe",
+        "CMAKE_RC_COMPILER": "E:/Code/llvm-mingw-built-full/bin/x86_64-w64-mingw32-windres.exe",
+        "CMAKE_AR": "E:/Code/llvm-mingw-built-full/bin/llvm-ar.exe",
+        "CMAKE_RANLIB": "E:/Code/llvm-mingw-built-full/bin/llvm-ranlib.exe",
+
+        "Python3_EXECUTABLE": "E:/Code/msys64/mingw64/bin/python3.exe",
+
+        "LLVM_USE_DIA_SDK": "OFF",
+        "LLVM_DIR": "E:/Code/llvm-mingw-built-full/lib/cmake/llvm",
+        "LLD_DIR": "E:/Code/llvm-mingw-built-full/lib/cmake/lld",
+
+        "BUCLE_ENABLED_LANGS": "buchar;pascalli;bubas",
+        "BUCLE_TARGET_SYSROOT_SOURCE": "E:/Code/llvm-mingw-built-full",
+
+        "BUCLE_LANG_BUCHAR_SOURCE": "Stable",
+        "BUCLE_LANG_BUCHAR_AST_SOURCE": "Stable",
+        "BUCLE_LANG_BUCHAR_SEM_SOURCE": "Stable",
+        "BUCLE_LANG_BUCHAR_LOWER_SOURCE": "Stable",
+
+        "BUCLE_LANG_PASCALLI_SOURCE": "Stable",
+        "BUCLE_LANG_PASCALLI_AST_SOURCE": "Stable",
+        "BUCLE_LANG_PASCALLI_SEM_SOURCE": "Stable",
+        "BUCLE_LANG_PASCALLI_LOWER_SOURCE": "Stable",
+
+        "BUCLE_LANG_BUBAS_SOURCE": "Stable",
+        "BUCLE_LANG_BUBAS_AST_SOURCE": "Stable",
+        "BUCLE_LANG_BUBAS_SEM_SOURCE": "Stable",
+        "BUCLE_LANG_BUBAS_LOWER_SOURCE": "Stable"
+      }
+    },    {
       "name": "clang-cl-debug (buchar/dev)",
       "displayName": "[Win] Clang-CL + Ninja [Debug] (buchar/dev)",
       "description": "LLVM clang-cl with Debug flags",
@@ -56,6 +142,7 @@
         "CMAKE_C_FLAGS": "/O2 /DNDEBUG",
         "CMAKE_CXX_FLAGS": "/O2 /DNDEBUG",
         "BUCLE_ENABLED_LANGS": "buchar;pascalli;bubas",
+        "BUCLE_TARGET_SYSROOT_SOURCE": "E:/Code/llvm-mingw-built-full",
         "BUCLE_LANG_BUCHAR_SOURCE": "Stable",
         "BUCLE_LANG_BUCHAR_AST_SOURCE": "Stable",
         "BUCLE_LANG_BUCHAR_SEM_SOURCE": "Stable",
@@ -88,6 +175,7 @@
         "CMAKE_C_FLAGS": "/O2 /DNDEBUG",
         "CMAKE_CXX_FLAGS": "/O2 /DNDEBUG",
         "BUCLE_ENABLED_LANGS": "buchar;pascalli;bubas",
+        "BUCLE_TARGET_SYSROOT_SOURCE": "E:/Code/llvm-mingw-built-full",
         "BUCLE_LANG_BUCHAR_SOURCE": "Dev",
         "BUCLE_LANG_BUCHAR_AST_SOURCE": "Dev",
         "BUCLE_LANG_BUCHAR_SEM_SOURCE": "Dev",
@@ -170,6 +258,15 @@
     }
   ],
   "buildPresets": [
+    {
+      "name": "build-llvm-mingw-release-dev",
+      "configurePreset": "llvm-mingw-release-dev",
+      "jobs": 8
+    },{
+      "name": "build-llvm-mingw-release-stable",
+      "configurePreset": "llvm-mingw-release-stable",
+      "jobs": 8
+    },
     {
       "name": "build-clang-cl-debug-(buchar/dev)",
       "configurePreset": "clang-cl-debug (buchar/dev)"

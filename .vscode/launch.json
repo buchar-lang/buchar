@@ -15,6 +15,12 @@
         "${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.024.pas"
       ],
       "cwd": "${workspaceFolder}",
+      "environment": [
+        {
+          "name": "PATH",
+          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+        }
+      ],
       "stopAtEntry": false,
       "console": "integratedTerminal",
       "preLaunchTask": "CMake: build"
@@ -33,6 +39,12 @@
         "${workspaceFolder}/languages/pascalli/grammar/pascalli.bgsyn"
       ],
       "cwd": "${workspaceFolder}",
+      "environment": [
+        {
+          "name": "PATH",
+          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+        }
+      ],
       "stopAtEntry": false,
       "console": "integratedTerminal",
       "preLaunchTask": "CMake: build"
@@ -59,6 +71,12 @@
         "${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.024.pas"
       ],
       "cwd": "${workspaceFolder}",
+      "environment": [
+        {
+          "name": "PATH",
+          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+        }
+      ],
       "stopAtEntry": false,
       "console": "integratedTerminal",
       "preLaunchTask": "CMake: build"
@@ -80,6 +98,12 @@
         "${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.024.pas"
       ],
       "cwd": "${workspaceFolder}",
+      "environment": [
+        {
+          "name": "PATH",
+          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+        }
+      ],
       "stopAtEntry": false,
       "console": "integratedTerminal",
       "preLaunchTask": "CMake: build"
@@ -103,6 +127,12 @@
         "${workspaceFolder}/local/playground/pascalli/experimento_mortale.pas"
       ],
       "cwd": "${workspaceFolder}",
+      "environment": [
+        {
+          "name": "PATH",
+          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+        }
+      ],
       "stopAtEntry": false,
       "console": "integratedTerminal",
       "preLaunchTask": "CMake: build"
@@ -132,6 +162,12 @@
         //"${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.025.pas"
       ],
       "cwd": "${workspaceFolder}",
+      "environment": [
+        {
+          "name": "PATH",
+          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+        }
+      ],
       "stopAtEntry": false,
       "console": "integratedTerminal",
       "preLaunchTask": "CMake: build"
@@ -148,6 +184,12 @@
         "${workspaceFolder}/local/playground/pascalli/use_string/main.pas"
       ],
       "cwd": "${workspaceFolder}",
+      "environment": [
+        {
+          "name": "PATH",
+          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+        }
+      ],
       "stopAtEntry": false,
       "console": "integratedTerminal",
       "preLaunchTask": "CMake: build"
@@ -165,6 +207,12 @@
         //"${workspaceFolder}/tests/pascalli/cases/compile/var_param_basic/main.pas"
       ],
       "cwd": "${workspaceFolder}",
+      "environment": [
+        {
+          "name": "PATH",
+          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+        }
+      ],
       "stopAtEntry": false,
       "console": "integratedTerminal",
       "preLaunchTask": "CMake: build"
@@ -181,6 +229,12 @@
         "${workspaceFolder}/examples/bubas/04_compute_pi_nmax/main.bas"
       ],
       "cwd": "${workspaceFolder}",
+      "environment": [
+        {
+          "name": "PATH",
+          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+        }
+      ],
       "stopAtEntry": false,
       "console": "integratedTerminal",
       "preLaunchTask": "CMake: build"
@@ -197,10 +251,16 @@
         //"${workspaceFolder}/tests/buchar/cases/compile/t195_cut_let_typed_missing_semi/main.bu"
         //"${workspaceFolder}/tests/buchar/cases/compile/t20_symbolic_decl/main.bu"
         //"${workspaceFolder}/local/playground/buchar/dimensions_mortale/main4.bu"
-        "${workspaceFolder}/local/playground/buchar/experimento_mortale/main27.bu"        
-        //"${workspaceFolder}/examples/buchar/05_compute_pi_with_accuracy/main.bu"
+        //"${workspaceFolder}/local/playground/buchar/experimento_mortale/main27.bu"        
+        "${workspaceFolder}/examples/buchar/05_compute_pi_with_accuracy/main.bu"
       ],
       "cwd": "${workspaceFolder}",
+      "environment": [
+        {
+          "name": "PATH",
+          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+        }
+      ],
       "stopAtEntry": false,
       "console": "integratedTerminal",
       "preLaunchTask": "CMake: build"
