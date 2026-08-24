@@ -2,7 +2,7 @@
 
 ## BUCLE/GR-10 - deterministic generator output regardless of host toolchain
 
-**Commit:** pending (2026-08-24)
+**Commit:** `1c997739` (2026-08-24)
 
 Found while validating `BUCLE/TOOLCHAIN`: `bucle gen`/`bucle submit` regenerated
 33 Stable-tree files across buchar, pascalli, and bubas with no functional
