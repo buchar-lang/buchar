@@ -1,0 +1,23 @@
+# BUCHAR/DYNARRAYVALUEINIT-B3b-(2): the dynarray form of t880, through the core
+# literal-population helper rather than the static-array path.
+#
+# The per-kind element clone helpers are Tier B: the language supplies the list
+# and set clone names, and an element kind with no name keeps the previous move.
+
+def use() -> int:
+    var x: list[int] = list[int](1, 2);
+    var y: list[int] = list[int](3);
+    var d: dynarray[list[int], 2] = [x, y];
+    print(d[0].len);    # 2
+    print(d[1].len);    # 1
+    x.append(9);
+    print(x.len);       # 3   original grew
+    print(d[0].len);    # 2   the dynarray's copy is independent
+
+    var s: set[int] = set[int](1, 2);
+    var ds: dynarray[set[int], 1] = [s];
+    print(ds[0].len);   # 2
+    return 0;
+::
+
+print(use());           # 0

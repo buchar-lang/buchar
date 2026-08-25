@@ -1497,10 +1497,15 @@ static ::bucle::lower::ops::DynArrayRuntimeFns buchar_dynarray_fns() {
   // The last two (BUCHAR/1-12, DG-INIT-B) let the core literal-population helper
   // verify a runtime-extent target's element count against its allocated length
   // and trap on mismatch, reusing the conversion length trap.
+  // B3b-(2): the last two deep-clone a BORROWED collection ELEMENT of an array
+  // literal, so `var d: dynarray[list[int], 2] = [x, y];` copies `x` and `y`
+  // rather than aliasing them. A dynarray element reuses `buchar_dynarray_clone`
+  // above, so only the list and set names are added here.
   return {"buchar_dynarray_new", "buchar_dynarray_set_extent",
           "buchar_dynarray_commit", "buchar_dynarray_flat_addr",
           "buchar_dynarray_clone",
-          "buchar_dynarray_len", "buchar_collection_convert_length_error"};
+          "buchar_dynarray_len", "buchar_collection_convert_length_error",
+          "buchar_list_clone", "buchar_set_clone"};
 }
 
 // BUCHAR-5-5 set[T] lowering helpers (defined below near the set construct op;
@@ -1703,12 +1708,17 @@ void impl_buchar_lower_value_decl(
           }
           auto vit = C.val.find(leaf);
           if (vit != C.val.end() && vit->second != kNoValue) {
-            // 1-11/R1: this store MOVES an ARC element into the array — it takes
-            // the pointer without retaining — so the array owns it and it stops
-            // being a frame temporary. Without this,
+            // 1-11/R1: an OWNED ARC element is MOVED into the array — the store
+            // takes the pointer without retaining — so the array owns it and it
+            // stops being a frame temporary. Without this,
             // `var t: array[string, 3] = ["a", "b", "c"];` frees its own elements.
-            C.consumeArcTemp(vit->second);
-            C.B.store_ty(elemTy, elemPtr, vit->second);
+            //
+            // B3b-(2): a BORROWED element must be copied in instead.
+            // `[a, b, c]` over variables stored their pointers unretained, so the
+            // array and each variable both released them — one allocation, two
+            // frees. copyin_arc_decl_value makes that decision from the registry.
+            C.B.store_ty(elemTy, elemPtr,
+                         copyin_arc_decl_value(C, leaf, elemSemTy, vit->second));
           }
           ++idx;
         }
@@ -2712,6 +2722,18 @@ void impl_buchar_lower_tuple_literal(
           if (srcAddr != kNoValue) {
             ::bucle::bir::Type* inlineTy = sem_to_bir_inline(C, elemSemTy);
             C.B.memcpy(fieldPtr, srcAddr, C.B.size_of_ty(inlineTy));
+            // B3b-(2): the memcpy aliases every ARC leaf the array owns, so a
+            // BORROWED source must have its leaves copied in — otherwise the
+            // tuple and the source array both released them. An owned rvalue is
+            // moved and stops being an aggregate statement temporary. Done
+            // locally rather than through impl_copy_aggregate, which declines a
+            // top-level StaticArray because its value type decays to a pointer.
+            if (::bucle::sem::helpers::transitivelyOwnsArc(elemSemTy)) {
+              if (arc_init_is_borrowed(C, item))
+                aggregate_arc_op(C, fieldPtr, elemSemTy, /*copy-in=*/0);
+              else
+                C.consumeArcAggregateTemp(srcAddr);
+            }
           }
         }
       } else if (is_inline_aggregate_elem(elemSemTy)) {
@@ -2723,12 +2745,26 @@ void impl_buchar_lower_tuple_literal(
         auto vit = C.val.find(item);
         if (vit != C.val.end() && vit->second != kNoValue) {
           ::bucle::bir::Type* elemTy = sem_to_bir(C, elemSemTy);
-          // 1-11/R1: an ARC element is MOVED into the tuple's inline field — the
-          // pointer is stored without a retain — so the tuple owns it and it stops
-          // being a frame temporary. `("x", 10)` against `tuple[string, int]` is
-          // that shape.
-          C.consumeArcTemp(vit->second);
-          C.B.store_ty(elemTy, fieldPtr, vit->second);
+          // 1-11/R1: an OWNED ARC element is MOVED into the tuple's inline field —
+          // the pointer is stored without a retain — so the tuple owns it and it
+          // stops being a frame temporary. `("x", 10)` against `tuple[string, int]`
+          // is that shape.
+          //
+          // BUCHAR/DYNARRAYVALUEINIT-B3b-(2): but a BORROWED element must be copied
+          // in, and this moved unconditionally. `(s, 99)` stored `s`'s own pointer
+          // with no retain, so the tuple and `s` both believed they owned it and
+          // both released it at scope exit — one allocation, two frees. It read as
+          // balanced to a heap-balance probe (allocs == frees) and survived to exit
+          // in a standalone process, while under `bucle run` the second release
+          // corrupted the heap the compiler itself was using.
+          //
+          // copyin_arc_decl_value is the one place that decides this, and the
+          // record constructor's field arm already routes through it. It withdraws
+          // the registration first and moves when that succeeds (1-22/DG-1-22-E:
+          // the producer knows what it built, the AST shape does not), and retains
+          // a `string` / deep-clones a collection otherwise.
+          C.B.store_ty(elemTy, fieldPtr,
+                       copyin_arc_decl_value(C, item, elemSemTy, vit->second));
         }
       }
     }
@@ -3667,9 +3703,12 @@ static void store_static_array_literal_of_collection(
         C.lowerExprCallback(slot);
         auto vit = C.val.find(slot);
         if (vit != C.val.end()) v = vit->second;
-        // The array owns what it stores, so the value stops being a statement
-        // temporary — the same move the scalar-leaf path makes (1-11/R1).
-        C.consumeArcTemp(v);
+        // The array owns what it stores, so an OWNED value stops being a
+        // statement temporary — the same move the scalar-leaf path makes
+        // (1-11/R1). B3b-(2): a BORROWED collection slot is deep-cloned instead,
+        // because storing its pointer unretained left the array and the source
+        // variable each releasing the one allocation.
+        v = copyin_arc_decl_value(C, slot, elemSemTy, v);
       }
       if (v == kNoValue) v = emit_class1_default_value(C, elemSemTy, nullptr, ptrTy);
       if (v != kNoValue) C.B.store_ty(ptrTy, elemPtr, v);
@@ -3753,14 +3792,20 @@ static void store_static_array_literal(
     }
     auto vit = C.val.find(leaf);
     if (vit != C.val.end() && vit->second != kNoValue) {
-      // 1-11/R1: this store MOVES an ARC element into the array — it takes the
-      // pointer without retaining — so the array now owns it and it stops being a
-      // frame temporary. `var t: array[string, 3] = ["a", "b", "c"];` is exactly
-      // that shape: without this the literals are freed and the array reads back
-      // garbage. A non-registered value (a borrowed variable) is a no-op.
-      C.consumeArcTemp(vit->second);
-      ::bucle::lower::ops::impl_store_scalar(C, elemSemTy, elemTy, elemPtr,
-                                             vit->second);
+      // 1-11/R1: an OWNED ARC element is MOVED into the array — the store takes
+      // the pointer without retaining — so the array now owns it and it stops
+      // being a frame temporary. `var t: array[string, 3] = ["a", "b", "c"];` is
+      // exactly that shape: without this the literals are freed and the array
+      // reads back garbage.
+      //
+      // B3b-(2): withdrawing a borrowed element WAS a no-op, and then its pointer
+      // was stored unretained anyway — the array and the variable both owned it
+      // and both released it. copyin_arc_decl_value moves an owned rvalue and
+      // retains / deep-clones a borrowed one, from the registry rather than the
+      // expression's shape.
+      ::bucle::lower::ops::impl_store_scalar(
+          C, elemSemTy, elemTy, elemPtr,
+          copyin_arc_decl_value(C, leaf, elemSemTy, vit->second));
     }
     ++idx;
   }

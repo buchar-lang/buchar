@@ -1,0 +1,19 @@
+# BUCHAR/DYNARRAYVALUEINIT-B3b-(2): a static-array literal whose elements are
+# borrowed COLLECTION variables deep-clones each one, so the array owns its copy.
+#
+# Value semantics is the observable part: growing the source must not grow the
+# array's element. Aliasing it was a wrong answer in stdout, not only a leak.
+
+def use() -> int:
+    var x: list[int] = list[int](1, 2);
+    var y: list[int] = list[int](3);
+    var t: array[list[int], 2] = [x, y];
+    print(t[0].len);    # 2
+    print(t[1].len);    # 1
+    x.append(9);        # grow the ORIGINAL
+    print(x.len);       # 3   original grew
+    print(t[0].len);    # 2   the array's copy is independent
+    return 0;
+::
+
+print(use());           # 0
