@@ -466,13 +466,22 @@ static ValueId copyin_arc_decl_value(Context& C,
   // owned path it withdraws exactly the registration the producer made, which is
   // what keeps the statement-boundary release from freeing the new owner's
   // value.
-  C.consumeArcTemp(storeVal);
+  //
+  // BUCHAR/1-22 (DG-1-22-E): a WITHDRAWN registration settles the question by
+  // itself. It means the producer built a fresh `+1` that no symbol names, so
+  // this declaration moves it and must not retain on top of it. The AST test
+  // below cannot decide those cases: `l.pop()` moves the list's reference out,
+  // and `.dim`/`.unit`/`.baseunit`/`.view[U]` each format a new string, yet all
+  // five are a member access — `.dim` indistinguishable in shape from the
+  // genuinely borrowed `r.name`. Classifying them as borrowed withdrew the
+  // registration and then retained, leaking one reference per declaration.
+  const bool ownedTemp = C.consumeArcTemp(storeVal);
   if (storeVal == kNoValue || !semType) return storeVal;
   using K = ::bucle::sem::TypeKind;
   if ((semType->kind != K::String && semType->kind != K::List
        && semType->kind != K::HashSet && semType->kind != K::SparseArray
        && semType->kind != K::SparseMatrix)
-      || !arc_init_is_borrowed(C, valNode))
+      || ownedTemp || !arc_init_is_borrowed(C, valNode))
     return storeVal;
   if (semType->kind == K::String) return C.B.arc_retain(storeVal);
   auto* p = C.B.typePtr(C.B.typeI8());
@@ -2395,6 +2404,20 @@ void impl_buchar_lower_return(
 
   if (C.lowerExprCallback) C.lowerExprCallback(valNode);
 
+  // BUCHAR/1-22: this statement is about to emit its own terminator, after which
+  // nothing more can be released — so every temporary the returned expression
+  // produced has to be drained HERE, before the `ret`, and the value being handed
+  // to the caller withdrawn from the frame first.
+  //
+  // Every `ret` below is preceded by drain_return_temps(...). `return b - a * x;`
+  // is the shape that made this visible: the intermediate `a * x` is registered
+  // correctly and was then dropped, once per call.
+  auto drain_return_temps = [&C](ValueId keepValue, ValueId keepAggregate) {
+    C.consumeArcTemp(keepValue);
+    C.consumeArcAggregateTemp(keepAggregate);
+    ::bucle::lower::ops::emit_arc_temp_frame_drain_in_place(C);
+  };
+
   // FS-7: fixed-string return — construct the value directly into the hidden
   // caller-provided destination (C.resultSlot is the dest pointer), then return
   // void. Reuses the shared destination-aware fixed-string initialization so
@@ -2406,6 +2429,12 @@ void impl_buchar_lower_return(
         C, C.resultSlot, C.resultType, valNode);
     // A fixed string is a non-ARC inline value copied into the caller's dest, so
     // no source is moved — release every ARC local normally.
+    //
+    // 1-22: and nothing is withdrawn either, precisely because the copy is a byte
+    // copy rather than an ownership transfer. `return concat("hi ", name);` into a
+    // `string[31]` builds two ARC strings — the fixed-to-ARC view of `name` and
+    // the concatenation — and the caller receives neither, so both drain here.
+    drain_return_temps(kNoValue, kNoValue);
     ::bucle::lower::ops::emit_scope_releases(C, nullptr);
     C.B.ret_void();
     return;
@@ -2441,6 +2470,10 @@ void impl_buchar_lower_return(
           !::bucle::sem::helpers::isArcOwning(C.resultType))
         aggregate_arc_op(C, C.resultSlot, C.resultType, /*copy-in=*/0);
     }
+    // 1-22: the copy-in above gave the caller its own reference per leaf, so the
+    // source keeps whatever ownership it had and nothing is withdrawn — a source
+    // that was a statement temporary still drains here.
+    drain_return_temps(kNoValue, kNoValue);
     ::bucle::lower::ops::emit_scope_releases(C, nullptr);
     C.B.ret_void();
     return;
@@ -2466,13 +2499,20 @@ void impl_buchar_lower_return(
   // return type (`func make(): struct Point { … ret.void }` → IR-verify failure).
   // A record *variable* return and a tuple *literal* return already set C.val, so
   // they are unaffected.
+  // 1-22: the aggregate the caller receives is whatever this address holds, so
+  // the address stops being a statement temporary — the aggregate counterpart of
+  // withdrawing a returned pointer below.
+  ValueId retAggAddr = kNoValue;
   if (retVal == kNoValue && C.resultType && C.resultSlot != kNoValue) {
     auto ait = C.addr.find(valNode);
-    if (ait != C.addr.end() && ait->second != kNoValue)
-      retVal = C.B.load_ty(sem_to_bir(C, C.resultType), ait->second);
+    if (ait != C.addr.end() && ait->second != kNoValue) {
+      retAggAddr = ait->second;
+      retVal = C.B.load_ty(sem_to_bir(C, C.resultType), retAggAddr);
+    }
   }
 
-  if (retVal == kNoValue) { ::bucle::lower::ops::emit_scope_releases(C, nullptr);
+  if (retVal == kNoValue) { drain_return_temps(kNoValue, kNoValue);
+                            ::bucle::lower::ops::emit_scope_releases(C, nullptr);
                             C.B.ret_void(); return; }
 
   // 5-12B Slice B0 / ARC-RESIDUALS Part B — ownership of an ARC-owning return value
@@ -2518,6 +2558,12 @@ void impl_buchar_lower_return(
     else if (isBorrowed)
       retVal = owned_copy_of_return(C, retVal, C.resultType);   // give the caller an owned copy
   }
+  // 1-22: withdraw exactly what leaves the frame, then drain the rest before the
+  // terminator. An owned rvalue IS the registered temporary, so the withdrawal
+  // hands the caller its `+1`; a move resolves to a slot and a borrowed source was
+  // independently copied above, so in both of those the withdrawal is a no-op and
+  // the intermediates still drain.
+  drain_return_temps(retVal, retAggAddr);
   ::bucle::lower::ops::emit_scope_releases(C, moveSym);
 
   if (C.resultSlot != kNoValue && C.resultType) {
@@ -2623,9 +2669,30 @@ void impl_buchar_lower_tuple_literal(
         std::string itemTn;
         ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(item->nodeTypeId(), itemTn);
         if (itemTn.find("ArrayLiteralASTNode") != std::string::npos) {
-          // Inline static-array element from a bare array literal: initialise the
-          // inline field storage element-by-element (mirrors record construct).
-          store_static_array_literal(C, fieldPtr, elemSemTy, item);
+          // Inline static-array element from a bare array literal.
+          //
+          // BUCHAR/1-22: the engine's post-order walk has ALREADY lowered this
+          // literal into a buffer of its own, so re-materialising it here built
+          // every element a second time and abandoned the first set unreleased —
+          // `(["aa", "bb"], 7)` leaked both strings with no copy, unpack or return
+          // in sight. Take the buffer that already exists; its elements are MOVED
+          // into the inline field, so the tuple owns them and the abandoned
+          // alloca holds nothing. Only a literal the walk did not reach (a caller
+          // that bypasses the engine) still materialises here.
+          ValueId litAddr = kNoValue;
+          auto lait = C.addr.find(item);
+          if (lait != C.addr.end()) litAddr = lait->second;
+          if (litAddr == kNoValue) {
+            auto lvit = C.val.find(item);
+            if (lvit != C.val.end()) litAddr = lvit->second;
+          }
+          if (litAddr != kNoValue) {
+            C.B.memcpy(fieldPtr, litAddr,
+                       C.B.size_of_ty(sem_to_bir_inline(C, elemSemTy)));
+            C.consumeArcAggregateTemp(litAddr);   // moved into the tuple field
+          } else {
+            store_static_array_literal(C, fieldPtr, elemSemTy, item);
+          }
         } else {
           // Static-array lvalue source (variable/field/element): bulk-copy the
           // inline [n x elem] buffer from its base address into the inline tuple
@@ -3239,7 +3306,13 @@ void impl_buchar_lower_member_expr(
           C.B.memcpy(tmp, srcAddr, C.B.size_of_ty(elemInlineBir));
         return tmp;
       }
-      if (::bucle::lower::ops::impl_copy_aggregate(C, elemSemTy, tmp, argN))
+      // 1-22 (DG-1-22-C): `tmp` is a staging buffer handed to buchar_list_append /
+      // buchar_list_insert, which copy in through the list's marked element
+      // witness. Bulk-copy only — copying in here as well retained every ARC leaf
+      // twice, and nothing ever destroys this buffer.
+      if (::bucle::lower::ops::impl_copy_aggregate(
+              C, elemSemTy, tmp, argN, /*sourceIsBorrowed=*/true,
+              /*destinationIsStagingBuffer=*/true))
         return tmp;
       auto vit = C.val.find(argN);
       if (vit != C.val.end() && vit->second != kNoValue)
@@ -3300,12 +3373,18 @@ void impl_buchar_lower_member_expr(
       // BUCHAR/1-21: both pops MOVE the element out — `buchar_list_pop_last`
       // shrinks `len` and releases nothing, by its own contract — so an
       // ARC-owning element arrives here as a +1 the caller owns. Unbound
-      // (`print(l.pop())`) no symbol names it. Only a DIRECT ARC element
-      // qualifies: the inline-aggregate branch above publishes the temp's
-      // ADDRESS, and arc_release on an alloca is the wrong operation (its
-      // ARC leaves are the 5-26 aggregate-temp registry's business).
+      // (`print(l.pop())`) no symbol names it. A DIRECT ARC element is an ARC
+      // pointer and registers as one.
       if (::bucle::sem::helpers::isArcOwning(elemSemTy))
         C.noteArcTemp(C.val[&node]);
+      // BUCHAR/1-22: an inline AGGREGATE element moves out exactly the same way,
+      // but the temp is an alloca — arc_release is the wrong operation, so it
+      // belongs to the aggregate registry 1-21 deferred it to. Its ARC leaves
+      // arrive owned and nothing else names them, so without this the leaves of
+      // every popped aggregate element leaked: `ps, pn = lst.pop();` retains the
+      // string into `ps` and the moved-out reference was simply dropped.
+      else if (::bucle::sem::helpers::transitivelyOwnsArc(elemSemTy))
+        C.noteArcAggregateTemp(tmp, elemSemTy);
       return;
     }
     if (memberName == "remove" && args.size() == 1) {
@@ -3811,9 +3890,25 @@ static void impl_buchar_lower_record_construct(
 
         if (fieldIdx < recTy->fieldNames.size() && valueNode) {
             const auto* fSemTy = recTy->fieldTypes[fieldIdx];
+            // BUCHAR/1-22 (DG-1-22-D): a field the DEFAULT loop above already
+            // wrote holds a value this temp owns — `name: string = ""` was
+            // materialised through copyin_arc_decl_value. Storing an argument over
+            // it dropped that reference with nothing left to release it, so
+            // `Person(name = "Ada")` leaked the `""` it never used. Release the old
+            // value first, the same release-before-overwrite discipline
+            // reassignment uses; the field is then written exactly as before.
+            const bool overwritesDefault = fieldWritten[fieldIdx];
             fieldWritten[fieldIdx] = true;
             ValueId fieldPtr = C.B.gep_struct(recBirTy, structPtr,
                 static_cast<unsigned>(fieldIdx));
+            if (overwritesDefault && fSemTy) {
+                if (::bucle::sem::helpers::isArcOwning(fSemTy)) {
+                    auto* fptrTy = C.B.typePtr(C.B.typeI8());
+                    C.B.arc_release(C.B.load_ty(fptrTy, fieldPtr));
+                } else if (::bucle::sem::helpers::transitivelyOwnsArc(fSemTy)) {
+                    aggregate_arc_op(C, fieldPtr, fSemTy, /*destroy=*/2);
+                }
+            }
             if (fSemTy && fSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
                 // FS-6(a): a fixed-string field argument is a checked init into
                 // the inline field storage (length + payload + terminator), with
@@ -6892,11 +6987,14 @@ static void append_list_elements(
       }
       if (srcAddr != kNoValue)
         C.B.memcpy(tmp, srcAddr, C.B.size_of_ty(elemInlineBir));
-    } else if (!::bucle::lower::ops::impl_copy_aggregate(C, elemSemTy, tmp, argN)) {
+    } else if (!::bucle::lower::ops::impl_copy_aggregate(
+                   C, elemSemTy, tmp, argN, /*sourceIsBorrowed=*/true,
+                   /*destinationIsStagingBuffer=*/true)) {
       auto vit = C.val.find(argN);
       if (vit != C.val.end() && vit->second != kNoValue)
         C.B.store_ty(elemInlineBir, tmp, vit->second);
     }
+    // 1-22 (DG-1-22-C): staging buffer, as in elemArgToPtr — the runtime copies in.
     dynarray_rt_call(C, "buchar_list_append", voidTy, {ptrTy, ptrTy}, {lst, tmp});
   }
 }
@@ -7552,7 +7650,11 @@ static ValueId emit_set_elem_to_ptr(Context& C, const ::bucle::sem::Type* elemSe
     }
     if (srcAddr != kNoValue)
       C.B.memcpy(tmp, srcAddr, C.B.size_of_ty(elemInlineBir));
-  } else if (!::bucle::lower::ops::impl_copy_aggregate(C, elemSemTy, tmp, argN)) {
+  } else if (!::bucle::lower::ops::impl_copy_aggregate(
+                 C, elemSemTy, tmp, argN, /*sourceIsBorrowed=*/true,
+                 /*destinationIsStagingBuffer=*/true)) {
+    // 1-22 (DG-1-22-C): staging buffer — the set runtime copies in through the
+    // element witness it was marked with, exactly as the list path does.
     auto vit = C.val.find(argN);
     if (vit != C.val.end() && vit->second != kNoValue)
       C.B.store_ty(elemInlineBir, tmp, vit->second);

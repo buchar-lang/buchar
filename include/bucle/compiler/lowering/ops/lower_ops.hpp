@@ -303,6 +303,24 @@ void emit_scope_releases_for(LoweringContext& C,
 // preserves the pre-existing leak instead of producing invalid IR.
 void emit_arc_temp_frame_release(LoweringContext& C);
 
+// BUCHAR/1-22: release the innermost frame's temporaries and clear it in place,
+// without popping either temp stack.
+//
+// For the one statement that emits its own terminator, `return <expr>`. Its
+// expression's temporaries are registered and the block is then closed inside a
+// single statement, so emit_arc_temp_frame_release above reaches them only after
+// they can no longer be released. Draining here, before the terminator, is the
+// whole of the difference; clearing rather than popping keeps the engine's own
+// pop of the same frame balanced.
+//
+// `break` and `continue` do not need this: their temporaries belong to a
+// preceding statement that drains normally.
+//
+// The value being handed to the caller is excluded by withdrawing it first with
+// consumeArcTemp / consumeArcAggregateTemp, not by a parameter here — ownership
+// transfer stays expressed through the one layer boundary every consumer uses.
+void emit_arc_temp_frame_drain_in_place(LoweringContext& C);
+
 // BUCHAR/DYNARRAYVALUEINIT (DG-5-K): runtime helper names for dynarray
 // value-semantics (Tier B — the caller supplies every name; core hardcodes none).
 // Field roles:
@@ -416,12 +434,22 @@ bool impl_source_is_borrowed_lvalue(
 // them strands the originals in a bare alloca no release path visits. It defaults
 // to the copy-in behaviour every caller had before the distinction existed; a
 // language passes `false` only where it has classified the source as owned.
+// BUCHAR/1-22 (DG-1-22-C): `destinationIsStagingBuffer` marks a destination that
+// is a transient hand-off buffer whose CONSUMER takes ownership — the element temp
+// handed to a container runtime that copies in through its own element witness.
+// Such a destination is bulk-copied and nothing else: copying in here as well
+// retained every ARC leaf twice, once by lowering into a buffer nothing destroys
+// and once by the runtime, leaking one reference per leaf per append. The
+// borrowed/owned question does not arise for it either — a borrowed source is
+// still owned by its variable and an owned rvalue is still drained at the
+// statement boundary, so the source's own balance is untouched.
 bool impl_copy_aggregate(
     LoweringContext& C,
     const ::bucle::sem::Type* storeSemTy,
     ::bucle::bir::ValueId destination,
     const ::bucle::ast::BaseASTNode* sourceNode,
-    bool sourceIsBorrowed = true);
+    bool sourceIsBorrowed = true,
+    bool destinationIsStagingBuffer = false);
 
 // B3b Stage A (element-ARC): ensure a per-type element-ARC witness function
 //   void __arc_elem_witness_<T>(i64 op, i8* slot)   (op 0 copy-in / 1 retain / 2 destroy)

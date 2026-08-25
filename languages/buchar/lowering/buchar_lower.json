@@ -388,6 +388,8 @@
               "dynarray": "buchar_dynarray_clone",
               "list": "buchar_list_clone",
               "set": "buchar_set_clone",
+              "sparsearray": "buchar_sparsearray_clone",
+              "sparsematrix": "buchar_sparsematrix_clone",
               "dynarray_new": "buchar_dynarray_new",
               "dynarray_set_extent": "buchar_dynarray_set_extent",
               "dynarray_commit": "buchar_dynarray_commit",

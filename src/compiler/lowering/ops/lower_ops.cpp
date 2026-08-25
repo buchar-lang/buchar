@@ -1247,41 +1247,76 @@ static void release_scope_slots(LoweringContext& C,
 // Released in reverse registration order, so a temporary built from an earlier
 // one in the same frame is freed first. The frame is popped whether or not
 // anything was emitted, so the stack stays balanced on every path.
+// Emit one frame's releases, innermost value last-registered-first. Shared by
+// the popping and the in-place entry points so the two describe the same
+// boundary and cannot drift.
+static void emit_arc_temp_frame_contents(
+    LoweringContext& C,
+    const std::vector<ValueId>& frame,
+    const std::vector<std::pair<ValueId, const ::bucle::sem::Type*>>& aggFrame) {
+  // With no current block there is nothing to emit into at all — a module-global
+  // initializer is lowered outside any function, and Builder::emit would
+  // dereference a null block. After a terminator nothing more may be emitted
+  // either.
+  if (!C.B.BB || block_has_terminator(C.B.BB)) return;
+
+  // BUCHAR/5-26: the aggregate half goes first. An unbound record rvalue owns ARC
+  // references through its fields but is an alloca, not an ARC pointer, so it is
+  // destroyed through its per-type witness rather than released.
+  for (std::size_t i = aggFrame.size(); i > 0; --i) {
+    const auto& entry = aggFrame[i - 1];
+    if (Function* w = aggregate_witness_if_defined(C, entry.second))
+      call_aggregate_witness(C, w, kWitnessDestroy, entry.first);
+    else if (::bucle::sem::helpers::arcLeavesAllString(entry.second))
+      emit_aggregate_arc_walk(C, entry.second, entry.first, AggArcOp::Destroy);
+  }
+  for (std::size_t i = frame.size(); i > 0; --i) C.B.arc_release(frame[i - 1]);
+}
+
 void emit_arc_temp_frame_release(LoweringContext& C) {
   if (C.arcTempFrames.empty()) return;
   const std::vector<ValueId> frame = C.arcTempFrames.back();
   C.arcTempFrames.pop_back();
 
-  // BUCHAR/5-26: the aggregate half of the same frame. An unbound record rvalue
-  // (`R().field`) owns ARC references through its fields but is an alloca, not an
-  // ARC pointer, so it is destroyed through its per-type witness rather than
-  // released. Popped in lockstep with the pointer frame whether or not either has
-  // entries, so the two stacks stay balanced on every path.
+  // Popped in lockstep with the pointer frame whether or not either has entries,
+  // so the two stacks stay balanced on every path.
   std::vector<std::pair<ValueId, const ::bucle::sem::Type*>> aggFrame;
   if (!C.arcAggregateTempFrames.empty()) {
     aggFrame = C.arcAggregateTempFrames.back();
     C.arcAggregateTempFrames.pop_back();
   }
-  if (!aggFrame.empty() && C.B.BB && !block_has_terminator(C.B.BB)) {
-    for (std::size_t i = aggFrame.size(); i > 0; --i) {
-      const auto& entry = aggFrame[i - 1];
-      if (Function* w = aggregate_witness_if_defined(C, entry.second))
-        call_aggregate_witness(C, w, kWitnessDestroy, entry.first);
-      else if (::bucle::sem::helpers::arcLeavesAllString(entry.second))
-        emit_aggregate_arc_walk(C, entry.second, entry.first, AggArcOp::Destroy);
-    }
-  }
+  // A terminated block drops what it holds rather than emitting unreachable IR.
+  // A statement that terminates itself must drain IN PLACE first
+  // (emit_arc_temp_frame_drain_in_place); one that does not — a `break` or a
+  // `continue`, whose temporaries belong to a preceding statement — has nothing
+  // left here to release.
+  emit_arc_temp_frame_contents(C, frame, aggFrame);
+}
 
-  if (frame.empty()) return;
-  // With no current block there is nothing to emit into at all — a module-global
-  // initializer is lowered outside any function, and Builder::emit would
-  // dereference a null block. After a terminator nothing more may be emitted
-  // either. The paths that terminate a statement (return, break, continue) carry
-  // out their own ownership transfer, so the temporaries are dropped in both
-  // cases: that reproduces the pre-existing leak rather than crashing or emitting
-  // unreachable IR.
-  if (!C.B.BB || block_has_terminator(C.B.BB)) return;
-  for (std::size_t i = frame.size(); i > 0; --i) C.B.arc_release(frame[i - 1]);
+// BUCHAR/1-22: release the innermost frame's temporaries and CLEAR it, without
+// popping either stack.
+//
+// A statement that emits its own terminator — `return <expr>` is the only one —
+// must release the temporaries its own expression produced before that
+// terminator exists, because emit_arc_temp_frame_release above can emit nothing
+// once the block is closed. Popping here instead of clearing would leave the
+// engine's own pop taking the ENCLOSING frame, so the push/pop lockstep the two
+// stacks depend on requires that the frame stay in place, empty.
+//
+// The caller withdraws whatever it hands its own caller — through consumeArcTemp
+// and consumeArcAggregateTemp, the same layer boundary every other consumer uses
+// — so the returned value is excluded by not being in the frame any more, never
+// by a special case here.
+void emit_arc_temp_frame_drain_in_place(LoweringContext& C) {
+  if (C.arcTempFrames.empty()) return;
+  std::vector<std::pair<ValueId, const ::bucle::sem::Type*>> aggFrame;
+  if (!C.arcAggregateTempFrames.empty())
+    aggFrame = C.arcAggregateTempFrames.back();
+
+  emit_arc_temp_frame_contents(C, C.arcTempFrames.back(), aggFrame);
+
+  C.arcTempFrames.back().clear();
+  if (!C.arcAggregateTempFrames.empty()) C.arcAggregateTempFrames.back().clear();
 }
 
 // Whole-function release (original behaviour): every ARC-owning local/own-param.
@@ -2717,11 +2752,34 @@ void impl_emit_resolved_call(
   //
   // A FixedString or StaticArray result is deliberately excluded by type: those
   // return through a caller-provided destination and the value here is that
-  // alloca's address, not an ARC pointer.
+  // alloca's address, not an ARC pointer. They register through
+  // note_owned_sret_result below instead.
   const auto note_owned_call_result = [&](const ::bucle::sem::Type* retTy) {
     if (!arcOwnedResults || !::bucle::sem::helpers::isArcOwning(retTy)) return;
     auto it = C.val.find(&node);
     if (it != C.val.end()) C.noteArcTemp(it->second);
+  };
+
+  // BUCHAR/1-22: the aggregate half of the same registration, for the
+  // hidden-destination (sret) result the arm above cannot hold.
+  //
+  // `dest` is an alloca, not an ARC pointer, so arc_release is the wrong
+  // operation and the pointer registry cannot carry it — but the callee's return
+  // copied one owning reference per ARC leaf INTO it, and no symbol names it, so
+  // the scope-exit walk cannot reach it either. Left unregistered, an
+  // `array[string, 3]` result leaked one reference per element whether or not the
+  // result was ever bound.
+  //
+  // Consumers are already prepared: impl_copy_aggregate withdraws an unborrowed
+  // aggregate source with consumeArcAggregateTemp, and a declaration that copies
+  // in instead is balanced by the statement drain. Behind the same Tier-B bool as
+  // the pointer arm, so a language that does not declare the contract keeps
+  // byte-identical output.
+  const auto note_owned_sret_result = [&](const ::bucle::sem::Type* retTy,
+                                          ValueId dest) {
+    if (!arcOwnedResults || dest == kNoValue) return;
+    if (!::bucle::sem::helpers::transitivelyOwnsArc(retTy)) return;
+    C.noteArcAggregateTemp(dest, retTy);
   };
 
   // Indirect call through a function variable or parameter in expression context.
@@ -2747,6 +2805,7 @@ void impl_emit_resolved_call(
       callArgs.insert(callArgs.begin(), dest);
       (void)C.B.call_indirect_v(fnTy, fnPtr, callArgs);
       C.val[&node] = dest;
+      note_owned_sret_result(retSemTy, dest);
     } else {
       C.val[&node] = C.B.call_indirect_v(fnTy, fnPtr, callArgs);
       note_owned_call_result(retSemTy);
@@ -2783,6 +2842,7 @@ void impl_emit_resolved_call(
     callArgs.insert(callArgs.begin(), dest);
     (void)C.B.call_v(*fnIt->second, callArgs, C.B.typeVoid());
     C.val[&node] = dest;
+    note_owned_sret_result(retSemTy, dest);
     return;
   }
 
@@ -2980,7 +3040,8 @@ bool impl_copy_aggregate(LoweringContext& C,
                          const ::bucle::sem::Type* storeSemTy,
                          ValueId destination,
                          const ::bucle::ast::BaseASTNode* sourceNode,
-                         bool sourceIsBorrowed) {
+                         bool sourceIsBorrowed,
+                         bool destinationIsStagingBuffer) {
   if (!storeSemTy || destination == kNoValue || !sourceNode) return false;
   // Only inline aggregates copy by bulk memory; ARC strings, dynamic arrays,
   // sets, and scalars keep their existing representation-specific stores.
@@ -3022,6 +3083,13 @@ bool impl_copy_aggregate(LoweringContext& C,
   // not a tracked local). That leaked one heap block per collection field on every
   // construction, and the same block per string field, invisibly, wherever the
   // string was not literal-backed.
+  // BUCHAR/1-22 (DG-1-22-C): a staging buffer is bulk-copied and left alone. Its
+  // consumer — buchar_list_append and the other container entry points — copies in
+  // through the container's own marked element witness, by a runtime contract this
+  // must not duplicate. Withdrawing the source would be wrong here too: nothing
+  // destroys the staging buffer, so an owned rvalue source has to stay registered
+  // and drain at the statement boundary as usual.
+  if (destinationIsStagingBuffer) return true;
   if (sourceIsBorrowed && ::bucle::sem::helpers::transitivelyOwnsArc(storeSemTy)) {
     if (Function* w = aggregate_witness_if_defined(C, storeSemTy))
       call_aggregate_witness(C, w, kWitnessCopyin, destination);
@@ -3878,9 +3946,14 @@ void impl_lower_assign(LoweringContext& C,
   // destination's OLD leaves before the memcpy (B5-2), which impl_copy_aggregate
   // cannot do because it also serves the declaration path where there is no prior
   // value. Only fires when a source address is resolvable and distinct from the
-  // destination (the `src != dst` guard also makes self-assignment `a = a` skip the
-  // release/copy-in and fall through harmlessly). A non-ARC aggregate here reduces
-  // to the same plain memcpy impl_copy_aggregate would emit. Generic Tier A.
+  // destination. A non-ARC aggregate here reduces to the same plain memcpy
+  // impl_copy_aggregate would emit. Generic Tier A.
+  //
+  // BUCHAR/1-22: self-assignment is short-circuited BELOW rather than by falling
+  // through this guard. Skipping only the release/copy-in was not harmless: `a =
+  // a` then reached impl_copy_aggregate, which memcpied the aggregate onto itself
+  // and copied its ARC leaves IN, retaining every one of them with nothing left to
+  // release. The aliasing test has to end the assignment, not one arm of it.
   if (storeSemTy && (storeSemTy->kind == ::bucle::sem::TypeKind::StaticArray ||
                      storeSemTy->kind == ::bucle::sem::TypeKind::Record ||
                      storeSemTy->kind == ::bucle::sem::TypeKind::Tuple)) {
@@ -3897,6 +3970,10 @@ void impl_lower_assign(LoweringContext& C,
     if (srcAddr == kNoValue && C.val.count(rhsNode) &&
         storeSemTy->kind == ::bucle::sem::TypeKind::StaticArray)
       srcAddr = C.val[rhsNode];
+    // 1-22: `a = a` is a no-op on its own storage. Returning here rather than
+    // falling through is the whole fix: every path below either copies the
+    // aggregate onto itself or retains its leaves a second time.
+    if (srcAddr != kNoValue && srcAddr == addrV) return;
     if (srcAddr != kNoValue && srcAddr != addrV) {
       // E2/E3 (B3b/DG-5-M): for an ARC-owning aggregate, release the destination's
       // old leaves, bulk-copy, then copy-in the new ones (retain string / clone
@@ -4145,7 +4222,53 @@ void impl_lower_assign(LoweringContext& C,
     C.B.store_ty(strPtrTy, addrV, retainedV);
     return;
   }
+  // BUCHAR/1-22 (defect H): the remaining ARC-pointer collections. A hash set and
+  // the two sparse kinds had NO assignment arm at all and fell through to the
+  // plain scalar store at the end of this function, which neither releases the
+  // destination's old value nor takes ownership of the new one.
+  //
+  // Both halves of that were wrong. The old value leaked, and the new value was
+  // stored without a retain while still registered as a statement temporary, so
+  // the statement-boundary drain released what the variable now pointed at —
+  // `m = combine(a, b);` left `m` naming a value whose last reference had just
+  // been dropped. The declaration path already handled all three (1-11/R2b) with
+  // the clone helpers used here; only assignment was never extended.
+  //
+  // Same discipline as the `dynarray` and `list` arms above, and the same single
+  // borrowed/owned classifier, so a value moved by one cannot be cloned by the
+  // other. Self-assignment is safe: a borrowed source clones before the old value
+  // is released. Keyed on a clone fn the language supplies, so a language that
+  // supplies none keeps the previous plain store.
+  if (storeSemTy && rhsV != kNoValue &&
+      (storeSemTy->kind == ::bucle::sem::TypeKind::HashSet ||
+       storeSemTy->kind == ::bucle::sem::TypeKind::SparseArray ||
+       storeSemTy->kind == ::bucle::sem::TypeKind::SparseMatrix)) {
+    const char* kindKey =
+        storeSemTy->kind == ::bucle::sem::TypeKind::HashSet     ? "set"
+      : storeSemTy->kind == ::bucle::sem::TypeKind::SparseArray ? "sparsearray"
+                                                                : "sparsematrix";
+    std::string cloneFn;
+    for (const auto& [k, fn] : collectionCloneFns)
+      if (k == kindKey) { cloneFn = fn; break; }
+    if (!cloneFn.empty()) {
+      auto* ptrTy = C.B.typePtr(C.B.typeI8());
+      ValueId owned = rhsV;
+      if (impl_source_is_borrowed_lvalue(C, rhsNode)) {
+        Function* fn = ensure_fn(C, cloneFn, ptrTy, {ptrTy});
+        owned = C.B.call(*fn, {rhsV}, ptrTy);
+      } else {
+        // An owned rvalue is MOVED, so this store takes over the producer's +1
+        // and the value stops being a statement temporary.
+        C.consumeArcTemp(owned);
+      }
+      ValueId oldV = C.B.load_ty(ptrTy, addrV);
+      C.B.arc_release(oldV);
+      C.B.store_ty(ptrTy, addrV, owned);
+      return;
+    }
+  }
   // Set assignment: word-by-word copy (addrV and rhsV are both word-array pointers).
+  // PASCALLI's value bitset (TypeKind::Set), not BUCHAR's TypeKind::HashSet above.
   if (storeSemTy && storeSemTy->kind == ::bucle::sem::TypeKind::Set) {
     const long long W = ::bucle::sem::helpers::setWordCount(storeSemTy);
     for (long long wi = 0; wi < W; ++wi) {

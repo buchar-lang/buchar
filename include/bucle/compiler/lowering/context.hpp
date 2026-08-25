@@ -171,17 +171,27 @@ struct LoweringContext {
 
   // Withdraw a value whose ownership transferred. Searches innermost-outward: a
   // consumer can sit in an outer frame from the producer that registered it.
-  void consumeArcTemp(::bucle::bir::ValueId value) {
-    if (value == ::bucle::bir::kNoValue) return;
+  //
+  // BUCHAR/1-22: returns whether a registration was actually withdrawn, which
+  // answers "was this an OWNED rvalue?" from the registry rather than from the
+  // AST. A registration means exactly that — a fresh `+1` that no symbol names —
+  // so a consumer taking ownership must move it, never copy it in. The AST
+  // cannot answer the same question: `en.dim` (a freshly formatted string) and
+  // `r.name` (storage the record keeps) are both a member access with no
+  // bracket kind, and only the producer knows which it built. A consumer that
+  // ignores the result keeps the previous behaviour.
+  bool consumeArcTemp(::bucle::bir::ValueId value) {
+    if (value == ::bucle::bir::kNoValue) return false;
     for (std::size_t f = arcTempFrames.size(); f > 0; --f) {
       auto& frame = arcTempFrames[f - 1];
       for (std::size_t i = frame.size(); i > 0; --i) {
         if (frame[i - 1] == value) {
           frame.erase(frame.begin() + static_cast<std::ptrdiff_t>(i - 1));
-          return;
+          return true;
         }
       }
     }
+    return false;
   }
 
   // Set immediately before handing a root to lowerExprCallback when that root is
