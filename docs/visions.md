@@ -295,8 +295,8 @@ are not scheduled language features.
 
 A BUCHAR/PASCALLI/BUBAS program's target — ABI, CPU baseline, C runtime,
 linker — must never be inferred from whatever toolchain built the compiler
-itself. `bucle.exe`/`buchar.exe` may be built with MSVC clang-cl or with a
-self-hosted LLVM-MinGW toolchain; either way, `--emit exe` must produce the
+itself. The compiler is built by a self-hosted LLVM-MinGW toolchain today and
+was built by MSVC clang-cl before it; either way, `--emit exe` must produce the
 same program. See `docs/languages/buchar/deployment_and_runtime_ownership_concept.md`
 for the full deployment rationale and `docs/references/phases/bucle-toolchain.md`
 for the implementation staging.
@@ -331,3 +331,33 @@ variable. Thirteen files, ~4.3 MB, inspectable, and a missing or corrupt file
 produces a diagnostic instead of a silent wrong link. Embedding the sysroot in
 the executable remains a possible later packaging refinement; it does not
 change this architecture.
+
+### DG-TC-D — the JIT's compiler-support symbols
+
+Resolved: **the JIT defines them itself, each according to whether its work
+exists there.** A code generator emits calls that no lowering table names and no
+runtime owns — `__main`, which MinGW puts at the top of any function called
+`main`, and `___chkstk_ms`, which probes a frame larger than a page. An
+`--emit exe` link answers both from the target libraries; the ORC JIT links
+none, so before this every JIT-executed program failed to materialize.
+
+The two take opposite answers, and the rule is not "supply a stub" but "supply
+what the symbol's work actually is here". `__main` walks the `.ctors` section
+crtbegin builds, and the JIT domain has none — a module arrives as IR and its
+`llvm.global_ctors` run from `jit->initialize()` — so an empty body is the
+behaviour rather than a placeholder for it. `___chkstk_ms` does work that does
+exist, and an empty body would be a stack overflow waiting for a large enough
+frame, so the JIT hands out compiler-rt's real routine, which the compiler
+already carries because it is built by the toolchain it targets.
+
+Rejected: renaming the JIT entry away from `main`, which buys the same result by
+making the JIT module differ from the AOT one in the artifact the harness
+compares; linking the MinGW startup objects into the JIT, which puts a second
+C-runtime startup state in a process that already has one; and force-exporting
+the compiler's own copies, which would have a program walk the *compiler's*
+constructor list.
+
+The same rule reaches past code generation. `printf` was already hand-defined
+onto the host runtime, and LLVM's library-call simplifier rewrites some `printf`
+calls into `putchar` and `puts`, so those two had to be defined beside it or a
+program had two standard outputs with independent buffers.

@@ -89,6 +89,10 @@ int hostScanf(const char* format, ...) {
   return result;
 }
 
+int hostPutchar(int character) { return std::putchar(character); }
+
+int hostPuts(const char* text) { return std::puts(text); }
+
 int hostSnprintf(char* buffer, std::size_t size, const char* format, ...) {
   std::va_list args;
   va_start(args, format);
@@ -97,18 +101,97 @@ int hostSnprintf(char* buffer, std::size_t size, const char* format, ...) {
   return result;
 }
 
+// BUCLE/TOOLCHAIN (T5): the MinGW entry-point convention, answered for the JIT.
+//
+// LLVM's code generator inserts a call to `__main` at the top of any function
+// literally named `main` when the module's triple is `*-windows-gnu`. It is a
+// property of the name and the target, not of anything BUCLE emits: the symbol
+// appears in no module this compiler writes, and a two-function module run
+// through llc shows `main` acquiring the call while `bucle_main` beside it does
+// not. An `--emit exe` link answers it from libmingw32; the JIT has no such
+// library, so without this every JIT-executed program failed to materialize
+// with `Symbols not found: [ __main ]`.
+//
+// The empty body is the whole answer rather than a stub standing in for one.
+// MinGW's `__main` exists to walk the `.ctors` section that crtbegin builds,
+// and nothing in the JIT domain has such a section: a module reaches the JIT as
+// IR, and the constructors a BUCLE program can carry - `--heaptrc-trace`'s
+// function-table registration is the only one that exists - are
+// `llvm.global_ctors` entries, which LLJIT's platform support runs from
+// `jit->initialize()` before `main` is entered. Ahead of time the same entry
+// becomes a `.ctors` section and the real `__main` runs it. Both routes run the
+// constructor; only the ahead-of-time one runs it through `__main`.
+//
+// What that rests on, stated so it can be checked: an object or archive
+// carrying a real `.ctors` section must not be added to this JIT, because
+// `__main` was the only thing that would have run it and this definition is now
+// what answers. Runtime fragments do not violate it - they are embedded bitcode
+// linked into the module before code generation, so their initializers, if they
+// ever had any, would arrive as `llvm.global_ctors` like everything else.
+void mingwMainConstructorHook() {}
+
+#if defined(__MINGW32__)
+// The second half of the same convention, and the opposite answer.
+//
+// A function whose frame is larger than a page cannot simply move the stack
+// pointer past it: Windows grows a thread's stack by trapping on a guard page,
+// so a frame that steps over one reaches unmapped memory instead. The code
+// generator therefore emits a call to `___chkstk_ms`, which walks the new frame
+// a page at a time and touches each. Only a handful of programs have a frame
+// that large - a fixed-string local, a linear-algebra vector, a record built in
+// place - which is why this arrived four cases at a time rather than all at
+// once.
+//
+// `__main`'s work does not exist in the JIT, so a no-op is the honest answer
+// there. This one's work does exist, and a no-op would be a stack overflow
+// waiting for a large enough frame, so the honest answer is the real routine.
+// The compiler is built by the same toolchain it targets, so compiler-rt's
+// `___chkstk_ms` is already linked into this process; declaring it is what
+// makes the linker keep it and what gives the JIT its address. It is not
+// callable from C++ - it takes its size in `rax` and preserves every register -
+// and it is never called from here. Only its address is taken.
+extern "C" void ___chkstk_ms(void);
+#endif
+
 // The Windows UCRT declares printf/scanf/snprintf as inline shims over
 // __stdio_common_* rather than exporting them, so no amount of process searching
 // finds them and they are supplied by hand. Definitions in a JITDylib are found
 // before its generators run, so these keep winning over the process search added
 // below.
+//
+// putchar and puts are here for a second reason, and it is the stronger one: a
+// program never calls them, the optimizer does. LLVM's library-call simplifier
+// rewrites printf("\n") into putchar(10) and printf("text\n") into
+// puts("text"), so PASCALLI's write_newline - an IRBuilder body that emits one
+// printf - reaches the JIT as a putchar. Leaving that one to the process search
+// gave the program two stdouts: the searched putchar wrote through a buffer the
+// hand-defined printf did not, so `write(1); write(2); writeln(3)` printed its
+// digits in one flush and its newline in another, and a case whose output was
+// correct ahead of time came out reordered under the JIT. Every route to
+// standard output has to end in the same C runtime, so the two the simplifier
+// can introduce are named here beside the three it cannot.
+
 llvm::Error defineHostRuntimeSymbols(llvm::orc::LLJIT& jit) {
   llvm::orc::SymbolMap symbols;
+  symbols[jit.mangleAndIntern("__main")] = {
+      llvm::orc::ExecutorAddr::fromPtr(&mingwMainConstructorHook),
+      llvm::JITSymbolFlags::Exported};
+#if defined(__MINGW32__)
+  symbols[jit.mangleAndIntern("___chkstk_ms")] = {
+      llvm::orc::ExecutorAddr::fromPtr(&___chkstk_ms),
+      llvm::JITSymbolFlags::Exported};
+#endif
   symbols[jit.mangleAndIntern("printf")] = {
       llvm::orc::ExecutorAddr::fromPtr(&hostPrintf),
       llvm::JITSymbolFlags::Exported};
   symbols[jit.mangleAndIntern("scanf")] = {
       llvm::orc::ExecutorAddr::fromPtr(&hostScanf),
+      llvm::JITSymbolFlags::Exported};
+  symbols[jit.mangleAndIntern("putchar")] = {
+      llvm::orc::ExecutorAddr::fromPtr(&hostPutchar),
+      llvm::JITSymbolFlags::Exported};
+  symbols[jit.mangleAndIntern("puts")] = {
+      llvm::orc::ExecutorAddr::fromPtr(&hostPuts),
       llvm::JITSymbolFlags::Exported};
   symbols[jit.mangleAndIntern("snprintf")] = {
       llvm::orc::ExecutorAddr::fromPtr(&hostSnprintf),

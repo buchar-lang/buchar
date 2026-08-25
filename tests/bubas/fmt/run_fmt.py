@@ -22,14 +22,14 @@ REPO_ROOT   = SCRIPT_DIR.parent.parent.parent
 
 def find_bucle() -> pathlib.Path:
     candidates = [
-        REPO_ROOT / "out" / "build" / "clang-release-win" / "bin" / "Release" / "bucle.exe",
-        REPO_ROOT / "out" / "build" / "clang-debug-win"   / "bin" / "Debug"   / "bucle.exe",
+        REPO_ROOT / "out" / "build" / "llvm-mingw-release-dev-win"    / "bin" / "Release" / "bucle.exe",
+        REPO_ROOT / "out" / "build" / "llvm-mingw-release-stable-win" / "bin" / "Release" / "bucle.exe",
     ]
     for c in candidates:
         if c.exists():
             return c
     raise FileNotFoundError(
-        "bucle.exe not found — build with 'cmake --build out/build/clang-release-win -- -j 1' first."
+        "bucle.exe not found — build with 'cmake --build --preset build-llvm-mingw-release-dev' first."
     )
 
 

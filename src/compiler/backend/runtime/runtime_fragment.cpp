@@ -313,17 +313,37 @@ namespace {
 // `name.NN` and the module carries two of everything.
 //
 // The test is the module's own contents rather than a record kept beside it: a
-// fragment is linked whole, so one of its symbols already carrying a body means
-// it has been. That holds under the mixed IRBuilder/fragment migration too,
+// fragment is linked whole, so one of its symbols still missing a body means it
+// has not been. That holds under the mixed IRBuilder/fragment migration too,
 // because fragments are linked before any definer runs and a definer whose
 // symbol a fragment took over no-ops on its own empty-check.
+//
+// The question is asked that way round - every symbol defined - rather than as
+// "one symbol defined", because a provided name is not necessarily this
+// fragment's alone. The five-symbol ARC string adapter is defined once per
+// language, by whichever string fragment owns that language's layout, so
+// PASCALLI's and BUCHAR's fragments both provide `bucle_string_arc_from_bytes`
+// and the four beside it. One body already in the module therefore witnesses
+// nothing about who put it there: reading it as proof let the first-registered
+// language's link suppress the second's entirely, and every symbol that second
+// fragment alone provides - `buchar_string_eq` among twenty-odd others - was
+// then left undefined and read as a demand on the host.
+//
+// A program is single-language, so only --check-runtime-fragments, which
+// declares the whole registry at once, could reach that state. It is the
+// mechanism's own audit, so a false answer there is a defect whatever a program
+// does.
+//
+// Internalization does not disturb this. internalizeUnrequested changes the
+// linkage of a provided symbol nobody asked for, never its body, so a linked
+// fragment answers "every symbol defined" on the second pass as well.
 bool fragmentAlreadyLinked(const llvm::Module& module,
                            const RuntimeFragment& fragment) {
   for (const std::string& symbol : fragment.provides) {
     const llvm::Function* fn = module.getFunction(symbol);
-    if (fn && !fn->isDeclaration()) return true;
+    if (!fn || fn->isDeclaration()) return false;
   }
-  return false;
+  return true;
 }
 
 } // namespace

@@ -183,10 +183,24 @@ ALLOWED_CRT = {
     "exp", "log", "log10", "expm1", "log1p",
     # UCRT stdio plumbing reachable from the above
     "__acrt_iob_func", "__stdio_common_vfprintf", "__stdio_common_vfscanf",
-    # Not a call: the MSVC marker every object touching floating point carries,
-    # which the linker uses to pull in the FP support it needs.
-    "_fltused",
 }
+
+
+# Not calls, and not the C runtime: symbols the code generator emits into an
+# object on its own initiative. No lowering table names them and no runtime owns
+# them, so neither audit below can read one as a widened CRT surface.
+#
+#   __main   - MinGW's entry-point convention. LLVM inserts a call to it at the
+#              top of any function literally named `main` when the triple is
+#              `*-windows-gnu`; libmingw32 answers it at the link and
+#              BUCLE/TOOLCHAIN (T5) answers it in the JIT. It is the reason this
+#              category has a name rather than being one exception inline.
+#   _fltused - the MSVC-ABI marker an object touching floating point carries,
+#              which that linker reads to pull in floating-point support. No
+#              object has carried it since the target became MinGW-UCRT; it is
+#              named because the category is what these audits check, not
+#              because a measurement here found it.
+COMPILER_SUPPLIED = {"__main", "_fltused"}
 
 
 # BUCLE/RUNTIME-7 (7-H): the SIMD baseline stated per fragment, the same way
@@ -326,8 +340,8 @@ def check_fragment_arithmetic(compiler: pathlib.Path) -> list:
 
 def find_compiler() -> pathlib.Path:
     for candidate in (
-        ROOT / "out/build/clang-release-dev-win/bin/Release/bucle.exe",
-        ROOT / "out/build/clang-release-win/bin/Release/bucle.exe",
+        ROOT / "out/build/llvm-mingw-release-dev-win/bin/Release/bucle.exe",
+        ROOT / "out/build/llvm-mingw-release-stable-win/bin/Release/bucle.exe",
     ):
         if candidate.exists():
             return candidate
@@ -417,7 +431,9 @@ def check_runtime_surface(nm: str, language: str, source: pathlib.Path,
     # and those are the ones no owner prefix claims.
     unexpected = sorted(
         name for name in undefined_symbols(nm, runtime_obj)
-        if not name.startswith(OWNED_PREFIXES) and name not in ALLOWED_CRT)
+        if not name.startswith(OWNED_PREFIXES)
+        and name not in ALLOWED_CRT
+        and name not in COMPILER_SUPPLIED)
     if unexpected:
         return [f"{label}: {RUNTIME_OBJ} requires CRT symbols outside the "
                 f"stated surface: {', '.join(unexpected)}"]
@@ -430,10 +446,11 @@ def check_program_module_surface(nm: str, language: str, source: pathlib.Path,
     """BUCLE/RUNTIME-7 (7-I): a program's own module names no CRT symbol.
 
     The one object check 3 cannot reach, and the one the elementary functions
-    were hiding in. No allowlist: a program module is entitled to the runtime's
-    own vocabulary, to `_fltused`, and to whatever the rest of ITS OWN compile
-    defines - a unit's functions and globals, which are undefined here for an
-    ordinary linking reason and have nothing to do with the C runtime.
+    were hiding in. No CRT allowlist: a program module is entitled to the
+    runtime's own vocabulary, to what the code generator supplies itself, and to
+    whatever the rest of ITS OWN compile defines - a unit's functions and
+    globals, which are undefined here for an ordinary linking reason and have
+    nothing to do with the C runtime.
     """
     label = f"{language}/{source.parent.name}"
     objects = sorted(out_dir.glob("*.obj"))
@@ -452,7 +469,7 @@ def check_program_module_surface(nm: str, language: str, source: pathlib.Path,
         unexpected = sorted(
             name for name in undefined_symbols(nm, module)
             if not name.startswith(OWNED_PREFIXES)
-            and name != "_fltused"
+            and name not in COMPILER_SUPPLIED
             and name not in supplied)
         if unexpected:
             failures.append(
