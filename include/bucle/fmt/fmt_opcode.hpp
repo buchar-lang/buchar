@@ -37,6 +37,7 @@ enum class FmtOpcode {
     EmitTokenIfChild,      // emit_token_if_child      arg0=field  arg1=token    emit token only when child non-null
     EmitTokenIfNoChild,    // emit_token_if_no_child   arg0=field  arg1=token    emit token only when child null
     EmitTokenIfScalar,     // emit_token_if_scalar     arg0=field  arg1=expected arg2=token
+    EmitTokenIfNonemptyScalar, // emit_token_if_nonempty_scalar arg0=field arg1=token
     EmitKeywordIfScalar,   // emit_keyword_if_scalar   arg0=field  arg1=expected arg2=keyword
     EmitChildTerminator,   // emit_child_terminator    arg0=field  emit child hook's declarative terminator
     EmitTokenIfNoChildAndScalar, // arg0=child field arg1=scalar field arg2=expected arg3=token

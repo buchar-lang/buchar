@@ -1343,8 +1343,13 @@ using SI:
 ### Import
 
 ```buchar
-import mathutil;
+import mathutil;               # direct exports are unqualified
 print(scale(4));
+
+import constants as c;         # aliased exports are qualified-only
+print(c.answer);             # 42
+
+# Alias/value and duplicate-alias collisions are compile errors.
 ```
 
 ### Module and exported declaration

@@ -19,7 +19,8 @@
         {
           "name": "UsesDeclarationASTNode",
           "fields": [
-            { "name": "module_name", "kind": "scalar", "type": "string" }
+            { "name": "module_name", "kind": "scalar", "type": "string" },
+            { "name": "alias", "kind": "scalar", "type": "string" }
           ]
         },
         {

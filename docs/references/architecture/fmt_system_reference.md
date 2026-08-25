@@ -57,6 +57,7 @@ rg -n "enum class FmtOpcode|^[ ]+[A-Z][A-Za-z]+,|name == " `
 | `emit_token_if_child` | field name | token text | If the field is present: emit the token text |
 | `emit_token_if_no_child` | field name | token text | If the field is absent: emit the token text |
 | `emit_token_if_scalar` | field name | expected value, token text | If the scalar equals the expected value: emit the token text |
+| `emit_token_if_nonempty_scalar` | field name | token text | If the scalar is non-empty: emit the token text |
 | `emit_keyword_if_scalar` | field name | expected value, keyword text | If the scalar equals the expected value: emit the case-normalized keyword text |
 | `emit_child_terminator` | field name | — | Emit the named child's declarative hook terminator, if any |
 | `emit_token_if_no_child_and_scalar` | child field | scalar field, expected value, token | Emit a token when the child is absent and the scalar matches |
@@ -88,6 +89,10 @@ keywords whose presence depends on source-shaped scalar metadata. Their JSON
 form is `{ "op": "...", "field": "...", "equals": "...", "value": "..." }`.
 This keeps language policy in `<lang>_fmt.json` instead of adding
 language-specific branches to the generator.
+
+Use `emit_token_if_nonempty_scalar` when the scalar's presence, rather than one
+particular value, controls punctuation. Its JSON form is
+`{ "op": "emit_token_if_nonempty_scalar", "field": "...", "value": "..." }`.
 
 Node hooks may declare a `"terminator"` string. Sequence instructions with
 `"role": "hook_terminator"` emit each item's declared terminator before the

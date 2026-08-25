@@ -207,6 +207,16 @@ void impl_emit_call(LoweringContext& C,
                     bool preferStringViews = true,
                     bool addressInlineAggregateArgs = false);
 
+// Emit a user routine call when language-owned semantic resolution has already
+// selected the symbol (for example, a qualified module member). Builtin
+// dispatch remains the responsibility of impl_emit_call.
+void impl_emit_resolved_call(
+    LoweringContext& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const ::bucle::sem::Symbol* symbol,
+    const std::string& argumentsField,
+    bool addressInlineAggregateArgs = false);
+
 void impl_lower_array_access(LoweringContext& C,
                              const ::bucle::ast::BaseASTNode& node,
                              const std::string& varField,

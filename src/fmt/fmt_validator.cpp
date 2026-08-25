@@ -113,6 +113,13 @@ bool validateFmtPackage(const FmtPackage& pkg, std::string* err) {
                         return ctx("arg2 (emitted value) must not be empty");
                     break;
 
+                case FmtOpcode::EmitTokenIfNonemptyScalar:
+                    if (instr.arg0.empty())
+                        return ctx("arg0 (field) must not be empty");
+                    if (instr.arg1.empty())
+                        return ctx("arg1 (token) must not be empty");
+                    break;
+
                 case FmtOpcode::EmitChildTerminator:
                     if (instr.arg0.empty())
                         return ctx("arg0 (field) must not be empty");

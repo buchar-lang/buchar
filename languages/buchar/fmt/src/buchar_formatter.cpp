@@ -1998,6 +1998,17 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             get_scalar(node, "module_name", _s);
             ctx.emit_token(_s);
         }
+        {
+            std::string _s;
+            get_scalar(node, "alias", _s);
+            if (!_s.empty())
+                ctx.emit_token(" as ");
+        }
+        {
+            std::string _s;
+            get_scalar(node, "alias", _s);
+            ctx.emit_token(_s);
+        }
         return true;
     }
 

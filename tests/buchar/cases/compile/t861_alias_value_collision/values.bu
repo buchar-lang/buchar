@@ -1,0 +1,3 @@
+module values;
+
+let value: int = 1;

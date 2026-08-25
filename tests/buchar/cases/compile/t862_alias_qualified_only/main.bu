@@ -1,0 +1,3 @@
+import values as selected;
+
+print(value);

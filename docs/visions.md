@@ -269,6 +269,16 @@ This principle is not about avoiding C++. BUCLE is written in C++. The principle
 
 Pascalli's semantic passes and lowering are fully described in JSON and generated as compiled-in C++. BUBAS's lowering is fully described in JSON and generated the same way; its Tier C ops are implemented in C++ but are owned by the BUBAS language tree, not BUCLE core. That separation — generated generic machinery, language-owned specialisation — is the target state for every language in the system.
 
+### DG-FMT-A — optional scalar spelling
+
+When formatter output contains punctuation or a keyword only when a
+source-shaped scalar is non-empty, the formatter vocabulary expresses that
+condition directly. A generic non-empty-scalar token instruction was chosen
+over adding a second boolean field to each affected language AST: the scalar's
+presence already is the fact, and duplicating it would permit the canonical AST
+and formatter condition to disagree. BUCHAR/3-10's optional `as <alias>` is the
+first consumer.
+
 ---
 
 ## Dimensional polymorphism

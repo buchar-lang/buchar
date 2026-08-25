@@ -311,6 +311,17 @@ static void emit_instruction(std::ostream& os,
             os << indent << "}\n";
             break;
 
+        case Op::EmitTokenIfNonemptyScalar:
+            os << indent << "{\n";
+            os << indent << "    std::string _s;\n";
+            os << indent << "    get_scalar(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ", _s);\n";
+            os << indent << "    if (!_s.empty())\n";
+            os << indent << "        ctx.emit_token("
+               << ::bucle::gen::cxx_string_literal(instr.arg1) << ");\n";
+            os << indent << "}\n";
+            break;
+
         case Op::EmitChildTerminator:
             os << indent << "{\n";
             os << indent << "    const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "

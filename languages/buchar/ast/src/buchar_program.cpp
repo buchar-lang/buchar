@@ -38,8 +38,8 @@ void ProgramASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescrip
 
 }
 
-UsesDeclarationASTNode::UsesDeclarationASTNode(const std::string& module_name)
-    : module_name(module_name) {}
+UsesDeclarationASTNode::UsesDeclarationASTNode(const std::string& module_name, const std::string& alias)
+    : module_name(module_name), alias(alias) {}
 
 void UsesDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -56,6 +56,25 @@ void UsesDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast::Fiel
         },
         [](void* obj, void*& vptr) -> bool {
             vptr = &static_cast<UsesDeclarationASTNode*>(obj)->module_name;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "alias",
+        [](void* obj, const std::string& txt) {
+            static_cast<UsesDeclarationASTNode*>(obj)->alias = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<UsesDeclarationASTNode*>(obj)->alias;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<UsesDeclarationASTNode*>(obj)->alias = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<UsesDeclarationASTNode*>(obj)->alias;
             return true;
         }
     });

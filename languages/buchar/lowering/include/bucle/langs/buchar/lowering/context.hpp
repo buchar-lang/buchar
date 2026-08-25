@@ -22,6 +22,11 @@ namespace bucle::langs::buchar::lowering {
 struct Context : public ::bucle::lower::LoweringContext {
     using ::bucle::lower::LoweringContext::LoweringContext;
 
+    // Source-level name of the module currently being lowered. Empty for a
+    // program. BUCHAR owns this discriminator because only BUCHAR maps its
+    // source module namespace onto collision-free native link names.
+    std::string moduleName;
+
     // Maps variable name → BIR type (for typed load/store on named slots).
     std::unordered_map<std::string, ::bucle::bir::Type*> slotTypes;
 

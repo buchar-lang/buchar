@@ -72,7 +72,9 @@
         { "op": "emit_comments_before" },
         { "op": "emit_keyword", "value": "import" },
         { "op": "emit_space" },
-        { "op": "emit_identifier", "field": "module_name" }
+        { "op": "emit_identifier", "field": "module_name" },
+        { "op": "emit_token_if_nonempty_scalar", "field": "alias", "value": " as " },
+        { "op": "emit_identifier", "field": "alias" }
       ]
     },
     "ModuleDeclarationASTNode": {

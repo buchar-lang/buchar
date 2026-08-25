@@ -1,0 +1,3 @@
+module flat_names;
+
+let mx: int = 1;

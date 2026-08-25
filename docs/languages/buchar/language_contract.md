@@ -2090,11 +2090,19 @@ declaration node.
 
 ```buchar
 import ModuleName;
+import OtherModule as other;
 ```
 
-Imports all exported names from `ModuleName.bu` into an imports scope above the
-file's own outer scope. Multiple imports are allowed. Local declarations shadow
-imports; a module exports every name except those beginning with `_`.
+The bare form imports all exported names from `ModuleName.bu` into an imports
+scope above the file's own outer scope. It is flat-only: `ModuleName.name` is not
+introduced. The aliased form is qualified-only: `other.name` selects an export
+from `OtherModule`, while that module contributes no unqualified names.
+
+Multiple imports are allowed. A module exports every name except those beginning
+with `_`. A module alias cannot share a spelling with a visible value, function,
+parameter, local, builtin, imported value, or another alias; the declaration is
+rejected instead of receiving a shadowing precedence. Qualified module exports
+retain distinct native link names even when their source names are the same.
 
 Module file resolution: search the directory of the source file, then the
 standard library directory.

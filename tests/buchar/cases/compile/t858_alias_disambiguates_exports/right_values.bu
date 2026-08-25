@@ -1,0 +1,7 @@
+module right_values;
+
+let value: int = 29;
+
+def transform(x: int) -> int:
+    return x * 3;
+::

@@ -126,6 +126,12 @@
             SETA module_name $;        // current token IS the identifier ✓
             PUSH RA
         }
+    [ 'as' $ : {
+            POP RA;
+            SETA alias $;              // capture immediately while '$' is current
+            PUSH RA
+        }
+    ]
     ';'
     ;
 

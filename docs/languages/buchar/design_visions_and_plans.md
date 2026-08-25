@@ -315,6 +315,39 @@ retained for replay. Serialising a typed symbolic package was rejected because
 the existing AST plus scope facts already carry the source identity and lexical
 environment; reparsing in the importer would lose both and duplicate semantics.
 
+### DG-3-AE — qualified module imports
+
+Resolved for BUCHAR/3-10: `import m as mx;` binds the module only as `mx`; it
+does not also inject `m`'s exports as unqualified names. Conversely, the legacy
+`import m;` form remains flat-only and does not acquire `m.name`. These two
+forms therefore choose one lookup surface each, rather than exposing two routes
+whose collision rules could disagree.
+
+A module alias and an ordinary value binding may not share a visible name in
+the importing file, including through a nested local, parameter, or another
+import. Duplicate aliases are rejected too. Rejecting the declaration was
+chosen over either context-sensitive precedence rule: `mx.name` has one reading
+everywhere in an accepted program, and adding a nearer declaration cannot
+silently turn a module lookup into aggregate member access or vice versa.
+
+Alias state stays language-owned and importer-specific. It is reconstructed
+from each root's own `UsesDeclarationASTNode` chain and the already resolved
+module scopes, following the edge-recovery design established by BUCHAR/3-9.
+A core `sem::Context` alias table was rejected because it would make every
+language preserve BUCHAR policy across the dynamic interpreter reset and would
+still need per-importer partitioning.
+
+Qualification also survives the native ABI boundary. Every exported module
+function and global receives a deterministic BUCHAR-owned link name whose
+module, role, and source-name components are length-prefixed; lifecycle entry
+points use the same mapping under a distinct role. Dots separate components and
+cannot occur in BUCHAR identifiers, so a program declaration cannot accidentally
+reproduce a module export's native spelling. Source names remain unchanged in
+lookup and diagnostics. Keeping raw export names was rejected because two valid
+qualified imports could then resolve unambiguously in semantics yet collide in
+the linker or JIT. Program-time object rewriting was rejected as cross-component
+infrastructure for a namespace fact already known during language lowering.
+
 ### DG-3-AD — `@dimcheck` abstract-domain boundaries
 
 `@dimcheck` remains an abstract interpretation over dimensions and listing

@@ -13,6 +13,7 @@
 #include <bucle/compiler/sem/helpers.hpp>
 #include <bucle/compiler/sem/hook_registry.hpp>
 #include <bucle/compiler/sem/numeric_domain.hpp>
+#include <bucle/compiler/sem/names.hpp>
 #include <bucle/compiler/sem/ops/sem_ops.hpp>
 #include <bucle/compiler/sem/package.hpp>
 #include <bucle/compiler/sem/symbol.hpp>
@@ -61,8 +62,138 @@ static void buchar_report_type_mismatch(::bucle::sem::SemOpState& s,
                                         const ::bucle::sem::Type* expected,
                                         const ::bucle::sem::Type* actual);
 static bool fwd_nmatch(const ::bucle::ast::BaseASTNode& n, const char* expected);
+static const ::bucle::ast::BaseASTNode* fwd_child(
+    const ::bucle::ast::BaseASTNode& n, const char* field);
 static std::vector<const ::bucle::ast::BaseASTNode*>
 collect_seq_items(const ::bucle::ast::BaseASTNode* head);
+static void buchar_validate_resolved_call_arguments(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::ast::BaseASTNode* callNode,
+    const ::bucle::ast::BaseASTNode* calleeNode,
+    const ::bucle::sem::Symbol* calleeSymbol,
+    const std::string& calleeName);
+
+struct BucharDirectImport {
+    const ::bucle::ast::BaseASTNode* declaration = nullptr;
+    std::string moduleName;
+    std::string alias;
+    const ::bucle::sem::Scope* unitScope = nullptr;
+};
+
+static const ::bucle::ast::BaseASTNode* buchar_semantic_root(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* node) {
+    if (!node) return nullptr;
+    if (fwd_nmatch(*node, "ProgramASTNode")) return node;
+    auto it = sem.owningScope.find(node);
+    if (it == sem.owningScope.end()) return nullptr;
+    const ::bucle::sem::Scope* scope = it->second;
+    while (scope && scope->parent) scope = scope->parent;
+    return scope ? scope->owner : nullptr;
+}
+
+static const ::bucle::sem::Scope* buchar_module_scope(
+    const ::bucle::sem::Context& sem, const std::string& moduleName) {
+    const std::string key = ::bucle::sem::canonicalize_name(
+        moduleName, sem.identifiersCaseSensitive);
+    const std::size_t count = std::min(sem.unitInitNames.size(), sem.unitScopes.size());
+    for (std::size_t i = 0; i < count; ++i) {
+        if (::bucle::sem::canonicalize_name(
+                sem.unitInitNames[i], sem.identifiersCaseSensitive) == key)
+            return sem.unitScopes[i];
+    }
+    return nullptr;
+}
+
+static std::vector<BucharDirectImport> buchar_direct_imports(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* node) {
+    std::vector<BucharDirectImport> result;
+    const ::bucle::ast::BaseASTNode* root = buchar_semantic_root(sem, node);
+    if (!root) return result;
+    const ::bucle::ast::BaseASTNode* decl = fwd_child(*root, "DECLS");
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    while (decl && seen.insert(decl).second) {
+        const ::bucle::ast::BaseASTNode* item = fwd_child(*decl, "ITEM");
+        if (item && fwd_nmatch(*item, "UsesDeclarationASTNode")) {
+            BucharDirectImport import;
+            import.declaration = item;
+            item->getFieldStr("module_name", import.moduleName);
+            item->getFieldStr("alias", import.alias);
+            import.unitScope = buchar_module_scope(sem, import.moduleName);
+            result.push_back(std::move(import));
+        }
+        decl = fwd_child(*decl, "NEXT");
+    }
+    return result;
+}
+
+static const BucharDirectImport* buchar_find_import_alias(
+    const std::vector<BucharDirectImport>& imports,
+    const std::string& alias,
+    bool caseSensitive) {
+    const std::string key = ::bucle::sem::canonicalize_name(alias, caseSensitive);
+    for (const BucharDirectImport& import : imports) {
+        if (!import.alias.empty()
+            && ::bucle::sem::canonicalize_name(import.alias, caseSensitive) == key)
+            return &import;
+    }
+    return nullptr;
+}
+
+static const ::bucle::sem::Symbol* buchar_find_unit_export(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* unitScope,
+    const std::string& name) {
+    if (!unitScope) return nullptr;
+    const std::string key = ::bucle::sem::canonicalize_name(
+        name, sem.identifiersCaseSensitive);
+    auto it = unitScope->names.find(key);
+    return it != unitScope->names.end() ? it->second : nullptr;
+}
+
+static bool buchar_is_value_symbol_kind(::bucle::sem::SymbolKind kind) {
+    return kind == ::bucle::sem::SymbolKind::Variable
+        || kind == ::bucle::sem::SymbolKind::Constant
+        || kind == ::bucle::sem::SymbolKind::Parameter
+        || kind == ::bucle::sem::SymbolKind::Procedure
+        || kind == ::bucle::sem::SymbolKind::Function
+        || kind == ::bucle::sem::SymbolKind::Builtin;
+}
+
+static bool buchar_node_is_member_object(
+    const ::bucle::ast::BaseASTNode& root,
+    const ::bucle::ast::BaseASTNode* target) {
+    struct Probe : ::bucle::ast::BaseASTNode::IVisitor {
+        const ::bucle::ast::BaseASTNode* target = nullptr;
+        bool found = false;
+        ::bucle::ast::BaseASTNode::VisitCtl::Action pre(
+            const ::bucle::ast::BaseASTNode& node, int) override {
+            if (!fwd_nmatch(node, "MemberExprASTNode"))
+                return ::bucle::ast::BaseASTNode::VisitCtl::Continue;
+            const ::bucle::ast::BaseASTNode* object = fwd_child(node, "OBJECT");
+            if (object != target) return ::bucle::ast::BaseASTNode::VisitCtl::Continue;
+            found = true;
+            return ::bucle::ast::BaseASTNode::VisitCtl::Stop;
+        }
+    } probe;
+    probe.target = target;
+    root.traverse(probe);
+    return probe.found;
+}
+
+static bool buchar_identifier_is_module_alias_base(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* identifier) {
+    if (!identifier || !fwd_nmatch(*identifier, "IdentifierASTNode")) return false;
+    std::string name;
+    identifier->getFieldStr("name", name);
+    const auto imports = buchar_direct_imports(sem, identifier);
+    if (!buchar_find_import_alias(imports, name, sem.identifiersCaseSensitive))
+        return false;
+    const ::bucle::ast::BaseASTNode* root = buchar_semantic_root(sem, identifier);
+    return root && buchar_node_is_member_object(*root, identifier);
+}
 // BUCHAR/1-13: range-check (and retype) a constant initializer against a narrow
 // declared integer type. Defined with the numeric-assignability rule it belongs to.
 static bool buchar_check_narrow_int_literal(
@@ -6461,6 +6592,33 @@ void hook_buchar_check_foreach_structural_mutation(::bucle::sem::SemOpState& s) 
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_resolve_imported_identifier
+//
+// The generic binder searches every unit scope as a fallback. BUCHAR/3-10
+// narrows that result to this root's direct, bare imports: aliased imports are
+// qualified-only and transitive imports are never re-exported implicitly.
+void hook_buchar_resolve_imported_identifier(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode || !fwd_nmatch(*s.currentNode, "IdentifierASTNode")) return;
+    auto existing = s.sem.resolvedSymbol.find(s.currentNode);
+    if (existing != s.sem.resolvedSymbol.end() && existing->second
+        && !existing->second->isExternal)
+        return;
+
+    std::string name;
+    s.currentNode->getFieldStr("name", name);
+    const ::bucle::sem::Symbol* resolved = nullptr;
+    for (const BucharDirectImport& import :
+         buchar_direct_imports(s.sem, s.currentNode)) {
+        if (!import.alias.empty()) continue;
+        resolved = buchar_find_unit_export(s.sem, import.unitScope, name);
+        if (resolved) break;
+    }
+    if (resolved)
+        s.sem.resolvedSymbol[s.currentNode] = resolved;
+    else
+        s.sem.resolvedSymbol.erase(s.currentNode);
+}
+
 // hook_buchar_check_unknown_identifier
 //
 // Report a use of an identifier that never resolved to a symbol, a call, or a
@@ -6478,6 +6636,7 @@ void hook_buchar_check_unknown_identifier(::bucle::sem::SemOpState& s) {
     if (role == "func_callee" || role == "for_name" || role == "arg_name"
         || role == "field_name")
         return;
+    if (buchar_identifier_is_module_alias_base(s.sem, s.currentNode)) return;
     if (s.sem.resolvedSymbol.count(s.currentNode)
         || s.sem.resolvedCall.count(s.currentNode))
         return;
@@ -7015,6 +7174,72 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
     std::string memberName;
     s.currentNode->getField("member_name", memberName);
     if (memberName.empty()) return;
+
+    // BUCHAR/3-10: a module alias is a namespace binding, not a value. Resolve
+    // it from this root's own import declarations before asking for an object
+    // type, because the alias base intentionally has no resolvedType.
+    if (fwd_nmatch(*objNode, "IdentifierASTNode")) {
+        std::string objectName;
+        objNode->getFieldStr("name", objectName);
+        const auto imports = buchar_direct_imports(s.sem, s.currentNode);
+        const BucharDirectImport* import = buchar_find_import_alias(
+            imports, objectName, s.sem.identifiersCaseSensitive);
+        if (import) {
+            const ::bucle::sem::Symbol* symbol = buchar_find_unit_export(
+                s.sem, import->unitScope, memberName);
+            if (!symbol) {
+                ::bucle::sem::helpers::addDiagnostic(
+                    s.sem, s.currentNode,
+                    "module '" + import->moduleName + "' has no exported name '"
+                        + memberName + "'");
+                return;
+            }
+
+            s.sem.resolvedSymbol[s.currentNode] = symbol;
+            ::bucle::sem::ops::impl_sem_set_type_and_category_from_symbol(s);
+
+            std::string bracketKind;
+            s.currentNode->getFieldStr("bracket_kind", bracketKind);
+            if (bracketKind == "()") {
+                if (symbol->kind != ::bucle::sem::SymbolKind::Function
+                    && symbol->kind != ::bucle::sem::SymbolKind::Procedure) {
+                    ::bucle::sem::helpers::addDiagnostic(
+                        s.sem, s.currentNode,
+                        "exported name '" + import->moduleName + "." + memberName
+                            + "' is not callable");
+                    return;
+                }
+                if (symbol->kind == ::bucle::sem::SymbolKind::Procedure) {
+                    s.sem.resolvedType[s.currentNode] =
+                        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "void");
+                    ::bucle::sem::helpers::setValueCategory(
+                        s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+                }
+                buchar_validate_resolved_call_arguments(
+                    s, s.currentNode, s.currentNode, symbol,
+                    import->alias + "." + memberName);
+                return;
+            }
+
+            if (bracketKind == "[]") {
+                const ::bucle::sem::Type* elemTy =
+                    buchar_subscript_elem_type(symbol->declaredType);
+                if (!elemTy) {
+                    ::bucle::sem::helpers::addDiagnostic(
+                        s.sem, s.currentNode,
+                        "exported name '" + import->moduleName + "." + memberName
+                            + "' is not indexable");
+                    return;
+                }
+                s.sem.resolvedType[s.currentNode] = elemTy;
+                ::bucle::sem::helpers::setValueCategory(
+                    s.sem, s.currentNode,
+                    symbol->isMutable ? ::bucle::sem::ValueCategory::LValue
+                                      : ::bucle::sem::ValueCategory::RValue);
+            }
+            return;
+        }
+    }
 
     // Resolve the object's type.
     const ::bucle::sem::Type* objTy = nullptr;
@@ -8589,6 +8814,80 @@ void hook_buchar_validate_reserved_names(::bucle::sem::SemOpState& s) {
 
 // ── BUCHAR-SV: Unresolvable call detection ────────────────────────────────────
 
+// BUCHAR/3-10: module aliases occupy a distinct namespace internally, but no
+// visible value spelling may overlap one. Rejecting the declaration keeps every
+// source occurrence unambiguous; there is deliberately no shadowing precedence.
+void hook_buchar_validate_module_aliases(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode || !fwd_nmatch(*s.currentNode, "ProgramASTNode")) return;
+    const auto imports = buchar_direct_imports(s.sem, s.currentNode);
+    std::map<std::string, const BucharDirectImport*> aliases;
+    for (const BucharDirectImport& import : imports) {
+        if (import.alias.empty()) continue;
+        const std::string key = ::bucle::sem::canonicalize_name(
+            import.alias, s.sem.identifiersCaseSensitive);
+        auto [it, inserted] = aliases.emplace(key, &import);
+        if (!inserted) {
+            ::bucle::sem::helpers::addDiagnostic(
+                s.sem, import.declaration,
+                "duplicate module alias '" + import.alias + "'");
+        }
+    }
+    if (aliases.empty()) return;
+
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> rootNodes;
+    struct NodeCollector : ::bucle::ast::BaseASTNode::IVisitor {
+        std::unordered_set<const ::bucle::ast::BaseASTNode*>* nodes = nullptr;
+        ::bucle::ast::BaseASTNode::VisitCtl::Action pre(
+            const ::bucle::ast::BaseASTNode& node, int) override {
+            nodes->insert(&node);
+            return ::bucle::ast::BaseASTNode::VisitCtl::Continue;
+        }
+    } collector;
+    collector.nodes = &rootNodes;
+    s.currentNode->traverse(collector);
+
+    for (const auto& owned : s.sem.symbols) {
+        const ::bucle::sem::Symbol* symbol = owned.get();
+        if (!symbol || !symbol->declNode || !buchar_is_value_symbol_kind(symbol->kind)
+            || !rootNodes.count(symbol->declNode))
+            continue;
+        const std::string key = ::bucle::sem::canonicalize_name(
+            symbol->name, s.sem.identifiersCaseSensitive);
+        auto aliasIt = aliases.find(key);
+        if (aliasIt == aliases.end()) continue;
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, symbol->declNode,
+            "value name '" + symbol->name + "' conflicts with module alias '"
+                + aliasIt->second->alias + "'");
+    }
+
+    for (const BucharDirectImport& import : imports) {
+        if (!import.alias.empty() || !import.unitScope) continue;
+        for (const auto& [aliasKey, aliasImport] : aliases) {
+            auto exportIt = import.unitScope->names.find(aliasKey);
+            if (exportIt == import.unitScope->names.end() || !exportIt->second
+                || !buchar_is_value_symbol_kind(exportIt->second->kind))
+                continue;
+            ::bucle::sem::helpers::addDiagnostic(
+                s.sem, aliasImport->declaration,
+                "module alias '" + aliasImport->alias
+                    + "' conflicts with imported value '" + exportIt->second->name
+                    + "' from module '" + import.moduleName + "'");
+        }
+    }
+
+    for (const auto& [aliasKey, import] : aliases) {
+        const bool builtinValue = s.package.tables.contains("valueBuiltins")
+            && s.package.tables["valueBuiltins"].contains(aliasKey);
+        const bool builtinFunction = s.package.tables.contains("builtins")
+            && s.package.tables["builtins"].contains(aliasKey);
+        if (!builtinValue && !builtinFunction) continue;
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, import->declaration,
+            "module alias '" + import->alias + "' conflicts with builtin value name");
+    }
+}
+
 void hook_buchar_validate_call(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     // Builtin call already resolved — valid.
@@ -8994,22 +9293,16 @@ void hook_buchar_validate_fixed_string_call_arguments(
 // Builtins (resolvedCall), record/enum constructors (TypeName → Record/Enum) and
 // symbolic Expression callees (arity-checked by hook_buchar_validate_typed_call)
 // are out of scope by construction.
-void hook_buchar_validate_call_arguments(::bucle::sem::SemOpState& s) {
-    if (!s.currentNode) return;
-    if (s.sem.resolvedCall.count(s.currentNode)) return;   // builtin — handled elsewhere
+static void buchar_validate_resolved_call_arguments(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::ast::BaseASTNode* callNode,
+    const ::bucle::ast::BaseASTNode* calleeNode,
+    const ::bucle::sem::Symbol* calleeSymbol,
+    const std::string& calleeName) {
+    if (!callNode || !calleeNode || !calleeSymbol) return;
+    if (s.sem.resolvedCall.count(callNode)) return;   // builtin — handled elsewhere
 
-    const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
-    s.currentNode->getField("CALLEE", calleeNode);
-    if (!calleeNode) return;
-
-    std::string calleeName;
-    calleeNode->getField("name", calleeName);
-    // `range` is a for-loop pseudo-function resolved at lowering, invisible to sem.
-    if (calleeName == "range") return;
-
-    auto symIt = s.sem.resolvedSymbol.find(calleeNode);
-    if (symIt == s.sem.resolvedSymbol.end() || !symIt->second) return;
-    const ::bucle::sem::Type* decl = symIt->second->declaredType;
+    const ::bucle::sem::Type* decl = calleeSymbol->declaredType;
     if (!decl) return;
     if (decl->kind != ::bucle::sem::TypeKind::Function &&
         decl->kind != ::bucle::sem::TypeKind::Procedure) return;
@@ -9024,7 +9317,7 @@ void hook_buchar_validate_call_arguments(::bucle::sem::SemOpState& s) {
     std::vector<const ::bucle::ast::BaseASTNode*> args;
     std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
     const ::bucle::ast::BaseASTNode* argItem = nullptr;
-    s.currentNode->getField("ARGS", argItem);
+    callNode->getField("ARGS", argItem);
     while (argItem && seen.insert(argItem).second) {
         const ::bucle::ast::BaseASTNode* value = nullptr;
         argItem->getField("VALUE", value);
@@ -9095,6 +9388,24 @@ void hook_buchar_validate_call_arguments(::bucle::sem::SemOpState& s) {
             "': cannot pass '" + actualName + "' where '" + expectedName +
             "' is expected");
     }
+}
+
+void hook_buchar_validate_call_arguments(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    if (s.sem.resolvedCall.count(s.currentNode)) return;
+
+    const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
+    s.currentNode->getField("CALLEE", calleeNode);
+    if (!calleeNode) return;
+
+    std::string calleeName;
+    calleeNode->getField("name", calleeName);
+    if (calleeName == "range") return;
+
+    auto symIt = s.sem.resolvedSymbol.find(calleeNode);
+    if (symIt == s.sem.resolvedSymbol.end() || !symIt->second) return;
+    buchar_validate_resolved_call_arguments(
+        s, s.currentNode, calleeNode, symIt->second, calleeName);
 }
 
 // BUCHAR/3-6: has anything analysed this symbolic declaration's body?
@@ -9834,6 +10145,9 @@ void registerBucharSemExtensions() {
         "buchar", "hook_buchar_resolve_member_expr_type",
         &hook_buchar_resolve_member_expr_type);
     ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_imported_identifier",
+        &hook_buchar_resolve_imported_identifier);
+    ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_static_array_decl",
         &hook_buchar_validate_static_array_decl);
     ::bucle::sem::registerSemStateHook(
@@ -9872,6 +10186,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_reserved_names",
         &hook_buchar_validate_reserved_names);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_module_aliases",
+        &hook_buchar_validate_module_aliases);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_call",
         &hook_buchar_validate_call);

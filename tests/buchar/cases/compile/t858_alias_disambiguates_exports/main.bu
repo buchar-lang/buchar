@@ -1,0 +1,7 @@
+import left_values as left;
+import right_values as right;
+
+print(left.value);
+print(right.value);
+print(left.transform(7));
+print(right.transform(7));

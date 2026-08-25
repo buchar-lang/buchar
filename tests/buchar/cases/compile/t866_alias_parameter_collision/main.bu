@@ -1,0 +1,5 @@
+import values as mx;
+
+def identity(mx: int) -> int:
+    return mx;
+::

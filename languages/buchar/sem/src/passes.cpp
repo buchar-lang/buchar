@@ -326,6 +326,7 @@ static bool buchar_validate_reserved_names_process(
   // rule: check_reserved_names
   if (nmatch(node, "ProgramASTNode")) {
       hook_buchar_validate_reserved_names(_s);
+      hook_buchar_validate_module_aliases(_s);
       return true;
   }
   return true;
@@ -358,6 +359,7 @@ static bool buchar_resolve_names_process(
   // rule: bind_identifier_uses
   if (nmatch(node, "IdentifierASTNode") && !(ident_role_eq(node, "let_name")) && !(ident_role_eq(node, "var_name")) && !(ident_role_eq(node, "def_name")) && !(ident_role_eq(node, "param_name")) && !(ident_role_eq(node, "for_name")) && !(ident_role_eq(node, "tuple_target_decl")) && !(sem.resolvedSymbol.count(&node) > 0)) {
       ::bucle::sem::ops::impl_sem_bind_identifier(_s, own_scope(sem, &node));
+      hook_buchar_resolve_imported_identifier(_s);
   }
   return true;
 }

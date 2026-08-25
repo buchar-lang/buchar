@@ -1,0 +1,4 @@
+import first_values as selected;
+import second_values as selected;
+
+print(selected.value);
