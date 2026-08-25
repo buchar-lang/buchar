@@ -180,7 +180,7 @@ sentence literally would have expected this phase to discharge that gap.
 
 ## BUCHAR/3-10 - explicit module aliases and collision-free qualified imports
 
-**Commit:** pending (2026-08-25)
+**Commit:** `7da35368` (2026-08-25)
 
 `import module as alias;` now binds a qualified-only namespace, while bare
 imports retain their established flat-only behavior. Qualified ordinary values,

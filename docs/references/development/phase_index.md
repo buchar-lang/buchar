@@ -143,8 +143,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `3-10` | 2026-08-25 | pending | explicit module aliases and collision-free qualified imports |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `3-10` | 2026-08-25 | `7da35368` | explicit module aliases and collision-free qualified imports - Added `import module as… |
 | `7-2A` | 2026-08-20 | `f85e27f4` | allocation-aware sparse solver family and source style contract - Standardized all iter… |
 | `7-2` | 2026-08-20 | `0a21002a` | stage the sparse solver campaign |
 | `1-18Z` | 2026-08-20 | `98acab76` | isolate harness runtime files - Established a hermetic filesystem contract for BUCHAR c… |
@@ -458,7 +458,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-25 | `459a1f24` | record BUCLE/HARN-4 commit hash, regenerate index |
+| `—` | 2026-08-25 | `42eb9343` | record BUCLE/HARN-5 commit hash, regenerate index |
 | `UPDATE-15` | 2026-08-19 | `493fb3b0` | Update of the phase BUCHAR/1-18 |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |
