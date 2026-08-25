@@ -143,6 +143,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `1-20` | 2026-08-25 | pending | a linear-algebra operator result is a statement temporary |
+| `1-21` | 2026-08-25 | pending | an unbound ARC call result is never released |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `3-10` | 2026-08-25 | `7da35368` | explicit module aliases and collision-free qualified imports - Added `import module as… |
 | `7-2A` | 2026-08-20 | `f85e27f4` | allocation-aware sparse solver family and source style contract - Standardized all iter… |

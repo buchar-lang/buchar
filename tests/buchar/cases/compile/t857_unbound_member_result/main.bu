@@ -1,0 +1,30 @@
+# BUCHAR/1-21, the member-call producers. Reached through the member path rather
+# than through impl_emit_call, so they needed their own registration.
+#
+#   .pop()          both pops MOVE the element out — the runtime shrinks `len`
+#                   and releases nothing — so the caller holds the list's +1.
+#   .dim/.unit      a fresh string from buchar_string_from_literal, exactly as a
+#                   string literal is, and core already registers that one.
+#   .view[U]        a freshly formatted "value [unit]" string.
+basedim SI = meter kilogram second;
+unit joule = kilogram * meter^2 / second^2;
+dim energy = joule;
+
+def use_list() -> int:
+    var l: list[string];
+    l.append("alpha");
+    l.append("omega");
+    print(l.pop());         # moved out, consumed unbound
+    print(l.len);
+    return 0;
+::
+
+print(use_list());
+
+using SI:
+    var en: energy = 5.0;
+    print(en.dim);          # fresh string, unbound
+    print(en.unit);
+    print(en.baseunit);
+    print(en.view[joule]);  # fresh formatted string, unbound
+::

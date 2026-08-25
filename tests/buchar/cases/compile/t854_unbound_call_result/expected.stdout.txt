@@ -1,0 +1,7 @@
+42
+2.5
+abcd
+a
+4
+abcdab
+xyab

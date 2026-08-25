@@ -3293,6 +3293,15 @@ void impl_buchar_lower_member_expr(
         C.val[&node] = tmp;
       else
         C.val[&node] = C.B.load_ty(elemBir, tmp);
+      // BUCHAR/1-21: both pops MOVE the element out — `buchar_list_pop_last`
+      // shrinks `len` and releases nothing, by its own contract — so an
+      // ARC-owning element arrives here as a +1 the caller owns. Unbound
+      // (`print(l.pop())`) no symbol names it. Only a DIRECT ARC element
+      // qualifies: the inline-aggregate branch above publishes the temp's
+      // ADDRESS, and arc_release on an alloca is the wrong operation (its
+      // ARC leaves are the 5-26 aggregate-temp registry's business).
+      if (::bucle::sem::helpers::isArcOwning(elemSemTy))
+        C.noteArcTemp(C.val[&node]);
       return;
     }
     if (memberName == "remove" && args.size() == 1) {
@@ -3396,6 +3405,11 @@ void impl_buchar_lower_member_expr(
       ValueId len  = C.B.const_i64(static_cast<long long>(strVal.size()));
       C.val[&node] = C.B.call(*fromLitFn, {raw, len},
                                C.B.typePtr(C.B.typeI8()));
+      // BUCHAR/1-21: `buchar_string_from_literal` returns a fresh +1, exactly as
+      // it does for a string literal — which core already registers through
+      // impl_emit_const_cstr's arcOwned. A specifier read unbound
+      // (`print(q.unit)`) had no owner.
+      C.noteArcTemp(C.val[&node]);
       return;
     }
 
@@ -3446,6 +3460,7 @@ void impl_buchar_lower_member_expr(
       ValueId unitStr = C.B.const_cstr(unitName.c_str());
       C.val[&node] = C.B.call(*fmtFn, {scaledVal, unitStr},
                                C.B.typePtr(C.B.typeI8()));
+      C.noteArcTemp(C.val[&node]);   // 1-21: a fresh formatted string
       return;
     }
     return;
@@ -4200,6 +4215,34 @@ static bool buchar_lower_make_complex(Context& C,
 static bool buchar_lower_swap_call(Context& C,
                                    const ::bucle::ast::BaseASTNode& node,
                                    const std::string& argumentsField);
+
+// BUCHAR/1-20: register a linear-algebra result as a statement temporary.
+//
+// Every linalg path that produces a COLLECTION allocates it — a fresh dynarray
+// from buchar_linalg_alloc_result, a CSR object from buchar_sparsematrix_adopt,
+// or a clone for the sparse scale arms — so the result is a +1 that no symbol
+// names. A bound result balances because the binding takes the +1 through
+// copyin_arc_decl_value / impl_dynarray_value_from_init, both of which withdraw
+// the registration; an unbound one — `(a + b) + b`, `print((a + b)[0,0])`,
+// `let r = b - a * x;` inside a loop — had no owner and no release at all.
+//
+// Applied at the two DISPATCH sites rather than at each of the seventeen result
+// assignments, and gated on the result type being ARC-owning. That gate is what
+// makes it exact: the reduction arms (`dot`, `norm`, `sum`, the rank-1 × rank-1
+// inner product) publish a loaded scalar, and the `_into` family publishes no
+// value at all. Every ARC-typed result in both functions was verified owned, so
+// a future arm inherits the registration instead of repeating the omission this
+// phase exists to fix.
+static void buchar_note_linalg_result(Context& C,
+                                      const ::bucle::ast::BaseASTNode& node) {
+  if (!C.S) return;
+  auto tit = C.S->resolvedType.find(&node);
+  if (tit == C.S->resolvedType.end()
+      || !::bucle::sem::helpers::isArcOwning(tit->second))
+    return;
+  auto vit = C.val.find(&node);
+  if (vit != C.val.end()) C.noteArcTemp(vit->second);
+}
 } // namespace
 
 // BUCHAR/1-13: defined with the other runtime guards below.
@@ -4214,7 +4257,10 @@ void impl_buchar_lower_call(
     const std::vector<std::pair<std::string, std::string>>& builtinFns,
     const std::vector<std::string>& pureFns) {
 
-    if (buchar_lower_linalg_call(C, node, calleeField, argumentsField)) return;
+    if (buchar_lower_linalg_call(C, node, calleeField, argumentsField)) {
+        buchar_note_linalg_result(C, node);   // 1-20
+        return;
+    }
     if (buchar_lower_swap_call(C, node, argumentsField)) return;
     if (buchar_lower_make_complex(C, node, argumentsField)) return;
 
@@ -4240,7 +4286,13 @@ void impl_buchar_lower_call(
     ::bucle::lower::ops::impl_emit_call(
         C, node, calleeField, argumentsField, builtinFns, pureFns,
         /*preferStringViews=*/true,
-        /*addressInlineAggregateArgs=*/true);
+        /*addressInlineAggregateArgs=*/true,
+        // BUCHAR/1-21: BUCHAR's `return` hands the caller exactly one owning
+        // reference for an ARC-owning result type — a move for an owned local,
+        // an owned copy for a borrowed sub-object or borrow/ref parameter
+        // (impl_buchar_lower_return) — and its string builtins allocate. So an
+        // unbound call result here is a +1 that no symbol names.
+        /*arcOwnedResults=*/true);
 
     // BUCHAR/1-13 (DG-1-13-B): a checked narrow cast — `int8(x)` … `uint64(x)` —
     // is the generic CastInt conversion followed by the range assertion its
@@ -5798,7 +5850,10 @@ void impl_buchar_lower_binary_op(
   node.getFieldStr(operField, oper);
 
   // 5-8b: linear algebra claims the node before the scalar arms see it.
-  if (buchar_lower_linalg_binary(C, node, oper, lhsField, rhsField)) return;
+  if (buchar_lower_linalg_binary(C, node, oper, lhsField, rhsField)) {
+    buchar_note_linalg_result(C, node);   // 1-20
+    return;
+  }
   // 1-3C: so does complex scalar algebra, and for a sharper reason than
   // precedence. The generic op below selects its machine instruction from the
   // LLVM operand type, and a `{ f64, f64 }` struct is not floating-point by that
