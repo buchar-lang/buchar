@@ -34,7 +34,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `HARN-5` | 2026-08-25 | pending | a heap-balance golden channel |
+| `HARN-5` | 2026-08-25 | `f66f6a37` | add heap-balance regression testing - Added an opt-in `expect_heap_balance` marker that… |
 | `HARN-4` | 2026-08-25 | `db277b05` | restore harness and JIT after LLVM-MinGW ABI migration - Updated all harness and utilit… |
 | `GR-10` | 2026-08-24 | `1c997739` | deterministic generator output across host toolchains - Fixed generator output that cha… |
 | `TOOLCHAIN` | 2026-08-24 | `94eec847` | explicit MinGW-UCRT target, private sysroot, and link-path hygiene - Landed T1-T3 of th… |
