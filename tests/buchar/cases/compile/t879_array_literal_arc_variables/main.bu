@@ -1,0 +1,31 @@
+# BUCHAR/DYNARRAYVALUEINIT-B3b-(2): an aggregate literal element that is a
+# BORROWED variable is copied in, not moved.
+#
+# A literal element is an owned rvalue and is moved: the array takes its +1. A
+# variable is not — its pointer belongs to the variable — so storing it unretained
+# left the array and the variable each releasing the one allocation. One
+# allocation, two frees: balanced to a heap probe, and heap corruption in a
+# process that keeps running afterwards.
+#
+# Every element here is a shared immutable `string`, which reads the same whether
+# it is aliased or copied, so this case cannot fail on stdout. It is held by
+# `expect_heap_balance`, which catches the opposite error — retaining an owned
+# rvalue that should have been moved. The under-retain it documents is observable
+# only as heap corruption; t880 and t882 carry the well-defined half.
+
+def use() -> int:
+    var a: string = "aa";
+    var b: string = "bb";
+    var c: string = "cc";
+    var t: array[string, 3] = [a, b, c];        # each element retained, not moved
+    print(t[0]);        # aa
+    print(t[1]);        # bb
+    print(t[2]);        # cc
+    print(a);           # aa   source still live and readable
+    var lits: array[string, 2] = ["x", "y"];    # owned rvalues: still moved
+    print(lits[0]);     # x
+    print(lits[1]);     # y
+    return 0;
+::
+
+print(use());           # 0

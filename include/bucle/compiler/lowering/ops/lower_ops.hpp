@@ -345,6 +345,15 @@ struct DynArrayRuntimeFns {
   // compile-time-extent target never needs it).
   std::string lenFn;           // (i8*) -> i64            allocated element count
   std::string lengthErrorFn;   // (i64 got, i64 want)     length-mismatch trap
+  // BUCHAR/DYNARRAYVALUEINIT-B3b-(2): per-kind deep-clone helpers for a BORROWED
+  // collection element in an array literal. `cloneFn` above clones the array
+  // itself; these clone an ELEMENT whose own kind is a collection, which the
+  // literal-population path needs to give `[x, y]` value semantics when `x` and
+  // `y` are variables rather than freshly constructed rvalues. Each is optional:
+  // an empty name leaves that element kind moved as before, which is the
+  // pre-existing behaviour for a language that supplies none.
+  std::string listCloneFn;     // (i8*) -> i8*            deep-clone a list element
+  std::string setCloneFn;      // (i8*) -> i8*            deep-clone a set element
 };
 
 // Declaration-driven default-zero allocation of a dynarray (rank from semTy).

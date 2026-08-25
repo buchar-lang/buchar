@@ -1,0 +1,48 @@
+# BUCHAR/DYNARRAYVALUEINIT-B3b-(2): the tuple-literal element position, and a
+# static-array lvalue used as a tuple field.
+#
+# Both bulk-copied their source without copying in its ARC references, so the
+# tuple and the source both owned them. The collection field below is the
+# well-defined half: growing the source must not grow the tuple's copy. The
+# `string` positions have no observable difference when they alias — a shared
+# immutable string reads the same either way — so they are covered by
+# `expect_heap_balance`, which catches the opposite error of retaining too much.
+
+def use() -> int:
+    var s: string = "aa";
+    var p: tuple[string, int] = (s, 5);
+    var ps: string = "";
+    var pn: int = 0;
+    ps, pn = p;
+    print(ps);          # aa
+    print(pn);          # 5
+    print(s);           # aa   source intact
+
+    var arr: array[string, 2] = ["p", "q"];
+    var t: tuple[array[string, 2], int] = (arr, 7);   # array lvalue as a field
+    var got: array[string, 2];
+    var n: int = 0;
+    got, n = t;
+    print(got[0]);      # p
+    print(got[1]);      # q
+    print(n);           # 7
+    print(arr[0]);      # p    source array intact
+
+    # A collection field: the tuple owns its own copy, so growing the source
+    # leaves the tuple's element alone.
+    var xs: list[int] = list[int](1, 2);
+    var c: tuple[list[int], int] = (xs, 3);
+    var cl: list[int] = list[int]();
+    var cn: int = 0;
+    cl, cn = c;
+    print(cl.len);      # 2
+    xs.append(9);
+    print(xs.len);      # 3   original grew
+    var cl2: list[int] = list[int]();
+    var cn2: int = 0;
+    cl2, cn2 = c;
+    print(cl2.len);     # 2   the tuple's copy is independent
+    return 0;
+::
+
+print(use());           # 0

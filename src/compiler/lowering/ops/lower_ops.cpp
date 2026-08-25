@@ -3583,12 +3583,32 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
         // consumed since 1-11/R1; this is the same rule for the dynarray form.
         // A `string` element is the exception below — it is retained, not moved,
         // so its temporary release is what balances the retain.
+        //
+        // B3b-(2): only an OWNED element may be moved. `[x, y]` over collection
+        // VARIABLES stored their pointers unretained, so the array aliased them —
+        // growing `x` grew `d[0]`, a wrong answer in stdout — and then both the
+        // array and the variable released the one allocation. A borrowed element
+        // is deep-cloned instead, giving the array its own copy, which is the
+        // value semantics every other collection position already has. The clone
+        // helpers are Tier B: an element kind whose name the language did not
+        // supply keeps the previous move.
+        ValueId elemVal = C.val[leaf];
         if (elemSemTy &&
             (elemSemTy->kind == ::bucle::sem::TypeKind::List ||
              elemSemTy->kind == ::bucle::sem::TypeKind::DynArray ||
-             elemSemTy->kind == ::bucle::sem::TypeKind::HashSet))
-          C.consumeArcTemp(C.val[leaf]);
-        C.B.store_ty(elemInlineBir, dst, C.val[leaf]);
+             elemSemTy->kind == ::bucle::sem::TypeKind::HashSet)) {
+          const std::string& elemCloneFn =
+              elemSemTy->kind == ::bucle::sem::TypeKind::List    ? fns.listCloneFn
+            : elemSemTy->kind == ::bucle::sem::TypeKind::HashSet ? fns.setCloneFn
+                                                                 : fns.cloneFn;
+          if (!C.consumeArcTemp(elemVal) && !elemCloneFn.empty() &&
+              impl_source_is_borrowed_lvalue(C, leaf)) {
+            auto* ptrTy = C.B.typePtr(C.B.typeI8());
+            Function* cf = ensure_fn(C, elemCloneFn, ptrTy, {ptrTy});
+            elemVal = C.B.call(*cf, {elemVal}, ptrTy);
+          }
+        }
+        C.B.store_ty(elemInlineBir, dst, elemVal);
         // Element-ARC (follow-up B): the dynarray co-owns a shared-immutable
         // (string) element stored by value — retain it. Balanced by the
         // per-element release in the dynarray destructor.
