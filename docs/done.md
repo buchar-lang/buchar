@@ -2,7 +2,7 @@
 
 ## BUCHAR/DYNARRAYVALUEINIT-B3b-(2) - a borrowed ARC element is copied in, not moved
 
-**Commit:** pending (2026-08-26)
+**Commit:** `451136a5` (2026-08-26)
 
 `t288_collection_leaf_aggregate_element` was filed as a leak plus a teardown
 segfault in the collection-leaf aggregate element path. Both halves of that

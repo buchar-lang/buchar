@@ -144,8 +144,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `DYNARRAYVALUEINIT-B3b-(2)` | 2026-08-26 | pending | a borrowed ARC element is copied in, not moved |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `DYNARRAYVALUEINIT-B3b-(2)` | 2026-08-26 | `451136a5` | copy borrowed ARC aggregate elements instead of moving them - Fixed aggregate-literal e… |
 | `1-22` | 2026-08-25 | `995c5037` | close the remaining ARC leaks and repair aggregate ownership - Diagnosed the 12 leaks l… |
 | `1-21` | 2026-08-25 | `03d4e38e` | Fix a merge conflict with BUCHAR/3-10 |
 | `1-20` | 2026-08-25 | `c41e8537` | a linear-algebra operator result is a statement temporary - Closed the shared ownership… |
