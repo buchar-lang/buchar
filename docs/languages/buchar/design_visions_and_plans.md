@@ -217,6 +217,66 @@ It was previously ensured only at an ARC-owning aggregate *declaration* — whic
 record that is constructed and never declared does not have — so the construct
 site ensures it too. Emission is by-name and emit-once.
 
+### DG-1-22-A and DG-1-22-E — releasing what a statement made, and knowing what it owns
+
+Two gates about the same registry, asked from opposite ends: when it drains, and
+what its entries mean.
+
+DG-1-22-A asked how a `return` releases the temporaries its own expression made.
+The frame drain deliberately emits nothing once a block has a terminator, and a
+`return` closes its block inside its own statement, so those temporaries were
+dropped — documented by 1-11/R1 as reproducing the pre-existing leak rather than
+emitting unreachable IR. The option of adding an exclusion parameter to the
+existing entry point was rejected because that entry point *pops*: called early
+by the return op, the engine's own later pop would take the enclosing frame. The
+drain therefore clears the innermost frame in place and leaves it standing, so
+the pop that follows is balanced and empty. The value being handed to the caller
+is excluded by withdrawing it first, through the same `consumeArcTemp` boundary
+every other consumer uses — never by a parameter that would let a language op
+name a value the frame should skip.
+
+DG-1-22-E asked how a declaration decides whether its initializer is a borrowed
+lvalue to be retained or an owned rvalue to be moved. The approved answer was
+structural — a member access in call position is owned — and implementation
+showed the AST cannot carry that distinction. `en.dim` formats a fresh string and
+`r.name` names storage the record keeps, and both are a member access with no
+bracket kind. Bound to a variable, `pop`, `.dim`, `.unit`, `.baseunit` and
+`.view[U]` all leaked, while `r.name` and `l[0]` were correct.
+
+The registry already holds the answer. `noteArcTemp` asserts precisely "a fresh
+`+1` that no symbol names", and the producers maintain that invariant exactly:
+those five register, and the borrowed element load behind `r.name` deliberately
+does not. So `consumeArcTemp` reports whether it actually withdrew a
+registration, and a withdrawn value is an owned rvalue by definition. The
+producer knows what it built; the shape of the expression does not.
+
+This is the same lesson DG-5-26-C records from the other direction. There, two
+classifiers that must agree were collapsed into one. Here, a classifier that
+*cannot* agree — because the information is not in what it reads — defers to the
+mechanism that has it. Structural classification remains correct for the sources
+it can actually see, and it is still consulted; it is simply no longer asked a
+question only the producer can answer.
+
+### DG-1-22-C and DG-1-22-D — who copies in
+
+DG-1-22-C asked which side owns an aggregate element handed to a container. Both
+sides were copying it in: lowering through the shared aggregate copy, and the
+runtime through the container's marked element witness. The runtime contract is
+documented and shared by every container entry point, and the staging buffer is
+the language's own transient, so lowering gives way — expressed as a flag on the
+shared core helper rather than a local memcpy, so declaration and element
+argument keep reading one classifier. Nothing destroys a staging buffer, so it
+neither copies in nor withdraws its source: a borrowed source is still owned by
+its variable, and an owned rvalue still drains at the statement boundary.
+
+DG-1-22-D asked what to do when a record constructor's ARC field default is
+overwritten by an argument. Releasing the old value before the store was chosen
+over looking ahead and never materialising the default, on the grounds that it is
+the same release-before-overwrite discipline reassignment already uses and does
+not depend on the argument list being scannable ahead of the defaults. The cost
+is accepted: a record constructed with an overridden ARC default allocates a
+value it immediately frees.
+
 ### DG-5-28-A — address-only aggregate arguments
 
 An inline record or tuple value parameter uses an address-passed ABI. The caller
