@@ -2,7 +2,7 @@
 
 ## BUCLE/HARN-4 - test infrastructure and JIT execution after the LLVM-MinGW ABI migration
 
-**Commit:** pending (2026-08-25)
+**Commit:** `db277b05` (2026-08-25)
 
 `BUCLE/TOOLCHAIN` moved the compiler to a self-hosted LLVM-MinGW toolchain and
 the clang-cl presets were deleted. Everything that names a preset, a build

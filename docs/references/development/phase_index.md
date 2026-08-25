@@ -34,7 +34,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `HARN-4` | 2026-08-25 | pending | test infrastructure and JIT execution after the LLVM-MinGW ABI migration |
+| `HARN-4` | 2026-08-25 | `db277b05` | restore harness and JIT after LLVM-MinGW ABI migration - Updated all harness and utilit… |
 | `GR-10` | 2026-08-24 | `1c997739` | deterministic generator output across host toolchains - Fixed generator output that cha… |
 | `TOOLCHAIN` | 2026-08-24 | `94eec847` | explicit MinGW-UCRT target, private sysroot, and link-path hygiene - Landed T1-T3 of th… |
 | `HARN-6` | 2026-08-24 | `88a6d05d` | a golden may not name the directory it was recorded in |
