@@ -2838,7 +2838,11 @@ void impl_buchar_lower_member_expr(
     if (bracketKind == "()") {
       ::bucle::lower::ops::impl_emit_resolved_call(
           C, node, qualifiedSymbol, "ARGS",
-          /*addressInlineAggregateArgs=*/true);
+          /*addressInlineAggregateArgs=*/true,
+          // BUCHAR/1-21: a qualified module export is an ordinary BUCHAR
+          // routine, so its ARC-owning result is the same caller-owned +1 as
+          // an unqualified call's.
+          /*arcOwnedResults=*/true);
     } else if (bracketKind == "[]") {
       impl_buchar_lower_resolved_subscript(C, node, "BRACKET_ARGS");
     } else {

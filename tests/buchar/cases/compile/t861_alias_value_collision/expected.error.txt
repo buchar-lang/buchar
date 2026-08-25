@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t855_alias_value_collision\main.bu:3:5: error: value name 'mx' conflicts with module alias 'mx'
+<repo>\tests\buchar\cases\compile\t861_alias_value_collision\main.bu:3:5: error: value name 'mx' conflicts with module alias 'mx'
 let mx: int = 5;
 ----^

@@ -2671,6 +2671,36 @@ void impl_emit_call(LoweringContext& C,
     }
   }
 
+  const auto* calleeNode = child_field(node, calleeField);
+  const auto* sym = resolved_symbol(C, calleeNode);
+  if (!sym && calleeNode) {
+    // Callee was excluded from name-binding (e.g. role="func_callee") so
+    // resolvedSymbol is unset.  Fall back to matching by name in symToFn.
+    std::string calleeName;
+    if (!calleeNode->getField("name",       calleeName)) calleeName.clear();
+    if (calleeName.empty()) calleeNode->getField("identifier", calleeName);
+    if (!calleeName.empty()) {
+      for (const auto& [s, fn] : C.symToFn) {
+        if (s && s->name == calleeName) { sym = s; break; }
+      }
+    }
+  }
+  if (!sym) return;
+
+  impl_emit_resolved_call(
+      C, node, sym, argumentsField, addressInlineAggregateArgs,
+      arcOwnedResults);
+}
+
+void impl_emit_resolved_call(
+    LoweringContext& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const ::bucle::sem::Symbol* sym,
+    const std::string& argumentsField,
+    bool addressInlineAggregateArgs,
+    bool arcOwnedResults) {
+  if (!sym) return;
+
   // BUCHAR/1-21 (Tier B): a call returning an ARC-owning type hands the caller
   // exactly one owning reference, and when the result is not bound to a symbol
   // the scope-exit release walk cannot reach it — it iterates C.slots, and no
@@ -2693,34 +2723,6 @@ void impl_emit_call(LoweringContext& C,
     auto it = C.val.find(&node);
     if (it != C.val.end()) C.noteArcTemp(it->second);
   };
-
-  const auto* calleeNode = child_field(node, calleeField);
-  const auto* sym = resolved_symbol(C, calleeNode);
-  if (!sym && calleeNode) {
-    // Callee was excluded from name-binding (e.g. role="func_callee") so
-    // resolvedSymbol is unset.  Fall back to matching by name in symToFn.
-    std::string calleeName;
-    if (!calleeNode->getField("name",       calleeName)) calleeName.clear();
-    if (calleeName.empty()) calleeNode->getField("identifier", calleeName);
-    if (!calleeName.empty()) {
-      for (const auto& [s, fn] : C.symToFn) {
-        if (s && s->name == calleeName) { sym = s; break; }
-      }
-    }
-  }
-  if (!sym) return;
-
-  impl_emit_resolved_call(
-      C, node, sym, argumentsField, addressInlineAggregateArgs);
-}
-
-void impl_emit_resolved_call(
-    LoweringContext& C,
-    const ::bucle::ast::BaseASTNode& node,
-    const ::bucle::sem::Symbol* sym,
-    const std::string& argumentsField,
-    bool addressInlineAggregateArgs) {
-  if (!sym) return;
 
   // Indirect call through a function variable or parameter in expression context.
   if ((sym->kind == ::bucle::sem::SymbolKind::Variable ||
