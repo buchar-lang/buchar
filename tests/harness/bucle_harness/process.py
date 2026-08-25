@@ -75,8 +75,8 @@ def find_bucle() -> str:
 
     names = ("bucle.exe", "buchle.exe") if sys.platform.startswith("win") else ("bucle", "buchle")
     roots = (
-        ROOT / "out" / "build" / "clang-release-dev-win" / "bin" / "Release",
-        ROOT / "out" / "build" / "clang-release-win" / "bin" / "Release",
+        ROOT / "out" / "build" / "llvm-mingw-release-dev-win" / "bin" / "Release",
+        ROOT / "out" / "build" / "llvm-mingw-release-stable-win" / "bin" / "Release",
         ROOT / "build" / "Release",
         ROOT / "build",
     )

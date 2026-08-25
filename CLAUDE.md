@@ -90,9 +90,12 @@ Every completed task reports:
    requested. Every Git operation, including remote configuration, is governed
    by `Development and Git safety`, which admits no exception.
 6. Use only release presets:
-   - `clang-cl-release (buchar/dev)` / `build-clang-cl-release-(buchar/dev)`
-   - `clang-cl-release (buchar/stable)` / `build-clang-cl-release-(buchar/stable)`
-   Debug presets are forbidden.
+   - `llvm-mingw-release-dev` / `build-llvm-mingw-release-dev`
+   - `llvm-mingw-release-stable` / `build-llvm-mingw-release-stable`
+   These are the only presets `CMakePresets.json` defines. Debug presets are
+   forbidden. The MSVC-ABI clang-cl presets were removed with the move to
+   LLVM-MinGW: the whole build targets `x86_64-w64-mingw32` against a private
+   sysroot, so an artifact from another ABI must never enter a build tree.
 7. Put temporary source only under `local/playground/<language>/`. Put every
    executable, object, IR, BIR, bitcode, DLL, and other compile artifact under
    `local/` or `out/`, using an explicit output directory.
@@ -383,8 +386,8 @@ Before inventing workflows, inspect `.vscode/launch.json`,
 Use preset commands only:
 
 ```powershell
-cmake --preset "clang-cl-release (buchar/dev)"
-cmake --build --preset "build-clang-cl-release-(buchar/dev)"
+cmake --preset llvm-mingw-release-dev
+cmake --build --preset build-llvm-mingw-release-dev
 ```
 
 Start with the narrowest relevant test, then broaden when shared infrastructure

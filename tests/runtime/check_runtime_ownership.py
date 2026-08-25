@@ -70,8 +70,8 @@ PROGRAMS = [
 
 def find_compiler() -> pathlib.Path:
     for candidate in (
-        ROOT / "out/build/clang-release-dev-win/bin/Release/bucle.exe",
-        ROOT / "out/build/clang-release-win/bin/Release/bucle.exe",
+        ROOT / "out/build/llvm-mingw-release-dev-win/bin/Release/bucle.exe",
+        ROOT / "out/build/llvm-mingw-release-stable-win/bin/Release/bucle.exe",
     ):
         if candidate.exists():
             return candidate

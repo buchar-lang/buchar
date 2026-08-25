@@ -2,6 +2,8 @@
 """Stable, Dev, and mixed-source CMake configure regression."""
 
 import argparse
+import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -13,18 +15,78 @@ from harness_common import ROOT
 
 
 TMP_ROOT = ROOT / "local" / "tmp" / "gr0_configure_baseline"
-CLANG_CL = pathlib.Path("E:/Code/llvm-install/release/bin/clang-cl.exe")
-LLD_LINK = pathlib.Path("E:/Code/llvm-install/release/bin/lld-link.exe")
-LLVM_RC = pathlib.Path("E:/Code/llvm-install/release/bin/llvm-rc.exe")
-LLVM_DIR = pathlib.Path("E:/Code/llvm-install/release/lib/cmake/llvm")
-LLD_DIR = pathlib.Path("E:/Code/llvm-install/release/lib/cmake/lld")
 LANGUAGES = ("buchar", "pascalli", "bubas")
+
+# This check configures by hand rather than through `cmake --preset`, because a
+# preset fixes one binary directory and one source-selector set while the check
+# needs several of each. It must still configure the same toolchain the presets
+# do, so it reads that toolchain out of CMakePresets.json instead of restating
+# it. A toolchain move - the clang-cl MSVC-ABI SDK to LLVM-MinGW - then reaches
+# this regression by editing the presets alone.
+PRESETS_FILE = ROOT / "CMakePresets.json"
+TOOLCHAIN_PRESET = "llvm-mingw-release-dev"
+
+# Cache entries that describe the toolchain and its target sysroot. The
+# BUCLE_LANG_*_SOURCE selectors are excluded on purpose: choosing them per
+# configure is what this check exists to exercise.
+TOOLCHAIN_KEYS = (
+    "CMAKE_MAKE_PROGRAM",
+    "CMAKE_C_COMPILER",
+    "CMAKE_CXX_COMPILER",
+    "CMAKE_RC_COMPILER",
+    "CMAKE_AR",
+    "CMAKE_RANLIB",
+    "Python3_EXECUTABLE",
+    "LLVM_USE_DIA_SDK",
+    "LLVM_DIR",
+    "LLD_DIR",
+    "BUCLE_TARGET_SYSROOT_SOURCE",
+)
+# The subset naming a file or directory, which require_toolchain can verify.
+PATH_KEYS = tuple(key for key in TOOLCHAIN_KEYS if key != "LLVM_USE_DIA_SDK")
+
+
+def load_preset() -> dict:
+    document = json.loads(PRESETS_FILE.read_text(encoding="utf-8"))
+    for preset in document.get("configurePresets", []):
+        if preset.get("name") == TOOLCHAIN_PRESET:
+            return preset
+    sys.exit(f"configure preset {TOOLCHAIN_PRESET} not found in {PRESETS_FILE}")
+
+
+def toolchain_cache(preset: dict) -> dict[str, str]:
+    """The preset's toolchain cache entries, with CMake's two value spellings."""
+    cache = {}
+    for key, value in preset.get("cacheVariables", {}).items():
+        if key not in TOOLCHAIN_KEYS:
+            continue
+        cache[key] = value["value"] if isinstance(value, dict) else str(value)
+    return cache
+
+
+def preset_env(preset: dict) -> dict[str, str]:
+    """This process's environment with the preset's PATH prefix applied.
+
+    The compilers are named absolutely, but a build launched from here still
+    loads the toolchain's own runtime DLLs, and those are found through PATH.
+    """
+    environment = os.environ.copy()
+    path = preset.get("environment", {}).get("PATH")
+    if path:
+        environment["PATH"] = path.replace("$penv{PATH}", os.environ.get("PATH", ""))
+    return environment
+
+
+PRESET = load_preset()
+TOOLCHAIN = toolchain_cache(PRESET)
+ENV = preset_env(PRESET)
 
 
 def run(args: list[str]) -> tuple[int, str]:
     completed = subprocess.run(
         args,
         cwd=ROOT,
+        env=ENV,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
@@ -46,17 +108,11 @@ def configure_args(mode: str,
         "-B",
         str(build_dir),
         "-G",
-        "Ninja",
-        f"-DCMAKE_C_COMPILER={CLANG_CL.as_posix()}",
-        f"-DCMAKE_CXX_COMPILER={CLANG_CL.as_posix()}",
-        f"-DCMAKE_LINKER={LLD_LINK.as_posix()}",
-        f"-DCMAKE_RC_COMPILER={LLVM_RC.as_posix()}",
+        PRESET.get("generator", "Ninja"),
         "-DCMAKE_BUILD_TYPE=Release",
-        "-DLLVM_USE_DIA_SDK=OFF",
-        f"-DLLVM_DIR={LLVM_DIR.as_posix()}",
-        f"-DLLD_DIR={LLD_DIR.as_posix()}",
         "-DBUCLE_ENABLED_LANGS=buchar;pascalli;bubas",
     ]
+    args.extend(f"-D{key}={value}" for key, value in TOOLCHAIN.items())
     for lang in LANGUAGES:
         upper = lang.upper()
         args.extend(
@@ -72,15 +128,15 @@ def configure_args(mode: str,
 
 def require_toolchain() -> bool:
     missing = [
-        path
-        for path in (CLANG_CL, LLD_LINK, LLVM_RC, LLVM_DIR, LLD_DIR)
-        if not path.exists()
+        f"{key}={TOOLCHAIN.get(key, '<unset>')}"
+        for key in PATH_KEYS
+        if key not in TOOLCHAIN or not pathlib.Path(TOOLCHAIN[key]).exists()
     ]
     if not missing:
         return True
-    print("Missing required release toolchain paths:")
-    for path in missing:
-        print(f"  {path}")
+    print(f"Missing toolchain paths named by preset {TOOLCHAIN_PRESET}:")
+    for entry in missing:
+        print(f"  {entry}")
     return False
 
 

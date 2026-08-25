@@ -97,7 +97,7 @@ _ATTR_PREFIX = ("#", "%", "!", "captures", "dereferenceable", "align",
 
 
 def find_compiler() -> pathlib.Path:
-    for preset in ("clang-release-dev-win", "clang-release-win"):
+    for preset in ("llvm-mingw-release-dev-win", "llvm-mingw-release-stable-win"):
         exe = ROOT / "out" / "build" / preset / "bin" / "Release" / "bucle.exe"
         if exe.exists():
             return exe

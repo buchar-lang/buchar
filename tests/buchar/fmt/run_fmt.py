@@ -13,8 +13,8 @@ REPO_ROOT = SCRIPT_DIR.parent.parent.parent
 
 def find_binary(name: str) -> pathlib.Path:
     candidates = [
-        REPO_ROOT / "out" / "build" / "clang-release-dev-win" / "bin" / "Release" / name,
-        REPO_ROOT / "out" / "build" / "clang-release-win" / "bin" / "Release" / name,
+        REPO_ROOT / "out" / "build" / "llvm-mingw-release-dev-win" / "bin" / "Release" / name,
+        REPO_ROOT / "out" / "build" / "llvm-mingw-release-stable-win" / "bin" / "Release" / name,
     ]
     for candidate in candidates:
         if candidate.exists():
