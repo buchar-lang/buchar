@@ -1,0 +1,29 @@
+# BUCHAR/1-20: a linear-algebra result that no symbol names.
+#
+# A bound result balances because the binding takes the producer's +1. These do
+# not bind: the result is a subscript base, an operand of a second operator, and
+# an argument. Each allocates a fresh collection, so each is a +1 the
+# symbol-keyed scope-exit release walk cannot reach — it iterates the frame's
+# slots, and no slot names any of these. Covers the dense operator arms
+# (elementwise, scale, matvec, matmul) and the call arms (outer, transpose),
+# which allocate through the same helper.
+var a: vector[float, 3];
+a[0] = 1.; a[1] = 2.; a[2] = 3.;
+var b: vector[float, 3];
+b[0] = 10.; b[1] = 20.; b[2] = 30.;
+
+print((a + b)[0]);              # operator result as a subscript base
+let c: vector[float, 3] = (a + b) + b;   # operator result as an operand
+print(c[2]);
+print(dot(a + b, b));           # operator result as an argument
+print((a * 2.)[1]);             # scale result, unbound
+
+var m: matrix[float, 2, 2];
+m[0, 0] = 1.; m[0, 1] = 2.;
+m[1, 0] = 3.; m[1, 1] = 4.;
+var v: vector[float, 2];
+v[0] = 1.; v[1] = 1.;
+
+print((m * v)[1]);              # matvec result, unbound
+print((m * m)[0, 1]);           # matmul result, unbound
+print(transpose(outer(a, b))[1, 0]);   # two call results, nested and unbound

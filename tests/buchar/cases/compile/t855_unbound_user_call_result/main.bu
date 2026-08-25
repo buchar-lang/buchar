@@ -1,0 +1,27 @@
+# BUCHAR/1-21: a user `def` with an ARC-managed return, consumed unbound.
+#
+# The caller receives exactly one owning reference whichever way the callee
+# produced it — impl_buchar_lower_return MOVES an owned local (skipping its
+# scope release) and hands back an owned COPY of a borrowed sub-object or a
+# borrow parameter. That contract is what makes registering the call result
+# correct without inspecting the callee: all three shapes below balance.
+def make_str(n: int) -> string:
+  var local: string = "n=" + str(n);
+  return local;                 # owned local: moved to the caller
+::
+
+def echo_str(s: string) -> string:
+  return s;                     # borrow parameter: returned as an owned copy
+::
+
+def pick(l: list[string]) -> string:
+  return l[0];                  # borrowed sub-object: likewise an owned copy
+::
+
+print(make_str(7));
+print(echo_str("borrowed"));
+
+var words: list[string];
+words.append("first");
+print(pick(words));
+print(len(echo_str(make_str(12))));   # one call result feeding another

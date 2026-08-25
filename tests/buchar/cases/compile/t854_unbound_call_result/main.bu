@@ -1,0 +1,20 @@
+# BUCHAR/1-21: an ARC-returning builtin whose result no symbol names.
+#
+# Binding saves it — `let c: string = concat(a, b);` is balanced, because
+# copyin_arc_decl_value withdraws the producer's registration and the
+# declaration takes the +1. Consumed unbound, the object and its payload both
+# leak: `print(str(42))` alone was two blocks. The string `+` operator was
+# already balanced, which is what localised this to the call path.
+let a: string = "ab";
+let b: string = "cd";
+
+print(str(42));
+print(str(2.5));
+print(concat(a, b));
+print(copy(a, 0, 1));
+print(len(str(1000)));      # result consumed by a second builtin, still unbound
+print(concat(concat(a, b), a));   # a call result as another call's argument
+
+var s: string = "xy";
+s = concat(s, a);           # assignment, not declaration: retains, so the
+print(s);                   # producer's +1 must still be dropped

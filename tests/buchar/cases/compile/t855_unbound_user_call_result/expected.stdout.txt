@@ -1,0 +1,4 @@
+n=7
+borrowed
+first
+4

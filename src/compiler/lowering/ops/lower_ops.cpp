@@ -1717,6 +1717,11 @@ void impl_emit_binary_op(LoweringContext& C,
         Type* argTy = isReal ? C.B.typeF64() : C.B.typeI64();
         Function* cast = ensure_fn(C, castFn, ptrTy, {argTy});
         ValueId numStr = C.B.call(*cast, {numVal}, ptrTy);
+        // BUCHAR/1-21: the stringified number is a fresh +1 that exists only to
+        // be viewed by the concat below — no symbol ever names it, and nothing
+        // else can free it. It is an intermediate of this op rather than its
+        // result, which is why the result registration below does not cover it.
+        if (arcOwnedStrings) C.noteArcTemp(numStr);
         const StringView numView = make_string_view(C, numStr, nTy);
         const ::bucle::sem::Type* strTy = numIsRhs ? lTy : rTy;
         const ValueId strVal = numIsRhs ? L : R;
@@ -1728,6 +1733,9 @@ void impl_emit_binary_op(LoweringContext& C,
           const StringView rhsView = numIsRhs ? numView : strView;
           C.val[&node] = C.B.call_v(*concatFn,
               {lhsView.data, lhsView.length, rhsView.data, rhsView.length}, ptrTy);
+          // 1-11/R1 (Tier B): as the string-string arm below. This arm was added
+          // after R1 registered that one, and did not acquire the registration.
+          if (arcOwnedStrings) C.noteArcTemp(C.val[&node]);
           return;
         }
       }
@@ -1957,7 +1965,9 @@ static void emit_std_function(LoweringContext& C,
                               const std::string& argumentsField,
                               const std::vector<std::pair<std::string, std::string>>& builtinFns,
                               const std::vector<std::string>& pureFns,
-                              bool preferStringViews) {
+                              bool preferStringViews,
+                              // arcOwnedResults (Tier B): see impl_emit_call.
+                              bool arcOwnedResults = false) {
   const auto getFn = [&](const std::string& key) -> std::string {
     for (const auto& [k, v] : builtinFns)
       if (k == key) return v;
@@ -1978,6 +1988,20 @@ static void emit_std_function(LoweringContext& C,
     return f;
   };
 
+  // BUCHAR/1-21 (Tier B): a builtin that RETURNS a fresh ARC string hands the
+  // caller a +1 that no symbol names, so the scope-exit release walk — which
+  // iterates C.slots — cannot reach it. Register it as a statement temporary at
+  // the arms that produce one, and only there: an arm returning a scalar, a
+  // borrowed pointer, or an address into an existing object must not be marked.
+  // Whether this language's runtime returns owned strings is language policy,
+  // so it arrives as a parameter; a language that omits it keeps byte-identical
+  // output.
+  const auto note_owned_result = [&]() {
+    if (!arcOwnedResults) return;
+    auto it = C.val.find(&node);
+    if (it != C.val.end()) C.noteArcTemp(it->second);
+  };
+
   const auto* argsHead = child_field(node, argumentsField);
   const auto items = collect_sequence_items(argsHead);
 
@@ -1994,6 +2018,7 @@ static void emit_std_function(LoweringContext& C,
     }
     if (promptV == kNoValue) promptV = C.B.ptr_null(strPtrTy);
     C.val[&node] = C.B.call(*fnPtr, {promptV}, strPtrTy);
+    note_owned_result();   // 1-21: a freshly read line is a +1
     return;
   }
 
@@ -2220,6 +2245,7 @@ static void emit_std_function(LoweringContext& C,
               {ptrTy, C.B.typeI64(), ptrTy, C.B.typeI64()});
           C.val[&node] = C.B.call_v(*fnPtr,
               {lhs.data, lhs.length, rhs.data, rhs.length}, ptrTy);
+          note_owned_result();   // 1-21: a fresh concatenation is a +1
           break;
         }
       }
@@ -2229,6 +2255,7 @@ static void emit_std_function(LoweringContext& C,
       Function* fnPtr = ensure_pure_fn(fn, strPtrTy, {strPtrTy, strPtrTy});
       std::vector<ValueId> args2 = {argV, a1};
       C.val[&node] = C.B.call_v(*fnPtr, args2, strPtrTy);
+      note_owned_result();   // 1-21: as above
       break;
     }
     case Bk::Copy: {
@@ -2246,6 +2273,7 @@ static void emit_std_function(LoweringContext& C,
               {ptrTy, C.B.typeI64(), C.B.typeI64(), C.B.typeI64()});
           C.val[&node] = C.B.call_v(*fnPtr,
               {view.data, view.length, a1, a2}, ptrTy);
+          note_owned_result();   // 1-21: a substring is a fresh +1
           break;
         }
       }
@@ -2256,6 +2284,7 @@ static void emit_std_function(LoweringContext& C,
                                    {strPtrTy, C.B.typeI64(), C.B.typeI64()});
       std::vector<ValueId> args3 = {argV, a1, a2};
       C.val[&node] = C.B.call_v(*fnPtr, args3, strPtrTy);
+      note_owned_result();   // 1-21: as above
       break;
     }
     case Bk::Pos: {
@@ -2598,6 +2627,7 @@ static void emit_std_function(LoweringContext& C,
       Type* argBirTy = isReal ? C.B.typeF64() : C.B.typeI64();
       Function* fnPtr = ensure_pure_fn(fn, strPtrTy, {argBirTy});
       C.val[&node] = C.B.call(*fnPtr, {argV}, strPtrTy);
+      note_owned_result();   // 1-21: str(x) materializes a fresh string
       break;
     }
     case Bk::CastBool: {
@@ -2626,7 +2656,8 @@ void impl_emit_call(LoweringContext& C,
                     const std::vector<std::pair<std::string, std::string>>& builtinFns,
                     const std::vector<std::string>& pureFns,
                     bool preferStringViews,
-                    bool addressInlineAggregateArgs) {
+                    bool addressInlineAggregateArgs,
+                    bool arcOwnedResults) {
   // Builtin function calls dispatched by BuiltinKind or by canonical name.
   // Arguments are already evaluated post-order before this function is invoked.
   if (C.S) {
@@ -2634,11 +2665,34 @@ void impl_emit_call(LoweringContext& C,
     if (rcIt != C.S->resolvedCall.end()) {
       if (rcIt->second.builtin != ::bucle::sem::BuiltinKind::None) {
         emit_std_function(C, node, rcIt->second.builtin, argumentsField, builtinFns,
-                          pureFns, preferStringViews);
+                          pureFns, preferStringViews, arcOwnedResults);
         return;
       }
     }
   }
+
+  // BUCHAR/1-21 (Tier B): a call returning an ARC-owning type hands the caller
+  // exactly one owning reference, and when the result is not bound to a symbol
+  // the scope-exit release walk cannot reach it — it iterates C.slots, and no
+  // slot names it. Register it as a statement temporary here; the sites that DO
+  // take ownership (a declaration through copyin_arc_decl_value, an assignment
+  // through impl_dynarray_value_from_init) already withdraw it with
+  // consumeArcTemp, and the string-assignment arm retains, so the drain nets a
+  // move rather than a double free.
+  //
+  // The one-owning-reference contract is the callee's, not this op's: a language
+  // whose `return` hands back a borrowed reference would be freeing storage it
+  // does not own. That is why this is a Tier-B parameter rather than a rule, and
+  // why a language that omits it keeps byte-identical output.
+  //
+  // A FixedString or StaticArray result is deliberately excluded by type: those
+  // return through a caller-provided destination and the value here is that
+  // alloca's address, not an ARC pointer.
+  const auto note_owned_call_result = [&](const ::bucle::sem::Type* retTy) {
+    if (!arcOwnedResults || !::bucle::sem::helpers::isArcOwning(retTy)) return;
+    auto it = C.val.find(&node);
+    if (it != C.val.end()) C.noteArcTemp(it->second);
+  };
 
   const auto* calleeNode = child_field(node, calleeField);
   const auto* sym = resolved_symbol(C, calleeNode);
@@ -2681,6 +2735,7 @@ void impl_emit_call(LoweringContext& C,
       C.val[&node] = dest;
     } else {
       C.val[&node] = C.B.call_indirect_v(fnTy, fnPtr, callArgs);
+      note_owned_call_result(retSemTy);
     }
     return;
   }
@@ -2718,6 +2773,7 @@ void impl_emit_call(LoweringContext& C,
   }
 
   C.val[&node] = C.B.call_v(*fnIt->second, callArgs, bir_type(C, retSemTy));
+  note_owned_call_result(retSemTy);
 }
 
 void impl_lower_array_access(LoweringContext& C,

@@ -205,7 +205,14 @@ void impl_emit_call(LoweringContext& C,
                     const std::vector<std::pair<std::string, std::string>>& builtinFns,
                     const std::vector<std::string>& pureFns = {},
                     bool preferStringViews = true,
-                    bool addressInlineAggregateArgs = false);
+                    bool addressInlineAggregateArgs = false,
+                    // arcOwnedResults (Tier B): a call of this language whose
+                    // result type is ARC-owning returns a +1 the caller owns, and
+                    // the ARC-string builtins reached from here (str/concat/copy/
+                    // input) return a fresh string. Register such an unbound
+                    // result as a statement temporary. Default false keeps a
+                    // language that omits it identical.
+                    bool arcOwnedResults = false);
 
 void impl_lower_array_access(LoweringContext& C,
                              const ::bucle::ast::BaseASTNode& node,

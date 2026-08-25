@@ -1,0 +1,7 @@
+omega
+1
+0
+energy
+joule
+kilogram meter^2 second^-2
+5 [joule]

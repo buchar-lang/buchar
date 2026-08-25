@@ -1,0 +1,20 @@
+# BUCHAR/1-21: the unbound call result compounds.
+#
+# Nothing released it at any scope, so the cost was per iteration rather than
+# per program: 1000 iterations of `len(str(i))` leaked 2000 blocks, and
+# `l.append(str(i))` leaked its argument every pass — `buchar_list_append`
+# copies the element in (retains a string), so the argument's own +1 was
+# abandoned each time. The statement frame is drained on every iteration, so the
+# fix is per-iteration too.
+var l: list[string];
+var total: int = 0;
+
+for i in range(20):
+    total = total + len(str(i));
+    l.append(str(i));
+::
+
+print(total);
+print(l.len);
+print(l[0]);
+print(l[19]);

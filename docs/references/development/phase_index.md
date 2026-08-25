@@ -116,19 +116,20 @@ Codes in use:
 
 `0`, `1`, `1-1`, `1-2`, `1-3A`, `1-3B`, `1-3C`, `1-4`, `1-4B follow-up`,
 `1-5`, `1-6`, `1-7`, `1-8`, `1-10`, `1-11`, `1-11R1`, `1-12`, `1-13`, `1-14`,
-`1-15`, `1-18Z`, `1-19`, `1a`, `1b`, `1c`, `1d`, `1e`, `2`, `2a`, `3-0`,
-`3-1`, `3-2A`, `3-2B`, `3-2C`, `3-2D`, `3-2E`, `3-2E1 follow-up`, `3-2F`,
-`3-2G`, `3-2H`, `3-2I`, `3-2J`, `3-2K`, `3-2L`, `3-2M`, `3-2N`, `3-2O`,
-`3-2P`, `3-2R`, `3-2S`, `3-2T`, `3-2U`, `3-2V(a)`, `3-2V(c)`, `3-2W`, `3-2X`,
-`3-2Z`, `3-2Z1`, `3-3`, `3-4`, `3-6`, `3-6A`, `3-6B`, `3-7`, `3-8`, `3-9`,
-`5-1`, `5-1b`, `5-2`, `5-3a`, `5-3b`, `5-4`, `5-5`, `5-6`, `5-7`, `5-7B`,
-`5-8`, `5-8a`, `5-8b`, `5-11a`, `5-11b-S0-1a`, `5-11b-S1b1`, `5-11b-S2`,
-`5-11b-S3`, `5-11b-S4`, `5-11c G1+G1b`, `5-11c G7+G3`, `5-11c-G1a`, `5-11D`,
-`5-11E`, `5-12`, `5-12/STATARRAYCALLFIX`, `5-12B`, `5-12B/ARC-RESIDUALS`,
-`5-12B/Slice-B`, `5-12B/Slice-C`, `5-14`, `5-15`, `5-16`, `5-17A`, `5-17B`,
-`5-17C`, `5-18`, `5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`,
-`5-22/E`, `5-22/F`, `5-23`, `5-24`, `5-25`, `5-26`, `5-27`, `5-28`, `7-1`,
-`7-2`, `7-2A`, `DIM1 + DIM2`, `DIM4`, `DIM5-7`, `DYNARRAYVALUEINIT-B2`,
+`1-15`, `1-18Z`, `1-19`, `1-20`, `1-21`, `1a`, `1b`, `1c`, `1d`, `1e`, `2`,
+`2a`, `3-0`, `3-1`, `3-2A`, `3-2B`, `3-2C`, `3-2D`, `3-2E`,
+`3-2E1 follow-up`, `3-2F`, `3-2G`, `3-2H`, `3-2I`, `3-2J`, `3-2K`, `3-2L`,
+`3-2M`, `3-2N`, `3-2O`, `3-2P`, `3-2R`, `3-2S`, `3-2T`, `3-2U`, `3-2V(a)`,
+`3-2V(c)`, `3-2W`, `3-2X`, `3-2Z`, `3-2Z1`, `3-3`, `3-4`, `3-6`, `3-6A`,
+`3-6B`, `3-7`, `3-8`, `3-9`, `5-1`, `5-1b`, `5-2`, `5-3a`, `5-3b`, `5-4`,
+`5-5`, `5-6`, `5-7`, `5-7B`, `5-8`, `5-8a`, `5-8b`, `5-11a`, `5-11b-S0-1a`,
+`5-11b-S1b1`, `5-11b-S2`, `5-11b-S3`, `5-11b-S4`, `5-11c G1+G1b`,
+`5-11c G7+G3`, `5-11c-G1a`, `5-11D`, `5-11E`, `5-12`,
+`5-12/STATARRAYCALLFIX`, `5-12B`, `5-12B/ARC-RESIDUALS`, `5-12B/Slice-B`,
+`5-12B/Slice-C`, `5-14`, `5-15`, `5-16`, `5-17A`, `5-17B`, `5-17C`, `5-18`,
+`5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`, `5-22/E`, `5-22/F`,
+`5-23`, `5-24`, `5-25`, `5-26`, `5-27`, `5-28`, `7-1`, `7-2`, `7-2A`,
+`DIM1 + DIM2`, `DIM4`, `DIM5-7`, `DYNARRAYVALUEINIT-B2`,
 `DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-A1+2`,
 `DYNARRAYVALUEINIT-B3b-A3`, `DYNARRAYVALUEINIT-B3b-C`,
 `DYNARRAYVALUEINIT-B3b-DGM`, `DYNARRAYVALUEINIT-B5`, `FS-5`, `PU-G1`,
@@ -143,6 +144,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `1-20` | 2026-08-25 | pending | a linear-algebra operator result is a statement temporary |
+| `1-21` | 2026-08-25 | pending | an unbound ARC call result is never released |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `7-2A` | 2026-08-20 | `f85e27f4` | allocation-aware sparse solver family and source style contract - Standardized all iter… |
 | `7-2` | 2026-08-20 | `0a21002a` | stage the sparse solver campaign |
@@ -457,7 +460,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-25 | `459a1f24` | record BUCLE/HARN-4 commit hash, regenerate index |
+| `—` | 2026-08-25 | `42eb9343` | record BUCLE/HARN-5 commit hash, regenerate index |
 | `UPDATE-15` | 2026-08-19 | `493fb3b0` | Update of the phase BUCHAR/1-18 |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |
