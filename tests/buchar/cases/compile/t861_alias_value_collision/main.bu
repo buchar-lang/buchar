@@ -1,0 +1,3 @@
+import values as mx;
+
+let mx: int = 5;

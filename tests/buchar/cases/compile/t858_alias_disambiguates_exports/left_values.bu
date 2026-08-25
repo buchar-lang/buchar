@@ -1,0 +1,7 @@
+module left_values;
+
+let value: int = 11;
+
+def transform(x: int) -> int:
+    return x * 2;
+::

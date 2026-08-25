@@ -1,0 +1,3 @@
+import values;
+
+print(values.value);

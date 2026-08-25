@@ -98,6 +98,12 @@ static void construct_arc_collection_members(Context& C, ValueId addr,
 static void construct_arc_elements_of_static_array(
     Context& C, ValueId addr, const ::bucle::sem::Type* arrSemTy);
 
+static void buchar_lower_subscript_impl(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const ::bucle::ast::BaseASTNode* objectNode,
+    const ::bucle::ast::BaseASTNode* indexNode);
+
 // BUCHAR/5-26: true for a type a bracket literal builds, so a nested literal's
 // levels are partitioned between this array's dimensions and its element's own.
 // Declared here because the static-array declaration path (earlier in this file)
@@ -307,6 +313,29 @@ static ::bucle::bir::Global* find_global(const ::bucle::bir::Module& M,
 // starting with `_`.
 static bool is_exported_name(const std::string& name) {
   return !name.empty() && name.front() != '_';
+}
+
+// A BUCHAR module namespace must survive into the native symbol table. Each
+// component is length-prefixed, and dots cannot occur in BUCHAR identifiers,
+// so neither another module/name split nor a user-written program identifier
+// can reproduce the same link spelling.
+static std::string module_owned_link_name(const std::string& moduleName,
+                                          const std::string& role,
+                                          const std::string& sourceName) {
+  return "__buchar.module."
+       + std::to_string(moduleName.size()) + "." + moduleName + "."
+       + std::to_string(role.size()) + "." + role + "."
+       + std::to_string(sourceName.size()) + "." + sourceName;
+}
+
+static std::string module_export_link_name(const std::string& moduleName,
+                                           const std::string& sourceName) {
+  return module_owned_link_name(moduleName, "export", sourceName);
+}
+
+static std::string module_lifecycle_link_name(const std::string& moduleName,
+                                              const std::string& phase) {
+  return module_owned_link_name(moduleName, "lifecycle", phase);
 }
 
 static void set_lower_error(Context& C, const ::bucle::ast::BaseASTNode* node,
@@ -602,14 +631,23 @@ static void lower_item(Context& C, const ::bucle::ast::BaseASTNode* item) {
 // existing slot abstraction.
 static void predeclare_external_function_stubs(Context& C) {
   if (!C.S) return;
-  for (const auto* us : C.S->unitScopes) {
+  if (C.S->unitScopes.size() != C.S->unitInitNames.size()) {
+    set_lower_error(C, nullptr,
+        "internal: resolved BUCHAR module scopes and names are not parallel");
+    return;
+  }
+  for (std::size_t unitIndex = 0; unitIndex < C.S->unitScopes.size();
+       ++unitIndex) {
+    const auto* us = C.S->unitScopes[unitIndex];
+    const std::string& moduleName = C.S->unitInitNames[unitIndex];
     for (const auto& kv : us->names) {
       const ::bucle::sem::Symbol* sym = kv.second;
       if (!sym || !sym->isExternal) continue;
+      const std::string linkName = module_export_link_name(moduleName, sym->name);
 
       if (sym->kind == ::bucle::sem::SymbolKind::Function) {
         if (C.symToFn.count(sym)) continue;
-        ::bucle::bir::Function* fn = find_function(C.M, sym->name);
+        ::bucle::bir::Function* fn = find_function(C.M, linkName);
         if (!fn) {
           // G1b: build the stub's signature to MATCH the owning unit's definition
           // ABI (impl_buchar_lower_def_fn), from the materialised Function type
@@ -653,14 +691,16 @@ static void predeclare_external_function_stubs(Context& C) {
             }
           }
           auto* ft = C.B.typeFnV(fnRetBir, paramBir);
-          fn = &C.B.createFunction(sym->name, ft);
+          fn = &C.B.createFunction(linkName, ft);
         }
         C.symToFn[sym] = fn;
 
       } else if (sym->kind == ::bucle::sem::SymbolKind::Variable) {
         if (C.symToGlobal.count(sym)) continue;
-        ::bucle::bir::Global* g = find_global(C.M, sym->name);
-        if (!g) g = &C.B.createExternalGlobal(sym->name, sem_to_bir(C, sym->declaredType));
+        ::bucle::bir::Global* g = find_global(C.M, linkName);
+        if (!g)
+          g = &C.B.createExternalGlobal(
+              linkName, sem_to_bir(C, sym->declaredType));
         C.symToGlobal[sym] = g;
       }
     }
@@ -674,11 +714,11 @@ static void predeclare_external_function_stubs(Context& C) {
 static void call_unit_lifecycle_fns(Context& C,
                                     const std::vector<std::string>& names,
                                     const std::unordered_set<std::string>& gate,
-                                    const char* suffix) {
+                                    const char* phase) {
   if (!C.S) return;
   for (const auto& uName : names) {
     if (!gate.count(uName)) continue;
-    const std::string fnName = uName + suffix;
+    const std::string fnName = module_lifecycle_link_name(uName, phase);
     ::bucle::bir::Function* fn = find_function(C.M, fnName);
     if (!fn) fn = &C.B.createFunction(fnName, C.B.typeFn(C.B.typeVoid(), {}));
     C.B.call_v(*fn, {}, C.B.typeVoid());
@@ -926,12 +966,14 @@ struct GlobalValueLowerer {
     // importer can name it, so it stays file-private (P5 gives it InternalLinkage
     // only for a unit; a program module is not a unit, and an unexported global in
     // a program BIR module is unreachable from outside by construction).
+    const bool exported = isModule && is_exported_name(sym->name);
+    const std::string linkName =
+        exported ? module_export_link_name(ownerLabel, sym->name) : sym->name;
     ::bucle::bir::Global& global =
-        C.B.createGlobal(sym->name, birType, !sym->isMutable && folded, init);
+        C.B.createGlobal(linkName, birType, !sym->isMutable && folded, init);
     C.symToGlobal[sym] = &global;
     anyGlobalCreated = true;
-    if (isModule && is_exported_name(sym->name))
-      C.M.exportedGlobals.insert(sym->name);
+    if (exported) C.M.exportedGlobals.insert(linkName);
     if (primeSlots() && C.currentFn && !C.currentFn->blocks.empty())
       C.slots[sym] = C.B.global_addr_hoisted(
           global.name, C.B.typePtr(birType), &C.currentFn->blocks.front(),
@@ -1080,6 +1122,7 @@ static void lower_module_program(
     const std::string& moduleName) {
 
   C.M.isUnit = true;
+  C.moduleName = moduleName;
   predeclare_external_function_stubs(C);
 
   // The shared static-storage machinery, in module policy: exported linkage,
@@ -1192,17 +1235,21 @@ static void lower_module_program(
         // bodies — out of scope for global storage in this phase.
 
       } else if (node_type_is(*item, "InitializationBlockASTNode")) {
-        C.M.exportedFunctions.insert(moduleName + "_init");
+        const std::string initName =
+            module_lifecycle_link_name(moduleName, "init");
+        C.M.exportedFunctions.insert(initName);
         const std::function<void()> prelude =
             globals.deferred.empty() ? std::function<void()>{} : emit_deferred_inits;
-        lower_section_fn(moduleName + "_init", child_field(*item, "BODY"), prelude, {});
+        lower_section_fn(initName, child_field(*item, "BODY"), prelude, {});
         initEmitted = true;
 
       } else if (node_type_is(*item, "FinalizationBlockASTNode")) {
-        C.M.exportedFunctions.insert(moduleName + "_final");
+        const std::string finalName =
+            module_lifecycle_link_name(moduleName, "final");
+        C.M.exportedFunctions.insert(finalName);
         const std::function<void()> epilogue =
             globals.deferred.empty() ? std::function<void()>{} : emit_deferred_releases;
-        lower_section_fn(moduleName + "_final", child_field(*item, "BODY"), {}, epilogue);
+        lower_section_fn(finalName, child_field(*item, "BODY"), {}, epilogue);
         finalEmitted = true;
 
       } else if (is_module_level_declaration(*item)) {
@@ -1236,17 +1283,20 @@ static void lower_module_program(
   // Synthesize empty section functions when no explicit block supplied one.
   if (!initEmitted &&
       (globals.anyGlobalCreated || (C.S && C.S->unitInitSet.count(moduleName)))) {
-    C.M.exportedFunctions.insert(moduleName + "_init");
+    const std::string initName = module_lifecycle_link_name(moduleName, "init");
+    C.M.exportedFunctions.insert(initName);
     const std::function<void()> prelude =
         globals.deferred.empty() ? std::function<void()>{} : emit_deferred_inits;
-    lower_section_fn(moduleName + "_init", nullptr, prelude, {});
+    lower_section_fn(initName, nullptr, prelude, {});
   }
   if (!finalEmitted &&
       (globals.anyGlobalCreated || (C.S && C.S->unitFinalSet.count(moduleName)))) {
-    C.M.exportedFunctions.insert(moduleName + "_final");
+    const std::string finalName =
+        module_lifecycle_link_name(moduleName, "final");
+    C.M.exportedFunctions.insert(finalName);
     const std::function<void()> epilogue =
         globals.deferred.empty() ? std::function<void()>{} : emit_deferred_releases;
-    lower_section_fn(moduleName + "_final", nullptr, {}, epilogue);
+    lower_section_fn(finalName, nullptr, {}, epilogue);
   }
 }
 
@@ -1308,7 +1358,7 @@ void impl_buchar_lower_program(
   // section (DFS dependency order, gated by unitInitSet) before user code.
   predeclare_external_function_stubs(C);
   if (C.S)
-    call_unit_lifecycle_fns(C, C.S->unitInitNames, C.S->unitInitSet, "_init");
+    call_unit_lifecycle_fns(C, C.S->unitInitNames, C.S->unitInitSet, "init");
 
   // BUCHAR/1-7: a program's top level is program-lifetime storage, exactly like a
   // module's. Every top-level `let`/`var`/grouped value becomes a file-private
@@ -1400,7 +1450,7 @@ void impl_buchar_lower_program(
     // Run each imported module's `finalization:` section in reverse DFS order
     // (gated by unitFinalSet) before returning from `main`.
     if (C.S)
-      call_unit_lifecycle_fns(C, C.S->unitFinalNames, C.S->unitFinalSet, "_final");
+      call_unit_lifecycle_fns(C, C.S->unitFinalNames, C.S->unitFinalSet, "final");
     C.B.ret_val(retTy, C.B.const_i64(0));
   }
 
@@ -2122,19 +2172,28 @@ void impl_buchar_lower_def_fn(
   if (destRet) paramBirTypes.push_back(destPtrType);
   for (const auto& pi : params) paramBirTypes.push_back(pi.birType);
 
-  // Get or create BIR function
-  ::bucle::bir::Function* fn = find_function(C.M, fnSym->name);
+  // Get or create the BIR function. A module export carries its module
+  // namespace into the link spelling; source lookup and diagnostics continue
+  // to use fnSym->name.
+  const bool exported = C.M.isUnit && is_exported_name(fnSym->name);
+  if (exported && C.moduleName.empty()) {
+    set_lower_error(C, &node,
+        "internal: exported BUCHAR function has no owning module name");
+    return;
+  }
+  const std::string linkName =
+      exported ? module_export_link_name(C.moduleName, fnSym->name) : fnSym->name;
+  ::bucle::bir::Function* fn = find_function(C.M, linkName);
   if (!fn) {
     auto* ft = C.B.typeFnV(fnRetBirType, paramBirTypes);
-    fn = &C.B.createFunction(fnSym->name, ft);
+    fn = &C.B.createFunction(linkName, ft);
   }
   C.symToFn[fnSym] = fn;
 
   // Module export contract: everything is exported except names starting
   // with `_`. bir_to_llvm.cpp applies InternalLinkage (P5) to every function
   // not in exportedFunctions when C.M.isUnit is set.
-  if (C.M.isUnit && !fnSym->name.empty() && fnSym->name.front() != '_')
-    C.M.exportedFunctions.insert(fnSym->name);
+  if (exported) C.M.exportedFunctions.insert(linkName);
 
   if (!fn->blocks.empty()) return; // forward decl already defined
 
@@ -2766,6 +2825,27 @@ void impl_buchar_lower_member_expr(
   std::string memberName;
   node.getFieldStr(memberField, memberName);
   if (memberName.empty()) return;
+
+  // BUCHAR/3-10: ordinary semantics stamps the selected module export directly
+  // on the qualified MemberExpr. Its alias base remains a namespace token and
+  // therefore contributes no runtime value of its own.
+  auto qualifiedIt = C.S->resolvedSymbol.find(&node);
+  const ::bucle::sem::Symbol* qualifiedSymbol =
+      qualifiedIt != C.S->resolvedSymbol.end() ? qualifiedIt->second : nullptr;
+  if (qualifiedSymbol && qualifiedSymbol->isExternal) {
+    std::string bracketKind;
+    node.getFieldStr("bracket_kind", bracketKind);
+    if (bracketKind == "()") {
+      ::bucle::lower::ops::impl_emit_resolved_call(
+          C, node, qualifiedSymbol, "ARGS",
+          /*addressInlineAggregateArgs=*/true);
+    } else if (bracketKind == "[]") {
+      impl_buchar_lower_resolved_subscript(C, node, "BRACKET_ARGS");
+    } else {
+      impl_buchar_lower_identifier(C, node, "role", "qualified_member_lhs", {});
+    }
+    return;
+  }
 
   // Prefer the expression type stamped by semantics. In particular, an
   // identifier bound to ref[T] resolves transparently as T even though the
@@ -7903,6 +7983,26 @@ void impl_buchar_lower_subscript(
   const auto* objNode   = child_field(node, objectField);
   const auto* idxNode   = child_field(node, indexField);
   if (!objNode || !idxNode) return;
+
+  buchar_lower_subscript_impl(C, node, objNode, idxNode);
+}
+
+void impl_buchar_lower_resolved_subscript(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& indexField) {
+  if (!C.S || !C.lowerExprCallback) return;
+  const auto* idxNode = child_field(node, indexField);
+  if (!idxNode) return;
+  buchar_lower_subscript_impl(C, node, &node, idxNode);
+}
+
+static void buchar_lower_subscript_impl(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const ::bucle::ast::BaseASTNode* objNode,
+    const ::bucle::ast::BaseASTNode* idxNode) {
+  if (!C.S || !C.lowerExprCallback || !objNode || !idxNode) return;
 
   // Determine the element type and base pointer from the object.
   // The object's sem type must be StaticArray.

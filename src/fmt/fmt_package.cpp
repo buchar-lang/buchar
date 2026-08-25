@@ -83,6 +83,10 @@ static bool load_instruction(const nlohmann::json& j,
             S("equals", instr.arg1);
             S("value", instr.arg2);
             break;
+        case FmtOpcode::EmitTokenIfNonemptyScalar:
+            S("field", instr.arg0);
+            S("value", instr.arg1);
+            break;
         case FmtOpcode::EmitChildTerminator:
             S("field", instr.arg0);
             break;

@@ -32,12 +32,14 @@ public:
 
 class UsesDeclarationASTNode : public ::bucle::ast::ReflectableASTNode<UsesDeclarationASTNode> {
     std::string module_name;
+    std::string alias;
 public:
-    UsesDeclarationASTNode() : module_name("") {}
-    explicit UsesDeclarationASTNode(const std::string& module_name);
+    UsesDeclarationASTNode() : module_name(""), alias("") {}
+    UsesDeclarationASTNode(const std::string& module_name, const std::string& alias);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const std::string& get_module_name() const noexcept { return module_name; }
+    const std::string& get_alias() const noexcept { return alias; }
 
     BUCHAR_ACCEPT()
 };

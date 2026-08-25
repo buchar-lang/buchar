@@ -210,6 +210,13 @@ void impl_buchar_lower_subscript(
     const std::string& objectField,
     const std::string& indexField);
 
+// Subscript a value whose symbol is resolved on `node` itself (qualified module
+// member syntax folds the member and its brackets into one AST node).
+void impl_buchar_lower_resolved_subscript(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& indexField);
+
 // MemberExprASTNode: StaticArray rank/dimensions; Record field GEP+load.
 void impl_buchar_lower_member_expr(
     Context& C,

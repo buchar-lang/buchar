@@ -1,3 +1,4 @@
+import mathutil as math;
 type Point = record:
     x: float = 0.0;
     y: float = 0.0;

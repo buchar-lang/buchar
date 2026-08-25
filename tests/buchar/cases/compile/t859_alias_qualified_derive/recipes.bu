@@ -1,0 +1,6 @@
+module recipes;
+
+derive legendre(u, x, p) -> (conjugate, transformed):
+    expr conjugate = @d[wrt = x](u);
+    expr transformed = p * x - u;
+::

@@ -1482,6 +1482,12 @@
               "args": {
                 "fn": "hook_buchar_validate_reserved_names"
               }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_validate_module_aliases"
+              }
             }
           ]
         }
@@ -1590,6 +1596,12 @@
                 "target": {
                   "kind": "currentNode"
                 }
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_imported_identifier"
               }
             }
           ]

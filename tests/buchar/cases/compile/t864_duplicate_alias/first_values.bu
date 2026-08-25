@@ -1,0 +1,3 @@
+module first_values;
+
+let value: int = 1;

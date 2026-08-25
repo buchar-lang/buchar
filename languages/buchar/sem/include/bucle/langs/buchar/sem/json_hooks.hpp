@@ -228,6 +228,7 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s);
 // Resolve MemberExprASTNode on a StaticArray object.
 // "rank" → int (RValue); "dimensions" → array<int>[N] (RValue).
 void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s);
+void hook_buchar_resolve_imported_identifier(::bucle::sem::SemOpState& s);
 
 // Validate the ArrayLiteralASTNode initializer for a let/var StaticArray decl.
 // Counts flattened leaf elements and reports an error if count != arraySize.
@@ -274,6 +275,7 @@ void hook_buchar_resolve_def_type_spec(::bucle::sem::SemOpState& s);
 
 // BUCHAR-SV: Reserved builtin name enforcement.
 void hook_buchar_validate_reserved_names(::bucle::sem::SemOpState& s);
+void hook_buchar_validate_module_aliases(::bucle::sem::SemOpState& s);
 
 // BUCHAR-SV: Unresolvable call detection.
 // Fires in resolve_builtins on every CallASTNode after bind_builtin_call.

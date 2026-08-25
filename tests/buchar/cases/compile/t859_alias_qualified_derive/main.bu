@@ -1,0 +1,7 @@
+import recipes as rx;
+
+expr {momentum(m, v), hamiltonian(m, v, p)} =
+    rx.legendre(0.5 * m * v^2., v, p);
+
+print(momentum(2., 3.));
+print(hamiltonian(2., 3., 4.));

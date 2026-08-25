@@ -193,7 +193,13 @@ struct DeriveDecl {
 // function, a type, a dim, a unit. The VM never needs to tell those apart; it only
 // needs to know that the name is *not* a reference to a symbolic expression, so a
 // bare occurrence of it is an ordinary captured symbol rather than a splice.
-enum class BindingKind { Symbolic, Derive, Other };
+enum class BindingKind { Symbolic, Derive, Module, Other };
+
+struct ModuleBinding {
+    std::string moduleName;
+    const BaseASTNode* importDecl = nullptr;
+    const DeclScope* top = nullptr;
+};
 
 // One lexical scope. This is deliberately a smaller, separate structure from
 // `sem::Scope`: stage 1 runs before the semantic package, so no scope and no
@@ -206,6 +212,7 @@ struct DeclScope {
     std::map<std::string, BindingKind> bindings;
     std::map<std::string, SymbolicDecl> symbolic;
     std::map<std::string, DeriveDecl> derives;   // BUCHAR/3-3
+    std::map<std::string, ModuleBinding> modules;
     std::set<std::string> ambiguous;   // two symbolic declarations in one scope
 };
 
@@ -239,6 +246,58 @@ const SymbolicDecl* lookupSymbolic(const DeclScope* scope, const std::string& na
         return (sit != s->symbolic.end()) ? &sit->second : nullptr;
     }
     return nullptr;
+}
+
+const ModuleBinding* lookupModule(const DeclScope* scope, const std::string& name) {
+    for (const DeclScope* s = scope; s; s = s->parent) {
+        const auto bit = s->bindings.find(name);
+        if (bit == s->bindings.end()) continue;
+        if (bit->second != BindingKind::Module) return nullptr;
+        const auto mit = s->modules.find(name);
+        return mit != s->modules.end() ? &mit->second : nullptr;
+    }
+    return nullptr;
+}
+
+struct SymbolicCallSite {
+    const BaseASTNode* arguments = nullptr;
+    const DeclScope* lookupScope = nullptr;
+    std::string name;
+    std::string renderedName;
+};
+
+bool readSymbolicCallSite(const BaseASTNode& node, const DeclScope* scope,
+                          SymbolicCallSite& site) {
+    const BaseASTNode* callee = nullptr;
+    if (isNodeType(node, "CallASTNode")) {
+        callee = childOf(node, "CALLEE");
+        site.arguments = childOf(node, "ARGS");
+    } else if (isNodeType(node, "MemberExprASTNode")
+               && scalarOf(node, "bracket_kind") == "()") {
+        callee = &node;
+        site.arguments = childOf(node, "ARGS");
+    } else {
+        return false;
+    }
+
+    if (!callee) return false;
+    if (isNodeType(*callee, "IdentifierASTNode")) {
+        site.name = scalarOf(*callee, "name");
+        site.renderedName = site.name;
+        site.lookupScope = scope;
+        return !site.name.empty();
+    }
+    if (!isNodeType(*callee, "MemberExprASTNode")) return false;
+
+    const BaseASTNode* object = childOf(*callee, "OBJECT");
+    if (!object || !isNodeType(*object, "IdentifierASTNode")) return false;
+    const std::string alias = scalarOf(*object, "name");
+    const ModuleBinding* module = lookupModule(scope, alias);
+    if (!module || !module->top) return false;
+    site.name = scalarOf(*callee, "member_name");
+    site.renderedName = alias + "." + site.name;
+    site.lookupScope = module->top;
+    return !site.name.empty();
 }
 
 // Is `name` bound anywhere on this scope chain, symbolically or ordinarily?
@@ -279,6 +338,11 @@ struct VM {
     // Scope-introducing node → the scope it opens, so the rewrite walk can pick
     // the scope back up without rebuilding it.
     std::map<const BaseASTNode*, const DeclScope*> scopeOf;
+    // BUCHAR/3-10: one lexical tree per retained module for qualified symbolic
+    // lookup. The in-progress set prevents a diagnosed import cycle from
+    // recursing again while this read-only view is assembled.
+    std::map<std::string, const DeclScope*> moduleTops;
+    std::set<std::string> modulesBuilding;
     // Nodes whose shape has already been checked. A `@` node is evaluated once
     // where it stands and again for every declaration that inlines it, so
     // without this a malformed operator would be reported several times.
@@ -800,6 +864,36 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
     //
     // Indices are applied left to right, so `j[1, 0]` descends into a nested
     // listing exactly as `@part(j, 1, 0)` does.
+    if (kind == "MemberExprASTNode" && scalarOf(n, "bracket_kind").empty()) {
+        const BaseASTNode* object = childOf(n, "OBJECT");
+        if (object && isNodeType(*object, "IdentifierASTNode")) {
+            const std::string alias = scalarOf(*object, "name");
+            const ModuleBinding* module = lookupModule(env.scope, alias);
+            const std::string name = scalarOf(n, "member_name");
+            if (module && module->top && !name.empty()) {
+                Env lookupEnv = env;
+                lookupEnv.scope = module->top;
+                const SymbolicDecl* decl = nullptr;
+                if (!resolveDeclaration(n, name, C, lookupEnv, decl)) return nullptr;
+                if (decl) {
+                    if (decl->formals.empty())
+                        return inlineDeclaration(
+                            n, name, *decl, {}, /*applied=*/true, C, env);
+                    if (pos != Position::Reference) {
+                        const std::string arity = std::to_string(decl->formals.size());
+                        C.error(n, "'" + alias + "." + name
+                            + "' is a symbolic expression declared with " + arity
+                            + " formal(s), so it cannot stand here as a plain symbol");
+                        return nullptr;
+                    }
+                    return inlineDeclaration(
+                        n, name, *decl, {}, /*applied=*/false, C, env);
+                }
+                return makeSym(alias + "." + name);
+            }
+        }
+    }
+
     if (kind == "SubscriptASTNode") {
         const BaseASTNode* object = childOf(n, "OBJECT");
         if (!object) return nullptr;
@@ -921,15 +1015,15 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
         return nullptr;
     }
 
-    if (kind == "CallASTNode") {
-        const BaseASTNode* callee = childOf(n, "CALLEE");
-        if (!callee || !isNodeType(*callee, "IdentifierASTNode")) {
+    if (kind == "CallASTNode" || kind == "MemberExprASTNode") {
+        SymbolicCallSite call;
+        if (!readSymbolicCallSite(n, env.scope, call)) {
             C.error(n, "only a named function may be called inside a symbolic "
                        "expression");
             return nullptr;
         }
         std::vector<TermPtr> args;
-        for (const BaseASTNode* a = childOf(n, "ARGS"); a; a = childOf(*a, "NEXT")) {
+        for (const BaseASTNode* a = call.arguments; a; a = childOf(*a, "NEXT")) {
             const BaseASTNode* value = childOf(*a, "VALUE");
             if (!value) continue;
             if (childOf(*a, "NAME")) {
@@ -941,20 +1035,22 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
             if (!t) return nullptr;
             args.push_back(t);
         }
-        const std::string name = scalarOf(*callee, "name");
+        const std::string& name = call.name;
         // BUCHAR/3-3: a call to a `derive` replays its recipe here, with the
         // formals bound to these argument terms. Checked before the symbolic
         // lookup because the two binding kinds are disjoint by construction
         // (bindName settles any collision on the ordinary reading).
-        if (const DeriveDecl* dv = lookupDerive(env.scope, name))
+        if (const DeriveDecl* dv = lookupDerive(call.lookupScope, name))
             return runDerive(n, name, *dv, args, C, env);
         // A call to a symbolic expression is substitution, not a runtime call:
         // it is expanded here so it can never reach lowering as an ordinary
         // call to a function that has no code.
         const SymbolicDecl* decl = nullptr;
-        if (!resolveDeclaration(n, name, C, env, decl)) return nullptr;
+        Env lookupEnv = env;
+        lookupEnv.scope = call.lookupScope;
+        if (!resolveDeclaration(n, name, C, lookupEnv, decl)) return nullptr;
         if (decl) return inlineDeclaration(n, name, *decl, args, /*applied=*/true, C, env);
-        return makeCall(name, std::move(args));
+        return makeCall(call.renderedName, std::move(args));
     }
 
     C.error(n, "'" + kind + "' cannot appear inside a symbolic expression");
@@ -1356,6 +1452,14 @@ std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S) {
         }
 
         std::unique_ptr<BaseASTNode> onSym(const TermPtr& t) const {
+            const std::size_t dot = t->name.find('.');
+            if (dot != std::string::npos) {
+                auto member = makeNode("MemberExprASTNode", S);
+                member->setField(
+                    "OBJECT", makeIdentifierNode(t->name.substr(0, dot), "", S));
+                member->setFieldStr("member_name", t->name.substr(dot + 1));
+                return member;
+            }
             return makeIdentifierNode(t->name, "", S);
         }
 
@@ -1389,6 +1493,17 @@ std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S) {
         }
 
         std::unique_ptr<BaseASTNode> onCall(const TermPtr& t) const {
+            const std::size_t dot = t->name.find('.');
+            if (dot != std::string::npos) {
+                auto member = makeNode("MemberExprASTNode", S);
+                member->setField(
+                    "OBJECT", makeIdentifierNode(t->name.substr(0, dot), "", S));
+                member->setFieldStr("member_name", t->name.substr(dot + 1));
+                member->setFieldStr("bracket_kind", "()");
+                if (auto args = argChainFromTerms(t->args, S))
+                    member->setField("ARGS", args);
+                return member;
+            }
             auto node = makeNode("CallASTNode", S);
             node->setField("CALLEE", makeIdentifierNode(t->name, "func_callee", S));
             if (auto args = argChainFromTerms(t->args, S)) node->setField("ARGS", args);
@@ -1546,7 +1661,8 @@ bool rootIsLegal(const BaseASTNode& root, ResultRule rule) {
                 || isNodeType(root, "ArrayLiteralASTNode")
                 || isNodeType(root, "TupleLiteralASTNode")
                 || isNodeType(root, "ListConstructorASTNode")
-                || isNodeType(root, "CallASTNode");
+                || isNodeType(root, "CallASTNode")
+                || isNodeType(root, "MemberExprASTNode");
         case ResultRule::StringValue:
             // Exactly one class: ordinary semantics types a StringLiteralASTNode
             // as `string`, and nothing else would acquire that type by standing
@@ -4018,10 +4134,10 @@ DimValue dimOfAst(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K) {
         return dimNone();
     }
 
-    if (kind == "CallASTNode") {
-        const BaseASTNode* callee = childOf(n, "CALLEE");
-        if (!callee || !isNodeType(*callee, "IdentifierASTNode")) return dimNone();
-        const std::string name = scalarOf(*callee, "name");
+    if (kind == "CallASTNode" || kind == "MemberExprASTNode") {
+        SymbolicCallSite call;
+        if (!readSymbolicCallSite(n, env.scope, call)) return dimNone();
+        const std::string& name = call.name;
 
         // Arguments hang off VALUE, not ITEM — an argument link also carries an
         // optional NAME, which is what makes a call's chain a different shape
@@ -4031,7 +4147,7 @@ DimValue dimOfAst(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K) {
         // caller's, which looks like a dimensional error in the callee.
         std::vector<DimValue> args;
         std::vector<const BaseASTNode*> argNodes;
-        for (const BaseASTNode* a = childOf(n, "ARGS"); a; a = childOf(*a, "NEXT")) {
+        for (const BaseASTNode* a = call.arguments; a; a = childOf(*a, "NEXT")) {
             const BaseASTNode* value = childOf(*a, "VALUE");
             if (!value) continue;
             argNodes.push_back(value);
@@ -4042,7 +4158,7 @@ DimValue dimOfAst(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K) {
         // instantiated at these argument dimensions. Doing it structurally is
         // what makes a layered library checkable — a requirement inside the
         // callee surfaces as a requirement on the caller's axioms.
-        if (const DeriveDecl* dv = lookupDerive(env.scope, name)) {
+        if (const DeriveDecl* dv = lookupDerive(call.lookupScope, name)) {
             std::vector<DimValue> produced;
             if (!dimOfBody(n, name, dv->body(), dv->formals, dv->outputs, dv->scope,
                            args, C, env, K, produced))
@@ -4054,7 +4170,7 @@ DimValue dimOfAst(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K) {
             return g;
         }
         bool ambiguous = false;
-        if (const SymbolicDecl* sd = lookupSymbolic(env.scope, name, ambiguous)) {
+        if (const SymbolicDecl* sd = lookupSymbolic(call.lookupScope, name, ambiguous)) {
             std::vector<DimValue> produced;
             if (!dimOfBody(n, name, sd->body(), sd->formals, {}, sd->scope,
                            args, C, env, K, produced))
@@ -5387,10 +5503,9 @@ void runDeriveBodyEffects(BaseASTNode& deriveNode, VM& C, const WalkContext& W) 
 
 // BUCHAR/3-3: is this call node a `derive` invocation?
 const DeriveDecl* calleeIsDerive(const BaseASTNode& node, const DeclScope* scope) {
-    if (!isNodeType(node, "CallASTNode")) return nullptr;
-    const BaseASTNode* callee = childOf(node, "CALLEE");
-    if (!callee || !isNodeType(*callee, "IdentifierASTNode")) return nullptr;
-    return lookupDerive(scope, scalarOf(*callee, "name"));
+    SymbolicCallSite call;
+    if (!readSymbolicCallSite(node, scope, call)) return nullptr;
+    return lookupDerive(call.lookupScope, call.name);
 }
 
 // A bare reference to a symbolic `expr` standing in ORDINARY value position —
@@ -5496,15 +5611,16 @@ std::vector<TermPtr> expandDeriveCallToTerms(const BaseASTNode& call,
     const auto memo = C.groupMemo.find(&call);
     if (memo != C.groupMemo.end()) return memo->second;
 
-    const BaseASTNode* callee = childOf(call, "CALLEE");
-    const std::string name = callee ? scalarOf(*callee, "name") : std::string();
+    SymbolicCallSite callSite;
+    if (!readSymbolicCallSite(call, scope, callSite)) return {};
+    const std::string& name = callSite.name;
 
     Env env;
     env.scope = scope;
     env.enclosingDecl = enclosingDecl;
 
     std::vector<TermPtr> args;
-    for (const BaseASTNode* a = childOf(call, "ARGS"); a; a = childOf(*a, "NEXT")) {
+    for (const BaseASTNode* a = callSite.arguments; a; a = childOf(*a, "NEXT")) {
         const BaseASTNode* value = childOf(*a, "VALUE");
         if (!value) continue;
         if (childOf(*a, "NAME")) {
@@ -5533,8 +5649,9 @@ std::vector<TermPtr> expandDeriveCallToTerms(const BaseASTNode& call,
 std::unique_ptr<BaseASTNode> expandDeriveCall(const BaseASTNode& call,
                                              const DeriveDecl& decl,
                                              VM& C, const WalkContext& W) {
-    const BaseASTNode* callee = childOf(call, "CALLEE");
-    const std::string name = callee ? scalarOf(*callee, "name") : std::string();
+    SymbolicCallSite callSite;
+    if (!readSymbolicCallSite(call, W.scope, callSite)) return nullptr;
+    const std::string& name = callSite.name;
 
     const std::vector<TermPtr> outs =
         expandDeriveCallToTerms(call, decl, C, W.scope, W.enclosingDecl);
@@ -5939,7 +6056,8 @@ bool declBodyIsListing(const SymbolicDecl& decl) {
 std::unique_ptr<BaseASTNode> materialiseListingValue(BaseASTNode& child, VM& C,
                                                      const WalkContext& W) {
     const bool isLiteral = isNodeType(child, "ListingLiteralASTNode");
-    const bool isCall    = isNodeType(child, "CallASTNode");
+    SymbolicCallSite call;
+    const bool isCall = readSymbolicCallSite(child, W.scope, call);
     if (!isLiteral && !isCall) return nullptr;
 
     Env env;
@@ -5949,10 +6067,10 @@ std::unique_ptr<BaseASTNode> materialiseListingValue(BaseASTNode& child, VM& C,
     if (isCall) {
         // Only a call to a symbolic `expr` can yield a listing; an ordinary
         // function or record constructor must be left completely alone.
-        const BaseASTNode* callee = childOf(child, "CALLEE");
-        if (!callee) return nullptr;
         const SymbolicDecl* decl = nullptr;
-        if (!resolveDeclaration(child, scalarOf(*callee, "name"), C, env, decl)
+        Env lookupEnv = env;
+        lookupEnv.scope = call.lookupScope;
+        if (!resolveDeclaration(child, call.name, C, lookupEnv, decl)
             || !decl)
             return nullptr;
         // Screened BEFORE evaluating, not after: `termFromAst` would report an
@@ -6321,10 +6439,10 @@ const BaseASTNode* retainedModuleAst(::bucle::sem::Context& sem,
 // recipe means what it meant where it was written, across a boundary as within
 // one file.
 //
-// Names are flat and unqualified, matching how `inject_export` injects ordinary
-// module declarations, so no qualification syntax has to be invented. A name two
-// modules both export keeps the first, which is `bindName`'s rule for two
-// declarations in one scope.
+// A bare import contributes its exports to the established flat view. An
+// aliased import contributes only a module binding, so its exports resolve
+// through `alias.member`; alias/value conflicts are diagnosed instead of being
+// assigned the scope's ordinary first-wins precedence.
 //
 // Read-only: the trees are built over the retained ASTs and only ever read. The
 // rewrite below walks its own root alone, so no importer can mutate a module AST
@@ -6344,17 +6462,22 @@ const BaseASTNode* retainedModuleAst(::bucle::sem::Context& sem,
 // mechanisms would have to preserve.
 DeclScope* buildImportsScope(::bucle::sem::Context& sem, VM& C, const BaseASTNode& root) {
     DeclScope* imports = C.newScope(nullptr);
-    std::set<std::string> merged;
+    std::map<std::string, const DeclScope*> directModules;
     for (const BaseASTNode* importDecl : importDecls(root)) {
         const std::string moduleName = scalarOf(*importDecl, "module_name");
         if (moduleName.empty()) continue;
-        // One walk per module however often it is imported: a second walk would
-        // rebuild an equivalent tree and leave `scopeOf` pointing at the newer
-        // copy for no gain.
-        if (!merged.insert(moduleName).second) continue;
+        auto cached = C.moduleTops.find(moduleName);
+        if (cached != C.moduleTops.end()) {
+            directModules[moduleName] = cached->second;
+            continue;
+        }
+        if (!C.modulesBuilding.insert(moduleName).second) continue;
         const BaseASTNode* moduleAst = retainedModuleAst(sem, moduleName);
-        if (!moduleAst) continue;   // unresolved: already diagnosed by resolution
-        DeclScope* moduleScope = C.newScope(nullptr);
+        if (!moduleAst) {
+            C.modulesBuilding.erase(moduleName);
+            continue;   // unresolved: already diagnosed by resolution
+        }
+        DeclScope* moduleScope = C.newScope(buildImportsScope(sem, C, *moduleAst));
         buildScopeTree(*moduleAst, *moduleScope, C);
         // A module root is a `ProgramASTNode`, which introduces a scope, so its
         // top-level declarations bind in the scope the ROOT opened rather than in
@@ -6362,6 +6485,20 @@ DeclScope* buildImportsScope(::bucle::sem::Context& sem, VM& C, const BaseASTNod
         const DeclScope* top = moduleScope;
         const auto scopeIt = C.scopeOf.find(moduleAst);
         if (scopeIt != C.scopeOf.end() && scopeIt->second) top = scopeIt->second;
+
+        C.moduleTops[moduleName] = top;
+        C.modulesBuilding.erase(moduleName);
+        directModules[moduleName] = top;
+    }
+
+    // Bare imports preserve their established flat-only meaning. Aliased
+    // imports deliberately contribute nothing to this flat scope.
+    for (const BaseASTNode* importDecl : importDecls(root)) {
+        if (!scalarOf(*importDecl, "alias").empty()) continue;
+        const std::string moduleName = scalarOf(*importDecl, "module_name");
+        auto moduleIt = directModules.find(moduleName);
+        if (moduleIt == directModules.end() || !moduleIt->second) continue;
+        const DeclScope* top = moduleIt->second;
 
         for (const auto& entry : top->derives) {
             const std::string& name = entry.first;
@@ -6383,14 +6520,68 @@ DeclScope* buildImportsScope(::bucle::sem::Context& sem, VM& C, const BaseASTNod
             imports->symbolic.emplace(name, entry.second);
         }
     }
+
+    // Qualified imports bind a namespace, not a value. Install them after the
+    // flat view so alias/export conflicts are diagnosed instead of assigned a
+    // first-wins precedence.
+    for (const BaseASTNode* importDecl : importDecls(root)) {
+        const std::string alias = scalarOf(*importDecl, "alias");
+        if (alias.empty()) continue;
+        const std::string moduleName = scalarOf(*importDecl, "module_name");
+        auto moduleIt = directModules.find(moduleName);
+        if (moduleIt == directModules.end() || !moduleIt->second) continue;
+        if (imports->modules.count(alias)) {
+            C.error(*importDecl, "duplicate module alias '" + alias + "'");
+            continue;
+        }
+        if (imports->bindings.count(alias)) {
+            C.error(*importDecl, "module alias '" + alias
+                + "' conflicts with an imported value of the same name");
+        }
+        imports->bindings[alias] = BindingKind::Module;
+        imports->modules.emplace(
+            alias, ModuleBinding{moduleName, importDecl, moduleIt->second});
+    }
     return imports;
+}
+
+void validateAliasValueCollisions(const DeclScope& imports, VM& C) {
+    if (imports.modules.empty()) return;
+    auto belongsToRoot = [&](const DeclScope* scope) {
+        for (const DeclScope* current = scope; current; current = current->parent) {
+            if (current == &imports) return true;
+        }
+        return false;
+    };
+    auto checkName = [&](const std::string& name, const BaseASTNode* at) {
+        if (!at || name.empty() || !imports.modules.count(name)) return;
+        C.error(*at, "value name '" + name
+            + "' conflicts with module alias '" + name + "'");
+    };
+
+    // Only compile-time declarations need an early check: they participate in
+    // this VM's lookup before ordinary semantics runs. The semantic alias hook
+    // checks every ordinary value/function/parameter/local after declaration
+    // collection. Reading the VM's already-built scope tree avoids a second AST
+    // traversal and excludes declarations belonging to retained modules.
+    for (const auto& owned : C.scopePool) {
+        const DeclScope* scope = owned.get();
+        if (!scope || scope == &imports || !belongsToRoot(scope)) continue;
+        for (const auto& [name, decl] : scope->symbolic)
+            checkName(name, decl.declNode);
+        for (const auto& [name, decl] : scope->derives)
+            checkName(name, decl.declNode);
+    }
 }
 
 bool SymbolicEliminatePass::run(BaseASTNode& root, ::bucle::passes::ASTPassContext& ctx) {
     if (!ctx.sem) return true;
     VM C(*ctx.sem, Stage::Untyped);
-    DeclScope* outer = C.newScope(buildImportsScope(*ctx.sem, C, root));
+    DeclScope* imports = buildImportsScope(*ctx.sem, C, root);
+    DeclScope* outer = C.newScope(imports);
     buildScopeTree(root, *outer, C);
+    validateAliasValueCollisions(*imports, C);
+    if (!C.clean()) return false;
     WalkContext W;
     W.scope = outer;
     rewrite(root, C, W);
@@ -6419,8 +6610,11 @@ bool SymbolicEliminatePass::runOnRetainedModule(BaseASTNode& root,
     // dependencies are already there to be found: `resolve_module` recurses
     // depth-first, so every module this one imports is parsed, analysed and
     // retained before this call.
-    DeclScope* outer = C.newScope(buildImportsScope(sem, C, root));
+    DeclScope* imports = buildImportsScope(sem, C, root);
+    DeclScope* outer = C.newScope(imports);
     buildScopeTree(root, *outer, C);
+    validateAliasValueCollisions(*imports, C);
+    if (!C.clean()) return false;
     WalkContext W;
     W.scope = outer;
     rewrite(root, C, W);

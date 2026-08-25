@@ -2656,6 +2656,18 @@ void impl_emit_call(LoweringContext& C,
   }
   if (!sym) return;
 
+  impl_emit_resolved_call(
+      C, node, sym, argumentsField, addressInlineAggregateArgs);
+}
+
+void impl_emit_resolved_call(
+    LoweringContext& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const ::bucle::sem::Symbol* sym,
+    const std::string& argumentsField,
+    bool addressInlineAggregateArgs) {
+  if (!sym) return;
+
   // Indirect call through a function variable or parameter in expression context.
   if ((sym->kind == ::bucle::sem::SymbolKind::Variable ||
        sym->kind == ::bucle::sem::SymbolKind::Parameter) && sym->declaredType &&

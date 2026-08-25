@@ -1,0 +1,6 @@
+import values as mx;
+
+def local_value() -> int:
+    let mx: int = 5;
+    return mx;
+::

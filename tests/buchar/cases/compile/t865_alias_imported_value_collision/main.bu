@@ -1,0 +1,4 @@
+import flat_names;
+import qualified_values as mx;
+
+print(mx.value);
