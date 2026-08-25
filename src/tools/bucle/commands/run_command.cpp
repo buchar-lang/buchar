@@ -114,6 +114,7 @@ public:
       ("bir-pass", "BIR pass (repeatable, in order)", cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("verify-bir", "Verify BIR", cxxopts::value<bool>()->default_value("true"))
       ("verify-llvm", "Verify LLVM IR", cxxopts::value<bool>()->default_value("true"))
+      ("heaptrc", "Heap-balance leak check at exit (diagnostic; -gh analogue)", cxxopts::value<bool>()->default_value("false"))
       ("verbosity", "Verbosity 0..2", cxxopts::value<int>()->default_value("0"))
       ("check-runtime-fragments",
        "Diagnostic: list every runtime fragment's undefined externals and prove "
@@ -185,6 +186,7 @@ public:
     runOptions.bir_passes = parsed["bir-pass"].as<std::vector<std::string>>();
     runOptions.verify_bir = parsed["verify-bir"].as<bool>();
     runOptions.verify_llvm = parsed["verify-llvm"].as<bool>();
+    runOptions.heaptrc = parsed["heaptrc"].as<bool>();
     runOptions.verbosity = parsed["verbosity"].as<int>();
     return cmd::run_program(runOptions);
   }

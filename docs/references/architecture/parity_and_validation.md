@@ -47,7 +47,26 @@ Query live totals, marker classes, skips, and numbered-suite high-water marks
 with [Live Repository Inventory](../development/live_repository_inventory.md).
 
 `harness.skip` excludes a directory from discovery. The shared markers are
-`compile_only`, `expect_error`, and `expect_runtime_error`.
+`compile_only`, `expect_error`, `expect_runtime_error`, and
+`expect_heap_balance`.
+
+## Heap Balance
+
+A case is stdout-or-error otherwise, so a runtime leak is invisible to the
+harness. `expect_heap_balance` opts one case into a second compilation and a
+second execution under `--heaptrc`: the program must reach exit having freed
+every heap block it allocated. It is observed in both compilation modes and
+under both `--execution exe` and `--execution jit`, because a leak visible under
+only one of those is exactly the divergence the channel exists to catch.
+
+Balance only, never a trace. `allocs == frees` is a property of the program,
+while a backtrace is a property of the machine and the optimizer.
+
+The exit report is emitted before every `return` in `main`, so a case that
+cannot reach a normal exit cannot be observed: the marker on a `compile_only`,
+`expect_runtime_error`, or timing-out case fails rather than passing silently.
+A balanced program prints nothing, so a marked case that allocates nothing
+passes vacuously; mark cases that exercise the lifetime in question.
 
 ## Optional Deep Outputs
 

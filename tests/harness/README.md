@@ -23,6 +23,17 @@ runtime success or diagnostics, stdout, stdin-driven behavior, and
 compile-only behavior. BUCHAR additionally supports compile-log and saved-file
 goldens.
 
+Add an empty `expect_heap_balance` marker to a case whose heap discipline is
+part of what it asserts. The harness then compiles and runs that case a second
+time under `--heaptrc`, in both compilation modes and in whichever execution
+mode is selected, and fails it if the program still holds a heap block when
+`main` returns. There is no golden: balance is a property of the program, while
+a leak backtrace is a property of the machine and the optimizer. A case that
+cannot reach a normal exit - `compile_only`, `expect_runtime_error`, or one that
+times out - cannot be observed at all and fails the marker rather than passing
+silently, and a marked case that allocates nothing passes vacuously, so mark
+cases that exercise the lifetime in question.
+
 BUCHAR runtime input files belong under a case-local `fixtures/` directory.
 The harness copies that directory into each mode's isolated output tree before
 running the emitted executable, whose working directory is the output tree.

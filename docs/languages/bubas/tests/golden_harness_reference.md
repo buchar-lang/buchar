@@ -34,6 +34,8 @@ Normal runtime cases contain:
 Special marker files:
 
 * `compile_only` means compile both modes but do not run the executable.
+* `expect_heap_balance` also compiles and runs the case under `--heaptrc` and
+  requires every heap block it allocated to be freed by exit.
 * `harness.skip` excludes the case from compile validation.
 * `stdin.txt` provides executable stdin when a future case needs it.
 

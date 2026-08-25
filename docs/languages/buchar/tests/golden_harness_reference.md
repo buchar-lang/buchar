@@ -15,6 +15,7 @@ tests/buchar/cases/compile/tNN_name/
   compile_only       optional
   expect_error       optional
   expect_runtime_error optional
+  expect_heap_balance  optional
   harness.skip       optional
 ```
 
@@ -23,7 +24,11 @@ executable. `expect_error` marks a compile-error case;
 `expected.error.txt` also marks a compile-error case after the golden exists.
 `expect_runtime_error` marks a case that must compile and then fail at runtime;
 its runtime log is compared with `expected.runtime_error.txt` when present.
-`harness.skip` excludes a case from discovery.
+`expect_heap_balance` additionally compiles and runs the case under
+`--heaptrc` and requires it to free every heap block it allocated; it has no
+golden file, because balance is a property of the program while a leak
+backtrace is a property of the machine. `harness.skip` excludes a case from
+discovery.
 
 ## Live Inventory
 
