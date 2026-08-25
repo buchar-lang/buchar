@@ -2,7 +2,7 @@
 
 ## BUCHAR/1-20 - a linear-algebra operator result is a statement temporary
 
-**Commit:** pending (2026-08-25)
+**Commit:** `c41e8537` (2026-08-25)
 
 `buchar_lower_linalg_binary` allocates its result and never registered it with
 `noteArcTemp`, which every collection constructor in the same file does. A bound

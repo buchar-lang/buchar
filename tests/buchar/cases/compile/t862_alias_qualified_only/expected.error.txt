@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t856_alias_qualified_only\main.bu:3:7: error: unknown identifier 'value'
+<repo>\tests\buchar\cases\compile\t862_alias_qualified_only\main.bu:3:7: error: unknown identifier 'value'
 print(value);
 ------^
