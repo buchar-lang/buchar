@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import time
 
+from .. import heap
 from ..model import CaseResult, CaseRun, CaseSpec
 from ..deep import GOLDENS as DEEP_GOLDENS, collect as collect_deep
 from ..process import (ROOT, find_bucle, norm_text, run_process,
@@ -48,6 +49,7 @@ class ModeResult:
     program_output: str = ""
     timed_out: bool = False
     execution_artifacts_changed: bool = False
+    heap_balance: heap.HeapResult = field(default_factory=heap.HeapResult)
     timings: dict[str, float] = field(default_factory=dict)
     operations: dict[str, int] = field(default_factory=dict)
     deep_artifacts: dict[str, str] = field(default_factory=dict)
@@ -91,23 +93,49 @@ def _snapshot_saved() -> dict[str, str]:
 
 
 def _compile_command(mode: str, source: pathlib.Path,
-                     output_dir: pathlib.Path) -> list[str]:
+                     output_dir: pathlib.Path,
+                     heaptrc: bool = False) -> list[str]:
     command = [
         find_bucle(), "compile", "--mode", mode, "--language", LANGUAGE,
         "--emit", "exe", "--output-dir", str(output_dir),
     ]
     if mode == "dynamic":
         command += ["--syntax", str(GRAMMAR)]
+    if heaptrc:
+        command.append("--heaptrc")
     command.append(str(source))
     return command
 
 
-def _jit_command(mode: str, source: pathlib.Path) -> list[str]:
+def _jit_command(mode: str, source: pathlib.Path,
+                 heaptrc: bool = False) -> list[str]:
     command = [find_bucle(), "run", "--mode", mode, "--language", LANGUAGE]
     if mode == "dynamic":
         command += ["--syntax", str(GRAMMAR)]
+    if heaptrc:
+        command.append("--heaptrc")
     command.append(str(source))
     return command
+
+
+def _probe_heap(case: CaseSpec, mode: str, source: pathlib.Path,
+                relative: pathlib.Path, execution: str,
+                stdin_text: str | None) -> heap.HeapResult:
+    if execution == "jit":
+        return heap.probe(_jit_command(mode, source, heaptrc=True),
+                          stdin_text=stdin_text, timeout=EXE_TIMEOUT)
+    probe_dir = TMP_ROOT / "heaptrc" / mode / relative
+    if probe_dir.exists():
+        shutil.rmtree(probe_dir)
+    probe_dir.mkdir(parents=True, exist_ok=True)
+    fixtures = case.path / FIXTURES_DIR
+    if fixtures.is_dir():
+        shutil.copytree(fixtures, probe_dir / FIXTURES_DIR)
+    return heap.probe(
+        [str(probe_dir / "main.exe")],
+        compile_command=_compile_command(mode, source, probe_dir, heaptrc=True),
+        cwd=probe_dir, stdin_text=stdin_text, timeout=EXE_TIMEOUT,
+    )
 
 
 def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
@@ -134,6 +162,7 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
         compile_log=compile_log,
         emitted_log=_extract_compile_log(compile_log),
         saved=_snapshot_saved() if case.exclusive else {},
+        heap_balance=heap.HeapResult(requested=heap.requested(case.path)),
         timings=timings,
         operations=operations,
     )
@@ -194,6 +223,15 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
         result.timed_out = True
     finally:
         result.timings[run_phase] = time.perf_counter() - run_started
+
+    # The balance probe is a second build and a second execution, so it runs
+    # only for a case that asked for it and only once that case has already
+    # reached a normal exit; anything else has no report to observe.
+    if result.heap_balance.requested and result.runtime_rc == 0:
+        result.heap_balance = _probe_heap(case, mode, source, relative,
+                                          execution, stdin_text)
+        result.timings[heap.PHASE] = result.heap_balance.seconds
+        result.operations[heap.PHASE] = 1
     return result
 
 
@@ -283,6 +321,7 @@ def _validate_mode(case: CaseSpec, result: ModeResult,
             ok = _compare_golden(case, filename,
                                  result.deep_artifacts.get(artifact, ""),
                                  f"{label} {artifact}", details) and ok
+    ok = heap.validate(result.heap_balance, label, details) and ok
     if compile_only:
         return ok
     if expect_runtime_error:
@@ -387,6 +426,8 @@ def run_case(case_run: CaseRun) -> CaseResult:
         markers.append("expected-error")
     elif (case_run.case.path / "expect_runtime_error").exists():
         markers.append("expected-runtime-error")
+    if heap.requested(case_run.case.path):
+        markers.append("heap-balance")
     if case_run.case.exe_only:
         markers.append("exe-only")
     mode_label = ",".join(case_run.modes)
@@ -448,6 +489,10 @@ def update_case(case_run: CaseRun, write_missing: bool,
                          for result in results.values())
     if not passed:
         details.append("compile/runtime outcome does not match the case markers")
+    if not expect_compile_error:
+        for result in results.values():
+            passed = heap.validate(result.heap_balance, result.mode,
+                                   details) and passed
     passed = _validate_parity(case, results, details, case_run.deep) and passed
 
     if passed:

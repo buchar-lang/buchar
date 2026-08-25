@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import time
 
+from .. import heap
 from ..model import CaseResult, CaseRun, CaseSpec
 from ..deep import GOLDENS as DEEP_GOLDENS, collect as collect_deep
 from ..process import (LANGUAGES_DIR, ROOT, find_bucle, norm_text, run_process,
@@ -30,6 +31,7 @@ class ModeResult:
     program_output: str = ""
     timed_out: bool = False
     execution_artifacts_changed: bool = False
+    heap_balance: heap.HeapResult = field(default_factory=heap.HeapResult)
     timings: dict[str, float] = field(default_factory=dict)
     operations: dict[str, int] = field(default_factory=dict)
     deep_artifacts: dict[str, str] = field(default_factory=dict)
@@ -66,7 +68,8 @@ class BehaviorAdapter:
         return sorted(discovered, key=lambda case: case.path.as_posix())
 
     def _compile_command(self, mode: str, source: pathlib.Path,
-                         output_dir: pathlib.Path) -> list[str]:
+                         output_dir: pathlib.Path,
+                         heaptrc: bool = False) -> list[str]:
         command = [
             find_bucle(), "compile", "--mode", mode,
             "--language", self.config.language,
@@ -75,10 +78,13 @@ class BehaviorAdapter:
         ]
         if mode == "dynamic":
             command += ["--syntax", str(self.config.grammar)]
+        if heaptrc:
+            command.append("--heaptrc")
         command.append(str(source))
         return command
 
-    def _jit_command(self, mode: str, source: pathlib.Path) -> list[str]:
+    def _jit_command(self, mode: str, source: pathlib.Path,
+                     heaptrc: bool = False) -> list[str]:
         command = [
             find_bucle(), "run", "--mode", mode,
             "--language", self.config.language,
@@ -86,8 +92,28 @@ class BehaviorAdapter:
         ]
         if mode == "dynamic":
             command += ["--syntax", str(self.config.grammar)]
+        if heaptrc:
+            command.append("--heaptrc")
         command.append(str(source))
         return command
+
+    def _probe_heap(self, mode: str, source: pathlib.Path,
+                    relative: pathlib.Path, execution: str,
+                    stdin_text: str | None) -> heap.HeapResult:
+        if execution == "jit":
+            return heap.probe(self._jit_command(mode, source, heaptrc=True),
+                              stdin_text=stdin_text,
+                              timeout=self.config.timeout)
+        probe_dir = self.tmp_root / "heaptrc" / mode / relative
+        if probe_dir.exists():
+            shutil.rmtree(probe_dir)
+        probe_dir.mkdir(parents=True, exist_ok=True)
+        return heap.probe(
+            [str(probe_dir / "main.exe")],
+            compile_command=self._compile_command(mode, source, probe_dir,
+                                                  heaptrc=True),
+            stdin_text=stdin_text, timeout=self.config.timeout,
+        )
 
     def _run_mode(self, case: CaseSpec, mode: str, deep: bool = False,
                   execution: str = "exe") -> ModeResult:
@@ -104,6 +130,7 @@ class BehaviorAdapter:
             mode,
             compile_result.returncode,
             norm_text(compile_result.stdout + compile_result.stderr),
+            heap_balance=heap.HeapResult(requested=heap.requested(case.path)),
             timings={compile_phase: time.perf_counter() - started},
             operations={compile_phase: 1},
         )
@@ -157,6 +184,15 @@ class BehaviorAdapter:
             result.timed_out = True
         finally:
             result.timings["program execution"] = time.perf_counter() - run_started
+
+        # The balance probe is a second build and a second execution, so it runs
+        # only for a case that asked for it and only once that case has already
+        # reached a normal exit; anything else has no report to observe.
+        if result.heap_balance.requested and result.runtime_rc == 0:
+            result.heap_balance = self._probe_heap(mode, source, relative,
+                                                   execution, stdin_text)
+            result.timings[heap.PHASE] = result.heap_balance.seconds
+            result.operations[heap.PHASE] = 1
         return result
 
     @staticmethod
@@ -202,6 +238,7 @@ class BehaviorAdapter:
                     case, filename, result.deep_artifacts.get(artifact, ""),
                     f"{result.mode} {artifact}", details,
                 ) and ok
+        ok = heap.validate(result.heap_balance, result.mode, details) and ok
         if (case.path / "compile_only").exists():
             return ok
         if expect_runtime_error:
@@ -292,6 +329,8 @@ class BehaviorAdapter:
             markers.append("expected-error")
         elif (case_run.case.path / "expect_runtime_error").exists():
             markers.append("expected-runtime-error")
+        if heap.requested(case_run.case.path):
+            markers.append("heap-balance")
         suffix = f" ({'; '.join([','.join(case_run.modes), case_run.execution, *markers])})"
         return CaseResult(case_run.case, passed, suffix, details, timings, operations)
 
@@ -332,6 +371,10 @@ class BehaviorAdapter:
                              for result in results.values())
         if not passed:
             details.append("compile/runtime outcome does not match the case markers")
+        if not expect_compile_error:
+            for result in results.values():
+                passed = heap.validate(result.heap_balance, result.mode,
+                                       details) and passed
         passed = self._validate_parity(case, results, details,
                                        case_run.deep) and passed
 

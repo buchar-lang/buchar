@@ -25,6 +25,10 @@ struct RunOptions {
   OptLevel opt = OptLevel::O2;
   bool verify_bir = true;
   bool verify_llvm = true;
+  // HEAPTRC balance check (Tier A). Tier B tracing is not offered here: its
+  // leak backtraces need the native `bucle_heaptrc_rt` object on a link line,
+  // and an in-memory program has none.
+  bool heaptrc = false;
   std::vector<std::string> ast_passes;
   std::vector<std::string> bir_passes;
   int verbosity = 0;

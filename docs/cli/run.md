@@ -27,6 +27,7 @@ Options:
 - `-O <0|1|2|3>` - native code-generation optimization level; default `2`.
 - `--ast-pass <name>` / `--bir-pass <name>` - repeatable extra passes.
 - `--verify-bir` / `--verify-llvm` - verification controls; both default true.
+- `--heaptrc` - heap-balance leak check at exit (diagnostic).
 - `--verbosity <0|1|2>` - frontend verbosity.
 
 Examples:
@@ -59,7 +60,13 @@ but never expose `--mode dynamic`.
 - The CLI returns the integer status returned by `main`.
 - Program arguments are not supported. The current language contract generates
   a zero-argument `i32 main()`.
-- `--heaptrc-trace` is not part of the initial `run` surface.
+- `--heaptrc` applies the same diagnostic regime the emitted executable gets:
+  the JIT domain's allocators are redirected to the tracking wrappers, and a
+  program that still holds a block when `main` returns reports it. A balanced
+  program prints nothing.
+- `--heaptrc-trace` is not part of the `run` surface. Its leak backtraces need
+  the native `bucle_heaptrc_rt` object on a link line, and an in-memory program
+  has none.
 
 ## Harness execution
 
@@ -74,6 +81,10 @@ The harness still performs its ordinary compile/emission observation first, then
 uses `bucle run` for runtime stdout, stdin, timeout, and exit-status checks. It
 also verifies that the JIT invocation does not change the compile output
 inventory. The default remains `--execution exe` for backward compatibility.
+
+A case marked `expect_heap_balance` is additionally executed under `--heaptrc`
+in whichever execution mode is selected, so a leak that appears in only one of
+them is caught.
 
 ## Related commands
 

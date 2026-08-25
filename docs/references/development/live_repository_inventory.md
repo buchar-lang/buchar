@@ -69,7 +69,8 @@ Harness code owns precedence. List every control marker:
 ```powershell
 Get-ChildItem -LiteralPath $caseRoot -Recurse -File |
   Where-Object { $_.Name -in @(
-    'harness.skip', 'compile_only', 'expect_error', 'expect_runtime_error'
+    'harness.skip', 'compile_only', 'expect_error', 'expect_runtime_error',
+    'expect_heap_balance'
   ) } |
   Select-Object Name, DirectoryName
 ```

@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+
+import pathlib
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+
+HARNESS_ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(HARNESS_ROOT))
+
+from bucle_harness import heap
+from bucle_harness.languages import buchar
+from bucle_harness.model import CaseSpec
+
+
+def _completed(command, returncode=0, stdout=""):
+    return subprocess.CompletedProcess(command, returncode, stdout, "")
+
+
+class HeapProbeTests(unittest.TestCase):
+    def test_balanced_program_is_observed_without_a_leak(self):
+        with mock.patch.object(heap, "run_process",
+                               return_value=_completed(["main.exe"], 0, "7\n")):
+            result = heap.probe(["main.exe"])
+
+        self.assertTrue(result.observed)
+        self.assertEqual("", result.leak)
+        self.assertTrue(heap.validate(result, "hardcoded", []))
+
+    def test_leak_report_fails_the_case_and_is_quoted(self):
+        report = (f"7\n{heap.LEAK_PREFIX} 2 block(s) still allocated at exit "
+                  "(allocs=2, frees=0)\n")
+        with mock.patch.object(heap, "run_process",
+                               return_value=_completed(["main.exe"], 0, report)):
+            result = heap.probe(["main.exe"])
+
+        details = []
+        self.assertFalse(heap.validate(result, "hardcoded", details))
+        self.assertIn("leaks heap blocks", details[0])
+        self.assertIn("allocs=2, frees=0", details[1])
+
+    def test_failed_heaptrc_compilation_is_not_a_silent_pass(self):
+        with mock.patch.object(heap, "run_process",
+                               return_value=_completed(["bucle"], 9, "boom")):
+            result = heap.probe(["main.exe"], compile_command=["bucle"])
+
+        details = []
+        self.assertFalse(result.observed)
+        self.assertFalse(heap.validate(result, "hardcoded", details))
+        self.assertIn("--heaptrc compilation failed", details[0])
+
+    def test_a_case_that_never_ran_reports_the_marker_contract(self):
+        details = []
+        self.assertFalse(
+            heap.validate(heap.HeapResult(requested=True), "hardcoded", details))
+        self.assertIn(heap.MARKER, details[0])
+
+    def test_an_unmarked_case_is_not_checked(self):
+        self.assertTrue(heap.validate(heap.HeapResult(), "hardcoded", []))
+
+
+class HeapMarkerTests(unittest.TestCase):
+    def test_commands_carry_the_flag_only_when_the_probe_asks(self):
+        with mock.patch.object(buchar, "find_bucle", return_value="bucle"):
+            plain = buchar._compile_command("hardcoded", pathlib.Path("main.bu"),
+                                            pathlib.Path("out"))
+            probed = buchar._compile_command("hardcoded", pathlib.Path("main.bu"),
+                                             pathlib.Path("out"), heaptrc=True)
+            jit = buchar._jit_command("hardcoded", pathlib.Path("main.bu"),
+                                      heaptrc=True)
+
+        self.assertNotIn("--heaptrc", plain)
+        self.assertIn("--heaptrc", probed)
+        self.assertIn("--heaptrc", jit)
+        # The source stays last, so the flag never lands after the positional.
+        self.assertEqual("main.bu", pathlib.Path(probed[-1]).name)
+        self.assertEqual("main.bu", pathlib.Path(jit[-1]).name)
+
+    def test_an_unmarked_case_runs_no_probe(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            cases_root = root / "cases"
+            case_path = cases_root / "sample"
+            case_path.mkdir(parents=True)
+            (case_path / "main.bu").write_text("print(1);\n", encoding="utf-8")
+            output_root = root / "output"
+
+            calls = []
+
+            def run_process(command, **kwargs):
+                calls.append(command)
+                if len(calls) == 1:
+                    (output_root / "hardcoded" / "sample" / "main.exe").touch()
+                return subprocess.CompletedProcess(command, 0, "", "")
+
+            case = CaseSpec("buchar", "compile", "sample", case_path)
+            with (mock.patch.object(buchar, "CASES_ROOT", cases_root),
+                  mock.patch.object(buchar, "TMP_ROOT", output_root),
+                  mock.patch.object(buchar, "find_bucle", return_value="bucle"),
+                  mock.patch.object(buchar, "run_process",
+                                    side_effect=run_process)):
+                result = buchar._run_mode(case, "hardcoded")
+
+        self.assertFalse(result.heap_balance.requested)
+        self.assertEqual(2, len(calls))
+
+
+if __name__ == "__main__":
+    unittest.main()
