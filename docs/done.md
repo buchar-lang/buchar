@@ -58,7 +58,7 @@ section of `BUCHAR/1-21` below, which the two phases share.
 
 ## BUCHAR/1-21 - an unbound ARC call result is never released
 
-**Commit:** pending (2026-08-25)
+**Commit:** `03d4e38e` (2026-08-25)
 
 The other half of `1-20` and the same missing registration, on the CALL path. The
 ARC scope-exit release walk is symbol-keyed - it iterates `C.slots` - so a +1 that

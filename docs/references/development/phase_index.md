@@ -144,8 +144,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `1-21` | 2026-08-25 | pending | an unbound ARC call result is never released |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-21` | 2026-08-25 | `03d4e38e` | Fix a merge conflict with BUCHAR/3-10 |
 | `1-20` | 2026-08-25 | `c41e8537` | a linear-algebra operator result is a statement temporary - Closed the shared ownership… |
 | `3-10` | 2026-08-25 | `7da35368` | explicit module aliases and collision-free qualified imports - Added `import module as… |
 | `7-2A` | 2026-08-20 | `f85e27f4` | allocation-aware sparse solver family and source style contract - Standardized all iter… |
