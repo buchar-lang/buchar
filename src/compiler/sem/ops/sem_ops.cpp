@@ -633,6 +633,40 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::FillInto: kindName = "FillInto"; break;
     case BuiltinKind::CopyInto: kindName = "CopyInto"; break;
     case BuiltinKind::SpmvInto: kindName = "SpmvInto"; break;
+    case BuiltinKind::SpmvTransposeInto:
+      kindName = "SpmvTransposeInto";
+      break;
+    case BuiltinKind::SptrsvLowerInto: kindName = "SptrsvLowerInto"; break;
+    case BuiltinKind::SptrsvUnitLowerInto:
+      kindName = "SptrsvUnitLowerInto";
+      break;
+    case BuiltinKind::SptrsvDiagonalInto:
+      kindName = "SptrsvDiagonalInto";
+      break;
+    case BuiltinKind::SptrsvUpperInto: kindName = "SptrsvUpperInto"; break;
+    case BuiltinKind::SptrsvLowerTransposeInto:
+      kindName = "SptrsvLowerTransposeInto";
+      break;
+    case BuiltinKind::SptrsvUnitLowerTransposeInto:
+      kindName = "SptrsvUnitLowerTransposeInto";
+      break;
+    case BuiltinKind::SptrsvDiagonalTransposeInto:
+      kindName = "SptrsvDiagonalTransposeInto";
+      break;
+    case BuiltinKind::SptrsvUpperTransposeInto:
+      kindName = "SptrsvUpperTransposeInto";
+      break;
+    case BuiltinKind::Ilu0Into: kindName = "Ilu0Into"; break;
+    case BuiltinKind::Ic0Into: kindName = "Ic0Into"; break;
+    case BuiltinKind::Ilu0ApplyInto: kindName = "Ilu0ApplyInto"; break;
+    case BuiltinKind::Ic0ApplyInto: kindName = "Ic0ApplyInto"; break;
+    case BuiltinKind::PermuteRows: kindName = "PermuteRows"; break;
+    case BuiltinKind::PermuteColumns: kindName = "PermuteColumns"; break;
+    case BuiltinKind::InversePermutation:
+      kindName = "InversePermutation";
+      break;
+    case BuiltinKind::ScaleRows: kindName = "ScaleRows"; break;
+    case BuiltinKind::ScaleColumns: kindName = "ScaleColumns"; break;
     case BuiltinKind::AxpbyInto: kindName = "AxpbyInto"; break;
     case BuiltinKind::Sum:       kindName = "Sum";       break;
     case BuiltinKind::Minimum:   kindName = "Minimum";   break;

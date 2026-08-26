@@ -1,0 +1,35 @@
+import sparse;
+
+var singular_build: sparsearray[float, 2, 2];
+singular_build.add(0, 0, 1.);
+singular_build.add(0, 1, 2.);
+singular_build.add(1, 0, 2.);
+let singular: sparsematrix[float, 2, 2] =
+    sparsematrix[float, 2, 2](singular_build);
+
+var seed_build: sparsearray[float, 2, 2];
+seed_build.add(0, 0, 7.);
+seed_build.add(1, 1, 9.);
+var factor: sparsematrix[float, 2, 2] =
+    sparsematrix[float, 2, 2](seed_build);
+
+let ilu_status := sparse_status_from_native(ilu0_into(singular, ref factor));
+print(ord(ilu_status.status)); print(ilu_status.position);
+print(factor.nnz); print(factor[0, 0]); print(factor[1, 1]);
+
+let ic_status := sparse_status_from_native(ic0_into(singular, ref factor));
+print(ord(ic_status.status)); print(ic_status.position);
+print(factor.nnz); print(factor[0, 0]); print(factor[1, 1]);
+
+var invalid_lower_build: sparsearray[float, 2, 2];
+invalid_lower_build.add(0, 0, 1.);
+invalid_lower_build.add(0, 1, 2.);
+invalid_lower_build.add(1, 1, 1.);
+let invalid_lower: sparsematrix[float, 2, 2] =
+    sparsematrix[float, 2, 2](invalid_lower_build);
+var rhs: vector[float, 2] = [1., 2.];
+var destination: vector[float, 2] = [8., 9.];
+let tri_status := sparse_status_from_native(
+    sptrsv_lower_into(invalid_lower, rhs, ref destination));
+print(ord(tri_status.status)); print(tri_status.position);
+print(destination[0]); print(destination[1]);

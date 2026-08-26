@@ -561,6 +561,53 @@ key-class rule. A complex value is two `f64` components and inherits the same
 non-reflexive IEEE-754 equality that makes `set[float]` an error; admitting it
 would have made the float rejection arbitrary rather than principled.
 
+## Sparse numerical representation
+
+DG-7-2-B-A keeps CSR as BUCHAR's only public finalised sparse-matrix storage.
+Transpose application traverses CSR directly, materialised transpose returns
+another canonical CSR value, and an external provider may retain a private CSC
+conversion inside its eventual factor resource. A public CSC tag was rejected
+until a measured user-facing column-traversal or solver requirement justifies
+doubling the storage-path contract.
+
+DG-7-2-B-B exposes failure-atomic `sparsematrix.replace_values(values)` before
+any borrowed mutable values view. Replacement checks the complete source length
+before the first write and preserves shape, row offsets, column indices, storage
+kind, and `nnz`. This enables numeric refactorization over one fixed pattern
+without publishing CSR stored order or creating a borrowed lifetime and
+invalidation contract.
+
+DG-7-2-B-C represents in-tree ILU(0) and IC(0) factors as ordinary CSR values.
+Their construction and repeated application expose the native structured
+failure result as a recoverable BUCHAR value; allocation failure remains a trap.
+Persistent symbolic and external direct factors belong to BUCHAR/7-2B2 and wait
+for the neutral `TypeKind::Resource` substrate from BUCHAR/1-18. Raw factor
+buffers and a BUCHAR-specific core handle kind were rejected because both would
+bypass the established ownership and opaque-storage boundaries.
+
+The native entry points are `sptrsv_lower_into`,
+`sptrsv_unit_lower_into`, `sptrsv_diagonal_into`, `sptrsv_upper_into`, and
+their `_transpose_into` counterparts, followed by `ilu0_into`, `ic0_into`,
+`ilu0_apply_into`, and `ic0_apply_into`. They return the native
+`tuple[int, int]` `{category, position}`. The BUCHAR sparse library maps it to
+`sparse_status(status: numerical_status, position: int)`. Category zero is
+success; invalid input, singularity, loss of positive definiteness, breakdown,
+and iteration limit remain recoverable values. Allocation failure traps at the
+source call site, because BUCHAR has no recoverable allocation-failure value.
+Factor construction is failure-atomic: a non-success result leaves the
+destination CSR value unchanged.
+
+DG-7-2-B-D exposes permutation and scaling as separate value-returning
+operations: `permute_rows`, `permute_columns`, `inverse_permutation`,
+`scale_rows`, and `scale_columns`. The permutation vector maps each old index to
+its new index: old row `i` becomes row `p[i]`, old column `j` becomes column
+`p[j]`, and `inverse_permutation(p)[p[i]] == i`. This wording is the semantic
+contract, not sparse slice-assignment syntax; CSR storage remains opaque.
+Separate operations match `transpose(a)` and compose without adding optional
+arguments or a failure-atomic destination protocol. Invalid permutations and
+runtime extent mismatches are structural input errors and trap before a result
+is exposed.
+
 ## Input and output
 
 ### DG-1-18-A — I/O runtime ownership, handle types, and API shape

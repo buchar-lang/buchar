@@ -104,6 +104,28 @@ enum class BuiltinKind {
   DivideInto,    // vector / scalar -> existing destination
   HadamardInto,  // vector x vector -> existing destination
   SpmvInto,      // sparse matrix x vector -> existing destination
+  // Allocation-free transpose application. Kept beside SpmvInto because both
+  // are representation kernels over one sparse matrix and two dense vectors;
+  // the transpose form swaps the matrix-side extent roles without materialising
+  // a sparse transpose.
+  SpmvTransposeInto, // sparse transpose x vector -> existing destination
+  SptrsvLowerInto,
+  SptrsvUnitLowerInto,
+  SptrsvDiagonalInto,
+  SptrsvUpperInto,
+  SptrsvLowerTransposeInto,
+  SptrsvUnitLowerTransposeInto,
+  SptrsvDiagonalTransposeInto,
+  SptrsvUpperTransposeInto,
+  Ilu0Into,
+  Ic0Into,
+  Ilu0ApplyInto,
+  Ic0ApplyInto,
+  PermuteRows,
+  PermuteColumns,
+  InversePermutation,
+  ScaleRows,
+  ScaleColumns,
   FillInto,      // scalar -> existing destination (set every element)
   CopyInto,      // vector -> existing destination (move every element)
   Dot,        // vector × vector → element scalar

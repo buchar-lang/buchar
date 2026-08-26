@@ -4498,12 +4498,30 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
     const auto bk = callIt->second.builtin;
 
     using BK = ::bucle::sem::BuiltinKind;
+    const bool triangular =
+        bk == BK::SptrsvLowerInto || bk == BK::SptrsvUnitLowerInto
+        || bk == BK::SptrsvDiagonalInto || bk == BK::SptrsvUpperInto
+        || bk == BK::SptrsvLowerTransposeInto
+        || bk == BK::SptrsvUnitLowerTransposeInto
+        || bk == BK::SptrsvDiagonalTransposeInto
+        || bk == BK::SptrsvUpperTransposeInto;
+    const bool factorBuild = bk == BK::Ilu0Into || bk == BK::Ic0Into;
+    const bool factorApply = bk == BK::Ilu0ApplyInto || bk == BK::Ic0ApplyInto;
+    const bool sparseStatus = triangular || factorBuild || factorApply;
+    const bool permutation =
+        bk == BK::PermuteRows || bk == BK::PermuteColumns;
+    const bool axisScale = bk == BK::ScaleRows || bk == BK::ScaleColumns;
+    const bool inversePermutation = bk == BK::InversePermutation;
+    const bool sparseTransform = permutation || axisScale || inversePermutation;
     if (bk != BK::Dot && bk != BK::Outer && bk != BK::Norm
         && bk != BK::Transpose && bk != BK::Axpy && bk != BK::Hadamard
         && bk != BK::ScaleInto && bk != BK::DivideInto && bk != BK::HadamardInto
-        && bk != BK::SpmvInto && bk != BK::FillInto
+        && bk != BK::SpmvInto && bk != BK::SpmvTransposeInto
+        && bk != BK::FillInto
         && bk != BK::CopyInto && bk != BK::AxpbyInto && bk != BK::Sum
         && bk != BK::Minimum && bk != BK::Maximum
+        && !sparseStatus
+        && !sparseTransform
         && !::bucle::sem::isMapIntoBuiltin(bk)) return;
 
     // BUCLE/RUNTIME-7 (7-K): fifteen members share one arm and one table, so
@@ -4532,7 +4550,26 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         return t->params[0];
     };
 
-    const char* name =
+    const char* sparseName =
+        bk == BK::SptrsvLowerInto ? "sptrsv_lower_into" :
+        bk == BK::SptrsvUnitLowerInto ? "sptrsv_unit_lower_into" :
+        bk == BK::SptrsvDiagonalInto ? "sptrsv_diagonal_into" :
+        bk == BK::SptrsvUpperInto ? "sptrsv_upper_into" :
+        bk == BK::SptrsvLowerTransposeInto ? "sptrsv_lower_transpose_into" :
+        bk == BK::SptrsvUnitLowerTransposeInto
+            ? "sptrsv_unit_lower_transpose_into" :
+        bk == BK::SptrsvDiagonalTransposeInto
+            ? "sptrsv_diagonal_transpose_into" :
+        bk == BK::SptrsvUpperTransposeInto ? "sptrsv_upper_transpose_into" :
+        bk == BK::Ilu0Into ? "ilu0_into" : bk == BK::Ic0Into ? "ic0_into" :
+        bk == BK::Ilu0ApplyInto ? "ilu0_apply_into" :
+        bk == BK::Ic0ApplyInto ? "ic0_apply_into" :
+        bk == BK::PermuteRows ? "permute_rows" :
+        bk == BK::PermuteColumns ? "permute_columns" :
+        bk == BK::InversePermutation ? "inverse_permutation" :
+        bk == BK::ScaleRows ? "scale_rows" :
+        bk == BK::ScaleColumns ? "scale_columns" : nullptr;
+    const char* name = sparseName ? sparseName :
         bk == BK::Dot ? "dot" : bk == BK::Outer ? "outer" :
         bk == BK::Norm ? "norm" : bk == BK::Transpose ? "transpose" :
         bk == BK::Axpy ? "axpy" : bk == BK::Hadamard ? "hadamard" :
@@ -4545,9 +4582,13 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         bk == BK::Sum ? "sum" :
         bk == BK::Minimum ? "minimum" :
         bk == BK::Maximum ? "maximum" :
-        mapMember ? mapMember->name : "spmv_into";
-    const std::size_t want =
+        mapMember ? mapMember->name
+                  : bk == BK::SpmvTransposeInto ? "spmv_transpose_into"
+                                                : "spmv_into";
+    const std::size_t want = (factorBuild || permutation || axisScale) ? 2u :
+        sparseStatus ? 3u :
         (bk == BK::Norm || bk == BK::Transpose || bk == BK::Sum
+         || inversePermutation
          || bk == BK::Minimum || bk == BK::Maximum) ? 1u
         : (bk == BK::Dot || bk == BK::Outer || bk == BK::Hadamard
            || bk == BK::FillInto || bk == BK::CopyInto || mapMember) ? 2u
@@ -4577,33 +4618,180 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         s.sem.resolvedType[s.currentNode] =
             ::bucle::sem::helpers::ensureBuiltinType(s.sem, "void");
     };
+    auto setStatus = [&]() {
+        const auto* intTy =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureTupleType(s.sem, {intTy, intTy});
+        ::bucle::sem::helpers::setValueCategory(
+            s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+    };
 
-    // Destination kernels require an explicit `ref` expression. Besides making
-    // mutation visible at the call site, this gives lowering the address of the
-    // caller's ARC handle while the kernel still receives the existing payload.
-    if (bk == BK::SpmvInto) {
+    if (inversePermutation) {
+        const auto* input = argType(0);
+        const auto* elem = buchar_linalg_elem(input);
+        if (!isVector(input) || !elem
+            || elem->kind != ::bucle::sem::TypeKind::Integer) {
+            fail("'inverse_permutation' takes an integer vector");
+            return;
+        }
+        const auto* intTy =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
+        s.sem.resolvedType[s.currentNode] = ensureDynArrayType(
+            s.sem, intTy, {buchar_linalg_extent(input, 0)});
+        ::bucle::sem::helpers::setValueCategory(
+            s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+        return;
+    }
+
+    if (permutation || axisScale) {
+        const auto* matrix = argType(0);
+        const auto* vector = argType(1);
+        if (!matrix || matrix->kind != ::bucle::sem::TypeKind::SparseMatrix
+            || matrix->dynArrayRank != 2 || !isVector(vector)) {
+            fail(std::string("'") + name
+                 + "' takes a sparse matrix and a rank-1 vector");
+            return;
+        }
+        const bool rows = bk == BK::PermuteRows || bk == BK::ScaleRows;
+        if (buchar_linalg_extents_conflict(
+                buchar_linalg_extent(matrix, rows ? 0 : 1),
+                buchar_linalg_extent(vector, 0))) {
+            fail(std::string("'") + name
+                 + "' vector length must match the selected matrix axis");
+            return;
+        }
+        const auto* matrixElem = buchar_linalg_elem(matrix);
+        const auto* vectorElem = buchar_linalg_elem(vector);
+        if (permutation) {
+            if (!vectorElem
+                || vectorElem->kind != ::bucle::sem::TypeKind::Integer) {
+                fail(std::string("'") + name
+                     + "' permutation must be an integer vector");
+                return;
+            }
+        } else {
+            const bool matrixInteger = matrixElem
+                && matrixElem->kind == ::bucle::sem::TypeKind::Integer;
+            const bool scaleInteger = vectorElem
+                && vectorElem->kind == ::bucle::sem::TypeKind::Integer;
+            const bool scaleReal = vectorElem
+                && vectorElem->kind == ::bucle::sem::TypeKind::Real;
+            if ((matrixInteger && !scaleInteger)
+                || (!matrixInteger && !scaleReal)
+                || (scaleReal && !buchar_linalg_dim(vectorElem).empty())) {
+                fail(std::string("'") + name
+                     + "' scale factors must be dimensionless and match the "
+                       "matrix numeric domain");
+                return;
+            }
+        }
+        s.sem.resolvedType[s.currentNode] = matrix;
+        ::bucle::sem::helpers::setValueCategory(
+            s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+        return;
+    }
+
+    if (factorBuild) {
+        const auto* matrix = argType(0);
+        const auto* output = refTargetType(1);
+        if (!matrix || !output
+            || matrix->kind != ::bucle::sem::TypeKind::SparseMatrix
+            || output->kind != ::bucle::sem::TypeKind::SparseMatrix
+            || matrix->dynArrayRank != 2 || output->dynArrayRank != 2) {
+            fail(std::string("'") + name
+                 + "' takes a sparse matrix and a 'ref' sparse matrix destination");
+            return;
+        }
+        if (!buchar_linalg_elem(matrix) || !buchar_linalg_elem(output)
+            || buchar_linalg_elem(matrix)->kind != ::bucle::sem::TypeKind::Real
+            || buchar_linalg_elem(output)->kind != ::bucle::sem::TypeKind::Real) {
+            fail(std::string("'") + name + "' requires float sparse matrices");
+            return;
+        }
+        const long long rows = buchar_linalg_extent(matrix, 0);
+        const long long cols = buchar_linalg_extent(matrix, 1);
+        if (buchar_linalg_extents_conflict(rows, cols)) {
+            fail(std::string("'") + name + "' requires a square sparse matrix");
+            return;
+        }
+        if (buchar_linalg_extents_conflict(rows, buchar_linalg_extent(output, 0))
+            || buchar_linalg_extents_conflict(cols,
+                                               buchar_linalg_extent(output, 1))
+            || matrix->sparseStorage != output->sparseStorage) {
+            fail(std::string("'") + name
+                 + "' destination shape and storage must match the operand");
+            return;
+        }
+        setStatus();
+        return;
+    }
+
+    if (triangular || factorApply) {
         const auto* matrix = argType(0);
         const auto* input = argType(1);
         const auto* output = refTargetType(2);
         if (!matrix || matrix->kind != ::bucle::sem::TypeKind::SparseMatrix
             || matrix->dynArrayRank != 2 || !isVector(input) || !isVector(output)) {
-            fail("'spmv_into' takes a sparse matrix, a vector, and 'ref' vector destination");
+            fail(std::string("'") + name
+                 + "' takes a sparse matrix, a vector, and 'ref' vector destination");
             return;
         }
-        const long long cols = buchar_linalg_extent(matrix, 1);
-        const long long inLen = buchar_linalg_extent(input, 0);
+        if (!buchar_linalg_elem(matrix) || !buchar_linalg_elem(input)
+            || !buchar_linalg_elem(output)
+            || buchar_linalg_elem(matrix)->kind != ::bucle::sem::TypeKind::Real
+            || buchar_linalg_elem(input)->kind != ::bucle::sem::TypeKind::Real
+            || buchar_linalg_elem(output)->kind != ::bucle::sem::TypeKind::Real) {
+            fail(std::string("'") + name + "' requires float elements");
+            return;
+        }
         const long long rows = buchar_linalg_extent(matrix, 0);
+        const long long cols = buchar_linalg_extent(matrix, 1);
+        if (buchar_linalg_extents_conflict(rows, cols)) {
+            fail(std::string("'") + name + "' requires a square sparse matrix");
+            return;
+        }
+        if (buchar_linalg_extents_conflict(rows, buchar_linalg_extent(input, 0))
+            || buchar_linalg_extents_conflict(rows,
+                                               buchar_linalg_extent(output, 0))) {
+            fail(std::string("'") + name
+                 + "' operand and destination lengths must match the matrix");
+            return;
+        }
+        setStatus();
+        return;
+    }
+
+    // Destination kernels require an explicit `ref` expression. Besides making
+    // mutation visible at the call site, this gives lowering the address of the
+    // caller's ARC handle while the kernel still receives the existing payload.
+    if (bk == BK::SpmvInto || bk == BK::SpmvTransposeInto) {
+        const auto* matrix = argType(0);
+        const auto* input = argType(1);
+        const auto* output = refTargetType(2);
+        if (!matrix || matrix->kind != ::bucle::sem::TypeKind::SparseMatrix
+            || matrix->dynArrayRank != 2 || !isVector(input) || !isVector(output)) {
+            fail(std::string("'") + name
+                 + "' takes a sparse matrix, a vector, and 'ref' vector destination");
+            return;
+        }
+        const bool transpose = bk == BK::SpmvTransposeInto;
+        const long long cols = buchar_linalg_extent(matrix, transpose ? 0 : 1);
+        const long long inLen = buchar_linalg_extent(input, 0);
+        const long long rows = buchar_linalg_extent(matrix, transpose ? 1 : 0);
         const long long outLen = buchar_linalg_extent(output, 0);
         if (buchar_linalg_extents_conflict(cols, inLen)
             || buchar_linalg_extents_conflict(rows, outLen)) {
-            fail("'spmv_into' operand and destination lengths do not match the matrix");
+            fail(std::string("'") + name
+                 + "' operand and destination lengths do not match the matrix");
             return;
         }
         const DimVector resultDim = dimMul(
             buchar_linalg_dim(buchar_linalg_elem(matrix)),
             buchar_linalg_dim(buchar_linalg_elem(input)));
         if (!dimEq(resultDim, buchar_linalg_dim(buchar_linalg_elem(output)))) {
-            fail("'spmv_into' destination element dimension must match the product");
+            fail(std::string("'") + name
+                 + "' destination element dimension must match the product");
             return;
         }
         setVoid();
@@ -4902,12 +5090,13 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         return;
     }
 
-    // Every one of these is dense-only: a sparse operand would need its own
-    // kernel and, for transpose, a CSR-to-CSC conversion. Declined by name
-    // rather than silently densified, which is the same rule the operators use.
+    // Every remaining operation is dense-only. Sparse transpose is handled
+    // below without exposing CSC: its result is canonical CSR with swapped
+    // extents, while transpose application has its own allocation-free path.
     for (std::size_t i = 0; i < args.size(); ++i) {
         const auto* t = argType(i);
-        if (t && t->kind == ::bucle::sem::TypeKind::SparseMatrix) {
+        if (t && t->kind == ::bucle::sem::TypeKind::SparseMatrix
+            && bk != BK::Transpose) {
             fail(std::string("'") + name
                  + "' does not accept a sparse matrix yet - the operators "
                    "'*', '+' and '-' carry the sparse kernels");
@@ -4918,14 +5107,19 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
     // ── transpose(A): rank-2 in, rank-2 out with the extents swapped ────────
     if (bk == BK::Transpose) {
         const auto* a = argType(0);
-        if (!a || a->kind != ::bucle::sem::TypeKind::DynArray || a->dynArrayRank != 2) {
+        if (!a || (a->kind != ::bucle::sem::TypeKind::DynArray
+                   && a->kind != ::bucle::sem::TypeKind::SparseMatrix)
+               || a->dynArrayRank != 2) {
             fail("'transpose' takes a matrix");
             return;
         }
         const long long r = buchar_linalg_extent(a, 0);
         const long long c = buchar_linalg_extent(a, 1);
         s.sem.resolvedType[s.currentNode] =
-            ensureDynArrayType(s.sem, buchar_linalg_elem(a), {c, r});
+            a->kind == ::bucle::sem::TypeKind::SparseMatrix
+                ? ensureSparseMatrixType(s.sem, buchar_linalg_elem(a), {c, r},
+                                         a->sparseStorage)
+                : ensureDynArrayType(s.sem, buchar_linalg_elem(a), {c, r});
         return;
     }
 
@@ -7586,6 +7780,44 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                 ::bucle::sem::helpers::addDiagnostic(s.sem, argVals[2],
                     "sparsematrix .update value type does not match '"
                     + elemTy->name + "'");
+            setResult(voidTy);
+            return;
+        }
+        if (memberName == "replace_values") {
+            if (isCoo) {
+                ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                    "'sparsearray' has no '.replace_values' - replace values "
+                    "only after finalising the pattern as a 'sparsematrix'");
+                setResult(voidTy);
+                return;
+            }
+            if (argc != 1) {
+                ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                    "sparsematrix .replace_values expects 1 vector argument "
+                    "but got " + std::to_string(argc));
+                setResult(voidTy);
+                return;
+            }
+            const auto* valuesTy = typeOf(argVals[0]);
+            const bool rankOne = valuesTy
+                && (valuesTy->kind == ::bucle::sem::TypeKind::DynArray
+                    || valuesTy->kind == ::bucle::sem::TypeKind::View)
+                && valuesTy->dynArrayRank == 1;
+            const auto* valuesElem = rankOne && !valuesTy->params.empty()
+                ? valuesTy->params[0] : nullptr;
+            // This runtime operation copies the payload bytes as-is; assignment
+            // widening would reinterpret an int buffer as float (or a narrow
+            // integer buffer as i64). Require storage-identical scalar types,
+            // not the broader assignment-compatibility relation.
+            const bool sameElement = elemTy && valuesElem
+                && (elemTy == valuesElem
+                    || (elemTy->kind == valuesElem->kind
+                        && elemTy->name == valuesElem->name));
+            if (!rankOne || !sameElement) {
+                ::bucle::sem::helpers::addDiagnostic(s.sem, argVals[0],
+                    "sparsematrix .replace_values expects a rank-1 vector or "
+                    "view with the matrix element type");
+            }
             setResult(voidTy);
             return;
         }

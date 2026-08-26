@@ -641,6 +641,28 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "FillInto") return BuiltinKind::FillInto;
   if (value == "CopyInto") return BuiltinKind::CopyInto;
   if (value == "SpmvInto") return BuiltinKind::SpmvInto;
+  if (value == "SpmvTransposeInto") return BuiltinKind::SpmvTransposeInto;
+  if (value == "SptrsvLowerInto") return BuiltinKind::SptrsvLowerInto;
+  if (value == "SptrsvUnitLowerInto") return BuiltinKind::SptrsvUnitLowerInto;
+  if (value == "SptrsvDiagonalInto") return BuiltinKind::SptrsvDiagonalInto;
+  if (value == "SptrsvUpperInto") return BuiltinKind::SptrsvUpperInto;
+  if (value == "SptrsvLowerTransposeInto")
+    return BuiltinKind::SptrsvLowerTransposeInto;
+  if (value == "SptrsvUnitLowerTransposeInto")
+    return BuiltinKind::SptrsvUnitLowerTransposeInto;
+  if (value == "SptrsvDiagonalTransposeInto")
+    return BuiltinKind::SptrsvDiagonalTransposeInto;
+  if (value == "SptrsvUpperTransposeInto")
+    return BuiltinKind::SptrsvUpperTransposeInto;
+  if (value == "Ilu0Into") return BuiltinKind::Ilu0Into;
+  if (value == "Ic0Into") return BuiltinKind::Ic0Into;
+  if (value == "Ilu0ApplyInto") return BuiltinKind::Ilu0ApplyInto;
+  if (value == "Ic0ApplyInto") return BuiltinKind::Ic0ApplyInto;
+  if (value == "PermuteRows") return BuiltinKind::PermuteRows;
+  if (value == "PermuteColumns") return BuiltinKind::PermuteColumns;
+  if (value == "InversePermutation") return BuiltinKind::InversePermutation;
+  if (value == "ScaleRows") return BuiltinKind::ScaleRows;
+  if (value == "ScaleColumns") return BuiltinKind::ScaleColumns;
   if (value == "AxpbyInto") return BuiltinKind::AxpbyInto;
   if (value == "Sum")       return BuiltinKind::Sum;
   if (value == "Minimum")   return BuiltinKind::Minimum;

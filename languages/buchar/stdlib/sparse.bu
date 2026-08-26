@@ -12,6 +12,35 @@ type numerical_status = enum[
     ns_not_positive_definite
 ];
 
+type sparse_status = record:
+    status: numerical_status = ns_success;
+    position: int = -1;
+::
+
+def sparse_status_from_native(value: tuple[int, int]) -> sparse_status:
+    let (category, position) := value;
+    if category == 0:
+        return sparse_status(status=ns_success, position=position);
+    ::
+    if category == 2:
+        return sparse_status(status=ns_invalid_input, position=position);
+    ::
+    if category == 3:
+        return sparse_status(status=ns_singular, position=position);
+    ::
+    if category == 4:
+        return sparse_status(status=ns_not_positive_definite,
+                             position=position);
+    ::
+    if category == 5:
+        return sparse_status(status=ns_breakdown, position=position);
+    ::
+    if category == 6:
+        return sparse_status(status=ns_iteration_limit, position=position);
+    ::
+    return sparse_status(status=ns_invalid_input, position=position);
+::
+
 type solver_options = record:
     max_iterations: int = 100;
     tolerance: float = 0.0000000001;

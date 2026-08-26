@@ -789,6 +789,646 @@ void buchar_linalg_spmv_i64(int64_t* restrict y, int64_t sy,
   }
 }
 
+/* y[n] = transpose(A) * x[m], A in CSR. This traverses CSR directly: each
+ * stored A[i,j] contributes A[i,j] * x[i] to y[j], so no CSC or materialised
+ * transpose is needed. Structural kernels do not admit overlap (DG-RT-F).
+ * The destination is cleared because every output entry is an accumulation
+ * target rather than one complete CSR row. */
+void buchar_linalg_spmvt_f64(double* restrict y, int64_t sy,
+                             const int64_t* restrict rowptr,
+                             const int64_t* restrict colidx,
+                             const double* restrict vals,
+                             const double* restrict x, int64_t sx,
+                             int64_t m, int64_t n) {
+  for (bu_i64 j = 0; j < n; ++j) y[j * sy] = 0.0;
+  for (bu_i64 i = 0; i < m; ++i) {
+    const double xi = x[i * sx];
+    for (bu_i64 p = rowptr[i]; p < rowptr[i + 1]; ++p)
+      y[colidx[p] * sy] += vals[p] * xi;
+  }
+}
+
+void buchar_linalg_spmvt_i64(int64_t* restrict y, int64_t sy,
+                             const int64_t* restrict rowptr,
+                             const int64_t* restrict colidx,
+                             const int64_t* restrict vals,
+                             const int64_t* restrict x, int64_t sx,
+                             int64_t m, int64_t n) {
+  for (bu_i64 j = 0; j < n; ++j) y[j * sy] = 0;
+  for (bu_i64 i = 0; i < m; ++i) {
+    const bu_i64 xi = x[i * sx];
+    for (bu_i64 p = rowptr[i]; p < rowptr[i + 1]; ++p)
+      y[colidx[p] * sy] += vals[p] * xi;
+  }
+}
+
+/* Materialise transpose(A) as canonical CSR. Counting source columns gives the
+ * result row offsets; visiting source rows in ascending order then emits each
+ * result row's column indices in ascending order, so no sort or public CSC form
+ * is needed. Values are copied at their declared byte width. */
+static bucle_rt_status sparse_transpose_impl(
+    int64_t** restrict outRowptr, int64_t** restrict outColidx,
+    void** restrict outVals, int64_t* restrict outNnz,
+    const int64_t* restrict rowptr, const int64_t* restrict colidx,
+    const void* restrict vals, int64_t m, int64_t n, int64_t elemSize) {
+  *outRowptr = NULL; *outColidx = NULL; *outVals = NULL; *outNnz = 0;
+
+  const bu_i64 nnz = rowptr[m];
+  bucle_rt_workspace ws = bucle_rt_ws_open();
+  bu_i64* rp = (bu_i64*)bucle_rt_ws_result(&ws, n + 1, sizeof(bu_i64));
+  bu_i64* ci = (bu_i64*)bucle_rt_ws_result(&ws, nnz, sizeof(bu_i64));
+  void* vv = bucle_rt_ws_result(&ws, nnz, (size_t)elemSize);
+  bu_i64* cursor = (bu_i64*)bucle_rt_ws_scratch(&ws, n, sizeof(bu_i64));
+  if (bucle_rt_ws_failed(&ws))
+    return bucle_rt_ws_abort(
+        &ws, bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, 0));
+
+  for (bu_i64 j = 0; j <= n; ++j) rp[j] = 0;
+  for (bu_i64 p = 0; p < nnz; ++p) ++rp[colidx[p] + 1];
+  for (bu_i64 j = 0; j < n; ++j) rp[j + 1] += rp[j];
+  for (bu_i64 j = 0; j < n; ++j) cursor[j] = rp[j];
+
+  for (bu_i64 i = 0; i < m; ++i) {
+    for (bu_i64 p = rowptr[i]; p < rowptr[i + 1]; ++p) {
+      const bu_i64 at = cursor[colidx[p]]++;
+      ci[at] = i;
+      for (bu_i64 b = 0; b < elemSize; ++b)
+        ((char*)vv)[at * elemSize + b] =
+            ((const char*)vals)[p * elemSize + b];
+    }
+  }
+
+  bucle_rt_ws_commit(&ws);
+  *outRowptr = rp; *outColidx = ci; *outVals = vv; *outNnz = nnz;
+  return bucle_rt_status_ok();
+}
+
+bucle_rt_status buchar_linalg_sptranspose_f64(
+    int64_t** restrict outRowptr, int64_t** restrict outColidx,
+    double** restrict outVals, int64_t* restrict outNnz,
+    const int64_t* restrict rowptr, const int64_t* restrict colidx,
+    const double* restrict vals, int64_t m, int64_t n) {
+  void* values = NULL;
+  bucle_rt_status status = sparse_transpose_impl(
+      outRowptr, outColidx, &values, outNnz, rowptr, colidx, vals, m, n,
+      (int64_t)sizeof(double));
+  *outVals = status.category == BUCLE_RT_STATUS_OK ? (double*)values : NULL;
+  return status;
+}
+
+bucle_rt_status buchar_linalg_sptranspose_i64(
+    int64_t** restrict outRowptr, int64_t** restrict outColidx,
+    int64_t** restrict outVals, int64_t* restrict outNnz,
+    const int64_t* restrict rowptr, const int64_t* restrict colidx,
+    const int64_t* restrict vals, int64_t m, int64_t n) {
+  void* values = NULL;
+  bucle_rt_status status = sparse_transpose_impl(
+      outRowptr, outColidx, &values, outNnz, rowptr, colidx, vals, m, n,
+      (int64_t)sizeof(int64_t));
+  *outVals = status.category == BUCLE_RT_STATUS_OK ? (int64_t*)values : NULL;
+  return status;
+}
+
+/* Checked triangular application over a square CSR matrix. The validation pass
+ * completes before the destination is touched, so an invalid structure or
+ * pivot never leaves a misleading partial solution. Unit-lower accepts an
+ * omitted diagonal; when one is stored it must be exactly one. */
+enum {
+  BUCHAR_TRI_LOWER = 0,
+  BUCHAR_TRI_UNIT_LOWER = 1,
+  BUCHAR_TRI_DIAGONAL = 2,
+  BUCHAR_TRI_UPPER = 3
+};
+
+static bucle_rt_status sparse_tri_validate_f64(
+    const int64_t* rowptr, const int64_t* colidx, const double* vals,
+    int64_t n, int mode) {
+  if (!rowptr || !colidx || !vals || n < 0 || rowptr[0] != 0)
+    return bucle_rt_status_at(BUCLE_RT_STATUS_INVALID_INPUT, 0);
+  for (bu_i64 i = 0; i < n; ++i) {
+    if (rowptr[i] > rowptr[i + 1])
+      return bucle_rt_status_at(BUCLE_RT_STATUS_INVALID_INPUT, i);
+    int have_diag = 0;
+    for (bu_i64 p = rowptr[i]; p < rowptr[i + 1]; ++p) {
+      const bu_i64 j = colidx[p];
+      if (j < 0 || j >= n
+          || (mode == BUCHAR_TRI_LOWER && j > i)
+          || (mode == BUCHAR_TRI_UNIT_LOWER && j > i)
+          || (mode == BUCHAR_TRI_DIAGONAL && j != i)
+          || (mode == BUCHAR_TRI_UPPER && j < i))
+        return bucle_rt_status_at(BUCLE_RT_STATUS_INVALID_INPUT, i);
+      if (j == i) {
+        have_diag = 1;
+        if (mode == BUCHAR_TRI_UNIT_LOWER && vals[p] != 1.0)
+          return bucle_rt_status_at(BUCLE_RT_STATUS_INVALID_INPUT, i);
+        if (mode != BUCHAR_TRI_UNIT_LOWER && vals[p] == 0.0)
+          return bucle_rt_status_at(BUCLE_RT_STATUS_SINGULAR, i);
+      }
+    }
+    if (mode != BUCHAR_TRI_UNIT_LOWER && !have_diag)
+      return bucle_rt_status_at(BUCLE_RT_STATUS_SINGULAR, i);
+  }
+  return bucle_rt_status_ok();
+}
+
+static bucle_rt_status sparse_tri_solve_f64(
+    double* restrict x, int64_t sx,
+    const int64_t* restrict rowptr, const int64_t* restrict colidx,
+    const double* restrict vals, const double* restrict b, int64_t sb,
+    int64_t n, int mode, int transpose) {
+  bucle_rt_status status = sparse_tri_validate_f64(rowptr, colidx, vals, n, mode);
+  if (status.category != BUCLE_RT_STATUS_OK) return status;
+  for (bu_i64 i = 0; i < n; ++i) x[i * sx] = b[i * sb];
+
+  if (mode == BUCHAR_TRI_DIAGONAL) {
+    for (bu_i64 i = 0; i < n; ++i)
+      x[i * sx] /= vals[rowptr[i]];
+    return bucle_rt_status_ok();
+  }
+
+  if (!transpose && (mode == BUCHAR_TRI_LOWER
+                     || mode == BUCHAR_TRI_UNIT_LOWER)) {
+    for (bu_i64 i = 0; i < n; ++i) {
+      double sum = x[i * sx];
+      double diag = 1.0;
+      for (bu_i64 p = rowptr[i]; p < rowptr[i + 1]; ++p) {
+        const bu_i64 j = colidx[p];
+        if (j < i) sum -= vals[p] * x[j * sx];
+        else if (j == i && mode != BUCHAR_TRI_UNIT_LOWER) diag = vals[p];
+      }
+      x[i * sx] = sum / diag;
+    }
+    return bucle_rt_status_ok();
+  }
+
+  if (!transpose && mode == BUCHAR_TRI_UPPER) {
+    for (bu_i64 i = n; i-- > 0;) {
+      double sum = x[i * sx];
+      double diag = 1.0;
+      for (bu_i64 p = rowptr[i]; p < rowptr[i + 1]; ++p) {
+        const bu_i64 j = colidx[p];
+        if (j > i) sum -= vals[p] * x[j * sx];
+        else if (j == i) diag = vals[p];
+      }
+      x[i * sx] = sum / diag;
+    }
+    return bucle_rt_status_ok();
+  }
+
+  if (transpose && (mode == BUCHAR_TRI_LOWER
+                    || mode == BUCHAR_TRI_UNIT_LOWER)) {
+    for (bu_i64 i = n; i-- > 0;) {
+      double diag = 1.0;
+      if (mode != BUCHAR_TRI_UNIT_LOWER) {
+        for (bu_i64 p = rowptr[i]; p < rowptr[i + 1]; ++p)
+          if (colidx[p] == i) { diag = vals[p]; break; }
+      }
+      x[i * sx] /= diag;
+      const double xi = x[i * sx];
+      for (bu_i64 p = rowptr[i]; p < rowptr[i + 1]; ++p)
+        if (colidx[p] < i) x[colidx[p] * sx] -= vals[p] * xi;
+    }
+    return bucle_rt_status_ok();
+  }
+
+  for (bu_i64 i = 0; i < n; ++i) {
+    double diag = 1.0;
+    for (bu_i64 p = rowptr[i]; p < rowptr[i + 1]; ++p)
+      if (colidx[p] == i) { diag = vals[p]; break; }
+    x[i * sx] /= diag;
+    const double xi = x[i * sx];
+    for (bu_i64 p = rowptr[i]; p < rowptr[i + 1]; ++p)
+      if (colidx[p] > i) x[colidx[p] * sx] -= vals[p] * xi;
+  }
+  return bucle_rt_status_ok();
+}
+
+#define BUCHAR_SPTRSV_WRAPPER(name, mode, transposed)                         \
+  bucle_rt_status name(double* restrict x, int64_t sx,                        \
+                       const int64_t* restrict rowptr,                         \
+                       const int64_t* restrict colidx,                         \
+                       const double* restrict vals,                            \
+                       const double* restrict b, int64_t sb, int64_t n) {      \
+    return sparse_tri_solve_f64(x, sx, rowptr, colidx, vals, b, sb, n,        \
+                                mode, transposed);                             \
+  }
+
+BUCHAR_SPTRSV_WRAPPER(buchar_linalg_sptrsv_lower_f64, BUCHAR_TRI_LOWER, 0)
+BUCHAR_SPTRSV_WRAPPER(buchar_linalg_sptrsv_unit_lower_f64,
+                      BUCHAR_TRI_UNIT_LOWER, 0)
+BUCHAR_SPTRSV_WRAPPER(buchar_linalg_sptrsv_diagonal_f64, BUCHAR_TRI_DIAGONAL, 0)
+BUCHAR_SPTRSV_WRAPPER(buchar_linalg_sptrsv_upper_f64, BUCHAR_TRI_UPPER, 0)
+BUCHAR_SPTRSV_WRAPPER(buchar_linalg_sptrsv_lower_transpose_f64,
+                      BUCHAR_TRI_LOWER, 1)
+BUCHAR_SPTRSV_WRAPPER(buchar_linalg_sptrsv_unit_lower_transpose_f64,
+                      BUCHAR_TRI_UNIT_LOWER, 1)
+BUCHAR_SPTRSV_WRAPPER(buchar_linalg_sptrsv_diagonal_transpose_f64,
+                      BUCHAR_TRI_DIAGONAL, 1)
+BUCHAR_SPTRSV_WRAPPER(buchar_linalg_sptrsv_upper_transpose_f64,
+                      BUCHAR_TRI_UPPER, 1)
+
+#undef BUCHAR_SPTRSV_WRAPPER
+
+static bu_i64 sparse_csr_find(const bu_i64* rowptr, const bu_i64* colidx,
+                              bu_i64 row, bu_i64 col) {
+  bu_i64 lo = rowptr[row], hi = rowptr[row + 1];
+  while (lo < hi) {
+    const bu_i64 mid = lo + (hi - lo) / 2;
+    if (colidx[mid] < col) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo < rowptr[row + 1] && colidx[lo] == col ? lo : -1;
+}
+
+static bucle_rt_status sparse_factor_clone_f64(
+    bucle_rt_workspace* ws, int64_t** outRowptr, int64_t** outColidx,
+    double** outVals, int64_t* outNnz, const int64_t* rowptr,
+    const int64_t* colidx, const double* vals, int64_t n) {
+  *outRowptr = NULL; *outColidx = NULL; *outVals = NULL; *outNnz = 0;
+  if (!rowptr || !colidx || !vals || n < 0 || rowptr[0] != 0)
+    return bucle_rt_status_at(BUCLE_RT_STATUS_INVALID_INPUT, 0);
+  const bu_i64 nnz = rowptr[n];
+  if (nnz < 0) return bucle_rt_status_at(BUCLE_RT_STATUS_INVALID_INPUT, n);
+  bu_i64* rp = (bu_i64*)bucle_rt_ws_result(ws, n + 1, sizeof(bu_i64));
+  bu_i64* ci = (bu_i64*)bucle_rt_ws_result(ws, nnz, sizeof(bu_i64));
+  double* vv = (double*)bucle_rt_ws_result(ws, nnz, sizeof(double));
+  if (bucle_rt_ws_failed(ws))
+    return bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, 0);
+  for (bu_i64 i = 0; i <= n; ++i) rp[i] = rowptr[i];
+  for (bu_i64 p = 0; p < nnz; ++p) { ci[p] = colidx[p]; vv[p] = vals[p]; }
+  for (bu_i64 i = 0; i < n; ++i) {
+    if (rp[i] > rp[i + 1])
+      return bucle_rt_status_at(BUCLE_RT_STATUS_INVALID_INPUT, i);
+    bu_i64 previous = -1;
+    for (bu_i64 p = rp[i]; p < rp[i + 1]; ++p) {
+      if (ci[p] < 0 || ci[p] >= n || ci[p] <= previous)
+        return bucle_rt_status_at(BUCLE_RT_STATUS_INVALID_INPUT, i);
+      previous = ci[p];
+    }
+  }
+  *outRowptr = rp; *outColidx = ci; *outVals = vv; *outNnz = nnz;
+  return bucle_rt_status_ok();
+}
+
+bucle_rt_status buchar_linalg_ilu0_f64(
+    int64_t** restrict outRowptr, int64_t** restrict outColidx,
+    double** restrict outVals, int64_t* restrict outNnz,
+    const int64_t* restrict rowptr, const int64_t* restrict colidx,
+    const double* restrict vals, int64_t n) {
+  bucle_rt_workspace ws = bucle_rt_ws_open();
+  bucle_rt_status status = sparse_factor_clone_f64(
+      &ws, outRowptr, outColidx, outVals, outNnz, rowptr, colidx, vals, n);
+  if (status.category != BUCLE_RT_STATUS_OK)
+    return bucle_rt_ws_abort(&ws, status);
+  bu_i64* rp = *outRowptr;
+  bu_i64* ci = *outColidx;
+  double* vv = *outVals;
+  for (bu_i64 i = 0; i < n; ++i) {
+    for (bu_i64 p = rp[i]; p < rp[i + 1] && ci[p] < i; ++p) {
+      const bu_i64 j = ci[p];
+      const bu_i64 dj = sparse_csr_find(rp, ci, j, j);
+      if (dj < 0 || vv[dj] == 0.0)
+        return bucle_rt_ws_abort(
+            &ws, bucle_rt_status_at(BUCLE_RT_STATUS_SINGULAR, j));
+      vv[p] /= vv[dj];
+      const double lij = vv[p];
+      for (bu_i64 q = dj + 1; q < rp[j + 1]; ++q) {
+        const bu_i64 at = sparse_csr_find(rp, ci, i, ci[q]);
+        if (at >= 0) vv[at] -= lij * vv[q];
+      }
+    }
+    const bu_i64 di = sparse_csr_find(rp, ci, i, i);
+    if (di < 0 || vv[di] == 0.0)
+      return bucle_rt_ws_abort(
+          &ws, bucle_rt_status_at(BUCLE_RT_STATUS_SINGULAR, i));
+  }
+  bucle_rt_ws_commit(&ws);
+  return bucle_rt_status_ok();
+}
+
+bucle_rt_status buchar_linalg_ic0_f64(
+    int64_t** restrict outRowptr, int64_t** restrict outColidx,
+    double** restrict outVals, int64_t* restrict outNnz,
+    const int64_t* restrict rowptr, const int64_t* restrict colidx,
+    const double* restrict vals, int64_t n) {
+  bucle_rt_workspace ws = bucle_rt_ws_open();
+  bucle_rt_status status = sparse_factor_clone_f64(
+      &ws, outRowptr, outColidx, outVals, outNnz, rowptr, colidx, vals, n);
+  if (status.category != BUCLE_RT_STATUS_OK)
+    return bucle_rt_ws_abort(&ws, status);
+  bu_i64* rp = *outRowptr;
+  bu_i64* ci = *outColidx;
+  double* vv = *outVals;
+
+  for (bu_i64 i = 0; i < n; ++i) {
+    for (bu_i64 p = rp[i]; p < rp[i + 1]; ++p) {
+      const bu_i64 j = ci[p];
+      if (j != i) {
+        const bu_i64 mirror = sparse_csr_find(rp, ci, j, i);
+        if (mirror < 0 || vals[p] != vals[mirror])
+          return bucle_rt_ws_abort(
+              &ws, bucle_rt_status_at(BUCLE_RT_STATUS_INVALID_INPUT, i));
+      }
+    }
+  }
+
+  for (bu_i64 i = 0; i < n; ++i) {
+    for (bu_i64 p = rp[i]; p < rp[i + 1] && ci[p] < i; ++p) {
+      const bu_i64 j = ci[p];
+      double sum = vals[p];
+      for (bu_i64 q = rp[i]; q < rp[i + 1] && ci[q] < j; ++q) {
+        const bu_i64 jk = sparse_csr_find(rp, ci, j, ci[q]);
+        if (jk >= 0) sum -= vv[q] * vv[jk];
+      }
+      const bu_i64 dj = sparse_csr_find(rp, ci, j, j);
+      if (dj < 0 || vv[dj] == 0.0)
+        return bucle_rt_ws_abort(
+            &ws, bucle_rt_status_at(BUCLE_RT_STATUS_NOT_POSITIVE_DEFINITE, j));
+      vv[p] = sum / vv[dj];
+    }
+    const bu_i64 di = sparse_csr_find(rp, ci, i, i);
+    if (di < 0)
+      return bucle_rt_ws_abort(
+          &ws, bucle_rt_status_at(BUCLE_RT_STATUS_NOT_POSITIVE_DEFINITE, i));
+    double diagonal = vals[di];
+    for (bu_i64 p = rp[i]; p < di; ++p) diagonal -= vv[p] * vv[p];
+    if (!(diagonal > 0.0))
+      return bucle_rt_ws_abort(
+          &ws, bucle_rt_status_at(BUCLE_RT_STATUS_NOT_POSITIVE_DEFINITE, i));
+    vv[di] = bucle_rt_sqrt(diagonal);
+  }
+  for (bu_i64 i = 0; i < n; ++i)
+    for (bu_i64 p = rp[i]; p < rp[i + 1]; ++p)
+      if (ci[p] > i) vv[p] = vv[sparse_csr_find(rp, ci, ci[p], i)];
+  bucle_rt_ws_commit(&ws);
+  return bucle_rt_status_ok();
+}
+
+bucle_rt_status buchar_linalg_ilu0_apply_f64(
+    double* restrict x, int64_t sx,
+    const int64_t* restrict rowptr, const int64_t* restrict colidx,
+    const double* restrict vals, const double* restrict b, int64_t sb,
+    int64_t n) {
+  for (bu_i64 i = 0; i < n; ++i) {
+    const bu_i64 di = sparse_csr_find(rowptr, colidx, i, i);
+    if (di < 0 || vals[di] == 0.0)
+      return bucle_rt_status_at(BUCLE_RT_STATUS_SINGULAR, i);
+  }
+  for (bu_i64 i = 0; i < n; ++i) {
+    double sum = b[i * sb];
+    for (bu_i64 p = rowptr[i]; p < rowptr[i + 1] && colidx[p] < i; ++p)
+      sum -= vals[p] * x[colidx[p] * sx];
+    x[i * sx] = sum;
+  }
+  for (bu_i64 i = n; i-- > 0;) {
+    double sum = x[i * sx];
+    double diag = 1.0;
+    for (bu_i64 p = rowptr[i]; p < rowptr[i + 1]; ++p) {
+      if (colidx[p] == i) diag = vals[p];
+      else if (colidx[p] > i) sum -= vals[p] * x[colidx[p] * sx];
+    }
+    x[i * sx] = sum / diag;
+  }
+  return bucle_rt_status_ok();
+}
+
+bucle_rt_status buchar_linalg_ic0_apply_f64(
+    double* restrict x, int64_t sx,
+    const int64_t* restrict rowptr, const int64_t* restrict colidx,
+    const double* restrict vals, const double* restrict b, int64_t sb,
+    int64_t n) {
+  for (bu_i64 i = 0; i < n; ++i) {
+    const bu_i64 di = sparse_csr_find(rowptr, colidx, i, i);
+    if (di < 0 || vals[di] == 0.0)
+      return bucle_rt_status_at(BUCLE_RT_STATUS_SINGULAR, i);
+  }
+  for (bu_i64 i = 0; i < n; ++i) {
+    double sum = b[i * sb];
+    double diag = 1.0;
+    for (bu_i64 p = rowptr[i]; p < rowptr[i + 1] && colidx[p] <= i; ++p) {
+      if (colidx[p] < i) sum -= vals[p] * x[colidx[p] * sx];
+      else diag = vals[p];
+    }
+    x[i * sx] = sum / diag;
+  }
+  for (bu_i64 i = n; i-- > 0;) {
+    const bu_i64 di = sparse_csr_find(rowptr, colidx, i, i);
+    x[i * sx] /= vals[di];
+    const double xi = x[i * sx];
+    for (bu_i64 p = rowptr[i]; p < di; ++p)
+      x[colidx[p] * sx] -= vals[p] * xi;
+  }
+  return bucle_rt_status_ok();
+}
+
+static bucle_rt_status sparse_validate_permutation(
+    bucle_rt_workspace* ws, const int64_t* permutation, int64_t stride,
+    int64_t n) {
+  bu_i64* seen = (bu_i64*)bucle_rt_ws_scratch(ws, n, sizeof(bu_i64));
+  if (bucle_rt_ws_failed(ws))
+    return bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, 0);
+  for (bu_i64 i = 0; i < n; ++i) seen[i] = 0;
+  for (bu_i64 i = 0; i < n; ++i) {
+    const bu_i64 target = permutation[i * stride];
+    if (target < 0 || target >= n || seen[target])
+      return bucle_rt_status_at(BUCLE_RT_STATUS_INVALID_INPUT, i);
+    seen[target] = 1;
+  }
+  return bucle_rt_status_ok();
+}
+
+static bucle_rt_status sparse_permute_rows_impl(
+    int64_t** restrict outRowptr, int64_t** restrict outColidx,
+    void** restrict outVals, int64_t* restrict outNnz,
+    const int64_t* restrict rowptr, const int64_t* restrict colidx,
+    const void* restrict vals, const int64_t* restrict permutation,
+    int64_t stride, int64_t m, int64_t elemSize) {
+  *outRowptr = NULL; *outColidx = NULL; *outVals = NULL; *outNnz = 0;
+  bucle_rt_workspace ws = bucle_rt_ws_open();
+  bucle_rt_status status =
+      sparse_validate_permutation(&ws, permutation, stride, m);
+  if (status.category != BUCLE_RT_STATUS_OK)
+    return bucle_rt_ws_abort(&ws, status);
+  const bu_i64 nnz = rowptr[m];
+  bu_i64* rp = (bu_i64*)bucle_rt_ws_result(&ws, m + 1, sizeof(bu_i64));
+  bu_i64* ci = (bu_i64*)bucle_rt_ws_result(&ws, nnz, sizeof(bu_i64));
+  void* vv = bucle_rt_ws_result(&ws, nnz, (size_t)elemSize);
+  if (bucle_rt_ws_failed(&ws))
+    return bucle_rt_ws_abort(
+        &ws, bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, 0));
+  for (bu_i64 i = 0; i <= m; ++i) rp[i] = 0;
+  for (bu_i64 i = 0; i < m; ++i)
+    rp[permutation[i * stride] + 1] = rowptr[i + 1] - rowptr[i];
+  for (bu_i64 i = 0; i < m; ++i) rp[i + 1] += rp[i];
+  for (bu_i64 i = 0; i < m; ++i) {
+    bu_i64 out = rp[permutation[i * stride]];
+    for (bu_i64 p = rowptr[i]; p < rowptr[i + 1]; ++p, ++out) {
+      ci[out] = colidx[p];
+      for (bu_i64 b = 0; b < elemSize; ++b)
+        ((char*)vv)[out * elemSize + b] =
+            ((const char*)vals)[p * elemSize + b];
+    }
+  }
+  bucle_rt_ws_commit(&ws);
+  *outRowptr = rp; *outColidx = ci; *outVals = vv; *outNnz = nnz;
+  return bucle_rt_status_ok();
+}
+
+static bucle_rt_status sparse_permute_columns_impl(
+    int64_t** restrict outRowptr, int64_t** restrict outColidx,
+    void** restrict outVals, int64_t* restrict outNnz,
+    const int64_t* restrict rowptr, const int64_t* restrict colidx,
+    const void* restrict vals, const int64_t* restrict permutation,
+    int64_t stride, int64_t m, int64_t n, int64_t elemSize) {
+  *outRowptr = NULL; *outColidx = NULL; *outVals = NULL; *outNnz = 0;
+  bucle_rt_workspace ws = bucle_rt_ws_open();
+  bucle_rt_status status =
+      sparse_validate_permutation(&ws, permutation, stride, n);
+  if (status.category != BUCLE_RT_STATUS_OK)
+    return bucle_rt_ws_abort(&ws, status);
+  const bu_i64 nnz = rowptr[m];
+  bu_i64* rp = (bu_i64*)bucle_rt_ws_result(&ws, m + 1, sizeof(bu_i64));
+  bu_i64* ci = (bu_i64*)bucle_rt_ws_result(&ws, nnz, sizeof(bu_i64));
+  void* vv = bucle_rt_ws_result(&ws, nnz, (size_t)elemSize);
+  if (bucle_rt_ws_failed(&ws))
+    return bucle_rt_ws_abort(
+        &ws, bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, 0));
+  for (bu_i64 i = 0; i <= m; ++i) rp[i] = rowptr[i];
+  for (bu_i64 p = 0; p < nnz; ++p) {
+    const bu_i64 old = colidx[p];
+    if (old < 0 || old >= n)
+      return bucle_rt_ws_abort(
+          &ws, bucle_rt_status_at(BUCLE_RT_STATUS_INVALID_INPUT, old));
+    ci[p] = permutation[old * stride];
+    for (bu_i64 b = 0; b < elemSize; ++b)
+      ((char*)vv)[p * elemSize + b] =
+          ((const char*)vals)[p * elemSize + b];
+  }
+  for (bu_i64 i = 0; i < m; ++i) {
+    for (bu_i64 p = rp[i] + 1; p < rp[i + 1]; ++p) {
+      const bu_i64 key = ci[p];
+      bu_i64 q = p;
+      while (q > rp[i] && ci[q - 1] > key) {
+        ci[q] = ci[q - 1];
+        for (bu_i64 b = 0; b < elemSize; ++b)
+          ((char*)vv)[q * elemSize + b] =
+              ((char*)vv)[(q - 1) * elemSize + b];
+        --q;
+      }
+      if (q != p) {
+        ci[q] = key;
+        for (bu_i64 b = 0; b < elemSize; ++b)
+          ((char*)vv)[q * elemSize + b] =
+              ((const char*)vals)[p * elemSize + b];
+      }
+    }
+  }
+  bucle_rt_ws_commit(&ws);
+  *outRowptr = rp; *outColidx = ci; *outVals = vv; *outNnz = nnz;
+  return bucle_rt_status_ok();
+}
+
+#define BUCHAR_SPARSE_PERMUTE_WRAPPERS(suffix, type)                          \
+  bucle_rt_status buchar_linalg_sppermute_rows_##suffix(                      \
+      int64_t** restrict outRowptr, int64_t** restrict outColidx,             \
+      type** restrict outVals, int64_t* restrict outNnz,                      \
+      const int64_t* restrict rowptr, const int64_t* restrict colidx,         \
+      const type* restrict vals, const int64_t* restrict permutation,         \
+      int64_t stride, int64_t m, int64_t n) {                                 \
+    void* values = NULL;                                                       \
+    bucle_rt_status status = sparse_permute_rows_impl(                         \
+        outRowptr, outColidx, &values, outNnz, rowptr, colidx, vals,           \
+        permutation, stride, m, (int64_t)sizeof(type));                        \
+    *outVals = status.category == BUCLE_RT_STATUS_OK ? (type*)values : NULL;   \
+    (void)n;                                                                    \
+    return status;                                                              \
+  }                                                                             \
+  bucle_rt_status buchar_linalg_sppermute_columns_##suffix(                    \
+      int64_t** restrict outRowptr, int64_t** restrict outColidx,             \
+      type** restrict outVals, int64_t* restrict outNnz,                      \
+      const int64_t* restrict rowptr, const int64_t* restrict colidx,         \
+      const type* restrict vals, const int64_t* restrict permutation,         \
+      int64_t stride, int64_t m, int64_t n) {                                 \
+    void* values = NULL;                                                       \
+    bucle_rt_status status = sparse_permute_columns_impl(                      \
+        outRowptr, outColidx, &values, outNnz, rowptr, colidx, vals,           \
+        permutation, stride, m, n, (int64_t)sizeof(type));                    \
+    *outVals = status.category == BUCLE_RT_STATUS_OK ? (type*)values : NULL;   \
+    return status;                                                              \
+  }
+
+BUCHAR_SPARSE_PERMUTE_WRAPPERS(f64, double)
+BUCHAR_SPARSE_PERMUTE_WRAPPERS(i64, int64_t)
+
+#undef BUCHAR_SPARSE_PERMUTE_WRAPPERS
+
+bucle_rt_status buchar_linalg_inverse_permutation_i64(
+    int64_t* restrict inverse, int64_t si,
+    const int64_t* restrict permutation, int64_t sp, int64_t n) {
+  for (bu_i64 i = 0; i < n; ++i) inverse[i * si] = -1;
+  for (bu_i64 i = 0; i < n; ++i) {
+    const bu_i64 target = permutation[i * sp];
+    if (target < 0 || target >= n || inverse[target * si] != -1)
+      return bucle_rt_status_at(BUCLE_RT_STATUS_INVALID_INPUT, i);
+    inverse[target * si] = i;
+  }
+  return bucle_rt_status_ok();
+}
+
+#define BUCHAR_SPARSE_SCALE_AXES(suffix, type)                                \
+  static bucle_rt_status sparse_scale_axes_##suffix(                          \
+      int64_t** restrict outRowptr, int64_t** restrict outColidx,             \
+      type** restrict outVals, int64_t* restrict outNnz,                      \
+      const int64_t* restrict rowptr, const int64_t* restrict colidx,         \
+      const type* restrict vals, const type* restrict scales, int64_t stride, \
+      int64_t m, int64_t n, int rows) {                                       \
+    *outRowptr = NULL; *outColidx = NULL; *outVals = NULL; *outNnz = 0;       \
+    const bu_i64 nnz = rowptr[m];                                             \
+    bucle_rt_workspace ws = bucle_rt_ws_open();                               \
+    bu_i64* rp = (bu_i64*)bucle_rt_ws_result(&ws, m + 1, sizeof(bu_i64));     \
+    bu_i64* ci = (bu_i64*)bucle_rt_ws_result(&ws, nnz, sizeof(bu_i64));       \
+    type* vv = (type*)bucle_rt_ws_result(&ws, nnz, sizeof(type));             \
+    if (bucle_rt_ws_failed(&ws))                                              \
+      return bucle_rt_ws_abort(                                               \
+          &ws, bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, 0));     \
+    for (bu_i64 i = 0; i <= m; ++i) rp[i] = rowptr[i];                        \
+    for (bu_i64 i = 0; i < m; ++i) {                                         \
+      for (bu_i64 p = rowptr[i]; p < rowptr[i + 1]; ++p) {                    \
+        ci[p] = colidx[p];                                                     \
+        if (ci[p] < 0 || ci[p] >= n)                                          \
+          return bucle_rt_ws_abort(                                           \
+              &ws, bucle_rt_status_at(BUCLE_RT_STATUS_INVALID_INPUT, i));     \
+        vv[p] = vals[p] * scales[(rows ? i : ci[p]) * stride];                \
+      }                                                                        \
+    }                                                                          \
+    bucle_rt_ws_commit(&ws);                                                  \
+    *outRowptr = rp; *outColidx = ci; *outVals = vv; *outNnz = nnz;          \
+    return bucle_rt_status_ok();                                              \
+  }                                                                            \
+  bucle_rt_status buchar_linalg_spscale_rows_##suffix(                        \
+      int64_t** restrict outRowptr, int64_t** restrict outColidx,             \
+      type** restrict outVals, int64_t* restrict outNnz,                      \
+      const int64_t* restrict rowptr, const int64_t* restrict colidx,         \
+      const type* restrict vals, const type* restrict scales, int64_t stride, \
+      int64_t m, int64_t n) {                                                 \
+    return sparse_scale_axes_##suffix(outRowptr, outColidx, outVals, outNnz,  \
+        rowptr, colidx, vals, scales, stride, m, n, 1);                       \
+  }                                                                            \
+  bucle_rt_status buchar_linalg_spscale_columns_##suffix(                     \
+      int64_t** restrict outRowptr, int64_t** restrict outColidx,             \
+      type** restrict outVals, int64_t* restrict outNnz,                      \
+      const int64_t* restrict rowptr, const int64_t* restrict colidx,         \
+      const type* restrict vals, const type* restrict scales, int64_t stride, \
+      int64_t m, int64_t n) {                                                 \
+    return sparse_scale_axes_##suffix(outRowptr, outColidx, outVals, outNnz,  \
+        rowptr, colidx, vals, scales, stride, m, n, 0);                       \
+  }
+
+BUCHAR_SPARSE_SCALE_AXES(f64, double)
+BUCHAR_SPARSE_SCALE_AXES(i64, int64_t)
+
+#undef BUCHAR_SPARSE_SCALE_AXES
+
 /* C = A + s*B, all CSR, A and B both m-by-n. Row-parallel merge of two ascending
  * column runs; s is -1.0 for subtraction. Allocates the result buffers through
  * a workspace and returns them through the out parameters — the caller wraps

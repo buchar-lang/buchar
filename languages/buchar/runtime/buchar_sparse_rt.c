@@ -498,3 +498,21 @@ void buchar_sparsematrix_update(BucharSparseMatrix* self, int64_t row,
   bucle_rt_copy((char*)self->values + index * elem_size, value,
                 (size_t)elem_size);
 }
+
+/* Replace the numerical payload without changing the CSR structure. Validate
+ * the only fallible precondition before the first write so an extent failure
+ * leaves every stored value untouched. `stride` is measured in elements, as it
+ * is for the linear-algebra vector kernels, and therefore admits a rank-1 view
+ * without an intermediate copy. */
+void buchar_sparsematrix_replace_values(BucharSparseMatrix* self,
+                                        void* values, int64_t stride,
+                                        int64_t count) {
+  if (count != self->nnz)
+    buchar_linalg_extent_error("replace_values", "values", self->nnz, count);
+
+  const int64_t elem_size = self->elemSize;
+  for (int64_t i = 0; i < count; ++i)
+    bucle_rt_copy((char*)self->values + i * elem_size,
+                  (const char*)values + i * stride * elem_size,
+                  (size_t)elem_size);
+}

@@ -206,6 +206,38 @@ void buchar_linalg_empty_error(const char* op) {
   bucle_rt_exit(1);
 }
 
+/* Enforce the non-overlap precondition of a structural destination kernel
+ * before its `restrict` call boundary. The two buffers may be strided views;
+ * test the exact finite address progressions rather than rejecting disjoint
+ * rows or columns merely because their bounding address ranges overlap. */
+void buchar_linalg_require_no_overlap(const char* op,
+                                      void* first, int64_t first_stride,
+                                      int64_t first_count,
+                                      void* second, int64_t second_stride,
+                                      int64_t second_count,
+                                      int64_t elem_size) {
+  if (first_count <= 0 || second_count <= 0) return;
+  const intptr_t first_base = (intptr_t)(uintptr_t)first;
+  const intptr_t second_base = (intptr_t)(uintptr_t)second;
+  const intptr_t first_step = (intptr_t)first_stride * elem_size;
+  const intptr_t second_step = (intptr_t)second_stride * elem_size;
+  for (int64_t i = 0; i < first_count; ++i) {
+    const intptr_t address = first_base + (intptr_t)i * first_step;
+    const intptr_t difference = address - second_base;
+    const bool overlaps = second_step == 0
+        ? difference == 0
+        : difference % second_step == 0
+          && difference / second_step >= 0
+          && difference / second_step < second_count;
+    if (overlaps) {
+      bucle_rt_print_cstr("runtime error: '");
+      bucle_rt_print_cstr(op);
+      bucle_rt_print_cstr("' source and destination must not overlap\n");
+      bucle_rt_exit(1);
+    }
+  }
+}
+
 /* BUCLE/RUNTIME-7 (7-C, DG-RT-D): a numerical kernel failed, and the call site
  * it was reached through has nowhere to put the result.
  *

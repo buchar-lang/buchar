@@ -1,0 +1,8 @@
+# Structural replacement accepts only a rank-1 vector/view whose element type
+# matches the matrix. Both errors belong to semantics, before lowering.
+var k: sparsearray[float, 2, 2];
+let a: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](k);
+var ints: vector[int, 1] = [1];
+var matrix_values: matrix[float, 1, 1] = [1.];
+a.replace_values(ints);
+a.replace_values(matrix_values);

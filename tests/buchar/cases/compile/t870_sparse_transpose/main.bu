@@ -1,0 +1,59 @@
+# BUCHAR/7-2B: CSR remains the public sparse representation. transpose(A)
+# materializes another canonical CSR matrix, while spmv_transpose_into traverses
+# the original CSR directly. A rectangular shape makes swapped extents visible.
+var k: sparsearray[float, 2, 3];
+k.add(0, 0, 2.);
+k.add(0, 2, 1.);
+k.add(1, 1, 3.);
+k.add(1, 2, 4.);
+let a: sparsematrix[float, 2, 3] = sparsematrix[float, 2, 3](k);
+
+let transposed: sparsematrix[float, 3, 2] = transpose(a);
+print(transposed.dimensions(0));
+print(transposed.dimensions(1));
+print(transposed.nnz);
+for value at row, col in transposed:
+    print(row);
+    print(col);
+    print(value);
+::
+
+let again: sparsematrix[float, 2, 3] = transpose(transposed);
+print(again[0, 0]);
+print(again[0, 2]);
+print(again[1, 1]);
+print(again[1, 2]);
+
+var x: vector[float, 2] = [10., 20.];
+var y: vector[float, 3] = [0., 0., 0.];
+spmv_transpose_into(a, x, ref y);
+print(y[0]);
+print(y[1]);
+print(y[2]);
+
+# Exercise the integer twins as well as the floating-point ABI entries.
+var ki: sparsearray[int, 2, 2];
+ki.add(0, 1, 5);
+ki.add(1, 0, 7);
+let ai: sparsematrix[int, 2, 2] = sparsematrix[int, 2, 2](ki);
+let ait: sparsematrix[int, 2, 2] = transpose(ai);
+print(ait[0, 1]);
+print(ait[1, 0]);
+var xi: vector[int, 2] = [2, 3];
+var yi: vector[int, 2] = [0, 0];
+spmv_transpose_into(ai, xi, ref yi);
+print(yi[0]);
+print(yi[1]);
+
+# Disjoint columns of one backing matrix have overlapping address ranges but no
+# shared element. The lowering-side guard checks exact strided addresses, so
+# this valid borrowed source/destination pair remains accepted.
+var buffers: matrix[int, 2, 2] = [2, 0,
+                                  3, 0];
+var source_view: view[int, 2] = view[int, .., 0](buffers);
+var destination_view: view[int, 2] = view[int, .., 1](buffers);
+spmv_transpose_into(ai, source_view, ref destination_view);
+print(buffers[0, 1]);
+print(buffers[1, 1]);
+print(buffers[0, 0]);
+print(buffers[1, 0]);

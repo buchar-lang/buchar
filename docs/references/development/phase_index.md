@@ -128,7 +128,7 @@ Codes in use:
 `5-12/STATARRAYCALLFIX`, `5-12B`, `5-12B/ARC-RESIDUALS`, `5-12B/Slice-B`,
 `5-12B/Slice-C`, `5-14`, `5-15`, `5-16`, `5-17A`, `5-17B`, `5-17C`, `5-18`,
 `5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`, `5-22/E`, `5-22/F`,
-`5-23`, `5-24`, `5-25`, `5-26`, `5-27`, `5-28`, `7-1`, `7-2`, `7-2A`,
+`5-23`, `5-24`, `5-25`, `5-26`, `5-27`, `5-28`, `7-1`, `7-2`, `7-2A`, `7-2B`,
 `DIM1 + DIM2`, `DIM4`, `DIM5-7`, `DYNARRAYVALUEINIT-B2`,
 `DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-(2)`,
 `DYNARRAYVALUEINIT-B3b-A1+2`, `DYNARRAYVALUEINIT-B3b-A3`,
@@ -144,6 +144,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `7-2B` | 2026-08-26 | pending | sparse representation and native-kernel substrate |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `DYNARRAYVALUEINIT-B3b-(2)` | 2026-08-26 | `451136a5` | copy borrowed ARC aggregate elements instead of moving them - Fixed aggregate-literal e… |
 | `1-22` | 2026-08-25 | `995c5037` | close the remaining ARC leaks and repair aggregate ownership - Diagnosed the 12 leaks l… |
@@ -464,6 +465,7 @@ Codes in use:
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
 | `—` | 2026-08-25 | `ad33af56` | record BUCHAR/1-22 commit hash, regenerate index |
+| `—` | 2026-08-25 | `5a89706f` | record BUCHAR/1-21 commit hash, regenerate index |
 | `UPDATE-15` | 2026-08-19 | `493fb3b0` | Update of the phase BUCHAR/1-18 |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |
