@@ -237,7 +237,7 @@ than the shape.
 
 ## BUCHAR/7-2B - sparse representation and native-kernel substrate
 
-**Commit:** pending (2026-08-26)
+**Commit:** `f9c56ab6` (2026-08-26)
 
 BUCHAR's finalised sparse matrix remains one opaque, ARC-owned canonical CSR
 value. The phase extended that existing representation vertically through
