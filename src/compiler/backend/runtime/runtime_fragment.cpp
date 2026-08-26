@@ -14,6 +14,7 @@
 #include "embedded_bucle_string_rt.hpp"
 #include "embedded_bucle_math_rt.hpp"
 #include "embedded_bucle_arith_rt.hpp"
+#include "embedded_bucle_io_rt.hpp"
 
 #include <llvm/ADT/StringRef.h>
 #include <llvm/Bitcode/BitcodeReader.h>
@@ -287,6 +288,33 @@ void registerCoreRuntimeFragments() {
         fragments::kBucleArithRuntimeBitcode,
         fragments::kBucleArithRuntimeBitcode_size,
         {"bucle_arith_divide_by_zero"}});
+
+    // BUCHAR/1-18A. The low-level file handle, and the fourth fragment BUCLE
+    // owns outright. DG-1-18-I put it here rather than in the BUCHAR tree on
+    // LA1's own test: opening a file, moving bytes and reporting a full device
+    // contain no language decision, so a language acquires files by adding a
+    // surface and nothing else. It registers beside the other three for their
+    // reason - no language adapter owns it - and here that is load-bearing
+    // rather than incidental, because PASCALLI and BUBAS must be able to reach
+    // the same symbols without BUCHAR's provider being in the picture.
+    //
+    // A fragment of its own, and the cut is DG-RT-B's: the handle and its raw
+    // transfers know no format, while .bud framing and the text scanner will.
+    // Keeping them apart is what lets a program that writes raw bytes link no
+    // checksum routine and no strtod-class scanner.
+    registerRuntimeFragment(RuntimeFragment{
+        "bucle_io_rt",
+        fragments::kBucleIoRuntimeBitcode,
+        fragments::kBucleIoRuntimeBitcode_size,
+        {"bucle_file_init",         "bucle_file_arc_destructor",
+         "bucle_file_open",         "bucle_file_close",
+         "bucle_file_flush",        "bucle_file_status",
+         "bucle_file_clear_status", "bucle_file_position",
+         "bucle_file_size",         "bucle_file_eof",
+         "bucle_file_seek",         "bucle_file_read_bytes",
+         "bucle_file_write_bytes",  "bucle_file_read_raw",
+         "bucle_file_write_raw",    "bucle_file_exists",
+         "bucle_file_remove"}});
   });
 }
 

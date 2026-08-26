@@ -159,7 +159,10 @@
       "ln_into": "LnInto",
       "log10_into": "Log10Into",
       "expm1_into": "Expm1Into",
-      "log1p_into": "Log1pInto"
+      "log1p_into": "Log1pInto",
+      "open": "FileOpen",
+      "exists": "FileExists",
+      "remove": "FileRemove"
     },
     "valueBuiltins": {
       "pi": "Pi",
@@ -910,6 +913,28 @@
         ]
       },
       "rules": [
+        {
+          "name": "declare_io_names",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ProgramASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_declare_io_names"
+              }
+            }
+          ]
+        },
         {
           "name": "declare_let_value",
           "control": "break_node_rules",
@@ -3101,6 +3126,12 @@
               "args": {
                 "fn": "hook_buchar_validate_complex_builtin"
               }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_io_call_type"
+              }
             }
           ]
         },
@@ -3250,6 +3281,12 @@
             ]
           },
           "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_io_member_type"
+              }
+            },
             {
               "op": "hook_call",
               "args": {
@@ -3558,6 +3595,34 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_resolve_symbolic_call"
+              }
+            }
+          ]
+        },
+        {
+          "name": "check_unused_status",
+          "control": "continue",
+          "match": {
+            "any": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "StmtItemASTNode"
+                }
+              },
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "SequenceItemASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_check_unused_status"
               }
             }
           ]

@@ -4454,6 +4454,138 @@ void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR/1-18A - the I/O surface
+//
+// Everything a language decides about files lives in this section: the two type
+// names, the mode vocabulary, the status enumeration, the member family, and
+// every diagnostic. The runtime beneath it is BUCLE's (DG-1-18-I) and knows none
+// of it.
+//
+// The type names are interned HERE rather than added to `builtinTypes`, which
+// feeds core's `builtin_type_kind` name table. Putting `file` there would be the
+// LA1 breach `TypeKind::Resource` exists to avoid - core would learn an I/O name
+// and every other language would inherit it. Interning instead means core learns
+// one neutral kind and BUCHAR learns the names.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// The four `open` modes, in the ordinal order bucle_file_open expects. The
+// runtime's switch and this table are one contract; DG-1-18-H1 made the surface
+// spelling a validated string literal, so this is the only place the words
+// appear and an unknown one is a located diagnostic rather than a guess.
+static const char* const kBucharFileModes[] = {"read", "write", "append", "readwrite"};
+
+static int buchar_file_mode_ordinal(const std::string& spelling) {
+  for (int i = 0; i < 4; ++i)
+    if (spelling == kBucharFileModes[i]) return i;
+  return -1;
+}
+
+// The `io_status` enumerators, in the ordinal order of the BUCLE_IO_* vocabulary
+// in src/compiler/backend/runtime/fragments/bucle_rt_platform.h.
+//
+// HAND-SYNC OBLIGATION, and it runs in both directions. Nothing generates this
+// list from that one, so a category added there must be appended here in the
+// same position. Appending is safe; reordering silently remaps every status a
+// program can observe. The spellings follow `numerical_status` in
+// languages/buchar/stdlib/sparse.bu, which is the precedent for an
+// error-as-value vocabulary in this language.
+static const char* const kBucharIoStatusNames[] = {
+    "io_success",     // BUCLE_IO_OK
+    "io_not_found",   // BUCLE_IO_NOT_FOUND
+    "io_permission",  // BUCLE_IO_PERMISSION
+    "io_exists",      // BUCLE_IO_EXISTS
+    "io_closed",      // BUCLE_IO_CLOSED
+    "io_invalid",     // BUCLE_IO_INVALID
+    "io_full",        // BUCLE_IO_FULL
+    "io_device"       // BUCLE_IO_DEVICE
+};
+static const std::size_t kBucharIoStatusCount =
+    sizeof(kBucharIoStatusNames) / sizeof(kBucharIoStatusNames[0]);
+
+const ::bucle::sem::Type* buchar_ensure_resource_type(
+    ::bucle::sem::Context& sem, const std::string& name) {
+  // A resource IS its descriptor name (core's areTypesStructurallyEquivalent
+  // compares exactly that), so the interning key is the name and nothing else.
+  for (const auto& ty : sem.types) {
+    if (ty && ty->kind == ::bucle::sem::TypeKind::Resource && ty->name == name)
+      return ty.get();
+  }
+  return sem.createType(::bucle::sem::TypeKind::Resource, name);
+}
+
+const ::bucle::sem::Type* buchar_ensure_io_status_type(
+    ::bucle::sem::Context& sem) {
+  for (const auto& ty : sem.types) {
+    if (ty && ty->kind == ::bucle::sem::TypeKind::Enum && ty->name == "io_status")
+      return ty.get();
+  }
+  std::vector<std::string> names;
+  names.reserve(kBucharIoStatusCount);
+  for (std::size_t i = 0; i < kBucharIoStatusCount; ++i)
+    names.emplace_back(kBucharIoStatusNames[i]);
+  return ::bucle::sem::helpers::createEnumType(sem, "io_status", names);
+}
+
+// True when `ty` is the interned io_status enumeration. Spelled as a predicate
+// because three separate hooks ask, and because keying the unused-result rule on
+// anything looser than this identity is how it would acquire a false positive.
+static bool buchar_is_io_status(const ::bucle::sem::Type* ty) {
+  return ty && ty->kind == ::bucle::sem::TypeKind::Enum && ty->name == "io_status";
+}
+
+static bool buchar_is_file_handle(const ::bucle::sem::Type* ty) {
+  return ty && ty->kind == ::bucle::sem::TypeKind::Resource && ty->name == "file";
+}
+
+void hook_buchar_declare_io_names(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    // The program root has no ENCLOSING scope - it has an OWNING one, created by
+    // build_scopes and recorded against the node itself. Reading enclosingScope
+    // here yields null and the hook silently declares nothing, which presents as
+    // "unknown identifier 'io_success'" a whole pass later.
+    const ::bucle::sem::Scope* scope = s.enclosingScope;
+    auto owning = s.sem.owningScope.find(s.currentNode);
+    if (owning != s.sem.owningScope.end() && owning->second) scope = owning->second;
+    if (!scope) return;
+
+    const ::bucle::sem::Type* fileTy = buchar_ensure_resource_type(s.sem, "file");
+    const ::bucle::sem::Type* statusTy = buchar_ensure_io_status_type(s.sem);
+
+    // The two type names, as ordinary TypeName symbols. Core's
+    // impl_sem_set_type_from_scalar_field already falls back to a scope lookup
+    // for a TypeName symbol when its own builtin table misses, so `var f: file;`
+    // resolves through the same path a user's `type Count = int;` does. That is
+    // the whole reason no core edit is needed here.
+    const auto* fileSym = ::bucle::sem::helpers::declareSymbol(
+        s.sem, scope, ::bucle::sem::SymbolKind::TypeName, "file",
+        /*declNode=*/nullptr, /*isMutable=*/false, s.package);
+    if (fileSym) const_cast<::bucle::sem::Symbol*>(fileSym)->declaredType = fileTy;
+
+    const auto* statusSym = ::bucle::sem::helpers::declareSymbol(
+        s.sem, scope, ::bucle::sem::SymbolKind::TypeName, "io_status",
+        /*declNode=*/nullptr, /*isMutable=*/false, s.package);
+    if (statusSym) const_cast<::bucle::sem::Symbol*>(statusSym)->declaredType = statusTy;
+
+    // The enumerators, as Constant symbols with a null declNode.
+    //
+    // A user-written enum hangs its ordinal on `constValue[identNode]` and every
+    // reader finds it through `symbol->declNode`. A predeclared enumerator has no
+    // declaring node to hang it on, and inventing a synthetic one would give
+    // eight symbols one shared map key. Null is safe instead - every reader of
+    // that map either guards on declNode or simply misses - and BUCHAR's own
+    // lowering folds these to their ordinal by NAME, which it can do precisely
+    // because the vocabulary is closed and language-owned.
+    for (std::size_t i = 0; i < kBucharIoStatusCount; ++i) {
+      const auto* sym = ::bucle::sem::helpers::declareSymbol(
+          s.sem, scope, ::bucle::sem::SymbolKind::Constant,
+          kBucharIoStatusNames[i], /*declNode=*/nullptr, /*isMutable=*/false,
+          s.package);
+      if (sym) const_cast<::bucle::sem::Symbol*>(sym)->declaredType = statusTy;
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // hook_buchar_linalg_call_type  (BUCHAR/5-8b, DG-5-Z + DG-5-X)
 //
 // Return types for the linear-algebra builtins. These cannot come from
@@ -7369,6 +7501,18 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
     s.currentNode->getField("member_name", memberName);
     if (memberName.empty()) return;
 
+    // BUCHAR/1-18A: a resource receiver belongs to hook_buchar_io_member_type,
+    // which runs immediately before this in the same rule and has already typed
+    // the node and produced any diagnostic it owes. Without this yield BOTH run,
+    // and every correct `f.close()` collects a spurious "file has no member"
+    // from here after being typed correctly there.
+    {
+        auto objTy = s.sem.resolvedType.find(objNode);
+        if (objTy != s.sem.resolvedType.end() && objTy->second
+            && objTy->second->kind == ::bucle::sem::TypeKind::Resource)
+            return;
+    }
+
     // BUCHAR/3-10: a module alias is a namespace binding, not a value. Resolve
     // it from this root's own import declarations before asking for an object
     // type, because the alias base intentionally has no resolvedType.
@@ -10160,6 +10304,444 @@ void hook_buchar_check_forward_refs(::bucle::sem::SemOpState& s) {
 
 // ── End BUCHAR-DIM3 ───────────────────────────────────────────────────────────
 
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR/1-18A - typing and validation for the I/O surface
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Report at a node, in the house style. Every diagnostic below is ASCII-only:
+// a non-ASCII character here becomes mojibake in an expected.error.txt golden.
+static void buchar_io_error(::bucle::sem::SemOpState& s,
+                            const ::bucle::ast::BaseASTNode* at,
+                            const std::string& message) {
+  const ::bucle::ast::BaseASTNode* node = at ? at : s.currentNode;
+  if (!node) return;
+  s.sem.errors.push_back({node->getToken().loc, 1, message});
+}
+
+// The string spelling of a literal argument, or nothing when it is not a string
+// literal. DG-1-18-H1's rule lives on this: a mode must be a literal, so an
+// expression that merely HAS string type is rejected rather than passed through
+// to a runtime that could only guess.
+static bool buchar_io_literal_text(const ::bucle::sem::SemOpState& /*s*/,
+                                   const ::bucle::ast::BaseASTNode* node,
+                                   std::string& out) {
+  // Read the literal's own text rather than a folded constant: BUCHAR's
+  // `string_literal` rule gives a string literal a type and a value category and
+  // records NO const value, so consulting sem.constValue here would reject every
+  // spelling including the correct ones.
+  if (!node || !fwd_nmatch(*node, "StringLiteralASTNode")) return false;
+  node->getFieldStr("text", out);
+  return true;
+}
+
+void hook_buchar_io_call_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    // resolvedCall is keyed on the CALL node, not on the callee - the trap
+    // hook_buchar_linalg_call_type's header records, and the same one here.
+    auto callIt = s.sem.resolvedCall.find(s.currentNode);
+    if (callIt == s.sem.resolvedCall.end()) return;
+    const auto bk = callIt->second.builtin;
+
+    using BK = ::bucle::sem::BuiltinKind;
+    if (bk != BK::FileOpen && bk != BK::FileExists && bk != BK::FileRemove) return;
+
+    const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+    s.currentNode->getField("ARGS", argsHead);
+    const auto args = buchar_call_args(argsHead);
+
+    const auto typeOf = [&](const ::bucle::ast::BaseASTNode* n)
+        -> const ::bucle::sem::Type* {
+      if (!n) return nullptr;
+      auto it = s.sem.resolvedType.find(n);
+      return it == s.sem.resolvedType.end() ? nullptr : it->second;
+    };
+    const auto isStringy = [](const ::bucle::sem::Type* ty) {
+      return ty && (ty->kind == ::bucle::sem::TypeKind::String
+                    || ty->kind == ::bucle::sem::TypeKind::FixedString);
+    };
+
+    // Every one of the three returns a definite type even on a bad call, so a
+    // later pass sees a usable type rather than cascading. SG1: the diagnostic
+    // is produced here, at the call, with a location.
+    if (bk == BK::FileOpen) {
+      s.sem.resolvedType[s.currentNode] =
+          buchar_ensure_resource_type(s.sem, "file");
+      if (args.size() != 2) {
+        buchar_io_error(s, s.currentNode,
+            "'open' expects 2 argument(s), got " + std::to_string(args.size())
+            + " - open(path, mode) with mode one of "
+              "\"read\", \"write\", \"append\", \"readwrite\"");
+        return;
+      }
+      if (!isStringy(typeOf(args[0]))) {
+        buchar_io_error(s, args[0], "'open' expects a string path as argument 1");
+        return;
+      }
+      std::string mode;
+      if (!buchar_io_literal_text(s, args[1], mode)) {
+        buchar_io_error(s, args[1],
+            "a file mode must be a literal string - one of \"read\", \"write\", "
+            "\"append\", \"readwrite\"");
+        return;
+      }
+      const int ordinal = buchar_file_mode_ordinal(mode);
+      if (ordinal < 0) {
+        buchar_io_error(s, args[1],
+            "unknown file mode '" + mode + "' - expected \"read\", \"write\", "
+            "\"append\" or \"readwrite\"");
+        return;
+      }
+      // Hand the validated ordinal to lowering as a folded constant on the mode
+      // argument. Lowering could re-derive it from the literal text, but only by
+      // keeping a second copy of kBucharFileModes - and two four-entry tables
+      // that must agree is exactly the hand-sync trap this campaign has already
+      // had to document once for the BUCLE_IO_* ordinals. One table, one
+      // validation, one value.
+      ::bucle::sem::ConstValue cv;
+      cv.kind = ::bucle::sem::ConstValue::Kind::Int;
+      cv.intValue = ordinal;
+      s.sem.constValue[args[1]] = cv;
+      return;
+    }
+
+    if (bk == BK::FileExists) {
+      s.sem.resolvedType[s.currentNode] =
+          ::bucle::sem::helpers::ensureBuiltinType(s.sem, "bool");
+      if (args.size() != 1) {
+        buchar_io_error(s, s.currentNode,
+            "'exists' expects 1 argument(s), got " + std::to_string(args.size()));
+        return;
+      }
+      if (!isStringy(typeOf(args[0])))
+        buchar_io_error(s, args[0], "'exists' expects a string path");
+      return;
+    }
+
+    // FileRemove
+    s.sem.resolvedType[s.currentNode] = buchar_ensure_io_status_type(s.sem);
+    if (args.size() != 1) {
+      buchar_io_error(s, s.currentNode,
+          "'remove' expects 1 argument(s), got " + std::to_string(args.size()));
+      return;
+    }
+    if (!isStringy(typeOf(args[0])))
+      buchar_io_error(s, args[0], "'remove' expects a string path");
+}
+
+// ── the file member family ──────────────────────────────────────────────────
+//
+// One table rather than a comparison chain, because the chain is the shape W1
+// warns about: a member name that reaches lowering unrecognised becomes a silent
+// no-op, and there is no compiler enumeration behind a string compare. Keeping
+// the vocabulary in one place means the typing hook and the "no such member"
+// diagnostic cannot disagree about what exists.
+namespace {
+
+struct BucharFileMember {
+  const char* name;
+  bool        isMethod;    // false = property, read without parentheses
+  int         arity;       // method arguments, excluding the receiver
+  const char* result;      // "io_status", "int", "bool", "void"
+  bool        writesArg;   // the single argument must be spelled `ref`
+};
+
+// DG-1-18-H2: an argument-less read of a stored quantity is a property; anything
+// that acts or takes an argument is a method. That is BUCHAR's own rule, already
+// visible in list.len against set.contains(x), and applying it is what renamed
+// DG-1-18-A's tell() to the noun position.
+const BucharFileMember kBucharFileMembers[] = {
+  {"status",      false, 0, "io_status", false},
+  {"size",        false, 0, "int",       false},
+  {"position",    false, 0, "int",       false},
+  {"eof",         false, 0, "bool",      false},
+  {"close",       true,  0, "io_status", false},
+  {"flush",       true,  0, "io_status", false},
+  {"clearstatus", true,  0, "void",      false},
+  {"seek",        true,  1, "io_status", false},
+  {"readbytes",   true,  1, "int",       true},
+  {"writebytes",  true,  1, "io_status", false},
+  {"readraw",     true,  1, "int",       true},
+  {"writeraw",    true,  1, "io_status", false},
+};
+const std::size_t kBucharFileMemberCount =
+    sizeof(kBucharFileMembers) / sizeof(kBucharFileMembers[0]);
+
+const BucharFileMember* buchar_find_file_member(const std::string& name) {
+  for (std::size_t i = 0; i < kBucharFileMemberCount; ++i)
+    if (name == kBucharFileMembers[i].name) return &kBucharFileMembers[i];
+  return nullptr;
+}
+
+} // namespace
+
+// Is `ty` laid out as a self-contained run of bytes, with no pointer anywhere
+// inside it? This is the question a raw transfer actually asks, and it is NOT
+// the same question `transitivelyOwnsArc` answers.
+//
+// The distinction is the whole of why this predicate exists. A
+// `vector[float, 3]` IS ARC-managed - it is a dynarray, so the handle is a
+// counted heap pointer - and yet its elements are three plain doubles in a
+// contiguous buffer, which is exactly what a program wants to write. Refusing it
+// because the CONTAINER is managed would reject the single most useful case in
+// the campaign. What must be refused is a pointer inside the transferred BYTES:
+// writing one writes an address that means nothing to the next process to read
+// it.
+//
+// So: containers are unwrapped, and their elements are asked this question.
+static bool buchar_io_pod_inline(const ::bucle::sem::Type* ty) {
+  using K = ::bucle::sem::TypeKind;
+  if (!ty) return false;
+  switch (ty->kind) {
+    // Scalars, including complex (two inline doubles) and an enum (an ordinal).
+    case K::Integer: case K::Real: case K::Complex: case K::Boolean:
+    case K::Byte: case K::Shortint: case K::Word: case K::Longword:
+    case K::Char: case K::Enum:
+      return true;
+    // A fixed string is inline: a length and its bytes, no pointer and a width
+    // the declared type fixes. It round-trips exactly, so it is transferable -
+    // unlike the ARC `string` below, which is a handle.
+    case K::FixedString:
+      return true;
+    case K::StaticArray:
+      return !ty->params.empty() && buchar_io_pod_inline(ty->params[0]);
+    case K::Record:
+      for (const ::bucle::sem::Type* ft : ty->fieldTypes)
+        if (!buchar_io_pod_inline(ft)) return false;
+      return true;
+    case K::Tuple:
+      for (const ::bucle::sem::Type* pt : ty->params)
+        if (!buchar_io_pod_inline(pt)) return false;
+      return true;
+    default:
+      // Every remaining kind is either a pointer in disguise (String, List,
+      // HashSet, DynArray, SparseArray, SparseMatrix, Resource, Reference) or
+      // has no settled layout here (View).
+      return false;
+  }
+}
+
+// Can a value of `ty` be transferred raw, and if not, why not in the words the
+// program should read?
+//
+// DG-1-18-C2 answers the view half at compile time, which it can because
+// contiguity is a property of how a view was FORMED rather than of anything
+// discovered at run time.
+static bool buchar_io_raw_transferable(const ::bucle::sem::Type* ty,
+                                       std::string& why) {
+  using K = ::bucle::sem::TypeKind;
+  if (!ty) { why = "an unresolved type"; return false; }
+
+  // Value storage: the bytes are the value's own.
+  if (buchar_io_pod_inline(ty)) return true;
+
+  // A dynarray - which is also how `vector` and `matrix` are spelled - keeps its
+  // elements in one contiguous heap buffer. The buffer is what moves; the handle
+  // never does. So the element decides.
+  if (ty->kind == K::DynArray) {
+    const ::bucle::sem::Type* elem = ty->params.empty() ? nullptr : ty->params[0];
+    if (buchar_io_pod_inline(elem)) return true;
+    why = "its elements are managed values, which a raw transfer cannot recreate"
+          " - a general form arrives with the .bud serializer";
+    return false;
+  }
+
+  switch (ty->kind) {
+    case K::View:
+      why = "a view borrows strided storage; save its source, or copy it first";
+      return false;
+    case K::Reference:
+      why = "a ref is an alias, not a value";
+      return false;
+    case K::Resource:
+      why = "a resource handle names something outside the program";
+      return false;
+    case K::String:
+      why = "a 'string' is a managed handle of no fixed width; use 'writebytes',"
+            " or a 'string[n]' whose width its type fixes";
+      return false;
+    case K::List: case K::HashSet:
+    case K::SparseArray: case K::SparseMatrix:
+      why = "it is a managed collection whose layout a raw transfer cannot"
+            " recreate - a general form arrives with the .bud serializer";
+      return false;
+    default:
+      why = "it is not a contiguous value";
+      return false;
+  }
+}
+
+void hook_buchar_io_member_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    const ::bucle::ast::BaseASTNode* objNode = nullptr;
+    if (!s.currentNode->getField("OBJECT", objNode) || !objNode) return;
+
+    auto objIt = s.sem.resolvedType.find(objNode);
+    if (objIt == s.sem.resolvedType.end()) return;
+    if (!buchar_is_file_handle(objIt->second)) return;   // not ours
+
+    std::string mname, bracket;
+    s.currentNode->getField("member_name", mname);
+    if (mname.empty()) return;
+    s.currentNode->getField("bracket_kind", bracket);
+    const bool spelledAsCall = (bracket == "()");
+
+    const BucharFileMember* m = buchar_find_file_member(mname);
+    if (!m) {
+      buchar_io_error(s, s.currentNode,
+          "'file' has no member '" + mname + "'");
+      s.sem.resolvedType[s.currentNode] =
+          ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+      return;
+    }
+
+    // Property/method shape, per DG-1-18-H2. Getting this wrong is a diagnostic
+    // rather than a silent reinterpretation, because `f.close` without the
+    // parentheses would otherwise read as a value and do nothing at all.
+    if (m->isMethod && !spelledAsCall) {
+      buchar_io_error(s, s.currentNode,
+          "'" + mname + "' is a method - write '" + mname + "(...)'");
+    } else if (!m->isMethod && spelledAsCall) {
+      buchar_io_error(s, s.currentNode,
+          "'" + mname + "' is a property - write it without parentheses");
+    }
+
+    const std::string result = m->result;
+    if (result == "io_status")
+      s.sem.resolvedType[s.currentNode] = buchar_ensure_io_status_type(s.sem);
+    else
+      s.sem.resolvedType[s.currentNode] =
+          ::bucle::sem::helpers::ensureBuiltinType(s.sem, result);
+
+    if (!m->isMethod) return;
+
+    const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+    s.currentNode->getField("ARGS", argsHead);
+    const auto args = buchar_call_args(argsHead);
+
+    if (static_cast<int>(args.size()) != m->arity) {
+      buchar_io_error(s, s.currentNode,
+          "'" + mname + "' expects " + std::to_string(m->arity)
+          + " argument(s), got " + std::to_string(args.size()));
+      return;
+    }
+    if (args.empty()) return;
+
+    const ::bucle::ast::BaseASTNode* arg = args[0];
+    const bool isRef = arg && fwd_nmatch(*arg, "RefExprASTNode");
+    if (m->writesArg && !isRef) {
+      buchar_io_error(s, arg,
+          "'" + mname + "' writes its argument and requires 'ref'");
+      return;
+    }
+    if (!m->writesArg && isRef) {
+      buchar_io_error(s, arg,
+          "'" + mname + "' does not write its argument; drop the 'ref'");
+      return;
+    }
+
+    // Type-check the REFERENT, not the `ref` wrapper. A RefExprASTNode carries
+    // its own type, so asking it about element widths reports every correct
+    // buffer as the wrong one.
+    const ::bucle::ast::BaseASTNode* valueNode = arg;
+    if (isRef) {
+      const ::bucle::ast::BaseASTNode* inner = nullptr;
+      arg->getField("OPERAND", inner);
+      if (inner) valueNode = inner;
+    }
+    auto argIt = s.sem.resolvedType.find(valueNode);
+    const ::bucle::sem::Type* argTy =
+        argIt == s.sem.resolvedType.end() ? nullptr : argIt->second;
+    if (!argTy) {
+      auto symIt = s.sem.resolvedSymbol.find(valueNode);
+      if (symIt != s.sem.resolvedSymbol.end() && symIt->second)
+        argTy = symIt->second->declaredType;
+    }
+
+    if (mname == "seek") {
+      if (argTy && argTy->kind != ::bucle::sem::TypeKind::Integer)
+        buchar_io_error(s, arg, "'seek' expects an integer offset");
+      return;
+    }
+
+    if (mname == "readbytes" || mname == "writebytes") {
+      // DG-1-18-A fixed the byte buffer as dynarray[uint8, n]. Anything else is
+      // refused rather than reinterpreted: the whole point of a byte API is that
+      // the program can see exactly how many bytes move.
+      const bool ok = argTy
+          && argTy->kind == ::bucle::sem::TypeKind::DynArray
+          && !argTy->params.empty()
+          && argTy->params[0]
+          && argTy->params[0]->kind == ::bucle::sem::TypeKind::Longword
+          && argTy->params[0]->intWidth == 8;
+      if (!ok)
+        buchar_io_error(s, valueNode,
+            "'" + mname + "' expects a 'dynarray[uint8, n]' byte buffer");
+      return;
+    }
+
+    // readraw / writeraw
+    std::string why;
+    if (!buchar_io_raw_transferable(argTy, why))
+      buchar_io_error(s, valueNode,
+          "'" + mname + "' cannot transfer this value: " + why);
+}
+
+// DG-1-18-C6. The rule applies EVERYWHERE, with a per-call opt out spelled as a
+// binding - the maintainer chose that over scoping it to handle-less builtins
+// and over a flow-sensitive exemption BUCHAR's single post-order sem pass cannot
+// express. The cost is one binding per fallible call in a hot loop; the return
+// is that an ignored failure is visible in review rather than inferred.
+//
+// The risk here is a FALSE POSITIVE, not a miss: BUCHAR has never rejected an
+// unused value, so a rule that fired one node too wide would be a language-wide
+// regression. It therefore keys on exactly one thing - the statement's own
+// expression having the interned io_status type - and on nothing else.
+void hook_buchar_check_unused_status(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    // The statement it wraps. BUCHAR has TWO sequence wrappers and a discarded
+    // call can sit in either: a top-level statement is a SequenceItemASTNode
+    // carrying ITEM, while a statement inside a block is a StmtItemASTNode
+    // carrying STMT. Handling only one silently exempts half the language -
+    // which is how `remove("x");` at file scope escaped this rule on the first
+    // attempt.
+    const ::bucle::ast::BaseASTNode* expr = nullptr;
+    s.currentNode->getField("STMT", expr);
+    if (!expr) s.currentNode->getField("ITEM", expr);
+    if (!expr) return;
+
+    // TWO guards, and the node-type one is the load-bearing half.
+    //
+    // A statement item wraps declarations and assignments as readily as it wraps
+    // a bare call, and `let s := f.close();` resolves its DECLARATION node to
+    // io_status too. Keying on the type alone would therefore reject the very
+    // idiom this rule tells the programmer to write. Only an expression standing
+    // alone as a statement discards anything, so only those two node types can
+    // trip it.
+    const bool isCall = fwd_nmatch(*expr, "CallASTNode");
+    const bool isMember = fwd_nmatch(*expr, "MemberExprASTNode");
+    if (!isCall && !isMember) return;
+
+    auto it = s.sem.resolvedType.find(expr);
+    if (it == s.sem.resolvedType.end()) return;
+    if (!buchar_is_io_status(it->second)) return;
+
+    // Name the idiom, not just the rule. This is the first diagnostic a reader
+    // of the I/O surface will meet and the one most likely to be judged noisy,
+    // so it earns the extra clause.
+    std::string what = "this call";
+    if (isMember) {
+      std::string mname;
+      expr->getField("member_name", mname);
+      if (!mname.empty()) what = "'" + mname + "'";
+    }
+
+    buchar_io_error(s, expr,
+        "the io_status result of " + what + " must be used - check it, or "
+        "write 'let ignored := ...;' to discard it deliberately");
+}
+
 void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_propagate_name_type",
@@ -10394,6 +10976,19 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_return_type",
         &hook_buchar_check_return_type);
+    // BUCHAR/1-18A - the I/O surface
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_declare_io_names",
+        &hook_buchar_declare_io_names);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_io_call_type",
+        &hook_buchar_io_call_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_io_member_type",
+        &hook_buchar_io_member_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_check_unused_status",
+        &hook_buchar_check_unused_status);
     // BUCHAR-5-6 record types
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_type_decl",

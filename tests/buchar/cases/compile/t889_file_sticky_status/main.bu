@@ -1,0 +1,22 @@
+# BUCHAR/1-18A, DG-1-18-C4: the FIRST failure latches and no later success
+# clears it. That is the property that makes a write-many-check-once loop sound.
+
+var f: file = open("out/test/t889.bin", "write");
+let c := f.close();
+
+# The handle is closed, so this write fails and latches io_closed.
+var b: dynarray[uint8, 2] = [1, 2];
+let w1 := f.writebytes(b);
+print(w1 == io_closed);
+print(f.status == io_closed);
+
+# A second operation reports its own outcome, and the LATCH does not move.
+let w2 := f.writebytes(b);
+print(f.status == io_closed);
+
+# Only clearstatus unlatches.
+f.clearstatus();
+print(f.status == io_success);
+
+let gone := remove("out/test/t889.bin");
+print(gone == io_success);

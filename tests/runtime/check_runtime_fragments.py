@@ -183,6 +183,29 @@ ALLOWED_CRT = {
     "exp", "log", "log10", "expm1", "log1p",
     # UCRT stdio plumbing reachable from the above
     "__acrt_iob_func", "__stdio_common_vfprintf", "__stdio_common_vfscanf",
+    # BUCHAR/1-18A, through bucle_rt_platform.h's file doors. Unlike RUNTIME-7I's
+    # fifteen math names - which were already in the import table of any program
+    # that called the matching builtin, and only MOVED into the runtime module
+    # where this audit could see them - every name here is a genuinely new demand
+    # on the C runtime, and the first this surface has made since it was written.
+    # Each is unavoidable: there is no way to hold an open file without them.
+    #
+    # W10 measured all nine before the fragment was written. Each is defined in
+    # the packaged sysroot's libmsvcrt.a AND exported by ucrtbase.dll, so they
+    # link ahead of time and resolve under the JIT by ordinary process search -
+    # which is why jit.cpp needs no host thunk for any of them, unlike the printf
+    # family the UCRT declares inline and exports not at all.
+    "fopen", "fclose", "fread", "fwrite", "fflush", "ferror", "remove",
+    # The 64-bit seek and tell pair. fseek/ftell take a 32-bit long on this
+    # target and simulation output routinely exceeds 2 GB, so the narrow pair has
+    # no door and no caller. These were the MSVC-CRT spellings and survived the
+    # LLVM-MinGW transition as genuine exports; MinGW-w64's fseeko64/ftello64
+    # shims are present too and are the fallback, not the choice.
+    "_fseeki64", "fgetpos",
+    # The one place an errno is read. bucle_rt_io_category normalizes it into the
+    # BUCLE_IO_* vocabulary inside the platform block, so no raw errno value
+    # reaches the runtime, lowering, or any language surface.
+    "_errno",
 }
 
 

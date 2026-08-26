@@ -168,7 +168,21 @@ enum class BuiltinKind {
   LnInto,
   Log10Into,
   Expm1Into,
-  Log1pInto
+  Log1pInto,
+  // BUCHAR/1-18A - the I/O campaign's free-function builtins, and the whole of
+  // what it costs core in this file. DG-1-18-A budgeted nine across the campaign
+  // and made the API method-first precisely to keep the number this small: a
+  // method on a handle resolves entirely inside the owning language and costs no
+  // enumerator at all, so `close`, `seek`, `readbytes` and the rest are absent
+  // here by design rather than by oversight.
+  //
+  // Three function SPELLINGS is the irreducible cost of a free function. No I/O
+  // *type* name joins them: `file` and `io_status` are interned by the language
+  // and never reach builtin_type_kind, which is what keeps the five handle types
+  // DG-1-18-A foresaw from becoming five core library types.
+  FileOpen,   // (path, mode-literal) -> file; a failed open yields a failed handle
+  FileExists, // (path) -> bool
+  FileRemove  // (path) -> io_status; no handle to latch on, so its result must be used
 };
 
 // True for a member of the 7-K elementwise map family. The enumerators above are

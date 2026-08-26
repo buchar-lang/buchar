@@ -108,7 +108,25 @@ enum class TypeKind {
   // mutability / lifetime / addressability policy lives in the owning language
   // (BUCHAR sem); core holds only the pointer-sized layout. Distinct from
   // Pointer, which is the untyped/nullable raw pointer with no such guarantees.
-  Reference
+  Reference,
+  // Resource: an ARC-managed opaque handle to something outside the program -
+  // an open file, and later a reader or writer over one. BUCHAR/1-18A, per
+  // DG-1-18-A.
+  //
+  // The DESCRIPTOR NAME LIVES IN `Type::name`, and that is the whole of what
+  // distinguishes one resource from another: `file` and a future `binwriter`
+  // are both Resource and are equal only to themselves, which
+  // areTypesStructurallyEquivalent enforces by comparing `name`. Core therefore
+  // learns one kind instead of five library types, and it holds NO I/O policy -
+  // not a type name, not a mode, not a runtime symbol. Every one of those lives
+  // in the owning language (LA1); the language interns its own handle types by
+  // name rather than going through ensureBuiltinType, whose name table is core's
+  // (see W3 in the phase specification).
+  //
+  // Lowers as an opaque pointer, ARC-owning, released at scope exit, with the
+  // per-type cleanup carried by the existing BucleArcTypeDesc::destructor slot -
+  // which is what closes a file the program forgot to close.
+  Resource
 };
 
 struct Type {

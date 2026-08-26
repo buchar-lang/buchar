@@ -312,6 +312,197 @@ BUCLE_RT_INLINE int bucle_rt_format_i64(char* buffer, size_t size,
 
 _Noreturn BUCLE_RT_INLINE void bucle_rt_exit(int status) { exit(status); }
 
+/* ── files ───────────────────────────────────────────────────
+ *
+ * BUCHAR/1-18A, and DG-1-18-F's platform block in its final home. Every CRT
+ * call the I/O runtime makes goes through a door here; bucle_io_rt.c names no
+ * CRT function at all. A future Linux or macOS backend replaces this section
+ * and nothing else.
+ *
+ * W10's measurement, recorded where the next port will look for it. All nine
+ * entry points below are defined in the packaged LLVM-MinGW UCRT sysroot's
+ * lib/libmsvcrt.a AND exported by ucrtbase.dll, so they link ahead of time and
+ * resolve under the JIT by ordinary process search. This is why jit.cpp needs
+ * no host thunk for any of them - unlike printf/scanf/snprintf, which the UCRT
+ * declares inline over __stdio_common_* and exports not at all.
+ *
+ * _fseeki64/_ftelli64 are the spelling, and that was a measurement rather than
+ * a preference: they were the MSVC-CRT names, they survived the LLVM-MinGW
+ * transition as genuine exports, and MinGW-w64's fseeko64/ftello64 shims are
+ * present too and are the fallback if a future CRT drops the underscored pair.
+ *
+ * FILE is opaque here on purpose. A fragment may not include <stdio.h> - doing
+ * so would pull in the inline printf family and silently widen the emitted CRT
+ * surface - so BucleRtFile stands in for it. C has no name mangling, so the
+ * pointer type never reaches the linker; only this translation unit's own
+ * consistency depends on it. clang knows fopen, fread and fwrite as library
+ * builtins and warns -Wbuiltin-requires-header on the bare declarations below,
+ * which is why bucle_add_runtime_fragment passes -fno-builtin-fopen,
+ * -fno-builtin-fread and -fno-builtin-fwrite.
+ */
+
+typedef struct BucleRtFile BucleRtFile;
+
+extern BucleRtFile* fopen(const char* path, const char* mode);
+extern int          fclose(BucleRtFile* stream);
+extern size_t       fread(void* dst, size_t size, size_t count, BucleRtFile* stream);
+extern size_t       fwrite(const void* src, size_t size, size_t count, BucleRtFile* stream);
+extern int          fflush(BucleRtFile* stream);
+extern int          ferror(BucleRtFile* stream);
+extern int          _fseeki64(BucleRtFile* stream, int64_t offset, int origin);
+extern int          fgetpos(BucleRtFile* stream, int64_t* position);
+extern int          remove(const char* path);
+extern int*         _errno(void);
+
+/* Seek origins, spelled here so no caller includes <stdio.h> for SEEK_SET. The
+ * values are C's and are the same on every target this could reach. */
+#define BUCLE_RT_SEEK_SET 0
+#define BUCLE_RT_SEEK_CUR 1
+#define BUCLE_RT_SEEK_END 2
+
+/* ── the neutral failure vocabulary ────────────────────────────────
+ *
+ * A raw errno never leaves this block. The doors normalize it into these
+ * categories, so the I/O runtime, lowering, and every language's own status
+ * enumeration share one vocabulary that names no operating system. Zero is
+ * success, as it is in bucle_rt_status.h, and is the only value the compiler
+ * hard-codes.
+ *
+ * HAND-SYNC OBLIGATION. These ordinals are mirrored by each language's surface
+ * enumeration - BUCHAR's `io_status` in languages/buchar/sem/buchar_sem.json.
+ * Nothing generates one from the other yet, so adding a category here means
+ * adding it there in the same position. Appending is safe; reordering is not.
+ */
+enum {
+  BUCLE_IO_OK         = 0,  /* the operation succeeded                        */
+  BUCLE_IO_NOT_FOUND  = 1,  /* no such file or directory                      */
+  BUCLE_IO_PERMISSION = 2,  /* access denied, or the file is in use           */
+  BUCLE_IO_EXISTS     = 3,  /* the path already exists where it must not      */
+  BUCLE_IO_CLOSED     = 4,  /* the handle is closed, or its open failed       */
+  BUCLE_IO_INVALID    = 5,  /* a bad argument, or a short read where the
+                             * transfer was required to be exact              */
+  BUCLE_IO_FULL       = 6,  /* no space left on the device                    */
+  BUCLE_IO_DEVICE     = 7   /* any other reported failure of the device       */
+};
+
+/* The one place an errno is read, and the one place its values are named.
+ *
+ * The numbers are C's, and UCRT agrees with them: ENOENT 2, EIO 5, EACCES 13,
+ * EEXIST 17, EINVAL 22, EMFILE 24, ENOSPC 28. They are spelled as literals
+ * rather than included from <errno.h> for the reason FILE is opaque above -
+ * a fragment's include set is exactly three headers, and widening it to reach
+ * eight integers would be a poor trade.
+ *
+ * EMFILE - too many open files - maps to BUCLE_IO_DEVICE rather than to a
+ * category of its own. It is a real and diagnosable condition, but a program
+ * cannot do anything different about it than about any other exhausted
+ * resource, and a category nobody branches on is a category that only makes the
+ * vocabulary harder to mirror. */
+BUCLE_RT_INLINE int bucle_rt_io_category(void) {
+  const int e = *_errno();
+  switch (e) {
+    case 0:  return BUCLE_IO_OK;
+    case 2:  return BUCLE_IO_NOT_FOUND;
+    case 13: return BUCLE_IO_PERMISSION;
+    case 17: return BUCLE_IO_EXISTS;
+    case 22: return BUCLE_IO_INVALID;
+    case 28: return BUCLE_IO_FULL;
+    default: return BUCLE_IO_DEVICE;
+  }
+}
+
+/* Clear the errno slot before an operation whose failure will be classified by
+ * the door above. Without this a stale value from an unrelated earlier call -
+ * the CRT sets errno but never clears it on success - would be read as this
+ * operation's cause. */
+BUCLE_RT_INLINE void bucle_rt_io_clear_error(void) { *_errno() = 0; }
+
+/* Open in binary mode, always. Windows text mode translates a newline to CRLF
+ * on write and honours 0x1A as end of file on read, either of which silently
+ * corrupts a .bud file - and the caller cannot opt into that, because the mode
+ * string never leaves this block either. The four spellings are the four modes
+ * BUCHAR's `open` accepts; an unrecognized one yields null rather than guessing.
+ */
+BUCLE_RT_INLINE BucleRtFile* bucle_rt_file_open(const char* path, int mode) {
+  bucle_rt_io_clear_error();
+  switch (mode) {
+    case 0:  return fopen(path, "rb");    /* read      */
+    case 1:  return fopen(path, "wb");    /* write     */
+    case 2:  return fopen(path, "ab");    /* append    */
+    case 3:  return fopen(path, "r+b");   /* readwrite */
+    default: return 0;
+  }
+}
+
+BUCLE_RT_INLINE int bucle_rt_file_close(BucleRtFile* stream) {
+  bucle_rt_io_clear_error();
+  return fclose(stream);
+}
+
+/* Both transfers are byte-granular - size 1, count n - so a short result is a
+ * byte count and never a partially transferred element. The typed layer above
+ * is what decides whether short is acceptable; this door only reports. */
+BUCLE_RT_INLINE size_t bucle_rt_file_read(BucleRtFile* stream, void* dst, size_t n) {
+  bucle_rt_io_clear_error();
+  return fread(dst, 1, n, stream);
+}
+
+BUCLE_RT_INLINE size_t bucle_rt_file_write(BucleRtFile* stream, const void* src, size_t n) {
+  bucle_rt_io_clear_error();
+  return fwrite(src, 1, n, stream);
+}
+
+BUCLE_RT_INLINE int bucle_rt_file_flush(BucleRtFile* stream) {
+  bucle_rt_io_clear_error();
+  return fflush(stream);
+}
+
+/* Non-zero when the stream's error indicator is set. Distinct from a short read,
+ * which is ordinarily just end of file: a caller separates the two by asking
+ * this after a transfer returned less than it wanted. */
+BUCLE_RT_INLINE int bucle_rt_file_error(BucleRtFile* stream) {
+  return ferror(stream);
+}
+
+/* 64-bit seek and tell, always. fseek/ftell take a 32-bit long on this target,
+ * and simulation output routinely exceeds 2 GB - which is the workload the whole
+ * I/O campaign exists for, so the narrow pair has no caller here and no door. */
+BUCLE_RT_INLINE int bucle_rt_file_seek(BucleRtFile* stream, int64_t offset, int origin) {
+  bucle_rt_io_clear_error();
+  return _fseeki64(stream, offset, origin);
+}
+
+/* Reading the position is the one door that could NOT be spelled the obvious
+ * way, and the reason is worth keeping.
+ *
+ * `_ftelli64` is the CRT's own 64-bit tell, it is present in the sysroot's
+ * import library, and an `--emit exe` program that calls it is correct. Under
+ * the JIT it SEGFAULTS: the compiler executable carries only `__imp__ftelli64`,
+ * an import-table slot rather than callable code, and the process-symbol search
+ * hands the JIT that slot's address to call. A host thunk in jit.cpp did not
+ * displace it, and mingw-w64's `ftello64` is worse - a libmingwex static that
+ * does not resolve under the JIT at all.
+ *
+ * `fgetpos` sidesteps all of it. It is a genuine ucrtbase export AND a real
+ * definition in libmsvcrt.a, it reports through a pointer out-parameter rather
+ * than a 64-bit return, and fpos_t on this target is a signed 64-bit byte
+ * offset - so it answers exactly the question _ftelli64 does. It is also the
+ * more portable spelling, being ISO C rather than an MSVC extension.
+ *
+ * `_fseeki64` keeps its own door below: it is unaffected, verified working under
+ * both execution modes, and expresses an absolute seek that fsetpos cannot. */
+BUCLE_RT_INLINE int64_t bucle_rt_file_tell(BucleRtFile* stream) {
+  bucle_rt_io_clear_error();
+  int64_t at = -1;
+  if (fgetpos(stream, &at) != 0) return -1;
+  return at;
+}
+
+BUCLE_RT_INLINE int bucle_rt_file_remove(const char* path) {
+  bucle_rt_io_clear_error();
+  return remove(path);
+}
+
 /* ── pseudo-random source ───────────────────────────────────────────────────
  *
  * CRT state, deliberately: a language runtime that kept its own generator would

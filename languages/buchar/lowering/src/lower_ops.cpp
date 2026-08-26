@@ -166,6 +166,16 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
                                          : sem_to_bir(C, t->params[0]));
   if (t->kind == ::bucle::sem::TypeKind::HashSet)
     return C.B.typePtr(C.B.typeI8());   // set[T]: ARC-managed opaque heap pointer
+  // BUCHAR/1-18A: a resource handle (`file`, and later its stream siblings) is
+  // an ARC-managed opaque heap pointer exactly as list/set/dynarray are - a
+  // BucleFile*, whose payload belongs to the runtime alone.
+  //
+  // This line must agree with core `bir_type`'s Resource arm. The two are
+  // parallel sem-to-BIR mappings and a disagreement between them is the classic
+  // aggregate-layout corruption, which is why the core arm carries the mirror
+  // of this comment.
+  if (t->kind == ::bucle::sem::TypeKind::Resource)
+    return C.B.typePtr(C.B.typeI8());
   // 5-11c G3: dynarray is also an ARC-managed opaque heap pointer (a BucharDynArray*),
   // the same i8* representation as list/set. Previously there was no DynArray arm, so
   // this fell through to i64 — harmless for locals (opaque pointers pun an i64 slot as
@@ -3331,6 +3341,176 @@ void impl_buchar_lower_member_expr(
     return;
   }
 
+  // ── Resource (file) members and methods (BUCHAR/1-18A) ─────────────────
+  //
+  // Every entry point is BUCLE's (DG-1-18-I), so nothing here names a BUCHAR
+  // runtime symbol. The receiver is an ARC-managed opaque pointer loaded exactly
+  // as a collection handle is.
+  //
+  // Semantics has already settled arity, the property/method spelling, the byte
+  // buffer's element type and the raw transfer's contiguity (SG1), so this arm
+  // emits calls and computes byte counts and does no checking of its own.
+  if (arrTy && arrTy->kind == ::bucle::sem::TypeKind::Resource) {
+    auto* ptrTy  = C.B.typePtr(C.B.typeI8());
+    auto* i64Ty  = C.B.typeI64();
+    auto* voidTy = C.B.typeVoid();
+    ValueId h = load_dynarray_ptr(C, objNode);   // generic ARC-pointer load
+    if (h == kNoValue) return;
+    const auto args = collect_sequence_items(child_field(node, "ARGS"));
+
+    // The properties. Three return an integer directly; `eof` is spelled `bool`
+    // at the surface and BUCHAR's bool is an i1, so the runtime's 0/1 i64 is
+    // normalised exactly as set.contains already does.
+    if (memberName == "status")
+      { C.val[&node] = dynarray_rt_call(C, "bucle_file_status", i64Ty, {ptrTy}, {h}); return; }
+    if (memberName == "size")
+      { C.val[&node] = dynarray_rt_call(C, "bucle_file_size", i64Ty, {ptrTy}, {h}); return; }
+    if (memberName == "position")
+      { C.val[&node] = dynarray_rt_call(C, "bucle_file_position", i64Ty, {ptrTy}, {h}); return; }
+    if (memberName == "eof") {
+      ValueId r = dynarray_rt_call(C, "bucle_file_eof", i64Ty, {ptrTy}, {h});
+      C.val[&node] = C.B.icmp_i64(::bucle::bir::ICmpPred::NE, r, C.B.const_i64(0));
+      return;
+    }
+
+    // The argument-less methods. Each returns its io_status, which the unused
+    // result rule has already forced the program to bind or to discard
+    // deliberately - so the value is always wanted here.
+    if (memberName == "close")
+      { C.val[&node] = dynarray_rt_call(C, "bucle_file_close", i64Ty, {ptrTy}, {h}); return; }
+    if (memberName == "flush")
+      { C.val[&node] = dynarray_rt_call(C, "bucle_file_flush", i64Ty, {ptrTy}, {h}); return; }
+    if (memberName == "clearstatus")
+      { dynarray_rt_call(C, "bucle_file_clear_status", voidTy, {ptrTy}, {h}); return; }
+
+    if (memberName == "seek" && args.size() == 1) {
+      lower_operand_once(C, args[0]);
+      auto vit = C.val.find(args[0]);
+      if (vit == C.val.end() || vit->second == kNoValue) return;
+      C.val[&node] = dynarray_rt_call(C, "bucle_file_seek", i64Ty,
+                                      {ptrTy, i64Ty}, {h, vit->second});
+      return;
+    }
+
+    // The four transfers. Each needs a base address and a byte count, and the
+    // two families compute them differently:
+    //
+    //   readbytes/writebytes take `dynarray[uint8, n]`, whose payload is a heap
+    //   buffer behind an ARC handle, so the base address comes from the runtime
+    //   and the count is the live element count - one byte per element.
+    //
+    //   readraw/writeraw take contiguous value storage, so the base address is
+    //   the operand's own address and the count is its BIR type's size.
+    const bool isByteXfer = (memberName == "readbytes" || memberName == "writebytes");
+    const bool isRawXfer  = (memberName == "readraw"   || memberName == "writeraw");
+    if ((isByteXfer || isRawXfer) && args.size() == 1) {
+      // A `ref x` argument wraps its operand; the transfer wants the operand
+      // itself, whose address is the destination to fill.
+      const ::bucle::ast::BaseASTNode* operand = args[0];
+      if (operand && node_type_is(*operand, "RefExprASTNode")) {
+        const ::bucle::ast::BaseASTNode* inner = nullptr;
+        operand->getField("OPERAND", inner);
+        if (inner) operand = inner;
+      }
+      if (!operand) return;
+
+      const ::bucle::sem::Type* opTy = nullptr;
+      {
+        auto tit = C.S->resolvedType.find(operand);
+        if (tit != C.S->resolvedType.end()) opTy = tit->second;
+        if (!opTy) {
+          auto sit2 = C.S->resolvedSymbol.find(operand);
+          if (sit2 != C.S->resolvedSymbol.end() && sit2->second)
+            opTy = sit2->second->declaredType;
+        }
+      }
+      ValueId base = kNoValue;
+      ValueId count = kNoValue;
+
+      if (isByteXfer) {
+        ValueId buf = load_dynarray_ptr(C, operand);
+        if (buf == kNoValue) return;
+        // flat_addr takes (handle, flat index); index 0 is the base address.
+        // Declaring it with one parameter creates a SECOND function of the same
+        // name, and every call to the real one then resolves to an undef callee -
+        // which presents as an IR verification failure on unrelated code lowered
+        // earlier, not here.
+        base  = dynarray_rt_call(C, "buchar_dynarray_flat_addr", ptrTy,
+                                 {ptrTy, i64Ty}, {buf, C.B.const_i64(0)});
+        count = dynarray_rt_call(C, "buchar_dynarray_len", i64Ty, {ptrTy}, {buf});
+      } else if (opTy && (opTy->kind == ::bucle::sem::TypeKind::DynArray)) {
+        // A dynarray of POD elements: the bytes are the heap buffer's, and the
+        // count is elements times element width rather than the element count.
+        ValueId buf = load_dynarray_ptr(C, operand);
+        if (buf == kNoValue) return;
+        const ::bucle::sem::Type* elemTy =
+            opTy->params.empty() ? nullptr : opTy->params[0];
+        ::bucle::bir::Type* elemBir = elemTy ? sem_to_bir_inline(C, elemTy)
+                                             : C.B.typeI8();
+        base = dynarray_rt_call(C, "buchar_dynarray_flat_addr", ptrTy,
+                                {ptrTy, i64Ty}, {buf, C.B.const_i64(0)});
+        ValueId n = dynarray_rt_call(C, "buchar_dynarray_len", i64Ty, {ptrTy}, {buf});
+        count = C.B.mul_i64(n, C.B.size_of_ty(elemBir));
+      } else {
+        // Value storage - a scalar, a record, a tuple, a static array, a fixed
+        // string. The width is its inline BIR type's; the address takes three
+        // tries, and needing all three is the point:
+        //
+        //   1. C.addr, which an aggregate, an element access or a field access
+        //      populates;
+        //   2. the symbol's own slot, which is where a plain `var n: int` lives -
+        //      a scalar identifier lowers to a VALUE, so C.addr never holds it,
+        //      and stopping at step 1 silently emitted nothing for every scalar
+        //      and every whole-array operand;
+        //   3. for a WRITE only, a temporary holding the lowered value, which is
+        //      what makes `f.writeraw(expr)` work at all.
+        //
+        // A read that reaches none of them has nowhere to put its bytes. That
+        // cannot happen - semantics requires `ref` on a read, and a `ref`
+        // operand is addressable - but it is spelled as a bail rather than an
+        // assumption, because the alternative to bailing is writing bytes over
+        // whatever the third try invented.
+        lower_operand_once(C, operand);
+        ::bucle::bir::Type* valBir = opTy ? sem_to_bir_inline(C, opTy)
+                                          : C.B.typeI8();
+        auto ait = C.addr.find(operand);
+        if (ait != C.addr.end()) base = ait->second;
+        if (base == kNoValue) {
+          auto sit3 = C.S->resolvedSymbol.find(operand);
+          if (sit3 != C.S->resolvedSymbol.end() && sit3->second) {
+            auto slotIt = C.slots.find(sit3->second);
+            if (slotIt != C.slots.end()) base = slotIt->second;
+          }
+        }
+        const bool isWrite =
+            (memberName == "writeraw" || memberName == "writebytes");
+        if (base == kNoValue && isWrite) {
+          auto vit3 = C.val.find(operand);
+          if (vit3 != C.val.end() && vit3->second != kNoValue) {
+            ValueId tmp = C.B.alloca_ty_hoisted(valBir,
+                                                &C.currentFn->blocks.front(),
+                                                C.allocaInsertIdx);
+            C.B.store_ty(valBir, tmp, vit3->second);
+            base = tmp;
+          }
+        }
+        if (base == kNoValue) return;
+        count = C.B.size_of_ty(valBir);
+      }
+      if (base == kNoValue || count == kNoValue) return;
+
+      const char* fn =
+          memberName == "readbytes"  ? "bucle_file_read_bytes"  :
+          memberName == "writebytes" ? "bucle_file_write_bytes" :
+          memberName == "readraw"    ? "bucle_file_read_raw"    :
+                                       "bucle_file_write_raw";
+      C.val[&node] = dynarray_rt_call(C, fn, i64Ty, {ptrTy, ptrTy, i64Ty},
+                                      {h, base, count});
+      return;
+    }
+    return;
+  }
+
   // ── List members and methods (BUCHAR-5-4) ──────────────────────────────
   if (arrTy && arrTy->kind == ::bucle::sem::TypeKind::List) {
     auto* ptrTy  = C.B.typePtr(C.B.typeI8());
@@ -4433,6 +4613,89 @@ static void buchar_note_linalg_result(Context& C,
 static void buchar_emit_narrow_cast_guard(Context& C, ValueId value,
                                           const ::bucle::sem::Type* target);
 
+// BUCHAR/1-18A - the three free-function I/O builtins.
+//
+// They need a special case rather than a `builtinFns` table entry because each
+// takes a PATH, and the runtime takes a C string where BUCHAR has an ARC string
+// handle. The generic emitter would pass the handle itself, which the runtime
+// would read as a character pointer - a segfault on the first open.
+//
+// Returns true when it claimed the call.
+static bool buchar_lower_io_call(Context& C,
+                                 const ::bucle::ast::BaseASTNode& node,
+                                 const std::string& argumentsField) {
+    if (!C.S) return false;
+    auto cit = C.S->resolvedCall.find(&node);
+    if (cit == C.S->resolvedCall.end()) return false;
+
+    using BK = ::bucle::sem::BuiltinKind;
+    const BK bk = cit->second.builtin;
+    if (bk != BK::FileOpen && bk != BK::FileExists && bk != BK::FileRemove)
+        return false;
+
+    const auto args = collect_sequence_items(child_field(node, argumentsField));
+    if (args.empty()) return true;   // semantics already reported the arity
+
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    auto* i64Ty = C.B.typeI64();
+
+    // The path, as a NUL-terminated C string. Every BUCHAR string payload
+    // maintains a trailing NUL (bucle_rt_string.h states that invariant), so the
+    // data pointer is directly usable and nothing has to be copied.
+    lower_operand_once(C, args[0]);
+    auto pit = C.val.find(args[0]);
+    if (pit == C.val.end() || pit->second == kNoValue) return true;
+
+    const ::bucle::sem::Type* pathTy = nullptr;
+    {
+        auto tit = C.S->resolvedType.find(args[0]);
+        if (tit != C.S->resolvedType.end()) pathTy = tit->second;
+    }
+    const bool fixed = pathTy
+        && pathTy->kind == ::bucle::sem::TypeKind::FixedString;
+    ValueId path = dynarray_rt_call(
+        C, fixed ? "bucle_fixed_string_data" : "bucle_string_arc_data",
+        ptrTy, {ptrTy}, {pit->second});
+
+    if (bk == BK::FileExists) {
+        // `exists` is spelled `bool`, and BUCHAR's bool is an i1.
+        ValueId r = dynarray_rt_call(C, "bucle_file_exists", i64Ty,
+                                     {ptrTy}, {path});
+        C.val[&node] = C.B.icmp_i64(::bucle::bir::ICmpPred::NE, r,
+                                    C.B.const_i64(0));
+        return true;
+    }
+    if (bk == BK::FileRemove) {
+        C.val[&node] = dynarray_rt_call(C, "bucle_file_remove", i64Ty,
+                                        {ptrTy}, {path});
+        return true;
+    }
+
+    // FileOpen. The mode ordinal was validated AND folded by
+    // hook_buchar_io_call_type, so it arrives as a constant on the mode argument
+    // rather than as a second copy of the mode table living here.
+    if (args.size() < 2) return true;
+    long long mode = 0;
+    {
+        auto mit = C.S->constValue.find(args[1]);
+        if (mit == C.S->constValue.end()
+            || mit->second.kind != ::bucle::sem::ConstValue::Kind::Int)
+            return true;                 // semantics already reported it
+        mode = mit->second.intValue;
+    }
+    C.val[&node] = dynarray_rt_call(C, "bucle_file_open", ptrTy,
+                                    {ptrTy, i64Ty},
+                                    {path, C.B.const_i64(mode)});
+
+    // The handle arrives at +1 and no symbol names it yet, so it is a statement
+    // temporary until a declaration or assignment takes it - exactly as an
+    // ARC-owning string or collection result is. Without this the +1 leaks when
+    // the result is bound, and the frame drain has nothing to release when it is
+    // not.
+    C.noteArcTemp(C.val[&node]);
+    return true;
+}
+
 void impl_buchar_lower_call(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
@@ -4446,6 +4709,7 @@ void impl_buchar_lower_call(
         return;
     }
     if (buchar_lower_swap_call(C, node, argumentsField)) return;
+    if (buchar_lower_io_call(C, node, argumentsField)) return;
     if (buchar_lower_make_complex(C, node, argumentsField)) return;
 
     if (C.S) {
@@ -6444,12 +6708,31 @@ void impl_buchar_lower_identifier(
     if (sit != C.S->resolvedSymbol.end() && sit->second
         && sit->second->kind == ::bucle::sem::SymbolKind::Constant
         && sit->second->declaredType
-        && sit->second->declaredType->kind == ::bucle::sem::TypeKind::Enum
-        && sit->second->declNode) {
-      auto valueIt = C.S->constValue.find(sit->second->declNode);
-      if (valueIt != C.S->constValue.end()
-          && valueIt->second.kind == ::bucle::sem::ConstValue::Kind::Int) {
-        C.val[&node] = C.B.const_i64(valueIt->second.intValue);
+        && sit->second->declaredType->kind == ::bucle::sem::TypeKind::Enum) {
+      if (sit->second->declNode) {
+        auto valueIt = C.S->constValue.find(sit->second->declNode);
+        if (valueIt != C.S->constValue.end()
+            && valueIt->second.kind == ::bucle::sem::ConstValue::Kind::Int) {
+          C.val[&node] = C.B.const_i64(valueIt->second.intValue);
+          return;
+        }
+      }
+      // BUCHAR/1-18A: a PREDECLARED enumerator has no declaring node to hang a
+      // folded constant on - `io_status`'s eight values are interned by
+      // hook_buchar_declare_io_names, not written in the program - so the
+      // constValue path above cannot reach them and the cross-frame safety net
+      // below would report them as missing program-lifetime storage.
+      //
+      // The enum type already carries its value names in declaration order, so
+      // the ordinal is recoverable from the type and the symbol's own name with
+      // no second table to keep in sync. This is deliberately general rather
+      // than keyed on "io_status": any predeclared enumerator any later phase
+      // adds folds the same way, and one that is genuinely unknown still falls
+      // through to the diagnostic below rather than silently becoming zero.
+      const int ordinal = ::bucle::sem::helpers::getEnumOrdinal(
+          sit->second->declaredType, sit->second->name);
+      if (ordinal >= 0) {
+        C.val[&node] = C.B.const_i64(ordinal);
         return;
       }
     }

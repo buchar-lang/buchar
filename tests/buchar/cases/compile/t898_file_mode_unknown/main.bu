@@ -1,0 +1,4 @@
+# BUCHAR/1-18A, DG-1-18-H1: the vocabulary is closed, and an unknown spelling is
+# named at the source location that wrote it.
+var f: file = open("out/test/t898.bin", "wrote");
+let c := f.close();

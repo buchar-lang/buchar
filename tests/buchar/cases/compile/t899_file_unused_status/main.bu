@@ -1,0 +1,8 @@
+# BUCHAR/1-18A, DG-1-18-C6: an ignored io_status is a compile error, and the
+# diagnostic names the discard idiom rather than only stating the rule.
+#
+# This is the guard that makes error-as-value safe without exceptions: a program
+# that SURVIVES a failure must not also be unaware of it.
+var f: file = open("out/test/t899.bin", "write");
+var b: dynarray[uint8, 2] = [1, 2];
+f.writebytes(b);

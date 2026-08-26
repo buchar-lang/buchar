@@ -361,6 +361,50 @@ const ::bucle::sem::Type* buchar_infer_symbolic_call_type(
 std::string buchar_quantity_unit_label(const ::bucle::sem::Type& ty,
                                        ::bucle::sem::Context& sem);
 
+// ── BUCHAR/1-18A: the I/O surface ──────────────────────────────────────────
+//
+// Predeclare the campaign's two type names and the `io_status` enumerators into
+// the program's global scope, so that `var f: file;` and `io_success` resolve
+// with no import and without either name reaching core's `builtin_type_kind`
+// table (W3, and LA1's reason for `TypeKind::Resource` existing at all).
+//
+// It runs on the program root during collect_decls, which is the earliest point
+// at which the global scope exists and the latest at which a user declaration
+// could not yet have collided with one of these names.
+void hook_buchar_declare_io_names(::bucle::sem::SemOpState& s);
+
+// The return type of `open`/`exists`/`remove`, and the validation of their
+// arguments - including DG-1-18-H1's rule that a file mode is a literal string
+// drawn from a closed vocabulary.
+//
+// These cannot use `builtinReturnTypes`: that table names a *builtin* type and
+// resolves it through core's own name table, so an entry naming `file` would
+// silently yield `error` rather than failing loudly. The precedent and the
+// identical trap are documented on hook_buchar_linalg_call_type.
+void hook_buchar_io_call_type(::bucle::sem::SemOpState& s);
+
+// DG-1-18-C6: reject a call whose `io_status` result is discarded.
+//
+// BUCHAR has never rejected an unused value before, so this is new ground and
+// the risk is a FALSE POSITIVE on an unrelated call rather than a miss - which
+// is why it keys on the resolved result type being the interned `io_status`
+// and on nothing else.
+void hook_buchar_check_unused_status(::bucle::sem::SemOpState& s);
+
+// Type and validate a member access on a resource handle: the `file` property
+// and method family, and every diagnostic DG-1-18-C and DG-1-18-H require of
+// them.
+void hook_buchar_io_member_type(::bucle::sem::SemOpState& s);
+
+// The interned `file` and `io_status` types, created on first use in the given
+// context and found by name thereafter. Exposed because both the member hook
+// and the call hook need them, and because BUCHAR lowering asks for the
+// `io_status` type to recognise an enumerator it must fold to an ordinal.
+const ::bucle::sem::Type* buchar_ensure_resource_type(
+    ::bucle::sem::Context& sem, const std::string& name);
+const ::bucle::sem::Type* buchar_ensure_io_status_type(
+    ::bucle::sem::Context& sem);
+
 } // namespace bucle::langs::buchar::sem
 
 #endif // LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SEM_JSON_HOOKS_HPP

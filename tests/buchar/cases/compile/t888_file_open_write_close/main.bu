@@ -1,0 +1,23 @@
+# BUCHAR/1-18A: the shortest complete story a file has.
+#
+# Every artefact goes to out/test, which the harness creates in whichever
+# directory the program runs from - the per-case output tree under --execution
+# exe, the repository's own out/ under --execution jit. Both are git-ignored, so
+# a case never writes beside the sources.
+
+var f: file = open("out/test/t888.bin", "write");
+print(f.status == io_success);
+
+var bytes: dynarray[uint8, 4] = [65, 66, 67, 68];
+let w := f.writebytes(bytes);
+print(w == io_success);
+
+let c := f.close();
+print(c == io_success);
+
+# The status survives the close, which is what lets a program ask afterwards
+# whether its data actually arrived.
+print(f.status == io_success);
+
+let gone := remove("out/test/t888.bin");
+print(gone == io_success);

@@ -1,0 +1,6 @@
+# BUCHAR/1-18A, DG-1-18-H1: a file mode is a validated string LITERAL. An
+# expression that merely has string type is rejected, because the alternative is
+# a runtime that guesses.
+var m: string = "write";
+var f: file = open("out/test/t897.bin", m);
+let c := f.close();

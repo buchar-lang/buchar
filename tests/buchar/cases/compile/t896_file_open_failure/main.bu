@@ -1,0 +1,17 @@
+# BUCHAR/1-18A, DG-1-18-C3/C4: no I/O failure terminates a program.
+#
+# The maintainer's reason, and the case that proves it: a long computation whose
+# output cannot be opened still has a live process and its results in memory, and
+# gets to decide what to do about that.
+
+var f: file = open("out/test/t896_absent.bin", "read");
+print(f.status == io_success);
+print(f.status == io_not_found);
+
+# Every operation on the failed handle reports and does nothing.
+var z: int = 42;
+let r := f.readraw(ref z);
+print(z);
+
+# And the program is still running to say so.
+print("still here");

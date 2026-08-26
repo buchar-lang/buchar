@@ -323,7 +323,12 @@ bool isArcOwning(const Type* type) {
                   || type->kind == TypeKind::List
                   || type->kind == TypeKind::HashSet
                   || type->kind == TypeKind::SparseArray
-                  || type->kind == TypeKind::SparseMatrix);
+                  || type->kind == TypeKind::SparseMatrix
+                  // BUCHAR/1-18A: a resource handle is ARC-managed like any
+                  // collection, and this is what gives it scope-exit release -
+                  // which is what runs the descriptor's destructor and closes an
+                  // open file the program never closed.
+                  || type->kind == TypeKind::Resource);
 }
 
 bool transitivelyOwnsArc(const Type* type) {
@@ -353,6 +358,13 @@ bool arcLeavesAllString(const Type* type) {
     case TypeKind::List:
     case TypeKind::HashSet:
     case TypeKind::Set:      return false;   // a collection ARC leaf
+    // BUCHAR/1-18A: a resource is an ARC leaf that is not a string, so an
+    // aggregate containing one takes the general witness path rather than the
+    // all-strings fast path. Whether such an aggregate is USEFUL is a language
+    // question 1-18A does not answer - it neither offers nor forbids a record
+    // with a file field - but answering "are all leaves strings" wrongly here
+    // would silently pick the wrong copy discipline if one ever appears.
+    case TypeKind::Resource: return false;
     case TypeKind::Record:
       for (const Type* ft : type->fieldTypes)
         if (!arcLeavesAllString(ft)) return false;
@@ -412,6 +424,11 @@ bool areTypesStructurallyEquivalent(const Type* lhs, const Type* rhs) {
           && areTypesStructurallyEquivalent(lhs->elementType, rhs->elementType);
     case TypeKind::HashSet:   // BUCHAR set[T]: equal iff element types match
       return paramsEquivalent();
+    // BUCHAR/1-18A: a resource IS its descriptor name. This is the line that
+    // keeps `file` and a future `binwriter` distinct while both are Resource,
+    // and it is why core needs one kind rather than one type per handle.
+    case TypeKind::Resource:
+      return lhs->name == rhs->name;
     case TypeKind::Reference: // ref[T]: equal iff referent types match
       return paramsEquivalent();
     case TypeKind::Procedure:
@@ -684,6 +701,13 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "Log10Into")  return BuiltinKind::Log10Into;
   if (value == "Expm1Into")  return BuiltinKind::Expm1Into;
   if (value == "Log1pInto")  return BuiltinKind::Log1pInto;
+  // BUCHAR/1-18A. Missing one of these three lines is the failure W2 warns
+  // about: the name parses, resolvedCall stays empty, and the language's own
+  // call validator reports "'open' is not callable" - which reads like a
+  // scoping problem rather than an incomplete table.
+  if (value == "FileOpen")   return BuiltinKind::FileOpen;
+  if (value == "FileExists") return BuiltinKind::FileExists;
+  if (value == "FileRemove") return BuiltinKind::FileRemove;
   return BuiltinKind::None;
 }
 

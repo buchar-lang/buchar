@@ -14,7 +14,8 @@
   ],
   "domains": {
     "math": "The elementary functions, 18 symbols, in src/compiler/backend/runtime/fragments/bucle_math_rt.c. BUCLE's rather than a language's because every one is a leaf over binary64 with no language policy in it: BUCHAR's seventeen scalar math builtins and BUBAS's eleven name these same symbols, and neither language defines one of its own. A language that adds a decision - PASCALLI's -0.0 reading of Abs, its half-away-from-zero Round into an int64 - keeps a symbol of its own and shares the implementation the other way, through the always_inline bucle_rt_* door in bucle_rt_platform.h.",
-    "arith": "The arithmetic contract's runtime half, 1 symbol, in src/compiler/backend/runtime/fragments/bucle_arith_rt.c. Separate from math because a fragment cluster is linked whole: a program that divides two integers must not acquire the whole libm surface to say so. Core lowering is its only emitter, which is why it carries no language name."
+    "arith": "The arithmetic contract's runtime half, 1 symbol, in src/compiler/backend/runtime/fragments/bucle_arith_rt.c. Separate from math because a fragment cluster is linked whole: a program that divides two integers must not acquire the whole libm surface to say so. Core lowering is its only emitter, which is why it carries no language name.",
+    "io": "The low-level file handle and the two filesystem probes, BUCHAR/1-18A. BUCLE's by DG-1-18-I on LA1's own test: opening a file, moving bytes and reporting a full device contain no language decision, so a language acquires files by adding a surface rather than a second runtime. Every handle's whole state - stream, mode, sticky status - lives in its own ARC payload, so the runtime holds no process-wide mutable state (DG-1-18-D). No entry point here terminates a program (DG-1-18-C): each records a category that latches on the handle until cleared and survives close."
   },
   "functions": [
     {
@@ -1020,6 +1021,330 @@
       "provenance": "source",
       "implementation": "bucle",
       "doc": "Report an integer division or remainder whose divisor was zero at run time, and terminate. DG-RT-J splits the hazard: semantics rejects a divisor it can prove is zero, and this catches the rest. Lowering keeps emitting an ordinary sdiv/srem behind a compare-and-branch rather than routing the division through a runtime call, so the guard folds away when the divisor is a constant the optimizer can see is non-zero. `op` is lowering's literal, so `mod` and `//` name themselves."
+    },
+    {
+      "name": "file_init",
+      "legacyName": "bucle_file_init",
+      "domain": "io",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Register the file ARC type once per program and cache its id. Idempotent; every producer calls it first. Internal because generated code never calls it - bucle_file_open reaches it - but not `static`, so the fragment mechanism internalizes it rather than the compiler hiding it."
+    },
+    {
+      "name": "file_arc_destructor",
+      "legacyName": "bucle_file_arc_destructor",
+      "domain": "io",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "payload",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The BucleArcTypeDesc::destructor slot: close a handle the program never closed, when its last reference goes away. Discards what closing reported, because there is nobody left to tell - which is the argument for calling close explicitly, and the sentence a language guide should carry."
+    },
+    {
+      "name": "file_open",
+      "legacyName": "bucle_file_open",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "handle:BucleFile",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        },
+        {
+          "name": "mode",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Open `path` in binary mode. `mode` is 0 read, 1 write, 2 append, 3 readwrite - the ordinals of the language's own mode vocabulary, validated as a literal at compile time. Never returns null and never fails a program: a failed open yields a real handle in the closed state carrying the reason, which the caller reads with bucle_file_status."
+    },
+    {
+      "name": "file_close",
+      "legacyName": "bucle_file_close",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleFile"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Flush and close, and return the category. Idempotent - a second close reports BUCLE_IO_CLOSED and leaves the latch alone, so a program that closes twice does not lose why its first close failed. The sticky status survives the close, which is what lets a program ask afterwards whether its data actually arrived."
+    },
+    {
+      "name": "file_flush",
+      "legacyName": "bucle_file_flush",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleFile"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Commit buffered writes and return the category."
+    },
+    {
+      "name": "file_status",
+      "legacyName": "bucle_file_status",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleFile"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The latched failure category, or BUCLE_IO_OK. Sticky: the FIRST failure wins and no later success clears it, which is the property that makes a write-many-check-once loop sound. Categories are the BUCLE_IO_* vocabulary in bucle_rt_platform.h, whose ordinals each language's surface enumeration mirrors by hand."
+    },
+    {
+      "name": "file_clear_status",
+      "legacyName": "bucle_file_clear_status",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleFile"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Unlatch. The only operation that clears the status, deliberately: one that a successful call could clear would make the check-once loop unsound."
+    },
+    {
+      "name": "file_position",
+      "legacyName": "bucle_file_position",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleFile"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The current byte offset, or -1 when it cannot be read, latching the reason."
+    },
+    {
+      "name": "file_size",
+      "legacyName": "bucle_file_size",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleFile"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The file's length in bytes, or -1 on failure. Implemented as seek-end, tell, seek-back over the existing doors rather than through a stat door that would widen the CRT surface. A failure to restore the original position is latched rather than merely returned."
+    },
+    {
+      "name": "file_eof",
+      "legacyName": "bucle_file_eof",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleFile"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Non-zero once the position has reached the end. Asked of position against size rather than of the CRT's end-of-file indicator, which only becomes true after a read has already hit the end - so a program that reads exactly to the end would otherwise be told it had not."
+    },
+    {
+      "name": "file_seek",
+      "legacyName": "bucle_file_seek",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleFile"
+        },
+        {
+          "name": "offset",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Seek to an absolute offset from the start, in 64 bits. A negative offset is BUCLE_IO_INVALID. Relative and from-the-end seeks have no entry point in 1-18A: position and size make both expressible, and neither has a caller yet."
+    },
+    {
+      "name": "file_read_bytes",
+      "legacyName": "bucle_file_read_bytes",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleFile"
+        },
+        {
+          "name": "dst",
+          "type": "buf:i8"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Read up to `n` bytes and return how many arrived. The counting half of DG-1-18-C1: a short read at end of file is an ordinary outcome and latches nothing, while a short read with the stream's error indicator set latches the device's category."
+    },
+    {
+      "name": "file_write_bytes",
+      "legacyName": "bucle_file_write_bytes",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleFile"
+        },
+        {
+          "name": "src",
+          "type": "buf:const i8"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Write `n` bytes and return the category. A short write is never ordinary - there is no end of file for writing - so any shortfall is a failure, reported as BUCLE_IO_FULL when the device gave no more specific reason."
+    },
+    {
+      "name": "file_read_raw",
+      "legacyName": "bucle_file_read_raw",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleFile"
+        },
+        {
+          "name": "dst",
+          "type": "buf:i8"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Exact-fill read of `n` bytes, returning the count. The other half of DG-1-18-C1 and a separate entry point rather than a flag: a half-read double is not a value, so a shortfall is BUCLE_IO_INVALID rather than a smaller count that a caller might accept. Element type, rank and contiguity were settled by the language's semantic layer (SG1) long before control arrives here; this sees a byte count over a contiguous run."
+    },
+    {
+      "name": "file_write_raw",
+      "legacyName": "bucle_file_write_raw",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleFile"
+        },
+        {
+          "name": "src",
+          "type": "buf:const i8"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Exact write of `n` bytes, returning the category. Identical in contract to file_write_bytes - a short write is already a failure there - and spelled separately so the typed and untyped surfaces stay independently replaceable."
+    },
+    {
+      "name": "file_exists",
+      "legacyName": "bucle_file_exists",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Non-zero when `path` can be opened for reading. Spelled as an open and a close rather than over a stat door, for the reason file_size is: the existing doors answer it and a fourth would widen the audited CRT surface. The consequence is stated rather than hidden - a file that exists but cannot be opened answers false, so the honest reading is 'can be read', which is what a program about to read it means."
+    },
+    {
+      "name": "file_remove",
+      "legacyName": "bucle_file_remove",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Delete `path` and return the category. Together with file_exists it has no handle to latch on, which is exactly what makes these two the calls a surface's unused-result rule exists for."
     }
   ],
   "globals": [

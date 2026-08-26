@@ -196,6 +196,10 @@ static bool buchar_collect_decls_process(
   const auto& pkg = get_buchar_semantic_package();
   ::bucle::sem::SemOpState _s{pkg, sem, &node, encl};
   (void)_s; (void)encl;
+  // rule: declare_io_names
+  if (nmatch(node, "ProgramASTNode")) {
+      hook_buchar_declare_io_names(_s);
+  }
   // rule: declare_let_value
   if (nmatch(node, "LetValueDeclASTNode")) {
       { static constexpr bool kMut_NAME = false;
@@ -658,6 +662,7 @@ static bool buchar_resolve_types_process(
       hook_buchar_math_fn_dimensionless_check(_s);
       hook_buchar_validate_enum_builtin(_s);
       hook_buchar_validate_complex_builtin(_s);
+      hook_buchar_io_call_type(_s);
   }
   // rule: dim_name_type
   if (nmatch(node, "DimNameASTNode")) {
@@ -685,6 +690,7 @@ static bool buchar_resolve_types_process(
   }
   // rule: member_expr_type
   if (nmatch(node, "MemberExprASTNode")) {
+      hook_buchar_io_member_type(_s);
       hook_buchar_resolve_member_expr_type(_s);
   }
   // rule: subscript_type
@@ -740,6 +746,10 @@ static bool buchar_resolve_types_process(
   // rule: resolve_symbolic_call
   if ((nmatch(node, "LetValueDeclASTNode") || nmatch(node, "VarValueDeclASTNode"))) {
       hook_buchar_resolve_symbolic_call(_s);
+  }
+  // rule: check_unused_status
+  if ((nmatch(node, "StmtItemASTNode") || nmatch(node, "SequenceItemASTNode"))) {
+      hook_buchar_check_unused_status(_s);
   }
   return true;
 }

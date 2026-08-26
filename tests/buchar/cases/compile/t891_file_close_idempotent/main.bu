@@ -1,0 +1,20 @@
+# BUCHAR/1-18A, DG-1-18-C7 and C8.
+
+var f: file = open("out/test/t891.bin", "write");
+let c1 := f.close();
+print(c1 == io_success);
+
+# A second close reports io_closed and does not disturb the latch.
+let c2 := f.close();
+print(c2 == io_closed);
+print(f.status == io_success);
+
+# An operation on a closed handle records io_closed and has NO effect: `z` keeps
+# the value it had, rather than being partly overwritten.
+var z: int = 999;
+let r := f.readraw(ref z);
+print(z);
+print(f.status == io_closed);
+
+let gone := remove("out/test/t891.bin");
+print(gone == io_success);
