@@ -1306,6 +1306,10 @@ static void lower_module_program(
 // but used earlier by the member-expression lowering.
 static long long buchar_view_rank(const ::bucle::sem::Type* ty);
 static ValueId buchar_view_addr(Context& C, const ::bucle::ast::BaseASTNode* node);
+static ValueId buchar_view_axis(Context& C, const ::bucle::sem::Type* viewTy,
+                                ValueId viewAddr, unsigned field, long long k);
+static ValueId buchar_view_data(Context& C, const ::bucle::sem::Type* viewTy,
+                                ValueId viewAddr);
 
 
 // Forward declaration: recursively stores a (possibly nested) array literal into
@@ -3079,6 +3083,42 @@ void impl_buchar_lower_member_expr(
           i64Ty, {ptrTy, i64Ty}, {sp, vit->second});
       return;
     }
+    // .replace_values(values) preserves the entire CSR structure and replaces
+    // only its numerical payload. The runtime validates the source length
+    // before its first write, making a dynamic extent failure atomic. A vector
+    // is contiguous; a rank-1 view forwards its descriptor's data and stride.
+    if (memberName == "replace_values" && !isCoo && args.size() == 1) {
+      const auto* valuesNode = args[0];
+      auto tit = C.S->resolvedType.find(valuesNode);
+      const ::bucle::sem::Type* valuesTy =
+          tit != C.S->resolvedType.end() ? tit->second : nullptr;
+      ValueId data = kNoValue;
+      ValueId stride = kNoValue;
+      ValueId count = kNoValue;
+      if (valuesTy && valuesTy->kind == ::bucle::sem::TypeKind::View) {
+        ValueId viewAddr = buchar_view_addr(C, valuesNode);
+        if (viewAddr == kNoValue) return;
+        data = buchar_view_data(C, valuesTy, viewAddr);
+        stride = buchar_view_axis(C, valuesTy, viewAddr, 2, 0);
+        count = buchar_view_axis(C, valuesTy, viewAddr, 1, 0);
+      } else {
+        lower_operand_once(C, valuesNode);
+        auto vit = C.val.find(valuesNode);
+        if (vit == C.val.end() || vit->second == kNoValue) return;
+        ValueId values = vit->second;
+        data = dynarray_rt_call(C, "buchar_dynarray_flat_addr", ptrTy,
+                                {ptrTy, i64Ty},
+                                {values, C.B.const_i64(0)});
+        stride = C.B.const_i64(1);
+        count = dynarray_rt_call(C, "buchar_dynarray_dimension", i64Ty,
+                                 {ptrTy, i64Ty},
+                                 {values, C.B.const_i64(0)});
+      }
+      dynarray_rt_call(C, "buchar_sparsematrix_replace_values", voidTy,
+                       {ptrTy, ptrTy, i64Ty, i64Ty},
+                       {sp, data, stride, count});
+      return;
+    }
     if (memberName == "clear" && isCoo) {
       dynarray_rt_call(C, "buchar_sparsearray_clear", voidTy, {ptrTy}, {sp});
       return;
@@ -4678,6 +4718,100 @@ static void buchar_linalg_trap_on_status(Context& C, const char* op,
   C.B.positionAtEnd(&okBB);
 }
 
+// Recoverable sparse kernels return their status as BUCHAR's tuple[int, int].
+// Allocation failure is the one category the language cannot recover from, so
+// it retains the established positioned trap while every numerical category is
+// copied through unchanged for sparse.bu to map to numerical_status.
+static ValueId buchar_linalg_recover_status(
+    Context& C, const char* op, ValueId statusSlot,
+    const ::bucle::sem::Type* resultTy) {
+  if (!C.currentFn || statusSlot == kNoValue || !resultTy) return kNoValue;
+  auto* i32Ty = C.B.typeI32();
+  auto* i64Ty = C.B.typeI64();
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* statusTy = buchar_linalg_status_ty(C);
+  const ValueId category =
+      C.B.load_ty(i32Ty, C.B.gep_struct(statusTy, statusSlot, 0));
+  const ValueId position =
+      C.B.load_ty(i64Ty, C.B.gep_struct(statusTy, statusSlot, 1));
+  const ValueId category64 = C.B.widen_int(category, false);
+  const ValueId allocationFailed =
+      C.B.icmp_i64(ICmpPred::EQ, category64, C.B.const_i64(1));
+
+  auto* preBB = C.B.BB;
+  auto& errBB = C.B.createBlock(*C.currentFn,
+                                C.freshLabel("linalg.alloc.err"));
+  auto& okBB = C.B.createBlock(*C.currentFn,
+                               C.freshLabel("linalg.alloc.ok"));
+  C.B.positionAtEnd(preBB);
+  C.B.cond_br(allocationFailed, errBB.name, okBB.name);
+  C.B.positionAtEnd(&errBB);
+  dynarray_rt_call(C, "buchar_linalg_status_error", C.B.typeVoid(),
+                   {ptrTy, i32Ty, i64Ty},
+                   {C.B.const_cstr(op), category, position});
+  C.B.br(okBB.name);
+  C.B.positionAtEnd(&okBB);
+
+  auto* tupleTy = sem_to_bir(C, resultTy);
+  const ValueId tupleSlot = C.B.alloca_ty_hoisted(
+      tupleTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+  C.B.store_ty(i64Ty, C.B.gep_struct(tupleTy, tupleSlot, 0), category64);
+  C.B.store_ty(i64Ty, C.B.gep_struct(tupleTy, tupleSlot, 1), position);
+  return C.B.load_ty(tupleTy, tupleSlot);
+}
+
+static ValueId buchar_linalg_factor_kernel(
+    Context& C, const std::string& kernel, const char* op,
+    ValueId source, ValueId destinationSlot,
+    const ::bucle::sem::Type* resultTy) {
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+  auto slot = [&](::bucle::bir::Type* ty) {
+    return C.currentFn
+        ? C.B.alloca_ty_hoisted(ty, &C.currentFn->blocks.front(),
+                                C.allocaInsertIdx)
+        : C.B.alloca_ty(ty);
+  };
+  const ValueId status = slot(buchar_linalg_status_ty(C));
+  const ValueId outRp = slot(ptrTy);
+  const ValueId outCi = slot(ptrTy);
+  const ValueId outVal = slot(ptrTy);
+  const ValueId outNnz = slot(i64Ty);
+  const ValueId n = buchar_linalg_csr_field(C, source, 3, i64Ty);
+  dynarray_rt_call(
+      C, kernel, C.B.typeVoid(),
+      {ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty},
+      {status, outRp, outCi, outVal, outNnz,
+       buchar_linalg_csr_field(C, source, 0, ptrTy),
+       buchar_linalg_csr_field(C, source, 1, ptrTy),
+       buchar_linalg_csr_field(C, source, 2, ptrTy), n});
+
+  auto* statusTy = buchar_linalg_status_ty(C);
+  const ValueId category = C.B.load_ty(
+      C.B.typeI32(), C.B.gep_struct(statusTy, status, 0));
+  const ValueId success = C.B.icmp_i64(
+      ICmpPred::EQ, C.B.widen_int(category, false), C.B.const_i64(0));
+  auto* preBB = C.B.BB;
+  auto& adoptBB = C.B.createBlock(*C.currentFn,
+                                  C.freshLabel("linalg.factor.adopt"));
+  auto& doneBB = C.B.createBlock(*C.currentFn,
+                                 C.freshLabel("linalg.factor.done"));
+  C.B.positionAtEnd(preBB);
+  C.B.cond_br(success, adoptBB.name, doneBB.name);
+  C.B.positionAtEnd(&adoptBB);
+  const ValueId adopted = dynarray_rt_call(
+      C, "buchar_sparsematrix_adopt", ptrTy,
+      {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty, i64Ty, i64Ty},
+      {C.B.load_ty(ptrTy, outRp), C.B.load_ty(ptrTy, outCi),
+       C.B.load_ty(ptrTy, outVal), n, n, C.B.load_ty(i64Ty, outNnz),
+       C.B.const_i64(8)});
+  C.B.arc_release(C.B.load_ty(ptrTy, destinationSlot));
+  C.B.store_ty(ptrTy, destinationSlot, adopted);
+  C.B.br(doneBB.name);
+  C.B.positionAtEnd(&doneBB);
+  return buchar_linalg_recover_status(C, op, status, resultTy);
+}
+
 // Call a sparse kernel that allocates its own CSR result, then adopt the three
 // buffers it returns into an ARC sparsematrix. `extraArgs` follows the four
 // out-parameter slots the kernels share; `rows`/`cols` describe the result.
@@ -5198,12 +5332,30 @@ static bool buchar_lower_linalg_call(Context& C,
 
   using BK = ::bucle::sem::BuiltinKind;
   const BK bk = cit->second.builtin;
+  const bool triangular =
+      bk == BK::SptrsvLowerInto || bk == BK::SptrsvUnitLowerInto
+      || bk == BK::SptrsvDiagonalInto || bk == BK::SptrsvUpperInto
+      || bk == BK::SptrsvLowerTransposeInto
+      || bk == BK::SptrsvUnitLowerTransposeInto
+      || bk == BK::SptrsvDiagonalTransposeInto
+      || bk == BK::SptrsvUpperTransposeInto;
+  const bool factorBuild = bk == BK::Ilu0Into || bk == BK::Ic0Into;
+  const bool factorApply = bk == BK::Ilu0ApplyInto || bk == BK::Ic0ApplyInto;
+  const bool sparseStatus = triangular || factorBuild || factorApply;
+  const bool permutation =
+      bk == BK::PermuteRows || bk == BK::PermuteColumns;
+  const bool axisScale = bk == BK::ScaleRows || bk == BK::ScaleColumns;
+  const bool inversePermutation = bk == BK::InversePermutation;
+  const bool sparseTransform = permutation || axisScale || inversePermutation;
   if (bk != BK::Dot && bk != BK::Outer && bk != BK::Norm
       && bk != BK::Transpose && bk != BK::Axpy && bk != BK::Hadamard
       && bk != BK::ScaleInto && bk != BK::DivideInto && bk != BK::HadamardInto
-      && bk != BK::SpmvInto && bk != BK::FillInto
+      && bk != BK::SpmvInto && bk != BK::SpmvTransposeInto
+      && bk != BK::FillInto
       && bk != BK::CopyInto && bk != BK::AxpbyInto && bk != BK::Sum
       && bk != BK::Minimum && bk != BK::Maximum
+      && !sparseStatus
+      && !sparseTransform
       && !::bucle::sem::isMapIntoBuiltin(bk)) return false;
 
   // BUCLE/RUNTIME-7 (7-K): non-null exactly for the fifteen map members, which
@@ -5235,7 +5387,8 @@ static bool buchar_lower_linalg_call(Context& C,
   // source collection at all, so both its element type and its length come from
   // the destination - the only kernel here that reads neither from an operand.
   const std::size_t firstVec =
-      (bk == BK::Axpy || bk == BK::ScaleInto || bk == BK::SpmvInto) ? 1u
+      (bk == BK::Axpy || bk == BK::ScaleInto || bk == BK::SpmvInto
+       || bk == BK::SpmvTransposeInto || triangular || factorApply) ? 1u
       : (bk == BK::FillInto) ? 1u : 0u;
   // A `ref` argument's sem type is a Reference wrapping the collection, so the
   // element lives one level deeper than buchar_linalg_is_f64 expects.
@@ -5258,6 +5411,82 @@ static bool buchar_lower_linalg_call(Context& C,
   for (const auto* a : args) v.push_back(buchar_linalg_operand(C, a));
   for (ValueId id : v) if (id == kNoValue) return false;
 
+  if (factorBuild) {
+    const char* op = bk == BK::Ilu0Into ? "ilu0_into" : "ic0_into";
+    C.val[&node] = buchar_linalg_factor_kernel(
+        C, bk == BK::Ilu0Into ? "buchar_linalg_ilu0_f64"
+                              : "buchar_linalg_ic0_f64",
+        op, v[0], v[1], resTy);
+    return true;
+  }
+
+  if (inversePermutation) {
+    const LinalgVec permutationVec =
+        buchar_linalg_vec(C, args[0], typeOf(args[0]), false);
+    if (permutationVec.handle == kNoValue) return false;
+    const ValueId n = buchar_linalg_vec_len(C, permutationVec);
+    const ValueId out = buchar_linalg_alloc_result(C, resTy, {n});
+    const ValueId status = C.currentFn
+        ? C.B.alloca_ty_hoisted(buchar_linalg_status_ty(C),
+                                &C.currentFn->blocks.front(), C.allocaInsertIdx)
+        : C.B.alloca_ty(buchar_linalg_status_ty(C));
+    dynarray_rt_call(
+        C, "buchar_linalg_inverse_permutation_i64", voidTy,
+        {ptrTy, ptrTy, i64Ty, ptrTy, i64Ty, i64Ty},
+        {status, buchar_linalg_data(C, out), C.B.const_i64(1),
+         buchar_linalg_vec_data(C, permutationVec),
+         buchar_linalg_vec_stride(C, permutationVec), n});
+    buchar_linalg_trap_on_status(C, "inverse_permutation", status);
+    C.val[&node] = out;
+    return true;
+  }
+
+  if (permutation || axisScale) {
+    const LinalgVec transformVec =
+        buchar_linalg_vec(C, args[1], typeOf(args[1]), false);
+    if (transformVec.handle == kNoValue) return false;
+    const ValueId rows = buchar_linalg_csr_field(C, v[0], 3, i64Ty);
+    const ValueId cols = buchar_linalg_csr_field(C, v[0], 4, i64Ty);
+    const bool byRows = bk == BK::PermuteRows || bk == BK::ScaleRows;
+    const char* op =
+        bk == BK::PermuteRows ? "permute_rows" :
+        bk == BK::PermuteColumns ? "permute_columns" :
+        bk == BK::ScaleRows ? "scale_rows" : "scale_columns";
+    buchar_linalg_require_extent(C, op, "vector", byRows ? rows : cols,
+                                 buchar_linalg_vec_len(C, transformVec));
+    const char* stem =
+        bk == BK::PermuteRows ? "sppermute_rows" :
+        bk == BK::PermuteColumns ? "sppermute_columns" :
+        bk == BK::ScaleRows ? "spscale_rows" : "spscale_columns";
+    C.val[&node] = buchar_linalg_sparse_kernel(
+        C, std::string("buchar_linalg_") + stem + sfx, op,
+        {ptrTy, ptrTy, ptrTy, ptrTy, i64Ty, i64Ty, i64Ty},
+        {buchar_linalg_csr_field(C, v[0], 0, ptrTy),
+         buchar_linalg_csr_field(C, v[0], 1, ptrTy),
+         buchar_linalg_csr_field(C, v[0], 2, ptrTy),
+         buchar_linalg_vec_data(C, transformVec),
+         buchar_linalg_vec_stride(C, transformVec), rows, cols},
+        rows, cols);
+    return true;
+  }
+
+  // Sparse transpose is structural: the kernel allocates a new canonical CSR
+  // triple and lowering adopts it as an ordinary sparsematrix. Handle it before
+  // rank-1 operand resolution, which intentionally knows only vectors/views.
+  if (bk == BK::Transpose && firstVecTy
+      && firstVecTy->kind == ::bucle::sem::TypeKind::SparseMatrix) {
+    const ValueId rows = buchar_linalg_csr_field(C, v[0], 3, i64Ty);
+    const ValueId cols = buchar_linalg_csr_field(C, v[0], 4, i64Ty);
+    C.val[&node] = buchar_linalg_sparse_kernel(
+        C, std::string("buchar_linalg_sptranspose") + sfx, "transpose",
+        {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
+        {buchar_linalg_csr_field(C, v[0], 0, ptrTy),
+         buchar_linalg_csr_field(C, v[0], 1, ptrTy),
+         buchar_linalg_csr_field(C, v[0], 2, ptrTy), rows, cols},
+        cols, rows);
+    return true;
+  }
+
   // BUCLE/RUNTIME-7 (7-F): every rank-1 position is resolved through
   // buchar_linalg_vec, which takes a `vector` and a `view` to the same
   // { data, stride, length } triple. The destination of a mutating builtin is
@@ -5268,7 +5497,8 @@ static bool buchar_lower_linalg_call(Context& C,
   // neither is a rank-1 buffer and neither carries a stride.
   const std::size_t refPos =
       (bk == BK::Axpy || bk == BK::ScaleInto || bk == BK::DivideInto
-       || bk == BK::HadamardInto || bk == BK::SpmvInto) ? 2u
+       || bk == BK::HadamardInto || bk == BK::SpmvInto
+       || bk == BK::SpmvTransposeInto || triangular || factorApply) ? 2u
       : (bk == BK::FillInto || bk == BK::CopyInto || mapStem) ? 1u
       : (bk == BK::AxpbyInto) ? 3u
       : args.size();   // no destination argument at all
@@ -5291,10 +5521,27 @@ static bool buchar_lower_linalg_call(Context& C,
       bk == BK::DivideInto ? "divide_into" :
       bk == BK::HadamardInto ? "hadamard_into" :
       bk == BK::SpmvInto ? "spmv_into" :
+      bk == BK::SpmvTransposeInto ? "spmv_transpose_into" :
       bk == BK::CopyInto ? "copy_into" :
       bk == BK::AxpbyInto ? "axpby_into" :
       bk == BK::Minimum ? "minimum" :
       bk == BK::Maximum ? "maximum" : nullptr;
+  if (triangular || factorApply) {
+    opName =
+        bk == BK::SptrsvLowerInto ? "sptrsv_lower_into" :
+        bk == BK::SptrsvUnitLowerInto ? "sptrsv_unit_lower_into" :
+        bk == BK::SptrsvDiagonalInto ? "sptrsv_diagonal_into" :
+        bk == BK::SptrsvUpperInto ? "sptrsv_upper_into" :
+        bk == BK::SptrsvLowerTransposeInto
+            ? "sptrsv_lower_transpose_into" :
+        bk == BK::SptrsvUnitLowerTransposeInto
+            ? "sptrsv_unit_lower_transpose_into" :
+        bk == BK::SptrsvDiagonalTransposeInto
+            ? "sptrsv_diagonal_transpose_into" :
+        bk == BK::SptrsvUpperTransposeInto
+            ? "sptrsv_upper_transpose_into" :
+        bk == BK::Ilu0ApplyInto ? "ilu0_apply_into" : "ic0_apply_into";
+  }
   // 7-K: the map family's extent diagnostic names the builtin the programmer
   // wrote, so the stem grows the suffix back here rather than being stored twice.
   std::string mapOpName;
@@ -5356,6 +5603,31 @@ static bool buchar_lower_linalg_call(Context& C,
     case BK::SpmvInto:
       buchar_linalg_require_extent(C, opName, "operand",
                                    buchar_linalg_csr_field(C, v[0], 4, i64Ty),
+                                   aLen);
+      buchar_linalg_require_extent(C, opName, "destination",
+                                   buchar_linalg_csr_field(C, v[0], 3, i64Ty),
+                                   buchar_linalg_vec_len(C, vec[2]));
+      break;
+    case BK::SpmvTransposeInto:
+      buchar_linalg_require_extent(C, opName, "operand",
+                                   buchar_linalg_csr_field(C, v[0], 3, i64Ty),
+                                   aLen);
+      buchar_linalg_require_extent(C, opName, "destination",
+                                   buchar_linalg_csr_field(C, v[0], 4, i64Ty),
+                                   buchar_linalg_vec_len(C, vec[2]));
+      break;
+    case BK::SptrsvLowerInto:
+    case BK::SptrsvUnitLowerInto:
+    case BK::SptrsvDiagonalInto:
+    case BK::SptrsvUpperInto:
+    case BK::SptrsvLowerTransposeInto:
+    case BK::SptrsvUnitLowerTransposeInto:
+    case BK::SptrsvDiagonalTransposeInto:
+    case BK::SptrsvUpperTransposeInto:
+    case BK::Ilu0ApplyInto:
+    case BK::Ic0ApplyInto:
+      buchar_linalg_require_extent(C, opName, "operand",
+                                   buchar_linalg_csr_field(C, v[0], 3, i64Ty),
                                    aLen);
       buchar_linalg_require_extent(C, opName, "destination",
                                    buchar_linalg_csr_field(C, v[0], 3, i64Ty),
@@ -5549,6 +5821,78 @@ static bool buchar_lower_linalg_call(Context& C,
                         buchar_linalg_csr_field(C, v[0], 2, ptrTy),
                         buchar_linalg_vec_data(C, vec[1]),
                         buchar_linalg_vec_stride(C, vec[1]), rows});
+      return true;
+    }
+    case BK::SpmvTransposeInto: {
+      const ValueId rows = buchar_linalg_csr_field(C, v[0], 3, i64Ty);
+      const ValueId cols = buchar_linalg_csr_field(C, v[0], 4, i64Ty);
+      dynarray_rt_call(C, "buchar_linalg_require_no_overlap", voidTy,
+                       {ptrTy, ptrTy, i64Ty, i64Ty, ptrTy, i64Ty, i64Ty, i64Ty},
+                       {C.B.const_cstr("spmv_transpose_into"),
+                        buchar_linalg_vec_data(C, vec[1]),
+                        buchar_linalg_vec_stride(C, vec[1]), rows,
+                        buchar_linalg_vec_data(C, vec[2]),
+                        buchar_linalg_vec_stride(C, vec[2]), cols,
+                        C.B.size_of_ty(elemTy)});
+      dynarray_rt_call(C, std::string("buchar_linalg_spmvt") + sfx, voidTy,
+                       {ptrTy, i64Ty, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty,
+                        i64Ty, i64Ty},
+                       {buchar_linalg_vec_data(C, vec[2]),
+                        buchar_linalg_vec_stride(C, vec[2]),
+                        buchar_linalg_csr_field(C, v[0], 0, ptrTy),
+                        buchar_linalg_csr_field(C, v[0], 1, ptrTy),
+                        buchar_linalg_csr_field(C, v[0], 2, ptrTy),
+                        buchar_linalg_vec_data(C, vec[1]),
+                        buchar_linalg_vec_stride(C, vec[1]), rows, cols});
+      return true;
+    }
+    case BK::SptrsvLowerInto:
+    case BK::SptrsvUnitLowerInto:
+    case BK::SptrsvDiagonalInto:
+    case BK::SptrsvUpperInto:
+    case BK::SptrsvLowerTransposeInto:
+    case BK::SptrsvUnitLowerTransposeInto:
+    case BK::SptrsvDiagonalTransposeInto:
+    case BK::SptrsvUpperTransposeInto:
+    case BK::Ilu0ApplyInto:
+    case BK::Ic0ApplyInto: {
+      const char* stem =
+          bk == BK::SptrsvLowerInto ? "sptrsv_lower" :
+          bk == BK::SptrsvUnitLowerInto ? "sptrsv_unit_lower" :
+          bk == BK::SptrsvDiagonalInto ? "sptrsv_diagonal" :
+          bk == BK::SptrsvUpperInto ? "sptrsv_upper" :
+          bk == BK::SptrsvLowerTransposeInto ? "sptrsv_lower_transpose" :
+          bk == BK::SptrsvUnitLowerTransposeInto
+              ? "sptrsv_unit_lower_transpose" :
+          bk == BK::SptrsvDiagonalTransposeInto
+              ? "sptrsv_diagonal_transpose" :
+          bk == BK::SptrsvUpperTransposeInto ? "sptrsv_upper_transpose" :
+          bk == BK::Ilu0ApplyInto ? "ilu0_apply" : "ic0_apply";
+      const ValueId n = buchar_linalg_csr_field(C, v[0], 3, i64Ty);
+      dynarray_rt_call(C, "buchar_linalg_require_no_overlap", voidTy,
+                       {ptrTy, ptrTy, i64Ty, i64Ty, ptrTy, i64Ty, i64Ty, i64Ty},
+                       {C.B.const_cstr(opName),
+                        buchar_linalg_vec_data(C, vec[1]),
+                        buchar_linalg_vec_stride(C, vec[1]), n,
+                        buchar_linalg_vec_data(C, vec[2]),
+                        buchar_linalg_vec_stride(C, vec[2]), n,
+                        C.B.size_of_ty(f64Ty)});
+      const ValueId status = C.currentFn
+          ? C.B.alloca_ty_hoisted(buchar_linalg_status_ty(C),
+                                  &C.currentFn->blocks.front(),
+                                  C.allocaInsertIdx)
+          : C.B.alloca_ty(buchar_linalg_status_ty(C));
+      dynarray_rt_call(
+          C, std::string("buchar_linalg_") + stem + "_f64", voidTy,
+          {ptrTy, ptrTy, i64Ty, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
+          {status, buchar_linalg_vec_data(C, vec[2]),
+           buchar_linalg_vec_stride(C, vec[2]),
+           buchar_linalg_csr_field(C, v[0], 0, ptrTy),
+           buchar_linalg_csr_field(C, v[0], 1, ptrTy),
+           buchar_linalg_csr_field(C, v[0], 2, ptrTy),
+           buchar_linalg_vec_data(C, vec[1]),
+           buchar_linalg_vec_stride(C, vec[1]), n});
+      C.val[&node] = buchar_linalg_recover_status(C, opName, status, resTy);
       return true;
     }
     default:

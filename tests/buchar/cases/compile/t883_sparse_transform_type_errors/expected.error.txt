@@ -1,0 +1,17 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t883_sparse_transform_type_errors\main.bu:9:13: error: 'permute_rows' permutation must be an integer vector
+permute_rows(float_matrix, wrong_permutation_type);
+------------^
+<repo>\tests\buchar\cases\compile\t883_sparse_transform_type_errors\main.bu:12:16: error: 'permute_columns' vector length must match the selected matrix axis
+permute_columns(float_matrix, wrong_axis);
+---------------^
+<repo>\tests\buchar\cases\compile\t883_sparse_transform_type_errors\main.bu:15:11: error: 'scale_rows' scale factors must be dimensionless and match the matrix numeric domain
+scale_rows(float_matrix, integer_scales);
+----------^
+<repo>\tests\buchar\cases\compile\t883_sparse_transform_type_errors\main.bu:18:14: error: 'scale_columns' scale factors must be dimensionless and match the matrix numeric domain
+scale_columns(integer_matrix, real_scales);
+-------------^
+<repo>\tests\buchar\cases\compile\t883_sparse_transform_type_errors\main.bu:20:20: error: 'inverse_permutation' takes an integer vector
+inverse_permutation(real_scales);
+-------------------^

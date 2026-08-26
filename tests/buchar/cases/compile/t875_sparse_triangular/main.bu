@@ -1,0 +1,87 @@
+import sparse;
+
+var lower_build: sparsearray[float, 3, 3];
+lower_build.add(0, 0, 2.);
+lower_build.add(1, 0, 3.);
+lower_build.add(1, 1, 1.);
+lower_build.add(2, 0, 1.);
+lower_build.add(2, 1, -1.);
+lower_build.add(2, 2, 4.);
+let lower: sparsematrix[float, 3, 3] =
+    sparsematrix[float, 3, 3](lower_build);
+
+var unit_build: sparsearray[float, 3, 3];
+unit_build.add(0, 0, 1.);
+unit_build.add(1, 0, 3.);
+unit_build.add(1, 1, 1.);
+unit_build.add(2, 0, 1.);
+unit_build.add(2, 1, -1.);
+unit_build.add(2, 2, 1.);
+let unit_lower: sparsematrix[float, 3, 3] =
+    sparsematrix[float, 3, 3](unit_build);
+
+var diagonal_build: sparsearray[float, 3, 3];
+diagonal_build.add(0, 0, 2.);
+diagonal_build.add(1, 1, 4.);
+diagonal_build.add(2, 2, 5.);
+let diagonal: sparsematrix[float, 3, 3] =
+    sparsematrix[float, 3, 3](diagonal_build);
+
+var upper_build: sparsearray[float, 3, 3];
+upper_build.add(0, 0, 2.);
+upper_build.add(0, 1, 3.);
+upper_build.add(0, 2, 1.);
+upper_build.add(1, 1, 4.);
+upper_build.add(1, 2, -1.);
+upper_build.add(2, 2, 5.);
+let upper: sparsematrix[float, 3, 3] =
+    sparsematrix[float, 3, 3](upper_build);
+
+var solution: vector[float, 3] = [0., 0., 0.];
+var rhs: vector[float, 3] = [2., 5., 11.];
+let status1 := sparse_status_from_native(
+    sptrsv_lower_into(lower, rhs, ref solution));
+print(ord(status1.status)); print(status1.position);
+print(solution[0]); print(solution[1]); print(solution[2]);
+
+rhs = [1., 5., 2.];
+let status2 := sparse_status_from_native(
+    sptrsv_unit_lower_into(unit_lower, rhs, ref solution));
+print(ord(status2.status)); print(status2.position);
+print(solution[0]); print(solution[1]); print(solution[2]);
+
+rhs = [2., 8., 15.];
+let status3 := sparse_status_from_native(
+    sptrsv_diagonal_into(diagonal, rhs, ref solution));
+print(ord(status3.status)); print(status3.position);
+print(solution[0]); print(solution[1]); print(solution[2]);
+
+rhs = [11., 5., 15.];
+let status4 := sparse_status_from_native(
+    sptrsv_upper_into(upper, rhs, ref solution));
+print(ord(status4.status)); print(status4.position);
+print(solution[0]); print(solution[1]); print(solution[2]);
+
+rhs = [11., -1., 12.];
+let status5 := sparse_status_from_native(
+    sptrsv_lower_transpose_into(lower, rhs, ref solution));
+print(ord(status5.status)); print(status5.position);
+print(solution[0]); print(solution[1]); print(solution[2]);
+
+rhs = [10., -1., 3.];
+let status6 := sparse_status_from_native(
+    sptrsv_unit_lower_transpose_into(unit_lower, rhs, ref solution));
+print(ord(status6.status)); print(status6.position);
+print(solution[0]); print(solution[1]); print(solution[2]);
+
+rhs = [2., 8., 15.];
+let status7 := sparse_status_from_native(
+    sptrsv_diagonal_transpose_into(diagonal, rhs, ref solution));
+print(ord(status7.status)); print(status7.position);
+print(solution[0]); print(solution[1]); print(solution[2]);
+
+rhs = [2., 11., 14.];
+let status8 := sparse_status_from_native(
+    sptrsv_upper_transpose_into(upper, rhs, ref solution));
+print(ord(status8.status)); print(status8.position);
+print(solution[0]); print(solution[1]); print(solution[2]);

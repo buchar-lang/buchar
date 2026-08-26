@@ -1,0 +1,9 @@
+var build: sparsearray[int, 2, 3];
+build.add(0, 0, 1);
+let a: sparsematrix[int, 2, 3] = sparsematrix[int, 2, 3](build);
+
+# Declared extents conform, then runtime state invalidates the contract.
+var permutation: vector[int, 3] = [0, 1, 2];
+permutation.resize(2);
+let result := permute_columns(a, permutation);
+print(result.nnz);

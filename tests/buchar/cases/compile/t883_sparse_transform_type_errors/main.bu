@@ -1,0 +1,20 @@
+var float_build: sparsearray[float, 2, 3];
+let float_matrix: sparsematrix[float, 2, 3] =
+    sparsematrix[float, 2, 3](float_build);
+var integer_build: sparsearray[int, 2, 3];
+let integer_matrix: sparsematrix[int, 2, 3] =
+    sparsematrix[int, 2, 3](integer_build);
+
+var wrong_permutation_type: vector[float, 2] = [0., 1.];
+permute_rows(float_matrix, wrong_permutation_type);
+
+var wrong_axis: vector[int, 2] = [0, 1];
+permute_columns(float_matrix, wrong_axis);
+
+var integer_scales: vector[int, 2] = [1, 2];
+scale_rows(float_matrix, integer_scales);
+
+var real_scales: vector[float, 3] = [1., 2., 3.];
+scale_columns(integer_matrix, real_scales);
+
+inverse_permutation(real_scales);

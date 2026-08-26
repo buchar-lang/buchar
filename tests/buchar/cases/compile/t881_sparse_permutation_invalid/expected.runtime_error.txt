@@ -1,0 +1,1 @@
+runtime error: 'permute_columns' rejected its input at 1

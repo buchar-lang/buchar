@@ -1,0 +1,8 @@
+# The count check happens before any value write. The mismatch is runtime state
+# and therefore uses the established linalg extent diagnostic.
+var k: sparsearray[float, 2, 2];
+k.add(0, 0, 1.);
+k.add(1, 1, 2.);
+var a: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](k);
+var wrong: vector[float, 1] = [9.];
+a.replace_values(wrong);

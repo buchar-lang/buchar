@@ -1,0 +1,5 @@
+# inverse_permutation has its own destination-buffer validator, separate from
+# the workspace validator used by sparse row and column permutation.
+var duplicate: vector[int, 2] = [1, 1];
+let inverse := inverse_permutation(duplicate);
+print(inverse[0]);

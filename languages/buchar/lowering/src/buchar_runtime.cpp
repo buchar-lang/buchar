@@ -285,7 +285,8 @@ void registerBucharRuntime() {
        // three together rather than joining the hazard.
        "buchar_linalg_extent_error",
        "buchar_linalg_status_error",
-       "buchar_linalg_empty_error"}});
+       "buchar_linalg_empty_error",
+       "buchar_linalg_require_no_overlap"}});
 
   registerRuntimeFragment(RuntimeFragment{
       "buchar_complex_rt",
@@ -385,7 +386,8 @@ void registerBucharRuntime() {
        "buchar_sparsematrix_extent",    "buchar_sparsematrix_nnz",
        "buchar_sparsematrix_clone",     "buchar_sparsematrix_finalize",
        "buchar_sparsematrix_find",      "buchar_sparsematrix_entry_at",
-       "buchar_sparsematrix_get",       "buchar_sparsematrix_update"}});
+       "buchar_sparsematrix_get",       "buchar_sparsematrix_update",
+       "buchar_sparsematrix_replace_values"}});
 
   // BUCHAR/5-8b's kernels, as a BUCLE/RUNTIME-2 fragment - the list this one set
   // the precedent for.
@@ -399,6 +401,27 @@ void registerBucharRuntime() {
        "buchar_linalg_scale_f64",     "buchar_linalg_scale_i64",
        "buchar_linalg_divide_f64",    "buchar_linalg_divide_i64",
        "buchar_linalg_spmv_f64",      "buchar_linalg_spmv_i64",
+       "buchar_linalg_spmvt_f64",     "buchar_linalg_spmvt_i64",
+       "buchar_linalg_sptranspose_f64", "buchar_linalg_sptranspose_i64",
+       "buchar_linalg_sptrsv_lower_f64",
+       "buchar_linalg_sptrsv_unit_lower_f64",
+       "buchar_linalg_sptrsv_diagonal_f64",
+       "buchar_linalg_sptrsv_upper_f64",
+       "buchar_linalg_sptrsv_lower_transpose_f64",
+       "buchar_linalg_sptrsv_unit_lower_transpose_f64",
+       "buchar_linalg_sptrsv_diagonal_transpose_f64",
+       "buchar_linalg_sptrsv_upper_transpose_f64",
+       "buchar_linalg_ilu0_f64",      "buchar_linalg_ic0_f64",
+       "buchar_linalg_ilu0_apply_f64", "buchar_linalg_ic0_apply_f64",
+       "buchar_linalg_sppermute_rows_f64",
+       "buchar_linalg_sppermute_rows_i64",
+       "buchar_linalg_sppermute_columns_f64",
+       "buchar_linalg_sppermute_columns_i64",
+       "buchar_linalg_inverse_permutation_i64",
+       "buchar_linalg_spscale_rows_f64",
+       "buchar_linalg_spscale_rows_i64",
+       "buchar_linalg_spscale_columns_f64",
+       "buchar_linalg_spscale_columns_i64",
        "buchar_linalg_spadd_f64",     "buchar_linalg_spmm_f64",
        "buchar_linalg_spscale_f64", "buchar_linalg_spdivide_f64",
        "buchar_linalg_dot_f64",       "buchar_linalg_dot_i64",

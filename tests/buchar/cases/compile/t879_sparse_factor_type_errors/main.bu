@@ -1,0 +1,18 @@
+var integer_build: sparsearray[int, 2, 2];
+integer_build.add(0, 0, 1);
+integer_build.add(1, 1, 1);
+let integer_matrix: sparsematrix[int, 2, 2] =
+    sparsematrix[int, 2, 2](integer_build);
+var integer_rhs: vector[int, 2] = [1, 2];
+var integer_destination: vector[int, 2] = [0, 0];
+sptrsv_lower_into(integer_matrix, integer_rhs, ref integer_destination);
+
+var rectangular_build: sparsearray[float, 2, 3];
+let rectangular: sparsematrix[float, 2, 3] =
+    sparsematrix[float, 2, 3](rectangular_build);
+var factor_build: sparsearray[float, 2, 2];
+var factor: sparsematrix[float, 2, 2] =
+    sparsematrix[float, 2, 2](factor_build);
+ilu0_into(rectangular, ref factor);
+
+ilu0_into(factor, factor);

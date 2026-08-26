@@ -2385,6 +2385,490 @@
       "doc": "Linear-algebra kernel, defined in C in buchar_linalg_rt.c and linked from embedded bitcode rather than materialized as IR. Already the implementation model this campaign generalizes. Buffers must not overlap. BUCLE/RUNTIME-7 (7-F): each buffer this kernel walks carries an element stride beside it, so a borrowed `view` operand reaches it without being copied out first. A stride counts elements, never bytes; a whole dynarray payload and a row of a row-major matrix both pass 1, a column of an m-by-n matrix passes n. The kernel branches once on all-unit strides into the loop it ran before, so the contiguous path is unchanged."
     },
     {
+      "name": "linalg_spmvt_f64",
+      "legacyName": "buchar_linalg_spmvt_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "y",
+          "type": "buf:f64 restrict"
+        },
+        {
+          "name": "sy",
+          "type": "i64"
+        },
+        {
+          "name": "rowptr",
+          "type": "buf:const i64 restrict"
+        },
+        {
+          "name": "colidx",
+          "type": "buf:const i64 restrict"
+        },
+        {
+          "name": "vals",
+          "type": "buf:const f64 restrict"
+        },
+        {
+          "name": "x",
+          "type": "buf:const f64 restrict"
+        },
+        {
+          "name": "sx",
+          "type": "i64"
+        },
+        {
+          "name": "m",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Direct CSR transpose-apply kernel: y = transpose(A) * x without materializing CSC or a transposed matrix. Buffers must not overlap. Each vector buffer carries an element stride so a borrowed rank-1 view reaches the kernel without an intermediate copy."
+    },
+    {
+      "name": "linalg_spmvt_i64",
+      "legacyName": "buchar_linalg_spmvt_i64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "y",
+          "type": "buf:i64 restrict"
+        },
+        {
+          "name": "sy",
+          "type": "i64"
+        },
+        {
+          "name": "rowptr",
+          "type": "buf:const i64 restrict"
+        },
+        {
+          "name": "colidx",
+          "type": "buf:const i64 restrict"
+        },
+        {
+          "name": "vals",
+          "type": "buf:const i64 restrict"
+        },
+        {
+          "name": "x",
+          "type": "buf:const i64 restrict"
+        },
+        {
+          "name": "sx",
+          "type": "i64"
+        },
+        {
+          "name": "m",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Direct CSR transpose-apply kernel: y = transpose(A) * x without materializing CSC or a transposed matrix. Buffers must not overlap. Each vector buffer carries an element stride so a borrowed rank-1 view reaches the kernel without an intermediate copy."
+    },
+    {
+      "name": "linalg_sptranspose_f64",
+      "legacyName": "buchar_linalg_sptranspose_f64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "status",
+      "params": [
+        {
+          "name": "outRowptr",
+          "type": "buf:i64* restrict"
+        },
+        {
+          "name": "outColidx",
+          "type": "buf:i64* restrict"
+        },
+        {
+          "name": "outVals",
+          "type": "buf:f64* restrict"
+        },
+        {
+          "name": "outNnz",
+          "type": "buf:i64 restrict"
+        },
+        {
+          "name": "rowptr",
+          "type": "buf:const i64 restrict"
+        },
+        {
+          "name": "colidx",
+          "type": "buf:const i64 restrict"
+        },
+        {
+          "name": "vals",
+          "type": "buf:const f64 restrict"
+        },
+        {
+          "name": "m",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Materialize transpose(A) as canonical CSR while keeping CSR as the only public sparse-matrix storage. The workspace owns all allocations until commit; allocation failure leaves every out parameter null and returns a structured status that lowering reports. Buffers must not overlap."
+    },
+    {
+      "name": "linalg_sptranspose_i64",
+      "legacyName": "buchar_linalg_sptranspose_i64",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "status",
+      "params": [
+        {
+          "name": "outRowptr",
+          "type": "buf:i64* restrict"
+        },
+        {
+          "name": "outColidx",
+          "type": "buf:i64* restrict"
+        },
+        {
+          "name": "outVals",
+          "type": "buf:i64* restrict"
+        },
+        {
+          "name": "outNnz",
+          "type": "buf:i64 restrict"
+        },
+        {
+          "name": "rowptr",
+          "type": "buf:const i64 restrict"
+        },
+        {
+          "name": "colidx",
+          "type": "buf:const i64 restrict"
+        },
+        {
+          "name": "vals",
+          "type": "buf:const i64 restrict"
+        },
+        {
+          "name": "m",
+          "type": "i64"
+        },
+        {
+          "name": "n",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Materialize transpose(A) as canonical CSR while keeping CSR as the only public sparse-matrix storage. The workspace owns all allocations until commit; allocation failure leaves every out parameter null and returns a structured status that lowering reports. Buffers must not overlap."
+    },
+    {
+      "name": "linalg_sptrsv_lower_f64",
+      "legacyName": "buchar_linalg_sptrsv_lower_f64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "x", "type": "buf:f64 restrict"},
+        {"name": "sx", "type": "i64"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"},
+        {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const f64 restrict"},
+        {"name": "b", "type": "buf:const f64 restrict"},
+        {"name": "sb", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none", "provenance": "source",
+      "doc": "Checked CSR lower-triangular solve. Missing or zero diagonals and invalid triangular structure are recoverable structured statuses; vector buffers must not overlap."
+    },
+    {
+      "name": "linalg_sptrsv_unit_lower_f64",
+      "legacyName": "buchar_linalg_sptrsv_unit_lower_f64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "x", "type": "buf:f64 restrict"}, {"name": "sx", "type": "i64"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"},
+        {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const f64 restrict"},
+        {"name": "b", "type": "buf:const f64 restrict"}, {"name": "sb", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none", "provenance": "source",
+      "doc": "Checked CSR unit-lower solve with implicit diagonal one; vector buffers must not overlap."
+    },
+    {
+      "name": "linalg_sptrsv_diagonal_f64",
+      "legacyName": "buchar_linalg_sptrsv_diagonal_f64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "x", "type": "buf:f64 restrict"}, {"name": "sx", "type": "i64"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"},
+        {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const f64 restrict"},
+        {"name": "b", "type": "buf:const f64 restrict"}, {"name": "sb", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none", "provenance": "source",
+      "doc": "Checked CSR diagonal solve; vector buffers must not overlap."
+    },
+    {
+      "name": "linalg_sptrsv_upper_f64",
+      "legacyName": "buchar_linalg_sptrsv_upper_f64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "x", "type": "buf:f64 restrict"}, {"name": "sx", "type": "i64"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"},
+        {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const f64 restrict"},
+        {"name": "b", "type": "buf:const f64 restrict"}, {"name": "sb", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none", "provenance": "source",
+      "doc": "Checked CSR upper-triangular solve; vector buffers must not overlap."
+    },
+    {
+      "name": "linalg_sptrsv_lower_transpose_f64",
+      "legacyName": "buchar_linalg_sptrsv_lower_transpose_f64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "x", "type": "buf:f64 restrict"}, {"name": "sx", "type": "i64"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"},
+        {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const f64 restrict"},
+        {"name": "b", "type": "buf:const f64 restrict"}, {"name": "sb", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none", "provenance": "source",
+      "doc": "Checked transpose application of a CSR lower-triangular factor; vector buffers must not overlap."
+    },
+    {
+      "name": "linalg_sptrsv_unit_lower_transpose_f64",
+      "legacyName": "buchar_linalg_sptrsv_unit_lower_transpose_f64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "x", "type": "buf:f64 restrict"}, {"name": "sx", "type": "i64"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"},
+        {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const f64 restrict"},
+        {"name": "b", "type": "buf:const f64 restrict"}, {"name": "sb", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none", "provenance": "source",
+      "doc": "Checked transpose application of a CSR unit-lower factor; vector buffers must not overlap."
+    },
+    {
+      "name": "linalg_sptrsv_diagonal_transpose_f64",
+      "legacyName": "buchar_linalg_sptrsv_diagonal_transpose_f64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "x", "type": "buf:f64 restrict"}, {"name": "sx", "type": "i64"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"},
+        {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const f64 restrict"},
+        {"name": "b", "type": "buf:const f64 restrict"}, {"name": "sb", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none", "provenance": "source",
+      "doc": "Checked transpose application of a CSR diagonal factor; vector buffers must not overlap."
+    },
+    {
+      "name": "linalg_sptrsv_upper_transpose_f64",
+      "legacyName": "buchar_linalg_sptrsv_upper_transpose_f64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "x", "type": "buf:f64 restrict"}, {"name": "sx", "type": "i64"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"},
+        {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const f64 restrict"},
+        {"name": "b", "type": "buf:const f64 restrict"}, {"name": "sb", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none", "provenance": "source",
+      "doc": "Checked transpose application of a CSR upper-triangular factor; vector buffers must not overlap."
+    },
+    {
+      "name": "linalg_ilu0_f64",
+      "legacyName": "buchar_linalg_ilu0_f64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "outRowptr", "type": "buf:i64* restrict"},
+        {"name": "outColidx", "type": "buf:i64* restrict"},
+        {"name": "outVals", "type": "buf:f64* restrict"},
+        {"name": "outNnz", "type": "buf:i64 restrict"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"},
+        {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const f64 restrict"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none", "provenance": "source",
+      "doc": "Workspace-backed ILU(0) construction preserving the input CSR pattern. Failure leaves all result buffers null."
+    },
+    {
+      "name": "linalg_ic0_f64",
+      "legacyName": "buchar_linalg_ic0_f64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "outRowptr", "type": "buf:i64* restrict"},
+        {"name": "outColidx", "type": "buf:i64* restrict"},
+        {"name": "outVals", "type": "buf:f64* restrict"},
+        {"name": "outNnz", "type": "buf:i64 restrict"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"},
+        {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const f64 restrict"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none", "provenance": "source",
+      "doc": "Workspace-backed IC(0) construction preserving a symmetric input CSR pattern. Failure leaves all result buffers null."
+    },
+    {
+      "name": "linalg_ilu0_apply_f64",
+      "legacyName": "buchar_linalg_ilu0_apply_f64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "x", "type": "buf:f64 restrict"}, {"name": "sx", "type": "i64"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"},
+        {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const f64 restrict"},
+        {"name": "b", "type": "buf:const f64 restrict"}, {"name": "sb", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none", "provenance": "source",
+      "doc": "Apply a combined CSR ILU(0) factor without allocation; vector buffers must not overlap."
+    },
+    {
+      "name": "linalg_ic0_apply_f64",
+      "legacyName": "buchar_linalg_ic0_apply_f64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "x", "type": "buf:f64 restrict"}, {"name": "sx", "type": "i64"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"},
+        {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const f64 restrict"},
+        {"name": "b", "type": "buf:const f64 restrict"}, {"name": "sb", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none", "provenance": "source",
+      "doc": "Apply a symmetric CSR IC(0) factor without allocation; vector buffers must not overlap."
+    },
+    {
+      "name": "linalg_sppermute_rows_f64", "legacyName": "buchar_linalg_sppermute_rows_f64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "outRowptr", "type": "buf:i64* restrict"}, {"name": "outColidx", "type": "buf:i64* restrict"},
+        {"name": "outVals", "type": "buf:f64* restrict"}, {"name": "outNnz", "type": "buf:i64 restrict"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"}, {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const f64 restrict"}, {"name": "permutation", "type": "buf:const i64 restrict"},
+        {"name": "stride", "type": "i64"}, {"name": "m", "type": "i64"}, {"name": "n", "type": "i64"}
+      ], "state": "none", "provenance": "source",
+      "doc": "Checked old-index-to-new-index CSR row permutation preserving canonical within-row order."
+    },
+    {
+      "name": "linalg_sppermute_rows_i64", "legacyName": "buchar_linalg_sppermute_rows_i64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "outRowptr", "type": "buf:i64* restrict"}, {"name": "outColidx", "type": "buf:i64* restrict"},
+        {"name": "outVals", "type": "buf:i64* restrict"}, {"name": "outNnz", "type": "buf:i64 restrict"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"}, {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const i64 restrict"}, {"name": "permutation", "type": "buf:const i64 restrict"},
+        {"name": "stride", "type": "i64"}, {"name": "m", "type": "i64"}, {"name": "n", "type": "i64"}
+      ], "state": "none", "provenance": "source",
+      "doc": "Integer twin of the checked CSR row-permutation kernel."
+    },
+    {
+      "name": "linalg_sppermute_columns_f64", "legacyName": "buchar_linalg_sppermute_columns_f64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "outRowptr", "type": "buf:i64* restrict"}, {"name": "outColidx", "type": "buf:i64* restrict"},
+        {"name": "outVals", "type": "buf:f64* restrict"}, {"name": "outNnz", "type": "buf:i64 restrict"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"}, {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const f64 restrict"}, {"name": "permutation", "type": "buf:const i64 restrict"},
+        {"name": "stride", "type": "i64"}, {"name": "m", "type": "i64"}, {"name": "n", "type": "i64"}
+      ], "state": "none", "provenance": "source",
+      "doc": "Checked old-index-to-new-index CSR column permutation followed by deterministic per-row sorting."
+    },
+    {
+      "name": "linalg_sppermute_columns_i64", "legacyName": "buchar_linalg_sppermute_columns_i64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "outRowptr", "type": "buf:i64* restrict"}, {"name": "outColidx", "type": "buf:i64* restrict"},
+        {"name": "outVals", "type": "buf:i64* restrict"}, {"name": "outNnz", "type": "buf:i64 restrict"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"}, {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const i64 restrict"}, {"name": "permutation", "type": "buf:const i64 restrict"},
+        {"name": "stride", "type": "i64"}, {"name": "m", "type": "i64"}, {"name": "n", "type": "i64"}
+      ], "state": "none", "provenance": "source",
+      "doc": "Integer twin of the checked CSR column-permutation kernel."
+    },
+    {
+      "name": "linalg_inverse_permutation_i64", "legacyName": "buchar_linalg_inverse_permutation_i64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "inverse", "type": "buf:i64 restrict"}, {"name": "si", "type": "i64"},
+        {"name": "permutation", "type": "buf:const i64 restrict"}, {"name": "sp", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ], "state": "none", "provenance": "source",
+      "doc": "Validate a bijective old-to-new permutation and produce inverse[p[i]] = i."
+    },
+    {
+      "name": "linalg_spscale_rows_f64", "legacyName": "buchar_linalg_spscale_rows_f64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "outRowptr", "type": "buf:i64* restrict"}, {"name": "outColidx", "type": "buf:i64* restrict"},
+        {"name": "outVals", "type": "buf:f64* restrict"}, {"name": "outNnz", "type": "buf:i64 restrict"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"}, {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const f64 restrict"}, {"name": "scales", "type": "buf:const f64 restrict"},
+        {"name": "stride", "type": "i64"}, {"name": "m", "type": "i64"}, {"name": "n", "type": "i64"}
+      ], "state": "none", "provenance": "source",
+      "doc": "Pattern-preserving CSR row scaling with a strided dimensionless factor vector."
+    },
+    {
+      "name": "linalg_spscale_rows_i64", "legacyName": "buchar_linalg_spscale_rows_i64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "outRowptr", "type": "buf:i64* restrict"}, {"name": "outColidx", "type": "buf:i64* restrict"},
+        {"name": "outVals", "type": "buf:i64* restrict"}, {"name": "outNnz", "type": "buf:i64 restrict"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"}, {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const i64 restrict"}, {"name": "scales", "type": "buf:const i64 restrict"},
+        {"name": "stride", "type": "i64"}, {"name": "m", "type": "i64"}, {"name": "n", "type": "i64"}
+      ], "state": "none", "provenance": "source",
+      "doc": "Integer twin of the pattern-preserving CSR row-scaling kernel."
+    },
+    {
+      "name": "linalg_spscale_columns_f64", "legacyName": "buchar_linalg_spscale_columns_f64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "outRowptr", "type": "buf:i64* restrict"}, {"name": "outColidx", "type": "buf:i64* restrict"},
+        {"name": "outVals", "type": "buf:f64* restrict"}, {"name": "outNnz", "type": "buf:i64 restrict"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"}, {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const f64 restrict"}, {"name": "scales", "type": "buf:const f64 restrict"},
+        {"name": "stride", "type": "i64"}, {"name": "m", "type": "i64"}, {"name": "n", "type": "i64"}
+      ], "state": "none", "provenance": "source",
+      "doc": "Pattern-preserving CSR column scaling with a strided dimensionless factor vector."
+    },
+    {
+      "name": "linalg_spscale_columns_i64", "legacyName": "buchar_linalg_spscale_columns_i64",
+      "domain": "linalg", "visibility": "internal", "returns": "status",
+      "params": [
+        {"name": "outRowptr", "type": "buf:i64* restrict"}, {"name": "outColidx", "type": "buf:i64* restrict"},
+        {"name": "outVals", "type": "buf:i64* restrict"}, {"name": "outNnz", "type": "buf:i64 restrict"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"}, {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "vals", "type": "buf:const i64 restrict"}, {"name": "scales", "type": "buf:const i64 restrict"},
+        {"name": "stride", "type": "i64"}, {"name": "m", "type": "i64"}, {"name": "n", "type": "i64"}
+      ], "state": "none", "provenance": "source",
+      "doc": "Integer twin of the pattern-preserving CSR column-scaling kernel."
+    },
+    {
       "name": "linalg_spscale_f64",
       "legacyName": "buchar_linalg_spscale_f64",
       "domain": "linalg",
@@ -2683,6 +3167,50 @@
       "state": "crt",
       "provenance": "ir",
       "doc": "Report a failed numerical kernel and terminate. Owns the mapping from a bucle_rt_status category to text, which is why lowering hard-codes only that success is zero and passes the raw pair through: no C++ table restates this vocabulary, so none can drift from it. Per the 7-C reporting policy the channel is a property of the call site rather than of the category - a kernel reached through an operator or a plain builtin has nowhere to put a status and therefore traps here, while one reached through a builtin declared to return numerical_status returns it instead."
+    },
+    {
+      "name": "linalg_require_no_overlap",
+      "legacyName": "buchar_linalg_require_no_overlap",
+      "domain": "linalg",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "op",
+          "type": "cstr"
+        },
+        {
+          "name": "first",
+          "type": "ptr"
+        },
+        {
+          "name": "firstStride",
+          "type": "i64"
+        },
+        {
+          "name": "firstCount",
+          "type": "i64"
+        },
+        {
+          "name": "second",
+          "type": "ptr"
+        },
+        {
+          "name": "secondStride",
+          "type": "i64"
+        },
+        {
+          "name": "secondCount",
+          "type": "i64"
+        },
+        {
+          "name": "elemSize",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "Enforce a structural destination kernel's non-overlap contract before the restrict-qualified call boundary. The exact finite address progressions are checked, so disjoint strided rows or columns of one backing matrix remain valid while any shared element traps with the source operation name."
     },
     {
       "name": "list_addr",
@@ -4017,6 +4545,34 @@
       "state": "arc-typeid",
       "provenance": "ir",
       "doc": "The stored entry count, after finalisation merged duplicates and dropped explicit zeros."
+    },
+    {
+      "name": "sparsematrix_replace_values",
+      "legacyName": "buchar_sparsematrix_replace_values",
+      "domain": "sparsematrix",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "self",
+          "type": "handle:BucharSparseMatrix"
+        },
+        {
+          "name": "values",
+          "type": "ptr"
+        },
+        {
+          "name": "stride",
+          "type": "i64"
+        },
+        {
+          "name": "count",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Replace the numerical values of an existing CSR matrix without changing its row offsets, column indices, shape, or stored-entry count. The count is checked before the first write, so an extent failure is atomic; stride is measured in elements and admits rank-1 views."
     },
     {
       "name": "sparsematrix_update",

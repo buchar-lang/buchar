@@ -1,0 +1,10 @@
+var build: sparsearray[float, 2, 3];
+build.add(0, 0, 1.);
+build.add(1, 2, 2.);
+let a: sparsematrix[float, 2, 3] =
+    sparsematrix[float, 2, 3](build);
+
+# Duplicate destination 0 makes this structurally invalid at source index 1.
+var duplicate: vector[int, 3] = [0, 0, 2];
+let result := permute_columns(a, duplicate);
+print(result.nnz);
