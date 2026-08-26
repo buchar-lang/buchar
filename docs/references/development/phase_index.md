@@ -144,8 +144,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `1-18A` | 2026-08-26 | pending | files, and an I/O model that does not kill the program |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-18A` | 2026-08-26 | `f63c0f54` | files, raw I/O, and non-fatal status-driven error handling - Added opaque `file` and `i… |
 | `7-2B` | 2026-08-26 | `f9c56ab6` | sparse representation and native-kernel substrate - Kept `sparsematrix` as one opaque A… |
 | `DYNARRAYVALUEINIT-B3b-(2)` | 2026-08-26 | `451136a5` | copy borrowed ARC aggregate elements instead of moving them - Fixed aggregate-literal e… |
 | `1-22` | 2026-08-25 | `995c5037` | close the remaining ARC leaks and repair aggregate ownership - Diagnosed the 12 leaks l… |
@@ -465,7 +465,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-26 | `d71f4618` | record BUCHAR/DYNARRAYVALUEINIT-B3b-2 commit hash, regenerate index |
+| `—` | 2026-08-26 | `6ebe01e5` | record BUCHAR/7-2B commit hash, regenerate index |
 | `UPDATE-15` | 2026-08-19 | `493fb3b0` | Update of the phase BUCHAR/1-18 |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |
