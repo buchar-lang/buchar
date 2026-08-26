@@ -1,0 +1,28 @@
+# BUCHAR/1-18A: the three properties and the one method that moves them.
+#
+# `position` is a property and `seek` a method, which is BUCHAR's own rule
+# (DG-1-18-H2): an argument-less read of a stored quantity is a property, and
+# anything that acts is a method.
+
+var f: file = open("out/test/t894.bin", "write");
+var bytes: dynarray[uint8, 8] = [1, 2, 3, 4, 5, 6, 7, 8];
+let w := f.writebytes(bytes);
+print(f.position);
+let c := f.close();
+
+var g: file = open("out/test/t894.bin", "read");
+print(g.size);
+print(g.position);
+print(g.eof);
+
+let s := g.seek(4);
+print(s == io_success);
+print(g.position);
+print(g.eof);
+
+let s2 := g.seek(8);
+print(g.eof);
+
+let c2 := g.close();
+let gone := remove("out/test/t894.bin");
+print(gone == io_success);

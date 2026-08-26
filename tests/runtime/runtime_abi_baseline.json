@@ -1133,6 +1133,91 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_file_arc_destructor",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_file_clear_status",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_file_close",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_file_eof",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_file_exists",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_file_flush",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_file_init",
+   "sig": "void()"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_file_open",
+   "sig": "ptr(ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_file_position",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_file_read_bytes",
+   "sig": "i64(ptr, ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_file_read_raw",
+   "sig": "i64(ptr, ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_file_remove",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_file_seek",
+   "sig": "i64(ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_file_size",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_file_status",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_file_write_bytes",
+   "sig": "i64(ptr, ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_file_write_raw",
+   "sig": "i64(ptr, ptr, i64)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_fixed_string_capacity_error",
    "sig": "void(i64, i64)"
   },

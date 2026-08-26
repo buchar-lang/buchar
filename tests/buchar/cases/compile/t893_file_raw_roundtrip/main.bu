@@ -1,0 +1,50 @@
+# BUCHAR/1-18A: writeraw/readraw over each contiguous storage class, checked by
+# value and by total byte count.
+#
+# 8 (int) + 8 (float) + 24 (vector[float,3]) + 16 (record of two floats)
+# + 32 (array[int,4]) = 88.
+
+type point = record:
+    x: float = 0.0;
+    y: float = 0.0;
+::
+
+var n: int = 12345;
+var r: float = 2.5;
+var v: vector[float, 3] = [1.5, 2.5, 3.5];
+var p: point = point(x=7.5, y=-1.25);
+var a: array[int, 4] = [10, 20, 30, 40];
+
+var out: file = open("out/test/t893.bin", "write");
+let w1 := out.writeraw(n);
+let w2 := out.writeraw(r);
+let w3 := out.writeraw(v);
+let w4 := out.writeraw(p);
+let w5 := out.writeraw(a);
+let c1 := out.close();
+print(out.status == io_success);
+
+var n2: int = 0;
+var r2: float = 0.0;
+var v2: vector[float, 3];
+var p2: point;
+var a2: array[int, 4];
+
+var inp: file = open("out/test/t893.bin", "read");
+print(inp.size);
+let k1 := inp.readraw(ref n2);
+let k2 := inp.readraw(ref r2);
+let k3 := inp.readraw(ref v2);
+let k4 := inp.readraw(ref p2);
+let k5 := inp.readraw(ref a2);
+let c2 := inp.close();
+
+print(n2);
+print(r2);
+print(v2[0], v2[2]);
+print(p2.x, p2.y);
+print(a2[0], a2[3]);
+print(inp.status == io_success);
+
+let gone := remove("out/test/t893.bin");
+print(gone == io_success);

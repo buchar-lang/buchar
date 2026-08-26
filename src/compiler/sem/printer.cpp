@@ -102,6 +102,13 @@ const char* type_kind_name(TypeKind kind) {
     case TypeKind::UserDefined: return "UserDefined";
     case TypeKind::PhysicalQuantity: return "PhysicalQuantity";
     case TypeKind::SymbolicExpr: return "SymbolicExpr";
+    // BUCHAR/1-18A. Added alone, deliberately: this table already omits Tuple,
+    // StaticArray, DynArray, View, List, HashSet, Set, SparseArray,
+    // SparseMatrix and Reference, all of which read as "Unknown" in a deep sem
+    // golden today. Completing it would rewrite goldens for ten kinds this
+    // phase does not touch, so Resource joins and the gap is recorded rather
+    // than quietly widened.
+    case TypeKind::Resource: return "Resource";
   }
   return "Unknown";
 }

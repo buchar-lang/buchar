@@ -1,0 +1,17 @@
+# BUCHAR/1-18A, DG-1-18-C9. Both are handle-less, so both are exactly the calls
+# the unused-result rule exists for - neither has a status to latch anywhere.
+
+print(exists("out/test/t895.bin"));
+
+var f: file = open("out/test/t895.bin", "write");
+let c := f.close();
+print(exists("out/test/t895.bin"));
+
+let r := remove("out/test/t895.bin");
+print(r == io_success);
+print(exists("out/test/t895.bin"));
+
+# Removing what is not there reports rather than terminating.
+let r2 := remove("out/test/t895.bin");
+print(r2 == io_success);
+print(r2 == io_not_found);

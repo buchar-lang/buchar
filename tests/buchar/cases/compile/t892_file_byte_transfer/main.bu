@@ -1,0 +1,29 @@
+# BUCHAR/1-18A, DG-1-18-C1: readbytes COUNTS, so a short read at end of file is
+# an ordinary outcome and the read loop is the natural one.
+#
+# Content is checked by length and by round-trip rather than by indexing an
+# element: `dynarray[uint8, n]` element reads load the wrong width (BUCHAR/1-23,
+# pre-existing), so `buf[0]` would report 0x44434241 rather than 65.
+
+var f: file = open("out/test/t892.bin", "write");
+var bytes: dynarray[uint8, 4] = [65, 66, 67, 68];
+let w := f.writebytes(bytes);
+let c := f.close();
+print(w == io_success);
+
+var g: file = open("out/test/t892.bin", "read");
+print(g.size);
+
+var buf: dynarray[uint8, 16];
+let n := g.readbytes(ref buf);
+print(n);
+print(g.eof);
+
+# Past the end, a further read returns zero and latches nothing.
+let n2 := g.readbytes(ref buf);
+print(n2);
+print(g.status == io_success);
+
+let c2 := g.close();
+let gone := remove("out/test/t892.bin");
+print(gone == io_success);

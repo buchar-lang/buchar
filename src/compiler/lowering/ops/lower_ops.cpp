@@ -149,6 +149,13 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
     case ::bucle::sem::TypeKind::HashSet:
       // BUCHAR set[T]: ARC-managed opaque heap pointer (BucharSet*).
       return C.B.typePtr(C.B.typeI8());
+    case ::bucle::sem::TypeKind::Resource:
+      // BUCHAR/1-18A: an ARC-managed opaque handle (BucleFile* and later its
+      // siblings). The payload is the runtime's alone, so core sees a byte
+      // pointer and nothing more. The language's own sem_to_bir mapping must
+      // agree with this line - two parallel mappings that disagree on a layout
+      // is the classic aggregate-corruption trap.
+      return C.B.typePtr(C.B.typeI8());
     case ::bucle::sem::TypeKind::Procedure: {
       // sem: params[0..n-1] = parameter types; paramModes parallel
       std::vector<Type*> paramBirTypes;
@@ -308,6 +315,10 @@ static bool is_arc_pointer_global(const ::bucle::sem::Type* ty) {
     case ::bucle::sem::TypeKind::DynArray:
     case ::bucle::sem::TypeKind::SparseArray:
     case ::bucle::sem::TypeKind::SparseMatrix:
+    // BUCHAR/1-18A: a unit-level handle is released exactly once in
+    // <unit>_final, which is what closes a file a module opened in its
+    // `initialization:` block and never closed.
+    case ::bucle::sem::TypeKind::Resource:
       return true;
     default:
       return false;
@@ -353,9 +364,18 @@ static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
                     || ty->kind == ::bucle::sem::TypeKind::DynArray
                     || ty->kind == ::bucle::sem::TypeKind::List
                     || ty->kind == ::bucle::sem::TypeKind::SparseArray
-                    || ty->kind == ::bucle::sem::TypeKind::SparseMatrix)) {
-    // String / dynarray / list slot holds an ARC-managed heap pointer (i8*);
-    // initialised to null for null-safe copy-on-assign and scope-exit release.
+                    || ty->kind == ::bucle::sem::TypeKind::SparseMatrix
+                    // BUCHAR/1-18A. The null-init is the whole reason a
+                    // resource joins this arm rather than falling through to a
+                    // bare alloca: `var f: file;` with no initializer is
+                    // grammatical and is exactly how a module-level handle is
+                    // declared before its `initialization:` block opens it, so
+                    // the slot has to be releasable before anything is stored
+                    // in it.
+                    || ty->kind == ::bucle::sem::TypeKind::Resource)) {
+    // String / dynarray / list / resource slot holds an ARC-managed heap
+    // pointer (i8*); initialised to null for null-safe copy-on-assign and
+    // scope-exit release.
     Type* strPtrTy = C.B.typePtr(C.B.typeI8());
     ValueId slot = C.B.alloca_ty(strPtrTy);
     C.B.store_ty(strPtrTy, slot, C.B.ptr_null(strPtrTy));

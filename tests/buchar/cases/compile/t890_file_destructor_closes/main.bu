@@ -1,0 +1,22 @@
+# BUCHAR/1-18A: the reason the design is built on BucleArcTypeDesc::destructor.
+#
+# `dump` never closes its handle. The handle is released at scope exit, its
+# refcount reaches zero, and the destructor closes the file - so the bytes are
+# flushed and readable afterwards. Reading 111 back is the proof.
+
+def dump(path: string, value: int) -> void:
+    var f: file = open(path, "write");
+    let ignored := f.writeraw(value);
+::
+
+dump("out/test/t890.bin", 111);
+
+var a: file = open("out/test/t890.bin", "read");
+var x: int = 0;
+let r := a.readraw(ref x);
+let c := a.close();
+print(x);
+print(a.status == io_success);
+
+let gone := remove("out/test/t890.bin");
+print(gone == io_success);

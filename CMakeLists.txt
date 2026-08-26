@@ -558,6 +558,7 @@ function(bucle_add_runtime_fragment NAME)
             -std=c17 -O2 -fno-math-errno
             -ffp-contract=off -fwrapv
             -fno-builtin-printf -fno-builtin-pow -fno-builtin-round
+            -fno-builtin-fopen -fno-builtin-fread -fno-builtin-fwrite
             -fno-builtin-sin -fno-builtin-cos -fno-builtin-tan
             -fno-builtin-asin -fno-builtin-acos -fno-builtin-atan
             -fno-builtin-exp -fno-builtin-log -fno-builtin-log10
@@ -626,13 +627,30 @@ bucle_add_runtime_fragment(bucle_arith_rt
   SYMBOL    "kBucleArithRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
-# runtime_fragment.cpp registers all three, so the fragment mechanism's own
+# BUCHAR/1-18A - the low-level file handle, and BUCLE's fourth unowned fragment.
+#
+# DG-1-18-I put it here rather than in languages/buchar/runtime/ on LA1's own
+# test: opening a file, moving bytes and reporting a full device contain no
+# language decision, so this is the same judgement RUNTIME-4 made about the
+# string algorithms and RUNTIME-7I made about the elementary functions. PASCALLI
+# and BUBAS acquire files by adding a surface, not a second runtime.
+#
+# No TARGET argument, deliberately: FRAGMENT_TARGETS in check_runtime_fragments.py
+# raises only the numerical fragment to x86-64-v3 and fails a stray -march in
+# either direction. I/O is syscall-bound and vectorizes nothing.
+bucle_add_runtime_fragment(bucle_io_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_io_rt.c"
+  SYMBOL    "kBucleIoRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+# runtime_fragment.cpp registers all four, so the fragment mechanism's own
 # translation unit is the consumer here rather than a language provider adapter.
 # They are BUCLE's, so they register with no language in the picture.
 target_include_directories(bucle_runtime PRIVATE "${_BUCLE_FRAGMENT_DIR}")
 add_dependencies(bucle_runtime bucle_fragment_bucle_string_rt
                                bucle_fragment_bucle_math_rt
-                               bucle_fragment_bucle_arith_rt)
+                               bucle_fragment_bucle_arith_rt
+                               bucle_fragment_bucle_io_rt)
 
 # BUCHAR/5-8b's linear-algebra kernels, the fragment this mechanism generalizes.
 #

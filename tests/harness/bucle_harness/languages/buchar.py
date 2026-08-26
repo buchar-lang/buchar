@@ -190,6 +190,22 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
     run_phase = "program execution"
     run_started = time.perf_counter()
     result.operations[run_phase] = 1
+
+    # BUCHAR/1-18A: one relative container for whatever a program WRITES.
+    #
+    # 1-18Z put the emitted executable in its own per-case directory and left the
+    # JIT running from the repository root, which is right for reading fixtures
+    # and wrong for writing: a case that creates a file would drop it beside the
+    # sources under --execution jit. Creating `out/test` in whichever directory
+    # the program is about to run from lets a case name `out/test/<case>.bin`
+    # once and have it mean an isolated, git-ignored place in BOTH modes -
+    # per-case under exe, and the repository's own `out/` under jit.
+    #
+    # fopen does not create directories, so this has to exist before the program
+    # starts; the language deliberately offers no mkdir.
+    run_cwd = ROOT if execution == "jit" else output_dir
+    (run_cwd / "out" / "test").mkdir(parents=True, exist_ok=True)
+
     try:
         if execution == "jit":
             before = {path.relative_to(output_dir).as_posix()
