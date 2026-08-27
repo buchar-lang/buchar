@@ -84,6 +84,13 @@ unsigned g_live = 0;
 unsigned g_used = 0;         // live + tombstones (probe-length bound)
 int g_overflow = 0;
 
+// BUCLE/HARN-6 findings. Neither is a leak, and neither is visible to the
+// balance counters: an over-free and an over-release both leave allocs equal to
+// frees. They are counted here because this is the only place that holds block
+// identity, which is what tells a second disposal from a first.
+unsigned g_overfree = 0;     // free() of a block that was not live
+unsigned g_overrelease = 0;  // bucle_arc_release of a block already retired
+
 void* const kTomb = reinterpret_cast<void*>(static_cast<uintptr_t>(1));
 
 inline unsigned mix(void* p) {
@@ -164,10 +171,33 @@ extern "C" void bucle_heaptrc_forget(void* p) {
     }
     i = (i + 1) & kMask;
   }
+  // Not live, and the probe is exhaustive: tombstones do not break the chain
+  // and the load factor is capped, so an empty slot always terminates a walk
+  // that has seen every candidate. Disposing of a block that is not live is a
+  // double free, or a free of memory this program never allocated - a finding,
+  // not bookkeeping noise.
+  //
+  // Unless the table overflowed. Then `record` dropped allocations on the
+  // floor, and their perfectly ordinary frees would arrive here looking like
+  // findings. An overflow already reports itself; it must not also manufacture
+  // a second, wrong report.
+  if (!g_overflow) ++g_overfree;
 }
 
+// Called by the synthesized ARC guard when a release finds a header already
+// stamped dead. The counter lives here so trace mode reports through one
+// function; balance mode has no native object and keeps its own counter in IR.
+extern "C" void bucle_heaptrc_over_release() { ++g_overrelease; }
+
 extern "C" void bucle_heaptrc_report() {
-  if (g_live == 0 && !g_overflow) return;          // balanced -> stay silent
+  // Three independent findings; a clean program has none and stays silent.
+  if (g_overrelease)
+    printf("HEAPTRC: over-release: %u release(s) of an ARC block that was "
+           "already freed\n", g_overrelease);
+  if (g_overfree)
+    printf("HEAPTRC: over-free: %u free(s) of a block that was not live\n",
+           g_overfree);
+  if (g_live == 0 && !g_overflow) return;          // balanced -> no leak report
   printf("HEAPTRC: memory leak: %u block(s) still allocated at exit\n", g_live);
   if (g_overflow)
     printf("HEAPTRC: (trace table overflowed; some allocations were untracked)\n");

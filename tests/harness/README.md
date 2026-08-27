@@ -26,9 +26,17 @@ goldens.
 Add an empty `expect_heap_balance` marker to a case whose heap discipline is
 part of what it asserts. The harness then compiles and runs that case a second
 time under `--heaptrc`, in both compilation modes and in whichever execution
-mode is selected, and fails it if the program still holds a heap block when
-`main` returns. There is no golden: balance is a property of the program, while
-a leak backtrace is a property of the machine and the optimizer. A case that
+mode is selected, and fails it on any finding the runtime reports: a leak - it
+still holds a block when `main` returns - or an over-release, a program giving
+up an ARC block it had already given up. The second is not a leak and is not
+visible to balance accounting, because a double release leaves allocs equal to
+frees; the runtime quarantines the block and stamps its header so the second
+release is named. The lane fails on any `HEAPTRC:` line, so a finding it has
+never heard of fails the case rather than passing quietly.
+
+There is no golden: what a program did to its heap is a property of the
+program, while a leak backtrace is a property of the machine and the
+optimizer. A case that
 cannot reach a normal exit - `compile_only`, `expect_runtime_error`, or one that
 times out - cannot be observed at all and fails the marker rather than passing
 silently, and a marked case that allocates nothing passes vacuously, so mark

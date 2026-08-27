@@ -27,7 +27,7 @@ Options:
 - `-O <0|1|2|3>` - native code-generation optimization level; default `2`.
 - `--ast-pass <name>` / `--bir-pass <name>` - repeatable extra passes.
 - `--verify-bir` / `--verify-llvm` - verification controls; both default true.
-- `--heaptrc` - heap-balance leak check at exit (diagnostic).
+- `--heaptrc` - heap-hygiene check at exit: leaks and ARC over-releases (diagnostic).
 - `--fault-alloc <n>` - fail the `n`-th heap allocation (diagnostic); `0` counts without failing.
 - `--verbosity <0|1|2>` - frontend verbosity.
 
@@ -62,17 +62,21 @@ but never expose `--mode dynamic`.
 - Program arguments are not supported. The current language contract generates
   a zero-argument `i32 main()`.
 - `--heaptrc` applies the same diagnostic regime the emitted executable gets:
-  the JIT domain's allocators are redirected to the tracking wrappers, and a
-  program that still holds a block when `main` returns reports it. A balanced
-  program prints nothing.
+  the JIT domain's allocators are redirected to the tracking wrappers, ARC
+  blocks are quarantined rather than returned to the CRT, and a program that
+  still holds a block when `main` returns - or that releases one it had already
+  released - reports it. A clean program prints nothing. Both findings are
+  synthesized IR rather than a linked object, which is why they hold here and
+  not only in an emitted executable.
 - `--heaptrc-trace` is not part of the `run` surface. Its leak backtraces need
   the native `bucle_heaptrc_rt` object on a link line, and an in-memory program
   has none.
 - `--fault-alloc` applies to the JIT domain exactly as to an emitted
-  executable, and unlike `--heaptrc-trace` it needs nothing on a link line. Note
-  that an access violation inside the JIT does not surface as a nonzero CLI
-  status, so a program that mishandles the injected failure looks like a clean
-  exit here; use `bucle compile --emit exe` when the distinction matters.
+  executable, and unlike `--heaptrc-trace` it needs nothing on a link line. An
+  access violation in JIT-compiled code is an unhandled exception on the CLI's
+  own thread, so it terminates `bucle run` with that status - `0xc0000005`, the
+  same value the emitted executable exits with. Measured over the first eight
+  injection points of `t649_linalg_sparse_ops`, the two agree at every one.
 
 ## Harness execution
 
@@ -89,8 +93,8 @@ also verifies that the JIT invocation does not change the compile output
 inventory. The default remains `--execution exe` for backward compatibility.
 
 A case marked `expect_heap_balance` is additionally executed under `--heaptrc`
-in whichever execution mode is selected, so a leak that appears in only one of
-them is caught.
+in whichever execution mode is selected, so a leak or an over-release that
+appears in only one of them is caught.
 
 ## Related commands
 
