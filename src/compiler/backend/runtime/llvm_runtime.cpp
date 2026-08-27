@@ -423,6 +423,11 @@ static void defineBucleArcTypeDescBodyIfNeeded(llvm::Module& M) {
 // the redirect happens only inside installHeapTracking, the release regime
 // (which never calls it) emits byte-identical IR to before the feature existed.
 
+// The BUCLE/HARN-6 over-release counter, named once because three sites read
+// it: the balance report below, the guard that bumps it, and the trace runtime's
+// native equivalent.
+static const char* const kHeaptrcOverReleaseCounter = "bucle_heaptrc_overrelease";
+
 // A process-wide (linkonce_odr + COMDAT) i64 counter, shared across every
 // separately-compiled/linked module exactly like `bucle_arc_count`, so
 // cross-module allocations and frees accumulate into one balance.
@@ -529,35 +534,58 @@ static llvm::Function* defineHeaptrcRealloc(llvm::Module& M, llvm::Function* raw
   return W;
 }
 
-// bucle_heaptrc_report() -> void : if any block is still live at exit, print a
-// warning to stdout (portable, harness-observable; balanced programs print
-// nothing so existing stdout stays clean).
+// bucle_heaptrc_report() -> void : print every finding to stdout at exit
+// (portable, harness-observable; a clean program prints nothing, so existing
+// stdout stays clean).
+//
+// Two findings, not one. A leak is `live != 0`. An over-release is the
+// BUCLE/HARN-6 counter below, which balance accounting cannot reach at all:
+// releasing a block twice leaves allocs equal to frees. They are independent
+// conditions, so each is tested and printed on its own rather than sharing a
+// guard, and a program can report both.
 static llvm::Function* defineHeaptrcReport(llvm::Module& M) {
   auto& C = M.getContext();
   auto* i64Ty  = llvm::Type::getInt64Ty(C);
   auto* voidTy = llvm::Type::getVoidTy(C);
+  auto* zero64 = llvm::ConstantInt::get(i64Ty, 0);
   auto* FT = llvm::FunctionType::get(voidTy, {}, false);
   auto* W = makeHeaptrcFn(M, FT, "bucle_heaptrc_report");
   auto* liveG   = getOrCreateHeaptrcCounter(M, C, "bucle_heaptrc_live");
   auto* allocsG = getOrCreateHeaptrcCounter(M, C, "bucle_heaptrc_allocs");
   auto* freesG  = getOrCreateHeaptrcCounter(M, C, "bucle_heaptrc_frees");
-  auto* entryBB  = llvm::BasicBlock::Create(C, "entry",  W);
-  auto* reportBB = llvm::BasicBlock::Create(C, "report", W);
-  auto* exitBB   = llvm::BasicBlock::Create(C, "exit",   W);
+  auto* overG   = getOrCreateHeaptrcCounter(M, C, kHeaptrcOverReleaseCounter);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry",       W);
+  auto* leakBB  = llvm::BasicBlock::Create(C, "report_leak", W);
+  auto* afterBB = llvm::BasicBlock::Create(C, "after_leak",  W);
+  auto* overBB  = llvm::BasicBlock::Create(C, "report_over", W);
+  auto* exitBB  = llvm::BasicBlock::Create(C, "exit",        W);
   llvm::IRBuilder<> B(entryBB);
   auto* live   = B.CreateLoad(i64Ty, liveG,   "live");
   auto* allocs = B.CreateLoad(i64Ty, allocsG, "allocs");
   auto* frees  = B.CreateLoad(i64Ty, freesG,  "frees");
-  B.CreateCondBr(B.CreateICmpNE(live, llvm::ConstantInt::get(i64Ty, 0)),
-                 reportBB, exitBB);
-  B.SetInsertPoint(reportBB);
+  auto* over   = B.CreateLoad(i64Ty, overG,   "overrelease");
   auto* printfF = getOrCreatePrintf(M, C);
-  auto* fmtG = getOrCreateCString(
+  B.CreateCondBr(B.CreateICmpNE(live, zero64), leakBB, afterBB);
+
+  B.SetInsertPoint(leakBB);
+  auto* leakFmtG = getOrCreateCString(
       M, C, ".fmt.heaptrc",
       "HEAPTRC: memory leak: %lld block(s) still allocated at exit "
       "(allocs=%lld, frees=%lld)\n");
-  B.CreateCall(printfF, {cStringPtr(B, fmtG), live, allocs, frees});
+  B.CreateCall(printfF, {cStringPtr(B, leakFmtG), live, allocs, frees});
+  B.CreateBr(afterBB);
+
+  B.SetInsertPoint(afterBB);
+  B.CreateCondBr(B.CreateICmpNE(over, zero64), overBB, exitBB);
+
+  B.SetInsertPoint(overBB);
+  auto* overFmtG = getOrCreateCString(
+      M, C, ".fmt.heaptrc.overrelease",
+      "HEAPTRC: over-release: %lld release(s) of an ARC block that was "
+      "already freed\n");
+  B.CreateCall(printfF, {cStringPtr(B, overFmtG), over});
   B.CreateBr(exitBB);
+
   B.SetInsertPoint(exitBB);
   B.CreateRetVoid();
   return W;
@@ -622,6 +650,127 @@ static llvm::Function* defineHeaptrcReallocTrace(llvm::Module& M, llvm::Function
   auto* res = B.CreateCall(raw, {p, W->getArg(1)});
   B.CreateCall(heaptrcExternPtrToVoid(M, "bucle_heaptrc_record"), {res});
   B.CreateRet(res);
+  return W;
+}
+
+// ---- HEAPTRC: ARC over-release detection (BUCLE/HARN-6) --------------------
+//
+// Balance accounting cannot see an ownership bug, and this is why.
+// `bucle_arc_release` frees a block when its refcount reaches zero; released a
+// second time it reads and writes a header the program no longer owns - the
+// refcount goes 0 -> -1 inside freed memory - and issues no second `free` at
+// all. So allocs still equal frees, the CRT heap absorbs the stray write, and
+// the program either finishes normally or faults somewhere unrelated much
+// later. That is the class BUCHAR/DYNARRAYVALUEINIT-B3b-(2) survived in: no
+// counter can see it, and neither can block identity at `free`, because `free`
+// is never reached twice.
+//
+// The observation that can see it is identity kept alive across the free:
+// leave the header readable and let it say whether the block is still owned.
+// Under the diagnostic regime the releaser therefore stops returning the block
+// to the CRT - `bucle_heaptrc_arc_retire` quarantines it and stamps the header
+// dead - and every releasing call site goes through `bucle_heaptrc_arc_release`,
+// which reads the stamp and counts an over-release instead of corrupting a dead
+// header. Deterministic, portable, attributable to the release rather than to a
+// later unrelated fault, and - because it is synthesized IR rather than a linked
+// object - it holds under `bucle run` exactly as under an emitted executable.
+//
+// The cost is that a quarantined block is never reused, which is the point
+// rather than a regrettable side effect: an address the CRT can hand out again
+// is an address whose stamp means nothing. A diagnostic run holds every ARC
+// block it ever allocated, bounded by the program, and that is one more reason
+// the regime stays opt-in.
+//
+// Bit 31 of the header's reserved `flags` word carries the stamp. Bits 0 and 1
+// stay reserved for the weak-ref and pinned uses `bucle_rt_arc.h` names;
+// nothing outside this regime writes or reads bit 31, and `bucle_arc_alloc`
+// zeroes the whole word, so a freshly allocated block always reads live.
+static constexpr std::uint32_t kHeaptrcArcDead = 0x80000000u;
+
+// Declare an extern `void f(void)` provided by the native trace runtime.
+static llvm::Function* heaptrcExternVoid(llvm::Module& M, const char* name) {
+  if (auto* F = M.getFunction(name)) return F;
+  auto& C = M.getContext();
+  auto* FT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {}, false);
+  return llvm::Function::Create(FT, llvm::GlobalValue::ExternalLinkage, name, &M);
+}
+
+// bucle_heaptrc_arc_retire(ptr hdr) -> void : the quarantine.
+//
+// Replaces the one `free(hdr)` the materialized `bucle_arc_release` body holds.
+// The block is still accounted as freed - a correct program must keep reporting
+// a clean balance - and is then kept rather than released, with its header
+// stamped dead so a later release can be named instead of absorbed.
+static llvm::Function* defineHeaptrcArcRetire(llvm::Module& M, bool trace) {
+  auto& C = M.getContext();
+  auto* i32Ty  = llvm::Type::getInt32Ty(C);
+  auto* i64Ty  = llvm::Type::getInt64Ty(C);
+  auto* ptrTy  = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* voidTy = llvm::Type::getVoidTy(C);
+  auto* hdrTy  = getBucleArcHeaderStructTy(C);
+  auto* FT = llvm::FunctionType::get(voidTy, {ptrTy}, false);
+  auto* W = makeHeaptrcFn(M, FT, "bucle_heaptrc_arc_retire");
+  llvm::IRBuilder<> B(llvm::BasicBlock::Create(C, "entry", W));
+  auto* hdr = W->getArg(0);
+  B.CreateStore(llvm::ConstantInt::get(i32Ty, kHeaptrcArcDead),
+                B.CreateStructGEP(hdrTy, hdr, 2, "flagsp"));
+  // Whatever the regime would have done on the way past `free`, minus the free.
+  if (trace) {
+    B.CreateCall(heaptrcExternPtrToVoid(M, "bucle_heaptrc_forget"), {hdr});
+  } else {
+    heaptrcBump(B, getOrCreateHeaptrcCounter(M, C, "bucle_heaptrc_live"),
+                llvm::ConstantInt::get(i64Ty, -1));
+    heaptrcBump(B, getOrCreateHeaptrcCounter(M, C, "bucle_heaptrc_frees"),
+                llvm::ConstantInt::get(i64Ty, 1));
+  }
+  B.CreateRetVoid();
+  return W;
+}
+
+// bucle_heaptrc_arc_release(ptr p) -> void : the guard.
+//
+// A stamped header means the program is giving up something it has already
+// given up, so the release is counted and NOT performed - performing it is the
+// corruption this exists to observe. A null pointer is a no-op, exactly as the
+// releaser it fronts.
+static llvm::Function* defineHeaptrcArcRelease(llvm::Module& M,
+                                               llvm::Function* raw, bool trace) {
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* hdrTy = getBucleArcHeaderStructTy(C);
+  auto* zero32 = llvm::ConstantInt::get(i32Ty, 0);
+  auto* W = makeHeaptrcFn(M, raw->getFunctionType(), "bucle_heaptrc_arc_release");
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry",        W);
+  auto* checkBB = llvm::BasicBlock::Create(C, "check",        W);
+  auto* deadBB  = llvm::BasicBlock::Create(C, "over_release", W);
+  auto* liveBB  = llvm::BasicBlock::Create(C, "do_release",   W);
+  auto* exitBB  = llvm::BasicBlock::Create(C, "exit",         W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* p = W->getArg(0);
+  B.CreateCondBr(B.CreateICmpEQ(p, llvm::ConstantPointerNull::get(ptrTy)),
+                 exitBB, checkBB);
+  B.SetInsertPoint(checkBB);
+  auto* hdr = B.CreateGEP(i8Ty, p, {llvm::ConstantInt::get(i64Ty, -16)}, "hdr");
+  auto* flags = B.CreateLoad(i32Ty, B.CreateStructGEP(hdrTy, hdr, 2, "flagsp"),
+                             "flags");
+  auto* dead = B.CreateICmpNE(
+      B.CreateAnd(flags, llvm::ConstantInt::get(i32Ty, kHeaptrcArcDead)), zero32);
+  B.CreateCondBr(dead, deadBB, liveBB);
+  B.SetInsertPoint(deadBB);
+  if (trace)
+    B.CreateCall(heaptrcExternVoid(M, "bucle_heaptrc_over_release"), {});
+  else
+    heaptrcBump(B, getOrCreateHeaptrcCounter(M, C, kHeaptrcOverReleaseCounter),
+                llvm::ConstantInt::get(i64Ty, 1));
+  B.CreateBr(exitBB);
+  B.SetInsertPoint(liveBB);
+  B.CreateCall(raw, {p});
+  B.CreateBr(exitBB);
+  B.SetInsertPoint(exitBB);
+  B.CreateRetVoid();
   return W;
 }
 
@@ -916,6 +1065,36 @@ void installHeapTracking(llvm::Module& module, HeapTrackMode mode) {
   wrap("calloc",  trace ? &defineHeaptrcCallocTrace  : &defineHeaptrcCalloc);
   wrap("free",    trace ? &defineHeaptrcFreeTrace    : &defineHeaptrcFree);
   wrap("realloc", trace ? &defineHeaptrcReallocTrace : &defineHeaptrcRealloc);
+
+  // BUCLE/HARN-6: ARC identity, layered on the same redirect. Two edits, and
+  // the order between them matters.
+  //
+  // The retirement first, and only where the releaser is defined - the program
+  // runtime module. Its body is the one this file synthesized, so the single
+  // `free` it holds is known to be the block's retirement rather than some
+  // incidental deallocation, and it is still spelled `free` because the generic
+  // redirect below has not run yet. Under P5 a unit module carries a
+  // declaration-only stub instead, and has no body to edit.
+  //
+  // The guard second, and everywhere - a unit releases through the same
+  // linkonce_odr guard, which folds with the program's copy at link time. It
+  // joins the ordinary redirect map, so every releasing call site in the module
+  // is rewritten by the loop below, including the ARC destructors that release
+  // a record's fields.
+  if (llvm::Function* rawRelease = module.getFunction("bucle_arc_release")) {
+    if (!rawRelease->isDeclaration()) {
+      llvm::Function* retire = defineHeaptrcArcRetire(module, trace);
+      llvm::Function* rawFree = module.getFunction("free");
+      for (auto& BB : *rawRelease)
+        for (auto& I : BB)
+          if (auto* CI = llvm::dyn_cast<llvm::CallInst>(&I))
+            if (CI->getCalledFunction() == rawFree) CI->setCalledFunction(retire);
+      isWrapper[retire] = true;
+    }
+    llvm::Function* guard = defineHeaptrcArcRelease(module, rawRelease, trace);
+    redirect[rawRelease] = guard;
+    isWrapper[guard] = true;
+  }
 
   // Redirect every non-wrapper caller of a raw allocator to its wrapper. The
   // wrappers themselves are skipped so their calls keep hitting the real CRT.
