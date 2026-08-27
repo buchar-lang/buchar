@@ -2,7 +2,7 @@
 
 ## BUCLE/RUNTIME-8 - an allocation failure is a diagnostic, not an access violation
 
-**Commit:** pending (2026-08-27)
+**Commit:** `8d12a0d4` (2026-08-27)
 
 `BUCLE/HARN-7` built the instrument and `BUCLE/HARN-9` proved the exit-code
 channel reports faithfully. What both measured is that a compiled program

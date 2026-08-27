@@ -35,7 +35,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `RUNTIME-8` | 2026-08-27 | pending | an allocation failure is a diagnostic, not an access violation |
+| `RUNTIME-8` | 2026-08-27 | `8d12a0d4` | make allocation failure diagnostic instead of crashing - Added checked allocation doors… |
 | `HARN-9` | 2026-08-27 | `0def7e34` | detect ARC over-release under heap-balance testing - Corrected the original diagnosis:… |
 | `HARN-7` | 2026-08-27 | `7a6e37e5` | allocation fault injection and failure-path regression coverage - Added `--fault-alloc… |
 | `HARN-8` | 2026-08-27 | `04c0b2f6` | deterministic harness binary selection across Dev and Stable builds - Replaced eight du… |
