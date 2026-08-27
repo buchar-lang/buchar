@@ -88,7 +88,8 @@ class BehaviorAdapter:
         return command
 
     def _jit_command(self, mode: str, source: pathlib.Path,
-                     heaptrc: bool = False) -> list[str]:
+                     heaptrc: bool = False,
+                     fault_alloc: int | None = None) -> list[str]:
         command = [
             find_bucle(), "run", "--mode", mode,
             "--language", self.config.language,
@@ -98,6 +99,8 @@ class BehaviorAdapter:
             command += ["--syntax", str(self.config.grammar)]
         if heaptrc:
             command.append("--heaptrc")
+        if fault_alloc is not None:
+            command += ["--fault-alloc", str(fault_alloc)]
         command.append(str(source))
         return command
 
@@ -122,14 +125,28 @@ class BehaviorAdapter:
     def _sweep_alloc_faults(self, mode: str, source: pathlib.Path,
                             relative: pathlib.Path,
                             execution: str) -> fault.FaultResult:
-        """Fail each of the program's allocations in turn (BUCLE/HARN-7)."""
+        """Fail each of the program's allocations in turn (BUCLE/HARN-7).
+
+        BUCLE/RUNTIME-8 runs it under the JIT too. HARN-7 refused to, believing
+        an access violation inside the JIT did not reach this process as a
+        nonzero status; HARN-9 measured that and found the opposite - the JIT
+        returns 0xC0000005 at every injection point the exe does - and corrected
+        docs/cli/run.md while leaving the refusal in place. What that refusal
+        cost was not coverage but honesty: a marked case scored FAIL under
+        --execution jit with no defect behind it, and a FAIL no fix can clear is
+        the one thing a suite must never report.
+
+        The property is the same in both modes, so one golden serves both: an
+        allocation failure is reported, never suffered, whichever way the
+        program was executed.
+        """
         if execution == "jit":
-            # An access violation inside the JIT does not reach this process as
-            # a nonzero status, so an in-memory sweep would score every crash as
-            # a clean exit. Refusing is the only honest answer.
-            result = fault.FaultResult(requested=True)
-            result.diagnostic = f"{fault.MARKER} requires exe execution"
-            return result
+            def build(index: int):
+                return (None,
+                        self._jit_command(mode, source, heaptrc=True,
+                                          fault_alloc=index),
+                        None)
+            return fault.sweep(build)
 
         def build(index: int):
             probe_dir = self.tmp_root / "faultalloc" / mode / relative / f"n{index}"

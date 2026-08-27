@@ -5,6 +5,33 @@ It owns frontend snapshots, behavioral compile checks, dynamic/hardcoded
 parity, focused campaign runs, parallel scheduling, golden updates, timing
 diagnostics, and scoped regeneration idempotence.
 
+## What a verdict means
+
+**A `[FAIL]` names a defect that must be fixed.** That is the whole contract,
+and every observation in every lane is bound by it. Six outcomes exist:
+
+| Outcome | Verdict |
+| --- | --- |
+| Runs and produces the expected data | `[OK]` |
+| Runs and produces wrong data | `[FAIL]` |
+| Compile or runtime error the case expects | `[OK]` |
+| Compile or runtime error the case does not expect | `[FAIL]` |
+| Leaks memory | `[FAIL]`, always |
+| Segfaults, under `--emit exe` or under the JIT alike | `[FAIL]`, always |
+
+There is no seventh. In particular, **a lane that cannot run is not a failure**
+- there is nothing to fix - and reporting it as one trains a reader to ignore
+red. A case the harness declines to observe is `[SKIP]`, with the reason
+printed, which is what `exe_only` does under `--execution jit`.
+
+The one thing a `[SKIP]` must never be is silent, because an unobserved lane
+that looks green is worse than no lane. So a marker whose observation could not
+be made says so on the line, and a marker applied to a case that cannot satisfy
+it - `expect_heap_balance` on a program that never reaches a normal exit,
+`expect_alloc_fault` on one that allocates without bound - stays a `[FAIL]`:
+that is a real defect too, in the case rather than in the compiler, and it is
+fixed the same way, by changing something.
+
 ## Case layout
 
 Every language uses the same directory shape:
@@ -50,20 +77,27 @@ run as `ok`, `trapped` (a nonzero exit carrying a `runtime error:` diagnostic),
 or `crash` (a nonzero exit carrying none). The whole sweep is recorded in
 `expected.alloc_fault.txt`.
 
-It is a recorded classification rather than a bare property because the property
-does not hold everywhere yet: a failure inside a kernel workspace is reported and
-leaks nothing, while most other injection points still crash on an unchecked
-`bucle_arc_alloc` result. The record states which is which, and a future guard
-changes it visibly. Two properties are asserted on top of the golden - at least
-one run must be `trapped`, or the case reaches no failure path and proves
-nothing, and no run may leak, which is the atomicity claim itself.
+Three properties are asserted on top of the golden:
 
-Exe execution only: a JIT access violation does not reach the harness as a
-nonzero status, so an in-memory sweep would score every crash as a clean exit. A
-marked case run under `--execution jit` fails the marker rather than passing
-silently. The sweep costs one compile and one run per allocation in each mode,
-so mark a case with a bounded allocation count; beyond 200 the harness refuses
-rather than stalling the suite.
+- **no run may be classified `crash`.** An allocation failure is a diagnostic;
+  a nonzero exit carrying none is an access violation by another name, and the
+  table above admits no exception for one.
+- **at least one run must be `trapped`**, or the case reaches no failure path
+  and proves nothing.
+- **no run may leak**, whatever else it did.
+
+The golden then records which language-level operation each allocation belongs
+to - `N=21 trapped runtime error: '+' ran out of memory building the result at
+3` - so a reviewer can see the sweep is reaching the code it means to, and a
+slice that moves an allocation changes the file visibly.
+
+Both execution modes. The classification is a property of the emitted program
+and not of how it was executed, so one golden serves `--emit exe` and the JIT
+alike, and a difference between them is itself a parity defect. An exe sweep is
+one compile plus one run per allocation; a JIT sweep is one `bucle run
+--fault-alloc N --heaptrc` per allocation, which compiles in memory and executes
+in the same process. Mark a case with a bounded allocation count; beyond 200 the
+harness refuses rather than stalling the suite.
 
 BUCHAR runtime input files belong under a case-local `fixtures/` directory.
 The harness copies that directory into each mode's isolated output tree before

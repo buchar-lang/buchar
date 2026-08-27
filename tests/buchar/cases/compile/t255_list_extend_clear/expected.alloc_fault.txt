@@ -1,0 +1,6 @@
+allocations 5
+N=1 trapped runtime error: out of memory in 'list'
+N=2 trapped runtime error: out of memory in 'list.reserve'
+N=3 trapped runtime error: out of memory in 'list'
+N=4 trapped runtime error: out of memory in 'list.reserve'
+N=5 trapped runtime error: out of memory in 'list.reserve'

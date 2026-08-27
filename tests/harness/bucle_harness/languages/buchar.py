@@ -112,12 +112,15 @@ def _compile_command(mode: str, source: pathlib.Path,
 
 
 def _jit_command(mode: str, source: pathlib.Path,
-                 heaptrc: bool = False) -> list[str]:
+                 heaptrc: bool = False,
+                 fault_alloc: int | None = None) -> list[str]:
     command = [find_bucle(), "run", "--mode", mode, "--language", LANGUAGE]
     if mode == "dynamic":
         command += ["--syntax", str(GRAMMAR)]
     if heaptrc:
         command.append("--heaptrc")
+    if fault_alloc is not None:
+        command += ["--fault-alloc", str(fault_alloc)]
     command.append(str(source))
     return command
 
@@ -145,14 +148,20 @@ def _probe_heap(case: CaseSpec, mode: str, source: pathlib.Path,
 def _sweep_alloc_faults(case: CaseSpec, mode: str, source: pathlib.Path,
                         relative: pathlib.Path,
                         execution: str) -> fault.FaultResult:
-    """Fail each of the program's allocations in turn (BUCLE/HARN-7)."""
+    """Fail each of the program's allocations in turn (BUCLE/HARN-7).
+
+    BUCLE/RUNTIME-8 runs it under the JIT too; see the shared adapter in
+    behavior.py for why the exe-only refusal HARN-7 wrote is gone. A JIT run
+    needs no separate compile - `bucle run --fault-alloc N` does both - and no
+    probe directory, because nothing is emitted; a case with fixtures reads them
+    relative to the source, exactly as its ordinary JIT run does.
+    """
     if execution == "jit":
-        # An access violation inside the JIT does not reach this process as a
-        # nonzero status, so an in-memory sweep would score every crash as a
-        # clean exit. Refusing is the only honest answer.
-        result = fault.FaultResult(requested=True)
-        result.diagnostic = f"{fault.MARKER} requires exe execution"
-        return result
+        def build(index: int):
+            return (None,
+                    _jit_command(mode, source, heaptrc=True, fault_alloc=index),
+                    None)
+        return fault.sweep(build)
 
     fixtures = case.path / FIXTURES_DIR
 

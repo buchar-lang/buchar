@@ -36,6 +36,7 @@
 
 #include "bucle_rt_platform.h"
 #include "bucle_rt_arc.h"
+#include "bucle_rt_alloc.h"
 #include "buchar_rt_abi.h"
 
 /* -- the two payloads ------------------------------------------------------
@@ -86,7 +87,7 @@ typedef union {
  * exactly what an empty sparse buffer already holds. */
 static void* dup_buffer(const void* source, int64_t bytes) {
   if (bytes == 0) return 0;
-  void* buffer = bucle_rt_alloc((size_t)bytes);
+  void* buffer = bucle_rt_alloc_checked(bytes, "sparse");
   bucle_rt_copy(buffer, source, (size_t)bytes);
   return buffer;
 }
@@ -135,10 +136,12 @@ void buchar_sparsearray_arc_destructor(void* payload) {
 
 BucharSparseArray* buchar_sparsearray_new(int64_t rank, int64_t elem_size) {
   buchar_sparsearray_init();
-  struct BucharSparseArray* self = bucle_arc_alloc(kBucharSparseArrayTypeId);
+  struct BucharSparseArray* self =
+      bucle_arc_alloc_checked(kBucharSparseArrayTypeId, "sparsearray");
   self->coords   = 0;
   self->values   = 0;
-  self->shape    = bucle_rt_alloc_zeroed((size_t)rank, sizeof(int64_t));
+  self->shape    = bucle_rt_alloc_zeroed_checked(rank, sizeof(int64_t),
+                                                 "sparsearray");
   self->rank     = rank;
   self->nnz      = 0;
   self->cap      = 0;
@@ -172,10 +175,11 @@ void buchar_sparsearray_add(BucharSparseArray* self, void* coordinates,
   const int64_t elem_size = self->elemSize;
   if ((uint64_t)nnz >= (uint64_t)self->cap) {
     const int64_t capacity = self->cap == 0 ? 8 : self->cap * 2;
-    self->coords = bucle_rt_realloc(self->coords,
-                                    (size_t)(capacity * rank * 8));
-    self->values = bucle_rt_realloc(self->values,
-                                    (size_t)(capacity * elem_size));
+    self->coords = bucle_rt_realloc_checked(self->coords, capacity * rank, 8,
+                                            "sparsearray.add");
+    self->values = bucle_rt_realloc_checked(self->values, capacity,
+                                            (size_t)elem_size,
+                                            "sparsearray.add");
     self->cap    = capacity;
   }
   bucle_rt_copy(self->coords + nnz * rank, coordinates, (size_t)(rank * 8));
@@ -233,8 +237,10 @@ void buchar_sparsematrix_arc_destructor(void* payload) {
 BucharSparseMatrix* buchar_sparsematrix_new(int64_t rows, int64_t columns,
                                             int64_t elem_size) {
   buchar_sparsematrix_init();
-  struct BucharSparseMatrix* self = bucle_arc_alloc(kBucharSparseMatrixTypeId);
-  self->rowOffsets = bucle_rt_alloc_zeroed((size_t)(rows + 1), sizeof(int64_t));
+  struct BucharSparseMatrix* self =
+      bucle_arc_alloc_checked(kBucharSparseMatrixTypeId, "sparsematrix");
+  self->rowOffsets = bucle_rt_alloc_zeroed_checked(rows + 1, sizeof(int64_t),
+                                                   "sparsematrix");
   self->colIndices = 0;
   self->values     = 0;
   self->rows       = rows;
@@ -260,7 +266,8 @@ BucharSparseMatrix* buchar_sparsematrix_adopt(void* row_offsets,
                                               int64_t columns, int64_t nnz,
                                               int64_t elem_size) {
   buchar_sparsematrix_init();
-  struct BucharSparseMatrix* self = bucle_arc_alloc(kBucharSparseMatrixTypeId);
+  struct BucharSparseMatrix* self =
+      bucle_arc_alloc_checked(kBucharSparseMatrixTypeId, "sparsematrix");
   self->rowOffsets = (int64_t*)row_offsets;
   self->colIndices = (int64_t*)column_indices;
   self->values     = values;
@@ -330,10 +337,12 @@ BucharSparseMatrix* buchar_sparsematrix_finalize(BucharSparseArray* coo,
     row_offsets[r + 1] += row_offsets[r];
 
   /* Scatter into fresh column/value buffers through a cursor copy. */
-  int64_t* columns_buffer = bucle_rt_alloc_zeroed((size_t)nnz, sizeof(int64_t));
-  void*    values_buffer  = bucle_rt_alloc_zeroed((size_t)nnz,
-                                                  (size_t)elem_size);
-  int64_t* cursor = bucle_rt_alloc_zeroed((size_t)(rows + 1), sizeof(int64_t));
+  int64_t* columns_buffer =
+      bucle_rt_alloc_zeroed_checked(nnz, sizeof(int64_t), "sparsematrix");
+  void* values_buffer =
+      bucle_rt_alloc_zeroed_checked(nnz, (size_t)elem_size, "sparsematrix");
+  int64_t* cursor =
+      bucle_rt_alloc_zeroed_checked(rows + 1, sizeof(int64_t), "sparsematrix");
   bucle_rt_copy(cursor, row_offsets, (size_t)((rows + 1) * 8));
   for (int64_t k = 0; k < nnz; ++k) {
     const int64_t row = coords[k * 2];
@@ -348,8 +357,8 @@ BucharSparseMatrix* buchar_sparsematrix_finalize(BucharSparseArray* coo,
    * compacting into a write cursor that spans the whole matrix. The new row
    * offsets are built alongside and copied back at the end, because the old
    * ones are still being read. */
-  int64_t* new_offsets = bucle_rt_alloc_zeroed((size_t)(rows + 1),
-                                               sizeof(int64_t));
+  int64_t* new_offsets =
+      bucle_rt_alloc_zeroed_checked(rows + 1, sizeof(int64_t), "sparsematrix");
   int64_t write = 0;
   for (int64_t r = 0; r < rows; ++r) {
     const int64_t row_start = row_offsets[r];

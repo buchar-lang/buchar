@@ -84,6 +84,17 @@ void impl_emit_nonzero_divisor_guard(LoweringContext& C,
                                      const char* op,
                                      ::bucle::bir::ValueId divisor);
 
+// BUCLE/RUNTIME-8 (DG-RT-L): trap when `ptr` is null, reporting `site` as the
+// operation that ran out of memory. For an allocation whose caller has no
+// status channel; a kernel that has one keeps returning ALLOCATION_FAILED
+// through its workspace instead. `ptrBirTy` is `ptr`'s own BIR pointer type,
+// used to spell the null it is compared against. A no-op outside a function
+// body, or when `ptr` is kNoValue.
+void impl_emit_nonnull_guard(LoweringContext& C,
+                             const char* site,
+                             ::bucle::bir::Type* ptrBirTy,
+                             ::bucle::bir::ValueId ptr);
+
 // Read a scalar out of `address`: loads at the storage width and sign- or
 // zero-extends to 64 bits when `semTy` is narrow, and is a plain load of
 // `valueBirTy` otherwise. `valueBirTy` is the caller's own value type, so the

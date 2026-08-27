@@ -29,6 +29,7 @@
 
 #include "bucle_rt_platform.h"
 #include "bucle_rt_arc.h"
+#include "bucle_rt_alloc.h"
 #include "bubas_rt_abi.h"
 
 /* bubas_rt_abi.h declares the handle opaque, as a runtime payload should be to
@@ -75,9 +76,9 @@ void bubas_string_arc_destructor(void* payload) {
  * IR the runtime ABI audit reads has always contained. */
 BubasString* bubas_string_alloc(int64_t capacity) {
   bubas_strings_init();
-  struct BubasString* s = bucle_arc_alloc(kBubasStringTypeId);
+  struct BubasString* s = bucle_arc_alloc_checked(kBubasStringTypeId, "string");
   s->len  = 0;
-  s->data = bucle_rt_alloc((size_t)capacity + 1);
+  s->data = bucle_rt_alloc_checked(capacity + 1, "string");
   s->data[0] = 0;
   return s;
 }

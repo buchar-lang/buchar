@@ -45,6 +45,7 @@
 
 #include "bucle_rt_platform.h"
 #include "bucle_rt_arc.h"
+#include "bucle_rt_alloc.h"
 #include "bucle_rt_abi.h"
 
 /* ── the payload ────────────────────────────────────────────────────────────
@@ -134,7 +135,11 @@ void bucle_file_arc_destructor(void* payload) {
 
 BucleFile* bucle_file_open(const char* path, int64_t mode) {
   bucle_file_init();
-  struct BucleFile* f = bucle_arc_alloc(kBucleFileTypeId);
+  /* BUCLE/RUNTIME-8. DG-1-18-C says no I/O failure terminates a program, and
+   * this does not contradict it: there is no handle yet to latch a status on,
+   * so an exhausted heap has nowhere to become a value. The checked door keeps
+   * this file's own promise instead - no null return, anywhere. */
+  struct BucleFile* f = bucle_arc_alloc_checked(kBucleFileTypeId, "file.open");
   f->stream = 0;
   f->status = BUCLE_IO_OK;
   f->mode   = (int32_t)mode;

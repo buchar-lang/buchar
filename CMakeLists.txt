@@ -574,6 +574,7 @@ function(bucle_add_runtime_fragment NAME)
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_string.h"
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_status.h"
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_workspace.h"
+            "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_alloc.h"
             "${_RUNTIME_ABI_STAMP}"
     COMMENT "Compiling runtime fragment ${NAME} -> bitcode"
     VERBATIM
@@ -643,14 +644,36 @@ bucle_add_runtime_fragment(bucle_io_rt
   SYMBOL    "kBucleIoRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
-# runtime_fragment.cpp registers all four, so the fragment mechanism's own
+# BUCLE/RUNTIME-8 - the two terminating reports an allocation can end in, and
+# BUCLE's fifth unowned fragment.
+#
+# DG-RT-L resolved to option (a): a failure the caller has no channel for is a
+# diagnostic rather than an access violation. BUCLE's because the allocator is -
+# core lowering emits bucle_rt_out_of_memory for Op::New, all three languages
+# reach both symbols through bucle_rt_alloc.h, and no language adapter owns
+# them (LA1).
+#
+# A fragment of its own on DG-RT-B's closure rule, and here the argument runs
+# the other way from bucle_arith_rt's: practically every program links this one,
+# so what matters is that it stay two symbols over two platform doors rather
+# than acquire neighbours. Folding it into bucle_math_rt would put the whole
+# libm declaration set into a program whose only allocation is one string.
+#
+# No TARGET argument: two print calls and an exit vectorize nothing.
+bucle_add_runtime_fragment(bucle_oom_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_oom_rt.c"
+  SYMBOL    "kBucleOomRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+# runtime_fragment.cpp registers all five, so the fragment mechanism's own
 # translation unit is the consumer here rather than a language provider adapter.
 # They are BUCLE's, so they register with no language in the picture.
 target_include_directories(bucle_runtime PRIVATE "${_BUCLE_FRAGMENT_DIR}")
 add_dependencies(bucle_runtime bucle_fragment_bucle_string_rt
                                bucle_fragment_bucle_math_rt
                                bucle_fragment_bucle_arith_rt
-                               bucle_fragment_bucle_io_rt)
+                               bucle_fragment_bucle_io_rt
+                               bucle_fragment_bucle_oom_rt)
 
 # BUCHAR/5-8b's linear-algebra kernels, the fragment this mechanism generalizes.
 #

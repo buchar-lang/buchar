@@ -38,6 +38,7 @@
 #include "bucle_rt_platform.h"
 #include "bucle_rt_arc.h"
 #include "bucle_rt_string.h"
+#include "bucle_rt_alloc.h"
 #include "buchar_rt_abi.h"
 
 /* The generated header forward-declares BucharString as incomplete, which is
@@ -92,10 +93,10 @@ void buchar_string_arc_destructor(void* payload) {
  * ABI audit reads has always contained. */
 BucharString* buchar_string_alloc(int64_t capacity) {
   buchar_strings_init();
-  BucleString* s = bucle_arc_alloc(kBucharStringTypeId);
+  BucleString* s = bucle_arc_alloc_checked(kBucharStringTypeId, "string");
   s->len  = 0;
   s->cap  = capacity;
-  s->data = bucle_rt_alloc((size_t)capacity + 1);
+  s->data = bucle_rt_alloc_checked(capacity + 1, "string");
   s->data[0] = 0;
   return (BucharString*)s;
 }
@@ -189,7 +190,7 @@ void* buchar_string_reserve(BucharString* s, int64_t capacity, void* source) {
   BucleString* p = payload_of(s);
   if ((uint64_t)capacity <= (uint64_t)p->cap) return source;
   const int aliases_data = ((char*)source == p->data);
-  char* resized = bucle_rt_realloc(p->data, (size_t)capacity + 1);
+  char* resized = bucle_rt_realloc_checked(p->data, capacity + 1, 1, "string");
   p->data = resized;
   p->cap  = capacity;
   return aliases_data ? (void*)resized : source;
@@ -218,8 +219,7 @@ void buchar_string_ref_insert(void* data, void* length_address,
   const int64_t clamped = ((uint64_t)lowered > (uint64_t)end) ? end : lowered;
   const int64_t offset  = clamped - 1;
 
-  char* scratch =
-      bucle_rt_alloc((size_t)(source_length == 0 ? 1 : source_length));
+  char* scratch = bucle_rt_alloc_checked(source_length, "string.insert");
   bucle_rt_copy(scratch, source, (size_t)source_length);
 
   char* destination = (char*)data + offset;

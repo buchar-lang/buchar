@@ -301,6 +301,88 @@ are not scheduled language features.
 
 ---
 
+## An allocation failure is a diagnostic, and a FAIL names a defect
+
+Two settlements from `BUCLE/RUNTIME-8`, kept together because the second is what
+made the first measurable.
+
+### DG-RT-L - what an unguarded allocation failure does
+
+Resolved: **trap at the origin, with a diagnostic naming the operation.**
+
+The question had been parked behind `DG-5-D` on the reading that closing it
+chose a language contract - `let s = a + b;` has nowhere to put a failure. The
+measurement changed the premise. Every allocation a compiled program performs
+originates inside a runtime fragment, with the single exception of `Op::New`;
+lowering only ever *consumes* a handle a fragment produced. So the failure has
+exactly one origin per site, and that origin is a place where a diagnostic can
+be issued with no surface-language channel existing to receive it. No answer
+from `DG-5-D` is needed.
+
+Threading a status out to the surface was declined as before, and for
+`RUNTIME-7C`'s reason rather than a new one: the reporting policy already keys
+on the call site, and a kernel reached through an operator traps. This makes an
+allocation failure obey the policy the rest of the runtime already obeyed.
+Leaving it alone was declined because a four-line string program crashed on 5 of
+its 12 allocations, and `a.resize(1000000000000)` - an ordinary out-of-memory on
+a plausible input - was an access violation with no flag set at all.
+
+The recoverable path is untouched and remains the better answer wherever it
+applies: a kernel with a workspace tests `bucle_rt_ws_failed` and aborts,
+returning `ALLOCATION_FAILED` for its caller to report. There are two answers
+and no third. `bucle_arc_alloc` keeps the null-returning contract `arc.hpp`
+documents, because that null is what makes `BUCHAR/7-2B2`'s direct-factor
+constructors failure-atomic.
+
+### DG-RT-M - whether the diagnostic names its site
+
+Resolved: **it names the operation**, at the cost of one string literal per
+site: `runtime error: out of memory in 'dynarray.resize'`. This is how every
+other trap in the runtime already reads - `buchar_dynarray_oob` prints the index
+and the bound, `buchar_linalg_status_error` names the operator, and
+`bucle_arith_divide_by_zero` takes the operator spelling as a compile-time
+literal. The name is the language-level operation, not the C helper that held
+the pointer: what a reader needs is which operation ran out.
+
+### DG-RT-N - whether a bad extent traps in the same door
+
+Resolved: **yes, both a negative count and one whose byte product would wrap.**
+They are the same defect wearing two hats, and `bucle_rt_ws_take` has performed
+exactly these two tests since `RUNTIME-7E`; folding them into the checked doors
+is that check reaching the thirty call sites that never adopted the workspace.
+Before it, `a.resize(2305843009213693952)` wrapped `2^61 * 8` to zero,
+reallocated nothing and zero-filled `2^64` bytes.
+
+The visible consequence is that `a.resize(-3)` traps at the `resize` instead of
+silently setting an extent of -3 and leaving the next index to land on an
+out-of-range trap reading `[0, -3)`. No golden moved, so nothing in the corpus
+depended on the old behaviour.
+
+### What a test verdict means
+
+Resolved by the maintainer during `RUNTIME-8`, and binding on every harness lane
+rather than on the one that raised it: **a `[FAIL]` names a defect that must be
+fixed.** Six outcomes exist - expected data, wrong data, an expected error, an
+unexpected error, a leak, a segfault - with a leak and a segfault never accepted,
+under `--emit exe` or under the JIT alike.
+
+There is no seventh. In particular a lane the harness cannot run is a `[SKIP]`
+with its reason printed, never a `[FAIL]`: there is nothing to fix, and a red
+line no fix can clear teaches a reader to ignore red. What a `[SKIP]` must never
+be is silent, because an unobserved lane that looks green is worse than no lane.
+
+The rule paid for itself immediately. `expect_alloc_fault` had been exe-only
+since `BUCLE/HARN-7`, which believed a JIT access violation reached the harness
+as exit 0; `BUCLE/HARN-9` measured `0xC0000005` in both modes and corrected
+`docs/cli/run.md` but left the refusal standing, so a marked case scored `[FAIL]`
+under `--execution jit` with no defect behind it. The sweep now runs in both
+modes against one golden - the classification is a property of the emitted
+program rather than of how it was executed, and a difference between them would
+itself be a parity defect (P6).
+
+The full statement lives in `tests/harness/README.md`, which is where a case
+author reads it.
+
 ## The program target is decoupled from the host toolchain
 
 A BUCHAR/PASCALLI/BUBAS program's target — ABI, CPU baseline, C runtime,
