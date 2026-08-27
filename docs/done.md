@@ -2,7 +2,7 @@
 
 ## BUCLE/HARN-7 - allocation fault injection
 
-**Commit:** pending (2026-08-27)
+**Commit:** `7a6e37e5` (2026-08-27)
 
 `RUNTIME-7C` and `7-E` added the failure paths that make a kernel survivable -
 the `ALLOCATION_FAILED` status, and the `bucle_rt_ws_abort` that gives every

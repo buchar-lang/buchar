@@ -34,7 +34,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `HARN-7` | 2026-08-27 | pending | allocation fault injection |
+| `HARN-7` | 2026-08-27 | `7a6e37e5` | allocation fault injection and failure-path regression coverage - Added `--fault-alloc… |
 | `HARN-8` | 2026-08-27 | `04c0b2f6` | deterministic harness binary selection across Dev and Stable builds - Replaced eight du… |
 | `HARN-5` | 2026-08-25 | `f66f6a37` | add heap-balance regression testing - Added an opt-in `expect_heap_balance` marker that… |
 | `HARN-4` | 2026-08-25 | `db277b05` | restore harness and JIT after LLVM-MinGW ABI migration - Updated all harness and utilit… |
