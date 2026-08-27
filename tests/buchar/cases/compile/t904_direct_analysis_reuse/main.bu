@@ -1,0 +1,41 @@
+import sparse;
+
+var assembly: sparsearray[float, 2, 2];
+assembly.add(0, 0, 4.);
+assembly.add(0, 1, 1.);
+assembly.add(1, 0, 1.);
+assembly.add(1, 1, 3.);
+var system: sparsematrix[float, 2, 2] =
+    sparsematrix[float, 2, 2](assembly);
+
+var analysis: direct_analysis;
+var factor: direct_factor;
+let analyze_status := sparse_status_from_native(
+    direct_analyze_into(system, dfc_llt, ref analysis));
+let first_factor_status := sparse_status_from_native(
+    direct_factor_into(analysis, system, ref factor));
+var right_hand_side: vector[float, 2] = [6., 7.];
+var solution: vector[float, 2] = [0., 0.];
+let first_solve_status := sparse_status_from_native(
+    direct_solve_into(factor, right_hand_side, ref solution));
+print(ord(analyze_status.status));
+print(ord(first_factor_status.status));
+print(ord(first_solve_status.status));
+print(solution[0]);
+print(solution[1]);
+
+var second_values: vector[float, 4] = [9., 3., 3., 5.];
+system.replace_values(second_values);
+let second_factor_status := sparse_status_from_native(
+    direct_factor_into(analysis, system, ref factor));
+right_hand_side[0] = 15.;
+right_hand_side[1] = 13.;
+let second_solve_status := sparse_status_from_native(
+    direct_solve_into(factor, right_hand_side, ref solution));
+print(ord(second_factor_status.status));
+print(ord(second_solve_status.status));
+print(solution[0]);
+print(solution[1]);
+
+direct_release(ref factor);
+direct_release(ref analysis);

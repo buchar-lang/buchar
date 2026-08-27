@@ -1,0 +1,30 @@
+import sparse;
+
+var assembly: sparsearray[float, 2, 2];
+assembly.add(0, 0, 1.);
+assembly.add(0, 1, 1.);
+assembly.add(1, 0, 1.);
+assembly.add(1, 1, 3.);
+let system: sparsematrix[float, 2, 2] =
+    sparsematrix[float, 2, 2](assembly);
+var analysis: direct_analysis;
+var factor: direct_factor;
+let analyze_status := sparse_status_from_native(
+    direct_analyze_into(system, dfc_lu, ref analysis));
+let factor_status := sparse_status_from_native(
+    direct_factor_into(analysis, system, ref factor));
+var right_hand_sides: matrix[float, 2, 2] = [3., 4.,
+                                                     7., 10.];
+var solutions: matrix[float, 2, 2] = [0., 0.,
+                                              0., 0.];
+let solve_status := sparse_status_from_native(
+    direct_solve_into(factor, right_hand_sides, ref solutions));
+print(ord(analyze_status.status));
+print(ord(factor_status.status));
+print(ord(solve_status.status));
+print(solutions[0, 0]);
+print(solutions[0, 1]);
+print(solutions[1, 0]);
+print(solutions[1, 1]);
+direct_release(ref factor);
+direct_release(ref analysis);

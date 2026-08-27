@@ -701,6 +701,10 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "Log10Into")  return BuiltinKind::Log10Into;
   if (value == "Expm1Into")  return BuiltinKind::Expm1Into;
   if (value == "Log1pInto")  return BuiltinKind::Log1pInto;
+  if (value == "DirectAnalyzeInto") return BuiltinKind::DirectAnalyzeInto;
+  if (value == "DirectFactorInto") return BuiltinKind::DirectFactorInto;
+  if (value == "DirectSolveInto") return BuiltinKind::DirectSolveInto;
+  if (value == "DirectRelease") return BuiltinKind::DirectRelease;
   // BUCHAR/1-18A. Missing one of these three lines is the failure W2 warns
   // about: the name parses, resolvedCall stays empty, and the language's own
   // call validator reports "'open' is not callable" - which reads like a

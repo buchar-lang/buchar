@@ -17,6 +17,10 @@
 // only says which symbols the fragment answers for.
 #include "embedded_buchar_linalg_rt.hpp"
 
+// BUCHAR/7-2B2: persistent symbolic-analysis and numeric-factor resources,
+// including the deterministic in-tree reference provider.
+#include "embedded_buchar_direct_rt.hpp"
+
 // BUCLE/RUNTIME-5, on the same mechanism: the scalar, complex and string
 // runtime, compiled from C to bitcode by the build (targets
 // bucle_fragment_buchar_{rt,complex_rt,string_rt}).
@@ -446,6 +450,17 @@ void registerBucharRuntime() {
        "buchar_linalg_atan_f64",      "buchar_linalg_exp_f64",
        "buchar_linalg_ln_f64",        "buchar_linalg_log10_f64",
        "buchar_linalg_expm1_f64",     "buchar_linalg_log1p_f64"}});
+
+  registerRuntimeFragment(RuntimeFragment{
+      "buchar_direct_rt",
+      fragments::kBucharDirectBitcode,
+      fragments::kBucharDirectBitcode_size,
+      {"buchar_direct_analysis_arc_destructor",
+       "buchar_direct_factor_arc_destructor",
+       "buchar_direct_init",
+       "buchar_direct_analyze",
+       "buchar_direct_factor",
+       "buchar_direct_solve"}});
 }
 
 } // namespace bucle::runtime

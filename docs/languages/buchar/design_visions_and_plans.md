@@ -585,6 +585,20 @@ for the neutral `TypeKind::Resource` substrate from BUCHAR/1-18. Raw factor
 buffers and a BUCHAR-specific core handle kind were rejected because both would
 bypass the established ownership and opaque-storage boundaries.
 
+DG-7-2-B2-A selects one neutral direct lifecycle with two nominal resources:
+`direct_analysis` owns a factor-class/index-width-qualified copy of one CSR
+pattern, and `direct_factor` owns one successful numeric factor. The closed
+`direct_factor_class` enum contains LLT, pivoted LDLT, pivoted LU, and QR. The
+three constructing/using operations are failure-atomic `_into` calls returning
+the existing native `{category, position}` status pair; explicit
+`direct_release(ref resource)` clears a caller's handle, while ordinary ARC
+scope cleanup remains the exactly-once backstop. A deterministic dense C
+reference backend proves this contract without becoming a production sparse
+solver. Optional provider discovery, sparse ordering/fill policy, and vendor
+adapters remain BUCHAR/7-2C work behind the same opaque boundary. A
+provider-first substrate was rejected because normal builds and the JIT must
+not acquire a solver dependency merely to define the language contract.
+
 The native entry points are `sptrsv_lower_into`,
 `sptrsv_unit_lower_into`, `sptrsv_diagonal_into`, `sptrsv_upper_into`, and
 their `_transpose_into` counterparts, followed by `ilu0_into`, `ic0_into`,

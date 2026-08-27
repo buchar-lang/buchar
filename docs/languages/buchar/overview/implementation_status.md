@@ -31,6 +31,10 @@ This page summarizes the current state from the language tree and tests. Treat
   cases.
 * Runtime-sized dynamic-array extents, resize and shrink cleanup, rank checks,
   two-dimensional index iteration, and numeric-to-string concatenation.
+* Finalised CSR sparse matrices, failure-atomic value replacement, sparse
+  transforms and incomplete factors, plus persistent direct LLT, LDLT, LU, and
+  QR analysis/factor resources with multiple-right-hand-side solves and
+  deterministic release.
 
 ## Partial or Draft
 
@@ -45,6 +49,9 @@ This page summarizes the current state from the language tree and tests. Treat
 * Unit conversion support covers the current stdlib systems and tested
   `using`/`rebase`/`show` flows; the broader language-contract unit surface is
   still evolving.
+* The direct-factor lifecycle currently uses the deterministic in-tree dense
+  reference backend. Optional production sparse providers, ordering/fill
+  policies, and high-level direct-solver wrappers remain future work.
 
 ## Known Validation Shape
 

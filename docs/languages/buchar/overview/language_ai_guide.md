@@ -834,6 +834,42 @@ duplicates summed, zeros dropped.
   is the one available.
 - Elements are `int`, `float`, or a dimension.
 
+### Persistent direct factors
+
+Analysis is reusable after replacing values without changing the sparse
+pattern. Factor classes are `dfc_llt`, `dfc_ldlt`, `dfc_lu`, and `dfc_qr`.
+`sparse_status_from_native` names the returned status pair.
+
+```buchar
+import sparse;
+
+var build: sparsearray[float, 2, 2];
+build.add(0, 0, 4.); build.add(0, 1, 1.);
+build.add(1, 0, 1.); build.add(1, 1, 3.);
+var a: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](build);
+
+var analysis: direct_analysis;
+var factor: direct_factor;
+let analyzed := sparse_status_from_native(
+    direct_analyze_into(a, dfc_llt, ref analysis));
+let factored := sparse_status_from_native(
+    direct_factor_into(analysis, a, ref factor));
+var b: vector[float, 2] = [6., 7.];
+var x: vector[float, 2] = [0., 0.];
+let solved := sparse_status_from_native(
+    direct_solve_into(factor, b, ref x));
+print(x[0]);               # 1
+print(x[1]);               # 2
+
+direct_release(ref factor);
+direct_release(ref analysis);
+```
+
+LLT, LDLT, and LU require square matrices; QR also accepts tall matrices. Inputs
+are dimensionless `float`. Matrix columns are separate right-hand sides.
+Failures leave destinations unchanged. Scope exit releases resources;
+`direct_release` releases early.
+
 ### Quantity and expression declarations
 
 ```buchar

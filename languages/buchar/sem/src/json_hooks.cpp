@@ -4502,6 +4502,12 @@ static const char* const kBucharIoStatusNames[] = {
 static const std::size_t kBucharIoStatusCount =
     sizeof(kBucharIoStatusNames) / sizeof(kBucharIoStatusNames[0]);
 
+static const char* const kBucharDirectFactorClassNames[] = {
+    "dfc_llt", "dfc_ldlt", "dfc_lu", "dfc_qr"};
+static const std::size_t kBucharDirectFactorClassCount =
+    sizeof(kBucharDirectFactorClassNames)
+    / sizeof(kBucharDirectFactorClassNames[0]);
+
 const ::bucle::sem::Type* buchar_ensure_resource_type(
     ::bucle::sem::Context& sem, const std::string& name) {
   // A resource IS its descriptor name (core's areTypesStructurallyEquivalent
@@ -4585,6 +4591,58 @@ void hook_buchar_declare_io_names(::bucle::sem::SemOpState& s) {
     }
 }
 
+static const ::bucle::sem::Type* buchar_ensure_direct_factor_class_type(
+    ::bucle::sem::Context& sem) {
+  for (const auto& ty : sem.types) {
+    if (ty && ty->kind == ::bucle::sem::TypeKind::Enum
+        && ty->name == "direct_factor_class")
+      return ty.get();
+  }
+  std::vector<std::string> names;
+  names.reserve(kBucharDirectFactorClassCount);
+  for (std::size_t i = 0; i < kBucharDirectFactorClassCount; ++i)
+    names.emplace_back(kBucharDirectFactorClassNames[i]);
+  return ::bucle::sem::helpers::createEnumType(
+      sem, "direct_factor_class", names);
+}
+
+void hook_buchar_declare_direct_names(::bucle::sem::SemOpState& s) {
+  if (!s.currentNode) return;
+
+  const ::bucle::sem::Scope* scope = s.enclosingScope;
+  auto owning = s.sem.owningScope.find(s.currentNode);
+  if (owning != s.sem.owningScope.end() && owning->second)
+    scope = owning->second;
+  if (!scope) return;
+
+  const auto* analysisTy =
+      buchar_ensure_resource_type(s.sem, "direct_analysis");
+  const auto* factorTy = buchar_ensure_resource_type(s.sem, "direct_factor");
+  const auto* classTy = buchar_ensure_direct_factor_class_type(s.sem);
+
+  const struct {
+    const char* name;
+    const ::bucle::sem::Type* type;
+  } types[] = {{"direct_analysis", analysisTy},
+               {"direct_factor", factorTy},
+               {"direct_factor_class", classTy}};
+  for (const auto& entry : types) {
+    const auto* sym = ::bucle::sem::helpers::declareSymbol(
+        s.sem, scope, ::bucle::sem::SymbolKind::TypeName, entry.name,
+        /*declNode=*/nullptr, /*isMutable=*/false, s.package);
+    if (sym)
+      const_cast<::bucle::sem::Symbol*>(sym)->declaredType = entry.type;
+  }
+
+  for (std::size_t i = 0; i < kBucharDirectFactorClassCount; ++i) {
+    const auto* sym = ::bucle::sem::helpers::declareSymbol(
+        s.sem, scope, ::bucle::sem::SymbolKind::Constant,
+        kBucharDirectFactorClassNames[i], /*declNode=*/nullptr,
+        /*isMutable=*/false, s.package);
+    if (sym) const_cast<::bucle::sem::Symbol*>(sym)->declaredType = classTy;
+  }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // hook_buchar_linalg_call_type  (BUCHAR/5-8b, DG-5-Z + DG-5-X)
 //
@@ -4618,6 +4676,139 @@ static std::vector<const ::bucle::ast::BaseASTNode*> buchar_call_args(
 }
 
 } // namespace
+
+void hook_buchar_direct_call_type(::bucle::sem::SemOpState& s) {
+  if (!s.currentNode) return;
+  auto callIt = s.sem.resolvedCall.find(s.currentNode);
+  if (callIt == s.sem.resolvedCall.end()) return;
+
+  using BK = ::bucle::sem::BuiltinKind;
+  const BK bk = callIt->second.builtin;
+  if (bk != BK::DirectAnalyzeInto && bk != BK::DirectFactorInto
+      && bk != BK::DirectSolveInto && bk != BK::DirectRelease)
+    return;
+
+  const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+  s.currentNode->getField("ARGS", argsHead);
+  const auto args = buchar_call_args(argsHead);
+  const auto* errTy =
+      ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+  auto fail = [&](const std::string& message) {
+    ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode, message);
+    s.sem.resolvedType[s.currentNode] = errTy;
+  };
+  auto argType = [&](std::size_t i) -> const ::bucle::sem::Type* {
+    if (i >= args.size()) return nullptr;
+    auto it = s.sem.resolvedType.find(args[i]);
+    return it == s.sem.resolvedType.end() ? nullptr : it->second;
+  };
+  auto refTarget = [&](std::size_t i) -> const ::bucle::sem::Type* {
+    const auto* ty = argType(i);
+    if (!ty || ty->kind != ::bucle::sem::TypeKind::Reference
+        || ty->params.empty())
+      return nullptr;
+    return ty->params[0];
+  };
+  auto isResource = [](const ::bucle::sem::Type* ty, const char* name) {
+    return ty && ty->kind == ::bucle::sem::TypeKind::Resource
+        && ty->name == name;
+  };
+  auto isRealDense = [](const ::bucle::sem::Type* ty) {
+    return ty && (ty->kind == ::bucle::sem::TypeKind::DynArray
+                  || (ty->kind == ::bucle::sem::TypeKind::View
+                      && ty->dynArrayRank == 1))
+        && (ty->dynArrayRank == 1 || ty->dynArrayRank == 2)
+        && !ty->params.empty()
+        && ty->params[0]->kind == ::bucle::sem::TypeKind::Real;
+  };
+  auto setStatus = [&]() {
+    const auto* intTy =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
+    s.sem.resolvedType[s.currentNode] =
+        ::bucle::sem::helpers::ensureTupleType(s.sem, {intTy, intTy});
+    ::bucle::sem::helpers::setValueCategory(
+        s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+  };
+
+  const std::size_t want = bk == BK::DirectRelease ? 1u : 3u;
+  if (args.size() != want) {
+    const char* name = bk == BK::DirectAnalyzeInto ? "direct_analyze_into" :
+        bk == BK::DirectFactorInto ? "direct_factor_into" :
+        bk == BK::DirectSolveInto ? "direct_solve_into" : "direct_release";
+    fail(std::string("'") + name + "' takes " + std::to_string(want)
+         + " argument(s), got " + std::to_string(args.size()));
+    return;
+  }
+
+  if (bk == BK::DirectAnalyzeInto) {
+    const auto* matrix = argType(0);
+    const auto* factorClass = argType(1);
+    const auto* output = refTarget(2);
+    if (!matrix || matrix->kind != ::bucle::sem::TypeKind::SparseMatrix
+        || matrix->dynArrayRank != 2 || matrix->params.empty()
+        || matrix->params[0]->kind != ::bucle::sem::TypeKind::Real) {
+      fail("'direct_analyze_into' requires a float sparse matrix");
+      return;
+    }
+    if (!factorClass || factorClass->kind != ::bucle::sem::TypeKind::Enum
+        || factorClass->name != "direct_factor_class") {
+      fail("'direct_analyze_into' requires a direct_factor_class");
+      return;
+    }
+    if (!isResource(output, "direct_analysis")) {
+      fail("'direct_analyze_into' requires a 'ref direct_analysis' destination");
+      return;
+    }
+    setStatus();
+    return;
+  }
+
+  if (bk == BK::DirectFactorInto) {
+    const auto* matrix = argType(1);
+    if (!isResource(argType(0), "direct_analysis")
+        || !matrix || matrix->kind != ::bucle::sem::TypeKind::SparseMatrix
+        || matrix->dynArrayRank != 2 || matrix->params.empty()
+        || matrix->params[0]->kind != ::bucle::sem::TypeKind::Real
+        || !isResource(refTarget(2), "direct_factor")) {
+      fail("'direct_factor_into' requires direct_analysis, a float sparse "
+           "matrix, and a 'ref direct_factor' destination");
+      return;
+    }
+    setStatus();
+    return;
+  }
+
+  if (bk == BK::DirectSolveInto) {
+    const auto* rhs = argType(1);
+    const auto* output = refTarget(2);
+    if (!isResource(argType(0), "direct_factor")
+        || !isRealDense(rhs) || !isRealDense(output)
+        || rhs->dynArrayRank != output->dynArrayRank) {
+      fail("'direct_solve_into' requires direct_factor, a rank-1 or rank-2 "
+           "float dense operand, and a matching 'ref' destination");
+      return;
+    }
+    if (rhs->dynArrayRank == 2
+        && buchar_linalg_extents_conflict(
+            buchar_linalg_extent(rhs, 1), buchar_linalg_extent(output, 1))) {
+      fail("'direct_solve_into' source and destination column counts must match");
+      return;
+    }
+    setStatus();
+    return;
+  }
+
+  const auto* resource = refTarget(0);
+  if (!isResource(resource, "direct_analysis")
+      && !isResource(resource, "direct_factor")) {
+    fail("'direct_release' requires 'ref direct_analysis' or 'ref direct_factor'");
+    return;
+  }
+  s.sem.resolvedType[s.currentNode] =
+      ::bucle::sem::helpers::ensureBuiltinType(s.sem, "void");
+  ::bucle::sem::helpers::setValueCategory(
+      s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+}
 
 void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
@@ -10799,6 +10990,9 @@ void registerBucharSemExtensions() {
         "buchar", "hook_buchar_linalg_call_type",
         &hook_buchar_linalg_call_type);
     ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_direct_call_type",
+        &hook_buchar_direct_call_type);
+    ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_swap_call_type",
         &hook_buchar_swap_call_type);
     ::bucle::sem::registerSemStateHook(
@@ -10980,6 +11174,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_declare_io_names",
         &hook_buchar_declare_io_names);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_declare_direct_names",
+        &hook_buchar_declare_direct_names);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_io_call_type",
         &hook_buchar_io_call_type);

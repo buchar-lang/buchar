@@ -1,0 +1,53 @@
+import sparse;
+
+var assembly: sparsearray[float, 2, 2];
+assembly.add(0, 0, 2.);
+assembly.add(0, 1, 1.);
+assembly.add(1, 0, 1.);
+assembly.add(1, 1, 2.);
+var system: sparsematrix[float, 2, 2] =
+    sparsematrix[float, 2, 2](assembly);
+var analysis: direct_analysis;
+var factor: direct_factor;
+direct_analyze_into(system, dfc_lu, ref analysis);
+direct_factor_into(analysis, system, ref factor);
+
+var singular_values: vector[float, 4] = [1., 2., 2., 4.];
+system.replace_values(singular_values);
+let singular_status := sparse_status_from_native(
+    direct_factor_into(analysis, system, ref factor));
+print(ord(singular_status.status));
+print(singular_status.position);
+
+var right_hand_side: vector[float, 2] = [4., 5.];
+var solution: vector[float, 2] = [0., 0.];
+let retained_factor_status := sparse_status_from_native(
+    direct_solve_into(factor, right_hand_side, ref solution));
+print(ord(retained_factor_status.status));
+print(solution[0]);
+print(solution[1]);
+
+var bad_destination: vector[float, 2] = [9., 8.];
+bad_destination.resize(1);
+let bad_solve_status := sparse_status_from_native(
+    direct_solve_into(factor, right_hand_side, ref bad_destination));
+print(ord(bad_solve_status.status));
+print(bad_destination[0]);
+
+var rectangular_build: sparsearray[float, 2, 3];
+rectangular_build.add(0, 0, 1.);
+rectangular_build.add(1, 1, 1.);
+let rectangular: sparsematrix[float, 2, 3] =
+    sparsematrix[float, 2, 3](rectangular_build);
+let bad_analyze_status := sparse_status_from_native(
+    direct_analyze_into(rectangular, dfc_lu, ref analysis));
+print(ord(bad_analyze_status.status));
+
+var restored_values: vector[float, 4] = [2., 1., 1., 2.];
+system.replace_values(restored_values);
+let retained_analysis_status := sparse_status_from_native(
+    direct_factor_into(analysis, system, ref factor));
+print(ord(retained_analysis_status.status));
+
+direct_release(ref factor);
+direct_release(ref analysis);

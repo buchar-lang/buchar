@@ -169,6 +169,13 @@ enum class BuiltinKind {
   Log10Into,
   Expm1Into,
   Log1pInto,
+  // BUCHAR/7-2B2: neutral persistent direct-factor lifecycle.  The resource
+  // type names and factor-class vocabulary remain language-owned; core carries
+  // only the call identities needed by the shared call binder.
+  DirectAnalyzeInto,
+  DirectFactorInto,
+  DirectSolveInto,
+  DirectRelease,
   // BUCHAR/1-18A - the I/O campaign's free-function builtins, and the whole of
   // what it costs core in this file. DG-1-18-A budgeted nine across the campaign
   // and made the API method-first precisely to keep the number this small: a

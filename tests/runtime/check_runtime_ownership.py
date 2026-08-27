@@ -61,6 +61,7 @@ PROGRAMS = [
     ("pascalli", "tests/pascalli/cases/compile/uses_transitive/main.pas"),
     ("buchar", "tests/buchar/cases/compile/t326_module_arc_string_array_global/main.bu"),
     ("buchar", "tests/buchar/cases/compile/t317_module_collection_global/main.bu"),
+    ("buchar", "tests/buchar/cases/compile/t904_direct_analysis_reuse/main.bu"),
     ("bubas", "tests/bubas/cases/compile/t12_string_var/main.bas"),
 ]
 
@@ -186,8 +187,8 @@ def check_program(nm: str, language: str, source: pathlib.Path,
 
 # A converted runtime's ARC type-id cache, and the program to read it out of.
 # Extended as each slice converts one: RUNTIME-3B for BUBAS, RUNTIME-5 for
-# BUCHAR's string cache, RUNTIME-6 for the five collection caches - which is the
-# whole set, so nothing here is waiting on a later slice any more.
+# BUCHAR's string cache, RUNTIME-6 for the five collection caches, and
+# BUCHAR/7-2B2 for the two persistent direct-resource caches.
 #
 # Each entry needs a program that actually constructs the type, because the
 # cache is only emitted where its `<type>_init` is. The BUCHAR string entry is a
@@ -208,6 +209,10 @@ CONVERTED_TYPE_ID_CACHES = [
      "kBucharSparseArrayTypeId"),
     ("buchar", "tests/buchar/cases/compile/t622_sparsematrix_finalize/main.bu",
      "kBucharSparseMatrixTypeId"),
+    ("buchar", "tests/buchar/cases/compile/t904_direct_analysis_reuse/main.bu",
+     "kBucharDirectAnalysisTypeId"),
+    ("buchar", "tests/buchar/cases/compile/t904_direct_analysis_reuse/main.bu",
+     "kBucharDirectFactorTypeId"),
 ]
 
 

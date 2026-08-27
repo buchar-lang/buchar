@@ -664,6 +664,16 @@ bucle_add_runtime_fragment(buchar_linalg_rt
   NAMESPACE "bucle::runtime::fragments"
   TARGET    "x86-64-v3")
 
+# BUCHAR/7-2B2: the persistent direct-factor resource boundary is kept in its
+# own numerical fragment.  A program using only iterative solvers therefore
+# does not acquire the dense reference backend, while a future optional provider
+# can satisfy the same language contract without changing the CSR runtime.
+bucle_add_runtime_fragment(buchar_direct_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/buchar/lowering/runtime/buchar_direct_rt.c"
+  SYMBOL    "kBucharDirectBitcode"
+  NAMESPACE "bucle::runtime::fragments"
+  TARGET    "x86-64-v3")
+
 # BUCLE/RUNTIME-5 - the BUCHAR scalar, string and ARC runtime, three fragments
 # for three ABI clusters (DG-RT-B). buchar_string_rt.c is every symbol that
 # reads or writes a BucharString payload, so the layout has one C spelling;
@@ -1074,6 +1084,7 @@ if(TARGET bucle_lang_buchar_provider_adapter)
     "${_BUCLE_FRAGMENT_DIR}")
   add_dependencies(bucle_lang_buchar_provider_adapter
     bucle_fragment_buchar_linalg_rt
+    bucle_fragment_buchar_direct_rt
     bucle_fragment_buchar_rt
     bucle_fragment_buchar_complex_rt
     bucle_fragment_buchar_string_rt

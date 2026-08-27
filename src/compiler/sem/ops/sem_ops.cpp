@@ -688,6 +688,16 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::Log10Into: kindName = "Log10Into"; break;
     case BuiltinKind::Expm1Into: kindName = "Expm1Into"; break;
     case BuiltinKind::Log1pInto: kindName = "Log1pInto"; break;
+    case BuiltinKind::DirectAnalyzeInto:
+      kindName = "DirectAnalyzeInto";
+      break;
+    case BuiltinKind::DirectFactorInto:
+      kindName = "DirectFactorInto";
+      break;
+    case BuiltinKind::DirectSolveInto:
+      kindName = "DirectSolveInto";
+      break;
+    case BuiltinKind::DirectRelease: kindName = "DirectRelease"; break;
     default: break;
   }
   if (kindName.empty()) return;
