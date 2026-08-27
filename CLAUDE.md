@@ -288,12 +288,16 @@ declares it with `bucle_add_runtime_fragment`, and the language registers it
 with `registerRuntimeFragment` beside its materializer. A fragment includes its
 own generated `<owner>_rt_abi.h` and nothing else but the BUCLE-owned headers
 under `src/compiler/backend/runtime/fragments/`: `bucle_rt_platform.h` for the C
-runtime, always; `bucle_rt_arc.h` for the ARC object model when it allocates one;
-`bucle_rt_status.h` for the structured kernel result; `bucle_rt_workspace.h`
-for the scratch-and-result ownership convention; and `bucle_rt_string.h` for
-the shared heap-string payload when it reads or writes one. It restates neither
-a CRT declaration, nor an ARC layout, nor a string layout, nor an allocation
-convention of its own. Selecting, linking, and internalizing fragments is core and carries no
+runtime, always; `bucle_rt_alloc.h` for the checked allocation doors, whenever it
+allocates at a site with no status channel to fail into; `bucle_rt_arc.h` for the
+ARC object model when it allocates one; `bucle_rt_status.h` for the structured
+kernel result; `bucle_rt_workspace.h` for the scratch-and-result ownership
+convention; and `bucle_rt_string.h` for the shared heap-string payload when it
+reads or writes one. It restates neither a CRT declaration, nor an ARC layout,
+nor a string layout, nor an allocation convention of its own. An allocation
+result is never stored unchecked: a kernel with a workspace tests
+`bucle_rt_ws_failed` and aborts, and everything else takes a checked door, which
+traps with a diagnostic naming the operation. Selecting, linking, and internalizing fragments is core and carries no
 language name, as is neutralizing the compile-time stamp clang leaves on a
 fragment body so it inlines into generated code exactly as an IRBuilder body
 does. A fragment and an IRBuilder definer are interchangeable to the module that

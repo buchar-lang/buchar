@@ -70,25 +70,58 @@ class ClassificationTests(unittest.TestCase):
 
 
 class SweepTests(unittest.TestCase):
-    def test_a_mixed_sweep_records_every_injection_point(self):
+    def test_a_sweep_records_every_injection_point(self):
         result = _sweep([
-            (ACCESS_VIOLATION, ""),
+            (1, "runtime error: out of memory in 'string'\n"),
             (1, "runtime error: '+' ran out of memory building the result at 3\n"),
             (0, "7\n"),
         ])
 
         self.assertTrue(result.observed)
         self.assertEqual(3, result.allocations)
-        self.assertEqual(1, result.trapped)
+        self.assertEqual(2, result.trapped)
         self.assertEqual(
             "allocations 3\n"
-            "N=1 crash status 0xc0000005\n"
+            "N=1 trapped runtime error: out of memory in 'string'\n"
             "N=2 trapped runtime error: '+' ran out of memory building "
             "the result at 3\n"
             "N=3 ok\n",
             result.report())
         self.assertTrue(
             fault.validate(result, "hardcoded", pathlib.Path("absent"), []))
+
+    def test_a_crash_on_a_failure_path_fails_the_case(self):
+        # BUCLE/RUNTIME-8's claim, and the reason this lane stopped merely
+        # recording its classification: a nonzero exit carrying no
+        # `runtime error:` line is an access violation, and every allocation a
+        # program performs now reaches a checked door.
+        result = _sweep([
+            (1, "runtime error: out of memory in 'string'\n"),
+            (ACCESS_VIOLATION, ""),
+        ])
+
+        details = []
+        self.assertFalse(
+            fault.validate(result, "hardcoded", pathlib.Path("absent"), details))
+        self.assertIn("crashes on an allocation-failure path", details[0])
+        self.assertIn("N=2 status 0xc0000005", details[1])
+
+    def test_a_crash_is_reported_even_where_another_run_trapped(self):
+        # The vacuity guard is satisfied by the trapping run, so without the
+        # crash check this sweep would have passed with no golden present.
+        result = _sweep([
+            (1, "runtime error: boom\n"),
+            (ACCESS_VIOLATION, ""),
+            (0, "7\n"),
+        ])
+        self.assertEqual(1, result.trapped)
+
+        details = []
+        self.assertFalse(
+            fault.validate(result, "hardcoded", pathlib.Path("absent"), details))
+        self.assertTrue(
+            any("crashes on an allocation-failure path" in line
+                for line in details))
 
     def test_a_leak_on_a_failure_path_fails_the_case(self):
         # The 7-E atomicity claim: a failed kernel gives every block back.
@@ -101,7 +134,11 @@ class SweepTests(unittest.TestCase):
         self.assertIn("allocs=5, frees=3", details[1])
 
     def test_a_sweep_that_never_traps_proves_nothing_and_says_so(self):
-        result = _sweep([(ACCESS_VIOLATION, ""), (ACCESS_VIOLATION, "")])
+        # Every run succeeded, so no failure path was reached at all. Spelled
+        # with `ok` runs rather than crashes so it exercises the vacuity guard
+        # alone: since BUCLE/RUNTIME-8 a crashing sweep fails the crash check
+        # first, and this assertion would then be reading the wrong message.
+        result = _sweep([(0, "7\n"), (0, "7\n")])
 
         details = []
         self.assertTrue(result.observed)
@@ -197,7 +234,7 @@ class GoldenTests(unittest.TestCase):
     def test_only_the_moved_lines_are_reported(self):
         result = _sweep([
             (1, "runtime error: boom\n"),
-            (ACCESS_VIOLATION, ""),
+            (1, "runtime error: out of memory in 'list.reserve'\n"),
         ])
         with tempfile.TemporaryDirectory() as directory:
             golden = pathlib.Path(directory) / fault.GOLDEN
@@ -210,9 +247,11 @@ class GoldenTests(unittest.TestCase):
 
         self.assertIn(fault.GOLDEN, details[0])
         # The matching first line is not reprinted; only N=2 moved.
-        self.assertEqual(["  expected: N=2 ok",
-                          "  got:      N=2 crash status 0xc0000005"],
-                         details[1:])
+        self.assertEqual(
+            ["  expected: N=2 ok",
+             "  got:      N=2 trapped runtime error: out of memory in "
+             "'list.reserve'"],
+            details[1:])
 
     def test_a_matching_golden_passes(self):
         result = _sweep([(1, "runtime error: boom\n")])
@@ -248,17 +287,51 @@ class MarkerTests(unittest.TestCase):
         # The source stays last, so the flag never lands after the positional.
         self.assertEqual("main.bu", pathlib.Path(swept[-1]).name)
 
-    def test_a_jit_case_is_refused_rather_than_scored_blind(self):
+    def test_a_jit_sweep_runs_in_one_process_per_injection_point(self):
+        # BUCLE/RUNTIME-8. HARN-7 refused to sweep under the JIT, believing an
+        # access violation there reached this process as exit 0; HARN-9 measured
+        # 0xC0000005 at every injection point in both modes. What the refusal
+        # actually produced was a FAIL with no defect behind it.
         case = CaseSpec("buchar", "compile", "sample", pathlib.Path("sample"))
-        result = buchar._sweep_alloc_faults(case, "hardcoded",
-                                            pathlib.Path("main.bu"),
-                                            pathlib.Path("sample"), "jit")
+        scripted = [
+            _completed(0, "FAULTALLOC: 1 allocation(s), no failure injected\n"),
+            _completed(1, "runtime error: out of memory in 'string'\n"),
+        ]
+        with mock.patch.object(buchar, "find_bucle", return_value="bucle"),              mock.patch.object(fault, "run_process",
+                               side_effect=scripted) as ran:
+            result = buchar._sweep_alloc_faults(case, "hardcoded",
+                                                pathlib.Path("main.bu"),
+                                                pathlib.Path("sample"), "jit")
+
+        # One process per injection point, not two: `bucle run --fault-alloc N`
+        # compiles in memory and executes, so there is no separate compile.
+        self.assertEqual(2, ran.call_count)
+        discovery = ran.call_args_list[0].args[0]
+        self.assertIn("run", discovery)
+        self.assertEqual("0", discovery[discovery.index("--fault-alloc") + 1])
+        self.assertIn("--heaptrc", discovery)
+
+        self.assertTrue(result.observed)
+        self.assertTrue(
+            fault.validate(result, "hardcoded", pathlib.Path("absent"), []))
+
+    def test_a_jit_crash_is_scored_exactly_as_an_exe_crash(self):
+        # The premise HARN-7's refusal rested on, asserted rather than assumed:
+        # a JIT access violation is a `crash` and fails the case.
+        case = CaseSpec("buchar", "compile", "sample", pathlib.Path("sample"))
+        scripted = [
+            _completed(0, "FAULTALLOC: 1 allocation(s), no failure injected\n"),
+            _completed(ACCESS_VIOLATION, ""),
+        ]
+        with mock.patch.object(buchar, "find_bucle", return_value="bucle"),              mock.patch.object(fault, "run_process", side_effect=scripted):
+            result = buchar._sweep_alloc_faults(case, "hardcoded",
+                                                pathlib.Path("main.bu"),
+                                                pathlib.Path("sample"), "jit")
 
         details = []
-        self.assertFalse(result.observed)
         self.assertFalse(
             fault.validate(result, "hardcoded", pathlib.Path("absent"), details))
-        self.assertIn("requires exe execution", details[0])
+        self.assertIn("crashes on an allocation-failure path", details[0])
 
     def test_an_unmarked_case_runs_no_sweep(self):
         with tempfile.TemporaryDirectory() as directory:

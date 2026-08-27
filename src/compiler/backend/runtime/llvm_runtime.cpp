@@ -184,10 +184,43 @@ static void makeSharedRuntimeGlobal(llvm::Module& M, llvm::GlobalVariable* G) {
   G->setComdat(M.getOrInsertComdat(G->getName()));
 }
 
+// How many ARC types one program may register. Stated once here because
+// BUCLE/RUNTIME-8 made it a checked bound rather than an assumption: every
+// reader of the table now compares against it, so a change is one edit and not
+// four literal 64s that must agree.
+//
+// It is a hard ceiling and deliberately not grown here: raising it is cheap in
+// bytes and would hide the pressure BUCHAR/1-16, 1-17 and 1-18 are about to
+// put on the table, which the sequencing note in docs/todo.md wants visible.
+static constexpr unsigned kArcRegistryCapacity = 64;
+
+// BUCLE/RUNTIME-8. The trap an ARC body reaches when a count cannot be honored
+// - today only the registry's capacity. It calls the same fragment reporter the
+// checked doors in bucle_rt_alloc.h call, so a program has one out-of-memory
+// vocabulary rather than one per layer, and ends the block in `unreachable`:
+// the reporter is _Noreturn, and saying so lets the optimizer treat the
+// surviving edge as the only edge.
+//
+// The declaration this creates is what pulls bucle_oom_rt in, which is why
+// materializeBuiltinRuntime links fragments once more after the ARC definers
+// run.
+static void emitArcExtentTrap(llvm::Module& M, llvm::IRBuilder<>& B,
+                              const char* site, llvm::Value* count) {
+  auto& C = M.getContext();
+  auto* voidTy = llvm::Type::getVoidTy(C);
+  auto* i64Ty  = llvm::Type::getInt64Ty(C);
+  auto* ptrTy  = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* reportF = getOrCreateStrFn(M, C, "bucle_rt_extent_error", voidTy,
+                                   {ptrTy, i64Ty});
+  auto* textG = getOrCreateCString(M, C, ".bucle_arc_site", site);
+  B.CreateCall(reportF, {cStringPtr(B, textG), count});
+  B.CreateUnreachable();
+}
+
 static llvm::GlobalVariable* getOrCreateArcRegistry(llvm::Module& M, llvm::LLVMContext& C) {
   if (auto* G = M.getNamedGlobal("bucle_arc_registry")) return G;
   auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
-  auto* arrTy = llvm::ArrayType::get(ptrTy, 64);
+  auto* arrTy = llvm::ArrayType::get(ptrTy, kArcRegistryCapacity);
   auto* G = new llvm::GlobalVariable(M, arrTy, false,
                                      llvm::GlobalValue::LinkOnceODRLinkage,
                                      llvm::ConstantAggregateZero::get(arrTy),
@@ -208,6 +241,14 @@ static llvm::GlobalVariable* getOrCreateArcCount(llvm::Module& M, llvm::LLVMCont
 }
 
 // bucle_arc_register_type(ptr desc) -> i32
+//
+// BUCLE/RUNTIME-8: the registry holds kArcRegistryCapacity descriptors and
+// nothing used to check the index. Registering one more wrote a pointer past
+// the end of a global, which is corruption rather than a diagnosable failure -
+// bucle_rt_workspace.h names this very global as the anti-pattern its own
+// checked capacity was written against. Ten types are registered today, but
+// BUCHAR/1-16 (variant), 1-17 (assoc) and 1-18's resource handles all draw on
+// the same array, and an overflow they cause must say so.
 static void defineBucleArcRegisterTypeBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("bucle_arc_register_type");
   if (!W || !W->empty()) return;
@@ -217,11 +258,22 @@ static void defineBucleArcRegisterTypeBodyIfNeeded(llvm::Module& M) {
   auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
   auto* regG   = getOrCreateArcRegistry(M, C);
   auto* countG = getOrCreateArcCount(M, C);
-  auto* arrTy  = llvm::ArrayType::get(ptrTy, 64);
+  auto* arrTy  = llvm::ArrayType::get(ptrTy, kArcRegistryCapacity);
   auto* zero32 = llvm::ConstantInt::get(i32Ty, 0);
-  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
-  llvm::IRBuilder<> B(BB);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* fullBB  = llvm::BasicBlock::Create(C, "registry_full", W);
+  auto* okBB    = llvm::BasicBlock::Create(C, "register", W);
+  llvm::IRBuilder<> B(entryBB);
   auto* count  = B.CreateLoad(i32Ty, countG, "count");
+  B.CreateCondBr(
+      B.CreateICmpUGE(count, llvm::ConstantInt::get(i32Ty,
+                                                   kArcRegistryCapacity)),
+      fullBB, okBB);
+
+  B.SetInsertPoint(fullBB);
+  emitArcExtentTrap(M, B, "ARC type registry", B.CreateSExt(count, i64Ty));
+
+  B.SetInsertPoint(okBB);
   auto* idxI64 = B.CreateSExt(count, i64Ty, "idx");
   auto* slot   = B.CreateInBoundsGEP(arrTy, regG, {zero32, idxI64}, "slot");
   B.CreateStore(W->getArg(0), slot);
@@ -242,7 +294,7 @@ static void defineBucleArcAllocBodyIfNeeded(llvm::Module& M) {
   auto* descTy = getBucleArcTypeDescStructTy(C);
   auto* regG   = getOrCreateArcRegistry(M, C);
   auto* countG = getOrCreateArcCount(M, C);
-  auto* arrTy  = llvm::ArrayType::get(ptrTy, 64);
+  auto* arrTy  = llvm::ArrayType::get(ptrTy, kArcRegistryCapacity);
   auto* mallocF = getOrCreateMalloc(M, C);
   auto* zero32  = llvm::ConstantInt::get(i32Ty, 0);
   auto* nullPtr = llvm::ConstantPointerNull::get(ptrTy);
@@ -328,7 +380,7 @@ static void defineBucleArcReleaseBodyIfNeeded(llvm::Module& M) {
   auto* hdrTy  = getBucleArcHeaderStructTy(C);
   auto* descTy = getBucleArcTypeDescStructTy(C);
   auto* regG   = getOrCreateArcRegistry(M, C);
-  auto* arrTy  = llvm::ArrayType::get(ptrTy, 64);
+  auto* arrTy  = llvm::ArrayType::get(ptrTy, kArcRegistryCapacity);
   auto* freeF  = getOrCreateFree(M, C);
   auto* null   = llvm::ConstantPointerNull::get(ptrTy);
   auto* zero32 = llvm::ConstantInt::get(i32Ty, 0);
@@ -336,6 +388,8 @@ static void defineBucleArcReleaseBodyIfNeeded(llvm::Module& M) {
   auto* entryBB    = llvm::BasicBlock::Create(C, "entry",      W);
   auto* doRelBB    = llvm::BasicBlock::Create(C, "do_release",  W);
   auto* freeBB     = llvm::BasicBlock::Create(C, "do_free",     W);
+  auto* lookupBB   = llvm::BasicBlock::Create(C, "lookup_desc", W);
+  auto* readDtorBB = llvm::BasicBlock::Create(C, "read_dtor",   W);
   auto* callDtorBB = llvm::BasicBlock::Create(C, "call_dtor",   W);
   auto* skipDtorBB = llvm::BasicBlock::Create(C, "skip_dtor",   W);
   auto* exitBB     = llvm::BasicBlock::Create(C, "exit",        W);
@@ -352,9 +406,26 @@ static void defineBucleArcReleaseBodyIfNeeded(llvm::Module& M) {
   B.SetInsertPoint(freeBB);
   auto* tidp    = B.CreateStructGEP(hdrTy, hdr, 1, "tidp");
   auto* type_id = B.CreateLoad(i32Ty, tidp, "tid");
+  // BUCLE/RUNTIME-8: the type id comes out of the object's own header, so a
+  // wild pointer or a use-after-free supplies it. Unchecked, the load below
+  // indexed past the registry and then dereferenced whatever it read. Bound it
+  // and test the descriptor, exactly as bucle_arc_alloc has since BUCHAR/7-2B2.
+  // A bad id skips the destructor rather than trapping: the block is being
+  // freed either way, and turning a corrupted header into a diagnostic at
+  // teardown would report the symptom at a site that did not cause it.
+  auto* idOk = B.CreateAnd(
+      B.CreateICmpNE(type_id, llvm::ConstantInt::get(i32Ty, 0)),
+      B.CreateICmpULT(type_id,
+                      llvm::ConstantInt::get(i32Ty, kArcRegistryCapacity)));
+  B.CreateCondBr(idOk, lookupBB, skipDtorBB);
+
+  B.SetInsertPoint(lookupBB);
   auto* idxI64  = B.CreateSExt(type_id, i64Ty, "idx");
   auto* slot    = B.CreateInBoundsGEP(arrTy, regG, {zero32, idxI64}, "slot");
   auto* desc    = B.CreateLoad(ptrTy, slot, "desc");
+  B.CreateCondBr(B.CreateICmpEQ(desc, null), skipDtorBB, readDtorBB);
+
+  B.SetInsertPoint(readDtorBB);
   auto* dtorp   = B.CreateStructGEP(descTy, desc, 2, "dtorp");
   auto* dtor    = B.CreateLoad(ptrTy, dtorp, "dtor");
   B.CreateCondBr(B.CreateICmpEQ(dtor, null), skipDtorBB, callDtorBB);
@@ -368,31 +439,55 @@ static void defineBucleArcReleaseBodyIfNeeded(llvm::Module& M) {
   B.CreateRetVoid();
 }
 
+// BUCLE/RUNTIME-8: the three readers below take a pointer or an id the caller
+// may not have checked, and each used to dereference it unconditionally -
+// unlike retain and release, which have always had a null guard. Each now
+// answers the zero value for an argument it cannot read, which is the answer
+// the question actually has: an object that does not exist has no type and no
+// references, and an id outside the registry names no descriptor.
 static void defineBucleArcTypeIdBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("bucle_arc_type_id");
   if (!W || !W->empty()) return;
   auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
   auto* i32Ty = llvm::Type::getInt32Ty(C);
   auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
   auto* hdrTy = getBucleArcHeaderStructTy(C);
-  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
-  llvm::IRBuilder<> B(BB);
-  auto* hdr = B.CreateGEP(llvm::Type::getInt8Ty(C), W->getArg(0),
+  auto* null  = llvm::ConstantPointerNull::get(ptrTy);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* readBB  = llvm::BasicBlock::Create(C, "read",  W);
+  auto* nullBB  = llvm::BasicBlock::Create(C, "none",  W);
+  llvm::IRBuilder<> B(entryBB);
+  B.CreateCondBr(B.CreateICmpEQ(W->getArg(0), null), nullBB, readBB);
+  B.SetInsertPoint(readBB);
+  auto* hdr = B.CreateGEP(i8Ty, W->getArg(0),
                            {llvm::ConstantInt::get(i64Ty, -16)}, "hdr");
   B.CreateRet(B.CreateLoad(i32Ty, B.CreateStructGEP(hdrTy, hdr, 1)));
+  B.SetInsertPoint(nullBB);
+  B.CreateRet(llvm::ConstantInt::get(i32Ty, 0));  // 0 is "unregistered"
 }
 
 static void defineBucleArcRefcountBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("bucle_arc_refcount");
   if (!W || !W->empty()) return;
   auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
   auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
   auto* hdrTy = getBucleArcHeaderStructTy(C);
-  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
-  llvm::IRBuilder<> B(BB);
-  auto* hdr = B.CreateGEP(llvm::Type::getInt8Ty(C), W->getArg(0),
+  auto* null  = llvm::ConstantPointerNull::get(ptrTy);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* readBB  = llvm::BasicBlock::Create(C, "read",  W);
+  auto* nullBB  = llvm::BasicBlock::Create(C, "none",  W);
+  llvm::IRBuilder<> B(entryBB);
+  B.CreateCondBr(B.CreateICmpEQ(W->getArg(0), null), nullBB, readBB);
+  B.SetInsertPoint(readBB);
+  auto* hdr = B.CreateGEP(i8Ty, W->getArg(0),
                            {llvm::ConstantInt::get(i64Ty, -16)}, "hdr");
   B.CreateRet(B.CreateLoad(i64Ty, B.CreateStructGEP(hdrTy, hdr, 0)));
+  B.SetInsertPoint(nullBB);
+  B.CreateRet(llvm::ConstantInt::get(i64Ty, 0));
 }
 
 static void defineBucleArcTypeDescBodyIfNeeded(llvm::Module& M) {
@@ -403,13 +498,24 @@ static void defineBucleArcTypeDescBodyIfNeeded(llvm::Module& M) {
   auto* i64Ty = llvm::Type::getInt64Ty(C);
   auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
   auto* regG  = getOrCreateArcRegistry(M, C);
-  auto* arrTy = llvm::ArrayType::get(ptrTy, 64);
+  auto* arrTy = llvm::ArrayType::get(ptrTy, kArcRegistryCapacity);
   auto* zero32 = llvm::ConstantInt::get(i32Ty, 0);
-  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
-  llvm::IRBuilder<> B(BB);
-  auto* idxI64 = B.CreateSExt(W->getArg(0), i64Ty, "idx");
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* readBB  = llvm::BasicBlock::Create(C, "read",  W);
+  auto* nullBB  = llvm::BasicBlock::Create(C, "none",  W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* type_id = W->getArg(0);
+  auto* idOk = B.CreateAnd(
+      B.CreateICmpNE(type_id, llvm::ConstantInt::get(i32Ty, 0)),
+      B.CreateICmpULT(type_id,
+                      llvm::ConstantInt::get(i32Ty, kArcRegistryCapacity)));
+  B.CreateCondBr(idOk, readBB, nullBB);
+  B.SetInsertPoint(readBB);
+  auto* idxI64 = B.CreateSExt(type_id, i64Ty, "idx");
   auto* slot   = B.CreateInBoundsGEP(arrTy, regG, {zero32, idxI64}, "slot");
   B.CreateRet(B.CreateLoad(ptrTy, slot));
+  B.SetInsertPoint(nullBB);
+  B.CreateRet(llvm::ConstantPointerNull::get(ptrTy));
 }
 
 // ---- HEAPTRC: heap-balance accounting (diagnostic regime only) ----
@@ -1035,6 +1141,16 @@ void materializeBuiltinRuntime(llvm::Module& module) {
   defineBucleArcTypeIdBodyIfNeeded(module);
   defineBucleArcRefcountBodyIfNeeded(module);
   defineBucleArcTypeDescBodyIfNeeded(module);
+
+  // BUCLE/RUNTIME-8: the ARC definers are themselves declarers now -
+  // bucle_arc_register_type calls bucle_rt_extent_error when the registry is
+  // full - so the declarer-before-definer shape reaches one level further than
+  // it used to. A third pass, for the same reason as the second, and at the
+  // same cost: a fragment with no empty declaration left to fill is skipped
+  // without being parsed, and in practice bucle_oom_rt was already linked by
+  // the first pass, because every collection and string runtime reaches it
+  // through the checked doors in bucle_rt_alloc.h.
+  linkRequiredRuntimeFragments(module);
 
   // Every fragment that is going to be linked has been, so the linkage
   // exemption inter-fragment symbols needed is spent. Releasing it lets an

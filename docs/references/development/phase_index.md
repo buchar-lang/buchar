@@ -28,13 +28,14 @@ Codes in use:
 `RUNTIME-1`, `RUNTIME-2`, `RUNTIME-3A`, `RUNTIME-3B`, `RUNTIME-4`,
 `RUNTIME-5`, `RUNTIME-6`, `RUNTIME-7A`, `RUNTIME-7B`, `RUNTIME-7C`,
 `RUNTIME-7D`, `RUNTIME-7E`, `RUNTIME-7F`, `RUNTIME-7G`, `RUNTIME-7H`,
-`RUNTIME-7I`, `RUNTIME-7J`, `RUNTIME-7K`, `SYNERR-0`, `SYNERR-1`,
-`SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`,
-`CORE`, `DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `PASCALLI`,
-`SYNERR-T`, `TOOLCHAIN`
+`RUNTIME-7I`, `RUNTIME-7J`, `RUNTIME-7K`, `RUNTIME-8`, `SYNERR-0`,
+`SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`,
+`SYNERR-5+4`, `CORE`, `DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`,
+`PASCALLI`, `SYNERR-T`, `TOOLCHAIN`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `RUNTIME-8` | 2026-08-27 | pending | an allocation failure is a diagnostic, not an access violation |
 | `HARN-9` | 2026-08-27 | `0def7e34` | detect ARC over-release under heap-balance testing - Corrected the original diagnosis:… |
 | `HARN-7` | 2026-08-27 | `7a6e37e5` | allocation fault injection and failure-path regression coverage - Added `--fault-alloc… |
 | `HARN-8` | 2026-08-27 | `04c0b2f6` | deterministic harness binary selection across Dev and Stable builds - Replaced eight du… |
@@ -470,7 +471,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-27 | `e3337764` | record BUCLE/HARN-7 commit hash, regenerate index |
+| `—` | 2026-08-27 | `52879e8c` | record BUCLE/HARN-9 commit hash, regenerate index |
 | `UPDATE-15` | 2026-08-19 | `493fb3b0` | Update of the phase BUCHAR/1-18 |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |

@@ -44,6 +44,7 @@
 
 #include "bucle_rt_platform.h"
 #include "bucle_rt_string.h"
+#include "bucle_rt_alloc.h"
 #include "bucle_rt_abi.h"
 
 /* The capacity check every fixed-string writer performs first. Out of line so
@@ -120,7 +121,7 @@ void* bucle_fixed_string_to_arc(void* s) {
 void* bucle_string_view_concat(const char* aData, int64_t aLength,
                                const char* bData, int64_t bLength) {
   const int64_t length = aLength + bLength;
-  char* buffer = (char*)bucle_rt_alloc((size_t)length + 1);
+  char* buffer = (char*)bucle_rt_alloc_checked(length + 1, "string.concat");
   bucle_rt_copy(buffer, aData, (size_t)aLength);
   bucle_rt_copy(buffer + aLength, bData, (size_t)bLength);
   buffer[length] = 0;
@@ -196,7 +197,7 @@ void bucle_fixed_string_insert(void* data, void* lengthAddress,
   const int64_t clamped = ((uint64_t)lowered > (uint64_t)end) ? end : lowered;
   const int64_t offset  = clamped - 1;
 
-  char* scratch = (char*)bucle_rt_alloc((size_t)(sourceLength == 0 ? 1 : sourceLength));
+  char* scratch = (char*)bucle_rt_alloc_checked(sourceLength, "fixed string.insert");
   bucle_rt_copy(scratch, source, (size_t)sourceLength);
 
   char* destination = (char*)data + offset;

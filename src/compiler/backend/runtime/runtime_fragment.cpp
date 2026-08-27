@@ -15,6 +15,7 @@
 #include "embedded_bucle_math_rt.hpp"
 #include "embedded_bucle_arith_rt.hpp"
 #include "embedded_bucle_io_rt.hpp"
+#include "embedded_bucle_oom_rt.hpp"
 
 #include <llvm/ADT/StringRef.h>
 #include <llvm/Bitcode/BitcodeReader.h>
@@ -315,6 +316,24 @@ void registerCoreRuntimeFragments() {
          "bucle_file_write_bytes",  "bucle_file_read_raw",
          "bucle_file_write_raw",    "bucle_file_exists",
          "bucle_file_remove"}});
+
+    // BUCLE/RUNTIME-8 (DG-RT-L, option a). The two terminating reports an
+    // allocation can end in, and the fifth fragment BUCLE owns outright. It
+    // registers here for the other four's reason - no language adapter owns it
+    // - and here that is load-bearing twice over: core lowering emits
+    // bucle_rt_out_of_memory for Op::New, which serves all three languages and
+    // may name none of them (LA1), and every language's own runtime reaches
+    // both symbols through the always_inline doors in bucle_rt_alloc.h.
+    //
+    // A fragment of its own on DG-RT-B's closure rule, argued the opposite way
+    // from bucle_arith_rt's: practically every program links this one, so the
+    // requirement is that it stay two symbols over two platform doors rather
+    // than that it avoid a neighbour's surface.
+    registerRuntimeFragment(RuntimeFragment{
+        "bucle_oom_rt",
+        fragments::kBucleOomRuntimeBitcode,
+        fragments::kBucleOomRuntimeBitcode_size,
+        {"bucle_rt_out_of_memory", "bucle_rt_extent_error"}});
   });
 }
 

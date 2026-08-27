@@ -51,6 +51,7 @@
 
 #include "bucle_rt_platform.h"
 #include "bucle_rt_arc.h"
+#include "bucle_rt_alloc.h"
 #include "buchar_rt_abi.h"
 
 /* -- the three payloads ----------------------------------------------------
@@ -192,9 +193,11 @@ void buchar_dynarray_arc_destructor(void* payload) {
 
 BucharDynArray* buchar_dynarray_new(int64_t rank, int64_t elem_size) {
   buchar_dynarray_init();
-  struct BucharDynArray* self = bucle_arc_alloc(kBucharDynArrayTypeId);
+  struct BucharDynArray* self =
+      bucle_arc_alloc_checked(kBucharDynArrayTypeId, "dynarray");
   self->data     = 0;
-  self->shape    = bucle_rt_alloc_zeroed((size_t)rank, sizeof(int64_t));
+  self->shape    = bucle_rt_alloc_zeroed_checked(rank, sizeof(int64_t),
+                                                 "dynarray");
   self->rank     = rank;
   self->cap      = 0;
   self->elemSize = elem_size;
@@ -220,7 +223,8 @@ static int64_t dynarray_product_of_shape(const struct BucharDynArray* self) {
 void buchar_dynarray_commit(BucharDynArray* self) {
   const int64_t product = dynarray_product_of_shape(self);
   bucle_rt_free(self->data);
-  self->data = bucle_rt_alloc_zeroed((size_t)product, (size_t)self->elemSize);
+  self->data = bucle_rt_alloc_zeroed_checked(product, (size_t)self->elemSize,
+                                             "dynarray");
   self->cap  = product;
 }
 
@@ -253,8 +257,9 @@ void buchar_dynarray_append(BucharDynArray* self, void* element) {
   const int64_t length = self->shape[0];
   if (length >= self->cap) {
     const int64_t capacity = self->cap < 4 ? 4 : self->cap * 2;
-    self->data = bucle_rt_realloc(self->data,
-                                  (size_t)(capacity * self->elemSize));
+    self->data = bucle_rt_realloc_checked(self->data, capacity,
+                                          (size_t)self->elemSize,
+                                          "dynarray.append");
     self->cap  = capacity;
   }
   bucle_rt_copy((char*)self->data + length * self->elemSize, element,
@@ -268,8 +273,9 @@ void buchar_dynarray_append(BucharDynArray* self, void* element) {
 void buchar_dynarray_resize(BucharDynArray* self, int64_t length) {
   const int64_t previous = self->shape[0];
   if (length > self->cap) {
-    self->data = bucle_rt_realloc(self->data,
-                                  (size_t)(length * self->elemSize));
+    self->data = bucle_rt_realloc_checked(self->data, length,
+                                          (size_t)self->elemSize,
+                                          "dynarray.resize");
     self->cap  = length;
   }
   if (length > previous)
@@ -346,7 +352,8 @@ BucharDynArray* buchar_dynarray_clone(BucharDynArray* source) {
   self->cap = src->cap;
   if (src->cap > 0) {
     const size_t bytes = (size_t)(src->cap * src->elemSize);
-    void* data = bucle_rt_alloc(bytes);
+    void* data = bucle_rt_alloc_n_checked(src->cap, (size_t)src->elemSize,
+                                          "dynarray.clone");
     bucle_rt_copy(data, src->data, bytes);
     self->data = data;
     buchar_arc_elems_copyin_n(src->elemDesc, data, src->cap, src->elemSize);
@@ -369,10 +376,9 @@ void buchar_dynarray_resize_nd(BucharDynArray* self, void* shape) {
   void*          elem_desc = self->elemDesc;
   const int64_t  old_cap   = self->cap;
 
-  const size_t bytes  = (size_t)(rank * 8);
-  int64_t* overlap    = bucle_rt_alloc(bytes);   /* per-axis min(old, new) */
-  int64_t* old_stride = bucle_rt_alloc(bytes);   /* old row-major strides  */
-  int64_t* new_stride = bucle_rt_alloc(bytes);   /* new row-major strides  */
+  int64_t* overlap    = bucle_rt_alloc_n_checked(rank, 8, "dynarray.resize");
+  int64_t* old_stride = bucle_rt_alloc_n_checked(rank, 8, "dynarray.resize");
+  int64_t* new_stride = bucle_rt_alloc_n_checked(rank, 8, "dynarray.resize");
 
   int64_t new_total = 1;
   int64_t overlap_total = 1;
@@ -393,7 +399,8 @@ void buchar_dynarray_resize_nd(BucharDynArray* self, void* shape) {
     accumulated_new *= new_shape[axis];
   }
 
-  void* new_data = bucle_rt_alloc_zeroed((size_t)new_total, (size_t)elem_size);
+  void* new_data = bucle_rt_alloc_zeroed_checked(new_total, (size_t)elem_size,
+                                                 "dynarray.resize");
   for (int64_t k = 0; k < overlap_total; ++k) {
     int64_t remainder  = k;
     int64_t old_offset = 0;
@@ -482,7 +489,7 @@ void buchar_list_arc_destructor(void* payload) {
 
 BucharList* buchar_list_new(int64_t elem_size) {
   buchar_list_init();
-  struct BucharList* self = bucle_arc_alloc(kBucharListTypeId);
+  struct BucharList* self = bucle_arc_alloc_checked(kBucharListTypeId, "list");
   self->data     = 0;
   self->len      = 0;
   self->cap      = 0;
@@ -502,7 +509,8 @@ void buchar_list_reserve(BucharList* self, int64_t min_capacity) {
   if (capacity >= min_capacity) return;
   int64_t grown = capacity < 4 ? 4 : capacity;
   while (grown < min_capacity) grown *= 2;
-  self->data = bucle_rt_realloc(self->data, (size_t)(grown * self->elemSize));
+  self->data = bucle_rt_realloc_checked(self->data, grown,
+                                        (size_t)self->elemSize, "list.reserve");
   self->cap  = grown;
 }
 
@@ -619,7 +627,7 @@ void buchar_list_reverse(BucharList* self) {
   const int64_t elem_size = self->elemSize;
   const int64_t length    = self->len;
   char* const   data      = (char*)self->data;
-  void* scratch = bucle_rt_alloc((size_t)elem_size);
+  void* scratch = bucle_rt_alloc_checked(elem_size, "list.reverse");
   for (int64_t i = 0; i < length - 1 - i; ++i) {
     char* low  = data + i * elem_size;
     char* high = data + (length - 1 - i) * elem_size;
@@ -645,7 +653,8 @@ BucharList* buchar_list_clone(BucharList* source) {
   self->elemDesc = src->elemDesc;
   if (length > 0) {
     const size_t bytes = (size_t)(length * elem_size);
-    void* data = bucle_rt_alloc(bytes);
+    void* data = bucle_rt_alloc_n_checked(length, (size_t)elem_size,
+                                          "list.clone");
     bucle_rt_copy(data, src->data, bytes);
     self->data = data;
     self->len  = length;
@@ -698,7 +707,7 @@ void buchar_set_init(void) {
 BucharSet* buchar_set_new(int64_t elem_size, void* elem_desc,
                           void* key_witness) {
   buchar_set_init();
-  struct BucharSet* self = bucle_arc_alloc(kBucharSetTypeId);
+  struct BucharSet* self = bucle_arc_alloc_checked(kBucharSetTypeId, "set");
   self->buckets    = 0;
   self->count      = 0;
   self->used       = 0;
@@ -746,8 +755,8 @@ void buchar_set_rehash(BucharSet* self, int64_t new_capacity) {
   const int64_t stride = set_stride(self->elemSize);
   char* old_buckets = (char*)self->buckets;
   const int64_t old_capacity = self->cap;
-  char* new_buckets = bucle_rt_alloc_zeroed((size_t)new_capacity,
-                                            (size_t)stride);
+  char* new_buckets = bucle_rt_alloc_zeroed_checked(new_capacity,
+                                                    (size_t)stride, "set");
   const int64_t mask = new_capacity - 1;
   for (int64_t i = 0; i < old_capacity; ++i) {
     char* from = old_buckets + i * stride;

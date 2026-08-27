@@ -1108,6 +1108,37 @@ void impl_emit_nonzero_divisor_guard(LoweringContext& C, const char* op,
   C.B.positionAtEnd(&okBB);
 }
 
+// BUCLE/RUNTIME-8 (DG-RT-L, option a): an allocation returned null and this
+// call site has no channel to report it on, so it becomes a diagnostic rather
+// than the access violation the next dereference would have been.
+//
+// Shaped after the divisor guard above and for its reason: the allocation stays
+// an ordinary Op::New that the HEAPTRC and fault-injection passes still see
+// spelled `malloc`, with a compare-and-branch beside it, rather than being
+// routed through a runtime call that would hide it from both.
+void impl_emit_nonnull_guard(LoweringContext& C, const char* site,
+                             Type* ptrBirTy, ValueId ptr) {
+  if (!C.currentFn || ptr == kNoValue || !ptrBirTy) return;
+  auto* i8PtrTy = C.B.typePtr(C.B.typeI8());
+  ValueId isNull =
+      C.B.icmp_i64(ICmpPred::EQ, ptr, C.B.ptr_null(ptrBirTy));
+
+  // createBlock moves the insertion point, so branch from the captured
+  // predecessor rather than from whichever block was created last.
+  auto* preBB = C.B.BB;
+  auto& errBB = C.B.createBlock(*C.currentFn, C.freshLabel("oom.err"));
+  auto& okBB  = C.B.createBlock(*C.currentFn, C.freshLabel("oom.ok"));
+  C.B.positionAtEnd(preBB);
+  C.B.cond_br(isNull, errBB.name, okBB.name);
+  C.B.positionAtEnd(&errBB);
+  Function* reportFn = ensure_fn(C, "bucle_rt_out_of_memory",
+                                 C.B.typeVoid(), {i8PtrTy});
+  (void)C.B.call_v(*reportFn, std::vector<ValueId>{C.B.const_cstr(site)},
+                   C.B.typeVoid());
+  C.B.br(okBB.name);  // the reporter exits(1); keep the CFG well-formed
+  C.B.positionAtEnd(&okBB);
+}
+
 // ---- Narrow integer storage (BUCHAR/1-13) ----
 
 bool impl_is_narrow_int(const ::bucle::sem::Type* semTy) {
@@ -5378,6 +5409,14 @@ void impl_lower_new_stmt(LoweringContext& C,
   Type* pointeeBirTy = bir_type(C, pointeeSemTy);
   Type* ptrBirTy     = bir_type(C, ptrSemTy);
   ValueId newVal = C.B.new_heap(pointeeBirTy);
+  // BUCLE/RUNTIME-8 (DG-RT-L). Op::New is the ONE allocation lowering emits by
+  // hand - every other one in a compiled program originates inside a runtime
+  // fragment, which reaches the checked doors in bucle_rt_alloc.h. malloc
+  // returns null here exactly as it does there, and the program has nowhere to
+  // put that: `new(p)` is a statement, not an expression, and the very next
+  // thing it does is dereference `p`. So the guard is emitted at the one site
+  // that needs it, in BIR, exactly as impl_emit_nonzero_divisor_guard is.
+  impl_emit_nonnull_guard(C, "new", ptrBirTy, newVal);
   C.B.store_ty(ptrBirTy, slot, newVal);
 }
 

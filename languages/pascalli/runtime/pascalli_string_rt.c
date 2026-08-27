@@ -27,6 +27,7 @@
 #include "bucle_rt_platform.h"
 #include "bucle_rt_arc.h"
 #include "bucle_rt_string.h"
+#include "bucle_rt_alloc.h"
 #include "pascalli_rt_abi.h"
 
 /* pascalli_rt_abi.h declares the handle opaque, as a runtime payload should be
@@ -79,10 +80,10 @@ void pascal_string_arc_destructor(void* payload) {
  * IR the runtime ABI audit reads has always contained. */
 PascalString* pascal_string_alloc(int64_t cap) {
   pascal_strings_init();
-  BucleString* s = bucle_arc_alloc(kPascalStringTypeId);
+  BucleString* s = bucle_arc_alloc_checked(kPascalStringTypeId, "string");
   s->len  = 0;
   s->cap  = cap;
-  s->data = bucle_rt_alloc((size_t)cap + 1);
+  s->data = bucle_rt_alloc_checked(cap + 1, "string");
   s->data[0] = 0;
   return (PascalString*)s;
 }
@@ -224,7 +225,7 @@ void pascal_string_insert(PascalString* sub, PascalString* s, int64_t pos) {
 
   if (newlen >= dst->cap) {
     const int64_t newcap = newlen + 16;
-    dst->data = bucle_rt_realloc(dst->data, (size_t)newcap);
+    dst->data = bucle_rt_realloc_checked(dst->data, newcap, 1, "string.insert");
     dst->cap  = newcap;
   }
 

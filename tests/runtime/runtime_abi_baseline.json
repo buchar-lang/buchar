@@ -1528,6 +1528,16 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_rt_extent_error",
+   "sig": "void(ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_rt_out_of_memory",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_string_arc_capacity",
    "sig": "i64(ptr)"
   },

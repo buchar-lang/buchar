@@ -11,23 +11,28 @@ which counts the program's allocations without failing any, and then once per
 allocation under `--fault-alloc N --heaptrc`. Each run is classified and the
 whole sweep is compared against `expected.alloc_fault.txt`.
 
-Why a recorded classification rather than a bare property. The property this
-phase cares about - a failed allocation is reported and leaks nothing - holds
-today only where the failure lands inside a kernel workspace. `bucle_arc_alloc`
-returns NULL exactly as its ABI promises, but its callers store and dereference
-it unchecked, so most injection points still crash. Asserting the property
-outright would make the lane red and hide the mechanism; asserting nothing would
-let the working paths regress unseen. Recording every N states both: which
-allocations already fail cleanly and which do not, in a file a reviewer reads
-and a future guard visibly changes.
+HARN-7 recorded the classification rather than asserting the property, because
+the property did not hold: `bucle_arc_alloc` returned NULL exactly as its ABI
+promised and its callers dereferenced it, so 26 of `t649`'s 34 injection points
+crashed. BUCLE/RUNTIME-8 closed that - every allocation a program performs now
+reaches a checked door - so the property is asserted here rather than merely
+described.
 
-Two properties are still asserted on top of the golden, because a golden alone
-cannot tell a working sweep from a vacuous one:
+Three properties, on top of the golden, because a golden alone cannot tell a
+working sweep from a vacuous one:
 
+  * no run may be classified `crash`. That is RUNTIME-8's whole claim: an
+    allocation failure is a diagnostic, and a nonzero exit carrying none is an
+    access violation by another name.
   * at least one run must be `trapped`, or the case no longer reaches a failure
     path at all and proves nothing;
   * no run may leak, whatever else it did. That is the 7-E atomicity claim, and
     it is the one thing that must never regress silently.
+
+The golden stays, and is now the record of WHICH operation each allocation
+belongs to rather than of which ones survive - a reviewer reads `N=21 trapped
+runtime error: '+' ran out of memory building the result at 3` and can see the
+sweep is hitting the code it means to.
 
 Exe execution only. A JIT crash does not reach this process as a nonzero status,
 so a sweep run in-memory would score access violations as clean exits - the
@@ -81,6 +86,7 @@ class FaultResult:
     retried: list[str] = field(default_factory=list)
     lines: list[str] = field(default_factory=list)
     trapped: int = 0
+    crashed: list[str] = field(default_factory=list)
     leaked: list[str] = field(default_factory=list)
     diagnostic: str = ""
     seconds: float = 0.0
@@ -116,13 +122,19 @@ def _classify(returncode: int, output: str) -> tuple[str, str]:
 
 
 def _run_one(build, index: int, timeout: int | None, retried: list[str]):
-    """Compile and run at one injection point; a string is a failure to observe."""
+    """Compile and run at one injection point; a string is a failure to observe.
+
+    A `None` compile command means the run command does both, which is how the
+    JIT reaches this lane: `bucle run --fault-alloc N` compiles in memory and
+    executes in one process.
+    """
     compile_command, run_command, cwd = build(index)
     for attempt in range(RUN_RETRIES + 1):
-        compiled = run_process(compile_command)
-        if compiled.returncode != 0:
-            return ("--fault-alloc compilation failed: "
-                    + norm_text(compiled.stdout + compiled.stderr).strip())
+        if compile_command is not None:
+            compiled = run_process(compile_command)
+            if compiled.returncode != 0:
+                return ("--fault-alloc compilation failed: "
+                        + norm_text(compiled.stdout + compiled.stderr).strip())
         try:
             executed = run_process(run_command, cwd=cwd or ROOT,
                                    timeout=timeout or RUN_TIMEOUT)
@@ -138,7 +150,8 @@ def sweep(build, *, timeout: int | None = None) -> FaultResult:
     """Count a program's allocations, then fail each one in turn.
 
     `build` takes an allocation index (0 counts without failing) and returns the
-    (compile_command, run_command, cwd) triple for that run.
+    (compile_command, run_command, cwd) triple for that run. A `None` compile
+    command means the run command compiles and executes in one process.
     """
     started = time.perf_counter()
     result = FaultResult(requested=True)
@@ -176,6 +189,8 @@ def sweep(build, *, timeout: int | None = None) -> FaultResult:
                 result.leaked.append(f"N={index} {leak}")
             if verdict == "trapped":
                 result.trapped += 1
+            elif verdict == "crash":
+                result.crashed.append(f"N={index} {detail}")
             result.lines.append(
                 f"N={index} {verdict}" + (f" {detail}" if detail else ""))
         result.observed = True
@@ -211,6 +226,15 @@ def validate(result: FaultResult, label: str, golden: pathlib.Path,
     # retry is the shape an intermittent hang would take.
     for note in result.retried:
         details.append(f"[NOTE] {label} {note}")
+    # BUCLE/RUNTIME-8's claim: an allocation failure is reported, never suffered.
+    # A nonzero exit carrying no `runtime error:` line is an access violation,
+    # and the golden below would also catch it - but as a text difference among
+    # thirty others, which says nothing about which of them mattered.
+    if result.crashed:
+        details.append(f"{label} crashes on an allocation-failure path instead "
+                       f"of reporting it")
+        details += result.crashed
+        ok = False
     # The 7-E claim: whatever a run did, it gave every block back.
     if result.leaked:
         details.append(f"{label} leaks on an allocation-failure path")

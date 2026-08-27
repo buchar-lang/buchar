@@ -15,7 +15,8 @@
   "domains": {
     "math": "The elementary functions, 18 symbols, in src/compiler/backend/runtime/fragments/bucle_math_rt.c. BUCLE's rather than a language's because every one is a leaf over binary64 with no language policy in it: BUCHAR's seventeen scalar math builtins and BUBAS's eleven name these same symbols, and neither language defines one of its own. A language that adds a decision - PASCALLI's -0.0 reading of Abs, its half-away-from-zero Round into an int64 - keeps a symbol of its own and shares the implementation the other way, through the always_inline bucle_rt_* door in bucle_rt_platform.h.",
     "arith": "The arithmetic contract's runtime half, 1 symbol, in src/compiler/backend/runtime/fragments/bucle_arith_rt.c. Separate from math because a fragment cluster is linked whole: a program that divides two integers must not acquire the whole libm surface to say so. Core lowering is its only emitter, which is why it carries no language name.",
-    "io": "The low-level file handle and the two filesystem probes, BUCHAR/1-18A. BUCLE's by DG-1-18-I on LA1's own test: opening a file, moving bytes and reporting a full device contain no language decision, so a language acquires files by adding a surface rather than a second runtime. Every handle's whole state - stream, mode, sticky status - lives in its own ARC payload, so the runtime holds no process-wide mutable state (DG-1-18-D). No entry point here terminates a program (DG-1-18-C): each records a category that latches on the handle until cleared and survives close."
+    "io": "The low-level file handle and the two filesystem probes, BUCHAR/1-18A. BUCLE's by DG-1-18-I on LA1's own test: opening a file, moving bytes and reporting a full device contain no language decision, so a language acquires files by adding a surface rather than a second runtime. Every handle's whole state - stream, mode, sticky status - lives in its own ARC payload, so the runtime holds no process-wide mutable state (DG-1-18-D). No entry point here terminates a program (DG-1-18-C): each records a category that latches on the handle until cleared and survives close.",
+    "oom": "The two terminating reports an allocation can end in, 2 symbols, in src/compiler/backend/runtime/fragments/bucle_oom_rt.c. BUCLE/RUNTIME-8, on DG-RT-L option (a): a failure the caller has no channel for becomes a diagnostic rather than an access violation. BUCLE's because the allocator is, and a fragment of its own because a cluster links whole and practically every program links this one - it must stay two symbols over two platform doors. The checked doors that call them are always_inline in bucle_rt_alloc.h, so the call site still literally reads malloc and stays visible to --heaptrc and --fault-alloc. A caller that HAS a channel keeps using it: bucle_rt_ws_take stays nullable and sticky, bucle_arc_alloc keeps the null-returning contract arc.hpp documents, and RUNTIME-7C's reporting policy is unchanged."
   },
   "functions": [
     {
@@ -1021,6 +1022,44 @@
       "provenance": "source",
       "implementation": "bucle",
       "doc": "Report an integer division or remainder whose divisor was zero at run time, and terminate. DG-RT-J splits the hazard: semantics rejects a divisor it can prove is zero, and this catches the rest. Lowering keeps emitting an ordinary sdiv/srem behind a compare-and-branch rather than routing the division through a runtime call, so the guard folds away when the divisor is a constant the optimizer can see is non-zero. `op` is lowering's literal, so `mod` and `//` name themselves."
+    },
+    {
+      "name": "rt_out_of_memory",
+      "legacyName": "bucle_rt_out_of_memory",
+      "domain": "oom",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "site",
+          "type": "cstr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Report an allocation that returned null at a call site with no status channel, and terminate. BUCLE/RUNTIME-8 (DG-RT-L option a). `site` is the caller's compile-time literal naming the language-level operation - `dynarray.resize`, `string.concat` - rather than the C helper that held the pointer, following DG-RT-M and the wording buchar_dynarray_oob and buchar_linalg_status_error already set. Out of line rather than inlined at each site so a cold path costs one call, which is the trade RUNTIME-7E weighed for the workspace doors; the checked door that calls it is always_inline so the allocation itself stays spelled `malloc` for the HEAPTRC and fault-injection passes."
+    },
+    {
+      "name": "rt_extent_error",
+      "legacyName": "bucle_rt_extent_error",
+      "domain": "oom",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "site",
+          "type": "cstr"
+        },
+        {
+          "name": "count",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Report an element count that cannot be turned into a byte count at all - negative, or large enough that count * size would wrap size_t - and terminate. BUCLE/RUNTIME-8 (DG-RT-N). These are the two tests bucle_rt_ws_take has performed since RUNTIME-7E, reaching the thirty call sites that never adopted the workspace: before them `a.resize(2305843009213693952)` wrapped 2^61 * 8 to zero and then zero-filled 2^64 bytes, and neither case needed an allocation failure to crash."
     },
     {
       "name": "file_init",
