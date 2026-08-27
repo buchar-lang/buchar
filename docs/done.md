@@ -59,7 +59,7 @@ production sparse solver; provider selection and delivery remain 7-2C.
 
 ## BUCLE/HARN-8 - the `test diagnose` does not see Stable-built `bucle.exe`
 
-**Commit:** pending (2026-08-27)
+**Commit:** `04c0b2f6` (2026-08-27)
 
 ### Root cause of your reported failure: 
 

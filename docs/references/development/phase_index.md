@@ -24,7 +24,7 @@ Codes in use:
 `B2-5`, `B2-6`, `B3-1`, `B3-2`, `B3-3`, `B3-4`, `B3-5`, `B3-6/DOCS`, `FS-1`,
 `FS-2`, `FS-3`, `FS-4`, `FS-6`, `FS-7`, `FS-9`, `GR-0`, `GR-1`, `GR-2`,
 `GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`, `GR-10`, `HARN-3`, `HARN-4`,
-`HARN-5`, `HARN-6`, `OPT-1`, `RUNTIME-0`, `RUNTIME-1`, `RUNTIME-2`,
+`HARN-5`, `HARN-6`, `HARN-8`, `OPT-1`, `RUNTIME-0`, `RUNTIME-1`, `RUNTIME-2`,
 `RUNTIME-3A`, `RUNTIME-3B`, `RUNTIME-4`, `RUNTIME-5`, `RUNTIME-6`,
 `RUNTIME-7A`, `RUNTIME-7B`, `RUNTIME-7C`, `RUNTIME-7D`, `RUNTIME-7E`,
 `RUNTIME-7F`, `RUNTIME-7G`, `RUNTIME-7H`, `RUNTIME-7I`, `RUNTIME-7J`,
@@ -34,6 +34,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `HARN-8` | 2026-08-27 | `04c0b2f6` | deterministic harness binary selection across Dev and Stable builds - Replaced eight du… |
 | `HARN-5` | 2026-08-25 | `f66f6a37` | add heap-balance regression testing - Added an opt-in `expect_heap_balance` marker that… |
 | `HARN-4` | 2026-08-25 | `db277b05` | restore harness and JIT after LLVM-MinGW ABI migration - Updated all harness and utilit… |
 | `GR-10` | 2026-08-24 | `1c997739` | deterministic generator output across host toolchains - Fixed generator output that cha… |
@@ -466,7 +467,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-26 | `3e2f3da5` | record BUCHAR/1-18A commit hash, regenerate index |
+| `—` | 2026-08-27 | `9238bf6f` | record BUCHAR/7-2B2 commit hash, regenerate index |
 | `UPDATE-15` | 2026-08-19 | `493fb3b0` | Update of the phase BUCHAR/1-18 |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
 | `UPDATE-13` | 2026-08-16 | `44621ef6` | retire implemented plans and consolidate BUCHAR contracts - Consolidated current BUCHAR… |
