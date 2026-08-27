@@ -2,7 +2,7 @@
 
 ## BUCLE/HARN-9 - an over-release is invisible to every lane
 
-**Commit:** pending (2026-08-27)
+**Commit:** `0def7e34` (2026-08-27)
 
 The phase entry said `bucle run` returns 139 from a shell and 0 from
 `subprocess` for the same crashing command, and concluded that the crash does
