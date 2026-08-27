@@ -20,17 +20,13 @@ import difflib
 SCRIPT_DIR = pathlib.Path(__file__).parent.resolve()
 REPO_ROOT   = SCRIPT_DIR.parent.parent.parent
 
+sys.path.insert(0, str(REPO_ROOT / "tests" / "harness"))
+import bucle_locator  # noqa: E402  (needs the path above)
+
+
 def find_bucle() -> pathlib.Path:
-    candidates = [
-        REPO_ROOT / "out" / "build" / "llvm-mingw-release-dev-win"    / "bin" / "Release" / "bucle.exe",
-        REPO_ROOT / "out" / "build" / "llvm-mingw-release-stable-win" / "bin" / "Release" / "bucle.exe",
-    ]
-    for c in candidates:
-        if c.exists():
-            return c
-    raise FileNotFoundError(
-        "bucle.exe not found — build with 'cmake --build --preset build-llvm-mingw-release-dev' first."
-    )
+    """The executable under test, chosen by bucle_locator."""
+    return pathlib.Path(bucle_locator.resolve_or_exit(root=REPO_ROOT))
 
 
 def strip_banner(text: str) -> str:

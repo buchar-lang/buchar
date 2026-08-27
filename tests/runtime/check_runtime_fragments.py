@@ -96,6 +96,10 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+sys.path.insert(0, str(ROOT / "tests" / "harness"))
+import bucle_locator  # noqa: E402  (needs the path above)
+
 OUT_ROOT = ROOT / "local" / "tmp" / "runtime_fragments"
 RUNTIME_OBJ = "program_runtime.obj"
 
@@ -363,13 +367,12 @@ def check_fragment_arithmetic(compiler: pathlib.Path) -> list:
 
 
 def find_compiler() -> pathlib.Path:
-    for candidate in (
-        ROOT / "out/build/llvm-mingw-release-dev-win/bin/Release/bucle.exe",
-        ROOT / "out/build/llvm-mingw-release-stable-win/bin/Release/bucle.exe",
-    ):
-        if candidate.exists():
-            return candidate
-    raise SystemExit("bucle executable not found; build a release preset first")
+    """The executable under test, chosen by bucle_locator.
+
+    Refuses rather than guessing when both release trees are built, so an
+    audit never silently reports on a compiler nobody just built.
+    """
+    return pathlib.Path(bucle_locator.resolve_or_exit(root=ROOT))
 
 
 def find_llvm_nm() -> str:

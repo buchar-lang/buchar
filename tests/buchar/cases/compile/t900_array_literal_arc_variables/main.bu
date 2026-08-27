@@ -11,7 +11,7 @@
 # it is aliased or copied, so this case cannot fail on stdout. It is held by
 # `expect_heap_balance`, which catches the opposite error — retaining an owned
 # rvalue that should have been moved. The under-retain it documents is observable
-# only as heap corruption; t880 and t882 carry the well-defined half.
+# only as heap corruption; t901 and t903 carry the well-defined half.
 
 def use() -> int:
     var a: string = "aa";

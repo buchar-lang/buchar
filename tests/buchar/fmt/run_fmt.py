@@ -10,16 +10,20 @@ import sys
 SCRIPT_DIR = pathlib.Path(__file__).parent.resolve()
 REPO_ROOT = SCRIPT_DIR.parent.parent.parent
 
+sys.path.insert(0, str(REPO_ROOT / "tests" / "harness"))
+import bucle_locator  # noqa: E402  (needs the path above)
+
 
 def find_binary(name: str) -> pathlib.Path:
-    candidates = [
-        REPO_ROOT / "out" / "build" / "llvm-mingw-release-dev-win" / "bin" / "Release" / name,
-        REPO_ROOT / "out" / "build" / "llvm-mingw-release-stable-win" / "bin" / "Release" / name,
-    ]
-    for candidate in candidates:
-        if candidate.exists():
-            return candidate
-    raise FileNotFoundError(f"{name} not found in a supported release preset")
+    """Locate one CLI in the selected release tree.
+
+    Both the fused and the cut CLI come from the same tree: taking each from
+    whichever tree happens to hold it would compare two different builds.
+    """
+    candidate = bucle_locator.resolve_dir(root=REPO_ROOT) / name
+    if not candidate.exists():
+        raise FileNotFoundError(f"{name} not found beside the selected bucle: {candidate}")
+    return candidate
 
 
 def strip_banner(text: str, product: str) -> str:

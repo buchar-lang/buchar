@@ -6,6 +6,8 @@ import re
 import subprocess
 import sys
 
+import bucle_locator
+
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 LANGUAGES_DIR = (ROOT / "languages").resolve()
@@ -68,24 +70,13 @@ def strip_bucle_banner(text: str) -> str:
 
 
 def find_bucle() -> str:
-    configured = (os.environ.get("BUCLE") or os.environ.get("BUCLE_EXE")
-                  or os.environ.get("BUCHARDK") or os.environ.get("BUCHARDK_EXE"))
-    if configured:
-        return configured
+    """The executable under test, chosen by bucle_locator.
 
-    names = ("bucle.exe", "buchle.exe") if sys.platform.startswith("win") else ("bucle", "buchle")
-    roots = (
-        ROOT / "out" / "build" / "llvm-mingw-release-dev-win" / "bin" / "Release",
-        ROOT / "out" / "build" / "llvm-mingw-release-stable-win" / "bin" / "Release",
-        ROOT / "build" / "Release",
-        ROOT / "build",
-    )
-    for directory in roots:
-        for name in names:
-            candidate = directory / name
-            if candidate.exists():
-                return str(candidate)
-    raise FileNotFoundError("bucle executable not found; build a release preset or set BUCLE")
+    The control panel normally pins this by exporting BUCLE before any case
+    runs; a direct caller resolves the same way and is refused, not guessed
+    at, when both build trees are present.
+    """
+    return bucle_locator.resolve_or_exit(root=ROOT)
 
 
 def harness_env() -> dict[str, str]:

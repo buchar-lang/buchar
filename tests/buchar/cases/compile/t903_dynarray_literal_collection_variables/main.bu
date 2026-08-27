@@ -1,4 +1,4 @@
-# BUCHAR/DYNARRAYVALUEINIT-B3b-(2): the dynarray form of t880, through the core
+# BUCHAR/DYNARRAYVALUEINIT-B3b-(2): the dynarray form of t901, through the core
 # literal-population helper rather than the static-array path.
 #
 # The per-kind element clone helpers are Tier B: the language supplies the list
