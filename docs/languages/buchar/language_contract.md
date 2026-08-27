@@ -2267,6 +2267,27 @@ invalid input, singularity, loss of positive definiteness, recurrence breakdown,
 and iteration exhaustion are enum outcomes prefixed `ns_`; no numerical value
 is an error sentinel.
 
+Persistent direct factorization uses two nominal resource types.
+`direct_analysis` owns one CSR pattern together with its factor class and
+64-bit index contract; `direct_factor` owns one successful numeric factor.
+`direct_factor_class` has `dfc_llt`, `dfc_ldlt`, `dfc_lu`, and `dfc_qr`.
+`direct_analyze_into(A, class, ref analysis)`,
+`direct_factor_into(analysis, A, ref factor)`, and
+`direct_solve_into(factor, B, ref X)` return the same native
+`tuple[int, int]` category/position pair consumed by
+`sparse_status_from_native`. Analysis requires a dimensionless-float CSR
+matrix. LLT, LDLT, and LU require a square matrix; QR requires a square or tall
+matrix. A right-hand side and destination may be rank-1 vectors or rank-2
+matrices, with matrix columns denoting independent right-hand sides.
+
+Analysis is tied to the exact finalised CSR pattern, so replacing values keeps
+it reusable while any pattern mismatch is invalid input. Analysis and
+factorization are failure-atomic with respect to their destination resource;
+solve completes all scratch work before writing its destination. Resource ARC
+destruction is exactly once. `direct_release(ref resource)` performs early
+release and nulls the variable; scope cleanup safely handles an already-null
+resource.
+
 ---
 
 ## 12. Current Physical-Quantity Reference Program

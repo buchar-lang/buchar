@@ -237,6 +237,7 @@ COMPILER_SUPPLIED = {"__main", "_fltused"}
 # nothing from a wider vector, and raising them would narrow the hardware the
 # runtime runs on for no measured return.
 FRAGMENT_TARGETS = {
+    "buchar_direct_rt": "x86-64-v3",
     "buchar_linalg_rt": "x86-64-v3",
 }
 

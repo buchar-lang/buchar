@@ -4565,6 +4565,13 @@ static bool buchar_lower_linalg_call(Context& C,
                                      const std::string& calleeField,
                                      const std::string& argumentsField);
 
+// BUCHAR/7-2B2: direct sparse analysis, factorization, solve, and release.
+// Defined beside the linalg storage helpers that provide its CSR and dense
+// buffer views.
+static bool buchar_lower_direct_call(Context& C,
+                                     const ::bucle::ast::BaseASTNode& node,
+                                     const std::string& argumentsField);
+
 // BUCHAR/1-3B: `complex(re, im)`. Tier C — the spelling, the argument
 // contract, and the component order are BUCHAR policy (LA1), and the value
 // must never reach a generic arithmetic op (isGenericArithmeticDomain).
@@ -4704,6 +4711,7 @@ void impl_buchar_lower_call(
     const std::vector<std::pair<std::string, std::string>>& builtinFns,
     const std::vector<std::string>& pureFns) {
 
+    if (buchar_lower_direct_call(C, node, argumentsField)) return;
     if (buchar_lower_linalg_call(C, node, calleeField, argumentsField)) {
         buchar_note_linalg_result(C, node);   // 1-20
         return;
@@ -5722,6 +5730,166 @@ static bool buchar_lower_swap_call(Context& C,
   const ValueId bVal = C.B.load_ty(ptrTy, bAddr);
   C.B.store_ty(ptrTy, aAddr, bVal);
   C.B.store_ty(ptrTy, bAddr, aVal);
+  return true;
+}
+
+static bool buchar_lower_direct_call(Context& C,
+                                     const ::bucle::ast::BaseASTNode& node,
+                                     const std::string& argumentsField) {
+  if (!C.S) return false;
+  auto callIt = C.S->resolvedCall.find(&node);
+  if (callIt == C.S->resolvedCall.end()) return false;
+
+  using BK = ::bucle::sem::BuiltinKind;
+  const BK bk = callIt->second.builtin;
+  if (bk != BK::DirectAnalyzeInto && bk != BK::DirectFactorInto
+      && bk != BK::DirectSolveInto && bk != BK::DirectRelease)
+    return false;
+
+  const auto args = collect_sequence_items(child_field(node, argumentsField));
+  const std::size_t want = bk == BK::DirectRelease ? 1u : 3u;
+  if (args.size() != want) return true;  // semantics owns the diagnostic
+
+  auto typeOf = [&](const ::bucle::ast::BaseASTNode* arg)
+      -> const ::bucle::sem::Type* {
+    auto it = C.S->resolvedType.find(arg);
+    return it == C.S->resolvedType.end() ? nullptr : it->second;
+  };
+  auto slot = [&](::bucle::bir::Type* ty) {
+    return C.currentFn
+        ? C.B.alloca_ty_hoisted(ty, &C.currentFn->blocks.front(),
+                                C.allocaInsertIdx)
+        : C.B.alloca_ty(ty);
+  };
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+  auto* voidTy = C.B.typeVoid();
+
+  if (bk == BK::DirectRelease) {
+    const ValueId destination = buchar_linalg_operand(C, args[0]);
+    if (destination == kNoValue) return true;
+    C.B.arc_release(C.B.load_ty(ptrTy, destination));
+    C.B.store_ty(ptrTy, destination, C.B.ptr_null(ptrTy));
+    return true;
+  }
+
+  std::vector<ValueId> values;
+  values.reserve(args.size());
+  for (const auto* arg : args) values.push_back(buchar_linalg_operand(C, arg));
+  for (const ValueId value : values)
+    if (value == kNoValue) return true;
+
+  auto resultType = [&]() -> const ::bucle::sem::Type* {
+    auto it = C.S->resolvedType.find(&node);
+    return it == C.S->resolvedType.end() ? nullptr : it->second;
+  };
+  auto adoptOnSuccess = [&](ValueId status, ValueId output,
+                            ValueId destination, const char* label) {
+    auto* statusTy = buchar_linalg_status_ty(C);
+    const ValueId category = C.B.load_ty(
+        C.B.typeI32(), C.B.gep_struct(statusTy, status, 0));
+    const ValueId success = C.B.icmp_i64(
+        ICmpPred::EQ, C.B.widen_int(category, false), C.B.const_i64(0));
+    auto* predecessor = C.B.BB;
+    auto& adoptBB = C.B.createBlock(
+        *C.currentFn, C.freshLabel(std::string(label) + ".adopt"));
+    auto& doneBB = C.B.createBlock(
+        *C.currentFn, C.freshLabel(std::string(label) + ".done"));
+    C.B.positionAtEnd(predecessor);
+    C.B.cond_br(success, adoptBB.name, doneBB.name);
+    C.B.positionAtEnd(&adoptBB);
+    C.B.arc_release(C.B.load_ty(ptrTy, destination));
+    C.B.store_ty(ptrTy, destination, C.B.load_ty(ptrTy, output));
+    C.B.br(doneBB.name);
+    C.B.positionAtEnd(&doneBB);
+  };
+
+  const ValueId status = slot(buchar_linalg_status_ty(C));
+  if (bk == BK::DirectAnalyzeInto) {
+    const ValueId output = slot(ptrTy);
+    C.B.store_ty(ptrTy, output, C.B.ptr_null(ptrTy));
+    dynarray_rt_call(
+        C, "buchar_direct_analyze", voidTy,
+        {ptrTy, ptrTy, ptrTy, ptrTy, i64Ty, i64Ty, i64Ty, i64Ty, i64Ty},
+        {status, output,
+         buchar_linalg_csr_field(C, values[0], 0, ptrTy),
+         buchar_linalg_csr_field(C, values[0], 1, ptrTy),
+         buchar_linalg_csr_field(C, values[0], 3, i64Ty),
+         buchar_linalg_csr_field(C, values[0], 4, i64Ty),
+         buchar_linalg_csr_field(C, values[0], 5, i64Ty), values[1],
+         C.B.const_i64(64)});
+    adoptOnSuccess(status, output, values[2], "direct.analyze");
+    C.val[&node] = buchar_linalg_recover_status(
+        C, "direct_analyze_into", status, resultType());
+    return true;
+  }
+
+  if (bk == BK::DirectFactorInto) {
+    const ValueId output = slot(ptrTy);
+    C.B.store_ty(ptrTy, output, C.B.ptr_null(ptrTy));
+    dynarray_rt_call(
+        C, "buchar_direct_factor", voidTy,
+        {ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty, i64Ty, i64Ty},
+        {status, output, values[0],
+         buchar_linalg_csr_field(C, values[1], 0, ptrTy),
+         buchar_linalg_csr_field(C, values[1], 1, ptrTy),
+         buchar_linalg_csr_field(C, values[1], 2, ptrTy),
+         buchar_linalg_csr_field(C, values[1], 3, i64Ty),
+         buchar_linalg_csr_field(C, values[1], 4, i64Ty),
+         buchar_linalg_csr_field(C, values[1], 5, i64Ty)});
+    adoptOnSuccess(status, output, values[2], "direct.factor");
+    C.val[&node] = buchar_linalg_recover_status(
+        C, "direct_factor_into", status, resultType());
+    return true;
+  }
+
+  const auto* rhsTy = typeOf(args[1]);
+  const bool vector = rhsTy && rhsTy->dynArrayRank == 1;
+
+  ValueId rhsData = kNoValue;
+  ValueId rhsRowStride = kNoValue;
+  ValueId rhsColStride = kNoValue;
+  ValueId rhsRows = kNoValue;
+  ValueId rhsCount = kNoValue;
+  ValueId solutionData = kNoValue;
+  ValueId solutionRowStride = kNoValue;
+  ValueId solutionColStride = kNoValue;
+  ValueId solutionRows = kNoValue;
+  if (vector) {
+    const LinalgVec rhs = buchar_linalg_vec(C, args[1], rhsTy, false);
+    const LinalgVec solution =
+        buchar_linalg_vec(C, args[2], typeOf(args[2]), true);
+    rhsData = buchar_linalg_vec_data(C, rhs);
+    rhsRowStride = buchar_linalg_vec_stride(C, rhs);
+    rhsColStride = C.B.const_i64(0);
+    rhsRows = buchar_linalg_vec_len(C, rhs);
+    rhsCount = C.B.const_i64(1);
+    solutionData = buchar_linalg_vec_data(C, solution);
+    solutionRowStride = buchar_linalg_vec_stride(C, solution);
+    solutionColStride = C.B.const_i64(0);
+    solutionRows = buchar_linalg_vec_len(C, solution);
+  } else {
+    const ValueId rhs = values[1];
+    const ValueId solution = C.B.load_ty(ptrTy, values[2]);
+    rhsData = buchar_linalg_data(C, rhs);
+    rhsRows = buchar_linalg_extent(C, rhs, 0);
+    rhsCount = buchar_linalg_extent(C, rhs, 1);
+    rhsRowStride = rhsCount;
+    rhsColStride = C.B.const_i64(1);
+    solutionData = buchar_linalg_data(C, solution);
+    solutionRows = buchar_linalg_extent(C, solution, 0);
+    solutionRowStride = buchar_linalg_extent(C, solution, 1);
+    solutionColStride = C.B.const_i64(1);
+  }
+  dynarray_rt_call(
+      C, "buchar_direct_solve", voidTy,
+      {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty, i64Ty, i64Ty,
+       ptrTy, i64Ty, i64Ty, i64Ty},
+      {status, values[0], rhsData, rhsRowStride, rhsColStride, rhsRows,
+       rhsCount, solutionData, solutionRowStride, solutionColStride,
+       solutionRows});
+  C.val[&node] = buchar_linalg_recover_status(
+      C, "direct_solve_into", status, resultType());
   return true;
 }
 

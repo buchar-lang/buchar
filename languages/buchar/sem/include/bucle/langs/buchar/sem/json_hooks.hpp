@@ -373,6 +373,13 @@ std::string buchar_quantity_unit_label(const ::bucle::sem::Type& ty,
 // could not yet have collided with one of these names.
 void hook_buchar_declare_io_names(::bucle::sem::SemOpState& s);
 
+// BUCHAR/7-2B2: predeclare the two opaque direct-factor resource types and the
+// closed LLT/LDLT/LU/QR factor-class vocabulary.
+void hook_buchar_declare_direct_names(::bucle::sem::SemOpState& s);
+
+// Type and validate the failure-atomic analyze/factor/solve/release builtins.
+void hook_buchar_direct_call_type(::bucle::sem::SemOpState& s);
+
 // The return type of `open`/`exists`/`remove`, and the validation of their
 // arguments - including DG-1-18-H1's rule that a file mode is a literal string
 // drawn from a closed vocabulary.

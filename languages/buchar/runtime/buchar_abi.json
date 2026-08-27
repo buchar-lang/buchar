@@ -30,7 +30,8 @@
     "sparsearray": "COO assembly form, 9 symbols. Converted by RUNTIME-6 into buchar_sparse_rt.c. A fragment of its own: sparse elements are numeric, so neither sparse payload carries an element descriptor and neither reaches the dynarray/list/set closure.",
     "sparsematrix": "CSR computation form, 12 symbols. Converted by RUNTIME-6 into buchar_sparse_rt.c with the COO form it is finalised from.",
     "linalg": "25 kernels ALREADY authored in C and linked from embedded bitcode (buchar_linalg_rt.c). Nothing to convert; RUNTIME-2 moved them onto the fragment mechanism unchanged.",
-    "elem-arc": "Per-element ARC witnesses and their guarded dispatch, 9 symbols. Program-specific glue and the boundary the concept's section 6 draws: these stay IRBuilder. RUNTIME-6 moved the two set markers RUNTIME-0 filed here into the set domain and converted every marker with its container's layout."
+    "elem-arc": "Per-element ARC witnesses and their guarded dispatch, 9 symbols. Program-specific glue and the boundary the concept's section 6 draws: these stay IRBuilder. RUNTIME-6 moved the two set markers RUNTIME-0 filed here into the set domain and converted every marker with its container's layout.",
+    "direct": "BUCHAR/7-2B2's provider-neutral persistent analyze/factor/solve boundary. The in-tree implementation stores deterministic dense reference factors behind opaque ARC resources; optional provider discovery and vendor handles remain outside this ABI slice."
   },
   "functions": [
     {
@@ -5176,9 +5177,142 @@
       "state": "arc-typeid",
       "provenance": "ir",
       "doc": "Bounds-checked element address of a rank-4 dynarray, row-major. Emitted since 5-3 and missing from RUNTIME-0's inventory, which harvested only the three arities the corpus reached."
+    },
+    {
+      "name": "direct_analysis_arc_destructor",
+      "legacyName": "buchar_direct_analysis_arc_destructor",
+      "domain": "direct",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [{"name": "payload", "type": "ptr"}],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Release the copied CSR pattern owned by one persistent symbolic-analysis resource. Called exactly once by the ARC descriptor."
+    },
+    {
+      "name": "direct_factor_arc_destructor",
+      "legacyName": "buchar_direct_factor_arc_destructor",
+      "domain": "direct",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [{"name": "payload", "type": "ptr"}],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Release every provider-owned numeric-factor buffer. Called exactly once by the ARC descriptor."
+    },
+    {
+      "name": "direct_init",
+      "legacyName": "buchar_direct_init",
+      "domain": "direct",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Register the symbolic-analysis and numeric-factor resource descriptors once per program."
+    },
+    {
+      "name": "direct_analyze",
+      "legacyName": "buchar_direct_analyze",
+      "domain": "direct",
+      "visibility": "abi",
+      "returns": "status",
+      "params": [
+        {"name": "outAnalysis", "type": "buf:ptr"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"},
+        {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "rows", "type": "i64"},
+        {"name": "cols", "type": "i64"},
+        {"name": "nnz", "type": "i64"},
+        {"name": "factorClass", "type": "i64"},
+        {"name": "indexWidth", "type": "i64"}
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Validate and copy one canonical CSR sparsity pattern into an opaque symbolic-analysis resource. The output stays null on every failure; factor class and index width are explicit provider-contract fields."
+    },
+    {
+      "name": "direct_factor",
+      "legacyName": "buchar_direct_factor",
+      "domain": "direct",
+      "visibility": "abi",
+      "returns": "status",
+      "params": [
+        {"name": "outFactor", "type": "buf:ptr"},
+        {"name": "analysis", "type": "ptr"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"},
+        {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "values", "type": "buf:const f64 restrict"},
+        {"name": "rows", "type": "i64"},
+        {"name": "cols", "type": "i64"},
+        {"name": "nnz", "type": "i64"}
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Build a fresh LLT, LDLT, LU, or QR numeric resource from values whose CSR pattern exactly matches the symbolic analysis. Workspace abort and checked ARC allocation keep the output null on failure."
+    },
+    {
+      "name": "direct_solve",
+      "legacyName": "buchar_direct_solve",
+      "domain": "direct",
+      "visibility": "abi",
+      "returns": "status",
+      "params": [
+        {"name": "factor", "type": "ptr"},
+        {"name": "rightHandSide", "type": "buf:const f64"},
+        {"name": "rhsRowStride", "type": "i64"},
+        {"name": "rhsColumnStride", "type": "i64"},
+        {"name": "rhsRows", "type": "i64"},
+        {"name": "rhsCount", "type": "i64"},
+        {"name": "solution", "type": "buf:f64"},
+        {"name": "solutionRowStride", "type": "i64"},
+        {"name": "solutionColumnStride", "type": "i64"},
+        {"name": "solutionRows", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Solve one or several right-hand sides through a persistent numeric factor. All scratch is allocated before the caller's destination is written, so an allocation failure is atomic."
     }
   ],
   "globals": [
+    {
+      "name": "BucharDirectAnalysisTypeId",
+      "legacyName": "kBucharDirectAnalysisTypeId",
+      "type": "u32",
+      "linkage": "internal",
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Cached ARC type id for the opaque direct_analysis resource."
+    },
+    {
+      "name": "BucharDirectFactorTypeId",
+      "legacyName": "kBucharDirectFactorTypeId",
+      "type": "u32",
+      "linkage": "internal",
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Cached ARC type id for the opaque direct_factor resource."
+    },
+    {
+      "name": "BucharDirectAnalysisDesc",
+      "legacyName": "kBucharDirectAnalysisDesc",
+      "type": "BucleArcTypeDesc",
+      "linkage": "internal",
+      "constant": true,
+      "state": "none",
+      "provenance": "source",
+      "doc": "ARC descriptor for direct_analysis and its owned pattern buffers."
+    },
+    {
+      "name": "BucharDirectFactorDesc",
+      "legacyName": "kBucharDirectFactorDesc",
+      "type": "BucleArcTypeDesc",
+      "linkage": "internal",
+      "constant": true,
+      "state": "none",
+      "provenance": "source",
+      "doc": "ARC descriptor for direct_factor and its owned numeric buffers."
+    },
     {
       "name": "BucharStringTypeId",
       "legacyName": "kBucharStringTypeId",
@@ -5295,10 +5429,10 @@
     }
   ],
   "stateNotes": [
-    "BUCHAR holds no runtime state beyond the six ARC type-id caches and the",
+    "BUCHAR holds no runtime state beyond the eight ARC type-id caches and the",
     "fixed 4096-byte input buffer inside buchar_input.",
     "Both are per-program rather than per-module, and by two different routes.",
-    "The five collection caches are still IRBuilder-materialized once per",
+    "The collection caches are still IRBuilder-materialized once per",
     "module and folded by LinkOnceODR + COMDAT; kBucharStringTypeId and the",
     "input buffer are file-scope statics in buchar_string_rt.c, compiled into",
     "the program's single runtime module exactly once, which is what RUNTIME-1",

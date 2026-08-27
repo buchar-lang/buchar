@@ -140,6 +140,10 @@
       "inverse_permutation": "InversePermutation",
       "scale_rows": "ScaleRows",
       "scale_columns": "ScaleColumns",
+      "direct_analyze_into": "DirectAnalyzeInto",
+      "direct_factor_into": "DirectFactorInto",
+      "direct_solve_into": "DirectSolveInto",
+      "direct_release": "DirectRelease",
       "axpby_into": "AxpbyInto",
       "sum": "Sum",
       "minimum": "Minimum",
@@ -931,6 +935,12 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_declare_io_names"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_declare_direct_names"
               }
             }
           ]
@@ -3095,6 +3105,12 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_linalg_call_type"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_direct_call_type"
               }
             },
             {

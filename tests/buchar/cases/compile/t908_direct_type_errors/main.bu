@@ -1,0 +1,19 @@
+var integer_build: sparsearray[int, 2, 2];
+let integer_system: sparsematrix[int, 2, 2] =
+    sparsematrix[int, 2, 2](integer_build);
+var real_build: sparsearray[float, 2, 2];
+let real_system: sparsematrix[float, 2, 2] =
+    sparsematrix[float, 2, 2](real_build);
+var analysis: direct_analysis;
+var factor: direct_factor;
+var integer_vector: vector[int, 2] = [1, 2];
+var real_vector: vector[float, 2] = [1., 2.];
+
+direct_analyze_into(integer_system, dfc_lu, ref analysis);
+direct_analyze_into(real_system, 0, ref analysis);
+direct_analyze_into(real_system, dfc_lu, analysis);
+direct_factor_into(factor, real_system, ref factor);
+direct_factor_into(analysis, integer_system, ref factor);
+direct_solve_into(analysis, real_vector, ref real_vector);
+direct_solve_into(factor, integer_vector, ref integer_vector);
+direct_release(factor);

@@ -240,24 +240,52 @@ static void defineBucleArcAllocBodyIfNeeded(llvm::Module& M) {
   auto* hdrTy  = getBucleArcHeaderStructTy(C);
   auto* descTy = getBucleArcTypeDescStructTy(C);
   auto* regG   = getOrCreateArcRegistry(M, C);
+  auto* countG = getOrCreateArcCount(M, C);
   auto* arrTy  = llvm::ArrayType::get(ptrTy, 64);
   auto* mallocF = getOrCreateMalloc(M, C);
   auto* zero32  = llvm::ConstantInt::get(i32Ty, 0);
-  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
-  llvm::IRBuilder<> B(BB);
+  auto* nullPtr = llvm::ConstantPointerNull::get(ptrTy);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* lookupBB = llvm::BasicBlock::Create(C, "lookup", W);
+  auto* allocBB = llvm::BasicBlock::Create(C, "alloc", W);
+  auto* initBB = llvm::BasicBlock::Create(C, "init", W);
+  auto* failBB = llvm::BasicBlock::Create(C, "fail", W);
+  llvm::IRBuilder<> B(entryBB);
   auto* type_id = W->getArg(0);
+
+  // The ABI has always promised a null result for an invalid id or a failed
+  // allocation.  The original body dereferenced both blindly, which made a
+  // persistent-resource constructor impossible to make failure-atomic: a
+  // HARN-7 malloc failure crashed before the kernel could return its structured
+  // ALLOCATION_FAILED status.  Validate the registry index before reading it.
+  auto* count = B.CreateLoad(i32Ty, countG, "count");
+  auto* idIsZero = B.CreateICmpEQ(type_id,
+                                  llvm::ConstantInt::get(i32Ty, 0));
+  auto* idPastEnd = B.CreateICmpUGE(type_id, count);
+  B.CreateCondBr(B.CreateOr(idIsZero, idPastEnd), failBB, lookupBB);
+
+  B.SetInsertPoint(lookupBB);
   auto* idxI64  = B.CreateSExt(type_id, i64Ty, "idx");
   auto* slot    = B.CreateInBoundsGEP(arrTy, regG, {zero32, idxI64}, "slot");
   auto* desc    = B.CreateLoad(ptrTy, slot, "desc");
+  B.CreateCondBr(B.CreateICmpEQ(desc, nullPtr), failBB, allocBB);
+
+  B.SetInsertPoint(allocBB);
   auto* szPtr   = B.CreateStructGEP(descTy, desc, 1, "szp");
   auto* pSize   = B.CreateLoad(i64Ty, szPtr, "psize");
   auto* total   = B.CreateAdd(llvm::ConstantInt::get(i64Ty, 16), pSize, "total");
   auto* hdr     = B.CreateCall(mallocF, {total}, "hdr");
+  B.CreateCondBr(B.CreateICmpEQ(hdr, nullPtr), failBB, initBB);
+
+  B.SetInsertPoint(initBB);
   B.CreateStore(llvm::ConstantInt::get(i64Ty, 1), B.CreateStructGEP(hdrTy, hdr, 0));
   B.CreateStore(type_id,                           B.CreateStructGEP(hdrTy, hdr, 1));
   B.CreateStore(llvm::ConstantInt::get(i32Ty, 0), B.CreateStructGEP(hdrTy, hdr, 2));
   auto* payload = B.CreateGEP(i8Ty, hdr, {llvm::ConstantInt::get(i64Ty, 16)}, "payload");
   B.CreateRet(payload);
+
+  B.SetInsertPoint(failBB);
+  B.CreateRet(nullPtr);
 }
 
 // bucle_arc_retain(ptr userPtr) -> ptr

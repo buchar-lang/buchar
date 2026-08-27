@@ -199,6 +199,7 @@ static bool buchar_collect_decls_process(
   // rule: declare_io_names
   if (nmatch(node, "ProgramASTNode")) {
       hook_buchar_declare_io_names(_s);
+      hook_buchar_declare_direct_names(_s);
   }
   // rule: declare_let_value
   if (nmatch(node, "LetValueDeclASTNode")) {
@@ -657,6 +658,7 @@ static bool buchar_resolve_types_process(
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
       ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGS", "VALUE", true);
       hook_buchar_linalg_call_type(_s);
+      hook_buchar_direct_call_type(_s);
       hook_buchar_swap_call_type(_s);
       hook_buchar_resolve_record_construct(_s);
       hook_buchar_math_fn_dimensionless_check(_s);
