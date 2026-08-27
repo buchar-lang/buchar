@@ -144,8 +144,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `7-2B2` | 2026-08-26 | pending | persistent direct-factor resource substrate |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `7-2B2` | 2026-08-27 | `ffa940ba` | persistent direct-factor resource substrate - Added nominal `direct_analysis` and `dire… |
 | `1-18A` | 2026-08-26 | `f63c0f54` | files, raw I/O, and non-fatal status-driven error handling - Added opaque `file` and `i… |
 | `7-2B` | 2026-08-26 | `f9c56ab6` | sparse representation and native-kernel substrate - Kept `sparsematrix` as one opaque A… |
 | `DYNARRAYVALUEINIT-B3b-(2)` | 2026-08-26 | `451136a5` | copy borrowed ARC aggregate elements instead of moving them - Fixed aggregate-literal e… |
