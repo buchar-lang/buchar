@@ -115,6 +115,7 @@ public:
       ("verify-bir", "Verify BIR", cxxopts::value<bool>()->default_value("true"))
       ("verify-llvm", "Verify LLVM IR", cxxopts::value<bool>()->default_value("true"))
       ("heaptrc", "Heap-balance leak check at exit (diagnostic; -gh analogue)", cxxopts::value<bool>()->default_value("false"))
+      ("fault-alloc", "Fail the Nth heap allocation (diagnostic; 0 counts without failing)", cxxopts::value<int64_t>()->default_value("-1"))
       ("verbosity", "Verbosity 0..2", cxxopts::value<int>()->default_value("0"))
       ("check-runtime-fragments",
        "Diagnostic: list every runtime fragment's undefined externals and prove "
@@ -187,6 +188,7 @@ public:
     runOptions.verify_bir = parsed["verify-bir"].as<bool>();
     runOptions.verify_llvm = parsed["verify-llvm"].as<bool>();
     runOptions.heaptrc = parsed["heaptrc"].as<bool>();
+    runOptions.fault_alloc = parsed["fault-alloc"].as<int64_t>();
     runOptions.verbosity = parsed["verbosity"].as<int>();
     return cmd::run_program(runOptions);
   }

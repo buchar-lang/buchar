@@ -43,6 +43,7 @@ int run_program(const RunOptions& opt) {
   compile.verify_bir = opt.verify_bir;
   compile.verify_llvm = opt.verify_llvm;
   compile.heaptrc = opt.heaptrc;
+  compile.fault_alloc = opt.fault_alloc;
   compile.ast_passes = opt.ast_passes;
   compile.bir_passes = opt.bir_passes;
   compile.verbosity = opt.verbosity;

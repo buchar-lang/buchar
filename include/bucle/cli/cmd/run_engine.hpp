@@ -29,6 +29,10 @@ struct RunOptions {
   // leak backtraces need the native `bucle_heaptrc_rt` object on a link line,
   // and an in-memory program has none.
   bool heaptrc = false;
+  // FAULTALLOC allocation fault injection (BUCLE/HARN-7). Negative disables it,
+  // 0 counts without failing, N fails the Nth allocation. Unlike HEAPTRC's
+  // trace tier this needs nothing on a link line, so the JIT offers it in full.
+  std::int64_t fault_alloc = -1;
   std::vector<std::string> ast_passes;
   std::vector<std::string> bir_passes;
   int verbosity = 0;

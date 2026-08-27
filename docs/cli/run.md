@@ -28,6 +28,7 @@ Options:
 - `--ast-pass <name>` / `--bir-pass <name>` - repeatable extra passes.
 - `--verify-bir` / `--verify-llvm` - verification controls; both default true.
 - `--heaptrc` - heap-balance leak check at exit (diagnostic).
+- `--fault-alloc <n>` - fail the `n`-th heap allocation (diagnostic); `0` counts without failing.
 - `--verbosity <0|1|2>` - frontend verbosity.
 
 Examples:
@@ -67,6 +68,11 @@ but never expose `--mode dynamic`.
 - `--heaptrc-trace` is not part of the `run` surface. Its leak backtraces need
   the native `bucle_heaptrc_rt` object on a link line, and an in-memory program
   has none.
+- `--fault-alloc` applies to the JIT domain exactly as to an emitted
+  executable, and unlike `--heaptrc-trace` it needs nothing on a link line. Note
+  that an access violation inside the JIT does not surface as a nonzero CLI
+  status, so a program that mishandles the injected failure looks like a clean
+  exit here; use `bucle compile --emit exe` when the distinction matters.
 
 ## Harness execution
 

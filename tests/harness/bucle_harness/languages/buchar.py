@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import time
 
-from .. import heap
+from .. import fault, heap
 from ..model import CaseResult, CaseRun, CaseSpec
 from ..deep import GOLDENS as DEEP_GOLDENS, collect as collect_deep
 from ..process import (ROOT, find_bucle, norm_text, run_process,
@@ -50,6 +50,7 @@ class ModeResult:
     timed_out: bool = False
     execution_artifacts_changed: bool = False
     heap_balance: heap.HeapResult = field(default_factory=heap.HeapResult)
+    alloc_fault: fault.FaultResult = field(default_factory=fault.FaultResult)
     timings: dict[str, float] = field(default_factory=dict)
     operations: dict[str, int] = field(default_factory=dict)
     deep_artifacts: dict[str, str] = field(default_factory=dict)
@@ -94,7 +95,8 @@ def _snapshot_saved() -> dict[str, str]:
 
 def _compile_command(mode: str, source: pathlib.Path,
                      output_dir: pathlib.Path,
-                     heaptrc: bool = False) -> list[str]:
+                     heaptrc: bool = False,
+                     fault_alloc: int | None = None) -> list[str]:
     command = [
         find_bucle(), "compile", "--mode", mode, "--language", LANGUAGE,
         "--emit", "exe", "--output-dir", str(output_dir),
@@ -103,6 +105,8 @@ def _compile_command(mode: str, source: pathlib.Path,
         command += ["--syntax", str(GRAMMAR)]
     if heaptrc:
         command.append("--heaptrc")
+    if fault_alloc is not None:
+        command += ["--fault-alloc", str(fault_alloc)]
     command.append(str(source))
     return command
 
@@ -138,6 +142,37 @@ def _probe_heap(case: CaseSpec, mode: str, source: pathlib.Path,
     )
 
 
+def _sweep_alloc_faults(case: CaseSpec, mode: str, source: pathlib.Path,
+                        relative: pathlib.Path,
+                        execution: str) -> fault.FaultResult:
+    """Fail each of the program's allocations in turn (BUCLE/HARN-7)."""
+    if execution == "jit":
+        # An access violation inside the JIT does not reach this process as a
+        # nonzero status, so an in-memory sweep would score every crash as a
+        # clean exit. Refusing is the only honest answer.
+        result = fault.FaultResult(requested=True)
+        result.diagnostic = f"{fault.MARKER} requires exe execution"
+        return result
+
+    fixtures = case.path / FIXTURES_DIR
+
+    def build(index: int):
+        probe_dir = TMP_ROOT / "faultalloc" / mode / relative / f"n{index}"
+        if probe_dir.exists():
+            shutil.rmtree(probe_dir)
+        probe_dir.mkdir(parents=True, exist_ok=True)
+        if fixtures.is_dir():
+            shutil.copytree(fixtures, probe_dir / FIXTURES_DIR)
+        return (
+            _compile_command(mode, source, probe_dir, heaptrc=True,
+                             fault_alloc=index),
+            [str(probe_dir / "main.exe")],
+            probe_dir,
+        )
+
+    return fault.sweep(build)
+
+
 def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
               execution: str = "exe") -> ModeResult:
     source = case.path / "main.bu"
@@ -163,6 +198,7 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
         emitted_log=_extract_compile_log(compile_log),
         saved=_snapshot_saved() if case.exclusive else {},
         heap_balance=heap.HeapResult(requested=heap.requested(case.path)),
+        alloc_fault=fault.FaultResult(requested=fault.requested(case.path)),
         timings=timings,
         operations=operations,
     )
@@ -248,6 +284,15 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
                                           execution, stdin_text)
         result.timings[heap.PHASE] = result.heap_balance.seconds
         result.operations[heap.PHASE] = 1
+
+    # The sweep is one compile and one run per allocation, so it runs only for a
+    # case that asked for it and only once that case has reached a normal exit -
+    # a program that already fails has no baseline to perturb.
+    if result.alloc_fault.requested and result.runtime_rc == 0:
+        result.alloc_fault = _sweep_alloc_faults(case, mode, source, relative,
+                                                 execution)
+        result.timings[fault.PHASE] = result.alloc_fault.seconds
+        result.operations[fault.PHASE] = result.alloc_fault.allocations + 1
     return result
 
 
@@ -338,6 +383,8 @@ def _validate_mode(case: CaseSpec, result: ModeResult,
                                  result.deep_artifacts.get(artifact, ""),
                                  f"{label} {artifact}", details) and ok
     ok = heap.validate(result.heap_balance, label, details) and ok
+    ok = fault.validate(result.alloc_fault, label,
+                        case.path / fault.GOLDEN, details) and ok
     if compile_only:
         return ok
     if expect_runtime_error:
@@ -444,6 +491,8 @@ def run_case(case_run: CaseRun) -> CaseResult:
         markers.append("expected-runtime-error")
     if heap.requested(case_run.case.path):
         markers.append("heap-balance")
+    if fault.requested(case_run.case.path):
+        markers.append("alloc-fault")
     if case_run.case.exe_only:
         markers.append("exe-only")
     mode_label = ",".join(case_run.modes)
@@ -509,6 +558,12 @@ def update_case(case_run: CaseRun, write_missing: bool,
         for result in results.values():
             passed = heap.validate(result.heap_balance, result.mode,
                                    details) and passed
+            # Gate on the sweep's properties but not on the golden itself:
+            # rewriting the record is the whole point of an update, while a
+            # leaking or vacuous sweep must never be recorded as expected.
+            passed = fault.validate(result.alloc_fault, result.mode,
+                                    case.path / "does-not-exist",
+                                    details) and passed
     passed = _validate_parity(case, results, details, case_run.deep) and passed
 
     if passed:
@@ -535,6 +590,10 @@ def update_case(case_run: CaseRun, write_missing: bool,
                     _write_golden(case.path / filename,
                                   hardcoded.deep_artifacts.get(artifact, ""),
                                   write_missing, force, details)
+            if hardcoded.alloc_fault.observed:
+                _write_golden(case.path / fault.GOLDEN,
+                              hardcoded.alloc_fault.report(),
+                              write_missing, force, details)
 
     timings: dict[str, float] = {}
     operations: dict[str, int] = {}
