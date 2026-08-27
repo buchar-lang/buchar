@@ -34,6 +34,29 @@ times out - cannot be observed at all and fails the marker rather than passing
 silently, and a marked case that allocates nothing passes vacuously, so mark
 cases that exercise the lifetime in question.
 
+Add an empty `expect_alloc_fault` marker to a case whose allocation-failure
+behavior is part of what it asserts. The harness compiles it once under
+`--fault-alloc 0`, which counts the program's allocations without failing any,
+and then once per allocation under `--fault-alloc N --heaptrc`, classifying each
+run as `ok`, `trapped` (a nonzero exit carrying a `runtime error:` diagnostic),
+or `crash` (a nonzero exit carrying none). The whole sweep is recorded in
+`expected.alloc_fault.txt`.
+
+It is a recorded classification rather than a bare property because the property
+does not hold everywhere yet: a failure inside a kernel workspace is reported and
+leaks nothing, while most other injection points still crash on an unchecked
+`bucle_arc_alloc` result. The record states which is which, and a future guard
+changes it visibly. Two properties are asserted on top of the golden - at least
+one run must be `trapped`, or the case reaches no failure path and proves
+nothing, and no run may leak, which is the atomicity claim itself.
+
+Exe execution only: a JIT access violation does not reach the harness as a
+nonzero status, so an in-memory sweep would score every crash as a clean exit. A
+marked case run under `--execution jit` fails the marker rather than passing
+silently. The sweep costs one compile and one run per allocation in each mode,
+so mark a case with a bounded allocation count; beyond 200 the harness refuses
+rather than stalling the suite.
+
 BUCHAR runtime input files belong under a case-local `fixtures/` directory.
 The harness copies that directory into each mode's isolated output tree before
 running the emitted executable, whose working directory is the output tree.

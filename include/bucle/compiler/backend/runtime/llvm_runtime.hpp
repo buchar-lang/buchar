@@ -9,6 +9,7 @@
 
 namespace llvm { class Module; }
 
+#include <cstdint>
 #include <functional>
 #include <string>
 
@@ -34,6 +35,28 @@ void materializeBuiltinRuntime(llvm::Module& module);
 enum class HeapTrackMode { Balance, Trace };
 void installHeapTracking(llvm::Module& module,
                          HeapTrackMode mode = HeapTrackMode::Balance);
+
+// FAULTALLOC diagnostic regime (BUCLE/HARN-7). Redirects the CRT allocators to
+// `bucle_faultalloc_*` wrappers that count every allocation call and make the
+// `failAt`-th one - and only that one - return NULL without reaching the CRT,
+// then emits a report call before `main` returns. This is the only way to
+// execute the runtime's allocation-failure paths - the
+// `BUCLE_RT_STATUS_ALLOCATION_FAILED` status, and the `bucle_rt_ws_abort` that
+// makes a failed kernel atomic - which are otherwise argued from the code and
+// never run.
+//
+// Reaches runtime-fragment bitcode for the reason `bucle_rt_platform.h` states:
+// `bucle_rt_alloc` is always_inline, so a kernel's call site still reads
+// `malloc` and this name-keyed module pass can see it. Nothing in the runtime,
+// in a fragment, or in the ABI changes.
+//
+// `failAt < 1` installs the wrappers and the report but injects nothing, which
+// is how a caller discovers how many allocations a program performs before
+// sweeping 1..N over them. Call ONLY when the regime is requested, ONLY after
+// materializeBuiltinRuntime, and - when HEAPTRC is also on - AFTER
+// installHeapTracking, so a failed allocation is not counted as a live block.
+void installAllocationFaultInjection(llvm::Module& module,
+                                    std::int64_t failAt);
 
 // Register a language-specific runtime materializer.  The callback is called
 // by materializeBuiltinRuntime after the generic write/read helpers and before

@@ -7,6 +7,7 @@
 #ifndef BUCLE_CLI_CMD_COMPILE_ENGINE_HPP
 #define BUCLE_CLI_CMD_COMPILE_ENGINE_HPP
 
+#include <cstdint>
 #include <string>
 #include <vector>
 #include <optional>
@@ -45,6 +46,10 @@ struct CompileOptions {
   bool verify_llvm = true;
   bool heaptrc = false;                                // HEAPTRC balance check (Tier A, -gh analogue)
   bool heaptrc_trace = false;                          // HEAPTRC leak tracing (Tier B; implies heaptrc)
+  // FAULTALLOC allocation fault injection (BUCLE/HARN-7). Negative disables the
+  // regime entirely; 0 installs it to count allocations without failing any; N
+  // makes the Nth allocation call, and only that one, return NULL.
+  std::int64_t fault_alloc = -1;
 
   // Program CPU baseline (BUCLE/TOOLCHAIN DG-TC-B): the default is the
   // portable x86-64-v3 baseline; --cpu native opts into this machine's CPU.

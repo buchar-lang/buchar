@@ -9,6 +9,7 @@
 #include <bucle/compiler/backend/runtime/llvm_runtime_helpers.hpp>
 #include <bucle/compiler/backend/runtime/runtime_fragment.hpp>
 
+#include <cstdint>
 #include <set>
 
 #include <llvm/IR/Constants.h>
@@ -691,6 +692,138 @@ static void emitHeaptrcFunctionTable(llvm::Module& M) {
   heaptrcAppendGlobalCtor(M, ctorF);
 }
 
+// ---- FAULTALLOC: allocation fault injection (diagnostic regime only) --------
+//
+// BUCLE/HARN-7. `RUNTIME-7C` and `7-E` added failure paths - the
+// `ALLOCATION_FAILED` status, and the `bucle_rt_ws_abort` that makes a failed
+// kernel atomic - which are argued from the code and never executed, because
+// nothing in a test run can make an allocation fail.
+//
+// This reuses HEAPTRC's mechanism rather than inventing one. The redirect below
+// is the same module pass keyed on the *called function's* name, so it reaches
+// runtime-fragment bitcode for exactly the reason `bucle_rt_platform.h`
+// documents: `bucle_rt_alloc` is always_inline, so a kernel's allocation call
+// site still literally reads `malloc`. Nothing in the runtime, in a fragment,
+// or in the ABI moves; the whole feature is a synthesized wrapper plus one
+// synthesized counter.
+//
+// The contract is "fail the Nth allocation call, and only that one":
+//
+//   * It isolates a single failure point, which is what makes a 1..K sweep
+//     meaningful - each N asks one question.
+//   * Sticky failure would poison the reporting path too. A kernel that aborts
+//     its workspace and traps through `buchar_linalg_status_error` still needs
+//     to print, and `bucle_rt_ws_abort` still needs its frees to behave. Those
+//     must run in an otherwise healthy process or the test observes a mess
+//     rather than the failure path.
+//   * The runtime's own failure handling is already sticky where it matters:
+//     one NULL from `bucle_rt_ws_take` sets `ws->failed` and every later request
+//     in that kernel returns NULL without allocating. Injecting once is enough
+//     to exercise the whole abort path.
+//
+// `free` is deliberately not wrapped: it is not an allocation, and counting it
+// would make N mean something the caller cannot predict.
+
+// The shared allocation counter. LinkOnceODR + COMDAT exactly like the HEAPTRC
+// counters, so separately-compiled modules - user code, units, and the
+// program's own runtime module - count into one sequence rather than each
+// keeping a private N.
+static llvm::GlobalVariable* getOrCreateFaultAllocCounter(llvm::Module& M,
+                                                          llvm::LLVMContext& C) {
+  const char* name = "bucle_faultalloc_count";
+  if (auto* G = M.getNamedGlobal(name)) return G;
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* G = new llvm::GlobalVariable(M, i64Ty, false,
+                                     llvm::GlobalValue::LinkOnceODRLinkage,
+                                     llvm::ConstantInt::get(i64Ty, 0), name);
+  makeSharedRuntimeGlobal(M, G);
+  return G;
+}
+
+// Emit the shared prologue of every wrapper: bump the counter and branch on
+// whether this call is the injected one. Leaves the builder positioned in the
+// "serve it normally" block and returns the block that must return NULL.
+//
+// N is a compile-time constant rather than a global, which is what keeps this
+// free of any runtime state beyond the counter.
+static llvm::BasicBlock* faultAllocPrologue(llvm::Module& M, llvm::Function* W,
+                                            std::int64_t failAt,
+                                            llvm::IRBuilder<>& B) {
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* G = getOrCreateFaultAllocCounter(M, C);
+  auto* n = B.CreateAdd(B.CreateLoad(i64Ty, G),
+                        llvm::ConstantInt::get(i64Ty, 1), "seq");
+  B.CreateStore(n, G);
+  auto* failBB  = llvm::BasicBlock::Create(C, "inject", W);
+  auto* serveBB = llvm::BasicBlock::Create(C, "serve",  W);
+  B.CreateCondBr(B.CreateICmpEQ(n, llvm::ConstantInt::get(i64Ty, failAt)),
+                 failBB, serveBB);
+  B.SetInsertPoint(serveBB);
+  return failBB;
+}
+
+// Build `bucle_faultalloc_<crt>`: the Nth call returns NULL without reaching the
+// CRT at all; every other call forwards its arguments unchanged.
+static llvm::Function* defineFaultAllocWrapper(llvm::Module& M, llvm::Function* raw,
+                                               const char* name,
+                                               std::int64_t failAt) {
+  auto& C = M.getContext();
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* W = makeHeaptrcFn(M, raw->getFunctionType(), name);
+  llvm::IRBuilder<> B(llvm::BasicBlock::Create(C, "entry", W));
+  auto* failBB = faultAllocPrologue(M, W, failAt, B);
+  std::vector<llvm::Value*> args;
+  for (auto& arg : W->args()) args.push_back(&arg);
+  B.CreateRet(B.CreateCall(raw, args));
+  B.SetInsertPoint(failBB);
+  B.CreateRet(llvm::ConstantPointerNull::get(ptrTy));
+  return W;
+}
+
+// bucle_faultalloc_report() -> void : state what the run actually did, so a
+// sweep can tell "the fault fired and was handled" from "N was past the end of
+// the program's allocations" - which is how a sweep knows it is finished.
+//
+// Emitted before every `return` in `main`, so a program that traps instead of
+// returning prints nothing here. That is not a gap: the trap path is observed
+// through its own diagnostic and exit code, and this line exists for the runs
+// that survive.
+static llvm::Function* defineFaultAllocReport(llvm::Module& M,
+                                              std::int64_t failAt) {
+  auto& C = M.getContext();
+  auto* i64Ty  = llvm::Type::getInt64Ty(C);
+  auto* FT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {}, false);
+  auto* W = makeHeaptrcFn(M, FT, "bucle_faultalloc_report");
+  auto* G = getOrCreateFaultAllocCounter(M, C);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* firedBB = llvm::BasicBlock::Create(C, "fired", W);
+  auto* cleanBB = llvm::BasicBlock::Create(C, "clean", W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* total = B.CreateLoad(i64Ty, G, "total");
+  auto* printfF = getOrCreatePrintf(M, C);
+  // Fired iff the program got as far as its Nth allocation. The counter is
+  // monotonic, so `total >= N` is exactly that question, and N < 1 (the
+  // count-only regime) can never satisfy it.
+  auto* atC = llvm::ConstantInt::get(i64Ty, failAt);
+  B.CreateCondBr(B.CreateAnd(B.CreateICmpSGE(total, atC),
+                             B.getInt1(failAt >= 1)),
+                 firedBB, cleanBB);
+  B.SetInsertPoint(firedBB);
+  B.CreateCall(printfF, {cStringPtr(B, getOrCreateCString(
+                             M, C, ".fmt.faultalloc.fired",
+                             "FAULTALLOC: %lld allocation(s), failed #%lld\n")),
+                         total, atC});
+  B.CreateRetVoid();
+  B.SetInsertPoint(cleanBB);
+  B.CreateCall(printfF, {cStringPtr(B, getOrCreateCString(
+                             M, C, ".fmt.faultalloc.clean",
+                             "FAULTALLOC: %lld allocation(s), no failure injected\n")),
+                         total});
+  B.CreateRetVoid();
+  return W;
+}
+
 } // namespace
 
 void registerLanguageRuntime(const std::string& langKey,
@@ -820,6 +953,72 @@ void installHeapTracking(llvm::Module& module, HeapTrackMode mode) {
   // gets the call; unit modules (no `main`) still redirect + contribute to the
   // shared state. A heap-free program links fine and reports a clean zero (i.e.
   // prints nothing).
+  if (llvm::Function* mainF = module.getFunction("main")) {
+    if (!mainF->isDeclaration()) {
+      for (auto& BB : *mainF) {
+        auto* term = BB.getTerminator();
+        if (term && llvm::isa<llvm::ReturnInst>(term)) {
+          llvm::IRBuilder<> B(term);
+          B.CreateCall(reportF, {});
+        }
+      }
+    }
+  }
+}
+
+void installAllocationFaultInjection(llvm::Module& module,
+                                     std::int64_t failAt) {
+  // Must run AFTER materializeBuiltinRuntime, for the same reason
+  // installHeapTracking does: the ARC allocator and every language runtime body
+  // must already hold their raw malloc/calloc/realloc calls to be redirected.
+  //
+  // Must also run AFTER installHeapTracking when both regimes are on, and the
+  // order is load-bearing rather than incidental. HEAPTRC's wrapper is then an
+  // ordinary caller of raw `malloc`, so this pass redirects it too and the chain
+  // becomes heaptrc -> faultalloc -> CRT. The injected NULL therefore reaches
+  // `bucle_heaptrc_malloc`'s own `res != null` test, which declines to count a
+  // failed allocation as a live block. Installed the other way round the
+  // counters would still balance, but the two passes would each be rewriting the
+  // other's calls, and only this order states the layering.
+  llvm::Function* rawMalloc  = module.getFunction("malloc");
+  llvm::Function* rawCalloc  = module.getFunction("calloc");
+  llvm::Function* rawRealloc = module.getFunction("realloc");
+
+  std::unordered_map<llvm::Function*, llvm::Function*> redirect;
+  std::unordered_map<llvm::Function*, bool> isWrapper;
+  auto wrap = [&](llvm::Function* raw, const char* name) {
+    if (!raw) return;               // program never uses this allocator
+    llvm::Function* w = defineFaultAllocWrapper(module, raw, name, failAt);
+    redirect[raw] = w;
+    isWrapper[w] = true;
+  };
+  wrap(rawMalloc,  "bucle_faultalloc_malloc");
+  wrap(rawCalloc,  "bucle_faultalloc_calloc");
+  wrap(rawRealloc, "bucle_faultalloc_realloc");
+
+  // `free` is not wrapped, so `realloc(p, 0)` - a free spelled as a resize - is
+  // the one call this counts that does not hand out memory. Failing it returns
+  // NULL and leaves `p` alive, which is exactly what C says a failed realloc
+  // does, so the caller's own handling stays correct; it only means one sweep
+  // step can ask a question about a free rather than about an allocation.
+  if (!redirect.empty()) {
+    for (auto& F : module) {
+      if (isWrapper.count(&F)) continue;
+      for (auto& BB : F) {
+        for (auto& I : BB) {
+          auto* CI = llvm::dyn_cast<llvm::CallInst>(&I);
+          if (!CI) continue;
+          auto it = redirect.find(CI->getCalledFunction());
+          if (it != redirect.end()) CI->setCalledFunction(it->second);
+        }
+      }
+    }
+  }
+
+  // Report before every `main` return, exactly as HEAPTRC does: only the
+  // main-bearing module carries the call, while unit modules still redirect and
+  // still count into the shared sequence.
+  llvm::Function* reportF = defineFaultAllocReport(module, failAt);
   if (llvm::Function* mainF = module.getFunction("main")) {
     if (!mainF->isDeclaration()) {
       for (auto& BB : *mainF) {

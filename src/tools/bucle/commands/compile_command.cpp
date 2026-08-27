@@ -43,6 +43,7 @@ public:
       ("verify-llvm", "Verify LLVM", cxxopts::value<bool>()->default_value("true"))
       ("heaptrc", "Heap-balance leak check at exit (diagnostic; -gh analogue)", cxxopts::value<bool>()->default_value("false"))
       ("heaptrc-trace", "Leak backtraces at exit (diagnostic Tier B; implies --heaptrc)", cxxopts::value<bool>()->default_value("false"))
+      ("fault-alloc", "Fail the Nth heap allocation (diagnostic; 0 counts without failing)", cxxopts::value<int64_t>()->default_value("-1"))
       ("cpu", "Program CPU baseline: x86-64-v3 (default) | native", cxxopts::value<std::string>()->default_value("x86-64-v3"))
 
       ("log-lexer-engine", "Log lexer", cxxopts::value<bool>()->default_value("false"))
@@ -99,6 +100,7 @@ public:
     o.heaptrc = res["heaptrc"].as<bool>();
     o.heaptrc_trace = res["heaptrc-trace"].as<bool>();
     if (o.heaptrc_trace) o.heaptrc = true;
+    o.fault_alloc = res["fault-alloc"].as<int64_t>();
 
     const auto cpu = res["cpu"].as<std::string>();
     if      (cpu == "x86-64-v3") o.cpu_native = false;

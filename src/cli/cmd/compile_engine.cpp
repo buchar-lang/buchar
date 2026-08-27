@@ -261,6 +261,14 @@ static int finalize_program_runtime(
         *module, opt.heaptrc_trace ? ::bucle::runtime::HeapTrackMode::Trace
                                    : ::bucle::runtime::HeapTrackMode::Balance);
 
+  // FAULTALLOC (BUCLE/HARN-7): the same argument applies with more force. The
+  // allocation-failure paths this regime exists to execute - the workspace abort
+  // in bucle_rt_workspace.h and every ALLOCATION_FAILED status above it - live in
+  // runtime fragments, so they are reachable only from this module. Installed
+  // after HEAPTRC so an injected NULL is not counted as a live block.
+  if (opt.fault_alloc >= 0)
+    ::bucle::runtime::installAllocationFaultInjection(*module, opt.fault_alloc);
+
   // A program that calls no runtime function at all needs no runtime object.
   if (!::bucle::runtime::runtimeModuleHasDefinitions(*module)) return 0;
 
@@ -516,6 +524,14 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
     ::bucle::runtime::installHeapTracking(
         *llmod, opt.heaptrc_trace ? ::bucle::runtime::HeapTrackMode::Trace
                                   : ::bucle::runtime::HeapTrackMode::Balance);
+
+  // FAULTALLOC diagnostic regime: make one chosen allocation fail so the
+  // runtime's failure paths execute instead of being argued from the code. Off
+  // by default (negative), so release builds are unaffected. Runs after
+  // materialization for the same reason HEAPTRC does, and after HEAPTRC itself
+  // so the injected NULL reaches the heaptrc wrapper's own non-null test.
+  if (opt.fault_alloc >= 0)
+    ::bucle::runtime::installAllocationFaultInjection(*llmod, opt.fault_alloc);
 
   if (outModule) {
     if (opt.verify_llvm && llvm::verifyModule(*llmod, &llvm::errs())) {
