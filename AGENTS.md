@@ -92,10 +92,32 @@ Every completed task reports:
 6. Use only release presets:
    - `llvm-mingw-release-dev` / `build-llvm-mingw-release-dev`
    - `llvm-mingw-release-stable` / `build-llvm-mingw-release-stable`
-   These are the only presets `CMakePresets.json` defines. Debug presets are
-   forbidden. The MSVC-ABI clang-cl presets were removed with the move to
-   LLVM-MinGW: the whole build targets `x86_64-w64-mingw32` against a private
-   sysroot, so an artifact from another ABI must never enter a build tree.
+   These are the only presets `CMakePresets.json` defines. The move to
+   LLVM-MinGW removed the MSVC-ABI clang-cl presets and left no debug preset of
+   any ABI, so there is no debug configuration to select. The whole build
+   targets `x86_64-w64-mingw32` against a private sysroot; an artifact from
+   another ABI must never enter a build tree.
+
+   Regenerate before the first Dev build of a phase. `out/generated/` is
+   untracked and per-worktree, so a clean branch routinely carries products
+   generated from an older baseline. Dev compiles the language frontends from
+   those products, so a stale tree yields a compiler predating the branch, and
+   its test failures are indistinguishable from a real regression. Do not
+   diagnose a first Dev build's failures before regenerating:
+
+   ```powershell
+   $bucle = "out/build/llvm-mingw-release-dev-win/bin/Release/bucle.exe"
+   foreach ($lang in "buchar", "pascalli", "bubas") {
+     & $bucle gen --language $lang
+   }
+   cmake --build --preset build-llvm-mingw-release-dev
+   ```
+
+   The generator is core C++ reading canonical grammar and JSON, so a
+   `bucle.exe` whose own frontend is stale still emits correct products. If
+   neither build tree holds one, build `llvm-mingw-release-stable` first - it
+   compiles from the submitted `languages/<lang>/` tree and needs no generated
+   input - then generate, then build Dev.
 7. Put temporary source only under `local/playground/<language>/`. Put every
    executable, object, IR, BIR, bitcode, DLL, and other compile artifact under
    `local/` or `out/`, using an explicit output directory.
@@ -144,8 +166,9 @@ assume a filesystem path.
 10. Do not discard, overwrite, reset, or clean changes you did not create.
 11. Do not run destructive or ref-writing Git commands, including
     `reset --hard`, `clean -fd`, forced checkout, force-push, `stash`,
-    `restore`, `checkout -- <path>`, `worktree add/remove/prune`, `remote`,
-    `config`, `gc`, and `reflog expire`.
+    `restore`, `checkout -- <path>`, `worktree add/remove/prune`, `remote`
+    other than its read-only `-v`, `show`, and `get-url` forms, `config`, `gc`,
+    and `reflog expire`.
 12. Leave the worktree uncommitted and ready for human review.
 
 **Change discipline**
@@ -266,9 +289,10 @@ with `registerRuntimeFragment` beside its materializer. A fragment includes its
 own generated `<owner>_rt_abi.h` and nothing else but the BUCLE-owned headers
 under `src/compiler/backend/runtime/fragments/`: `bucle_rt_platform.h` for the C
 runtime, always; `bucle_rt_arc.h` for the ARC object model when it allocates one;
-`bucle_rt_status.h` for the structured kernel result; and
-`bucle_rt_workspace.h` for the scratch-and-result ownership convention. It
-restates neither a CRT declaration, nor an ARC layout, nor an allocation
+`bucle_rt_status.h` for the structured kernel result; `bucle_rt_workspace.h`
+for the scratch-and-result ownership convention; and `bucle_rt_string.h` for
+the shared heap-string payload when it reads or writes one. It restates neither
+a CRT declaration, nor an ARC layout, nor a string layout, nor an allocation
 convention of its own. Selecting, linking, and internalizing fragments is core and carries no
 language name, as is neutralizing the compile-time stamp clang leaves on a
 fragment body so it inlines into generated code exactly as an IRBuilder body
@@ -306,15 +330,9 @@ Guide authoring contract:
 
 ## Canonical ownership
 
-- Build: `CMakeLists.txt`, `CMakePresets.json`, `.vscode/launch.json`.
-- Compiler: `src/compiler/frontend/`, `sem/`, `bir/`, `dyn-lower/`,
-  `lowering/`, and `backend/`.
-- Generators: `src/gen/`, `src/gen/templates/`, and
-  `src/tools/bucle/commands/`.
-- Language inputs: grammar and AST/semantic/lowering JSON under
-  `languages/<lang>/`.
-- Tests: `tests/harness/python/`, `tests/pascalli/`, `tests/bubas/`, and
-  `tests/buchar/`.
+Canonical language input is the grammar and the AST, semantic, and lowering
+JSON under `languages/<lang>/`. Every frontend, pass, and lowering product
+below it is derived, never authored.
 
 Frontend, AST, semantic, and lowering sources have independent
 `BUCLE_LANG_<LANG>_*_SOURCE` Dev/Stable selectors. Inspect `CMakeLists.txt`
@@ -334,9 +352,6 @@ placeholders. A new variable requires both the template key and emitter value;
 loops, conditions, and new output sections belong in the emitter. Use
 `tpl_render` and shared helpers from `gen_common.hpp`; do not reimplement them
 or escape template text as if it were a C++ string literal.
-
-For generated-code defects: diagnose the output if useful, fix grammar/JSON,
-`src/gen/`, or the owning command/script, regenerate, rebuild, and revalidate.
 
 `bucle submit` is index-controlled: it copies only `generated_files.json`
 records. `--clean` may remove only obsolete selected artifacts recorded by the
@@ -390,12 +405,18 @@ cmake --preset llvm-mingw-release-dev
 cmake --build --preset build-llvm-mingw-release-dev
 ```
 
+Every harness command names the tree it tests with `--build <dev|stable>`.
+Building a preset does not select it: both trees install side by side, and the
+harness refuses to guess between them rather than silently answer for a binary
+nobody just built. Standalone checkers that take no flag read `BUCLE_BUILD`;
+`BUCLE=<path>` names an executable directly and outranks both.
+
 Start with the narrowest relevant test, then broaden when shared infrastructure
 is touched. Primary language harness control panel:
 
 ```powershell
 python tests/harness/test.py run <language> <frontend|compile> `
-  --strategy <hardcoded|dynamic|parity|campaign> --jobs auto
+  --strategy <hardcoded|dynamic|parity|campaign> --jobs auto --build dev
 ```
 
 Use the strategies as follows:
@@ -411,15 +432,15 @@ Golden updates enforce this automatically:
 
 ```powershell
 python tests/harness/test.py update <language> <frontend|compile> `
-  --case <case> --write-missing
+  --case <case> --write-missing --build dev
 ```
 
 Add `--deep` when semantic tables, BIR, and LLVM IR are relevant. Run aggregate
 timing diagnostics and scoped regeneration idempotence with:
 
 ```powershell
-python tests/harness/test.py diagnose
-python tests/harness/test.py idempotence --language <language>
+python tests/harness/test.py diagnose --build <dev|stable>
+python tests/harness/test.py idempotence --language <language> --build <dev|stable>
 ```
 
 Start with the narrowest relevant case, use campaign mode during partial

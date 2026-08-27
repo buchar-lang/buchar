@@ -44,6 +44,10 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+sys.path.insert(0, str(ROOT / "tests" / "harness"))
+import bucle_locator  # noqa: E402  (needs the path above)
+
 DEFAULT_OUT = ROOT / "local" / "tmp" / "runtime_abi"
 BASELINE = ROOT / "tests" / "runtime" / "runtime_abi_baseline.json"
 
@@ -97,11 +101,12 @@ _ATTR_PREFIX = ("#", "%", "!", "captures", "dereferenceable", "align",
 
 
 def find_compiler() -> pathlib.Path:
-    for preset in ("llvm-mingw-release-dev-win", "llvm-mingw-release-stable-win"):
-        exe = ROOT / "out" / "build" / preset / "bin" / "Release" / "bucle.exe"
-        if exe.exists():
-            return exe
-    sys.exit("no built bucle.exe found; configure and build a release preset first")
+    """The executable under test, chosen by bucle_locator.
+
+    Refuses rather than guessing when both release trees are built, so an
+    audit never silently reports on a compiler nobody just built.
+    """
+    return pathlib.Path(bucle_locator.resolve_or_exit(root=ROOT))
 
 
 def owner_of(name: str):

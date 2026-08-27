@@ -6,8 +6,8 @@ rem Generate all manifest-enabled BUCHAR artifacts using `bucle gen`
 rem =============================================================================
 
 rem ---- Build config where buchar.exe lives ------------------------------------
-rem set "MODE=clang-debug-win\bin\Debug"
-set "MODE=clang-release-win\bin\Release"
+rem set "MODE=llvm-mingw-release-stable-win\bin\Release"
+set "MODE=llvm-mingw-release-dev-win\bin\Release"
 
 rem ---- Language to generate ---------------------------------------------------
 set "LANGUAGE=buchar"

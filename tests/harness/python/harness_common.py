@@ -7,6 +7,9 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import bucle_locator  # noqa: E402  (the path above must be set first)
+
 
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 
@@ -37,36 +40,12 @@ LANGUAGES_DIR = (ROOT / "languages").resolve()
 
 
 def find_bucle(print_found: bool = False) -> str:
-    env = (
-        os.environ.get("BUCLE")
-        or os.environ.get("BUCLE_EXE")
-        or os.environ.get("BUCHARDK")
-        or os.environ.get("BUCHARDK_EXE")
-    )
-    if env:
-        return env
+    """The executable under test, chosen by bucle_locator.
 
-    exe_names = ["bucle.exe", "buchle.exe"] if IS_WIN else ["bucle", "buchle"]
-    candidates = []
-    for exe in exe_names:
-        candidates += [
-            ROOT / "out" / "build" / "llvm-mingw-release-dev-win" / "bin" / "Release" / exe,
-            ROOT / "out" / "build" / "llvm-mingw-release-stable-win" / "bin" / "Release" / exe,
-            ROOT / "build" / "Release" / exe,
-            ROOT / "build" / "Debug" / exe,
-            ROOT / "build" / exe,
-        ]
-    for cand in candidates:
-        if cand.exists():
-            if print_found:
-                print(f"Found bucle executable: {cand}")
-            return str(cand)
-
-    print(
-        "Error: bucle executable not found. Build to out/build/... or set BUCLE env var.",
-        file=sys.stderr,
-    )
-    sys.exit(2)
+    Refuses rather than guessing when both release trees are built; see that
+    module for the selection order.
+    """
+    return bucle_locator.resolve_or_exit(root=ROOT, announce=print_found)
 
 
 def harness_env(languages_dir: pathlib.Path = LANGUAGES_DIR) -> dict[str, str]:

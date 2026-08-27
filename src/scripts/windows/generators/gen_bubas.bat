@@ -2,7 +2,7 @@
 setlocal EnableDelayedExpansion
 
 rem Generate all manifest-enabled BUBAS artifacts using `bucle gen`.
-set "MODE=clang-release-win\bin\Release"
+set "MODE=llvm-mingw-release-dev-win\bin\Release"
 set "LANGUAGE=bubas"
 set "GEN_LEXER="
 set "GEN_PARSER="

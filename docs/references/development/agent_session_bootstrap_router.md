@@ -30,7 +30,7 @@ rg -n -F -- '<prompt term>' docs/todo.md docs/visions.md
 
 ### Build, presets, source modes, or workflow
 
-- Discover: `rg -n "BUCLE_(ENABLED_LANGS|LANG_.*_SOURCE)|clang-cl-release" CMakeLists.txt CMakePresets.json .vscode/launch.json src/scripts/windows`
+- Discover: `rg -n "BUCLE_(ENABLED_LANGS|LANG_.*_SOURCE)|llvm-mingw-release" CMakeLists.txt CMakePresets.json .vscode/launch.json src/scripts/windows`
 - Inspect: the matching CMake selector/preset, launch entry, Windows script,
   and language harness script.
 

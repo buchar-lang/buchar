@@ -2,7 +2,10 @@
 
 import argparse
 import copy
+import os
 import sys
+
+from bucle_locator import PRESETS, resolve_or_exit
 
 from .commands.diagnose import SUITES as DIAGNOSTIC_SUITES, run as run_diagnostics
 from .legacy import run_idempotence
@@ -23,6 +26,18 @@ def _positive_int(value: str) -> int:
     if parsed < 1:
         raise argparse.ArgumentTypeError("must be a positive integer")
     return parsed
+
+
+def _add_build_option(parser: argparse.ArgumentParser) -> None:
+    """Which release tree's bucle executable this invocation tests.
+
+    Building a preset does not select it: the choice is made here, once, and
+    published to every child process as BUCLE.
+    """
+    parser.add_argument(
+        "--build", choices=PRESETS, default=None,
+        help="release tree to test: 'dev' (out/build/llvm-mingw-release-dev-win)"
+             " or 'stable' (...-stable-win). Required when both are built.")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -53,6 +68,7 @@ def build_parser() -> argparse.ArgumentParser:
                           "'bucle run' ORC/LLJIT (default: exe)")
     run.add_argument("--stress-level", type=_positive_int, default=1, metavar="N",
                      help="repeat the complete selected run sequentially N times")
+    _add_build_option(run)
 
     update = commands.add_parser("update", help="update language golden files")
     update.add_argument("language", choices=LANGUAGES)
@@ -71,6 +87,7 @@ def build_parser() -> argparse.ArgumentParser:
     update.add_argument("--timings", action="store_true")
     update.add_argument("--deep", action="store_true",
                         help="also update semantic, BIR, and LLVM goldens")
+    _add_build_option(update)
 
     diagnose = commands.add_parser("diagnose", help="measure test harness time")
     diagnose.add_argument(
@@ -78,6 +95,7 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="*",
         choices=tuple(DIAGNOSTIC_SUITES),
     )
+    _add_build_option(diagnose)
 
     idempotence = commands.add_parser(
         "idempotence", help="check generation idempotence and Dev/Stable parity"
@@ -85,6 +103,7 @@ def build_parser() -> argparse.ArgumentParser:
     idempotence.add_argument(
         "--language", action="append", choices=LANGUAGES, dest="languages"
     )
+    _add_build_option(idempotence)
     return parser
 
 
@@ -261,6 +280,12 @@ def update_command(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    # Resolve once, here, and pin every child process to the same executable.
+    # Each subprocess hop - diagnose to run, idempotence to its checker - would
+    # otherwise re-resolve on its own and could answer differently.
+    os.environ["BUCLE"] = resolve_or_exit(getattr(args, "build", None),
+                                          announce=True)
 
     if args.command == "run":
         return run_command(args)

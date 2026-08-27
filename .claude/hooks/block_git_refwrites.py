@@ -33,7 +33,7 @@ READ_ONLY = {
     "worktree": {"list"},
     "stash": {"list", "show"},
     "reflog": {None, "show"},
-    "remote": {None, "-v", "--verbose", "get-url"},
+    "remote": {None, "-v", "--verbose", "show", "get-url"},
     "tag": {None, "-l", "--list", "-n"},
     "notes": {None, "list", "show"},
     "submodule": {None, "status", "summary"},
