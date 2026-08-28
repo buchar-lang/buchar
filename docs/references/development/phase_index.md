@@ -35,7 +35,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `RUNTIME-9` | 2026-08-28 | pending | the aggregate ARC ownership holes, found by sweeping rather than by a case |
+| `RUNTIME-9` | 2026-08-28 | `48347d14` | close aggregate ARC ownership holes and make witness names structural - Fixed the two H… |
 | `RUNTIME-8` | 2026-08-27 | `8d12a0d4` | make allocation failure diagnostic instead of crashing - Added checked allocation doors… |
 | `HARN-9` | 2026-08-27 | `0def7e34` | detect ARC over-release under heap-balance testing - Corrected the original diagnosis:… |
 | `HARN-7` | 2026-08-27 | `7a6e37e5` | allocation fault injection and failure-path regression coverage - Added `--fault-alloc… |
