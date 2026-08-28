@@ -2,7 +2,7 @@
 
 ## BUCHAR/1-3E - complex aggregates and value collections
 
-**Commit:** pending (2026-08-28)
+**Commit:** `91b93ea3` (2026-08-28)
 
 Complex values now cross every typed store boundary used by record fields,
 tuple elements, and static-array literal leaves. The common BUCHAR helper keeps

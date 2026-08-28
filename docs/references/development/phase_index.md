@@ -150,8 +150,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `1-3E` | 2026-08-28 | pending | complex aggregates and value collections |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-3E` | 2026-08-28 | `91b93ea3` | complex aggregates and value collections - Extended complex values across record fields… |
 | `1-3D` | 2026-08-28 | `6b3070fa` | complex builtins and principal-value runtime - Added complex builtins `real`, `imag`, `… |
 | `7-2B2` | 2026-08-27 | `ffa940ba` | persistent direct-factor resource substrate - Added nominal `direct_analysis` and `dire… |
 | `1-18A` | 2026-08-26 | `f63c0f54` | files, raw I/O, and non-fatal status-driven error handling - Added opaque `file` and `i… |
