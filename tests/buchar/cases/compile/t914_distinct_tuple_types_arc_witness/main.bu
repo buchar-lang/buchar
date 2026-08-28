@@ -1,0 +1,46 @@
+# BUCLE/RUNTIME-9: a per-type ARC witness is named from the type's STRUCTURE, so
+# two distinct tuple types cannot share one body.
+#
+# Every tuple sem type is created under the bare name "tuple" — BUCHAR's
+# compatibility check compares name then params — and the witness suffix was that
+# name. Emission is emit-once by name and lookup is by name, so the first
+# ARC-owning tuple type in a program defined `__arc_elem_witness_tuple` and every
+# later one silently reused it: GEPs computed for a different layout, releasing or
+# retaining whatever pointer sat at the first type's leaf offsets. The program
+# below holds four ARC-owning tuple types whose leaf offsets disagree, plus the
+# static-array and record types that were already structurally named.
+
+type point = record:
+    label: string = "";
+::
+
+def use() -> int:
+    var flat: tuple[string, int] = ("flat", 1);
+    var nested: tuple[array[string, 2], int] = (["nested_a", "nested_b"], 2);
+    var swapped: tuple[int, string] = (3, "swapped");
+    var boxed: tuple[point, int] = (point(label="boxed"), 4);
+
+    var flat_text: string = "";
+    var count: int = 0;
+    flat_text, count = flat;
+    print(flat_text);           # flat
+    print(count);               # 1
+
+    var pair: array[string, 2];
+    pair, count = nested;
+    print(pair[0]);             # nested_a
+    print(count);               # 2
+
+    var swapped_text: string = "";
+    count, swapped_text = swapped;
+    print(swapped_text);        # swapped
+    print(count);               # 3
+
+    var held: point = point();
+    held, count = boxed;
+    print(held.label);          # boxed
+    print(count);               # 4
+    return 0;
+::
+
+print(use());                   # 0

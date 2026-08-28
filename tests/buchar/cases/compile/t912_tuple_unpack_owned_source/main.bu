@@ -1,0 +1,46 @@
+# BUCLE/RUNTIME-9: an unpack answers the borrowed/owned question every other ARC
+# copy site answers, through the same classifier.
+#
+# A BORROWED source keeps its leaves, so each target copies one in — that is the
+# B3b behaviour and it is unchanged. An OWNED rvalue source owns leaves nothing
+# else will free, so the targets MOVE them and the temp is withdrawn from the
+# statement frame. Retaining unconditionally leaked one reference per ARC element
+# of every rvalue unpack: `text, count = ("aa", 1)` and
+# `text, count = make_pair()` each stranded the string they had just built.
+
+def make_pair() -> tuple[string, int]:
+    return ("returned", 2);
+::
+
+def make_rows() -> tuple[list[int], int]:
+    return (list[int](4, 5, 6), 3);
+::
+
+def use() -> int:
+    var text: string = "";
+    var count: int = 0;
+
+    text, count = ("literal", 1);       # owned rvalue: moved
+    print(text);                        # literal
+    print(count);                       # 1
+
+    text, count = make_pair();          # owned call result: moved
+    print(text);                        # returned
+    print(count);                       # 2
+
+    var rows: list[int] = list[int]();
+    rows, count = make_rows();
+    print(rows.len);                    # 3
+    print(count);                       # 3
+
+    var source: tuple[string, int] = ("borrowed", 9);
+    text, count = source;               # borrowed: copied in, source stays live
+    print(text);                        # borrowed
+    print(count);                       # 9
+    var again: string = "";
+    again, count = source;
+    print(again);                       # borrowed
+    return 0;
+::
+
+print(use());                           # 0

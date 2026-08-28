@@ -1,0 +1,10 @@
+literal
+1
+returned
+2
+3
+3
+borrowed
+9
+borrowed
+0

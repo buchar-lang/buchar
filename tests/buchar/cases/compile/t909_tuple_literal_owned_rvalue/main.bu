@@ -1,0 +1,41 @@
+# BUCLE/RUNTIME-9: a tuple literal is an OWNED aggregate rvalue and owns every ARC
+# leaf it holds, exactly as a record constructor temp does.
+#
+# It used to publish only its struct value, so it was invisible to the statement
+# frame: nothing released the leaves of a literal no one bound (`use_pair(...)`,
+# `append(...)`), and an assignment over a live tuple stored the new struct
+# without releasing the old leaves. Both leaked. The literal now publishes its
+# address and registers on the frame, so a consumer that takes it withdraws it and
+# an unbound one drains at the statement boundary.
+#
+# Every leaf here is a shared immutable `string`, so aliasing cannot change what
+# is printed; `expect_heap_balance` is what holds the case.
+
+def use_pair(pair: tuple[string, int]) -> int:
+    var text: string = "";
+    var count: int = 0;
+    text, count = pair;              # borrowed parameter: the copy is retained
+    return count;
+::
+
+def use() -> int:
+    print(use_pair(("unbound", 3)));    # 3   nothing binds the literal
+
+    var pair: tuple[string, int] = ("first", 1);
+    pair = ("second", 2);               # the old leaves are released first
+    var text: string = "";
+    var count: int = 0;
+    text, count = pair;
+    print(text);                        # second
+    print(count);                       # 2
+
+    var pairs: list[tuple[string, int]] = list[tuple[string, int]](("in_ctor", 4));
+    pairs.append(("appended", 5));      # staging buffer: the runtime copies in
+    print(pairs.len);                   # 2
+
+    var seen: set[tuple[string, int]] = set[tuple[string, int]](("in_set", 6));
+    print(seen.len);                    # 1
+    return 0;
+::
+
+print(use());                           # 0

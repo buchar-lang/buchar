@@ -1,0 +1,44 @@
+# BUCLE/RUNTIME-9: a collection CONVERSION whose destination owns its elements
+# copies them in.
+#
+# `array[T, n](src)` and `dynarray[T, d](src)` write straight into storage they
+# own, unlike `list[T](src)` and `set[T](src)`, whose element buffer is a staging
+# hand-off the runtime copies in from (DG-1-22-C). The converting write aliased
+# the source's ARC elements instead, so the source collection and the converted
+# one both released them. The dynarray form compounded it: its elements are
+# default-constructed, and the aliasing store dropped that construction unreleased
+# as well. Both destinations now release the slot's current value, store, and copy
+# the new one in; the two staging destinations are unchanged.
+
+def use() -> int:
+    var names: list[string] = list[string]("aa", "bb");
+    var fixed: array[string, 2] = array[string, 2](names);
+    print(fixed[0]);            # aa
+    print(fixed[1]);            # bb
+    var shaped: dynarray[string, 2] = dynarray[string, 2](names);
+    print(shaped[0]);           # aa
+    print(shaped[1]);           # bb
+    print(names[0]);            # aa   source still owns its own elements
+
+    var rows: list[list[int]] = list[list[int]](list[int](1), list[int](2, 3));
+    var shaped_rows: dynarray[list[int], 2] = dynarray[list[int], 2](rows);
+    print(shaped_rows[0].len);  # 1
+    print(shaped_rows[1].len);  # 2
+
+    # The staging destinations keep their existing discipline.
+    var copied: list[string] = list[string](names);
+    print(copied.len);          # 2
+    var unique: set[string] = set[string](names);
+    print(unique.len);          # 2
+
+    # A converted array used as an owned tuple field is moved, not copied twice.
+    var tagged: tuple[array[string, 2], int] = (array[string, 2](names), 5);
+    var held: array[string, 2];
+    var tag: int = 0;
+    held, tag = tagged;
+    print(held[1]);             # bb
+    print(tag);                 # 5
+    return 0;
+::
+
+print(use());                   # 0

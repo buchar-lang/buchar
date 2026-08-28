@@ -1,0 +1,44 @@
+# BUCLE/RUNTIME-9: an inline-aggregate element of a tuple literal is bulk-copied
+# from the element's own address.
+#
+# A nested TUPLE element had no address to copy from, so the field was never
+# written at all: `(("aa", 1), 2)` left field 0 holding whatever the stack held
+# and leaked the string the inner literal had built. It read as a passing program
+# because nothing printed the field. A nested record or static array was already
+# address-exposed and took the copy; the nested tuple is the case that closes the
+# set, and a record field DEFAULT of tuple type takes the same copy rather than a
+# struct store.
+
+type labelled = record:
+    tag: tuple[string, int] = ("default", 0);
+    name: string = "unnamed";
+::
+
+def use() -> int:
+    var nested: tuple[tuple[string, int], int] = (("inner", 1), 2);
+    var inner: tuple[string, int] = ("", 0);
+    var outer: int = 0;
+    inner, outer = nested;
+    var inner_text: string = "";
+    var inner_count: int = 0;
+    inner_text, inner_count = inner;
+    print(inner_text);              # inner
+    print(inner_count);             # 1
+    print(outer);                   # 2
+
+    var defaulted: labelled = labelled();
+    var tag_text: string = "";
+    var tag_count: int = 0;
+    tag_text, tag_count = defaulted.tag;
+    print(tag_text);                # default
+    print(defaulted.name);          # unnamed
+
+    var supplied: labelled = labelled(tag=("given", 7), name="named");
+    tag_text, tag_count = supplied.tag;
+    print(tag_text);                # given
+    print(tag_count);               # 7
+    print(supplied.name);           # named
+    return 0;
+::
+
+print(use());                       # 0

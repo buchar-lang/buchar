@@ -2535,6 +2535,20 @@ void impl_buchar_lower_return(
     }
   }
 
+  // BUCLE/RUNTIME-9: an owned aggregate rvalue that publishes BOTH a struct value
+  // and its address — a tuple literal, since it became a registered owned rvalue —
+  // hands the caller the leaves it owns, so its address must be withdrawn from the
+  // statement frame too. Resolving the address only when C.val was empty missed
+  // exactly that shape, and the drain then released what the caller had just been
+  // given. A returned variable resolves to its slot, which was never registered,
+  // so the withdrawal is a no-op there.
+  if (retAggAddr == kNoValue && C.resultType
+      && ::bucle::sem::helpers::transitivelyOwnsArc(C.resultType)
+      && !::bucle::sem::helpers::isArcOwning(C.resultType)) {
+    auto ait = C.addr.find(valNode);
+    if (ait != C.addr.end()) retAggAddr = ait->second;
+  }
+
   if (retVal == kNoValue) { drain_return_temps(kNoValue, kNoValue);
                             ::bucle::lower::ops::emit_scope_releases(C, nullptr);
                             C.B.ret_void(); return; }
@@ -2786,6 +2800,36 @@ void impl_buchar_lower_tuple_literal(
     cur = next;
   }
 
+  // BUCLE/RUNTIME-9: expose the literal as an ADDRESS-carrying owned aggregate
+  // rvalue, exactly as a record construct already does (5-26). Until now a tuple
+  // literal published only its struct VALUE, and every consumer that copies an
+  // inline aggregate resolves its source through `C.addr` (or a source symbol's
+  // slot) first: `impl_copy_aggregate`, the aggregate-assignment arm, the record
+  // field arm, and the list/set staging buffers. With no address to find, each
+  // fell through to a scalar struct store — which writes nothing at all for an
+  // inline-aggregate FIELD (a nested tuple element was left uninitialised and its
+  // leaves leaked), and which overwrites the destination's old ARC leaves without
+  // releasing them on the assignment path.
+  //
+  // Registering the temp is the other half and is what makes the address safe to
+  // publish: the literal OWNS every ARC leaf its element arm moved into it (the
+  // `copyin_arc_decl_value` call above withdrew each producer's registration), so
+  // an unbound literal — `g(("aa", 1))`, `l.append(("aa", 1))` — must release
+  // those leaves at the statement boundary. A consumer that MOVES the literal
+  // (a declaration, an assignment, an enclosing aggregate) withdraws it with
+  // `consumeArcAggregateTemp`, as it already does for a record temp.
+  if (::bucle::sem::helpers::transitivelyOwnsArc(semTy)) {
+    // The drain dispatches through the per-type witness, which was only ever
+    // ensured at an ARC-owning aggregate DECLARATION. A literal that is never
+    // declared is exactly the case this registration exists for, so ensure it
+    // here; emission is by-name and emit-once.
+    (void)::bucle::lower::ops::impl_ensure_aggregate_elem_witness(
+        C, semTy, "buchar_dynarray_clone", "buchar_list_clone",
+        "buchar_set_clone");
+    C.noteArcAggregateTemp(structPtr, semTy);
+  }
+  C.addr[&node] = structPtr;
+
   // Produce the struct VALUE (load from the alloca'd pointer).
   C.val[&node] = C.B.load_ty(tupleBirTy, structPtr);
 }
@@ -2833,6 +2877,16 @@ void impl_buchar_lower_tuple_unpack(
     C.B.store_ty(tupleBirTy, tmpPtr, vit->second);
   }
 
+  // BUCLE/RUNTIME-9: the unpack is a copy out of the source tuple, so it answers
+  // the same borrowed/owned question every other ARC copy site answers, through
+  // the same classifier. A BORROWED source (`a, n = t`) keeps its leaves, so each
+  // target copies one in — retain a `string`, deep-clone a collection, walk an
+  // inline aggregate. An OWNED rvalue source (`a, n = ("x", 1)`, `a, n = g()`)
+  // owns leaves nothing else will free, so the targets MOVE them and the temp is
+  // withdrawn from the statement frame. Retaining unconditionally leaked one
+  // reference per ARC element of every rvalue unpack.
+  const bool srcBorrowed = arc_init_is_borrowed(C, valueNode);
+
   // Extract each element and store into the target's slot.
   const auto* head = child_field(node, targetsField);
   std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
@@ -2857,14 +2911,30 @@ void impl_buchar_lower_tuple_unpack(
         // inline aggregate buffer and the value is copied by bulk memory (a
         // load-of-pointer would read only the first word of an [N x elem] slot).
         ::bucle::bir::Type* inlineTy = sem_to_bir_inline(C, elemSemTy);
-        ValueId dstSlot = sym && C.slots.count(sym) ? C.slots.at(sym) : kNoValue;
+        const bool preexisting = sym && C.slots.count(sym) != 0;
+        ValueId dstSlot = preexisting ? C.slots.at(sym) : kNoValue;
         if (dstSlot == kNoValue && sym) {
           dstSlot = C.B.alloca_ty_hoisted(
               inlineTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
           C.slots[sym] = dstSlot;
         }
-        if (dstSlot != kNoValue)
+        if (dstSlot != kNoValue) {
+          // BUCLE/RUNTIME-9 (DYNARRAYVALUEINIT-B3b-(3)): this arm was a bare
+          // memcpy, so unpacking `tuple[array[string, 2], int]` left the target
+          // array and the source tuple both owning the same string leaves and
+          // both releasing them. The scalar arm below has applied the copy-in
+          // discipline since B3b; an inline aggregate needs the same three steps
+          // through its per-type witness — release the destination's old leaves
+          // when the slot already held a value, bulk-copy, then copy in (or move,
+          // for an owned source) the new ones.
+          const bool elemOwnsArc =
+              ::bucle::sem::helpers::transitivelyOwnsArc(elemSemTy);
+          if (preexisting && elemOwnsArc)
+            aggregate_arc_op(C, dstSlot, elemSemTy, /*destroy=*/2);
           C.B.memcpy(dstSlot, fieldPtr, C.B.size_of_ty(inlineTy));
+          if (elemOwnsArc && srcBorrowed)
+            aggregate_arc_op(C, dstSlot, elemSemTy, /*copy-in=*/0);
+        }
       } else {
         ::bucle::bir::Type* elemTy = sem_to_bir(C, elemSemTy);
         ::bucle::bir::Type* elemSlotTy = sem_to_bir_storage(C, elemSemTy);
@@ -2890,7 +2960,9 @@ void impl_buchar_lower_tuple_unpack(
               && (elemSemTy->kind == EK::String
                   || elemSemTy->kind == EK::DynArray
                   || elemSemTy->kind == EK::List);
-          if (elemSemTy) {
+          // BUCLE/RUNTIME-9: only a BORROWED source is copied in. An owned rvalue
+          // tuple hands its leaves over — see the classifier above.
+          if (elemSemTy && srcBorrowed) {
             auto* p = C.B.typePtr(C.B.typeI8());
             if (elemSemTy->kind == EK::String) {
               elemVal = C.B.arc_retain(elemVal);
@@ -2916,6 +2988,13 @@ void impl_buchar_lower_tuple_unpack(
     ++idx;
     cur = next;
   }
+
+  // BUCLE/RUNTIME-9: the targets took an owned source's leaves, so it stops being
+  // a statement temporary — the aggregate form of `consumeArcTemp` on a moved
+  // pointer. A no-op when the source was never registered (a call result), which
+  // is the same conclusion: nothing else was going to free it.
+  if (!srcBorrowed && ::bucle::sem::helpers::transitivelyOwnsArc(semTy))
+    C.consumeArcAggregateTemp(tmpPtr);
 }
 
 void impl_buchar_lower_noop(Context& C, const ::bucle::ast::BaseASTNode&) {
@@ -4105,6 +4184,30 @@ static void impl_buchar_lower_record_construct(
                     } else if (fSemTy
                                && fSemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
                         store_static_array_literal(C, fp, fSemTy, defNode);
+                    } else if (fSemTy
+                               && (fSemTy->kind == ::bucle::sem::TypeKind::Record
+                                   || fSemTy->kind == ::bucle::sem::TypeKind::Tuple)) {
+                        // BUCLE/RUNTIME-9: an inline record/tuple field DEFAULT
+                        // takes the same bulk-copy discipline the argument arm
+                        // below already applies. The scalar store beneath used to
+                        // cover it because a tuple literal published no address
+                        // and owned nothing that outlived the store; now that it
+                        // is a registered owned aggregate rvalue, storing its
+                        // struct value moved the leaves into the field while
+                        // leaving the literal on the statement frame, and the
+                        // drain released what the record had just taken.
+                        C.lowerExprCallback(defNode);
+                        ValueId srcAddr = kNoValue;
+                        auto dait = C.addr.find(defNode);
+                        if (dait != C.addr.end()) srcAddr = dait->second;
+                        if (srcAddr != kNoValue && srcAddr != fp) {
+                            C.B.memcpy(fp, srcAddr,
+                                       C.B.size_of_ty(sem_to_bir_inline(C, fSemTy)));
+                            if (arc_init_is_borrowed(C, defNode))
+                                aggregate_arc_op(C, fp, fSemTy, /*copy-in=*/0);
+                            else
+                                C.consumeArcAggregateTemp(srcAddr);
+                        }
                     } else {
                         C.lowerExprCallback(defNode);
                         auto dv = C.val.find(defNode);
@@ -7898,13 +8001,29 @@ static const ::bucle::sem::Type* buchar_single_collection_arg_type(
 // (sem requires structural equivalence for an aggregate conversion, so the byte copy
 // is exact); a scalar is loaded and, when the target kind differs, converted
 // int<->float before the store.
+//
+// BUCLE/RUNTIME-9: `destinationOwns` says whether the destination OWNS what it is
+// given. A staging buffer handed to `buchar_list_append` / `buchar_set_add` does
+// not: the runtime copies in through the container's marked element witness
+// (DG-1-22-C), so a copy-in here would retain every leaf twice. An
+// `array[T, n](src)` buffer and a `dynarray[T, d](src)` flat slot do, and take the
+// full three-step reassignment discipline — release the slot's current value,
+// store, copy the new one in. Without the copy-in the source collection and the
+// converted one both released the same ARC leaves; without the release the
+// dynarray's default-constructed element was dropped unreleased, which is why the
+// two halves belong to one flag rather than two.
 static void buchar_store_converted_elem(
     Context& C, const ::bucle::sem::Type* dstElemTy,
-    const ::bucle::sem::Type* srcElemTy, ValueId dstAddr, ValueId srcAddr) {
+    const ::bucle::sem::Type* srcElemTy, ValueId dstAddr, ValueId srcAddr,
+    bool destinationOwns = false) {
   ::bucle::bir::Type* dstBir =
       dstElemTy ? sem_to_bir_inline(C, dstElemTy) : C.B.typeI8();
+  const bool releaseOld =
+      destinationOwns && ::bucle::sem::helpers::transitivelyOwnsArc(dstElemTy);
   if (is_inline_aggregate_elem(dstElemTy)) {
+    if (releaseOld) aggregate_arc_op(C, dstAddr, dstElemTy, /*destroy=*/2);
     C.B.memcpy(dstAddr, srcAddr, C.B.size_of_ty(dstBir));
+    if (destinationOwns) aggregate_arc_op(C, dstAddr, dstElemTy, /*copy-in=*/0);
     return;
   }
   using K = ::bucle::sem::TypeKind;
@@ -7916,6 +8035,13 @@ static void buchar_store_converted_elem(
       v = C.B.sitofp(v);
     else if (dstElemTy->kind == K::Integer && srcElemTy->kind == K::Real)
       v = C.B.fptosi(v);
+  }
+  // A top-level ARC element is a pointer in the slot: retain a shared-immutable
+  // `string`, deep-clone a collection, exactly as `clone_own_collection` does for
+  // an `own` parameter.
+  if (destinationOwns && ::bucle::sem::helpers::isArcOwning(dstElemTy)) {
+    v = clone_own_collection(C, dstElemTy, v);
+    if (releaseOld) C.B.arc_release(C.B.load_ty(dstBir, dstAddr));
   }
   C.B.store_ty(dstBir, dstAddr, v);
 }
@@ -8781,9 +8907,21 @@ void impl_buchar_lower_array_construct(
         C, args[0], srcColl, [&](ValueId elemAddr) {
           ValueId di = C.B.load_ty(i64Ty, destIdxSlot);
           ValueId dst = C.B.gep(elemBir, buf, di);
-          buchar_store_converted_elem(C, elemSemTy, srcElem, dst, elemAddr);
+          buchar_store_converted_elem(C, elemSemTy, srcElem, dst, elemAddr,
+                                      /*destinationOwns=*/true);
           C.B.store_ty(i64Ty, destIdxSlot, C.B.add_i64(di, C.B.const_i64(1)));
         });
+  }
+  // BUCLE/RUNTIME-9: the conversion now copies its ARC elements in, so this buffer
+  // OWNS them and is an owned aggregate rvalue like a record construct temp — it
+  // must release them at the statement boundary unless a consumer moves it. The
+  // declaration path copies in from here and leaves the temp to drain; the tuple
+  // and record field arms classify the constructor as owned and withdraw it.
+  if (::bucle::sem::helpers::transitivelyOwnsArc(semTy)) {
+    (void)::bucle::lower::ops::impl_ensure_aggregate_elem_witness(
+        C, semTy, "buchar_dynarray_clone", "buchar_list_clone",
+        "buchar_set_clone");
+    C.noteArcAggregateTemp(buf, semTy);
   }
   C.addr[&node] = buf;
   C.val[&node] = buf;
@@ -8828,7 +8966,8 @@ void impl_buchar_lower_dynarray_construct(
           ValueId di = C.B.load_ty(i64Ty, destIdxSlot);
           ValueId dst = dynarray_rt_call(C, "buchar_dynarray_flat_addr", ptrTy,
                                          {ptrTy, i64Ty}, {arr, di});
-          buchar_store_converted_elem(C, elemSemTy, srcElem, dst, elemAddr);
+          buchar_store_converted_elem(C, elemSemTy, srcElem, dst, elemAddr,
+                                      /*destinationOwns=*/true);
           C.B.store_ty(i64Ty, destIdxSlot, C.B.add_i64(di, C.B.const_i64(1)));
         });
   }
