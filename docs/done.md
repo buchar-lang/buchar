@@ -2,7 +2,7 @@
 
 ## BUCHAR/1-3F - complex ARC-pointer collections and sparse storage
 
-**Commit:** pending (2026-08-28)
+**Commit:** `69ef2ab3` (2026-08-28)
 
 Complex values now occupy complete destination-typed slots throughout dynamic
 arrays, vectors, matrices, and lists. Widening-only staging is separate from
