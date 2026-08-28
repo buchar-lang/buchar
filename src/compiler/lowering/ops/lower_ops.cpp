@@ -3292,6 +3292,8 @@ static bool set_key_type_supported(const ::bucle::sem::Type* t) {
     case K::Enum:
     case K::String:
       return true;
+    case K::Complex:
+      return false;  // BUCHAR/1-3F: explicit defensive mirror of the SG1 gate.
     case K::Record:
       for (const auto* f : t->fieldTypes)
         if (!set_key_type_supported(f)) return false;
@@ -3652,9 +3654,11 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
         if (sub >= subTotal) break;
         C.lowerExprCallback(subLeaf);
         if (!C.val.count(subLeaf) || C.val[subLeaf] == kNoValue) { ++sub; continue; }
+        ValueId subValue = impl_widen_to_complex(
+            C, elemSemTy->params[0], resolved_type(C, subLeaf), C.val[subLeaf]);
         impl_store_scalar(C, elemSemTy->params[0], subElemBir,
                           C.B.gep(subElemBir, dst, C.B.const_i64(sub)),
-                          C.val[subLeaf]);
+                          subValue);
         ++sub;
       }
     } else if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray
@@ -3687,7 +3691,8 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
         // value semantics every other collection position already has. The clone
         // helpers are Tier B: an element kind whose name the language did not
         // supply keeps the previous move.
-        ValueId elemVal = C.val[leaf];
+        ValueId elemVal = impl_widen_to_complex(
+            C, elemSemTy, resolved_type(C, leaf), C.val[leaf]);
         if (elemSemTy &&
             (elemSemTy->kind == ::bucle::sem::TypeKind::List ||
              elemSemTy->kind == ::bucle::sem::TypeKind::DynArray ||
@@ -4044,7 +4049,9 @@ void impl_lower_assign(LoweringContext& C,
           // 1-11/R1: the array takes the element's +1 without retaining, so the
           // value stops being a frame temporary and is not freed under it.
           C.consumeArcTemp(C.val[leaf]);
-          C.B.store_ty(elemInlineBir, dst, C.val[leaf]);
+          ValueId elemValue = impl_widen_to_complex(
+              C, elemSemTy, resolved_type(C, leaf), C.val[leaf]);
+          C.B.store_ty(elemInlineBir, dst, elemValue);
         }
       }
       ++idx;

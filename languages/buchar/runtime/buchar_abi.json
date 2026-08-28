@@ -4625,13 +4625,17 @@
           "type": "i64"
         },
         {
-          "name": "is_float",
+          "name": "source_domain",
+          "type": "i64"
+        },
+        {
+          "name": "destination_domain",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "COO to CSR with the defined semantics of the conversion (DG-5-C): validate, sort, merge duplicates by summation, drop explicit zeros. `is_float` is not redundant with the element size - merging adds values, and i64 and f64 are both eight bytes - so the caller passes the tag. RUNTIME-0 harvested the first parameter as a matrix handle; it is the COO array being converted."
+      "doc": "COO to CSR with the defined semantics of the conversion (DG-5-C): widen source values into the destination domain, validate, sort, merge duplicates by summation, and drop explicit zeros. The caller passes language-local domain tags (0 integer, 1 real, 2 complex) because element width alone cannot distinguish integer from real and may change during widening. RUNTIME-0 harvested the first parameter as a matrix handle; it is the COO array being converted."
     },
     {
       "name": "sparsematrix_find",

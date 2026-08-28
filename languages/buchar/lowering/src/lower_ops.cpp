@@ -512,14 +512,13 @@ static ValueId copyin_arc_decl_value(Context& C,
 // the former moves/retains/clones as before, while the latter materialises an
 // int/real-to-complex widening before a { f64, f64 } store. A bare f64 store to
 // opaque-pointer-backed complex storage writes only the real half and leaves the
-// imaginary half as stack garbage, so every record, tuple, and static-array
-// insertion site routes through this boundary helper.
-static ValueId buchar_value_for_typed_store(
+// imaginary half as stack garbage. Staging buffers use the widening-only helper;
+// owning record, tuple, and static-array slots compose ARC copy-in with it.
+static ValueId buchar_widen_value_for_typed_store(
     Context& C,
     const ::bucle::ast::BaseASTNode* valueNode,
     const ::bucle::sem::Type* destinationType,
     ValueId value) {
-  value = copyin_arc_decl_value(C, valueNode, destinationType, value);
   const ::bucle::sem::Type* sourceType = nullptr;
   if (C.S && valueNode) {
     auto it = C.S->resolvedType.find(valueNode);
@@ -527,6 +526,16 @@ static ValueId buchar_value_for_typed_store(
   }
   return ::bucle::lower::ops::impl_widen_to_complex(
       C, destinationType, sourceType, value);
+}
+
+static ValueId buchar_value_for_typed_store(
+    Context& C,
+    const ::bucle::ast::BaseASTNode* valueNode,
+    const ::bucle::sem::Type* destinationType,
+    ValueId value) {
+  value = copyin_arc_decl_value(C, valueNode, destinationType, value);
+  return buchar_widen_value_for_typed_store(
+      C, valueNode, destinationType, value);
 }
 
 // 1-11/R2a: lower an operand only if it is not already lowered.
@@ -3359,7 +3368,9 @@ void impl_buchar_lower_member_expr(
       ValueId vslot = C.B.alloca_ty_hoisted(elemBir,
                                             &C.currentFn->blocks.front(),
                                             C.allocaInsertIdx);
-      C.B.store_ty(elemBir, vslot, vvit->second);
+      C.B.store_ty(elemBir, vslot,
+                   buchar_widen_value_for_typed_store(
+                       C, args[2], elemSemTy, vvit->second));
       dynarray_rt_call(C, "buchar_sparsematrix_update", voidTy,
                        {ptrTy, i64Ty, i64Ty, ptrTy}, {sp, iv, jv, vslot});
       return;
@@ -3390,7 +3401,9 @@ void impl_buchar_lower_member_expr(
       ValueId vslot = C.B.alloca_ty_hoisted(elemBir,
                                             &C.currentFn->blocks.front(),
                                             C.allocaInsertIdx);
-      C.B.store_ty(elemBir, vslot, vvit->second);
+      C.B.store_ty(elemBir, vslot,
+                   buchar_widen_value_for_typed_store(
+                       C, valNode, elemSemTy, vvit->second));
       dynarray_rt_call(C, "buchar_sparsearray_add", voidTy,
                        {ptrTy, ptrTy, ptrTy}, {sp, idx, vslot});
       return;
@@ -3675,7 +3688,9 @@ void impl_buchar_lower_member_expr(
         return tmp;
       auto vit = C.val.find(argN);
       if (vit != C.val.end() && vit->second != kNoValue)
-        C.B.store_ty(elemInlineBir, tmp, vit->second);
+        C.B.store_ty(elemInlineBir, tmp,
+                     buchar_widen_value_for_typed_store(
+                         C, argN, elemSemTy, vit->second));
       return tmp;
     };
     // Lower an integer-valued argument to its i64 SSA value.
@@ -8052,7 +8067,9 @@ static void append_list_elements(
                    /*destinationIsStagingBuffer=*/true)) {
       auto vit = C.val.find(argN);
       if (vit != C.val.end() && vit->second != kNoValue)
-        C.B.store_ty(elemInlineBir, tmp, vit->second);
+        C.B.store_ty(elemInlineBir, tmp,
+                     buchar_widen_value_for_typed_store(
+                         C, argN, elemSemTy, vit->second));
     }
     // 1-22 (DG-1-22-C): staging buffer, as in elemArgToPtr — the runtime copies in.
     dynarray_rt_call(C, "buchar_list_append", voidTy, {ptrTy, ptrTy}, {lst, tmp});
@@ -8080,17 +8097,15 @@ static bool buchar_elem_compatible_lower(const ::bucle::sem::Type* argTy,
   if (argTy->kind == K::Error || elemTy->kind == K::Error) return true;
   if (::bucle::sem::helpers::areTypesStructurallyEquivalent(argTy, elemTy))
     return true;
-  auto isNumeric = [](K k) {
-    return k == K::Integer || k == K::Real || k == K::Longword
-        || k == K::Byte || k == K::Shortint || k == K::Word;
-  };
-  if (!isNumeric(argTy->kind) || !isNumeric(elemTy->kind)) return false;
+  const auto argDomain = ::bucle::sem::domainOf(argTy);
+  const auto elemDomain = ::bucle::sem::domainOf(elemTy);
+  if (argDomain == ::bucle::sem::NumericDomain::None
+      || elemDomain == ::bucle::sem::NumericDomain::None)
+    return false;
   // BUCHAR/1-12 (DG-INIT-C): mirrors sem's buchar_numeric_assignable exactly —
   // widening implicit, narrowing explicit — so both modes make the same
   // conversion-versus-element decision.
-  if (elemTy->kind == K::Real) return true;
-  if (argTy->kind == K::Real) return false;
-  return true;
+  return ::bucle::sem::domainWidensTo(argDomain, elemDomain);
 }
 
 // If `args` is exactly one argument whose resolved type is a collection
@@ -8143,16 +8158,16 @@ static void buchar_store_converted_elem(
     if (destinationOwns) aggregate_arc_op(C, dstAddr, dstElemTy, /*copy-in=*/0);
     return;
   }
-  using K = ::bucle::sem::TypeKind;
   ::bucle::bir::Type* srcBir =
       srcElemTy ? sem_to_bir_inline(C, srcElemTy) : dstBir;
   ValueId v = C.B.load_ty(srcBir, srcAddr);
-  if (dstElemTy && srcElemTy && dstElemTy->kind != srcElemTy->kind) {
-    if (dstElemTy->kind == K::Real && srcElemTy->kind == K::Integer)
-      v = C.B.sitofp(v);
-    else if (dstElemTy->kind == K::Integer && srcElemTy->kind == K::Real)
-      v = C.B.fptosi(v);
-  }
+  v = ::bucle::lower::ops::impl_widen_to_complex(
+      C, dstElemTy, srcElemTy, v);
+  if (dstElemTy && srcElemTy
+      && ::bucle::sem::domainOf(dstElemTy) == ::bucle::sem::NumericDomain::Real
+      && ::bucle::sem::domainOf(srcElemTy)
+             == ::bucle::sem::NumericDomain::Integer)
+    v = C.B.sitofp(v);
   // A top-level ARC element is a pointer in the slot: retain a shared-immutable
   // `string`, deep-clone a collection, exactly as `clone_own_collection` does for
   // an `own` parameter.
@@ -8777,10 +8792,10 @@ static void emit_set_decl_init(Context& C, const ::bucle::sem::Symbol* sym,
 // `sparsematrix[T, n, m](k)` — finalise a COO `sparsearray` into CSR. With no
 // argument this is the empty-matrix form and is identical to a declaration.
 //
-// `isFloat` is passed rather than inferred from the element width because merging
-// duplicates adds values, and i64 and f64 are both eight bytes. The element type
-// is known here, so the choice is made at compile time rather than guessed at run
-// time. A PhysicalQuantity lowers to f64, so it takes the float path.
+// Source and destination numeric-domain tags are passed rather than inferred
+// from element width: i64 and f64 are both eight bytes, while widening into a
+// complex destination changes the payload width to sixteen. The fragment owns
+// these language-local tags and converts each source value before CSR merging.
 // ─────────────────────────────────────────────────────────────────────────────
 void impl_buchar_lower_sparsematrix_construct(
     Context& C,
@@ -8806,15 +8821,27 @@ void impl_buchar_lower_sparsematrix_construct(
   auto* i64Ty = C.B.typeI64();
   ValueId rows = emit_sparse_extent_value(C, typeNode, semTy, 0);
   ValueId cols = emit_sparse_extent_value(C, typeNode, semTy, 1);
-  const ::bucle::sem::Type* elemSemTy =
+  const ::bucle::sem::Type* destinationElemTy =
       semTy->params.empty() ? nullptr : semTy->params[0];
-  const bool isFloat =
-      !elemSemTy || elemSemTy->kind == ::bucle::sem::TypeKind::Real
-      || elemSemTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
+  const ::bucle::sem::Type* sourceTy = nullptr;
+  auto sourceIt = C.S->resolvedType.find(args[0]);
+  if (sourceIt != C.S->resolvedType.end()) sourceTy = sourceIt->second;
+  const ::bucle::sem::Type* sourceElemTy =
+      sourceTy && !sourceTy->params.empty() ? sourceTy->params[0] : nullptr;
+  auto domainTag = [](const ::bucle::sem::Type* type) -> long long {
+    switch (::bucle::sem::domainOf(type)) {
+      case ::bucle::sem::NumericDomain::Integer: return 0;
+      case ::bucle::sem::NumericDomain::Real:    return 1;
+      case ::bucle::sem::NumericDomain::Complex: return 2;
+      case ::bucle::sem::NumericDomain::None:    return 0;
+    }
+    return 0;
+  };
   C.val[&node] = dynarray_rt_call(C, "buchar_sparsematrix_finalize", ptrTy,
-                                  {ptrTy, i64Ty, i64Ty, i64Ty},
+                                  {ptrTy, i64Ty, i64Ty, i64Ty, i64Ty},
                                   {vit->second, rows, cols,
-                                   C.B.const_i64(isFloat ? 1 : 0)});
+                                   C.B.const_i64(domainTag(sourceElemTy)),
+                                   C.B.const_i64(domainTag(destinationElemTy))});
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

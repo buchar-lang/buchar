@@ -71,14 +71,19 @@ struct BucharSparseMatrix {
   int64_t  elemSize;
 };
 
-/* Merging duplicates *adds* values, and i64 and f64 are both eight bytes, so
- * the element size cannot tell `add` from `fadd`. The element type is known at
- * compile time, so finalize takes the tag and this union carries the two
- * readings of the same bits - the C spelling of the bitcast pair the IRBuilder
- * body used. */
-typedef union {
-  double  real;
-  int64_t bits;
+/* Sparse finalization is the one collection boundary that may change element
+ * width. These tags are language-local ABI values; NumericDomain's enum ordinal
+ * is deliberately not an ABI contract. */
+enum {
+  BUCHAR_SPARSE_DOMAIN_INTEGER = 0,
+  BUCHAR_SPARSE_DOMAIN_REAL = 1,
+  BUCHAR_SPARSE_DOMAIN_COMPLEX = 2
+};
+
+typedef struct {
+  int64_t integer;
+  double real;
+  double imaginary;
 } BucharSparseNumber;
 
 /* == shared helpers ======================================================== */
@@ -92,18 +97,70 @@ static void* dup_buffer(const void* source, int64_t bytes) {
   return buffer;
 }
 
-/* Both payloads keep their values as raw bytes, so a numeric read goes through
- * the element size the payload carries. Every caller here has elemSize 8. */
+static int64_t sparse_domain_elem_size(int64_t domain) {
+  return domain == BUCHAR_SPARSE_DOMAIN_COMPLEX ? 16 : 8;
+}
+
+/* Both payloads keep their values as raw bytes. Copying into aligned fields
+ * avoids unaligned loads and C aliasing assumptions about the byte buffer. */
 static BucharSparseNumber value_at(const void* values, int64_t index,
-                                   int64_t elem_size) {
-  BucharSparseNumber number;
-  number.real = *(const double*)((const char*)values + index * elem_size);
+                                   int64_t elem_size, int64_t domain) {
+  BucharSparseNumber number = {0, 0.0, 0.0};
+  const char* source = (const char*)values + index * elem_size;
+  if (domain == BUCHAR_SPARSE_DOMAIN_INTEGER)
+    bucle_rt_copy(&number.integer, source, sizeof(int64_t));
+  else {
+    bucle_rt_copy(&number.real, source, sizeof(double));
+    if (domain == BUCHAR_SPARSE_DOMAIN_COMPLEX)
+      bucle_rt_copy(&number.imaginary, source + sizeof(double), sizeof(double));
+  }
   return number;
 }
 
 static void set_value_at(void* values, int64_t index, int64_t elem_size,
-                         BucharSparseNumber number) {
-  *(double*)((char*)values + index * elem_size) = number.real;
+                         int64_t domain, BucharSparseNumber number) {
+  char* destination = (char*)values + index * elem_size;
+  if (domain == BUCHAR_SPARSE_DOMAIN_INTEGER)
+    bucle_rt_copy(destination, &number.integer, sizeof(int64_t));
+  else {
+    bucle_rt_copy(destination, &number.real, sizeof(double));
+    if (domain == BUCHAR_SPARSE_DOMAIN_COMPLEX)
+      bucle_rt_copy(destination + sizeof(double), &number.imaginary,
+                    sizeof(double));
+  }
+}
+
+static BucharSparseNumber convert_value(BucharSparseNumber value,
+                                        int64_t source_domain,
+                                        int64_t destination_domain) {
+  if (source_domain == BUCHAR_SPARSE_DOMAIN_INTEGER
+      && destination_domain != BUCHAR_SPARSE_DOMAIN_INTEGER)
+    value.real = (double)value.integer;
+  if (destination_domain == BUCHAR_SPARSE_DOMAIN_COMPLEX
+      && source_domain != BUCHAR_SPARSE_DOMAIN_COMPLEX)
+    value.imaginary = 0.0;
+  return value;
+}
+
+static BucharSparseNumber add_values(BucharSparseNumber left,
+                                     BucharSparseNumber right,
+                                     int64_t domain) {
+  BucharSparseNumber sum = {0, 0.0, 0.0};
+  if (domain == BUCHAR_SPARSE_DOMAIN_INTEGER)
+    sum.integer = (int64_t)((uint64_t)left.integer + (uint64_t)right.integer);
+  else {
+    sum.real = left.real + right.real;
+    if (domain == BUCHAR_SPARSE_DOMAIN_COMPLEX)
+      sum.imaginary = left.imaginary + right.imaginary;
+  }
+  return sum;
+}
+
+static int value_is_zero(BucharSparseNumber value, int64_t domain) {
+  if (domain == BUCHAR_SPARSE_DOMAIN_INTEGER) return value.integer == 0;
+  if (domain == BUCHAR_SPARSE_DOMAIN_COMPLEX)
+    return value.real == 0.0 && value.imaginary == 0.0;
+  return value.real == 0.0;
 }
 
 /* == sparsearray (COO) ===================================================== */
@@ -312,13 +369,16 @@ BucharSparseMatrix* buchar_sparsematrix_clone(BucharSparseMatrix* source) {
  * zero-dropping only ever remove entries. */
 BucharSparseMatrix* buchar_sparsematrix_finalize(BucharSparseArray* coo,
                                                  int64_t rows, int64_t columns,
-                                                 int64_t is_float) {
+                                                 int64_t source_domain,
+                                                 int64_t destination_domain) {
   struct BucharSparseArray* source = (struct BucharSparseArray*)coo;
-  const int64_t elem_size = source->elemSize;
+  const int64_t source_elem_size = source->elemSize;
+  const int64_t destination_elem_size =
+      sparse_domain_elem_size(destination_domain);
   const int64_t nnz = source->nnz;
   struct BucharSparseMatrix* dst =
       (struct BucharSparseMatrix*)buchar_sparsematrix_new(rows, columns,
-                                                          elem_size);
+                                                          destination_elem_size);
   if (nnz == 0) return (BucharSparseMatrix*)dst;
 
   const int64_t* coords = source->coords;
@@ -340,7 +400,8 @@ BucharSparseMatrix* buchar_sparsematrix_finalize(BucharSparseArray* coo,
   int64_t* columns_buffer =
       bucle_rt_alloc_zeroed_checked(nnz, sizeof(int64_t), "sparsematrix");
   void* values_buffer =
-      bucle_rt_alloc_zeroed_checked(nnz, (size_t)elem_size, "sparsematrix");
+      bucle_rt_alloc_zeroed_checked(nnz, (size_t)destination_elem_size,
+                                    "sparsematrix");
   int64_t* cursor =
       bucle_rt_alloc_zeroed_checked(rows + 1, sizeof(int64_t), "sparsematrix");
   bucle_rt_copy(cursor, row_offsets, (size_t)((rows + 1) * 8));
@@ -348,9 +409,11 @@ BucharSparseMatrix* buchar_sparsematrix_finalize(BucharSparseArray* coo,
     const int64_t row = coords[k * 2];
     const int64_t at = cursor[row]++;
     columns_buffer[at] = coords[k * 2 + 1];
-    bucle_rt_copy((char*)values_buffer + at * elem_size,
-                  (const char*)source->values + k * elem_size,
-                  (size_t)elem_size);
+    const BucharSparseNumber source_value =
+        value_at(source->values, k, source_elem_size, source_domain);
+    set_value_at(values_buffer, at, destination_elem_size, destination_domain,
+                 convert_value(source_value, source_domain,
+                               destination_domain));
   }
 
   /* Per row: insertion-sort by column, then merge duplicates and drop zeros,
@@ -375,11 +438,15 @@ BucharSparseMatrix* buchar_sparsematrix_finalize(BucharSparseArray* coo,
         const int64_t column = columns_buffer[j];
         columns_buffer[j]     = columns_buffer[j - 1];
         columns_buffer[j - 1] = column;
-        const BucharSparseNumber high = value_at(values_buffer, j, elem_size);
+        const BucharSparseNumber high = value_at(
+            values_buffer, j, destination_elem_size, destination_domain);
         const BucharSparseNumber low  = value_at(values_buffer, j - 1,
-                                                 elem_size);
-        set_value_at(values_buffer, j, elem_size, low);
-        set_value_at(values_buffer, j - 1, elem_size, high);
+                                                 destination_elem_size,
+                                                 destination_domain);
+        set_value_at(values_buffer, j, destination_elem_size,
+                     destination_domain, low);
+        set_value_at(values_buffer, j - 1, destination_elem_size,
+                     destination_domain, high);
         --j;
       }
     }
@@ -391,17 +458,20 @@ BucharSparseMatrix* buchar_sparsematrix_finalize(BucharSparseArray* coo,
     const int64_t row_write_start = write;
     for (int64_t k = row_start; k < row_end; ++k) {
       const int64_t column = columns_buffer[k];
-      const BucharSparseNumber value = value_at(values_buffer, k, elem_size);
+      const BucharSparseNumber value = value_at(
+          values_buffer, k, destination_elem_size, destination_domain);
       if (write > row_write_start && columns_buffer[write - 1] == column) {
         const BucharSparseNumber previous =
-            value_at(values_buffer, write - 1, elem_size);
-        BucharSparseNumber sum;
-        if (is_float != 0) sum.real = previous.real + value.real;
-        else               sum.bits = previous.bits + value.bits;
-        set_value_at(values_buffer, write - 1, elem_size, sum);
+            value_at(values_buffer, write - 1, destination_elem_size,
+                     destination_domain);
+        const BucharSparseNumber sum =
+            add_values(previous, value, destination_domain);
+        set_value_at(values_buffer, write - 1, destination_elem_size,
+                     destination_domain, sum);
       } else {
         columns_buffer[write] = column;
-        set_value_at(values_buffer, write, elem_size, value);
+        set_value_at(values_buffer, write, destination_elem_size,
+                     destination_domain, value);
         ++write;
       }
     }
@@ -409,12 +479,12 @@ BucharSparseMatrix* buchar_sparsematrix_finalize(BucharSparseArray* coo,
     /* Drop the explicit zeros cancellation produced in this row. */
     int64_t keep = row_write_start;
     for (int64_t p = row_write_start; p < write; ++p) {
-      const BucharSparseNumber value = value_at(values_buffer, p, elem_size);
-      const int is_zero = is_float != 0 ? (value.real == 0.0)
-                                        : (value.bits == 0);
-      if (is_zero) continue;
+      const BucharSparseNumber value = value_at(
+          values_buffer, p, destination_elem_size, destination_domain);
+      if (value_is_zero(value, destination_domain)) continue;
       columns_buffer[keep] = columns_buffer[p];
-      set_value_at(values_buffer, keep, elem_size, value);
+      set_value_at(values_buffer, keep, destination_elem_size,
+                   destination_domain, value);
       ++keep;
     }
     write = keep;

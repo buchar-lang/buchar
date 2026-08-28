@@ -1234,7 +1234,7 @@
   {
    "owner": "buchar",
    "name": "buchar_sparsematrix_finalize",
-   "sig": "ptr(ptr, i64, i64, i64)"
+   "sig": "ptr(ptr, i64, i64, i64, i64)"
   },
   {
    "owner": "buchar",

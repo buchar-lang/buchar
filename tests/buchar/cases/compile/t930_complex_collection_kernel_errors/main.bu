@@ -1,0 +1,7 @@
+var unsupported_set: set[complex];
+var vector_value: vector[complex, 2] = [1, complex(2., 3.)];
+var matrix_value: matrix[complex, 2, 2] = [1, 2, 3, 4];
+print(matrix_value * vector_value);
+print(dot(vector_value, vector_value));
+print(norm(vector_value));
+print(sum(vector_value));
