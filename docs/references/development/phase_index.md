@@ -120,23 +120,23 @@ Codes in use:
 
 Codes in use:
 
-`0`, `1`, `1-1`, `1-2`, `1-3A`, `1-3B`, `1-3C`, `1-4`, `1-4B follow-up`,
-`1-5`, `1-6`, `1-7`, `1-8`, `1-10`, `1-11`, `1-11R1`, `1-12`, `1-13`, `1-14`,
-`1-15`, `1-18A`, `1-18Z`, `1-19`, `1-20`, `1-21`, `1-22`, `1a`, `1b`, `1c`,
-`1d`, `1e`, `2`, `2a`, `3-0`, `3-1`, `3-2A`, `3-2B`, `3-2C`, `3-2D`, `3-2E`,
-`3-2E1 follow-up`, `3-2F`, `3-2G`, `3-2H`, `3-2I`, `3-2J`, `3-2K`, `3-2L`,
-`3-2M`, `3-2N`, `3-2O`, `3-2P`, `3-2R`, `3-2S`, `3-2T`, `3-2U`, `3-2V(a)`,
-`3-2V(c)`, `3-2W`, `3-2X`, `3-2Z`, `3-2Z1`, `3-3`, `3-4`, `3-6`, `3-6A`,
-`3-6B`, `3-7`, `3-8`, `3-9`, `3-10`, `5-1`, `5-1b`, `5-2`, `5-3a`, `5-3b`,
-`5-4`, `5-5`, `5-6`, `5-7`, `5-7B`, `5-8`, `5-8a`, `5-8b`, `5-11a`,
-`5-11b-S0-1a`, `5-11b-S1b1`, `5-11b-S2`, `5-11b-S3`, `5-11b-S4`,
-`5-11c G1+G1b`, `5-11c G7+G3`, `5-11c-G1a`, `5-11D`, `5-11E`, `5-12`,
-`5-12/STATARRAYCALLFIX`, `5-12B`, `5-12B/ARC-RESIDUALS`, `5-12B/Slice-B`,
-`5-12B/Slice-C`, `5-14`, `5-15`, `5-16`, `5-17A`, `5-17B`, `5-17C`, `5-18`,
-`5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`, `5-22/E`, `5-22/F`,
-`5-23`, `5-24`, `5-25`, `5-26`, `5-27`, `5-28`, `7-1`, `7-2`, `7-2A`, `7-2B`,
-`7-2B2`, `DIM1 + DIM2`, `DIM4`, `DIM5-7`, `DYNARRAYVALUEINIT-B2`,
-`DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-(2)`,
+`0`, `1`, `1-1`, `1-2`, `1-3A`, `1-3B`, `1-3C`, `1-3D`, `1-4`,
+`1-4B follow-up`, `1-5`, `1-6`, `1-7`, `1-8`, `1-10`, `1-11`, `1-11R1`,
+`1-12`, `1-13`, `1-14`, `1-15`, `1-18A`, `1-18Z`, `1-19`, `1-20`, `1-21`,
+`1-22`, `1a`, `1b`, `1c`, `1d`, `1e`, `2`, `2a`, `3-0`, `3-1`, `3-2A`,
+`3-2B`, `3-2C`, `3-2D`, `3-2E`, `3-2E1 follow-up`, `3-2F`, `3-2G`, `3-2H`,
+`3-2I`, `3-2J`, `3-2K`, `3-2L`, `3-2M`, `3-2N`, `3-2O`, `3-2P`, `3-2R`,
+`3-2S`, `3-2T`, `3-2U`, `3-2V(a)`, `3-2V(c)`, `3-2W`, `3-2X`, `3-2Z`,
+`3-2Z1`, `3-3`, `3-4`, `3-6`, `3-6A`, `3-6B`, `3-7`, `3-8`, `3-9`, `3-10`,
+`5-1`, `5-1b`, `5-2`, `5-3a`, `5-3b`, `5-4`, `5-5`, `5-6`, `5-7`, `5-7B`,
+`5-8`, `5-8a`, `5-8b`, `5-11a`, `5-11b-S0-1a`, `5-11b-S1b1`, `5-11b-S2`,
+`5-11b-S3`, `5-11b-S4`, `5-11c G1+G1b`, `5-11c G7+G3`, `5-11c-G1a`, `5-11D`,
+`5-11E`, `5-12`, `5-12/STATARRAYCALLFIX`, `5-12B`, `5-12B/ARC-RESIDUALS`,
+`5-12B/Slice-B`, `5-12B/Slice-C`, `5-14`, `5-15`, `5-16`, `5-17A`, `5-17B`,
+`5-17C`, `5-18`, `5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`,
+`5-22/E`, `5-22/F`, `5-23`, `5-24`, `5-25`, `5-26`, `5-27`, `5-28`, `7-1`,
+`7-2`, `7-2A`, `7-2B`, `7-2B2`, `DIM1 + DIM2`, `DIM4`, `DIM5-7`,
+`DYNARRAYVALUEINIT-B2`, `DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-(2)`,
 `DYNARRAYVALUEINIT-B3b-A1+2`, `DYNARRAYVALUEINIT-B3b-A3`,
 `DYNARRAYVALUEINIT-B3b-C`, `DYNARRAYVALUEINIT-B3b-DGM`,
 `DYNARRAYVALUEINIT-B5`, `FS-5`, `PU-G1`, `RET-2`, `RET-3`, `RET-3b`, `SEX-1`,
@@ -151,6 +151,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-3D` | 2026-08-28 | `6b3070fa` | complex builtins and principal-value runtime - Added complex builtins `real`, `imag`, `… |
 | `7-2B2` | 2026-08-27 | `ffa940ba` | persistent direct-factor resource substrate - Added nominal `direct_analysis` and `dire… |
 | `1-18A` | 2026-08-26 | `f63c0f54` | files, raw I/O, and non-fatal status-driven error handling - Added opaque `file` and `i… |
 | `7-2B` | 2026-08-26 | `f9c56ab6` | sparse representation and native-kernel substrate - Kept `sparsematrix` as one opaque A… |

@@ -2,7 +2,7 @@
 
 ## BUCHAR/1-3D - complex builtins and principal-value runtime
 
-**Commit:** `pending` (2026-08-28)
+**Commit:** `6b3070fa` (2026-08-28)
 
 BUCHAR now exposes `real`, `imag`, `conj`, `arg`, `abs`, `abs2`, and scalar
 `norm` for complex values, together with principal-value `sqrt`, `exp`, `ln`,
