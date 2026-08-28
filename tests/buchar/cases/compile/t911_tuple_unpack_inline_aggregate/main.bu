@@ -1,0 +1,46 @@
+# BUCLE/RUNTIME-9 (DYNARRAYVALUEINIT-B3b-(3)): unpacking an inline-aggregate
+# element applies the copy-in discipline, as the scalar arm has since B3b.
+#
+# The aggregate arm was a bare `memcpy`, so `a, n = t` on a
+# `tuple[array[string, 2], int]` left the target array and the source tuple both
+# owning the same string leaves and both releasing them — an over-release with
+# correct output and exit 0, which is the shape `BUCLE/HARN-9` was built to see.
+# The arm now releases the target's previous leaves, bulk-copies, then copies the
+# new ones in through the element type's per-type ARC witness. Every ARC leaf kind
+# is covered here, not `string` in `array` alone: a static array of strings, a
+# record field, a nested tuple, and a static array of `list`.
+
+type holder = record:
+    name: string = "";
+::
+
+def use() -> int:
+    var strings: tuple[array[string, 2], int] = (["aa", "bb"], 7);
+    var pair: array[string, 2];
+    var count: int = 0;
+    pair, count = strings;
+    print(pair[0]);             # aa
+    print(pair[1]);             # bb
+    print(count);               # 7
+
+    var boxed: tuple[holder, int] = (holder(name="held"), 8);
+    var one: holder = holder();
+    one, count = boxed;
+    print(one.name);            # held
+    print(count);               # 8
+
+    var lists: tuple[array[list[int], 2], int] = ([list[int](1), list[int](2, 3)], 9);
+    var rows: array[list[int], 2];
+    rows, count = lists;
+    print(rows[0].len);         # 1
+    print(rows[1].len);         # 2
+    print(count);               # 9
+
+    # Reassigning an already-populated target releases what it held first.
+    pair, count = strings;
+    print(pair[0]);             # aa
+    print(count);               # 7
+    return 0;
+::
+
+print(use());                   # 0

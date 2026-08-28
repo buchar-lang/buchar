@@ -870,6 +870,50 @@ static std::string sanitize_witness_ident(const std::string& s) {
   return out;
 }
 
+// BUCLE/RUNTIME-9: a witness symbol identifies the TYPE its body walks, so the
+// suffix must be injective over types. `Type::name` is not: every tuple type is
+// created as the bare name "tuple" (BUCHAR's compatibility check compares name
+// then params, and `ensureTupleType` documents the choice), so
+// `tuple[string, int]` and `tuple[array[string, 2], int]` mangled to the same
+// `__arc_elem_witness_tuple`. Emission is emit-once BY NAME and lookup is by name,
+// so the second type silently reused the first type's body — GEPs computed for a
+// different layout, releasing whatever pointer sat at the first type's leaf
+// offsets. A program with two ARC-owning tuple types leaked, over-released, or
+// released a wild pointer depending on how the two layouts overlapped.
+//
+// The key is built structurally instead. A Record is nominal and already unique;
+// every other structured kind is spelled from its kind tag and its element keys,
+// so two types with the same key have the same layout and the same ARC leaves.
+static std::string witness_type_key(const ::bucle::sem::Type* t) {
+  using K = ::bucle::sem::TypeKind;
+  if (!t) return "void";
+  auto composite = [&t](const char* tag) {
+    std::string s = tag;
+    for (const ::bucle::sem::Type* p : t->params) {
+      s += '_';
+      s += witness_type_key(p);
+    }
+    return s;
+  };
+  switch (t->kind) {
+    case K::Record:      return sanitize_witness_ident(t->name);
+    case K::Tuple:       return composite("tuple");
+    case K::StaticArray: {
+      std::string s = "array_";
+      s += t->params.empty() ? std::string{"void"} : witness_type_key(t->params[0]);
+      s += '_';
+      s += std::to_string(t->arraySize > 0 ? t->arraySize : 0);
+      return s;
+    }
+    case K::List:        return composite("list");
+    case K::DynArray:    return composite("dynarray");
+    case K::HashSet:     return composite("hashset");
+    case K::Set:         return composite("set");
+    case K::View:        return composite("view");
+    default:             return sanitize_witness_ident(t->name);
+  }
+}
+
 // DG-5-M (M-b): the per-type element-ARC witness is the single per-type ARC
 // copy/destroy function for *every* aggregate site (elements, locals, record
 // fields). Core copy/scope machinery dispatches through it by name convention;
@@ -877,7 +921,7 @@ static std::string sanitize_witness_ident(const std::string& s) {
 // ARC-owning aggregate declaration. `aggregate_witness_name` is the shared
 // mangling (identical to impl_ensure_aggregate_elem_witness's).
 static std::string aggregate_witness_name(const ::bucle::sem::Type* semTy) {
-  return semTy ? "__arc_elem_witness_" + sanitize_witness_ident(semTy->name)
+  return semTy ? "__arc_elem_witness_" + witness_type_key(semTy)
                : std::string{};
 }
 
@@ -3182,7 +3226,7 @@ std::string impl_ensure_aggregate_elem_witness(LoweringContext& C,
   if (!aggregate || !::bucle::sem::helpers::transitivelyOwnsArc(semTy))
     return {};
 
-  const std::string name = "__arc_elem_witness_" + sanitize_witness_ident(semTy->name);
+  const std::string name = "__arc_elem_witness_" + witness_type_key(semTy);
   for (const auto& f : C.B.M->funcs)
     if (f.name == name && !f.blocks.empty()) return name;   // emit-once
 
@@ -3318,7 +3362,7 @@ std::string impl_ensure_set_key_witness(LoweringContext& C,
                                         const SetKeyRuntimeFns& fns) {
   if (!semTy || !set_key_type_supported(semTy)) return {};
 
-  const std::string name = "__set_key_witness_" + sanitize_witness_ident(semTy->name);
+  const std::string name = "__set_key_witness_" + witness_type_key(semTy);
   for (const auto& f : C.B.M->funcs)
     if (f.name == name && !f.blocks.empty()) return name;   // emit-once
 
