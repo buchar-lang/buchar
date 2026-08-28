@@ -1,0 +1,597 @@
+module bucle-module {
+  func main(): i64 {
+    entry:
+      %1 = op.ptr()
+      %2 = ptr.null.ptr()
+      store.ptr(%1, %2)
+      %15 = alloca.ptr()
+      %20 = alloca.ptr()
+      %37 = alloca.ptr()
+      %42 = alloca.ptr()
+      %48 = alloca.ptr()
+      %53 = alloca.ptr()
+      %71 = alloca.ptr()
+      %76 = alloca.ptr()
+      %89 = alloca.ptr()
+      %94 = alloca.ptr()
+      %95 = op.ptr()
+      %96 = ptr.null.ptr()
+      store.ptr(%95, %96)
+      %109 = alloca.ptr()
+      %114 = alloca.ptr()
+      %121 = op.ptr()
+      %122 = ptr.null.ptr()
+      store.ptr(%121, %122)
+      %139 = alloca.ptr()
+      %150 = alloca.ptr()
+      %161 = alloca.ptr()
+      %173 = alloca.ptr()
+      %184 = alloca.ptr()
+      %191 = op.ptr()
+      %192 = ptr.null.ptr()
+      store.ptr(%191, %192)
+      %205 = alloca.ptr()
+      %210 = alloca.ptr()
+      %221 = alloca.ptr()
+      %228 = op.ptr()
+      %229 = ptr.null.ptr()
+      store.ptr(%228, %229)
+      %259 = alloca.ptr()
+      %260 = alloca.ptr()
+      %263 = alloca.ptr()
+      %265 = alloca.ptr()
+      %280 = op.ptr()
+      %281 = ptr.null.ptr()
+      store.ptr(%280, %281)
+      %294 = alloca.ptr()
+      %299 = alloca.ptr()
+      %305 = alloca.ptr()
+      %310 = alloca.ptr()
+      %311 = op.ptr()
+      %312 = ptr.null.ptr()
+      store.ptr(%311, %312)
+      %326 = alloca.ptr()
+      %333 = op.ptr()
+      %334 = ptr.null.ptr()
+      store.ptr(%333, %334)
+      %347 = alloca.ptr()
+      %352 = alloca.ptr()
+      %353 = op.ptr()
+      %354 = ptr.null.ptr()
+      store.ptr(%353, %354)
+      %368 = alloca.ptr()
+      %3 = sizeof.struct complex()
+      %4 = const.i64 2
+      %5 = call ptr @buchar_sparsearray_new(%4, %3)
+      %6 = const.i64 3
+      %7 = const.i64 0
+      call void @buchar_sparsearray_set_extent(%5, %7, %6)
+      %8 = const.i64 3
+      %9 = const.i64 1
+      call void @buchar_sparsearray_set_extent(%5, %9, %8)
+      store.ptr(%1, %5)
+      %10 = load.ptr(%1)
+      %11 = const.i64 0
+      %12 = const.i64 0
+      %13 = const.i64 1
+      %14 = load.ptr(%1)
+      %16 = const.i64 0
+      %17 = gep.ptr(%15, %16)
+      store.i64(%17, %11)
+      %18 = const.i64 1
+      %19 = gep.ptr(%15, %18)
+      store.i64(%19, %12)
+      %21 = cast.f64(%13)
+      %22 = alloca.ptr()
+      %23 = gep.struct.struct complex(%22)
+      store.f64(%23, %21)
+      %24 = gep.struct.struct complex(%22)
+      %25 = const.f64 0
+      store.f64(%24, %25)
+      %26 = load.struct complex(%22)
+      store.struct complex(%20, %26)
+      call void @buchar_sparsearray_add(%14, %15, %20)
+      %27 = load.ptr(%1)
+      %28 = const.i64 0
+      %29 = const.i64 0
+      %30 = const.f64 2
+      %31 = const.f64 3
+      %32 = alloca.ptr()
+      %33 = gep.struct.struct complex(%32)
+      store.f64(%33, %30)
+      %34 = gep.struct.struct complex(%32)
+      store.f64(%34, %31)
+      %35 = load.struct complex(%32)
+      %36 = load.ptr(%1)
+      %38 = const.i64 0
+      %39 = gep.ptr(%37, %38)
+      store.i64(%39, %28)
+      %40 = const.i64 1
+      %41 = gep.ptr(%37, %40)
+      store.i64(%41, %29)
+      store.struct complex(%42, %35)
+      call void @buchar_sparsearray_add(%36, %37, %42)
+      %43 = load.ptr(%1)
+      %44 = const.i64 1
+      %45 = const.i64 2
+      %46 = const.f64 4
+      %47 = load.ptr(%1)
+      %49 = const.i64 0
+      %50 = gep.ptr(%48, %49)
+      store.i64(%50, %44)
+      %51 = const.i64 1
+      %52 = gep.ptr(%48, %51)
+      store.i64(%52, %45)
+      %54 = alloca.ptr()
+      %55 = gep.struct.struct complex(%54)
+      store.f64(%55, %46)
+      %56 = gep.struct.struct complex(%54)
+      %57 = const.f64 0
+      store.f64(%56, %57)
+      %58 = load.struct complex(%54)
+      store.struct complex(%53, %58)
+      call void @buchar_sparsearray_add(%47, %48, %53)
+      %59 = load.ptr(%1)
+      %60 = const.i64 2
+      %61 = const.i64 1
+      %62 = const.f64 5
+      %63 = const.f64 2
+      %64 = const.f64 0
+      %65 = sub.f64 %64, %63
+      %66 = alloca.ptr()
+      %67 = gep.struct.struct complex(%66)
+      store.f64(%67, %62)
+      %68 = gep.struct.struct complex(%66)
+      store.f64(%68, %65)
+      %69 = load.struct complex(%66)
+      %70 = load.ptr(%1)
+      %72 = const.i64 0
+      %73 = gep.ptr(%71, %72)
+      store.i64(%73, %60)
+      %74 = const.i64 1
+      %75 = gep.ptr(%71, %74)
+      store.i64(%75, %61)
+      store.struct complex(%76, %69)
+      call void @buchar_sparsearray_add(%70, %71, %76)
+      %77 = load.ptr(%1)
+      %78 = const.i64 2
+      %79 = const.i64 1
+      %80 = const.f64 5
+      %81 = const.f64 0
+      %82 = sub.f64 %81, %80
+      %83 = const.f64 2
+      %84 = alloca.ptr()
+      %85 = gep.struct.struct complex(%84)
+      store.f64(%85, %82)
+      %86 = gep.struct.struct complex(%84)
+      store.f64(%86, %83)
+      %87 = load.struct complex(%84)
+      %88 = load.ptr(%1)
+      %90 = const.i64 0
+      %91 = gep.ptr(%89, %90)
+      store.i64(%91, %78)
+      %92 = const.i64 1
+      %93 = gep.ptr(%89, %92)
+      store.i64(%93, %79)
+      store.struct complex(%94, %87)
+      call void @buchar_sparsearray_add(%88, %89, %94)
+      %97 = load.ptr(%1)
+      %98 = call ptr @buchar_sparsearray_clone(%97)
+      store.ptr(%95, %98)
+      %99 = load.ptr(%95)
+      %100 = const.i64 2
+      %101 = const.i64 2
+      %102 = const.f64 6
+      %103 = const.f64 7
+      %104 = alloca.ptr()
+      %105 = gep.struct.struct complex(%104)
+      store.f64(%105, %102)
+      %106 = gep.struct.struct complex(%104)
+      store.f64(%106, %103)
+      %107 = load.struct complex(%104)
+      %108 = load.ptr(%95)
+      %110 = const.i64 0
+      %111 = gep.ptr(%109, %110)
+      store.i64(%111, %100)
+      %112 = const.i64 1
+      %113 = gep.ptr(%109, %112)
+      store.i64(%113, %101)
+      store.struct complex(%114, %107)
+      call void @buchar_sparsearray_add(%108, %109, %114)
+      %115 = load.ptr(%1)
+      %116 = load.ptr(%1)
+      %117 = call i64 @buchar_sparsearray_nnz(%116)
+      call void @buchar_print_i64_noeol(%117)
+      call void @write_newline()
+      %118 = load.ptr(%95)
+      %119 = load.ptr(%95)
+      %120 = call i64 @buchar_sparsearray_nnz(%119)
+      call void @buchar_print_i64_noeol(%120)
+      call void @write_newline()
+      %123 = const.i64 3
+      %124 = const.i64 3
+      %125 = load.ptr(%1)
+      %126 = load.ptr(%1)
+      %127 = const.i64 3
+      %128 = const.i64 3
+      %129 = const.i64 2
+      %130 = const.i64 2
+      %131 = call ptr @buchar_sparsematrix_finalize(%126, %127, %128, %129, %130)
+      store.ptr(%121, %131)
+      %132 = load.ptr(%121)
+      %133 = load.ptr(%121)
+      %134 = call i64 @buchar_sparsematrix_nnz(%133)
+      call void @buchar_print_i64_noeol(%134)
+      call void @write_newline()
+      %135 = load.ptr(%121)
+      %136 = const.i64 0
+      %137 = const.i64 0
+      %138 = load.ptr(%121)
+      call void @buchar_sparsematrix_get(%138, %136, %137, %139)
+      %140 = load.struct complex(%139)
+      %141 = alloca.ptr()
+      store.struct complex(%141, %140)
+      %142 = gep.struct.struct complex(%141)
+      %143 = load.f64(%142)
+      %144 = gep.struct.struct complex(%141)
+      %145 = load.f64(%144)
+      call void @buchar_print_complex_noeol(%143, %145)
+      call void @write_newline()
+      %146 = load.ptr(%121)
+      %147 = const.i64 1
+      %148 = const.i64 2
+      %149 = load.ptr(%121)
+      call void @buchar_sparsematrix_get(%149, %147, %148, %150)
+      %151 = load.struct complex(%150)
+      %152 = alloca.ptr()
+      store.struct complex(%152, %151)
+      %153 = gep.struct.struct complex(%152)
+      %154 = load.f64(%153)
+      %155 = gep.struct.struct complex(%152)
+      %156 = load.f64(%155)
+      call void @buchar_print_complex_noeol(%154, %156)
+      call void @write_newline()
+      %157 = load.ptr(%121)
+      %158 = const.i64 2
+      %159 = const.i64 1
+      %160 = load.ptr(%121)
+      call void @buchar_sparsematrix_get(%160, %158, %159, %161)
+      %162 = load.struct complex(%161)
+      %163 = alloca.ptr()
+      store.struct complex(%163, %162)
+      %164 = gep.struct.struct complex(%163)
+      %165 = load.f64(%164)
+      %166 = gep.struct.struct complex(%163)
+      %167 = load.f64(%166)
+      call void @buchar_print_complex_noeol(%165, %167)
+      call void @write_newline()
+      %168 = load.ptr(%121)
+      %169 = const.i64 1
+      %170 = const.i64 2
+      %171 = const.i64 6
+      %172 = load.ptr(%121)
+      %174 = cast.f64(%171)
+      %175 = alloca.ptr()
+      %176 = gep.struct.struct complex(%175)
+      store.f64(%176, %174)
+      %177 = gep.struct.struct complex(%175)
+      %178 = const.f64 0
+      store.f64(%177, %178)
+      %179 = load.struct complex(%175)
+      store.struct complex(%173, %179)
+      call void @buchar_sparsematrix_update(%172, %169, %170, %173)
+      %180 = load.ptr(%121)
+      %181 = const.i64 1
+      %182 = const.i64 2
+      %183 = load.ptr(%121)
+      call void @buchar_sparsematrix_get(%183, %181, %182, %184)
+      %185 = load.struct complex(%184)
+      %186 = alloca.ptr()
+      store.struct complex(%186, %185)
+      %187 = gep.struct.struct complex(%186)
+      %188 = load.f64(%187)
+      %189 = gep.struct.struct complex(%186)
+      %190 = load.f64(%189)
+      call void @buchar_print_complex_noeol(%188, %190)
+      call void @write_newline()
+      %193 = load.ptr(%121)
+      %194 = call ptr @buchar_sparsematrix_clone(%193)
+      store.ptr(%191, %194)
+      %195 = load.ptr(%191)
+      %196 = const.i64 0
+      %197 = const.i64 0
+      %198 = const.f64 7
+      %199 = const.f64 8
+      %200 = alloca.ptr()
+      %201 = gep.struct.struct complex(%200)
+      store.f64(%201, %198)
+      %202 = gep.struct.struct complex(%200)
+      store.f64(%202, %199)
+      %203 = load.struct complex(%200)
+      %204 = load.ptr(%191)
+      store.struct complex(%205, %203)
+      call void @buchar_sparsematrix_update(%204, %196, %197, %205)
+      %206 = load.ptr(%121)
+      %207 = const.i64 0
+      %208 = const.i64 0
+      %209 = load.ptr(%121)
+      call void @buchar_sparsematrix_get(%209, %207, %208, %210)
+      %211 = load.struct complex(%210)
+      %212 = alloca.ptr()
+      store.struct complex(%212, %211)
+      %213 = gep.struct.struct complex(%212)
+      %214 = load.f64(%213)
+      %215 = gep.struct.struct complex(%212)
+      %216 = load.f64(%215)
+      call void @buchar_print_complex_noeol(%214, %216)
+      call void @write_newline()
+      %217 = load.ptr(%191)
+      %218 = const.i64 0
+      %219 = const.i64 0
+      %220 = load.ptr(%191)
+      call void @buchar_sparsematrix_get(%220, %218, %219, %221)
+      %222 = load.struct complex(%221)
+      %223 = alloca.ptr()
+      store.struct complex(%223, %222)
+      %224 = gep.struct.struct complex(%223)
+      %225 = load.f64(%224)
+      %226 = gep.struct.struct complex(%223)
+      %227 = load.f64(%226)
+      call void @buchar_print_complex_noeol(%225, %227)
+      call void @write_newline()
+      %230 = sizeof.struct complex()
+      %231 = const.i64 1
+      %232 = call ptr @buchar_dynarray_new(%231, %230)
+      %233 = const.i64 2
+      %234 = const.i64 0
+      call void @buchar_dynarray_set_extent(%232, %234, %233)
+      call void @buchar_dynarray_commit(%232)
+      %235 = const.f64 9
+      %236 = const.f64 10
+      %237 = alloca.ptr()
+      %238 = gep.struct.struct complex(%237)
+      store.f64(%238, %235)
+      %239 = gep.struct.struct complex(%237)
+      store.f64(%239, %236)
+      %240 = load.struct complex(%237)
+      %241 = const.i64 0
+      %242 = call ptr @buchar_dynarray_flat_addr(%232, %241)
+      store.struct complex(%242, %240)
+      %243 = const.f64 11
+      %244 = const.i64 1
+      %245 = call ptr @buchar_dynarray_flat_addr(%232, %244)
+      %246 = alloca.ptr()
+      %247 = gep.struct.struct complex(%246)
+      store.f64(%247, %243)
+      %248 = gep.struct.struct complex(%246)
+      %249 = const.f64 0
+      store.f64(%248, %249)
+      %250 = load.struct complex(%246)
+      store.struct complex(%245, %250)
+      store.ptr(%228, %232)
+      %251 = load.ptr(%191)
+      %252 = load.ptr(%228)
+      %253 = load.ptr(%191)
+      %254 = const.i64 0
+      %255 = call ptr @buchar_dynarray_flat_addr(%252, %254)
+      %256 = const.i64 1
+      %257 = const.i64 0
+      %258 = call i64 @buchar_dynarray_dimension(%252, %257)
+      call void @buchar_sparsematrix_replace_values(%253, %255, %256, %258)
+      %261 = load.ptr(%191)
+      %262 = call i64 @buchar_sparsematrix_nnz(%261)
+      %264 = const.i64 0
+      store.i64(%263, %264)
+      br foreach.header0
+    foreach.header0:
+      %266 = load.i64(%263)
+      %267 = icmp.slt.i1 %266, %262
+      condbr %267, foreach.probe1, foreach.exit5
+    foreach.probe1:
+      br foreach.element2
+    foreach.element2:
+      %268 = call i64 @buchar_sparsematrix_entry_at(%261, %266, %265, %259)
+      store.i64(%260, %268)
+      br foreach.body3
+    foreach.body3:
+      %269 = load.i64(%259)
+      call void @buchar_print_i64_noeol(%269)
+      call void @write_newline()
+      %270 = load.i64(%260)
+      call void @buchar_print_i64_noeol(%270)
+      call void @write_newline()
+      %271 = load.struct complex(%265)
+      %272 = alloca.ptr()
+      store.struct complex(%272, %271)
+      %273 = gep.struct.struct complex(%272)
+      %274 = load.f64(%273)
+      %275 = gep.struct.struct complex(%272)
+      %276 = load.f64(%275)
+      call void @buchar_print_complex_noeol(%274, %276)
+      call void @write_newline()
+      br foreach.step4
+    foreach.step4:
+      %277 = load.i64(%263)
+      %278 = const.i64 1
+      %279 = add.i64 %277, %278
+      store.i64(%263, %279)
+      br foreach.header0
+    foreach.exit5:
+      %282 = sizeof.i64()
+      %283 = const.i64 2
+      %284 = call ptr @buchar_sparsearray_new(%283, %282)
+      %285 = const.i64 2
+      %286 = const.i64 0
+      call void @buchar_sparsearray_set_extent(%284, %286, %285)
+      %287 = const.i64 2
+      %288 = const.i64 1
+      call void @buchar_sparsearray_set_extent(%284, %288, %287)
+      store.ptr(%280, %284)
+      %289 = load.ptr(%280)
+      %290 = const.i64 0
+      %291 = const.i64 1
+      %292 = const.i64 12
+      %293 = load.ptr(%280)
+      %295 = const.i64 0
+      %296 = gep.ptr(%294, %295)
+      store.i64(%296, %290)
+      %297 = const.i64 1
+      %298 = gep.ptr(%294, %297)
+      store.i64(%298, %291)
+      store.i64(%299, %292)
+      call void @buchar_sparsearray_add(%293, %294, %299)
+      %300 = load.ptr(%280)
+      %301 = const.i64 0
+      %302 = const.i64 1
+      %303 = const.i64 13
+      %304 = load.ptr(%280)
+      %306 = const.i64 0
+      %307 = gep.ptr(%305, %306)
+      store.i64(%307, %301)
+      %308 = const.i64 1
+      %309 = gep.ptr(%305, %308)
+      store.i64(%309, %302)
+      store.i64(%310, %303)
+      call void @buchar_sparsearray_add(%304, %305, %310)
+      %313 = const.i64 2
+      %314 = const.i64 2
+      %315 = load.ptr(%280)
+      %316 = load.ptr(%280)
+      %317 = const.i64 2
+      %318 = const.i64 2
+      %319 = const.i64 0
+      %320 = const.i64 2
+      %321 = call ptr @buchar_sparsematrix_finalize(%316, %317, %318, %319, %320)
+      store.ptr(%311, %321)
+      %322 = load.ptr(%311)
+      %323 = const.i64 0
+      %324 = const.i64 1
+      %325 = load.ptr(%311)
+      call void @buchar_sparsematrix_get(%325, %323, %324, %326)
+      %327 = load.struct complex(%326)
+      %328 = alloca.ptr()
+      store.struct complex(%328, %327)
+      %329 = gep.struct.struct complex(%328)
+      %330 = load.f64(%329)
+      %331 = gep.struct.struct complex(%328)
+      %332 = load.f64(%331)
+      call void @buchar_print_complex_noeol(%330, %332)
+      call void @write_newline()
+      %335 = sizeof.f64()
+      %336 = const.i64 2
+      %337 = call ptr @buchar_sparsearray_new(%336, %335)
+      %338 = const.i64 2
+      %339 = const.i64 0
+      call void @buchar_sparsearray_set_extent(%337, %339, %338)
+      %340 = const.i64 2
+      %341 = const.i64 1
+      call void @buchar_sparsearray_set_extent(%337, %341, %340)
+      store.ptr(%333, %337)
+      %342 = load.ptr(%333)
+      %343 = const.i64 1
+      %344 = const.i64 0
+      %345 = const.f64 14.5
+      %346 = load.ptr(%333)
+      %348 = const.i64 0
+      %349 = gep.ptr(%347, %348)
+      store.i64(%349, %343)
+      %350 = const.i64 1
+      %351 = gep.ptr(%347, %350)
+      store.i64(%351, %344)
+      store.f64(%352, %345)
+      call void @buchar_sparsearray_add(%346, %347, %352)
+      %355 = const.i64 2
+      %356 = const.i64 2
+      %357 = load.ptr(%333)
+      %358 = load.ptr(%333)
+      %359 = const.i64 2
+      %360 = const.i64 2
+      %361 = const.i64 1
+      %362 = const.i64 2
+      %363 = call ptr @buchar_sparsematrix_finalize(%358, %359, %360, %361, %362)
+      store.ptr(%353, %363)
+      %364 = load.ptr(%353)
+      %365 = const.i64 1
+      %366 = const.i64 0
+      %367 = load.ptr(%353)
+      call void @buchar_sparsematrix_get(%367, %365, %366, %368)
+      %369 = load.struct complex(%368)
+      %370 = alloca.ptr()
+      store.struct complex(%370, %369)
+      %371 = gep.struct.struct complex(%370)
+      %372 = load.f64(%371)
+      %373 = gep.struct.struct complex(%370)
+      %374 = load.f64(%373)
+      call void @buchar_print_complex_noeol(%372, %374)
+      call void @write_newline()
+      %375 = op.ptr()
+      %376 = load.ptr(%375)
+      arc.release(%376)
+      %377 = op.ptr()
+      %378 = load.ptr(%377)
+      arc.release(%378)
+      %379 = op.ptr()
+      %380 = load.ptr(%379)
+      arc.release(%380)
+      %381 = op.ptr()
+      %382 = load.ptr(%381)
+      arc.release(%382)
+      %383 = op.ptr()
+      %384 = load.ptr(%383)
+      arc.release(%384)
+      %385 = op.ptr()
+      %386 = load.ptr(%385)
+      arc.release(%386)
+      %387 = op.ptr()
+      %388 = load.ptr(%387)
+      arc.release(%388)
+      %389 = op.ptr()
+      %390 = load.ptr(%389)
+      arc.release(%390)
+      %391 = op.ptr()
+      %392 = load.ptr(%391)
+      arc.release(%392)
+      %393 = const.i64 0
+      ret.i64 %393
+  }
+  func buchar_sparsearray_new(): ptr {
+  }
+  func buchar_sparsearray_set_extent(): void {
+  }
+  func buchar_sparsearray_add(): void {
+  }
+  func buchar_sparsearray_clone(): ptr {
+  }
+  func buchar_sparsearray_nnz(): i64 {
+  }
+  func buchar_print_i64_noeol(): void {
+  }
+  func write_newline(): void {
+  }
+  func buchar_sparsematrix_finalize(): ptr {
+  }
+  func buchar_sparsematrix_nnz(): i64 {
+  }
+  func buchar_sparsematrix_get(): void {
+  }
+  func buchar_print_complex_noeol(): void {
+  }
+  func buchar_sparsematrix_update(): void {
+  }
+  func buchar_sparsematrix_clone(): ptr {
+  }
+  func buchar_dynarray_new(): ptr {
+  }
+  func buchar_dynarray_set_extent(): void {
+  }
+  func buchar_dynarray_commit(): void {
+  }
+  func buchar_dynarray_flat_addr(): ptr {
+  }
+  func buchar_dynarray_dimension(): i64 {
+  }
+  func buchar_sparsematrix_replace_values(): void {
+  }
+  func buchar_sparsematrix_entry_at(): i64 {
+  }
+}

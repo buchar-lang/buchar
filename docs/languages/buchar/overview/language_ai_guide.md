@@ -702,19 +702,26 @@ var short: matrix[float, 2, 3] = [1., 2., 3.];                    # 3 of 6
 
 ```buchar
 var x: float = 5;                      # widening is implicit
+var z: complex = 2.5;                  # float widens to complex
 var m: matrix[float, 2, 3] = [1, 2, 3, 4, 5, 6];
 var lst: list[float] = [];
 lst.append(3);
 print(x);                   # 5
 
+var samples: dynarray[complex, 3] = [1, 2., complex(3., 4.)];
+var roots: list[complex] = [5, complex(0., 1.)];
+print(samples[0]);          # 1+0i
+print(roots[1]);            # 0+1i
+
 var y: int = int(5.7);      # narrowing is written
 print(y);                   # 5
 ```
 
-An integer fills a `float` slot anywhere a value goes — a variable, an array
-element, a list element, an argument, a return. The reverse never happens on its
-own: `var y: int = 5.7;` and `s.add(1.5)` on a `set[int]` are errors, and `int(...)`
-is how a value is narrowed.
+An integer fills a `float` or `complex` slot anywhere a value goes, and a
+`float` fills a `complex` slot: variables, array elements, list elements,
+arguments, and returns all follow the same rule. Conversion never runs in the
+other direction on its own: `var y: int = 5.7;` and `s.add(1.5)` on a `set[int]`
+are errors, and `int(...)` is how a value is narrowed.
 
 ### View — non-owning strided slice
 
@@ -864,6 +871,12 @@ print(a[0, 0]);             # 5.5
 print(a[1, 1]);             # 0
 a.update(2, 3, 7.25);
 print(a[2, 3]);             # 7.25
+
+var ci: sparsearray[int, 2, 2];
+ci.add(0, 1, 3);
+var cm: sparsematrix[complex, 2, 2] =
+    sparsematrix[complex, 2, 2](ci);
+print(cm[0, 1]);            # 3+0i
 ```
 
 `sparsematrix[T, n, m]` is rank 2 and stores rows in compressed form. Writing
@@ -875,7 +888,8 @@ duplicates summed, zeros dropped.
 - `.update` at an unstored coordinate stops the program.
 - A storage format may be written last: `sparsematrix[float, 4, 4, csr]`. `csr`
   is the one available.
-- Elements are `int`, `float`, or a dimension.
+- Elements are `int`, `float`, `complex`, or a dimension. Finalization may
+  widen integer entries to `float` or `complex`, and float entries to `complex`.
 
 ### Persistent direct factors
 
@@ -1135,6 +1149,14 @@ scale_into(2., v, ref work);                 # work is [2, 4, 6]
 divide_into(v, 2., ref work);                # work is [0.5, 1, 1.5]
 hadamard_into(v, w, ref work);               # writes elementwise product
 axpby_into(v, 2., w, ref work);              # work = v + 2.*w, in one pass
+```
+
+Complex vectors and matrices can be stored and traversed, but numerical kernels
+do not accept them yet:
+
+```buchar
+var cv: vector[complex, 2] = [1, complex(2., 3.)];
+print(dot(cv, cv));   # error: 'dot' does not support complex operands yet
 ```
 
 `axpby_into(x, s, y, ref d)` writes `d = x + s*y` in a single pass, which is

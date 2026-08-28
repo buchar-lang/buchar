@@ -1,0 +1,30 @@
+# Complex storage remains correct when a value crosses both an outer
+# collection boundary and an inner inline or ARC-owning collection boundary.
+type sample = record:
+    values: array[complex, 2] = [1., complex(2., 3.)];
+::
+
+var rows: dynarray[array[complex, 2], 2] = [
+    [4, complex(5., 6.)],
+    [7., complex(8., 9.)]
+];
+print(rows[0][0]);
+print(rows[0][1]);
+print(rows[1][0]);
+print(rows[1][1]);
+
+var dynamic_rows: list[dynarray[complex, 2]] = [
+    [10, complex(11., 12.)],
+    [13., complex(14., 15.)]
+];
+print(dynamic_rows[0][1]);
+print(dynamic_rows[1][0]);
+dynamic_rows[0][0] = complex(16., 17.);
+print(dynamic_rows[0][0]);
+
+var original: sample = sample();
+var records: list[sample] = [original];
+records[0].values[0] = complex(18., 19.);
+print(original.values[0]);
+print(records[0].values[0]);
+print(records[0].values[1]);

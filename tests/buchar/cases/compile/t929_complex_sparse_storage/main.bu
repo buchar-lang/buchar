@@ -1,0 +1,46 @@
+# Sparse assembly stores complex-width values, and finalization converts from
+# the source domain before sorting, duplicate merging, and zero elimination.
+var build: sparsearray[complex, 3, 3];
+build.add(0, 0, 1);
+build.add(0, 0, complex(2., 3.));
+build.add(1, 2, 4.);
+build.add(2, 1, complex(5., -2.));
+build.add(2, 1, complex(-5., 2.));
+var build_copy: sparsearray[complex, 3, 3] = build;
+build_copy.add(2, 2, complex(6., 7.));
+print(build.nnz);
+print(build_copy.nnz);
+var matrix_value: sparsematrix[complex, 3, 3] =
+    sparsematrix[complex, 3, 3](build);
+print(matrix_value.nnz);
+print(matrix_value[0, 0]);
+print(matrix_value[1, 2]);
+print(matrix_value[2, 1]);
+
+matrix_value.update(1, 2, 6);
+print(matrix_value[1, 2]);
+var copied: sparsematrix[complex, 3, 3] = matrix_value;
+copied.update(0, 0, complex(7., 8.));
+print(matrix_value[0, 0]);
+print(copied[0, 0]);
+
+var replacements: vector[complex, 2] = [complex(9., 10.), 11.];
+copied.replace_values(replacements);
+for value at row, column in copied:
+    print(row);
+    print(column);
+    print(value);
+::
+
+var integers: sparsearray[int, 2, 2];
+integers.add(0, 1, 12);
+integers.add(0, 1, 13);
+var from_integers: sparsematrix[complex, 2, 2] =
+    sparsematrix[complex, 2, 2](integers);
+print(from_integers[0, 1]);
+
+var reals: sparsearray[float, 2, 2];
+reals.add(1, 0, 14.5);
+var from_reals: sparsematrix[complex, 2, 2] =
+    sparsematrix[complex, 2, 2](reals);
+print(from_reals[1, 0]);

@@ -1,0 +1,30 @@
+# List construction and mutation stage values in the destination element
+# layout, so implicit widening always writes a complete complex value.
+var empty: list[complex];
+print(empty.len);
+
+var values: list[complex] = [1, 2., complex(3., 4.)];
+values.append(5);
+values.insert(1, 6.);
+print(values.len);
+for value in values:
+    print(value);
+::
+
+values.remove(2.);
+let last: complex = values.pop();
+let first: complex = values.pop(0);
+print(last);
+print(first);
+print(values.len);
+
+values[0] = 7;
+var copied: list[complex] = values;
+copied[0] = complex(8., 9.);
+print(values[0]);
+print(copied[0]);
+
+var made: list[complex] = list[complex](10, 11., complex(12., 13.));
+print(made[0]);
+print(made[1]);
+print(made[2]);

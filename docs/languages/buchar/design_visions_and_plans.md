@@ -577,6 +577,16 @@ key-class rule. A complex value is two `f64` components and inherits the same
 non-reflexive IEEE-754 equality that makes `set[float]` an error; admitting it
 would have made the float rejection arbitrary rather than principled.
 
+Sparse finalization receives explicit source and destination numeric-domain
+tags and widens each value while converting COO assembly storage into CSR. A
+single destination-domain tag was rejected because it cannot distinguish an
+eight-byte integer source from an eight-byte real source; preserving the source
+element width and reinterpreting it as the destination was rejected because it
+breaks the language-wide implicit-widening contract and corrupts complex-width
+destinations. The tags are BUCHAR runtime ABI values rather than
+`NumericDomain` enum ordinals, whose numeric values are intentionally not a
+contract.
+
 ## Sparse numerical representation
 
 DG-7-2-B-A keeps CSR as BUCHAR's only public finalised sparse-matrix storage.

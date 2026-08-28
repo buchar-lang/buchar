@@ -3556,6 +3556,7 @@ static bool buchar_reject_nonnumeric_sparse_element(
     if (elemTy->kind == ::bucle::sem::TypeKind::Error) return false;
     if (buchar_is_integer_type(elemTy)
         || elemTy->kind == ::bucle::sem::TypeKind::Real
+        || elemTy->kind == ::bucle::sem::TypeKind::Complex
         || elemTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity)
         return false;
     ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
@@ -4934,6 +4935,28 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         return;
     }
 
+    // BUCHAR/1-3F: complex collections are storage-capable, but the dense and
+    // sparse numerical kernels remain real/integer until 1-3G. Reject every
+    // direct or ref-wrapped complex operand here so no { f64, f64 } value can
+    // reach a kernel that interprets its element buffer as one scalar per slot.
+    auto hasComplexDomain = [](const ::bucle::sem::Type* t) {
+        if (!t) return false;
+        if (t->kind == ::bucle::sem::TypeKind::Reference) {
+            if (t->params.empty()) return false;
+            t = t->params[0];
+        }
+        if (t->kind == ::bucle::sem::TypeKind::Complex) return true;
+        const auto* elem = buchar_linalg_elem(t);
+        return elem && elem->kind == ::bucle::sem::TypeKind::Complex;
+    };
+    for (std::size_t i = 0; i < args.size(); ++i) {
+        if (hasComplexDomain(argType(i))) {
+            fail(std::string("'") + name
+                 + "' does not support complex operands yet");
+            return;
+        }
+    }
+
     // BUCLE/RUNTIME-7 (7-F): a rank-1 `view` is a vector operand everywhere a
     // `vector` is. It carries the same element type in params[0] and the same
     // decorative extents in arrayDims, so buchar_linalg_elem and
@@ -6086,6 +6109,9 @@ static const char* buchar_set_key_unsupported_reason(const ::bucle::sem::Type* t
         case K::Real:
             return "'float' elements are not hashable "
                    "(IEEE-754 equality is not reflexive: NaN != NaN)";
+        case K::Complex:
+            return "'complex' elements are not hashable "
+                   "(component IEEE-754 equality is not reflexive: NaN != NaN)";
         case K::HashSet:
             return "a 'set' cannot be an element of a 'set' "
                    "(nested set keys are not supported)";
