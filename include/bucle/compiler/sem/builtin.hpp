@@ -52,6 +52,14 @@ enum class BuiltinKind {
   // that the result inhabits NumericDomain::Complex and is laid out as the
   // { f64, f64 } pair both sem-to-BIR mappings agree on.
   MakeComplex,
+  // Language-neutral complex projections and operations. Languages own their
+  // spellings, argument contracts and runtime names through semantic/lowering
+  // tables; core carries only the call identities shared by those mechanisms.
+  RealPart,
+  ImagPart,
+  Conjugate,
+  Argument,
+  AbsSquared,
   // Float math builtins not covered by PASCALLI (f64 → f64).
   Floor,
   Ceil,

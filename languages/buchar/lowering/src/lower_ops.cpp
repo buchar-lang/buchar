@@ -4682,6 +4682,12 @@ static bool buchar_lower_make_complex(Context& C,
                                       const ::bucle::ast::BaseASTNode& node,
                                       const std::string& argumentsField);
 
+// BUCHAR/1-3D: type-directed complex builtin lowering. Defined beside the
+// component split/pack helpers below and tried before generic/linalg dispatch.
+static bool buchar_lower_complex_builtin(
+    Context& C, const ::bucle::ast::BaseASTNode& node,
+    const std::string& argumentsField);
+
 // BUCLE/RUNTIME-7 (7-G): `swap(ref a, ref b)`. Declared here for the reason the
 // linear-algebra call is: it consults helpers defined below and must be tried
 // before the generic builtin path, which would look for a runtime name it has
@@ -4815,6 +4821,7 @@ void impl_buchar_lower_call(
     const std::vector<std::string>& pureFns) {
 
     if (buchar_lower_direct_call(C, node, argumentsField)) return;
+    if (buchar_lower_complex_builtin(C, node, argumentsField)) return;
     if (buchar_lower_linalg_call(C, node, calleeField, argumentsField)) {
         buchar_note_linalg_result(C, node);   // 1-20
         return;
@@ -6806,6 +6813,81 @@ static bool buchar_lower_complex_binary(Context& C,
   ValueId v = buchar_complex_arith(C, oper, cplxTy, a, b, &addr);
   if (v == kNoValue) return false;
   C.val[&node] = v;
+  if (addr != kNoValue) C.addr[&node] = addr;
+  return true;
+}
+
+// A complex builtin is selected by both its call identity and its operand
+// type. Reusing Abs/Sqrt/Exp/etc. preserves every existing real path; only a
+// complex operand is claimed here. Complex-valued helpers use the same trailing
+// out-pointer ABI as division and integer power, so no C aggregate ABI leaks
+// into BIR.
+static bool buchar_lower_complex_builtin(
+    Context& C, const ::bucle::ast::BaseASTNode& node,
+    const std::string& argumentsField) {
+  if (!C.S) return false;
+  const auto callIt = C.S->resolvedCall.find(&node);
+  if (callIt == C.S->resolvedCall.end()) return false;
+
+  using BK = ::bucle::sem::BuiltinKind;
+  const BK builtin = callIt->second.builtin;
+  const bool candidate = builtin == BK::RealPart || builtin == BK::ImagPart
+      || builtin == BK::Conjugate || builtin == BK::Argument
+      || builtin == BK::AbsSquared || builtin == BK::Abs
+      || builtin == BK::Norm || builtin == BK::Sqrt || builtin == BK::Exp
+      || builtin == BK::Ln || builtin == BK::Sin || builtin == BK::Cos
+      || builtin == BK::Tan || builtin == BK::CastStr;
+  if (!candidate) return false;
+
+  const auto args = collect_sequence_items(child_field(node, argumentsField));
+  if (args.size() != 1u || !args.front()) return false;
+  const auto typeIt = C.S->resolvedType.find(args.front());
+  const ::bucle::sem::Type* argTy =
+      typeIt != C.S->resolvedType.end() ? typeIt->second : nullptr;
+  if (!argTy || argTy->kind != ::bucle::sem::TypeKind::Complex) return false;
+
+  lower_operand_once(C, args.front());
+  const auto valueIt = C.val.find(args.front());
+  if (valueIt == C.val.end() || valueIt->second == kNoValue) return true;
+  const ComplexParts parts = buchar_complex_split(C, argTy, valueIt->second);
+  if (parts.re == kNoValue || parts.im == kNoValue) return true;
+
+  const char* scalarFn = builtin == BK::RealPart ? "buchar_complex_real"
+      : builtin == BK::ImagPart ? "buchar_complex_imag"
+      : builtin == BK::Argument ? "buchar_complex_arg"
+      : builtin == BK::AbsSquared ? "buchar_complex_abs2"
+      : builtin == BK::Abs || builtin == BK::Norm ? "buchar_complex_abs"
+      : nullptr;
+  if (scalarFn) {
+    C.val[&node] = dynarray_rt_call(
+        C, scalarFn, C.B.typeF64(), {C.B.typeF64(), C.B.typeF64()},
+        {parts.re, parts.im});
+    return true;
+  }
+
+  if (builtin == BK::CastStr) {
+    auto* stringTy = C.B.typePtr(C.B.typeI8());
+    C.val[&node] = dynarray_rt_call(
+        C, "buchar_complex_to_str", stringTy,
+        {C.B.typeF64(), C.B.typeF64()}, {parts.re, parts.im});
+    C.noteArcTemp(C.val[&node]);
+    return true;
+  }
+
+  const char* complexFn = builtin == BK::Conjugate ? "buchar_complex_conj"
+      : builtin == BK::Sqrt ? "buchar_complex_sqrt"
+      : builtin == BK::Exp ? "buchar_complex_exp"
+      : builtin == BK::Ln ? "buchar_complex_ln"
+      : builtin == BK::Sin ? "buchar_complex_sin"
+      : builtin == BK::Cos ? "buchar_complex_cos"
+      : builtin == BK::Tan ? "buchar_complex_tan" : nullptr;
+  if (!complexFn) return false;
+
+  ValueId addr = kNoValue;
+  const ValueId value = buchar_complex_rt_binary(
+      C, complexFn, argTy, {parts.re, parts.im},
+      {C.B.typeF64(), C.B.typeF64()}, &addr);
+  C.val[&node] = value;
   if (addr != kNoValue) C.addr[&node] = addr;
   return true;
 }

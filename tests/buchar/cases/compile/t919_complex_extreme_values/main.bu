@@ -1,0 +1,9 @@
+let huge := complex(1.e200, 1.e200);
+print(abs(huge));
+print(abs2(huge));
+print(sqrt(complex(1.e200, 0.)));
+let infinity := 1. / 0.;
+let not_a_number := 0. / 0.;
+print(abs(complex(infinity, not_a_number)));
+print(sqrt(complex(infinity, 1.)));
+print(sqrt(complex(-infinity, 1.)));

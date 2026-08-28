@@ -1,0 +1,9 @@
+let negative_zero := float("-0");
+let above := complex(-1., 0.);
+let below := complex(-1., negative_zero);
+print(arg(above));
+print(arg(below));
+print(sqrt(complex(-4., 0.)));
+print(sqrt(complex(-4., negative_zero)));
+print(ln(above));
+print(ln(below));

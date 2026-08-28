@@ -6,11 +6,11 @@
  *
  * BUCLE/RUNTIME-5 - the BUCHAR complex runtime, as a runtime fragment.
  *
- * One fragment, one ABI cluster (DG-RT-B). `buchar_complex_pow_int` calls
- * `buchar_complex_div` for a negative exponent and nothing outside the pair
- * calls either, so this is a closure of its own and a program with no complex
- * arithmetic links none of it. `buchar_print_complex_noeol` is merged in for
- * the reason DG-RT-B allows: it is reached only together with them.
+ * One fragment, one ABI cluster (DG-RT-B). It owns BUCHAR's complex numeric
+ * surface: component inspection, magnitude and argument, principal-value
+ * elementary functions, division, and integer power. A program with no
+ * complex arithmetic links none of it. `buchar_print_complex_noeol` is merged
+ * in for the reason DG-RT-B allows: it is reached only together with them.
  *
  * This pair is the campaign's own worked example of the defect it exists to
  * remove. materializeBucharRuntime had to say, in prose:
@@ -23,8 +23,8 @@
  * A translation unit has no such rule. The ordering constraint is not solved
  * here, it is absent.
  *
- * The result of both arithmetic helpers travels through an out pointer rather
- * than as a returned pair, and that stays. By-value aggregate returns are the
+ * Complex-valued results travel through an out pointer rather than as a
+ * returned pair, and that stays. By-value aggregate returns are the
  * fragile part of any C ABI, BUCHAR/1-3B made no promise about how the
  * `{ f64, f64 }` pair is passed, and the caller allocates the destination it
  * was going to need anyway because BIR has no `insertvalue` and assembles every
@@ -42,6 +42,115 @@ void buchar_print_complex_noeol(double re, double im) {
   bucle_rt_print_f64_g(re);
   bucle_rt_print_f64_g_signed(im);
   bucle_rt_print_cstr("i");
+}
+
+double buchar_complex_real(double re, double im) {
+  (void)im;
+  return re;
+}
+
+double buchar_complex_imag(double re, double im) {
+  (void)re;
+  return im;
+}
+
+void buchar_complex_conj(double re, double im, void* out) {
+  double* result = (double*)out;
+  result[0] = re;
+  result[1] = -im;
+}
+
+double buchar_complex_arg(double re, double im) {
+  return bucle_rt_atan2(im, re);
+}
+
+double buchar_complex_abs(double re, double im) {
+  return bucle_rt_hypot(re, im);
+}
+
+double buchar_complex_abs2(double re, double im) {
+  return re * re + im * im;
+}
+
+/* Principal square root. The explicit axes preserve the sign of an imaginary
+ * zero, which selects the side of the negative-real branch cut. The infinity
+ * arms avoid inf/inf in the finite formula. */
+void buchar_complex_sqrt(double re, double im, void* out) {
+  double* result = (double*)out;
+  if (im == 0.0) {
+    if (re < 0.0) {
+      result[0] = 0.0;
+      result[1] = bucle_rt_copysign(bucle_rt_sqrt(-re), im);
+    } else {
+      result[0] = bucle_rt_sqrt(re);
+      result[1] = bucle_rt_copysign(0.0, im);
+    }
+    return;
+  }
+  if (bucle_rt_isinf(im)) {
+    result[0] = bucle_rt_infinity();
+    result[1] = im;
+    return;
+  }
+  if (bucle_rt_isinf(re)) {
+    if (re > 0.0) {
+      result[0] = re;
+      result[1] = bucle_rt_copysign(0.0, im);
+    } else {
+      result[0] = 0.0;
+      result[1] = bucle_rt_copysign(-re, im);
+    }
+    return;
+  }
+
+  const double magnitude = bucle_rt_hypot(re, im);
+  if (re >= 0.0) {
+    const double t = bucle_rt_sqrt(0.5 * (magnitude + re));
+    result[0] = t;
+    result[1] = im / (2.0 * t);
+  } else {
+    const double t = bucle_rt_sqrt(0.5 * (magnitude - re));
+    result[0] = bucle_rt_abs_f64(im) / (2.0 * t);
+    result[1] = bucle_rt_copysign(t, im);
+  }
+}
+
+void buchar_complex_exp(double re, double im, void* out) {
+  double* result = (double*)out;
+  const double scale = bucle_rt_exp(re);
+  result[0] = scale * bucle_rt_cos(im);
+  result[1] = scale * bucle_rt_sin(im);
+}
+
+void buchar_complex_ln(double re, double im, void* out) {
+  double* result = (double*)out;
+  result[0] = bucle_rt_log(bucle_rt_hypot(re, im));
+  result[1] = bucle_rt_atan2(im, re);
+}
+
+void buchar_complex_sin(double re, double im, void* out) {
+  double* result = (double*)out;
+  result[0] = bucle_rt_sin(re) * bucle_rt_cosh(im);
+  result[1] = bucle_rt_cos(re) * bucle_rt_sinh(im);
+}
+
+void buchar_complex_cos(double re, double im, void* out) {
+  double* result = (double*)out;
+  result[0] = bucle_rt_cos(re) * bucle_rt_cosh(im);
+  result[1] = -(bucle_rt_sin(re) * bucle_rt_sinh(im));
+}
+
+void buchar_complex_tan(double re, double im, void* out) {
+  double* result = (double*)out;
+  if (bucle_rt_abs_f64(im) > 350.0) {
+    result[0] = bucle_rt_copysign(0.0, bucle_rt_sin(2.0 * re));
+    result[1] = bucle_rt_copysign(1.0, im);
+    return;
+  }
+  const double denominator = bucle_rt_cos(2.0 * re)
+      + bucle_rt_cosh(2.0 * im);
+  result[0] = bucle_rt_sin(2.0 * re) / denominator;
+  result[1] = bucle_rt_sinh(2.0 * im) / denominator;
 }
 
 /* Complex division by Smith's algorithm rather than the textbook formula.

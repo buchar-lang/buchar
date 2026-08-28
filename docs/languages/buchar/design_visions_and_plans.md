@@ -535,6 +535,22 @@ fields, so the two-`f64` representation stays private and can change. `z ^ n` is
 integer-exponent only in the first campaign, because a complex exponent is a
 branch-cut contract rather than an arithmetic one.
 
+The squared magnitude is spelled `abs2(z)`. `norm(z)` remains the Euclidean
+2-norm and therefore equals `abs(z)`, matching `norm([z])`; importing C++'s
+`std::norm` meaning was rejected because it would make one name mean `|z|^2`
+for a scalar and `|z|` for a one-element vector. Omitting the operation was also
+rejected because numerical code would otherwise compute a square root only to
+square it again or restate the component formula.
+
+Complex elementary functions take their principal values. `arg` follows
+`atan2`, `sqrt` selects the principal square root, and `ln` uses the principal
+logarithm. IEEE signed zero, infinity, and NaN behaviour is preserved wherever
+the underlying platform operations define it. A finite-input-only contract was
+rejected because it would leave ordinary floating-point values without a
+portable meaning; trapping them was rejected because BUCHAR's real arithmetic
+already propagates IEEE exceptional values rather than inventing a second error
+channel for them.
+
 ### Operator table misses are reported, not lowered
 
 An operator typing row that matches no operand pair leaves the node typed

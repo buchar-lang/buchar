@@ -6,7 +6,7 @@
   "note": [
     "Canonical description of the BUCHAR runtime ABI - by far the largest, and",
     "the reason this campaign exists.",
-    "Every signature here has provenance ir: harvested from 639 unoptimized",
+    "Every signature here has provenance ir: harvested from 741 unoptimized",
     "(-O 0) program modules, with zero conflicting signatures. At -O 2 the",
     "optimizer rewrites internal runtime signatures, so optimized IR is not",
     "valid ground truth.",
@@ -23,7 +23,7 @@
   ],
   "domains": {
     "string": "ARC string, 14 symbols. Converted by RUNTIME-5 into languages/buchar/runtime/buchar_string_rt.c, together with everything else that reads a BucharString payload: the whole closure is one fragment, because alloc reaches strings_init, strings_init publishes the descriptor that names arc_destructor, and every producer reaches alloc.",
-    "scalar": "Print, casts, rounding, quantity and complex helpers, and the error reporters, 28 symbols. Converted by RUNTIME-5 into two fragments: buchar_complex_rt.c is the div/pow_int closure, which a program without complex arithmetic never links, and buchar_rt.c is the rest - nothing in it knows a payload. The symbols that print or parse a string went to buchar_string_rt.c with the layout.",
+    "scalar": "Print, casts, rounding, quantity and complex helpers, and the error reporters, 41 symbols. Converted by RUNTIME-5 into two fragments: buchar_complex_rt.c is the complex numeric closure, which a program without complex arithmetic never links, and buchar_rt.c is the rest - nothing in it knows a payload. The symbols that print, parse, or produce a string went to buchar_string_rt.c with the layout.",
     "dynarray": "Fixed-rank heap array, 26 symbols. Converted by RUNTIME-6 into languages/buchar/runtime/buchar_collections_rt.c together with list and set: the element-witness markers make the three one cycle in the call graph, so no cut through them leaves independently linkable fragments. buchar_dynarray_addr4 joins the inventory with the conversion - it has been emitted since 5-3, and RUNTIME-0 harvested only the arities the corpus reached.",
     "list": "Growable 1-D collection, 25 symbols. Converted by RUNTIME-6 into buchar_collections_rt.c with dynarray and set.",
     "set": "Open-addressing hash set, 17 symbols. Converted by RUNTIME-6 into buchar_collections_rt.c with dynarray and list. The two markers RUNTIME-0 filed under elem-arc are here now: a marker writes the container's elemDesc field, so it belongs with the layout rather than with the witness it installs.",
@@ -235,6 +235,78 @@
       "doc": "Report a collection length mismatch and terminate. Called by generated code, so the fragment link leaves it external where the IRBuilder definer forced it internal."
     },
     {
+      "name": "complex_abs",
+      "legacyName": "buchar_complex_abs",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        { "name": "re", "type": "f64" },
+        { "name": "im", "type": "f64" }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Complex magnitude computed with hypot so finite components do not overflow or underflow through an intermediate sum of squares."
+    },
+    {
+      "name": "complex_abs2",
+      "legacyName": "buchar_complex_abs2",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        { "name": "re", "type": "f64" },
+        { "name": "im", "type": "f64" }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Squared complex magnitude re*re + im*im, the abs2 builtin."
+    },
+    {
+      "name": "complex_arg",
+      "legacyName": "buchar_complex_arg",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        { "name": "re", "type": "f64" },
+        { "name": "im", "type": "f64" }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Principal complex argument through atan2(im, re), including signed-zero branch selection."
+    },
+    {
+      "name": "complex_conj",
+      "legacyName": "buchar_complex_conj",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        { "name": "re", "type": "f64" },
+        { "name": "im", "type": "f64" },
+        { "name": "out", "type": "ptr" }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Complex conjugate written as two doubles through the trailing out-pointer."
+    },
+    {
+      "name": "complex_cos",
+      "legacyName": "buchar_complex_cos",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        { "name": "re", "type": "f64" },
+        { "name": "im", "type": "f64" },
+        { "name": "out", "type": "ptr" }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Complex cosine over the shared real trigonometric and hyperbolic platform doors."
+    },
+    {
       "name": "complex_div",
       "legacyName": "buchar_complex_div",
       "domain": "scalar",
@@ -267,6 +339,50 @@
       "doc": "Complex division by Smith's algorithm, avoiding the overflow the textbook formula suffers above about 1e154. The result is written as two doubles through the trailing out-pointer."
     },
     {
+      "name": "complex_exp",
+      "legacyName": "buchar_complex_exp",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        { "name": "re", "type": "f64" },
+        { "name": "im", "type": "f64" },
+        { "name": "out", "type": "ptr" }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Principal complex exponential written through the trailing out-pointer."
+    },
+    {
+      "name": "complex_imag",
+      "legacyName": "buchar_complex_imag",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        { "name": "re", "type": "f64" },
+        { "name": "im", "type": "f64" }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Imaginary-component projection for a complex value."
+    },
+    {
+      "name": "complex_ln",
+      "legacyName": "buchar_complex_ln",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        { "name": "re", "type": "f64" },
+        { "name": "im", "type": "f64" },
+        { "name": "out", "type": "ptr" }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Principal complex natural logarithm from log(hypot(re, im)) and atan2(im, re)."
+    },
+    {
       "name": "complex_pow_int",
       "legacyName": "buchar_complex_pow_int",
       "domain": "scalar",
@@ -293,6 +409,79 @@
       "state": "crt",
       "provenance": "ir",
       "doc": "Complex integer power by exponentiation by squaring, for every signed exponent including INT64_MIN. The result is written as two doubles through the trailing out-pointer."
+    },
+    {
+      "name": "complex_real",
+      "legacyName": "buchar_complex_real",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        { "name": "re", "type": "f64" },
+        { "name": "im", "type": "f64" }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Real-component projection for a complex value."
+    },
+    {
+      "name": "complex_sin",
+      "legacyName": "buchar_complex_sin",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        { "name": "re", "type": "f64" },
+        { "name": "im", "type": "f64" },
+        { "name": "out", "type": "ptr" }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Complex sine over the shared real trigonometric and hyperbolic platform doors."
+    },
+    {
+      "name": "complex_sqrt",
+      "legacyName": "buchar_complex_sqrt",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        { "name": "re", "type": "f64" },
+        { "name": "im", "type": "f64" },
+        { "name": "out", "type": "ptr" }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Principal complex square root with signed-zero branch selection and scaled magnitude."
+    },
+    {
+      "name": "complex_tan",
+      "legacyName": "buchar_complex_tan",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        { "name": "re", "type": "f64" },
+        { "name": "im", "type": "f64" },
+        { "name": "out", "type": "ptr" }
+      ],
+      "state": "crt",
+      "provenance": "ir",
+      "doc": "Complex tangent using the double-angle form with a large-imaginary asymptotic arm."
+    },
+    {
+      "name": "complex_to_str",
+      "legacyName": "buchar_complex_to_str",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "handle:BucharString",
+      "params": [
+        { "name": "re", "type": "f64" },
+        { "name": "im", "type": "f64" }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "str(complex): the a+bi or a-bi %g form as a new ARC string."
     },
     {
       "name": "dynarray_addr1",

@@ -1,0 +1,7 @@
+let z := complex(3., 4.);
+print(sqrt(z));
+print(exp(complex(0., 0.)));
+print(ln(complex(1., 0.)));
+print(sin(complex(0., 1.)));
+print(cos(complex(0., 1.)));
+print(tan(complex(0., 1.)));

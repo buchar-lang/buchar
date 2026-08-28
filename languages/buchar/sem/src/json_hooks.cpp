@@ -4873,6 +4873,16 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         return t->params[0];
     };
 
+    // BUCHAR/1-3D: `norm` is overloaded for a complex scalar, where it is the
+    // same Euclidean 2-norm as `abs`. Leave that operand to the complex builtin
+    // hook below; every collection form remains owned by this linalg hook.
+    if (bk == BK::Norm) {
+        for (std::size_t i = 0; i < args.size(); ++i) {
+            const auto* t = argType(i);
+            if (t && t->kind == ::bucle::sem::TypeKind::Complex) return;
+        }
+    }
+
     const char* sparseName =
         bk == BK::SptrsvLowerInto ? "sptrsv_lower_into" :
         bk == BK::SptrsvUnitLowerInto ? "sptrsv_unit_lower_into" :
@@ -9563,11 +9573,9 @@ void hook_buchar_validate_enum_builtin(::bucle::sem::SemOpState& s) {
     s.sem.resolvedType[s.currentNode] = errorType;
 }
 
-// BUCHAR/1-3B: `complex(re, im)` is a two-argument constructor whose arguments
-// each widen to float. The generic builtin table supplies the result type and
-// Tier-C lowering builds the pair; this hook owns the argument contract, so a
-// mis-written constructor is a located semantic error rather than a malformed
-// value reaching LLVM (SG1).
+// BUCHAR/1-3B/1-3D: complex construction and scalar builtins. The generic
+// builtin table supplies fixed result types; this hook owns argument contracts
+// and the overloaded return types whose result depends on a complex operand.
 //
 // The widening test is the language's own numeric rule, not a kind comparison:
 // that is what lets `complex(1, 2)`, `complex(1., 2)`, and the narrow integer
@@ -9578,7 +9586,18 @@ void hook_buchar_validate_complex_builtin(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const auto callIt = s.sem.resolvedCall.find(s.currentNode);
     if (callIt == s.sem.resolvedCall.end()) return;
-    if (callIt->second.builtin != ::bucle::sem::BuiltinKind::MakeComplex) return;
+    using Bk = ::bucle::sem::BuiltinKind;
+    const Bk builtin = callIt->second.builtin;
+
+    const bool constructor = builtin == Bk::MakeComplex;
+    const bool complexOnly = builtin == Bk::RealPart
+        || builtin == Bk::ImagPart || builtin == Bk::Conjugate
+        || builtin == Bk::Argument || builtin == Bk::AbsSquared;
+    const bool overload = builtin == Bk::Abs || builtin == Bk::Norm
+        || builtin == Bk::Sqrt || builtin == Bk::Exp || builtin == Bk::Ln
+        || builtin == Bk::Sin || builtin == Bk::Cos || builtin == Bk::Tan
+        || builtin == Bk::CastStr;
+    if (!constructor && !complexOnly && !overload) return;
 
     std::vector<const ::bucle::ast::BaseASTNode*> values;
     std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
@@ -9593,8 +9612,9 @@ void hook_buchar_validate_complex_builtin(::bucle::sem::SemOpState& s) {
         argument = next;
     }
 
-    const auto* errorType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
-    if (values.size() != 2) {
+    const auto* errorType =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+    if (constructor && values.size() != 2) {
         ::bucle::sem::helpers::addDiagnostic(
             s.sem, s.currentNode,
             "'complex' expects 2 arguments (real, imaginary), got "
@@ -9603,25 +9623,88 @@ void hook_buchar_validate_complex_builtin(::bucle::sem::SemOpState& s) {
         return;
     }
 
-    const auto* floatType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "float");
-    static const char* const position[2] = {"real", "imaginary"};
-    for (std::size_t i = 0; i < values.size(); ++i) {
-        const auto typeIt = s.sem.resolvedType.find(values[i]);
-        const ::bucle::sem::Type* argumentType =
-            typeIt != s.sem.resolvedType.end() ? typeIt->second : nullptr;
-        if (!argumentType || argumentType->kind == ::bucle::sem::TypeKind::Error) {
+    if (constructor) {
+        const auto* floatType =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "float");
+        static const char* const position[2] = {"real", "imaginary"};
+        for (std::size_t i = 0; i < values.size(); ++i) {
+            const auto typeIt = s.sem.resolvedType.find(values[i]);
+            const ::bucle::sem::Type* argumentType =
+                typeIt != s.sem.resolvedType.end() ? typeIt->second : nullptr;
+            if (!argumentType
+                || argumentType->kind == ::bucle::sem::TypeKind::Error) {
+                s.sem.resolvedType[s.currentNode] = errorType;
+                return;
+            }
+            if (buchar_numeric_assignable(argumentType, floatType)) continue;
+            ::bucle::sem::helpers::addDiagnostic(
+                s.sem, values[i],
+                std::string("'complex' ") + position[i]
+                    + " argument must be a value that widens to 'float', got '"
+                    + argumentType->name + "'");
             s.sem.resolvedType[s.currentNode] = errorType;
             return;
         }
-        if (buchar_numeric_assignable(argumentType, floatType)) continue;
+        return;
+    }
+
+    const char* name = builtin == Bk::RealPart ? "real"
+        : builtin == Bk::ImagPart ? "imag"
+        : builtin == Bk::Conjugate ? "conj"
+        : builtin == Bk::Argument ? "arg"
+        : builtin == Bk::AbsSquared ? "abs2"
+        : builtin == Bk::Abs ? "abs"
+        : builtin == Bk::Norm ? "norm"
+        : builtin == Bk::Sqrt ? "sqrt"
+        : builtin == Bk::Exp ? "exp"
+        : builtin == Bk::Ln ? "ln"
+        : builtin == Bk::Sin ? "sin"
+        : builtin == Bk::Cos ? "cos"
+        : builtin == Bk::Tan ? "tan" : "str";
+
+    bool hasComplexOperand = false;
+    for (const auto* value : values) {
+        const auto typeIt = s.sem.resolvedType.find(value);
+        if (typeIt != s.sem.resolvedType.end() && typeIt->second
+            && typeIt->second->kind == ::bucle::sem::TypeKind::Complex) {
+            hasComplexOperand = true;
+            break;
+        }
+    }
+    if (overload && !hasComplexOperand) return;
+
+    if (values.size() != 1) {
         ::bucle::sem::helpers::addDiagnostic(
-            s.sem, values[i],
-            std::string("'complex' ") + position[i]
-                + " argument must be a value that widens to 'float', got '"
+            s.sem, s.currentNode,
+            std::string("'") + name + "' expects 1 argument, got "
+                + std::to_string(values.size()));
+        s.sem.resolvedType[s.currentNode] = errorType;
+        return;
+    }
+
+    const auto typeIt = s.sem.resolvedType.find(values.front());
+    const ::bucle::sem::Type* argumentType =
+        typeIt != s.sem.resolvedType.end() ? typeIt->second : nullptr;
+    if (!argumentType || argumentType->kind == ::bucle::sem::TypeKind::Error) {
+        s.sem.resolvedType[s.currentNode] = errorType;
+        return;
+    }
+    if (argumentType->kind != ::bucle::sem::TypeKind::Complex) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, values.front(),
+            std::string("'") + name + "' requires a complex argument, got '"
                 + argumentType->name + "'");
         s.sem.resolvedType[s.currentNode] = errorType;
         return;
     }
+
+    const char* resultName = builtin == Bk::Conjugate || builtin == Bk::Sqrt
+            || builtin == Bk::Exp || builtin == Bk::Ln || builtin == Bk::Sin
+            || builtin == Bk::Cos || builtin == Bk::Tan
+        ? "complex"
+        : builtin == Bk::CastStr ? "string" : "float";
+    s.sem.resolvedType[s.currentNode] =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, resultName);
 }
 
 // BUCHAR/3-6: defined below, beside the inference whose declaration lookup it
