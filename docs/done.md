@@ -2,7 +2,7 @@
 
 ## DOCS/UPDATE-17 - revise the BUCHAR/7-2C roadmap for direct solvers provider
 
-**Commit:** pending (2026-08-28)
+**Commit:** `118b9a4f` (2026-08-28)
 
 - Revised [buchar-7-2.md](E:\\Pavel\\Sandbox\\buchar-codex\\docs\\references\\phases\\buchar-7-2.md) with the detailed 7-2C provider architecture, deployment model, rationale, repository policy, sequencing, and acceptance criteria.
 - Files changed: docs/references/phases/buchar-7-2.md
