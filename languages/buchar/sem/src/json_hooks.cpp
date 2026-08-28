@@ -1498,7 +1498,8 @@ void hook_buchar_string_binary_op(::bucle::sem::SemOpState& s) {
 
 // Returns true iff every field of a record type is equality-comparable with the
 // field-compare chain emitted by buchar_lower_binary_op (numeric/bool/quantity
-// scalars and, recursively, nested records of comparable fields).
+// scalars, including componentwise complex equality, and recursively nested
+// records of comparable fields).
 static bool buchar_record_fields_comparable(const ::bucle::sem::Type* t) {
     if (!t || t->kind != ::bucle::sem::TypeKind::Record) return false;
     for (const auto* ft : t->fieldTypes) {
@@ -1507,6 +1508,7 @@ static bool buchar_record_fields_comparable(const ::bucle::sem::Type* t) {
             case ::bucle::sem::TypeKind::Integer:
             case ::bucle::sem::TypeKind::Longword:
             case ::bucle::sem::TypeKind::Real:
+            case ::bucle::sem::TypeKind::Complex:
             case ::bucle::sem::TypeKind::Boolean:
             case ::bucle::sem::TypeKind::PhysicalQuantity:
                 break;

@@ -1,0 +1,53 @@
+# BUCHAR/1-3E: static arrays store complex values inline at a sixteen-byte
+# stride. Literals widen each leaf, copies remain independent, recursive inline
+# arrays preserve their layout, zero construction initializes both components,
+# and foreach reads one complete value per iteration.
+type complex_buffer = record:
+    values: array[complex, 2] = [12., complex(13., 14.)];
+::
+
+var global_values: array[complex, 2] = [1., complex(2., 3.)];
+
+def exercise_arrays() -> int:
+    print(global_values[0]);
+    print(global_values[1]);
+
+    var values: array[complex, 3] = [complex(4., 5.), 6., 7];
+    print(values[0]);
+    print(values[1]);
+    print(values[2]);
+
+    var copied: array[complex, 3] = values;
+    copied[0] = complex(8., 9.);
+    print(values[0]);
+    print(copied[0]);
+
+    var grid: array[complex, 2, 2] = [
+        [complex(1., 1.), 2.],
+        [3, complex(4., 4.)]
+    ];
+    print(grid[0, 1]);
+    print(grid[1, 0]);
+
+    var nested: array[array[complex, 2], 2] = [
+        [5., complex(6., 6.)],
+        [7, complex(8., 8.)]
+    ];
+    print(nested[0][1]);
+    print(nested[1][0]);
+
+    let holder: complex_buffer = complex_buffer();
+    print(holder.values[0]);
+    print(holder.values[1]);
+
+    var zeroes: array[complex, 2] = array[complex, 2]();
+    print(zeroes[0]);
+    print(zeroes[1]);
+
+    for value in values:
+        print(value);
+    ::
+    return 0;
+::
+
+print(exercise_arrays());

@@ -1,0 +1,43 @@
+# BUCHAR/1-3E: a complex field is an inline numeric scalar. Field defaults and
+# constructor arguments widen before the {real, imaginary} pair is stored;
+# record copies preserve both components; equality compares them componentwise.
+type complex_record = record:
+    value: complex = 3.;
+    offset: complex = complex(1., 2.);
+::
+
+type nested_record = record:
+    inner: complex_record = complex_record();
+    tag: int = 7;
+::
+
+def exercise_records() -> int:
+    let defaulted: complex_record = complex_record();
+    let supplied: complex_record = complex_record(value=4, offset=5.);
+    print(defaulted.value);
+    print(defaulted.offset);
+    print(supplied.value);
+    print(supplied.offset);
+
+    var copied: complex_record = supplied;
+    copied.value = complex(8., 9.);
+    print(supplied.value);
+    print(copied.value);
+
+    let same: complex_record = complex_record(value=3., offset=complex(1., 2.));
+    let different: complex_record = complex_record(value=3., offset=complex(1., -2.));
+    print(defaulted == same);
+    print(defaulted != different);
+    print(defaulted == different);
+
+    let nested_default: nested_record = nested_record();
+    let nested_same: nested_record = nested_record(
+        inner=complex_record(value=3., offset=complex(1., 2.)), tag=7);
+    let nested_different: nested_record = nested_record(
+        inner=complex_record(value=3., offset=complex(1., -2.)), tag=7);
+    print(nested_default == nested_same);
+    print(nested_default != nested_different);
+    return 0;
+::
+
+print(exercise_records());

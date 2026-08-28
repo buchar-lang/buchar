@@ -1,0 +1,443 @@
+module bucle-module {
+  func main(): i64 {
+    entry:
+      %1 = op.ptr()
+      %2 = const.i64 0
+      %3 = gep.ptr(%1, %2)
+      %4 = const.f64 1
+      %5 = alloca.ptr()
+      %6 = gep.struct.struct complex(%5)
+      store.f64(%6, %4)
+      %7 = gep.struct.struct complex(%5)
+      %8 = const.f64 0
+      store.f64(%7, %8)
+      %9 = load.struct complex(%5)
+      store.struct complex(%3, %9)
+      %10 = const.i64 1
+      %11 = gep.ptr(%1, %10)
+      %12 = const.f64 2
+      %13 = const.f64 3
+      %14 = alloca.ptr()
+      %15 = gep.struct.struct complex(%14)
+      store.f64(%15, %12)
+      %16 = gep.struct.struct complex(%14)
+      store.f64(%16, %13)
+      %17 = load.struct complex(%14)
+      store.struct complex(%11, %17)
+      %309 = call i64 @exercise_arrays()
+      call void @buchar_print_i64_noeol(%309)
+      call void @write_newline()
+      %310 = const.i64 0
+      ret.i64 %310
+  }
+  func exercise_arrays(): i64 {
+    entry:
+      %36 = alloca.ptr()
+      %86 = alloca.ptr()
+      %113 = alloca.ptr()
+      %171 = alloca.ptr()
+      %229 = alloca.ptr()
+      %230 = alloca.ptr()
+      %269 = alloca.ptr()
+      %271 = alloca.ptr()
+      %292 = alloca.ptr()
+      %18 = alloca.ptr()
+      %19 = op.ptr()
+      %20 = const.i64 0
+      %21 = gep.ptr(%19, %20)
+      %22 = load.struct complex(%21)
+      %23 = alloca.ptr()
+      store.struct complex(%23, %22)
+      %24 = gep.struct.struct complex(%23)
+      %25 = load.f64(%24)
+      %26 = gep.struct.struct complex(%23)
+      %27 = load.f64(%26)
+      call void @buchar_print_complex_noeol(%25, %27)
+      call void @write_newline()
+      %28 = const.i64 1
+      %29 = gep.ptr(%19, %28)
+      %30 = load.struct complex(%29)
+      %31 = alloca.ptr()
+      store.struct complex(%31, %30)
+      %32 = gep.struct.struct complex(%31)
+      %33 = load.f64(%32)
+      %34 = gep.struct.struct complex(%31)
+      %35 = load.f64(%34)
+      call void @buchar_print_complex_noeol(%33, %35)
+      call void @write_newline()
+      %37 = const.i64 0
+      %38 = gep.ptr(%36, %37)
+      %39 = const.f64 4
+      %40 = const.f64 5
+      %41 = alloca.ptr()
+      %42 = gep.struct.struct complex(%41)
+      store.f64(%42, %39)
+      %43 = gep.struct.struct complex(%41)
+      store.f64(%43, %40)
+      %44 = load.struct complex(%41)
+      store.struct complex(%38, %44)
+      %45 = const.i64 1
+      %46 = gep.ptr(%36, %45)
+      %47 = const.f64 6
+      %48 = alloca.ptr()
+      %49 = gep.struct.struct complex(%48)
+      store.f64(%49, %47)
+      %50 = gep.struct.struct complex(%48)
+      %51 = const.f64 0
+      store.f64(%50, %51)
+      %52 = load.struct complex(%48)
+      store.struct complex(%46, %52)
+      %53 = const.i64 2
+      %54 = gep.ptr(%36, %53)
+      %55 = const.i64 7
+      %56 = cast.f64(%55)
+      %57 = alloca.ptr()
+      %58 = gep.struct.struct complex(%57)
+      store.f64(%58, %56)
+      %59 = gep.struct.struct complex(%57)
+      %60 = const.f64 0
+      store.f64(%59, %60)
+      %61 = load.struct complex(%57)
+      store.struct complex(%54, %61)
+      %62 = const.i64 0
+      %63 = gep.ptr(%36, %62)
+      %64 = load.struct complex(%63)
+      %65 = alloca.ptr()
+      store.struct complex(%65, %64)
+      %66 = gep.struct.struct complex(%65)
+      %67 = load.f64(%66)
+      %68 = gep.struct.struct complex(%65)
+      %69 = load.f64(%68)
+      call void @buchar_print_complex_noeol(%67, %69)
+      call void @write_newline()
+      %70 = const.i64 1
+      %71 = gep.ptr(%36, %70)
+      %72 = load.struct complex(%71)
+      %73 = alloca.ptr()
+      store.struct complex(%73, %72)
+      %74 = gep.struct.struct complex(%73)
+      %75 = load.f64(%74)
+      %76 = gep.struct.struct complex(%73)
+      %77 = load.f64(%76)
+      call void @buchar_print_complex_noeol(%75, %77)
+      call void @write_newline()
+      %78 = const.i64 2
+      %79 = gep.ptr(%36, %78)
+      %80 = load.struct complex(%79)
+      %81 = alloca.ptr()
+      store.struct complex(%81, %80)
+      %82 = gep.struct.struct complex(%81)
+      %83 = load.f64(%82)
+      %84 = gep.struct.struct complex(%81)
+      %85 = load.f64(%84)
+      call void @buchar_print_complex_noeol(%83, %85)
+      call void @write_newline()
+      %87 = sizeof.array()
+      memcpy %86, %36, %87
+      %88 = const.f64 8
+      %89 = const.f64 9
+      %90 = alloca.ptr()
+      %91 = gep.struct.struct complex(%90)
+      store.f64(%91, %88)
+      %92 = gep.struct.struct complex(%90)
+      store.f64(%92, %89)
+      %93 = load.struct complex(%90)
+      %94 = const.i64 0
+      %95 = gep.ptr(%86, %94)
+      %96 = load.struct complex(%95)
+      store.struct complex(%95, %93)
+      %97 = const.i64 0
+      %98 = gep.ptr(%36, %97)
+      %99 = load.struct complex(%98)
+      %100 = alloca.ptr()
+      store.struct complex(%100, %99)
+      %101 = gep.struct.struct complex(%100)
+      %102 = load.f64(%101)
+      %103 = gep.struct.struct complex(%100)
+      %104 = load.f64(%103)
+      call void @buchar_print_complex_noeol(%102, %104)
+      call void @write_newline()
+      %105 = const.i64 0
+      %106 = gep.ptr(%86, %105)
+      %107 = load.struct complex(%106)
+      %108 = alloca.ptr()
+      store.struct complex(%108, %107)
+      %109 = gep.struct.struct complex(%108)
+      %110 = load.f64(%109)
+      %111 = gep.struct.struct complex(%108)
+      %112 = load.f64(%111)
+      call void @buchar_print_complex_noeol(%110, %112)
+      call void @write_newline()
+      %114 = const.i64 0
+      %115 = gep.ptr(%113, %114)
+      %116 = const.f64 1
+      %117 = const.f64 1
+      %118 = alloca.ptr()
+      %119 = gep.struct.struct complex(%118)
+      store.f64(%119, %116)
+      %120 = gep.struct.struct complex(%118)
+      store.f64(%120, %117)
+      %121 = load.struct complex(%118)
+      store.struct complex(%115, %121)
+      %122 = const.i64 1
+      %123 = gep.ptr(%113, %122)
+      %124 = const.f64 2
+      %125 = alloca.ptr()
+      %126 = gep.struct.struct complex(%125)
+      store.f64(%126, %124)
+      %127 = gep.struct.struct complex(%125)
+      %128 = const.f64 0
+      store.f64(%127, %128)
+      %129 = load.struct complex(%125)
+      store.struct complex(%123, %129)
+      %130 = const.i64 2
+      %131 = gep.ptr(%113, %130)
+      %132 = const.i64 3
+      %133 = cast.f64(%132)
+      %134 = alloca.ptr()
+      %135 = gep.struct.struct complex(%134)
+      store.f64(%135, %133)
+      %136 = gep.struct.struct complex(%134)
+      %137 = const.f64 0
+      store.f64(%136, %137)
+      %138 = load.struct complex(%134)
+      store.struct complex(%131, %138)
+      %139 = const.i64 3
+      %140 = gep.ptr(%113, %139)
+      %141 = const.f64 4
+      %142 = const.f64 4
+      %143 = alloca.ptr()
+      %144 = gep.struct.struct complex(%143)
+      store.f64(%144, %141)
+      %145 = gep.struct.struct complex(%143)
+      store.f64(%145, %142)
+      %146 = load.struct complex(%143)
+      store.struct complex(%140, %146)
+      %147 = const.i64 0
+      %148 = const.i64 1
+      %149 = const.i64 2
+      %150 = mul.i64 %147, %149
+      %151 = add.i64 %150, %148
+      %152 = gep.ptr(%113, %151)
+      %153 = load.struct complex(%152)
+      %154 = alloca.ptr()
+      store.struct complex(%154, %153)
+      %155 = gep.struct.struct complex(%154)
+      %156 = load.f64(%155)
+      %157 = gep.struct.struct complex(%154)
+      %158 = load.f64(%157)
+      call void @buchar_print_complex_noeol(%156, %158)
+      call void @write_newline()
+      %159 = const.i64 1
+      %160 = const.i64 0
+      %161 = const.i64 2
+      %162 = mul.i64 %159, %161
+      %163 = add.i64 %162, %160
+      %164 = gep.ptr(%113, %163)
+      %165 = load.struct complex(%164)
+      %166 = alloca.ptr()
+      store.struct complex(%166, %165)
+      %167 = gep.struct.struct complex(%166)
+      %168 = load.f64(%167)
+      %169 = gep.struct.struct complex(%166)
+      %170 = load.f64(%169)
+      call void @buchar_print_complex_noeol(%168, %170)
+      call void @write_newline()
+      %172 = const.i64 0
+      %173 = gep.ptr(%171, %172)
+      %174 = const.i64 0
+      %175 = gep.ptr(%173, %174)
+      %176 = const.f64 5
+      %177 = alloca.ptr()
+      %178 = gep.struct.struct complex(%177)
+      store.f64(%178, %176)
+      %179 = gep.struct.struct complex(%177)
+      %180 = const.f64 0
+      store.f64(%179, %180)
+      %181 = load.struct complex(%177)
+      store.struct complex(%175, %181)
+      %182 = const.i64 1
+      %183 = gep.ptr(%173, %182)
+      %184 = const.f64 6
+      %185 = const.f64 6
+      %186 = alloca.ptr()
+      %187 = gep.struct.struct complex(%186)
+      store.f64(%187, %184)
+      %188 = gep.struct.struct complex(%186)
+      store.f64(%188, %185)
+      %189 = load.struct complex(%186)
+      store.struct complex(%183, %189)
+      %190 = const.i64 1
+      %191 = gep.ptr(%171, %190)
+      %192 = const.i64 0
+      %193 = gep.ptr(%191, %192)
+      %194 = const.i64 7
+      %195 = cast.f64(%194)
+      %196 = alloca.ptr()
+      %197 = gep.struct.struct complex(%196)
+      store.f64(%197, %195)
+      %198 = gep.struct.struct complex(%196)
+      %199 = const.f64 0
+      store.f64(%198, %199)
+      %200 = load.struct complex(%196)
+      store.struct complex(%193, %200)
+      %201 = const.i64 1
+      %202 = gep.ptr(%191, %201)
+      %203 = const.f64 8
+      %204 = const.f64 8
+      %205 = alloca.ptr()
+      %206 = gep.struct.struct complex(%205)
+      store.f64(%206, %203)
+      %207 = gep.struct.struct complex(%205)
+      store.f64(%207, %204)
+      %208 = load.struct complex(%205)
+      store.struct complex(%202, %208)
+      %209 = const.i64 0
+      %210 = gep.ptr(%171, %209)
+      %211 = const.i64 1
+      %212 = gep.ptr(%210, %211)
+      %213 = load.struct complex(%212)
+      %214 = alloca.ptr()
+      store.struct complex(%214, %213)
+      %215 = gep.struct.struct complex(%214)
+      %216 = load.f64(%215)
+      %217 = gep.struct.struct complex(%214)
+      %218 = load.f64(%217)
+      call void @buchar_print_complex_noeol(%216, %218)
+      call void @write_newline()
+      %219 = const.i64 1
+      %220 = gep.ptr(%171, %219)
+      %221 = const.i64 0
+      %222 = gep.ptr(%220, %221)
+      %223 = load.struct complex(%222)
+      %224 = alloca.ptr()
+      store.struct complex(%224, %223)
+      %225 = gep.struct.struct complex(%224)
+      %226 = load.f64(%225)
+      %227 = gep.struct.struct complex(%224)
+      %228 = load.f64(%227)
+      call void @buchar_print_complex_noeol(%226, %228)
+      call void @write_newline()
+      %231 = gep.struct.struct complex_buffer(%230)
+      %232 = const.i64 0
+      %233 = gep.ptr(%231, %232)
+      %234 = const.f64 12
+      %235 = alloca.ptr()
+      %236 = gep.struct.struct complex(%235)
+      store.f64(%236, %234)
+      %237 = gep.struct.struct complex(%235)
+      %238 = const.f64 0
+      store.f64(%237, %238)
+      %239 = load.struct complex(%235)
+      store.struct complex(%233, %239)
+      %240 = const.i64 1
+      %241 = gep.ptr(%231, %240)
+      %242 = const.f64 13
+      %243 = const.f64 14
+      %244 = alloca.ptr()
+      %245 = gep.struct.struct complex(%244)
+      store.f64(%245, %242)
+      %246 = gep.struct.struct complex(%244)
+      store.f64(%246, %243)
+      %247 = load.struct complex(%244)
+      store.struct complex(%241, %247)
+      %248 = sizeof.struct complex_buffer()
+      memcpy %229, %230, %248
+      %249 = load.struct complex_buffer(%229)
+      %250 = const.i64 0
+      %251 = gep.struct.struct complex_buffer(%229)
+      %252 = gep.ptr(%251, %250)
+      %253 = load.struct complex(%252)
+      %254 = alloca.ptr()
+      store.struct complex(%254, %253)
+      %255 = gep.struct.struct complex(%254)
+      %256 = load.f64(%255)
+      %257 = gep.struct.struct complex(%254)
+      %258 = load.f64(%257)
+      call void @buchar_print_complex_noeol(%256, %258)
+      call void @write_newline()
+      %259 = load.struct complex_buffer(%229)
+      %260 = const.i64 1
+      %261 = gep.struct.struct complex_buffer(%229)
+      %262 = gep.ptr(%261, %260)
+      %263 = load.struct complex(%262)
+      %264 = alloca.ptr()
+      store.struct complex(%264, %263)
+      %265 = gep.struct.struct complex(%264)
+      %266 = load.f64(%265)
+      %267 = gep.struct.struct complex(%264)
+      %268 = load.f64(%267)
+      call void @buchar_print_complex_noeol(%266, %268)
+      call void @write_newline()
+      %270 = const.i64 2
+      %272 = const.i64 0
+      %273 = sizeof.array()
+      memset %271, %272, %273
+      %274 = sizeof.array()
+      memcpy %269, %271, %274
+      %275 = const.i64 0
+      %276 = gep.ptr(%269, %275)
+      %277 = load.struct complex(%276)
+      %278 = alloca.ptr()
+      store.struct complex(%278, %277)
+      %279 = gep.struct.struct complex(%278)
+      %280 = load.f64(%279)
+      %281 = gep.struct.struct complex(%278)
+      %282 = load.f64(%281)
+      call void @buchar_print_complex_noeol(%280, %282)
+      call void @write_newline()
+      %283 = const.i64 1
+      %284 = gep.ptr(%269, %283)
+      %285 = load.struct complex(%284)
+      %286 = alloca.ptr()
+      store.struct complex(%286, %285)
+      %287 = gep.struct.struct complex(%286)
+      %288 = load.f64(%287)
+      %289 = gep.struct.struct complex(%286)
+      %290 = load.f64(%289)
+      call void @buchar_print_complex_noeol(%288, %290)
+      call void @write_newline()
+      %291 = const.i64 3
+      %293 = const.i64 0
+      store.i64(%292, %293)
+      br foreach.header0
+    foreach.header0:
+      %294 = load.i64(%292)
+      %295 = icmp.slt.i1 %294, %291
+      condbr %295, foreach.probe1, foreach.exit5
+    foreach.probe1:
+      br foreach.element2
+    foreach.element2:
+      %296 = gep.ptr(%36, %294)
+      %297 = load.struct complex(%296)
+      br foreach.body3
+    foreach.body3:
+      %298 = load.struct complex(%296)
+      %299 = alloca.ptr()
+      store.struct complex(%299, %298)
+      %300 = gep.struct.struct complex(%299)
+      %301 = load.f64(%300)
+      %302 = gep.struct.struct complex(%299)
+      %303 = load.f64(%302)
+      call void @buchar_print_complex_noeol(%301, %303)
+      call void @write_newline()
+      br foreach.step4
+    foreach.step4:
+      %304 = load.i64(%292)
+      %305 = const.i64 1
+      %306 = add.i64 %304, %305
+      store.i64(%292, %306)
+      br foreach.header0
+    foreach.exit5:
+      %307 = const.i64 0
+      store.i64(%18, %307)
+      %308 = load.i64(%18)
+      ret.i64 %308
+  }
+  func buchar_print_complex_noeol(): void {
+  }
+  func write_newline(): void {
+  }
+  func buchar_print_i64_noeol(): void {
+  }
+}
