@@ -2,7 +2,7 @@
 
 ## DOCS/UPDATE-18 - state what BIR is for after the ABI and runtime migrations
 
-**Commit:** pending (2026-08-29)
+**Commit:** `420304e1` (2026-08-29)
 
 `bir_overview.md` described BIR as a language-neutral form "suitable for LLVM
 lowering", which reads as a portability layer. Two migrations have since shown
