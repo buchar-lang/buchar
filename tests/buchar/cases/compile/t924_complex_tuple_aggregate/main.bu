@@ -1,0 +1,32 @@
+# BUCHAR/1-3E: tuple elements use the same typed-store boundary as record and
+# array elements. Numeric elements widen to complex, tuple copies stay by value,
+# and nested tuples keep the complete inline pair.
+def echo_pair(pair: tuple[complex, int]) -> tuple[complex, int]:
+    return pair;
+::
+
+def exercise_tuples() -> int:
+    var pair: tuple[complex, int] = (5., 6);
+    var value: complex = complex(0., 0.);
+    var tag: int = 0;
+    value, tag = pair;
+    print(value);
+    print(tag);
+
+    var copied: tuple[complex, int] = echo_pair(pair);
+    value, tag = copied;
+    print(value);
+    print(tag);
+
+    var nested: tuple[tuple[complex, int], complex] = ((7, 8), 9.);
+    var inner: tuple[complex, int] = (complex(0., 0.), 0);
+    var outer: complex = complex(0., 0.);
+    inner, outer = nested;
+    value, tag = inner;
+    print(value);
+    print(tag);
+    print(outer);
+    return 0;
+::
+
+print(exercise_tuples());

@@ -507,6 +507,28 @@ static ValueId copyin_arc_decl_value(Context& C,
   return dynarray_rt_call(C, cloneFn, p, {p}, {storeVal});
 }
 
+// BUCHAR/1-3E: prepare one expression value for a typed aggregate slot. ARC
+// ownership and numeric-domain representation are independent responsibilities:
+// the former moves/retains/clones as before, while the latter materialises an
+// int/real-to-complex widening before a { f64, f64 } store. A bare f64 store to
+// opaque-pointer-backed complex storage writes only the real half and leaves the
+// imaginary half as stack garbage, so every record, tuple, and static-array
+// insertion site routes through this boundary helper.
+static ValueId buchar_value_for_typed_store(
+    Context& C,
+    const ::bucle::ast::BaseASTNode* valueNode,
+    const ::bucle::sem::Type* destinationType,
+    ValueId value) {
+  value = copyin_arc_decl_value(C, valueNode, destinationType, value);
+  const ::bucle::sem::Type* sourceType = nullptr;
+  if (C.S && valueNode) {
+    auto it = C.S->resolvedType.find(valueNode);
+    if (it != C.S->resolvedType.end()) sourceType = it->second;
+  }
+  return ::bucle::lower::ops::impl_widen_to_complex(
+      C, destinationType, sourceType, value);
+}
+
 // 1-11/R2a: lower an operand only if it is not already lowered.
 //
 // Both lowering engines dispatch an expression tree in POST ORDER
@@ -1732,7 +1754,8 @@ void impl_buchar_lower_value_decl(
             // array and each variable both released them — one allocation, two
             // frees. copyin_arc_decl_value makes that decision from the registry.
             C.B.store_ty(elemTy, elemPtr,
-                         copyin_arc_decl_value(C, leaf, elemSemTy, vit->second));
+                         buchar_value_for_typed_store(
+                             C, leaf, elemSemTy, vit->second));
           }
           ++idx;
         }
@@ -2792,7 +2815,8 @@ void impl_buchar_lower_tuple_literal(
           // the producer knows what it built, the AST shape does not), and retains
           // a `string` / deep-clones a collection otherwise.
           C.B.store_ty(elemTy, fieldPtr,
-                       copyin_arc_decl_value(C, item, elemSemTy, vit->second));
+                       buchar_value_for_typed_store(
+                           C, item, elemSemTy, vit->second));
         }
       }
     }
@@ -4104,7 +4128,7 @@ static void store_static_array_literal(
       // expression's shape.
       ::bucle::lower::ops::impl_store_scalar(
           C, elemSemTy, elemTy, elemPtr,
-          copyin_arc_decl_value(C, leaf, elemSemTy, vit->second));
+          buchar_value_for_typed_store(C, leaf, elemSemTy, vit->second));
     }
     ++idx;
   }
@@ -4221,8 +4245,8 @@ static void impl_buchar_lower_record_construct(
                             // freed the value the record had just taken — and a
                             // borrowed source was stored without a retain.
                             C.B.store_ty(ft, fp,
-                                copyin_arc_decl_value(C, defNode, fSemTy,
-                                                      dv->second));
+                                buchar_value_for_typed_store(
+                                    C, defNode, fSemTy, dv->second));
                         }
                     }
                 }
@@ -4326,7 +4350,8 @@ static void impl_buchar_lower_record_construct(
                     // covered both, at the cost of a leaked original.
                     ::bucle::lower::ops::impl_store_scalar(
                         C, fSemTy, fieldBirTy, fieldPtr,
-                        copyin_arc_decl_value(C, valueNode, fSemTy, vit->second));
+                        buchar_value_for_typed_store(
+                            C, valueNode, fSemTy, vit->second));
                 }
             }
         }
@@ -4914,7 +4939,8 @@ static ValueId buchar_record_operand_addr(
 }
 
 // AND-reduced field equality of two record structs. Recurses into nested record
-// fields; numeric/quantity fields compare with fcmp, integer/bool with icmp.
+// fields; real/quantity fields compare with fcmp, complex fields compare both
+// f64 components, and integer/bool fields compare with icmp.
 // Returns an i1 (true == all fields equal). Non-comparable field types are
 // rejected in sem (hook_buchar_record_binary_op), so none reach here.
 static ValueId buchar_emit_record_eq(
@@ -4928,6 +4954,15 @@ static ValueId buchar_emit_record_eq(
     ValueId eq = kNoValue;
     if (ft && ft->kind == ::bucle::sem::TypeKind::Record) {
       eq = buchar_emit_record_eq(C, ft, lp, rp);
+    } else if (ft && ft->kind == ::bucle::sem::TypeKind::Complex) {
+      ::bucle::bir::Type* fbt = sem_to_bir(C, ft);
+      ::bucle::bir::Type* f64Ty = C.B.typeF64();
+      ValueId lre = C.B.load_ty(f64Ty, C.B.gep_struct(fbt, lp, 0));
+      ValueId lim = C.B.load_ty(f64Ty, C.B.gep_struct(fbt, lp, 1));
+      ValueId rre = C.B.load_ty(f64Ty, C.B.gep_struct(fbt, rp, 0));
+      ValueId rim = C.B.load_ty(f64Ty, C.B.gep_struct(fbt, rp, 1));
+      eq = C.B.and_i64(C.B.fcmp_f64(ICmpPred::EQ, lre, rre),
+                       C.B.fcmp_f64(ICmpPred::EQ, lim, rim));
     } else {
       ::bucle::bir::Type* fbt = sem_to_bir(C, ft);
       ValueId lv = C.B.load_ty(fbt, lp);

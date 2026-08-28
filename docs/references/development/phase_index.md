@@ -120,7 +120,7 @@ Codes in use:
 
 Codes in use:
 
-`0`, `1`, `1-1`, `1-2`, `1-3A`, `1-3B`, `1-3C`, `1-3D`, `1-4`,
+`0`, `1`, `1-1`, `1-2`, `1-3A`, `1-3B`, `1-3C`, `1-3D`, `1-3E`, `1-4`,
 `1-4B follow-up`, `1-5`, `1-6`, `1-7`, `1-8`, `1-10`, `1-11`, `1-11R1`,
 `1-12`, `1-13`, `1-14`, `1-15`, `1-18A`, `1-18Z`, `1-19`, `1-20`, `1-21`,
 `1-22`, `1a`, `1b`, `1c`, `1d`, `1e`, `2`, `2a`, `3-0`, `3-1`, `3-2A`,
@@ -150,6 +150,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `1-3E` | 2026-08-28 | pending | complex aggregates and value collections |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `1-3D` | 2026-08-28 | `6b3070fa` | complex builtins and principal-value runtime - Added complex builtins `real`, `imag`, `… |
 | `7-2B2` | 2026-08-27 | `ffa940ba` | persistent direct-factor resource substrate - Added nominal `direct_analysis` and `dire… |
@@ -473,7 +474,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-28 | `1319ca85` | record DOCS/UPDATE-17 commit hash, regenerate index |
+| `—` | 2026-08-28 | `480c3455` | record BUCHAR/1-3D commit hash, regenerate index |
 | `UPDATE-17` | 2026-08-28 | `118b9a4f` | revise the BUCHAR/7-2C direct-solver provider roadmap - Expanded `buchar-7-2.md` with t… |
 | `UPDATE-15` | 2026-08-19 | `493fb3b0` | Update of the phase BUCHAR/1-18 |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |

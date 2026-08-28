@@ -489,6 +489,23 @@ print(cos(complex(0., 1.)));     # 1.54308-0i
 print(tan(complex(0., 1.)));     # 0+0.761594i
 ```
 
+Complex values can be stored in records, tuples, and fixed arrays. Integer and
+real values widen to complex when they initialize one of these typed positions.
+
+```buchar
+type Sample = record:
+    value: complex = 2.;
+::
+
+let sample: Sample = Sample();
+let pair: tuple[complex, int] = (3, 4);
+let (pair_value, pair_tag) := pair;
+var roots: array[complex, 2] = [1., complex(0., 1.)];
+print(sample.value);             # 2+0i
+print(pair_value);               # 3+0i
+print(roots[1]);                 # 0+1i
+```
+
 ### Integer widths
 
 A narrow integer name is a promise about storage: `int8` occupies one byte,
