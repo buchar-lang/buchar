@@ -463,6 +463,32 @@ print(acc);                # 8-4i
 
 `//` and `%` are not defined for complex values.
 
+Components, conjugation, magnitude, and phase are functions. `norm(z)` is the
+same 2-norm as `abs(z)`; `abs2(z)` is the squared magnitude.
+
+```buchar
+let z := complex(3., 4.);
+print(real(z));             # 3
+print(imag(z));             # 4
+print(conj(z));             # 3-4i
+print(abs(z));              # 5
+print(abs2(z));             # 25
+print(norm(z));             # 5
+print(arg(z));              # 0.927295
+print(str(z));              # 3+4i
+```
+
+Complex elementary functions use principal values.
+
+```buchar
+print(sqrt(complex(3., 4.)));    # 2+1i
+print(exp(complex(0., 0.)));     # 1+0i
+print(ln(complex(1., 0.)));      # 0+0i
+print(sin(complex(0., 1.)));     # 0+1.1752i
+print(cos(complex(0., 1.)));     # 1.54308-0i
+print(tan(complex(0., 1.)));     # 0+0.761594i
+```
+
 ### Integer widths
 
 A narrow integer name is a promise about storage: `int8` occupies one byte,

@@ -1,0 +1,8 @@
+let z := complex(3., 4.);
+print(real(z));
+print(imag(z));
+print(conj(z));
+print(arg(z));
+print(abs(z));
+print(abs2(z));
+print(norm(z));

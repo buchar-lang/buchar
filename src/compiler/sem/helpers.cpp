@@ -628,6 +628,11 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "CastStr")   return BuiltinKind::CastStr;
   if (value == "CastBool")  return BuiltinKind::CastBool;
   if (value == "MakeComplex") return BuiltinKind::MakeComplex;
+  if (value == "RealPart") return BuiltinKind::RealPart;
+  if (value == "ImagPart") return BuiltinKind::ImagPart;
+  if (value == "Conjugate") return BuiltinKind::Conjugate;
+  if (value == "Argument") return BuiltinKind::Argument;
+  if (value == "AbsSquared") return BuiltinKind::AbsSquared;
   if (value == "Floor")     return BuiltinKind::Floor;
   if (value == "Ceil")      return BuiltinKind::Ceil;
   if (value == "Pi")        return BuiltinKind::Pi;

@@ -1,0 +1,176 @@
+module bucle-module {
+  func main(): i64 {
+    entry:
+      %1 = op.ptr()
+      %2 = const.f64 3
+      %3 = const.f64 4
+      %4 = alloca.ptr()
+      %5 = gep.struct.struct complex(%4)
+      store.f64(%5, %2)
+      %6 = gep.struct.struct complex(%4)
+      store.f64(%6, %3)
+      %7 = load.struct complex(%4)
+      store.struct complex(%1, %7)
+      %8 = load.struct complex(%1)
+      %9 = alloca.ptr()
+      store.struct complex(%9, %8)
+      %10 = gep.struct.struct complex(%9)
+      %11 = load.f64(%10)
+      %12 = gep.struct.struct complex(%9)
+      %13 = load.f64(%12)
+      %14 = alloca.ptr()
+      call void @buchar_complex_sqrt(%11, %13, %14)
+      %15 = load.struct complex(%14)
+      %16 = alloca.ptr()
+      store.struct complex(%16, %15)
+      %17 = gep.struct.struct complex(%16)
+      %18 = load.f64(%17)
+      %19 = gep.struct.struct complex(%16)
+      %20 = load.f64(%19)
+      call void @buchar_print_complex_noeol(%18, %20)
+      call void @write_newline()
+      %21 = const.f64 0
+      %22 = const.f64 0
+      %23 = alloca.ptr()
+      %24 = gep.struct.struct complex(%23)
+      store.f64(%24, %21)
+      %25 = gep.struct.struct complex(%23)
+      store.f64(%25, %22)
+      %26 = load.struct complex(%23)
+      %27 = alloca.ptr()
+      store.struct complex(%27, %26)
+      %28 = gep.struct.struct complex(%27)
+      %29 = load.f64(%28)
+      %30 = gep.struct.struct complex(%27)
+      %31 = load.f64(%30)
+      %32 = alloca.ptr()
+      call void @buchar_complex_exp(%29, %31, %32)
+      %33 = load.struct complex(%32)
+      %34 = alloca.ptr()
+      store.struct complex(%34, %33)
+      %35 = gep.struct.struct complex(%34)
+      %36 = load.f64(%35)
+      %37 = gep.struct.struct complex(%34)
+      %38 = load.f64(%37)
+      call void @buchar_print_complex_noeol(%36, %38)
+      call void @write_newline()
+      %39 = const.f64 1
+      %40 = const.f64 0
+      %41 = alloca.ptr()
+      %42 = gep.struct.struct complex(%41)
+      store.f64(%42, %39)
+      %43 = gep.struct.struct complex(%41)
+      store.f64(%43, %40)
+      %44 = load.struct complex(%41)
+      %45 = alloca.ptr()
+      store.struct complex(%45, %44)
+      %46 = gep.struct.struct complex(%45)
+      %47 = load.f64(%46)
+      %48 = gep.struct.struct complex(%45)
+      %49 = load.f64(%48)
+      %50 = alloca.ptr()
+      call void @buchar_complex_ln(%47, %49, %50)
+      %51 = load.struct complex(%50)
+      %52 = alloca.ptr()
+      store.struct complex(%52, %51)
+      %53 = gep.struct.struct complex(%52)
+      %54 = load.f64(%53)
+      %55 = gep.struct.struct complex(%52)
+      %56 = load.f64(%55)
+      call void @buchar_print_complex_noeol(%54, %56)
+      call void @write_newline()
+      %57 = const.f64 0
+      %58 = const.f64 1
+      %59 = alloca.ptr()
+      %60 = gep.struct.struct complex(%59)
+      store.f64(%60, %57)
+      %61 = gep.struct.struct complex(%59)
+      store.f64(%61, %58)
+      %62 = load.struct complex(%59)
+      %63 = alloca.ptr()
+      store.struct complex(%63, %62)
+      %64 = gep.struct.struct complex(%63)
+      %65 = load.f64(%64)
+      %66 = gep.struct.struct complex(%63)
+      %67 = load.f64(%66)
+      %68 = alloca.ptr()
+      call void @buchar_complex_sin(%65, %67, %68)
+      %69 = load.struct complex(%68)
+      %70 = alloca.ptr()
+      store.struct complex(%70, %69)
+      %71 = gep.struct.struct complex(%70)
+      %72 = load.f64(%71)
+      %73 = gep.struct.struct complex(%70)
+      %74 = load.f64(%73)
+      call void @buchar_print_complex_noeol(%72, %74)
+      call void @write_newline()
+      %75 = const.f64 0
+      %76 = const.f64 1
+      %77 = alloca.ptr()
+      %78 = gep.struct.struct complex(%77)
+      store.f64(%78, %75)
+      %79 = gep.struct.struct complex(%77)
+      store.f64(%79, %76)
+      %80 = load.struct complex(%77)
+      %81 = alloca.ptr()
+      store.struct complex(%81, %80)
+      %82 = gep.struct.struct complex(%81)
+      %83 = load.f64(%82)
+      %84 = gep.struct.struct complex(%81)
+      %85 = load.f64(%84)
+      %86 = alloca.ptr()
+      call void @buchar_complex_cos(%83, %85, %86)
+      %87 = load.struct complex(%86)
+      %88 = alloca.ptr()
+      store.struct complex(%88, %87)
+      %89 = gep.struct.struct complex(%88)
+      %90 = load.f64(%89)
+      %91 = gep.struct.struct complex(%88)
+      %92 = load.f64(%91)
+      call void @buchar_print_complex_noeol(%90, %92)
+      call void @write_newline()
+      %93 = const.f64 0
+      %94 = const.f64 1
+      %95 = alloca.ptr()
+      %96 = gep.struct.struct complex(%95)
+      store.f64(%96, %93)
+      %97 = gep.struct.struct complex(%95)
+      store.f64(%97, %94)
+      %98 = load.struct complex(%95)
+      %99 = alloca.ptr()
+      store.struct complex(%99, %98)
+      %100 = gep.struct.struct complex(%99)
+      %101 = load.f64(%100)
+      %102 = gep.struct.struct complex(%99)
+      %103 = load.f64(%102)
+      %104 = alloca.ptr()
+      call void @buchar_complex_tan(%101, %103, %104)
+      %105 = load.struct complex(%104)
+      %106 = alloca.ptr()
+      store.struct complex(%106, %105)
+      %107 = gep.struct.struct complex(%106)
+      %108 = load.f64(%107)
+      %109 = gep.struct.struct complex(%106)
+      %110 = load.f64(%109)
+      call void @buchar_print_complex_noeol(%108, %110)
+      call void @write_newline()
+      %111 = const.i64 0
+      ret.i64 %111
+  }
+  func buchar_complex_sqrt(): void {
+  }
+  func buchar_print_complex_noeol(): void {
+  }
+  func write_newline(): void {
+  }
+  func buchar_complex_exp(): void {
+  }
+  func buchar_complex_ln(): void {
+  }
+  func buchar_complex_sin(): void {
+  }
+  func buchar_complex_cos(): void {
+  }
+  func buchar_complex_tan(): void {
+  }
+}

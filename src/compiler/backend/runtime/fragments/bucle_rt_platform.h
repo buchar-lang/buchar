@@ -63,6 +63,10 @@ extern double tan(double x);
 extern double asin(double x);
 extern double acos(double x);
 extern double atan(double x);
+extern double atan2(double y, double x);
+extern double hypot(double x, double y);
+extern double sinh(double x);
+extern double cosh(double x);
 extern double exp(double x);
 extern double log(double x);
 extern double log10(double x);
@@ -203,6 +207,21 @@ BUCLE_RT_INLINE double bucle_rt_tan(double x) { return tan(x); }
 BUCLE_RT_INLINE double bucle_rt_asin(double x) { return asin(x); }
 BUCLE_RT_INLINE double bucle_rt_acos(double x) { return acos(x); }
 BUCLE_RT_INLINE double bucle_rt_atan(double x) { return atan(x); }
+BUCLE_RT_INLINE double bucle_rt_atan2(double y, double x) {
+  return atan2(y, x);
+}
+BUCLE_RT_INLINE double bucle_rt_hypot(double x, double y) {
+  return hypot(x, y);
+}
+BUCLE_RT_INLINE double bucle_rt_sinh(double x) { return sinh(x); }
+BUCLE_RT_INLINE double bucle_rt_cosh(double x) { return cosh(x); }
+
+BUCLE_RT_INLINE double bucle_rt_copysign(double magnitude, double sign) {
+  return __builtin_copysign(magnitude, sign);
+}
+
+BUCLE_RT_INLINE int bucle_rt_isinf(double x) { return __builtin_isinf(x); }
+BUCLE_RT_INLINE double bucle_rt_infinity(void) { return __builtin_inf(); }
 
 BUCLE_RT_INLINE double bucle_rt_exp(double x) { return exp(x); }
 
@@ -298,6 +317,11 @@ BUCLE_RT_INLINE void bucle_rt_skip_char(void) { scanf("%*c"); }
 BUCLE_RT_INLINE int bucle_rt_format_f64_g(char* buffer, size_t size,
                                           double value) {
   return snprintf(buffer, size, "%g", value);
+}
+
+BUCLE_RT_INLINE int bucle_rt_format_f64_g_signed(char* buffer, size_t size,
+                                                 double value) {
+  return snprintf(buffer, size, "%+g", value);
 }
 
 BUCLE_RT_INLINE int bucle_rt_format_i64(char* buffer, size_t size,

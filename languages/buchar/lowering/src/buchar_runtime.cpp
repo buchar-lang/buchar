@@ -41,7 +41,8 @@ namespace {
 //
 //   buchar_rt.c              print, rounding, abs and the eight error reporters
 //                            - nothing that knows a payload
-//   buchar_complex_rt.c      print/div/pow_int, one closure of its own
+//   buchar_complex_rt.c      complex numeric builtins, print, division and
+//                            integer power, one closure of its own
 //   buchar_string_rt.c       the whole BucharString closure, the two cast pairs,
 //                            format_quantity, input, and the five
 //                            bucle_string_arc_* adapters BUCLE's shared string
@@ -297,6 +298,18 @@ void registerBucharRuntime() {
       fragments::kBucharComplexRuntimeBitcode,
       fragments::kBucharComplexRuntimeBitcode_size,
       {"buchar_print_complex_noeol",
+       "buchar_complex_real",
+       "buchar_complex_imag",
+       "buchar_complex_conj",
+       "buchar_complex_arg",
+       "buchar_complex_abs",
+       "buchar_complex_abs2",
+       "buchar_complex_sqrt",
+       "buchar_complex_exp",
+       "buchar_complex_ln",
+       "buchar_complex_sin",
+       "buchar_complex_cos",
+       "buchar_complex_tan",
        "buchar_complex_div",
        "buchar_complex_pow_int"}});
 
@@ -316,6 +329,7 @@ void registerBucharRuntime() {
        "buchar_print_string",      "buchar_print_string_noeol",
        "buchar_cast_to_i64",       "buchar_cast_to_f64",
        "buchar_cast_i64_to_str",   "buchar_cast_f64_to_str",
+       "buchar_complex_to_str",
        "buchar_format_quantity",   "buchar_input",
        "bucle_string_arc_data",    "bucle_string_arc_length",
        "bucle_string_arc_length_address",

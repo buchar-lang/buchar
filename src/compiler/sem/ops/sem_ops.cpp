@@ -603,6 +603,11 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::CastStr:   kindName = "CastStr";   break;
     case BuiltinKind::CastBool:  kindName = "CastBool";  break;
     case BuiltinKind::MakeComplex: kindName = "MakeComplex"; break;
+    case BuiltinKind::RealPart: kindName = "RealPart"; break;
+    case BuiltinKind::ImagPart: kindName = "ImagPart"; break;
+    case BuiltinKind::Conjugate: kindName = "Conjugate"; break;
+    case BuiltinKind::Argument: kindName = "Argument"; break;
+    case BuiltinKind::AbsSquared: kindName = "AbsSquared"; break;
     case BuiltinKind::Floor:     kindName = "Floor";     break;
     case BuiltinKind::Ceil:      kindName = "Ceil";      break;
     case BuiltinKind::Pi:        kindName = "Pi";        break;

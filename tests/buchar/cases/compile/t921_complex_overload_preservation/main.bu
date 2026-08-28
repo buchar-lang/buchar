@@ -1,0 +1,10 @@
+print(abs(-3));
+print(abs(-4.5));
+print(sqrt(9.));
+print(exp(0.));
+print(ln(1.));
+print(sin(0.));
+print(cos(0.));
+print(tan(0.));
+print(str(12));
+print(str(2.5));

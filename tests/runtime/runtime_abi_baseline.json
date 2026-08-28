@@ -178,13 +178,78 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_complex_abs",
+   "sig": "double(double, double)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_complex_abs2",
+   "sig": "double(double, double)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_complex_arg",
+   "sig": "double(double, double)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_complex_conj",
+   "sig": "void(double, double, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_complex_cos",
+   "sig": "void(double, double, ptr)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_complex_div",
    "sig": "void(double, double, double, double, ptr)"
   },
   {
    "owner": "buchar",
+   "name": "buchar_complex_exp",
+   "sig": "void(double, double, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_complex_imag",
+   "sig": "double(double, double)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_complex_ln",
+   "sig": "void(double, double, ptr)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_complex_pow_int",
    "sig": "void(double, double, i64, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_complex_real",
+   "sig": "double(double, double)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_complex_sin",
+   "sig": "void(double, double, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_complex_sqrt",
+   "sig": "void(double, double, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_complex_tan",
+   "sig": "void(double, double, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_complex_to_str",
+   "sig": "ptr(double, double)"
   },
   {
    "owner": "buchar",

@@ -139,6 +139,7 @@ PROGRAMS = [
     # that still had the defect. An argument the optimizer cannot see is the
     # whole point of both cases.
     ("buchar", "tests/buchar/cases/compile/t839_math_runtime_arguments/main.bu"),
+    ("buchar", "tests/buchar/cases/compile/t922_complex_runtime_arguments/main.bu"),
     ("bubas", "tests/bubas/cases/compile/t19_math_runtime_arguments/main.bas"),
     ("bubas", "tests/bubas/cases/compile/t10_expressions/main.bas"),
     ("bubas", "tests/bubas/cases/compile/t09_string_ops/main.bas"),
@@ -183,7 +184,8 @@ ALLOWED_CRT = {
     # than calls. They are listed because the fragment is entitled to them,
     # not because a measurement here found them.
     "floor", "ceil", "fmin", "fmax",
-    "sin", "cos", "tan", "asin", "acos", "atan",
+    "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "hypot",
+    "sinh", "cosh",
     "exp", "log", "log10", "expm1", "log1p",
     # UCRT stdio plumbing reachable from the above
     "__acrt_iob_func", "__stdio_common_vfprintf", "__stdio_common_vfscanf",

@@ -295,6 +295,25 @@ BucharString* buchar_cast_f64_to_str(double value) {
   return buchar_string_from_literal(buffer, (int64_t)written);
 }
 
+/* str(complex): the same a+bi/a-bi %g policy used by print(complex), returned
+ * as a fresh ARC string. This body lives in the string fragment because it
+ * constructs a BucharString payload; the mathematical complex fragment stays
+ * independently linkable from string allocation. */
+BucharString* buchar_complex_to_str(double re, double im) {
+  char buffer[128];
+  int first = bucle_rt_format_f64_g(buffer, sizeof buffer, re);
+  if (first < 0) first = 0;
+  if ((size_t)first >= sizeof buffer) first = (int)sizeof buffer - 1;
+  int second = bucle_rt_format_f64_g_signed(
+      buffer + first, sizeof buffer - (size_t)first, im);
+  if (second < 0) second = 0;
+  int at = first + second;
+  if ((size_t)at >= sizeof buffer - 1) at = (int)sizeof buffer - 2;
+  buffer[at++] = 'i';
+  buffer[at] = 0;
+  return buchar_string_from_literal(buffer, (int64_t)at);
+}
+
 /* ── dimensioned quantities ─────────────────────────────────────────────────
  *
  * `value [unit]` as an ARC string, for `.view[U]`. The print-only form is

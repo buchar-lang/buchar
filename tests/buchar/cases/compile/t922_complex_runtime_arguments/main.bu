@@ -1,0 +1,17 @@
+let re := float(input());
+let im := float(input());
+let z := complex(re, im);
+print(real(z));
+print(imag(z));
+print(conj(z));
+print(arg(z));
+print(abs(z));
+print(abs2(z));
+print(norm(z));
+print(sqrt(z));
+print(exp(z));
+print(ln(z));
+print(sin(z));
+print(cos(z));
+print(tan(z));
+print(str(z));
