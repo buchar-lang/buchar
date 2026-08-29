@@ -630,6 +630,7 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::Outer:     kindName = "Outer";     break;
     case BuiltinKind::Norm:      kindName = "Norm";      break;
     case BuiltinKind::Transpose: kindName = "Transpose"; break;
+    case BuiltinKind::Adjoint:   kindName = "Adjoint";   break;
     case BuiltinKind::Axpy:      kindName = "Axpy";      break;
     case BuiltinKind::Hadamard:  kindName = "Hadamard";  break;
     case BuiltinKind::ScaleInto: kindName = "ScaleInto"; break;

@@ -1,0 +1,59 @@
+var complex_build: sparsearray[complex, 2, 2];
+complex_build.add(0, 0, complex(1., 1.));
+complex_build.add(0, 1, complex(3., 2.));
+complex_build.add(1, 1, complex(2., -1.));
+let complex_matrix: sparsematrix[complex, 2, 2] =
+    sparsematrix[complex, 2, 2](complex_build);
+
+var integer_build: sparsearray[int, 2, 2];
+integer_build.add(0, 0, 3);
+integer_build.add(0, 1, 4);
+integer_build.add(1, 0, 5);
+let integer_matrix: sparsematrix[int, 2, 2] =
+    sparsematrix[int, 2, 2](integer_build);
+
+var integer_vector: vector[int, 2] = [2, 3];
+var complex_vector: vector[complex, 2] = [complex(1., 1.), 2];
+var complex_product: vector[complex, 2] = complex_matrix * integer_vector;
+var mixed_product: vector[complex, 2] = integer_matrix * complex_vector;
+print(complex_product[0]);
+print(complex_product[1]);
+print(mixed_product[0]);
+print(mixed_product[1]);
+
+# Sparse addition and multiplication keep CSR storage while widening values.
+var added: sparsematrix[complex, 2, 2] = complex_matrix + integer_matrix;
+var subtracted: sparsematrix[complex, 2, 2] = complex_matrix - integer_matrix;
+var multiplied: sparsematrix[complex, 2, 2] =
+    complex_matrix * integer_matrix;
+print(added[0, 0]);
+print(added[1, 0]);
+print(subtracted[0, 1]);
+print(subtracted[1, 0]);
+print(multiplied[0, 0]);
+print(multiplied[0, 1]);
+print(multiplied[1, 0]);
+
+var scaled: sparsematrix[complex, 2, 2] = integer_matrix * I;
+var divided: sparsematrix[complex, 2, 2] =
+    complex_matrix / complex(1., 1.);
+print(scaled[0, 0]);
+print(scaled[0, 1]);
+print(divided[0, 0]);
+print(divided[1, 1]);
+
+# Sparse transpose remains structural; adjoint additionally conjugates values.
+var transposed: sparsematrix[complex, 2, 2] = transpose(complex_matrix);
+var adjointed: sparsematrix[complex, 2, 2] = adjoint(complex_matrix);
+print(transposed[1, 0]);
+print(adjointed[1, 0]);
+
+var product_into: vector[complex, 2] = [0, 0];
+spmv_into(integer_matrix, complex_vector, ref product_into);
+print(product_into[0]);
+print(product_into[1]);
+
+var transpose_into: vector[complex, 2] = [0, 0];
+spmv_transpose_into(complex_matrix, integer_vector, ref transpose_into);
+print(transpose_into[0]);
+print(transpose_into[1]);

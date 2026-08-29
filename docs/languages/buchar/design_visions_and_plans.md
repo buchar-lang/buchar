@@ -551,6 +551,33 @@ portable meaning; trapping them was rejected because BUCHAR's real arithmetic
 already propagates IEEE exceptional values rather than inventing a second error
 channel for them.
 
+### Complex inner products and adjoints - DG-1-3-D
+
+`dot(a, b)` is the Hermitian inner product: it conjugates the left operand and
+then contracts it with the right. The rank-1 contraction `a * b` has the same
+meaning, so `dot(v, v)` is real and non-negative apart from ordinary IEEE
+rounding and exceptional values. `norm(v)` is `sqrt(dot(v, v))`, accumulated as
+a sum of component squared magnitudes rather than by taking a complex square
+root.
+
+`transpose(A)` remains a plain axis exchange for every numeric domain.
+Conjugate transpose is spelled `adjoint(A)` and never changes the meaning of
+`transpose` based on the element type. For integer and real matrices `adjoint`
+therefore has the same value as `transpose`; for a complex matrix it also
+negates every imaginary component.
+
+A non-conjugating dot product was rejected because a nonzero vector can then
+have a zero or complex self-product, invalidating the squared-length assumption
+used by norms and convergence tests. Making `transpose` conjugate only for
+complex elements was rejected because one spelling would acquire different
+algebraic meaning from its element domain.
+
+Mixed-domain kernels widen on load. Each input buffer carries a BUCHAR-local
+`Integer`, `Real`, or `Complex` tag; the output representation is fixed by the
+semantic join `Integer < Real < Complex`. This avoids temporary ARC collections
+and a cross-product of runtime symbols while keeping numeric-domain policy in
+the language-owned kernel fragment.
+
 ### Operator table misses are reported, not lowered
 
 An operator typing row that matches no operand pair leaves the node typed

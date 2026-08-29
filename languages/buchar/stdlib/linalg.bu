@@ -4,8 +4,10 @@
 #
 # Monomorphic in float. BUCHAR has no overloading, so one written function is
 # one element type; float is the only sensible default, and the type-directed
-# kernels (dot, norm, axpy, hadamard, outer, transpose) already serve quantity
-# elements wherever a dimensioned collection is used directly.
+# kernels (dot, norm, axpy, hadamard, outer, transpose, adjoint) serve other
+# supported numeric domains when used directly. In particular, to_dense,
+# residual and relresidual intentionally decline complex arguments through
+# their typed parameters rather than silently narrowing them to float.
 #
 # An extent written in a signature is a rank marker only. Collection assignment
 # compatibility is rank-based, because extents are runtime state — so

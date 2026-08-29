@@ -35,6 +35,9 @@ This page summarizes the current state from the language tree and tests. Treat
   transforms and incomplete factors, plus persistent direct LLT, LDLT, LU, and
   QR analysis/factor resources with multiple-right-hand-side solves and
   deterministic release.
+* Complex dense and CSR linear algebra with tagged Integer/Real/Complex input
+  widening, fixed joined-domain results, Hermitian `dot`/rank-1 contraction,
+  plain `transpose`, and separate conjugate `adjoint`.
 
 ## Partial or Draft
 

@@ -3,15 +3,6 @@ Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Com
 <repo>\tests\buchar\cases\compile\t930_complex_collection_kernel_errors\main.bu:1:33: error: set element type is not a valid key: 'complex' elements are not hashable (component IEEE-754 equality is not reflexive: NaN != NaN)
 var unsupported_set: set[complex];
 --------------------------------^
-<repo>\tests\buchar\cases\compile\t930_complex_collection_kernel_errors\main.bu:4:20: error: linear algebra needs numeric elements: 'complex' is not int, float, or a dimensioned quantity
-print(matrix_value * vector_value);
--------------------^
-<repo>\tests\buchar\cases\compile\t930_complex_collection_kernel_errors\main.bu:5:10: error: 'dot' does not support complex operands yet
-print(dot(vector_value, vector_value));
----------^
-<repo>\tests\buchar\cases\compile\t930_complex_collection_kernel_errors\main.bu:6:11: error: 'norm' does not support complex operands yet
-print(norm(vector_value));
-----------^
 <repo>\tests\buchar\cases\compile\t930_complex_collection_kernel_errors\main.bu:7:10: error: 'sum' does not support complex operands yet
 print(sum(vector_value));
 ---------^

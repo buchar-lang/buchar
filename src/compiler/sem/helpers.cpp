@@ -655,6 +655,7 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "Outer")     return BuiltinKind::Outer;
   if (value == "Norm")      return BuiltinKind::Norm;
   if (value == "Transpose") return BuiltinKind::Transpose;
+  if (value == "Adjoint")   return BuiltinKind::Adjoint;
   if (value == "Axpy")      return BuiltinKind::Axpy;
   if (value == "Hadamard")  return BuiltinKind::Hadamard;
   if (value == "ScaleInto") return BuiltinKind::ScaleInto;

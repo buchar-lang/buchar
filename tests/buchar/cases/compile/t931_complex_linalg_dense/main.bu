@@ -1,0 +1,55 @@
+var left: vector[complex, 2] = [complex(1., 1.), 2];
+var right: vector[complex, 2] = [3, complex(4., -1.)];
+
+# The named and operator contractions share the Hermitian convention.
+print(dot(left, right));
+print(left * right);
+print(dot(left, left));
+print(norm(left));
+
+# Outer product stays bilinear rather than conjugating either operand.
+var outer_value: matrix[complex, 2, 2] = outer(left, right);
+print(outer_value[0, 0]);
+print(outer_value[0, 1]);
+
+# Transpose is plain; adjoint is the separately named conjugate transpose.
+var matrix_value: matrix[complex, 2, 2] = [complex(1., 2.), 3,
+                                                    4, complex(5., -6.)];
+var transposed: matrix[complex, 2, 2] = transpose(matrix_value);
+var adjointed: matrix[complex, 2, 2] = adjoint(matrix_value);
+print(transposed[0, 0]);
+print(transposed[0, 1]);
+print(adjointed[0, 0]);
+print(adjointed[0, 1]);
+
+# Integer inputs are tagged and widened on load into the complex result.
+var integers: matrix[int, 2, 2] = [1, 2, 3, 4];
+var mixed_vector: vector[complex, 2] = integers * left;
+var mixed_matrix: matrix[complex, 2, 2] = matrix_value * integers;
+var vector_matrix: vector[complex, 2] = left * integers;
+print(mixed_vector[0]);
+print(mixed_vector[1]);
+print(mixed_matrix[0, 0]);
+print(mixed_matrix[1, 1]);
+print(vector_matrix[0]);
+print(vector_matrix[1]);
+
+# Complex norm follows the real norm's non-finite ordering: NaN dominates
+# infinity regardless of component order, while an infinity remains ordered.
+var zero: float = 0.;
+let nan: float = zero / zero;
+let infinity: float = 1. / zero;
+var infinity_then_nan: vector[complex, 2] =
+    [complex(infinity, 0.), complex(nan, 0.)];
+var nan_then_infinity: vector[complex, 2] =
+    [complex(nan, 0.), complex(infinity, 0.)];
+var one_infinity: vector[complex, 2] =
+    [complex(infinity, 0.), complex(1., 0.)];
+print(norm(infinity_then_nan) < 1.);
+print(norm(infinity_then_nan) >= 1.);
+print(norm(nan_then_infinity) < 1.);
+print(norm(nan_then_infinity) >= 1.);
+print(norm(one_infinity) >= 1.);
+
+var finite: vector[complex, 1] = [complex(3., 4.)];
+print(norm(finite));

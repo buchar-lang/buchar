@@ -110,6 +110,245 @@
  * below are the same type rather than two spellings that happen to agree. */
 typedef int64_t bu_i64;
 
+/* BUCHAR/1-3G numeric-domain tags. These are language-local ABI values and
+ * deliberately match buchar_sparse_rt.c: 0 integer, 1 real, 2 complex. A
+ * complex result is always the fixed pair below; tags describe inputs only. */
+typedef struct BucharLinalgComplex {
+  double re;
+  double im;
+} BucharLinalgComplex;
+
+enum {
+  BUCHAR_LINALG_INTEGER = 0,
+  BUCHAR_LINALG_REAL = 1,
+  BUCHAR_LINALG_COMPLEX = 2
+};
+
+static BucharLinalgComplex buchar_linalg_load_number(
+    const void* data, int64_t stride, int64_t domain, int64_t index) {
+  BucharLinalgComplex value;
+  value.im = 0.0;
+  if (domain == BUCHAR_LINALG_COMPLEX)
+    return ((const BucharLinalgComplex*)data)[index * stride];
+  if (domain == BUCHAR_LINALG_REAL) {
+    value.re = ((const double*)data)[index * stride];
+    return value;
+  }
+  value.re = (double)((const int64_t*)data)[index * stride];
+  return value;
+}
+
+static BucharLinalgComplex buchar_linalg_cadd(BucharLinalgComplex a,
+                                               BucharLinalgComplex b) {
+  BucharLinalgComplex value = {a.re + b.re, a.im + b.im};
+  return value;
+}
+
+static BucharLinalgComplex buchar_linalg_cmul(BucharLinalgComplex a,
+                                               BucharLinalgComplex b) {
+  BucharLinalgComplex value = {
+      a.re * b.re - a.im * b.im,
+      a.re * b.im + a.im * b.re};
+  return value;
+}
+
+static BucharLinalgComplex buchar_linalg_cdiv(BucharLinalgComplex a,
+                                               BucharLinalgComplex b) {
+  BucharLinalgComplex value;
+  if (bucle_rt_abs_f64(b.re) >= bucle_rt_abs_f64(b.im)) {
+    const double ratio = b.im / b.re;
+    const double denominator = b.re + b.im * ratio;
+    value.re = (a.re + a.im * ratio) / denominator;
+    value.im = (a.im - a.re * ratio) / denominator;
+  } else {
+    const double ratio = b.re / b.im;
+    const double denominator = b.im + b.re * ratio;
+    value.re = (a.re * ratio + a.im) / denominator;
+    value.im = (a.im * ratio - a.re) / denominator;
+  }
+  return value;
+}
+
+static BucharLinalgComplex buchar_linalg_cconj(BucharLinalgComplex value) {
+  value.im = -value.im;
+  return value;
+}
+
+void buchar_linalg_matvec_c128(void* out, void* a, int64_t a_domain,
+                               void* x, int64_t x_domain, int64_t m,
+                               int64_t n) {
+  BucharLinalgComplex* y = (BucharLinalgComplex*)out;
+  for (bu_i64 i = 0; i < m; ++i) {
+    BucharLinalgComplex acc = {0.0, 0.0};
+    for (bu_i64 j = 0; j < n; ++j)
+      acc = buchar_linalg_cadd(
+          acc, buchar_linalg_cmul(
+                   buchar_linalg_load_number(a, 1, a_domain, i * n + j),
+                   buchar_linalg_load_number(x, 1, x_domain, j)));
+    y[i] = acc;
+  }
+}
+
+void buchar_linalg_matmul_c128(void* out, void* a, int64_t a_domain,
+                               void* b, int64_t b_domain, int64_t m,
+                               int64_t k, int64_t n) {
+  BucharLinalgComplex* c = (BucharLinalgComplex*)out;
+  for (bu_i64 i = 0; i < m; ++i) {
+    for (bu_i64 j = 0; j < n; ++j) {
+      BucharLinalgComplex acc = {0.0, 0.0};
+      for (bu_i64 p = 0; p < k; ++p)
+        acc = buchar_linalg_cadd(
+            acc, buchar_linalg_cmul(
+                     buchar_linalg_load_number(a, 1, a_domain, i * k + p),
+                     buchar_linalg_load_number(b, 1, b_domain, p * n + j)));
+      c[i * n + j] = acc;
+    }
+  }
+}
+
+void buchar_linalg_axpby_c128(void* out, int64_t so, void* a,
+                              int64_t sa, int64_t a_domain, void* s,
+                              int64_t s_domain, void* b, int64_t sb,
+                              int64_t b_domain, int64_t n) {
+  BucharLinalgComplex* result = (BucharLinalgComplex*)out;
+  const BucharLinalgComplex scale =
+      buchar_linalg_load_number(s, 1, s_domain, 0);
+  for (bu_i64 i = 0; i < n; ++i)
+    result[i * so] = buchar_linalg_cadd(
+        buchar_linalg_load_number(a, sa, a_domain, i),
+        buchar_linalg_cmul(scale,
+                           buchar_linalg_load_number(b, sb, b_domain, i)));
+}
+
+void buchar_linalg_scale_c128(void* out, int64_t so, void* a,
+                              int64_t sa, int64_t a_domain, void* s,
+                              int64_t s_domain, int64_t n) {
+  BucharLinalgComplex* result = (BucharLinalgComplex*)out;
+  const BucharLinalgComplex scale =
+      buchar_linalg_load_number(s, 1, s_domain, 0);
+  for (bu_i64 i = 0; i < n; ++i)
+    result[i * so] = buchar_linalg_cmul(
+        buchar_linalg_load_number(a, sa, a_domain, i), scale);
+}
+
+void buchar_linalg_divide_c128(void* out, int64_t so, void* a,
+                               int64_t sa, int64_t a_domain, void* s,
+                               int64_t s_domain, int64_t n) {
+  BucharLinalgComplex* result = (BucharLinalgComplex*)out;
+  const BucharLinalgComplex divisor =
+      buchar_linalg_load_number(s, 1, s_domain, 0);
+  for (bu_i64 i = 0; i < n; ++i)
+    result[i * so] = buchar_linalg_cdiv(
+        buchar_linalg_load_number(a, sa, a_domain, i), divisor);
+}
+
+void buchar_linalg_dot_c128(void* out, void* a, int64_t sa,
+                            int64_t a_domain, void* b, int64_t sb,
+                            int64_t b_domain, int64_t n) {
+  BucharLinalgComplex acc = {0.0, 0.0};
+  for (bu_i64 i = 0; i < n; ++i)
+    acc = buchar_linalg_cadd(
+        acc, buchar_linalg_cmul(
+                 buchar_linalg_cconj(
+                     buchar_linalg_load_number(a, sa, a_domain, i)),
+                 buchar_linalg_load_number(b, sb, b_domain, i)));
+  *(BucharLinalgComplex*)out = acc;
+}
+
+double buchar_linalg_norm_c128(void* a, int64_t sa, int64_t n) {
+  double scale = 0.0;
+  double sum = 1.0;
+  double infinite = 0.0;
+  int nonzero = 0;
+  int sawInfinite = 0;
+  for (bu_i64 i = 0; i < n; ++i) {
+    const BucharLinalgComplex value =
+        buchar_linalg_load_number(a, sa, BUCHAR_LINALG_COMPLEX, i);
+    const double component[2] = {value.re, value.im};
+    for (int k = 0; k < 2; ++k) {
+      const double magnitude = bucle_rt_abs_f64(component[k]);
+      if (magnitude != magnitude) return magnitude;
+      if (bucle_rt_isinf(magnitude)) {
+        sawInfinite = 1;
+        infinite = magnitude;
+        continue;
+      }
+      if (magnitude == 0.0) continue;
+      nonzero = 1;
+      if (scale < magnitude) {
+        const double ratio = scale / magnitude;
+        sum = 1.0 + sum * ratio * ratio;
+        scale = magnitude;
+      } else {
+        const double ratio = magnitude / scale;
+        sum += ratio * ratio;
+      }
+    }
+  }
+  if (sawInfinite) return infinite;
+  return nonzero ? scale * bucle_rt_sqrt(sum) : 0.0;
+}
+
+void buchar_linalg_outer_c128(void* out, void* a, int64_t sa,
+                              int64_t a_domain, void* b, int64_t sb,
+                              int64_t b_domain, int64_t m, int64_t n) {
+  BucharLinalgComplex* c = (BucharLinalgComplex*)out;
+  for (bu_i64 i = 0; i < m; ++i)
+    for (bu_i64 j = 0; j < n; ++j)
+      c[i * n + j] = buchar_linalg_cmul(
+          buchar_linalg_load_number(a, sa, a_domain, i),
+          buchar_linalg_load_number(b, sb, b_domain, j));
+}
+
+void buchar_linalg_transpose_c128(void* out, void* a, int64_t m,
+                                  int64_t n, int64_t conjugate) {
+  BucharLinalgComplex* c = (BucharLinalgComplex*)out;
+  const BucharLinalgComplex* source = (const BucharLinalgComplex*)a;
+  for (bu_i64 j = 0; j < n; ++j)
+    for (bu_i64 i = 0; i < m; ++i)
+      c[j * m + i] = conjugate ? buchar_linalg_cconj(source[i * n + j])
+                               : source[i * n + j];
+}
+
+void buchar_linalg_hadamard_c128(void* out, int64_t so, void* a,
+                                 int64_t sa, int64_t a_domain, void* b,
+                                 int64_t sb, int64_t b_domain, int64_t n) {
+  BucharLinalgComplex* c = (BucharLinalgComplex*)out;
+  for (bu_i64 i = 0; i < n; ++i)
+    c[i * so] = buchar_linalg_cmul(
+        buchar_linalg_load_number(a, sa, a_domain, i),
+        buchar_linalg_load_number(b, sb, b_domain, i));
+}
+
+void buchar_linalg_axpy_c128(void* y, int64_t sy, void* s,
+                             int64_t s_domain, void* x, int64_t sx,
+                             int64_t x_domain, int64_t n) {
+  BucharLinalgComplex* result = (BucharLinalgComplex*)y;
+  const BucharLinalgComplex scale =
+      buchar_linalg_load_number(s, 1, s_domain, 0);
+  for (bu_i64 i = 0; i < n; ++i)
+    result[i * sy] = buchar_linalg_cadd(
+        result[i * sy],
+        buchar_linalg_cmul(scale,
+                           buchar_linalg_load_number(x, sx, x_domain, i)));
+}
+
+void buchar_linalg_fill_c128(void* out, int64_t so, void* value,
+                             int64_t value_domain, int64_t n) {
+  BucharLinalgComplex* result = (BucharLinalgComplex*)out;
+  const BucharLinalgComplex fill =
+      buchar_linalg_load_number(value, 1, value_domain, 0);
+  for (bu_i64 i = 0; i < n; ++i) result[i * so] = fill;
+}
+
+void buchar_linalg_copy_c128(void* out, int64_t so, void* source,
+                             int64_t ss, int64_t source_domain, int64_t n) {
+  BucharLinalgComplex* result = (BucharLinalgComplex*)out;
+  for (bu_i64 i = 0; i < n; ++i)
+    result[i * so] =
+        buchar_linalg_load_number(source, ss, source_domain, i);
+}
+
 /* ── dense kernels ──────────────────────────────────────────────────────── */
 
 /* y[m] = A[m*n] * x[n] */
@@ -789,6 +1028,26 @@ void buchar_linalg_spmv_i64(int64_t* restrict y, int64_t sy,
   }
 }
 
+void buchar_linalg_spmv_c128(void* y, int64_t sy,
+                             const int64_t* restrict rowptr,
+                             const int64_t* restrict colidx,
+                             void* vals, int64_t valsDomain,
+                             void* x, int64_t sx, int64_t xDomain,
+                             int64_t m) {
+  BucharLinalgComplex* out = (BucharLinalgComplex*)y;
+  for (bu_i64 i = 0; i < m; ++i) {
+    BucharLinalgComplex acc = {0.0, 0.0};
+    for (bu_i64 p = rowptr[i]; p < rowptr[i + 1]; ++p) {
+      const BucharLinalgComplex av =
+          buchar_linalg_load_number(vals, 1, valsDomain, p);
+      const BucharLinalgComplex xv =
+          buchar_linalg_load_number(x, sx, xDomain, colidx[p]);
+      acc = buchar_linalg_cadd(acc, buchar_linalg_cmul(av, xv));
+    }
+    out[i * sy] = acc;
+  }
+}
+
 /* y[n] = transpose(A) * x[m], A in CSR. This traverses CSR directly: each
  * stored A[i,j] contributes A[i,j] * x[i] to y[j], so no CSC or materialised
  * transpose is needed. Structural kernels do not admit overlap (DG-RT-F).
@@ -819,6 +1078,29 @@ void buchar_linalg_spmvt_i64(int64_t* restrict y, int64_t sy,
     const bu_i64 xi = x[i * sx];
     for (bu_i64 p = rowptr[i]; p < rowptr[i + 1]; ++p)
       y[colidx[p] * sy] += vals[p] * xi;
+  }
+}
+
+void buchar_linalg_spmvt_c128(void* y, int64_t sy,
+                              const int64_t* restrict rowptr,
+                              const int64_t* restrict colidx,
+                              void* vals, int64_t valsDomain,
+                              void* x, int64_t sx, int64_t xDomain,
+                              int64_t m, int64_t n) {
+  BucharLinalgComplex* out = (BucharLinalgComplex*)y;
+  for (bu_i64 j = 0; j < n; ++j) {
+    out[j * sy].re = 0.0;
+    out[j * sy].im = 0.0;
+  }
+  for (bu_i64 i = 0; i < m; ++i) {
+    const BucharLinalgComplex xv =
+        buchar_linalg_load_number(x, sx, xDomain, i);
+    for (bu_i64 p = rowptr[i]; p < rowptr[i + 1]; ++p) {
+      const BucharLinalgComplex av =
+          buchar_linalg_load_number(vals, 1, valsDomain, p);
+      const bu_i64 j = colidx[p] * sy;
+      out[j] = buchar_linalg_cadd(out[j], buchar_linalg_cmul(av, xv));
+    }
   }
 }
 
@@ -886,6 +1168,20 @@ bucle_rt_status buchar_linalg_sptranspose_i64(
       outRowptr, outColidx, &values, outNnz, rowptr, colidx, vals, m, n,
       (int64_t)sizeof(int64_t));
   *outVals = status.category == BUCLE_RT_STATUS_OK ? (int64_t*)values : NULL;
+  return status;
+}
+
+bucle_rt_status buchar_linalg_sptranspose_c128(
+    int64_t** restrict outRowptr, int64_t** restrict outColidx,
+    void** restrict outVals, int64_t* restrict outNnz,
+    const int64_t* restrict rowptr, const int64_t* restrict colidx,
+    void* vals, int64_t m, int64_t n, int64_t conjugate) {
+  bucle_rt_status status = sparse_transpose_impl(
+      outRowptr, outColidx, outVals, outNnz, rowptr, colidx, vals, m, n,
+      (int64_t)sizeof(BucharLinalgComplex));
+  if (status.category != BUCLE_RT_STATUS_OK || !conjugate) return status;
+  BucharLinalgComplex* values = (BucharLinalgComplex*)*outVals;
+  for (bu_i64 p = 0; p < *outNnz; ++p) values[p].im = -values[p].im;
   return status;
 }
 
@@ -1492,6 +1788,76 @@ bucle_rt_status buchar_linalg_spadd_f64(int64_t** restrict outRowptr,
   return bucle_rt_status_ok();
 }
 
+bucle_rt_status buchar_linalg_spadd_c128(
+    int64_t** restrict outRowptr, int64_t** restrict outColidx,
+    void** restrict outVals, int64_t* restrict outNnz,
+    const int64_t* restrict arp, const int64_t* restrict aci,
+    void* av, int64_t avDomain,
+    const int64_t* restrict brp, const int64_t* restrict bci,
+    void* bv, int64_t bvDomain, double s, int64_t m) {
+  *outRowptr = NULL; *outColidx = NULL; *outVals = NULL; *outNnz = 0;
+
+  bucle_rt_workspace ws = bucle_rt_ws_open();
+  const bu_i64 upper = arp[m] + brp[m];
+  bu_i64* rp = (bu_i64*)bucle_rt_ws_result(&ws, m + 1, sizeof(bu_i64));
+  bu_i64* ci = (bu_i64*)bucle_rt_ws_result(&ws, upper, sizeof(bu_i64));
+  BucharLinalgComplex* vv = (BucharLinalgComplex*)bucle_rt_ws_result(
+      &ws, upper, sizeof(BucharLinalgComplex));
+  if (bucle_rt_ws_failed(&ws))
+    return bucle_rt_ws_abort(
+        &ws, bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, m));
+
+  bu_i64 w = 0;
+  for (bu_i64 i = 0; i < m; ++i) {
+    rp[i] = w;
+    bu_i64 pa = arp[i], pb = brp[i];
+    const bu_i64 ea = arp[i + 1], eb = brp[i + 1];
+    while (pa < ea && pb < eb) {
+      if (aci[pa] < bci[pb]) {
+        ci[w] = aci[pa];
+        vv[w++] = buchar_linalg_load_number(av, 1, avDomain, pa++);
+      } else if (bci[pb] < aci[pa]) {
+        BucharLinalgComplex value =
+            buchar_linalg_load_number(bv, 1, bvDomain, pb++);
+        value.re *= s;
+        value.im *= s;
+        ci[w] = bci[pb - 1];
+        vv[w++] = value;
+      } else {
+        BucharLinalgComplex value =
+            buchar_linalg_load_number(bv, 1, bvDomain, pb);
+        value.re *= s;
+        value.im *= s;
+        value = buchar_linalg_cadd(
+            buchar_linalg_load_number(av, 1, avDomain, pa), value);
+        if (value.re != 0.0 || value.im != 0.0) {
+          ci[w] = aci[pa];
+          vv[w++] = value;
+        }
+        ++pa;
+        ++pb;
+      }
+    }
+    while (pa < ea) {
+      ci[w] = aci[pa];
+      vv[w++] = buchar_linalg_load_number(av, 1, avDomain, pa++);
+    }
+    while (pb < eb) {
+      BucharLinalgComplex value =
+          buchar_linalg_load_number(bv, 1, bvDomain, pb);
+      value.re *= s;
+      value.im *= s;
+      ci[w] = bci[pb++];
+      vv[w++] = value;
+    }
+  }
+  rp[m] = w;
+
+  bucle_rt_ws_commit(&ws);
+  *outRowptr = rp; *outColidx = ci; *outVals = vv; *outNnz = w;
+  return bucle_rt_status_ok();
+}
+
 /* C = A * B, all CSR; A is m-by-k, B is k-by-n. Gustavson's algorithm: one pass
  * per row of A, accumulating into a dense scratch row indexed by column, with a
  * marker array recording which columns this row has touched so the scratch never
@@ -1590,6 +1956,86 @@ bucle_rt_status buchar_linalg_spmm_f64(int64_t** restrict outRowptr,
   return bucle_rt_status_ok();
 }
 
+bucle_rt_status buchar_linalg_spmm_c128(
+    int64_t** restrict outRowptr, int64_t** restrict outColidx,
+    void** restrict outVals, int64_t* restrict outNnz,
+    const int64_t* restrict arp, const int64_t* restrict aci,
+    void* av, int64_t avDomain,
+    const int64_t* restrict brp, const int64_t* restrict bci,
+    void* bv, int64_t bvDomain, int64_t m, int64_t n) {
+  *outRowptr = NULL; *outColidx = NULL; *outVals = NULL; *outNnz = 0;
+
+  bucle_rt_workspace ws = bucle_rt_ws_open();
+  bu_i64* rp = (bu_i64*)bucle_rt_ws_result(&ws, m + 1, sizeof(bu_i64));
+  bu_i64* mark = (bu_i64*)bucle_rt_ws_scratch(&ws, n, sizeof(bu_i64));
+  BucharLinalgComplex* acc = (BucharLinalgComplex*)bucle_rt_ws_scratch(
+      &ws, n, sizeof(BucharLinalgComplex));
+  if (bucle_rt_ws_failed(&ws))
+    return bucle_rt_ws_abort(
+        &ws, bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, 0));
+  for (bu_i64 j = 0; j < n; ++j) mark[j] = -1;
+
+  bu_i64 total = 0;
+  for (bu_i64 i = 0; i < m; ++i) {
+    rp[i] = total;
+    for (bu_i64 pa = arp[i]; pa < arp[i + 1]; ++pa) {
+      const bu_i64 p = aci[pa];
+      for (bu_i64 pb = brp[p]; pb < brp[p + 1]; ++pb) {
+        const bu_i64 j = bci[pb];
+        if (mark[j] != i) {
+          mark[j] = i;
+          ++total;
+        }
+      }
+    }
+  }
+  rp[m] = total;
+
+  bu_i64* ci = (bu_i64*)bucle_rt_ws_result(&ws, total, sizeof(bu_i64));
+  BucharLinalgComplex* vv = (BucharLinalgComplex*)bucle_rt_ws_result(
+      &ws, total, sizeof(BucharLinalgComplex));
+  if (bucle_rt_ws_failed(&ws))
+    return bucle_rt_ws_abort(
+        &ws, bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, m));
+  for (bu_i64 j = 0; j < n; ++j) mark[j] = -1;
+
+  bu_i64 w = 0;
+  for (bu_i64 i = 0; i < m; ++i) {
+    const bu_i64 rowStart = w;
+    for (bu_i64 pa = arp[i]; pa < arp[i + 1]; ++pa) {
+      const bu_i64 p = aci[pa];
+      const BucharLinalgComplex aval =
+          buchar_linalg_load_number(av, 1, avDomain, pa);
+      for (bu_i64 pb = brp[p]; pb < brp[p + 1]; ++pb) {
+        const bu_i64 j = bci[pb];
+        const BucharLinalgComplex product = buchar_linalg_cmul(
+            aval, buchar_linalg_load_number(bv, 1, bvDomain, pb));
+        if (mark[j] != i) {
+          mark[j] = i;
+          acc[j] = product;
+          ci[w++] = j;
+        } else {
+          acc[j] = buchar_linalg_cadd(acc[j], product);
+        }
+      }
+    }
+    for (bu_i64 x = rowStart + 1; x < w; ++x) {
+      const bu_i64 key = ci[x];
+      bu_i64 y = x - 1;
+      while (y >= rowStart && ci[y] > key) {
+        ci[y + 1] = ci[y];
+        --y;
+      }
+      ci[y + 1] = key;
+    }
+    for (bu_i64 x = rowStart; x < w; ++x) vv[x] = acc[ci[x]];
+  }
+
+  bucle_rt_ws_commit(&ws);
+  *outRowptr = rp; *outColidx = ci; *outVals = vv; *outNnz = total;
+  return bucle_rt_status_ok();
+}
+
 /* Scale every stored value; the pattern is unchanged, so the caller reuses the
  * source's rowptr/colidx and only needs fresh values. */
 void buchar_linalg_spscale_f64(double* out, const double* vals, double s,
@@ -1613,4 +2059,59 @@ void buchar_linalg_spscale_f64(double* out, const double* vals, double s,
 void buchar_linalg_spdivide_f64(double* out, const double* vals, double s,
                                 int64_t nnz) {
   for (bu_i64 i = 0; i < nnz; ++i) out[i] = vals[i] / s;
+}
+
+BUCLE_RT_INLINE bucle_rt_status buchar_linalg_sparse_scalar_c128(
+    int64_t** restrict outRowptr, int64_t** restrict outColidx,
+    void** restrict outVals, int64_t* restrict outNnz,
+    const int64_t* restrict rowptr, const int64_t* restrict colidx,
+    void* vals, int64_t valsDomain, void* scalar, int64_t scalarDomain,
+    int64_t rows, int divide) {
+  *outRowptr = NULL; *outColidx = NULL; *outVals = NULL; *outNnz = 0;
+  const bu_i64 nnz = rowptr[rows];
+  bucle_rt_workspace ws = bucle_rt_ws_open();
+  bu_i64* rp = (bu_i64*)bucle_rt_ws_result(&ws, rows + 1, sizeof(bu_i64));
+  bu_i64* ci = (bu_i64*)bucle_rt_ws_result(&ws, nnz, sizeof(bu_i64));
+  BucharLinalgComplex* vv = (BucharLinalgComplex*)bucle_rt_ws_result(
+      &ws, nnz, sizeof(BucharLinalgComplex));
+  if (bucle_rt_ws_failed(&ws))
+    return bucle_rt_ws_abort(
+        &ws, bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, rows));
+
+  const BucharLinalgComplex s =
+      buchar_linalg_load_number(scalar, 1, scalarDomain, 0);
+  for (bu_i64 i = 0; i <= rows; ++i) rp[i] = rowptr[i];
+  for (bu_i64 p = 0; p < nnz; ++p) {
+    ci[p] = colidx[p];
+    const BucharLinalgComplex value =
+        buchar_linalg_load_number(vals, 1, valsDomain, p);
+    vv[p] = divide ? buchar_linalg_cdiv(value, s)
+                   : buchar_linalg_cmul(value, s);
+  }
+
+  bucle_rt_ws_commit(&ws);
+  *outRowptr = rp; *outColidx = ci; *outVals = vv; *outNnz = nnz;
+  return bucle_rt_status_ok();
+}
+
+bucle_rt_status buchar_linalg_spscale_c128(
+    int64_t** restrict outRowptr, int64_t** restrict outColidx,
+    void** restrict outVals, int64_t* restrict outNnz,
+    const int64_t* restrict rowptr, const int64_t* restrict colidx,
+    void* vals, int64_t valsDomain, void* scalar, int64_t scalarDomain,
+    int64_t rows) {
+  return buchar_linalg_sparse_scalar_c128(
+      outRowptr, outColidx, outVals, outNnz, rowptr, colidx, vals, valsDomain,
+      scalar, scalarDomain, rows, 0);
+}
+
+bucle_rt_status buchar_linalg_spdivide_c128(
+    int64_t** restrict outRowptr, int64_t** restrict outColidx,
+    void** restrict outVals, int64_t* restrict outNnz,
+    const int64_t* restrict rowptr, const int64_t* restrict colidx,
+    void* vals, int64_t valsDomain, void* scalar, int64_t scalarDomain,
+    int64_t rows) {
+  return buchar_linalg_sparse_scalar_c128(
+      outRowptr, outColidx, outVals, outNnz, rowptr, colidx, vals, valsDomain,
+      scalar, scalarDomain, rows, 1);
 }

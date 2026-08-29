@@ -1,0 +1,29 @@
+import linalg;
+
+var complex_vector: vector[complex, 2] = [1, I];
+var real_destination: vector[float, 2] = [0., 0.];
+
+# A joined complex result cannot be written into fixed real destination storage.
+scale_into(I, complex_vector, ref real_destination);
+
+# Reductions other than Hermitian dot and norm remain explicitly unsupported.
+print(sum(complex_vector));
+
+# Adjoint is a matrix operation, not a vector conjugation spelling.
+print(adjoint(complex_vector));
+
+# Complex physical quantities are a successor feature.
+basedim SI = meter;
+using SI:
+    var distance: vector[meter, 2] = [1., 2.];
+    print(complex_vector * distance);
+::
+
+# The linalg module is deliberately float-monomorphic until BUCHAR has
+# overloads; its helpers reject complex operands rather than narrowing them.
+var sparse_build: sparsearray[complex, 2, 2];
+sparse_build.add(0, 0, 1);
+let sparse_value: sparsematrix[complex, 2, 2] =
+    sparsematrix[complex, 2, 2](sparse_build);
+print(to_dense(sparse_value));
+print(residual(sparse_value, complex_vector, complex_vector));
