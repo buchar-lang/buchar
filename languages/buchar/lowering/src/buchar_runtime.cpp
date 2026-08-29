@@ -463,7 +463,19 @@ void registerBucharRuntime() {
        "buchar_linalg_asin_f64",      "buchar_linalg_acos_f64",
        "buchar_linalg_atan_f64",      "buchar_linalg_exp_f64",
        "buchar_linalg_ln_f64",        "buchar_linalg_log10_f64",
-       "buchar_linalg_expm1_f64",     "buchar_linalg_log1p_f64"}});
+       "buchar_linalg_expm1_f64",     "buchar_linalg_log1p_f64",
+       // BUCHAR/1-3G: tagged inputs widen on load; every c128 output is the
+       // fixed inline pair selected by the semantic domain join.
+       "buchar_linalg_matvec_c128",   "buchar_linalg_matmul_c128",
+       "buchar_linalg_axpby_c128",    "buchar_linalg_scale_c128",
+       "buchar_linalg_divide_c128",   "buchar_linalg_dot_c128",
+       "buchar_linalg_norm_c128",     "buchar_linalg_outer_c128",
+       "buchar_linalg_transpose_c128", "buchar_linalg_hadamard_c128",
+       "buchar_linalg_axpy_c128",     "buchar_linalg_fill_c128",
+       "buchar_linalg_copy_c128",     "buchar_linalg_spmv_c128",
+       "buchar_linalg_spmvt_c128",    "buchar_linalg_sptranspose_c128",
+       "buchar_linalg_spadd_c128",    "buchar_linalg_spmm_c128",
+       "buchar_linalg_spscale_c128",  "buchar_linalg_spdivide_c128"}});
 
   registerRuntimeFragment(RuntimeFragment{
       "buchar_direct_rt",

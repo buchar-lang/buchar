@@ -121,7 +121,7 @@ Codes in use:
 Codes in use:
 
 `0`, `1`, `1-1`, `1-2`, `1-3A`, `1-3B`, `1-3C`, `1-3D`, `1-3E`, `1-3F`,
-`1-4`, `1-4B follow-up`, `1-5`, `1-6`, `1-7`, `1-8`, `1-10`, `1-11`,
+`1-3G`, `1-4`, `1-4B follow-up`, `1-5`, `1-6`, `1-7`, `1-8`, `1-10`, `1-11`,
 `1-11R1`, `1-12`, `1-13`, `1-14`, `1-15`, `1-18A`, `1-18Z`, `1-19`, `1-20`,
 `1-21`, `1-22`, `1a`, `1b`, `1c`, `1d`, `1e`, `2`, `2a`, `3-0`, `3-1`,
 `3-2A`, `3-2B`, `3-2C`, `3-2D`, `3-2E`, `3-2E1 follow-up`, `3-2F`, `3-2G`,
@@ -150,6 +150,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `1-3G` | 2026-08-29 | pending | complex linear algebra |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `1-3F` | 2026-08-28 | `69ef2ab3` | complex ARC-pointer collections and sparse storage - Extended complex element support t… |
 | `1-3E` | 2026-08-28 | `91b93ea3` | complex aggregates and value collections - Extended complex values across record fields… |

@@ -5465,6 +5465,422 @@
       "state": "none",
       "provenance": "source",
       "doc": "Solve one or several right-hand sides through a persistent numeric factor. All scratch is allocated before the caller's destination is written, so an allocation failure is atomic."
+    },
+    {
+      "name": "linalg_matvec_c128",
+      "legacyName": "buchar_linalg_matvec_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {"name": "out", "type": "ptr:complex-output"},
+        {"name": "a", "type": "ptr:domain-buffer"},
+        {"name": "aDomain", "type": "i64"},
+        {"name": "x", "type": "ptr:domain-buffer"},
+        {"name": "xDomain", "type": "i64"},
+        {"name": "m", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Complex-result matrix-vector kernel. Tagged Integer, Real, or Complex inputs widen on load; output is the fixed two-f64 Complex representation."
+    },
+    {
+      "name": "linalg_matmul_c128",
+      "legacyName": "buchar_linalg_matmul_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {"name": "out", "type": "ptr:complex-output"},
+        {"name": "a", "type": "ptr:domain-buffer"},
+        {"name": "aDomain", "type": "i64"},
+        {"name": "b", "type": "ptr:domain-buffer"},
+        {"name": "bDomain", "type": "i64"},
+        {"name": "m", "type": "i64"},
+        {"name": "k", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Complex-result matrix multiplication with tagged inputs and fixed Complex output."
+    },
+    {
+      "name": "linalg_axpby_c128",
+      "legacyName": "buchar_linalg_axpby_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {"name": "out", "type": "ptr:complex-output"},
+        {"name": "outStride", "type": "i64"},
+        {"name": "a", "type": "ptr:domain-buffer"},
+        {"name": "aStride", "type": "i64"},
+        {"name": "aDomain", "type": "i64"},
+        {"name": "scale", "type": "ptr:domain-scalar"},
+        {"name": "scaleDomain", "type": "i64"},
+        {"name": "b", "type": "ptr:domain-buffer"},
+        {"name": "bStride", "type": "i64"},
+        {"name": "bDomain", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Complex-result fused out = a + scale*b. Every input widens from its explicit domain tag."
+    },
+    {
+      "name": "linalg_scale_c128",
+      "legacyName": "buchar_linalg_scale_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {"name": "out", "type": "ptr:complex-output"},
+        {"name": "outStride", "type": "i64"},
+        {"name": "a", "type": "ptr:domain-buffer"},
+        {"name": "aStride", "type": "i64"},
+        {"name": "aDomain", "type": "i64"},
+        {"name": "scale", "type": "ptr:domain-scalar"},
+        {"name": "scaleDomain", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Complex-result scaling with tagged collection and scalar inputs."
+    },
+    {
+      "name": "linalg_divide_c128",
+      "legacyName": "buchar_linalg_divide_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {"name": "out", "type": "ptr:complex-output"},
+        {"name": "outStride", "type": "i64"},
+        {"name": "a", "type": "ptr:domain-buffer"},
+        {"name": "aStride", "type": "i64"},
+        {"name": "aDomain", "type": "i64"},
+        {"name": "divisor", "type": "ptr:domain-scalar"},
+        {"name": "divisorDomain", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Complex-result division with tagged collection and scalar inputs."
+    },
+    {
+      "name": "linalg_dot_c128",
+      "legacyName": "buchar_linalg_dot_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {"name": "out", "type": "ptr:complex-output"},
+        {"name": "a", "type": "ptr:domain-buffer"},
+        {"name": "aStride", "type": "i64"},
+        {"name": "aDomain", "type": "i64"},
+        {"name": "b", "type": "ptr:domain-buffer"},
+        {"name": "bStride", "type": "i64"},
+        {"name": "bDomain", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Hermitian inner product. The left input is conjugated and both tagged inputs widen on load."
+    },
+    {
+      "name": "linalg_norm_c128",
+      "legacyName": "buchar_linalg_norm_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "f64",
+      "params": [
+        {"name": "a", "type": "ptr:complex-buffer"},
+        {"name": "aStride", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Scaled Euclidean 2-norm of a Complex vector, returning one real scalar."
+    },
+    {
+      "name": "linalg_outer_c128",
+      "legacyName": "buchar_linalg_outer_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {"name": "out", "type": "ptr:complex-output"},
+        {"name": "a", "type": "ptr:domain-buffer"},
+        {"name": "aStride", "type": "i64"},
+        {"name": "aDomain", "type": "i64"},
+        {"name": "b", "type": "ptr:domain-buffer"},
+        {"name": "bStride", "type": "i64"},
+        {"name": "bDomain", "type": "i64"},
+        {"name": "m", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Plain bilinear outer product with tagged inputs and fixed Complex output."
+    },
+    {
+      "name": "linalg_transpose_c128",
+      "legacyName": "buchar_linalg_transpose_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {"name": "out", "type": "ptr:complex-output"},
+        {"name": "a", "type": "ptr:complex-buffer"},
+        {"name": "m", "type": "i64"},
+        {"name": "n", "type": "i64"},
+        {"name": "conjugate", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Complex matrix transpose. The explicit flag distinguishes plain transpose from adjoint without changing transpose semantics by domain."
+    },
+    {
+      "name": "linalg_hadamard_c128",
+      "legacyName": "buchar_linalg_hadamard_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {"name": "out", "type": "ptr:complex-output"},
+        {"name": "outStride", "type": "i64"},
+        {"name": "a", "type": "ptr:domain-buffer"},
+        {"name": "aStride", "type": "i64"},
+        {"name": "aDomain", "type": "i64"},
+        {"name": "b", "type": "ptr:domain-buffer"},
+        {"name": "bStride", "type": "i64"},
+        {"name": "bDomain", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Complex-result elementwise product with tagged inputs."
+    },
+    {
+      "name": "linalg_axpy_c128",
+      "legacyName": "buchar_linalg_axpy_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {"name": "y", "type": "ptr:complex-output"},
+        {"name": "yStride", "type": "i64"},
+        {"name": "scale", "type": "ptr:domain-scalar"},
+        {"name": "scaleDomain", "type": "i64"},
+        {"name": "x", "type": "ptr:domain-buffer"},
+        {"name": "xStride", "type": "i64"},
+        {"name": "xDomain", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "In-place Complex y += scale*x with tagged read-only inputs."
+    },
+    {
+      "name": "linalg_fill_c128",
+      "legacyName": "buchar_linalg_fill_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {"name": "out", "type": "ptr:complex-output"},
+        {"name": "outStride", "type": "i64"},
+        {"name": "value", "type": "ptr:domain-scalar"},
+        {"name": "valueDomain", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Fill a Complex destination, widening the tagged scalar once."
+    },
+    {
+      "name": "linalg_copy_c128",
+      "legacyName": "buchar_linalg_copy_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {"name": "out", "type": "ptr:complex-output"},
+        {"name": "outStride", "type": "i64"},
+        {"name": "source", "type": "ptr:domain-buffer"},
+        {"name": "sourceStride", "type": "i64"},
+        {"name": "sourceDomain", "type": "i64"},
+        {"name": "n", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Copy into a Complex destination while widening tagged source elements."
+    },
+    {
+      "name": "linalg_spmv_c128",
+      "legacyName": "buchar_linalg_spmv_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {"name": "out", "type": "ptr:complex-output"},
+        {"name": "outStride", "type": "i64"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"},
+        {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "values", "type": "ptr:domain-buffer"},
+        {"name": "valuesDomain", "type": "i64"},
+        {"name": "operand", "type": "ptr:domain-buffer"},
+        {"name": "operandStride", "type": "i64"},
+        {"name": "operandDomain", "type": "i64"},
+        {"name": "rows", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Complex-result CSR matrix-vector product. Sparse values and the dense operand widen independently from explicit domain tags."
+    },
+    {
+      "name": "linalg_spmvt_c128",
+      "legacyName": "buchar_linalg_spmvt_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {"name": "out", "type": "ptr:complex-output"},
+        {"name": "outStride", "type": "i64"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"},
+        {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "values", "type": "ptr:domain-buffer"},
+        {"name": "valuesDomain", "type": "i64"},
+        {"name": "operand", "type": "ptr:domain-buffer"},
+        {"name": "operandStride", "type": "i64"},
+        {"name": "operandDomain", "type": "i64"},
+        {"name": "rows", "type": "i64"},
+        {"name": "columns", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Complex-result direct plain-transpose CSR application with tagged sparse and dense inputs."
+    },
+    {
+      "name": "linalg_sptranspose_c128",
+      "legacyName": "buchar_linalg_sptranspose_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "status",
+      "params": [
+        {"name": "outRowptr", "type": "buf:i64* restrict"},
+        {"name": "outColidx", "type": "buf:i64* restrict"},
+        {"name": "outValues", "type": "buf:ptr restrict"},
+        {"name": "outNnz", "type": "buf:i64 restrict"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"},
+        {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "values", "type": "ptr:complex-buffer"},
+        {"name": "rows", "type": "i64"},
+        {"name": "columns", "type": "i64"},
+        {"name": "conjugate", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Materialize canonical Complex CSR transpose; an explicit flag selects plain transpose or conjugate transpose."
+    },
+    {
+      "name": "linalg_spadd_c128",
+      "legacyName": "buchar_linalg_spadd_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "status",
+      "params": [
+        {"name": "outRowptr", "type": "buf:i64* restrict"},
+        {"name": "outColidx", "type": "buf:i64* restrict"},
+        {"name": "outValues", "type": "buf:ptr restrict"},
+        {"name": "outNnz", "type": "buf:i64 restrict"},
+        {"name": "aRowptr", "type": "buf:const i64 restrict"},
+        {"name": "aColidx", "type": "buf:const i64 restrict"},
+        {"name": "aValues", "type": "ptr:domain-buffer"},
+        {"name": "aDomain", "type": "i64"},
+        {"name": "bRowptr", "type": "buf:const i64 restrict"},
+        {"name": "bColidx", "type": "buf:const i64 restrict"},
+        {"name": "bValues", "type": "ptr:domain-buffer"},
+        {"name": "bDomain", "type": "i64"},
+        {"name": "scale", "type": "f64"},
+        {"name": "rows", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Complex-result CSR addition or subtraction. Both value buffers widen from tags and the result owns fixed Complex values."
+    },
+    {
+      "name": "linalg_spmm_c128",
+      "legacyName": "buchar_linalg_spmm_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "status",
+      "params": [
+        {"name": "outRowptr", "type": "buf:i64* restrict"},
+        {"name": "outColidx", "type": "buf:i64* restrict"},
+        {"name": "outValues", "type": "buf:ptr restrict"},
+        {"name": "outNnz", "type": "buf:i64 restrict"},
+        {"name": "aRowptr", "type": "buf:const i64 restrict"},
+        {"name": "aColidx", "type": "buf:const i64 restrict"},
+        {"name": "aValues", "type": "ptr:domain-buffer"},
+        {"name": "aDomain", "type": "i64"},
+        {"name": "bRowptr", "type": "buf:const i64 restrict"},
+        {"name": "bColidx", "type": "buf:const i64 restrict"},
+        {"name": "bValues", "type": "ptr:domain-buffer"},
+        {"name": "bDomain", "type": "i64"},
+        {"name": "rows", "type": "i64"},
+        {"name": "columns", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Complex-result Gustavson CSR multiplication with tagged inputs and fixed Complex output values."
+    },
+    {
+      "name": "linalg_spscale_c128",
+      "legacyName": "buchar_linalg_spscale_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "status",
+      "params": [
+        {"name": "outRowptr", "type": "buf:i64* restrict"},
+        {"name": "outColidx", "type": "buf:i64* restrict"},
+        {"name": "outValues", "type": "buf:ptr restrict"},
+        {"name": "outNnz", "type": "buf:i64 restrict"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"},
+        {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "values", "type": "ptr:domain-buffer"},
+        {"name": "valuesDomain", "type": "i64"},
+        {"name": "scalar", "type": "ptr:domain-scalar"},
+        {"name": "scalarDomain", "type": "i64"},
+        {"name": "rows", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Complex-result CSR scaling. Pattern buffers are copied and tagged values widen into fixed Complex output storage."
+    },
+    {
+      "name": "linalg_spdivide_c128",
+      "legacyName": "buchar_linalg_spdivide_c128",
+      "domain": "linalg",
+      "visibility": "internal",
+      "returns": "status",
+      "params": [
+        {"name": "outRowptr", "type": "buf:i64* restrict"},
+        {"name": "outColidx", "type": "buf:i64* restrict"},
+        {"name": "outValues", "type": "buf:ptr restrict"},
+        {"name": "outNnz", "type": "buf:i64 restrict"},
+        {"name": "rowptr", "type": "buf:const i64 restrict"},
+        {"name": "colidx", "type": "buf:const i64 restrict"},
+        {"name": "values", "type": "ptr:domain-buffer"},
+        {"name": "valuesDomain", "type": "i64"},
+        {"name": "scalar", "type": "ptr:domain-scalar"},
+        {"name": "scalarDomain", "type": "i64"},
+        {"name": "rows", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Complex-result CSR division with tagged value and scalar inputs and fixed Complex output storage."
     }
   ],
   "globals": [

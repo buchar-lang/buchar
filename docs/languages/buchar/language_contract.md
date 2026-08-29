@@ -2243,7 +2243,8 @@ matrix-vector and vector-matrix produce vectors, and matrix-matrix produces a
 matrix. `+` and `-` are elementwise. `><` is the dense vector outer product,
 with multiplicative precedence and left associativity; `outer(a, b)` is the
 equivalent function. `hadamard`, `dot`, `norm`, and `transpose` provide named
-value-returning dense kernels. Destination operations reuse existing storage:
+value-returning kernels; `adjoint` is the conjugate transpose. Destination
+operations reuse existing storage:
 `scale_into(s, x, ref y)`, `hadamard_into(x, z, ref y)`,
 `spmv_into(A, x, ref y)`, and `axpy(s, x, ref y)`. Their destination extent and
 element dimension must match the result, and `ref` is mandatory at the call.
@@ -2251,6 +2252,27 @@ element dimension must match the result, and `ref` is mandatory at the call.
 Collection/collection division and matrix power are not implemented. Sparse and
 dense storage classes are not mixed implicitly. Sparse matrices support sparse
 `+`, `-`, and `*`, sparse-matrix/dense-vector multiplication, and scalar scaling.
+
+Integer, real, and complex linear-algebra operands join through
+`Integer < Real < Complex`. A joined-domain kernel receives a domain tag with
+each input and widens while loading it; it writes directly to the fixed storage
+representation selected by the join. It neither converts an input collection
+in place nor materialises a widened temporary collection. Complex physical
+quantities are not represented and are rejected before lowering.
+
+Complex `dot(a, b)` conjugates `a` and then contracts it with `b`. Rank-1
+`a * b` is the same Hermitian inner product, so `dot(v, v)` is real and
+non-negative apart from IEEE rounding and exceptional values. `norm(v)` is the
+corresponding real Euclidean 2-norm. `outer(a, b)` and `a >< b` remain plain
+bilinear products. `transpose(A)` is always a plain axis exchange;
+`adjoint(A)` additionally conjugates complex elements and equals `transpose(A)`
+for integer and real elements. Both transpose forms preserve dense or sparse
+storage class.
+
+The `linalg` standard-library module is monomorphic in `float`, because BUCHAR
+does not overload functions. Its `to_dense`, `residual`, and `relresidual`
+parameters therefore reject complex collections; callers use the complex
+kernels directly rather than receiving a silent narrowing conversion.
 
 An element type may carry one physical dimension uniformly across the
 collection. Dimension propagation follows scalar quantity algebra, including

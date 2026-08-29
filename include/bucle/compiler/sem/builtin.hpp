@@ -140,6 +140,7 @@ enum class BuiltinKind {
   Outer,      // vector × vector → matrix
   Norm,       // vector → element scalar (2-norm)
   Transpose,  // matrix → matrix
+  Adjoint,    // matrix → conjugate-transposed matrix
   Axpy,       // (scalar, vector, vector) → void, updates the third in place
   Hadamard,   // vector × vector → vector (elementwise)
   // The fused update: (vector, scalar, vector, vector) → void, d = x + s*y.

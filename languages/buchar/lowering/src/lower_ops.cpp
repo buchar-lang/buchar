@@ -5026,11 +5026,43 @@ static bool buchar_linalg_is_collection(const ::bucle::sem::Type* t) {
 // Elements are numeric by construction (semantics rejects anything else), and a
 // PhysicalQuantity lowers to plain f64 — which is the whole reason dimension
 // propagation costs nothing at the backend (DG-5-X).
-static bool buchar_linalg_is_f64(const ::bucle::sem::Type* collTy) {
-  const ::bucle::sem::Type* e =
-      (collTy && !collTy->params.empty()) ? collTy->params[0] : nullptr;
-  return e && (e->kind == ::bucle::sem::TypeKind::Real
-            || e->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
+static ::bucle::sem::NumericDomain buchar_linalg_domain(
+    const ::bucle::sem::Type* ty) {
+  if (ty && ty->kind == ::bucle::sem::TypeKind::Reference
+      && !ty->params.empty())
+    ty = ty->params[0];
+  if (ty && (ty->kind == ::bucle::sem::TypeKind::DynArray
+             || ty->kind == ::bucle::sem::TypeKind::SparseMatrix
+             || ty->kind == ::bucle::sem::TypeKind::View)
+      && !ty->params.empty())
+    ty = ty->params[0];
+  return ::bucle::sem::domainOf(ty);
+}
+
+static bool buchar_linalg_is_f64(const ::bucle::sem::Type* ty) {
+  return buchar_linalg_domain(ty) == ::bucle::sem::NumericDomain::Real;
+}
+
+static ValueId buchar_linalg_domain_tag(Context& C,
+                                        const ::bucle::sem::Type* ty) {
+  using D = ::bucle::sem::NumericDomain;
+  switch (buchar_linalg_domain(ty)) {
+    case D::Integer: return C.B.const_i64(0);
+    case D::Real:    return C.B.const_i64(1);
+    case D::Complex: return C.B.const_i64(2);
+    case D::None:    return C.B.const_i64(-1);
+  }
+  return C.B.const_i64(-1);
+}
+
+static ValueId buchar_linalg_scalar_addr(Context& C,
+                                         const ::bucle::sem::Type* ty,
+                                         ValueId value) {
+  if (!ty || value == kNoValue) return kNoValue;
+  ::bucle::bir::Type* birTy = sem_to_bir_inline(C, ty);
+  ValueId addr = C.B.alloca_ty(birTy);
+  C.B.store_ty(birTy, addr, value);
+  return addr;
 }
 
 // BUCLE/RUNTIME-7 (7-K): the elementwise map family's kernel stem.
@@ -5402,7 +5434,7 @@ static ValueId buchar_linalg_sparse_kernel(
     Context& C, const std::string& kernel, const char* op,
     const std::vector<::bucle::bir::Type*>& extraTys,
     const std::vector<ValueId>& extraArgs,
-    ValueId rows, ValueId cols) {
+    ValueId rows, ValueId cols, long long elemBytes = 8) {
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
   auto* i64Ty = C.B.typeI64();
 
@@ -5440,7 +5472,7 @@ static ValueId buchar_linalg_sparse_kernel(
       {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty, i64Ty, i64Ty},
       {C.B.load_ty(ptrTy, outRp), C.B.load_ty(ptrTy, outCi),
        C.B.load_ty(ptrTy, outVal), rows, cols,
-       C.B.load_ty(i64Ty, outNnz), C.B.const_i64(8)});
+       C.B.load_ty(i64Ty, outNnz), C.B.const_i64(elemBytes)});
 }
 
 // Allocate the result collection for a linalg operator, sized from the extents
@@ -5511,13 +5543,19 @@ static bool buchar_lower_linalg_binary(Context& C,
   const bool lSparse = lColl && lTy->kind == ::bucle::sem::TypeKind::SparseMatrix;
   const bool rSparse = rColl && rTy->kind == ::bucle::sem::TypeKind::SparseMatrix;
 
-  const bool f64 = buchar_linalg_is_f64(lColl ? lTy : rTy);
+  const ::bucle::sem::Type* resultElem =
+      buchar_linalg_is_collection(resTy) && !resTy->params.empty()
+          ? resTy->params[0] : resTy;
+  const auto resultDomain = buchar_linalg_domain(resultElem);
+  const bool complex = resultDomain == ::bucle::sem::NumericDomain::Complex;
+  const bool f64 = resultDomain == ::bucle::sem::NumericDomain::Real;
   auto* ptrTy  = C.B.typePtr(C.B.typeI8());
   auto* i64Ty  = C.B.typeI64();
   auto* f64Ty  = C.B.typeF64();
   auto* voidTy = C.B.typeVoid();
-  auto* elemTy = f64 ? f64Ty : i64Ty;
-  const char* sfx = f64 ? "_f64" : "_i64";
+  auto* elemTy = complex ? sem_to_bir_inline(C, resultElem)
+                         : (f64 ? f64Ty : i64Ty);
+  const char* sfx = complex ? "_c128" : (f64 ? "_f64" : "_i64");
 
   const ValueId lv = buchar_linalg_operand(C, lhsNode);
   const ValueId rv = buchar_linalg_operand(C, rhsNode);
@@ -5545,11 +5583,30 @@ static bool buchar_lower_linalg_binary(Context& C,
     // 7-J, DG-RT-J: the integer kernel's `a[i] / s` is undefined for a zero `s`.
     // One test at the call site, where the divisor is still a scalar.
     const auto* scalarNode = lColl ? rhsNode : lhsNode;
-    if (oper == "/" && !f64
+    if (oper == "/" && resultDomain == ::bucle::sem::NumericDomain::Integer
         && !::bucle::lower::ops::impl_divisor_is_proven_nonzero(C, scalarNode))
       ::bucle::lower::ops::impl_emit_nonzero_divisor_guard(C, "/", scalar);
 
     if (lSparse || rSparse) {
+      if (complex) {
+        const ValueId rows = buchar_linalg_csr_field(C, coll, 3, i64Ty);
+        const ValueId cols = buchar_linalg_csr_field(C, coll, 4, i64Ty);
+        const auto* scalarTy = lColl ? rTy : lTy;
+        const ValueId scalarAddr =
+            buchar_linalg_scalar_addr(C, scalarTy, scalar);
+        C.val[&node] = buchar_linalg_sparse_kernel(
+            C, oper == "/" ? "buchar_linalg_spdivide_c128"
+                            : "buchar_linalg_spscale_c128",
+            oper.c_str(),
+            {ptrTy, ptrTy, ptrTy, i64Ty, ptrTy, i64Ty, i64Ty},
+            {buchar_linalg_csr_field(C, coll, 0, ptrTy),
+             buchar_linalg_csr_field(C, coll, 1, ptrTy),
+             buchar_linalg_csr_field(C, coll, 2, ptrTy),
+             buchar_linalg_domain_tag(C, lColl ? lTy : rTy), scalarAddr,
+             buchar_linalg_domain_tag(C, scalarTy), rows},
+            rows, cols, 16);
+        return true;
+      }
       // Scaling preserves the pattern exactly, so the cheapest correct result is
       // a clone with its values rewritten in place — no merge, no reallocation,
       // and the clone already owns buffers the destructor will free.
@@ -5580,6 +5637,19 @@ static bool buchar_lower_linalg_binary(Context& C,
     // 7-F: the operators stay dynarray-only, so every buffer here is a
     // contiguous payload and the stride is the literal 1.
     const ValueId one = C.B.const_i64(1);
+    if (complex) {
+      const auto* scalarTy = lColl ? rTy : lTy;
+      const ValueId scalarAddr =
+          buchar_linalg_scalar_addr(C, scalarTy, scalar);
+      dynarray_rt_call(C, std::string(kernel) + sfx, voidTy,
+                       {ptrTy, i64Ty, ptrTy, i64Ty, i64Ty,
+                        ptrTy, i64Ty, i64Ty},
+                       {outD, one, inD, one,
+                        buchar_linalg_domain_tag(C, lColl ? lTy : rTy),
+                        scalarAddr, buchar_linalg_domain_tag(C, scalarTy), n});
+      C.val[&node] = out;
+      return true;
+    }
     dynarray_rt_call(C, std::string(kernel) + sfx, voidTy,
                      {ptrTy, i64Ty, ptrTy, i64Ty, elemTy, i64Ty},
                      {outD, one, inD, one, scalar, n});
@@ -5606,17 +5676,34 @@ static bool buchar_lower_linalg_binary(Context& C,
       buchar_linalg_require_extent(C, oper.c_str(), "right operand columns",
                                    cols,
                                    buchar_linalg_csr_field(C, rv, 4, i64Ty));
-      C.val[&node] = buchar_linalg_sparse_kernel(
-          C, "buchar_linalg_spadd_f64", oper.c_str(),
-          {ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, f64Ty, i64Ty},
-          {buchar_linalg_csr_field(C, lv, 0, ptrTy),
-           buchar_linalg_csr_field(C, lv, 1, ptrTy),
-           buchar_linalg_csr_field(C, lv, 2, ptrTy),
-           buchar_linalg_csr_field(C, rv, 0, ptrTy),
-           buchar_linalg_csr_field(C, rv, 1, ptrTy),
-           buchar_linalg_csr_field(C, rv, 2, ptrTy),
-           C.B.const_f64(oper == "-" ? -1.0 : 1.0), rows},
-          rows, cols);
+      if (complex) {
+        C.val[&node] = buchar_linalg_sparse_kernel(
+            C, "buchar_linalg_spadd_c128", oper.c_str(),
+            {ptrTy, ptrTy, ptrTy, i64Ty, ptrTy, ptrTy, ptrTy, i64Ty,
+             f64Ty, i64Ty},
+            {buchar_linalg_csr_field(C, lv, 0, ptrTy),
+             buchar_linalg_csr_field(C, lv, 1, ptrTy),
+             buchar_linalg_csr_field(C, lv, 2, ptrTy),
+             buchar_linalg_domain_tag(C, lTy),
+             buchar_linalg_csr_field(C, rv, 0, ptrTy),
+             buchar_linalg_csr_field(C, rv, 1, ptrTy),
+             buchar_linalg_csr_field(C, rv, 2, ptrTy),
+             buchar_linalg_domain_tag(C, rTy),
+             C.B.const_f64(oper == "-" ? -1.0 : 1.0), rows},
+            rows, cols, 16);
+      } else {
+        C.val[&node] = buchar_linalg_sparse_kernel(
+            C, "buchar_linalg_spadd_f64", oper.c_str(),
+            {ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, f64Ty, i64Ty},
+            {buchar_linalg_csr_field(C, lv, 0, ptrTy),
+             buchar_linalg_csr_field(C, lv, 1, ptrTy),
+             buchar_linalg_csr_field(C, lv, 2, ptrTy),
+             buchar_linalg_csr_field(C, rv, 0, ptrTy),
+             buchar_linalg_csr_field(C, rv, 1, ptrTy),
+             buchar_linalg_csr_field(C, rv, 2, ptrTy),
+             C.B.const_f64(oper == "-" ? -1.0 : 1.0), rows},
+            rows, cols);
+      }
       return true;
     }
     if (lSparse || rSparse) return false;   // mixed storage: rejected in sem
@@ -5633,7 +5720,7 @@ static bool buchar_lower_linalg_binary(Context& C,
       buchar_linalg_require_extent(C, oper.c_str(), "right operand", ext[i],
                                    buchar_linalg_extent(C, rv, i));
 
-    const ValueId s = (oper == "-")
+    const ValueId s = complex ? kNoValue : (oper == "-")
         ? (f64 ? C.B.const_f64(-1.0) : C.B.const_i64(-1))
         : (f64 ? C.B.const_f64(1.0)  : C.B.const_i64(1));
     const ValueId out = buchar_linalg_alloc_result(C, resTy, ext);
@@ -5643,6 +5730,21 @@ static bool buchar_lower_linalg_binary(Context& C,
     // that is exactly what folds the kernel's unit-stride guard away at this
     // call site, leaving the loop this operator emitted before.
     const ValueId unit = C.B.const_i64(1);
+    if (complex) {
+      const ValueId scale = C.B.alloca_ty(f64Ty);
+      C.B.store_ty(f64Ty, scale,
+                   C.B.const_f64(oper == "-" ? -1.0 : 1.0));
+      dynarray_rt_call(
+          C, "buchar_linalg_axpby_c128", voidTy,
+          {ptrTy, i64Ty, ptrTy, i64Ty, i64Ty, ptrTy, i64Ty,
+           ptrTy, i64Ty, i64Ty, i64Ty},
+          {buchar_linalg_data(C, out), unit,
+           buchar_linalg_data(C, lv), unit, buchar_linalg_domain_tag(C, lTy),
+           scale, C.B.const_i64(1), buchar_linalg_data(C, rv), unit,
+           buchar_linalg_domain_tag(C, rTy), n});
+      C.val[&node] = out;
+      return true;
+    }
     dynarray_rt_call(C, std::string("buchar_linalg_axpby") + sfx, voidTy,
                      {ptrTy, i64Ty, ptrTy, i64Ty, ptrTy, i64Ty, elemTy, i64Ty},
                      {buchar_linalg_data(C, out), unit,
@@ -5662,6 +5764,16 @@ static bool buchar_lower_linalg_binary(Context& C,
     const ValueId bLen = buchar_linalg_extent(C, rv, 0);
     const ValueId out  = buchar_linalg_alloc_result(C, resTy, {aLen, bLen});
     const ValueId one = C.B.const_i64(1);
+    if (complex) {
+      dynarray_rt_call(
+          C, "buchar_linalg_outer_c128", voidTy,
+          {ptrTy, ptrTy, i64Ty, i64Ty, ptrTy, i64Ty, i64Ty, i64Ty, i64Ty},
+          {buchar_linalg_data(C, out), buchar_linalg_data(C, lv), one,
+           buchar_linalg_domain_tag(C, lTy), buchar_linalg_data(C, rv), one,
+           buchar_linalg_domain_tag(C, rTy), aLen, bLen});
+      C.val[&node] = out;
+      return true;
+    }
     dynarray_rt_call(C, std::string("buchar_linalg_outer") + sfx, voidTy,
                      {ptrTy, ptrTy, i64Ty, ptrTy, i64Ty, i64Ty, i64Ty},
                      {buchar_linalg_data(C, out), buchar_linalg_data(C, lv), one,
@@ -5683,13 +5795,26 @@ static bool buchar_lower_linalg_binary(Context& C,
                                  buchar_linalg_extent(C, rv, 0));
     const ValueId out  = buchar_linalg_alloc_result(C, resTy, {rows});
     const ValueId one = C.B.const_i64(1);
-    dynarray_rt_call(C, std::string("buchar_linalg_spmv") + sfx, voidTy,
-                     {ptrTy, i64Ty, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
-                     {buchar_linalg_data(C, out), one,
-                      buchar_linalg_csr_field(C, lv, 0, ptrTy),
-                      buchar_linalg_csr_field(C, lv, 1, ptrTy),
-                      buchar_linalg_csr_field(C, lv, 2, ptrTy),
-                      buchar_linalg_data(C, rv), one, rows});
+    if (complex) {
+      dynarray_rt_call(
+          C, "buchar_linalg_spmv_c128", voidTy,
+          {ptrTy, i64Ty, ptrTy, ptrTy, ptrTy, i64Ty,
+           ptrTy, i64Ty, i64Ty, i64Ty},
+          {buchar_linalg_data(C, out), one,
+           buchar_linalg_csr_field(C, lv, 0, ptrTy),
+           buchar_linalg_csr_field(C, lv, 1, ptrTy),
+           buchar_linalg_csr_field(C, lv, 2, ptrTy),
+           buchar_linalg_domain_tag(C, lTy), buchar_linalg_data(C, rv), one,
+           buchar_linalg_domain_tag(C, rTy), rows});
+    } else {
+      dynarray_rt_call(C, std::string("buchar_linalg_spmv") + sfx, voidTy,
+                       {ptrTy, i64Ty, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
+                       {buchar_linalg_data(C, out), one,
+                        buchar_linalg_csr_field(C, lv, 0, ptrTy),
+                        buchar_linalg_csr_field(C, lv, 1, ptrTy),
+                        buchar_linalg_csr_field(C, lv, 2, ptrTy),
+                        buchar_linalg_data(C, rv), one, rows});
+    }
     C.val[&node] = out;
     return true;
   }
@@ -5702,17 +5827,33 @@ static bool buchar_lower_linalg_binary(Context& C,
     buchar_linalg_require_extent(C, "*", "right operand rows",
                                  buchar_linalg_csr_field(C, lv, 4, i64Ty),
                                  buchar_linalg_csr_field(C, rv, 3, i64Ty));
-    C.val[&node] = buchar_linalg_sparse_kernel(
-        C, "buchar_linalg_spmm_f64", "*",
-        {ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
-        {buchar_linalg_csr_field(C, lv, 0, ptrTy),
-         buchar_linalg_csr_field(C, lv, 1, ptrTy),
-         buchar_linalg_csr_field(C, lv, 2, ptrTy),
-         buchar_linalg_csr_field(C, rv, 0, ptrTy),
-         buchar_linalg_csr_field(C, rv, 1, ptrTy),
-         buchar_linalg_csr_field(C, rv, 2, ptrTy),
-         rows, cols},
-        rows, cols);
+    if (complex) {
+      C.val[&node] = buchar_linalg_sparse_kernel(
+          C, "buchar_linalg_spmm_c128", "*",
+          {ptrTy, ptrTy, ptrTy, i64Ty, ptrTy, ptrTy, ptrTy, i64Ty,
+           i64Ty, i64Ty},
+          {buchar_linalg_csr_field(C, lv, 0, ptrTy),
+           buchar_linalg_csr_field(C, lv, 1, ptrTy),
+           buchar_linalg_csr_field(C, lv, 2, ptrTy),
+           buchar_linalg_domain_tag(C, lTy),
+           buchar_linalg_csr_field(C, rv, 0, ptrTy),
+           buchar_linalg_csr_field(C, rv, 1, ptrTy),
+           buchar_linalg_csr_field(C, rv, 2, ptrTy),
+           buchar_linalg_domain_tag(C, rTy), rows, cols},
+          rows, cols, 16);
+    } else {
+      C.val[&node] = buchar_linalg_sparse_kernel(
+          C, "buchar_linalg_spmm_f64", "*",
+          {ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
+          {buchar_linalg_csr_field(C, lv, 0, ptrTy),
+           buchar_linalg_csr_field(C, lv, 1, ptrTy),
+           buchar_linalg_csr_field(C, lv, 2, ptrTy),
+           buchar_linalg_csr_field(C, rv, 0, ptrTy),
+           buchar_linalg_csr_field(C, rv, 1, ptrTy),
+           buchar_linalg_csr_field(C, rv, 2, ptrTy),
+           rows, cols},
+          rows, cols);
+    }
     return true;
   }
   if (lSparse || rSparse) return false;   // mixed storage: rejected in sem
@@ -5731,6 +5872,16 @@ static bool buchar_lower_linalg_binary(Context& C,
     // Inner product: matvec with a single output row, so no separate kernel is
     // needed and the scalar is read straight back out of the one-element result.
     const ValueId out = C.B.alloca_ty(elemTy);
+    if (complex) {
+      dynarray_rt_call(
+          C, "buchar_linalg_dot_c128", voidTy,
+          {ptrTy, ptrTy, i64Ty, i64Ty, ptrTy, i64Ty, i64Ty, i64Ty},
+          {out, buchar_linalg_data(C, lv), C.B.const_i64(1),
+           buchar_linalg_domain_tag(C, lTy), buchar_linalg_data(C, rv),
+           C.B.const_i64(1), buchar_linalg_domain_tag(C, rTy), inner});
+      C.val[&node] = C.B.load_ty(elemTy, out);
+      return true;
+    }
     dynarray_rt_call(C, std::string("buchar_linalg_matvec") + sfx, voidTy,
                      {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
                      {out, buchar_linalg_data(C, lv), buchar_linalg_data(C, rv),
@@ -5742,6 +5893,16 @@ static bool buchar_lower_linalg_binary(Context& C,
   if (lRank == 2 && rRank == 1) {
     const ValueId rows = buchar_linalg_extent(C, lv, 0);
     const ValueId out  = buchar_linalg_alloc_result(C, resTy, {rows});
+    if (complex) {
+      dynarray_rt_call(
+          C, "buchar_linalg_matvec_c128", voidTy,
+          {ptrTy, ptrTy, i64Ty, ptrTy, i64Ty, i64Ty, i64Ty},
+          {buchar_linalg_data(C, out), buchar_linalg_data(C, lv),
+           buchar_linalg_domain_tag(C, lTy), buchar_linalg_data(C, rv),
+           buchar_linalg_domain_tag(C, rTy), rows, inner});
+      C.val[&node] = out;
+      return true;
+    }
     dynarray_rt_call(C, std::string("buchar_linalg_matvec") + sfx, voidTy,
                      {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
                      {buchar_linalg_data(C, out), buchar_linalg_data(C, lv),
@@ -5755,6 +5916,16 @@ static bool buchar_lower_linalg_binary(Context& C,
     // operand: the same kernel, with the result read as a rank-1 collection.
     const ValueId cols = buchar_linalg_extent(C, rv, 1);
     const ValueId out  = buchar_linalg_alloc_result(C, resTy, {cols});
+    if (complex) {
+      dynarray_rt_call(
+          C, "buchar_linalg_matmul_c128", voidTy,
+          {ptrTy, ptrTy, i64Ty, ptrTy, i64Ty, i64Ty, i64Ty, i64Ty},
+          {buchar_linalg_data(C, out), buchar_linalg_data(C, lv),
+           buchar_linalg_domain_tag(C, lTy), buchar_linalg_data(C, rv),
+           buchar_linalg_domain_tag(C, rTy), C.B.const_i64(1), inner, cols});
+      C.val[&node] = out;
+      return true;
+    }
     dynarray_rt_call(C, std::string("buchar_linalg_matmul") + sfx, voidTy,
                      {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty, i64Ty},
                      {buchar_linalg_data(C, out), buchar_linalg_data(C, lv),
@@ -5767,6 +5938,16 @@ static bool buchar_lower_linalg_binary(Context& C,
   const ValueId rows = buchar_linalg_extent(C, lv, 0);
   const ValueId cols = buchar_linalg_extent(C, rv, 1);
   const ValueId out  = buchar_linalg_alloc_result(C, resTy, {rows, cols});
+  if (complex) {
+    dynarray_rt_call(
+        C, "buchar_linalg_matmul_c128", voidTy,
+        {ptrTy, ptrTy, i64Ty, ptrTy, i64Ty, i64Ty, i64Ty, i64Ty},
+        {buchar_linalg_data(C, out), buchar_linalg_data(C, lv),
+         buchar_linalg_domain_tag(C, lTy), buchar_linalg_data(C, rv),
+         buchar_linalg_domain_tag(C, rTy), rows, inner, cols});
+    C.val[&node] = out;
+    return true;
+  }
   dynarray_rt_call(C, std::string("buchar_linalg_matmul") + sfx, voidTy,
                    {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty, i64Ty},
                    {buchar_linalg_data(C, out), buchar_linalg_data(C, lv),
@@ -6080,7 +6261,8 @@ static bool buchar_lower_linalg_call(Context& C,
   const bool inversePermutation = bk == BK::InversePermutation;
   const bool sparseTransform = permutation || axisScale || inversePermutation;
   if (bk != BK::Dot && bk != BK::Outer && bk != BK::Norm
-      && bk != BK::Transpose && bk != BK::Axpy && bk != BK::Hadamard
+      && bk != BK::Transpose && bk != BK::Adjoint
+      && bk != BK::Axpy && bk != BK::Hadamard
       && bk != BK::ScaleInto && bk != BK::DivideInto && bk != BK::HadamardInto
       && bk != BK::SpmvInto && bk != BK::SpmvTransposeInto
       && bk != BK::FillInto
@@ -6130,14 +6312,35 @@ static bool buchar_lower_linalg_call(Context& C,
       && !firstVecTy->params.empty()) {
     firstVecTy = firstVecTy->params[0];
   }
-  const bool f64 = buchar_linalg_is_f64(firstVecTy);
-  const char* sfx = f64 ? "_f64" : "_i64";
+  const ::bucle::sem::Type* kernelTy = firstVecTy;
+  auto refTargetTy = [](const ::bucle::sem::Type* ty) {
+    return ty && ty->kind == ::bucle::sem::TypeKind::Reference
+               && !ty->params.empty() ? ty->params[0] : ty;
+  };
+  const std::size_t domainRefPos =
+      (bk == BK::Axpy || bk == BK::ScaleInto || bk == BK::DivideInto
+       || bk == BK::HadamardInto || bk == BK::SpmvInto
+       || bk == BK::SpmvTransposeInto) ? 2u
+      : (bk == BK::FillInto || bk == BK::CopyInto || mapStem) ? 1u
+      : (bk == BK::AxpbyInto) ? 3u : args.size();
+  if (domainRefPos < args.size()) kernelTy = refTargetTy(typeOf(args[domainRefPos]));
+  else if (resTy && resTy->kind != ::bucle::sem::TypeKind::Void) kernelTy = resTy;
+  const auto kernelDomain = buchar_linalg_domain(kernelTy);
+  const bool complex = kernelDomain == ::bucle::sem::NumericDomain::Complex;
+  const bool f64 = kernelDomain == ::bucle::sem::NumericDomain::Real;
+  const char* sfx = complex ? "_c128" : (f64 ? "_f64" : "_i64");
 
   auto* ptrTy  = C.B.typePtr(C.B.typeI8());
   auto* i64Ty  = C.B.typeI64();
   auto* f64Ty  = C.B.typeF64();
   auto* voidTy = C.B.typeVoid();
-  auto* elemTy = f64 ? f64Ty : i64Ty;
+  const ::bucle::sem::Type* kernelElem =
+      kernelTy && (kernelTy->kind == ::bucle::sem::TypeKind::DynArray
+                   || kernelTy->kind == ::bucle::sem::TypeKind::SparseMatrix
+                   || kernelTy->kind == ::bucle::sem::TypeKind::View)
+          && !kernelTy->params.empty() ? kernelTy->params[0] : kernelTy;
+  auto* elemTy = complex ? sem_to_bir_inline(C, kernelElem)
+                         : (f64 ? f64Ty : i64Ty);
 
   std::vector<ValueId> v;
   for (const auto* a : args) v.push_back(buchar_linalg_operand(C, a));
@@ -6205,17 +6408,30 @@ static bool buchar_lower_linalg_call(Context& C,
   // Sparse transpose is structural: the kernel allocates a new canonical CSR
   // triple and lowering adopts it as an ordinary sparsematrix. Handle it before
   // rank-1 operand resolution, which intentionally knows only vectors/views.
-  if (bk == BK::Transpose && firstVecTy
+  if ((bk == BK::Transpose || bk == BK::Adjoint) && firstVecTy
       && firstVecTy->kind == ::bucle::sem::TypeKind::SparseMatrix) {
     const ValueId rows = buchar_linalg_csr_field(C, v[0], 3, i64Ty);
     const ValueId cols = buchar_linalg_csr_field(C, v[0], 4, i64Ty);
-    C.val[&node] = buchar_linalg_sparse_kernel(
-        C, std::string("buchar_linalg_sptranspose") + sfx, "transpose",
-        {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
-        {buchar_linalg_csr_field(C, v[0], 0, ptrTy),
-         buchar_linalg_csr_field(C, v[0], 1, ptrTy),
-         buchar_linalg_csr_field(C, v[0], 2, ptrTy), rows, cols},
-        cols, rows);
+    if (complex) {
+      C.val[&node] = buchar_linalg_sparse_kernel(
+          C, "buchar_linalg_sptranspose_c128",
+          bk == BK::Adjoint ? "adjoint" : "transpose",
+          {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty, i64Ty},
+          {buchar_linalg_csr_field(C, v[0], 0, ptrTy),
+           buchar_linalg_csr_field(C, v[0], 1, ptrTy),
+           buchar_linalg_csr_field(C, v[0], 2, ptrTy), rows, cols,
+           C.B.const_i64(bk == BK::Adjoint ? 1 : 0)},
+          cols, rows, 16);
+    } else {
+      C.val[&node] = buchar_linalg_sparse_kernel(
+          C, std::string("buchar_linalg_sptranspose") + sfx,
+          bk == BK::Adjoint ? "adjoint" : "transpose",
+          {ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
+          {buchar_linalg_csr_field(C, v[0], 0, ptrTy),
+           buchar_linalg_csr_field(C, v[0], 1, ptrTy),
+           buchar_linalg_csr_field(C, v[0], 2, ptrTy), rows, cols},
+          cols, rows);
+    }
     return true;
   }
 
@@ -6389,6 +6605,20 @@ static bool buchar_lower_linalg_call(Context& C,
 
   switch (bk) {
     case BK::Dot: {
+      if (complex) {
+        const ValueId out = C.B.alloca_ty(elemTy);
+        dynarray_rt_call(
+            C, "buchar_linalg_dot_c128", voidTy,
+            {ptrTy, ptrTy, i64Ty, i64Ty, ptrTy, i64Ty, i64Ty, i64Ty},
+            {out, buchar_linalg_vec_data(C, vec[0]),
+             buchar_linalg_vec_stride(C, vec[0]),
+             buchar_linalg_domain_tag(C, typeOf(args[0])),
+             buchar_linalg_vec_data(C, vec[1]),
+             buchar_linalg_vec_stride(C, vec[1]),
+             buchar_linalg_domain_tag(C, typeOf(args[1])), aLen});
+        C.val[&node] = C.B.load_ty(elemTy, out);
+        return true;
+      }
       C.val[&node] = dynarray_rt_call(
           C, std::string("buchar_linalg_dot") + sfx, elemTy,
           {ptrTy, i64Ty, ptrTy, i64Ty, i64Ty},
@@ -6399,6 +6629,15 @@ static bool buchar_lower_linalg_call(Context& C,
     }
     case BK::Norm: {
       // Always f64 out, whatever the element width: a 2-norm is a square root.
+      if (buchar_linalg_domain(typeOf(args[0]))
+          == ::bucle::sem::NumericDomain::Complex) {
+        C.val[&node] = dynarray_rt_call(
+            C, "buchar_linalg_norm_c128", f64Ty,
+            {ptrTy, i64Ty, i64Ty},
+            {buchar_linalg_vec_data(C, vec[0]),
+             buchar_linalg_vec_stride(C, vec[0]), aLen});
+        return true;
+      }
       C.val[&node] = dynarray_rt_call(
           C, std::string("buchar_linalg_norm") + sfx, f64Ty,
           {ptrTy, i64Ty, i64Ty},
@@ -6408,6 +6647,21 @@ static bool buchar_lower_linalg_call(Context& C,
     }
     case BK::Hadamard: {
       const ValueId out = buchar_linalg_alloc_result(C, resTy, {aLen});
+      if (complex) {
+        dynarray_rt_call(
+            C, "buchar_linalg_hadamard_c128", voidTy,
+            {ptrTy, i64Ty, ptrTy, i64Ty, i64Ty,
+             ptrTy, i64Ty, i64Ty, i64Ty},
+            {buchar_linalg_data(C, out), one,
+             buchar_linalg_vec_data(C, vec[0]),
+             buchar_linalg_vec_stride(C, vec[0]),
+             buchar_linalg_domain_tag(C, typeOf(args[0])),
+             buchar_linalg_vec_data(C, vec[1]),
+             buchar_linalg_vec_stride(C, vec[1]),
+             buchar_linalg_domain_tag(C, typeOf(args[1])), aLen});
+        C.val[&node] = out;
+        return true;
+      }
       dynarray_rt_call(C, std::string("buchar_linalg_hadamard") + sfx, voidTy,
                        {ptrTy, i64Ty, ptrTy, i64Ty, ptrTy, i64Ty, i64Ty},
                        {buchar_linalg_data(C, out), one,
@@ -6421,6 +6675,20 @@ static bool buchar_lower_linalg_call(Context& C,
     case BK::Outer: {
       const ValueId bLen = buchar_linalg_vec_len(C, vec[1]);
       const ValueId out  = buchar_linalg_alloc_result(C, resTy, {aLen, bLen});
+      if (complex) {
+        dynarray_rt_call(
+            C, "buchar_linalg_outer_c128", voidTy,
+            {ptrTy, ptrTy, i64Ty, i64Ty, ptrTy, i64Ty, i64Ty, i64Ty, i64Ty},
+            {buchar_linalg_data(C, out),
+             buchar_linalg_vec_data(C, vec[0]),
+             buchar_linalg_vec_stride(C, vec[0]),
+             buchar_linalg_domain_tag(C, typeOf(args[0])),
+             buchar_linalg_vec_data(C, vec[1]),
+             buchar_linalg_vec_stride(C, vec[1]),
+             buchar_linalg_domain_tag(C, typeOf(args[1])), aLen, bLen});
+        C.val[&node] = out;
+        return true;
+      }
       dynarray_rt_call(C, std::string("buchar_linalg_outer") + sfx, voidTy,
                        {ptrTy, ptrTy, i64Ty, ptrTy, i64Ty, i64Ty, i64Ty},
                        {buchar_linalg_data(C, out),
@@ -6431,10 +6699,20 @@ static bool buchar_lower_linalg_call(Context& C,
       C.val[&node] = out;
       return true;
     }
-    case BK::Transpose: {
+    case BK::Transpose:
+    case BK::Adjoint: {
       const ValueId rows = buchar_linalg_extent(C, v[0], 0);
       const ValueId cols = buchar_linalg_extent(C, v[0], 1);
       const ValueId out  = buchar_linalg_alloc_result(C, resTy, {cols, rows});
+      if (complex) {
+        dynarray_rt_call(
+            C, "buchar_linalg_transpose_c128", voidTy,
+            {ptrTy, ptrTy, i64Ty, i64Ty, i64Ty},
+            {buchar_linalg_data(C, out), buchar_linalg_data(C, v[0]),
+             rows, cols, C.B.const_i64(bk == BK::Adjoint ? 1 : 0)});
+        C.val[&node] = out;
+        return true;
+      }
       dynarray_rt_call(C, std::string("buchar_linalg_transpose") + sfx, voidTy,
                        {ptrTy, ptrTy, i64Ty, i64Ty},
                        {buchar_linalg_data(C, out), buchar_linalg_data(C, v[0]),
@@ -6447,6 +6725,20 @@ static bool buchar_lower_linalg_call(Context& C,
       // read and written. This is the only builtin here that mutates, which is
       // the whole reason it exists — a Krylov iteration that allocated a fresh
       // vector per update would spend its time in the allocator.
+      if (complex) {
+        const ValueId scalar =
+            buchar_linalg_scalar_addr(C, typeOf(args[0]), v[0]);
+        dynarray_rt_call(
+            C, "buchar_linalg_axpy_c128", voidTy,
+            {ptrTy, i64Ty, ptrTy, i64Ty, ptrTy, i64Ty, i64Ty, i64Ty},
+            {buchar_linalg_vec_data(C, vec[2]),
+             buchar_linalg_vec_stride(C, vec[2]), scalar,
+             buchar_linalg_domain_tag(C, typeOf(args[0])),
+             buchar_linalg_vec_data(C, vec[1]),
+             buchar_linalg_vec_stride(C, vec[1]),
+             buchar_linalg_domain_tag(C, typeOf(args[1])), aLen});
+        return true;
+      }
       dynarray_rt_call(C, std::string("buchar_linalg_axpy") + sfx, voidTy,
                        {ptrTy, i64Ty, ptrTy, i64Ty, elemTy, i64Ty},
                        {buchar_linalg_vec_data(C, vec[2]),
@@ -6456,6 +6748,20 @@ static bool buchar_lower_linalg_call(Context& C,
       return true;
     }
     case BK::ScaleInto: {
+      if (complex) {
+        const ValueId scalar =
+            buchar_linalg_scalar_addr(C, typeOf(args[0]), v[0]);
+        dynarray_rt_call(
+            C, "buchar_linalg_scale_c128", voidTy,
+            {ptrTy, i64Ty, ptrTy, i64Ty, i64Ty, ptrTy, i64Ty, i64Ty},
+            {buchar_linalg_vec_data(C, vec[2]),
+             buchar_linalg_vec_stride(C, vec[2]),
+             buchar_linalg_vec_data(C, vec[1]),
+             buchar_linalg_vec_stride(C, vec[1]),
+             buchar_linalg_domain_tag(C, typeOf(args[1])), scalar,
+             buchar_linalg_domain_tag(C, typeOf(args[0])), aLen});
+        return true;
+      }
       dynarray_rt_call(C, std::string("buchar_linalg_scale") + sfx, voidTy,
                        {ptrTy, i64Ty, ptrTy, i64Ty, elemTy, i64Ty},
                        {buchar_linalg_vec_data(C, vec[2]),
@@ -6473,10 +6779,24 @@ static bool buchar_lower_linalg_call(Context& C,
       // the kernel's own comment recorded as DG-RT-J's to answer. The divisor is
       // a scalar, so the answer is one test at the call site rather than one per
       // element - the same reason DG-RT-H put the extent test here.
-      if (!f64
+      if (kernelDomain == ::bucle::sem::NumericDomain::Integer
           && !::bucle::lower::ops::impl_divisor_is_proven_nonzero(C, args[1]))
         ::bucle::lower::ops::impl_emit_nonzero_divisor_guard(
             C, "divide_into", v[1]);
+      if (complex) {
+        const ValueId scalar =
+            buchar_linalg_scalar_addr(C, typeOf(args[1]), v[1]);
+        dynarray_rt_call(
+            C, "buchar_linalg_divide_c128", voidTy,
+            {ptrTy, i64Ty, ptrTy, i64Ty, i64Ty, ptrTy, i64Ty, i64Ty},
+            {buchar_linalg_vec_data(C, vec[2]),
+             buchar_linalg_vec_stride(C, vec[2]),
+             buchar_linalg_vec_data(C, vec[0]),
+             buchar_linalg_vec_stride(C, vec[0]),
+             buchar_linalg_domain_tag(C, typeOf(args[0])), scalar,
+             buchar_linalg_domain_tag(C, typeOf(args[1])), aLen});
+        return true;
+      }
       dynarray_rt_call(C, std::string("buchar_linalg_divide") + sfx, voidTy,
                        {ptrTy, i64Ty, ptrTy, i64Ty, elemTy, i64Ty},
                        {buchar_linalg_vec_data(C, vec[2]),
@@ -6486,6 +6806,17 @@ static bool buchar_lower_linalg_call(Context& C,
       return true;
     }
     case BK::FillInto: {
+      if (complex) {
+        const ValueId scalar =
+            buchar_linalg_scalar_addr(C, typeOf(args[0]), v[0]);
+        dynarray_rt_call(
+            C, "buchar_linalg_fill_c128", voidTy,
+            {ptrTy, i64Ty, ptrTy, i64Ty, i64Ty},
+            {buchar_linalg_vec_data(C, vec[1]),
+             buchar_linalg_vec_stride(C, vec[1]), scalar,
+             buchar_linalg_domain_tag(C, typeOf(args[0])), aLen});
+        return true;
+      }
       dynarray_rt_call(C, std::string("buchar_linalg_fill") + sfx, voidTy,
                        {ptrTy, i64Ty, elemTy, i64Ty},
                        {buchar_linalg_vec_data(C, vec[1]),
@@ -6493,6 +6824,17 @@ static bool buchar_lower_linalg_call(Context& C,
       return true;
     }
     case BK::CopyInto: {
+      if (complex) {
+        dynarray_rt_call(
+            C, "buchar_linalg_copy_c128", voidTy,
+            {ptrTy, i64Ty, ptrTy, i64Ty, i64Ty, i64Ty},
+            {buchar_linalg_vec_data(C, vec[1]),
+             buchar_linalg_vec_stride(C, vec[1]),
+             buchar_linalg_vec_data(C, vec[0]),
+             buchar_linalg_vec_stride(C, vec[0]),
+             buchar_linalg_domain_tag(C, typeOf(args[0])), aLen});
+        return true;
+      }
       dynarray_rt_call(C, std::string("buchar_linalg_copy") + sfx, voidTy,
                        {ptrTy, i64Ty, ptrTy, i64Ty, i64Ty},
                        {buchar_linalg_vec_data(C, vec[1]),
@@ -6506,6 +6848,24 @@ static bool buchar_lower_linalg_call(Context& C,
       // alias the second operand - `axpby_into(r, beta, d, ref d)` is the
       // direction update every Krylov solver in the standard library performs -
       // which is why neither buffer in this kernel carries `restrict`.
+      if (complex) {
+        const ValueId scalar =
+            buchar_linalg_scalar_addr(C, typeOf(args[1]), v[1]);
+        dynarray_rt_call(
+            C, "buchar_linalg_axpby_c128", voidTy,
+            {ptrTy, i64Ty, ptrTy, i64Ty, i64Ty, ptrTy, i64Ty,
+             ptrTy, i64Ty, i64Ty, i64Ty},
+            {buchar_linalg_vec_data(C, vec[3]),
+             buchar_linalg_vec_stride(C, vec[3]),
+             buchar_linalg_vec_data(C, vec[0]),
+             buchar_linalg_vec_stride(C, vec[0]),
+             buchar_linalg_domain_tag(C, typeOf(args[0])), scalar,
+             buchar_linalg_domain_tag(C, typeOf(args[1])),
+             buchar_linalg_vec_data(C, vec[2]),
+             buchar_linalg_vec_stride(C, vec[2]),
+             buchar_linalg_domain_tag(C, typeOf(args[2])), aLen});
+        return true;
+      }
       dynarray_rt_call(C, std::string("buchar_linalg_axpby") + sfx, voidTy,
                        {ptrTy, i64Ty, ptrTy, i64Ty, ptrTy, i64Ty, elemTy, i64Ty},
                        {buchar_linalg_vec_data(C, vec[3]),
@@ -6532,6 +6892,21 @@ static bool buchar_lower_linalg_call(Context& C,
       return true;
     }
     case BK::HadamardInto: {
+      if (complex) {
+        dynarray_rt_call(
+            C, "buchar_linalg_hadamard_c128", voidTy,
+            {ptrTy, i64Ty, ptrTy, i64Ty, i64Ty,
+             ptrTy, i64Ty, i64Ty, i64Ty},
+            {buchar_linalg_vec_data(C, vec[2]),
+             buchar_linalg_vec_stride(C, vec[2]),
+             buchar_linalg_vec_data(C, vec[0]),
+             buchar_linalg_vec_stride(C, vec[0]),
+             buchar_linalg_domain_tag(C, typeOf(args[0])),
+             buchar_linalg_vec_data(C, vec[1]),
+             buchar_linalg_vec_stride(C, vec[1]),
+             buchar_linalg_domain_tag(C, typeOf(args[1])), aLen});
+        return true;
+      }
       dynarray_rt_call(C, std::string("buchar_linalg_hadamard") + sfx, voidTy,
                        {ptrTy, i64Ty, ptrTy, i64Ty, ptrTy, i64Ty, i64Ty},
                        {buchar_linalg_vec_data(C, vec[2]),
@@ -6544,15 +6919,31 @@ static bool buchar_lower_linalg_call(Context& C,
     }
     case BK::SpmvInto: {
       const ValueId rows = buchar_linalg_csr_field(C, v[0], 3, i64Ty);
-      dynarray_rt_call(C, std::string("buchar_linalg_spmv") + sfx, voidTy,
-                       {ptrTy, i64Ty, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
-                       {buchar_linalg_vec_data(C, vec[2]),
-                        buchar_linalg_vec_stride(C, vec[2]),
-                        buchar_linalg_csr_field(C, v[0], 0, ptrTy),
-                        buchar_linalg_csr_field(C, v[0], 1, ptrTy),
-                        buchar_linalg_csr_field(C, v[0], 2, ptrTy),
-                        buchar_linalg_vec_data(C, vec[1]),
-                        buchar_linalg_vec_stride(C, vec[1]), rows});
+      if (complex) {
+        dynarray_rt_call(
+            C, "buchar_linalg_spmv_c128", voidTy,
+            {ptrTy, i64Ty, ptrTy, ptrTy, ptrTy, i64Ty,
+             ptrTy, i64Ty, i64Ty, i64Ty},
+            {buchar_linalg_vec_data(C, vec[2]),
+             buchar_linalg_vec_stride(C, vec[2]),
+             buchar_linalg_csr_field(C, v[0], 0, ptrTy),
+             buchar_linalg_csr_field(C, v[0], 1, ptrTy),
+             buchar_linalg_csr_field(C, v[0], 2, ptrTy),
+             buchar_linalg_domain_tag(C, typeOf(args[0])),
+             buchar_linalg_vec_data(C, vec[1]),
+             buchar_linalg_vec_stride(C, vec[1]),
+             buchar_linalg_domain_tag(C, typeOf(args[1])), rows});
+      } else {
+        dynarray_rt_call(C, std::string("buchar_linalg_spmv") + sfx, voidTy,
+                         {ptrTy, i64Ty, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty, i64Ty},
+                         {buchar_linalg_vec_data(C, vec[2]),
+                          buchar_linalg_vec_stride(C, vec[2]),
+                          buchar_linalg_csr_field(C, v[0], 0, ptrTy),
+                          buchar_linalg_csr_field(C, v[0], 1, ptrTy),
+                          buchar_linalg_csr_field(C, v[0], 2, ptrTy),
+                          buchar_linalg_vec_data(C, vec[1]),
+                          buchar_linalg_vec_stride(C, vec[1]), rows});
+      }
       return true;
     }
     case BK::SpmvTransposeInto: {
@@ -6566,16 +6957,32 @@ static bool buchar_lower_linalg_call(Context& C,
                         buchar_linalg_vec_data(C, vec[2]),
                         buchar_linalg_vec_stride(C, vec[2]), cols,
                         C.B.size_of_ty(elemTy)});
-      dynarray_rt_call(C, std::string("buchar_linalg_spmvt") + sfx, voidTy,
-                       {ptrTy, i64Ty, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty,
-                        i64Ty, i64Ty},
-                       {buchar_linalg_vec_data(C, vec[2]),
-                        buchar_linalg_vec_stride(C, vec[2]),
-                        buchar_linalg_csr_field(C, v[0], 0, ptrTy),
-                        buchar_linalg_csr_field(C, v[0], 1, ptrTy),
-                        buchar_linalg_csr_field(C, v[0], 2, ptrTy),
-                        buchar_linalg_vec_data(C, vec[1]),
-                        buchar_linalg_vec_stride(C, vec[1]), rows, cols});
+      if (complex) {
+        dynarray_rt_call(
+            C, "buchar_linalg_spmvt_c128", voidTy,
+            {ptrTy, i64Ty, ptrTy, ptrTy, ptrTy, i64Ty,
+             ptrTy, i64Ty, i64Ty, i64Ty, i64Ty},
+            {buchar_linalg_vec_data(C, vec[2]),
+             buchar_linalg_vec_stride(C, vec[2]),
+             buchar_linalg_csr_field(C, v[0], 0, ptrTy),
+             buchar_linalg_csr_field(C, v[0], 1, ptrTy),
+             buchar_linalg_csr_field(C, v[0], 2, ptrTy),
+             buchar_linalg_domain_tag(C, typeOf(args[0])),
+             buchar_linalg_vec_data(C, vec[1]),
+             buchar_linalg_vec_stride(C, vec[1]),
+             buchar_linalg_domain_tag(C, typeOf(args[1])), rows, cols});
+      } else {
+        dynarray_rt_call(C, std::string("buchar_linalg_spmvt") + sfx, voidTy,
+                         {ptrTy, i64Ty, ptrTy, ptrTy, ptrTy, ptrTy, i64Ty,
+                          i64Ty, i64Ty},
+                         {buchar_linalg_vec_data(C, vec[2]),
+                          buchar_linalg_vec_stride(C, vec[2]),
+                          buchar_linalg_csr_field(C, v[0], 0, ptrTy),
+                          buchar_linalg_csr_field(C, v[0], 1, ptrTy),
+                          buchar_linalg_csr_field(C, v[0], 2, ptrTy),
+                          buchar_linalg_vec_data(C, vec[1]),
+                          buchar_linalg_vec_stride(C, vec[1]), rows, cols});
+      }
       return true;
     }
     case BK::SptrsvLowerInto:

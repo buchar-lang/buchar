@@ -119,6 +119,7 @@
       "outer": "Outer",
       "norm": "Norm",
       "transpose": "Transpose",
+      "adjoint": "Adjoint",
       "axpy": "Axpy",
       "hadamard": "Hadamard",
       "scale_into": "ScaleInto",

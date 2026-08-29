@@ -4044,12 +4044,14 @@ static bool buchar_is_linalg_collection(const ::bucle::sem::Type* t) {
         && (t->dynArrayRank == 1 || t->dynArrayRank == 2);
 }
 
-// Element kinds the algebra accepts. Integer is admitted alongside Real and
-// PhysicalQuantity because the sparse runtime already carries an int/float tag
-// through finalisation, so declining it here would be an arbitrary narrowing.
+// Element kinds the algebra accepts. Complex joins the same explicit numeric
+// domain lattice as Integer and Real. PhysicalQuantity remains real-domain
+// only; combining one with Complex is rejected separately because complex
+// quantities are a successor rather than an implicit part of this phase.
 static bool buchar_is_linalg_scalar(const ::bucle::sem::Type* t) {
     return t && (t->kind == ::bucle::sem::TypeKind::Integer
               || t->kind == ::bucle::sem::TypeKind::Real
+              || t->kind == ::bucle::sem::TypeKind::Complex
               || t->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
 }
 
@@ -4148,7 +4150,9 @@ static bool buchar_linalg_extents_conflict(long long a, long long b) {
 
 // Result element type for a computed dimension. Mirrors ordinary scalar
 // promotion: a dimensioned operand makes the result a quantity (as the scalar
-// hook does, including the dimensionless case), otherwise float wins over int.
+// hook does, including the dimensionless case), otherwise the explicit numeric
+// lattice selects Integer, Real or Complex. Callers reject Complex combined
+// with PhysicalQuantity before reaching this helper.
 static const ::bucle::sem::Type* buchar_linalg_result_elem(
     ::bucle::sem::Context& sem,
     const ::bucle::sem::Type* a,
@@ -4157,9 +4161,37 @@ static const ::bucle::sem::Type* buchar_linalg_result_elem(
     const bool anyQ = (a && a->kind == ::bucle::sem::TypeKind::PhysicalQuantity)
                    || (b && b->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
     if (anyQ) return ensureQuantityType(sem, dim);
-    const bool anyReal = (a && a->kind == ::bucle::sem::TypeKind::Real)
-                      || (b && b->kind == ::bucle::sem::TypeKind::Real);
-    return ::bucle::sem::helpers::ensureBuiltinType(sem, anyReal ? "float" : "int");
+    switch (::bucle::sem::joinDomains(::bucle::sem::domainOf(a),
+                                      ::bucle::sem::domainOf(b))) {
+      case ::bucle::sem::NumericDomain::Complex:
+        return ::bucle::sem::helpers::ensureBuiltinType(sem, "complex");
+      case ::bucle::sem::NumericDomain::Real:
+        return ::bucle::sem::helpers::ensureBuiltinType(sem, "float");
+      case ::bucle::sem::NumericDomain::Integer:
+        return ::bucle::sem::helpers::ensureBuiltinType(sem, "int");
+      case ::bucle::sem::NumericDomain::None:
+        return ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
+    }
+    return ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
+}
+
+static bool buchar_linalg_mixes_complex_quantity(
+    const ::bucle::sem::Type* a, const ::bucle::sem::Type* b) {
+    const bool aComplex =
+        ::bucle::sem::domainOf(a) == ::bucle::sem::NumericDomain::Complex;
+    const bool bComplex =
+        ::bucle::sem::domainOf(b) == ::bucle::sem::NumericDomain::Complex;
+    const bool aQuantity =
+        a && a->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
+    const bool bQuantity =
+        b && b->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
+    return (aComplex && bQuantity) || (bComplex && aQuantity);
+}
+
+static ::bucle::sem::NumericDomain buchar_linalg_join_domain(
+    const ::bucle::sem::Type* a, const ::bucle::sem::Type* b) {
+    return ::bucle::sem::joinDomains(::bucle::sem::domainOf(a),
+                                     ::bucle::sem::domainOf(b));
 }
 
 // Build a result collection of the same family as `model`, with a new element
@@ -4247,6 +4279,10 @@ void hook_buchar_linalg_binary_op(::bucle::sem::SemOpState& s) {
         || (!rColl && !buchar_is_linalg_scalar(rTy))) {
         fail("no operator '" + op + "' between "
              + buchar_linalg_what(lTy) + " and " + buchar_linalg_what(rTy));
+        return;
+    }
+    if (buchar_linalg_mixes_complex_quantity(lElem, rElem)) {
+        fail("complex-valued physical quantities are not supported yet");
         return;
     }
 
@@ -4840,7 +4876,8 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
     const bool inversePermutation = bk == BK::InversePermutation;
     const bool sparseTransform = permutation || axisScale || inversePermutation;
     if (bk != BK::Dot && bk != BK::Outer && bk != BK::Norm
-        && bk != BK::Transpose && bk != BK::Axpy && bk != BK::Hadamard
+        && bk != BK::Transpose && bk != BK::Adjoint
+        && bk != BK::Axpy && bk != BK::Hadamard
         && bk != BK::ScaleInto && bk != BK::DivideInto && bk != BK::HadamardInto
         && bk != BK::SpmvInto && bk != BK::SpmvTransposeInto
         && bk != BK::FillInto
@@ -4908,6 +4945,7 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
     const char* name = sparseName ? sparseName :
         bk == BK::Dot ? "dot" : bk == BK::Outer ? "outer" :
         bk == BK::Norm ? "norm" : bk == BK::Transpose ? "transpose" :
+        bk == BK::Adjoint ? "adjoint" :
         bk == BK::Axpy ? "axpy" : bk == BK::Hadamard ? "hadamard" :
         bk == BK::ScaleInto ? "scale_into" :
         bk == BK::DivideInto ? "divide_into" :
@@ -4923,7 +4961,7 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
                                                 : "spmv_into";
     const std::size_t want = (factorBuild || permutation || axisScale) ? 2u :
         sparseStatus ? 3u :
-        (bk == BK::Norm || bk == BK::Transpose || bk == BK::Sum
+        (bk == BK::Norm || bk == BK::Transpose || bk == BK::Adjoint || bk == BK::Sum
          || inversePermutation
          || bk == BK::Minimum || bk == BK::Maximum) ? 1u
         : (bk == BK::Dot || bk == BK::Outer || bk == BK::Hadamard
@@ -4935,10 +4973,10 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         return;
     }
 
-    // BUCHAR/1-3F: complex collections are storage-capable, but the dense and
-    // sparse numerical kernels remain real/integer until 1-3G. Reject every
-    // direct or ref-wrapped complex operand here so no { f64, f64 } value can
-    // reach a kernel that interprets its element buffer as one scalar per slot.
+    // BUCHAR/1-3G: the contracted complex family is admitted here. Reductions
+    // other than dot/norm, map-into functions, factorisation, triangular solves
+    // and sparse transforms remain outside the phase and keep the positioned
+    // diagnostic 1-3F installed for them.
     auto hasComplexDomain = [](const ::bucle::sem::Type* t) {
         if (!t) return false;
         if (t->kind == ::bucle::sem::TypeKind::Reference) {
@@ -4949,12 +4987,35 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         const auto* elem = buchar_linalg_elem(t);
         return elem && elem->kind == ::bucle::sem::TypeKind::Complex;
     };
+    const bool supportsComplex =
+        bk == BK::Dot || bk == BK::Outer || bk == BK::Norm
+        || bk == BK::Transpose || bk == BK::Adjoint || bk == BK::Axpy
+        || bk == BK::Hadamard || bk == BK::ScaleInto
+        || bk == BK::DivideInto || bk == BK::HadamardInto
+        || bk == BK::SpmvInto || bk == BK::SpmvTransposeInto
+        || bk == BK::FillInto || bk == BK::CopyInto || bk == BK::AxpbyInto;
     for (std::size_t i = 0; i < args.size(); ++i) {
-        if (hasComplexDomain(argType(i))) {
+        if (!supportsComplex && hasComplexDomain(argType(i))) {
             fail(std::string("'") + name
                  + "' does not support complex operands yet");
             return;
         }
+    }
+    bool sawComplex = false;
+    bool sawQuantity = false;
+    for (std::size_t i = 0; i < args.size(); ++i) {
+        const auto* t = argType(i);
+        if (t && t->kind == ::bucle::sem::TypeKind::Reference
+            && !t->params.empty()) t = t->params[0];
+        if (const auto* elem = buchar_linalg_elem(t)) t = elem;
+        sawComplex = sawComplex
+            || ::bucle::sem::domainOf(t) == ::bucle::sem::NumericDomain::Complex;
+        sawQuantity = sawQuantity
+            || (t && t->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
+    }
+    if (sawComplex && sawQuantity) {
+        fail("complex-valued physical quantities are not supported yet");
+        return;
     }
 
     // BUCLE/RUNTIME-7 (7-F): a rank-1 `view` is a vector operand everywhere a
@@ -5152,6 +5213,13 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
                  + "' destination element dimension must match the product");
             return;
         }
+        if (buchar_linalg_join_domain(buchar_linalg_elem(matrix),
+                                      buchar_linalg_elem(input))
+            != ::bucle::sem::domainOf(buchar_linalg_elem(output))) {
+            fail(std::string("'") + name
+                 + "' destination element domain must match the product");
+            return;
+        }
         setVoid();
         return;
     }
@@ -5269,6 +5337,11 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
             fail("'scale_into' destination element dimension must match the product");
             return;
         }
+        if (buchar_linalg_join_domain(scalar, buchar_linalg_elem(input))
+            != ::bucle::sem::domainOf(buchar_linalg_elem(output))) {
+            fail("'scale_into' destination element domain must match the product");
+            return;
+        }
         setVoid();
         return;
     }
@@ -5304,6 +5377,11 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
             buchar_linalg_dim(scalar));
         if (!dimEq(resultDim, buchar_linalg_dim(buchar_linalg_elem(output)))) {
             fail("'divide_into' destination element dimension must match the quotient");
+            return;
+        }
+        if (buchar_linalg_join_domain(buchar_linalg_elem(input), scalar)
+            != ::bucle::sem::domainOf(buchar_linalg_elem(output))) {
+            fail("'divide_into' destination element domain must match the quotient");
             return;
         }
         setVoid();
@@ -5358,6 +5436,15 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
             fail("'axpby_into' destination element dimension must match the sum");
             return;
         }
+        const auto termDomain = buchar_linalg_join_domain(
+            scalar, buchar_linalg_elem(y));
+        const auto resultDomain = ::bucle::sem::joinDomains(
+            ::bucle::sem::domainOf(buchar_linalg_elem(x)), termDomain);
+        if (resultDomain
+            != ::bucle::sem::domainOf(buchar_linalg_elem(output))) {
+            fail("'axpby_into' destination element domain must match the sum");
+            return;
+        }
         setVoid();
         return;
     }
@@ -5390,6 +5477,12 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
             fail("'fill_into' value dimension must match the destination element");
             return;
         }
+        if (!::bucle::sem::domainWidensTo(
+                ::bucle::sem::domainOf(scalar),
+                ::bucle::sem::domainOf(buchar_linalg_elem(output)))) {
+            fail("'fill_into' cannot narrow its value into the destination");
+            return;
+        }
         setVoid();
         return;
     }
@@ -5415,6 +5508,12 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         if (!dimEq(buchar_linalg_dim(buchar_linalg_elem(input)),
                    buchar_linalg_dim(buchar_linalg_elem(output)))) {
             fail("'copy_into' source and destination element dimensions must match");
+            return;
+        }
+        if (!::bucle::sem::domainWidensTo(
+                ::bucle::sem::domainOf(buchar_linalg_elem(input)),
+                ::bucle::sem::domainOf(buchar_linalg_elem(output)))) {
+            fail("'copy_into' cannot narrow source elements into the destination");
             return;
         }
         setVoid();
@@ -5444,6 +5543,12 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
             fail("'hadamard_into' destination element dimension must match the product");
             return;
         }
+        if (buchar_linalg_join_domain(buchar_linalg_elem(left),
+                                      buchar_linalg_elem(right))
+            != ::bucle::sem::domainOf(buchar_linalg_elem(output))) {
+            fail("'hadamard_into' destination element domain must match the product");
+            return;
+        }
         setVoid();
         return;
     }
@@ -5454,7 +5559,7 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
     for (std::size_t i = 0; i < args.size(); ++i) {
         const auto* t = argType(i);
         if (t && t->kind == ::bucle::sem::TypeKind::SparseMatrix
-            && bk != BK::Transpose) {
+            && bk != BK::Transpose && bk != BK::Adjoint) {
             fail(std::string("'") + name
                  + "' does not accept a sparse matrix yet - the operators "
                    "'*', '+' and '-' carry the sparse kernels");
@@ -5462,13 +5567,14 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         }
     }
 
-    // ── transpose(A): rank-2 in, rank-2 out with the extents swapped ────────
-    if (bk == BK::Transpose) {
+    // Plain transpose and conjugate transpose have the same type and shape.
+    // Their value distinction belongs to lowering and the complex kernel.
+    if (bk == BK::Transpose || bk == BK::Adjoint) {
         const auto* a = argType(0);
         if (!a || (a->kind != ::bucle::sem::TypeKind::DynArray
                    && a->kind != ::bucle::sem::TypeKind::SparseMatrix)
                || a->dynArrayRank != 2) {
-            fail("'transpose' takes a matrix");
+            fail(std::string("'") + name + "' takes a matrix");
             return;
         }
         const long long r = buchar_linalg_extent(a, 0);
@@ -5546,6 +5652,14 @@ void hook_buchar_linalg_call_type(::bucle::sem::SemOpState& s) {
         if (!dimEq(dimMul(buchar_linalg_dim(sc), aDim), bDim)) {
             fail("'axpy' would add " + dimStr(dimMul(buchar_linalg_dim(sc), aDim))
                  + " to " + dimStr(bDim) + ": dimensions must be identical");
+            return;
+        }
+        const auto termDomain = buchar_linalg_join_domain(
+            sc, buchar_linalg_elem(a));
+        const auto resultDomain = ::bucle::sem::joinDomains(
+            termDomain, ::bucle::sem::domainOf(buchar_linalg_elem(b)));
+        if (resultDomain != ::bucle::sem::domainOf(buchar_linalg_elem(b))) {
+            fail("'axpy' destination element domain cannot hold the update");
             return;
         }
         ::bucle::sem::helpers::setValueCategory(

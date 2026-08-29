@@ -976,6 +976,22 @@ var diffed: vector[float, 3] = w - v;     # [3, 3, 3]
 right, so one rule covers every rank; a scalar operand scales instead. `+` and
 `-` are elementwise.
 
+Integer, real, and complex elements mix by widening to the broadest input
+domain. Complex vector contraction is Hermitian: it conjugates the left
+operand. `dot` and rank-1 `*` therefore agree.
+
+```buchar
+var z: vector[complex, 2] = [complex(1., 1.), 2];
+var w: vector[complex, 2] = [3, complex(4., -1.)];
+print(dot(z, w));                 # 11-5i
+print(z * w);                     # 11-5i
+
+var integers: matrix[int, 2, 2] = [1, 2, 3, 4];
+var mixed: vector[complex, 2] = integers * z;
+print(mixed[0]);                  # 5+1i
+print(mixed[1]);                  # 11+3i
+```
+
 `><` is the outer product of two vectors. It has multiplicative precedence and
 is left associative:
 
@@ -1034,6 +1050,21 @@ print(y[1]);                              # 3
 var mixed: matrix[float, 3, 3] = s + m;   # error: cannot combine a sparse matrix and a matrix directly
 ```
 
+Sparse kernels use the same widening and fixed-result rule. A mixed operation
+does not rewrite either input collection; it creates a result whose element
+domain is the joined domain.
+
+```buchar
+var build: sparsearray[int, 2, 2];
+build.add(0, 0, 2);
+build.add(1, 1, 3);
+let s: sparsematrix[int, 2, 2] = sparsematrix[int, 2, 2](build);
+var z: vector[complex, 2] = [complex(1., 1.), 2];
+var y: vector[complex, 2] = s * z;
+print(y[0]);                              # 2+2i
+print(y[1]);                              # 6+0i
+```
+
 ### Unary and boolean
 
 ```buchar
@@ -1077,7 +1108,8 @@ Control: `if`, `else`, `while`, `for`, `at`, `where`, `in`, `match`, `case`,
 `with`, `return`, `break`, `continue`.
 
 Types/literals: `int`, `int8`, `int16`, `int32`, `int64`, `uint8`, `uint16`,
-`uint32`, `uint64`, `float`, `bool`, `str`, `string`, `void`, `record`, `tuple`,
+`uint32`, `uint64`, `float`, `complex`, `bool`, `str`, `string`, `void`,
+`record`, `tuple`,
 `enum`, `array`, `dynarray`, `view`, `ref`, `list`, `set`, `quantity`, `true`,
 `false`.
 
@@ -1141,6 +1173,7 @@ let n := norm(v);                           # 3.74166
 var o: matrix[float, 3, 3] = outer(v, w);   # the same matrix as v >< w
 var h: vector[float, 3] = hadamard(v, w);   # [4, 10, 18] — elementwise
 var t: matrix[float, 3, 2] = transpose(a);  # [1, 4, 2, 5, 3, 6]
+var ah: matrix[float, 3, 2] = adjoint(a);   # same as transpose for real elements
 axpy(10., v, ref w);                        # w = w + 10. * v, in place
 print(w[0]);                                # 14
 
@@ -1151,12 +1184,19 @@ hadamard_into(v, w, ref work);               # writes elementwise product
 axpby_into(v, 2., w, ref work);              # work = v + 2.*w, in one pass
 ```
 
-Complex vectors and matrices can be stored and traversed, but numerical kernels
-do not accept them yet:
+For complex matrices, `transpose` only swaps axes and never changes values.
+`adjoint` is the separate conjugate transpose. The outer product is plain
+bilinear, while `dot` is Hermitian.
 
 ```buchar
-var cv: vector[complex, 2] = [1, complex(2., 3.)];
-print(dot(cv, cv));   # error: 'dot' does not support complex operands yet
+var a: matrix[complex, 2, 2] = [complex(1., 2.), 3,
+                                4, complex(5., -6.)];
+var t: matrix[complex, 2, 2] = transpose(a);
+var h: matrix[complex, 2, 2] = adjoint(a);
+print(t[0, 0]);                    # 1+2i
+print(h[0, 0]);                    # 1-2i
+print(t[0, 1]);                    # 4+0i
+print(h[0, 1]);                    # 4-0i
 ```
 
 `axpby_into(x, s, y, ref d)` writes `d = x + s*y` in a single pass, which is
@@ -1242,13 +1282,14 @@ fill_into(0., ref col);              # writes through to m
 print(m[1, 2]);                      # 0
 ```
 
-- Every one of them takes dense vectors or matrices; a sparse argument is
-  rejected by name.
+- Vector functions take dense vectors or rank-1 views. `transpose` and
+  `adjoint` also accept a sparse matrix and return a sparse matrix.
 - A rank-1 `view` is a vector argument everywhere, including the `ref`
   destination; a rank-2 one is not, and the operators (`*`, `+`, `-`, `><`)
   take collections rather than views.
 - `norm(v)` is `float`, or the element's own dimension for a dimensioned vector.
-- `dot`, `outer` and `hadamard` need two vectors, `transpose` a matrix.
+- `dot`, `outer` and `hadamard` need two vectors; `transpose` and `adjoint`
+  need a matrix.
 - `scale_into`, `divide_into`, `hadamard_into`, `spmv_into`, `copy_into`,
   `axpby_into` and `axpy` reuse the destination named by their explicit `ref`
   argument.
