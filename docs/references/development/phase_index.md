@@ -150,8 +150,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `1-3G` | 2026-08-29 | pending | complex linear algebra |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-3G` | 2026-08-29 | `e5469d8a` | complex linear algebra - Extended BUCHAR linear algebra across Integer, Real, and Compl… |
 | `1-3F` | 2026-08-28 | `69ef2ab3` | complex ARC-pointer collections and sparse storage - Extended complex element support t… |
 | `1-3E` | 2026-08-28 | `91b93ea3` | complex aggregates and value collections - Extended complex values across record fields… |
 | `1-3D` | 2026-08-28 | `6b3070fa` | complex builtins and principal-value runtime - Added complex builtins `real`, `imag`, `… |
@@ -476,8 +476,8 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
+| `—` | 2026-08-29 | `25904429` | record DOCS/UPDATE-18 commit hash, regenerate index |
 | `UPDATE-18` | 2026-08-29 | `420304e1` | clarify BIR’s role after toolchain and runtime migrations - Reframed BIR as an internal… |
-| `—` | 2026-08-29 | `1af53cf4` | record BUCHAR/1-3F commit hash, regenerate index |
 | `UPDATE-17` | 2026-08-28 | `118b9a4f` | revise the BUCHAR/7-2C direct-solver provider roadmap - Expanded `buchar-7-2.md` with t… |
 | `UPDATE-15` | 2026-08-19 | `493fb3b0` | Update of the phase BUCHAR/1-18 |
 | `UPDATE-14` | 2026-08-18 | `26ec175b` | BUCHAR type and I/O implementation roadmaps - Converted the `complex`, `variant`, `asso… |
