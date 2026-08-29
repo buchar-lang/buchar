@@ -406,7 +406,16 @@ enum {
   BUCLE_IO_INVALID    = 5,  /* a bad argument, or a short read where the
                              * transfer was required to be exact              */
   BUCLE_IO_FULL       = 6,  /* no space left on the device                    */
-  BUCLE_IO_DEVICE     = 7   /* any other reported failure of the device       */
+  BUCLE_IO_DEVICE     = 7,  /* any other reported failure of the device       */
+  BUCLE_IO_FORMAT     = 8   /* the file was read, and its contents are not
+                             * what they claim: a bad magic, a forward
+                             * version, a failed checksum, a torn frame, or a
+                             * schema the destination cannot accept. Kept
+                             * apart from BUCLE_IO_INVALID, which is a fault
+                             * in the CALL - a bad argument or a short exact
+                             * transfer - because the two ask the program for
+                             * opposite responses: fix the code, or go and
+                             * look at the file.                              */
 };
 
 /* The one place an errno is read, and the one place its values are named.

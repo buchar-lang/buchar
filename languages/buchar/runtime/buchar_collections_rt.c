@@ -339,6 +339,55 @@ void* buchar_dynarray_flat_addr(BucharDynArray* self, int64_t flat) {
   return (char*)self->data + flat * self->elemSize;
 }
 
+/* BUCHAR/1-18B - the reshape thunk a `.bud` load calls back into.
+ *
+ * WHY A CALLBACK AT ALL. The container is BUCLE's and must not know what a
+ * BucharDynArray is; reconstructing a value whose extents came from the file
+ * means resizing one, which is exactly the knowledge it must not have. So the
+ * reader hands the shape back across the boundary and asks the language to make
+ * room, and the language answers with the address to fill. Neither side learns
+ * the other's layout, and the direction of the call is the only thing that had
+ * to be decided.
+ *
+ * It is passed to bucle_bud_load as an opaque pointer and called through a
+ * function-pointer typedef there - the convention the collection element
+ * witnesses already use, rather than a new one.
+ *
+ * The dense arm only. A COO or CSR destination needs its component buffers
+ * sized together and gets a thunk of its own; both are refused in the semantic
+ * layer until then, so an unreachable arm here would be a claim this slice
+ * cannot honour.
+ *
+ * Ownership: the element type is a numeric scalar, which the semantic layer has
+ * already proved (a managed element is deferred to the general serializer), so
+ * there is no ARC traffic here at all - resize_nd's move discipline has nothing
+ * to move and the fill that follows is a plain byte copy. That is why this thunk
+ * can be as short as it is, and it is the reason the acceptance predicate is
+ * narrower than the raw-transfer one. */
+int64_t buchar_bud_reshape_dynarray(BucharDynArray* owner, const int64_t* shape,
+                                    int64_t rank, int64_t count,
+                                    int64_t index0_count, int64_t index1_count,
+                                    void** values, void** index0,
+                                    void** index1) {
+  struct BucharDynArray* self = (struct BucharDynArray*)owner;
+  if (!self || !values) return 1;
+  if (index0_count != 0 || index1_count != 0) return 1;   /* not a dense load */
+  if (rank != self->rank) return 1;
+
+  /* Resize even when the extents already agree: the call is cheap when nothing
+   * changes, and branching on equality here would mean this thunk deciding what
+   * "already the right shape" means for a collection whose invariants belong to
+   * the code above. */
+  buchar_dynarray_resize_nd(self, (void*)(intptr_t)shape);
+
+  if (count == 0) { *values = 0; *index0 = 0; *index1 = 0; return 0; }
+  if (!self->data) return 1;
+  *values = buchar_dynarray_flat_addr(self, 0);
+  *index0 = 0;
+  *index1 = 0;
+  return 0;
+}
+
 /* Value semantics (DG-5-N): `var b = a` must not alias, so the clone copies the
  * shape vector and the flat store and then copies each element *in*, which is a
  * retain for a shared-immutable string and a deep clone for a value collection.

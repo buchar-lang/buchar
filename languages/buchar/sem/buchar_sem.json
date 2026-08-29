@@ -172,7 +172,9 @@
       "log1p_into": "Log1pInto",
       "open": "FileOpen",
       "exists": "FileExists",
-      "remove": "FileRemove"
+      "remove": "FileRemove",
+      "savebin": "SaveBin",
+      "loadbin": "LoadBin"
     },
     "valueBuiltins": {
       "pi": "Pi",

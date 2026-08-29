@@ -14,3 +14,4 @@ generated-output policy, and dynamic/hardcoded parity requirements.
 * [`semantic_and_lowering_wiring.md`](./semantic_and_lowering_wiring.md)
 * [`parity_and_validation.md`](./parity_and_validation.md)
 * [`fmt_system_reference.md`](./fmt_system_reference.md) — formatter opcode vocabulary, design rules, defaults mechanism, and guide for adding a formatter to a new language
+* [`bud_format_reference.md`](./bud_format_reference.md) - the `.bud` portable binary container: header, descriptor tree, record framing, checksums, recovery, and the version-1 type-code vocabulary

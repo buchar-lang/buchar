@@ -15,6 +15,7 @@
 #include "embedded_bucle_math_rt.hpp"
 #include "embedded_bucle_arith_rt.hpp"
 #include "embedded_bucle_io_rt.hpp"
+#include "embedded_bucle_bud_rt.hpp"
 #include "embedded_bucle_oom_rt.hpp"
 
 #include <llvm/ADT/StringRef.h>
@@ -289,6 +290,26 @@ void registerCoreRuntimeFragments() {
         fragments::kBucleArithRuntimeBitcode,
         fragments::kBucleArithRuntimeBitcode_size,
         {"bucle_arith_divide_by_zero"}});
+
+    // BUCHAR/1-18B. The `.bud` container, and the fifth fragment BUCLE owns
+    // outright. DG-1-18-I put the format here for the reason it put the handle
+    // here: framing and checksumming a record contain no language decision.
+    //
+    // REGISTERED BEFORE bucle_io_rt, AND THE ORDER IS LOAD-BEARING. This
+    // fragment calls bucle_file_* symbols, so it is the thing that puts their
+    // declarations into the module. linkRequiredRuntimeFragments links a
+    // fragment only when the module ALREADY declares one of its provided
+    // symbols, and it walks this registry once per call - so with io first, the
+    // io pass would run before bud had declared anything of io's and decline,
+    // leaving the file symbols to a later pass. materializeBuiltinRuntime calls
+    // the linker three times and would rescue it, which is precisely why the
+    // order matters more than it looks: registered this way both fragments link
+    // in one pass and nothing depends on how many passes there happen to be.
+    registerRuntimeFragment(RuntimeFragment{
+        "bucle_bud_rt",
+        fragments::kBucleBudRuntimeBitcode,
+        fragments::kBucleBudRuntimeBitcode_size,
+        {"bucle_bud_save", "bucle_bud_load"}});
 
     // BUCHAR/1-18A. The low-level file handle, and the fourth fragment BUCLE
     // owns outright. DG-1-18-I put it here rather than in the BUCHAR tree on

@@ -718,6 +718,10 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "FileOpen")   return BuiltinKind::FileOpen;
   if (value == "FileExists") return BuiltinKind::FileExists;
   if (value == "FileRemove") return BuiltinKind::FileRemove;
+  // BUCHAR/1-18B, and the same failure mode: an absent line reads as a scoping
+  // problem at the call site rather than as an incomplete table here.
+  if (value == "SaveBin")    return BuiltinKind::SaveBin;
+  if (value == "LoadBin")    return BuiltinKind::LoadBin;
   return BuiltinKind::None;
 }
 

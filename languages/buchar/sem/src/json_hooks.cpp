@@ -4536,7 +4536,8 @@ static const char* const kBucharIoStatusNames[] = {
     "io_closed",      // BUCLE_IO_CLOSED
     "io_invalid",     // BUCLE_IO_INVALID
     "io_full",        // BUCLE_IO_FULL
-    "io_device"       // BUCLE_IO_DEVICE
+    "io_device",      // BUCLE_IO_DEVICE
+    "io_format"       // BUCLE_IO_FORMAT
 };
 static const std::size_t kBucharIoStatusCount =
     sizeof(kBucharIoStatusNames) / sizeof(kBucharIoStatusNames[0]);
@@ -10750,6 +10751,21 @@ static bool buchar_io_literal_text(const ::bucle::sem::SemOpState& /*s*/,
   return true;
 }
 
+// BUCHAR/1-18B - what a `.bud` snapshot accepts.
+//
+// Deliberately NOT the raw-transfer predicate below, though the two overlap.
+// Raw asks "are these bytes self-contained", and its answer is a property of
+// memory. A snapshot asks "can this value be described and rebuilt", which is a
+// property of the format, and the two diverge in both directions: a `string`
+// is refused by raw forever and is a `.bud` leaf the general serializer will
+// carry, while a `record` of doubles is raw-transferable today and is deferred
+// here because the container describes it and this slice does not yet walk it.
+//
+// A refusal therefore says which kind it is. A DEFERRAL names the serializer
+// that will carry it; a REFUSAL says why the value is not one a file can hold
+// at all, and will still say so when every slice is finished.
+static bool buchar_bud_transferable(const ::bucle::sem::Type* ty, std::string& why);
+
 void hook_buchar_io_call_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     // resolvedCall is keyed on the CALL node, not on the callee - the trap
@@ -10759,7 +10775,8 @@ void hook_buchar_io_call_type(::bucle::sem::SemOpState& s) {
     const auto bk = callIt->second.builtin;
 
     using BK = ::bucle::sem::BuiltinKind;
-    if (bk != BK::FileOpen && bk != BK::FileExists && bk != BK::FileRemove) return;
+    if (bk != BK::FileOpen && bk != BK::FileExists && bk != BK::FileRemove
+        && bk != BK::SaveBin && bk != BK::LoadBin) return;
 
     const ::bucle::ast::BaseASTNode* argsHead = nullptr;
     s.currentNode->getField("ARGS", argsHead);
@@ -10817,6 +10834,69 @@ void hook_buchar_io_call_type(::bucle::sem::SemOpState& s) {
       cv.kind = ::bucle::sem::ConstValue::Kind::Int;
       cv.intValue = ordinal;
       s.sem.constValue[args[1]] = cv;
+      return;
+    }
+
+    // BUCHAR/1-18B - the snapshot pair.
+    //
+    // Both return an io_status, so both are caught by the unused-result rule
+    // with no extra site: that rule keys on the interned io_status type of a
+    // statement's own expression, which is exactly what these resolve to.
+    if (bk == BK::SaveBin || bk == BK::LoadBin) {
+      const bool isLoad = (bk == BK::LoadBin);
+      const char* name = isLoad ? "loadbin" : "savebin";
+      s.sem.resolvedType[s.currentNode] = buchar_ensure_io_status_type(s.sem);
+
+      if (args.size() != 2) {
+        buchar_io_error(s, s.currentNode,
+            std::string("'") + name + "' expects 2 argument(s), got "
+            + std::to_string(args.size()) + " - " + name + "(path, "
+            + (isLoad ? "ref destination)" : "value)"));
+        return;
+      }
+      if (!isStringy(typeOf(args[0]))) {
+        buchar_io_error(s, args[0],
+            std::string("'") + name + "' expects a string path as argument 1");
+        return;
+      }
+
+      // The `ref` shape, and it is not symmetric. A load WRITES its argument, so
+      // the spelling has to say so at the call site - the same rule readbytes
+      // and readraw carry. A save reads its argument and must not claim
+      // otherwise.
+      const ::bucle::ast::BaseASTNode* arg = args[1];
+      const bool isRef = arg && fwd_nmatch(*arg, "RefExprASTNode");
+      if (isLoad && !isRef) {
+        buchar_io_error(s, arg,
+            "'loadbin' writes its destination and requires 'ref'");
+        return;
+      }
+      if (!isLoad && isRef) {
+        buchar_io_error(s, arg,
+            "'savebin' does not write its argument; drop the 'ref'");
+        return;
+      }
+
+      // Type-check the REFERENT. A RefExprASTNode carries its own type, so
+      // asking it about element widths reports every correct buffer as wrong -
+      // the trap the member path records at length.
+      const ::bucle::ast::BaseASTNode* valueNode = arg;
+      if (isRef) {
+        const ::bucle::ast::BaseASTNode* inner = nullptr;
+        arg->getField("OPERAND", inner);
+        if (inner) valueNode = inner;
+      }
+      const ::bucle::sem::Type* valueTy = typeOf(valueNode);
+      if (!valueTy) {
+        auto symIt = s.sem.resolvedSymbol.find(valueNode);
+        if (symIt != s.sem.resolvedSymbol.end() && symIt->second)
+          valueTy = symIt->second->declaredType;
+      }
+
+      std::string why;
+      if (!buchar_bud_transferable(valueTy, why))
+        buchar_io_error(s, valueNode,
+            std::string("'") + name + "' cannot transfer this value: " + why);
       return;
     }
 
@@ -10983,6 +11063,86 @@ static bool buchar_io_raw_transferable(const ::bucle::sem::Type* ty,
     default:
       why = "it is not a contiguous value";
       return false;
+  }
+}
+
+// BUCHAR/1-18B. See the forward declaration above for why this is a second
+// predicate rather than a widening of the one above it.
+//
+// The dense arm is the campaign's reason to exist: `vector`, `matrix`,
+// `dynarray` and `array` over a scalar element are one contiguous run of bytes
+// whose shape the descriptor states, so they are written and read as a single
+// bulk transfer. The two sparse arms are the same idea over component blocks.
+static bool buchar_bud_transferable(const ::bucle::sem::Type* ty, std::string& why) {
+  using K = ::bucle::sem::TypeKind;
+  if (!ty) { why = "an unresolved type"; return false; }
+
+  // A scalar element decides every accepted arm. `buchar_io_pod_inline` answers
+  // the wider question - it admits records, tuples and static arrays of PODs -
+  // so the element test here is narrower on purpose: a composite element is a
+  // walk, and this slice bulk-transfers.
+  const auto scalarElement = [](const ::bucle::sem::Type* elem) {
+    if (!elem) return false;
+    switch (elem->kind) {
+      case K::Integer: case K::Real: case K::Complex: case K::Boolean:
+      case K::Byte: case K::Shortint: case K::Word: case K::Longword:
+      case K::Char:
+        return true;
+      default:
+        return false;
+    }
+  };
+
+  const auto deferComposite = [&why](const char* what) {
+    why = std::string(what) + " - a general form arrives with the .bud serializer";
+    return false;
+  };
+
+  switch (ty->kind) {
+    case K::DynArray: case K::StaticArray: {
+      const ::bucle::sem::Type* elem = ty->params.empty() ? nullptr : ty->params[0];
+      if (scalarElement(elem)) return true;
+      return deferComposite("its elements are not a single numeric scalar");
+    }
+    case K::SparseArray: {
+      const ::bucle::sem::Type* elem = ty->params.empty() ? nullptr : ty->params[0];
+      if (scalarElement(elem)) return true;
+      return deferComposite("its entries are not a single numeric scalar");
+    }
+    case K::SparseMatrix: {
+      const ::bucle::sem::Type* elem = ty->params.empty() ? nullptr : ty->params[0];
+      if (scalarElement(elem)) return true;
+      return deferComposite("its entries are not a single numeric scalar");
+    }
+
+    // The permanent refusals. Each is a value a file cannot recreate, and each
+    // will read exactly the same when every slice of the campaign is finished.
+    case K::View:
+      why = "a view borrows strided storage; save its source, or copy it first";
+      return false;
+    case K::Reference:
+      why = "a ref is an alias, not a value";
+      return false;
+    case K::Resource:
+      why = "a resource handle names something outside the program";
+      return false;
+    case K::Expression: case K::SymbolicExpr:
+      why = "a symbolic expression is a program fragment, not a value";
+      return false;
+    case K::Function: case K::Procedure:
+      why = "a function value has no representation a file can hold";
+      return false;
+
+    // The deferrals. Every one of these is a value the container already
+    // describes and the general serializer will carry.
+    case K::String: case K::FixedString:
+      return deferComposite("a string is a leaf this slice does not yet write");
+    case K::List: case K::HashSet: case K::Set:
+      return deferComposite("a variable-length collection");
+    case K::Record: case K::Tuple:
+      return deferComposite("a composite value");
+    default:
+      return deferComposite("a scalar or an unsupported value");
   }
 }
 

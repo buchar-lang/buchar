@@ -1,0 +1,35 @@
+# BUCHAR/1-18B: a compile-time-shaped array round-trips through a .bud snapshot.
+#
+# Its extents are a guarantee of the type, so they are the file's SCHEMA and a
+# file that disagrees is refused - which is what t938 proves. Nothing here is
+# resized, so the load fills the destination in place with no thunk at all.
+
+var a: array[float, 3] = [1.5, -2.5, 3.75];
+let w := savebin("out/test/t935_a.bud", a);
+print(w == io_success);
+
+var back: array[float, 3];
+let r := loadbin("out/test/t935_a.bud", ref back);
+print(r == io_success);
+print(back[0]);
+print(back[1]);
+print(back[2]);
+
+# Rank 2, to prove the shape is row-major and the whole block moves at once.
+var m: array[int, 2, 3] = [[1, 2, 3], [4, 5, 6]];
+let w2 := savebin("out/test/t935_m.bud", m);
+print(w2 == io_success);
+
+var m2: array[int, 2, 3];
+let r2 := loadbin("out/test/t935_m.bud", ref m2);
+print(r2 == io_success);
+print(m2[0, 0]);
+print(m2[0, 2]);
+print(m2[1, 0]);
+print(m2[1, 2]);
+
+# A snapshot is read by its complement. Reading one twice is ordinary.
+var again: array[float, 3];
+let r3 := loadbin("out/test/t935_a.bud", ref again);
+print(r3 == io_success);
+print(again[1]);

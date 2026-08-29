@@ -2178,6 +2178,102 @@ let dimension_form := @dimension(expression);
 
 These report `recognised but not implemented yet`.
 
+## Saving and reloading a value
+
+### `savebin` and `loadbin`
+
+```buchar
+var u: vector[float, 3] = [1., 2., 3.];
+
+let w := savebin("u.bud", u);           # io_success
+if w != io_success:
+    print("could not write u.bud");
+    return;
+::
+
+var back: vector[float, 3];
+let r := loadbin("u.bud", ref back);
+print(back[1]);                         # 2
+```
+
+- `savebin(path, value)` writes one whole value, `loadbin(path, ref target)`
+  reads it back, and both return an `io_status`.
+- A load writes its destination and takes `ref`; a save does not.
+- No failure here stops the program. It is a value you check.
+
+### The status is a value, and it must be used
+
+```buchar
+let w := savebin("u.bud", u);           # bind it, then check it
+if w != io_success:
+    print("output is incomplete");
+::
+
+let ignored := savebin("u.bud", u);     # or discard it deliberately
+
+savebin("u.bud", u);                    # error: the io_status must be used
+```
+
+- `io_success`, `io_not_found`, `io_permission`, `io_exists`, `io_closed`,
+  `io_invalid`, `io_full`, `io_device`, `io_format`.
+- `io_format`: the file was read and is not what it claims - foreign, newer, a
+  failed checksum, or a shape the destination cannot hold. `io_invalid`: the
+  call was wrong. One sends you to the file, the other to your code.
+
+### What round-trips
+
+```buchar
+var a: array[float, 3] = [1., 2., 3.];        # fixed extents
+var v: vector[float, 4] = [1., 2., 3., 4.];   # extents from the file
+var g: matrix[float, 2, 3] = [[1., 2., 3.], [4., 5., 6.]];
+var k: sparsearray[float, 4, 4];
+var m: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](k);
+
+let e1 := savebin("s.bud", "text");     # error: a string cannot be saved
+let e2 := savebin("s.bud", 42);         # error: a scalar cannot be saved
+```
+
+- `array`, `dynarray`, `vector`, `matrix`, `sparsearray` and `sparsematrix`
+  over a numeric element. Strings, records, tuples, lists and sets are refused,
+  and the message names what it refused.
+- So are a `view`, a `ref` and a `file`: none owns a value a file could
+  recreate.
+
+### Extents, and which ones the file may change
+
+```buchar
+var a: array[float, 3];
+let e := loadbin("four.bud", ref a);    # io_format: 3 is part of a's type
+
+var v: vector[float, 1];
+let r := loadbin("four.bud", ref v);    # io_success
+print(v.dimensions(0));                 # 4
+```
+
+- An `array`'s extents are part of its type, so a file that disagrees is
+  refused. A `vector`, `matrix` or `dynarray` is resized to what the file
+  holds: its declared size is a starting value, not a guarantee.
+- Element type, rank and storage kind must always match - a file of `float`
+  never loads into an array of `int`.
+
+### Sparse values keep their own shape
+
+```buchar
+var k: sparsearray[float, 2, 2];
+k.add(0, 0, 1.5);
+k.add(0, 0, 4.0);                       # a duplicate coordinate, on purpose
+let w := savebin("k.bud", k);
+
+var back: sparsearray[float, 2, 2];
+let r := loadbin("k.bud", ref back);
+print(back.nnz);                        # 2 - both entries survive
+```
+
+- A `sparsearray` travels as coordinates and values, duplicates included;
+  merging them is what building a `sparsematrix` does.
+- A `sparsematrix` travels as compressed rows and reloads ready to query. Only
+  stored entries are written, so the file is the size of the data, not the grid.
+
 ## Complete executable program
 
 ```buchar

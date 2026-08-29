@@ -1,0 +1,12 @@
+true
+true
+10.5
+40.5
+true
+4
+30.5
+true
+true
+6
+2
+3

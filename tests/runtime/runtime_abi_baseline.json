@@ -153,6 +153,46 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_bud_reshape_dynarray",
+   "sig": "i64(ptr, ptr, i64, i64, i64, i64, ptr, ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bud_reshape_sparsearray",
+   "sig": "i64(ptr, ptr, i64, i64, i64, i64, ptr, ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bud_reshape_sparsematrix",
+   "sig": "i64(ptr, ptr, i64, i64, i64, i64, ptr, ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bud_sparsearray_coords",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bud_sparsearray_values",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bud_sparsematrix_col_indices",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bud_sparsematrix_row_offsets",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bud_sparsematrix_values",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_cast_f64_to_str",
    "sig": "ptr(double)"
   },
@@ -1460,6 +1500,16 @@
    "owner": "bucle",
    "name": "bucle_arith_divide_by_zero",
    "sig": "void(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_bud_load",
+   "sig": "i64(ptr, i32, i32, i64, i64, ptr, ptr, i64, ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_bud_save",
+   "sig": "i64(ptr, i32, i32, i64, i64, ptr, ptr, ptr, i64, ptr, i64, ptr, i64)"
   },
   {
    "owner": "bucle",
