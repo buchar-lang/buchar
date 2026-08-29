@@ -197,7 +197,18 @@ enum class BuiltinKind {
   // DG-1-18-A foresaw from becoming five core library types.
   FileOpen,   // (path, mode-literal) -> file; a failed open yields a failed handle
   FileExists, // (path) -> bool
-  FileRemove  // (path) -> io_status; no handle to latch on, so its result must be used
+  FileRemove, // (path) -> io_status; no handle to latch on, so its result must be used
+  // BUCHAR/1-18B. The snapshot pair, and two more of DG-1-18-A's nine. They are
+  // free functions rather than methods for the reason the file methods are
+  // methods: there is no handle to hang them on. A snapshot opens, writes or
+  // reads one whole value, and closes, so the operation IS the call - which is
+  // also why both return an io_status the unused-result rule can enforce.
+  //
+  // They are a complementary PAIR, and the container records which of them
+  // wrote a file: loadbin refuses a record stream and names the reader that
+  // does read one. See docs/references/architecture/bud_format_reference.md.
+  SaveBin,    // (path, value) -> io_status
+  LoadBin     // (path, ref destination) -> io_status
 };
 
 // True for a member of the 7-K elementwise map family. The enumerators above are

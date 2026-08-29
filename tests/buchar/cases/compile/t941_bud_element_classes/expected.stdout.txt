@@ -1,0 +1,15 @@
+true
+true
+3000000000
+true
+true
+-0.25
+true
+true
+true
+false
+true
+true
+-3
+0.5
+true

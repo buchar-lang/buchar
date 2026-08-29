@@ -839,6 +839,54 @@
       "doc": "Per-axis resize at unchanged rank: the overlap is preserved by multi-index position, grown regions zero-filled and shrunk regions dropped. The new extents arrive as a caller-owned run of `rank` int64 values."
     },
     {
+      "name": "bud_reshape_dynarray",
+      "legacyName": "buchar_bud_reshape_dynarray",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "owner",
+          "type": "handle:BucharDynArray"
+        },
+        {
+          "name": "shape",
+          "type": "buf:const i64"
+        },
+        {
+          "name": "rank",
+          "type": "i64"
+        },
+        {
+          "name": "count",
+          "type": "i64"
+        },
+        {
+          "name": "index0_count",
+          "type": "i64"
+        },
+        {
+          "name": "index1_count",
+          "type": "i64"
+        },
+        {
+          "name": "values",
+          "type": "buf:ptr"
+        },
+        {
+          "name": "index0",
+          "type": "buf:ptr"
+        },
+        {
+          "name": "index1",
+          "type": "buf:ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BUCHAR/1-18B. The reshape thunk bucle_bud_load calls back into when a destination has a dynamic extent. The container is BUCLE's and must not know what a BucharDynArray is, and reconstructing a value sized by the file means resizing one - so the reader hands the shape across the boundary and the language answers with the address to fill. Returns 0 on success, non-zero to refuse. Dense only: a sparse destination needs its component buffers sized together and gets a thunk of its own, so a non-zero index count is refused here rather than half-honoured. Passed to the container as an opaque pointer, the convention the element witnesses already use."
+    },
+    {
       "name": "dynarray_set_extent",
       "legacyName": "buchar_dynarray_set_extent",
       "domain": "dynarray",
@@ -4337,6 +4385,182 @@
       "state": "crt",
       "provenance": "ir",
       "doc": "Report an out-of-range sparsematrix index and terminate."
+    },
+    {
+      "name": "bud_sparsearray_coords",
+      "legacyName": "buchar_bud_sparsearray_coords",
+      "domain": "sparsearray",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "self",
+          "type": "handle:BucharSparseArray"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BUCHAR/1-18B. Hands the `.bud` container the address of one component block so it can be written as a bulk run. An address teaches the container no layout, exactly as dynarray_flat_addr does not; the write direction needs nothing more, because bud_save already takes its payload as separate component runs. Here the interleaved COO coordinate block, nnz * rank int64 values."
+    },
+    {
+      "name": "bud_sparsearray_values",
+      "legacyName": "buchar_bud_sparsearray_values",
+      "domain": "sparsearray",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "self",
+          "type": "handle:BucharSparseArray"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BUCHAR/1-18B. Hands the `.bud` container the address of one component block so it can be written as a bulk run. An address teaches the container no layout, exactly as dynarray_flat_addr does not; the write direction needs nothing more, because bud_save already takes its payload as separate component runs. Here the COO value block."
+    },
+    {
+      "name": "bud_reshape_sparsearray",
+      "legacyName": "buchar_bud_reshape_sparsearray",
+      "domain": "sparsearray",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "owner",
+          "type": "handle:BucharSparseArray"
+        },
+        {
+          "name": "shape",
+          "type": "buf:const i64"
+        },
+        {
+          "name": "rank",
+          "type": "i64"
+        },
+        {
+          "name": "count",
+          "type": "i64"
+        },
+        {
+          "name": "index0_count",
+          "type": "i64"
+        },
+        {
+          "name": "index1_count",
+          "type": "i64"
+        },
+        {
+          "name": "values",
+          "type": "buf:ptr"
+        },
+        {
+          "name": "index0",
+          "type": "buf:ptr"
+        },
+        {
+          "name": "index1",
+          "type": "buf:ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BUCHAR/1-18B. The reshape thunk bucle_bud_load calls back into. The file decides the nonzero count, so the destination's component buffers must be reallocated before a byte can land in them, and reallocating a BUCHAR sparse payload is BUCHAR's operation - so the container hands the shape across the boundary and the language answers with the addresses to fill. Returns 0 on success, non-zero to refuse. Replaces rather than grows: a load is a whole-value operation, so preserved capacity would only be capacity nothing reads. COO: a second index block is refused, since its presence means the container is reading a record this destination cannot hold."
+    },
+    {
+      "name": "bud_sparsematrix_col_indices",
+      "legacyName": "buchar_bud_sparsematrix_col_indices",
+      "domain": "sparsematrix",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "self",
+          "type": "handle:BucharSparseMatrix"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BUCHAR/1-18B. Hands the `.bud` container the address of one component block so it can be written as a bulk run. An address teaches the container no layout, exactly as dynarray_flat_addr does not; the write direction needs nothing more, because bud_save already takes its payload as separate component runs. Here the CSR column-index block."
+    },
+    {
+      "name": "bud_sparsematrix_row_offsets",
+      "legacyName": "buchar_bud_sparsematrix_row_offsets",
+      "domain": "sparsematrix",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "self",
+          "type": "handle:BucharSparseMatrix"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BUCHAR/1-18B. Hands the `.bud` container the address of one component block so it can be written as a bulk run. An address teaches the container no layout, exactly as dynarray_flat_addr does not; the write direction needs nothing more, because bud_save already takes its payload as separate component runs. Here the CSR row-offset block, rows + 1 int64 values."
+    },
+    {
+      "name": "bud_sparsematrix_values",
+      "legacyName": "buchar_bud_sparsematrix_values",
+      "domain": "sparsematrix",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "self",
+          "type": "handle:BucharSparseMatrix"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BUCHAR/1-18B. Hands the `.bud` container the address of one component block so it can be written as a bulk run. An address teaches the container no layout, exactly as dynarray_flat_addr does not; the write direction needs nothing more, because bud_save already takes its payload as separate component runs. Here the CSR value block."
+    },
+    {
+      "name": "bud_reshape_sparsematrix",
+      "legacyName": "buchar_bud_reshape_sparsematrix",
+      "domain": "sparsematrix",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "owner",
+          "type": "handle:BucharSparseMatrix"
+        },
+        {
+          "name": "shape",
+          "type": "buf:const i64"
+        },
+        {
+          "name": "rank",
+          "type": "i64"
+        },
+        {
+          "name": "count",
+          "type": "i64"
+        },
+        {
+          "name": "index0_count",
+          "type": "i64"
+        },
+        {
+          "name": "index1_count",
+          "type": "i64"
+        },
+        {
+          "name": "values",
+          "type": "buf:ptr"
+        },
+        {
+          "name": "index0",
+          "type": "buf:ptr"
+        },
+        {
+          "name": "index1",
+          "type": "buf:ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BUCHAR/1-18B. The reshape thunk bucle_bud_load calls back into. The file decides the nonzero count, so the destination's component buffers must be reallocated before a byte can land in them, and reallocating a BUCHAR sparse payload is BUCHAR's operation - so the container hands the shape across the boundary and the language answers with the addresses to fill. Returns 0 on success, non-zero to refuse. Replaces rather than grows: a load is a whole-value operation, so preserved capacity would only be capacity nothing reads. CSR: all three buffers at once, with the row count taken from the file's first dimension rather than from whatever the destination held."
     },
     {
       "name": "sparsearray_add",

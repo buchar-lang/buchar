@@ -1,0 +1,46 @@
+# BUCHAR/1-18B: the two sparse storage classes, as component blocks.
+#
+# Neither is a dense array with holes and neither is written as one. COO travels
+# as an interleaved coordinate block plus a value block and PRESERVES duplicate
+# coordinates, because merging them is the collection's own finalisation step
+# and a container that did it silently would change the value it was asked to
+# restore. CSR travels as row offsets, column indices and values, and is
+# reconstructed directly rather than rebuilt through a coordinate list.
+#
+# Both have extents that are runtime state, so both declare them dynamic and
+# both reconstruct through the language's own reshape thunk.
+
+var k: sparsearray[float, 4, 4];
+k.add(2, 3, 2.5);
+k.add(0, 0, 1.5);
+k.add(0, 0, 4.0);
+k.add(1, 1, 3.0);
+print(k.nnz);
+
+let w := savebin("out/test/t940_k.bud", k);
+print(w == io_success);
+
+var k2: sparsearray[float, 4, 4];
+let r := loadbin("out/test/t940_k.bud", ref k2);
+print(r == io_success);
+print(k2.nnz);
+print(k2.dimensions(0));
+
+# CSR, whose finalisation merged the duplicate pair above.
+var m: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](k);
+print(m.nnz);
+let w2 := savebin("out/test/t940_m.bud", m);
+print(w2 == io_success);
+
+var m2: sparsematrix[float, 4, 4];
+let r2 := loadbin("out/test/t940_m.bud", ref m2);
+print(r2 == io_success);
+print(m2.nnz);
+print(m2.dimensions(0));
+print(m2.dimensions(1));
+
+# A reloaded CSR answers queries, which is what proves its row offsets and
+# column indices survived as a valid structure rather than as bytes.
+print(m2[0, 0]);
+print(m2[2, 3]);
+print(m2[3, 3]);

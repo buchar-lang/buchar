@@ -138,6 +138,14 @@ def _probe_heap(case: CaseSpec, mode: str, source: pathlib.Path,
     fixtures = case.path / FIXTURES_DIR
     if fixtures.is_dir():
         shutil.copytree(fixtures, probe_dir / FIXTURES_DIR)
+    # BUCHAR/1-18B: the probe needs the same relative write container the
+    # ordinary run gets. Without it every I/O case with expect_heap_balance
+    # passed VACUOUSLY: fopen does not create directories, so each open failed,
+    # the program did no I/O at all, and the probe - which observes the exit code
+    # and the report, never the output - saw a clean run of a program that had
+    # done nothing. A case only noticed once one indexed a collection it expected
+    # a load to have resized.
+    (probe_dir / "out" / "test").mkdir(parents=True, exist_ok=True)
     return heap.probe(
         [str(probe_dir / "main.exe")],
         compile_command=_compile_command(mode, source, probe_dir, heaptrc=True),
@@ -172,6 +180,9 @@ def _sweep_alloc_faults(case: CaseSpec, mode: str, source: pathlib.Path,
         probe_dir.mkdir(parents=True, exist_ok=True)
         if fixtures.is_dir():
             shutil.copytree(fixtures, probe_dir / FIXTURES_DIR)
+        # The same write container the ordinary run and the heap probe get; see
+        # _probe_heap for what its absence did.
+        (probe_dir / "out" / "test").mkdir(parents=True, exist_ok=True)
         return (
             _compile_command(mode, source, probe_dir, heaptrc=True,
                              fault_alloc=index),

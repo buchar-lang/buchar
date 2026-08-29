@@ -1,0 +1,38 @@
+# BUCHAR/1-18B: a heap collection round-trips, and its extents come from the file.
+#
+# A vector's declared size is an INITIAL extent rather than a guarantee - the
+# value can be resized and its type is compatible with another of the same rank
+# whatever its extents - so the schema declares the axis dynamic and the actual
+# extent travels in the record. Reconstructing it means resizing the
+# destination, which is BUCHAR's operation, so the container calls back into the
+# language for it.
+
+var v: vector[float, 4] = [10.5, 20.5, 30.5, 40.5];
+let w := savebin("out/test/t936_v.bud", v);
+print(w == io_success);
+
+var back: vector[float, 4];
+let r := loadbin("out/test/t936_v.bud", ref back);
+print(r == io_success);
+print(back[0]);
+print(back[3]);
+
+# A destination of a DIFFERENT extent is reshaped from the file rather than
+# refused: the extent was never part of the schema.
+var small: vector[float, 1];
+let r2 := loadbin("out/test/t936_v.bud", ref small);
+print(r2 == io_success);
+print(small.dimensions(0));
+print(small[2]);
+
+# Rank 2, where the shape prologue carries both axes.
+var g: matrix[float, 2, 3] = [[1., 2., 3.], [4., 5., 6.]];
+let w3 := savebin("out/test/t936_g.bud", g);
+print(w3 == io_success);
+
+var g2: matrix[float, 2, 3];
+let r3 := loadbin("out/test/t936_g.bud", ref g2);
+print(r3 == io_success);
+print(g2[1, 2]);
+print(g2.dimensions(0));
+print(g2.dimensions(1));

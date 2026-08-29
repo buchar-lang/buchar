@@ -1,0 +1,44 @@
+# BUCHAR/1-18B: reader obligations 1 to 8, one committed fixture each.
+#
+# Every one of them reports io_format rather than terminating the program, and
+# io_format is the category that says the file was reached and read and is not
+# what it claims - as against io_invalid, which says the CALL was wrong. One
+# sends a programmer to the file, the other to the code.
+#
+# The three checksums are the interesting half. Framing catches a truncated
+# file; only a checksum catches a file that arrived intact and rotted on the
+# disk afterwards, which is what a month-old simulation output does.
+#
+# exe_only: the fixtures are read by a relative path.
+
+var d: array[float, 3];
+
+print(loadbin("fixtures/good_dense_f64_3.bud", ref d) == io_success);
+
+# 1 - the magic, and a file shorter than a header.
+print(loadbin("fixtures/bad_magic.bud", ref d) == io_format);
+print(loadbin("fixtures/truncated_header.bud", ref d) == io_format);
+
+# 2 - a forward version, major and minor alike. Both are refused: the flag bits
+# are the container's growth room, so a minor a reader could skip would have
+# nothing to say.
+print(loadbin("fixtures/forward_version.bud", ref d) == io_format);
+print(loadbin("fixtures/forward_minor.bud", ref d) == io_format);
+
+# 3 - a flag bit this reader does not implement, which is how a later slice's
+# file is refused rather than misparsed.
+print(loadbin("fixtures/unknown_flag.bud", ref d) == io_format);
+
+# 4 and 5 - the header and descriptor checksums.
+print(loadbin("fixtures/header_crc.bud", ref d) == io_format);
+print(loadbin("fixtures/descriptor_crc.bud", ref d) == io_format);
+
+# 8 - the frame. Its own checksum guards the length BEFORE the length is used;
+# the payload checksum catches bit rot; the trailing length catches a torn tail.
+print(loadbin("fixtures/frame_crc.bud", ref d) == io_format);
+print(loadbin("fixtures/payload_crc.bud", ref d) == io_format);
+print(loadbin("fixtures/trailing_length.bud", ref d) == io_format);
+print(loadbin("fixtures/truncated_payload.bud", ref d) == io_format);
+
+# A file that is not there at all is not a format problem.
+print(loadbin("fixtures/absent.bud", ref d) == io_not_found);

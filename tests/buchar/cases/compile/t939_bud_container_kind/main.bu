@@ -1,0 +1,20 @@
+# BUCHAR/1-18B: a file is read by the complement of whatever wrote it.
+#
+# savebin/loadbin are a pair, and the container records which of them wrote a
+# file. A snapshot reader meeting a record stream refuses it instead of quietly
+# returning the first record - and record count cannot stand in for the check,
+# because a stream that appended exactly one record and closed cleanly is
+# byte-indistinguishable from a snapshot in every other header field. The one
+# case most likely to go unnoticed is exactly the one counting cannot catch.
+#
+# exe_only: the fixtures are read by a relative path.
+
+var d: array[float, 3];
+
+print(loadbin("fixtures/good_dense_f64_3.bud", ref d) == io_success);
+
+# Written as a stream of two records. Refused, not silently truncated to one.
+print(loadbin("fixtures/stream_not_snapshot.bud", ref d) == io_format);
+
+# A container kind no reader implements yet.
+print(loadbin("fixtures/unknown_container_kind.bud", ref d) == io_format);

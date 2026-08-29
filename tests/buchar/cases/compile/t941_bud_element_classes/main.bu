@@ -1,0 +1,44 @@
+# BUCHAR/1-18B: the element class is a width, not a kind.
+#
+# BUCHAR spells uint8 as a Longword of intWidth 8, so a writer that keyed on the
+# kind alone would move four bytes per element and describe them as one. Each
+# array below is written and read back through its own element code.
+
+var i: array[int, 3] = [1, -2, 3000000000];
+let wi := savebin("out/test/t941_i.bud", i);
+var i2: array[int, 3];
+let ri := loadbin("out/test/t941_i.bud", ref i2);
+print(wi == io_success);
+print(ri == io_success);
+print(i2[2]);
+
+var f: array[float, 2] = [0.5, -0.25];
+let wf := savebin("out/test/t941_f.bud", f);
+var f2: array[float, 2];
+let rf := loadbin("out/test/t941_f.bud", ref f2);
+print(wf == io_success);
+print(rf == io_success);
+print(f2[1]);
+
+var b: array[bool, 3] = [true, false, true];
+let wb := savebin("out/test/t941_b.bud", b);
+var b2: array[bool, 3];
+let rb := loadbin("out/test/t941_b.bud", ref b2);
+print(wb == io_success);
+print(rb == io_success);
+print(b2[0]);
+print(b2[1]);
+
+var c: array[complex, 2] = [1. + 2.*I, -3. + 0.5*I];
+let wc := savebin("out/test/t941_c.bud", c);
+var c2: array[complex, 2];
+let rc := loadbin("out/test/t941_c.bud", ref c2);
+print(wc == io_success);
+print(rc == io_success);
+print(real(c2[1]));
+print(imag(c2[1]));
+
+# A file written as one element class is refused by a destination of another,
+# even where the byte counts could be made to agree.
+var g: array[float, 3];
+print(loadbin("out/test/t941_i.bud", ref g) == io_format);

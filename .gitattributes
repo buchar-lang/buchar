@@ -33,3 +33,6 @@ CMakeLists.txt text eol=lf
 *.exe    binary
 *.dll    binary
 *.pdb    binary
+
+# BUCHAR/1-18B: a .bud fixture is a byte-exact contract, never text.
+*.bud    binary

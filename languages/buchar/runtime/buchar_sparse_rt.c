@@ -509,6 +509,126 @@ BucharSparseMatrix* buchar_sparsematrix_finalize(BucharSparseArray* coo,
  * A coordinate outside the shape is a fault, not an implicit zero - asking for
  * A[9,9] of a 4x4 is a bug, whereas asking for an unstored A[1,2] is the
  * ordinary case and answers zero. */
+/* ── BUCHAR/1-18B: the `.bud` boundary for the two sparse storage classes ────
+ *
+ * Two directions, and they are deliberately asymmetric.
+ *
+ * WRITING is a set of plain accessors. bucle_bud_save already takes its payload
+ * as up to three component runs, because that is what COO and CSR are, so the
+ * container needs nothing here but the addresses - and an accessor that returns
+ * one teaches it no layout, exactly as buchar_dynarray_flat_addr does not.
+ *
+ * READING is a thunk, for the reason the dense one is: the file decides how many
+ * nonzeros there are, so the destination's component buffers have to be
+ * reallocated before a byte can land in them, and reallocating a BUCHAR sparse
+ * payload is BUCHAR's operation. The container hands the shape back across the
+ * boundary and asks; the language answers with three addresses.
+ *
+ * Ownership: both payloads hold their buffers by raw pointer and free exactly
+ * those three in their destructor, so a thunk that replaces one must free what
+ * it replaces. Sparse elements are numeric by construction - neither payload
+ * carries an element descriptor - so there is no ARC traffic in either
+ * direction, which is what keeps these as short as they are. */
+
+void* buchar_bud_sparsearray_coords(BucharSparseArray* self) {
+  return ((struct BucharSparseArray*)self)->coords;
+}
+
+void* buchar_bud_sparsearray_values(BucharSparseArray* self) {
+  return ((struct BucharSparseArray*)self)->values;
+}
+
+void* buchar_bud_sparsematrix_row_offsets(BucharSparseMatrix* self) {
+  return ((struct BucharSparseMatrix*)self)->rowOffsets;
+}
+
+void* buchar_bud_sparsematrix_col_indices(BucharSparseMatrix* self) {
+  return ((struct BucharSparseMatrix*)self)->colIndices;
+}
+
+void* buchar_bud_sparsematrix_values(BucharSparseMatrix* self) {
+  return ((struct BucharSparseMatrix*)self)->values;
+}
+
+/* COO. `index0_count` is nnz * rank coordinates and there is no second index
+ * block, which is what tells this thunk the container is reading a COO record
+ * rather than handing it someone else's shape. */
+int64_t buchar_bud_reshape_sparsearray(BucharSparseArray* owner,
+                                       const int64_t* shape, int64_t rank,
+                                       int64_t count, int64_t index0_count,
+                                       int64_t index1_count, void** values,
+                                       void** index0, void** index1) {
+  struct BucharSparseArray* self = (struct BucharSparseArray*)owner;
+  if (!self || !values || !index0 || !index1) return 1;
+  if (rank != self->rank) return 1;
+  if (index1_count != 0) return 1;
+  if (index0_count != count * rank) return 1;
+
+  for (int64_t axis = 0; axis < rank; ++axis) self->shape[axis] = shape[axis];
+
+  /* Replace rather than grow. A load is a whole-value operation - whatever the
+   * destination held is gone either way - so reusing a larger existing buffer
+   * would only preserve capacity nothing is going to read. */
+  bucle_rt_free(self->coords);
+  bucle_rt_free(self->values);
+  self->coords = 0;
+  self->values = 0;
+  self->nnz = count;
+  self->cap = count;
+
+  if (count > 0) {
+    self->coords = bucle_rt_alloc_n_checked(count * rank, sizeof(int64_t),
+                                            "sparsearray.load");
+    self->values = bucle_rt_alloc_n_checked(count, self->elemSize,
+                                            "sparsearray.load");
+  }
+  *values = self->values;
+  *index0 = self->coords;
+  *index1 = 0;
+  return 0;
+}
+
+/* CSR. Three buffers, and the row count comes from the file's first dimension
+ * rather than from what the destination happened to hold. */
+int64_t buchar_bud_reshape_sparsematrix(BucharSparseMatrix* owner,
+                                        const int64_t* shape, int64_t rank,
+                                        int64_t count, int64_t index0_count,
+                                        int64_t index1_count, void** values,
+                                        void** index0, void** index1) {
+  struct BucharSparseMatrix* self = (struct BucharSparseMatrix*)owner;
+  if (!self || !values || !index0 || !index1) return 1;
+  if (rank != 2) return 1;
+  if (index0_count != shape[0] + 1) return 1;
+  if (index1_count != count) return 1;
+
+  bucle_rt_free(self->rowOffsets);
+  bucle_rt_free(self->colIndices);
+  bucle_rt_free(self->values);
+  self->rowOffsets = 0;
+  self->colIndices = 0;
+  self->values = 0;
+  self->rows = shape[0];
+  self->cols = shape[1];
+  self->nnz = count;
+
+  /* rowOffsets is rows + 1 and is never empty, even for a matrix with no
+   * entries: all-zero row offsets are the canonical encoding of "every row
+   * empty", which is what buchar_sparsematrix_new relies on too. */
+  self->rowOffsets = bucle_rt_alloc_zeroed_checked(self->rows + 1,
+                                                   sizeof(int64_t),
+                                                   "sparsematrix.load");
+  if (count > 0) {
+    self->colIndices = bucle_rt_alloc_n_checked(count, sizeof(int64_t),
+                                                "sparsematrix.load");
+    self->values = bucle_rt_alloc_n_checked(count, self->elemSize,
+                                            "sparsematrix.load");
+  }
+  *values = self->values;
+  *index0 = self->rowOffsets;
+  *index1 = self->colIndices;
+  return 0;
+}
+
 int64_t buchar_sparsematrix_find(BucharSparseMatrix* self, int64_t row,
                                  int64_t column) {
   if (row < 0 || row >= self->rows || column < 0 || column >= self->cols)
