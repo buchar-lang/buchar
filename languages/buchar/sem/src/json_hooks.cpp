@@ -4579,8 +4579,26 @@ static bool buchar_is_io_status(const ::bucle::sem::Type* ty) {
   return ty && ty->kind == ::bucle::sem::TypeKind::Enum && ty->name == "io_status";
 }
 
-static bool buchar_is_file_handle(const ::bucle::sem::Type* ty) {
-  return ty && ty->kind == ::bucle::sem::TypeKind::Resource && ty->name == "file";
+// BUCHAR/1-18C - the two record-stream handle types.
+//
+// They are interned exactly as `file` is, for W3's reason: putting either in
+// `builtinTypes` would feed core's `builtin_type_kind` name table and make an
+// I/O spelling a property of every BUCLE language. Listing them here instead
+// means the whole cost of two more handle types is this array.
+static const char* const kBucharStreamTypeNames[] = {"binwriter", "binreader"};
+static const std::size_t kBucharStreamTypeCount =
+    sizeof(kBucharStreamTypeNames) / sizeof(kBucharStreamTypeNames[0]);
+
+// The two `binwriter` modes, in the ordinal order bucle_bud_writer_open expects.
+// DG-1-18-H1's rule applies unchanged: the spelling is a validated string
+// literal, so this is the only place the words appear and an unknown one is a
+// located diagnostic rather than a guess.
+static const char* const kBucharStreamModes[] = {"write", "append"};
+
+static int buchar_stream_mode_ordinal(const std::string& spelling) {
+  for (int i = 0; i < 2; ++i)
+    if (spelling == kBucharStreamModes[i]) return i;
+  return -1;
 }
 
 void hook_buchar_declare_io_names(::bucle::sem::SemOpState& s) {
@@ -4612,6 +4630,24 @@ void hook_buchar_declare_io_names(::bucle::sem::SemOpState& s) {
         s.sem, scope, ::bucle::sem::SymbolKind::TypeName, "io_status",
         /*declNode=*/nullptr, /*isMutable=*/false, s.package);
     if (statusSym) const_cast<::bucle::sem::Symbol*>(statusSym)->declaredType = statusTy;
+
+    // BUCHAR/1-18C's two stream handles, declared the same way and for the same
+    // reason. They are the first BUCHAR names that are BOTH a type and a
+    // constructor - `var out: binwriter` and `binwriter("u.bud", u)` - and that
+    // costs exactly one thing, recorded at the site that pays it: core's
+    // bindBuiltinCall declines to bind a builtin whose callee already resolved
+    // to a non-Builtin symbol, so the TypeName declared here would leave
+    // `binwriter(...)` with no resolvedCall and lowering would emit nothing at
+    // all. hook_buchar_io_call_type binds it instead; see the note there.
+    for (std::size_t i = 0; i < kBucharStreamTypeCount; ++i) {
+      const ::bucle::sem::Type* streamTy =
+          buchar_ensure_resource_type(s.sem, kBucharStreamTypeNames[i]);
+      const auto* sym = ::bucle::sem::helpers::declareSymbol(
+          s.sem, scope, ::bucle::sem::SymbolKind::TypeName,
+          kBucharStreamTypeNames[i], /*declNode=*/nullptr, /*isMutable=*/false,
+          s.package);
+      if (sym) const_cast<::bucle::sem::Symbol*>(sym)->declaredType = streamTy;
+    }
 
     // The enumerators, as Constant symbols with a null declNode.
     //
@@ -10768,15 +10804,42 @@ static bool buchar_bud_transferable(const ::bucle::sem::Type* ty, std::string& w
 
 void hook_buchar_io_call_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
-    // resolvedCall is keyed on the CALL node, not on the callee - the trap
-    // hook_buchar_linalg_call_type's header records, and the same one here.
-    auto callIt = s.sem.resolvedCall.find(s.currentNode);
-    if (callIt == s.sem.resolvedCall.end()) return;
-    const auto bk = callIt->second.builtin;
 
     using BK = ::bucle::sem::BuiltinKind;
+
+    // BUCHAR/1-18C. `binwriter` and `binreader` name a type AND a constructor,
+    // which no BUCHAR builtin did before, and core's binder refuses that
+    // combination: impl_sem_bind_builtin passes onlyIfNoResolvedSymbol, so a
+    // callee that already resolved to the TypeName symbol hook_buchar_declare_
+    // io_names declares never acquires a builtin binding.
+    //
+    // Binding it HERE rather than relaxing the core guard is LA1. "A name may be
+    // both a type and a constructor" is BUCHAR's policy, and the guard exists to
+    // stop a builtin shadowing a user's own function - a rule worth keeping for
+    // every language whether or not this one wants an exception to it.
+    //
+    // Only `builtin` is set. bindBuiltinCall would also repoint the callee's
+    // resolvedSymbol at a synthetic Builtin symbol, and pass 5's
+    // hook_buchar_validate_call has already accepted the TypeName as a
+    // constructor - so moving it now would buy nothing and disturb every later
+    // reader of that map.
+    auto callIt = s.sem.resolvedCall.find(s.currentNode);
+    if (callIt == s.sem.resolvedCall.end()) {
+      const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
+      s.currentNode->getField("CALLEE", calleeNode);
+      std::string calleeName;
+      if (calleeNode) calleeNode->getField("name", calleeName);
+      if (calleeName != "binwriter" && calleeName != "binreader") return;
+      ::bucle::sem::CallBinding binding;
+      binding.builtin =
+          (calleeName == "binwriter") ? BK::BinWriter : BK::BinReader;
+      callIt = s.sem.resolvedCall.emplace(s.currentNode, binding).first;
+    }
+    const auto bk = callIt->second.builtin;
+
     if (bk != BK::FileOpen && bk != BK::FileExists && bk != BK::FileRemove
-        && bk != BK::SaveBin && bk != BK::LoadBin) return;
+        && bk != BK::SaveBin && bk != BK::LoadBin
+        && bk != BK::BinWriter && bk != BK::BinReader) return;
 
     const ::bucle::ast::BaseASTNode* argsHead = nullptr;
     s.currentNode->getField("ARGS", argsHead);
@@ -10900,6 +10963,89 @@ void hook_buchar_io_call_type(::bucle::sem::SemOpState& s) {
       return;
     }
 
+    // BUCHAR/1-18C - the record-stream constructors.
+    //
+    // The writer's second argument is a PROTOTYPE and is schema-only: it fixes
+    // the record type and writes nothing, so `binwriter(p, u)` followed by
+    // `close()` leaves a file of zero records and every append-count counts
+    // appends. That was the open question this slice closed, and the reason it
+    // went this way is that the alternative makes `count` mean two things - one
+    // record the program never asked to write, plus the ones it did.
+    //
+    // The reader takes no prototype at all, which is not an asymmetry so much as
+    // the consequence of one: a writer must know the schema before its first
+    // record, and a reader reads the schema out of the file. What a reader must
+    // check is that each DESTINATION matches, and that happens per read.
+    if (bk == BK::BinWriter || bk == BK::BinReader) {
+      const bool isWriter = (bk == BK::BinWriter);
+      const char* name = isWriter ? "binwriter" : "binreader";
+      s.sem.resolvedType[s.currentNode] =
+          buchar_ensure_resource_type(s.sem, name);
+
+      const std::size_t minArgs = isWriter ? 2u : 1u;
+      const std::size_t maxArgs = isWriter ? 3u : 1u;
+      if (args.size() < minArgs || args.size() > maxArgs) {
+        buchar_io_error(s, s.currentNode,
+            std::string("'") + name + "' expects "
+            + (isWriter ? "2 or 3 arguments - binwriter(path, prototype) or "
+                          "binwriter(path, prototype, \"append\")"
+                        : "1 argument - binreader(path)")
+            + ", got " + std::to_string(args.size()));
+        return;
+      }
+      if (!isStringy(typeOf(args[0]))) {
+        buchar_io_error(s, args[0],
+            std::string("'") + name + "' expects a string path as argument 1");
+        return;
+      }
+      if (!isWriter) return;
+
+      // The prototype. It is read for its TYPE and never for its value, so
+      // `ref` on it would claim a write that does not happen.
+      const ::bucle::ast::BaseASTNode* proto = args[1];
+      if (proto && fwd_nmatch(*proto, "RefExprASTNode")) {
+        buchar_io_error(s, proto,
+            "a 'binwriter' prototype is read for its type only; drop the 'ref'");
+        return;
+      }
+      const ::bucle::sem::Type* protoTy = typeOf(proto);
+      if (!protoTy) {
+        auto symIt = s.sem.resolvedSymbol.find(proto);
+        if (symIt != s.sem.resolvedSymbol.end() && symIt->second)
+          protoTy = symIt->second->declaredType;
+      }
+      std::string why;
+      if (!buchar_bud_transferable(protoTy, why)) {
+        buchar_io_error(s, proto,
+            std::string("'binwriter' cannot carry this record type: ") + why);
+        return;
+      }
+
+      // The mode, validated and folded exactly as `open`'s is, so lowering never
+      // keeps a second copy of the vocabulary. Absent means create.
+      if (args.size() == 3) {
+        std::string mode;
+        if (!buchar_io_literal_text(s, args[2], mode)) {
+          buchar_io_error(s, args[2],
+              "a 'binwriter' mode must be a literal string - \"write\" or "
+              "\"append\"");
+          return;
+        }
+        const int ordinal = buchar_stream_mode_ordinal(mode);
+        if (ordinal < 0) {
+          buchar_io_error(s, args[2],
+              "unknown 'binwriter' mode '" + mode + "' - expected \"write\" to "
+              "create, or \"append\" to reopen");
+          return;
+        }
+        ::bucle::sem::ConstValue cv;
+        cv.kind = ::bucle::sem::ConstValue::Kind::Int;
+        cv.intValue = ordinal;
+        s.sem.constValue[args[2]] = cv;
+      }
+      return;
+    }
+
     if (bk == BK::FileExists) {
       s.sem.resolvedType[s.currentNode] =
           ::bucle::sem::helpers::ensureBuiltinType(s.sem, "bool");
@@ -10933,38 +11079,99 @@ void hook_buchar_io_call_type(::bucle::sem::SemOpState& s) {
 // diagnostic cannot disagree about what exists.
 namespace {
 
-struct BucharFileMember {
+struct BucharIoMember {
   const char* name;
   bool        isMethod;    // false = property, read without parentheses
   int         arity;       // method arguments, excluding the receiver
   const char* result;      // "io_status", "int", "bool", "void"
-  bool        writesArg;   // the single argument must be spelled `ref`
+  int         refArg;      // index of the argument spelled `ref`, or -1
 };
 
 // DG-1-18-H2: an argument-less read of a stored quantity is a property; anything
 // that acts or takes an argument is a method. That is BUCHAR's own rule, already
 // visible in list.len against set.contains(x), and applying it is what renamed
 // DG-1-18-A's tell() to the noun position.
-const BucharFileMember kBucharFileMembers[] = {
-  {"status",      false, 0, "io_status", false},
-  {"size",        false, 0, "int",       false},
-  {"position",    false, 0, "int",       false},
-  {"eof",         false, 0, "bool",      false},
-  {"close",       true,  0, "io_status", false},
-  {"flush",       true,  0, "io_status", false},
-  {"clearstatus", true,  0, "void",      false},
-  {"seek",        true,  1, "io_status", false},
-  {"readbytes",   true,  1, "int",       true},
-  {"writebytes",  true,  1, "io_status", false},
-  {"readraw",     true,  1, "int",       true},
-  {"writeraw",    true,  1, "io_status", false},
+const BucharIoMember kBucharFileMembers[] = {
+  {"status",      false, 0, "io_status", -1},
+  {"size",        false, 0, "int",       -1},
+  {"position",    false, 0, "int",       -1},
+  {"eof",         false, 0, "bool",      -1},
+  {"close",       true,  0, "io_status", -1},
+  {"flush",       true,  0, "io_status", -1},
+  {"clearstatus", true,  0, "void",      -1},
+  {"seek",        true,  1, "io_status", -1},
+  {"readbytes",   true,  1, "int",        0},
+  {"writebytes",  true,  1, "io_status", -1},
+  {"readraw",     true,  1, "int",        0},
+  {"writeraw",    true,  1, "io_status", -1},
 };
-const std::size_t kBucharFileMemberCount =
-    sizeof(kBucharFileMembers) / sizeof(kBucharFileMembers[0]);
 
-const BucharFileMember* buchar_find_file_member(const std::string& name) {
-  for (std::size_t i = 0; i < kBucharFileMemberCount; ++i)
-    if (name == kBucharFileMembers[i].name) return &kBucharFileMembers[i];
+// BUCHAR/1-18C. Two more families over the same Resource kind, and the reason
+// DG-1-18-A's method-first API was worth insisting on: fourteen operations here
+// cost core two enumerators, because only the two constructors are free
+// functions and every one of these resolves inside BUCHAR.
+//
+// `append` shares a name with `list.append`, which is legal because member
+// dispatch is keyed on the RECEIVER's type - but only if the dispatch tests the
+// type before the name. The hook below does, and the preview in the phase
+// document called that out before either family existed.
+const BucharIoMember kBucharBinWriterMembers[] = {
+  {"status",      false, 0, "io_status", -1},
+  {"count",       false, 0, "int",       -1},
+  {"append",      true,  1, "io_status", -1},
+  {"flush",       true,  0, "io_status", -1},
+  {"close",       true,  0, "io_status", -1},
+  {"clearstatus", true,  0, "void",      -1},
+};
+
+// `next` returns a bool rather than an io_status because "there was another
+// record" is not a failure: the loop ends by itself, and the failure - if any -
+// is on `status`, which is what the program checks after the loop. `read`
+// returns an io_status because an out-of-range index IS a fault in the call.
+//
+// The indexed read is spelled `read` rather than the more natural `at` because
+// `at` is a BUCHAR keyword: it introduces the index clause of a for header,
+// `for v at i in xs`. A member name has to be an identifier, so `r.at(...)` is
+// a syntax error before semantics ever sees it.
+const BucharIoMember kBucharBinReaderMembers[] = {
+  {"status",      false, 0, "io_status", -1},
+  {"count",       false, 0, "int",       -1},
+  {"index",       false, 0, "int",       -1},
+  {"next",        true,  1, "bool",       0},
+  {"read",        true,  2, "io_status",  1},
+  {"seek",        true,  1, "io_status", -1},
+  {"close",       true,  0, "io_status", -1},
+  {"clearstatus", true,  0, "void",      -1},
+};
+
+// The member family of one handle type, as a span. Returning the table rather
+// than switching inside every caller is what keeps the typing hook and the "no
+// such member" diagnostic from disagreeing about what exists - the failure W1
+// warns about, where an unrecognised name reaches lowering and becomes a silent
+// no-op.
+const BucharIoMember* buchar_io_member_table(const std::string& handleType,
+                                             std::size_t* count) {
+  if (handleType == "file") {
+    *count = sizeof(kBucharFileMembers) / sizeof(kBucharFileMembers[0]);
+    return kBucharFileMembers;
+  }
+  if (handleType == "binwriter") {
+    *count = sizeof(kBucharBinWriterMembers) / sizeof(kBucharBinWriterMembers[0]);
+    return kBucharBinWriterMembers;
+  }
+  if (handleType == "binreader") {
+    *count = sizeof(kBucharBinReaderMembers) / sizeof(kBucharBinReaderMembers[0]);
+    return kBucharBinReaderMembers;
+  }
+  *count = 0;
+  return nullptr;
+}
+
+const BucharIoMember* buchar_find_io_member(const BucharIoMember* table,
+                                            std::size_t count,
+                                            const std::string& name) {
+  for (std::size_t i = 0; i < count; ++i)
+    if (name == table[i].name) return &table[i];
   return nullptr;
 }
 
@@ -11154,7 +11361,17 @@ void hook_buchar_io_member_type(::bucle::sem::SemOpState& s) {
 
     auto objIt = s.sem.resolvedType.find(objNode);
     if (objIt == s.sem.resolvedType.end()) return;
-    if (!buchar_is_file_handle(objIt->second)) return;   // not ours
+
+    // The RECEIVER'S TYPE decides, and it is tested before the member name is
+    // even read. `out.append(u)` and `things.append(x)` are the same spelling
+    // over two unrelated kinds, and a dispatch that looked at the name first
+    // would claim one of them for the wrong family.
+    const ::bucle::sem::Type* handleTy = objIt->second;
+    if (!handleTy || handleTy->kind != ::bucle::sem::TypeKind::Resource) return;
+    const std::string handleName = handleTy->name;
+    std::size_t memberCount = 0;
+    const BucharIoMember* table = buchar_io_member_table(handleName, &memberCount);
+    if (!table) return;   // a Resource of another family - not this hook's
 
     std::string mname, bracket;
     s.currentNode->getField("member_name", mname);
@@ -11162,10 +11379,10 @@ void hook_buchar_io_member_type(::bucle::sem::SemOpState& s) {
     s.currentNode->getField("bracket_kind", bracket);
     const bool spelledAsCall = (bracket == "()");
 
-    const BucharFileMember* m = buchar_find_file_member(mname);
+    const BucharIoMember* m = buchar_find_io_member(table, memberCount, mname);
     if (!m) {
       buchar_io_error(s, s.currentNode,
-          "'file' has no member '" + mname + "'");
+          "'" + handleName + "' has no member '" + mname + "'");
       s.sem.resolvedType[s.currentNode] =
           ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
       return;
@@ -11203,36 +11420,84 @@ void hook_buchar_io_member_type(::bucle::sem::SemOpState& s) {
     }
     if (args.empty()) return;
 
-    const ::bucle::ast::BaseASTNode* arg = args[0];
-    const bool isRef = arg && fwd_nmatch(*arg, "RefExprASTNode");
-    if (m->writesArg && !isRef) {
-      buchar_io_error(s, arg,
-          "'" + mname + "' writes its argument and requires 'ref'");
-      return;
-    }
-    if (!m->writesArg && isRef) {
-      buchar_io_error(s, arg,
-          "'" + mname + "' does not write its argument; drop the 'ref'");
-      return;
+    // Every argument's `ref`-ness, against the one position the member writes.
+    // Spelled as a loop over an index rather than as a test of the single
+    // argument, because `at(index, ref frame)` writes its SECOND.
+    for (std::size_t i = 0; i < args.size(); ++i) {
+      const bool wantsRef = (static_cast<int>(i) == m->refArg);
+      const bool isRefArg = args[i] && fwd_nmatch(*args[i], "RefExprASTNode");
+      if (wantsRef && !isRefArg) {
+        buchar_io_error(s, args[i],
+            "'" + mname + "' writes argument " + std::to_string(i + 1)
+            + " and requires 'ref'");
+        return;
+      }
+      if (!wantsRef && isRefArg) {
+        buchar_io_error(s, args[i],
+            "'" + mname + "' does not write argument " + std::to_string(i + 1)
+            + "; drop the 'ref'");
+        return;
+      }
     }
 
     // Type-check the REFERENT, not the `ref` wrapper. A RefExprASTNode carries
     // its own type, so asking it about element widths reports every correct
     // buffer as the wrong one.
-    const ::bucle::ast::BaseASTNode* valueNode = arg;
-    if (isRef) {
-      const ::bucle::ast::BaseASTNode* inner = nullptr;
-      arg->getField("OPERAND", inner);
-      if (inner) valueNode = inner;
-    }
-    auto argIt = s.sem.resolvedType.find(valueNode);
-    const ::bucle::sem::Type* argTy =
-        argIt == s.sem.resolvedType.end() ? nullptr : argIt->second;
-    if (!argTy) {
+    const auto referentType = [&](const ::bucle::ast::BaseASTNode* arg)
+        -> const ::bucle::sem::Type* {
+      const ::bucle::ast::BaseASTNode* valueNode = arg;
+      if (arg && fwd_nmatch(*arg, "RefExprASTNode")) {
+        const ::bucle::ast::BaseASTNode* inner = nullptr;
+        arg->getField("OPERAND", inner);
+        if (inner) valueNode = inner;
+      }
+      auto it = s.sem.resolvedType.find(valueNode);
+      if (it != s.sem.resolvedType.end()) return it->second;
       auto symIt = s.sem.resolvedSymbol.find(valueNode);
       if (symIt != s.sem.resolvedSymbol.end() && symIt->second)
-        argTy = symIt->second->declaredType;
+        return symIt->second->declaredType;
+      return nullptr;
+    };
+    const auto referentNode = [&](const ::bucle::ast::BaseASTNode* arg)
+        -> const ::bucle::ast::BaseASTNode* {
+      if (arg && fwd_nmatch(*arg, "RefExprASTNode")) {
+        const ::bucle::ast::BaseASTNode* inner = nullptr;
+        arg->getField("OPERAND", inner);
+        if (inner) return inner;
+      }
+      return arg;
+    };
+
+    // BUCHAR/1-18C - the two stream families. A record is one value of the
+    // vocabulary a snapshot already carries, so the predicate is the same one,
+    // and so are its DEFERRALS: a composite record type is refused by naming the
+    // general serializer that will carry it, not by pretending it never can be.
+    if (handleName == "binwriter" || handleName == "binreader") {
+      if (mname == "seek") {
+        const ::bucle::sem::Type* ty = referentType(args[0]);
+        if (ty && ty->kind != ::bucle::sem::TypeKind::Integer)
+          buchar_io_error(s, args[0], "'seek' expects an integer record index");
+        return;
+      }
+      if (mname == "read") {
+        const ::bucle::sem::Type* indexTy = referentType(args[0]);
+        if (indexTy && indexTy->kind != ::bucle::sem::TypeKind::Integer) {
+          buchar_io_error(s, args[0], "'read' expects an integer record index");
+          return;
+        }
+      }
+      const std::size_t valueAt = (mname == "read") ? 1u : 0u;
+      const ::bucle::sem::Type* valueTy = referentType(args[valueAt]);
+      std::string why;
+      if (!buchar_bud_transferable(valueTy, why))
+        buchar_io_error(s, referentNode(args[valueAt]),
+            "'" + mname + "' cannot transfer this record: " + why);
+      return;
     }
+
+    const ::bucle::ast::BaseASTNode* arg = args[0];
+    const ::bucle::sem::Type* argTy = referentType(arg);
+    const ::bucle::ast::BaseASTNode* valueNode = referentNode(arg);
 
     if (mname == "seek") {
       if (argTy && argTy->kind != ::bucle::sem::TypeKind::Integer)

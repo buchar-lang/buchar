@@ -1,0 +1,81 @@
+# BUCHAR/1-18C: the two ways a reader locates a record, and which record types
+# get which.
+#
+# The index exists exactly when the stride does not. A compile-time-shaped array
+# guarantees its extents, so its records are provably one size and the header
+# says so from CREATION - which is the claim a crash-recovering reader needs. A
+# heap collection's extents are runtime state, so its records carry a shape
+# prologue; they usually all come out the same size anyway, and a clean close
+# records that fact rather than paying eight bytes per record for an index. A
+# sparse record states its own nonzero count, so two frames of one simulation
+# legitimately differ in size and the index becomes explicit.
+
+# Compile-time-shaped: schema-fixed from creation.
+var a: array[int, 3] = [1, 2, 3];
+var w: binwriter = binwriter("out/test/t945_a.bud", a);
+let p1 := w.append(a);
+a[0] = 40;
+let p2 := w.append(a);
+let c := w.close();
+print(c == io_success);
+
+var r: binreader = binreader("out/test/t945_a.bud");
+print(r.count);
+var b: array[int, 3];
+let g := r.read(1, ref b);
+print(g == io_success);
+print(b[0]);
+print(b[2]);
+let c2 := r.close();
+
+# Rank 2, where the shape prologue carries both axes.
+var m: matrix[float, 2, 2] = [[1., 2.], [3., 4.]];
+var w2: binwriter = binwriter("out/test/t945_m.bud", m);
+let q1 := w2.append(m);
+let c3 := w2.close();
+print(c3 == io_success);
+
+var r2: binreader = binreader("out/test/t945_m.bud");
+var m2: matrix[float, 2, 2];
+print(r2.next(ref m2));
+print(m2[1, 1]);
+print(m2.dimensions(0));
+let c4 := r2.close();
+
+# Sparse, whose nonzero count travels per record and whose stream is therefore
+# variable-size: the clean close writes a footer index.
+var k: sparsearray[float, 4, 4];
+k.add(0, 0, 1.5);
+var w3: binwriter = binwriter("out/test/t945_k.bud", k);
+let s1 := w3.append(k);
+k.add(1, 1, 5.0);
+let s2 := w3.append(k);
+print(w3.count);
+let c5 := w3.close();
+print(c5 == io_success);
+
+var r3: binreader = binreader("out/test/t945_k.bud");
+print(r3.count);
+var k2: sparsearray[float, 4, 4];
+let t1 := r3.read(1, ref k2);
+print(t1 == io_success);
+print(k2.nnz);
+let t2 := r3.read(0, ref k2);
+print(k2.nnz);
+print(r3.status == io_success);
+let c6 := r3.close();
+
+# CSR, reconstructed from its three stored blocks rather than through a
+# coordinate list.
+var cm: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](k);
+var w4: binwriter = binwriter("out/test/t945_c.bud", cm);
+let s3 := w4.append(cm);
+let c7 := w4.close();
+
+var r4: binreader = binreader("out/test/t945_c.bud");
+var cm2: sparsematrix[float, 4, 4];
+print(r4.next(ref cm2));
+print(cm2.nnz);
+print(cm2[1, 1]);
+let c8 := r4.close();
+print(c8 == io_success);

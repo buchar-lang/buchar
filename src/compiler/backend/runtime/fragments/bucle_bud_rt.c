@@ -34,12 +34,24 @@
  * reaching into a layout it must not know.
  *
  * WHAT IT DELIBERATELY IS NOT. It holds no process-wide mutable state
- * (DG-1-18-D) and no state at all: every entry point below opens, transfers and
- * closes within the call. It allocates NOTHING - every buffer it touches is
- * either the caller's or a small automatic one whose size the rank bounds - so
- * it takes no allocation door and can leak nothing. And it names no CRT
- * function: every one of them is a door in bucle_rt_platform.h, which is also
- * where binary mode and the 64-bit seek are pinned.
+ * (DG-1-18-D). The snapshot pair holds no state at all: each entry point opens,
+ * transfers and closes within the call, and allocates nothing. BUCHAR/1-18C's
+ * record streams do hold state and do allocate, and both stay inside DG-1-18-D:
+ * every byte of a stream's state - its FILE*, its schema, its record count, its
+ * sticky status, its footer index - lives in that handle's own ARC payload and
+ * is reachable only through it. There is still no open-handle table, no buffer
+ * pool and no cached error slot anywhere in this file.
+ *
+ * The one allocation is the footer index of a stream whose records are not all
+ * the same size, and it takes a checked door from bucle_rt_alloc.h. That is not
+ * a breach of DG-1-18-C3, which is about I/O failures: a program that cannot
+ * allocate eight more bytes after writing a record to disk is out of memory in
+ * RUNTIME-8's sense, and the trapping door with a named site is this
+ * repository's settled answer to that. bucle_file_open already makes exactly
+ * this call for exactly this reason.
+ *
+ * It names no CRT function: every one of them is a door in bucle_rt_platform.h,
+ * which is also where binary mode and the 64-bit seek are pinned.
  *
  * THE ERROR MODEL (DG-1-18-C). No failure here terminates a program. Every one
  * returns a BUCLE_IO_* category, and a structural failure returns
@@ -50,6 +62,8 @@
  */
 
 #include "bucle_rt_platform.h"
+#include "bucle_rt_arc.h"
+#include "bucle_rt_alloc.h"
 #include "bucle_rt_abi.h"
 
 /* ── format constants ───────────────────────────────────────────────────────
@@ -87,11 +101,26 @@
 
 #define BUD_REC_MAGIC  0x01434552u   /* "REC" 0x01 */
 
-/* The rank ceiling is what lets this file allocate nothing. It bounds the
- * automatic descriptor and shape buffers below, and it is far above any rank a
- * language exposes - BUCHAR's dynarray rank is a compile-time constant in the
- * low single digits. A rank past it is refused rather than truncated. */
+/* BUCHAR/1-18C. The footer index a stream writes at a clean close: the offset
+ * array, then a 24-byte trailer at the very end of the file, so a reader seeks
+ * 24 bytes back from the end, checks the magic, and reaches the index in one
+ * further seek. */
+#define BUD_FOOTER_TRAILER 24
+#define BUD_FOOTER_MAGIC   0x46445542u   /* "BUDF" */
+
+/* The rank ceiling is what keeps every shape-sized buffer automatic. It bounds
+ * the descriptor and shape buffers below - and the copies of them a stream
+ * handle carries in its payload - and it is far above any rank a language
+ * exposes: BUCHAR's dynarray rank is a compile-time constant in the low single
+ * digits. A rank past it is refused rather than truncated. */
 #define BUD_MAX_RANK 16
+
+/* The widest descriptor block version 1 can produce for the storage classes
+ * this file writes: two node-stream counts, a code, a rank, BUD_MAX_RANK
+ * extents and an element code. Stated once so the automatic buffers that hold
+ * one - in the snapshot pair, in the loader and in a stream handle's payload -
+ * cannot disagree about its size. */
+#define BUD_DESCRIPTOR_MAX (16 + 8 * BUD_MAX_RANK)
 
 static const unsigned char kBudMagic[8] = {
   0x89, 0x42, 0x55, 0x44, 0x0D, 0x0A, 0x1A, 0x0A
@@ -188,6 +217,23 @@ typedef struct {
   int64_t rank;
   int64_t extents[BUD_MAX_RANK];   /* declared: 0 where dynamic */
 } BudSchema;
+
+/* What a VALUE is, to this file: a schema plus the element width the language
+ * knows and the file does not.
+ *
+ * Separate from BudSchema deliberately. BudSchema also stands for a schema
+ * PARSED FROM A FILE, and an element width is not a field of the format - it is
+ * implied by the element class - so a single struct carrying both would have one
+ * member that is meaningful in only one of its two directions. Introduced by
+ * BUCHAR/1-18C, where the record reader and writer each take one argument rather
+ * than six and a stream handle holds one in its payload. */
+typedef struct {
+  int32_t storage;
+  int32_t elemClass;
+  int64_t elemSize;
+  int64_t rank;
+  int64_t declared[BUD_MAX_RANK];   /* 0 where the language declared it dynamic */
+} BudDest;
 
 /* Serialize a schema into `out`, returning its length. `out` must hold at least
  * 8 + 2 + 8 * BUD_MAX_RANK + 1 bytes. */
@@ -425,6 +471,78 @@ static uint32_t bud_crc_runs(const BudRun* runs, int count) {
   return c ^ 0xFFFFFFFFu;
 }
 
+/* The component runs of one record's payload, plus the small automatic buffers
+ * two of them point into.
+ *
+ * BUCHAR/1-18C introduced this so the snapshot writer and the stream writer
+ * assemble a payload the same way. The buffers live in the struct rather than
+ * in the caller's frame because two of the runs point AT them, so a caller that
+ * kept them separately would have to keep them alive by hand - the kind of
+ * lifetime obligation that survives review exactly once. */
+typedef struct {
+  BudRun        runs[5];
+  int           count;
+  int64_t       payloadBytes;
+  unsigned char shapeBytes[8 * BUD_MAX_RANK];
+  unsigned char nnzBytes[8];
+} BudRecordRuns;
+
+/* Assemble one record's payload runs from a value the language just handed us.
+ *
+ * `schema->declared` decides which extents travel: an axis the language
+ * declared dynamic contributes its ACTUAL extent to the shape prologue, and a
+ * fixed one contributes nothing because the descriptor already states it. The
+ * nonzero count is part of the payload rather than of the schema for the same
+ * reason - it is a property of the value, and two frames of one simulation
+ * legitimately differ in it. */
+static int bud_assemble_runs(BudRecordRuns* out, const BudDest* schema,
+                             const int64_t* shape,
+                             const void* values, int64_t count,
+                             const int64_t* index0, int64_t index0Count,
+                             const int64_t* index1, int64_t index1Count) {
+  out->count = 0;
+  out->payloadBytes = 0;
+
+  int64_t dynamicCount = 0;
+  for (int64_t axis = 0; axis < schema->rank; ++axis) {
+    if (schema->declared[axis] != 0) continue;
+    bud_put_u64(out->shapeBytes + 8 * dynamicCount, (uint64_t)shape[axis]);
+    ++dynamicCount;
+  }
+
+  const int sparse = (schema->storage == BUD_COO || schema->storage == BUD_CSR);
+  if (sparse) bud_put_u64(out->nnzBytes, (uint64_t)count);
+
+  if (dynamicCount > 0) {
+    out->runs[out->count].data = out->shapeBytes;
+    out->runs[out->count].bytes = 8 * dynamicCount;
+    ++out->count;
+  }
+  if (sparse) {
+    out->runs[out->count].data = out->nnzBytes;
+    out->runs[out->count].bytes = 8;
+    ++out->count;
+    if (index0Count > 0) {
+      if (!index0) return BUCLE_IO_INVALID;
+      out->runs[out->count].data = index0;
+      out->runs[out->count].bytes = 8 * index0Count;
+      ++out->count;
+    }
+    if (index1Count > 0) {
+      if (!index1) return BUCLE_IO_INVALID;
+      out->runs[out->count].data = index1;
+      out->runs[out->count].bytes = 8 * index1Count;
+      ++out->count;
+    }
+  }
+  out->runs[out->count].data = values;
+  out->runs[out->count].bytes = count * schema->elemSize;
+  ++out->count;
+
+  for (int r = 0; r < out->count; ++r) out->payloadBytes += out->runs[r].bytes;
+  return BUCLE_IO_OK;
+}
+
 static int bud_write_record(BucleRtFile* stream, const BudRun* runs, int count) {
   int64_t payloadBytes = 0;
   for (int r = 0; r < count; ++r) payloadBytes += runs[r].bytes;
@@ -469,56 +587,22 @@ int64_t bucle_bud_save(const char* path,
   schema.rank = rank;
   for (int64_t axis = 0; axis < rank; ++axis) schema.extents[axis] = declared[axis];
 
-  unsigned char descriptor[16 + 8 * BUD_MAX_RANK];
+  unsigned char descriptor[BUD_DESCRIPTOR_MAX];
   const int64_t descriptorBytes = bud_write_descriptor(&schema, descriptor);
 
-  /* The dynamic extents, in axis order, as the record's shape prologue. */
-  int64_t dynamic[BUD_MAX_RANK];
-  int64_t dynamicCount = 0;
-  for (int64_t axis = 0; axis < rank; ++axis)
-    if (declared[axis] == 0) dynamic[dynamicCount++] = shape[axis];
+  BudDest value;
+  value.storage = storage;
+  value.elemClass = elemClass;
+  value.elemSize = elemSize;
+  value.rank = rank;
+  for (int64_t axis = 0; axis < rank; ++axis) value.declared[axis] = declared[axis];
 
-  unsigned char prologueBytes[8 * BUD_MAX_RANK];
-  for (int64_t i = 0; i < dynamicCount; ++i)
-    bud_put_u64(prologueBytes + 8 * i, (uint64_t)dynamic[i]);
-
-  /* The nonzero count, for the two sparse classes. It is part of the payload
-   * rather than of the schema because it is a property of the value, not of its
-   * type - two frames of one simulation legitimately differ in it. */
-  unsigned char nnzBytes[8];
-  const int sparse = (storage == BUD_COO || storage == BUD_CSR);
-  if (sparse) bud_put_u64(nnzBytes, (uint64_t)count);
-
-  BudRun runs[5];
-  int runCount = 0;
-  if (dynamicCount > 0) {
-    runs[runCount].data = prologueBytes;
-    runs[runCount].bytes = 8 * dynamicCount;
-    ++runCount;
-  }
-  if (sparse) {
-    runs[runCount].data = nnzBytes;
-    runs[runCount].bytes = 8;
-    ++runCount;
-    if (index0Count > 0) {
-      if (!index0) return BUCLE_IO_INVALID;
-      runs[runCount].data = index0;
-      runs[runCount].bytes = 8 * index0Count;
-      ++runCount;
-    }
-    if (index1Count > 0) {
-      if (!index1) return BUCLE_IO_INVALID;
-      runs[runCount].data = index1;
-      runs[runCount].bytes = 8 * index1Count;
-      ++runCount;
-    }
-  }
-  runs[runCount].data = values;
-  runs[runCount].bytes = count * elemSize;
-  ++runCount;
-
-  int64_t payloadBytes = 0;
-  for (int r = 0; r < runCount; ++r) payloadBytes += runs[r].bytes;
+  BudRecordRuns record;
+  const int assembled = bud_assemble_runs(&record, &value, shape, values, count,
+                                          index0, index0Count,
+                                          index1, index1Count);
+  if (assembled != BUCLE_IO_OK) return assembled;
+  const int64_t payloadBytes = record.payloadBytes;
 
   BucleRtFile* stream = bucle_rt_file_open(path, 1 /* write */);
   if (!stream) {
@@ -535,7 +619,7 @@ int64_t bucle_bud_save(const char* path,
   if (status == BUCLE_IO_OK)
     status = bud_write_all(stream, descriptor, descriptorBytes);
   if (status == BUCLE_IO_OK)
-    status = bud_write_record(stream, runs, runCount);
+    status = bud_write_record(stream, record.runs, record.count);
 
   /* Close reports too. A deferred write failure surfaces here and nowhere
    * earlier, so discarding it would tell a program its data arrived when the
@@ -564,99 +648,32 @@ typedef int64_t (*BudReshapeFn)(void* owner, const int64_t* shape, int64_t rank,
                                 int64_t index1Count, void** values,
                                 int64_t** index0, int64_t** index1);
 
-int64_t bucle_bud_load(const char* path,
-                       int32_t storage, int32_t elemClass, int64_t elemSize,
-                       int64_t rank, const int64_t* declared,
-                       void* values, int64_t capacity,
-                       void* owner, void* reshape) {
-  if (!path || rank < 1 || rank > BUD_MAX_RANK || elemSize <= 0)
-    return BUCLE_IO_INVALID;
-
-  BucleRtFile* stream = bucle_rt_file_open(path, 0 /* read */);
-  if (!stream) {
-    const int category = bucle_rt_io_category();
-    return category == BUCLE_IO_OK ? BUCLE_IO_DEVICE : category;
-  }
-
+/* Obligations 8, 9 and 9b, over a stream already positioned at a record frame.
+ *
+ * BUCHAR/1-18C factored this out of bucle_bud_load rather than copying it into
+ * the stream reader. A snapshot IS one record, so the two paths differ only in
+ * how they arrive at the frame; two copies of this checksum arithmetic is
+ * exactly the drift the format reference exists to prevent, and it would be
+ * invisible until a file written by one path failed to load through the other.
+ */
+static int bud_read_one_record(BucleRtFile* stream, const BudDest* want,
+                               void* values, int64_t capacity,
+                               void* owner, void* reshape) {
+  const int32_t storage = want->storage;
+  const int64_t rank = want->rank;
+  const int64_t elemSize = want->elemSize;
+  const int64_t* declared = want->declared;
   int status = BUCLE_IO_OK;
-  unsigned char header[BUD_HEADER_BYTES];
-
-  /* 1: a header's worth of bytes, and the magic. */
-  status = bud_read_all(stream, header, BUD_HEADER_BYTES);
-  if (status == BUCLE_IO_OK) {
-    for (int i = 0; i < 8; ++i)
-      if (header[i] != kBudMagic[i]) { status = BUCLE_IO_FORMAT; break; }
-  }
-
-  /* 2: the version, strictly. A forward minor is refused as firmly as a forward
-   * major: the flag bits are this container's growth room, so a minor that
-   * meant anything a reader could skip would have nothing to say. */
-  if (status == BUCLE_IO_OK) {
-    if (bud_get_u16(header + 8) != BUD_VERSION_MAJOR) status = BUCLE_IO_FORMAT;
-    else if (bud_get_u16(header + 10) > BUD_VERSION_MINOR) status = BUCLE_IO_FORMAT;
-  }
-
-  /* 3: no unknown flag bit. */
-  uint32_t flags = 0;
-  if (status == BUCLE_IO_OK) {
-    flags = bud_get_u32(header + 16);
-    if (flags & ~BUD_FLAGS_KNOWN) status = BUCLE_IO_FORMAT;
-  }
-
-  /* 4: the header's own checksum, before any field it guards is used. */
-  if (status == BUCLE_IO_OK && bud_crc(header, 60) != bud_get_u32(header + 60))
-    status = BUCLE_IO_FORMAT;
-
-  /* 4b: the container kind. A snapshot reader refuses a record stream rather
-   * than returning its first record, which is the complementary-pair rule the
-   * reference states: a file is read by the complement of whatever wrote it. */
-  if (status == BUCLE_IO_OK) {
-    const uint32_t kind = bud_get_u32(header + 36);
-    if (kind != (uint32_t)BUD_KIND_SNAPSHOT) status = BUCLE_IO_FORMAT;
-  }
-
-  /* 5 and 6: the descriptor, its checksum, and its parse. */
-  BudSchema fileSchema;
-  if (status == BUCLE_IO_OK) {
-    const uint32_t descriptorBytes = bud_get_u32(header + 20);
-    const uint64_t descriptorOffset = bud_get_u64(header + 24);
-    unsigned char descriptor[16 + 8 * BUD_MAX_RANK];
-    if (descriptorOffset != (uint64_t)BUD_HEADER_BYTES
-        || descriptorBytes > sizeof descriptor) {
-      status = BUCLE_IO_FORMAT;
-    } else {
-      status = bud_read_all(stream, descriptor, (int64_t)descriptorBytes);
-      if (status == BUCLE_IO_OK
-          && bud_crc(descriptor, (int64_t)descriptorBytes)
-               != bud_get_u32(header + 32))
-        status = BUCLE_IO_FORMAT;
-      if (status == BUCLE_IO_OK)
-        status = bud_read_descriptor(descriptor, (int64_t)descriptorBytes,
-                                     &fileSchema);
-    }
-  }
-
-  /* 7: is this file's schema the destination's? */
-  if (status == BUCLE_IO_OK) {
-    BudSchema want;
-    want.storage = storage;
-    want.elemClass = elemClass;
-    want.rank = rank;
-    for (int64_t axis = 0; axis < rank; ++axis) want.extents[axis] = declared[axis];
-    if (!bud_schema_compatible(&fileSchema, &want)) status = BUCLE_IO_FORMAT;
-  }
 
   /* 8: the record frame. */
   unsigned char prologue[BUD_FRAME_PROLOGUE];
   int64_t payloadBytes = 0;
+  status = bud_read_all(stream, prologue, BUD_FRAME_PROLOGUE);
   if (status == BUCLE_IO_OK) {
-    status = bud_read_all(stream, prologue, BUD_FRAME_PROLOGUE);
-    if (status == BUCLE_IO_OK) {
-      if (bud_get_u32(prologue) != BUD_REC_MAGIC) status = BUCLE_IO_FORMAT;
-      else if (bud_crc(prologue, 12) != bud_get_u32(prologue + 12))
-        status = BUCLE_IO_FORMAT;
-      else payloadBytes = (int64_t)bud_get_u64(prologue + 4);
-    }
+    if (bud_get_u32(prologue) != BUD_REC_MAGIC) status = BUCLE_IO_FORMAT;
+    else if (bud_crc(prologue, 12) != bud_get_u32(prologue + 12))
+      status = BUCLE_IO_FORMAT;
+    else payloadBytes = (int64_t)bud_get_u64(prologue + 4);
   }
 
   /* The shape prologue, which is what a dynamic extent travels in. Reading it
@@ -799,6 +816,1096 @@ int64_t bucle_bud_load(const char* path,
   if (status == BUCLE_IO_OK && sparse)
     status = bud_check_indices(storage, actual, rank, nnz, dstIndex0, dstIndex1);
 
+  return status;
+}
+
+int64_t bucle_bud_load(const char* path,
+                       int32_t storage, int32_t elemClass, int64_t elemSize,
+                       int64_t rank, const int64_t* declared,
+                       void* values, int64_t capacity,
+                       void* owner, void* reshape) {
+  if (!path || rank < 1 || rank > BUD_MAX_RANK || elemSize <= 0)
+    return BUCLE_IO_INVALID;
+
+  BucleRtFile* stream = bucle_rt_file_open(path, 0 /* read */);
+  if (!stream) {
+    const int category = bucle_rt_io_category();
+    return category == BUCLE_IO_OK ? BUCLE_IO_DEVICE : category;
+  }
+
+  int status = BUCLE_IO_OK;
+  unsigned char header[BUD_HEADER_BYTES];
+
+  /* 1: a header's worth of bytes, and the magic. */
+  status = bud_read_all(stream, header, BUD_HEADER_BYTES);
+  if (status == BUCLE_IO_OK) {
+    for (int i = 0; i < 8; ++i)
+      if (header[i] != kBudMagic[i]) { status = BUCLE_IO_FORMAT; break; }
+  }
+
+  /* 2: the version, strictly. A forward minor is refused as firmly as a forward
+   * major: the flag bits are this container's growth room, so a minor that
+   * meant anything a reader could skip would have nothing to say. */
+  if (status == BUCLE_IO_OK) {
+    if (bud_get_u16(header + 8) != BUD_VERSION_MAJOR) status = BUCLE_IO_FORMAT;
+    else if (bud_get_u16(header + 10) > BUD_VERSION_MINOR) status = BUCLE_IO_FORMAT;
+  }
+
+  /* 3: no unknown flag bit. */
+  uint32_t flags = 0;
+  if (status == BUCLE_IO_OK) {
+    flags = bud_get_u32(header + 16);
+    if (flags & ~BUD_FLAGS_KNOWN) status = BUCLE_IO_FORMAT;
+  }
+
+  /* 4: the header's own checksum, before any field it guards is used. */
+  if (status == BUCLE_IO_OK && bud_crc(header, 60) != bud_get_u32(header + 60))
+    status = BUCLE_IO_FORMAT;
+
+  /* 4b: the container kind. A snapshot reader refuses a record stream rather
+   * than returning its first record, which is the complementary-pair rule the
+   * reference states: a file is read by the complement of whatever wrote it. */
+  if (status == BUCLE_IO_OK) {
+    const uint32_t kind = bud_get_u32(header + 36);
+    if (kind != (uint32_t)BUD_KIND_SNAPSHOT) status = BUCLE_IO_FORMAT;
+  }
+
+  /* 5 and 6: the descriptor, its checksum, and its parse. */
+  BudSchema fileSchema;
+  if (status == BUCLE_IO_OK) {
+    const uint32_t descriptorBytes = bud_get_u32(header + 20);
+    const uint64_t descriptorOffset = bud_get_u64(header + 24);
+    unsigned char descriptor[BUD_DESCRIPTOR_MAX];
+    if (descriptorOffset != (uint64_t)BUD_HEADER_BYTES
+        || descriptorBytes > sizeof descriptor) {
+      status = BUCLE_IO_FORMAT;
+    } else {
+      status = bud_read_all(stream, descriptor, (int64_t)descriptorBytes);
+      if (status == BUCLE_IO_OK
+          && bud_crc(descriptor, (int64_t)descriptorBytes)
+               != bud_get_u32(header + 32))
+        status = BUCLE_IO_FORMAT;
+      if (status == BUCLE_IO_OK)
+        status = bud_read_descriptor(descriptor, (int64_t)descriptorBytes,
+                                     &fileSchema);
+    }
+  }
+
+  /* 7: is this file's schema the destination's? */
+  if (status == BUCLE_IO_OK) {
+    BudSchema want;
+    want.storage = storage;
+    want.elemClass = elemClass;
+    want.rank = rank;
+    for (int64_t axis = 0; axis < rank; ++axis) want.extents[axis] = declared[axis];
+    if (!bud_schema_compatible(&fileSchema, &want)) status = BUCLE_IO_FORMAT;
+  }
+
+  /* 8, 9 and 9b, over the single record a snapshot holds. */
+  if (status == BUCLE_IO_OK) {
+    BudDest want;
+    want.storage = storage;
+    want.elemClass = elemClass;
+    want.elemSize = elemSize;
+    want.rank = rank;
+    for (int64_t axis = 0; axis < rank; ++axis) want.declared[axis] = declared[axis];
+    status = bud_read_one_record(stream, &want, values, capacity, owner, reshape);
+  }
+
   bucle_rt_file_close(stream);
   return (int64_t)status;
+}
+
+/* ══ BUCHAR/1-18C - persistent record streams ═══════════════════════════════
+ *
+ * The campaign's reason to exist: a time-dependent simulation writes one frame
+ * per step, for a thousand steps, and reads them back. The snapshot pair above
+ * cannot do it - it opens, writes one whole value and closes - so this is the
+ * appendable half of the same container, and it adds not one byte to the
+ * format. `STREAM` is a container kind version 1 already defines, the framing
+ * and the checksums are the ones a snapshot already uses, and the footer index
+ * and the trailing length were written into the reference before either of
+ * these handles existed.
+ *
+ * TWO HANDLES, EACH ARC-MANAGED, EACH HOLDING ALL OF ITS OWN STATE. That is
+ * DG-1-18-D, and it is what lets a program open a stream in one unit and close
+ * it in another: there is no table anywhere that the two units would have to
+ * agree about the address of. It is also what makes the destructor the safety
+ * net it is - a writer the program never closed is closed here, footer and all,
+ * when its last reference goes away.
+ *
+ * NO HEADER REWRITE PER APPEND. An append writes one framed record at the end
+ * of the file and updates nothing else, which is what makes ten thousand frames
+ * cost ten thousand writes rather than twenty thousand. The header's
+ * `record_count` is therefore a hint until a clean close sets FLAG_COUNT_VALID,
+ * and a file whose writer died mid-run is recovered from what is actually on
+ * the disk - by stride when the records share one, by walking the frames when
+ * they do not.
+ *
+ * THE INDEX EXISTS EXACTLY WHEN THE STRIDE DOES NOT. A clean close writes a
+ * footer index only for a stream whose records are not all the same size;
+ * where they are, FLAG_FIXED_RECORDS and `record_fixed_bytes` answer "where is
+ * record 40 000" by multiplication, and eight bytes per record of index would
+ * be eight bytes per record of nothing. The reference permits either - it says
+ * FLAG_FOOTER_INDEX signals presence, never that presence is mandatory.
+ *
+ * WHAT IS DEFERRED, AND WHY IT IS A DEFERRAL RATHER THAN A LIMIT. A record here
+ * is one value of the vocabulary the snapshot pair already carries: a dense
+ * array, a heap collection, a COO or a CSR over a scalar element. A record of
+ * several fields is a TUPLE descriptor node with children, and a record
+ * containing a string or a list is a walk - both of which the general
+ * serializer builds, and neither of which is worth building twice. The
+ * container is ready for both: the node codes are defined, and nothing below
+ * would change to admit them.
+ */
+
+/* ── shared stream machinery ─────────────────────────────────────────────── */
+
+/* Latch a category on a handle's sticky status slot. The first failure wins and
+ * is never overwritten, which is the property that makes a check-once loop
+ * honest: the category a program reads is the category of the failure that
+ * actually broke it. Spelled as a free function taking the slot because the two
+ * handles below share the rule and share no type. */
+static void bud_latch(int32_t* slot, int category) {
+  if (category != BUCLE_IO_OK && *slot == BUCLE_IO_OK) *slot = (int32_t)category;
+}
+
+/* The category a failed CRT call reported, never BUCLE_IO_OK: a door that
+ * failed and left errno clear is still a failure, and reporting success for it
+ * would be the one lie this whole error model exists to prevent. */
+static int bud_device_category(void) {
+  const int category = bucle_rt_io_category();
+  return category == BUCLE_IO_OK ? BUCLE_IO_DEVICE : category;
+}
+
+/* Grow an offset array to hold `need` entries.
+ *
+ * The checked door traps rather than returning null (RUNTIME-8), and the file
+ * header states why that is not a breach of DG-1-18-C3: this is an exhausted
+ * heap, not an I/O failure, and a program that cannot allocate eight more bytes
+ * after writing a record to disk has no better answer available to it. */
+static void bud_offsets_reserve(int64_t** offsets, int64_t* capacity,
+                                int64_t need, const char* site) {
+  if (need <= *capacity) return;
+  int64_t next = *capacity > 0 ? *capacity : 64;
+  while (next < need) next *= 2;
+  *offsets = (int64_t*)bucle_rt_realloc_checked(*offsets, next,
+                                                sizeof(int64_t), site);
+  *capacity = next;
+}
+
+static void bud_offsets_free(int64_t** offsets, int64_t* capacity) {
+  if (*offsets) bucle_rt_free(*offsets);
+  *offsets = 0;
+  *capacity = 0;
+}
+
+/* Is this file's schema the one being appended to, byte for byte?
+ *
+ * Reopening for append is NOT bud_schema_compatible's question. That one asks
+ * whether a file can be READ into a destination, and it deliberately lets the
+ * destination reconstruct an extent it declared dynamic. Appending has to be
+ * stricter in both directions: a writer that declared an axis fixed may not
+ * append to a file that left it dynamic, because the records already in the
+ * file carry a shape prologue the new ones would not. */
+static int bud_schema_identical(const BudSchema* a, const BudSchema* b) {
+  if (a->storage != b->storage) return 0;
+  if (a->elemClass != b->elemClass) return 0;
+  if (a->rank != b->rank) return 0;
+  for (int64_t axis = 0; axis < a->rank; ++axis)
+    if (a->extents[axis] != b->extents[axis]) return 0;
+  return 1;
+}
+
+/* Reader obligations 1 through 6, over a stream positioned at offset 0, plus
+ * 4b's stream half. Shared by the reader's open and the writer's reopen: both
+ * have to establish that the bytes in front of them are a `.bud` record stream
+ * before either does anything else with them. */
+static int bud_read_stream_header(BucleRtFile* stream, unsigned char* header,
+                                  BudSchema* fileSchema, uint32_t* flagsOut,
+                                  int64_t* descriptorBytesOut) {
+  /* 1: a header's worth of bytes, and the magic. */
+  int status = bud_read_all(stream, header, BUD_HEADER_BYTES);
+  if (status != BUCLE_IO_OK) return status;
+  for (int i = 0; i < 8; ++i)
+    if (header[i] != kBudMagic[i]) return BUCLE_IO_FORMAT;
+
+  /* 2: the version, strictly - a forward minor as firmly as a forward major. */
+  if (bud_get_u16(header + 8) != BUD_VERSION_MAJOR) return BUCLE_IO_FORMAT;
+  if (bud_get_u16(header + 10) > BUD_VERSION_MINOR) return BUCLE_IO_FORMAT;
+
+  /* 3: no unknown flag bit. */
+  const uint32_t flags = bud_get_u32(header + 16);
+  if (flags & ~BUD_FLAGS_KNOWN) return BUCLE_IO_FORMAT;
+
+  /* 4: the header's own checksum, before any field it guards is used. */
+  if (bud_crc(header, 60) != bud_get_u32(header + 60)) return BUCLE_IO_FORMAT;
+
+  /* 4b: the container kind. A stream reader refuses a snapshot exactly as the
+   * snapshot loader refuses a stream, which is the complementary-pair rule the
+   * reference states - and the reason a one-record stream is still not a
+   * snapshot however identical every other header field is. */
+  if (bud_get_u32(header + 36) != (uint32_t)BUD_KIND_STREAM)
+    return BUCLE_IO_FORMAT;
+
+  /* 5 and 6: the descriptor, its checksum, and its parse. */
+  const uint32_t descriptorBytes = bud_get_u32(header + 20);
+  const uint64_t descriptorOffset = bud_get_u64(header + 24);
+  unsigned char descriptor[BUD_DESCRIPTOR_MAX];
+  if (descriptorOffset != (uint64_t)BUD_HEADER_BYTES
+      || descriptorBytes > sizeof descriptor)
+    return BUCLE_IO_FORMAT;
+  status = bud_read_all(stream, descriptor, (int64_t)descriptorBytes);
+  if (status != BUCLE_IO_OK) return status;
+  if (bud_crc(descriptor, (int64_t)descriptorBytes) != bud_get_u32(header + 32))
+    return BUCLE_IO_FORMAT;
+  status = bud_read_descriptor(descriptor, (int64_t)descriptorBytes, fileSchema);
+  if (status != BUCLE_IO_OK) return status;
+
+  *flagsOut = flags;
+  *descriptorBytesOut = (int64_t)descriptorBytes;
+  return BUCLE_IO_OK;
+}
+
+/* The file's length, with the position left at the end. */
+static int bud_file_length(BucleRtFile* stream, int64_t* out) {
+  if (bucle_rt_file_seek(stream, 0, BUCLE_RT_SEEK_END))
+    return bud_device_category();
+  const int64_t end = bucle_rt_file_tell(stream);
+  if (end < 0) return bud_device_category();
+  *out = end;
+  return BUCLE_IO_OK;
+}
+
+/* Walk the record frames forward from `first`, recording where each one starts.
+ *
+ * This is the reference's variable-size recovery, and it is what the committed
+ * length marker exists for. Each frame is validated as obligation 8 does SHORT
+ * OF THE PAYLOAD CHECKSUM: magic, frame checksum, in-bounds length, and a
+ * trailing length that agrees with the leading one. That is exactly the set a
+ * torn write breaks - a half-written record ends inside its own payload, so its
+ * trailing length is missing or wrong - and stopping short of the payload
+ * checksum is deliberate rather than lax: verifying it here would read every
+ * byte of the file twice on every open, to catch bit rot that reading the
+ * record itself catches anyway, at the moment a program actually depends on it.
+ *
+ * `*torn` says the walk stopped before `end`. Everything recorded before that
+ * point is the good prefix, which is the whole point of recovering rather than
+ * refusing: a simulation killed at hour six still has five hours of frames.
+ */
+static void bud_scan_records(BucleRtFile* stream, int64_t first, int64_t end,
+                             int64_t** offsets, int64_t* capacity,
+                             int64_t* countOut, int64_t* uniformBytesOut,
+                             int* uniformOut, int* torn) {
+  int64_t at = first;
+  int64_t count = 0;
+  int64_t uniformBytes = -1;
+  int uniform = 1;
+  *torn = 0;
+
+  while (at < end) {
+    unsigned char prologue[BUD_FRAME_PROLOGUE];
+    if (at + BUD_FRAME_PROLOGUE > end) { *torn = 1; break; }
+    if (bucle_rt_file_seek(stream, at, BUCLE_RT_SEEK_SET)) { *torn = 1; break; }
+    if (bud_read_all(stream, prologue, BUD_FRAME_PROLOGUE) != BUCLE_IO_OK)
+      { *torn = 1; break; }
+    if (bud_get_u32(prologue) != BUD_REC_MAGIC) { *torn = 1; break; }
+    if (bud_crc(prologue, 12) != bud_get_u32(prologue + 12)) { *torn = 1; break; }
+
+    const int64_t payload = (int64_t)bud_get_u64(prologue + 4);
+    /* Bounded before it is added to anything: a corrupt length whose frame
+     * checksum happened to pass must not be able to overflow the offset. */
+    if (payload < 0 || payload > end) { *torn = 1; break; }
+    const int64_t next = at + BUD_FRAME_PROLOGUE + payload + BUD_FRAME_EPILOGUE;
+    if (next > end) { *torn = 1; break; }
+
+    unsigned char epilogue[BUD_FRAME_EPILOGUE];
+    if (bucle_rt_file_seek(stream, at + BUD_FRAME_PROLOGUE + payload,
+                           BUCLE_RT_SEEK_SET)) { *torn = 1; break; }
+    if (bud_read_all(stream, epilogue, BUD_FRAME_EPILOGUE) != BUCLE_IO_OK)
+      { *torn = 1; break; }
+    if ((int64_t)bud_get_u64(epilogue) != payload) { *torn = 1; break; }
+
+    bud_offsets_reserve(offsets, capacity, count + 1, "bud.scan");
+    (*offsets)[count] = at;
+    if (uniformBytes < 0) uniformBytes = payload;
+    else if (uniformBytes != payload) uniform = 0;
+    ++count;
+    at = next;
+  }
+
+  *countOut = count;
+  *uniformBytesOut = uniformBytes;
+  *uniformOut = uniform;
+}
+
+/* ── the writer ─────────────────────────────────────────────────────────────
+ *
+ * `schemaFixed` and `uniform` are two different claims and the difference is
+ * load-bearing.
+ *
+ * `schemaFixed` is a property of the TYPE: every extent is fixed in the
+ * descriptor, so no record can carry a shape prologue and every record is
+ * provably the same size. It is written into the header as FLAG_FIXED_RECORDS
+ * at CREATION, because that is the flag a crash-recovering reader needs and a
+ * crash does not come back to set it later.
+ *
+ * `uniform` is a property of what has actually been APPENDED: every record so
+ * far happened to be the same size. A heap collection's extents are runtime
+ * state, so its stream is not schemaFixed even when every frame of the
+ * simulation has identical shape - which is the overwhelmingly common case, and
+ * the one this flag exists to keep cheap. A uniform stream needs no footer
+ * index, and a clean close records the fact so the next reader gets the stride.
+ * The moment a record of a different size arrives, the offsets of everything
+ * before it are still arithmetic, so they are backfilled once and the index
+ * becomes explicit from there.
+ */
+
+struct BucleBudWriter {
+  BucleRtFile* stream;
+  int32_t   status;         /* the sticky category                            */
+  int32_t   schemaFixed;    /* every extent fixed: records provably uniform   */
+  int32_t   uniform;        /* every record so far the same payload size      */
+  int32_t   reserved;
+  BudDest   schema;         /* fixed at creation, enforced on every append    */
+  int64_t   descriptorBytes;
+  int64_t   firstRecordOffset;
+  int64_t   nextOffset;     /* where the next record's frame begins           */
+  int64_t   recordCount;
+  int64_t   uniformBytes;   /* the shared payload size, -1 before the first   */
+  int64_t*  offsets;        /* the footer index, only once uniform is 0       */
+  int64_t   offsetCapacity;
+  unsigned char descriptor[BUD_DESCRIPTOR_MAX];
+};
+
+static const BucleArcTypeDesc kBucleBudWriterDesc = {
+  "binwriter",
+  sizeof(struct BucleBudWriter),
+  bucle_bud_writer_arc_destructor,
+  0, 0, 0
+};
+
+static uint32_t kBucleBudWriterTypeId = BUCLE_RT_ARC_UNREGISTERED;
+
+void bucle_bud_writer_init(void) {
+  if (kBucleBudWriterTypeId != BUCLE_RT_ARC_UNREGISTERED) return;
+  kBucleBudWriterTypeId = bucle_arc_register_type((void*)&kBucleBudWriterDesc);
+}
+
+BucleBudWriter* bucle_bud_writer_open(const char* path, int64_t mode,
+                                      int32_t storage, int32_t elemClass,
+                                      int64_t elemSize, int64_t rank,
+                                      const int64_t* declared) {
+  bucle_bud_writer_init();
+  /* RUNTIME-8's checked door, for bucle_file_open's reason: there is no handle
+   * yet for an exhausted heap to become a status on, and this entry point
+   * promises never to return null. */
+  struct BucleBudWriter* w = (struct BucleBudWriter*)
+      bucle_arc_alloc_checked(kBucleBudWriterTypeId, "binwriter.open");
+  w->stream = 0;
+  w->status = BUCLE_IO_OK;
+  w->schemaFixed = 0;
+  w->uniform = 1;
+  w->reserved = 0;
+  w->schema.storage = storage;
+  w->schema.elemClass = elemClass;
+  w->schema.elemSize = elemSize;
+  w->schema.rank = 0;
+  for (int64_t axis = 0; axis < BUD_MAX_RANK; ++axis) w->schema.declared[axis] = 0;
+  w->descriptorBytes = 0;
+  w->firstRecordOffset = 0;
+  w->nextOffset = 0;
+  w->recordCount = 0;
+  w->uniformBytes = -1;
+  w->offsets = 0;
+  w->offsetCapacity = 0;
+
+  if (!path || !declared || rank < 1 || rank > BUD_MAX_RANK || elemSize <= 0
+      || (mode != 0 && mode != 1)) {
+    w->status = BUCLE_IO_INVALID;
+    return (BucleBudWriter*)w;
+  }
+  w->schema.rank = rank;
+  for (int64_t axis = 0; axis < rank; ++axis) w->schema.declared[axis] = declared[axis];
+
+  BudSchema want;
+  want.storage = storage;
+  want.elemClass = elemClass;
+  want.rank = rank;
+  for (int64_t axis = 0; axis < rank; ++axis) want.extents[axis] = declared[axis];
+  w->descriptorBytes = bud_write_descriptor(&want, w->descriptor);
+  const uint32_t descriptorCrc = bud_crc(w->descriptor, w->descriptorBytes);
+
+  /* Is every record provably the same size? Only if no extent is dynamic AND
+   * the storage class carries no per-record count of its own - a sparse record
+   * states its nonzero count in the payload, so two frames of one simulation
+   * legitimately differ in size however fixed their extents are. */
+  int fixed = (storage != BUD_COO && storage != BUD_CSR);
+  for (int64_t axis = 0; axis < rank && fixed; ++axis)
+    if (declared[axis] == 0) fixed = 0;
+  w->schemaFixed = fixed;
+  const int64_t fixedBytes =
+      fixed ? bud_dense_count(declared, rank) * elemSize : 0;
+  if (fixed) w->uniformBytes = fixedBytes;
+
+  if (mode == 0) {
+    /* Create. The header claims nothing a crash could falsify: no valid count,
+     * no footer index, and FLAG_FIXED_RECORDS only where the schema itself
+     * guarantees it. */
+    w->stream = bucle_rt_file_open(path, 1 /* write */);
+    if (!w->stream) { w->status = (int32_t)bud_device_category(); return (BucleBudWriter*)w; }
+
+    unsigned char header[BUD_HEADER_BYTES];
+    bud_fill_header(header, w->descriptorBytes, descriptorCrc,
+                    fixed ? BUD_FLAG_FIXED_RECORDS : 0u,
+                    BUD_KIND_STREAM, fixedBytes, 0);
+    int status = bud_write_all(w->stream, header, BUD_HEADER_BYTES);
+    if (status == BUCLE_IO_OK)
+      status = bud_write_all(w->stream, w->descriptor, w->descriptorBytes);
+    if (status != BUCLE_IO_OK) {
+      bud_latch(&w->status, status);
+      (void)bucle_rt_file_close(w->stream);
+      w->stream = 0;
+      return (BucleBudWriter*)w;
+    }
+    w->firstRecordOffset = BUD_HEADER_BYTES + w->descriptorBytes;
+    w->nextOffset = w->firstRecordOffset;
+    return (BucleBudWriter*)w;
+  }
+
+  /* Reopen for append. Read+write rather than the CRT's append mode: this has
+   * to read the header it is continuing, and it has to rewrite it - both to
+   * withdraw the previous close's claims and, at the next close, to state new
+   * ones. An append-mode stream can do neither. */
+  w->stream = bucle_rt_file_open(path, 3 /* readwrite */);
+  if (!w->stream) { w->status = (int32_t)bud_device_category(); return (BucleBudWriter*)w; }
+
+  unsigned char header[BUD_HEADER_BYTES];
+  BudSchema fileSchema;
+  uint32_t flags = 0;
+  int64_t fileDescriptorBytes = 0;
+  int status = bud_read_stream_header(w->stream, header, &fileSchema, &flags,
+                                      &fileDescriptorBytes);
+  if (status == BUCLE_IO_OK && !bud_schema_identical(&fileSchema, &want))
+    status = BUCLE_IO_FORMAT;
+  /* The descriptor this writer would emit must occupy the same bytes as the one
+   * already in the file, because the header rewritten at close states a length
+   * and the records begin immediately after the block that length describes.
+   * Identical schemas encode identically through one encoder, so this can only
+   * fail on a file some other writer of this format produced - which is exactly
+   * when refusing beats writing a header that disagrees with the file. */
+  if (status == BUCLE_IO_OK && fileDescriptorBytes != w->descriptorBytes)
+    status = BUCLE_IO_FORMAT;
+
+  int64_t fileLength = 0;
+  if (status == BUCLE_IO_OK) status = bud_file_length(w->stream, &fileLength);
+
+  const int64_t first = BUD_HEADER_BYTES + fileDescriptorBytes;
+  int64_t recordsEnd = fileLength;
+
+  /* A previous clean close left a footer index at the end. The records stop
+   * where it starts, and it is discarded: the next close writes a new one, or
+   * declares the stream uniform and writes none. */
+  if (status == BUCLE_IO_OK && (flags & BUD_FLAG_FOOTER_INDEX)) {
+    if (fileLength < first + BUD_FOOTER_TRAILER) status = BUCLE_IO_FORMAT;
+    else {
+      unsigned char trailer[BUD_FOOTER_TRAILER];
+      if (bucle_rt_file_seek(w->stream, fileLength - BUD_FOOTER_TRAILER,
+                             BUCLE_RT_SEEK_SET))
+        status = bud_device_category();
+      else
+        status = bud_read_all(w->stream, trailer, BUD_FOOTER_TRAILER);
+      if (status == BUCLE_IO_OK) {
+        const int64_t indexOffset = (int64_t)bud_get_u64(trailer);
+        const int64_t indexCount = (int64_t)bud_get_u64(trailer + 8);
+        if (bud_get_u32(trailer + 20) != BUD_FOOTER_MAGIC) status = BUCLE_IO_FORMAT;
+        else if (indexOffset < first || indexCount < 0) status = BUCLE_IO_FORMAT;
+        else if (indexOffset + 8 * indexCount
+                 != fileLength - BUD_FOOTER_TRAILER) status = BUCLE_IO_FORMAT;
+        else recordsEnd = indexOffset;
+      }
+    }
+  }
+
+  if (status == BUCLE_IO_OK) {
+    if (flags & BUD_FLAG_FIXED_RECORDS) {
+      /* Every record shares a stride, so the count is arithmetic and so is
+       * every offset. */
+      const int64_t recordFixedBytes = (int64_t)bud_get_u64(header + 40);
+      const int64_t stride =
+          BUD_FRAME_PROLOGUE + recordFixedBytes + BUD_FRAME_EPILOGUE;
+      const int64_t span = recordsEnd - first;
+      if (recordFixedBytes < 0 || span < 0) status = BUCLE_IO_FORMAT;
+      else if (span % stride != 0) status = BUCLE_IO_FORMAT;  /* partial tail */
+      else {
+        w->recordCount = span / stride;
+        w->uniform = 1;
+        if (w->recordCount > 0) w->uniformBytes = recordFixedBytes;
+
+        /* A file that HAD an index must get one back, even though a stride
+         * would locate every record. Appending moves the end of the records
+         * past where the old index began, and this writer has no truncate
+         * door - so a close that wrote no index would leave the discarded one's
+         * tail bytes after the last record, which the next reader would count
+         * as a partial tail. The new index is at least as long as the old one,
+         * because a stream only ever gains records, so writing it covers them.
+         *
+         * Our own writer never reaches this: it writes an index only for a
+         * stream whose records differ in size, and such a stream comes back
+         * from the walk below rather than from here. A file from another
+         * writer of this format can, and the cost of being ready for it is
+         * these few lines. */
+        if (recordsEnd != fileLength && w->recordCount > 0) {
+          bud_offsets_reserve(&w->offsets, &w->offsetCapacity, w->recordCount,
+                              "bud.index");
+          for (int64_t i = 0; i < w->recordCount; ++i)
+            w->offsets[i] = first + i * stride;
+          w->uniform = 0;
+        }
+      }
+    } else {
+      /* Records of differing sizes, or of one size the header never claimed.
+       * Walk them, which also recovers a stream whose writer died. */
+      int torn = 0;
+      bud_scan_records(w->stream, first, recordsEnd, &w->offsets,
+                       &w->offsetCapacity, &w->recordCount, &w->uniformBytes,
+                       &w->uniform, &torn);
+      /* Appending AFTER a torn tail would bury the damage under good records
+       * and make the file unrecoverable, so this refuses instead. A reader may
+       * still recover the prefix; a writer may not extend it. */
+      if (torn) status = BUCLE_IO_FORMAT;
+      else if (w->uniform) bud_offsets_free(&w->offsets, &w->offsetCapacity);
+    }
+  }
+
+  if (status != BUCLE_IO_OK) {
+    bud_latch(&w->status, status);
+    bud_offsets_free(&w->offsets, &w->offsetCapacity);
+    (void)bucle_rt_file_close(w->stream);
+    w->stream = 0;
+    return (BucleBudWriter*)w;
+  }
+
+  /* Withdraw the previous close's claims before a single new byte is written.
+   * A crash after this point recovers by stride or by walking; a crash with the
+   * old count still standing would recover a number that the appends since then
+   * have made wrong. FLAG_FIXED_RECORDS survives only where the SCHEMA
+   * guarantees it - a merely uniform stream may stop being uniform on the very
+   * next append, and a stale stride is worse than none. */
+  bud_fill_header(header, w->descriptorBytes, descriptorCrc,
+                  w->schemaFixed ? BUD_FLAG_FIXED_RECORDS : 0u,
+                  BUD_KIND_STREAM, w->schemaFixed ? fixedBytes : 0, 0);
+  if (bucle_rt_file_seek(w->stream, 0, BUCLE_RT_SEEK_SET))
+    status = bud_device_category();
+  else
+    status = bud_write_all(w->stream, header, BUD_HEADER_BYTES);
+  if (status == BUCLE_IO_OK
+      && bucle_rt_file_seek(w->stream, recordsEnd, BUCLE_RT_SEEK_SET))
+    status = bud_device_category();
+
+  if (status != BUCLE_IO_OK) {
+    bud_latch(&w->status, status);
+    bud_offsets_free(&w->offsets, &w->offsetCapacity);
+    (void)bucle_rt_file_close(w->stream);
+    w->stream = 0;
+    return (BucleBudWriter*)w;
+  }
+
+  w->firstRecordOffset = first;
+  w->nextOffset = recordsEnd;
+  return (BucleBudWriter*)w;
+}
+
+/* One record, appended. The hot path of the whole campaign.
+ *
+ * The schema check is BUCLE_IO_INVALID rather than BUCLE_IO_FORMAT, and the
+ * distinction is the one the file header states: the file is exactly what it
+ * claims to be, and the CALL appended something else. One sends the programmer
+ * to the code and the other to the file.
+ */
+int64_t bucle_bud_writer_append(BucleBudWriter* handle,
+                                int32_t storage, int32_t elemClass,
+                                int64_t elemSize, int64_t rank,
+                                const int64_t* shape,
+                                void* values, int64_t count,
+                                const int64_t* index0, int64_t index0Count,
+                                const int64_t* index1, int64_t index1Count) {
+  struct BucleBudWriter* w = (struct BucleBudWriter*)handle;
+  if (!w->stream) { bud_latch(&w->status, BUCLE_IO_CLOSED); return BUCLE_IO_CLOSED; }
+  if (count < 0 || (count > 0 && !values) || !shape) {
+    bud_latch(&w->status, BUCLE_IO_INVALID);
+    return BUCLE_IO_INVALID;
+  }
+  if (storage != w->schema.storage || elemClass != w->schema.elemClass
+      || elemSize != w->schema.elemSize || rank != w->schema.rank) {
+    bud_latch(&w->status, BUCLE_IO_INVALID);
+    return BUCLE_IO_INVALID;
+  }
+  /* A fixed extent is part of the schema, so a value that disagrees with one is
+   * not this stream's record however well its rank matches. A dynamic extent is
+   * not checked here because it is not a claim - it travels in the record. */
+  for (int64_t axis = 0; axis < rank; ++axis) {
+    if (w->schema.declared[axis] == 0) continue;
+    if (shape[axis] != w->schema.declared[axis]) {
+      bud_latch(&w->status, BUCLE_IO_INVALID);
+      return BUCLE_IO_INVALID;
+    }
+  }
+
+  BudRecordRuns record;
+  int status = bud_assemble_runs(&record, &w->schema, shape, values, count,
+                                 index0, index0Count, index1, index1Count);
+  if (status == BUCLE_IO_OK)
+    status = bud_write_record(w->stream, record.runs, record.count);
+  if (status != BUCLE_IO_OK) {
+    bud_latch(&w->status, status);
+    return status;
+  }
+
+  const int64_t payloadBytes = record.payloadBytes;
+  if (w->uniformBytes < 0) w->uniformBytes = payloadBytes;
+  if (w->uniform && payloadBytes != w->uniformBytes) {
+    /* The stream stops being uniform here, and every record before this one
+     * still shares one stride - so their offsets are computed once, and the
+     * index is explicit from now on. */
+    const int64_t stride =
+        BUD_FRAME_PROLOGUE + w->uniformBytes + BUD_FRAME_EPILOGUE;
+    bud_offsets_reserve(&w->offsets, &w->offsetCapacity, w->recordCount + 1,
+                        "bud.index");
+    for (int64_t i = 0; i < w->recordCount; ++i)
+      w->offsets[i] = w->firstRecordOffset + i * stride;
+    w->uniform = 0;
+  }
+  if (!w->uniform) {
+    bud_offsets_reserve(&w->offsets, &w->offsetCapacity, w->recordCount + 1,
+                        "bud.index");
+    w->offsets[w->recordCount] = w->nextOffset;
+  }
+
+  w->nextOffset += BUD_FRAME_PROLOGUE + payloadBytes + BUD_FRAME_EPILOGUE;
+  ++w->recordCount;
+  return BUCLE_IO_OK;
+}
+
+int64_t bucle_bud_writer_count(BucleBudWriter* handle) {
+  return ((struct BucleBudWriter*)handle)->recordCount;
+}
+
+int64_t bucle_bud_writer_status(BucleBudWriter* handle) {
+  return ((struct BucleBudWriter*)handle)->status;
+}
+
+void bucle_bud_writer_clear_status(BucleBudWriter* handle) {
+  ((struct BucleBudWriter*)handle)->status = BUCLE_IO_OK;
+}
+
+int64_t bucle_bud_writer_flush(BucleBudWriter* handle) {
+  struct BucleBudWriter* w = (struct BucleBudWriter*)handle;
+  if (!w->stream) { bud_latch(&w->status, BUCLE_IO_CLOSED); return BUCLE_IO_CLOSED; }
+  if (bucle_rt_file_flush(w->stream)) {
+    const int category = bud_device_category();
+    bud_latch(&w->status, category);
+    return category;
+  }
+  return BUCLE_IO_OK;
+}
+
+/* The clean close, and the only place a stream's header states anything a
+ * crash could have falsified.
+ *
+ * Order matters: the footer index is written first and the header last, so a
+ * failure between them leaves a file whose header does not claim an index that
+ * is not there. The reverse order would produce exactly that lie.
+ *
+ * Idempotent, and the status survives it (DG-1-18-C7). A second close reports
+ * BUCLE_IO_CLOSED without latching it, for bucle_file_close's reason: closing
+ * something already closed is idempotence working, and latching it would
+ * fabricate a fault where none occurred.
+ */
+int64_t bucle_bud_writer_close(BucleBudWriter* handle) {
+  struct BucleBudWriter* w = (struct BucleBudWriter*)handle;
+  if (!w->stream) return BUCLE_IO_CLOSED;
+
+  int status = BUCLE_IO_OK;
+  int wroteIndex = 0;
+
+  if (!w->uniform && w->recordCount > 0 && w->offsets) {
+    if (bucle_rt_file_seek(w->stream, w->nextOffset, BUCLE_RT_SEEK_SET))
+      status = bud_device_category();
+
+    /* The offset array, checksummed as it is written. The CRC register is
+     * carried by hand across the eight-byte slots for bud_crc_runs' reason:
+     * calling bud_crc per slot would restart it and produce the checksum of the
+     * last offset alone. */
+    uint32_t indexCrc = 0xFFFFFFFFu;
+    if (status == BUCLE_IO_OK) {
+      bud_crc_init();
+      for (int64_t i = 0; i < w->recordCount && status == BUCLE_IO_OK; ++i) {
+        unsigned char slot[8];
+        bud_put_u64(slot, (uint64_t)w->offsets[i]);
+        for (int k = 0; k < 8; ++k)
+          indexCrc = kBudCrcTable[(indexCrc ^ slot[k]) & 0xFFu] ^ (indexCrc >> 8);
+        status = bud_write_all(w->stream, slot, 8);
+      }
+    }
+    if (status == BUCLE_IO_OK) {
+      unsigned char trailer[BUD_FOOTER_TRAILER];
+      bud_put_u64(trailer, (uint64_t)w->nextOffset);
+      bud_put_u64(trailer + 8, (uint64_t)w->recordCount);
+      bud_put_u32(trailer + 16, indexCrc ^ 0xFFFFFFFFu);
+      bud_put_u32(trailer + 20, BUD_FOOTER_MAGIC);
+      status = bud_write_all(w->stream, trailer, BUD_FOOTER_TRAILER);
+      wroteIndex = (status == BUCLE_IO_OK);
+    }
+  }
+
+  if (status == BUCLE_IO_OK) {
+    /* FLAG_FIXED_RECORDS is stated here for a merely uniform stream too - the
+     * records are on the disk now and cannot stop being the same size, so the
+     * next reader gets the stride and needs no index. */
+    const int fixedFlag = w->schemaFixed || (w->uniform && w->recordCount > 0);
+    uint32_t flags = BUD_FLAG_COUNT_VALID;
+    if (fixedFlag) flags |= BUD_FLAG_FIXED_RECORDS;
+    if (wroteIndex) flags |= BUD_FLAG_FOOTER_INDEX;
+    const int64_t recordFixedBytes =
+        (fixedFlag && w->uniformBytes >= 0) ? w->uniformBytes : 0;
+
+    unsigned char header[BUD_HEADER_BYTES];
+    bud_fill_header(header, w->descriptorBytes,
+                    bud_crc(w->descriptor, w->descriptorBytes), flags,
+                    BUD_KIND_STREAM, recordFixedBytes, w->recordCount);
+    if (bucle_rt_file_seek(w->stream, 0, BUCLE_RT_SEEK_SET))
+      status = bud_device_category();
+    else
+      status = bud_write_all(w->stream, header, BUD_HEADER_BYTES);
+  }
+
+  const int failed = bucle_rt_file_close(w->stream);
+  w->stream = 0;
+  bud_offsets_free(&w->offsets, &w->offsetCapacity);
+  if (status == BUCLE_IO_OK && failed) status = bud_device_category();
+  bud_latch(&w->status, status);
+  return status;
+}
+
+/* The safety net, and the honest argument for closing explicitly: this closes
+ * the file, writes the footer and states the count, and then discards whatever
+ * that reported - because there is nobody left to tell. */
+void bucle_bud_writer_arc_destructor(void* payload) {
+  struct BucleBudWriter* w = (struct BucleBudWriter*)payload;
+  if (w->stream) (void)bucle_bud_writer_close((BucleBudWriter*)w);
+  bud_offsets_free(&w->offsets, &w->offsetCapacity);
+}
+
+/* ── the reader ─────────────────────────────────────────────────────────────
+ *
+ * `binreader(path)` takes no prototype, which is why the destination's schema
+ * is checked per read rather than at open: the file's type is known here, and
+ * the destination's is not known until a record is asked for. Obligation 7 is
+ * therefore run by bud_reader_read_at, once per call, against the type the
+ * language passes with the destination address.
+ *
+ * Exactly one of `stride` and `offsets` locates a record. A stream whose
+ * records share a size needs no index and gets arithmetic; one whose records do
+ * not gets the array, either read from the footer or rebuilt by walking.
+ */
+
+struct BucleBudReader {
+  BucleRtFile* stream;
+  int32_t   status;
+  int32_t   reserved;
+  BudSchema fileSchema;
+  int64_t   recordCount;
+  int64_t   cursor;             /* the next record a sequential read returns  */
+  int64_t   firstRecordOffset;
+  int64_t   stride;             /* frame stride, or 0 when offsets are used   */
+  int64_t*  offsets;
+  int64_t   offsetCapacity;
+};
+
+static const BucleArcTypeDesc kBucleBudReaderDesc = {
+  "binreader",
+  sizeof(struct BucleBudReader),
+  bucle_bud_reader_arc_destructor,
+  0, 0, 0
+};
+
+static uint32_t kBucleBudReaderTypeId = BUCLE_RT_ARC_UNREGISTERED;
+
+void bucle_bud_reader_init(void) {
+  if (kBucleBudReaderTypeId != BUCLE_RT_ARC_UNREGISTERED) return;
+  kBucleBudReaderTypeId = bucle_arc_register_type((void*)&kBucleBudReaderDesc);
+}
+
+BucleBudReader* bucle_bud_reader_open(const char* path) {
+  bucle_bud_reader_init();
+  struct BucleBudReader* r = (struct BucleBudReader*)
+      bucle_arc_alloc_checked(kBucleBudReaderTypeId, "binreader.open");
+  r->stream = 0;
+  r->status = BUCLE_IO_OK;
+  r->reserved = 0;
+  r->fileSchema.storage = 0;
+  r->fileSchema.elemClass = 0;
+  r->fileSchema.rank = 0;
+  for (int64_t axis = 0; axis < BUD_MAX_RANK; ++axis) r->fileSchema.extents[axis] = 0;
+  r->recordCount = 0;
+  r->cursor = 0;
+  r->firstRecordOffset = 0;
+  r->stride = 0;
+  r->offsets = 0;
+  r->offsetCapacity = 0;
+
+  if (!path) { r->status = BUCLE_IO_INVALID; return (BucleBudReader*)r; }
+  r->stream = bucle_rt_file_open(path, 0 /* read */);
+  if (!r->stream) { r->status = (int32_t)bud_device_category(); return (BucleBudReader*)r; }
+
+  unsigned char header[BUD_HEADER_BYTES];
+  uint32_t flags = 0;
+  int64_t descriptorBytes = 0;
+  int status = bud_read_stream_header(r->stream, header, &r->fileSchema, &flags,
+                                      &descriptorBytes);
+
+  int64_t fileLength = 0;
+  if (status == BUCLE_IO_OK) status = bud_file_length(r->stream, &fileLength);
+
+  const int64_t first = BUD_HEADER_BYTES + descriptorBytes;
+  r->firstRecordOffset = first;
+
+  /* A partial tail is REPORTED and the good prefix is still readable. That is
+   * the sticky-status model doing exactly what it exists for: a simulation
+   * killed at hour six has five hours of frames, and a program that would
+   * rather have nothing than a truncated run reads r.status and stops. */
+  int partialTail = 0;
+
+  if (status == BUCLE_IO_OK && (flags & BUD_FLAG_FOOTER_INDEX)) {
+    /* A clean close left the offsets at the end of the file: 24 bytes back for
+     * the trailer, one more seek for the array. */
+    if (fileLength < first + BUD_FOOTER_TRAILER) status = BUCLE_IO_FORMAT;
+    else {
+      unsigned char trailer[BUD_FOOTER_TRAILER];
+      if (bucle_rt_file_seek(r->stream, fileLength - BUD_FOOTER_TRAILER,
+                             BUCLE_RT_SEEK_SET))
+        status = bud_device_category();
+      else
+        status = bud_read_all(r->stream, trailer, BUD_FOOTER_TRAILER);
+
+      int64_t indexOffset = 0;
+      int64_t indexCount = 0;
+      if (status == BUCLE_IO_OK) {
+        indexOffset = (int64_t)bud_get_u64(trailer);
+        indexCount = (int64_t)bud_get_u64(trailer + 8);
+        if (bud_get_u32(trailer + 20) != BUD_FOOTER_MAGIC) status = BUCLE_IO_FORMAT;
+        else if (indexOffset < first || indexCount < 0) status = BUCLE_IO_FORMAT;
+        else if (indexOffset + 8 * indexCount
+                 != fileLength - BUD_FOOTER_TRAILER) status = BUCLE_IO_FORMAT;
+      }
+      if (status == BUCLE_IO_OK && indexCount > 0) {
+        if (bucle_rt_file_seek(r->stream, indexOffset, BUCLE_RT_SEEK_SET))
+          status = bud_device_category();
+        else {
+          bud_offsets_reserve(&r->offsets, &r->offsetCapacity, indexCount,
+                              "bud.footer");
+          uint32_t indexCrc = 0xFFFFFFFFu;
+          bud_crc_init();
+          for (int64_t i = 0; i < indexCount && status == BUCLE_IO_OK; ++i) {
+            unsigned char slot[8];
+            status = bud_read_all(r->stream, slot, 8);
+            if (status != BUCLE_IO_OK) break;
+            for (int k = 0; k < 8; ++k)
+              indexCrc = kBudCrcTable[(indexCrc ^ slot[k]) & 0xFFu] ^ (indexCrc >> 8);
+            const int64_t at = (int64_t)bud_get_u64(slot);
+            if (at < first || at >= indexOffset) { status = BUCLE_IO_FORMAT; break; }
+            r->offsets[i] = at;
+          }
+          if (status == BUCLE_IO_OK
+              && (indexCrc ^ 0xFFFFFFFFu) != bud_get_u32(trailer + 16))
+            status = BUCLE_IO_FORMAT;
+        }
+      }
+      if (status == BUCLE_IO_OK) r->recordCount = indexCount;
+    }
+  } else if (status == BUCLE_IO_OK && (flags & BUD_FLAG_FIXED_RECORDS)) {
+    /* One stride for every record: the count is division and every offset is
+     * multiplication, so a million-record file answers "record 40 000" without
+     * an index and without a walk. */
+    const int64_t recordFixedBytes = (int64_t)bud_get_u64(header + 40);
+    const int64_t stride =
+        BUD_FRAME_PROLOGUE + recordFixedBytes + BUD_FRAME_EPILOGUE;
+    const int64_t span = fileLength - first;
+    if (recordFixedBytes < 0 || span < 0) status = BUCLE_IO_FORMAT;
+    else {
+      const int64_t available = span / stride;
+      r->stride = stride;
+      if (flags & BUD_FLAG_COUNT_VALID) {
+        const int64_t claimed = (int64_t)bud_get_u64(header + 48);
+        if (claimed < 0 || claimed > available) status = BUCLE_IO_FORMAT;
+        else {
+          r->recordCount = claimed;
+          if (available != claimed || span % stride != 0) partialTail = 1;
+        }
+      } else {
+        r->recordCount = available;
+        if (span % stride != 0) partialTail = 1;
+      }
+    }
+  } else if (status == BUCLE_IO_OK) {
+    /* Neither an index nor a stride: the writer did not close cleanly, and the
+     * records are recovered by walking their frames. */
+    int64_t uniformBytes = -1;
+    int uniform = 1;
+    int torn = 0;
+    bud_scan_records(r->stream, first, fileLength, &r->offsets,
+                     &r->offsetCapacity, &r->recordCount, &uniformBytes,
+                     &uniform, &torn);
+    if (torn) partialTail = 1;
+  }
+
+  if (status != BUCLE_IO_OK) {
+    bud_latch(&r->status, status);
+    bud_offsets_free(&r->offsets, &r->offsetCapacity);
+    (void)bucle_rt_file_close(r->stream);
+    r->stream = 0;
+    return (BucleBudReader*)r;
+  }
+  if (partialTail) bud_latch(&r->status, BUCLE_IO_FORMAT);
+  return (BucleBudReader*)r;
+}
+
+/* Where record `index` begins. Exactly one of the two mechanisms is in play. */
+static int bud_reader_offset(struct BucleBudReader* r, int64_t index,
+                             int64_t* out) {
+  if (index < 0 || index >= r->recordCount) return BUCLE_IO_INVALID;
+  if (r->offsets) { *out = r->offsets[index]; return BUCLE_IO_OK; }
+  if (r->stride <= 0) return BUCLE_IO_FORMAT;
+  *out = r->firstRecordOffset + index * r->stride;
+  return BUCLE_IO_OK;
+}
+
+static int bud_reader_read_at(struct BucleBudReader* r, int64_t index,
+                              int32_t storage, int32_t elemClass,
+                              int64_t elemSize, int64_t rank,
+                              const int64_t* declared,
+                              void* values, int64_t capacity,
+                              void* owner, void* reshape) {
+  if (!r->stream) return BUCLE_IO_CLOSED;
+  if (!declared || rank < 1 || rank > BUD_MAX_RANK || elemSize <= 0)
+    return BUCLE_IO_INVALID;
+
+  /* Obligation 7, per read. */
+  BudSchema want;
+  want.storage = storage;
+  want.elemClass = elemClass;
+  want.rank = rank;
+  for (int64_t axis = 0; axis < rank; ++axis) want.extents[axis] = declared[axis];
+  if (!bud_schema_compatible(&r->fileSchema, &want)) return BUCLE_IO_FORMAT;
+
+  int64_t at = 0;
+  int status = bud_reader_offset(r, index, &at);
+  if (status != BUCLE_IO_OK) return status;
+  if (bucle_rt_file_seek(r->stream, at, BUCLE_RT_SEEK_SET))
+    return bud_device_category();
+
+  BudDest dst;
+  dst.storage = storage;
+  dst.elemClass = elemClass;
+  dst.elemSize = elemSize;
+  dst.rank = rank;
+  for (int64_t axis = 0; axis < rank; ++axis) dst.declared[axis] = declared[axis];
+  return bud_read_one_record(r->stream, &dst, values, capacity, owner, reshape);
+}
+
+/* The sequential read, and the reason it returns a bool rather than a status:
+ * "there was another record" is not a failure. Reaching the end returns 0 and
+ * latches nothing, so `while r.next(ref frame):` ends by itself; a failure also
+ * returns 0, and the loop's exit condition therefore cannot tell the two apart,
+ * which is exactly why the status is sticky and the idiom is to check it after
+ * the loop rather than inside it. */
+int64_t bucle_bud_reader_next(BucleBudReader* handle,
+                              int32_t storage, int32_t elemClass,
+                              int64_t elemSize, int64_t rank,
+                              const int64_t* declared,
+                              void* values, int64_t capacity,
+                              void* owner, void* reshape) {
+  struct BucleBudReader* r = (struct BucleBudReader*)handle;
+  if (!r->stream) { bud_latch(&r->status, BUCLE_IO_CLOSED); return 0; }
+  if (r->cursor >= r->recordCount) return 0;
+
+  const int status = bud_reader_read_at(r, r->cursor, storage, elemClass,
+                                        elemSize, rank, declared, values,
+                                        capacity, owner, reshape);
+  if (status != BUCLE_IO_OK) { bud_latch(&r->status, status); return 0; }
+  ++r->cursor;
+  return 1;
+}
+
+/* The indexed read. One seek, whatever the index - by the footer index or by
+ * the stride - which is the property the whole footer exists to buy. */
+int64_t bucle_bud_reader_at(BucleBudReader* handle, int64_t index,
+                            int32_t storage, int32_t elemClass,
+                            int64_t elemSize, int64_t rank,
+                            const int64_t* declared,
+                            void* values, int64_t capacity,
+                            void* owner, void* reshape) {
+  struct BucleBudReader* r = (struct BucleBudReader*)handle;
+  if (!r->stream) { bud_latch(&r->status, BUCLE_IO_CLOSED); return BUCLE_IO_CLOSED; }
+
+  const int status = bud_reader_read_at(r, index, storage, elemClass, elemSize,
+                                        rank, declared, values, capacity, owner,
+                                        reshape);
+  if (status != BUCLE_IO_OK) { bud_latch(&r->status, status); return status; }
+  r->cursor = index + 1;
+  return BUCLE_IO_OK;
+}
+
+/* Reposition the sequential cursor without reading. `count` is admitted as the
+ * one-past-the-end position, which is what a rewind-to-end means and what the
+ * cursor already holds after a completed walk. */
+int64_t bucle_bud_reader_seek(BucleBudReader* handle, int64_t index) {
+  struct BucleBudReader* r = (struct BucleBudReader*)handle;
+  if (!r->stream) { bud_latch(&r->status, BUCLE_IO_CLOSED); return BUCLE_IO_CLOSED; }
+  if (index < 0 || index > r->recordCount) {
+    bud_latch(&r->status, BUCLE_IO_INVALID);
+    return BUCLE_IO_INVALID;
+  }
+  r->cursor = index;
+  return BUCLE_IO_OK;
+}
+
+int64_t bucle_bud_reader_count(BucleBudReader* handle) {
+  return ((struct BucleBudReader*)handle)->recordCount;
+}
+
+int64_t bucle_bud_reader_index(BucleBudReader* handle) {
+  return ((struct BucleBudReader*)handle)->cursor;
+}
+
+int64_t bucle_bud_reader_status(BucleBudReader* handle) {
+  return ((struct BucleBudReader*)handle)->status;
+}
+
+void bucle_bud_reader_clear_status(BucleBudReader* handle) {
+  ((struct BucleBudReader*)handle)->status = BUCLE_IO_OK;
+}
+
+int64_t bucle_bud_reader_close(BucleBudReader* handle) {
+  struct BucleBudReader* r = (struct BucleBudReader*)handle;
+  if (!r->stream) return BUCLE_IO_CLOSED;
+  const int failed = bucle_rt_file_close(r->stream);
+  r->stream = 0;
+  bud_offsets_free(&r->offsets, &r->offsetCapacity);
+  if (failed) {
+    const int category = bud_device_category();
+    bud_latch(&r->status, category);
+    return category;
+  }
+  return BUCLE_IO_OK;
+}
+
+void bucle_bud_reader_arc_destructor(void* payload) {
+  struct BucleBudReader* r = (struct BucleBudReader*)payload;
+  if (r->stream) {
+    (void)bucle_rt_file_close(r->stream);
+    r->stream = 0;
+  }
+  bud_offsets_free(&r->offsets, &r->offsetCapacity);
 }

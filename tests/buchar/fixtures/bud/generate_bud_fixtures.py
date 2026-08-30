@@ -43,6 +43,7 @@ FOOTER_MAGIC = 0x46445542       # "BUDF"
 HEADER_BYTES = 64
 FRAME_PROLOGUE = 20
 FRAME_EPILOGUE = 8
+FOOTER_TRAILER = 24
 
 VERSION_MAJOR = 1
 VERSION_MINOR = 0
@@ -137,14 +138,77 @@ def snapshot(descriptor: bytes, payload: bytes) -> bytes:
 
 
 def stream(descriptor: bytes, payloads, clean_close: bool = True) -> bytes:
-    fixed = len(payloads[0])
-    assert all(len(p) == fixed for p in payloads)
-    flags = FLAG_FIXED_RECORDS
-    if clean_close:
-        flags |= FLAG_COUNT_VALID
-    head = header(descriptor, flags, KIND_STREAM, fixed,
-                  len(payloads) if clean_close else 0)
-    return head + descriptor + b"".join(frame(p) for p in payloads)
+    """A record stream, closed cleanly or abandoned mid-run.
+
+    BUCHAR/1-18C. The index exists exactly when the stride does not: records that
+    all share a payload size are located by multiplication, and only records that
+    do not get a footer index. A writer that did not close cleanly claims
+    neither, so its file is recovered from what is actually on the disk.
+    """
+    sizes = {len(p) for p in payloads}
+    uniform = len(sizes) <= 1
+    fixed = len(payloads[0]) if payloads else 0
+
+    # Is every record the same size BY SCHEMA rather than by observation? Only a
+    # dense node with no dynamic extent guarantees it, and only that guarantee
+    # may be written at CREATION - which is what a crash-recovering reader needs,
+    # and a crash does not come back to state it later.
+    root = parse_descriptor(descriptor)
+    schema_fixed = (root["code"] in (SARRAY, DARRAY)
+                    and dynamic_count(root) == 0)
+
+    if not clean_close:
+        # A writer that died claims nothing it could have falsified: no count and
+        # no index, and a stride only where the schema itself guarantees one.
+        flags = FLAG_FIXED_RECORDS if schema_fixed else 0
+        head = header(descriptor, flags, KIND_STREAM,
+                      fixed if schema_fixed else 0, 0)
+        return head + descriptor + b"".join(frame(p) for p in payloads)
+
+    flags = FLAG_COUNT_VALID
+    if uniform and payloads:
+        flags |= FLAG_FIXED_RECORDS
+    body = b"".join(frame(p) for p in payloads)
+    if uniform:
+        head = header(descriptor, flags, KIND_STREAM,
+                      fixed if payloads else 0, len(payloads))
+        return head + descriptor + body
+
+    # Varying sizes: the offsets are explicit, and the trailer sits at the very
+    # end so a reader seeks 24 bytes back from it and reaches the array in one
+    # further seek.
+    first = HEADER_BYTES + len(descriptor)
+    offsets = []
+    at = first
+    for payload in payloads:
+        offsets.append(at)
+        at += FRAME_PROLOGUE + len(payload) + FRAME_EPILOGUE
+    index = b"".join(struct.pack("<Q", off) for off in offsets)
+    trailer = (struct.pack("<QQ", at, len(payloads))
+               + struct.pack("<I", crc(index))
+               + struct.pack("<I", FOOTER_MAGIC))
+    head = header(descriptor, flags | FLAG_FOOTER_INDEX, KIND_STREAM, 0,
+                  len(payloads))
+    return head + descriptor + body + index + trailer
+
+
+def reindex(blob: bytes, entry: int, delta: int) -> bytes:
+    """Move one footer index entry and re-checksum the index.
+
+    A STRUCTURAL edit, unlike `flip`: the index is well-formed and correctly
+    checksummed, and what it states is wrong. That separates the two failures a
+    reader must keep apart - an index that rotted on the disk from one a writer
+    got wrong - and it is why this recomputes the CRC instead of leaving it
+    stale.
+    """
+    index_at, count = struct.unpack_from("<QQ", blob, len(blob) - FOOTER_TRAILER)
+    offsets = list(struct.unpack_from("<" + "Q" * count, blob, index_at))
+    offsets[entry] += delta
+    index = b"".join(struct.pack("<Q", off) for off in offsets)
+    trailer = (struct.pack("<QQ", index_at, count)
+               + struct.pack("<I", crc(index))
+               + struct.pack("<I", FOOTER_MAGIC))
+    return blob[:index_at] + index + trailer
 
 
 def patch(blob: bytes, offset: int, data: bytes) -> bytes:
@@ -172,8 +236,27 @@ FIRST_RECORD = HEADER_BYTES + len(VECTOR3)
 PAYLOAD_AT = FIRST_RECORD + FRAME_PROLOGUE
 
 
+# BUCHAR/1-18C. A heap collection's record carries its extent ahead of its
+# elements, which is what makes a stream of them variable-size and what the
+# footer index and the frame walk exist for.
+def dyn_record(values) -> bytes:
+    return (struct.pack("<Q", len(values))
+            + struct.pack("<" + "d" * len(values), *values))
+
+
+
 def build():
     """Every fixture, as (name, bytes, what a reader must say about it)."""
+    # Built here rather than at module scope because `stream` asks
+    # `parse_descriptor` whether the schema fixes every extent, and that reader
+    # is defined below.
+    uniform_stream = stream(DYNAMIC_DESC, [dyn_record([1.0, 2.0, 3.0]),
+                                           dyn_record([4.0, 5.0, 6.0])])
+    varying_stream = stream(DYNAMIC_DESC, [dyn_record([1.0, 2.0, 3.0]),
+                                           dyn_record([4.0, 5.0]),
+                                           dyn_record([6.0, 7.0, 8.0, 9.0])])
+    varying_index_at = struct.unpack_from("<Q", varying_stream,
+                                          len(varying_stream) - FOOTER_TRAILER)[0]
     items = [
         ("good_dense_f64_3.bud", GOOD,
          "valid: one record, three f64, fixed extent 3"),
@@ -238,6 +321,29 @@ def build():
         ("partial_tail.bud",
          stream(VECTOR3, [VECTOR3_PAYLOAD] * 3, clean_close=False)[:-12],
          "recovery: two complete records and a torn third"),
+
+        # BUCHAR/1-18C - the record stream, and the two ways a reader locates a
+        # record in one. The index exists exactly when the stride does not.
+        ("stream_uniform.bud", uniform_stream,
+         "valid stream: two records of one size, located by stride"),
+
+        ("stream_varying.bud", varying_stream,
+         "valid stream: three records of three sizes, located by footer index"),
+
+        ("stream_torn_var.bud",
+         stream(DYNAMIC_DESC, [dyn_record([1.0, 2.0, 3.0])] * 3,
+                clean_close=False)[:-14],
+         "recovery: variable-size, no clean close, torn third record"),
+
+        ("stream_footer_crc.bud", flip(varying_stream, varying_index_at + 2),
+         "footer: bit rot in the offset index"),
+
+        ("stream_footer_offset.bud", reindex(varying_stream, 1, -1),
+         "footer: a well-formed index whose second entry misses the frame"),
+
+        ("stream_count_overstates.bud",
+         rebuild_header(uniform_stream, record_count=3),
+         "header: record_count claims three records where the file holds two"),
     ]
     return items
 
@@ -401,10 +507,36 @@ def verify(blob: bytes, expect_kind=None):
 
     root = parse_descriptor(descriptor)
 
+    # BUCHAR/1-18C. The records stop where the footer index starts, and the
+    # trailer is at the very end - so the index is located before the record walk
+    # rather than stumbled into by it.
+    records_end = len(blob)
+    footer = None
+    if flags & FLAG_FOOTER_INDEX:
+        if len(blob) < end + FOOTER_TRAILER:
+            raise Refusal("footer: the file is too short to hold a trailer")
+        index_offset, index_count = struct.unpack_from("<QQ", blob,
+                                                       len(blob) - FOOTER_TRAILER)
+        index_crc, footer_magic = struct.unpack_from("<II", blob,
+                                                     len(blob) - FOOTER_TRAILER + 16)
+        if footer_magic != FOOTER_MAGIC:
+            raise Refusal("footer: the trailer has no BUDF magic")
+        if index_offset < end:
+            raise Refusal("footer: the index starts before the first record")
+        if index_offset + 8 * index_count != len(blob) - FOOTER_TRAILER:
+            raise Refusal("footer: the index does not fill the space to the trailer")
+        index = blob[index_offset:index_offset + 8 * index_count]
+        if crc(index) != index_crc:
+            raise Refusal("footer: the index is corrupt")
+        footer = list(struct.unpack_from("<" + "Q" * index_count, index, 0))             if index_count else []
+        records_end = index_offset
+
     records = []
+    offsets = []
     pos = end
-    while pos < len(blob):
-        if pos + FRAME_PROLOGUE > len(blob):
+    while pos < records_end:
+        offsets.append(pos)
+        if pos + FRAME_PROLOGUE > records_end:
             raise Refusal("8: the file ends inside a frame prologue")
         magic, length = struct.unpack_from("<IQ", blob, pos)
         if magic != REC_MAGIC:
@@ -413,7 +545,7 @@ def verify(blob: bytes, expect_kind=None):
             raise Refusal(f"8: record {len(records)}'s frame header is corrupt")
         payload_at = pos + FRAME_PROLOGUE
         payload_end = payload_at + length
-        if payload_end + FRAME_EPILOGUE > len(blob):
+        if payload_end + FRAME_EPILOGUE > records_end:
             raise Refusal(f"8: record {len(records)} is truncated")
         payload = blob[payload_at:payload_end]
         if crc(payload) != struct.unpack_from("<I", blob, pos + 16)[0]:
@@ -434,7 +566,27 @@ def verify(blob: bytes, expect_kind=None):
         records.append(payload)
         pos = payload_end + FRAME_EPILOGUE
 
+    # BUCHAR/1-18C. What the header CLAIMS, against what the file actually
+    # holds. Each of these is a claim a reader is entitled to act on without
+    # walking - which is exactly why a file that states one wrongly has to be
+    # refused rather than tolerated.
+    if footer is not None and footer != offsets:
+        raise Refusal("footer: an index entry does not point at a record frame")
+    if flags & FLAG_COUNT_VALID:
+        stated = struct.unpack_from("<Q", blob, 48)[0]
+        if stated != len(records):
+            raise Refusal(f"header: record_count says {stated}, "
+                          f"the file holds {len(records)}")
+    if flags & FLAG_FIXED_RECORDS:
+        stated = struct.unpack_from("<Q", blob, 40)[0]
+        odd = [i for i, r in enumerate(records) if len(r) != stated]
+        if odd:
+            raise Refusal(f"header: FLAG_FIXED_RECORDS says {stated} bytes, "
+                          f"record {odd[0]} holds {len(records[odd[0]])}")
+
     return {"kind": KNOWN_KINDS[kind], "flags": flags, "records": len(records),
+            "index": "footer" if footer is not None else
+                     ("stride" if flags & FLAG_FIXED_RECORDS else "walk"),
             "root": describe(root)}
 
 

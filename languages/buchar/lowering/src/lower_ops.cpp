@@ -3040,6 +3040,316 @@ void impl_buchar_lower_noop(Context& C, const ::bucle::ast::BaseASTNode&) {
 // member. String `.len` reuses the same representation-specific runtime helpers
 // as the free `len(s)` builtin.
 // ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR/1-18B's `.bud` vocabulary, generalized by BUCHAR/1-18C.
+//
+// HAND-SYNC OBLIGATION: these codes are the FORMAT's, and they are stated
+// identically here, in src/compiler/backend/runtime/fragments/bucle_bud_rt.c,
+// and in docs/references/architecture/bud_format_reference.md. Nothing generates
+// one from another. This is the same trap - and the same answer - that the file
+// mode ordinals and the BUCLE_IO_* names already carry from 1-18A.
+enum {
+    kBudSArray = 0x50, kBudDArray = 0x51,
+    kBudCoo = 0x54, kBudCsr = 0x55,
+    kBudI8 = 0x01, kBudI16 = 0x02, kBudI32 = 0x03, kBudI64 = 0x04,
+    kBudU8 = 0x05, kBudU16 = 0x06, kBudU32 = 0x07, kBudU64 = 0x08,
+    kBudF64 = 0x11, kBudC128 = 0x19, kBudBool = 0x20, kBudChar = 0x21
+};
+
+// Everything the container needs to know about one BUCHAR value, as neutral
+// values: a storage code, an element code, a width, a rank, two extent vectors,
+// up to three component runs, and - for the reverse direction - the language's
+// own reshape thunk.
+//
+// BUCLE's runtime learns no BUCHAR layout, and this struct is where that
+// boundary is actually kept: everything below is obtained through BUCHAR's own
+// collection entry points and handed across as integers and addresses.
+struct BucharBudBlock {
+    bool     isStatic = false;
+    bool     isCoo = false;
+    bool     isCsr = false;
+    long long storage = 0;
+    long long elemCode = 0;
+    long long rank = 1;
+    ValueId  elemSize = kNoValue;
+    ValueId  declaredBuf = kNoValue;   // [rank x i64], the schema's extents
+    ValueId  shapeBuf = kNoValue;      // [rank x i64], the actual ones
+    ValueId  handle = kNoValue;        // the ARC handle, for a heap collection
+    ValueId  values = kNoValue;        // the value run, for a dense value
+    ValueId  count = kNoValue;
+    ValueId  index0 = kNoValue;
+    ValueId  index0Count = kNoValue;
+    ValueId  index1 = kNoValue;
+    ValueId  index1Count = kNoValue;
+    ValueId  reshape = kNoValue;       // the thunk a reconstruction calls back
+};
+
+// Describe one value for the container. Returns false when the value is one the
+// semantic layer already refused, in which case nothing is emitted.
+//
+// One function for five call sites - savebin, loadbin, binwriter.append,
+// binreader.next and binreader.at - because the alternative is five copies of
+// the element-code table above, and a table that exists five times is a table
+// that will eventually disagree with itself.
+//
+// `needShape` fills the ACTUAL extents, which a write needs and a read does not:
+// a read takes its extents from the file, so asking the destination for its
+// current ones would emit a run of dimension calls whose results nothing reads.
+static bool buchar_bud_describe_value(Context& C,
+                                      const ::bucle::ast::BaseASTNode* operand,
+                                      bool needShape,
+                                      BucharBudBlock& out) {
+    if (!operand) return false;
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    auto* i64Ty = C.B.typeI64();
+
+    const ::bucle::sem::Type* valueTy = nullptr;
+    {
+        auto tit = C.S->resolvedType.find(operand);
+        if (tit != C.S->resolvedType.end()) valueTy = tit->second;
+        if (!valueTy) {
+            auto sit = C.S->resolvedSymbol.find(operand);
+            if (sit != C.S->resolvedSymbol.end() && sit->second)
+                valueTy = sit->second->declaredType;
+        }
+    }
+    if (!valueTy) return false;
+
+    const ::bucle::sem::Type* elemTy =
+        valueTy->params.empty() ? nullptr : valueTy->params[0];
+    if (!elemTy) return false;
+
+    // The element code. A narrow integer's WIDTH decides it, not its kind:
+    // BUCHAR spells uint8 as a Longword of intWidth 8, so keying on the kind
+    // alone would write four bytes per element and describe them as one.
+    switch (elemTy->kind) {
+      case ::bucle::sem::TypeKind::Real:     out.elemCode = kBudF64; break;
+      case ::bucle::sem::TypeKind::Complex:  out.elemCode = kBudC128; break;
+      case ::bucle::sem::TypeKind::Boolean:  out.elemCode = kBudBool; break;
+      case ::bucle::sem::TypeKind::Char:     out.elemCode = kBudChar; break;
+      case ::bucle::sem::TypeKind::Integer:  out.elemCode = kBudI64; break;
+      case ::bucle::sem::TypeKind::Byte:
+      case ::bucle::sem::TypeKind::Shortint:
+      case ::bucle::sem::TypeKind::Word:
+      case ::bucle::sem::TypeKind::Longword: {
+        const long long bits = elemTy->intWidth > 0 ? elemTy->intWidth : 64;
+        const bool signedKind =
+            (elemTy->kind == ::bucle::sem::TypeKind::Shortint
+             || elemTy->kind == ::bucle::sem::TypeKind::Byte);
+        if (bits == 8)       out.elemCode = signedKind ? kBudI8  : kBudU8;
+        else if (bits == 16) out.elemCode = signedKind ? kBudI16 : kBudU16;
+        else if (bits == 32) out.elemCode = signedKind ? kBudI32 : kBudU32;
+        else                 out.elemCode = signedKind ? kBudI64 : kBudU64;
+        break;
+      }
+      default: return false;     // semantics refused it; emit nothing
+    }
+
+    out.isStatic = (valueTy->kind == ::bucle::sem::TypeKind::StaticArray);
+    out.isCoo = (valueTy->kind == ::bucle::sem::TypeKind::SparseArray);
+    out.isCsr = (valueTy->kind == ::bucle::sem::TypeKind::SparseMatrix);
+    out.storage = out.isCoo    ? kBudCoo
+                : out.isCsr    ? kBudCsr
+                : out.isStatic ? kBudSArray
+                               : kBudDArray;
+
+    // The rank, and the DECLARED extents.
+    //
+    // The two dense storage classes differ here and the difference is the whole
+    // of why they are two codes. A compile-time-shaped array guarantees its
+    // extents for the life of the value, so they are the schema and a file that
+    // disagrees is refused. A heap collection does not - its declared size is an
+    // initial extent, it can be resized, and its type is compatible with another
+    // of the same rank whatever its extents - so its extents are DYNAMIC and
+    // travel with the record. Writing the declared size into the schema there
+    // would refuse a legitimately resized value.
+    std::vector<long long> declared;
+    if (out.isStatic) {
+        declared.assign(valueTy->arrayDims.begin(), valueTy->arrayDims.end());
+        if (declared.empty()) declared.push_back(0);
+        out.rank = static_cast<long long>(declared.size());
+    } else if (out.isCsr) {
+        // CSR is rank 2 by construction; its dimensions are runtime state.
+        out.rank = 2;
+        declared.assign(2, 0);
+    } else {
+        out.rank = valueTy->dynArrayRank > 0 ? valueTy->dynArrayRank : 1;
+        declared.assign(static_cast<std::size_t>(out.rank), 0);
+    }
+
+    ::bucle::bir::Type* elemBir = sem_to_bir_inline(C, elemTy);
+    out.elemSize = C.B.size_of_ty(elemBir);
+
+    // declared[] and shape[], as two int64 runs in the frame. Hoisted, so they
+    // precede every use however the surrounding statement is arranged.
+    out.declaredBuf = C.B.alloca_array_const(
+        i64Ty, out.rank, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+    out.shapeBuf = C.B.alloca_array_const(
+        i64Ty, out.rank, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+    for (long long axis = 0; axis < out.rank; ++axis) {
+        C.B.store_ty(i64Ty,
+                     C.B.gep(i64Ty, out.declaredBuf, C.B.const_i64(axis)),
+                     C.B.const_i64(declared[static_cast<std::size_t>(axis)]));
+    }
+
+    out.index0 = C.B.ptr_null(ptrTy);
+    out.index1 = C.B.ptr_null(ptrTy);
+    out.index0Count = C.B.const_i64(0);
+    out.index1Count = C.B.const_i64(0);
+    out.reshape = C.B.ptr_null(ptrTy);
+
+    if (out.isCoo || out.isCsr) {
+        // The two sparse storage classes, whose payload is component blocks
+        // rather than one contiguous run. Their extents are runtime state
+        // exactly as a heap array's are, so they are always dynamic and a read
+        // always goes through a thunk - which makes them simpler than the dense
+        // pair rather than harder: there is no fixed-extent arm to get wrong.
+        out.handle = load_dynarray_ptr(C, operand);
+        if (out.handle == kNoValue) return false;
+
+        const char* extentFn = out.isCoo ? "buchar_sparsearray_extent"
+                                         : "buchar_sparsematrix_extent";
+        const char* nnzFn = out.isCoo ? "buchar_sparsearray_nnz"
+                                      : "buchar_sparsematrix_nnz";
+        if (needShape) {
+            for (long long axis = 0; axis < out.rank; ++axis) {
+                ValueId extent = dynarray_rt_call(
+                    C, extentFn, i64Ty, {ptrTy, i64Ty},
+                    {out.handle, C.B.const_i64(axis)});
+                C.B.store_ty(i64Ty,
+                             C.B.gep(i64Ty, out.shapeBuf, C.B.const_i64(axis)),
+                             extent);
+            }
+        }
+        ValueId nnz = dynarray_rt_call(C, nnzFn, i64Ty, {ptrTy}, {out.handle});
+        out.count = nnz;
+
+        if (needShape) {
+            // COO carries one index block of nnz * rank coordinates; CSR carries
+            // two, rows + 1 offsets and nnz column indices. The counts are
+            // computed here because the container is told the sizes rather than
+            // deriving them from a storage class it would then have to
+            // understand twice.
+            if (out.isCoo) {
+                out.index0 = dynarray_rt_call(C, "buchar_bud_sparsearray_coords",
+                                              ptrTy, {ptrTy}, {out.handle});
+                out.values = dynarray_rt_call(C, "buchar_bud_sparsearray_values",
+                                              ptrTy, {ptrTy}, {out.handle});
+                out.index0Count = C.B.mul_i64(nnz, C.B.const_i64(out.rank));
+            } else {
+                out.index0 = dynarray_rt_call(
+                    C, "buchar_bud_sparsematrix_row_offsets", ptrTy,
+                    {ptrTy}, {out.handle});
+                out.index1 = dynarray_rt_call(
+                    C, "buchar_bud_sparsematrix_col_indices", ptrTy,
+                    {ptrTy}, {out.handle});
+                out.values = dynarray_rt_call(
+                    C, "buchar_bud_sparsematrix_values", ptrTy,
+                    {ptrTy}, {out.handle});
+                ValueId rows = dynarray_rt_call(
+                    C, extentFn, i64Ty, {ptrTy, i64Ty},
+                    {out.handle, C.B.const_i64(0)});
+                out.index0Count = C.B.add_i64(rows, C.B.const_i64(1));
+                out.index1Count = nnz;
+            }
+        }
+
+        ::bucle::bir::Type* sparseFnTy = C.B.typeFnV(
+            i64Ty, {ptrTy, ptrTy, i64Ty, i64Ty, i64Ty, i64Ty, ptrTy, ptrTy,
+                    ptrTy});
+        out.reshape = C.B.fn_addr(
+            out.isCoo ? "buchar_bud_reshape_sparsearray"
+                      : "buchar_bud_reshape_sparsematrix",
+            C.B.typePtr(sparseFnTy));
+        return true;
+    }
+
+    if (out.isStatic) {
+        // Value storage: the address is the operand's own and the extents are
+        // known here, so the shape run is constant too. There is no thunk,
+        // because there is nothing to resize - obligation 7 has already proved
+        // the file's extents equal to these.
+        lower_operand_once(C, operand);
+        auto ait = C.addr.find(operand);
+        if (ait != C.addr.end()) out.values = ait->second;
+        if (out.values == kNoValue) {
+            auto sit = C.S->resolvedSymbol.find(operand);
+            if (sit != C.S->resolvedSymbol.end() && sit->second) {
+                auto slotIt = C.slots.find(sit->second);
+                if (slotIt != C.slots.end()) out.values = slotIt->second;
+            }
+        }
+        if (out.values == kNoValue) return false;
+        long long total = 1;
+        for (long long axis = 0; axis < out.rank; ++axis) {
+            const long long extent = declared[static_cast<std::size_t>(axis)];
+            total *= extent;
+            C.B.store_ty(i64Ty,
+                         C.B.gep(i64Ty, out.shapeBuf, C.B.const_i64(axis)),
+                         C.B.const_i64(extent));
+        }
+        out.count = C.B.const_i64(total);
+        return true;
+    }
+
+    // A heap collection: the buffer is what moves and the handle never does.
+    out.handle = load_dynarray_ptr(C, operand);
+    if (out.handle == kNoValue) return false;
+    if (needShape) {
+        for (long long axis = 0; axis < out.rank; ++axis) {
+            ValueId extent = dynarray_rt_call(
+                C, "buchar_dynarray_dimension", i64Ty, {ptrTy, i64Ty},
+                {out.handle, C.B.const_i64(axis)});
+            C.B.store_ty(i64Ty,
+                         C.B.gep(i64Ty, out.shapeBuf, C.B.const_i64(axis)),
+                         extent);
+        }
+    }
+    out.count = dynarray_rt_call(C, "buchar_dynarray_len", i64Ty,
+                                 {ptrTy}, {out.handle});
+    out.values = dynarray_rt_call(C, "buchar_dynarray_flat_addr", ptrTy,
+                                  {ptrTy, i64Ty},
+                                  {out.handle, C.B.const_i64(0)});
+    ::bucle::bir::Type* reshapeFnTy = C.B.typeFnV(
+        i64Ty, {ptrTy, ptrTy, i64Ty, i64Ty, i64Ty, i64Ty, ptrTy, ptrTy, ptrTy});
+    out.reshape = C.B.fn_addr("buchar_bud_reshape_dynarray",
+                              C.B.typePtr(reshapeFnTy));
+    return true;
+}
+
+// The `ref`-unwrapped operand a transfer actually names.
+static const ::bucle::ast::BaseASTNode* buchar_bud_operand(
+    const ::bucle::ast::BaseASTNode* arg) {
+    if (arg && node_type_is(*arg, "RefExprASTNode")) {
+        const ::bucle::ast::BaseASTNode* inner = nullptr;
+        arg->getField("OPERAND", inner);
+        if (inner) return inner;
+    }
+    return arg;
+}
+
+// The destination half of a read, which is not symmetric with the source half of
+// a write. A compile-time-shaped destination is filled in place - its extents are
+// fixed and there is nothing to resize - so it passes its own address and
+// capacity and no thunk. A heap collection passes no address at all: it is sized
+// from the file through the language's own thunk, which is the only way the
+// container can reconstruct a shape without knowing what it is reconstructing.
+static void buchar_bud_read_destination(Context& C, const BucharBudBlock& block,
+                                        ValueId& values, ValueId& capacity,
+                                        ValueId& owner, ValueId& reshape) {
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    if (block.isStatic) {
+        values = block.values;
+        capacity = block.count;
+        owner = C.B.ptr_null(ptrTy);
+        reshape = C.B.ptr_null(ptrTy);
+        return;
+    }
+    values = C.B.ptr_null(ptrTy);
+    capacity = C.B.const_i64(0);
+    owner = block.handle;
+    reshape = block.reshape;
+}
+
 void impl_buchar_lower_member_expr(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
@@ -3469,10 +3779,120 @@ void impl_buchar_lower_member_expr(
   if (arrTy && arrTy->kind == ::bucle::sem::TypeKind::Resource) {
     auto* ptrTy  = C.B.typePtr(C.B.typeI8());
     auto* i64Ty  = C.B.typeI64();
+    auto* i32Ty  = C.B.typeI32();
     auto* voidTy = C.B.typeVoid();
     ValueId h = load_dynarray_ptr(C, objNode);   // generic ARC-pointer load
     if (h == kNoValue) return;
     const auto args = collect_sequence_items(child_field(node, "ARGS"));
+
+    // BUCHAR/1-18C - the two record-stream families.
+    //
+    // Dispatched on the RECEIVER's type before the member name is read, which is
+    // what makes `out.append(u)` and `things.append(x)` two different operations
+    // rather than a collision. Semantics has already settled arity, the
+    // property/method spelling, the `ref` positions and the record's
+    // transferability (SG1), so this arm emits calls and does no checking.
+    const bool isWriter = (arrTy->name == "binwriter");
+    const bool isReader = (arrTy->name == "binreader");
+    if (isWriter || isReader) {
+      const char* prefix = isWriter ? "bucle_bud_writer_" : "bucle_bud_reader_";
+      const auto rt = [&](const char* suffix) {
+        return std::string(prefix) + suffix;
+      };
+
+      // Each arm names the family it belongs to, mirroring the member tables in
+      // json_hooks.cpp. Semantics has already rejected a member the receiver
+      // does not have, so these guards are never the thing that reports it -
+      // they are here because the alternative failure is silent: `r.flush()`
+      // would otherwise emit a call to a `bucle_bud_reader_flush` that does not
+      // exist, and the two tables would have drifted with nothing to say so.
+      if (memberName == "status")
+        { C.val[&node] = dynarray_rt_call(C, rt("status"), i64Ty, {ptrTy}, {h}); return; }
+      if (memberName == "count")
+        { C.val[&node] = dynarray_rt_call(C, rt("count"), i64Ty, {ptrTy}, {h}); return; }
+      if (memberName == "close")
+        { C.val[&node] = dynarray_rt_call(C, rt("close"), i64Ty, {ptrTy}, {h}); return; }
+      if (memberName == "clearstatus")
+        { dynarray_rt_call(C, rt("clear_status"), voidTy, {ptrTy}, {h}); return; }
+      if (memberName == "index" && isReader)
+        { C.val[&node] = dynarray_rt_call(C, rt("index"), i64Ty, {ptrTy}, {h}); return; }
+      if (memberName == "flush" && isWriter)
+        { C.val[&node] = dynarray_rt_call(C, rt("flush"), i64Ty, {ptrTy}, {h}); return; }
+
+      if (memberName == "seek" && isReader && args.size() == 1) {
+        lower_operand_once(C, args[0]);
+        auto vit = C.val.find(args[0]);
+        if (vit == C.val.end() || vit->second == kNoValue) return;
+        C.val[&node] = dynarray_rt_call(C, rt("seek"), i64Ty,
+                                        {ptrTy, i64Ty}, {h, vit->second});
+        return;
+      }
+
+      // append(value) / next(ref dst) / read(index, ref dst). Every one describes
+      // its value through the same helper the snapshot pair uses, so the four
+      // call sites cannot disagree about a storage code or an element width.
+      const bool isAppend = isWriter && (memberName == "append");
+      const bool isNext = isReader && (memberName == "next");
+      const bool isAt = isReader && (memberName == "read");
+      if (!isAppend && !isNext && !isAt) return;
+      const std::size_t valueAt = isAt ? 1u : 0u;
+      if (args.size() != (isAt ? 2u : 1u)) return;
+
+      ValueId recordIndex = kNoValue;
+      if (isAt) {
+        lower_operand_once(C, args[0]);
+        auto vit = C.val.find(args[0]);
+        if (vit == C.val.end() || vit->second == kNoValue) return;
+        recordIndex = vit->second;
+      }
+
+      BucharBudBlock block;
+      if (!buchar_bud_describe_value(C, buchar_bud_operand(args[valueAt]),
+                                     /*needShape=*/isAppend, block))
+        return;
+
+      if (isAppend) {
+        C.val[&node] = dynarray_rt_call(
+            C, "bucle_bud_writer_append", i64Ty,
+            {ptrTy, i32Ty, i32Ty, i64Ty, i64Ty, ptrTy, ptrTy, i64Ty, ptrTy,
+             i64Ty, ptrTy, i64Ty},
+            {h, C.B.const_int(i32Ty, block.storage),
+             C.B.const_int(i32Ty, block.elemCode), block.elemSize,
+             C.B.const_i64(block.rank), block.shapeBuf, block.values,
+             block.count, block.index0, block.index0Count,
+             block.index1, block.index1Count});
+        return;
+      }
+
+      ValueId values = kNoValue, capacity = kNoValue;
+      ValueId owner = kNoValue, reshape = kNoValue;
+      buchar_bud_read_destination(C, block, values, capacity, owner, reshape);
+
+      if (isNext) {
+        // The runtime answers 1 or 0; BUCHAR's bool is an i1, so the result is
+        // normalised exactly as set.contains and file.eof already are.
+        ValueId r = dynarray_rt_call(
+            C, "bucle_bud_reader_next", i64Ty,
+            {ptrTy, i32Ty, i32Ty, i64Ty, i64Ty, ptrTy, ptrTy, i64Ty, ptrTy, ptrTy},
+            {h, C.B.const_int(i32Ty, block.storage),
+             C.B.const_int(i32Ty, block.elemCode), block.elemSize,
+             C.B.const_i64(block.rank), block.declaredBuf,
+             values, capacity, owner, reshape});
+        C.val[&node] = C.B.icmp_i64(::bucle::bir::ICmpPred::NE, r,
+                                    C.B.const_i64(0));
+        return;
+      }
+
+      C.val[&node] = dynarray_rt_call(
+          C, "bucle_bud_reader_at", i64Ty,
+          {ptrTy, i64Ty, i32Ty, i32Ty, i64Ty, i64Ty, ptrTy, ptrTy, i64Ty, ptrTy,
+           ptrTy},
+          {h, recordIndex, C.B.const_int(i32Ty, block.storage),
+           C.B.const_int(i32Ty, block.elemCode), block.elemSize,
+           C.B.const_i64(block.rank), block.declaredBuf,
+           values, capacity, owner, reshape});
+      return;
+    }
 
     // The properties. Three return an integer directly; `eof` is spelled `bool`
     // at the surface and BUCHAR's bool is an i1, so the runtime's 0/1 i64 is
@@ -4787,7 +5207,8 @@ static bool buchar_lower_io_call(Context& C,
     using BK = ::bucle::sem::BuiltinKind;
     const BK bk = cit->second.builtin;
     if (bk != BK::FileOpen && bk != BK::FileExists && bk != BK::FileRemove
-        && bk != BK::SaveBin && bk != BK::LoadBin)
+        && bk != BK::SaveBin && bk != BK::LoadBin
+        && bk != BK::BinWriter && bk != BK::BinReader)
         return false;
 
     const auto args = collect_sequence_items(child_field(node, argumentsField));
@@ -4814,305 +5235,94 @@ static bool buchar_lower_io_call(Context& C,
         C, fixed ? "bucle_fixed_string_data" : "bucle_string_arc_data",
         ptrTy, {ptrTy}, {pit->second});
 
-    // BUCHAR/1-18B - the snapshot pair.
-    //
-    // Everything the container needs is neutral by construction: a storage code,
-    // an element code, a width, a rank, two extent vectors and up to three
-    // component runs. BUCLE's runtime learns no BUCHAR layout, and this function
-    // is where that boundary is actually kept - the codes below are the format's
-    // and the pointers are obtained through BUCHAR's own collection entry points.
-    //
-    // HAND-SYNC OBLIGATION: these codes are the format's, and they are stated
-    // identically in bucle_bud_rt.c and in
-    // docs/references/architecture/bud_format_reference.md. Nothing generates
-    // one from another. This is the same trap - and the same answer - that the
-    // file-mode ordinals and the BUCLE_IO_* names already carry in 1-18A.
+    // BUCHAR/1-18B - the snapshot pair, and BUCHAR/1-18C - the two stream
+    // constructors. All four describe one BUCHAR value to the container through
+    // buchar_bud_describe_value, which is where the boundary is kept: BUCLE's
+    // runtime receives a storage code, an element code, a width, a rank, two
+    // extent vectors and up to three component runs, and learns no BUCHAR
+    // layout at all.
+    auto* i32Ty = C.B.typeI32();
+
     if (bk == BK::SaveBin || bk == BK::LoadBin) {
-        enum {
-            kBudSArray = 0x50, kBudDArray = 0x51,
-            kBudCoo = 0x54, kBudCsr = 0x55,
-            kBudI8 = 0x01, kBudI16 = 0x02, kBudI32 = 0x03, kBudI64 = 0x04,
-            kBudU8 = 0x05, kBudU16 = 0x06, kBudU32 = 0x07, kBudU64 = 0x08,
-            kBudF64 = 0x11, kBudC128 = 0x19, kBudBool = 0x20, kBudChar = 0x21
-        };
-        auto* i32Ty = C.B.typeI32();
         if (args.size() < 2) return true;
 
         // The value, past a `ref` wrapper. Semantics has already required `ref`
         // on a load and forbidden it on a save, so this only unwraps.
-        const ::bucle::ast::BaseASTNode* operand = args[1];
-        if (operand && node_type_is(*operand, "RefExprASTNode")) {
-            const ::bucle::ast::BaseASTNode* inner = nullptr;
-            operand->getField("OPERAND", inner);
-            if (inner) operand = inner;
-        }
-        if (!operand) return true;
-
-        const ::bucle::sem::Type* valueTy = nullptr;
-        {
-            auto tit = C.S->resolvedType.find(operand);
-            if (tit != C.S->resolvedType.end()) valueTy = tit->second;
-            if (!valueTy) {
-                auto sit = C.S->resolvedSymbol.find(operand);
-                if (sit != C.S->resolvedSymbol.end() && sit->second)
-                    valueTy = sit->second->declaredType;
-            }
-        }
-        if (!valueTy) return true;
-
-        const ::bucle::sem::Type* elemTy =
-            valueTy->params.empty() ? nullptr : valueTy->params[0];
-        if (!elemTy) return true;
-
-        // The element code. A narrow integer's WIDTH decides it, not its kind:
-        // BUCHAR spells uint8 as a Longword of intWidth 8, so keying on the kind
-        // alone would write four bytes per element and describe them as one.
-        long long elemCode = 0;
-        switch (elemTy->kind) {
-          case ::bucle::sem::TypeKind::Real:     elemCode = kBudF64; break;
-          case ::bucle::sem::TypeKind::Complex:  elemCode = kBudC128; break;
-          case ::bucle::sem::TypeKind::Boolean:  elemCode = kBudBool; break;
-          case ::bucle::sem::TypeKind::Char:     elemCode = kBudChar; break;
-          case ::bucle::sem::TypeKind::Integer:  elemCode = kBudI64; break;
-          case ::bucle::sem::TypeKind::Byte:
-          case ::bucle::sem::TypeKind::Shortint:
-          case ::bucle::sem::TypeKind::Word:
-          case ::bucle::sem::TypeKind::Longword: {
-            const long long bits = elemTy->intWidth > 0 ? elemTy->intWidth : 64;
-            const bool signedKind =
-                (elemTy->kind == ::bucle::sem::TypeKind::Shortint
-                 || elemTy->kind == ::bucle::sem::TypeKind::Byte);
-            if (bits == 8)       elemCode = signedKind ? kBudI8  : kBudU8;
-            else if (bits == 16) elemCode = signedKind ? kBudI16 : kBudU16;
-            else if (bits == 32) elemCode = signedKind ? kBudI32 : kBudU32;
-            else                 elemCode = signedKind ? kBudI64 : kBudU64;
-            break;
-          }
-          default: return true;     // semantics refused it; emit nothing
-        }
-
-        const bool isStatic =
-            (valueTy->kind == ::bucle::sem::TypeKind::StaticArray);
-        const bool isCoo =
-            (valueTy->kind == ::bucle::sem::TypeKind::SparseArray);
-        const bool isCsr =
-            (valueTy->kind == ::bucle::sem::TypeKind::SparseMatrix);
-        const long long storage = isCoo    ? kBudCoo
-                                : isCsr    ? kBudCsr
-                                : isStatic ? kBudSArray
-                                           : kBudDArray;
-
-        // The rank, and the DECLARED extents.
-        //
-        // The two storage classes differ here and the difference is the whole of
-        // why they are two codes. A compile-time-shaped array guarantees its
-        // extents for the life of the value, so they are the schema and a file
-        // that disagrees is refused. A heap collection does not - its declared
-        // size is an initial extent, it can be resized, and its type is
-        // compatible with another of the same rank whatever its extents - so its
-        // extents are DYNAMIC and travel with the record. Writing the declared
-        // size into the schema there would refuse a legitimately resized value.
-        long long rank = 1;
-        std::vector<long long> declared;
-        if (isStatic) {
-            declared.assign(valueTy->arrayDims.begin(), valueTy->arrayDims.end());
-            if (declared.empty()) declared.push_back(0);
-            rank = static_cast<long long>(declared.size());
-        } else if (isCsr) {
-            // CSR is rank 2 by construction; its dimensions are runtime state.
-            rank = 2;
-            declared.assign(2, 0);
-        } else {
-            rank = valueTy->dynArrayRank > 0 ? valueTy->dynArrayRank : 1;
-            declared.assign(static_cast<std::size_t>(rank), 0);
-        }
-
-        ::bucle::bir::Type* elemBir = sem_to_bir_inline(C, elemTy);
-        ValueId elemSize = C.B.size_of_ty(elemBir);
-
-        // declared[] and shape[], as two int64 runs in the frame. Hoisted, so
-        // they precede every use however the surrounding statement is arranged.
-        ValueId declaredBuf = C.B.alloca_array_const(
-            i64Ty, rank, &C.currentFn->blocks.front(), C.allocaInsertIdx);
-        ValueId shapeBuf = C.B.alloca_array_const(
-            i64Ty, rank, &C.currentFn->blocks.front(), C.allocaInsertIdx);
-        for (long long axis = 0; axis < rank; ++axis) {
-            C.B.store_ty(i64Ty,
-                         C.B.gep(i64Ty, declaredBuf, C.B.const_i64(axis)),
-                         C.B.const_i64(declared[static_cast<std::size_t>(axis)]));
-        }
-
-        ValueId handle = kNoValue;
-        ValueId base = kNoValue;
-        ValueId count = kNoValue;
-
-        // The two sparse storage classes, whose payload is component blocks
-        // rather than one contiguous run.
-        //
-        // Their extents are runtime state exactly as a heap array's are, so they
-        // are always dynamic and a load always goes through a thunk. That makes
-        // them simpler than the dense pair rather than harder: there is no
-        // fixed-extent arm to get wrong.
-        if (isCoo || isCsr) {
-            handle = load_dynarray_ptr(C, operand);
-            if (handle == kNoValue) return true;
-
-            const char* extentFn = isCoo ? "buchar_sparsearray_extent"
-                                         : "buchar_sparsematrix_extent";
-            const char* nnzFn = isCoo ? "buchar_sparsearray_nnz"
-                                      : "buchar_sparsematrix_nnz";
-            for (long long axis = 0; axis < rank; ++axis) {
-                ValueId extent = dynarray_rt_call(
-                    C, extentFn, i64Ty, {ptrTy, i64Ty},
-                    {handle, C.B.const_i64(axis)});
-                C.B.store_ty(i64Ty,
-                             C.B.gep(i64Ty, shapeBuf, C.B.const_i64(axis)),
-                             extent);
-            }
-            ValueId nnz = dynarray_rt_call(C, nnzFn, i64Ty, {ptrTy}, {handle});
-
-            if (bk == BK::SaveBin) {
-                // COO carries one index block of nnz * rank coordinates; CSR
-                // carries two, rows + 1 offsets and nnz column indices. The
-                // counts are computed here because the container is told the
-                // sizes rather than deriving them from a storage class it would
-                // then have to understand twice.
-                ValueId index0 = kNoValue, index1 = kNoValue;
-                ValueId index0Count = kNoValue, index1Count = kNoValue;
-                ValueId values = kNoValue;
-                if (isCoo) {
-                    index0 = dynarray_rt_call(C, "buchar_bud_sparsearray_coords",
-                                              ptrTy, {ptrTy}, {handle});
-                    values = dynarray_rt_call(C, "buchar_bud_sparsearray_values",
-                                              ptrTy, {ptrTy}, {handle});
-                    index0Count = C.B.mul_i64(nnz, C.B.const_i64(rank));
-                    index1 = C.B.ptr_null(ptrTy);
-                    index1Count = C.B.const_i64(0);
-                } else {
-                    index0 = dynarray_rt_call(
-                        C, "buchar_bud_sparsematrix_row_offsets", ptrTy,
-                        {ptrTy}, {handle});
-                    index1 = dynarray_rt_call(
-                        C, "buchar_bud_sparsematrix_col_indices", ptrTy,
-                        {ptrTy}, {handle});
-                    values = dynarray_rt_call(
-                        C, "buchar_bud_sparsematrix_values", ptrTy,
-                        {ptrTy}, {handle});
-                    ValueId rows = dynarray_rt_call(
-                        C, extentFn, i64Ty, {ptrTy, i64Ty},
-                        {handle, C.B.const_i64(0)});
-                    index0Count = C.B.add_i64(rows, C.B.const_i64(1));
-                    index1Count = nnz;
-                }
-                C.val[&node] = dynarray_rt_call(
-                    C, "bucle_bud_save", i64Ty,
-                    {ptrTy, i32Ty, i32Ty, i64Ty, i64Ty, ptrTy, ptrTy, ptrTy,
-                     i64Ty, ptrTy, i64Ty, ptrTy, i64Ty},
-                    {path, C.B.const_int(i32Ty, storage),
-                     C.B.const_int(i32Ty, elemCode), elemSize,
-                     C.B.const_i64(rank), declaredBuf, shapeBuf, values, nnz,
-                     index0, index0Count, index1, index1Count});
-                return true;
-            }
-
-            ::bucle::bir::Type* sparseFnTy = C.B.typeFnV(
-                i64Ty, {ptrTy, ptrTy, i64Ty, i64Ty, i64Ty, i64Ty, ptrTy, ptrTy,
-                        ptrTy});
-            ValueId reshapeSparse = C.B.fn_addr(
-                isCoo ? "buchar_bud_reshape_sparsearray"
-                      : "buchar_bud_reshape_sparsematrix",
-                C.B.typePtr(sparseFnTy));
-            C.val[&node] = dynarray_rt_call(
-                C, "bucle_bud_load", i64Ty,
-                {ptrTy, i32Ty, i32Ty, i64Ty, i64Ty, ptrTy, ptrTy, i64Ty, ptrTy,
-                 ptrTy},
-                {path, C.B.const_int(i32Ty, storage),
-                 C.B.const_int(i32Ty, elemCode), elemSize, C.B.const_i64(rank),
-                 declaredBuf, C.B.ptr_null(ptrTy), C.B.const_i64(0), handle,
-                 reshapeSparse});
+        const ::bucle::ast::BaseASTNode* operand = buchar_bud_operand(args[1]);
+        BucharBudBlock block;
+        if (!buchar_bud_describe_value(C, operand, bk == BK::SaveBin, block))
             return true;
-        }
 
-        if (isStatic) {
-            // Value storage: the address is the operand's own and the extents
-            // are known here, so the shape run is constant too.
-            lower_operand_once(C, operand);
-            auto ait = C.addr.find(operand);
-            if (ait != C.addr.end()) base = ait->second;
-            if (base == kNoValue) {
-                auto sit = C.S->resolvedSymbol.find(operand);
-                if (sit != C.S->resolvedSymbol.end() && sit->second) {
-                    auto slotIt = C.slots.find(sit->second);
-                    if (slotIt != C.slots.end()) base = slotIt->second;
-                }
-            }
-            if (base == kNoValue) return true;
-            long long total = 1;
-            for (long long axis = 0; axis < rank; ++axis) {
-                const long long extent = declared[static_cast<std::size_t>(axis)];
-                total *= extent;
-                C.B.store_ty(i64Ty,
-                             C.B.gep(i64Ty, shapeBuf, C.B.const_i64(axis)),
-                             C.B.const_i64(extent));
-            }
-            count = C.B.const_i64(total);
-        } else {
-            handle = load_dynarray_ptr(C, operand);
-            if (handle == kNoValue) return true;
-            for (long long axis = 0; axis < rank; ++axis) {
-                ValueId extent = dynarray_rt_call(
-                    C, "buchar_dynarray_dimension", i64Ty, {ptrTy, i64Ty},
-                    {handle, C.B.const_i64(axis)});
-                C.B.store_ty(i64Ty,
-                             C.B.gep(i64Ty, shapeBuf, C.B.const_i64(axis)),
-                             extent);
-            }
-            count = dynarray_rt_call(C, "buchar_dynarray_len", i64Ty,
-                                     {ptrTy}, {handle});
-            base = dynarray_rt_call(C, "buchar_dynarray_flat_addr", ptrTy,
-                                    {ptrTy, i64Ty}, {handle, C.B.const_i64(0)});
-        }
-
-        // A real ptr-typed null, not an i64 zero: the runtime's unused
-        // pointer parameters are `ptr`, and an integer there is an IR
-        // verification failure rather than a silently wrong call.
-        ValueId nullPtr = C.B.ptr_null(ptrTy);
         if (bk == BK::SaveBin) {
             C.val[&node] = dynarray_rt_call(
                 C, "bucle_bud_save", i64Ty,
                 {ptrTy, i32Ty, i32Ty, i64Ty, i64Ty, ptrTy, ptrTy, ptrTy, i64Ty,
                  ptrTy, i64Ty, ptrTy, i64Ty},
-                {path, C.B.const_int(i32Ty, storage), C.B.const_int(i32Ty, elemCode),
-                 elemSize, C.B.const_i64(rank), declaredBuf, shapeBuf, base, count,
-                 nullPtr, C.B.const_i64(0), nullPtr, C.B.const_i64(0)});
+                {path, C.B.const_int(i32Ty, block.storage),
+                 C.B.const_int(i32Ty, block.elemCode), block.elemSize,
+                 C.B.const_i64(block.rank), block.declaredBuf, block.shapeBuf,
+                 block.values, block.count,
+                 block.index0, block.index0Count,
+                 block.index1, block.index1Count});
             return true;
         }
 
-        // LoadBin. A compile-time-shaped destination is filled in place: its
-        // extents are fixed, obligation 7 has already proved the file agrees, and
-        // there is nothing to resize. A heap collection is sized from the file
-        // through the language's own thunk, which is the only way the container
-        // can reconstruct a shape without knowing what it is reconstructing.
-        if (isStatic) {
-            C.val[&node] = dynarray_rt_call(
-                C, "bucle_bud_load", i64Ty,
-                {ptrTy, i32Ty, i32Ty, i64Ty, i64Ty, ptrTy, ptrTy, i64Ty, ptrTy, ptrTy},
-                {path, C.B.const_int(i32Ty, storage), C.B.const_int(i32Ty, elemCode),
-                 elemSize, C.B.const_i64(rank), declaredBuf, base, count,
-                 nullPtr, nullPtr});
-            return true;
-        }
-
-        ::bucle::bir::Type* reshapeFnTy = C.B.typeFnV(
-            i64Ty, {ptrTy, ptrTy, i64Ty, i64Ty, i64Ty, i64Ty, ptrTy, ptrTy, ptrTy});
-        ValueId reshape = C.B.fn_addr("buchar_bud_reshape_dynarray",
-                                      C.B.typePtr(reshapeFnTy));
+        ValueId values = kNoValue, capacity = kNoValue;
+        ValueId owner = kNoValue, reshape = kNoValue;
+        buchar_bud_read_destination(C, block, values, capacity, owner, reshape);
         C.val[&node] = dynarray_rt_call(
             C, "bucle_bud_load", i64Ty,
             {ptrTy, i32Ty, i32Ty, i64Ty, i64Ty, ptrTy, ptrTy, i64Ty, ptrTy, ptrTy},
-            {path, C.B.const_int(i32Ty, storage), C.B.const_int(i32Ty, elemCode),
-             elemSize, C.B.const_i64(rank), declaredBuf, nullPtr, C.B.const_i64(0),
-             handle, reshape});
+            {path, C.B.const_int(i32Ty, block.storage),
+             C.B.const_int(i32Ty, block.elemCode), block.elemSize,
+             C.B.const_i64(block.rank), block.declaredBuf,
+             values, capacity, owner, reshape});
+        return true;
+    }
+
+    // BUCHAR/1-18C - `binwriter(path, prototype [, mode])`.
+    //
+    // The prototype is SCHEMA-ONLY: only its type reaches the runtime, and its
+    // value is never read, so nothing about it is lowered beyond what describing
+    // its shape requires. `needShape` is false for exactly that reason - the
+    // extents that matter are the DECLARED ones, and the actual extents of a
+    // value that is never written would be a run of dimension calls nothing
+    // reads.
+    if (bk == BK::BinWriter) {
+        if (args.size() < 2) return true;
+        BucharBudBlock block;
+        if (!buchar_bud_describe_value(C, buchar_bud_operand(args[1]),
+                                       /*needShape=*/false, block))
+            return true;
+
+        // The mode ordinal was validated AND folded by hook_buchar_io_call_type,
+        // so it arrives as a constant rather than as a second copy of the mode
+        // table living here. Absent means create.
+        long long mode = 0;
+        if (args.size() >= 3) {
+            auto mit = C.S->constValue.find(args[2]);
+            if (mit == C.S->constValue.end()
+                || mit->second.kind != ::bucle::sem::ConstValue::Kind::Int)
+                return true;              // semantics already reported it
+            mode = mit->second.intValue;
+        }
+
+        C.val[&node] = dynarray_rt_call(
+            C, "bucle_bud_writer_open", ptrTy,
+            {ptrTy, i64Ty, i32Ty, i32Ty, i64Ty, i64Ty, ptrTy},
+            {path, C.B.const_i64(mode), C.B.const_int(i32Ty, block.storage),
+             C.B.const_int(i32Ty, block.elemCode), block.elemSize,
+             C.B.const_i64(block.rank), block.declaredBuf});
+        C.noteArcTemp(C.val[&node]);
+        return true;
+    }
+
+    if (bk == BK::BinReader) {
+        // No prototype: a reader takes its schema from the file, and each read
+        // checks its own destination against it.
+        C.val[&node] = dynarray_rt_call(C, "bucle_bud_reader_open", ptrTy,
+                                        {ptrTy}, {path});
+        C.noteArcTemp(C.val[&node]);
         return true;
     }
 

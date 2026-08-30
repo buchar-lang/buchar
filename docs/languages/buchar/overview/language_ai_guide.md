@@ -2274,6 +2274,131 @@ print(back.nnz);                        # 2 - both entries survive
 - A `sparsematrix` travels as compressed rows and reloads ready to query. Only
   stored entries are written, so the file is the size of the data, not the grid.
 
+## Writing a record at a time
+
+### `binwriter` and `binreader`
+
+```buchar
+var u: vector[float, 3] = [1., 2., 3.];
+
+var out: binwriter = binwriter("run.bud", u);   # u fixes the record type
+for step in range(1000):
+    u[0] = u[0] + 1.;
+    let ignored := out.append(u);
+::
+if out.status != io_success:
+    print("output is incomplete");
+::
+let c := out.close();
+
+var r: binreader = binreader("run.bud");
+print(r.count);                                 # 1000
+
+var frame: vector[float, 3];
+while r.next(ref frame):
+    print(frame[0]);
+::
+let c2 := r.close();
+```
+
+- `savebin` writes one whole value; `binwriter` writes a sequence of them.
+- The prototype fixes the record type and is **not** written: `count` is 0
+  until the first `append`. `binreader` needs none - the file carries the type.
+- `next(ref target)` says whether there was another record, so the loop ends by
+  itself; `status` says whether anything went wrong, asked once afterwards.
+
+### Reopening a file to add more
+
+```buchar
+var u: vector[float, 2] = [1., 2.];
+
+var w: binwriter = binwriter("run.bud", u, "append");
+print(w.count);                         # what is already there
+let a := w.append(u);
+let c := w.close();
+```
+
+- `"write"` is the default and truncates; `"append"` reopens and continues but
+  does not create - a path that is not there reports `io_not_found`.
+- The mode is a literal string, checked where you write it, and the record type
+  must be exactly the file's: `io_format` and a closed handle if it is not.
+
+### Reading one record by number
+
+```buchar
+var r: binreader = binreader("run.bud");
+var frame: vector[float, 3];
+
+let a := r.read(40, ref frame);         # io_success
+print(r.index);                         # 41 - the next sequential record
+
+let s := r.seek(0);                     # back to the start
+print(r.next(ref frame));               # true
+
+let b := r.read(r.count, ref frame);    # io_invalid - past the end
+```
+
+- `read(index, ref target)` reaches any record and leaves the cursor after it;
+  `seek(index)` moves the cursor without reading.
+- Past the end is `io_invalid` - your code asked for a record that is not
+  there. A file that does not hold what it claims is `io_format`.
+
+### A file whose writer never finished
+
+```buchar
+var r: binreader = binreader("killed.bud");
+if r.status == io_format:
+    print(r.count);                     # the records that are complete
+    r.clearstatus();                    # accept the recovered prefix
+::
+
+var frame: vector[float, 3];
+while r.next(ref frame):
+    print(frame[0]);
+::
+```
+
+- A program killed mid-run leaves a readable file: `binreader` recovers every
+  complete record and reports `io_format` for the torn tail. Nothing is
+  silently rounded off, and taking the prefix is a deliberate `clearstatus()`.
+- `close()` states the record count and finishes the file. A handle you never
+  close is finished when it goes out of scope - but only `close()` can tell you
+  whether that worked.
+
+### The record type
+
+```buchar
+var u: vector[float, 3] = [1., 2., 3.];
+var w: binwriter = binwriter("run.bud", u);
+
+var wrong: vector[int, 3] = [1, 2, 3];
+let a := w.append(wrong);               # io_invalid - not this file's record
+
+var e := binwriter("run.bud", "text");  # error: a string is not a record type
+```
+
+```buchar
+var k: sparsearray[float, 4, 4];
+k.add(0, 0, 1.5);
+
+var w2: binwriter = binwriter("assembly.bud", k);
+let s1 := w2.append(k);                 # one entry
+k.add(1, 1, 5.0);
+let s2 := w2.append(k);                 # two - records may differ in size
+let c2 := w2.close();
+
+var r2: binreader = binreader("assembly.bud");
+var back: sparsearray[float, 4, 4];
+let g := r2.read(0, ref back);
+print(back.nnz);                        # 1
+let c3 := r2.close();
+```
+
+- A record is one `array`, `dynarray`, `vector`, `matrix`, `sparsearray` or
+  `sparsematrix` over a numeric element - what `savebin` accepts.
+- Appending a different type is `io_invalid` and writes nothing; reading into
+  one is `io_format` and leaves the destination as it was.
+
 ## Complete executable program
 
 ```buchar

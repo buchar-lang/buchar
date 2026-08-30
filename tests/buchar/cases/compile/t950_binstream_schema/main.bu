@@ -1,0 +1,81 @@
+# BUCHAR/1-18C: one schema, fixed at creation, enforced in both directions - and
+# the two categories that keep the two mistakes apart.
+#
+# Appending the wrong type is io_invalid: the file is exactly what it claims and
+# the CALL appended something else, so the answer sends a programmer to the
+# code. A destination that does not match the file is io_format: the call is
+# well-formed and the file holds a different type, so the answer sends them to
+# the file. One is not a softer version of the other.
+
+var u: vector[float, 3] = [1., 2., 3.];
+var w: binwriter = binwriter("out/test/t950.bud", u);
+let a0 := w.append(u);
+print(a0 == io_success);
+
+# The element class differs.
+var iv: vector[int, 3] = [1, 2, 3];
+let a1 := w.append(iv);
+print(a1 == io_invalid);
+
+# The rank differs.
+var m: matrix[float, 2, 2] = [[1., 2.], [3., 4.]];
+let a2 := w.append(m);
+print(a2 == io_invalid);
+
+# The storage class differs: a compile-time-shaped array guarantees its extents
+# and a heap collection does not, which is exactly why they are two codes.
+var sa: array[float, 3] = [1., 2., 3.];
+let a3 := w.append(sa);
+print(a3 == io_invalid);
+
+# Nothing above was written: the count is still the one good append.
+print(w.count);
+print(w.status == io_invalid);
+w.clearstatus();
+let c := w.close();
+print(c == io_success);
+
+# Reading. Obligation 7 runs per read, because a reader takes no prototype and
+# the destination's type is not known until a record is asked for.
+var r: binreader = binreader("out/test/t950.bud");
+print(r.count);
+
+var back: vector[float, 3];
+let g0 := r.read(0, ref back);
+print(g0 == io_success);
+print(back[1]);
+
+var wrongElem: vector[int, 3];
+let g1 := r.read(0, ref wrongElem);
+print(g1 == io_format);
+
+var wrongRank: matrix[float, 2, 2];
+let g2 := r.read(0, ref wrongRank);
+print(g2 == io_format);
+
+var wrongStorage: array[float, 3];
+let g3 := r.read(0, ref wrongStorage);
+print(g3 == io_format);
+
+# A refused read leaves its destination as it found it.
+print(wrongStorage[0]);
+r.clearstatus();
+let c2 := r.close();
+print(c2 == io_success);
+
+# Reopening for append is stricter than loading: a LOAD lets a destination
+# reconstruct an extent it declared dynamic, and an APPEND may not, because the
+# records already in the file carry a shape prologue the new ones would have to
+# carry too.
+var w2: binwriter = binwriter("out/test/t950.bud", sa, "append");
+print(w2.status == io_format);
+print(w2.count);
+
+var w3: binwriter = binwriter("out/test/t950.bud", u, "append");
+print(w3.status == io_success);
+print(w3.count);
+let c3 := w3.close();
+print(c3 == io_success);
+
+let gone := remove("out/test/t950.bud");
+print(gone == io_success);

@@ -1,0 +1,63 @@
+# BUCHAR/1-18C: what the stream reader refuses, and where each refusal lands.
+#
+# Every one reports io_format rather than terminating the program: the file was
+# reached and read, and what it contains is not what it claims. The category
+# sends a programmer to the file; io_invalid would send them to the code.
+#
+# exe_only: the fixtures are read by a relative path.
+
+var v: vector[float, 3];
+
+# The header obligations a stream shares with a snapshot.
+var r1: binreader = binreader("fixtures/bad_magic.bud");
+print(r1.status == io_format);
+let c1 := r1.close();
+print(c1 == io_closed);
+
+var r2: binreader = binreader("fixtures/forward_version.bud");
+print(r2.status == io_format);
+
+var r3: binreader = binreader("fixtures/unknown_flag.bud");
+print(r3.status == io_format);
+
+# A snapshot is not a stream, and the container says so rather than returning
+# the first record. The complementary-pair rule runs both ways: loadbin refuses
+# a stream, and this refuses a snapshot.
+var r4: binreader = binreader("fixtures/good_dense_f64_3.bud");
+print(r4.status == io_format);
+
+# A file that does not exist is not a format failure. It never got far enough to
+# have a format.
+var r5: binreader = binreader("fixtures/absent.bud");
+print(r5.status == io_not_found);
+
+# The footer index, which is the reader's one shortcut and therefore the one
+# thing it must not take on trust. A checksum failure is CORRUPTION and the file
+# is refused whole.
+var r6: binreader = binreader("fixtures/stream_footer_crc.bud");
+print(r6.status == io_format);
+
+# A header that claims more records than the file holds is refused for the same
+# reason: nothing it says can be trusted afterwards.
+var r7: binreader = binreader("fixtures/stream_count_overstates.bud");
+print(r7.status == io_format);
+print(r7.count);
+
+# A well-formed, correctly checksummed index whose entry misses its frame is a
+# WRITER defect rather than corruption, so it survives the open and fails at the
+# record that uses it - where the frame magic catches it.
+var r8: binreader = binreader("fixtures/stream_footer_offset.bud");
+print(r8.status == io_success);
+print(r8.count);
+let a1 := r8.read(0, ref v);
+print(a1 == io_success);
+let a2 := r8.read(1, ref v);
+print(a2 == io_format);
+let c8 := r8.close();
+print(c8 == io_success);
+
+# Every operation on a closed handle records io_closed and does nothing, and the
+# destructor is safe on a handle whose open never succeeded.
+let a3 := r8.read(0, ref v);
+print(a3 == io_closed);
+print(r8.next(ref v));
