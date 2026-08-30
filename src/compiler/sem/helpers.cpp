@@ -722,6 +722,9 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   // problem at the call site rather than as an incomplete table here.
   if (value == "SaveBin")    return BuiltinKind::SaveBin;
   if (value == "LoadBin")    return BuiltinKind::LoadBin;
+  // BUCHAR/1-18C, and the same failure mode again.
+  if (value == "BinWriter")  return BuiltinKind::BinWriter;
+  if (value == "BinReader")  return BuiltinKind::BinReader;
   return BuiltinKind::None;
 }
 

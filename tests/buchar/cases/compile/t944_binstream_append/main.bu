@@ -1,0 +1,68 @@
+# BUCHAR/1-18C: reopen for append, and the indexed read.
+#
+# Reopening reads the file's own descriptor and refuses a schema that is not
+# identical to the one being appended - stricter than a LOAD, which lets a
+# destination reconstruct an extent it declared dynamic. Appending cannot: the
+# records already in the file carry a shape prologue that new ones would have to
+# carry too.
+#
+# It also withdraws the previous close's claims from the header before a single
+# new byte is written, so a crash mid-append recovers from what is on the disk
+# rather than from a count the appends have made wrong.
+
+var u: vector[float, 2] = [1., 2.];
+var w: binwriter = binwriter("out/test/t944.bud", u);
+let a1 := w.append(u);
+let c1 := w.close();
+print(c1 == io_success);
+
+var w2: binwriter = binwriter("out/test/t944.bud", u, "append");
+print(w2.status == io_success);
+print(w2.count);
+u[0] = 7.;
+let a2 := w2.append(u);
+u[0] = 9.;
+let a3 := w2.append(u);
+print(w2.count);
+let c2 := w2.close();
+print(c2 == io_success);
+
+# "write" is the default, and it truncates - which is what makes the two modes
+# worth spelling out rather than inferring from whether the file exists.
+var r: binreader = binreader("out/test/t944.bud");
+print(r.count);
+
+# The indexed read answers "record 40 000" in one seek, and leaves the cursor
+# after it so a sequential walk can continue from there.
+var f: vector[float, 2];
+let g := r.read(2, ref f);
+print(g == io_success);
+print(f[0]);
+print(r.index);
+
+let g2 := r.read(0, ref f);
+print(f[0]);
+
+# An index past the end is a fault in the CALL, not the end of anything.
+let g3 := r.read(3, ref f);
+print(g3 == io_invalid);
+print(r.status == io_invalid);
+r.clearstatus();
+print(r.status == io_success);
+let c3 := r.close();
+print(c3 == io_success);
+
+# "append" reopens; it does not create. A path that is not there never got far
+# enough to have a schema, so it reports what the open reported.
+var missing: binwriter = binwriter("out/test/t944_absent.bud", u, "append");
+print(missing.status == io_not_found);
+print(missing.count);
+
+# A fresh "write" writer over the same path starts again at zero.
+var w3: binwriter = binwriter("out/test/t944.bud", u, "write");
+let a4 := w3.append(u);
+print(w3.count);
+let c4 := w3.close();
+var r2: binreader = binreader("out/test/t944.bud");
+print(r2.count);
+let c5 := r2.close();

@@ -1,0 +1,64 @@
+# BUCHAR/1-18C: what a handle does when the program does not.
+#
+# The destructor is the reason both types are built on ARC. A writer the program
+# never closed is finished here - footer, header, count - and then whatever that
+# reported is discarded, because there is nobody left to tell. That asymmetry is
+# the honest argument for closing explicitly: the destructor keeps your file
+# from being unreadable, but only close() can tell you whether your data
+# arrived.
+
+def record_frames(path: string, n: int) -> void:
+    var u: vector[float, 2] = [0., 0.];
+    var w: binwriter = binwriter(path, u);
+    for step in range(n):
+        u[0] = u[0] + 1.;
+        let ignored := w.append(u);
+    ::
+::
+
+record_frames("out/test/t948.bud", 3);
+
+# Three records, a valid count and a clean header - all written by the
+# destructor of a handle nobody closed.
+var r: binreader = binreader("out/test/t948.bud");
+print(r.status == io_success);
+print(r.count);
+var f: vector[float, 2];
+let g := r.read(2, ref f);
+print(f[0]);
+let c := r.close();
+print(c == io_success);
+print(r.close() == io_closed);
+
+# A failed open is a value, not a termination: a real handle in the closed state
+# carrying the reason.
+var bad: binreader = binreader("out/test/t948_absent.bud");
+print(bad.status == io_not_found);
+print(bad.count);
+print(bad.next(ref f));
+
+var u2: vector[float, 2] = [5., 6.];
+var badw: binwriter = binwriter("out/test/no_such_dir/t948.bud", u2);
+print(badw.status != io_success);
+let a := badw.append(u2);
+print(a == io_closed);
+
+# The status is sticky: the FIRST failure wins, and no later success clears it.
+# That is what makes a write-many-check-once loop sound.
+var w2: binwriter = binwriter("out/test/t948b.bud", u2);
+let b1 := w2.append(u2);
+print(w2.status == io_success);
+let flushed := w2.flush();
+print(flushed == io_success);
+let c2 := w2.close();
+
+# Every operation on a closed handle records io_closed and does nothing.
+let b2 := w2.append(u2);
+print(b2 == io_closed);
+print(w2.status == io_closed);
+w2.clearstatus();
+print(w2.status == io_success);
+print(w2.count);
+
+let gone := remove("out/test/t948.bud");
+print(gone == io_success);

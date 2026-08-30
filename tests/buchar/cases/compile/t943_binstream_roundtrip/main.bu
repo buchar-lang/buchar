@@ -1,0 +1,54 @@
+# BUCHAR/1-18C: the campaign's reason to exist - a simulation writes one frame
+# per step and reads them back.
+#
+# The prototype is SCHEMA-ONLY. `binwriter(path, u)` fixes the record type and
+# writes nothing, so the count before the first append is 0 and every count
+# afterwards counts appends and nothing else.
+#
+# An append writes one framed, checksummed record and updates nothing else - no
+# header rewrite - so the header's count is a hint until `close` states it.
+
+var u: vector[float, 3] = [1., 2., 3.];
+var out: binwriter = binwriter("out/test/t943.bud", u);
+print(out.status == io_success);
+print(out.count);
+
+for step in range(4):
+    u[0] = u[0] + 1.;
+    let ignored := out.append(u);
+::
+print(out.count);
+
+# One check for the whole run, which is what the sticky status buys: a disk that
+# filled at frame three thousand is still visible at the end.
+print(out.status == io_success);
+let c := out.close();
+print(c == io_success);
+
+# `close` is idempotent, and the status survives it.
+let c2 := out.close();
+print(c2 == io_closed);
+print(out.status == io_success);
+
+var r: binreader = binreader("out/test/t943.bud");
+print(r.status == io_success);
+print(r.count);
+print(r.index);
+
+var frame: vector[float, 3];
+while r.next(ref frame):
+    print(frame[0]);
+::
+# The loop ends by itself: `next` answers a question, not a status. Whether
+# anything went wrong is asked afterwards, once.
+print(r.status == io_success);
+print(r.index);
+
+# The cursor is repositionable, so the same records read twice.
+let s := r.seek(2);
+print(s == io_success);
+print(r.next(ref frame));
+print(frame[0]);
+
+let c3 := r.close();
+print(c3 == io_success);

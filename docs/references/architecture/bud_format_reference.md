@@ -344,7 +344,13 @@ than misreading `0xF0` as a length byte.
 ### Footer index
 
 Written only at a clean close, and only for a stream. Its presence is
-`FLAG_FOOTER_INDEX`.
+`FLAG_FOOTER_INDEX`, and presence is a writer's choice rather than an
+obligation: a stream whose records all have one payload size is located by
+`FLAG_FIXED_RECORDS` and `record_fixed_bytes` arithmetically, so an index there
+would cost eight bytes per record to answer a question multiplication already
+answers. **The index exists exactly when the stride does not.** A reader must
+therefore handle both, and must not infer from a missing index that a stream was
+abandoned - `FLAG_COUNT_VALID` is what says a close was clean.
 
 ```text
 +--------------------------+  index_offset

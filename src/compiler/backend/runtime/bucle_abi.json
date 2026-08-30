@@ -17,7 +17,7 @@
     "arith": "The arithmetic contract's runtime half, 1 symbol, in src/compiler/backend/runtime/fragments/bucle_arith_rt.c. Separate from math because a fragment cluster is linked whole: a program that divides two integers must not acquire the whole libm surface to say so. Core lowering is its only emitter, which is why it carries no language name.",
     "io": "The low-level file handle and the two filesystem probes, BUCHAR/1-18A. BUCLE's by DG-1-18-I on LA1's own test: opening a file, moving bytes and reporting a full device contain no language decision, so a language acquires files by adding a surface rather than a second runtime. Every handle's whole state - stream, mode, sticky status - lives in its own ARC payload, so the runtime holds no process-wide mutable state (DG-1-18-D). No entry point here terminates a program (DG-1-18-C): each records a category that latches on the handle until cleared and survives close.",
     "oom": "The two terminating reports an allocation can end in, 2 symbols, in src/compiler/backend/runtime/fragments/bucle_oom_rt.c. BUCLE/RUNTIME-8, on DG-RT-L option (a): a failure the caller has no channel for becomes a diagnostic rather than an access violation. BUCLE's because the allocator is, and a fragment of its own because a cluster links whole and practically every program links this one - it must stay two symbols over two platform doors. The checked doors that call them are always_inline in bucle_rt_alloc.h, so the call site still literally reads malloc and stays visible to --heaptrc and --fault-alloc. A caller that HAS a channel keeps using it: bucle_rt_ws_take stays nullable and sticky, bucle_arc_alloc keeps the null-returning contract arc.hpp documents, and RUNTIME-7C's reporting policy is unchanged.",
-    "bud": "The `.bud` portable binary container, BUCHAR/1-18B. BUCLE's by DG-1-18-I and for DG-1-18-I's reason: framing a record, checksumming it and refusing a forward version contain no language decision, so a BUCHAR-written file is readable by any BUCLE language whose types match structurally. A second fragment rather than two more entries in `io`, on DG-RT-B's whole-cluster rule: a program that only writes raw bytes carries no CRC table and no descriptor comparison. The bytes are specified by docs/references/architecture/bud_format_reference.md, which is canonical - runtime output is evidence, never the contract. Neither entry point holds state, allocates, or terminates a program: each opens, transfers and closes within the call, and reports a BUCLE_IO_* category, with BUCLE_IO_FORMAT distinguishing a file that is not what it claims from a call that was wrong."
+    "bud": "The `.bud` portable binary container, BUCHAR/1-18B. BUCLE's by DG-1-18-I and for DG-1-18-I's reason: framing a record, checksumming it and refusing a forward version contain no language decision, so a BUCHAR-written file is readable by any BUCLE language whose types match structurally. A second fragment rather than two more entries in `io`, on DG-RT-B's whole-cluster rule: a program that only writes raw bytes carries no CRC table and no descriptor comparison. The bytes are specified by docs/references/architecture/bud_format_reference.md, which is canonical - runtime output is evidence, never the contract. Neither entry point holds state, allocates, or terminates a program: each opens, transfers and closes within the call, and reports a BUCLE_IO_* category, with BUCLE_IO_FORMAT distinguishing a file that is not what it claims from a call that was wrong. BUCHAR/1-18C adds the appendable half of the same container: two ARC-managed handles, a writer and a reader, each holding all of its own state in its own payload (DG-1-18-D) so a stream opened in one unit can be closed in another. They add not one byte to the format - STREAM is a container kind version 1 already defines, and the footer index and the trailing length were written into the reference before either handle existed."
   },
   "functions": [
     {
@@ -1503,6 +1503,484 @@
       "provenance": "source",
       "implementation": "bucle",
       "doc": "Read a SNAPSHOT container into a destination, performing every reader obligation of the format reference in its order and touching nothing until they pass. Refuses a record stream by container kind rather than returning its first record, which is the complementary-pair rule. `reshape` is the LANGUAGE's thunk and is how a dynamic extent is reconstructed without this runtime knowing what it reconstructs: given the file's extents it sizes the collection and hands back the buffers to fill. It is passed as an opaque pointer, the convention the collection element witnesses already use. A null `reshape` means the destination is `values` with `capacity` elements and every extent was fixed, which obligation 7 has already proved equal."
+    },
+    {
+      "name": "bud_writer_init",
+      "legacyName": "bucle_bud_writer_init",
+      "domain": "bud",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Register the record-writer ARC type once per program and cache its id. Idempotent; bucle_bud_writer_open calls it first. Internal for bucle_file_init's reason - generated code never names it - but not static, so the fragment mechanism internalizes it rather than the compiler hiding it."
+    },
+    {
+      "name": "bud_writer_arc_destructor",
+      "legacyName": "bucle_bud_writer_arc_destructor",
+      "domain": "bud",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "payload",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The BucleArcTypeDesc::destructor slot: finish a stream the program never closed. It runs the full close - footer index, header, count - and then discards what that reported, because there is nobody left to tell. That asymmetry is the honest argument for closing explicitly, and it is the sentence a language guide should carry."
+    },
+    {
+      "name": "bud_writer_open",
+      "legacyName": "bucle_bud_writer_open",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "handle:BucleBudWriter",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        },
+        {
+          "name": "mode",
+          "type": "i64"
+        },
+        {
+          "name": "storage",
+          "type": "i32"
+        },
+        {
+          "name": "elem_class",
+          "type": "i32"
+        },
+        {
+          "name": "elem_size",
+          "type": "i64"
+        },
+        {
+          "name": "rank",
+          "type": "i64"
+        },
+        {
+          "name": "declared",
+          "type": "buf:const i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Create or reopen a STREAM container and fix its schema. mode is 0 create-and-truncate, 1 reopen-for-append. Never returns null and never fails a program: a failed open yields a real handle in the closed state carrying the reason, exactly as bucle_file_open does. Creating writes the header and descriptor and claims nothing a crash could falsify - no valid count, no footer index, and FLAG_FIXED_RECORDS only where every extent is fixed in the schema. Reopening reads the file's own descriptor and refuses a schema that is not identical to this one, recovers the record count by stride or by walking the frames, refuses to extend a torn tail, and withdraws the previous close's claims from the header before a new byte is written."
+    },
+    {
+      "name": "bud_writer_append",
+      "legacyName": "bucle_bud_writer_append",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleBudWriter"
+        },
+        {
+          "name": "storage",
+          "type": "i32"
+        },
+        {
+          "name": "elem_class",
+          "type": "i32"
+        },
+        {
+          "name": "elem_size",
+          "type": "i64"
+        },
+        {
+          "name": "rank",
+          "type": "i64"
+        },
+        {
+          "name": "shape",
+          "type": "buf:const i64"
+        },
+        {
+          "name": "values",
+          "type": "ptr"
+        },
+        {
+          "name": "count",
+          "type": "i64"
+        },
+        {
+          "name": "index0",
+          "type": "buf:const i64"
+        },
+        {
+          "name": "index0_count",
+          "type": "i64"
+        },
+        {
+          "name": "index1",
+          "type": "buf:const i64"
+        },
+        {
+          "name": "index1_count",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Append one framed, checksummed record and update nothing else - no header rewrite, which is what makes ten thousand frames cost ten thousand writes. The value's storage class, element class, width, rank and fixed extents must be the schema fixed at creation; a mismatch is BUCLE_IO_INVALID rather than BUCLE_IO_FORMAT, because the file is exactly what it claims and the CALL appended something else. Latches its outcome on the handle as well as returning it."
+    },
+    {
+      "name": "bud_writer_count",
+      "legacyName": "bucle_bud_writer_count",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleBudWriter"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "How many records this stream holds, counting the appends and nothing else. The prototype a writer is created with is schema-only and writes no record, so a create-then-close leaves 0."
+    },
+    {
+      "name": "bud_writer_status",
+      "legacyName": "bucle_bud_writer_status",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleBudWriter"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The latched failure category, or BUCLE_IO_OK. Sticky in bucle_file_status's sense: the FIRST failure wins, no later success clears it, and it survives close - which is what lets a simulation write ten thousand frames, check once, and still learn that the disk filled at frame three thousand."
+    },
+    {
+      "name": "bud_writer_clear_status",
+      "legacyName": "bucle_bud_writer_clear_status",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleBudWriter"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Unlatch. The only operation that clears the status, for bucle_file_clear_status's reason."
+    },
+    {
+      "name": "bud_writer_flush",
+      "legacyName": "bucle_bud_writer_flush",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleBudWriter"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Push buffered records to the device without closing the stream. Latches and returns. A flush does not make the header's count valid: only a clean close states a count, so a crash after a flush still recovers by stride or by walking."
+    },
+    {
+      "name": "bud_writer_close",
+      "legacyName": "bucle_bud_writer_close",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleBudWriter"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The clean close, and the only place a stream's header states anything a crash could have falsified. Writes the footer index first and the header last, so a failure between them cannot leave a header claiming an index that is not there. The index is written only when the records do not share a size; where they do, FLAG_FIXED_RECORDS and record_fixed_bytes answer an indexed read by multiplication and an index would be eight bytes per record of nothing. Idempotent, and the status survives it: a second close reports BUCLE_IO_CLOSED without latching it."
+    },
+    {
+      "name": "bud_reader_init",
+      "legacyName": "bucle_bud_reader_init",
+      "domain": "bud",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Register the record-reader ARC type once per program and cache its id. Idempotent; bucle_bud_reader_open calls it first."
+    },
+    {
+      "name": "bud_reader_arc_destructor",
+      "legacyName": "bucle_bud_reader_arc_destructor",
+      "domain": "bud",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "payload",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The BucleArcTypeDesc::destructor slot: close a reader the program never closed and release its recovered offset index."
+    },
+    {
+      "name": "bud_reader_open",
+      "legacyName": "bucle_bud_reader_open",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "handle:BucleBudReader",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Open a STREAM container for reading, performing reader obligations 1 through 6 and refusing a snapshot by container kind. Takes no prototype - the destination's type is not known until a record is asked for - so obligation 7 runs per read instead. Establishes how many records the file holds and how to reach one: from the footer index of a clean close, from the stride of a fixed-size stream, or by walking the frames when the writer died. A partial tail is REPORTED on the handle's status and the complete prefix stays readable, which is the whole point of recovering rather than refusing."
+    },
+    {
+      "name": "bud_reader_next",
+      "legacyName": "bucle_bud_reader_next",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleBudReader"
+        },
+        {
+          "name": "storage",
+          "type": "i32"
+        },
+        {
+          "name": "elem_class",
+          "type": "i32"
+        },
+        {
+          "name": "elem_size",
+          "type": "i64"
+        },
+        {
+          "name": "rank",
+          "type": "i64"
+        },
+        {
+          "name": "declared",
+          "type": "buf:const i64"
+        },
+        {
+          "name": "values",
+          "type": "ptr"
+        },
+        {
+          "name": "capacity",
+          "type": "i64"
+        },
+        {
+          "name": "owner",
+          "type": "ptr"
+        },
+        {
+          "name": "reshape",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Read the record at the cursor into the destination and advance. Returns 1 when a record was read and 0 otherwise, because there being another record is not a failure - the end of the stream returns 0 and latches nothing. A failure also returns 0, which is exactly why the status is sticky and the idiom is to check it after the loop rather than inside it."
+    },
+    {
+      "name": "bud_reader_at",
+      "legacyName": "bucle_bud_reader_at",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleBudReader"
+        },
+        {
+          "name": "index",
+          "type": "i64"
+        },
+        {
+          "name": "storage",
+          "type": "i32"
+        },
+        {
+          "name": "elem_class",
+          "type": "i32"
+        },
+        {
+          "name": "elem_size",
+          "type": "i64"
+        },
+        {
+          "name": "rank",
+          "type": "i64"
+        },
+        {
+          "name": "declared",
+          "type": "buf:const i64"
+        },
+        {
+          "name": "values",
+          "type": "ptr"
+        },
+        {
+          "name": "capacity",
+          "type": "i64"
+        },
+        {
+          "name": "owner",
+          "type": "ptr"
+        },
+        {
+          "name": "reshape",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Read record index into the destination in one seek, by the footer index or by the stride, and leave the cursor after it. Returns an io_status rather than a bool: an out-of-range index is a fault in the call, not the end of anything."
+    },
+    {
+      "name": "bud_reader_seek",
+      "legacyName": "bucle_bud_reader_seek",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleBudReader"
+        },
+        {
+          "name": "index",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Reposition the sequential cursor without reading. The record count itself is admitted as the one-past-the-end position, which is what a rewind-to-end means and what the cursor already holds after a completed walk."
+    },
+    {
+      "name": "bud_reader_count",
+      "legacyName": "bucle_bud_reader_count",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleBudReader"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "How many records this file holds: the count a clean close stated, or the count recovered from the stride or from walking the frames when it did not."
+    },
+    {
+      "name": "bud_reader_index",
+      "legacyName": "bucle_bud_reader_index",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleBudReader"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The cursor: the record a sequential read would return next."
+    },
+    {
+      "name": "bud_reader_status",
+      "legacyName": "bucle_bud_reader_status",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleBudReader"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The latched failure category, or BUCLE_IO_OK. Sticky, and set at open for a file whose tail is torn - so a program that would rather have nothing than a truncated run reads this before its first record."
+    },
+    {
+      "name": "bud_reader_clear_status",
+      "legacyName": "bucle_bud_reader_clear_status",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleBudReader"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Unlatch. The one call a program makes when it has decided to accept the recovered prefix of a torn file."
+    },
+    {
+      "name": "bud_reader_close",
+      "legacyName": "bucle_bud_reader_close",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleBudReader"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Close the file and release the recovered offset index. Idempotent, and the status survives it."
     }
   ],
   "globals": [

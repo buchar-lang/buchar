@@ -209,7 +209,20 @@ enum class BuiltinKind {
   // wrote a file: loadbin refuses a record stream and names the reader that
   // does read one. See docs/references/architecture/bud_format_reference.md.
   SaveBin,    // (path, value) -> io_status
-  LoadBin     // (path, ref destination) -> io_status
+  LoadBin,    // (path, ref destination) -> io_status
+  // BUCHAR/1-18C. The record-stream constructors, and the last two of
+  // DG-1-18-A's nine. They cost an enumerator each for the reason `open` does -
+  // a handle has to come from somewhere, and that somewhere is a free function
+  // - while `append`, `next`, `read`, `seek`, `count`, `close` and the rest are
+  // methods on the handle and cost core nothing at all. That is the whole
+  // argument for the method-first API, visible here as an arithmetic fact: two
+  // handle types with fourteen operations between them added two enumerators.
+  //
+  // Neither type NAME reaches core. `binwriter` and `binreader` are interned by
+  // BUCHAR beside `file` and `io_status`, so builtin_type_kind still knows no
+  // I/O name (W3, LA1).
+  BinWriter,  // (path, prototype [, mode-literal]) -> binwriter
+  BinReader   // (path) -> binreader
 };
 
 // True for a member of the 7-K elementwise map family. The enumerators above are

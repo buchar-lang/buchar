@@ -1,0 +1,51 @@
+# BUCHAR/1-18C: everything the stream surface refuses at compile time.
+#
+# SG1: a semantic mismatch is a located diagnostic here, never an IR failure or
+# a silently emitted no-op later. The member families are one table each, so the
+# typing hook and the "no such member" diagnostic cannot disagree about what
+# exists.
+
+var u: vector[float, 3] = [1., 2., 3.];
+var s: string = "text";
+var n: int = 1;
+var w: binwriter = binwriter("out/test/t949.bud", u);
+var r: binreader = binreader("out/test/t949.bud");
+
+# Arity and the path type.
+var e1: binwriter = binwriter("out/test/t949.bud");
+var e2: binreader = binreader("out/test/t949.bud", u);
+var e3: binwriter = binwriter(1, u);
+
+# The prototype is read for its TYPE only, so `ref` claims a write that does not
+# happen - and a record type the container cannot yet describe is a DEFERRAL
+# naming the serializer that will carry it.
+var e4: binwriter = binwriter("out/test/t949.bud", ref u);
+var e5: binwriter = binwriter("out/test/t949.bud", s);
+var e6: binwriter = binwriter("out/test/t949.bud", n);
+
+# The mode is a validated literal, so an unknown one is named here rather than
+# guessed at run time.
+var e7: binwriter = binwriter("out/test/t949.bud", u, "wipe");
+var e8: binwriter = binwriter("out/test/t949.bud", u, s);
+
+# The member vocabulary.
+let m1 := w.rewind();
+let m2 := r.tell();
+
+# Property against method, per DG-1-18-H2. Getting this wrong is a diagnostic
+# rather than a silent reinterpretation: `w.close` without parentheses would
+# otherwise read as a value and do nothing at all.
+let m3 := w.close;
+print(w.count());
+
+# `ref` marks the argument a member WRITES, and only that one.
+let m4 := w.append(ref u);
+print(r.next(u));
+let m5 := r.read(0, u);
+let m6 := r.read(ref n, ref u);
+let m7 := r.read(s, ref u);
+
+# DG-1-18-C6 reaches every fallible call: an io_status a statement discards is
+# rejected, with the discard idiom named in the diagnostic.
+w.append(u);
+r.seek(0);

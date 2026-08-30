@@ -305,11 +305,28 @@ void registerCoreRuntimeFragments() {
     // the linker three times and would rescue it, which is precisely why the
     // order matters more than it looks: registered this way both fragments link
     // in one pass and nothing depends on how many passes there happen to be.
+    // BUCHAR/1-18C added the stream half. Every entry point is listed, the two
+    // `_init` and the two `_arc_destructor` symbols included, exactly as
+    // bucle_io_rt lists its own: `provides` is the selection key, so an omitted
+    // symbol links cleanly and fails only at call time - and the audit checks
+    // that every entry is actually defined, so a listed one nothing calls still
+    // earns its line.
     registerRuntimeFragment(RuntimeFragment{
         "bucle_bud_rt",
         fragments::kBucleBudRuntimeBitcode,
         fragments::kBucleBudRuntimeBitcode_size,
-        {"bucle_bud_save", "bucle_bud_load"}});
+        {"bucle_bud_save",                "bucle_bud_load",
+         "bucle_bud_writer_init",         "bucle_bud_writer_arc_destructor",
+         "bucle_bud_writer_open",         "bucle_bud_writer_append",
+         "bucle_bud_writer_count",        "bucle_bud_writer_status",
+         "bucle_bud_writer_clear_status", "bucle_bud_writer_flush",
+         "bucle_bud_writer_close",
+         "bucle_bud_reader_init",         "bucle_bud_reader_arc_destructor",
+         "bucle_bud_reader_open",         "bucle_bud_reader_next",
+         "bucle_bud_reader_at",           "bucle_bud_reader_seek",
+         "bucle_bud_reader_count",        "bucle_bud_reader_index",
+         "bucle_bud_reader_status",       "bucle_bud_reader_clear_status",
+         "bucle_bud_reader_close"}});
 
     // BUCHAR/1-18A. The low-level file handle, and the fourth fragment BUCLE
     // owns outright. DG-1-18-I put it here rather than in the BUCHAR tree on
