@@ -1563,6 +1563,46 @@ void hook_buchar_record_binary_op(::bucle::sem::SemOpState& s) {
         ::bucle::sem::helpers::ensureBuiltinType(s.sem, "bool");
 }
 
+// BUCHAR/1-16: equality is defined only between two variants and is strictly
+// tag-and-payload based. The runtime/lowering owns the payload comparison; this
+// hook claims the operator before the generic scalar table's SG1 backstop.
+void hook_buchar_variant_binary_op(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
+    const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
+    s.currentNode->getField("LHS", lhsNode);
+    s.currentNode->getField("RHS", rhsNode);
+    const auto lit = lhsNode ? s.sem.resolvedType.find(lhsNode)
+                             : s.sem.resolvedType.end();
+    const auto rit = rhsNode ? s.sem.resolvedType.find(rhsNode)
+                             : s.sem.resolvedType.end();
+    const ::bucle::sem::Type* lhsType =
+        lit != s.sem.resolvedType.end() ? lit->second : nullptr;
+    const ::bucle::sem::Type* rhsType =
+        rit != s.sem.resolvedType.end() ? rit->second : nullptr;
+    const bool lhsVariant = lhsType
+        && lhsType->kind == ::bucle::sem::TypeKind::TaggedUnion;
+    const bool rhsVariant = rhsType
+        && rhsType->kind == ::bucle::sem::TypeKind::TaggedUnion;
+    if (!lhsVariant && !rhsVariant) return;
+
+    std::string oper;
+    s.currentNode->getFieldStr("op", oper);
+    if (oper != "==" && oper != "!=") {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            "operator '" + oper + "' is not defined for 'variant'");
+        return;
+    }
+    if (!lhsVariant || !rhsVariant || lhsType != rhsType) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            "variant equality requires two 'variant' operands");
+    }
+    s.sem.resolvedType[s.currentNode] =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "bool");
+}
+
 // BUCHAR/1-2: enums are ordered only within one nominal declaration. Arithmetic
 // is deliberately absent from the surface; callers must expose the ordinal
 // through ord() first.
@@ -1717,6 +1757,36 @@ void hook_buchar_complex_binary_op(::bucle::sem::SemOpState& s) {
 // ---------------------------------------------------------------------------
 namespace {
 
+static const ::bucle::sem::Type* buchar_ensure_variant_type(
+    ::bucle::sem::Context& sem) {
+    const auto* intType = ::bucle::sem::helpers::ensureBuiltinType(sem, "int");
+    const auto* floatType = ::bucle::sem::helpers::ensureBuiltinType(sem, "float");
+    const auto* complexType =
+        ::bucle::sem::helpers::ensureBuiltinType(sem, "complex");
+    const auto* stringType =
+        ::bucle::sem::helpers::ensureBuiltinType(sem, "string");
+    return ::bucle::sem::helpers::ensureTaggedUnionType(
+        sem, "variant", {intType, floatType, complexType, stringType});
+}
+
+static int buchar_variant_alternative_index(
+    const ::bucle::sem::Type* variantType,
+    const ::bucle::sem::Type* targetType) {
+    if (!variantType || variantType->kind != ::bucle::sem::TypeKind::TaggedUnion
+        || !targetType)
+        return -1;
+    for (std::size_t i = 0; i < variantType->params.size(); ++i)
+        if (variantType->params[i] == targetType) return static_cast<int>(i);
+    return -1;
+}
+
+static const ::bucle::sem::Type* buchar_resolved_type(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* node) {
+    const auto it = sem.resolvedType.find(node);
+    return it != sem.resolvedType.end() ? it->second : nullptr;
+}
+
 // Whether a diagnostic already stands at this node's source location. Location
 // rather than node identity, because location is what the reporting hooks
 // share: each positions its message on the operator node it was called for.
@@ -1743,6 +1813,155 @@ bool buchar_operand_type_is_inconclusive(const ::bucle::sem::Type* t) {
 }
 
 } // namespace
+
+void hook_buchar_resolve_variant_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    std::string spelling;
+    s.currentNode->getFieldStr("name", spelling);
+    if (spelling != "variant") return;
+    s.sem.resolvedType[s.currentNode] = buchar_ensure_variant_type(s.sem);
+}
+
+static bool buchar_validate_variant_projection_types(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::ast::BaseASTNode*& valueNode,
+    const ::bucle::ast::BaseASTNode*& typeNode,
+    const ::bucle::sem::Type*& targetType) {
+    valueNode = fwd_child(*s.currentNode, "VALUE");
+    typeNode = fwd_child(*s.currentNode, "TYPE");
+    const auto* valueType = buchar_resolved_type(s.sem, valueNode);
+    targetType = buchar_resolved_type(s.sem, typeNode);
+    const auto* errorType =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+    if (!valueType || !targetType || valueType->kind == ::bucle::sem::TypeKind::Error
+        || targetType->kind == ::bucle::sem::TypeKind::Error) {
+        s.sem.resolvedType[s.currentNode] = errorType;
+        return false;
+    }
+    if (valueType->kind != ::bucle::sem::TypeKind::TaggedUnion) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, valueNode,
+            "variant inspection requires a 'variant' value, got '"
+                + valueType->name + "'");
+        s.sem.resolvedType[s.currentNode] = errorType;
+        return false;
+    }
+    if (buchar_variant_alternative_index(valueType, targetType) < 0) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, typeNode,
+            "'" + targetType->name
+                + "' is not a variant alternative; expected int, float, complex, or string");
+        s.sem.resolvedType[s.currentNode] = errorType;
+        return false;
+    }
+    return true;
+}
+
+void hook_buchar_resolve_variant_is(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* valueNode = nullptr;
+    const ::bucle::ast::BaseASTNode* typeNode = nullptr;
+    const ::bucle::sem::Type* targetType = nullptr;
+    if (!buchar_validate_variant_projection_types(
+            s, valueNode, typeNode, targetType))
+        return;
+    s.sem.resolvedType[s.currentNode] =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "bool");
+    s.sem.valueCategory[s.currentNode] = ::bucle::sem::ValueCategory::RValue;
+}
+
+void hook_buchar_resolve_variant_as(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* valueNode = nullptr;
+    const ::bucle::ast::BaseASTNode* typeNode = nullptr;
+    const ::bucle::sem::Type* targetType = nullptr;
+    if (!buchar_validate_variant_projection_types(
+            s, valueNode, typeNode, targetType))
+        return;
+    s.sem.resolvedType[s.currentNode] = targetType;
+    s.sem.valueCategory[s.currentNode] = ::bucle::sem::ValueCategory::RValue;
+}
+
+void hook_buchar_resolve_variant_type_case(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const auto* typeNode = fwd_child(*s.currentNode, "TYPE");
+    const auto* nameNode = fwd_child(*s.currentNode, "NAME");
+    const auto* targetType = buchar_resolved_type(s.sem, typeNode);
+    const auto* variantType = buchar_ensure_variant_type(s.sem);
+    if (!targetType || targetType->kind == ::bucle::sem::TypeKind::Error) return;
+    if (buchar_variant_alternative_index(variantType, targetType) < 0) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, typeNode,
+            "'" + targetType->name
+                + "' is not a variant alternative; expected int, float, complex, or string");
+        return;
+    }
+    const auto symbolIt = s.sem.resolvedSymbol.find(nameNode);
+    if (symbolIt != s.sem.resolvedSymbol.end() && symbolIt->second) {
+        auto* symbol = const_cast<::bucle::sem::Symbol*>(symbolIt->second);
+        symbol->declaredType = targetType;
+        s.sem.resolvedType[nameNode] = targetType;
+    }
+}
+
+void hook_buchar_validate_variant_match(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const auto items = collect_seq_items(fwd_child(*s.currentNode, "ITEMS"));
+    bool hasTypeCase = false;
+    bool hasValueCase = false;
+    for (const auto* item : items) {
+        hasTypeCase = hasTypeCase || (item && fwd_nmatch(*item, "TypeCaseItemASTNode"));
+        hasValueCase = hasValueCase || (item && fwd_nmatch(*item, "CaseItemASTNode"));
+    }
+    if (!hasTypeCase) return;
+
+    const auto* valueNode = fwd_child(*s.currentNode, "VALUE");
+    const auto* valueType = buchar_resolved_type(s.sem, valueNode);
+    if (!valueType || valueType->kind == ::bucle::sem::TypeKind::Error) return;
+    if (valueType->kind != ::bucle::sem::TypeKind::TaggedUnion) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, valueNode,
+            "type-pattern match requires a 'variant' value, got '"
+                + valueType->name + "'");
+        return;
+    }
+    if (hasValueCase) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            "a match cannot mix 'case type' arms with value-selector arms");
+        return;
+    }
+
+    bool seen[4] = {false, false, false, false};
+    for (const auto* item : items) {
+        const auto* typeNode = item ? fwd_child(*item, "TYPE") : nullptr;
+        const auto* targetType = buchar_resolved_type(s.sem, typeNode);
+        const int index = buchar_variant_alternative_index(valueType, targetType);
+        if (index < 0) continue;
+        if (seen[index]) {
+            ::bucle::sem::helpers::addDiagnostic(
+                s.sem, typeNode,
+                "duplicate variant match arm for '" + targetType->name + "'");
+        }
+        seen[index] = true;
+    }
+
+    std::string hasElse;
+    s.currentNode->getFieldStr("has_else", hasElse);
+    if (hasElse == "true") return;
+    std::vector<std::string> missing;
+    static const char* const names[4] = {"int", "float", "complex", "string"};
+    for (int i = 0; i < 4; ++i)
+        if (!seen[i]) missing.emplace_back(names[i]);
+    if (missing.empty()) return;
+    std::string message = "non-exhaustive variant match; missing ";
+    for (std::size_t i = 0; i < missing.size(); ++i) {
+        if (i) message += ", ";
+        message += missing[i];
+    }
+    message += " (or add else)";
+    ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode, message);
+}
 
 void hook_buchar_operand_type_error(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
@@ -2249,6 +2468,26 @@ static bool buchar_types_compatible(
     const ::bucle::sem::Type* expected,
     const ::bucle::sem::Type* actual) {
     if (!expected || !actual) return true;
+    // BUCHAR/1-16: assigning into the closed variant boxes the source according
+    // to its existing scalar domain. There is no implicit projection in the
+    // opposite direction. Narrow integers select the canonical `int` arm;
+    // fixed strings select the canonical ARC `string` arm.
+    if (expected->kind == ::bucle::sem::TypeKind::TaggedUnion) {
+        if (actual->kind == ::bucle::sem::TypeKind::TaggedUnion)
+            return expected == actual;
+        for (const auto* alternative : expected->params) {
+            if (alternative == actual) return true;
+            if (alternative
+                && alternative->kind == ::bucle::sem::TypeKind::Integer
+                && ::bucle::sem::helpers::isIntegerFamilyKind(actual->kind))
+                return true;
+            if (alternative
+                && alternative->kind == ::bucle::sem::TypeKind::String
+                && ::bucle::sem::helpers::isStringLike(actual))
+                return true;
+        }
+        return false;
+    }
     // DG-INIT-C: the numeric axis is decided by the one rule, before the strict
     // kind comparison below can reject a legal widening.
     if (buchar_type_is_numeric(expected) && buchar_type_is_numeric(actual))
@@ -3500,6 +3739,15 @@ void hook_buchar_resolve_dynarray_type(::bucle::sem::SemOpState& s) {
                 "'" + spelling + "' has rank " + std::to_string(want) + " - write '"
                 + spelling + (want == 1 ? "[T, n]'" : "[T, n, m]'")
                 + ", or use 'dynarray[T, ...]', which takes any rank");
+            s.sem.resolvedType[s.currentNode] =
+                ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+            return;
+        }
+        if (elemTy
+            && elemTy->kind == ::bucle::sem::TypeKind::TaggedUnion) {
+            ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                "'" + spelling + "' requires a numerical element type; "
+                "'variant' is not supported");
             s.sem.resolvedType[s.currentNode] =
                 ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
             return;
@@ -5916,6 +6164,8 @@ static bool buchar_list_elem_compatible(const ::bucle::sem::Type* argTy,
     using K = ::bucle::sem::TypeKind;
     if (!argTy || !elemTy) return true;
     if (argTy->kind == K::Error || elemTy->kind == K::Error) return true;
+    if (elemTy->kind == K::TaggedUnion)
+        return buchar_types_compatible(elemTy, argTy);
     if (::bucle::sem::helpers::areTypesStructurallyEquivalent(argTy, elemTy))
         return true;
     // BUCHAR/1-12 (DG-INIT-C): the same numeric rule as every other slot. This
@@ -6266,6 +6516,8 @@ static const char* buchar_set_key_unsupported_reason(const ::bucle::sem::Type* t
         case K::HashSet:
             return "a 'set' cannot be an element of a 'set' "
                    "(nested set keys are not supported)";
+        case K::TaggedUnion:
+            return "'variant' has no hash contract and cannot be a set key";
         case K::Record:
             for (const auto* f : t->fieldTypes)
                 if (const char* r = buchar_set_key_unsupported_reason(f)) return r;
@@ -7972,6 +8224,26 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
     }
     if (!objTy) return;
 
+    // BUCHAR/1-16: one deliberately closed reflection surface. `typename`
+    // exposes the active alternative's fixed name as an ordinary ARC string;
+    // it is a property, not a call or subscript, and does not generalize member
+    // forwarding to the active payload.
+    if (objTy->kind == ::bucle::sem::TypeKind::TaggedUnion
+        && memberName == "typename") {
+        std::string bracketKind;
+        s.currentNode->getFieldStr("bracket_kind", bracketKind);
+        if (!bracketKind.empty()) {
+            ::bucle::sem::helpers::addDiagnostic(
+                s.sem, s.currentNode, "variant.typename is not callable or indexable");
+            return;
+        }
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "string");
+        ::bucle::sem::helpers::setValueCategory(
+            s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+        return;
+    }
+
     if (objTy->kind == ::bucle::sem::TypeKind::String
         || objTy->kind == ::bucle::sem::TypeKind::FixedString) {
         if (memberName == "len") {
@@ -8671,6 +8943,14 @@ void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s) {
     s.currentNode->getField("VALUE", valueNode);
     if (!targetNode || !valueNode) return;
 
+    // Target validation runs first. An immutable or otherwise invalid target is
+    // error-typed there so type compatibility does not add a weaker cascade.
+    auto invalidTargetIt = s.sem.resolvedType.find(targetNode);
+    if (invalidTargetIt != s.sem.resolvedType.end()
+        && invalidTargetIt->second
+        && invalidTargetIt->second->kind == ::bucle::sem::TypeKind::Error)
+        return;
+
     // BUCHAR/1-1: a `ref[T]` target combined with a `ref[T]` RHS is a REBIND of
     // the reference binding (§1-1.5), not a write-through. The target identifier
     // reads transparently as its referent, so consult the *symbol* to detect the
@@ -8686,12 +8966,7 @@ void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s) {
         if (tgtSym && tgtSym->declaredType
             && tgtSym->declaredType->kind == ::bucle::sem::TypeKind::Reference
             && rhsTy && rhsTy->kind == ::bucle::sem::TypeKind::Reference) {
-            if (!tgtSym->isMutable) {
-                ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
-                    "cannot rebind immutable reference binding '" + tgtSym->name
-                    + "' (declared with 'let'); a 'let' reference is a fixed "
-                    "writable alias");
-            } else if (!tgtSym->declaredType->params.empty()
+            if (!tgtSym->declaredType->params.empty()
                 && !rhsTy->params.empty()
                 && !::bucle::sem::helpers::areTypesStructurallyEquivalent(
                        tgtSym->declaredType->params[0], rhsTy->params[0])) {
@@ -8751,16 +9026,47 @@ void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s) {
         buchar_validate_fixed_string_value(s, targetType, valueNode);
 }
 
-// Reject assignment to an immutable assignment target. Called on
-// AssignmentASTNode / AugAssignASTNode. Two cases:
-//   1. TARGET is a SubscriptASTNode whose OBJECT identifier resolves to a
-//      non-mutable StaticArray symbol — an immutable ('let'-bound) array element.
-//   2. (FS-7) TARGET is a plain identifier resolving to a non-mutable
-//      FixedString Parameter — the default fixed-string parameter is an
-//      immutable borrowed address, so assigning through it would silently
-//      clobber the caller's storage (SG1: caught here, never at LLVM IR).
-// Both report a compile error at the TARGET's location.
-void hook_buchar_check_subscript_assignment_target(::bucle::sem::SemOpState& s) {
+// SG1 assignment-target authority. Every `=` and augmented assignment reaches
+// this hook before assignment type checking. Mutability is a property of the
+// storage root, not of the payload type, so a specialised lowering path cannot
+// bypass it.
+//
+// A `let ref[T]` is intentionally different: the reference binding is fixed but
+// the referent remains writable. Only an explicit `ref ...` RHS rebinds it and
+// therefore requires a mutable reference binding.
+static void buchar_reject_assignment_target(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::ast::BaseASTNode* targetNode,
+    const std::string& message,
+    const ::bucle::ast::BaseASTNode* diagnosticNode = nullptr) {
+    ::bucle::sem::helpers::addDiagnostic(
+        s.sem, diagnosticNode ? diagnosticNode : targetNode, message);
+    s.sem.resolvedType[targetNode] =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+}
+
+static const ::bucle::ast::BaseASTNode* buchar_assignment_storage_root(
+    const ::bucle::ast::BaseASTNode* targetNode) {
+    const ::bucle::ast::BaseASTNode* root = targetNode;
+    while (root) {
+        const ::bucle::ast::BaseASTNode* objectNode = nullptr;
+        if (!root->getField("OBJECT", objectNode) || !objectNode
+            || objectNode == root)
+            break;
+        root = objectNode;
+    }
+    return root;
+}
+
+static const ::bucle::sem::Symbol* buchar_resolved_symbol_for(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* node) {
+    if (!node) return nullptr;
+    auto it = sem.resolvedSymbol.find(node);
+    return it == sem.resolvedSymbol.end() ? nullptr : it->second;
+}
+
+void hook_buchar_validate_assignment_target(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
 
     const ::bucle::ast::BaseASTNode* targetNode = nullptr;
@@ -8792,25 +9098,55 @@ void hook_buchar_check_subscript_assignment_target(::bucle::sem::SemOpState& s) 
                     objTy = sit2->second->declaredType;
             }
             if (objTy && objTy->kind == ::bucle::sem::TypeKind::SparseMatrix) {
-                s.sem.errors.push_back({targetNode->getToken().loc, 1,
+                buchar_reject_assignment_target(
+                    s, targetNode,
                     "assignment cannot change the structure of a finalised "
                     "'sparsematrix' - use '.update(i, j, v)' to overwrite an "
                     "existing nonzero, or assemble into a 'sparsearray' and "
-                    "finalise again to add one"});
+                    "finalise again to add one");
                 return;
             }
         }
 
-        const ::bucle::sem::Symbol* sym = nullptr;
-        auto sit = s.sem.resolvedSymbol.find(objNode);
-        if (sit != s.sem.resolvedSymbol.end()) sym = sit->second;
-        if (!sym || sym->isMutable) return;
-        if (!sym->declaredType
-            || sym->declaredType->kind != ::bucle::sem::TypeKind::StaticArray)
+        const ::bucle::sem::Symbol* objectSym =
+            buchar_resolved_symbol_for(s.sem, objNode);
+        if (objectSym && !objectSym->isMutable && objectSym->declaredType
+            && objectSym->declaredType->kind
+                   == ::bucle::sem::TypeKind::StaticArray) {
+            buchar_reject_assignment_target(
+                s, targetNode,
+                "assignment to element of immutable array '" + objectSym->name
+                    + "'");
             return;
+        }
+    }
 
-        s.sem.errors.push_back({targetNode->getToken().loc, 1,
-            "assignment to element of immutable array '" + sym->name + "'"});
+    const ::bucle::ast::BaseASTNode* rootNode =
+        buchar_assignment_storage_root(targetNode);
+    const ::bucle::sem::Symbol* sym =
+        buchar_resolved_symbol_for(s.sem, rootNode);
+    if (!sym) return;
+
+    const bool throughAccess = rootNode != targetNode;
+
+    // A reference is a writable alias even when its own binding is immutable.
+    // Only an explicit reference expression changes the held address.
+    if (sym->declaredType
+        && sym->declaredType->kind == ::bucle::sem::TypeKind::Reference) {
+        if (throughAccess || sym->isMutable) return;
+        const ::bucle::ast::BaseASTNode* valueNode = nullptr;
+        s.currentNode->getField("VALUE", valueNode);
+        std::string valueTypeName;
+        if (valueNode)
+            ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(
+                valueNode->nodeTypeId(), valueTypeName);
+        if (valueTypeName.find("RefExprASTNode") == std::string::npos) return;
+        buchar_reject_assignment_target(
+            s, targetNode,
+            "cannot rebind immutable reference binding '" + sym->name
+                + "' (declared with 'let'); a 'let' reference is a fixed "
+                  "writable alias",
+            s.currentNode);
         return;
     }
 
@@ -8821,18 +9157,24 @@ void hook_buchar_check_subscript_assignment_target(::bucle::sem::SemOpState& s) 
     // reaches this FixedString branch) and an `own` parameter (ParamMode::Copy)
     // owns callee-local storage — both are intentionally mutable and excluded by
     // the Value+FixedString gate below.
-    const ::bucle::sem::Symbol* sym = nullptr;
-    auto sit = s.sem.resolvedSymbol.find(targetNode);
-    if (sit != s.sem.resolvedSymbol.end()) sym = sit->second;
-    if (sym
+    if (!throughAccess
         && sym->kind == ::bucle::sem::SymbolKind::Parameter
         && sym->paramMode == ::bucle::sem::ParamMode::Value
         && sym->declaredType
         && sym->declaredType->kind == ::bucle::sem::TypeKind::FixedString) {
-        s.sem.errors.push_back({targetNode->getToken().loc, 1,
+        buchar_reject_assignment_target(
+            s, targetNode,
             "cannot assign to immutable fixed-string parameter '" + sym->name
-            + "'; default fixed-string parameters are immutable borrows"});
+                + "'; default fixed-string parameters are immutable borrows");
+        return;
     }
+
+    if (sym->isMutable) return;
+    buchar_reject_assignment_target(
+        s, targetNode,
+        throughAccess
+            ? "assignment to field of immutable binding '" + sym->name + "'"
+            : "assignment to immutable binding '" + sym->name + "'");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -10715,6 +11057,34 @@ static void check_forward_refs_walk(
         return;
     }
 
+    // A type-pattern binder is established by the successful tag test before
+    // its arm body executes. It is neither a forward reference nor an
+    // initializer currently in progress, so stamp it before walking the type,
+    // declaration identifier, and body.
+    if (fwd_nmatch(node, "TypeCaseItemASTNode")) {
+        const auto* nameNode = fwd_child(node, "NAME");
+        if (nameNode) {
+            auto it = sem.resolvedSymbol.find(nameNode);
+            if (it != sem.resolvedSymbol.end() && it->second &&
+                it->second->kind == ::bucle::sem::SymbolKind::Variable) {
+                auto* sym = const_cast<::bucle::sem::Symbol*>(it->second);
+                if (sym->declOrder < 0) sym->declOrder = nextOrder++;
+            }
+        }
+        const auto* typeNode = fwd_child(node, "TYPE");
+        if (typeNode)
+            check_forward_refs_walk(*typeNode, sem, nextOrder, inProgress,
+                                    reservedValueNames);
+        if (nameNode)
+            check_forward_refs_walk(*nameNode, sem, nextOrder, inProgress,
+                                    reservedValueNames);
+        const auto* bodyNode = fwd_child(node, "BODY");
+        if (bodyNode)
+            check_forward_refs_walk(*bodyNode, sem, nextOrder, inProgress,
+                                    reservedValueNames);
+        return;
+    }
+
     // Identifier use — check declOrder and inProgress.
     if (fwd_nmatch(node, "IdentifierASTNode")) {
         auto it = sem.resolvedSymbol.find(&node);
@@ -11585,6 +11955,21 @@ void hook_buchar_check_unused_status(::bucle::sem::SemOpState& s) {
 
 void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_variant_type",
+        &hook_buchar_resolve_variant_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_variant_is",
+        &hook_buchar_resolve_variant_is);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_variant_as",
+        &hook_buchar_resolve_variant_as);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_variant_type_case",
+        &hook_buchar_resolve_variant_type_case);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_variant_match",
+        &hook_buchar_validate_variant_match);
+    ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_propagate_name_type",
         &hook_buchar_propagate_name_type);
     ::bucle::sem::registerSemStateHook(
@@ -11651,6 +12036,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_record_binary_op",
         &hook_buchar_record_binary_op);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_variant_binary_op",
+        &hook_buchar_variant_binary_op);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_enum_binary_op",
         &hook_buchar_enum_binary_op);
@@ -11809,8 +12197,8 @@ void registerBucharSemExtensions() {
         "buchar", "hook_buchar_validate_static_array_decl",
         &hook_buchar_validate_static_array_decl);
     ::bucle::sem::registerSemStateHook(
-        "buchar", "hook_buchar_check_subscript_assignment_target",
-        &hook_buchar_check_subscript_assignment_target);
+        "buchar", "hook_buchar_validate_assignment_target",
+        &hook_buchar_validate_assignment_target);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_assignment_type",
         &hook_buchar_validate_assignment_type);

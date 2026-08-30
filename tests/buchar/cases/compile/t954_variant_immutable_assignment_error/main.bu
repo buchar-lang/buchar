@@ -1,0 +1,20 @@
+# Assignment mutability is checked in semantics before the variant overwrite
+# path can run. `let` and `with` are immutable for direct and aggregate targets.
+
+type holder = record:
+    payload: variant;
+::
+
+let direct: variant = "direct";
+direct = 1;
+
+var source: variant = "source";
+with scoped := source:
+    scoped = 2.;
+::
+
+let record_value: holder = holder(payload="record");
+record_value.payload = complex(3., 4.);
+
+let values: array[variant, 2] = [1, "array"];
+values[0] = "replacement";

@@ -486,7 +486,10 @@ std::string impl_ensure_aggregate_elem_witness(
     const ::bucle::sem::Type* semTy,
     const char* dynarrayCloneFn,
     const char* listCloneFn,
-    const char* setCloneFn = nullptr);
+    const char* setCloneFn = nullptr,
+    const char* taggedUnionCopyinFn = nullptr,
+    const char* taggedUnionRetainFn = nullptr,
+    const char* taggedUnionDestroyFn = nullptr);
 
 // BUCHAR-5-5 (S-2): per-type set key witness. Emits (emit-once, at BIR level like
 // impl_ensure_aggregate_elem_witness) a function

@@ -31,7 +31,8 @@
     "sparsematrix": "CSR computation form, 12 symbols. Converted by RUNTIME-6 into buchar_sparse_rt.c with the COO form it is finalised from.",
     "linalg": "25 kernels ALREADY authored in C and linked from embedded bitcode (buchar_linalg_rt.c). Nothing to convert; RUNTIME-2 moved them onto the fragment mechanism unchanged.",
     "elem-arc": "Per-element ARC witnesses and their guarded dispatch, 9 symbols. Program-specific glue and the boundary the concept's section 6 draws: these stay IRBuilder. RUNTIME-6 moved the two set markers RUNTIME-0 filed here into the set domain and converted every marker with its container's layout.",
-    "direct": "BUCHAR/7-2B2's provider-neutral persistent analyze/factor/solve boundary. The in-tree implementation stores deterministic dense reference factors behind opaque ARC resources; optional provider discovery and vendor handles remain outside this ABI slice."
+    "direct": "BUCHAR/7-2B2's provider-neutral persistent analyze/factor/solve boundary. The in-tree implementation stores deterministic dense reference factors behind opaque ARC resources; optional provider discovery and vendor handles remain outside this ABI slice.",
+    "variant": "BUCHAR/1-16's closed inline tagged scalar. Copy/drop, equality, printing, typename, and mismatch reporting share its fixed three-word layout."
   },
   "functions": [
     {
@@ -3874,6 +3875,26 @@
       "doc": "The `string`-element variant of remove (B5-3, DG-B5-1a): the slot holds an ARC pointer, so the byte compare would match by object identity and this one compares content instead. `element` is the address of the target's slot, not the string handle."
     },
     {
+      "name": "list_remove_variant",
+      "legacyName": "buchar_list_remove_variant",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "self",
+          "type": "handle:BucharList"
+        },
+        {
+          "name": "element",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Remove the first strictly equal variant occurrence. Equality compares the tag and active payload, including string content; `element` is the address of the target slot."
+    },
+    {
       "name": "list_reserve",
       "legacyName": "buchar_list_reserve",
       "domain": "list",
@@ -6105,6 +6126,89 @@
       "state": "none",
       "provenance": "source",
       "doc": "Complex-result CSR division with tagged value and scalar inputs and fixed Complex output storage."
+    },
+    {
+      "name": "variant_copyin",
+      "legacyName": "buchar_variant_copyin",
+      "domain": "variant",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [{"name": "slot", "type": "ptr"}],
+      "state": "arc",
+      "provenance": "source",
+      "doc": "Retain the active string payload after a borrowed byte copy."
+    },
+    {
+      "name": "variant_retain",
+      "legacyName": "buchar_variant_retain",
+      "domain": "variant",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [{"name": "slot", "type": "ptr"}],
+      "state": "arc",
+      "provenance": "source",
+      "doc": "Retain the active string payload for aggregate move balancing."
+    },
+    {
+      "name": "variant_destroy",
+      "legacyName": "buchar_variant_destroy",
+      "domain": "variant",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [{"name": "slot", "type": "ptr"}],
+      "state": "arc",
+      "provenance": "source",
+      "doc": "Release the active string payload."
+    },
+    {
+      "name": "variant_eq",
+      "legacyName": "buchar_variant_eq",
+      "domain": "variant",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {"name": "lhs_slot", "type": "ptr"},
+        {"name": "rhs_slot", "type": "ptr"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Strict same-tag payload equality."
+    },
+    {
+      "name": "variant_typename",
+      "legacyName": "buchar_variant_typename",
+      "domain": "variant",
+      "visibility": "abi",
+      "returns": "handle:BucharString",
+      "params": [{"name": "slot", "type": "ptr"}],
+      "state": "arc",
+      "provenance": "source",
+      "doc": "Return a fresh ARC string naming the active alternative."
+    },
+    {
+      "name": "variant_print_noeol",
+      "legacyName": "buchar_variant_print_noeol",
+      "domain": "variant",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [{"name": "slot", "type": "ptr"}],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "Print the active payload with ordinary BUCHAR scalar formatting."
+    },
+    {
+      "name": "variant_type_error",
+      "legacyName": "buchar_variant_type_error",
+      "domain": "variant",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {"name": "actual_tag", "type": "i64"},
+        {"name": "expected_tag", "type": "i64"}
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "Report a checked-projection mismatch and terminate."
     }
   ],
   "globals": [

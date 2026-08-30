@@ -449,10 +449,29 @@ void AugAssignASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescr
 
 }
 
-MatchASTNode::MatchASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> ITEMS, std::unique_ptr<::bucle::ast::BaseASTNode> OTHERWISE)
-    : VALUE(std::move(VALUE)), ITEMS(std::move(ITEMS)), OTHERWISE(std::move(OTHERWISE)) {}
+MatchASTNode::MatchASTNode(const std::string& has_else, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> ITEMS, std::unique_ptr<::bucle::ast::BaseASTNode> OTHERWISE)
+    : has_else(has_else), VALUE(std::move(VALUE)), ITEMS(std::move(ITEMS)), OTHERWISE(std::move(OTHERWISE)) {}
 
 void MatchASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "has_else",
+        [](void* obj, const std::string& txt) {
+            static_cast<MatchASTNode*>(obj)->has_else = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<MatchASTNode*>(obj)->has_else;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<MatchASTNode*>(obj)->has_else = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<MatchASTNode*>(obj)->has_else;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
     _fields.push_back({
         "VALUE",
         {}, {},
@@ -546,6 +565,63 @@ void CaseItemASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescri
 
 }
 
+TypeCaseItemASTNode::TypeCaseItemASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> BODY)
+    : TYPE(std::move(TYPE)), NAME(std::move(NAME)), BODY(std::move(BODY)) {}
+
+void TypeCaseItemASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<TypeCaseItemASTNode*>(obj)->TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<TypeCaseItemASTNode*>(obj)->TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "NAME",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<TypeCaseItemASTNode*>(obj)->NAME;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<TypeCaseItemASTNode*>(obj)->NAME;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "BODY",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<TypeCaseItemASTNode*>(obj)->BODY;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<TypeCaseItemASTNode*>(obj)->BODY;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 void registerStatementNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<AssignmentASTNode>("AssignmentASTNode");
@@ -559,6 +635,7 @@ void registerStatementNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<AugAssignASTNode>("AugAssignASTNode");
     reg->add<MatchASTNode>("MatchASTNode");
     reg->add<CaseItemASTNode>("CaseItemASTNode");
+    reg->add<TypeCaseItemASTNode>("TypeCaseItemASTNode");
 }
 
 } // namespace bucle::langs::buchar::ast

@@ -457,6 +457,12 @@
             PUSH RA
         }
     ,
+    'variant' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'variant';
+            PUSH RA
+        }
+    ,
     'string' <string_capacity_opt>
     ,
     // tuple[T1, T2, ...] — heterogeneous product type

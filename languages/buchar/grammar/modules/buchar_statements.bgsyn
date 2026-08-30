@@ -540,8 +540,25 @@
         }
     ;
 
+// The `case` prefix is factored out because the parser's alternative rollback
+// cannot reconsider the value-pattern branch after consuming that shared
+// token. This also lets the semantic pass see and diagnose mixed case kinds.
 <case_item> =
-    'case' <case_selector_list> ':' : {
+    'case' <case_item_tail>
+    ;
+
+<case_item_tail> =
+    'type' <type_expr> <ident> ':' : {
+            POP RB;                    // RB = binder IdentifierASTNode
+            POP RA;                    // RA = matched type
+            CREATE RC TypeCaseItemASTNode;
+            SETNODEC TYPE RA;
+            SETNODEC NAME RB;
+            PUSH RC
+        }
+    <body_opt>
+    ,
+    <case_selector_list> ':' : {
             POP RA;                    // RA = selector chain head
             CREATE RB CaseItemASTNode;
             SETNODEB SELECTORS RA;
@@ -612,7 +629,12 @@
 // Optional else arm. Body is zero-or-more statements (otherwise is null when
 // the arm is empty); wiring is handled inside <else_body_opt>.
 <else_opt> =
-    'else' ':' <else_body_opt>
+    'else' ':' : {
+            POP RA;
+            SETA has_else 'true';
+            PUSH RA
+        }
+    <else_body_opt>
     ,
     empty : {
         }
@@ -622,6 +644,7 @@
     'match' <expr> ':' : {
             POP RA;                    // RA = discriminant expression
             CREATE RB MatchASTNode;
+            SETB has_else 'false';
             SETNODEB VALUE RA;
             PUSH RB
         }

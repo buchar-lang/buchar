@@ -1,0 +1,102 @@
+# BUCHAR/1-16: the closed variant contract across storage, copying, inspection,
+# checked projection, matching, equality, calls, aggregates, arrays, and lists.
+
+type whole = int;
+type holder = record:
+    payload: variant;
+::
+
+def echo(value: variant) -> variant:
+    return value;
+::
+
+def describe(value: variant) -> void:
+    match value:
+        case type whole n:
+            print("int", n);
+        case type float f:
+            print("float", f);
+        case type complex z:
+            print("complex", z);
+        case type string s:
+            print("string", s);
+    ::
+::
+
+var default_value: variant;
+print(default_value, default_value.typename, default_value is whole);
+
+var value: variant = 7;
+print(value, value.typename, value is whole, value is float);
+if value is whole:
+    print((value as whole) + 1);
+::
+
+var int_value: variant = value;
+var float_value: variant = 2.5;
+var complex_value: variant = complex(3., -4.);
+var string_value: variant = "hello";
+describe(int_value);
+describe(float_value);
+describe(complex_value);
+describe(string_value);
+
+value = 2.5;
+print(value, value.typename, value as float);
+value = complex(3., -4.);
+print(value, value.typename, value as complex);
+value = "hello";
+print(value, value.typename, value as string);
+
+var copy: variant = value;
+copy = copy;
+print(copy == value, copy != value);
+value = 7;
+print(copy == value, copy);
+copy = "again";
+copy = 9;
+copy = "last";
+print(copy);
+
+# One Eulerian walk through the four alternatives exercises every directed
+# replacement pair exactly once, including all string retain/drop boundaries.
+var transitions: variant = 1;
+transitions = 2.;
+transitions = 3;
+transitions = complex(4., 5.);
+transitions = 6;
+transitions = "seven";
+transitions = 8.;
+transitions = complex(9., 10.);
+transitions = 11.;
+transitions = "twelve";
+transitions = complex(13., 14.);
+transitions = "fifteen";
+transitions = 16;
+print(transitions, transitions.typename);
+
+var returned: variant = echo(string_value);
+print(returned, returned.typename);
+match returned:
+    case type whole n:
+        print("unexpected", n);
+    else:
+        print("fallback");
+::
+
+var record_value: holder = holder(payload="record");
+print(record_value.payload);
+var tuple_value: tuple[variant, int] = ("tuple", 9);
+var tuple_payload: variant;
+var tuple_number: int = 0;
+tuple_payload, tuple_number = tuple_value;
+print(tuple_payload, tuple_number);
+
+var values: array[variant, 4] = [1, 2.5, complex(3., 4.), "array"];
+print(values[0], values[1], values[2], values[3]);
+
+var items: list[variant] = [1, 2.5, complex(3., 4.), "list"];
+var target: variant = "list";
+items.remove(target);
+items.append("tail");
+print(items.len, items[0], items[1], items[2], items[3]);

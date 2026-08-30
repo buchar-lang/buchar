@@ -92,26 +92,27 @@ The restriction avoids arbitrary runtime type descriptors, reflection, generic o
 
 ## 4. Type inspection and extraction
 
-Preferred operations:
+The inspection and projection operations are:
 
 ```buchar
-x.is[T]
-x.as[T]
+x is T
+x as T
 ```
 
-`is[T]` tests the active alternative:
+`is` tests the active alternative without changing the static type of `x`:
 
 ```buchar
-if x.is[int]:
+if x is int:
     print("integer");
 ::
 ```
 
-`as[T]` extracts an ordinary statically typed value:
+`as` asserts the exact active alternative and exposes its ordinary statically
+typed value. It does not convert the payload:
 
 ```buchar
-if x.is[int]:
-    let n: int = x.as[int];
+if x is int:
+    let n: int = x as int;
     print(n + 1);
 ::
 ```
@@ -120,7 +121,7 @@ A mismatched extraction is a runtime error:
 
 ```buchar
 var x: variant = "hello";
-let n: int = x.as[int];       # runtime error
+let n: int = x as int;        # runtime error
 ```
 
 Implicit extraction is forbidden:
@@ -140,13 +141,13 @@ Thus the boundary between dynamic discrimination and ordinary BUCHAR typing stay
 
 ```buchar
 match value:
-    case int x:
+    case type int x:
         print("integer", x);
-    case float x:
+    case type float x:
         print("real", x);
-    case complex x:
+    case type complex x:
         print("complex", x);
-    case string x:
+    case type string x:
         print("text", x);
 ::
 ```
@@ -159,9 +160,9 @@ A partial match may use `else`:
 
 ```buchar
 match value:
-    case int x:
+    case type int x:
         print(x);
-    case float x:
+    case type float x:
         print(x);
     else:
         print("complex or string");
@@ -251,7 +252,9 @@ struct Variant {
 };
 ```
 
-The exact ABI may differ, but the principle is fixed-size tagged storage.
+The ABI is a 24-byte, 8-byte-aligned `{ i64 tag, [2 x i64] payload }` aggregate.
+Tags are `INT=0`, `FLOAT=1`, `COMPLEX=2`, and `STRING=3`; the all-zero state is
+the deterministic `int(0)` default.
 
 Only `string` requires managed lifetime handling. No generic type descriptor or arbitrary heap boxing is necessary.
 
@@ -275,7 +278,7 @@ a + b;                        # error
 a * b;                        # error
 ```
 
-Use `as[T]` or `match` before computation.
+Use `as` or `match` before computation.
 
 This prevents creation of a second dynamic arithmetic system with its own promotion and dispatch rules.
 
@@ -311,7 +314,7 @@ These containers rely on homogeneous numerical semantics and optimized storage.
 
 `print(variant)` can dispatch directly over the four fixed alternatives.
 
-If direct variant equality is implemented, use strict active-type equality:
+Direct variant equality uses strict active-type equality:
 
 ```text
 variant(int, 42) == variant(int, 42)
@@ -320,7 +323,8 @@ variant(int, 42) != variant(float, 42.0)
 
 This avoids hidden coercion rules inside `variant`.
 
-Equality can be deferred if no immediate use case requires it.
+`variant` remains invalid as a `set` key because no compatible variant hash is
+defined.
 
 ---
 
@@ -338,8 +342,8 @@ x = 3.14;
 x = complex(...);
 x = "text";
 
-x.is[int]
-x.as[int]
+x is int
+x as int
 x.typename
 ```
 
@@ -347,13 +351,13 @@ Type discrimination:
 
 ```buchar
 match x:
-    case int value:
+    case type int value:
         ...
-    case float value:
+    case type float value:
         ...
-    case complex value:
+    case type complex value:
         ...
-    case string value:
+    case type string value:
         ...
 ::
 ```

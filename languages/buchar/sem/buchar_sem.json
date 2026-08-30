@@ -799,6 +799,37 @@
           ]
         },
         {
+          "name": "match_type_case_block_scope",
+          "control": "break_node_rules",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "TypeCaseItemASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "create_scope",
+              "args": {
+                "ownerNode": { "kind": "currentNode" },
+                "parentScope": { "kind": "enclosingScope" },
+                "scopeKind": { "kind": "literal", "value": "Block" }
+              }
+            },
+            {
+              "op": "set_owning_scope",
+              "args": {
+                "scopeFromOwner": { "kind": "currentNode" },
+                "target": { "kind": "currentNode" }
+              }
+            }
+          ]
+        },
+        {
           "name": "match_case_block_scope",
           "control": "break_node_rules",
           "match": {
@@ -1457,6 +1488,36 @@
           ]
         },
         {
+          "name": "declare_type_case_binding",
+          "control": "break_node_rules",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "TypeCaseItemASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "declare_symbol",
+              "args": {
+                "name": { "kind": "field", "name": "NAME" },
+                "scope": {
+                  "kind": "fact",
+                  "table": "owningScope",
+                  "node": { "kind": "currentNode" }
+                },
+                "symbolKind": { "kind": "literal", "value": "Let" },
+                "recordDeclIdentifier": { "kind": "literal", "value": true },
+                "mutable": { "kind": "literal", "value": false }
+              }
+            }
+          ]
+        },
+        {
           "name": "declare_for_var",
           "control": "break_node_rules",
           "match": {
@@ -1910,6 +1971,12 @@
             "nodeType": "ForASTNode",
             "fields": [
               "WHERE",
+              "BODY"
+            ]
+          },
+          {
+            "nodeType": "TypeCaseItemASTNode",
+            "fields": [
               "BODY"
             ]
           }
@@ -2684,6 +2751,12 @@
               }
             },
             {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_variant_type"
+              }
+            },
+            {
               "op": "set_value_category",
               "args": {
                 "target": {
@@ -2695,6 +2768,54 @@
                 }
               }
             }
+          ]
+        },
+        {
+          "name": "variant_is_type",
+          "control": "continue",
+          "match": {
+            "all": [
+              { "op": "match_node_type", "args": { "nodeType": "VariantIsASTNode" } }
+            ]
+          },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_variant_is" } }
+          ]
+        },
+        {
+          "name": "variant_as_type",
+          "control": "continue",
+          "match": {
+            "all": [
+              { "op": "match_node_type", "args": { "nodeType": "VariantAsASTNode" } }
+            ]
+          },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_variant_as" } }
+          ]
+        },
+        {
+          "name": "variant_type_case",
+          "control": "continue",
+          "match": {
+            "all": [
+              { "op": "match_node_type", "args": { "nodeType": "TypeCaseItemASTNode" } }
+            ]
+          },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_variant_type_case" } }
+          ]
+        },
+        {
+          "name": "variant_match_contract",
+          "control": "continue",
+          "match": {
+            "all": [
+              { "op": "match_node_type", "args": { "nodeType": "MatchASTNode" } }
+            ]
+          },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_validate_variant_match" } }
           ]
         },
         {
@@ -3045,6 +3166,12 @@
             {
               "op": "hook_call",
               "args": {
+                "fn": "hook_buchar_variant_binary_op"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
                 "fn": "hook_buchar_enum_binary_op"
               }
             },
@@ -3360,17 +3487,17 @@
               }
             ]
           },
-          "name": "assignment_immutable_array_check",
+          "name": "assignment_target_validation",
           "steps": [
             {
               "args": {
-                "fn": "hook_buchar_validate_assignment_type"
+                "fn": "hook_buchar_validate_assignment_target"
               },
               "op": "hook_call"
             },
             {
               "args": {
-                "fn": "hook_buchar_check_subscript_assignment_target"
+                "fn": "hook_buchar_validate_assignment_type"
               },
               "op": "hook_call"
             }
@@ -3388,11 +3515,11 @@
               }
             ]
           },
-          "name": "aug_assignment_immutable_array_check",
+          "name": "aug_assignment_target_validation",
           "steps": [
             {
               "args": {
-                "fn": "hook_buchar_check_subscript_assignment_target"
+                "fn": "hook_buchar_validate_assignment_target"
               },
               "op": "hook_call"
             }

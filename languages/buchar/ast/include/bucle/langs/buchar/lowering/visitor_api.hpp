@@ -22,6 +22,8 @@ class BoolLiteralASTNode;
 class IdentifierASTNode;
 class UnaryOpASTNode;
 class BinaryOpASTNode;
+class VariantIsASTNode;
+class VariantAsASTNode;
 class CallASTNode;
 class ArgItemASTNode;
 class TupleLiteralASTNode;
@@ -95,6 +97,7 @@ class LoopControlASTNode;
 class AugAssignASTNode;
 class MatchASTNode;
 class CaseItemASTNode;
+class TypeCaseItemASTNode;
 } // namespace bucle::langs::buchar::ast
 
 namespace bucle::langs::buchar::lowering {
@@ -112,6 +115,8 @@ struct IBucharVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::buchar::ast::IdentifierASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::UnaryOpASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::BinaryOpASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::VariantIsASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::VariantAsASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::CallASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::ArgItemASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::TupleLiteralASTNode&) = 0;
@@ -185,6 +190,7 @@ struct IBucharVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::buchar::ast::AugAssignASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::MatchASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::CaseItemASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::TypeCaseItemASTNode&) = 0;
 };
 
 } // namespace bucle::langs::buchar::lowering

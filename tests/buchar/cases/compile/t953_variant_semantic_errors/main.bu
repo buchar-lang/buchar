@@ -1,0 +1,30 @@
+# BUCHAR/1-16 SG1 refusal surface: invalid alternatives, implicit projection,
+# non-exact inspection, operators, match shape, and algebraic containers.
+
+var invalid_payload: variant = true;
+var value: variant = 1;
+var implicit_projection: int = value;
+print(value as int8);
+print(1 is int);
+print(value + value);
+
+match value:
+    case type int first:
+        print(first);
+    case type int second:
+        print(second);
+::
+
+match value:
+    case type int n:
+        print(n);
+    case 1:
+        print("one");
+    else:
+        print("else");
+::
+
+var keys: set[variant];
+var numbers: vector[variant, 2];
+var sparse_values: sparsearray[variant, 2];
+var sparse_matrix: sparsematrix[variant, 2, 2];

@@ -18,6 +18,7 @@ bool isAddressOnly(const Type* type) {
   if (!type) return false;
   if (type->kind == TypeKind::Array) return true;
   if (type->kind != TypeKind::Struct) return false;
+  if (type->copyKind == CopyKind::Managed) return true;
 
   return std::any_of(type->params.begin(), type->params.end(),
                      [](const Type* field) { return isAddressOnly(field); });

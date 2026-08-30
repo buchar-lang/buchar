@@ -274,6 +274,12 @@ Type* ensureSparseMatrixType(Context& sem,
 // Tuple<elems...> — ordered heterogeneous product. params[] = element types.
 Type* ensureTupleType(Context& sem, const std::vector<const Type*>& elementTypes);
 
+// Closed tagged union. params[] contains alternatives in tag order. The display
+// name belongs to the defining language and is not interpreted by core.
+Type* ensureTaggedUnionType(Context& sem,
+                            const std::string& name,
+                            const std::vector<const Type*>& alternatives);
+
 // Return the base type of a subrange type, or nullptr if not a subrange.
 const Type* getSubrangeBase(const Type* subrangeType);
 

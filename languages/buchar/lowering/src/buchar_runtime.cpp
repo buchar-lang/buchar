@@ -27,6 +27,7 @@
 #include "embedded_buchar_rt.hpp"
 #include "embedded_buchar_complex_rt.hpp"
 #include "embedded_buchar_string_rt.hpp"
+#include "embedded_buchar_variant_rt.hpp"
 
 // BUCLE/RUNTIME-6: the collections. Two more fragments, and with them the last
 // runtime algorithm leaves this file.
@@ -336,6 +337,15 @@ void registerBucharRuntime() {
        "bucle_string_arc_capacity",
        "bucle_string_arc_from_bytes"}});
 
+  registerRuntimeFragment(RuntimeFragment{
+      "buchar_variant_rt",
+      fragments::kBucharVariantRuntimeBitcode,
+      fragments::kBucharVariantRuntimeBitcode_size,
+      {"buchar_variant_copyin", "buchar_variant_retain",
+       "buchar_variant_destroy", "buchar_variant_eq",
+       "buchar_variant_typename", "buchar_variant_print_noeol",
+       "buchar_variant_type_error"}});
+
   // BUCLE/RUNTIME-6: dynarray, list and set as one fragment, because they are
   // one ABI cluster rather than three. The markers that install an element
   // witness close a cycle through the witnesses themselves - mark_list names the
@@ -369,6 +379,7 @@ void registerBucharRuntime() {
        "buchar_list_append",            "buchar_list_insert",
        "buchar_list_pop_last",          "buchar_list_pop_at",
        "buchar_list_remove",            "buchar_list_remove_str",
+       "buchar_list_remove_variant",
        "buchar_list_extend",            "buchar_list_reverse",
        "buchar_list_clear",             "buchar_list_clone",
        "buchar_list_hash_with",         "buchar_list_eq_with",

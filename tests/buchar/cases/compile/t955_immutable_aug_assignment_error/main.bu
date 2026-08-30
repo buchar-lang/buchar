@@ -1,0 +1,8 @@
+# Augmented assignment has the same semantic mutability gate as ordinary `=`.
+
+let count: int = 1;
+count += 2;
+
+with scoped := 4:
+    scoped *= 3;
+::

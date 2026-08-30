@@ -224,6 +224,27 @@ void impl_buchar_lower_member_expr(
     const std::string& objectField,
     const std::string& memberField);
 
+void impl_buchar_lower_variant_is(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& valueField,
+    const std::string& typeField);
+
+void impl_buchar_lower_variant_as(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& valueField,
+    const std::string& typeField);
+
+void impl_buchar_lower_match(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& valueField,
+    const std::string& itemsField,
+    const std::string& selectorsField,
+    const std::string& bodyField,
+    const std::string& otherwiseField);
+
 // CallASTNode: detects record constructors (TypeName callee) and dispatches
 // to record struct initialization; otherwise falls through to impl_emit_call.
 void impl_buchar_lower_call(

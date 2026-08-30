@@ -152,6 +152,12 @@ static bool buchar_build_scopes_process(
       ::bucle::sem::ops::impl_sem_create_child_block_scope(_s, "OTHERWISE");
       return true;
   }
+  // rule: match_type_case_block_scope
+  if (nmatch(node, "TypeCaseItemASTNode")) {
+      ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Block, encl);
+      ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
+      return true;
+  }
   // rule: match_case_block_scope
   if (nmatch(node, "CaseItemASTNode")) {
       ::bucle::sem::ops::impl_sem_create_child_block_scope(_s, "BODY");
@@ -291,6 +297,12 @@ static bool buchar_collect_decls_process(
   // rule: declare_show_block
   if (nmatch(node, "ShowDeclASTNode")) {
       hook_buchar_declare_show(_s);
+      return true;
+  }
+  // rule: declare_type_case_binding
+  if (nmatch(node, "TypeCaseItemASTNode")) {
+      { static constexpr bool kMut_NAME = false;
+      ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::Variable, own_scope(sem, &node), true, &kMut_NAME); }
       return true;
   }
   // rule: declare_for_var
@@ -603,7 +615,24 @@ static bool buchar_resolve_types_process(
   // rule: primitive_type_node
   if (nmatch(node, "PrimitiveTypeASTNode")) {
       ::bucle::sem::ops::impl_sem_set_type_from_scalar_field(_s, "name");
+      hook_buchar_resolve_variant_type(_s);
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+  }
+  // rule: variant_is_type
+  if (nmatch(node, "VariantIsASTNode")) {
+      hook_buchar_resolve_variant_is(_s);
+  }
+  // rule: variant_as_type
+  if (nmatch(node, "VariantAsASTNode")) {
+      hook_buchar_resolve_variant_as(_s);
+  }
+  // rule: variant_type_case
+  if (nmatch(node, "TypeCaseItemASTNode")) {
+      hook_buchar_resolve_variant_type_case(_s);
+  }
+  // rule: variant_match_contract
+  if (nmatch(node, "MatchASTNode")) {
+      hook_buchar_validate_variant_match(_s);
   }
   // rule: number_literal
   if (nmatch(node, "NumberLiteralASTNode")) {
@@ -646,6 +675,7 @@ static bool buchar_resolve_types_process(
       hook_buchar_linalg_binary_op(_s);
       hook_buchar_string_binary_op(_s);
       hook_buchar_record_binary_op(_s);
+      hook_buchar_variant_binary_op(_s);
       hook_buchar_enum_binary_op(_s);
       hook_buchar_complex_binary_op(_s);
       hook_buchar_operand_type_error(_s);
@@ -699,14 +729,14 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "SubscriptASTNode")) {
       hook_buchar_resolve_subscript_type(_s);
   }
-  // rule: assignment_immutable_array_check
+  // rule: assignment_target_validation
   if (nmatch(node, "AssignmentASTNode")) {
+      hook_buchar_validate_assignment_target(_s);
       hook_buchar_validate_assignment_type(_s);
-      hook_buchar_check_subscript_assignment_target(_s);
   }
-  // rule: aug_assignment_immutable_array_check
+  // rule: aug_assignment_target_validation
   if (nmatch(node, "AugAssignASTNode")) {
-      hook_buchar_check_subscript_assignment_target(_s);
+      hook_buchar_validate_assignment_target(_s);
   }
   // rule: show_block_assign_check
   if (nmatch(node, "AssignmentASTNode")) {
@@ -774,6 +804,17 @@ static bool buchar_resolve_types_walk(
     if (!buchar_resolve_types_process(node, sem, encl)) return false;
     for (const auto& c : _edges)
       if (c.node && field_in_list(_deferred_fields_0, c.fieldName) && !buchar_resolve_types_walk(*c.node, sem, childScope)) return false;
+    return true;
+  }
+  if (nmatch(node, "TypeCaseItemASTNode")) {
+    static const std::vector<std::string> _deferred_fields_1 = {"BODY"};
+    std::vector<SemChildEdge> _edges;
+    collect_child_edges(node, _edges);
+    for (const auto& c : _edges)
+      if (c.node && !field_in_list(_deferred_fields_1, c.fieldName) && !buchar_resolve_types_walk(*c.node, sem, childScope)) return false;
+    if (!buchar_resolve_types_process(node, sem, encl)) return false;
+    for (const auto& c : _edges)
+      if (c.node && field_in_list(_deferred_fields_1, c.fieldName) && !buchar_resolve_types_walk(*c.node, sem, childScope)) return false;
     return true;
   }
   std::vector<const ::bucle::ast::BaseASTNode*> _ch;

@@ -1,5 +1,0 @@
-Assignment to immutable 'let' binding is a fatal compile error (rc != 0) in both
-hardcoded and dynamic modes. Expected stderr:
-  AST -> BIR lowering failed: error: assignment to immutable binding 'n'
-Skipped from the automatic harness because the harness expects rc=0 and comparable
-stdout; an expected-compile-error harness path has not yet been added.

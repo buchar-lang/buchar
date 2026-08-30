@@ -116,6 +116,86 @@ void BinaryOpASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescri
 
 }
 
+VariantIsASTNode::VariantIsASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE)
+    : VALUE(std::move(VALUE)), TYPE(std::move(TYPE)) {}
+
+void VariantIsASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "VALUE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<VariantIsASTNode*>(obj)->VALUE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<VariantIsASTNode*>(obj)->VALUE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<VariantIsASTNode*>(obj)->TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<VariantIsASTNode*>(obj)->TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+VariantAsASTNode::VariantAsASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE)
+    : VALUE(std::move(VALUE)), TYPE(std::move(TYPE)) {}
+
+void VariantAsASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "VALUE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<VariantAsASTNode*>(obj)->VALUE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<VariantAsASTNode*>(obj)->VALUE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<VariantAsASTNode*>(obj)->TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<VariantAsASTNode*>(obj)->TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 CallASTNode::CallASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> CALLEE, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS)
     : CALLEE(std::move(CALLEE)), ARGS(std::move(ARGS)) {}
 
@@ -739,6 +819,8 @@ void registerExpressionNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<UnaryOpASTNode>("UnaryOpASTNode");
     reg->add<BinaryOpASTNode>("BinaryOpASTNode");
+    reg->add<VariantIsASTNode>("VariantIsASTNode");
+    reg->add<VariantAsASTNode>("VariantAsASTNode");
     reg->add<CallASTNode>("CallASTNode");
     reg->add<ArgItemASTNode>("ArgItemASTNode");
     reg->add<TupleLiteralASTNode>("TupleLiteralASTNode");

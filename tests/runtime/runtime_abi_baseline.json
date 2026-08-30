@@ -1123,6 +1123,11 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_list_remove_variant",
+   "sig": "void(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_list_reserve",
    "sig": "void(ptr, i64)"
   },
@@ -1475,6 +1480,41 @@
    "owner": "buchar",
    "name": "buchar_trunc_to_i64",
    "sig": "i64(double)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_variant_copyin",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_variant_destroy",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_variant_eq",
+   "sig": "i64(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_variant_print_noeol",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_variant_retain",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_variant_type_error",
+   "sig": "void(i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_variant_typename",
+   "sig": "ptr(ptr)"
   },
   {
    "owner": "bucle",

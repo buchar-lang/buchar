@@ -258,6 +258,14 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
     // module — resolve via the injected TypeName symbols (Stage 2).
     std::string tname;
     typeNode->getFieldStr("name", tname);
+    if (tname == "variant") {
+      return ::bucle::sem::helpers::ensureTaggedUnionType(
+          sem, "variant",
+          {::bucle::sem::helpers::ensureBuiltinType(sem, "int"),
+           ::bucle::sem::helpers::ensureBuiltinType(sem, "float"),
+           ::bucle::sem::helpers::ensureBuiltinType(sem, "complex"),
+           ::bucle::sem::helpers::ensureBuiltinType(sem, "string")});
+    }
     return lookup_named_type(sem, us, tname);
   }
 
@@ -587,7 +595,7 @@ bool is_global_storable(const ::bucle::sem::Type* t) {
     // record/static-array owning ARC) copy in via impl_copy_aggregate and are
     // destroyed once at `<mod>_final` (emit_aggregate_arc_walk Destroy) — mirror
     // lower_module_program.classify.
-    case K::StaticArray: case K::Tuple: case K::Record:
+    case K::StaticArray: case K::Tuple: case K::Record: case K::TaggedUnion:
       return true;
     case K::Subrange:
       return is_global_storable(t->subrangeBase);

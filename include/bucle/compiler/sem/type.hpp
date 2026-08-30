@@ -126,7 +126,12 @@ enum class TypeKind {
   // Lowers as an opaque pointer, ARC-owning, released at scope exit, with the
   // per-type cleanup carried by the existing BucleArcTypeDesc::destructor slot -
   // which is what closes a file the program forgot to close.
-  Resource
+  Resource,
+  // TaggedUnion: a closed, statically known union whose alternatives are held
+  // in params[] in tag order. Core owns only structural identity and aggregate
+  // ownership classification; tag numbers, accepted source spellings,
+  // diagnostics, and copy/drop behavior belong to the defining language.
+  TaggedUnion
 };
 
 struct Type {

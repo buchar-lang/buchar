@@ -1,0 +1,5 @@
+# `as` is an exact checked projection, not a conversion. A mismatched active
+# tag therefore reaches a deterministic runtime error.
+
+var value: variant = "text";
+print(value as int);

@@ -250,6 +250,12 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
         elemBirTypes.push_back(bir_type_inline(C, p));
       return C.B.typeStruct("tuple_" + std::to_string(ty->params.size()), elemBirTypes);
     }
+    case ::bucle::sem::TypeKind::TaggedUnion: {
+      Type* result = C.B.typeStruct(
+          "tagged_union", {C.B.typeI64(), C.B.typeArray(C.B.typeI64(), 2)});
+      result->copyKind = ::bucle::bir::CopyKind::Managed;
+      return result;
+    }
     default:                              return C.B.typeI64();
   }
 }
@@ -521,7 +527,8 @@ static const ::bucle::sem::Type* callee_param_type(
 static bool is_address_passed_inline_aggregate(
     const ::bucle::sem::Type* type) {
   return type && (type->kind == ::bucle::sem::TypeKind::Record
-                  || type->kind == ::bucle::sem::TypeKind::Tuple);
+                  || type->kind == ::bucle::sem::TypeKind::Tuple
+                  || type->kind == ::bucle::sem::TypeKind::TaggedUnion);
 }
 
 // Rebuild a callable type with record/tuple parameters passed by address.
@@ -537,16 +544,19 @@ static Type* callable_type(LoweringContext& C,
   const std::size_t paramBase = 1;
   const ::bucle::sem::Type* returnSemTy =
       !type->params.empty() ? type->params[0] : nullptr;
-  const bool fixedReturn = returnSemTy
-      && returnSemTy->kind == ::bucle::sem::TypeKind::FixedString;
+  const bool destinationReturn = returnSemTy
+      && (returnSemTy->kind == ::bucle::sem::TypeKind::FixedString
+          || returnSemTy->kind == ::bucle::sem::TypeKind::StaticArray
+          || returnSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion);
   Type* semanticReturnTy = bir_type(C, returnSemTy);
-  Type* returnTy = fixedReturn ? C.B.typeVoid() : semanticReturnTy;
+  Type* returnTy = destinationReturn ? C.B.typeVoid() : semanticReturnTy;
 
   std::vector<Type*> paramTypes;
   const std::size_t semanticParamCount =
       type->params.size() > paramBase ? type->params.size() - paramBase : 0;
-  paramTypes.reserve(semanticParamCount + (fixedReturn ? 1 : 0));
-  if (fixedReturn) paramTypes.push_back(C.B.typePtr(semanticReturnTy));
+  paramTypes.reserve(semanticParamCount + (destinationReturn ? 1 : 0));
+  if (destinationReturn)
+    paramTypes.push_back(C.B.typePtr(bir_type_inline(C, returnSemTy)));
   for (std::size_t i = paramBase; i < type->params.size(); ++i) {
     const auto* paramSemTy = type->params[i];
     Type* paramTy = bir_type(C, paramSemTy);
@@ -793,7 +803,10 @@ static void emit_aggregate_arc_walk(LoweringContext& C,
                                     ValueId addr, AggArcOp op,
                                     const char* dynarrayCloneFn = nullptr,
                                     const char* listCloneFn = nullptr,
-                                    const char* setCloneFn = nullptr) {
+                                    const char* setCloneFn = nullptr,
+                                    const char* taggedUnionCopyinFn = nullptr,
+                                    const char* taggedUnionRetainFn = nullptr,
+                                    const char* taggedUnionDestroyFn = nullptr) {
   using K = ::bucle::sem::TypeKind;
   if (!semTy || addr == kNoValue) return;
   auto* strPtrTy = C.B.typePtr(C.B.typeI8());
@@ -830,7 +843,8 @@ static void emit_aggregate_arc_walk(LoweringContext& C,
       }
     } else if (::bucle::sem::helpers::transitivelyOwnsArc(ft)) {
       emit_aggregate_arc_walk(C, ft, fieldAddr, op, dynarrayCloneFn, listCloneFn,
-                              setCloneFn);
+                              setCloneFn, taggedUnionCopyinFn,
+                              taggedUnionRetainFn, taggedUnionDestroyFn);
     }
   };
   switch (semTy->kind) {
@@ -855,6 +869,49 @@ static void emit_aggregate_arc_walk(LoweringContext& C,
       const long long n = semTy->arraySize > 0 ? semTy->arraySize : 0;
       for (long long i = 0; i < n; ++i)
         handleLeaf(elemTy, C.B.gep_array(inlineTy, addr, C.B.const_i64(i)));
+      break;
+    }
+    case K::TaggedUnion: {
+      const char* runtimeFn = op == AggArcOp::Destroy ? taggedUnionDestroyFn
+          : op == AggArcOp::Retain ? taggedUnionRetainFn
+                                   : taggedUnionCopyinFn;
+      if (runtimeFn) {
+        Function* fn = ensure_fn(C, runtimeFn, C.B.typeVoid(),
+                                 {C.B.typePtr(C.B.typeI8())});
+        (void)C.B.call(*fn, {addr}, C.B.typeVoid());
+        break;
+      }
+      // A neutral tagged union stores its discriminator first and its payload
+      // bytes second. Only an active direct ARC alternative needs work here;
+      // BUCHAR's closed variant uses this for its string arm. The alternative
+      // order in semTy->params is the tag order, so core learns no language tag
+      // names or payload policy.
+      Type* birTy = bir_type(C, semTy);
+      ValueId tag = C.B.load_ty(
+          C.B.typeI64(), C.B.gep_struct(birTy, addr, 0));
+      const std::string doneLabel = C.freshLabel("tagged_union_arc_done_");
+      bool emittedArm = false;
+      for (std::size_t i = 0; i < semTy->params.size(); ++i) {
+        const auto* alternative = semTy->params[i];
+        if (!::bucle::sem::helpers::isArcOwning(alternative)) continue;
+        emittedArm = true;
+        const std::string actionLabel =
+            C.freshLabel("tagged_union_arc_action_");
+        const std::string nextLabel =
+            C.freshLabel("tagged_union_arc_next_");
+        ValueId active = C.B.icmp_i64(
+            ::bucle::bir::ICmpPred::EQ, tag,
+            C.B.const_i64(static_cast<long long>(i)));
+        C.B.cond_br(active, actionLabel, nextLabel);
+        (void)C.B.createBlock(*C.B.F, actionLabel);
+        handleLeaf(alternative, C.B.gep_struct(birTy, addr, 1));
+        C.B.br(doneLabel);
+        (void)C.B.createBlock(*C.B.F, nextLabel);
+      }
+      if (emittedArm) {
+        C.B.br(doneLabel);
+        (void)C.B.createBlock(*C.B.F, doneLabel);
+      }
       break;
     }
     default: break;
@@ -908,6 +965,7 @@ static std::string witness_type_key(const ::bucle::sem::Type* t) {
     case K::List:        return composite("list");
     case K::DynArray:    return composite("dynarray");
     case K::HashSet:     return composite("hashset");
+    case K::TaggedUnion: return composite("tagged_union");
     case K::Set:         return composite("set");
     case K::View:        return composite("view");
     default:             return sanitize_witness_ident(t->name);
@@ -2550,6 +2608,26 @@ static void emit_std_function(LoweringContext& C,
           const bool isFixed_i = ty_i && ty_i->kind == ::bucle::sem::TypeKind::FixedString;
           const bool isQty_i  = ty_i && ty_i->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
           const bool isComplex_i = ty_i && ty_i->kind == ::bucle::sem::TypeKind::Complex;
+          const bool isTaggedUnion_i =
+              ty_i && ty_i->kind == ::bucle::sem::TypeKind::TaggedUnion;
+          if (isTaggedUnion_i) {
+            const std::string taggedFn = getFn("PrintTaggedUnionNoEol");
+            ValueId address = kNoValue;
+            auto addressIt = C.addr.find(item_i);
+            if (addressIt != C.addr.end()) address = addressIt->second;
+            if (address == kNoValue) {
+              const auto* symbol = resolved_symbol(C, item_i);
+              if (symbol) address = slot_for(C, symbol);
+            }
+            if (address == kNoValue) address = v_i;
+            if (!taggedFn.empty() && address != kNoValue) {
+              auto* ptrTy = C.B.typePtr(C.B.typeI8());
+              Function* tagged = ensure_pure_fn(
+                  taggedFn, C.B.typeVoid(), {ptrTy});
+              (void)C.B.call_v(*tagged, {address}, C.B.typeVoid());
+            }
+            continue;
+          }
           if (isQty_i && v_i != kNoValue) {
             // Print quantity with unit using noeol variant — PrintNewline follows.
             const std::string qfn = getFn("PrintQuantityNoEol");
@@ -2895,11 +2973,14 @@ void impl_emit_resolved_call(
                                       addressInlineAggregateArgs);
     const auto* retSemTy = !sym->declaredType->params.empty()
         ? sym->declaredType->params[0] : nullptr;
-    if (retSemTy && retSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
+    if (retSemTy && (retSemTy->kind == ::bucle::sem::TypeKind::FixedString
+                     || retSemTy->kind == ::bucle::sem::TypeKind::StaticArray
+                     || retSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion)) {
       ValueId dest = C.B.alloca_ty(bir_type_inline(C, retSemTy));
       callArgs.insert(callArgs.begin(), dest);
       (void)C.B.call_indirect_v(fnTy, fnPtr, callArgs);
       C.val[&node] = dest;
+      C.addr[&node] = dest;
       note_owned_sret_result(retSemTy, dest);
     } else {
       C.val[&node] = C.B.call_indirect_v(fnTy, fnPtr, callArgs);
@@ -2928,7 +3009,8 @@ void impl_emit_resolved_call(
   // moment the callee returns, and only appeared to work while no optimisation
   // pass ran — it produced garbage as soon as one did.
   if (retSemTy && (retSemTy->kind == ::bucle::sem::TypeKind::FixedString ||
-                   retSemTy->kind == ::bucle::sem::TypeKind::StaticArray)) {
+                   retSemTy->kind == ::bucle::sem::TypeKind::StaticArray ||
+                   retSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion)) {
     // bir_type_inline reserves the whole aggregate footprint. Plain bir_type
     // would decay a static array to a single pointer and under-allocate the
     // destination to one element's width.
@@ -2937,6 +3019,7 @@ void impl_emit_resolved_call(
     callArgs.insert(callArgs.begin(), dest);
     (void)C.B.call_v(*fnIt->second, callArgs, C.B.typeVoid());
     C.val[&node] = dest;
+    C.addr[&node] = dest;
     note_owned_sret_result(retSemTy, dest);
     return;
   }
@@ -3142,13 +3225,11 @@ bool impl_copy_aggregate(LoweringContext& C,
   // sets, and scalars keep their existing representation-specific stores.
   using K = ::bucle::sem::TypeKind;
   if (storeSemTy->kind != K::Record && storeSemTy->kind != K::Tuple &&
-      storeSemTy->kind != K::StaticArray)
+      storeSemTy->kind != K::StaticArray && storeSemTy->kind != K::TaggedUnion)
     return false;
 
   Type* birTy = bir_type(C, storeSemTy);
-  if (!::bucle::bir::isAggregate(birTy) ||
-      !::bucle::bir::isTriviallyCopyable(birTy))
-    return false;
+  if (!::bucle::bir::isAggregate(birTy)) return false;
 
   // Source address: an exposed lvalue address (record construct temp, member,
   // subscript, …) takes precedence; otherwise resolve a plain aggregate
@@ -3218,11 +3299,15 @@ std::string impl_ensure_aggregate_elem_witness(LoweringContext& C,
                                                const ::bucle::sem::Type* semTy,
                                                const char* dynarrayCloneFn,
                                                const char* listCloneFn,
-                                               const char* setCloneFn) {
+                                               const char* setCloneFn,
+                                               const char* taggedUnionCopyinFn,
+                                               const char* taggedUnionRetainFn,
+                                               const char* taggedUnionDestroyFn) {
   using K = ::bucle::sem::TypeKind;
   if (!semTy) return {};
   const bool aggregate = semTy->kind == K::Record || semTy->kind == K::Tuple
-                       || semTy->kind == K::StaticArray;
+                       || semTy->kind == K::StaticArray
+                       || semTy->kind == K::TaggedUnion;
   if (!aggregate || !::bucle::sem::helpers::transitivelyOwnsArc(semTy))
     return {};
 
@@ -3250,13 +3335,21 @@ std::string impl_ensure_aggregate_elem_witness(LoweringContext& C,
   C.B.cond_br(isRetain, "retain", "copyin");
   (void)C.B.createBlock(W, "copyin");
   emit_aggregate_arc_walk(C, semTy, slot, AggArcOp::Copyin,
-                          dynarrayCloneFn, listCloneFn, setCloneFn);
+                          dynarrayCloneFn, listCloneFn, setCloneFn,
+                          taggedUnionCopyinFn, taggedUnionRetainFn,
+                          taggedUnionDestroyFn);
   C.B.ret_void();
   (void)C.B.createBlock(W, "retain");
-  emit_aggregate_arc_walk(C, semTy, slot, AggArcOp::Retain);
+  emit_aggregate_arc_walk(C, semTy, slot, AggArcOp::Retain,
+                          nullptr, nullptr, nullptr,
+                          taggedUnionCopyinFn, taggedUnionRetainFn,
+                          taggedUnionDestroyFn);
   C.B.ret_void();
   (void)C.B.createBlock(W, "destroy");
-  emit_aggregate_arc_walk(C, semTy, slot, AggArcOp::Destroy);
+  emit_aggregate_arc_walk(C, semTy, slot, AggArcOp::Destroy,
+                          nullptr, nullptr, nullptr,
+                          taggedUnionCopyinFn, taggedUnionRetainFn,
+                          taggedUnionDestroyFn);
   C.B.ret_void();
 
   C.B.F = savedF;
@@ -4078,7 +4171,8 @@ void impl_lower_assign(LoweringContext& C,
   // release. The aliasing test has to end the assignment, not one arm of it.
   if (storeSemTy && (storeSemTy->kind == ::bucle::sem::TypeKind::StaticArray ||
                      storeSemTy->kind == ::bucle::sem::TypeKind::Record ||
-                     storeSemTy->kind == ::bucle::sem::TypeKind::Tuple)) {
+                     storeSemTy->kind == ::bucle::sem::TypeKind::Tuple ||
+                     storeSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion)) {
     ValueId srcAddr = kNoValue;
     auto ait = C.addr.find(rhsNode);
     if (ait != C.addr.end()) srcAddr = ait->second;
@@ -4087,7 +4181,7 @@ void impl_lower_assign(LoweringContext& C,
       if (srcSym) srcAddr = slot_for(C, srcSym);
     }
     // C.val fallback only for StaticArray (its value *is* the buffer address); for a
-    // Record/Tuple C.val may hold a non-address scalar, so leave srcAddr unresolved
+    // Record/Tuple/TaggedUnion C.val may hold a non-address scalar, so leave srcAddr unresolved
     // and let impl_copy_aggregate below resolve the source via addr/slot as before.
     if (srcAddr == kNoValue && C.val.count(rhsNode) &&
         storeSemTy->kind == ::bucle::sem::TypeKind::StaticArray)
