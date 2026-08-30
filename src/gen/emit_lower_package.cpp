@@ -611,6 +611,30 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
     return true;
   }
 
+  if (op == "buchar_lower_variant_is") {
+    os << I << BNS << "impl_buchar_lower_variant_is(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("valueField", "VALUE")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("typeField", "TYPE")) << ");\n";
+    return true;
+  }
+
+  if (op == "buchar_lower_variant_as") {
+    os << I << BNS << "impl_buchar_lower_variant_as(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("valueField", "VALUE")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("typeField", "TYPE")) << ");\n";
+    return true;
+  }
+
+  if (op == "buchar_lower_match") {
+    os << I << BNS << "impl_buchar_lower_match(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("valueField", "VALUE")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("caseItemsField", "ITEMS")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("selectorsField", "SELECTORS")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("statementField", "BODY")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("otherwiseField", "OTHERWISE")) << ");\n";
+    return true;
+  }
+
   if (op == "buchar_lower_identifier") {
     const std::string rf = A.value("roleField", "role");
     const std::string ar = A.value("addrRole",  "assignment_target");

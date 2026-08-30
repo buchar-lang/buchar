@@ -102,6 +102,20 @@
           ]
         },
         {
+          "name": "VariantIsASTNode",
+          "fields": [
+            { "name": "VALUE", "kind": "child" },
+            { "name": "TYPE",  "kind": "child" }
+          ]
+        },
+        {
+          "name": "VariantAsASTNode",
+          "fields": [
+            { "name": "VALUE", "kind": "child" },
+            { "name": "TYPE",  "kind": "child" }
+          ]
+        },
+        {
           "name": "CallASTNode",
           "fields": [
             { "name": "CALLEE", "kind": "child" },
@@ -665,6 +679,7 @@
         {
           "name": "MatchASTNode",
           "fields": [
+            { "name": "has_else",  "kind": "scalar", "type": "string" },
             { "name": "VALUE",     "kind": "child" },
             { "name": "ITEMS",     "kind": "child" },
             { "name": "OTHERWISE", "kind": "child" }
@@ -675,6 +690,14 @@
           "fields": [
             { "name": "SELECTORS", "kind": "child" },
             { "name": "BODY",      "kind": "child" }
+          ]
+        },
+        {
+          "name": "TypeCaseItemASTNode",
+          "fields": [
+            { "name": "TYPE", "kind": "child" },
+            { "name": "NAME", "kind": "child" },
+            { "name": "BODY", "kind": "child" }
           ]
         }
       ]

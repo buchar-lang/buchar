@@ -174,7 +174,7 @@ directly when auditing coverage.
 | `hook_buchar_apply_source_unit` | `resolve_types` | `LetValueDeclASTNode`, `VarValueDeclASTNode` | Apply `in UNIT` source-unit typing and scale facts. |
 | `hook_buchar_check_cross_frame_read` | `fixup_recursive_call_types` | `IdentifierASTNode` | Reject a read or write of a value that lives in another routine's frame. A file's top-level values have program lifetime and are reachable; which *types* can be stored statically is a lowering decision, not a scope rule. |
 | `hook_buchar_check_frame_storage` | `resolve_types` | function/program roots | Validate aggregate/fixed-string frame-storage limits. |
-| `hook_buchar_check_subscript_assignment_target` | `resolve_types` | assignment and augmented assignment | Validate mutability and element assignment through subscripts. |
+| `hook_buchar_validate_assignment_target` | `resolve_types` | assignment and augmented assignment | Validate direct and aggregate assignment-target mutability, including fixed writable references and specialised immutable-storage diagnostics. |
 | `hook_buchar_declare_for_var_int_type` | `collect_decls` | `ForASTNode` | Declare the loop variable with integer type. |
 | `hook_buchar_declare_show` | `collect_decls` | `ShowDeclASTNode` | Register display-only unit-system scope state. |
 | `hook_buchar_declare_unit` | `collect_decls` | `UnitDeclASTNode` | Declare a unit name, dimension, and scale metadata. |

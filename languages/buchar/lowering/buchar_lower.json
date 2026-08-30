@@ -115,6 +115,18 @@
       "kind": "expr"
     },
     {
+      "name": "buchar_lower_variant_is",
+      "kind": "expr"
+    },
+    {
+      "name": "buchar_lower_variant_as",
+      "kind": "expr"
+    },
+    {
+      "name": "buchar_lower_match",
+      "kind": "stmt"
+    },
+    {
       "name": "buchar_lower_call",
       "kind": "expr"
     },
@@ -250,6 +262,7 @@
               "PrintF64NoEol": "buchar_print_f64_noeol",
               "PrintBoolNoEol": "buchar_print_bool_noeol",
               "PrintStringNoEol": "buchar_print_string_noeol",
+              "PrintTaggedUnionNoEol": "buchar_variant_print_noeol",
               "PrintSep": "buchar_print_sep",
               "PrintNewline": "write_newline",
               "Input": "buchar_input",
@@ -651,7 +664,7 @@
       "mode": "stmt",
       "steps": [
         {
-          "op": "lower_case",
+          "op": "buchar_lower_match",
           "args": {
             "valueField": "VALUE",
             "caseItemsField": "ITEMS",
@@ -695,6 +708,24 @@
             "objectField": "OBJECT",
             "memberField": "member_name"
           }
+        }
+      ]
+    },
+    "VariantIsASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_variant_is",
+          "args": {"valueField": "VALUE", "typeField": "TYPE"}
+        }
+      ]
+    },
+    "VariantAsASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_variant_as",
+          "args": {"valueField": "VALUE", "typeField": "TYPE"}
         }
       ]
     },

@@ -153,11 +153,13 @@ private:
   int parse_sym_op();
   int parse_tuple_or_paren_tail();
   int parse_unary_expr();
+  int parse_variant_as_expr();
   int parse_power_expr();
   int parse_mul_op();
   int parse_term_expr();
   int parse_add_op();
   int parse_additive_expr();
+  int parse_variant_is_expr();
   int parse_and_expr();
   int parse_or_expr();
   int parse_cmp_op();
@@ -189,6 +191,7 @@ private:
   int parse_body_opt();
   int parse_stmt();
   int parse_case_item();
+  int parse_case_item_tail();
   int parse_case_list();
   int parse_else_body_opt();
   int parse_else_opt();

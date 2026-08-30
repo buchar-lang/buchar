@@ -48,6 +48,34 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class VariantIsASTNode : public ::bucle::ast::ReflectableASTNode<VariantIsASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> VALUE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
+public:
+    VariantIsASTNode() : VALUE(nullptr), TYPE(nullptr) {}
+    VariantIsASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_VALUE() const noexcept { return VALUE.get(); }
+    const ::bucle::ast::BaseASTNode* get_TYPE() const noexcept { return TYPE.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class VariantAsASTNode : public ::bucle::ast::ReflectableASTNode<VariantAsASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> VALUE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
+public:
+    VariantAsASTNode() : VALUE(nullptr), TYPE(nullptr) {}
+    VariantAsASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_VALUE() const noexcept { return VALUE.get(); }
+    const ::bucle::ast::BaseASTNode* get_TYPE() const noexcept { return TYPE.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
 class CallASTNode : public ::bucle::ast::ReflectableASTNode<CallASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> CALLEE;
     std::unique_ptr<::bucle::ast::BaseASTNode> ARGS;

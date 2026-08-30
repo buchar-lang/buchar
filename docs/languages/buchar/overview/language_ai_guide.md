@@ -334,7 +334,7 @@ let inferred := 7;
 
 Integer type names are `int`, `int8`, `int16`, `int32`, `int64`, `uint8`,
 `uint16`, `uint32`, and `uint64`. Other primitive types are `float`, `complex`,
-`bool`, `string`, and `void`.
+`bool`, `variant`, `string`, and `void`.
 
 ### Dividing by zero
 
@@ -573,6 +573,51 @@ a, b = (1, 2);
 type Count = int;
 let n: Count = 4;
 ```
+
+### Variant
+
+`variant` holds one `int`, `float`, `complex`, or `string` and defaults to
+`int(0)`.
+
+```buchar
+var observation: variant;
+print(observation, observation.typename);       # 0 int
+
+observation = 2.5;
+print(observation is float);                    # true
+if observation is float:
+    print((observation as float) / 2.);          # 1.25
+::
+```
+
+`is` tests the exact alternative; `as` exposes it without conversion and stops
+on a mismatch. A type alias may name the alternative.
+
+```buchar
+type Whole = int;
+var value: variant = 7;
+print(value is Whole);                          # true
+print((value as Whole) + 1);                    # 8
+```
+
+A type-pattern binds the native static type. List all four, or add `else`.
+
+```buchar
+match observation:
+    case type int n:
+        print(n + 1);
+    case type float f:
+        print(f / 2.);
+    case type complex z:
+        print(abs(z));
+    case type string s:
+        print(s);
+::
+```
+
+Equality requires the same alternative and equal payload. Records, tuples,
+`array`, and `list` may store variants; numerical collections and `set` reject
+them.
 
 ### Enumeration
 

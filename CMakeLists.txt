@@ -736,6 +736,11 @@ bucle_add_runtime_fragment(buchar_string_rt
   SYMBOL    "kBucharStringRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
+bucle_add_runtime_fragment(buchar_variant_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/buchar/runtime/buchar_variant_rt.c"
+  SYMBOL    "kBucharVariantRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
 # BUCLE/RUNTIME-6 - the collections, two fragments for two ABI clusters.
 # buchar_collections_rt.c holds dynarray, list and set together because the
 # element-witness markers make the three a cycle in the call graph rather than
@@ -1126,6 +1131,7 @@ if(TARGET bucle_lang_buchar_provider_adapter)
     bucle_fragment_buchar_rt
     bucle_fragment_buchar_complex_rt
     bucle_fragment_buchar_string_rt
+    bucle_fragment_buchar_variant_rt
     bucle_fragment_buchar_collections_rt
     bucle_fragment_buchar_sparse_rt)
 endif()

@@ -153,14 +153,16 @@ public:
 };
 
 class MatchASTNode : public ::bucle::ast::ReflectableASTNode<MatchASTNode> {
+    std::string has_else;
     std::unique_ptr<::bucle::ast::BaseASTNode> VALUE;
     std::unique_ptr<::bucle::ast::BaseASTNode> ITEMS;
     std::unique_ptr<::bucle::ast::BaseASTNode> OTHERWISE;
 public:
-    MatchASTNode() : VALUE(nullptr), ITEMS(nullptr), OTHERWISE(nullptr) {}
-    MatchASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> ITEMS, std::unique_ptr<::bucle::ast::BaseASTNode> OTHERWISE);
+    MatchASTNode() : has_else(""), VALUE(nullptr), ITEMS(nullptr), OTHERWISE(nullptr) {}
+    MatchASTNode(const std::string& has_else, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> ITEMS, std::unique_ptr<::bucle::ast::BaseASTNode> OTHERWISE);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
+    const std::string& get_has_else() const noexcept { return has_else; }
     const ::bucle::ast::BaseASTNode* get_VALUE() const noexcept { return VALUE.get(); }
     const ::bucle::ast::BaseASTNode* get_ITEMS() const noexcept { return ITEMS.get(); }
     const ::bucle::ast::BaseASTNode* get_OTHERWISE() const noexcept { return OTHERWISE.get(); }
@@ -177,6 +179,22 @@ public:
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const ::bucle::ast::BaseASTNode* get_SELECTORS() const noexcept { return SELECTORS.get(); }
+    const ::bucle::ast::BaseASTNode* get_BODY() const noexcept { return BODY.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class TypeCaseItemASTNode : public ::bucle::ast::ReflectableASTNode<TypeCaseItemASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> NAME;
+    std::unique_ptr<::bucle::ast::BaseASTNode> BODY;
+public:
+    TypeCaseItemASTNode() : TYPE(nullptr), NAME(nullptr), BODY(nullptr) {}
+    TypeCaseItemASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> BODY);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_TYPE() const noexcept { return TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_NAME() const noexcept { return NAME.get(); }
     const ::bucle::ast::BaseASTNode* get_BODY() const noexcept { return BODY.get(); }
 
     BUCHAR_ACCEPT()

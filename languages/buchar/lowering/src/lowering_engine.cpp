@@ -132,6 +132,8 @@ public:
     if (node_type_matches(node,"TupleLiteralASTNode")) { exec_TupleLiteralASTNode(node); return; }
     if (node_type_matches(node,"TupleTypeASTNode")) { exec_TupleTypeASTNode(node); return; }
     if (node_type_matches(node,"UnaryOpASTNode")) { exec_UnaryOpASTNode(node); return; }
+    if (node_type_matches(node,"VariantAsASTNode")) { exec_VariantAsASTNode(node); return; }
+    if (node_type_matches(node,"VariantIsASTNode")) { exec_VariantIsASTNode(node); return; }
     if (node_type_matches(node,"ViewConstructorASTNode")) { exec_ViewConstructorASTNode(node); return; }
     if (node_type_matches(node,"ViewTypeASTNode")) { exec_ViewTypeASTNode(node); return; }
   }
@@ -206,7 +208,7 @@ public:
 
   void exec_CallASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_call(C_, node, "CALLEE", "ARGS",
-        {{"Abs", "buchar_abs_i64"}, {"AbsReal", "bucle_math_abs_f64"}, {"Acos", "bucle_math_acos"}, {"ArcDelete", "buchar_string_ref_delete"}, {"ArcInsert", "buchar_string_ref_insert"}, {"ArcReserve", "buchar_string_reserve"}, {"Asin", "bucle_math_asin"}, {"Atan", "bucle_math_atan"}, {"CastFloat", "buchar_cast_to_f64"}, {"CastInt", "buchar_cast_to_i64"}, {"CastStrF64", "buchar_cast_f64_to_str"}, {"CastStrI64", "buchar_cast_i64_to_str"}, {"Ceil", "bucle_math_ceil"}, {"Cos", "bucle_math_cos"}, {"Exp", "bucle_math_exp"}, {"Expm1", "bucle_math_expm1"}, {"Floor", "bucle_math_floor"}, {"Input", "buchar_input"}, {"Length", "buchar_string_length"}, {"Ln", "bucle_math_log"}, {"Log10", "bucle_math_log10"}, {"Log1p", "bucle_math_log1p"}, {"Max", "bucle_math_fmax"}, {"Min", "bucle_math_fmin"}, {"Print", "buchar_print_i64"}, {"PrintBool", "buchar_print_bool"}, {"PrintBoolNoEol", "buchar_print_bool_noeol"}, {"PrintComplexNoEol", "buchar_print_complex_noeol"}, {"PrintF64", "buchar_print_f64"}, {"PrintF64NoEol", "buchar_print_f64_noeol"}, {"PrintNewline", "write_newline"}, {"PrintNoEol", "buchar_print_i64_noeol"}, {"PrintQuantity", "buchar_print_quantity"}, {"PrintQuantityNoEol", "buchar_print_quantity_noeol"}, {"PrintSep", "buchar_print_sep"}, {"PrintString", "buchar_print_string"}, {"PrintStringNoEol", "buchar_print_string_noeol"}, {"Round", "buchar_round_to_i64"}, {"Sin", "bucle_math_sin"}, {"Sqrt", "bucle_math_sqrt"}, {"Tan", "bucle_math_tan"}, {"Trunc", "buchar_trunc_to_i64"}},
+        {{"Abs", "buchar_abs_i64"}, {"AbsReal", "bucle_math_abs_f64"}, {"Acos", "bucle_math_acos"}, {"ArcDelete", "buchar_string_ref_delete"}, {"ArcInsert", "buchar_string_ref_insert"}, {"ArcReserve", "buchar_string_reserve"}, {"Asin", "bucle_math_asin"}, {"Atan", "bucle_math_atan"}, {"CastFloat", "buchar_cast_to_f64"}, {"CastInt", "buchar_cast_to_i64"}, {"CastStrF64", "buchar_cast_f64_to_str"}, {"CastStrI64", "buchar_cast_i64_to_str"}, {"Ceil", "bucle_math_ceil"}, {"Cos", "bucle_math_cos"}, {"Exp", "bucle_math_exp"}, {"Expm1", "bucle_math_expm1"}, {"Floor", "bucle_math_floor"}, {"Input", "buchar_input"}, {"Length", "buchar_string_length"}, {"Ln", "bucle_math_log"}, {"Log10", "bucle_math_log10"}, {"Log1p", "bucle_math_log1p"}, {"Max", "bucle_math_fmax"}, {"Min", "bucle_math_fmin"}, {"Print", "buchar_print_i64"}, {"PrintBool", "buchar_print_bool"}, {"PrintBoolNoEol", "buchar_print_bool_noeol"}, {"PrintComplexNoEol", "buchar_print_complex_noeol"}, {"PrintF64", "buchar_print_f64"}, {"PrintF64NoEol", "buchar_print_f64_noeol"}, {"PrintNewline", "write_newline"}, {"PrintNoEol", "buchar_print_i64_noeol"}, {"PrintQuantity", "buchar_print_quantity"}, {"PrintQuantityNoEol", "buchar_print_quantity_noeol"}, {"PrintSep", "buchar_print_sep"}, {"PrintString", "buchar_print_string"}, {"PrintStringNoEol", "buchar_print_string_noeol"}, {"PrintTaggedUnionNoEol", "buchar_variant_print_noeol"}, {"Round", "buchar_round_to_i64"}, {"Sin", "bucle_math_sin"}, {"Sqrt", "bucle_math_sqrt"}, {"Tan", "bucle_math_tan"}, {"Trunc", "buchar_trunc_to_i64"}},
         {"bucle_math_sin", "bucle_math_cos", "bucle_math_tan", "bucle_math_asin", "bucle_math_acos", "bucle_math_atan", "bucle_math_exp", "bucle_math_log", "bucle_math_log10", "bucle_math_expm1", "bucle_math_log1p", "bucle_math_sqrt", "bucle_math_abs_f64", "bucle_math_fmin", "bucle_math_fmax", "bucle_math_floor", "bucle_math_ceil"});
   }
 
@@ -276,7 +278,7 @@ public:
   }
 
   void exec_MatchASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_case(C_, node, "VALUE", "ITEMS", "SELECTORS", "BODY", "OTHERWISE");
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_match(C_, node, "VALUE", "ITEMS", "SELECTORS", "BODY", "OTHERWISE");
   }
 
   void exec_MemberExprASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -385,6 +387,14 @@ public:
 
   void exec_VarValueDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_value_decl(C_, node, "NAME", "TYPE", "VALUE");
+  }
+
+  void exec_VariantAsASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_variant_as(C_, node, "VALUE", "TYPE");
+  }
+
+  void exec_VariantIsASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_variant_is(C_, node, "VALUE", "TYPE");
   }
 
   void exec_ViewConstructorASTNode(const ::bucle::ast::BaseASTNode& node) {

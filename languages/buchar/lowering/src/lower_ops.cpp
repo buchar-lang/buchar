@@ -119,6 +119,26 @@ static const ::bucle::ast::BaseASTNode* child_field(
   return c;
 }
 
+static const ::bucle::sem::Type* resolved_type(
+    const Context& C, const ::bucle::ast::BaseASTNode* node) {
+  if (!C.S || !node) return nullptr;
+  auto it = C.S->resolvedType.find(node);
+  return it != C.S->resolvedType.end() ? it->second : nullptr;
+}
+
+static const ::bucle::sem::Symbol* resolved_symbol(
+    const Context& C, const ::bucle::ast::BaseASTNode* node) {
+  if (!C.S || !node) return nullptr;
+  auto it = C.S->resolvedSymbol.find(node);
+  return it != C.S->resolvedSymbol.end() ? it->second : nullptr;
+}
+
+static ValueId slot_for(Context& C, const ::bucle::sem::Symbol* symbol) {
+  if (!symbol) return kNoValue;
+  auto it = C.slots.find(symbol);
+  return it != C.slots.end() ? it->second : kNoValue;
+}
+
 static bool has_terminator(const BasicBlock* BB) {
   if (!BB || BB->insts.empty()) return false;
   const auto op = BB->insts.back().op;
@@ -213,6 +233,12 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
       elems.push_back(sem_to_bir_inline(C, p));
     return C.B.typeStruct("tuple_" + std::to_string(t->params.size()), elems);
   }
+  if (t->kind == ::bucle::sem::TypeKind::TaggedUnion) {
+    ::bucle::bir::Type* result = C.B.typeStruct(
+        "tagged_union", {C.B.typeI64(), C.B.typeArray(C.B.typeI64(), 2)});
+    result->copyKind = ::bucle::bir::CopyKind::Managed;
+    return result;
+  }
   if (t->kind == ::bucle::sem::TypeKind::Record) {
     std::vector<::bucle::bir::Type*> elems;
     elems.reserve(t->fieldTypes.size());
@@ -233,7 +259,8 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
       if (t->params[i]
           && (t->params[i]->kind == ::bucle::sem::TypeKind::FixedString
               || t->params[i]->kind == ::bucle::sem::TypeKind::Record
-              || t->params[i]->kind == ::bucle::sem::TypeKind::Tuple))
+              || t->params[i]->kind == ::bucle::sem::TypeKind::Tuple
+              || t->params[i]->kind == ::bucle::sem::TypeKind::TaggedUnion))
         paramTy = C.B.typePtr(paramTy);
       paramBirTypes.push_back(paramTy);
     }
@@ -289,6 +316,7 @@ static bool is_inline_aggregate_elem(const ::bucle::sem::Type* t) {
     case ::bucle::sem::TypeKind::Record:
     case ::bucle::sem::TypeKind::Tuple:
     case ::bucle::sem::TypeKind::FixedString:
+    case ::bucle::sem::TypeKind::TaggedUnion:
       return true;
     default:
       return false;
@@ -385,6 +413,14 @@ static ValueId dynarray_rt_call(Context& C, const std::string& name,
   return C.B.call_v(*fn, args, retTy);
 }
 
+static std::string ensure_buchar_aggregate_elem_witness(
+    Context& C, const ::bucle::sem::Type* semTy) {
+  return ::bucle::lower::ops::impl_ensure_aggregate_elem_witness(
+      C, semTy, "buchar_dynarray_clone", "buchar_list_clone",
+      "buchar_set_clone", "buchar_variant_copyin",
+      "buchar_variant_retain", "buchar_variant_destroy");
+}
+
 // B3b / DG-5-M: dispatch a per-type element-ARC witness op (0 copy-in / 1 retain /
 // 2 destroy) on an ARC-owning aggregate at `addr`. Ensures the witness is emitted
 // (BUCHAR supplies the Tier-B clone-fn names), then calls it. A no-op when `semTy`
@@ -394,8 +430,7 @@ static ValueId dynarray_rt_call(Context& C, const std::string& name,
 static void aggregate_arc_op(Context& C, ValueId addr,
                              const ::bucle::sem::Type* semTy, long long op) {
   if (addr == kNoValue) return;
-  std::string wn = ::bucle::lower::ops::impl_ensure_aggregate_elem_witness(
-      C, semTy, "buchar_dynarray_clone", "buchar_list_clone", "buchar_set_clone");
+  std::string wn = ensure_buchar_aggregate_elem_witness(C, semTy);
   if (wn.empty()) return;
   auto* i64Ty = C.B.typeI64();
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
@@ -536,6 +571,94 @@ static ValueId buchar_value_for_typed_store(
   value = copyin_arc_decl_value(C, valueNode, destinationType, value);
   return buchar_widen_value_for_typed_store(
       C, valueNode, destinationType, value);
+}
+
+static ValueId buchar_variant_source_address(
+    Context& C, const ::bucle::ast::BaseASTNode* sourceNode) {
+  if (!sourceNode) return kNoValue;
+  auto ait = C.addr.find(sourceNode);
+  if (ait != C.addr.end()) return ait->second;
+  const auto* symbol = resolved_symbol(C, sourceNode);
+  if (symbol) return slot_for(C, symbol);
+  const auto* type = resolved_type(C, sourceNode);
+  auto vit = C.val.find(sourceNode);
+  if (type && type->kind == ::bucle::sem::TypeKind::TaggedUnion
+      && vit != C.val.end())
+    return vit->second;
+  return kNoValue;
+}
+
+static long long buchar_variant_tag(const ::bucle::sem::Type* type) {
+  using K = ::bucle::sem::TypeKind;
+  if (!type) return -1;
+  if (::bucle::sem::helpers::isIntegerFamilyKind(type->kind)) return 0;
+  if (type->kind == K::Real) return 1;
+  if (type->kind == K::Complex) return 2;
+  if (::bucle::sem::helpers::isStringLike(type)) return 3;
+  return -1;
+}
+
+// Store one closed BUCHAR variant directly into its address-only destination.
+// A scalar source is boxed into the fixed tag/payload ABI; a variant source is
+// byte-copied and its active ARC payload is copied in through the same witness
+// used by list/array elements. `overwrite` destroys the old active payload only
+// after the RHS has been evaluated, and self-assignment is a no-op.
+static bool buchar_store_variant(
+    Context& C, ValueId destination, const ::bucle::sem::Type* variantType,
+    const ::bucle::ast::BaseASTNode* sourceNode, bool overwrite) {
+  using K = ::bucle::sem::TypeKind;
+  if (!variantType || variantType->kind != K::TaggedUnion
+      || destination == kNoValue)
+    return false;
+
+  Type* variantBir = sem_to_bir(C, variantType);
+  if (!sourceNode) {
+    C.B.memset(destination, C.B.const_i64(0), C.B.size_of_ty(variantBir));
+    return true;
+  }
+  if (!C.val.count(sourceNode) && !C.addr.count(sourceNode)
+      && C.lowerExprCallback)
+    C.lowerExprCallback(sourceNode);
+  const ::bucle::sem::Type* sourceType = resolved_type(C, sourceNode);
+  if (!sourceType) return false;
+
+  if (sourceType->kind == K::TaggedUnion) {
+    ValueId source = buchar_variant_source_address(C, sourceNode);
+    if (source == kNoValue) return false;
+    if (source == destination) return true;
+    if (overwrite) aggregate_arc_op(C, destination, variantType, 2);
+    C.B.memcpy(destination, source, C.B.size_of_ty(variantBir));
+    if (arc_init_is_borrowed(C, sourceNode))
+      aggregate_arc_op(C, destination, variantType, 0);
+    else
+      C.consumeArcAggregateTemp(source);
+    return true;
+  }
+
+  const long long tag = buchar_variant_tag(sourceType);
+  auto vit = C.val.find(sourceNode);
+  ValueId value = vit != C.val.end() ? vit->second : kNoValue;
+  if (tag < 0 || value == kNoValue) return false;
+  if (overwrite) aggregate_arc_op(C, destination, variantType, 2);
+
+  ValueId tagAddress = C.B.gep_struct(variantBir, destination, 0);
+  ValueId payloadAddress = C.B.gep_struct(variantBir, destination, 1);
+  C.B.memset(payloadAddress, C.B.const_i64(0), C.B.const_i64(16));
+  C.B.store_ty(C.B.typeI64(), tagAddress, C.B.const_i64(tag));
+  if (tag == 0) {
+    C.B.store_ty(C.B.typeI64(), payloadAddress, value);
+  } else if (tag == 1) {
+    C.B.store_ty(C.B.typeF64(), payloadAddress, value);
+  } else if (tag == 2) {
+    C.B.store_ty(sem_to_bir(C, sourceType), payloadAddress, value);
+  } else {
+    if (sourceType->kind == K::FixedString)
+      value = fixed_string_to_arc(C, value);
+    else
+      value = copyin_arc_decl_value(C, sourceNode, sourceType, value);
+    C.B.store_ty(C.B.typePtr(C.B.typeI8()), payloadAddress, value);
+  }
+  return true;
 }
 
 // 1-11/R2a: lower an operand only if it is not already lowered.
@@ -721,12 +844,15 @@ static void predeclare_external_function_stubs(Context& C) {
                 retSem && retSem->kind == ::bucle::sem::TypeKind::FixedString;
             const bool arrayRet =
                 retSem && retSem->kind == ::bucle::sem::TypeKind::StaticArray;
-            fnRetBir = (fixedRet || arrayRet) ? C.B.typeVoid()
-                                              : sem_to_bir(C, retSem);
+            const bool variantRet =
+                retSem && retSem->kind == ::bucle::sem::TypeKind::TaggedUnion;
+            fnRetBir = (fixedRet || arrayRet || variantRet)
+                           ? C.B.typeVoid()
+                           : sem_to_bir(C, retSem);
             // sem_to_bir already decays a static array to its element-zero
             // pointer, so that *is* the destination pointer; a fixed string's
             // is the struct and needs one more level of indirection.
-            if (fixedRet)
+            if (fixedRet || variantRet)
               paramBir.push_back(C.B.typePtr(sem_to_bir(C, retSem)));
             else if (arrayRet)
               paramBir.push_back(sem_to_bir(C, retSem));
@@ -735,7 +861,8 @@ static void predeclare_external_function_stubs(Context& C) {
               ::bucle::bir::Type* pb = sem_to_bir(C, pt);
               if (pt && (pt->kind == ::bucle::sem::TypeKind::FixedString
                          || pt->kind == ::bucle::sem::TypeKind::Record
-                         || pt->kind == ::bucle::sem::TypeKind::Tuple))
+                         || pt->kind == ::bucle::sem::TypeKind::Tuple
+                         || pt->kind == ::bucle::sem::TypeKind::TaggedUnion))
                 pb = C.B.typePtr(pb);
               paramBir.push_back(pb);
             }
@@ -899,6 +1026,7 @@ struct GlobalValueLowerer {
       case ::bucle::sem::TypeKind::StaticArray:
       case ::bucle::sem::TypeKind::Tuple:
       case ::bucle::sem::TypeKind::Record:
+      case ::bucle::sem::TypeKind::TaggedUnion:
         return 3;
       case ::bucle::sem::TypeKind::Subrange:
         return storage_class(semType->subrangeBase);
@@ -1098,6 +1226,11 @@ struct GlobalValueLowerer {
     // (record construct / aggregate rvalue) via impl_copy_aggregate, or store
     // the SSA struct value directly (a tuple literal, which it declines).
     if (d.storageClass == 3) {
+      if (d.semTy->kind == ::bucle::sem::TypeKind::TaggedUnion) {
+        (void)buchar_store_variant(C, ptr, d.semTy, d.valueNode,
+                                   /*overwrite=*/false);
+        return;
+      }
       if (d.semTy->kind == ::bucle::sem::TypeKind::StaticArray) {
         store_static_array_literal(C, ptr, d.semTy, d.valueNode);
         return;
@@ -1624,8 +1757,7 @@ void impl_buchar_lower_value_decl(
   // aggregate local, so the core copy (impl_copy_aggregate) and scope-exit release
   // dispatch through it by name (retain string / deep-clone collection leaves).
   // BUCHAR supplies the Tier-B clone-fn names; a no-op for non-ARC-owning types.
-  (void)::bucle::lower::ops::impl_ensure_aggregate_elem_witness(
-      C, semType, "buchar_dynarray_clone", "buchar_list_clone", "buchar_set_clone");
+  (void)ensure_buchar_aggregate_elem_witness(C, semType);
 
   // StaticArray: allocate a contiguous buffer in the entry block.
   // Use alloca_array_const so the count is embedded in immI64 — avoids the
@@ -1735,6 +1867,13 @@ void impl_buchar_lower_value_decl(
         for (const auto* leaf : leafExprs) {
           ValueId idxV = C.B.const_i64(idx);
           ValueId elemPtr = C.B.gep(elemTy, slot, idxV);
+          if (elemSemTy
+              && elemSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion) {
+            (void)buchar_store_variant(C, elemPtr, elemSemTy, leaf,
+                                       /*overwrite=*/false);
+            ++idx;
+            continue;
+          }
           if (elemFixed) {
             // FS-6(a): a fixed-string array element is a checked init into the
             // inline element storage, not a struct store of a literal/ARC value.
@@ -1889,6 +2028,11 @@ void impl_buchar_lower_value_decl(
 
   // Lower VALUE and store, applying source unit scale factor when present (PU-B).
   const auto* valNode = child_field(node, valueField);
+  if (semType && semType->kind == ::bucle::sem::TypeKind::TaggedUnion) {
+    (void)buchar_store_variant(C, slot, semType, valNode,
+                               /*overwrite=*/false);
+    return;
+  }
   if (semType && semType->kind == ::bucle::sem::TypeKind::FixedString) {
     ::bucle::lower::ops::impl_initialize_fixed_string(
         C, slot, semType, valNode);
@@ -1984,8 +2128,7 @@ void impl_buchar_lower_grouped_value_decl(
 
     // DG-5-M: ensure the per-type element-ARC witness for an ARC-owning aggregate
     // local (see impl_buchar_lower_value_decl).
-    (void)::bucle::lower::ops::impl_ensure_aggregate_elem_witness(
-        C, semType, "buchar_dynarray_clone", "buchar_list_clone", "buchar_set_clone");
+    (void)ensure_buchar_aggregate_elem_witness(C, semType);
 
     // AGGREGATEVALUECOPY: a static-array element of a grouped declaration needs
     // its inline [total x elem] buffer, not the pointer-sized slot that
@@ -2084,6 +2227,12 @@ void impl_buchar_lower_grouped_value_decl(
     if (semType && semType->kind == ::bucle::sem::TypeKind::FixedString) {
       ::bucle::lower::ops::impl_initialize_fixed_string(
           C, slot, semType, valueNode);
+      continue;
+    }
+
+    if (semType && semType->kind == ::bucle::sem::TypeKind::TaggedUnion) {
+      (void)buchar_store_variant(C, slot, semType, valueNode,
+                                 /*overwrite=*/false);
       continue;
     }
 
@@ -2202,7 +2351,8 @@ void impl_buchar_lower_def_fn(
       if (arraySemTy) paramBirType = sem_to_bir(C, arraySemTy);
       const ::bucle::sem::Type* inlineAggregateSemTy = nullptr;
       if (pt && (pt->kind == ::bucle::sem::TypeKind::Record
-                 || pt->kind == ::bucle::sem::TypeKind::Tuple)) {
+                 || pt->kind == ::bucle::sem::TypeKind::Tuple
+                 || pt->kind == ::bucle::sem::TypeKind::TaggedUnion)) {
         inlineAggregateSemTy = pt;
         paramBirType = C.B.typePtr(sem_to_bir(C, pt));
       }
@@ -2227,10 +2377,12 @@ void impl_buchar_lower_def_fn(
       retSemType && retSemType->kind == ::bucle::sem::TypeKind::FixedString;
   const bool arrayRet =
       retSemType && retSemType->kind == ::bucle::sem::TypeKind::StaticArray;
-  const bool destRet = fixedRet || arrayRet;
+  const bool variantRet =
+      retSemType && retSemType->kind == ::bucle::sem::TypeKind::TaggedUnion;
+  const bool destRet = fixedRet || arrayRet || variantRet;
   ::bucle::bir::Type* destPtrType =
       arrayRet ? retBirType
-               : (fixedRet ? C.B.typePtr(retBirType) : nullptr);
+               : ((fixedRet || variantRet) ? C.B.typePtr(retBirType) : nullptr);
   ::bucle::bir::Type* fnRetBirType = destRet ? C.B.typeVoid() : retBirType;
 
   std::vector<::bucle::bir::Type*> paramBirTypes;
@@ -2248,6 +2400,12 @@ void impl_buchar_lower_def_fn(
   }
   const std::string linkName =
       exported ? module_export_link_name(C.moduleName, fnSym->name) : fnSym->name;
+  // Creating a function may reallocate Module::funcs. Preserve the enclosing
+  // function by stable link spelling and reacquire its address afterward;
+  // retaining C.currentFn across createFunction leaves a dangling pointer that
+  // only becomes visible when later top-level expressions create new blocks.
+  const std::string outerFunctionName =
+      C.currentFn ? C.currentFn->name : std::string();
   ::bucle::bir::Function* fn = find_function(C.M, linkName);
   if (!fn) {
     auto* ft = C.B.typeFnV(fnRetBirType, paramBirTypes);
@@ -2263,7 +2421,9 @@ void impl_buchar_lower_def_fn(
   if (!fn->blocks.empty()) return; // forward decl already defined
 
   // Save outer state
-  auto* savedFn    = C.currentFn;
+  auto* savedFn = outerFunctionName.empty()
+      ? nullptr
+      : find_function(C.M, outerFunctionName);
   auto* savedBB    = C.B.BB;
   auto  savedRS    = C.resultSlot;
   auto* savedRT    = C.resultType;
@@ -2299,6 +2459,9 @@ void impl_buchar_lower_def_fn(
     // return statement constructs (fixed string) or copies (static array) the
     // value directly into it.
     C.resultSlot = C.B.arg(0, destPtrType);
+    if (variantRet)
+      C.B.memset(C.resultSlot, C.B.const_i64(0),
+                 C.B.size_of_ty(retBirType));
   } else if (retBirType->kind != ::bucle::bir::TypeKind::Void) {
     C.resultSlot = C.B.alloca_ty(retBirType);
   } else {
@@ -2427,7 +2590,7 @@ void impl_buchar_lower_def_fn(
   // release every ARC-owning local at scope exit (5-12B Slice B0).
   if (!has_terminator(C.B.BB)) {
     ::bucle::lower::ops::emit_scope_releases(C, nullptr);
-    if (!fixedRet && C.resultSlot != kNoValue &&
+    if (!destRet && C.resultSlot != kNoValue &&
         retBirType->kind != ::bucle::bir::TypeKind::Void)
       C.B.ret_val(retBirType, C.B.load_ty(retBirType, C.resultSlot));
     else
@@ -2436,6 +2599,7 @@ void impl_buchar_lower_def_fn(
 
   // Restore outer state
   C.currentFn       = savedFn;
+  C.B.F             = savedFn;
   C.B.positionAtEnd(savedBB);
   C.resultSlot      = savedRS;
   C.resultType      = savedRT;
@@ -2490,6 +2654,21 @@ void impl_buchar_lower_return(
     // copy rather than an ownership transfer. `return concat("hi ", name);` into a
     // `string[31]` builds two ARC strings — the fixed-to-ARC view of `name` and
     // the concatenation — and the caller receives neither, so both drain here.
+    drain_return_temps(kNoValue, kNoValue);
+    ::bucle::lower::ops::emit_scope_releases(C, nullptr);
+    C.B.ret_void();
+    return;
+  }
+
+  // BUCHAR/1-16: variant results use the same hidden-destination discipline as
+  // other address-only aggregates. The target-directed store boxes a scalar or
+  // copies a variant and establishes one independent ownership set for the
+  // caller before this frame is released.
+  if (C.resultType
+      && C.resultType->kind == ::bucle::sem::TypeKind::TaggedUnion
+      && C.resultSlot != kNoValue) {
+    (void)buchar_store_variant(C, C.resultSlot, C.resultType, valNode,
+                               /*overwrite=*/false);
     drain_return_temps(kNoValue, kNoValue);
     ::bucle::lower::ops::emit_scope_releases(C, nullptr);
     C.B.ret_void();
@@ -2735,6 +2914,10 @@ void impl_buchar_lower_tuple_literal(
         ::bucle::lower::ops::impl_initialize_fixed_string(
             C, fieldPtr, elemSemTy, item);
       } else if (elemSemTy
+                 && elemSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion) {
+        (void)buchar_store_variant(C, fieldPtr, elemSemTy, item,
+                                   /*overwrite=*/false);
+      } else if (elemSemTy
                  && elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
         std::string itemTn;
         ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(item->nodeTypeId(), itemTn);
@@ -2856,9 +3039,7 @@ void impl_buchar_lower_tuple_literal(
     // ensured at an ARC-owning aggregate DECLARATION. A literal that is never
     // declared is exactly the case this registration exists for, so ensure it
     // here; emission is by-name and emit-once.
-    (void)::bucle::lower::ops::impl_ensure_aggregate_elem_witness(
-        C, semTy, "buchar_dynarray_clone", "buchar_list_clone",
-        "buchar_set_clone");
+    (void)ensure_buchar_aggregate_elem_witness(C, semTy);
     C.noteArcAggregateTemp(structPtr, semTy);
   }
   C.addr[&node] = structPtr;
@@ -3402,6 +3583,18 @@ void impl_buchar_lower_member_expr(
     auto sit = C.S->resolvedSymbol.find(objNode);
     if (sit != C.S->resolvedSymbol.end() && sit->second)
       arrTy = sit->second->declaredType;
+  }
+  if (arrTy && arrTy->kind == ::bucle::sem::TypeKind::TaggedUnion
+      && memberName == "typename") {
+    lower_operand_once(C, objNode);
+    ValueId address = buchar_variant_source_address(C, objNode);
+    if (address == kNoValue) return;
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    ValueId result = dynarray_rt_call(
+        C, "buchar_variant_typename", ptrTy, {ptrTy}, {address});
+    C.val[&node] = result;
+    C.noteArcTemp(result);
+    return;
   }
   if (arrTy && (arrTy->kind == ::bucle::sem::TypeKind::String
                 || arrTy->kind == ::bucle::sem::TypeKind::FixedString)) {
@@ -4085,6 +4278,12 @@ void impl_buchar_lower_member_expr(
             C, tmp, elemSemTy, argN);
         return tmp;
       }
+      if (elemSemTy
+          && elemSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion) {
+        (void)buchar_store_variant(C, tmp, elemSemTy, argN,
+                                   /*overwrite=*/false);
+        return tmp;
+      }
       if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray
           && !elemSemTy->params.empty()) {
         ValueId srcAddr = kNoValue;
@@ -4113,6 +4312,11 @@ void impl_buchar_lower_member_expr(
                          C, argN, elemSemTy, vit->second));
       return tmp;
     };
+    auto destroyElemArgTemp = [&](ValueId tmp) {
+      if (elemSemTy
+          && elemSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion)
+        aggregate_arc_op(C, tmp, elemSemTy, /*destroy=*/2);
+    };
     // Lower an integer-valued argument to its i64 SSA value.
     auto intArg = [&](const ::bucle::ast::BaseASTNode* argN) -> ValueId {
       lower_operand_once(C, argN);
@@ -4131,6 +4335,7 @@ void impl_buchar_lower_member_expr(
     if (memberName == "append" && args.size() == 1) {
       ValueId ep = elemArgToPtr(args[0]);
       dynarray_rt_call(C, "buchar_list_append", voidTy, {ptrTy, ptrTy}, {lst, ep});
+      destroyElemArgTemp(ep);
       return;
     }
     if (memberName == "insert" && args.size() == 2) {
@@ -4139,6 +4344,7 @@ void impl_buchar_lower_member_expr(
       if (iv == kNoValue) return;
       dynarray_rt_call(C, "buchar_list_insert", voidTy, {ptrTy, i64Ty, ptrTy},
                        {lst, iv, ep});
+      destroyElemArgTemp(ep);
       return;
     }
     if (memberName == "pop") {
@@ -4183,14 +4389,17 @@ void impl_buchar_lower_member_expr(
     }
     if (memberName == "remove" && args.size() == 1) {
       ValueId ep = elemArgToPtr(args[0]);
-      // B5-3 (DG-B5-1a): a `string` element slot holds an ARC `i8*`, so the generic
-      // byte-compare remove matches by pointer identity, not content. Select the
-      // content-comparing variant (uses `buchar_string_eq`) for a `string` element;
-      // POD/other elements keep the byte-compare `buchar_list_remove`.
-      const char* removeFn =
-          (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::String)
-              ? "buchar_list_remove_str" : "buchar_list_remove";
+      // String and variant elements have value equality that cannot be reduced
+      // to comparing their inline bytes: strings compare content, and variants
+      // compare their tag followed by the active payload.
+      const char* removeFn = "buchar_list_remove";
+      if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::String)
+        removeFn = "buchar_list_remove_str";
+      else if (elemSemTy
+               && elemSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion)
+        removeFn = "buchar_list_remove_variant";
       dynarray_rt_call(C, removeFn, voidTy, {ptrTy, ptrTy}, {lst, ep});
+      destroyElemArgTemp(ep);
       return;
     }
     if (memberName == "extend" && args.size() == 1) {
@@ -4537,6 +4746,13 @@ static void store_static_array_literal(
   long long idx = 0;
   for (const auto* leaf : leaves) {
     ValueId elemPtr = C.B.gep(elemTy, basePtr, C.B.const_i64(idx));
+    if (elemSemTy
+        && elemSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion) {
+      (void)buchar_store_variant(C, elemPtr, elemSemTy, leaf,
+                                 /*overwrite=*/false);
+      ++idx;
+      continue;
+    }
     if (elemFixed) {
       ::bucle::lower::ops::impl_initialize_fixed_string(
           C, elemPtr, elemSemTy, leaf);
@@ -4635,7 +4851,12 @@ static void impl_buchar_lower_record_construct(
                     const auto* fSemTy = recTy->fieldTypes[fi];
                     fieldWritten[fi] = true;
                     ValueId fp = C.B.gep_struct(recBirTy, structPtr, static_cast<unsigned>(fi));
-                    if (fSemTy && fSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
+                    if (fSemTy
+                        && fSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion) {
+                        (void)buchar_store_variant(C, fp, fSemTy, defNode,
+                                                   /*overwrite=*/false);
+                    } else if (fSemTy
+                               && fSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
                         // FS-6(a): a fixed-string field default is a checked init
                         // into the inline field storage, not a struct store.
                         ::bucle::lower::ops::impl_initialize_fixed_string(
@@ -4736,7 +4957,15 @@ static void impl_buchar_lower_record_construct(
                     aggregate_arc_op(C, fieldPtr, fSemTy, /*destroy=*/2);
                 }
             }
-            if (fSemTy && fSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
+            if (fSemTy
+                && fSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion) {
+                // The default payload, if any, was released above. Build the
+                // replacement in-place without asking the variant store to
+                // release it a second time.
+                (void)buchar_store_variant(C, fieldPtr, fSemTy, valueNode,
+                                           /*overwrite=*/false);
+            } else if (fSemTy
+                       && fSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
                 // FS-6(a): a fixed-string field argument is a checked init into
                 // the inline field storage (length + payload + terminator), with
                 // compile-/run-time overflow handling, not a struct store.
@@ -4832,9 +5061,7 @@ static void impl_buchar_lower_record_construct(
         // find nothing to call and the fields would leak anyway. Emission is
         // by-name and emit-once, so ensuring it here costs nothing when a
         // declaration already did.
-        (void)::bucle::lower::ops::impl_ensure_aggregate_elem_witness(
-            C, recTy, "buchar_dynarray_clone", "buchar_list_clone",
-            "buchar_set_clone");
+        (void)ensure_buchar_aggregate_elem_witness(C, recTy);
         C.noteArcAggregateTemp(structPtr, recTy);
     }
 
@@ -7912,6 +8139,202 @@ void impl_buchar_lower_unary_op(
   ::bucle::lower::ops::impl_emit_unary_op(C, node, operField, operandField);
 }
 
+void impl_buchar_lower_variant_is(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& valueField,
+    const std::string& typeField) {
+  const auto* valueNode = child_field(node, valueField);
+  const auto* typeNode = child_field(node, typeField);
+  if (!valueNode || !typeNode || !C.S) return;
+  if (!C.addr.count(valueNode) && C.lowerExprCallback)
+    C.lowerExprCallback(valueNode);
+  ValueId address = buchar_variant_source_address(C, valueNode);
+  const ::bucle::sem::Type* targetType = resolved_type(C, typeNode);
+  const ::bucle::sem::Type* variantType = resolved_type(C, valueNode);
+  const long long tag = buchar_variant_tag(targetType);
+  if (address == kNoValue || tag < 0 || !variantType) return;
+  Type* variantBir = sem_to_bir(C, variantType);
+  ValueId activeTag = C.B.load_ty(
+      C.B.typeI64(), C.B.gep_struct(variantBir, address, 0));
+  C.val[&node] = C.B.icmp_i64(
+      ICmpPred::EQ, activeTag, C.B.const_i64(tag));
+}
+
+void impl_buchar_lower_variant_as(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& valueField,
+    const std::string& typeField) {
+  const auto* valueNode = child_field(node, valueField);
+  const auto* typeNode = child_field(node, typeField);
+  if (!valueNode || !typeNode || !C.S) return;
+  if (!C.addr.count(valueNode) && C.lowerExprCallback)
+    C.lowerExprCallback(valueNode);
+  ValueId address = buchar_variant_source_address(C, valueNode);
+  const ::bucle::sem::Type* targetType = resolved_type(C, typeNode);
+  const ::bucle::sem::Type* variantType = resolved_type(C, valueNode);
+  const long long expectedTag = buchar_variant_tag(targetType);
+  if (address == kNoValue || expectedTag < 0 || !variantType) return;
+
+  Type* variantBir = sem_to_bir(C, variantType);
+  ValueId activeTag = C.B.load_ty(
+      C.B.typeI64(), C.B.gep_struct(variantBir, address, 0));
+  ValueId matches = C.B.icmp_i64(
+      ICmpPred::EQ, activeTag, C.B.const_i64(expectedTag));
+  const std::string okLabel = C.freshLabel("variant_as_ok_");
+  const std::string failLabel = C.freshLabel("variant_as_fail_");
+  C.B.cond_br(matches, okLabel, failLabel);
+  (void)C.B.createBlock(*C.B.F, failLabel);
+  (void)dynarray_rt_call(
+      C, "buchar_variant_type_error", C.B.typeVoid(),
+      {C.B.typeI64(), C.B.typeI64()},
+      {activeTag, C.B.const_i64(expectedTag)});
+  C.B.br(okLabel);
+  (void)C.B.createBlock(*C.B.F, okLabel);
+
+  ValueId payloadAddress = C.B.gep_struct(variantBir, address, 1);
+  Type* resultBir = sem_to_bir(C, targetType);
+  ValueId result = C.B.load_ty(resultBir, payloadAddress);
+  if (targetType->kind == ::bucle::sem::TypeKind::String) {
+    // Projection does not consume the variant. Materialise an independently
+    // owned result so binding/return can move it and an unbound expression can
+    // drain at the statement boundary without touching the source.
+    result = C.B.arc_retain(result);
+    C.noteArcTemp(result);
+  }
+  C.val[&node] = result;
+}
+
+void impl_buchar_lower_match(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& valueField,
+    const std::string& itemsField,
+    const std::string& selectorsField,
+    const std::string& bodyField,
+    const std::string& otherwiseField) {
+  const auto* itemsHead = child_field(node, itemsField);
+  const auto items = collect_sequence_items(itemsHead);
+  if (items.empty() || !node_type_is(*items.front(), "TypeCaseItemASTNode")) {
+    ::bucle::lower::ops::impl_lower_case(
+        C, node, valueField, itemsField, selectorsField, bodyField,
+        otherwiseField);
+    return;
+  }
+
+  const auto* valueNode = child_field(node, valueField);
+  if (!valueNode || !C.S || !C.currentFn) return;
+  lower_operand_once(C, valueNode);
+  const ::bucle::sem::Type* variantType = resolved_type(C, valueNode);
+  ValueId variantAddress = buchar_variant_source_address(C, valueNode);
+  if (variantAddress == kNoValue) {
+    auto vit = C.val.find(valueNode);
+    if (vit != C.val.end() && vit->second != kNoValue && variantType) {
+      Type* variantBir = sem_to_bir(C, variantType);
+      variantAddress = C.B.alloca_ty(variantBir);
+      C.B.store_ty(variantBir, variantAddress, vit->second);
+    }
+  }
+  if (variantAddress == kNoValue || !variantType) return;
+
+  Type* variantBir = sem_to_bir(C, variantType);
+  ValueId activeTag = C.B.load_ty(
+      C.B.typeI64(), C.B.gep_struct(variantBir, variantAddress, 0));
+  BasicBlock* preBlock = C.B.BB;
+  BasicBlock& mergeBlock =
+      C.B.createBlock(*C.currentFn, C.freshLabel("variant.match.merge."));
+
+  const auto* otherwiseNode = child_field(node, otherwiseField);
+  BasicBlock* otherwiseBlock = nullptr;
+  if (otherwiseNode)
+    otherwiseBlock = &C.B.createBlock(
+        *C.currentFn, C.freshLabel("variant.match.otherwise."));
+
+  struct Arm {
+    const ::bucle::ast::BaseASTNode* item = nullptr;
+    BasicBlock* check = nullptr;
+    BasicBlock* body = nullptr;
+  };
+  std::vector<Arm> arms;
+  arms.reserve(items.size());
+  for (const auto* item : items) {
+    Arm arm;
+    arm.item = item;
+    arm.check = &C.B.createBlock(
+        *C.currentFn, C.freshLabel("variant.match.check."));
+    arm.body = &C.B.createBlock(
+        *C.currentFn, C.freshLabel("variant.match.body."));
+    arms.push_back(arm);
+  }
+
+  C.B.positionAtEnd(preBlock);
+  C.B.br(arms.front().check->name);
+  for (std::size_t i = 0; i < arms.size(); ++i) {
+    C.B.positionAtEnd(arms[i].check);
+    const auto* typeNode = child_field(*arms[i].item, "TYPE");
+    const auto* armType = resolved_type(C, typeNode);
+    const long long tag = buchar_variant_tag(armType);
+    BasicBlock* next = i + 1 < arms.size()
+        ? arms[i + 1].check
+        : (otherwiseBlock ? otherwiseBlock : &mergeBlock);
+    ValueId matches = C.B.icmp_i64(
+        ICmpPred::EQ, activeTag, C.B.const_i64(tag));
+    C.B.cond_br(matches, arms[i].body->name, next->name);
+  }
+
+  for (const Arm& arm : arms) {
+    C.B.positionAtEnd(arm.body);
+    const auto* typeNode = child_field(*arm.item, "TYPE");
+    const auto* nameNode = child_field(*arm.item, "NAME");
+    const auto* armType = resolved_type(C, typeNode);
+    const auto* symbol = resolved_symbol(C, nameNode);
+    if (symbol && armType) {
+      Type* armBir = sem_to_bir(C, armType);
+      ValueId slot = C.B.alloca_ty_hoisted(
+          armBir, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+      C.slots[symbol] = slot;
+      if (armType->kind == ::bucle::sem::TypeKind::String)
+        C.B.store_null_hoisted(
+            armBir, slot, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+      ValueId payloadAddress = C.B.gep_struct(variantBir, variantAddress, 1);
+      ValueId payload = C.B.load_ty(armBir, payloadAddress);
+      if (armType->kind == ::bucle::sem::TypeKind::String)
+        payload = C.B.arc_retain(payload);
+      C.B.store_ty(armBir, slot, payload);
+    }
+
+    const ::bucle::sem::Scope* armScope = nullptr;
+    auto scopeIt = C.S->owningScope.find(arm.item);
+    if (scopeIt != C.S->owningScope.end()) armScope = scopeIt->second;
+    if (armScope) C.pushCleanupScope(armScope, /*isLoop=*/false);
+    const auto* bodyNode = child_field(*arm.item, bodyField);
+    if (bodyNode && C.lowerStmtCallback) C.lowerStmtCallback(bodyNode);
+    if (armScope) C.popCleanupScope();
+    if (!has_terminator(C.B.BB)) {
+      if (armScope)
+        ::bucle::lower::ops::emit_scope_releases_for(C, armScope);
+      C.B.br(mergeBlock.name);
+    }
+  }
+
+  if (otherwiseBlock && otherwiseNode) {
+    C.B.positionAtEnd(otherwiseBlock);
+    const ::bucle::sem::Scope* otherwiseScope = nullptr;
+    auto scopeIt = C.S->owningScope.find(otherwiseNode);
+    if (scopeIt != C.S->owningScope.end()) otherwiseScope = scopeIt->second;
+    if (otherwiseScope) C.pushCleanupScope(otherwiseScope, /*isLoop=*/false);
+    if (C.lowerStmtCallback) C.lowerStmtCallback(otherwiseNode);
+    if (otherwiseScope) C.popCleanupScope();
+    if (!has_terminator(C.B.BB)) {
+      if (otherwiseScope)
+        ::bucle::lower::ops::emit_scope_releases_for(C, otherwiseScope);
+      C.B.br(mergeBlock.name);
+    }
+  }
+  C.B.positionAtEnd(&mergeBlock);
+}
+
 void impl_buchar_lower_binary_op(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
@@ -7941,6 +8364,22 @@ void impl_buchar_lower_binary_op(
     auto lit = lhsNode ? C.S->resolvedType.find(lhsNode) : C.S->resolvedType.end();
     const ::bucle::sem::Type* lTy =
         (lit != C.S->resolvedType.end()) ? lit->second : nullptr;
+    if (lTy && lTy->kind == ::bucle::sem::TypeKind::TaggedUnion) {
+      ValueId lhsAddr = buchar_record_operand_addr(C, lhsNode);
+      ValueId rhsAddr = buchar_record_operand_addr(C, rhsNode);
+      if (lhsAddr != kNoValue && rhsAddr != kNoValue) {
+        auto* ptrTy = C.B.typePtr(C.B.typeI8());
+        ValueId equalI64 = dynarray_rt_call(
+            C, "buchar_variant_eq", C.B.typeI64(), {ptrTy, ptrTy},
+            {lhsAddr, rhsAddr});
+        ValueId equal = C.B.icmp_i64(
+            ICmpPred::NE, equalI64, C.B.const_i64(0));
+        C.val[&node] = oper == "!="
+            ? C.B.icmp_i64(ICmpPred::EQ, equal, C.B.const_i1(false))
+            : equal;
+        return;
+      }
+    }
     if (lTy && lTy->kind == ::bucle::sem::TypeKind::Record) {
       ValueId lhsAddr = buchar_record_operand_addr(C, lhsNode);
       ValueId rhsAddr = buchar_record_operand_addr(C, rhsNode);
@@ -8724,8 +9163,7 @@ static bool mark_aggregate_elem_witness(Context& C, ValueId coll,
                                         const char* markWitnessFn) {
   if (coll == kNoValue) return false;
   // BUCHAR deep-clone runtime helpers for collection leaves (Tier B — LA4).
-  std::string wname = ::bucle::lower::ops::impl_ensure_aggregate_elem_witness(
-      C, elemSemTy, "buchar_dynarray_clone", "buchar_list_clone", "buchar_set_clone");
+  std::string wname = ensure_buchar_aggregate_elem_witness(C, elemSemTy);
   if (wname.empty()) return false;
   auto* i64Ty   = C.B.typeI64();
   auto* ptrTy   = C.B.typePtr(C.B.typeI8());
@@ -8804,6 +9242,48 @@ static void emit_dynarray_element_construct_loop(
 // when there is no value. Shared by the local dynarray decl and the module-global
 // deferred-init paths so both construct identically.
 // ─────────────────────────────────────────────────────────────────────────────
+static ValueId construct_variant_dynarray_literal(
+    Context& C, const ::bucle::sem::Type* semType,
+    const ::bucle::ast::BaseASTNode* literal,
+    const std::vector<ValueId>* runtimeExtents) {
+  if (!semType || semType->params.empty() || !literal) return kNoValue;
+  const auto* variantType = semType->params[0];
+  if (!variantType
+      || variantType->kind != ::bucle::sem::TypeKind::TaggedUnion)
+    return kNoValue;
+
+  ValueId array = ::bucle::lower::ops::impl_dynarray_default_alloc(
+      C, semType, buchar_dynarray_fns(), runtimeExtents);
+  if (array == kNoValue) return kNoValue;
+
+  std::vector<const ::bucle::ast::BaseASTNode*> leaves;
+  std::function<void(const ::bucle::ast::BaseASTNode*)> flatten =
+      [&](const ::bucle::ast::BaseASTNode* current) {
+        if (!current) return;
+        std::string typeName;
+        ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(
+            current->nodeTypeId(), typeName);
+        if (typeName.find("ArrayLiteralASTNode") != std::string::npos) {
+          const auto* elements = child_field(*current, "ELEMENTS");
+          for (const auto* item : collect_sequence_items(elements)) flatten(item);
+          return;
+        }
+        leaves.push_back(current);
+      };
+  flatten(literal);
+
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+  for (std::size_t index = 0; index < leaves.size(); ++index) {
+    ValueId destination = dynarray_rt_call(
+        C, "buchar_dynarray_flat_addr", ptrTy, {ptrTy, i64Ty},
+        {array, C.B.const_i64(static_cast<long long>(index))});
+    (void)buchar_store_variant(C, destination, variantType, leaves[index],
+                               /*overwrite=*/false);
+  }
+  return array;
+}
+
 static ValueId construct_dynarray_value(Context& C,
                                         const ::bucle::sem::Type* semType,
                                         const ::bucle::ast::BaseASTNode* valNode,
@@ -8843,15 +9323,21 @@ static ValueId construct_dynarray_value(Context& C,
         extentsPtr = &extents;
     }
   }
-  ValueId arr = ::bucle::lower::ops::impl_dynarray_value_from_init(
-      C, semType, valNode, kNoValue, buchar_dynarray_fns(), extentsPtr);
+  const ::bucle::sem::Type* elemSemTy =
+      semType && !semType->params.empty() ? semType->params[0] : nullptr;
+  const bool variantLiteral =
+      valNode && node_type_is(*valNode, "ArrayLiteralASTNode")
+      && elemSemTy
+      && elemSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion;
+  ValueId arr = variantLiteral
+      ? construct_variant_dynarray_literal(C, semType, valNode, extentsPtr)
+      : ::bucle::lower::ops::impl_dynarray_value_from_init(
+            C, semType, valNode, kNoValue, buchar_dynarray_fns(), extentsPtr);
   // 1-11/R1: the declaration owns what it stores. When the initializer was an
   // owned rvalue the core helper moves it, so `arr` is the very value a linalg
   // producer registered; withdraw it. When the helper cloned a borrowed source,
   // `arr` is fresh and unregistered and this does nothing.
   C.consumeArcTemp(arr);
-  const ::bucle::sem::Type* elemSemTy =
-      semType && !semType->params.empty() ? semType->params[0] : nullptr;
   const long long elemKind = elem_arc_kind(elemSemTy);
   if (arr != kNoValue && elemKind != 0) {
     auto* ptrTy = C.B.typePtr(C.B.typeI8());
@@ -8971,6 +9457,10 @@ static void append_list_elements(
     if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
       ::bucle::lower::ops::impl_initialize_fixed_string(
           C, tmp, elemSemTy, argN);
+    } else if (elemSemTy
+               && elemSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion) {
+      (void)buchar_store_variant(C, tmp, elemSemTy, argN,
+                                 /*overwrite=*/false);
     } else if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray
         && !elemSemTy->params.empty()) {
       ValueId srcAddr = kNoValue;
@@ -8993,6 +9483,9 @@ static void append_list_elements(
     }
     // 1-22 (DG-1-22-C): staging buffer, as in elemArgToPtr — the runtime copies in.
     dynarray_rt_call(C, "buchar_list_append", voidTy, {ptrTy, ptrTy}, {lst, tmp});
+    if (elemSemTy
+        && elemSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion)
+      aggregate_arc_op(C, tmp, elemSemTy, /*destroy=*/2);
   }
 }
 
@@ -9015,6 +9508,8 @@ static bool buchar_elem_compatible_lower(const ::bucle::sem::Type* argTy,
   using K = ::bucle::sem::TypeKind;
   if (!argTy || !elemTy) return true;
   if (argTy->kind == K::Error || elemTy->kind == K::Error) return true;
+  if (elemTy->kind == K::TaggedUnion)
+    return argTy->kind == K::TaggedUnion || buchar_variant_tag(argTy) >= 0;
   if (::bucle::sem::helpers::areTypesStructurallyEquivalent(argTy, elemTy))
     return true;
   const auto argDomain = ::bucle::sem::domainOf(argTy);
@@ -9400,8 +9895,7 @@ static void set_install_elem_witness(Context& C, ValueId set,
     dynarray_rt_call(C, mfn, voidTy, {ptrTy}, {set});
     return;
   }
-  std::string agg = ::bucle::lower::ops::impl_ensure_aggregate_elem_witness(
-      C, elemSemTy, "buchar_dynarray_clone", "buchar_list_clone", "buchar_set_clone");
+  std::string agg = ensure_buchar_aggregate_elem_witness(C, elemSemTy);
   if (!agg.empty()) {
     auto* wPtrTy = C.B.typePtr(C.B.typeFnV(voidTy, {C.B.typeI64(), ptrTy}));
     ValueId waddr = C.B.fn_addr(agg, wPtrTy);   // per-type BIR witness → valid fn_addr
@@ -9982,9 +10476,7 @@ void impl_buchar_lower_array_construct(
   // declaration path copies in from here and leaves the temp to drain; the tuple
   // and record field arms classify the constructor as owned and withdraw it.
   if (::bucle::sem::helpers::transitivelyOwnsArc(semTy)) {
-    (void)::bucle::lower::ops::impl_ensure_aggregate_elem_witness(
-        C, semTy, "buchar_dynarray_clone", "buchar_list_clone",
-        "buchar_set_clone");
+    (void)ensure_buchar_aggregate_elem_witness(C, semTy);
     C.noteArcAggregateTemp(buf, semTy);
   }
   C.addr[&node] = buf;
@@ -10929,6 +11421,15 @@ void impl_buchar_lower_assign(
     ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(rhsNode->nodeTypeId(), rtn);
     const bool rebind = rtn.find("RefExprASTNode") != std::string::npos;
 
+    const ::bucle::sem::Type* referentType = lhsSym->declaredType->params[0];
+    if (!rebind && referentType
+        && referentType->kind == ::bucle::sem::TypeKind::TaggedUnion) {
+      ValueId refAddr = C.B.load_ty(ptrTy, slot);
+      (void)buchar_store_variant(C, refAddr, referentType, rhsNode,
+                                 /*overwrite=*/true);
+      return;
+    }
+
     if (C.lowerExprCallback) C.lowerExprCallback(rhsNode);
     ValueId rhsV = C.val.count(rhsNode) ? C.val.at(rhsNode) : kNoValue;
     if (rhsV == kNoValue) return;
@@ -10942,6 +11443,30 @@ void impl_buchar_lower_assign(
       C.B.store_ty(referentBir, refAddr, rhsV);  // write through to referent
     }
     return;
+  }
+
+  const ::bucle::sem::Type* targetType = nullptr;
+  if (lhsSym) {
+    targetType = lhsSym->declaredType;
+  } else if (lhsNode && C.S) {
+    auto tit = C.S->resolvedType.find(lhsNode);
+    if (tit != C.S->resolvedType.end()) targetType = tit->second;
+  }
+  if (targetType
+      && targetType->kind == ::bucle::sem::TypeKind::TaggedUnion
+      && lhsNode && rhsNode) {
+    ValueId address = kNoValue;
+    auto ait = C.addr.find(lhsNode);
+    if (ait != C.addr.end()) address = ait->second;
+    if (address == kNoValue && lhsSym) address = slot_for(C, lhsSym);
+    if (address == kNoValue && C.lowerExprCallback) {
+      C.lowerExprCallback(lhsNode);
+      ait = C.addr.find(lhsNode);
+      if (ait != C.addr.end()) address = ait->second;
+    }
+    if (buchar_store_variant(C, address, targetType, rhsNode,
+                             /*overwrite=*/true))
+      return;
   }
 
   // BUCHAR/1-14: claim an array-literal RHS before core lowers it. Core allocates

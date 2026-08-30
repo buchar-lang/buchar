@@ -736,10 +736,25 @@
 
 // ── Power: ^ (left-associative) ───────────────────────────────────────────────
 
-<power_expr> =
+// Checked projection binds more tightly than arithmetic. Its right operand is
+// a type expression, never a runtime value.
+<variant_as_expr> =
     <unary_expr>
+    [ 'as' <type_expr> : {
+            POP RA;
+            POP RB;
+            CREATE RC VariantAsASTNode;
+            SETNODEC VALUE RB;
+            SETNODEC TYPE RA;
+            PUSH RC
+        }
+    ]
+    ;
+
+<power_expr> =
+    <variant_as_expr>
     [ '^' : { CREATE RA BinaryOpASTNode; SETA op '^'; PUSH RA }
-      <unary_expr> : {
+      <variant_as_expr> : {
             POP RA;
             POP RB;
             POP RC;
@@ -808,10 +823,25 @@
 
 // ── Logical: and, or ─────────────────────────────────────────────────────────
 
-<and_expr> =
+// Type-test predicate. It sits above `and`/`or`, so `x is int and ready`
+// composes as two Boolean operands without flow-narrowing `x`.
+<variant_is_expr> =
     <additive_expr>
+    [ 'is' <type_expr> : {
+            POP RA;
+            POP RB;
+            CREATE RC VariantIsASTNode;
+            SETNODEC VALUE RB;
+            SETNODEC TYPE RA;
+            PUSH RC
+        }
+    ]
+    ;
+
+<and_expr> =
+    <variant_is_expr>
     [ 'and' : { CREATE RA BinaryOpASTNode; SETA op 'and'; PUSH RA }
-      <additive_expr> : {
+      <variant_is_expr> : {
             POP RA; POP RB; POP RC;
             SETNODEB LHS RC; SETNODEB RHS RA;
             PUSH RB

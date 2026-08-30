@@ -118,6 +118,7 @@ void hook_buchar_swap_call_type(::bucle::sem::SemOpState& s);
 // equality-comparable. Mismatched record types or non-comparable fields are
 // SG1 errors. The field-compare chain is lowered by buchar_lower_binary_op.
 void hook_buchar_record_binary_op(::bucle::sem::SemOpState& s);
+void hook_buchar_variant_binary_op(::bucle::sem::SemOpState& s);
 
 // Nominal comparison and explicit-ord arithmetic policy for enum operands.
 void hook_buchar_enum_binary_op(::bucle::sem::SemOpState& s);
@@ -211,6 +212,12 @@ void hook_buchar_resolve_array_constructor(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_dynarray_constructor(::bucle::sem::SemOpState& s);
 void hook_buchar_reject_bare_array(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_fixed_string_type(::bucle::sem::SemOpState& s);
+// BUCHAR/1-16: canonical scalar variant and its exact type operations.
+void hook_buchar_resolve_variant_type(::bucle::sem::SemOpState& s);
+void hook_buchar_resolve_variant_is(::bucle::sem::SemOpState& s);
+void hook_buchar_resolve_variant_as(::bucle::sem::SemOpState& s);
+void hook_buchar_resolve_variant_type_case(::bucle::sem::SemOpState& s);
+void hook_buchar_validate_variant_match(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_rules(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_rebase(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_show(::bucle::sem::SemOpState& s);
@@ -235,10 +242,10 @@ void hook_buchar_resolve_imported_identifier(::bucle::sem::SemOpState& s);
 // Called as a second step on LetValueDeclASTNode and VarValueDeclASTNode.
 void hook_buchar_validate_static_array_decl(::bucle::sem::SemOpState& s);
 
-// Reject assignment to an element of an immutable ('let'-bound) static array.
-// Called on AssignmentASTNode and AugAssignASTNode; reports an error when
-// TARGET is a SubscriptASTNode whose base object is a non-mutable StaticArray.
-void hook_buchar_check_subscript_assignment_target(::bucle::sem::SemOpState& s);
+// Validate the storage denoted by an assignment target. Called on
+// AssignmentASTNode and AugAssignASTNode; rejects direct and aggregate writes
+// rooted in immutable storage while preserving writable-through references.
+void hook_buchar_validate_assignment_target(::bucle::sem::SemOpState& s);
 void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s);
 void hook_buchar_validate_fixed_string_call_arguments(::bucle::sem::SemOpState& s);
 void hook_buchar_validate_enum_builtin(::bucle::sem::SemOpState& s);

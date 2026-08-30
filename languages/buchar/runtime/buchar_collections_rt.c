@@ -660,6 +660,25 @@ void buchar_list_remove_str(BucharList* self, void* element) {
   }
 }
 
+/* A variant's equality contract is tag-aware and compares string alternatives
+ * by value. Raw bytes would instead compare the string handle, so list removal
+ * delegates the predicate to the variant runtime while retaining the ordinary
+ * list ownership and compaction rules. */
+void buchar_list_remove_variant(BucharList* self, void* element) {
+  const int64_t length    = self->len;
+  const int64_t elem_size = self->elemSize;
+  char* const   data      = (char*)self->data;
+  for (int64_t i = 0; i < length; ++i) {
+    char* slot = data + i * elem_size;
+    if (!buchar_variant_eq(slot, element)) continue;
+    buchar_arc_elem_release(self->elemDesc, slot);
+    bucle_rt_move(slot, slot + elem_size,
+                  (size_t)((length - i - 1) * elem_size));
+    self->len = length - 1;
+    return;
+  }
+}
+
 void buchar_list_extend(BucharList* self, BucharList* other) {
   const int64_t length    = self->len;
   const int64_t elem_size = self->elemSize;

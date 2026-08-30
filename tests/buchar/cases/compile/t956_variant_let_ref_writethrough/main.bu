@@ -1,0 +1,7 @@
+# A `let ref[T]` fixes the alias but leaves the referent writable. The assignment
+# changes the variant payload through the alias without rebinding the reference.
+
+var source: variant = "before";
+let alias: ref[variant] = ref source;
+alias = 7;
+print(source, source.typename);

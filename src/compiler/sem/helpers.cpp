@@ -345,6 +345,10 @@ bool transitivelyOwnsArc(const Type* type) {
       return false;
     case TypeKind::StaticArray:
       return !type->params.empty() && transitivelyOwnsArc(type->params[0]);
+    case TypeKind::TaggedUnion:
+      for (const Type* alternative : type->params)
+        if (transitivelyOwnsArc(alternative)) return true;
+      return false;
     default:
       return false;
   }
@@ -375,6 +379,10 @@ bool arcLeavesAllString(const Type* type) {
       return true;
     case TypeKind::StaticArray:
       return type->params.empty() || arcLeavesAllString(type->params[0]);
+    case TypeKind::TaggedUnion:
+      // A union needs tag-aware copy/drop even when its only ARC alternative is
+      // a string. Do not select the aggregate all-string field-walk fast path.
+      return false;
     default:                 return true;    // POD leaf
   }
 }
@@ -436,6 +444,7 @@ bool areTypesStructurallyEquivalent(const Type* lhs, const Type* rhs) {
       return lhs->paramModes == rhs->paramModes && paramsEquivalent();
     case TypeKind::Tuple:
     case TypeKind::Expression:
+    case TypeKind::TaggedUnion:
       return paramsEquivalent();
     case TypeKind::PhysicalQuantity:
       return lhs->dimVec == rhs->dimVec
@@ -468,6 +477,7 @@ bool isAddressOnly(const Type* type) {
     case TypeKind::Array:
     case TypeKind::StaticArray:
     case TypeKind::Set:
+    case TypeKind::TaggedUnion:
       return true;
     case TypeKind::Record:
       return std::any_of(type->fieldTypes.begin(), type->fieldTypes.end(),
@@ -500,6 +510,8 @@ bool isTriviallyCopyable(const Type* type) {
     case TypeKind::Tuple:
       return std::all_of(type->params.begin(), type->params.end(),
                          [](const Type* element) { return isTriviallyCopyable(element); });
+    case TypeKind::TaggedUnion:
+      return false;
     default:
       return true;
   }
@@ -521,6 +533,9 @@ bool needsDrop(const Type* type) {
     case TypeKind::UserDefined:
       return std::any_of(type->params.begin(), type->params.end(),
                          [](const Type* element) { return needsDrop(element); });
+    case TypeKind::TaggedUnion:
+      return std::any_of(type->params.begin(), type->params.end(),
+                         [](const Type* alternative) { return needsDrop(alternative); });
     default:
       return false;
   }
@@ -1185,6 +1200,19 @@ Type* ensureTupleType(Context& sem, const std::vector<const Type*>& elementTypes
   auto* t = sem.createType(TypeKind::Tuple, "tuple");
   t->params = elementTypes;
   return t;
+}
+
+Type* ensureTaggedUnionType(Context& sem,
+                            const std::string& name,
+                            const std::vector<const Type*>& alternatives) {
+  for (const auto& candidate : sem.types) {
+    if (candidate && candidate->kind == TypeKind::TaggedUnion
+        && candidate->name == name && candidate->params == alternatives)
+      return candidate.get();
+  }
+  auto* type = sem.createType(TypeKind::TaggedUnion, name);
+  type->params = alternatives;
+  return type;
 }
 
 const Type* getSubrangeBase(const Type* subrangeType) {

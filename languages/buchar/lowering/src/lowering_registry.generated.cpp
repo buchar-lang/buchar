@@ -33,6 +33,8 @@ void registerBucharLoweringExtensions() {
         "buchar_lower_view_construct",
         "buchar_lower_subscript",
         "buchar_lower_member_expr",
+        "buchar_lower_variant_is",
+        "buchar_lower_variant_as",
         "buchar_lower_call",
         "buchar_lower_binary_op",
         "buchar_lower_unary_op",
@@ -55,6 +57,7 @@ void registerBucharLoweringExtensions() {
         "buchar_lower_for_in",
         "buchar_lower_aug_assign",
         "buchar_lower_tuple_unpack",
+        "buchar_lower_match",
         "buchar_lower_assign",
       });
     ::bucle::runtime::registerBucharRuntime();
