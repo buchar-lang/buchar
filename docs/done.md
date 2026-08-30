@@ -2,7 +2,7 @@
 
 ## BUCHAR/1-18C - persistent record streams, and a file that survives its writer
 
-**Commit:** pending (2026-08-30)
+**Commit:** `4fa8446c` (2026-08-30)
 
 `binwriter` and `binreader` over the `.bud` container's `STREAM` kind: append
 without a header rewrite, sequential and indexed reads, a clean-close footer
