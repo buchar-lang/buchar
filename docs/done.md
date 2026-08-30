@@ -2,7 +2,7 @@
 
 ## BUCHAR/1-16 - closed heterogeneous `variant` scalar
 
-**Commit:** pending (2026-08-30)
+**Commit:** `7d66645c` (2026-08-31)
 
 Implemented the approved A1/B6/C1/E2 contract as one closed inline tagged union
 over `int`, `float`, `complex`, and `string`. The source surface is `x is T`,

@@ -151,8 +151,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `1-16` | 2026-08-30 | pending | closed heterogeneous `variant` scalar |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-16` | 2026-08-31 | `7d66645c` | closed heterogeneous `variant` scalar - Implemented `variant` as a closed inline tagged… |
 | `1-18C` | 2026-08-30 | `4fa8446c` | persistent `.bud` record streams with crash recovery and indexed reads - Added `binwrit… |
 | `1-18B` | 2026-08-29 | `a669aa2d` | native `.bud` snapshots and status-safe binary loading - Added `savebin` / `loadbin` fo… |
 | `1-3G` | 2026-08-29 | `e5469d8a` | complex linear algebra - Extended BUCHAR linear algebra across Integer, Real, and Compl… |
