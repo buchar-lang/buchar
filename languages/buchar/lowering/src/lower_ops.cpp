@@ -62,6 +62,7 @@ static ValueId emit_sparse_default_alloc(Context& C,
 static ValueId emit_list_default_alloc(Context& C,
                                        const ::bucle::sem::Type* semTy);
 static ValueId emit_set_default_alloc(Context& C, const ::bucle::sem::Type* semTy);
+static ValueId emit_assoc_default_alloc(Context& C, const ::bucle::sem::Type* semTy);
 
 // BUCHAR/5-24: default-construct an initializer-less class-1 (ARC-pointer) value —
 // the single entry point shared by every collection kind, so a module global and a
@@ -186,6 +187,8 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
                                          : sem_to_bir(C, t->params[0]));
   if (t->kind == ::bucle::sem::TypeKind::HashSet)
     return C.B.typePtr(C.B.typeI8());   // set[T]: ARC-managed opaque heap pointer
+  if (t->kind == ::bucle::sem::TypeKind::HashMap)
+    return C.B.typePtr(C.B.typeI8());   // assoc[K,T]: ARC-managed opaque heap pointer
   // BUCHAR/1-18A: a resource handle (`file`, and later its stream siblings) is
   // an ARC-managed opaque heap pointer exactly as list/set/dynarray are - a
   // BucleFile*, whose payload belongs to the runtime alone.
@@ -417,7 +420,7 @@ static std::string ensure_buchar_aggregate_elem_witness(
     Context& C, const ::bucle::sem::Type* semTy) {
   return ::bucle::lower::ops::impl_ensure_aggregate_elem_witness(
       C, semTy, "buchar_dynarray_clone", "buchar_list_clone",
-      "buchar_set_clone", "buchar_variant_copyin",
+      "buchar_set_clone", "buchar_assoc_clone", "buchar_variant_copyin",
       "buchar_variant_retain", "buchar_variant_destroy");
 }
 
@@ -453,6 +456,7 @@ static ValueId clone_own_collection(Context& C, const ::bucle::sem::Type* t,
     case K::String:   return C.B.arc_retain(v);
     case K::List:     return dynarray_rt_call(C, "buchar_list_clone",     p, {p}, {v});
     case K::HashSet:  return dynarray_rt_call(C, "buchar_set_clone",      p, {p}, {v});
+    case K::HashMap:  return dynarray_rt_call(C, "buchar_assoc_clone",    p, {p}, {v});
     case K::DynArray: return dynarray_rt_call(C, "buchar_dynarray_clone", p, {p}, {v});
     default:          return v;
   }
@@ -524,7 +528,8 @@ static ValueId copyin_arc_decl_value(Context& C,
   if (storeVal == kNoValue || !semType) return storeVal;
   using K = ::bucle::sem::TypeKind;
   if ((semType->kind != K::String && semType->kind != K::List
-       && semType->kind != K::HashSet && semType->kind != K::SparseArray
+       && semType->kind != K::HashSet && semType->kind != K::HashMap
+       && semType->kind != K::SparseArray
        && semType->kind != K::SparseMatrix)
       || ownedTemp || !arc_init_is_borrowed(C, valNode))
     return storeVal;
@@ -536,6 +541,7 @@ static ValueId copyin_arc_decl_value(Context& C,
   // abandoned the constructor's +1 result — the whole 4-block sparse leak.
   const char* cloneFn =
       (semType->kind == K::HashSet)      ? "buchar_set_clone"
+    : (semType->kind == K::HashMap)      ? "buchar_assoc_clone"
     : (semType->kind == K::SparseArray)  ? "buchar_sparsearray_clone"
     : (semType->kind == K::SparseMatrix) ? "buchar_sparsematrix_clone"
                                          : "buchar_list_clone";
@@ -656,6 +662,52 @@ static bool buchar_store_variant(
       value = fixed_string_to_arc(C, value);
     else
       value = copyin_arc_decl_value(C, sourceNode, sourceType, value);
+    C.B.store_ty(C.B.typePtr(C.B.typeI8()), payloadAddress, value);
+  }
+  return true;
+}
+
+// Build an independently-owned variant in a transient argument buffer. Unlike
+// buchar_store_variant's move-aware destination path, this always copies in the
+// source: the collection runtime will copy in once more, and the statement temp
+// drain releases this staging owner afterwards.
+static bool buchar_store_variant_staging(
+    Context& C, ValueId destination, const ::bucle::sem::Type* variantType,
+    const ::bucle::ast::BaseASTNode* sourceNode) {
+  using K = ::bucle::sem::TypeKind;
+  if (!variantType || variantType->kind != K::TaggedUnion || !sourceNode)
+    return false;
+  if (!C.val.count(sourceNode) && !C.addr.count(sourceNode)
+      && C.lowerExprCallback)
+    C.lowerExprCallback(sourceNode);
+  const auto* sourceType = resolved_type(C, sourceNode);
+  if (!sourceType) return false;
+  Type* variantBir = sem_to_bir(C, variantType);
+  if (sourceType->kind == K::TaggedUnion) {
+    ValueId source = buchar_variant_source_address(C, sourceNode);
+    if (source == kNoValue) return false;
+    C.B.memcpy(destination, source, C.B.size_of_ty(variantBir));
+    aggregate_arc_op(C, destination, variantType, /*copy-in=*/0);
+    return true;
+  }
+  const long long tag = buchar_variant_tag(sourceType);
+  auto it = C.val.find(sourceNode);
+  ValueId value = it != C.val.end() ? it->second : kNoValue;
+  if (tag < 0 || value == kNoValue) return false;
+  ValueId tagAddress = C.B.gep_struct(variantBir, destination, 0);
+  ValueId payloadAddress = C.B.gep_struct(variantBir, destination, 1);
+  C.B.memset(payloadAddress, C.B.const_i64(0), C.B.const_i64(16));
+  C.B.store_ty(C.B.typeI64(), tagAddress, C.B.const_i64(tag));
+  if (tag == 0) {
+    C.B.store_ty(C.B.typeI64(), payloadAddress, value);
+  } else if (tag == 1) {
+    C.B.store_ty(C.B.typeF64(), payloadAddress, value);
+  } else if (tag == 2) {
+    C.B.store_ty(sem_to_bir(C, sourceType), payloadAddress, value);
+  } else {
+    value = sourceType->kind == K::FixedString
+        ? fixed_string_to_arc(C, value)
+        : C.B.arc_retain(value);
     C.B.store_ty(C.B.typePtr(C.B.typeI8()), payloadAddress, value);
   }
   return true;
@@ -1012,6 +1064,7 @@ struct GlobalValueLowerer {
       case ::bucle::sem::TypeKind::String:
       case ::bucle::sem::TypeKind::List:
       case ::bucle::sem::TypeKind::HashSet:
+      case ::bucle::sem::TypeKind::HashMap:
       case ::bucle::sem::TypeKind::DynArray:
       // 5-8a: the sparse kinds are class-1 too — an ARC-managed opaque i8*
       // constructed in `<mod>_init` and released in `<mod>_final`. This is the
@@ -1657,7 +1710,7 @@ static void lower_dynarray_decl_init(Context& C, const ::bucle::sem::Symbol* sym
 
 // Element-ARC copy-in kind for a collection element type (follow-up B):
 //   0 = POD (no per-element ARC), 1 = string (retain), 2 = dynarray (deep clone),
-//   3 = list (deep clone), 4 = set (deep clone, S-5). Selects the per-kind marker.
+//   3 = list, 4 = set, 5 = assoc (all deep clone). Selects the per-kind marker.
 static long long elem_arc_kind(const ::bucle::sem::Type* t) {
   if (!t) return 0;
   switch (t->kind) {
@@ -1665,6 +1718,7 @@ static long long elem_arc_kind(const ::bucle::sem::Type* t) {
     case ::bucle::sem::TypeKind::DynArray: return 2;
     case ::bucle::sem::TypeKind::List:     return 3;
     case ::bucle::sem::TypeKind::HashSet:  return 4;
+    case ::bucle::sem::TypeKind::HashMap:  return 5;
     default:                               return 0;
   }
 }
@@ -1683,7 +1737,7 @@ static ::bucle::lower::ops::DynArrayRuntimeFns buchar_dynarray_fns() {
           "buchar_dynarray_commit", "buchar_dynarray_flat_addr",
           "buchar_dynarray_clone",
           "buchar_dynarray_len", "buchar_collection_convert_length_error",
-          "buchar_list_clone", "buchar_set_clone"};
+          "buchar_list_clone", "buchar_set_clone", "buchar_assoc_clone"};
 }
 
 // BUCHAR-5-5 set[T] lowering helpers (defined below near the set construct op;
@@ -1695,6 +1749,9 @@ static ValueId emit_set_elem_to_ptr(Context& C, const ::bucle::sem::Type* elemSe
 static void emit_set_decl_init(Context& C, const ::bucle::sem::Symbol* sym,
                                const ::bucle::sem::Type* semType,
                                const ::bucle::ast::BaseASTNode* valNode);
+static void emit_assoc_decl_init(Context& C, const ::bucle::sem::Symbol* sym,
+                                 const ::bucle::sem::Type* semType,
+                                 const ::bucle::ast::BaseASTNode* valNode);
 
 // BUCHAR/LISTLITERALINIT: append each element node to an already-allocated ARC
 // list (element sem type `elemSemTy`), each stored BY VALUE. Shared by the
@@ -1964,6 +2021,11 @@ void impl_buchar_lower_value_decl(
     return;
   }
 
+  if (semType && semType->kind == ::bucle::sem::TypeKind::HashMap) {
+    emit_assoc_decl_init(C, sym, semType, child_field(node, valueField));
+    return;
+  }
+
   // Sparse (BUCHAR/5-8a): ARC-managed heap pointer, default-constructed empty.
   // The shape comes from the declaration's own type spec, so a runtime extent
   // needs no separate path. Scope exit releases it via isArcOwning.
@@ -2210,6 +2272,11 @@ void impl_buchar_lower_grouped_value_decl(
     // Set (BUCHAR-5-5) in a grouped declaration — mirrors the single-decl branch.
     if (semType && semType->kind == ::bucle::sem::TypeKind::HashSet) {
       emit_set_decl_init(C, sym, semType, valueNode);
+      continue;
+    }
+
+    if (semType && semType->kind == ::bucle::sem::TypeKind::HashMap) {
+      emit_assoc_decl_init(C, sym, semType, valueNode);
       continue;
     }
 
@@ -4460,6 +4527,61 @@ void impl_buchar_lower_member_expr(
     return;
   }
 
+  if (arrTy && arrTy->kind == ::bucle::sem::TypeKind::HashMap
+      && arrTy->params.size() >= 2) {
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    auto* i64Ty = C.B.typeI64();
+    auto* voidTy = C.B.typeVoid();
+    ValueId assoc = load_dynarray_ptr(C, objNode);
+    if (assoc == kNoValue) return;
+    const auto args = collect_sequence_items(child_field(node, "ARGS"));
+    const auto* keyTy = arrTy->params[0];
+    const auto* valueTy = arrTy->params[1];
+    if (memberName == "len") {
+      C.val[&node] = dynarray_rt_call(
+          C, "buchar_assoc_len", i64Ty, {ptrTy}, {assoc});
+      return;
+    }
+    if ((memberName == "insert" || memberName == "put")
+        && args.size() == 2) {
+      ValueId key = emit_set_elem_to_ptr(C, keyTy, args[0]);
+      ValueId value = emit_set_elem_to_ptr(C, valueTy, args[1]);
+      if (key == kNoValue || value == kNoValue) return;
+      if (memberName == "insert") {
+        dynarray_rt_call(C, "buchar_assoc_insert", voidTy,
+                         {ptrTy, ptrTy, ptrTy}, {assoc, key, value});
+      } else {
+        ValueId inserted = dynarray_rt_call(
+            C, "buchar_assoc_put", i64Ty,
+            {ptrTy, ptrTy, ptrTy}, {assoc, key, value});
+        C.val[&node] = C.B.icmp_i64(
+            ::bucle::bir::ICmpPred::NE, inserted, C.B.const_i64(0));
+      }
+      return;
+    }
+    if ((memberName == "remove" || memberName == "contains")
+        && args.size() == 1) {
+      ValueId key = emit_set_elem_to_ptr(C, keyTy, args[0]);
+      if (key == kNoValue) return;
+      if (memberName == "remove") {
+        dynarray_rt_call(C, "buchar_assoc_remove", voidTy,
+                         {ptrTy, ptrTy}, {assoc, key});
+      } else {
+        ValueId present = dynarray_rt_call(
+            C, "buchar_assoc_contains", i64Ty,
+            {ptrTy, ptrTy}, {assoc, key});
+        C.val[&node] = C.B.icmp_i64(
+            ::bucle::bir::ICmpPred::NE, present, C.B.const_i64(0));
+      }
+      return;
+    }
+    if (memberName == "clear") {
+      dynarray_rt_call(C, "buchar_assoc_clear", voidTy, {ptrTy}, {assoc});
+      return;
+    }
+    return;
+  }
+
   // ── PhysicalQuantity dot-specifiers (PU-D) ─────────────────────────────
   if (arrTy && arrTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity
       && arrTy->arraySize == 0) {
@@ -4611,7 +4733,8 @@ void impl_buchar_lower_member_expr(
 static bool buchar_literal_builds_type(const ::bucle::sem::Type* t) {
   using K = ::bucle::sem::TypeKind;
   return t && (t->kind == K::StaticArray || t->kind == K::DynArray
-            || t->kind == K::List || t->kind == K::HashSet);
+            || t->kind == K::List || t->kind == K::HashSet
+            || t->kind == K::HashMap);
 }
 
 // BUCHAR/5-26: fill inline static-array storage whose ELEMENT type is itself
@@ -5034,7 +5157,8 @@ static void impl_buchar_lower_record_construct(
         ValueId fp = C.B.gep_struct(recBirTy, structPtr, static_cast<unsigned>(fi));
         if (fSemTy->kind == ::bucle::sem::TypeKind::DynArray
             || fSemTy->kind == ::bucle::sem::TypeKind::List
-            || fSemTy->kind == ::bucle::sem::TypeKind::HashSet) {
+            || fSemTy->kind == ::bucle::sem::TypeKind::HashSet
+            || fSemTy->kind == ::bucle::sem::TypeKind::HashMap) {
             ValueId v = emit_class1_default_value(C, fSemTy, nullptr,
                                                   sem_to_bir(C, fSemTy));
             if (v != kNoValue)
@@ -8889,6 +9013,7 @@ void impl_buchar_lower_for_in(
   ValueId stringBase = kNoValue;
   bool usesBorrowedElementAddress = true;
   bool usesHashSetSlots = false;
+  bool usesAssocSlots = false;
   bool usesSparseEntries = false;
 
   switch (collTy->kind) {
@@ -8920,6 +9045,14 @@ void impl_buchar_lower_for_in(
       if (collection != kNoValue) {
         bound = dynarray_rt_call(C, "buchar_set_capacity", i64Ty, {ptrTy}, {collection});
         usesHashSetSlots = true;
+      }
+      break;
+    case ::bucle::sem::TypeKind::HashMap:
+      collection = load_dynarray_ptr(C, sourceNode);
+      if (collection != kNoValue) {
+        bound = dynarray_rt_call(C, "buchar_assoc_capacity", i64Ty,
+                                 {ptrTy}, {collection});
+        usesAssocSlots = true;
       }
       break;
     case ::bucle::sem::TypeKind::SparseMatrix:
@@ -8985,6 +9118,11 @@ void impl_buchar_lower_for_in(
                                      {ptrTy, i64Ty}, {collection, idx});
     ValueId occupied = C.B.icmp_i64(ICmpPred::EQ, state, C.B.const_i64(1));
     C.B.cond_br(occupied, elementBB.name, stepBB.name);
+  } else if (usesAssocSlots) {
+    ValueId state = dynarray_rt_call(C, "buchar_assoc_slot_state", i64Ty,
+                                     {ptrTy, i64Ty}, {collection, idx});
+    ValueId occupied = C.B.icmp_i64(ICmpPred::EQ, state, C.B.const_i64(1));
+    C.B.cond_br(occupied, elementBB.name, stepBB.name);
   } else {
     C.B.br(elementBB.name);
   }
@@ -9010,6 +9148,14 @@ void impl_buchar_lower_for_in(
     case ::bucle::sem::TypeKind::HashSet:
       elemAddr = dynarray_rt_call(C, "buchar_set_slot_key", ptrTy,
                                   {ptrTy, i64Ty}, {collection, idx});
+      break;
+    case ::bucle::sem::TypeKind::HashMap:
+      elemAddr = dynarray_rt_call(C, "buchar_assoc_slot_value", ptrTy,
+                                  {ptrTy, i64Ty}, {collection, idx});
+      if (!idxSyms.empty() && idxSyms[0])
+        C.slots[idxSyms[0]] = dynarray_rt_call(
+            C, "buchar_assoc_slot_key", ptrTy,
+            {ptrTy, i64Ty}, {collection, idx});
       break;
     case ::bucle::sem::TypeKind::SparseMatrix:
       if (valueSlot != kNoValue && idxSlots.size() == 2
@@ -9044,7 +9190,7 @@ void impl_buchar_lower_for_in(
   }
 
   // BUCHAR/5-11E: bind `at` index coordinates before the body (and predicate).
-  if (!idxSyms.empty() && !usesSparseEntries)
+  if (!idxSyms.empty() && !usesSparseEntries && !usesAssocSlots)
     buchar_bind_foreach_indices(C, collTy, collection, idx, idxSlots);
 
   // BUCHAR/5-17C: evaluate the optional `where <expr>` predicate after the
@@ -9344,7 +9490,8 @@ static ValueId construct_dynarray_value(Context& C,
     const char* mfn = elemKind == 1 ? "buchar_dynarray_mark_string"
                     : elemKind == 2 ? "buchar_dynarray_mark_dynarray"
                     : elemKind == 3 ? "buchar_dynarray_mark_list"
-                                    : "buchar_dynarray_mark_set";
+                    : elemKind == 4 ? "buchar_dynarray_mark_set"
+                                    : "buchar_dynarray_mark_assoc";
     dynarray_rt_call(C, mfn, C.B.typeVoid(), {ptrTy}, {arr});
   } else if (arr != kNoValue) {
     // B3b Stage A: string-leaf inline-aggregate element → per-type witness.
@@ -9360,7 +9507,8 @@ static ValueId construct_dynarray_value(Context& C,
   if (arr != kNoValue && elemSemTy
       && (elemSemTy->kind == ::bucle::sem::TypeKind::DynArray
           || elemSemTy->kind == ::bucle::sem::TypeKind::List
-          || elemSemTy->kind == ::bucle::sem::TypeKind::HashSet)
+          || elemSemTy->kind == ::bucle::sem::TypeKind::HashSet
+          || elemSemTy->kind == ::bucle::sem::TypeKind::HashMap)
       && buchar_literal_names_no_elements(valNode))
     emit_dynarray_element_construct_loop(C, arr, elemSemTy);
   if (arr == kNoValue) arr = C.B.ptr_null(birType);
@@ -9419,7 +9567,8 @@ static ValueId emit_list_default_alloc(Context& C,
     const char* mfn = elemKind == 1 ? "buchar_list_mark_string"
                     : elemKind == 2 ? "buchar_list_mark_dynarray"
                     : elemKind == 3 ? "buchar_list_mark_list"
-                                    : "buchar_list_mark_set";
+                    : elemKind == 4 ? "buchar_list_mark_set"
+                                    : "buchar_list_mark_assoc";
     dynarray_rt_call(C, mfn, C.B.typeVoid(), {ptrTy}, {lst});
   } else {
     // B3b Stage A: string-leaf inline-aggregate element → per-type witness.
@@ -9743,6 +9892,28 @@ static bool buchar_walk_source_elements(
 // append each positional initializer element. The result (i8*) is exposed in
 // C.val[node] as an rvalue with refcount 1 (balanced by scope-exit release).
 // ─────────────────────────────────────────────────────────────────────────────
+static ValueId lower_assoc_construct_items(
+    Context& C, const ::bucle::sem::Type* semTy,
+    const ::bucle::ast::BaseASTNode* itemsHead) {
+  if (!semTy || semTy->kind != ::bucle::sem::TypeKind::HashMap
+      || semTy->params.size() < 2)
+    return kNoValue;
+  ValueId assoc = emit_assoc_default_alloc(C, semTy);
+  if (assoc == kNoValue) return kNoValue;
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  for (const auto* pairNode : collect_sequence_items(itemsHead)) {
+    if (!pairNode) continue;
+    const auto pairItems = collect_sequence_items(child_field(*pairNode, "ELEMENTS"));
+    if (pairItems.size() != 2) continue;
+    ValueId key = emit_set_elem_to_ptr(C, semTy->params[0], pairItems[0]);
+    ValueId value = emit_set_elem_to_ptr(C, semTy->params[1], pairItems[1]);
+    if (key == kNoValue || value == kNoValue) continue;
+    dynarray_rt_call(C, "buchar_assoc_insert", C.B.typeVoid(),
+                     {ptrTy, ptrTy, ptrTy}, {assoc, key, value});
+  }
+  return assoc;
+}
+
 void impl_buchar_lower_list_construct(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
@@ -9814,6 +9985,15 @@ void impl_buchar_lower_list_construct(
     }
     C.noteArcTemp(set);   // 1-11/R1: a +1 that no symbol names
     C.val[&node] = set;
+    return;
+  }
+
+  if (semTy && semTy->kind == ::bucle::sem::TypeKind::HashMap) {
+    ValueId assoc = lower_assoc_construct_items(
+        C, semTy, child_field(node, argumentsField));
+    if (assoc == kNoValue) return;
+    C.noteArcTemp(assoc);
+    C.val[&node] = assoc;
     return;
   }
 
@@ -9929,6 +10109,52 @@ static ValueId emit_set_default_alloc(Context& C, const ::bucle::sem::Type* semT
   return set;
 }
 
+struct AssocElemDesc {
+  ValueId witness = kNoValue;
+  ValueId kind = kNoValue;
+};
+
+static AssocElemDesc assoc_elem_desc(Context& C,
+                                     const ::bucle::sem::Type* semTy) {
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  AssocElemDesc out{C.B.ptr_null(ptrTy), C.B.const_i64(elem_arc_kind(semTy))};
+  if (elem_arc_kind(semTy) != 0) return out;
+  const std::string witness = ensure_buchar_aggregate_elem_witness(C, semTy);
+  if (witness.empty()) return out;
+  auto* witnessPtrTy = C.B.typePtr(
+      C.B.typeFnV(C.B.typeVoid(), {C.B.typeI64(), ptrTy}));
+  out.witness = C.B.fn_addr(witness, witnessPtrTy);
+  return out;
+}
+
+static ValueId emit_assoc_default_alloc(Context& C,
+                                        const ::bucle::sem::Type* semTy) {
+  if (!semTy || semTy->kind != ::bucle::sem::TypeKind::HashMap
+      || semTy->params.size() < 2)
+    return kNoValue;
+  const auto* keyTy = semTy->params[0];
+  const auto* valueTy = semTy->params[1];
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+  ValueId keySize = C.B.size_of_ty(sem_to_bir_inline(C, keyTy));
+  ValueId valueSize = C.B.size_of_ty(sem_to_bir_inline(C, valueTy));
+  const AssocElemDesc keyDesc = assoc_elem_desc(C, keyTy);
+  const AssocElemDesc valueDesc = assoc_elem_desc(C, valueTy);
+  auto* keyWitnessPtrTy = C.B.typePtr(
+      C.B.typeFnV(i64Ty, {i64Ty, ptrTy, ptrTy}));
+  const std::string keyWitnessName =
+      ::bucle::lower::ops::impl_ensure_set_key_witness(
+          C, keyTy, buchar_set_key_fns());
+  ValueId keyWitness = keyWitnessName.empty()
+      ? C.B.ptr_null(keyWitnessPtrTy)
+      : C.B.fn_addr(keyWitnessName, keyWitnessPtrTy);
+  return dynarray_rt_call(
+      C, "buchar_assoc_new", ptrTy,
+      {i64Ty, i64Ty, ptrTy, ptrTy, i64Ty, i64Ty, ptrTy},
+      {keySize, valueSize, keyDesc.witness, valueDesc.witness,
+       keyDesc.kind, valueDesc.kind, keyWitness});
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // BUCHAR/5-8a — sparse allocation at declaration (DG-5-C)
 //
@@ -10038,6 +10264,7 @@ static ValueId emit_class1_default_value(Context& C,
     case K::String:      return emit_empty_arc_string(C);
     case K::List:        return emit_list_default_alloc(C, semTy);
     case K::HashSet:     return emit_set_default_alloc(C, semTy);
+    case K::HashMap:     return emit_assoc_default_alloc(C, semTy);
     case K::DynArray:
       // No initializer node: the core helper default-allocates a zeroed buffer,
       // shaped by the type's extents (runtime ones read from `typeNode`'s DIMS).
@@ -10074,7 +10301,8 @@ static void construct_arc_collection_members(Context& C, ValueId addr,
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
   auto handleMember = [&](const ::bucle::sem::Type* mt, ValueId memberAddr) {
     if (!mt || memberAddr == kNoValue) return;
-    if (mt->kind == K::DynArray || mt->kind == K::List || mt->kind == K::HashSet) {
+    if (mt->kind == K::DynArray || mt->kind == K::List || mt->kind == K::HashSet
+        || mt->kind == K::HashMap) {
       ValueId v = emit_class1_default_value(C, mt, nullptr, sem_to_bir(C, mt));
       if (v != kNoValue) C.B.store_ty(ptrTy, memberAddr, v);
       return;
@@ -10148,7 +10376,10 @@ static ValueId emit_set_elem_to_ptr(Context& C, const ::bucle::sem::Type* elemSe
   ValueId tmp = C.B.alloca_ty_hoisted(elemInlineBir,
                                       &C.currentFn->blocks.front(),
                                       C.allocaInsertIdx);
-  if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
+  if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion) {
+    if (buchar_store_variant_staging(C, tmp, elemSemTy, argN))
+      C.noteArcAggregateTemp(tmp, elemSemTy);
+  } else if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
     ::bucle::lower::ops::impl_initialize_fixed_string(
         C, tmp, elemSemTy, argN);
   } else if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray
@@ -10199,6 +10430,29 @@ static void emit_set_decl_init(Context& C, const ::bucle::sem::Symbol* sym,
   if (set == kNoValue) set = emit_set_default_alloc(C, semType);
   if (set == kNoValue) set = C.B.ptr_null(ptrTy);
   C.B.store_ty(ptrTy, slot, set);
+}
+
+static void emit_assoc_decl_init(Context& C, const ::bucle::sem::Symbol* sym,
+                                 const ::bucle::sem::Type* semType,
+                                 const ::bucle::ast::BaseASTNode* valNode) {
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  ValueId slot = promoted_slot(C, sym);
+  if (slot == kNoValue)
+    slot = C.B.alloca_ty_hoisted(ptrTy, &C.currentFn->blocks.front(),
+                                 C.allocaInsertIdx);
+  C.slots[sym] = slot;
+  C.B.store_null_hoisted(ptrTy, slot, &C.currentFn->blocks.front(),
+                         C.allocaInsertIdx);
+  ValueId assoc = kNoValue;
+  if (valNode && C.lowerExprCallback) {
+    C.lowerExprCallback(valNode);
+    auto it = C.val.find(valNode);
+    if (it != C.val.end()) assoc = it->second;
+    assoc = copyin_arc_decl_value(C, valNode, semType, assoc);
+  }
+  if (assoc == kNoValue) assoc = emit_assoc_default_alloc(C, semType);
+  if (assoc == kNoValue) assoc = C.B.ptr_null(ptrTy);
+  C.B.store_ty(ptrTy, slot, assoc);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -10307,6 +10561,19 @@ void impl_buchar_lower_set_construct(
   }
   C.noteArcTemp(set);   // 1-11/R1: as above
   C.val[&node] = set;
+}
+
+void impl_buchar_lower_assoc_construct(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& argumentsField) {
+  const auto* semTy = resolved_type(C, &node);
+  if (!semTy || semTy->kind != ::bucle::sem::TypeKind::HashMap) return;
+  ValueId assoc = lower_assoc_construct_items(
+      C, semTy, child_field(node, argumentsField));
+  if (assoc == kNoValue) return;
+  C.noteArcTemp(assoc);
+  C.val[&node] = assoc;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -10822,6 +11089,26 @@ static void buchar_lower_subscript_impl(
   }
 
   // List subscript: lst[i] → bounds-checked element address (LHS) + value (RHS).
+  if (objSemTy && objSemTy->kind == ::bucle::sem::TypeKind::HashMap
+      && objSemTy->params.size() >= 2) {
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    const auto* valueTy = objSemTy->params[1];
+    ValueId assoc = load_dynarray_ptr(C, objNode);
+    if (assoc == kNoValue) return;
+    const auto indexItems = collect_sequence_items(idxNode);
+    if (indexItems.size() != 1) return;
+    ValueId key = emit_set_elem_to_ptr(C, objSemTy->params[0], indexItems[0]);
+    if (key == kNoValue) return;
+    ValueId valueAddr = dynarray_rt_call(
+        C, "buchar_assoc_value_addr", ptrTy, {ptrTy, ptrTy}, {assoc, key});
+    C.addr[&node] = valueAddr;
+    if (is_inline_aggregate_elem(valueTy))
+      C.val[&node] = valueAddr;
+    else
+      C.val[&node] = C.B.load_ty(sem_to_bir(C, valueTy), valueAddr);
+    return;
+  }
+
   if (objSemTy && objSemTy->kind == ::bucle::sem::TypeKind::List
       && !objSemTy->params.empty()) {
     auto* ptrTy = C.B.typePtr(C.B.typeI8());

@@ -264,6 +264,22 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class AssocConstructorASTNode : public ::bucle::ast::ReflectableASTNode<AssocConstructorASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> KEY_TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> VALUE_TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> ARGS;
+public:
+    AssocConstructorASTNode() : KEY_TYPE(nullptr), VALUE_TYPE(nullptr), ARGS(nullptr) {}
+    AssocConstructorASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> KEY_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_KEY_TYPE() const noexcept { return KEY_TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_VALUE_TYPE() const noexcept { return VALUE_TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_ARGS() const noexcept { return ARGS.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
 class SparseMatrixConstructorASTNode : public ::bucle::ast::ReflectableASTNode<SparseMatrixConstructorASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
     std::unique_ptr<::bucle::ast::BaseASTNode> ARGS;

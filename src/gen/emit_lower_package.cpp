@@ -526,6 +526,11 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
        << ::bucle::gen::cxx_string_literal(A.value("argumentsField", "ARGS")) << ");\n";
     return true;
   }
+  if (op == "buchar_lower_assoc_construct") {
+    os << I << BNS << "impl_buchar_lower_assoc_construct(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("argumentsField", "ARGS")) << ");\n";
+    return true;
+  }
 
   if (op == "buchar_lower_array_construct") {
     os << I << BNS << "impl_buchar_lower_array_construct(C_, node, "

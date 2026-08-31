@@ -322,6 +322,7 @@ bool isArcOwning(const Type* type) {
                   || type->kind == TypeKind::DynArray
                   || type->kind == TypeKind::List
                   || type->kind == TypeKind::HashSet
+                  || type->kind == TypeKind::HashMap
                   || type->kind == TypeKind::SparseArray
                   || type->kind == TypeKind::SparseMatrix
                   // BUCHAR/1-18A: a resource handle is ARC-managed like any
@@ -361,6 +362,7 @@ bool arcLeavesAllString(const Type* type) {
     case TypeKind::DynArray:
     case TypeKind::List:
     case TypeKind::HashSet:
+    case TypeKind::HashMap:
     case TypeKind::Set:      return false;   // a collection ARC leaf
     // BUCHAR/1-18A: a resource is an ARC leaf that is not a string, so an
     // aggregate containing one takes the general witness path rather than the
@@ -431,6 +433,7 @@ bool areTypesStructurallyEquivalent(const Type* lhs, const Type* rhs) {
           && lhs->highBound == rhs->highBound
           && areTypesStructurallyEquivalent(lhs->elementType, rhs->elementType);
     case TypeKind::HashSet:   // BUCHAR set[T]: equal iff element types match
+    case TypeKind::HashMap:   // associative storage: key and value must match
       return paramsEquivalent();
     // BUCHAR/1-18A: a resource IS its descriptor name. This is the line that
     // keeps `file` and a future `binwriter` distinct while both are Resource,
@@ -1066,6 +1069,23 @@ Type* ensureHashSetType(Context& sem, const Type* elementType) {
   auto* t = sem.createType(TypeKind::HashSet,
                            "set<" + (elementType ? elementType->name : "") + ">");
   t->params.push_back(elementType);
+  return t;
+}
+
+Type* ensureHashMapType(Context& sem,
+                        const Type* keyType,
+                        const Type* valueType) {
+  for (const auto& t : sem.types) {
+    if (t && t->kind == TypeKind::HashMap && t->params.size() == 2
+        && t->params[0] == keyType && t->params[1] == valueType)
+      return t.get();
+  }
+  auto* t = sem.createType(
+      TypeKind::HashMap,
+      "hashmap<" + (keyType ? keyType->name : "") + ","
+          + (valueType ? valueType->name : "") + ">");
+  t->params.push_back(keyType);
+  t->params.push_back(valueType);
   return t;
 }
 

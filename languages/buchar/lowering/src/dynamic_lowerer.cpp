@@ -147,6 +147,11 @@ bool buchar_stmt_dispatcher(
         args.value("argumentsField", "ARGS"));
     return true;
   }
+  if (opName == "buchar_lower_assoc_construct") {
+    ops::impl_buchar_lower_assoc_construct(C, node,
+        args.value("argumentsField", "ARGS"));
+    return true;
+  }
 
   if (opName == "buchar_lower_array_construct") {
     ops::impl_buchar_lower_array_construct(C, node,

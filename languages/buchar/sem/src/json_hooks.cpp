@@ -241,6 +241,10 @@ static bool buchar_propagate_set_literal_expected_type(
     ::bucle::sem::SemOpState& s,
     const ::bucle::sem::Type* expected,
     const ::bucle::ast::BaseASTNode* valueNode);
+static bool buchar_propagate_assoc_literal_expected_type(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* expected,
+    const ::bucle::ast::BaseASTNode* valueNode);
 // BUCHAR/1-10: infer `list[list[…[T]]]` for a bracket literal standing as the
 // initializer of a type-inferred (`:=`) declaration, and stamp the inferred type
 // on the literal and every nested literal. Null when nothing can be inferred (a
@@ -343,7 +347,8 @@ static bool buchar_own_param_type_supported(const ::bucle::sem::Type* t) {
             // an independent copy via the per-type ARC witness (retain a string
             // leaf, deep-clone a collection leaf) and releases it at scope exit.
             return true;
-        case K::String: case K::List: case K::HashSet: case K::DynArray:
+        case K::String: case K::List: case K::HashSet: case K::HashMap:
+        case K::DynArray:
             // 5-12B Slice C: top-level ARC heap collections. The callee prologue
             // clones the whole borrowed collection (retain a `string`, deep-clone
             // a `list`/`set`/`dynarray`) into an owned pointer and releases it at
@@ -532,6 +537,7 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
         // BUCHAR/1-12 (DG-INIT-D): a `set` declaration accepts a bracket literal
         // here, before the catch-all rejection below can refuse it.
         && !buchar_propagate_set_literal_expected_type(s, t, valueNode)
+        && !buchar_propagate_assoc_literal_expected_type(s, t, valueNode)
         && !buchar_reject_unclaimed_array_literal(s, t, valueNode)) {
         auto vit = s.sem.resolvedType.find(valueNode);
         const ::bucle::sem::Type* valueType =
@@ -2786,7 +2792,8 @@ static int buchar_literal_nesting_depth(const ::bucle::sem::Type* t) {
                  + elemDepth();
         case K::List:
         case K::HashSet:
-            return 1 + elemDepth();
+        case K::HashMap:
+            return 1;
         default:
             return 0;
     }
@@ -2917,6 +2924,110 @@ static bool buchar_propagate_set_literal_expected_type(
                 + (elemTy ? elemTy->name : std::string("?")) + "'"});
     }
 
+    s.sem.resolvedType[valueNode] = expected;
+    ::bucle::sem::helpers::setValueCategory(
+        s.sem, valueNode, ::bucle::sem::ValueCategory::RValue);
+    return true;
+}
+
+static const ::bucle::sem::ConstValue* buchar_assoc_const_value(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* node) {
+    if (!node) return nullptr;
+    auto it = sem.constValue.find(node);
+    if (it != sem.constValue.end()) return &it->second;
+    auto sit = sem.resolvedSymbol.find(node);
+    if (sit == sem.resolvedSymbol.end() || !sit->second) return nullptr;
+    it = sem.constValue.find(sit->second->declNode);
+    return it != sem.constValue.end() ? &it->second : nullptr;
+}
+
+static bool buchar_assoc_constant_key(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* key,
+    std::string& identity) {
+    long long integer = 0;
+    if (::bucle::sem::helpers::evaluateIntegerConstant(key, sem, integer)) {
+        identity = "i:" + std::to_string(integer);
+        return true;
+    }
+    const ::bucle::sem::ConstValue* value = buchar_assoc_const_value(sem, key);
+    if (!value || value->kind != ::bucle::sem::ConstValue::Kind::String)
+        return false;
+    identity = "s:" + std::to_string(value->stringValue.size()) + ":"
+        + value->stringValue;
+    return true;
+}
+
+static bool buchar_validate_assoc_pair(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::ast::BaseASTNode* pair,
+    const ::bucle::sem::Type* keyTy,
+    const ::bucle::sem::Type* valueTy,
+    std::unordered_set<std::string>& constantKeys) {
+    if (!pair || !fwd_nmatch(*pair, "TupleLiteralASTNode")) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, pair ? pair : s.currentNode,
+            "assoc initializer entries must be '(key, value)' tuple pairs");
+        return false;
+    }
+    const ::bucle::ast::BaseASTNode* head = nullptr;
+    pair->getField("ELEMENTS", head);
+    const auto items = collect_seq_items(head);
+    if (items.size() != 2) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, pair,
+            "assoc initializer entry must contain exactly two items: key and value");
+        return false;
+    }
+
+    const auto checkItem = [&](const ::bucle::ast::BaseASTNode* item,
+                               const ::bucle::sem::Type* expected,
+                               const char* role) {
+        if (fwd_nmatch(*item, "ArrayLiteralASTNode")
+            && buchar_propagate_bracket_literal_expected_type(s, expected, item))
+            return;
+        auto it = s.sem.resolvedType.find(item);
+        const ::bucle::sem::Type* actual =
+            it != s.sem.resolvedType.end() ? it->second : nullptr;
+        if (buchar_check_narrow_int_literal(s, expected, item)) return;
+        if (!buchar_list_elem_compatible(actual, expected)) {
+            ::bucle::sem::helpers::addDiagnostic(
+                s.sem, item,
+                std::string("assoc initializer ") + role + " type does not match '"
+                    + (expected ? expected->name : std::string("?")) + "'");
+        }
+    };
+    checkItem(items[0], keyTy, "key");
+    checkItem(items[1], valueTy, "value");
+    s.sem.resolvedType[pair] =
+        ::bucle::sem::helpers::ensureTupleType(s.sem, {keyTy, valueTy});
+
+    std::string identity;
+    if (buchar_assoc_constant_key(s.sem, items[0], identity)
+        && !constantKeys.insert(identity).second) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, items[0], "duplicate key in assoc initializer");
+    }
+    return true;
+}
+
+static bool buchar_propagate_assoc_literal_expected_type(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* expected,
+    const ::bucle::ast::BaseASTNode* valueNode) {
+    if (!expected || expected->kind != ::bucle::sem::TypeKind::HashMap
+        || !valueNode || !fwd_nmatch(*valueNode, "ArrayLiteralASTNode"))
+        return false;
+    const ::bucle::sem::Type* keyTy =
+        expected->params.size() > 0 ? expected->params[0] : nullptr;
+    const ::bucle::sem::Type* valueTy =
+        expected->params.size() > 1 ? expected->params[1] : nullptr;
+    const ::bucle::ast::BaseASTNode* head = nullptr;
+    valueNode->getField("ELEMENTS", head);
+    std::unordered_set<std::string> constantKeys;
+    for (const auto* pair : collect_seq_items(head))
+        buchar_validate_assoc_pair(s, pair, keyTy, valueTy, constantKeys);
     s.sem.resolvedType[valueNode] = expected;
     ::bucle::sem::helpers::setValueCategory(
         s.sem, valueNode, ::bucle::sem::ValueCategory::RValue);
@@ -3247,7 +3358,9 @@ static bool buchar_propagate_bracket_literal_expected_type(
         return true;
     if (buchar_propagate_list_literal_expected_type(s, expected, valueNode))
         return true;
-    return buchar_propagate_set_literal_expected_type(s, expected, valueNode);
+    if (buchar_propagate_set_literal_expected_type(s, expected, valueNode))
+        return true;
+    return buchar_propagate_assoc_literal_expected_type(s, expected, valueNode);
 }
 
 void hook_buchar_declare_grouped_value(::bucle::sem::SemOpState& s) {
@@ -6002,7 +6115,8 @@ static bool buchar_swap_kind(const ::bucle::sem::Type* t) {
     using K = ::bucle::sem::TypeKind;
     if (!t) return false;
     return t->kind == K::String || t->kind == K::DynArray || t->kind == K::List
-        || t->kind == K::HashSet || t->kind == K::SparseArray
+        || t->kind == K::HashSet || t->kind == K::HashMap
+        || t->kind == K::SparseArray
         || t->kind == K::SparseMatrix;
 }
 
@@ -6498,7 +6612,7 @@ static const ::bucle::sem::Type* ensureSetType(
 // naming the first unsupported leaf. Mirrors the lowering witness's
 // set_key_type_supported (S-2/S-2b) so sem rejects exactly what lowering cannot
 // emit a `__set_key_witness_<T>` for — no ill-typed set key reaches LLVM (SG1).
-static const char* buchar_set_key_unsupported_reason(const ::bucle::sem::Type* t) {
+static const char* buchar_hash_key_unsupported_reason(const ::bucle::sem::Type* t) {
     using K = ::bucle::sem::TypeKind;
     if (!t) return nullptr;
     switch (t->kind) {
@@ -6516,22 +6630,24 @@ static const char* buchar_set_key_unsupported_reason(const ::bucle::sem::Type* t
         case K::HashSet:
             return "a 'set' cannot be an element of a 'set' "
                    "(nested set keys are not supported)";
+        case K::HashMap:
+            return "an 'assoc' cannot be used as a hash key";
         case K::TaggedUnion:
             return "'variant' has no hash contract and cannot be a set key";
         case K::Record:
             for (const auto* f : t->fieldTypes)
-                if (const char* r = buchar_set_key_unsupported_reason(f)) return r;
+                if (const char* r = buchar_hash_key_unsupported_reason(f)) return r;
             return nullptr;
         case K::Tuple:
             for (const auto* p : t->params)
-                if (const char* r = buchar_set_key_unsupported_reason(p)) return r;
+                if (const char* r = buchar_hash_key_unsupported_reason(p)) return r;
             return nullptr;
         case K::StaticArray:
         case K::List:
         case K::DynArray:
             return t->params.empty()
                        ? "the collection element type is unknown"
-                       : buchar_set_key_unsupported_reason(t->params[0]);
+                       : buchar_hash_key_unsupported_reason(t->params[0]);
         default:
             return "this element type is not supported as a set key";
     }
@@ -6541,7 +6657,7 @@ static const char* buchar_set_key_unsupported_reason(const ::bucle::sem::Type* t
 // element type was rejected (the caller stops).
 static bool rejectUnsupportedSetKey(::bucle::sem::SemOpState& s,
                                     const ::bucle::sem::Type* elemTy) {
-    if (const char* reason = buchar_set_key_unsupported_reason(elemTy)) {
+    if (const char* reason = buchar_hash_key_unsupported_reason(elemTy)) {
         ::bucle::sem::helpers::addDiagnostic(
             s.sem, s.currentNode,
             std::string("set element type is not a valid key: ") + reason);
@@ -6609,6 +6725,81 @@ void hook_buchar_resolve_set_constructor(::bucle::sem::SemOpState& s) {
         cur = next;
     }
     s.sem.resolvedType[s.currentNode] = ensureSetType(s.sem, elemTy);
+    ::bucle::sem::helpers::setValueCategory(
+        s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+}
+
+static const ::bucle::sem::Type* buchar_assoc_component_type(
+    ::bucle::sem::SemOpState& s, const char* field) {
+    const ::bucle::ast::BaseASTNode* node = nullptr;
+    if (!s.currentNode || !s.currentNode->getField(field, node) || !node)
+        return nullptr;
+    auto it = s.sem.resolvedType.find(node);
+    return it != s.sem.resolvedType.end() ? it->second : nullptr;
+}
+
+static const ::bucle::sem::Type* ensureAssocType(
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Type* keyTy,
+    const ::bucle::sem::Type* valueTy) {
+    auto* type = ::bucle::sem::helpers::ensureHashMapType(sem, keyTy, valueTy);
+    type->name = "assoc<" + (keyTy ? keyTy->name : std::string("?")) + ","
+        + (valueTy ? valueTy->name : std::string("?")) + ">";
+    return type;
+}
+
+static bool rejectUnsupportedAssocKey(
+    ::bucle::sem::SemOpState& s, const ::bucle::sem::Type* keyTy) {
+    if (const char* reason = buchar_hash_key_unsupported_reason(keyTy)) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            std::string("assoc key type is not valid: ") + reason);
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return true;
+    }
+    return false;
+}
+
+void hook_buchar_resolve_assoc_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::sem::Type* keyTy = buchar_assoc_component_type(s, "KEY_TYPE");
+    const ::bucle::sem::Type* valueTy = buchar_assoc_component_type(s, "VALUE_TYPE");
+    if (rejectUnsupportedAssocKey(s, keyTy)) return;
+    if (buchar_reject_reference_placement(s, valueTy, s.currentNode,
+                                          "an assoc value")) {
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
+    s.sem.resolvedType[s.currentNode] = ensureAssocType(s.sem, keyTy, valueTy);
+}
+
+void hook_buchar_resolve_assoc_constructor(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::sem::Type* keyTy = buchar_assoc_component_type(s, "KEY_TYPE");
+    const ::bucle::sem::Type* valueTy = buchar_assoc_component_type(s, "VALUE_TYPE");
+    if (rejectUnsupportedAssocKey(s, keyTy)) return;
+    if (buchar_reject_reference_placement(s, valueTy, s.currentNode,
+                                          "an assoc value")) {
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
+    const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+    s.currentNode->getField("ARGS", argsHead);
+    std::unordered_set<std::string> constantKeys;
+    for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
+        const ::bucle::ast::BaseASTNode* pair = nullptr;
+        cur->getField("VALUE", pair);
+        if (pair)
+            buchar_validate_assoc_pair(
+                s, pair, keyTy, valueTy, constantKeys);
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+    }
+    s.sem.resolvedType[s.currentNode] = ensureAssocType(s.sem, keyTy, valueTy);
     ::bucle::sem::helpers::setValueCategory(
         s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
 }
@@ -7299,6 +7490,9 @@ void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s) {
                 else if (kind == ::bucle::sem::TypeKind::HashSet)
                     reject = "cannot take a mutable 'ref' alias over set keys: "
                              "mutating a key can violate set invariants";
+                else if (kind == ::bucle::sem::TypeKind::HashMap)
+                    reject = "cannot take a mutable 'ref' alias over assoc values: "
+                             "associative traversal exposes immutable borrowed values";
                 else if (kind == ::bucle::sem::TypeKind::SparseMatrix)
                     reject = "cannot take a mutable 'ref' alias over a "
                              "'sparsematrix': stored-entry iteration yields "
@@ -7413,6 +7607,12 @@ void hook_buchar_validate_for_indices(::bucle::sem::SemOpState& s) {
                 s.sem, s.currentNode,
                 "stored-entry iteration over a 'sparsematrix' requires two "
                 "coordinate bindings - write 'for value at row, col in matrix'");
+        } else if (collTy
+                   && collTy->kind == ::bucle::sem::TypeKind::HashMap) {
+            ::bucle::sem::helpers::addDiagnostic(
+                s.sem, s.currentNode,
+                "assoc iteration requires one key binding - write "
+                "'for value at key in association'");
         }
         return;
     }
@@ -7504,7 +7704,7 @@ static void buchar_scan_structural_mutation(
         const bool mutating =
             mname == "append" || mname == "insert" || mname == "remove"
             || mname == "pop" || mname == "clear" || mname == "resize"
-            || mname == "add";
+            || mname == "add" || mname == "put";
         if (bracket == "()" && mutating) {
             const ::bucle::ast::BaseASTNode* obj = nullptr;
             node->getField("OBJECT", obj);
@@ -7524,6 +7724,47 @@ static void buchar_scan_structural_mutation(
             continue;
         buchar_scan_structural_mutation(
             sem, static_cast<const ::bucle::ast::BaseASTNode*>(raw), coll);
+    }
+}
+
+static void buchar_scan_borrowed_assoc_mutation(
+    ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* node,
+    const ::bucle::sem::Symbol* borrowed,
+    const char* role) {
+    if (!node || !borrowed) return;
+    if (fwd_nmatch(*node, "MemberExprASTNode")) {
+        std::string member, bracket;
+        node->getField("member_name", member);
+        node->getField("bracket_kind", bracket);
+        const bool mutating =
+            member == "append" || member == "insert" || member == "remove"
+            || member == "pop" || member == "clear" || member == "resize"
+            || member == "add" || member == "put" || member == "reverse"
+            || member == "extend" || member == "update"
+            || member == "replace_values";
+        const ::bucle::ast::BaseASTNode* object = nullptr;
+        node->getField("OBJECT", object);
+        if (bracket == "()" && mutating && object
+            && buchar_foreach_source_symbol(sem, object) == borrowed) {
+            ::bucle::sem::helpers::addDiagnostic(
+                sem, node,
+                std::string("cannot mutate borrowed assoc ") + role + " '"
+                    + borrowed->name + "' while iterating");
+        }
+    }
+    for (const auto& fd : node->getFieldDescriptors()) {
+        ::bucle::ast::FieldRole roleKind = fd.role;
+        if (roleKind == ::bucle::ast::FieldRole::Auto && fd.getterAny)
+            roleKind = ::bucle::ast::FieldRole::Child;
+        if (roleKind != ::bucle::ast::FieldRole::Child || !fd.getterAny) continue;
+        void* raw = nullptr;
+        if (!fd.getterAny(const_cast<::bucle::ast::BaseASTNode*>(node), raw)
+            || !raw)
+            continue;
+        buchar_scan_borrowed_assoc_mutation(
+            sem, static_cast<const ::bucle::ast::BaseASTNode*>(raw),
+            borrowed, role);
     }
 }
 
@@ -7547,6 +7788,31 @@ void hook_buchar_check_foreach_structural_mutation(::bucle::sem::SemOpState& s) 
     s.currentNode->getField("BODY", bodyNode);
     buchar_scan_structural_mutation(s.sem, whereNode, coll);
     buchar_scan_structural_mutation(s.sem, bodyNode, coll);
+    if (iit->second.collectionType
+        && iit->second.collectionType->kind == ::bucle::sem::TypeKind::HashMap) {
+        const ::bucle::ast::BaseASTNode* valueName = nullptr;
+        s.currentNode->getField("NAME", valueName);
+        const ::bucle::sem::Symbol* valueSym = nullptr;
+        auto vit = s.sem.resolvedSymbol.find(valueName);
+        if (vit != s.sem.resolvedSymbol.end()) valueSym = vit->second;
+
+        const ::bucle::ast::BaseASTNode* indices = nullptr;
+        s.currentNode->getField("INDICES", indices);
+        const ::bucle::ast::BaseASTNode* keyName = nullptr;
+        if (indices) indices->getField("ITEM", keyName);
+        const ::bucle::sem::Symbol* keySym = nullptr;
+        auto kit = s.sem.resolvedSymbol.find(keyName);
+        if (kit != s.sem.resolvedSymbol.end()) keySym = kit->second;
+
+        buchar_scan_borrowed_assoc_mutation(
+            s.sem, whereNode, valueSym, "value");
+        buchar_scan_borrowed_assoc_mutation(
+            s.sem, bodyNode, valueSym, "value");
+        buchar_scan_borrowed_assoc_mutation(
+            s.sem, whereNode, keySym, "key");
+        buchar_scan_borrowed_assoc_mutation(
+            s.sem, bodyNode, keySym, "key");
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -7926,6 +8192,7 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
     // the element type (params[0]) and the expected index count (rank).
     const ::bucle::sem::Type* elemTy = nullptr;
     long long rank = 0;
+    bool associative = false;
     if (objTy && objTy->kind == ::bucle::sem::TypeKind::StaticArray
         && !objTy->params.empty()) {
         elemTy = objTy->params[0];
@@ -7944,6 +8211,11 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
         // list[T] is a 1-D collection: lst[i] is a single-index element access.
         elemTy = objTy->params[0];
         rank = 1;
+    } else if (objTy && objTy->kind == ::bucle::sem::TypeKind::HashMap
+               && objTy->params.size() == 2) {
+        elemTy = objTy->params[1];
+        rank = 1;
+        associative = true;
     } else if (objTy && objTy->kind == ::bucle::sem::TypeKind::SparseMatrix
                && !objTy->params.empty()) {
         // 5-8a: A[i,j] READS a finalised matrix. An unstored coordinate is not an
@@ -7987,7 +8259,13 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
                 const auto k = tit->second->kind;
                 const bool isInt = (k == ::bucle::sem::TypeKind::Integer
                                  || k == ::bucle::sem::TypeKind::Longword);
-                if (!isInt) {
+                if (associative) {
+                    const ::bucle::sem::Type* keyTy = objTy->params[0];
+                    if (!buchar_list_elem_compatible(tit->second, keyTy))
+                        s.sem.errors.push_back({idxItem->getToken().loc, 1,
+                            "assoc subscript key type does not match '"
+                                + keyTy->name + "'"});
+                } else if (!isInt) {
                     s.sem.errors.push_back({idxItem->getToken().loc, 1,
                         "subscript index must be an integer"});
                 }
@@ -8009,6 +8287,8 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
 static const ::bucle::sem::Type* buchar_subscript_elem_type(
     const ::bucle::sem::Type* t) {
     if (!t || t->params.empty()) return nullptr;
+    if (t->kind == ::bucle::sem::TypeKind::HashMap)
+        return t->params.size() > 1 ? t->params[1] : nullptr;
     switch (t->kind) {
         case ::bucle::sem::TypeKind::StaticArray:
         case ::bucle::sem::TypeKind::DynArray:
@@ -8041,8 +8321,12 @@ static const ::bucle::sem::Type* buchar_iterable_element_type(
         || t->kind == ::bucle::sem::TypeKind::View
         || t->kind == ::bucle::sem::TypeKind::List
         || t->kind == ::bucle::sem::TypeKind::HashSet
+        || t->kind == ::bucle::sem::TypeKind::HashMap
         || t->kind == ::bucle::sem::TypeKind::SparseMatrix)
-        return t->params.empty() ? nullptr : t->params[0];
+        return t->params.empty() ? nullptr
+            : t->kind == ::bucle::sem::TypeKind::HashMap
+                ? (t->params.size() > 1 ? t->params[1] : nullptr)
+                : t->params[0];
     return nullptr;
 }
 
@@ -8105,10 +8389,15 @@ static ::bucle::sem::IterationInfo buchar_make_iteration_info(
             case ::bucle::sem::TypeKind::SparseMatrix:
                 locatorCount = 2;
                 break;
+            case ::bucle::sem::TypeKind::HashMap:
+                if (!collectionTy->params.empty())
+                    info.locatorTypes.push_back(collectionTy->params[0]);
+                break;
             default:
                 break;
         }
-        info.locatorTypes.assign(locatorCount, intTy);
+        if (info.locatorTypes.empty())
+            info.locatorTypes.assign(locatorCount, intTy);
     }
     info.elementIsAddressable = collectionTy
         && collectionTy->kind != ::bucle::sem::TypeKind::String
@@ -8842,6 +9131,90 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
         return;
     }
 
+    if (objTy->kind == ::bucle::sem::TypeKind::HashMap) {
+        const ::bucle::sem::Type* keyTy =
+            objTy->params.size() > 0 ? objTy->params[0] : nullptr;
+        const ::bucle::sem::Type* valueTy =
+            objTy->params.size() > 1 ? objTy->params[1] : nullptr;
+        const ::bucle::sem::Type* intTy =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
+        const ::bucle::sem::Type* boolTy =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "bool");
+        const ::bucle::sem::Type* voidTy =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "void");
+        auto setResult = [&](const ::bucle::sem::Type* type) {
+            s.sem.resolvedType[s.currentNode] = type;
+            ::bucle::sem::helpers::setValueCategory(
+                s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+        };
+
+        std::vector<const ::bucle::ast::BaseASTNode*> args;
+        const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+        s.currentNode->getField("ARGS", argsHead);
+        for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
+            const ::bucle::ast::BaseASTNode* value = nullptr;
+            cur->getField("VALUE", value);
+            if (value) args.push_back(value);
+            const ::bucle::ast::BaseASTNode* next = nullptr;
+            cur->getField("NEXT", next);
+            cur = next;
+        }
+        const auto typeOf = [&](const ::bucle::ast::BaseASTNode* node) {
+            auto it = s.sem.resolvedType.find(node);
+            return it != s.sem.resolvedType.end() ? it->second : nullptr;
+        };
+        const auto require = [&](std::size_t index,
+                                 const ::bucle::sem::Type* expected,
+                                 const char* role) {
+            if (index >= args.size()) return;
+            if (fwd_nmatch(*args[index], "ArrayLiteralASTNode")
+                && buchar_propagate_bracket_literal_expected_type(
+                    s, expected, args[index]))
+                return;
+            if (buchar_check_narrow_int_literal(s, expected, args[index])) return;
+            if (!buchar_list_elem_compatible(typeOf(args[index]), expected))
+                ::bucle::sem::helpers::addDiagnostic(
+                    s.sem, args[index],
+                    std::string("assoc ") + role + " argument type does not match '"
+                        + (expected ? expected->name : std::string("?")) + "'");
+        };
+        const auto arity = [&](std::size_t expected, const char* form) {
+            if (args.size() != expected)
+                ::bucle::sem::helpers::addDiagnostic(
+                    s.sem, s.currentNode,
+                    "assoc ." + memberName + " expects " + form + " but got "
+                        + std::to_string(args.size()) + " argument(s)");
+        };
+
+        if (memberName == "len") {
+            arity(0, "no arguments");
+            setResult(intTy);
+            return;
+        }
+        if (memberName == "insert" || memberName == "put") {
+            arity(2, "2 arguments (key, value)");
+            require(0, keyTy, "key");
+            require(1, valueTy, "value");
+            setResult(memberName == "put" ? boolTy : voidTy);
+            return;
+        }
+        if (memberName == "remove" || memberName == "contains") {
+            arity(1, "1 argument (the key)");
+            require(0, keyTy, "key");
+            setResult(memberName == "contains" ? boolTy : voidTy);
+            return;
+        }
+        if (memberName == "clear") {
+            arity(0, "no arguments");
+            setResult(voidTy);
+            return;
+        }
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            "assoc has no member '" + memberName + "'");
+        return;
+    }
+
     if (objTy->kind != ::bucle::sem::TypeKind::StaticArray) {
         // An earlier semantic error owns its diagnostic. Unresolved structural
         // member forms (dimension-system references today, qualified modules in
@@ -9000,6 +9373,8 @@ void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s) {
         return;
     // BUCHAR/1-12: …and a dense target owns it here, exactly as at a declaration.
     if (buchar_propagate_set_literal_expected_type(s, targetType, valueNode))
+        return;
+    if (buchar_propagate_assoc_literal_expected_type(s, targetType, valueNode))
         return;
     if (buchar_propagate_dense_literal_expected_type(s, targetType, valueNode))
         return;
@@ -9510,6 +9885,8 @@ void hook_buchar_check_return_type(::bucle::sem::SemOpState& s) {
     // `array` returned zeros and a `dynarray` emitted `ret void` against a
     // pointer-returning signature and failed IR verification.
     if (buchar_propagate_set_literal_expected_type(s, retType, valueNode))
+        return;
+    if (buchar_propagate_assoc_literal_expected_type(s, retType, valueNode))
         return;
     if (buchar_propagate_dense_literal_expected_type(s, retType, valueNode))
         return;
@@ -10528,6 +10905,8 @@ static void buchar_validate_resolved_call_arguments(
         // bracket literal produced no value at all, so lowering dropped the
         // argument and BIR emitted a call with too few operands.
         if (buchar_propagate_set_literal_expected_type(s, paramTy, value))
+            continue;
+        if (buchar_propagate_assoc_literal_expected_type(s, paramTy, value))
             continue;
         if (buchar_propagate_dense_literal_expected_type(s, paramTy, value))
             continue;
@@ -11632,7 +12011,7 @@ static bool buchar_io_raw_transferable(const ::bucle::sem::Type* ty,
       why = "a 'string' is a managed handle of no fixed width; use 'writebytes',"
             " or a 'string[n]' whose width its type fixes";
       return false;
-    case K::List: case K::HashSet:
+    case K::List: case K::HashSet: case K::HashMap:
     case K::SparseArray: case K::SparseMatrix:
       why = "it is a managed collection whose layout a raw transfer cannot"
             " recreate - a general form arrives with the .bud serializer";
@@ -11714,7 +12093,7 @@ static bool buchar_bud_transferable(const ::bucle::sem::Type* ty, std::string& w
     // describes and the general serializer will carry.
     case K::String: case K::FixedString:
       return deferComposite("a string is a leaf this slice does not yet write");
-    case K::List: case K::HashSet: case K::Set:
+    case K::List: case K::HashSet: case K::HashMap: case K::Set:
       return deferComposite("a variable-length collection");
     case K::Record: case K::Tuple:
       return deferComposite("a composite value");
@@ -12142,6 +12521,12 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_set_constructor",
         &hook_buchar_resolve_set_constructor);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_assoc_type",
+        &hook_buchar_resolve_assoc_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_assoc_constructor",
+        &hook_buchar_resolve_assoc_constructor);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_array_constructor",
         &hook_buchar_resolve_array_constructor);

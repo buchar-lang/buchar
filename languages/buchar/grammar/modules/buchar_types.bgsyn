@@ -563,6 +563,15 @@
             PUSH RB
         }
     ,
+    'assoc' '[' <type_expr> ',' <type_expr> ']' : {
+            POP RA;                    // RA = value type
+            POP RB;                    // RB = key type
+            CREATE RC AssocTypeASTNode;
+            SETNODEC KEY_TYPE RB;
+            SETNODEC VALUE_TYPE RA;
+            PUSH RC
+        }
+    ,
     // BUCHAR/1-8: `expression[D]` was removed here, together with bare `expr`
     // below. A symbolic expression is not a typed value, so it never belonged in
     // <type_expr>: after BUCHAR/1-6 removed result and formal annotations there

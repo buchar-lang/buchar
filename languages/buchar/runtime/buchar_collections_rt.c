@@ -105,6 +105,24 @@ struct BucharSet {
   void*   keyWitness;
 };
 
+/* Associative storage is structure-of-arrays: probing metadata, keys and values
+ * have independent buffers. `keySize` and `valueSize` are target allocation
+ * sizes supplied by lowering, hence valid strides for every supported type. */
+struct BucharAssoc {
+  int8_t*  states;
+  int64_t* hashes;
+  void*    keys;
+  void*    values;
+  int64_t  count;
+  int64_t  used;
+  int64_t  cap;
+  int64_t  keySize;
+  int64_t  valueSize;
+  void*    keyDesc;
+  void*    valueDesc;
+  void*    keyWitness;
+};
+
 #define BUCHAR_SET_EMPTY      0
 #define BUCHAR_SET_OCCUPIED   1
 #define BUCHAR_SET_TOMBSTONE  2
@@ -966,6 +984,287 @@ BucharSet* buchar_set_clone(BucharSet* source) {
   return clone;
 }
 
+/* == assoc ================================================================= */
+
+#define BUCHAR_ASSOC_EMPTY      0
+#define BUCHAR_ASSOC_OCCUPIED   1
+#define BUCHAR_ASSOC_TOMBSTONE  2
+
+typedef int64_t (*BucharAssocKeyWitness)(int64_t op, void* a, void* b);
+
+static const BucleArcTypeDesc kBucharAssocDesc = {
+  "assoc",
+  sizeof(struct BucharAssoc),
+  buchar_assoc_arc_destructor,
+  0, 0, 0
+};
+
+static uint32_t kBucharAssocTypeId = BUCLE_RT_ARC_UNREGISTERED;
+
+static void* assoc_key(struct BucharAssoc* self, int64_t index) {
+  return (char*)self->keys + index * self->keySize;
+}
+
+static void* assoc_value(struct BucharAssoc* self, int64_t index) {
+  return (char*)self->values + index * self->valueSize;
+}
+
+static int64_t assoc_call_key_witness(const struct BucharAssoc* self,
+                                      int64_t op, void* a, void* b) {
+  return ((BucharAssocKeyWitness)self->keyWitness)(op, a, b);
+}
+
+static void* assoc_resolve_elem_desc(int64_t kind, void* custom_desc) {
+  switch (kind) {
+    case 1: return (void*)buchar_elem_witness_string;
+    case 2: return (void*)buchar_elem_witness_dynarray;
+    case 3: return (void*)buchar_elem_witness_list;
+    case 4: return (void*)buchar_elem_witness_set;
+    case 5: return (void*)buchar_elem_witness_assoc;
+    default: return custom_desc;
+  }
+}
+
+static void assoc_duplicate_error(void) {
+  bucle_rt_print_cstr("runtime error: assoc.insert key is already present\n");
+  bucle_rt_exit(1);
+}
+
+static void assoc_missing_error(void) {
+  bucle_rt_print_cstr("runtime error: assoc key is not present\n");
+  bucle_rt_exit(1);
+}
+
+void buchar_assoc_init(void) {
+  if (kBucharAssocTypeId != BUCLE_RT_ARC_UNREGISTERED) return;
+  kBucharAssocTypeId = bucle_arc_register_type((void*)&kBucharAssocDesc);
+}
+
+BucharAssoc* buchar_assoc_new(int64_t key_size, int64_t value_size,
+                              void* key_desc, void* value_desc,
+                              int64_t key_kind, int64_t value_kind,
+                              void* key_witness) {
+  buchar_assoc_init();
+  struct BucharAssoc* self =
+      bucle_arc_alloc_checked(kBucharAssocTypeId, "assoc");
+  self->states = 0;
+  self->hashes = 0;
+  self->keys = 0;
+  self->values = 0;
+  self->count = 0;
+  self->used = 0;
+  self->cap = 0;
+  self->keySize = key_size;
+  self->valueSize = value_size;
+  self->keyDesc = assoc_resolve_elem_desc(key_kind, key_desc);
+  self->valueDesc = assoc_resolve_elem_desc(value_kind, value_desc);
+  self->keyWitness = key_witness;
+  return (BucharAssoc*)self;
+}
+
+void buchar_assoc_arc_destructor(void* payload) {
+  struct BucharAssoc* self = (struct BucharAssoc*)payload;
+  for (int64_t i = 0; i < self->cap; ++i) {
+    if (self->states[i] != BUCHAR_ASSOC_OCCUPIED) continue;
+    buchar_arc_elem_release(self->keyDesc, assoc_key(self, i));
+    buchar_arc_elem_release(self->valueDesc, assoc_value(self, i));
+  }
+  bucle_rt_free(self->states);
+  bucle_rt_free(self->hashes);
+  bucle_rt_free(self->keys);
+  bucle_rt_free(self->values);
+}
+
+int64_t buchar_assoc_len(BucharAssoc* self) { return self->count; }
+int64_t buchar_assoc_capacity(BucharAssoc* self) { return self->cap; }
+
+int64_t buchar_assoc_slot_state(BucharAssoc* self, int64_t index) {
+  if ((uint64_t)index >= (uint64_t)self->cap) return BUCHAR_ASSOC_EMPTY;
+  return self->states[index];
+}
+
+void* buchar_assoc_slot_key(BucharAssoc* self, int64_t index) {
+  return assoc_key(self, index);
+}
+
+void* buchar_assoc_slot_value(BucharAssoc* self, int64_t index) {
+  return assoc_value(self, index);
+}
+
+void buchar_assoc_rehash(BucharAssoc* self, int64_t new_capacity) {
+  int8_t* new_states = bucle_rt_alloc_zeroed_checked(
+      new_capacity, sizeof(int8_t), "assoc.states");
+  int64_t* new_hashes = bucle_rt_alloc_zeroed_checked(
+      new_capacity, sizeof(int64_t), "assoc.hashes");
+  void* new_keys = bucle_rt_alloc_zeroed_checked(
+      new_capacity, (size_t)self->keySize, "assoc.keys");
+  void* new_values = bucle_rt_alloc_zeroed_checked(
+      new_capacity, (size_t)self->valueSize, "assoc.values");
+  const int64_t mask = new_capacity - 1;
+  for (int64_t i = 0; i < self->cap; ++i) {
+    if (self->states[i] != BUCHAR_ASSOC_OCCUPIED) continue;
+    const int64_t hash = self->hashes[i];
+    int64_t index = hash & mask;
+    while (new_states[index] == BUCHAR_ASSOC_OCCUPIED)
+      index = (index + 1) & mask;
+    new_states[index] = BUCHAR_ASSOC_OCCUPIED;
+    new_hashes[index] = hash;
+    bucle_rt_copy((char*)new_keys + index * self->keySize,
+                  assoc_key(self, i), (size_t)self->keySize);
+    bucle_rt_copy((char*)new_values + index * self->valueSize,
+                  assoc_value(self, i), (size_t)self->valueSize);
+  }
+  bucle_rt_free(self->states);
+  bucle_rt_free(self->hashes);
+  bucle_rt_free(self->keys);
+  bucle_rt_free(self->values);
+  self->states = new_states;
+  self->hashes = new_hashes;
+  self->keys = new_keys;
+  self->values = new_values;
+  self->used = self->count;
+  self->cap = new_capacity;
+}
+
+static int64_t assoc_find(const struct BucharAssoc* self, void* key,
+                          int64_t hash) {
+  if (self->cap == 0) return -1;
+  const int64_t mask = self->cap - 1;
+  int64_t index = hash & mask;
+  for (;;) {
+    const int8_t state = self->states[index];
+    if (state == BUCHAR_ASSOC_EMPTY) return -1;
+    if (state == BUCHAR_ASSOC_OCCUPIED && self->hashes[index] == hash
+        && assoc_call_key_witness(self, BUCHAR_SET_KEY_OP_EQ,
+                                  assoc_key((struct BucharAssoc*)self, index),
+                                  key))
+      return index;
+    index = (index + 1) & mask;
+  }
+}
+
+static int64_t assoc_insert_absent(struct BucharAssoc* self, void* key,
+                                   void* value, int64_t hash) {
+  const int64_t mask = self->cap - 1;
+  int64_t index = hash & mask;
+  int64_t first_tombstone = -1;
+  while (self->states[index] != BUCHAR_ASSOC_EMPTY) {
+    if (self->states[index] == BUCHAR_ASSOC_TOMBSTONE
+        && first_tombstone == -1)
+      first_tombstone = index;
+    index = (index + 1) & mask;
+  }
+  const int reused = first_tombstone != -1;
+  index = reused ? first_tombstone : index;
+  self->states[index] = BUCHAR_ASSOC_OCCUPIED;
+  self->hashes[index] = hash;
+  bucle_rt_copy(assoc_key(self, index), key, (size_t)self->keySize);
+  buchar_arc_elem_copyin(self->keyDesc, assoc_key(self, index));
+  bucle_rt_copy(assoc_value(self, index), value, (size_t)self->valueSize);
+  buchar_arc_elem_copyin(self->valueDesc, assoc_value(self, index));
+  self->count += 1;
+  if (!reused) self->used += 1;
+  return index;
+}
+
+void buchar_assoc_insert(BucharAssoc* self, void* key, void* value) {
+  const int64_t hash = assoc_call_key_witness(
+      self, BUCHAR_SET_KEY_OP_HASH, key, 0);
+  if (assoc_find(self, key, hash) >= 0) assoc_duplicate_error();
+  void* staged_key = bucle_rt_alloc_zeroed_checked(
+      1, (size_t)self->keySize, "assoc.insert.key");
+  void* staged_value = bucle_rt_alloc_zeroed_checked(
+      1, (size_t)self->valueSize, "assoc.insert.value");
+  bucle_rt_copy(staged_key, key, (size_t)self->keySize);
+  bucle_rt_copy(staged_value, value, (size_t)self->valueSize);
+  if (self->cap == 0 || (self->used + 1) * 4 > self->cap * 3)
+    buchar_assoc_rehash(self, self->cap == 0 ? 8 : self->cap * 2);
+  (void)assoc_insert_absent(self, staged_key, staged_value, hash);
+  bucle_rt_free(staged_key);
+  bucle_rt_free(staged_value);
+}
+
+int64_t buchar_assoc_put(BucharAssoc* self, void* key, void* value) {
+  const int64_t hash = assoc_call_key_witness(
+      self, BUCHAR_SET_KEY_OP_HASH, key, 0);
+  const int64_t found = assoc_find(self, key, hash);
+  if (found >= 0) {
+    void* slot = assoc_value(self, found);
+    void* staged_value = bucle_rt_alloc_zeroed_checked(
+        1, (size_t)self->valueSize, "assoc.put.value");
+    bucle_rt_copy(staged_value, value, (size_t)self->valueSize);
+    buchar_arc_elem_copyin(self->valueDesc, staged_value);
+    buchar_arc_elem_release(self->valueDesc, slot);
+    bucle_rt_copy(slot, staged_value, (size_t)self->valueSize);
+    bucle_rt_free(staged_value);
+    return 0;
+  }
+  void* staged_key = bucle_rt_alloc_zeroed_checked(
+      1, (size_t)self->keySize, "assoc.put.key");
+  void* staged_value = bucle_rt_alloc_zeroed_checked(
+      1, (size_t)self->valueSize, "assoc.put.value");
+  bucle_rt_copy(staged_key, key, (size_t)self->keySize);
+  bucle_rt_copy(staged_value, value, (size_t)self->valueSize);
+  if (self->cap == 0 || (self->used + 1) * 4 > self->cap * 3)
+    buchar_assoc_rehash(self, self->cap == 0 ? 8 : self->cap * 2);
+  (void)assoc_insert_absent(self, staged_key, staged_value, hash);
+  bucle_rt_free(staged_key);
+  bucle_rt_free(staged_value);
+  return 1;
+}
+
+int64_t buchar_assoc_contains(BucharAssoc* self, void* key) {
+  const int64_t hash = assoc_call_key_witness(
+      self, BUCHAR_SET_KEY_OP_HASH, key, 0);
+  return assoc_find(self, key, hash) >= 0;
+}
+
+void buchar_assoc_remove(BucharAssoc* self, void* key) {
+  const int64_t hash = assoc_call_key_witness(
+      self, BUCHAR_SET_KEY_OP_HASH, key, 0);
+  const int64_t found = assoc_find(self, key, hash);
+  if (found < 0) return;
+  buchar_arc_elem_release(self->keyDesc, assoc_key(self, found));
+  buchar_arc_elem_release(self->valueDesc, assoc_value(self, found));
+  self->states[found] = BUCHAR_ASSOC_TOMBSTONE;
+  self->count -= 1;
+}
+
+void* buchar_assoc_value_addr(BucharAssoc* self, void* key) {
+  const int64_t hash = assoc_call_key_witness(
+      self, BUCHAR_SET_KEY_OP_HASH, key, 0);
+  const int64_t found = assoc_find(self, key, hash);
+  if (found < 0) assoc_missing_error();
+  return assoc_value(self, found);
+}
+
+void buchar_assoc_clear(BucharAssoc* self) {
+  for (int64_t i = 0; i < self->cap; ++i) {
+    if (self->states[i] != BUCHAR_ASSOC_OCCUPIED) continue;
+    buchar_arc_elem_release(self->keyDesc, assoc_key(self, i));
+    buchar_arc_elem_release(self->valueDesc, assoc_value(self, i));
+  }
+  if (self->cap > 0) {
+    bucle_rt_zero(self->states, (size_t)self->cap);
+    bucle_rt_zero(self->hashes, (size_t)(self->cap * (int64_t)sizeof(int64_t)));
+  }
+  self->count = 0;
+  self->used = 0;
+}
+
+BucharAssoc* buchar_assoc_clone(BucharAssoc* source) {
+  struct BucharAssoc* src = (struct BucharAssoc*)source;
+  BucharAssoc* clone = buchar_assoc_new(
+      src->keySize, src->valueSize, src->keyDesc, src->valueDesc,
+      0, 0,
+      src->keyWitness);
+  for (int64_t i = 0; i < src->cap; ++i) {
+    if (src->states[i] != BUCHAR_ASSOC_OCCUPIED) continue;
+    buchar_assoc_insert(clone, assoc_key(src, i), assoc_value(src, i));
+  }
+  return clone;
+}
+
 /* == element-witness markers ===============================================
  *
  * Each writes one witness function's address into a container's elemDesc slot,
@@ -991,6 +1290,9 @@ void buchar_dynarray_mark_list(BucharDynArray* self) {
 void buchar_dynarray_mark_set(BucharDynArray* self) {
   self->elemDesc = (void*)buchar_elem_witness_set;
 }
+void buchar_dynarray_mark_assoc(BucharDynArray* self) {
+  self->elemDesc = (void*)buchar_elem_witness_assoc;
+}
 void buchar_dynarray_mark_witness(BucharDynArray* self, void* witness) {
   self->elemDesc = witness;
 }
@@ -1006,6 +1308,9 @@ void buchar_list_mark_list(BucharList* self) {
 }
 void buchar_list_mark_set(BucharList* self) {
   self->elemDesc = (void*)buchar_elem_witness_set;
+}
+void buchar_list_mark_assoc(BucharList* self) {
+  self->elemDesc = (void*)buchar_elem_witness_assoc;
 }
 void buchar_list_mark_witness(BucharList* self, void* witness) {
   self->elemDesc = witness;

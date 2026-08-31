@@ -149,6 +149,9 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
     case ::bucle::sem::TypeKind::HashSet:
       // BUCHAR set[T]: ARC-managed opaque heap pointer (BucharSet*).
       return C.B.typePtr(C.B.typeI8());
+    case ::bucle::sem::TypeKind::HashMap:
+      // Neutral ARC-managed associative storage; payload is language-owned.
+      return C.B.typePtr(C.B.typeI8());
     case ::bucle::sem::TypeKind::Resource:
       // BUCHAR/1-18A: an ARC-managed opaque handle (BucleFile* and later its
       // siblings). The payload is the runtime's alone, so core sees a byte
@@ -318,6 +321,7 @@ static bool is_arc_pointer_global(const ::bucle::sem::Type* ty) {
     case ::bucle::sem::TypeKind::String:
     case ::bucle::sem::TypeKind::List:
     case ::bucle::sem::TypeKind::HashSet:
+    case ::bucle::sem::TypeKind::HashMap:
     case ::bucle::sem::TypeKind::DynArray:
     case ::bucle::sem::TypeKind::SparseArray:
     case ::bucle::sem::TypeKind::SparseMatrix:
@@ -369,6 +373,8 @@ static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
   } else if (ty && (ty->kind == ::bucle::sem::TypeKind::String
                     || ty->kind == ::bucle::sem::TypeKind::DynArray
                     || ty->kind == ::bucle::sem::TypeKind::List
+                    || ty->kind == ::bucle::sem::TypeKind::HashSet
+                    || ty->kind == ::bucle::sem::TypeKind::HashMap
                     || ty->kind == ::bucle::sem::TypeKind::SparseArray
                     || ty->kind == ::bucle::sem::TypeKind::SparseMatrix
                     // BUCHAR/1-18A. The null-init is the whole reason a
@@ -804,6 +810,7 @@ static void emit_aggregate_arc_walk(LoweringContext& C,
                                     const char* dynarrayCloneFn = nullptr,
                                     const char* listCloneFn = nullptr,
                                     const char* setCloneFn = nullptr,
+                                    const char* mapCloneFn = nullptr,
                                     const char* taggedUnionCopyinFn = nullptr,
                                     const char* taggedUnionRetainFn = nullptr,
                                     const char* taggedUnionDestroyFn = nullptr) {
@@ -834,6 +841,8 @@ static void emit_aggregate_arc_walk(LoweringContext& C,
             cloneLeaf(listCloneFn, fieldAddr);
           } else if (ft->kind == K::HashSet && setCloneFn) {
             cloneLeaf(setCloneFn, fieldAddr);           // S-5: set leaf deep clone
+          } else if (ft->kind == K::HashMap && mapCloneFn) {
+            cloneLeaf(mapCloneFn, fieldAddr);
           } else {
             // `string` (shared-immutable → retain), or a collection leaf at a
             // string-only call site (never reached — gated by the caller).
@@ -843,7 +852,7 @@ static void emit_aggregate_arc_walk(LoweringContext& C,
       }
     } else if (::bucle::sem::helpers::transitivelyOwnsArc(ft)) {
       emit_aggregate_arc_walk(C, ft, fieldAddr, op, dynarrayCloneFn, listCloneFn,
-                              setCloneFn, taggedUnionCopyinFn,
+                              setCloneFn, mapCloneFn, taggedUnionCopyinFn,
                               taggedUnionRetainFn, taggedUnionDestroyFn);
     }
   };
@@ -965,6 +974,7 @@ static std::string witness_type_key(const ::bucle::sem::Type* t) {
     case K::List:        return composite("list");
     case K::DynArray:    return composite("dynarray");
     case K::HashSet:     return composite("hashset");
+    case K::HashMap:     return composite("hashmap");
     case K::TaggedUnion: return composite("tagged_union");
     case K::Set:         return composite("set");
     case K::View:        return composite("view");
@@ -3300,6 +3310,7 @@ std::string impl_ensure_aggregate_elem_witness(LoweringContext& C,
                                                const char* dynarrayCloneFn,
                                                const char* listCloneFn,
                                                const char* setCloneFn,
+                                               const char* mapCloneFn,
                                                const char* taggedUnionCopyinFn,
                                                const char* taggedUnionRetainFn,
                                                const char* taggedUnionDestroyFn) {
@@ -3335,19 +3346,19 @@ std::string impl_ensure_aggregate_elem_witness(LoweringContext& C,
   C.B.cond_br(isRetain, "retain", "copyin");
   (void)C.B.createBlock(W, "copyin");
   emit_aggregate_arc_walk(C, semTy, slot, AggArcOp::Copyin,
-                          dynarrayCloneFn, listCloneFn, setCloneFn,
+                          dynarrayCloneFn, listCloneFn, setCloneFn, mapCloneFn,
                           taggedUnionCopyinFn, taggedUnionRetainFn,
                           taggedUnionDestroyFn);
   C.B.ret_void();
   (void)C.B.createBlock(W, "retain");
   emit_aggregate_arc_walk(C, semTy, slot, AggArcOp::Retain,
-                          nullptr, nullptr, nullptr,
+                          nullptr, nullptr, nullptr, nullptr,
                           taggedUnionCopyinFn, taggedUnionRetainFn,
                           taggedUnionDestroyFn);
   C.B.ret_void();
   (void)C.B.createBlock(W, "destroy");
   emit_aggregate_arc_walk(C, semTy, slot, AggArcOp::Destroy,
-                          nullptr, nullptr, nullptr,
+                          nullptr, nullptr, nullptr, nullptr,
                           taggedUnionCopyinFn, taggedUnionRetainFn,
                           taggedUnionDestroyFn);
   C.B.ret_void();
@@ -3654,7 +3665,8 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
       (elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray ||
        elemSemTy->kind == ::bucle::sem::TypeKind::DynArray ||
        elemSemTy->kind == ::bucle::sem::TypeKind::List ||
-       elemSemTy->kind == ::bucle::sem::TypeKind::HashSet);
+       elemSemTy->kind == ::bucle::sem::TypeKind::HashSet ||
+       elemSemTy->kind == ::bucle::sem::TypeKind::HashMap);
   const long long rank = static_cast<long long>(semTy->arrayDims.size());
   std::vector<const ::bucle::ast::BaseASTNode*> leaves;
   std::function<void(const ::bucle::ast::BaseASTNode*, long long)> flatten =
@@ -3789,10 +3801,12 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
         if (elemSemTy &&
             (elemSemTy->kind == ::bucle::sem::TypeKind::List ||
              elemSemTy->kind == ::bucle::sem::TypeKind::DynArray ||
-             elemSemTy->kind == ::bucle::sem::TypeKind::HashSet)) {
+             elemSemTy->kind == ::bucle::sem::TypeKind::HashSet ||
+             elemSemTy->kind == ::bucle::sem::TypeKind::HashMap)) {
           const std::string& elemCloneFn =
               elemSemTy->kind == ::bucle::sem::TypeKind::List    ? fns.listCloneFn
             : elemSemTy->kind == ::bucle::sem::TypeKind::HashSet ? fns.setCloneFn
+            : elemSemTy->kind == ::bucle::sem::TypeKind::HashMap ? fns.mapCloneFn
                                                                  : fns.cloneFn;
           if (!C.consumeArcTemp(elemVal) && !elemCloneFn.empty() &&
               impl_source_is_borrowed_lvalue(C, leaf)) {
@@ -3904,6 +3918,7 @@ static void emit_collection_elem_mark(
     case ::bucle::sem::TypeKind::DynArray: markFn = name("dynarray_mark_dynarray"); break;
     case ::bucle::sem::TypeKind::List:     markFn = name("dynarray_mark_list");     break;
     case ::bucle::sem::TypeKind::HashSet:  markFn = name("dynarray_mark_set");      break;
+    case ::bucle::sem::TypeKind::HashMap:  markFn = name("dynarray_mark_assoc");    break;
     default: break;
   }
 
@@ -3922,10 +3937,12 @@ static void emit_collection_elem_mark(
   const std::string dynCloneFn = name("dynarray");
   const std::string listCloneFn = name("list");
   const std::string setCloneFn = name("set");
+  const std::string mapCloneFn = name("assoc");
   if (dynCloneFn.empty() || listCloneFn.empty()) return;
   const std::string wname = impl_ensure_aggregate_elem_witness(
       C, elemSemTy, dynCloneFn.c_str(), listCloneFn.c_str(),
-      setCloneFn.empty() ? nullptr : setCloneFn.c_str());
+      setCloneFn.empty() ? nullptr : setCloneFn.c_str(),
+      mapCloneFn.empty() ? nullptr : mapCloneFn.c_str());
   if (wname.empty()) return;
   auto* i64Ty = C.B.typeI64();
   auto* fnPtrTy = C.B.typePtr(C.B.typeFnV(voidTy, {i64Ty, ptrTy}));
@@ -4072,7 +4089,8 @@ void impl_lower_assign(LoweringContext& C,
         (elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray ||
          elemSemTy->kind == ::bucle::sem::TypeKind::DynArray ||
          elemSemTy->kind == ::bucle::sem::TypeKind::List ||
-         elemSemTy->kind == ::bucle::sem::TypeKind::HashSet);
+         elemSemTy->kind == ::bucle::sem::TypeKind::HashSet ||
+         elemSemTy->kind == ::bucle::sem::TypeKind::HashMap);
     const long long assignRank =
         static_cast<long long>(storeSemTy->arrayDims.size());
 
@@ -4457,10 +4475,12 @@ void impl_lower_assign(LoweringContext& C,
   // supplies none keeps the previous plain store.
   if (storeSemTy && rhsV != kNoValue &&
       (storeSemTy->kind == ::bucle::sem::TypeKind::HashSet ||
+       storeSemTy->kind == ::bucle::sem::TypeKind::HashMap ||
        storeSemTy->kind == ::bucle::sem::TypeKind::SparseArray ||
        storeSemTy->kind == ::bucle::sem::TypeKind::SparseMatrix)) {
     const char* kindKey =
         storeSemTy->kind == ::bucle::sem::TypeKind::HashSet     ? "set"
+      : storeSemTy->kind == ::bucle::sem::TypeKind::HashMap     ? "assoc"
       : storeSemTy->kind == ::bucle::sem::TypeKind::SparseArray ? "sparsearray"
                                                                 : "sparsematrix";
     std::string cloneFn;

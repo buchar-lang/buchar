@@ -1,0 +1,15 @@
+var values: assoc[int, list[int]];
+values.insert(1, [1, 2]);
+
+for value in values:
+    print(value.len);
+::
+
+for value at key, extra in values:
+    print(key, extra);
+::
+
+for value at key in values:
+    values.put(2, [3]);
+    value.append(4);
+::

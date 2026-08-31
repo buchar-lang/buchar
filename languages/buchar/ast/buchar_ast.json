@@ -210,6 +210,14 @@
           ]
         },
         {
+          "name": "AssocConstructorASTNode",
+          "fields": [
+            { "name": "KEY_TYPE",   "kind": "child" },
+            { "name": "VALUE_TYPE", "kind": "child" },
+            { "name": "ARGS",       "kind": "child" }
+          ]
+        },
+        {
           "name": "SparseMatrixConstructorASTNode",
           "fields": [
             { "name": "TYPE", "kind": "child" },
@@ -327,6 +335,13 @@
           "name": "SetTypeASTNode",
           "fields": [
             { "name": "ELEMENT_TYPE", "kind": "child" }
+          ]
+        },
+        {
+          "name": "AssocTypeASTNode",
+          "fields": [
+            { "name": "KEY_TYPE",   "kind": "child" },
+            { "name": "VALUE_TYPE", "kind": "child" }
           ]
         },
         {

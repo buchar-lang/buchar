@@ -365,6 +365,7 @@ struct DynArrayRuntimeFns {
   // pre-existing behaviour for a language that supplies none.
   std::string listCloneFn;     // (i8*) -> i8*            deep-clone a list element
   std::string setCloneFn;      // (i8*) -> i8*            deep-clone a set element
+  std::string mapCloneFn;      // (i8*) -> i8*            deep-clone a hashmap element
 };
 
 // Declaration-driven default-zero allocation of a dynarray (rank from semTy).
@@ -487,6 +488,7 @@ std::string impl_ensure_aggregate_elem_witness(
     const char* dynarrayCloneFn,
     const char* listCloneFn,
     const char* setCloneFn = nullptr,
+    const char* mapCloneFn = nullptr,
     const char* taggedUnionCopyinFn = nullptr,
     const char* taggedUnionRetainFn = nullptr,
     const char* taggedUnionDestroyFn = nullptr);

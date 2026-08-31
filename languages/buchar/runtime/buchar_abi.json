@@ -27,6 +27,7 @@
     "dynarray": "Fixed-rank heap array, 26 symbols. Converted by RUNTIME-6 into languages/buchar/runtime/buchar_collections_rt.c together with list and set: the element-witness markers make the three one cycle in the call graph, so no cut through them leaves independently linkable fragments. buchar_dynarray_addr4 joins the inventory with the conversion - it has been emitted since 5-3, and RUNTIME-0 harvested only the arities the corpus reached.",
     "list": "Growable 1-D collection, 25 symbols. Converted by RUNTIME-6 into buchar_collections_rt.c with dynarray and set.",
     "set": "Open-addressing hash set, 17 symbols. Converted by RUNTIME-6 into buchar_collections_rt.c with dynarray and list. The two markers RUNTIME-0 filed under elem-arc are here now: a marker writes the container's elemDesc field, so it belongs with the layout rather than with the witness it installs.",
+    "assoc": "Open-addressing associative collection with separate state, hash, key, and value arrays. BUCHAR owns its policy and runtime layout; core sees only the neutral HashMap type.",
     "sparsearray": "COO assembly form, 9 symbols. Converted by RUNTIME-6 into buchar_sparse_rt.c. A fragment of its own: sparse elements are numeric, so neither sparse payload carries an element descriptor and neither reaches the dynarray/list/set closure.",
     "sparsematrix": "CSR computation form, 12 symbols. Converted by RUNTIME-6 into buchar_sparse_rt.c with the COO form it is finalised from.",
     "linalg": "25 kernels ALREADY authored in C and linked from embedded bitcode (buchar_linalg_rt.c). Nothing to convert; RUNTIME-2 moved them onto the fragment mechanism unchanged.",
@@ -35,6 +36,255 @@
     "variant": "BUCHAR/1-16's closed inline tagged scalar. Copy/drop, equality, printing, typename, and mismatch reporting share its fixed three-word layout."
   },
   "functions": [
+    {
+      "name": "assoc_arc_destructor",
+      "legacyName": "buchar_assoc_arc_destructor",
+      "domain": "assoc",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [{"name": "payload", "type": "ptr"}],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Release every live key and value, then free all four structure-of-arrays buffers."
+    },
+    {
+      "name": "assoc_capacity",
+      "legacyName": "buchar_assoc_capacity",
+      "domain": "assoc",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [{"name": "self", "type": "handle:BucharAssoc"}],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Return the bucket capacity used by read-only iteration."
+    },
+    {
+      "name": "assoc_clear",
+      "legacyName": "buchar_assoc_clear",
+      "domain": "assoc",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [{"name": "self", "type": "handle:BucharAssoc"}],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Release all live pairs and reset the table while retaining its capacity."
+    },
+    {
+      "name": "assoc_clone",
+      "legacyName": "buchar_assoc_clone",
+      "domain": "assoc",
+      "visibility": "abi",
+      "returns": "handle:BucharAssoc",
+      "params": [{"name": "source", "type": "handle:BucharAssoc"}],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Return an independent value-semantics clone of an associative collection."
+    },
+    {
+      "name": "assoc_contains",
+      "legacyName": "buchar_assoc_contains",
+      "domain": "assoc",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {"name": "self", "type": "handle:BucharAssoc"},
+        {"name": "key", "type": "ptr"}
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Return 1 when the key is present and 0 otherwise."
+    },
+    {
+      "name": "assoc_init",
+      "legacyName": "buchar_assoc_init",
+      "domain": "assoc",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Register the associative collection ARC descriptor once."
+    },
+    {
+      "name": "assoc_insert",
+      "legacyName": "buchar_assoc_insert",
+      "domain": "assoc",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {"name": "self", "type": "handle:BucharAssoc"},
+        {"name": "key", "type": "ptr"},
+        {"name": "value", "type": "ptr"}
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Insert an absent key/value pair and terminate on a duplicate key."
+    },
+    {
+      "name": "assoc_len",
+      "legacyName": "buchar_assoc_len",
+      "domain": "assoc",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [{"name": "self", "type": "handle:BucharAssoc"}],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Return the number of live key/value pairs."
+    },
+    {
+      "name": "assoc_new",
+      "legacyName": "buchar_assoc_new",
+      "domain": "assoc",
+      "visibility": "abi",
+      "returns": "handle:BucharAssoc",
+      "params": [
+        {"name": "key_size", "type": "i64"},
+        {"name": "value_size", "type": "i64"},
+        {"name": "key_desc", "type": "ptr"},
+        {"name": "value_desc", "type": "ptr"},
+        {"name": "key_kind", "type": "i64"},
+        {"name": "value_kind", "type": "i64"},
+        {"name": "key_witness", "type": "ptr"}
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Allocate an empty structure-of-arrays associative collection."
+    },
+    {
+      "name": "assoc_put",
+      "legacyName": "buchar_assoc_put",
+      "domain": "assoc",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {"name": "self", "type": "handle:BucharAssoc"},
+        {"name": "key", "type": "ptr"},
+        {"name": "value", "type": "ptr"}
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Insert or replace a pair, returning 1 for insertion and 0 for replacement while preserving the stored key."
+    },
+    {
+      "name": "assoc_rehash",
+      "legacyName": "buchar_assoc_rehash",
+      "domain": "assoc",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {"name": "self", "type": "handle:BucharAssoc"},
+        {"name": "new_capacity", "type": "i64"}
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Grow and compact all four associative buffers without changing ownership."
+    },
+    {
+      "name": "assoc_remove",
+      "legacyName": "buchar_assoc_remove",
+      "domain": "assoc",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {"name": "self", "type": "handle:BucharAssoc"},
+        {"name": "key", "type": "ptr"}
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Remove and release a pair when present; a missing key is a no-op."
+    },
+    {
+      "name": "assoc_slot_key",
+      "legacyName": "buchar_assoc_slot_key",
+      "domain": "assoc",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {"name": "self", "type": "handle:BucharAssoc"},
+        {"name": "index", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Return the address of a key slot for read-only iteration."
+    },
+    {
+      "name": "assoc_slot_state",
+      "legacyName": "buchar_assoc_slot_state",
+      "domain": "assoc",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {"name": "self", "type": "handle:BucharAssoc"},
+        {"name": "index", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Return the occupancy state of an associative bucket."
+    },
+    {
+      "name": "assoc_slot_value",
+      "legacyName": "buchar_assoc_slot_value",
+      "domain": "assoc",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {"name": "self", "type": "handle:BucharAssoc"},
+        {"name": "index", "type": "i64"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Return the address of a value slot for read-only iteration."
+    },
+    {
+      "name": "assoc_value_addr",
+      "legacyName": "buchar_assoc_value_addr",
+      "domain": "assoc",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {"name": "self", "type": "handle:BucharAssoc"},
+        {"name": "key", "type": "ptr"}
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "Return the value slot for an existing key and terminate when the key is absent."
+    },
+    {
+      "name": "dynarray_mark_assoc",
+      "legacyName": "buchar_dynarray_mark_assoc",
+      "domain": "dynarray",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [{"name": "self", "type": "handle:BucharDynArray"}],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Install the associative collection element witness."
+    },
+    {
+      "name": "elem_witness_assoc",
+      "legacyName": "buchar_elem_witness_assoc",
+      "domain": "elem-arc",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {"name": "op", "type": "i64"},
+        {"name": "slot", "type": "ptr"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "The fixed associative collection element witness: copy-in deep-clones."
+    },
+    {
+      "name": "list_mark_assoc",
+      "legacyName": "buchar_list_mark_assoc",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [{"name": "self", "type": "handle:BucharList"}],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Install the associative collection element witness."
+    },
     {
       "name": "arc_elem_copyin",
       "legacyName": "buchar_arc_elem_copyin",
@@ -6134,7 +6384,7 @@
       "visibility": "abi",
       "returns": "void",
       "params": [{"name": "slot", "type": "ptr"}],
-      "state": "arc",
+      "state": "none",
       "provenance": "source",
       "doc": "Retain the active string payload after a borrowed byte copy."
     },
@@ -6145,7 +6395,7 @@
       "visibility": "abi",
       "returns": "void",
       "params": [{"name": "slot", "type": "ptr"}],
-      "state": "arc",
+      "state": "none",
       "provenance": "source",
       "doc": "Retain the active string payload for aggregate move balancing."
     },
@@ -6156,7 +6406,7 @@
       "visibility": "abi",
       "returns": "void",
       "params": [{"name": "slot", "type": "ptr"}],
-      "state": "arc",
+      "state": "none",
       "provenance": "source",
       "doc": "Release the active string payload."
     },
@@ -6181,7 +6431,7 @@
       "visibility": "abi",
       "returns": "handle:BucharString",
       "params": [{"name": "slot", "type": "ptr"}],
-      "state": "arc",
+      "state": "arc-typeid",
       "provenance": "source",
       "doc": "Return a fresh ARC string naming the active alternative."
     },
@@ -6212,6 +6462,25 @@
     }
   ],
   "globals": [
+    {
+      "name": "BucharAssocTypeId",
+      "legacyName": "kBucharAssocTypeId",
+      "type": "u32",
+      "linkage": "internal",
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Cached ARC type id for BucharAssoc in the program's single runtime module."
+    },
+    {
+      "name": "BucharAssocDesc",
+      "legacyName": "kBucharAssocDesc",
+      "type": "BucleArcTypeDesc",
+      "linkage": "internal",
+      "constant": true,
+      "state": "none",
+      "provenance": "source",
+      "doc": "ARC descriptor for the BUCHAR associative collection."
+    },
     {
       "name": "BucharDirectAnalysisTypeId",
       "legacyName": "kBucharDirectAnalysisTypeId",

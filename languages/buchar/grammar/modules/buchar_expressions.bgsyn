@@ -508,6 +508,16 @@
         }
     <ctor_call_opt>
     ,
+    'assoc' '[' <type_expr> ',' <type_expr> ']' : {
+            POP RA;                    // RA = value type
+            POP RB;                    // RB = key type
+            CREATE RC AssocConstructorASTNode;
+            SETNODEC KEY_TYPE RB;
+            SETNODEC VALUE_TYPE RA;
+            PUSH RC
+        }
+    <ctor_call_opt>
+    ,
     // BUCHAR/5-8a: sparsematrix[T, n, m](k) — *finalisation*. Deliberately not a
     // method on the builder and not a keyword-argument form: BUCHAR already has
     // exactly one spelling for turning one collection into another, the explicit

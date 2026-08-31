@@ -48,8 +48,8 @@ namespace {
 //                            format_quantity, input, and the five
 //                            bucle_string_arc_* adapters BUCLE's shared string
 //                            algorithms reach a BUCHAR string through
-//   buchar_collections_rt.c  dynarray, list and set - one cluster, because the
-//                            element-witness markers make the three a cycle
+//   buchar_collections_rt.c  dynarray, list, set and assoc - one cluster, because
+//                            the element-witness markers make them a cycle
 //   buchar_sparse_rt.c       the COO and CSR sparse pair, which shares nothing
 //                            with that cycle
 //
@@ -141,14 +141,15 @@ static void defineElemWitnessPtr(llvm::Module& M, const char* name,
   B.CreateRetVoid();
 }
 
-// The four fixed pointer-element witnesses. `bucle_arc_retain` returns the same
-// pointer (refcount++); the three clones return a fresh independent object and
+// The five fixed pointer-element witnesses. `bucle_arc_retain` returns the same
+// pointer (refcount++); the four clones return a fresh independent object and
 // are defined by the collection fragment, which was linked before this runs.
 static void defineBucharElemWitnessFnsIfNeeded(llvm::Module& M) {
   defineElemWitnessPtr(M, "buchar_elem_witness_string",   "bucle_arc_retain");
   defineElemWitnessPtr(M, "buchar_elem_witness_dynarray", "buchar_dynarray_clone");
   defineElemWitnessPtr(M, "buchar_elem_witness_list",     "buchar_list_clone");
   defineElemWitnessPtr(M, "buchar_elem_witness_set",      "buchar_set_clone");
+  defineElemWitnessPtr(M, "buchar_elem_witness_assoc",    "buchar_assoc_clone");
 }
 
 // Emit the guarded-indirect-dispatch body of buchar_arc_elem_{copyin,retain,
@@ -346,8 +347,8 @@ void registerBucharRuntime() {
        "buchar_variant_typename", "buchar_variant_print_noeol",
        "buchar_variant_type_error"}});
 
-  // BUCLE/RUNTIME-6: dynarray, list and set as one fragment, because they are
-  // one ABI cluster rather than three. The markers that install an element
+  // BUCLE/RUNTIME-6 plus BUCHAR/1-17: dynarray, list, set and assoc as one
+  // fragment. The markers that install an element
   // witness close a cycle through the witnesses themselves - mark_list names the
   // list clone, mark_dynarray names the dynarray clone, and a
   // `list[dynarray[T]]` is an ordinary BUCHAR type - so no cut through the three
@@ -371,6 +372,7 @@ void registerBucharRuntime() {
        "buchar_dynarray_eq_with",
        "buchar_dynarray_mark_string",   "buchar_dynarray_mark_dynarray",
        "buchar_dynarray_mark_list",     "buchar_dynarray_mark_set",
+       "buchar_dynarray_mark_assoc",
        "buchar_dynarray_mark_witness",
        "buchar_list_init",              "buchar_list_new",
        "buchar_list_arc_destructor",    "buchar_list_len",
@@ -385,6 +387,7 @@ void registerBucharRuntime() {
        "buchar_list_hash_with",         "buchar_list_eq_with",
        "buchar_list_mark_string",       "buchar_list_mark_dynarray",
        "buchar_list_mark_list",         "buchar_list_mark_set",
+       "buchar_list_mark_assoc",
        "buchar_list_mark_witness",
        "buchar_set_init",               "buchar_set_new",
        "buchar_set_arc_destructor",     "buchar_set_len",
@@ -394,7 +397,15 @@ void registerBucharRuntime() {
        "buchar_set_remove",             "buchar_set_clear",
        "buchar_set_clone",
        "buchar_set_mark_string",        "buchar_set_mark_dynarray",
-       "buchar_set_mark_list",          "buchar_set_mark_witness"}});
+       "buchar_set_mark_list",          "buchar_set_mark_witness",
+       "buchar_assoc_init",             "buchar_assoc_new",
+       "buchar_assoc_arc_destructor",   "buchar_assoc_len",
+       "buchar_assoc_capacity",         "buchar_assoc_slot_state",
+       "buchar_assoc_slot_key",         "buchar_assoc_slot_value",
+       "buchar_assoc_rehash",           "buchar_assoc_insert",
+       "buchar_assoc_put",              "buchar_assoc_contains",
+       "buchar_assoc_remove",           "buchar_assoc_value_addr",
+       "buchar_assoc_clear",            "buchar_assoc_clone"}});
 
   // BUCHAR/5-8a's sparse pair, and a fragment of its own on the sharpest cut
   // this campaign has made: a sparse element is numeric by semantic rule, so

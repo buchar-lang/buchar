@@ -1,0 +1,9 @@
+0
+one
+false
+true
+2 uno dos true false
+12 78 780
+10 999 12 11
+15 7
+0

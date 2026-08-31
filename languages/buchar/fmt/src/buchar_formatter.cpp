@@ -47,6 +47,7 @@ node_terminator(const ::bucle::ast::BaseASTNode& node) {
         ? type_name.substr(sep + 2) : type_name;
     if (local == "ArrayTypeASTNode") return ";";
     if (local == "AssignmentASTNode") return ";";
+    if (local == "AssocTypeASTNode") return ";";
     if (local == "AugAssignASTNode") return ";";
     if (local == "BasedimDeclASTNode") return ";";
     if (local == "CallASTNode") return ";";
@@ -250,6 +251,56 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "value");
             if (c) format_child_expr(node, *c, ctx);
         }
+        return true;
+    }
+
+    if (_local == "AssocConstructorASTNode") {
+        ctx.emit_keyword("assoc");
+        ctx.emit_token("[");
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "key_type");
+            if (c) format_node(*c, ctx);
+        }
+        ctx.emit_token(", ");
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "value_type");
+            if (c) format_node(*c, ctx);
+        }
+        ctx.emit_token("]");
+        {
+            if (get_child_ptr(node, "args"))
+                ctx.emit_token("(");
+        }
+        {
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "args");
+            bool first = true;
+            while (seq) {
+                if (!first) ctx.emit_token(", ");
+                format_node(*seq, ctx);
+                first = false;
+                seq = get_child_ptr(*seq, "next");
+            }
+        }
+        {
+            if (get_child_ptr(node, "args"))
+                ctx.emit_token(")");
+        }
+        return true;
+    }
+
+    if (_local == "AssocTypeASTNode") {
+        ctx.emit_keyword("assoc");
+        ctx.emit_token("[");
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "key_type");
+            if (c) format_node(*c, ctx);
+        }
+        ctx.emit_token(", ");
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "value_type");
+            if (c) format_node(*c, ctx);
+        }
+        ctx.emit_token("]");
         return true;
     }
 

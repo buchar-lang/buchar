@@ -1,0 +1,41 @@
+var values: assoc[int, string];
+print(values.len);
+values.insert(1, "one");
+print(values[1]);
+print(values.put(1, "uno"));
+print(values.put(2, "two"));
+values[2] = "dos";
+values.remove(99);
+print(values.len, values[1], values[2], values.contains(1), values.contains(9));
+
+var grown: assoc[int, int];
+grown.insert(1, 10);
+grown.insert(2, 20);
+grown.insert(3, 30);
+grown.insert(4, 40);
+grown.insert(5, 50);
+grown.insert(6, 60);
+grown.insert(7, 70);
+grown.insert(8, 80);
+grown.insert(9, 90);
+grown.insert(10, 100);
+grown.insert(11, 110);
+grown.insert(12, 120);
+var key_sum: int = 0;
+var value_sum: int = 0;
+for value at key in grown:
+    key_sum = key_sum + key;
+    value_sum = value_sum + value;
+::
+print(grown.len, key_sum, value_sum);
+
+var clone: assoc[int, int] = grown;
+clone[1] = 999;
+clone.remove(12);
+print(grown[1], clone[1], grown.len, clone.len);
+
+var literal: assoc[string, int] = [("x", 7), ("y", 8)];
+var explicit: assoc[string, int] = assoc[string, int](("a", 3), ("b", 4));
+print(literal["x"] + literal["y"], explicit["a"] + explicit["b"]);
+literal.clear();
+print(literal.len);

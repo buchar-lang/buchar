@@ -138,6 +138,11 @@ void impl_buchar_lower_set_construct(
     const ::bucle::ast::BaseASTNode& node,
     const std::string& argumentsField);
 
+void impl_buchar_lower_assoc_construct(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& argumentsField);
+
 // BUCHAR/5-8a: `sparsematrix[T, n, m](k)` — finalisation of a COO `sparsearray`
 // into CSR. With no argument it is the empty-matrix form, identical to a plain
 // declaration.

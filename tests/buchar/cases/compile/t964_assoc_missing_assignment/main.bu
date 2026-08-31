@@ -1,0 +1,2 @@
+var values: assoc[int, string];
+values[1] = "one";

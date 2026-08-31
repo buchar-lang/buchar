@@ -87,6 +87,10 @@
       "kind": "expr"
     },
     {
+      "name": "buchar_lower_assoc_construct",
+      "kind": "expr"
+    },
+    {
       "name": "buchar_lower_sparsematrix_construct",
       "kind": "expr"
     },
@@ -401,6 +405,7 @@
               "dynarray": "buchar_dynarray_clone",
               "list": "buchar_list_clone",
               "set": "buchar_set_clone",
+              "assoc": "buchar_assoc_clone",
               "sparsearray": "buchar_sparsearray_clone",
               "sparsematrix": "buchar_sparsematrix_clone",
               "dynarray_new": "buchar_dynarray_new",
@@ -414,6 +419,7 @@
               "dynarray_mark_dynarray": "buchar_dynarray_mark_dynarray",
               "dynarray_mark_list": "buchar_dynarray_mark_list",
               "dynarray_mark_set": "buchar_dynarray_mark_set",
+              "dynarray_mark_assoc": "buchar_dynarray_mark_assoc",
               "dynarray_mark_witness": "buchar_dynarray_mark_witness"
             }
           }
@@ -549,6 +555,15 @@
       ]
     },
     "SetTypeASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "AssocTypeASTNode": {
       "mode": "expr",
       "steps": [
         {
@@ -801,6 +816,17 @@
       "steps": [
         {
           "op": "buchar_lower_set_construct",
+          "args": {
+            "argumentsField": "ARGS"
+          }
+        }
+      ]
+    },
+    "AssocConstructorASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_assoc_construct",
           "args": {
             "argumentsField": "ARGS"
           }

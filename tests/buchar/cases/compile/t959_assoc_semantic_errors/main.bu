@@ -1,0 +1,13 @@
+var floating_key: assoc[float, int];
+var nested_key: assoc[assoc[int, int], int];
+var reference_value: assoc[int, ref[int]];
+
+var malformed: assoc[int, string] = [(1, "one", 2), 7];
+var duplicate: assoc[int, string] = [(1, "one"), (1, "again")];
+var wrong_literal: assoc[int, string] = [("key", 3)];
+
+var values: assoc[int, string];
+values.insert("key", 3);
+values.put(1);
+values.contains();
+values.clear(1);

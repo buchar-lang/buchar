@@ -121,6 +121,18 @@ Sparse iteration is by value. Use `.update(row, col, value)` to replace an
 existing stored entry; `for ref` and iteration over an assembly `sparsearray`
 are rejected.
 
+`assoc[K, T]` iteration binds each value and its key:
+
+```buchar
+var names: assoc[int, string] = [(1, "one"), (2, "two")];
+for name at id in names:
+    print(id, name);
+::
+# Visits every association once; order is unspecified.
+# The key and value are immutable borrows.
+# `for ref`, an omitted key binding, and structural mutation are rejected.
+```
+
 ### For with a filter — `where`
 
 ```buchar
@@ -860,6 +872,44 @@ print(seen.len);            # 3 — a set literal deduplicates
 Sets accept scalar, string, tuple, list, and record keys where hash/equality are
 implemented. A set cannot be a set key.
 
+### Assoc
+
+`assoc[K, T]` owns one value of type `T` for each key of type `K`. It can be
+default-constructed, written as a bracket literal of `(key, value)` pairs, or
+constructed explicitly:
+
+```buchar
+var empty: assoc[int, string];
+var literal: assoc[int, string] = [(1, "one"), (2, "two")];
+var made: assoc[string, int] =
+    assoc[string, int](("left", 10), ("right", 20));
+print(empty.len, literal[1], made["right"]);  # 0 one 20
+```
+
+Every literal entry has exactly two items, and duplicate constant keys are an
+error. Keys follow the same hash/equality rules as `set` keys; values may be
+managed values such as strings, lists, records, variants, and other
+associations, but not `ref[T]` aliases.
+
+Insertion, replacement, and insert-or-replace are distinct operations:
+
+```buchar
+var values: assoc[int, string];
+values.insert(1, "one");
+print(values.put(1, "uno"));       # false — replaced the existing value
+print(values.put(2, "two"));       # true — inserted a new association
+values[2] = "dos";                 # replaces an existing value
+values.remove(99);                 # a missing key is ignored
+print(values[1], values[2]);       # uno dos
+print(values.contains(2));         # true
+values.clear();
+print(values.len);                 # 0
+```
+
+`.insert(key, value)` stops the program when the key already exists. Lookup and
+subscript assignment stop the program when the key is absent. `.put(key,
+value)` handles either case and returns `true` only for insertion.
+
 ### Vector and matrix
 
 ```buchar
@@ -1461,6 +1511,21 @@ values.add(item);
 values.remove(item);
 print(values.contains(item));
 print(values.len);
+```
+
+### Assoc members
+
+```buchar
+var values: assoc[int, string];
+
+values.insert(key, value);
+let inserted: bool = values.put(key, value);
+values[key] = value;
+values.remove(key);
+print(values[key]);
+print(values.contains(key));
+print(values.len);
+values.clear();
 ```
 
 ## Dimensions and units

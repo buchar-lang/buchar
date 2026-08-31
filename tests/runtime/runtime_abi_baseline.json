@@ -153,6 +153,86 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_assoc_arc_destructor",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_assoc_capacity",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_assoc_clear",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_assoc_clone",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_assoc_contains",
+   "sig": "i64(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_assoc_init",
+   "sig": "void()"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_assoc_insert",
+   "sig": "void(ptr, ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_assoc_len",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_assoc_new",
+   "sig": "ptr(i64, i64, ptr, ptr, i64, i64, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_assoc_put",
+   "sig": "i64(ptr, ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_assoc_rehash",
+   "sig": "void(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_assoc_remove",
+   "sig": "void(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_assoc_slot_key",
+   "sig": "ptr(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_assoc_slot_state",
+   "sig": "i64(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_assoc_slot_value",
+   "sig": "ptr(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_assoc_value_addr",
+   "sig": "ptr(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_bud_reshape_dynarray",
    "sig": "i64(ptr, ptr, i64, i64, i64, i64, ptr, ptr, ptr)"
   },
@@ -403,6 +483,11 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_dynarray_mark_assoc",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_dynarray_mark_dynarray",
    "sig": "void(ptr)"
   },
@@ -450,6 +535,11 @@
    "owner": "buchar",
    "name": "buchar_dynarray_set_extent",
    "sig": "void(ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_elem_witness_assoc",
+   "sig": "void(i64, ptr)"
   },
   {
    "owner": "buchar",
@@ -1065,6 +1155,11 @@
    "owner": "buchar",
    "name": "buchar_list_len",
    "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_list_mark_assoc",
+   "sig": "void(ptr)"
   },
   {
    "owner": "buchar",
