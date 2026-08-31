@@ -3926,6 +3926,33 @@ static bool buchar_reject_nonnumeric_sparse_element(
     return true;
 }
 
+// BUCHAR/1-23: a sparse payload does not store its elements at their declared
+// width. Its numeric core - value_at / set_value_at / add_values / the merge in
+// finalize - reads and writes one int64 or one double per element, and
+// sparse_domain_elem_size sizes every buffer from the numeric DOMAIN alone.
+// A narrow integer element therefore has no representation there: the compiler
+// sized its temp at the declared width while the runtime copied the domain
+// width into it, which overran the frame.
+//
+// This gate is the same shape as the set-key gate: the type is refused where it
+// is written, in terms of what the storage can hold, rather than left to fail
+// later. Widening the sparse element model to (domain x declared width x
+// signedness) is a phase of its own; until then no program reaches the mismatch.
+static bool buchar_reject_narrow_sparse_element(
+    ::bucle::sem::SemOpState& s, const ::bucle::sem::Type* elemTy,
+    const char* collection) {
+    if (!elemTy) return false;
+    if (elemTy->kind == ::bucle::sem::TypeKind::Error) return false;
+    if (!buchar_is_integer_type(elemTy) || elemTy->intWidth >= 64) return false;
+    ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+        std::string("a '") + collection + "' element of a narrow integer type "
+        "is not supported - '" + elemTy->name + "' is stored in "
+        + std::to_string(elemTy->intWidth)
+        + " bits and a sparse payload stores every element at the width of its "
+          "numeric domain");
+    return true;
+}
+
 // The two sparse builders live in core `sem::helpers` beside ensureDynArrayType
 // and friends (DG-5-O = O-C: one set of shared Tier-A builders). The module
 // resolution pass materialises imported types through the same functions, so a
@@ -4004,6 +4031,7 @@ void hook_buchar_resolve_sparsearray_type(::bucle::sem::SemOpState& s) {
         return;
     }
     if (buchar_reject_nonnumeric_sparse_element(s, elemTy, "sparsearray")
+        || buchar_reject_narrow_sparse_element(s, elemTy, "sparsearray")
         || buchar_reject_reference_placement(s, elemTy, s.currentNode,
                                              "a sparsearray element")) {
         s.sem.resolvedType[s.currentNode] =
@@ -4075,6 +4103,7 @@ void hook_buchar_resolve_sparsematrix_type(::bucle::sem::SemOpState& s) {
         buchar_sparse_extent(s, items[1], "sparsematrix")};
 
     if (buchar_reject_nonnumeric_sparse_element(s, elemTy, "sparsematrix")
+        || buchar_reject_narrow_sparse_element(s, elemTy, "sparsematrix")
         || buchar_reject_reference_placement(s, elemTy, s.currentNode,
                                              "a sparsematrix element")) {
         s.sem.resolvedType[s.currentNode] =

@@ -1,0 +1,68 @@
+# BUCHAR/1-23: a narrow element is STORED at its declared width and its VALUE
+# travels 64-bit wide, so reading one has to load the declared width and widen.
+# Reading through the 64-bit value type loaded eight bytes from a one-byte slot:
+# `bytes[0]` on [65, 66, 67, 68] answered 0x44434241, and `bytes[3]` answered 68
+# only because the bytes past the buffer happened to be zero.
+#
+# All six narrow spellings, both signednesses, so a widening that guessed the
+# extension would show up as a sign error rather than pass by accident.
+var bytes: dynarray[uint8, 4] = [65, 66, 67, 68];
+print(bytes[0]);
+print(bytes[1]);
+print(bytes[2]);
+print(bytes[3]);
+
+var signed_bytes: dynarray[int8, 3] = [-128, -1, 127];
+print(signed_bytes[0]);
+print(signed_bytes[1]);
+print(signed_bytes[2]);
+
+var halves: dynarray[uint16, 3] = [65535, 256, 1];
+print(halves[0]);
+print(halves[1]);
+print(halves[2]);
+
+var signed_halves: dynarray[int16, 3] = [-32768, -1, 32767];
+print(signed_halves[0]);
+print(signed_halves[1]);
+print(signed_halves[2]);
+
+var words: dynarray[uint32, 3] = [4294967295, 65536, 1];
+print(words[0]);
+print(words[1]);
+print(words[2]);
+
+var signed_words: dynarray[int32, 3] = [-2147483648, -1, 2147483647];
+print(signed_words[0]);
+print(signed_words[1]);
+print(signed_words[2]);
+
+# A written element reads back as itself: the store side already truncated, and
+# the two directions have to agree on the same width.
+var written: dynarray[uint8, 4];
+written[0] = 200;
+written[1] = 201;
+written[3] = 202;
+print(written[0]);
+print(written[1]);
+print(written[2]);
+print(written[3]);
+
+# Rank 2: the runtime addressing helper gets the stride from the element size the
+# allocation used, so a multi-dimensional read exercises the same disagreement.
+var grid: dynarray[uint8, 2, 2];
+grid[0, 0] = 11;
+grid[0, 1] = 22;
+grid[1, 0] = 33;
+grid[1, 1] = 44;
+print(grid[0, 0]);
+print(grid[0, 1]);
+print(grid[1, 0]);
+print(grid[1, 1]);
+
+# The static array was already correct (its subscript widened); it stays a
+# control, so a regression that "fixed" the dynarray by widening the buffer
+# instead of the load would break it.
+var fixed: array[uint8, 4] = [65, 66, 67, 68];
+print(fixed[0]);
+print(fixed[3]);
