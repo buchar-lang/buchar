@@ -2,7 +2,7 @@
 
 ## BUCHAR/1-23 - narrow collection elements are read at their declared width
 
-**Commit:** pending (2026-08-31)
+**Commit:** `786a93aa` (2026-08-31)
 
 Repaired the element-access half of BUCHAR/1-13's narrow-integer contract. A
 narrow integer is STORED at its declared width and its VALUE travels 64 bits

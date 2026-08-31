@@ -151,8 +151,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `1-23` | 2026-08-31 | pending | narrow collection elements are read at their declared width |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-23` | 2026-08-31 | `786a93aa` | read narrow collection elements at their declared width - Repaired BUCHAR/1-13 element… |
 | `1-17` | 2026-08-31 | `c3193249` | typed associative container `assoc[K, T]` - Added neutral `TypeKind::HashMap` support a… |
 | `1-16` | 2026-08-31 | `7d66645c` | closed heterogeneous `variant` scalar - Implemented `variant` as a closed inline tagged… |
 | `1-18C` | 2026-08-30 | `4fa8446c` | persistent `.bud` record streams with crash recovery and indexed reads - Added `binwrit… |
