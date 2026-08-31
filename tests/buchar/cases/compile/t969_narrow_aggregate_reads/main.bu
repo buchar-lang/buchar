@@ -1,0 +1,55 @@
+# BUCHAR/1-23: a record and a tuple lay their fields out at the field's storage
+# width, so a narrow field is one byte inside the struct. Writing one through the
+# 64-bit value type wrote eight bytes at the field's offset: a tuple whose fields
+# are ALL narrow is smaller than that, so `(65, 66)` into `tuple[uint8, uint8]`
+# ran past the end of the tuple and read back as 0, 0.
+var pair: tuple[uint8, uint8] = (65, 66);
+var first: uint8;
+var second: uint8;
+first, second = pair;
+print(first);
+print(second);
+
+var mixed: tuple[uint8, int, int16] = (200, 1000, -300);
+var m0: uint8;
+var m1: int;
+var m2: int16;
+m0, m1, m2 = mixed;
+print(m0);
+print(m1);
+print(m2);
+
+# A record field was already stored correctly; it stays a control alongside the
+# tuple, because both layouts come from the same inline-storage rule.
+type Header = record:
+    tag: uint8;
+    kind: int16;
+    count: int;
+::
+var h: Header = Header(tag=65, kind=-300, count=7);
+print(h.tag);
+print(h.kind);
+print(h.count);
+
+# A narrow element reached through a record field's collection takes a different
+# lowering path from a plain `d[i]`, and it read at the value width too. The
+# field is spelled with its constructor rather than left to a bare `var Buffer`:
+# a record's collection field is not default-constructed, which is a separate
+# defect and would make this coverage vacuous.
+type Buffer = record:
+    items: list[uint8];
+::
+var v0: uint8 = 11;
+var v1: uint8 = 22;
+var buf: Buffer = Buffer(items=list[uint8](v0, v1));
+print(buf.items[0]);
+print(buf.items[1]);
+
+# Converting between collections reads the source at ITS width and stores at the
+# destination's, so a narrow source into a wide destination has to widen on the
+# way through.
+var narrow: dynarray[uint8, 3] = [1, 2, 3];
+var wide: array[int, 3] = array[int, 3](narrow);
+print(wide[0]);
+print(wide[1]);
+print(wide[2]);

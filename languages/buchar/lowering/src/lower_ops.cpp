@@ -326,6 +326,33 @@ static bool is_inline_aggregate_elem(const ::bucle::sem::Type* t) {
   }
 }
 
+// BUCHAR/1-23: read one scalar element out of a collection's element buffer, or
+// one scalar field out of an inline aggregate.
+//
+// Every collection allocates and strides its buffer at the element's STORAGE
+// width (sem_to_bir_inline / size_of), while every integer VALUE in flight is
+// 64 bits (BUCHAR/1-13, invariant W). The two types coincide for everything but
+// a narrow integer, and there they must not be confused: reading a
+// `dynarray[uint8, n]` element through the 64-bit value type loaded eight bytes
+// from a one-byte slot, so `bytes[0]` on [65, 66, 67, 68] answered 0x44434241.
+// The last element happened to look right only because the bytes past the buffer
+// were zero, which is exactly what made the defect survive a casual test.
+//
+// The store direction needs no such helper: `Op::Store` carries its slot type
+// and bir_to_llvm truncates a wider value into a narrower slot. There is
+// deliberately no matching widening backstop on a load — the correct extension
+// depends on a signedness the instruction does not carry — so the widening has
+// to happen here, where the element's semantic kind is still in hand.
+//
+// An inline aggregate has no scalar value: its address IS its value. Callers
+// check is_inline_aggregate_elem before asking.
+static ValueId load_element_value(Context& C,
+                                  const ::bucle::sem::Type* elemSemTy,
+                                  ValueId elemAddr) {
+  return ::bucle::lower::ops::impl_load_scalar(
+      C, elemSemTy, sem_to_bir_inline(C, elemSemTy), elemAddr);
+}
+
 static ::bucle::bir::Function* find_function(const ::bucle::bir::Module& M,
                                               const std::string& name) {
   for (auto& f : M.funcs)
@@ -3054,7 +3081,12 @@ void impl_buchar_lower_tuple_literal(
         lower_operand_once(C, item);
         auto vit = C.val.find(item);
         if (vit != C.val.end() && vit->second != kNoValue) {
-          ::bucle::bir::Type* elemTy = sem_to_bir(C, elemSemTy);
+          // BUCHAR/1-23: a tuple lays its fields out with sem_to_bir_inline, so
+          // the store must name the INLINE type. Naming the 64-bit value type
+          // wrote eight bytes through a narrow field and past the end of a
+          // narrow-only tuple; with the inline type, bir_to_llvm's truncating
+          // store backstop narrows the value to the field.
+          ::bucle::bir::Type* elemTy = sem_to_bir_inline(C, elemSemTy);
           // 1-11/R1: an OWNED ARC element is MOVED into the tuple's inline field —
           // the pointer is stored without a retain — so the tuple owns it and it
           // stops being a frame temporary. `("x", 10)` against `tuple[string, int]`
@@ -3744,7 +3776,6 @@ void impl_buchar_lower_member_expr(
             || fieldSemTy->kind == ::bucle::sem::TypeKind::List)) {
       const bool isList = fieldSemTy->kind == ::bucle::sem::TypeKind::List;
       const ::bucle::sem::Type* elemSemTy = fieldSemTy->params[0];
-      ::bucle::bir::Type* elemBir = sem_to_bir(C, elemSemTy);
       auto* ptrTy = C.B.typePtr(C.B.typeI8());
       auto* i64Ty = C.B.typeI64();
       ValueId coll = C.B.load_ty(ptrTy, fieldPtr);
@@ -3769,7 +3800,7 @@ void impl_buchar_lower_member_expr(
       if (is_inline_aggregate_elem(elemSemTy))
         C.val[&node] = elemAddr;
       else
-        C.val[&node] = C.B.load_ty(elemBir, elemAddr);
+        C.val[&node] = load_element_value(C, elemSemTy, elemAddr);
       return;
     }
 
@@ -4314,11 +4345,10 @@ void impl_buchar_lower_member_expr(
     auto* voidTy = C.B.typeVoid();
     const ::bucle::sem::Type* elemSemTy =
         arrTy->params.empty() ? nullptr : arrTy->params[0];
-    ::bucle::bir::Type* elemBir = elemSemTy ? sem_to_bir(C, elemSemTy) : C.B.typeI8();
     // Inline storage type for element temps/slots (LISTCONSISTENCYFIX): a list
     // owns its element bytes, so a static-array element is stored by value as
-    // its [n x T] buffer, not a decayed pointer. Identical to elemBir for
-    // scalars/records/tuples/strings.
+    // its [n x T] buffer, not a decayed pointer, and a narrow integer element
+    // occupies its declared width (BUCHAR/1-13).
     ::bucle::bir::Type* elemInlineBir =
         elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeI8();
     ValueId lst = load_dynarray_ptr(C, objNode);   // generic ARC-pointer load
@@ -4436,7 +4466,7 @@ void impl_buchar_lower_member_expr(
       if (is_inline_aggregate_elem(elemSemTy))
         C.val[&node] = tmp;
       else
-        C.val[&node] = C.B.load_ty(elemBir, tmp);
+        C.val[&node] = load_element_value(C, elemSemTy, tmp);
       // BUCHAR/1-21: both pops MOVE the element out — `buchar_list_pop_last`
       // shrinks `len` and releases nothing, by its own contract — so an
       // ARC-owning element arrives here as a +1 the caller owns. Unbound
@@ -8805,7 +8835,11 @@ static ValueId buchar_view_data(Context& C, const ::bucle::sem::Type* viewTy,
   ::bucle::bir::Type* birTy = sem_to_bir(C, viewTy);
   const ::bucle::sem::Type* elemSemTy =
       viewTy->params.empty() ? nullptr : viewTy->params[0];
-  ::bucle::bir::Type* elemBir = elemSemTy ? sem_to_bir(C, elemSemTy) : C.B.typeI8();
+  // BUCHAR/1-23: a view's strides are in ELEMENTS, so the type this pointer is
+  // GEP'd with is the element's storage width, not the width its value travels
+  // in. Every view address helper below reads this same type for that reason.
+  ::bucle::bir::Type* elemBir =
+      elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeI8();
   return C.B.load_ty(C.B.typePtr(elemBir), C.B.gep_struct(birTy, viewAddr, 0));
 }
 
@@ -8825,7 +8859,8 @@ static ValueId buchar_view_elem_addr(Context& C, const ::bucle::sem::Type* viewT
                                      const std::vector<ValueId>& idx) {
   const ::bucle::sem::Type* elemSemTy =
       viewTy->params.empty() ? nullptr : viewTy->params[0];
-  ::bucle::bir::Type* elemBir = elemSemTy ? sem_to_bir(C, elemSemTy) : C.B.typeI8();
+  ::bucle::bir::Type* elemBir =
+      elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeI8();
   ValueId data = buchar_view_data(C, viewTy, viewAddr);
   ValueId flat = kNoValue;
   for (std::size_t k = 0; k < idx.size(); ++k) {
@@ -8849,7 +8884,8 @@ static ValueId buchar_view_flat_elem_addr(Context& C,
                                           ValueId viewAddr, ValueId flatIdx) {
   const ::bucle::sem::Type* elemSemTy =
       viewTy->params.empty() ? nullptr : viewTy->params[0];
-  ::bucle::bir::Type* elemBir = elemSemTy ? sem_to_bir(C, elemSemTy) : C.B.typeI8();
+  ::bucle::bir::Type* elemBir =
+      elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeI8();
   const long long rank = buchar_view_rank(viewTy);
   ValueId data = buchar_view_data(C, viewTy, viewAddr);
   if (rank == 1) {
@@ -8970,7 +9006,11 @@ void impl_buchar_lower_for_in(
   // the `where` predicate below is marked, because that one is per-iteration.
   auto* i64Ty = C.B.typeI64();
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
-  ::bucle::bir::Type* elemBirTy = sem_to_bir(C, elemTy);
+  // BUCHAR/1-23: storage width. This types the static-array element GEP, the
+  // element variable's own slot, and the element read/write below — every one of
+  // them a layout question, and every one of them wrong at the 64-bit value type
+  // for a narrow element.
+  ::bucle::bir::Type* elemBirTy = sem_to_bir_inline(C, elemTy);
 
   struct SavedSlot {
     bool had = false;
@@ -9183,10 +9223,11 @@ void impl_buchar_lower_for_in(
     if (elemAddr == kNoValue) return;
     C.slots[varSym] = elemAddr;
     if (!is_inline_aggregate_elem(elemTy))
-      elemVal = C.B.load_ty(elemBirTy, elemAddr);
+      elemVal = load_element_value(C, elemTy, elemAddr);
   } else if (!usesSparseEntries
              && valueSlot != kNoValue && elemVal != kNoValue) {
-    C.B.store_ty(elemBirTy, valueSlot, elemVal);
+    ::bucle::lower::ops::impl_store_scalar(C, elemTy, elemBirTy, valueSlot,
+                                           elemVal);
   }
 
   // BUCHAR/5-11E: bind `at` index coordinates before the body (and predicate).
@@ -9724,7 +9765,12 @@ static void buchar_store_converted_elem(
   }
   ::bucle::bir::Type* srcBir =
       srcElemTy ? sem_to_bir_inline(C, srcElemTy) : dstBir;
-  ValueId v = C.B.load_ty(srcBir, srcAddr);
+  // BUCHAR/1-23: read at the SOURCE's storage width and widen, so the value
+  // reaching the destination store is 64-bit whatever the two widths are. A bare
+  // load left a narrow value in flight, which a wider destination slot then took
+  // unextended.
+  ValueId v = ::bucle::lower::ops::impl_load_scalar(C, srcElemTy, srcBir,
+                                                    srcAddr);
   v = ::bucle::lower::ops::impl_widen_to_complex(
       C, dstElemTy, srcElemTy, v);
   if (dstElemTy && srcElemTy
@@ -9773,7 +9819,9 @@ static bool buchar_walk_source_elements(
       collTy->params.empty() ? nullptr : collTy->params[0];
   auto* i64Ty = C.B.typeI64();
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
-  ::bucle::bir::Type* elemBirTy = elemTy ? sem_to_bir(C, elemTy) : C.B.typeI8();
+  // BUCHAR/1-23: storage width — this is the static-array element GEP stride.
+  ::bucle::bir::Type* elemBirTy =
+      elemTy ? sem_to_bir_inline(C, elemTy) : C.B.typeI8();
 
   ValueId bound = kNoValue;
   ValueId collection = kNoValue;
@@ -10845,7 +10893,10 @@ void impl_buchar_lower_view_construct(
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
   const ::bucle::sem::Type* elemSemTy =
       viewTy->params.empty() ? nullptr : viewTy->params[0];
-  ::bucle::bir::Type* elemBir = elemSemTy ? sem_to_bir(C, elemSemTy) : C.B.typeI8();
+  // BUCHAR/1-23: storage width — this types both the descriptor's data pointer
+  // and the GEP that offsets it to the slice origin.
+  ::bucle::bir::Type* elemBir =
+      elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeI8();
 
   // Source base pointer and (for a dynarray) its handle.
   ValueId dynColl = kNoValue;
@@ -11016,7 +11067,7 @@ static void buchar_lower_subscript_impl(
                                         C.allocaInsertIdx);
     dynarray_rt_call(C, "buchar_sparsematrix_get", C.B.typeVoid(),
                      {ptrTy, i64Ty, i64Ty, ptrTy}, {m, iv[0], iv[1], out});
-    C.val[&node] = C.B.load_ty(elemBir, out);
+    C.val[&node] = load_element_value(C, elemSemTy, out);
     return;
   }
 
@@ -11028,7 +11079,6 @@ static void buchar_lower_subscript_impl(
   if (objSemTy && objSemTy->kind == ::bucle::sem::TypeKind::View
       && !objSemTy->params.empty()) {
     const ::bucle::sem::Type* elemSemTy = objSemTy->params[0];
-    ::bucle::bir::Type* elemBir = sem_to_bir(C, elemSemTy);
     ValueId viewAddr = buchar_view_addr(C, objNode);
     if (viewAddr == kNoValue) return;
     lower_operand_items_once(C, idxNode);
@@ -11047,7 +11097,7 @@ static void buchar_lower_subscript_impl(
     if (is_inline_aggregate_elem(elemSemTy))
       C.val[&node] = elemAddr;
     else
-      C.val[&node] = C.B.load_ty(elemBir, elemAddr);
+      C.val[&node] = load_element_value(C, elemSemTy, elemAddr);
     return;
   }
 
@@ -11058,7 +11108,6 @@ static void buchar_lower_subscript_impl(
     auto* ptrTy = C.B.typePtr(C.B.typeI8());
     auto* i64Ty = C.B.typeI64();
     const ::bucle::sem::Type* elemSemTy = objSemTy->params[0];
-    ::bucle::bir::Type* elemBir = sem_to_bir(C, elemSemTy);
     ValueId arr = load_dynarray_ptr(C, objNode);
     if (arr == kNoValue) return;
     lower_operand_items_once(C, idxNode);
@@ -11084,7 +11133,7 @@ static void buchar_lower_subscript_impl(
     if (is_inline_aggregate_elem(elemSemTy))
       C.val[&node] = elemAddr;
     else
-      C.val[&node] = C.B.load_ty(elemBir, elemAddr);
+      C.val[&node] = load_element_value(C, elemSemTy, elemAddr);
     return;
   }
 
@@ -11105,7 +11154,7 @@ static void buchar_lower_subscript_impl(
     if (is_inline_aggregate_elem(valueTy))
       C.val[&node] = valueAddr;
     else
-      C.val[&node] = C.B.load_ty(sem_to_bir(C, valueTy), valueAddr);
+      C.val[&node] = load_element_value(C, valueTy, valueAddr);
     return;
   }
 
@@ -11114,7 +11163,6 @@ static void buchar_lower_subscript_impl(
     auto* ptrTy = C.B.typePtr(C.B.typeI8());
     auto* i64Ty = C.B.typeI64();
     const ::bucle::sem::Type* elemSemTy = objSemTy->params[0];
-    ::bucle::bir::Type* elemBir = sem_to_bir(C, elemSemTy);
     ValueId lst = load_dynarray_ptr(C, objNode);
     if (lst == kNoValue) return;
     lower_operand_items_once(C, idxNode);
@@ -11132,7 +11180,7 @@ static void buchar_lower_subscript_impl(
     if (is_inline_aggregate_elem(elemSemTy))
       C.val[&node] = elemAddr;
     else
-      C.val[&node] = C.B.load_ty(elemBir, elemAddr);
+      C.val[&node] = load_element_value(C, elemSemTy, elemAddr);
     return;
   }
 

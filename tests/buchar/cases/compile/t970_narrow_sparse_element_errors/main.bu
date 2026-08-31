@@ -1,0 +1,10 @@
+# BUCHAR/1-23: a sparse payload stores every element at the width of its numeric
+# domain - one int64 or one double - and sizes every buffer from the domain
+# alone. A narrow integer element has no representation there, so it is refused
+# where it is written rather than left to mismatch later: the compiler sized the
+# read temp at the declared width while the runtime copied the domain width into
+# it, which overran the frame.
+var a: sparsearray[uint8, 4, 4];
+var b: sparsearray[int8, 4];
+var c: sparsematrix[int16, 4, 4];
+var d: sparsematrix[uint32, 4, 4, csr];
