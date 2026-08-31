@@ -238,6 +238,11 @@ Type* ensureListType(Context& sem, const Type* elementType);
 // HashSet<elem> — BUCHAR `set[T]` (ARC hash set). params[0] = element type.
 Type* ensureHashSetType(Context& sem, const Type* elementType);
 
+// HashMap<key,value> - neutral ARC hash map. params[0] = key, params[1] = value.
+Type* ensureHashMapType(Context& sem,
+                        const Type* keyType,
+                        const Type* valueType);
+
 // View<elem>[dims] — non-owning rank-N strided slice, rank = dims.size().
 // params[0] = element type. Like DynArray, the extents are runtime state and not
 // part of assignment compatibility (rank-only); a negative extent marks an axis

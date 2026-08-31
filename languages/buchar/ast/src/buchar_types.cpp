@@ -576,6 +576,46 @@ void SetTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescrip
 
 }
 
+AssocTypeASTNode::AssocTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> KEY_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE_TYPE)
+    : KEY_TYPE(std::move(KEY_TYPE)), VALUE_TYPE(std::move(VALUE_TYPE)) {}
+
+void AssocTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "KEY_TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<AssocTypeASTNode*>(obj)->KEY_TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<AssocTypeASTNode*>(obj)->KEY_TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "VALUE_TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<AssocTypeASTNode*>(obj)->VALUE_TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<AssocTypeASTNode*>(obj)->VALUE_TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 DefTypeSpecASTNode::DefTypeSpecASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> PARAMS, std::unique_ptr<::bucle::ast::BaseASTNode> RETURN_TYPE)
     : PARAMS(std::move(PARAMS)), RETURN_TYPE(std::move(RETURN_TYPE)) {}
 
@@ -634,6 +674,7 @@ void registerTypeNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<RefTypeASTNode>("RefTypeASTNode");
     reg->add<ListTypeASTNode>("ListTypeASTNode");
     reg->add<SetTypeASTNode>("SetTypeASTNode");
+    reg->add<AssocTypeASTNode>("AssocTypeASTNode");
     reg->add<DefTypeSpecASTNode>("DefTypeSpecASTNode");
 }
 

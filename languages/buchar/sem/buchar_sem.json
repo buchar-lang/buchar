@@ -2533,6 +2533,50 @@
           ]
         },
         {
+          "name": "assoc_type_resolve",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "AssocTypeASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_assoc_type"
+              }
+            }
+          ]
+        },
+        {
+          "name": "assoc_constructor_resolve",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "AssocConstructorASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_assoc_constructor"
+              }
+            }
+          ]
+        },
+        {
           "name": "bare_array_type_reject",
           "control": "continue",
           "match": {

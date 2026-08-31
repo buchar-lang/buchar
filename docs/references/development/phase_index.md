@@ -480,7 +480,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-08-30 | `c94ffe41` | record BUCHAR/1-18C commit hash, regenerate index |
+| `—` | 2026-08-31 | `049145bb` | record BUCHAR/1-16 commit hash, regenerate index |
 | `UPDATE-18` | 2026-08-29 | `420304e1` | clarify BIR’s role after toolchain and runtime migrations - Reframed BIR as an internal… |
 | `UPDATE-17` | 2026-08-28 | `118b9a4f` | revise the BUCHAR/7-2C direct-solver provider roadmap - Expanded `buchar-7-2.md` with t… |
 | `UPDATE-15` | 2026-08-19 | `493fb3b0` | Update of the phase BUCHAR/1-18 |

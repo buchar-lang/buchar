@@ -1,0 +1,3 @@
+var values: assoc[int, string];
+values.insert(1, "one");
+values.insert(1, "again");

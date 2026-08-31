@@ -109,6 +109,7 @@ const char* type_kind_name(TypeKind kind) {
     // phase does not touch, so Resource joins and the gap is recorded rather
     // than quietly widened.
     case TypeKind::Resource: return "Resource";
+    case TypeKind::HashMap: return "HashMap";
     case TypeKind::TaggedUnion: return "TaggedUnion";
   }
   return "Unknown";

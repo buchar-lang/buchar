@@ -80,6 +80,10 @@ enum class TypeKind {
   // bitset (`set of ordinal`, lowBound/highBound word array): the two share no
   // representation, ARC model, or runtime, so they are separate kinds.
   HashSet,
+  // HashMap: neutral ARC-managed associative storage. Key and value types are
+  // params[0] and params[1]. Source spelling, admissible-key policy, and the
+  // concrete runtime representation belong to the exposing language.
+  HashMap,
   // SparseArray: coordinate-list (COO) sparse array of fixed compile-time rank
   // (dynArrayRank, shared slot — `kind` discriminates, exactly as View reuses it)
   // and variable nonzero count; element type in params[0]. ARC-managed opaque

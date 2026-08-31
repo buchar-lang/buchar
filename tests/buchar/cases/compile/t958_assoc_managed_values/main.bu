@@ -1,0 +1,22 @@
+var original: list[int] = [1, 2];
+var values: assoc[string, list[int]];
+values.insert("a", original);
+original.append(3);
+print(original.len, values["a"].len);
+
+var copied: list[int] = values["a"];
+copied.append(9);
+print(copied.len, values["a"].len);
+print(values.put("a", values["a"]));
+print(values["a"].len);
+
+var variants: assoc[int, variant];
+variants.insert(1, "hello");
+variants.put(1, 7);
+variants.put(2, "world");
+print(variants[1], variants[2]);
+
+var nested: list[assoc[int, string]] = [assoc[int, string]((1, "one"))];
+var first: assoc[int, string] = nested[0];
+first[1] = "changed";
+print(nested[0][1], first[1]);

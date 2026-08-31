@@ -297,6 +297,16 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
     const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem, us);
     return e ? ::bucle::sem::helpers::ensureHashSetType(sem, e) : nullptr;
   }
+  if (node_is(*typeNode, "AssocTypeASTNode")) {
+    const auto* key = materialize_type_spec(
+        get_child(*typeNode, "KEY_TYPE"), sem, us);
+    const auto* value = materialize_type_spec(
+        get_child(*typeNode, "VALUE_TYPE"), sem, us);
+    if (!key || !value) return nullptr;
+    auto* type = ::bucle::sem::helpers::ensureHashMapType(sem, key, value);
+    type->name = "assoc<" + key->name + "," + value->name + ">";
+    return type;
+  }
   if (node_is(*typeNode, "ViewTypeASTNode")) {
     // BUCHAR/5-23: a view carries a rank exactly as a dynarray does, so the DIMS
     // must materialize too — a rank-less view type would mis-shape the cross-module
@@ -587,7 +597,7 @@ bool is_global_storable(const ::bucle::sem::Type* t) {
     // TypeKind is needed. This is an allowlist by kind, deliberately: a
     // "materialises to non-null" test would sweep in every future kind whose
     // storage nobody has thought about.
-    case K::List: case K::HashSet: case K::DynArray:
+    case K::List: case K::HashSet: case K::HashMap: case K::DynArray:
     case K::SparseArray: case K::SparseMatrix:
       return true;
     // 5-11b Stage 1b-2 / Stage 4: value composites get inline global storage.

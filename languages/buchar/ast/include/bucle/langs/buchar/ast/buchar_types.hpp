@@ -232,6 +232,20 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class AssocTypeASTNode : public ::bucle::ast::ReflectableASTNode<AssocTypeASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> KEY_TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> VALUE_TYPE;
+public:
+    AssocTypeASTNode() : KEY_TYPE(nullptr), VALUE_TYPE(nullptr) {}
+    AssocTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> KEY_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE_TYPE);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_KEY_TYPE() const noexcept { return KEY_TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_VALUE_TYPE() const noexcept { return VALUE_TYPE.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
 class DefTypeSpecASTNode : public ::bucle::ast::ReflectableASTNode<DefTypeSpecASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> PARAMS;
     std::unique_ptr<::bucle::ast::BaseASTNode> RETURN_TYPE;

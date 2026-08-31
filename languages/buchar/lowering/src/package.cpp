@@ -63,10 +63,34 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "buchar_lower_assign";
-      step.args = ::nlohmann::json::parse("{\"collectionCloneFns\":{\"dynarray\":\"buchar_dynarray_clone\",\"dynarray_commit\":\"buchar_dynarray_commit\",\"dynarray_dimension_or\":\"buchar_dynarray_dimension_or\",\"dynarray_flat_addr\":\"buchar_dynarray_flat_addr\",\"dynarray_len\":\"buchar_dynarray_len\",\"dynarray_length_error\":\"buchar_collection_convert_length_error\",\"dynarray_mark_dynarray\":\"buchar_dynarray_mark_dynarray\",\"dynarray_mark_list\":\"buchar_dynarray_mark_list\",\"dynarray_mark_set\":\"buchar_dynarray_mark_set\",\"dynarray_mark_string\":\"buchar_dynarray_mark_string\",\"dynarray_mark_witness\":\"buchar_dynarray_mark_witness\",\"dynarray_new\":\"buchar_dynarray_new\",\"dynarray_set_extent\":\"buchar_dynarray_set_extent\",\"list\":\"buchar_list_clone\",\"set\":\"buchar_set_clone\",\"sparsearray\":\"buchar_sparsearray_clone\",\"sparsematrix\":\"buchar_sparsematrix_clone\"},\"lhsField\":\"TARGET\",\"rhsField\":\"VALUE\",\"setFillRangeFn\":\"\"}");
+      step.args = ::nlohmann::json::parse("{\"collectionCloneFns\":{\"assoc\":\"buchar_assoc_clone\",\"dynarray\":\"buchar_dynarray_clone\",\"dynarray_commit\":\"buchar_dynarray_commit\",\"dynarray_dimension_or\":\"buchar_dynarray_dimension_or\",\"dynarray_flat_addr\":\"buchar_dynarray_flat_addr\",\"dynarray_len\":\"buchar_dynarray_len\",\"dynarray_length_error\":\"buchar_collection_convert_length_error\",\"dynarray_mark_assoc\":\"buchar_dynarray_mark_assoc\",\"dynarray_mark_dynarray\":\"buchar_dynarray_mark_dynarray\",\"dynarray_mark_list\":\"buchar_dynarray_mark_list\",\"dynarray_mark_set\":\"buchar_dynarray_mark_set\",\"dynarray_mark_string\":\"buchar_dynarray_mark_string\",\"dynarray_mark_witness\":\"buchar_dynarray_mark_witness\",\"dynarray_new\":\"buchar_dynarray_new\",\"dynarray_set_extent\":\"buchar_dynarray_set_extent\",\"list\":\"buchar_list_clone\",\"set\":\"buchar_set_clone\",\"sparsearray\":\"buchar_sparsearray_clone\",\"sparsematrix\":\"buchar_sparsematrix_clone\"},\"lhsField\":\"TARGET\",\"rhsField\":\"VALUE\",\"setFillRangeFn\":\"\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["AssignmentASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_assoc_construct";
+      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGS\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["AssocConstructorASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_noop";
+      step.args = ::nlohmann::json::parse("{}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["AssocTypeASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;

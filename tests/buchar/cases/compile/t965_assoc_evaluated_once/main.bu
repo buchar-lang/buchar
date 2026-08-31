@@ -1,0 +1,21 @@
+var key_calls: int = 0;
+var value_calls: int = 0;
+
+def next_key() -> int:
+    key_calls = key_calls + 1;
+    return 1;
+::
+
+def next_value() -> int:
+    value_calls = value_calls + 1;
+    return value_calls * 10;
+::
+
+var values: assoc[int, int];
+values.insert(next_key(), next_value());
+print(values.put(next_key(), next_value()));
+values[next_key()] = next_value();
+print(values.contains(next_key()));
+print(values[next_key()]);
+values.remove(next_key());
+print(key_calls, value_calls, values.len);
