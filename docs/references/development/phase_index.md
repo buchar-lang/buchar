@@ -151,8 +151,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `1-18E` | 2026-09-01 | pending | any value of any type, and a container that learned no types |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-18E` | 2026-09-01 | `8f43e2ce` | general `.bud` serialization for arbitrary BUCHAR values - Generalized `.bud` descripto… |
 | `1-24` | 2026-09-01 | `ed243616` | make inline aggregate sources addressable and ownership-correct - Fixed record-construc… |
 | `1-23` | 2026-08-31 | `786a93aa` | read narrow collection elements at their declared width - Repaired BUCHAR/1-13 element… |
 | `1-17` | 2026-08-31 | `c3193249` | typed associative container `assoc[K, T]` - Added neutral `TypeKind::HashMap` support a… |
