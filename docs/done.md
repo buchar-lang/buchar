@@ -2,7 +2,7 @@
 
 ## BUCHAR/1-18D - buffered numerical text, and a format that states nothing
 
-**Commit:** pending (2026-09-01)
+**Commit:** `60df7589` (2026-09-01)
 
 The campaign's last slice, and the one whose subject matter is a file format
 rather than a mechanism: `savetxt`, `loadtxt`, `textwriter` and `textreader`

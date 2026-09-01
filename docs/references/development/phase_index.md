@@ -151,8 +151,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `1-18D` | 2026-09-01 | pending | buffered numerical text, and a format that states nothing |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-18D` | 2026-09-01 | `60df7589` | buffered numerical text I/O for dense rank-1/2 values - Added `savetxt`, `loadtxt`, `te… |
 | `1-18E` | 2026-09-01 | `8f43e2ce` | general `.bud` serialization for arbitrary BUCHAR values - Generalized `.bud` descripto… |
 | `1-24` | 2026-09-01 | `ed243616` | make inline aggregate sources addressable and ownership-correct - Fixed record-construc… |
 | `1-23` | 2026-08-31 | `786a93aa` | read narrow collection elements at their declared width - Repaired BUCHAR/1-13 element… |
