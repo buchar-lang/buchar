@@ -1,0 +1,91 @@
+# BUCHAR/1-24: a record-typed constructor field is bulk-copied from the argument's
+# address, and the record constructor resolved that address from the argument's
+# exposed lvalue address alone. A fresh constructor at the same position exposes
+# one; a plain named record does not, so the copy took the argument's loaded
+# struct SSA value instead and BIR verification rejected it as
+# "memcpy/memmove source must be a pointer". The address now falls back to the
+# argument symbol's slot, exactly as the declaration initialiser already did.
+type inner = record:
+    tag: string = "";
+    items: list[int] = list[int]();
+    n: int = 0;
+::
+
+type outer = record:
+    part: inner;
+    label: string = "";
+::
+
+var bound: inner = inner(tag="first", items=list[int](1, 2), n=7);
+var built: outer = outer(part=bound, label="named");
+print(built.part.tag);
+print(built.part.items.len);
+print(built.part.items[0]);
+print(built.part.n);
+print(built.label);
+
+# The copy is a value, not an alias: writing through the original after the
+# constructor has run leaves the copy's string and list untouched. A bulk memcpy
+# aliases every ARC leaf, so this is what the borrowed-source copy-in buys.
+bound.tag = "changed";
+bound.items.append(99);
+bound.n = 42;
+print(built.part.tag);
+print(built.part.items.len);
+print(built.part.n);
+print(bound.tag);
+print(bound.items.len);
+print(bound.n);
+
+# A fresh constructor at the same position is the control that already worked.
+var direct: outer = outer(part=inner(tag="second", items=list[int](3), n=8));
+print(direct.part.tag);
+print(direct.part.items.len);
+print(direct.part.n);
+
+# A tuple-typed field takes the same arm, and a named tuple failed it the same way.
+type pair_holder = record:
+    pair: tuple[int, int];
+::
+var coords: tuple[int, int] = (3, 4);
+var held: pair_holder = pair_holder(pair=coords);
+var first: int;
+var second: int;
+first, second = held.pair;
+print(first);
+print(second);
+
+# The field DEFAULT arm resolved the address the same way and had no value
+# fallback at all, so a named record default emitted no copy and left the field
+# reading stack garbage - a wrong answer rather than a rejected program.
+let base: inner = inner(tag="default", items=list[int](5, 6), n=9);
+type defaulted = record:
+    part: inner = base;
+::
+var from_default: defaulted = defaulted();
+print(from_default.part.tag);
+print(from_default.part.items.len);
+print(from_default.part.n);
+
+# A by-value call result has no storage at all - neither an exposed address nor a
+# symbol slot - so resolving the two lvalue steps alone still handed the MemCopy
+# the returned struct. It is spilled to a temp instead. Its leaves are MOVED into
+# the field, so the copy owns them and nothing is copied in.
+def make_inner() -> inner:
+    return inner(tag="from_call", items=list[int](11, 12), n=13);
+::
+var from_call: outer = outer(part=make_inner(), label="call");
+print(from_call.part.tag);
+print(from_call.part.items.len);
+print(from_call.part.n);
+
+# The tuple-literal element arm resolves its source through the same core helper,
+# which declines a source with no address. It emitted nothing at all, so the
+# element read back as zeroes with no diagnostic.
+var call_pair: tuple[inner, int] = (make_inner(), 21);
+var taken: inner;
+var count: int;
+taken, count = call_pair;
+print(taken.tag);
+print(taken.items.len);
+print(count);

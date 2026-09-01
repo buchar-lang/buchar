@@ -525,6 +525,56 @@ static bool arc_init_is_borrowed(Context& C, const ::bucle::ast::BaseASTNode* va
   return ::bucle::lower::ops::impl_source_is_borrowed_lvalue(C, valNode);
 }
 
+// BUCHAR/1-24: the storage an inline-aggregate (record/tuple) LVALUE occupies.
+// Two sources, in the order `impl_copy_aggregate` already uses, because a
+// record-constructor field arm cannot call that helper: the field's ARC copy-in
+// has to ensure the per-type witness, which the core helper only calls when one
+// is already defined.
+//   1. an exposed address — a constructor temp, a tuple literal, `r.field`,
+//      `a[i]`;
+//   2. a plain aggregate variable's slot — a bare identifier exposes NO `C.addr`,
+//      and this step is what BUCHAR/1-24 restored. Without it a named record
+//      reached the memcpy as its loaded struct SSA value ("memcpy/memmove source
+//      must be a pointer"), or, where no value was published either, as no copy
+//      at all — a field silently left holding stack garbage.
+// Returns kNoValue for an expression with no storage; see the spilling wrapper
+// below.
+static ValueId buchar_aggregate_lvalue_address(
+    Context& C, const ::bucle::ast::BaseASTNode* sourceNode) {
+  if (!sourceNode) return kNoValue;
+  auto ait = C.addr.find(sourceNode);
+  if (ait != C.addr.end() && ait->second != kNoValue) return ait->second;
+  return slot_for(C, resolved_symbol(C, sourceNode));
+}
+
+// The address a bulk copy reads FROM, for every producer shape. An lvalue hands
+// back its own storage; a producer with no storage at all - a by-value call
+// result, whose whole aggregate is one SSA struct - is SPILLED into a temp so
+// the copy has a pointer to work from. That third step is the one BUCHAR/1-24
+// first shipped without: `holder(p = make_pt())` handed the MemCopy the struct
+// value and BIR verification rejected it, exactly as a bare identifier had.
+//
+// The two steps cannot be collapsed. A Record/Tuple lvalue publishes its ADDRESS
+// as its `C.val` too (the address-only inline-aggregate convention), so reading
+// `C.val` before the lvalue steps would spill a pointer into a temp and copy the
+// pointer instead of the aggregate. Every producer that publishes an address as
+// its value also publishes `C.addr`, so step 1 always claims those first and only
+// a genuine struct value reaches the spill.
+static ValueId buchar_inline_aggregate_source_address(
+    Context& C, const ::bucle::ast::BaseASTNode* sourceNode,
+    const ::bucle::sem::Type* semTy) {
+  ValueId lvalue = buchar_aggregate_lvalue_address(C, sourceNode);
+  if (lvalue != kNoValue) return lvalue;
+  if (!sourceNode || !semTy || !C.currentFn) return kNoValue;
+  auto vit = C.val.find(sourceNode);
+  if (vit == C.val.end() || vit->second == kNoValue) return kNoValue;
+  ::bucle::bir::Type* inlineTy = sem_to_bir_inline(C, semTy);
+  ValueId tmp = C.B.alloca_ty_hoisted(inlineTy, &C.currentFn->blocks.front(),
+                                      C.allocaInsertIdx);
+  C.B.store_ty(inlineTy, tmp, vit->second);
+  return tmp;
+}
+
 // B3b: copy-in an ARC scalar/pointer value declared into an owning variable when
 // its initializer is a borrowed lvalue — retain a `string`, deep-clone a `list` —
 // so the new variable independently owns it (value semantics) and scope-exit
@@ -2820,19 +2870,37 @@ void impl_buchar_lower_return(
         (rvit != C.S->resolvedType.end()) ? rvit->second : nullptr, retVal);
   }
 
-  // An aggregate rvalue that exposes its result by ADDRESS rather than as an SSA
-  // value — a record constructor (`return Point(x=3)`), a member/subscript
-  // aggregate, etc. — leaves C.val empty but sets C.addr. Load the whole aggregate
-  // from that address into a struct value so it flows through the by-value return
-  // below. Without this, such a return fell to ret_void despite a non-void struct
-  // return type (`func make(): struct Point { … ret.void }` → IR-verify failure).
-  // A record *variable* return and a tuple *literal* return already set C.val, so
-  // they are unaffected.
+  // An aggregate result reaches the by-value return below as a struct value, so
+  // one that exposes its result by ADDRESS instead has to be loaded from it.
+  // Without this, such a return fell to ret_void despite a non-void struct return
+  // type (`func make(): struct Point { … ret.void }` → IR-verify failure).
+  //
+  // The first arm covers a Record or Tuple result, which BUCHAR/1-24 found needs
+  // the address whether or not a value was published; the second covers every
+  // other result kind, where an absent value is still the signal. Both are the
+  // same load; only the question of when to ask it differs.
   // 1-22: the aggregate the caller receives is whatever this address holds, so
   // the address stops being a statement temporary — the aggregate counterpart of
   // withdrawing a returned pointer below.
   ValueId retAggAddr = kNoValue;
-  if (retVal == kNoValue && C.resultType && C.resultSlot != kNoValue) {
+  if (C.resultType && C.resultSlot != kNoValue
+      && (C.resultType->kind == ::bucle::sem::TypeKind::Record
+          || C.resultType->kind == ::bucle::sem::TypeKind::Tuple)) {
+    // BUCHAR/1-24: a Record or Tuple LVALUE publishes its address as its value
+    // as well as in `C.addr`, so testing `retVal == kNoValue` first let a
+    // sub-object return past this block with the field POINTER in hand. `return
+    // r.field;` then stored that pointer into the struct result slot, and the
+    // caller read it as the aggregate's first field - garbage for a POD record,
+    // a raw pointer printed as a `string` for an ARC one. Resolve the storage
+    // first and LOAD from it; only a producer with no storage (a by-value call
+    // result, which publishes a genuine struct) keeps the value it published.
+    // The three other inline-aggregate kinds are already correct here: a static
+    // array returns through the hidden result slot above, and a fixed string and
+    // a variant carry their own return paths.
+    retAggAddr = buchar_aggregate_lvalue_address(C, valNode);
+    if (retAggAddr != kNoValue)
+      retVal = C.B.load_ty(sem_to_bir(C, C.resultType), retAggAddr);
+  } else if (retVal == kNoValue && C.resultType && C.resultSlot != kNoValue) {
     auto ait = C.addr.find(valNode);
     if (ait != C.addr.end() && ait->second != kNoValue) {
       retAggAddr = ait->second;
@@ -3076,7 +3144,21 @@ void impl_buchar_lower_tuple_literal(
       } else if (is_inline_aggregate_elem(elemSemTy)) {
         // Inline record/tuple element: bulk aggregate copy from its address.
         lower_operand_once(C, item);
-        ::bucle::lower::ops::impl_copy_aggregate(C, elemSemTy, fieldPtr, item);
+        if (!::bucle::lower::ops::impl_copy_aggregate(C, elemSemTy, fieldPtr,
+                                                     item)) {
+          // BUCHAR/1-24: the core helper resolves an address or declines, and a
+          // by-value call result has none - `(make_pt(), 9)` left the element
+          // unwritten and read back as zeroes, with no diagnostic. Spill the
+          // struct into a temp and bulk-copy from there. Such a source is an
+          // owned rvalue, so its leaves are MOVED into the tuple field and
+          // nothing is copied in, which is what the core helper does for an
+          // unborrowed source too.
+          ValueId srcAddr = buchar_inline_aggregate_source_address(
+              C, item, elemSemTy);
+          if (srcAddr != kNoValue)
+            C.B.memcpy(fieldPtr, srcAddr,
+                       C.B.size_of_ty(sem_to_bir_inline(C, elemSemTy)));
+        }
       } else {
         lower_operand_once(C, item);
         auto vit = C.val.find(item);
@@ -5030,9 +5112,13 @@ static void impl_buchar_lower_record_construct(
                         // leaving the literal on the statement frame, and the
                         // drain released what the record had just taken.
                         C.lowerExprCallback(defNode);
-                        ValueId srcAddr = kNoValue;
-                        auto dait = C.addr.find(defNode);
-                        if (dait != C.addr.end()) srcAddr = dait->second;
+                        // BUCHAR/1-24: a named record/tuple default (`inner: Inner
+                        // = base;`) exposes no address of its own, so this arm used
+                        // to find none and emit no copy at all, leaving the field
+                        // holding stack garbage.
+                        ValueId srcAddr =
+                            buchar_inline_aggregate_source_address(
+                                C, defNode, fSemTy);
                         if (srcAddr != kNoValue && srcAddr != fp) {
                             C.B.memcpy(fp, srcAddr,
                                        C.B.size_of_ty(sem_to_bir_inline(C, fSemTy)));
@@ -5140,11 +5226,14 @@ static void impl_buchar_lower_record_construct(
                 // only for a borrowed arg (identifier/field/subscript), so a whole
                 // record copy still deep-clones recursively.
                 lower_operand_once(C, valueNode);
-                ValueId srcAddr = kNoValue;
-                auto ait = C.addr.find(valueNode);
-                if (ait != C.addr.end()) srcAddr = ait->second;
-                if (srcAddr == kNoValue && C.val.count(valueNode))
-                    srcAddr = C.val[valueNode];
+                // BUCHAR/1-24: resolve the source address through the shared
+                // helper. A bare identifier (`Outer(inner=bound)`) exposes no
+                // `C.addr`, and the old addr-then-val order handed the memcpy the
+                // loaded struct SSA value instead of its slot, which BIR
+                // verification rejects.
+                ValueId srcAddr =
+                    buchar_inline_aggregate_source_address(
+                        C, valueNode, fSemTy);
                 if (srcAddr != kNoValue && srcAddr != fieldPtr) {
                     C.B.memcpy(fieldPtr, srcAddr,
                                C.B.size_of_ty(sem_to_bir_inline(C, fSemTy)));
@@ -5793,6 +5882,59 @@ void impl_buchar_lower_call(
         // (impl_buchar_lower_return) — and its string builtins allocate. So an
         // unbound call result here is a +1 that no symbol names.
         /*arcOwnedResults=*/true);
+
+    // BUCHAR/1-24: the by-value aggregate half of that same `+1`.
+    //
+    // `arcOwnedResults` registers an owned call result so the statement boundary
+    // can release it, and core carries two arms of it: a top-level ARC pointer
+    // (`noteArcTemp`) and a hidden-destination sret result (`noteArcAggregateTemp`
+    // on the destination it allocated). A Record or Tuple falls between them. It
+    // is returned BY VALUE, so there is no destination to register, and it is not
+    // itself an ARC pointer, so the pointer arm declines it — yet the callee's
+    // `return` copied one owning reference into each of its ARC leaves.
+    //
+    // Nothing released those. A consumer that MOVES the struct (a declaration, an
+    // assignment) took them and stayed balanced, which is what hid this; a
+    // consumer that COPIES IN did not, and never could, because there was no
+    // registration for the statement drain to find. `list[T](f())`,
+    // `l.append(f())`, `m.put(k, f())`, `r.field = f()`, `a[i] = f()` and an
+    // `own` parameter each leaked one reference per ARC leaf, every call.
+    //
+    // Give the result the storage the contract needs: spill the struct into a
+    // temp, publish it as the call's address, and register it. Every consumer is
+    // already prepared — `impl_copy_aggregate` and the core aggregate-assignment
+    // arm both withdraw an unborrowed aggregate source with
+    // `consumeArcAggregateTemp`, and a container's staging buffer deliberately
+    // leaves it registered so the drain releases it after the runtime has copied
+    // it in.
+    //
+    // This lives here rather than beside its two siblings in `impl_emit_call`
+    // because the drain dispatches through the per-type ARC witness, and only the
+    // language can emit one: `ensure_buchar_aggregate_elem_witness` supplies the
+    // clone-fn names core has no vocabulary for. Registering without it would
+    // hand the drain a type it cannot walk.
+    if (C.S && C.currentFn) {
+        auto tit = C.S->resolvedType.find(&node);
+        const ::bucle::sem::Type* callTy =
+            (tit != C.S->resolvedType.end()) ? tit->second : nullptr;
+        auto vit = C.val.find(&node);
+        const bool byValueAggregate =
+            callTy
+            && (callTy->kind == ::bucle::sem::TypeKind::Record
+                || callTy->kind == ::bucle::sem::TypeKind::Tuple)
+            && ::bucle::sem::helpers::transitivelyOwnsArc(callTy)
+            && !C.addr.count(&node)
+            && vit != C.val.end() && vit->second != kNoValue;
+        if (byValueAggregate) {
+            ::bucle::bir::Type* inlineTy = sem_to_bir_inline(C, callTy);
+            ValueId dest = C.B.alloca_ty_hoisted(
+                inlineTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+            C.B.store_ty(inlineTy, dest, vit->second);
+            C.addr[&node] = dest;
+            (void)ensure_buchar_aggregate_elem_witness(C, callTy);
+            C.noteArcAggregateTemp(dest, callTy);
+        }
+    }
 
     // BUCHAR/1-13 (DG-1-13-B): a checked narrow cast — `int8(x)` … `uint64(x)` —
     // is the generic CastInt conversion followed by the range assertion its
