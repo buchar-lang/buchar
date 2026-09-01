@@ -1,0 +1,6 @@
+# Energy trace, produced by numpy.savetxt
+# t    E
+
+  0.5   1.25
+
+  1.5   2.25

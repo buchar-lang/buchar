@@ -1,0 +1,63 @@
+# BUCHAR/1-18D: every refusal is a located semantic diagnostic (SG1).
+#
+# DG-1-18-K1's refusal set is a set of FORMAT DESIGNS deferred, not of gaps, so
+# each message names what it would take or what to use instead. Raw LLVM here,
+# or an IR verification failure, would be a semantic-pass defect.
+
+var c: array[complex, 2];
+let e1 := savetxt("out/test/t980.txt", c);
+
+var b: array[bool, 2];
+let e2 := savetxt("out/test/t980.txt", b);
+
+var st: dynarray[string, 2];
+let e3 := savetxt("out/test/t980.txt", st);
+
+var deep: dynarray[float, 2, 2, 2];
+let e4 := savetxt("out/test/t980.txt", deep);
+
+var sp: sparsearray[float, 4];
+let e5 := savetxt("out/test/t980.txt", sp);
+
+var lst: list[float];
+let e6 := savetxt("out/test/t980.txt", lst);
+
+# The delimiter is a closed vocabulary, validated at compile time.
+var a: array[float, 2];
+let e7 := savetxt("out/test/t980.txt", a, "pipe");
+
+var word: string = "csv";
+let e8 := savetxt("out/test/t980.txt", a, word);
+
+# The `ref` shape is not symmetric: a load writes its destination and must say
+# so, a save reads its argument and must not claim otherwise.
+let e9 := loadtxt("out/test/t980.txt", a);
+let e10 := savetxt("out/test/t980.txt", ref a);
+
+# Arity, at both ends of each signature.
+let e11 := savetxt("out/test/t980.txt");
+let e12 := loadtxt("out/test/t980.txt", ref a, "csv", 4);
+
+# The handle constructors take a path and nothing that is not a delimiter.
+var bad: textwriter = textwriter();
+var bad2: textreader = textreader("out/test/t980.txt", "csv", 3);
+
+# The member families. A property is not a method, a method is not a property,
+# and a member the receiver does not have is named rather than silently lowered.
+var w: textwriter = textwriter("out/test/t980.txt");
+let e13 := w.append();
+var s: string = "x";
+let e14 := w.append(1, s);
+print(w.eof);
+let e15 := w.close;
+print(w.count());
+
+var rd: textreader = textreader("out/test/t980.txt");
+print(rd.count);
+var m: array[int, 2, 2];
+print(rd.next(ref m));
+print(rd.next(m));
+
+# The unused-result rule reaches both one-shot conveniences with no extra site,
+# because each resolves to the interned io_status type.
+savetxt("out/test/t980.txt", a);

@@ -212,6 +212,20 @@ ALLOWED_CRT = {
     # BUCLE_IO_* vocabulary inside the platform block, so no raw errno value
     # reaches the runtime, lowering, or any language surface.
     "_errno",
+    # BUCHAR/1-18D, through bucle_text_rt.c and the scanning doors it reaches
+    # `strtod` by. This is a genuine widening of one name and is unavoidable:
+    # `atof` is already here and cannot do the job, because it discards the
+    # position it stopped at. A text loader parses spans inside a buffer it
+    # already holds, so the end pointer is how it advances; without one, every
+    # number would have to be copied into a NUL-terminated scratch, which is the
+    # per-number allocation the slice exists to avoid.
+    #
+    # It is a RETURN rather than a first arrival: RUNTIME-5 removed it when its
+    # only emitter, buchar_cast_to_f64, moved to the `atof` door. `strtoll` is
+    # already listed and the integer scanner reaches it through the matching
+    # door. Nothing else in the text fragment is new - it formats through the
+    # `snprintf` already here and moves bytes through the 1-18A file doors.
+    "strtod",
 }
 
 

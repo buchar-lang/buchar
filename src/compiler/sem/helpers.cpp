@@ -743,6 +743,10 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   // BUCHAR/1-18C, and the same failure mode again.
   if (value == "BinWriter")  return BuiltinKind::BinWriter;
   if (value == "BinReader")  return BuiltinKind::BinReader;
+  if (value == "SaveTxt")    return BuiltinKind::SaveTxt;
+  if (value == "LoadTxt")    return BuiltinKind::LoadTxt;
+  if (value == "TextWriter") return BuiltinKind::TextWriter;
+  if (value == "TextReader") return BuiltinKind::TextReader;
   return BuiltinKind::None;
 }
 

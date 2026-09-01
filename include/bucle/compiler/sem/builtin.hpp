@@ -222,7 +222,28 @@ enum class BuiltinKind {
   // BUCHAR beside `file` and `io_status`, so builtin_type_kind still knows no
   // I/O name (W3, LA1).
   BinWriter,  // (path, prototype [, mode-literal]) -> binwriter
-  BinReader   // (path) -> binreader
+  BinReader,  // (path) -> binreader
+  // BUCHAR/1-18D. The text substrate's four, and the last of DG-1-18-A's nine.
+  // The arithmetic that gate predicted closes here exactly: five handle types
+  // and roughly forty operations between them cost this file nine enumerators,
+  // because only a constructor and a one-shot convenience can be a free
+  // function and everything else is a method that resolves inside the owning
+  // language. `append`, `next`, `endrow`, `count`, `index`, `eof`, `flush`,
+  // `close` and `clearstatus` are absent here by design, as their `file` and
+  // `.bud` counterparts are.
+  //
+  // The one-shot pair and the stream pair split the same way `savebin`/`loadbin`
+  // and `binwriter`/`binreader` do, and for the same reason: a snapshot IS the
+  // call, so it returns an io_status the unused-result rule can enforce, while
+  // a stream needs a handle and a handle has to come from somewhere.
+  //
+  // No text type NAME joins them either. `textwriter` and `textreader` are
+  // interned by BUCHAR beside `file`, `io_status`, `binwriter` and `binreader`,
+  // so builtin_type_kind still knows no I/O name at all (W3, LA1).
+  SaveTxt,    // (path, value [, delim-literal [, digits]]) -> io_status
+  LoadTxt,    // (path, ref destination [, delim-literal]) -> io_status
+  TextWriter, // (path [, delim-literal [, digits]]) -> textwriter
+  TextReader  // (path [, delim-literal]) -> textreader
 };
 
 // True for a member of the 7-K elementwise map family. The enumerators above are

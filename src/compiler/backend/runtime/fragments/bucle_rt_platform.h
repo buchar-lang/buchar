@@ -73,6 +73,7 @@ extern double log10(double x);
 extern double expm1(double x);
 extern double log1p(double x);
 extern double atof(const char* text);
+extern double strtod(const char* text, char** end);
 extern long long strtoll(const char* text, char** end, int base);
 extern int    rand(void);
 extern void   srand(unsigned int seed);
@@ -327,6 +328,23 @@ BUCLE_RT_INLINE int bucle_rt_format_f64_g_signed(char* buffer, size_t size,
 BUCLE_RT_INLINE int bucle_rt_format_i64(char* buffer, size_t size,
                                         int64_t value) {
   return snprintf(buffer, size, "%lld", value);
+}
+
+/* BUCHAR/1-18D - formatting at a caller-chosen significant-digit count.
+ *
+ * A door of its own rather than a `precision` parameter added to the `%g` one,
+ * because the two answer different questions and DG-1-18-K3 settled which
+ * belongs where. `%g` is six significant digits and is what `print` shows a
+ * human; seventeen is what round-trips a double exactly, which is what a text
+ * checkpoint has to do to be a checkpoint at all. Sharing one door would have
+ * meant every existing `print` call site passing a precision it does not care
+ * about, and a default parameter is not a thing C has.
+ *
+ * `%.*g` takes the precision as an argument, so the caller's value reaches the
+ * format without the format string being built at run time. */
+BUCLE_RT_INLINE int bucle_rt_format_f64_prec(char* buffer, size_t size,
+                                             int precision, double value) {
+  return snprintf(buffer, size, "%.*g", precision, value);
 }
 
 /* ── process ────────────────────────────────────────────────────────────────
@@ -586,6 +604,36 @@ BUCLE_RT_INLINE double bucle_rt_parse_f64(const char* text) {
  * pointer - the same contract bucle_rt_parse_f64 offers for reals. */
 BUCLE_RT_INLINE int64_t bucle_rt_parse_i64(const char* text) {
   return (int64_t)strtoll(text, 0, 10);
+}
+
+/* ── numeric scanning ───────────────────────────────────────────────────────
+ *
+ * BUCHAR/1-18D. The two doors above with the end pointer KEPT, which is the
+ * whole of the difference and the reason they are four doors rather than two:
+ * `parse` answers "what number does this string mean", which is what VAL and
+ * `float(string)` ask and neither wants a cursor; `scan` answers "what number
+ * is here, and where does the next one start", which is what a text loader
+ * asks. A scanner built on the `parse` pair would have to copy every field into
+ * a NUL-terminated scratch to find its end, which is exactly the per-number
+ * allocation 1-18D exists to avoid.
+ *
+ * `strtod` returns to ALLOWED_CRT here. It left with RUNTIME-5, when its only
+ * emitter became the `atof` door above; this is the first caller that needs the
+ * end pointer, and there is no way to span-parse without one.
+ *
+ * Both leave the caller to decide what an unconsumed suffix means: `end` equal
+ * to `text` is "no number here", and `end` short of the field's end is trailing
+ * garbage. The door reports and decides nothing, as every door does. */
+BUCLE_RT_INLINE double bucle_rt_scan_f64(const char* text, char** end) {
+  return strtod(text, end);
+}
+
+/* Base ten, always. A text numeric file that meant hexadecimal would have to
+ * say so in a header, and 1-18D's format has none - so reading `0x10` as
+ * sixteen here would accept a file no writer of that format can produce. A
+ * leading `0` is likewise decimal, not octal, for the same reason. */
+BUCLE_RT_INLINE int64_t bucle_rt_scan_i64(const char* text, char** end) {
+  return (int64_t)strtoll(text, end, 10);
 }
 
 #endif /* BUCLE_RT_PLATFORM_H */

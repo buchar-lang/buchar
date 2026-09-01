@@ -1,0 +1,66 @@
+# BUCHAR/1-18D: reading a file this compiler did not write.
+#
+# Reading is deliberately the more permissive direction, because the whole point
+# of a text format is that something else produced it. The writer emits none of
+# what is accepted here - no comment, no blank line, no CRLF, no padding - and
+# the asymmetry is the design rather than an accident of implementation.
+#
+# exe_only: the fixtures are read by a relative path, and only the emitted
+# executable runs from the per-case directory they are copied into.
+
+# A numpy-style file: two `#` header lines, a blank line between records, and
+# columns aligned with runs of spaces. Under `whitespace` a run is one
+# separator, which is what makes an aligned column read as a column.
+var p: dynarray[float, 1, 1];
+print(loadtxt("fixtures/numpy_style.txt", ref p) == io_success);
+print(p.dimensions(0));
+print(p.dimensions(1));
+print(p[0, 1] == 1.25);
+print(p[1, 0] == 1.5);
+
+# CRLF, which this writer never emits and this reader must still accept.
+var c: array[int, 2, 2];
+print(loadtxt("fixtures/crlf.csv", ref c, "csv") == io_success);
+print(c[0, 1]);
+print(c[1, 0]);
+
+# A rank-1 destination takes the file's values in order whatever its line
+# structure, so a column and a single comma-separated row read identically.
+var col: array[int, 3];
+print(loadtxt("fixtures/column.txt", ref col) == io_success);
+print(col[0]);
+print(col[2]);
+
+var row: array[int, 3];
+print(loadtxt("fixtures/one_row.csv", ref row, "csv") == io_success);
+print(row[0]);
+print(row[2]);
+
+# A field that is not a number is io_format - the file was read and is not what
+# it claims - and the destination is left as it was found, because the refusal
+# happens in the scanning pass before the filling one.
+var bad: array[int, 2, 2] = [[7, 7], [7, 7]];
+print(loadtxt("fixtures/not_a_number.txt", ref bad) == io_format);
+print(bad[0, 0]);
+print(bad[1, 1]);
+
+# A ragged file is refused at rank 2, where the row width is part of the shape.
+var rag: dynarray[int, 1, 1];
+print(loadtxt("fixtures/ragged.csv", ref rag, "csv") == io_format);
+
+# ... and accepted at rank 1, where it is simply five values in order.
+var five: array[int, 5];
+print(loadtxt("fixtures/ragged.csv", ref five, "csv") == io_success);
+print(five[0]);
+print(five[4]);
+
+# A value outside the destination's width is io_format, NEVER a silent
+# truncation: 300 into a uint8 would otherwise become 44, the program would
+# print it, and nothing anywhere would have said so.
+var narrow: dynarray[uint8, 1];
+print(loadtxt("fixtures/three_hundred.txt", ref narrow) == io_format);
+
+# The same file into a width that holds it.
+var wide: dynarray[int16, 1];
+print(loadtxt("fixtures/three_hundred.txt", ref wide) == io_success);
+print(wide[0]);

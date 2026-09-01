@@ -16,6 +16,7 @@
 #include "embedded_bucle_arith_rt.hpp"
 #include "embedded_bucle_io_rt.hpp"
 #include "embedded_bucle_bud_rt.hpp"
+#include "embedded_bucle_text_rt.hpp"
 #include "embedded_bucle_oom_rt.hpp"
 
 #include <llvm/ADT/StringRef.h>
@@ -340,6 +341,42 @@ void registerCoreRuntimeFragments() {
          "bucle_bud_writer_append_walk",  "bucle_bud_reader_next_walk",
          "bucle_bud_reader_at_walk"}});
 
+    // BUCHAR/1-18D. The text substrate, and the sixth fragment BUCLE owns
+    // outright. DG-1-18-I put the format here for the reason it put the
+    // container here: splitting a line on a comma, turning a run of digits into
+    // a double and formatting one back contain no language decision.
+    //
+    // Registered here rather than folded into bucle_bud_rt on DG-RT-B's
+    // whole-cluster rule, which W4 applied to this exact pair before either
+    // file existed: a program that only writes a `.bud` snapshot must not
+    // acquire a strtod-class scanner to say so. Unlike the bud/io pair above,
+    // the ORDER of this one is not load-bearing - nothing here calls a symbol
+    // of either neighbour, because every byte it moves goes through an
+    // always_inline door in bucle_rt_platform.h rather than through
+    // bucle_file_*.
+    //
+    // Every entry point is listed, the two `_init` and the two
+    // `_arc_destructor` symbols included: `provides` is the selection key, so
+    // an omitted symbol links cleanly and fails only at call time - and the
+    // audit checks that every entry is actually defined, so a listed one
+    // nothing calls still earns its line.
+    registerRuntimeFragment(RuntimeFragment{
+        "bucle_text_rt",
+        fragments::kBucleTextRuntimeBitcode,
+        fragments::kBucleTextRuntimeBitcode_size,
+        {"bucle_text_save",                "bucle_text_load",
+         "bucle_text_writer_init",         "bucle_text_writer_arc_destructor",
+         "bucle_text_writer_open",         "bucle_text_writer_cell_f64",
+         "bucle_text_writer_cell_i64",     "bucle_text_writer_endrow",
+         "bucle_text_writer_count",        "bucle_text_writer_status",
+         "bucle_text_writer_clear_status", "bucle_text_writer_flush",
+         "bucle_text_writer_close",
+         "bucle_text_reader_init",         "bucle_text_reader_arc_destructor",
+         "bucle_text_reader_open",         "bucle_text_reader_next",
+         "bucle_text_reader_index",        "bucle_text_reader_eof",
+         "bucle_text_reader_status",       "bucle_text_reader_clear_status",
+         "bucle_text_reader_close"}});
+
     // BUCHAR/1-18A. The low-level file handle, and the fourth fragment BUCLE
     // owns outright. DG-1-18-I put it here rather than in the BUCHAR tree on
     // LA1's own test: opening a file, moving bytes and reporting a full device
@@ -350,9 +387,9 @@ void registerCoreRuntimeFragments() {
     // the same symbols without BUCHAR's provider being in the picture.
     //
     // A fragment of its own, and the cut is DG-RT-B's: the handle and its raw
-    // transfers know no format, while .bud framing and the text scanner will.
-    // Keeping them apart is what lets a program that writes raw bytes link no
-    // checksum routine and no strtod-class scanner.
+    // transfers know no format, while .bud framing and the text scanner do.
+    // Keeping the three apart is what lets a program that writes raw bytes
+    // link no checksum routine and no strtod-class scanner.
     registerRuntimeFragment(RuntimeFragment{
         "bucle_io_rt",
         fragments::kBucleIoRuntimeBitcode,

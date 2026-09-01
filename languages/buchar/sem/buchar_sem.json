@@ -176,7 +176,11 @@
       "savebin": "SaveBin",
       "loadbin": "LoadBin",
       "binwriter": "BinWriter",
-      "binreader": "BinReader"
+      "binreader": "BinReader",
+      "savetxt": "SaveTxt",
+      "loadtxt": "LoadTxt",
+      "textwriter": "TextWriter",
+      "textreader": "TextReader"
     },
     "valueBuiltins": {
       "pi": "Pi",

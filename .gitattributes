@@ -36,3 +36,11 @@ CMakeLists.txt text eol=lf
 
 # BUCHAR/1-18B: a .bud fixture is a byte-exact contract, never text.
 *.bud    binary
+
+# BUCHAR/1-18D: a text-I/O fixture is a byte-exact contract too, and one of
+# them carries CRLF on purpose - it is what proves the reader accepts a file
+# written on another platform. `text=auto` above would normalize exactly that
+# away, and the case would still pass having stopped testing anything.
+# `-text` rather than `binary` because these stay readable in a diff.
+tests/buchar/cases/compile/*/fixtures/*.csv -text
+tests/buchar/cases/compile/*/fixtures/*.txt -text

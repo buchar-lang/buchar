@@ -4991,6 +4991,34 @@ static int buchar_stream_mode_ordinal(const std::string& spelling) {
   return -1;
 }
 
+// BUCHAR/1-18D - the two text handle types, interned exactly as the four before
+// them and for W3's reason: `builtinTypes` feeds core's `builtin_type_kind`
+// name table, so a text spelling placed there would become a property of every
+// BUCLE language. Listing them here instead means the whole cost of two more
+// handle types is this array.
+static const char* const kBucharTextTypeNames[] = {"textwriter", "textreader"};
+static const std::size_t kBucharTextTypeCount =
+    sizeof(kBucharTextTypeNames) / sizeof(kBucharTextTypeNames[0]);
+
+// The delimiter vocabulary (DG-1-18-K4), in the ordinal order bucle_text_rt.c
+// expects. DG-1-18-H1's rule applies unchanged - a validated string literal, so
+// this is the only place the words appear and an unknown one is a located
+// diagnostic rather than a guess.
+//
+// WORDS RATHER THAN CHARACTERS, and it is forced rather than preferred. BUCHAR
+// performs no escape processing on a string literal: the lexer spec sets
+// allowEscapes, but the engine keeps the backslash in the payload and no later
+// stage removes it, so "\t" is the two characters `\` and `t` and a tab cannot
+// be written as a character literal at all. A vocabulary of " " and "," with no
+// way to spell the third member would have been the worse half of both options.
+static const char* const kBucharTextDelimiters[] = {"whitespace", "csv", "tsv"};
+
+static int buchar_text_delimiter_ordinal(const std::string& spelling) {
+  for (int i = 0; i < 3; ++i)
+    if (spelling == kBucharTextDelimiters[i]) return i;
+  return -1;
+}
+
 void hook_buchar_declare_io_names(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
 
@@ -5037,6 +5065,20 @@ void hook_buchar_declare_io_names(::bucle::sem::SemOpState& s) {
           kBucharStreamTypeNames[i], /*declNode=*/nullptr, /*isMutable=*/false,
           s.package);
       if (sym) const_cast<::bucle::sem::Symbol*>(sym)->declaredType = streamTy;
+    }
+
+    // BUCHAR/1-18D's two, declared the same way and carrying the same cost:
+    // `textwriter` and `textreader` are a type AND a constructor, so
+    // hook_buchar_io_call_type binds the builtin for them as it does for the
+    // two stream handles. See the note there.
+    for (std::size_t i = 0; i < kBucharTextTypeCount; ++i) {
+      const ::bucle::sem::Type* textTy =
+          buchar_ensure_resource_type(s.sem, kBucharTextTypeNames[i]);
+      const auto* sym = ::bucle::sem::helpers::declareSymbol(
+          s.sem, scope, ::bucle::sem::SymbolKind::TypeName,
+          kBucharTextTypeNames[i], /*declNode=*/nullptr, /*isMutable=*/false,
+          s.package);
+      if (sym) const_cast<::bucle::sem::Symbol*>(sym)->declaredType = textTy;
     }
 
     // The enumerators, as Constant symbols with a null declNode.
@@ -11579,6 +11621,11 @@ static bool buchar_io_literal_text(const ::bucle::sem::SemOpState& /*s*/,
 // that will carry it; a REFUSAL says why the value is not one a file can hold
 // at all, and will still say so when every slice is finished.
 static bool buchar_bud_transferable(const ::bucle::sem::Type* ty, std::string& why);
+// BUCHAR/1-18D. `maxRank` is 2 for a whole-value transfer and 1 for one row of
+// a stream, which is the only thing that differs between the two questions.
+static bool buchar_text_transferable(const ::bucle::sem::Type* ty, int maxRank,
+                                     std::string& why);
+static bool buchar_text_cell_type(const ::bucle::sem::Type* ty, std::string& why);
 
 void hook_buchar_io_call_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
@@ -11607,17 +11654,21 @@ void hook_buchar_io_call_type(::bucle::sem::SemOpState& s) {
       s.currentNode->getField("CALLEE", calleeNode);
       std::string calleeName;
       if (calleeNode) calleeNode->getField("name", calleeName);
-      if (calleeName != "binwriter" && calleeName != "binreader") return;
       ::bucle::sem::CallBinding binding;
-      binding.builtin =
-          (calleeName == "binwriter") ? BK::BinWriter : BK::BinReader;
+      if (calleeName == "binwriter")       binding.builtin = BK::BinWriter;
+      else if (calleeName == "binreader")  binding.builtin = BK::BinReader;
+      else if (calleeName == "textwriter") binding.builtin = BK::TextWriter;
+      else if (calleeName == "textreader") binding.builtin = BK::TextReader;
+      else return;
       callIt = s.sem.resolvedCall.emplace(s.currentNode, binding).first;
     }
     const auto bk = callIt->second.builtin;
 
     if (bk != BK::FileOpen && bk != BK::FileExists && bk != BK::FileRemove
         && bk != BK::SaveBin && bk != BK::LoadBin
-        && bk != BK::BinWriter && bk != BK::BinReader) return;
+        && bk != BK::BinWriter && bk != BK::BinReader
+        && bk != BK::SaveTxt && bk != BK::LoadTxt
+        && bk != BK::TextWriter && bk != BK::TextReader) return;
 
     const ::bucle::ast::BaseASTNode* argsHead = nullptr;
     s.currentNode->getField("ARGS", argsHead);
@@ -11824,6 +11875,140 @@ void hook_buchar_io_call_type(::bucle::sem::SemOpState& s) {
       return;
     }
 
+    // BUCHAR/1-18D - the text substrate.
+    //
+    // A DELIMITER is validated and folded exactly as a file mode is, so lowering
+    // never keeps a second copy of the vocabulary; absent means whitespace. A
+    // DIGIT COUNT is an ordinary integer expression rather than a literal,
+    // because unlike a delimiter it selects no behaviour the compiler has to
+    // know: the runtime clamps it to 1..17 and nothing downstream branches on
+    // it. That asymmetry is the rule DG-1-18-H1 states - validate a literal when
+    // the compiler must act on it, and only then.
+    const auto textDelimiter = [&](const ::bucle::ast::BaseASTNode* arg,
+                                   const char* what) {
+      std::string word;
+      if (!buchar_io_literal_text(s, arg, word)) {
+        buchar_io_error(s, arg,
+            std::string("a '") + what + "' delimiter must be a literal string - "
+            "\"whitespace\", \"csv\" or \"tsv\"");
+        return;
+      }
+      const int ordinal = buchar_text_delimiter_ordinal(word);
+      if (ordinal < 0) {
+        buchar_io_error(s, arg,
+            "unknown delimiter '" + word + "' - expected \"whitespace\", "
+            "\"csv\" or \"tsv\"");
+        return;
+      }
+      ::bucle::sem::ConstValue cv;
+      cv.kind = ::bucle::sem::ConstValue::Kind::Int;
+      cv.intValue = ordinal;
+      s.sem.constValue[arg] = cv;
+    };
+
+    const auto textDigits = [&](const ::bucle::ast::BaseASTNode* arg,
+                                const char* what) {
+      const ::bucle::sem::Type* ty = typeOf(arg);
+      if (ty && ty->kind != ::bucle::sem::TypeKind::Integer)
+        buchar_io_error(s, arg,
+            std::string("'") + what + "' expects an integer digit count");
+    };
+
+    if (bk == BK::SaveTxt || bk == BK::LoadTxt) {
+      const bool isLoad = (bk == BK::LoadTxt);
+      const char* name = isLoad ? "loadtxt" : "savetxt";
+      s.sem.resolvedType[s.currentNode] = buchar_ensure_io_status_type(s.sem);
+
+      // savetxt takes an optional digit count after the delimiter; loadtxt has
+      // nothing to format and so takes none. That is the only place the two
+      // signatures differ.
+      const std::size_t maxArgs = isLoad ? 3u : 4u;
+      if (args.size() < 2 || args.size() > maxArgs) {
+        buchar_io_error(s, s.currentNode,
+            std::string("'") + name + "' expects 2 to "
+            + std::to_string(maxArgs) + " arguments - " + name + "(path, "
+            + (isLoad ? "ref destination [, \"csv\"])"
+                      : "value [, \"csv\" [, digits]])")
+            + ", got " + std::to_string(args.size()));
+        return;
+      }
+      if (!isStringy(typeOf(args[0]))) {
+        buchar_io_error(s, args[0],
+            std::string("'") + name + "' expects a string path as argument 1");
+        return;
+      }
+
+      // The `ref` shape, and it is the snapshot pair's exactly: a load WRITES
+      // its destination and must say so, a save reads its argument and must not
+      // claim otherwise.
+      const ::bucle::ast::BaseASTNode* arg = args[1];
+      const bool isRef = arg && fwd_nmatch(*arg, "RefExprASTNode");
+      if (isLoad && !isRef) {
+        buchar_io_error(s, arg,
+            "'loadtxt' writes its destination and requires 'ref'");
+        return;
+      }
+      if (!isLoad && isRef) {
+        buchar_io_error(s, arg,
+            "'savetxt' does not write its argument; drop the 'ref'");
+        return;
+      }
+
+      if (args.size() >= 3) textDelimiter(args[2], name);
+      if (!isLoad && args.size() >= 4) textDigits(args[3], name);
+
+      // Type-check the REFERENT. A RefExprASTNode carries its own type, so
+      // asking it about rank reports every correct destination as wrong.
+      const ::bucle::ast::BaseASTNode* valueNode = arg;
+      if (isRef) {
+        const ::bucle::ast::BaseASTNode* inner = nullptr;
+        arg->getField("OPERAND", inner);
+        if (inner) valueNode = inner;
+      }
+      const ::bucle::sem::Type* valueTy = typeOf(valueNode);
+      if (!valueTy) {
+        auto symIt = s.sem.resolvedSymbol.find(valueNode);
+        if (symIt != s.sem.resolvedSymbol.end() && symIt->second)
+          valueTy = symIt->second->declaredType;
+      }
+
+      std::string why;
+      if (!buchar_text_transferable(valueTy, 2, why))
+        buchar_io_error(s, valueNode,
+            std::string("'") + name + "' cannot transfer this value: " + why);
+      return;
+    }
+
+    if (bk == BK::TextWriter || bk == BK::TextReader) {
+      const bool isWriter = (bk == BK::TextWriter);
+      const char* name = isWriter ? "textwriter" : "textreader";
+      s.sem.resolvedType[s.currentNode] =
+          buchar_ensure_resource_type(s.sem, name);
+
+      // Neither takes a prototype, and the asymmetry with `binwriter` is the
+      // format's rather than an oversight: a `.bud` stream fixes its schema
+      // before its first record because the file states one, while a text file
+      // states nothing and a writer's column count is simply latched by its
+      // first row. There is no schema to be given here, so none is asked for.
+      const std::size_t maxArgs = isWriter ? 3u : 2u;
+      if (args.empty() || args.size() > maxArgs) {
+        buchar_io_error(s, s.currentNode,
+            std::string("'") + name + "' expects 1 to "
+            + std::to_string(maxArgs) + " arguments - " + name + "(path"
+            + (isWriter ? " [, \"csv\" [, digits]])" : " [, \"csv\"])")
+            + ", got " + std::to_string(args.size()));
+        return;
+      }
+      if (!isStringy(typeOf(args[0]))) {
+        buchar_io_error(s, args[0],
+            std::string("'") + name + "' expects a string path as argument 1");
+        return;
+      }
+      if (args.size() >= 2) textDelimiter(args[1], name);
+      if (isWriter && args.size() >= 3) textDigits(args[2], name);
+      return;
+    }
+
     if (bk == BK::FileExists) {
       s.sem.resolvedType[s.currentNode] =
           ::bucle::sem::helpers::ensureBuiltinType(s.sem, "bool");
@@ -11922,6 +12107,38 @@ const BucharIoMember kBucharBinReaderMembers[] = {
   {"clearstatus", true,  0, "void",      -1},
 };
 
+// BUCHAR/1-18D. Two more families over the same Resource kind.
+//
+// `append` is the campaign's first VARIADIC method, spelled as an arity of -1,
+// because a row is however many cells the program has: `log.append(t, energy)`
+// and `log.append(t, x, y, z)` are the same operation over different widths.
+// The width is not a compile-time contract - the first row latches it at run
+// time and a later row of a different width is io_invalid - because a text file
+// carries no schema for the compiler to check one against.
+const BucharIoMember kBucharTextWriterMembers[] = {
+  {"status",      false,  0, "io_status", -1},
+  {"count",       false,  0, "int",       -1},
+  {"append",      true,  -1, "io_status", -1},
+  {"flush",       true,   0, "io_status", -1},
+  {"close",       true,   0, "io_status", -1},
+  {"clearstatus", true,   0, "void",      -1},
+};
+
+// No `count`, deliberately, and it is the one place a text stream is poorer
+// than a `.bud` one. `binreader.count` is answered from the footer index 1-18C
+// writes; a text file has no index, so counting rows would mean a full pre-scan
+// - exactly the work a streaming reader exists to avoid. `index` and `eof`
+// answer what a loop actually asks, and `loadtxt` is the entry point for a
+// program that wants the whole file at once.
+const BucharIoMember kBucharTextReaderMembers[] = {
+  {"status",      false, 0, "io_status", -1},
+  {"index",       false, 0, "int",       -1},
+  {"eof",         false, 0, "bool",      -1},
+  {"next",        true,  1, "bool",       0},
+  {"close",       true,  0, "io_status", -1},
+  {"clearstatus", true,  0, "void",      -1},
+};
+
 // The member family of one handle type, as a span. Returning the table rather
 // than switching inside every caller is what keeps the typing hook and the "no
 // such member" diagnostic from disagreeing about what exists - the failure W1
@@ -11940,6 +12157,16 @@ const BucharIoMember* buchar_io_member_table(const std::string& handleType,
   if (handleType == "binreader") {
     *count = sizeof(kBucharBinReaderMembers) / sizeof(kBucharBinReaderMembers[0]);
     return kBucharBinReaderMembers;
+  }
+  if (handleType == "textwriter") {
+    *count =
+        sizeof(kBucharTextWriterMembers) / sizeof(kBucharTextWriterMembers[0]);
+    return kBucharTextWriterMembers;
+  }
+  if (handleType == "textreader") {
+    *count =
+        sizeof(kBucharTextReaderMembers) / sizeof(kBucharTextReaderMembers[0]);
+    return kBucharTextReaderMembers;
   }
   *count = 0;
   return nullptr;
@@ -12058,6 +12285,122 @@ static bool buchar_io_raw_transferable(const ::bucle::sem::Type* ty,
 // `dynarray` and `array` over a scalar element are one contiguous run of bytes
 // whose shape the descriptor states, so they are written and read as a single
 // bulk transfer. The two sparse arms are the same idea over component blocks.
+// BUCHAR/1-18D - what a TEXT file can hold, which is deliberately much less
+// than what a `.bud` file can.
+//
+// The refusal set is DG-1-18-K1's and every member of it is a FORMAT DESIGN
+// rather than an implementation gap, which is why each is refused by naming
+// what it would take rather than by calling itself unsupported:
+//
+//   - `complex` would have to choose between `1+2i` in one field and a real and
+//     an imaginary column, and the choice changes what a column count means.
+//   - `bool` would have to choose between `true` and `1`, and reading the file
+//     back is the half that makes it a decision.
+//   - `char` and every string would have to choose a quoting and an escaping
+//     rule, which is a CSV dialect and not a spelling.
+//   - a record, tuple, list or set has no row shape at all until someone
+//     designs one.
+//   - rank 3 and above, and both sparse storage classes, need a self-describing
+//     header - a format of the same size as `.bud`'s - because a flat text file
+//     cannot state a shape a reader cannot infer from its line structure.
+//
+// A caller that wants any of these today has `savebin` and it is exact.
+static bool buchar_text_elem_ok(const ::bucle::sem::Type* elem,
+                                std::string& why) {
+  using K = ::bucle::sem::TypeKind;
+  if (!elem) { why = "an unresolved element type"; return false; }
+  switch (elem->kind) {
+    case K::Integer: case K::Real:
+    case K::Byte: case K::Shortint: case K::Word: case K::Longword:
+      return true;
+    case K::Complex:
+      why = "a text file has no agreed spelling for 'complex' - use 'savebin', "
+            "or write the real and imaginary parts as two columns";
+      return false;
+    case K::Boolean:
+      why = "a text file has no agreed spelling for 'bool' - use 'savebin'";
+      return false;
+    case K::Char: case K::String: case K::FixedString:
+      why = "text transfer carries numbers only; a character or string element "
+            "needs a quoting rule this format does not define";
+      return false;
+    default:
+      why = "text transfer carries numbers only";
+      return false;
+  }
+}
+
+// `maxRank` is 2 for a whole-value transfer and 1 for one row of a stream. Rank
+// is the ONLY thing that differs between the two questions, which is why they
+// are one predicate with a parameter rather than two that could drift.
+static bool buchar_text_transferable(const ::bucle::sem::Type* ty, int maxRank,
+                                     std::string& why) {
+  using K = ::bucle::sem::TypeKind;
+  if (!ty) { why = "an unresolved type"; return false; }
+
+  const auto rankRefusal = [&](long long rank) {
+    if (maxRank == 1) {
+      why = "one text row is a rank-1 value, and this has rank "
+            + std::to_string(rank);
+    } else {
+      why = "a flat text file states no shape a reader can infer past rank 2, "
+            "and this has rank " + std::to_string(rank)
+            + " - self-describing rank-N text is a successor to 1-18D; use "
+              "'savebin' today";
+    }
+  };
+
+  switch (ty->kind) {
+    // A compile-time-shaped array. Its extents are a guarantee of the type, so
+    // they are the contract a loaded file is checked against (DG-1-18-K2).
+    case K::StaticArray: {
+      const long long rank = ty->arrayDims.empty()
+          ? 1 : static_cast<long long>(ty->arrayDims.size());
+      if (rank > maxRank) { rankRefusal(rank); return false; }
+      return buchar_text_elem_ok(
+          ty->params.empty() ? nullptr : ty->params[0], why);
+    }
+
+    // A heap collection, which is also how `vector` and `matrix` are spelled -
+    // DG-5-C made them rank-1 and rank-2 dynarrays rather than a representation
+    // of their own. Its declared extents are an INITIAL size and not a
+    // guarantee, so a load resizes it to what the file holds.
+    case K::DynArray: {
+      const long long rank = ty->dynArrayRank > 0 ? ty->dynArrayRank : 1;
+      if (rank > maxRank) { rankRefusal(rank); return false; }
+      return buchar_text_elem_ok(
+          ty->params.empty() ? nullptr : ty->params[0], why);
+    }
+
+    case K::SparseArray: case K::SparseMatrix:
+      why = "a sparse value needs a coordinate text format - COO text is a "
+            "successor to 1-18D; use 'savebin' today";
+      return false;
+
+    case K::List: case K::HashSet:
+      why = "a growable collection has no fixed row shape - use 'savebin', or "
+            "transfer a 'dynarray'";
+      return false;
+
+    case K::Record: case K::Tuple:
+      why = "a composite has no text row shape - use 'savebin'";
+      return false;
+
+    default:
+      why = "text transfer carries a rank-1 or rank-2 numeric array";
+      return false;
+  }
+}
+
+// One cell of a `textwriter.append` row. Narrower than the element test above
+// because a cell is a scalar the program hands over directly rather than an
+// element the compiler reads out of a buffer, so `char` and `string` are
+// refused here by the same rule and with the same words.
+static bool buchar_text_cell_type(const ::bucle::sem::Type* ty,
+                                  std::string& why) {
+  return buchar_text_elem_ok(ty, why);
+}
+
 static bool buchar_bud_transferable(const ::bucle::sem::Type* ty, std::string& why) {
   using K = ::bucle::sem::TypeKind;
   if (!ty) { why = "an unresolved type"; return false; }
@@ -12237,7 +12580,19 @@ void hook_buchar_io_member_type(::bucle::sem::SemOpState& s) {
     s.currentNode->getField("ARGS", argsHead);
     const auto args = buchar_call_args(argsHead);
 
-    if (static_cast<int>(args.size()) != m->arity) {
+    // BUCHAR/1-18D: an arity of -1 is VARIADIC, and the only member that is one
+    // is `textwriter.append`. A row is however many cells the program has, and
+    // the width is latched at run time by the first row rather than fixed here,
+    // because a text file carries no schema for the compiler to check against.
+    // An empty row is still refused: it would write a blank line, which the
+    // reader skips, so the call would silently do nothing.
+    if (m->arity < 0) {
+      if (args.empty()) {
+        buchar_io_error(s, s.currentNode,
+            "'" + mname + "' expects at least 1 argument - one per column");
+        return;
+      }
+    } else if (static_cast<int>(args.size()) != m->arity) {
       buchar_io_error(s, s.currentNode,
           "'" + mname + "' expects " + std::to_string(m->arity)
           + " argument(s), got " + std::to_string(args.size()));
@@ -12318,6 +12673,37 @@ void hook_buchar_io_member_type(::bucle::sem::SemOpState& s) {
         buchar_io_error(s, referentNode(args[valueAt]),
             "'" + mname + "' cannot transfer this record: " + why);
       return;
+    }
+
+    // BUCHAR/1-18D - the two text families.
+    //
+    // `append` checks every cell and `next` checks one destination, which is the
+    // whole difference between a writer that is handed values and a reader that
+    // fills a buffer. Both refuse through the same predicate the one-shot pair
+    // uses, so the refusal set exists once.
+    if (handleName == "textwriter" || handleName == "textreader") {
+      if (mname == "append") {
+        for (std::size_t i = 0; i < args.size(); ++i) {
+          const ::bucle::sem::Type* cellTy = referentType(args[i]);
+          std::string why;
+          if (!buchar_text_cell_type(cellTy, why)) {
+            buchar_io_error(s, referentNode(args[i]),
+                "'append' cannot write column " + std::to_string(i + 1)
+                + ": " + why);
+            return;
+          }
+        }
+        return;
+      }
+      if (mname == "next") {
+        const ::bucle::sem::Type* rowTy = referentType(args[0]);
+        std::string why;
+        if (!buchar_text_transferable(rowTy, 1, why))
+          buchar_io_error(s, referentNode(args[0]),
+              "'next' cannot fill this row: " + why);
+        return;
+      }
+      return;   // every other member of both families takes no argument
     }
 
     const ::bucle::ast::BaseASTNode* arg = args[0];

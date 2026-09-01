@@ -2108,6 +2108,116 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_text_load",
+   "sig": "i64(ptr, i64, i64, i64, i64, ptr, ptr, i64, ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_reader_arc_destructor",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_reader_clear_status",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_reader_close",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_reader_eof",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_reader_index",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_reader_init",
+   "sig": "void()"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_reader_next",
+   "sig": "i64(ptr, i64, i64, i64, ptr, i64, ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_reader_open",
+   "sig": "ptr(ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_reader_status",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_save",
+   "sig": "i64(ptr, i64, i64, i64, i64, i64, ptr, ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_writer_arc_destructor",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_writer_cell_f64",
+   "sig": "void(ptr, double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_writer_cell_i64",
+   "sig": "void(ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_writer_clear_status",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_writer_close",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_writer_count",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_writer_endrow",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_writer_flush",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_writer_init",
+   "sig": "void()"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_writer_open",
+   "sig": "ptr(ptr, i64, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_writer_status",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
    "name": "read_f64",
    "sig": "double()"
   },

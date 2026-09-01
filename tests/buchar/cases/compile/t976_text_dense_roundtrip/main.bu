@@ -1,0 +1,85 @@
+# BUCHAR/1-18D: savetxt and loadtxt round-trip a dense value exactly.
+#
+# Asserted with `==` rather than by printing, and that is the point of
+# DG-1-18-K3: a float is written at seventeen significant digits, which is what
+# round-trips an IEEE double, so equality is the honest test. The existing `%g`
+# door is six digits and would have forced a tolerance here.
+
+var a: array[float, 3] = [1.5, -2.5, 3.75];
+let w := savetxt("out/test/t976_a.txt", a);
+print(w == io_success);
+
+var back: array[float, 3];
+let r := loadtxt("out/test/t976_a.txt", ref back);
+print(r == io_success);
+print(back[0] == 1.5);
+print(back[1] == -2.5);
+print(back[2] == 3.75);
+
+# A value with no short decimal form. 0.1 is not representable in binary, so
+# this is the assertion seventeen digits exists for.
+var tenth: array[float, 1] = [0.1];
+let w1 := savetxt("out/test/t976_tenth.txt", tenth);
+print(w1 == io_success);
+var b1: array[float, 1];
+let l1 := loadtxt("out/test/t976_tenth.txt", ref b1);
+print(l1 == io_success);
+print(b1[0] == 0.1);
+
+# A smaller digit count is a formatting preference and is honoured; 0.1 still
+# reads back as itself because three digits name it unambiguously.
+let w2 := savetxt("out/test/t976_short.txt", tenth, "whitespace", 3);
+print(w2 == io_success);
+var b2: array[float, 1];
+let l2 := loadtxt("out/test/t976_short.txt", ref b2);
+print(l2 == io_success);
+print(b2[0] == 0.1);
+
+# Rank 2, row-major, under all three delimiters.
+var m: array[int, 2, 3] = [[1, 2, 3], [4, 5, 6]];
+
+let ws := savetxt("out/test/t976_m.txt", m);
+print(ws == io_success);
+var mw: array[int, 2, 3];
+print(loadtxt("out/test/t976_m.txt", ref mw) == io_success);
+print(mw[0, 0]);
+print(mw[1, 2]);
+
+let cs := savetxt("out/test/t976_m.csv", m, "csv");
+print(cs == io_success);
+var mc: array[int, 2, 3];
+print(loadtxt("out/test/t976_m.csv", ref mc, "csv") == io_success);
+print(mc[0, 2]);
+print(mc[1, 0]);
+
+let ts := savetxt("out/test/t976_m.tsv", m, "tsv");
+print(ts == io_success);
+var mt: array[int, 2, 3];
+print(loadtxt("out/test/t976_m.tsv", ref mt, "tsv") == io_success);
+print(mt[1, 1]);
+
+# A heap collection at both ranks. `vector` and `matrix` are DG-5-C spellings of
+# a rank-1 and a rank-2 dynarray, so these are the same storage as the two
+# below them and their extents are an initial size rather than a guarantee.
+var v: vector[float, 4] = [10.5, 20.5, 30.5, 40.5];
+print(savetxt("out/test/t976_v.txt", v) == io_success);
+var vb: vector[float, 4];
+print(loadtxt("out/test/t976_v.txt", ref vb) == io_success);
+print(vb[3] == 40.5);
+
+var g: matrix[float, 2, 3] = [[1., 2., 3.], [4., 5., 6.]];
+print(savetxt("out/test/t976_g.csv", g, "csv") == io_success);
+var gb: matrix[float, 2, 3];
+print(loadtxt("out/test/t976_g.csv", ref gb, "csv") == io_success);
+print(gb[1, 2] == 6.);
+print(gb.dimensions(0));
+print(gb.dimensions(1));
+
+# The narrow integer family travels at its own width, and a value that fits is
+# not disturbed by the range check that refuses one that does not.
+var n: array[int16, 3] = [-32768, 0, 32767];
+print(savetxt("out/test/t976_n.txt", n) == io_success);
+var nb: array[int16, 3];
+print(loadtxt("out/test/t976_n.txt", ref nb) == io_success);
+print(nb[0]);
+print(nb[2]);
