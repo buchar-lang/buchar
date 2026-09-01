@@ -12078,26 +12078,45 @@ static bool buchar_bud_transferable(const ::bucle::sem::Type* ty, std::string& w
     }
   };
 
-  const auto deferComposite = [&why](const char* what) {
-    why = std::string(what) + " - a general form arrives with the .bud serializer";
-    return false;
+  // A collection's element decides it, and the recursion is the whole of
+  // BUCHAR/1-18E's widening: an element that can be carried makes the
+  // collection carriable, at any depth.
+  const auto elementTransferable = [&why](const ::bucle::sem::Type* self,
+                                          std::string& reason) {
+    const ::bucle::sem::Type* elem =
+        self->params.empty() ? nullptr : self->params[0];
+    if (!elem) { reason = "an unresolved element type"; return false; }
+    return buchar_bud_transferable(elem, reason);
   };
 
   switch (ty->kind) {
+    // A bare scalar. BUCHAR/1-18B refused one because the codec accepted no
+    // one-node descriptor; 1-18E retires that, and a scalar is now the simplest
+    // record a file can hold.
+    case K::Integer: case K::Real: case K::Complex: case K::Boolean:
+    case K::Byte: case K::Shortint: case K::Word: case K::Longword:
+    case K::Char:
+      return true;
+
     case K::DynArray: case K::StaticArray: {
       const ::bucle::sem::Type* elem = ty->params.empty() ? nullptr : ty->params[0];
       if (scalarElement(elem)) return true;
-      return deferComposite("its elements are not a single numeric scalar");
+      return elementTransferable(ty, why);
     }
+    // The two sparse classes stay narrow, and for a reason rather than for
+    // effort: their payload is component index blocks over one contiguous value
+    // run, and a walked element would have no such run to be an index into.
     case K::SparseArray: {
       const ::bucle::sem::Type* elem = ty->params.empty() ? nullptr : ty->params[0];
       if (scalarElement(elem)) return true;
-      return deferComposite("its entries are not a single numeric scalar");
+      why = "a sparse array's entries must be a single numeric scalar";
+      return false;
     }
     case K::SparseMatrix: {
       const ::bucle::sem::Type* elem = ty->params.empty() ? nullptr : ty->params[0];
       if (scalarElement(elem)) return true;
-      return deferComposite("its entries are not a single numeric scalar");
+      why = "a sparse matrix's entries must be a single numeric scalar";
+      return false;
     }
 
     // The permanent refusals. Each is a value a file cannot recreate, and each
@@ -12118,16 +12137,44 @@ static bool buchar_bud_transferable(const ::bucle::sem::Type* ty, std::string& w
       why = "a function value has no representation a file can hold";
       return false;
 
-    // The deferrals. Every one of these is a value the container already
-    // describes and the general serializer will carry.
+    // BUCHAR/1-18E retired the deferrals these five used to carry. A string, a
+    // record, a tuple, a list and a set are now walked by the per-type witness,
+    // and so is any nesting of them - which is what makes the vocabulary here
+    // "every type a descriptor can express" rather than a list.
     case K::String: case K::FixedString:
-      return deferComposite("a string is a leaf this slice does not yet write");
-    case K::List: case K::HashSet: case K::HashMap: case K::Set:
-      return deferComposite("a variable-length collection");
-    case K::Record: case K::Tuple:
-      return deferComposite("a composite value");
+      return true;
+    case K::List: case K::HashSet:
+      return elementTransferable(ty, why);
+    case K::Record: {
+      for (const ::bucle::sem::Type* ft : ty->fieldTypes)
+        if (!buchar_bud_transferable(ft, why)) return false;
+      return true;
+    }
+    case K::Tuple: {
+      for (const ::bucle::sem::Type* pt : ty->params)
+        if (!buchar_bud_transferable(pt, why)) return false;
+      return true;
+    }
+
+    // Still deferred, and each names the phase that owns it rather than
+    // pretending it never can be carried. The container reserves a node code
+    // for both; neither type exists yet.
+    case K::HashMap:
+      why = "an assoc is not yet carried by the .bud serializer";
+      return false;
+    case K::TaggedUnion:
+      why = "a variant is not yet carried by the .bud serializer";
+      return false;
+
+    // A PASCALLI-shaped value bitset. BUCHAR has no surface for one, and the
+    // descriptor has no node code for it - `set[T]` is HashSet above.
+    case K::Set:
+      why = "a value set has no .bud representation";
+      return false;
+
     default:
-      return deferComposite("a scalar or an unsupported value");
+      why = "it is not a value a file can hold";
+      return false;
   }
 }
 

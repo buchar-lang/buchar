@@ -11,6 +11,7 @@
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/sem/builtin.hpp>
 
+#include <functional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -518,6 +519,99 @@ std::string impl_ensure_set_key_witness(
     LoweringContext& C,
     const ::bucle::sem::Type* semTy,
     const SetKeyRuntimeFns& fns);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR/1-18E: `.bud` serialization — the descriptor and the per-type witness.
+//
+// Both live here, and they must: a descriptor and a witness are two renderings
+// of ONE walk over a type, and a payload only matches its own schema while they
+// agree node for node and in the same preorder. Splitting them across trees is
+// how they drift, and the failure mode is silent.
+//
+// Core owns them because the `.bud` format is BUCLE's (DG-1-18-I) and because
+// almost every node is pure layout it already computes: scalars, `string[n]`,
+// records, tuples and static arrays are `bir_type` plus a GEP, exactly as
+// emit_aggregate_arc_walk walks them, and a heap `string` is neutral through
+// the five-function ARC-string adapter of bucle_rt_string.h. A language that
+// adds no heap collection — PASCALLI, whose `set-of` is a value bitset and so a
+// dense leaf, or BUBAS — acquires `.bud` across its whole type vocabulary by
+// passing an empty BudRuntimeFns.
+//
+// The three kinds core cannot walk on its own are a language's heap
+// collections, and they arrive Tier B: the names below are the language's OWN
+// existing runtime symbols, not a protocol it has to implement, and the one
+// piece of genuine policy — which slot state means occupied — is a parameter
+// rather than a constant baked into core.
+struct BudRuntimeFns {
+  // A counted sequence with O(1) element addressing, rebuilt by append.
+  const char* listLen     = nullptr;   // (i8* list) -> i64
+  const char* listElemAddr= nullptr;   // (i8* list, i64 index) -> i8*
+  const char* listClear   = nullptr;   // (i8* list)
+  const char* listReserve = nullptr;   // (i8* list, i64 minCapacity)
+  const char* listAppend  = nullptr;   // (i8* list, i8* element)
+  // A ranked heap array, rebuilt by resizing and then written in place.
+  const char* arrayLen      = nullptr; // (i8* arr) -> i64
+  const char* arrayFlatAddr = nullptr; // (i8* arr, i64 flat) -> i8*
+  const char* arrayExtent   = nullptr; // (i8* arr, i64 axis) -> i64
+  const char* arrayResizeNd = nullptr; // (i8* arr, i64* shape)
+  // A keyed hash table, iterated by slot probe and rebuilt by insertion.
+  const char* setLen       = nullptr;  // (i8* set) -> i64
+  const char* setCapacity  = nullptr;  // (i8* set) -> i64
+  const char* setSlotState = nullptr;  // (i8* set, i64 slot) -> i64
+  const char* setSlotKey   = nullptr;  // (i8* set, i64 slot) -> i8*
+  const char* setAdd       = nullptr;  // (i8* set, i8* key) -> i64
+  const char* setClear     = nullptr;  // (i8* set)
+  // The slot state that means "occupied". A language's hash-table encoding is
+  // its own, so it is stated here rather than assumed to be 1.
+  long long   setOccupiedState = 1;
+
+  // Construct an EMPTY, fully formed collection of `collectionTy` and answer
+  // its handle.
+  //
+  // The one operation in this block that is a callback rather than a name, and
+  // the reason is worth stating: making a collection is not `new(elemSize)`. It
+  // is `new` followed by marking the element's ARC discipline — retain for a
+  // string, deep-clone for a nested collection, a per-type witness for an
+  // inline aggregate that owns one — and that dispatch is the language's own
+  // policy, not a symbol core can name. A collection built without it is a
+  // collection that never releases what it holds, which is a leak rather than a
+  // crash and so is exactly the kind of defect that survives review.
+  //
+  // Every other part of the walk is a name. This is the seam where a compiled
+  // walker has to ask the language to build something rather than to do
+  // something, and it is deliberately the only one.
+  std::function<::bucle::bir::ValueId(LoweringContext&,
+                                      const ::bucle::sem::Type*)> makeEmpty;
+
+  // Release the ARC content of one value of `ty` held at `slot`.
+  //
+  // Every collection insertion needs it: an append and an add both COPY IN,
+  // taking their own reference, so the staging slot the walk built the element
+  // in still owns one afterwards. Without this that reference leaks.
+  std::function<void(LoweringContext&, const ::bucle::sem::Type*,
+                     ::bucle::bir::ValueId)> destroyValue;
+};
+
+// Build the `.bud` descriptor block for one type, per
+// docs/references/architecture/bud_format_reference.md. False when the type is
+// one no descriptor can express (a view, a ref, a resource handle, a function
+// value) or when it exceeds the container's node, extent or block ceilings —
+// in every case a diagnostic is semantics', and lowering emits nothing.
+bool impl_bud_descriptor_block(const ::bucle::sem::Type* semTy,
+                               std::string& out);
+
+// Emit one descriptor block as a private constant and answer the address of its
+// bytes. Emitted once per distinct block, named by content.
+::bucle::bir::ValueId impl_bud_descriptor_addr(LoweringContext& C,
+                                              const std::string& bytes);
+
+// Emit `void __bud_witness_<T>(i64 op, i8* slot, i8* walk)` — op 0 writes, 1
+// reads — and answer its name, or "" when `semTy` has no descriptor. The third
+// instance of the per-type witness pattern, after the ARC element witness and
+// the set key witness, and it shares their mangling.
+std::string impl_ensure_bud_witness(LoweringContext& C,
+                                    const ::bucle::sem::Type* semTy,
+                                    const BudRuntimeFns& fns);
 
 void impl_lower_sequence_stmts(LoweringContext& C,
                                const ::bucle::ast::BaseASTNode& node,

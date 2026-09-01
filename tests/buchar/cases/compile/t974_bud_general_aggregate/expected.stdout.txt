@@ -1,0 +1,36 @@
+true
+true
+2
+Jon
+Done
+42
+Dave
+Lister
+10042
+Jon
+true
+true
+4242
+true
+true
+hello walker
+true
+hello walker
+true
+true
+2
+2
+3
+5
+true
+true
+2
+bb
+22
+true
+true
+first
+second
+7
+true
+0

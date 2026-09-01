@@ -1,0 +1,103 @@
+# BUCHAR/1-18E: any value of any supported type round-trips, with no wrapper.
+#
+# The acceptance case of the slice, and the worked example from the phase
+# specification: a `list` of a `record` whose fields are `string`. Nothing here
+# is dense, so every byte moves through the per-type witness the compiler emits
+# from the type's own structure - the third instance of a pattern core already
+# emits for ARC elements and for set keys.
+#
+# `expect_heap_balance` is not optional here (DG-1-18-J3). This case allocates
+# more ARC objects per call than anything else in the campaign: every string the
+# reader rebuilds is installed at +1 into a destination that may already hold
+# one, and a reconstruction that leaked or over-released would show up nowhere
+# else.
+
+type myrecord = record:
+    name: string;
+    surname: string;
+    age: int;
+::
+
+var mydata: list[myrecord] = [
+    myrecord(name="Jon",  surname="Done",   age=42),
+    myrecord(name="Dave", surname="Lister", age=10042)
+];
+
+let w := savebin("out/test/t974_u.bud", mydata);
+print(w == io_success);
+
+var payload: list[myrecord];
+let r := loadbin("out/test/t974_u.bud", ref payload);
+print(r == io_success);
+print(payload.len);
+print(payload[0].name);
+print(payload[0].surname);
+print(payload[0].age);
+print(payload[1].name);
+print(payload[1].surname);
+print(payload[1].age);
+
+# The copy is independent: mutating the original is not visible through the
+# reload. A walker that wrote pointers rather than payloads would fail here.
+mydata[0].name = "CHANGED";
+print(payload[0].name);
+
+# A bare scalar, which 1-18B refused because the codec accepted no one-node
+# descriptor. 1-18E retires that refusal.
+var n: int = 4242;
+let w2 := savebin("out/test/t974_n.bud", n);
+var n2: int;
+let r2 := loadbin("out/test/t974_n.bud", ref n2);
+print(w2 == io_success); print(r2 == io_success); print(n2);
+
+# A heap string, which used to be a deferral naming this slice.
+var s: string = "hello walker";
+let w3 := savebin("out/test/t974_s.bud", s);
+var s2: string;
+let r3 := loadbin("out/test/t974_s.bud", ref s2);
+print(w3 == io_success); print(r3 == io_success); print(s2);
+
+# Loading into a destination that already holds a value releases what it held.
+let r4 := loadbin("out/test/t974_s.bud", ref s2);
+print(r4 == io_success); print(s2);
+
+# Nesting: a collection whose element is a collection.
+var nested: list[list[int]] = [[1, 2], [3, 4, 5]];
+let w5 := savebin("out/test/t974_nested.bud", nested);
+var nested2: list[list[int]];
+let r5 := loadbin("out/test/t974_nested.bud", ref nested2);
+print(w5 == io_success); print(r5 == io_success);
+print(nested2.len); print(nested2[0].len); print(nested2[1].len); print(nested2[1][2]);
+
+# A tuple, which is a RECORD node's unnamed twin: same children in order, no
+# name pool. A list of them exercises both nodes at once.
+var pairs: list[tuple[string, int]] = [("a", 1), ("bb", 22)];
+let w6 := savebin("out/test/t974_pairs.bud", pairs);
+var pairs2: list[tuple[string, int]];
+let r7 := loadbin("out/test/t974_pairs.bud", ref pairs2);
+print(w6 == io_success); print(r7 == io_success);
+print(pairs2.len);
+var pt: string = "";
+var pn: int = 0;
+pt, pn = pairs2[1];
+print(pt); print(pn);
+
+# A static array of a walked element, inside a record: the inline-layout arm of
+# the walk, over a node the dense fast path cannot carry.
+type holder = record:
+    names: array[string, 2];
+    count: int;
+::
+var h: holder = holder(names=["first", "second"], count=7);
+let w7 := savebin("out/test/t974_h.bud", h);
+var h2: holder;
+let r8 := loadbin("out/test/t974_h.bud", ref h2);
+print(w7 == io_success); print(r8 == io_success);
+print(h2.names[0]); print(h2.names[1]); print(h2.count);
+
+# A schema mismatch is refused rather than misread: the file holds a list of
+# records and the destination is a list of strings.
+var wrong: list[string];
+let r6 := loadbin("out/test/t974_u.bud", ref wrong);
+print(r6 == io_format);
+print(wrong.len);

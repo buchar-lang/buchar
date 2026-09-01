@@ -537,3 +537,43 @@ None of them may add a header field, change a flag's meaning, reuse a type code,
 add a container kind whose reader is not its writer's complement, or increment
 `version_major`. If one has to, this document got the container
 wrong and that is the finding, not the workaround.
+
+**The general-aggregate slice added none of them, which is what the row above
+was predicting.** Three consequences of building it are worth recording here,
+because each is a property a reader of this document would otherwise have to
+infer from an implementation.
+
+**A descriptor block is built by the compiler, not by the runtime.** A
+descriptor describes a TYPE, and a type is a compile-time fact, so the language
+walks it once while compiling and hands the finished bytes to the container. The
+container parses a block, compares two of them, and decides from the parse alone
+whether a shape can be bulk-transferred. Nothing in the container knows what a
+`record` is - only that node code `0x60` has children and that its children's
+names live in the pool. The dense vocabulary encodes identically either way, so
+files written before and after the change are byte-compatible.
+
+**A walked record's payload is streamed, and obligation 9 still holds in full.**
+The dense path predicts a payload's length from the descriptor and the record's
+extents, so it can check that length before it allocates. A walked payload's
+length is data - a string's bytes, a list's count - and cannot be predicted, so
+its checksum is verifiable only after the walk has already built the value. The
+container therefore reconstructs into a value the language supplies as a
+temporary, and the language commits it to the destination only on
+`BUCLE_IO_OK`, releasing a half-built one otherwise. *A failed load leaves its
+destination as it found it* is exactly as true for a walked record as for a
+dense one, and it costs no payload buffer. The write direction is the mirror
+image: a frame's length and checksums are written as placeholders, the payload
+is streamed, and the prologue is patched from the walk's own totals rather than
+measured by walking the value twice.
+
+**A back-reference is written for a mutable heap leaf and not for a string.**
+The encoding permits either - a writer *may* emit one where a heap leaf's
+payload would begin - and the reason to distinguish is the one this document
+already gives for why sharing matters at all. A string is immutable, so a shared
+one and a copied one are indistinguishable to a program and the sharing is not
+worth a table entry. A `list` or a `set` is mutable and shared by retain, so
+writing it twice would split one object into two on reload and change program
+meaning. The identity table is per RECORD rather than per file, which is a
+deliberate narrowing of "counting from 0 across this file's payload stream": a
+stream's records are independently addressable, and a back-reference reaching
+into an earlier record would make a seekable format sequential.
