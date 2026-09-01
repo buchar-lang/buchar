@@ -1639,7 +1639,12 @@
   {
    "owner": "bucle",
    "name": "bucle_bud_load",
-   "sig": "i64(ptr, i32, i32, i64, i64, ptr, ptr, i64, ptr, ptr)"
+   "sig": "i64(ptr, ptr, i64, i64, ptr, i64, ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_bud_load_walk",
+   "sig": "i64(ptr, ptr, i64, ptr, ptr)"
   },
   {
    "owner": "bucle",
@@ -1649,7 +1654,12 @@
   {
    "owner": "bucle",
    "name": "bucle_bud_reader_at",
-   "sig": "i64(ptr, i64, i32, i32, i64, i64, ptr, ptr, i64, ptr, ptr)"
+   "sig": "i64(ptr, i64, ptr, i64, i64, ptr, i64, ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_bud_reader_at_walk",
+   "sig": "i64(ptr, i64, ptr, i64, ptr, ptr)"
   },
   {
    "owner": "bucle",
@@ -1679,7 +1689,12 @@
   {
    "owner": "bucle",
    "name": "bucle_bud_reader_next",
-   "sig": "i64(ptr, i32, i32, i64, i64, ptr, ptr, i64, ptr, ptr)"
+   "sig": "i64(ptr, ptr, i64, i64, ptr, i64, ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_bud_reader_next_walk",
+   "sig": "i64(ptr, ptr, i64, ptr, ptr)"
   },
   {
    "owner": "bucle",
@@ -1699,12 +1714,72 @@
   {
    "owner": "bucle",
    "name": "bucle_bud_save",
-   "sig": "i64(ptr, i32, i32, i64, i64, ptr, ptr, ptr, i64, ptr, i64, ptr, i64)"
+   "sig": "i64(ptr, ptr, i64, i64, ptr, ptr, i64, ptr, i64, ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_bud_save_walk",
+   "sig": "i64(ptr, ptr, i64, ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_bud_walk_bytes",
+   "sig": "void(ptr, ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_bud_walk_count",
+   "sig": "i64(ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_bud_walk_enter",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_bud_walk_failed",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_bud_walk_leave",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_bud_walk_narrow",
+   "sig": "void(ptr, ptr, i64, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_bud_walk_shared",
+   "sig": "i64(ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_bud_walk_shared_at",
+   "sig": "ptr(ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_bud_walk_shared_note",
+   "sig": "void(ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_bud_walk_str",
+   "sig": "void(ptr, ptr)"
   },
   {
    "owner": "bucle",
    "name": "bucle_bud_writer_append",
-   "sig": "i64(ptr, i32, i32, i64, i64, ptr, ptr, i64, ptr, i64, ptr, i64)"
+   "sig": "i64(ptr, ptr, i64, i64, ptr, ptr, i64, ptr, i64, ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_bud_writer_append_walk",
+   "sig": "i64(ptr, ptr, i64, ptr, ptr)"
   },
   {
    "owner": "bucle",
@@ -1739,7 +1814,7 @@
   {
    "owner": "bucle",
    "name": "bucle_bud_writer_open",
-   "sig": "ptr(ptr, i64, i32, i32, i64, i64, ptr)"
+   "sig": "ptr(ptr, i64, ptr, i64, i64)"
   },
   {
    "owner": "bucle",

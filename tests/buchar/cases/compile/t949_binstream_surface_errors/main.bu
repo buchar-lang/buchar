@@ -17,11 +17,9 @@ var e2: binreader = binreader("out/test/t949.bud", u);
 var e3: binwriter = binwriter(1, u);
 
 # The prototype is read for its TYPE only, so `ref` claims a write that does not
-# happen - and a record type the container cannot yet describe is a DEFERRAL
-# naming the serializer that will carry it.
+# happen. BUCHAR/1-18E retired the two deferrals that used to sit beside this -
+# a `string` and a bare scalar are record types a stream carries now.
 var e4: binwriter = binwriter("out/test/t949.bud", ref u);
-var e5: binwriter = binwriter("out/test/t949.bud", s);
-var e6: binwriter = binwriter("out/test/t949.bud", n);
 
 # The mode is a validated literal, so an unknown one is named here rather than
 # guessed at run time.

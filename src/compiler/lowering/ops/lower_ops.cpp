@@ -3583,6 +3583,800 @@ std::string impl_ensure_set_key_witness(LoweringContext& C,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR/1-18E: the `.bud` descriptor and the per-type serialization witness.
+//
+// See the declarations in lower_ops.hpp for why both live in core and why the
+// three heap-collection kinds arrive as Tier-B names.
+//
+// HAND-SYNC OBLIGATION, and it runs three ways: these node codes, the ones in
+// src/compiler/backend/runtime/fragments/bucle_bud_rt.c, and the table in
+// docs/references/architecture/bud_format_reference.md. Nothing generates one
+// from another. Appending a code is safe; reusing one silently reinterprets
+// every file ever written with it.
+enum {
+  kBudI8 = 0x01, kBudI16 = 0x02, kBudI32 = 0x03, kBudI64 = 0x04,
+  kBudU8 = 0x05, kBudU16 = 0x06, kBudU32 = 0x07, kBudU64 = 0x08,
+  kBudF32 = 0x10, kBudF64 = 0x11, kBudC64 = 0x18, kBudC128 = 0x19,
+  kBudBool = 0x20, kBudChar = 0x21, kBudEnum = 0x22,
+  kBudFixStr = 0x30, kBudStr = 0x40,
+  kBudSArray = 0x50, kBudDArray = 0x51, kBudList = 0x52, kBudSet = 0x53,
+  kBudCoo = 0x54, kBudCsr = 0x55,
+  kBudRecord = 0x60, kBudTuple = 0x61
+};
+
+// The container's ceilings, restated here because they are enforced HERE: a
+// type whose tree exceeds one is refused while it is still a type, with a
+// located diagnostic, so the runtime never meets a descriptor it would have to
+// reject. That is the static half of DG-1-18-J2's cycle guard — a walk cannot
+// recurse without bound over a tree that was bounded when it was built.
+enum { kBudMaxNodes = 64, kBudMaxExtents = 64, kBudDescriptorMax = 4096 };
+
+namespace {
+
+// A block under construction. The node stream and the name pool grow
+// separately and are concatenated once the walk finishes, because a node's name
+// reference is an offset into a pool whose contents are not final until every
+// node has been visited.
+struct BudDescriptorBuild {
+  std::string nodes;
+  std::string names;
+  long long   nodeCount = 0;
+  long long   extentCount = 0;
+};
+
+void bud_put_u16(std::string& out, unsigned v) {
+  out.push_back(static_cast<char>(v & 0xFF));
+  out.push_back(static_cast<char>((v >> 8) & 0xFF));
+}
+
+void bud_put_u32(std::string& out, unsigned long long v) {
+  for (int i = 0; i < 4; ++i)
+    out.push_back(static_cast<char>((v >> (8 * i)) & 0xFF));
+}
+
+void bud_put_u64(std::string& out, unsigned long long v) {
+  for (int i = 0; i < 8; ++i)
+    out.push_back(static_cast<char>((v >> (8 * i)) & 0xFF));
+}
+
+// Intern one name, returning its offset and length. Deduplicated by search
+// rather than by a map: a descriptor holds a few dozen names at most, and the
+// reference's reason for a pool — "an identical field name spelled in twenty
+// records is stored once" — is served either way.
+void bud_intern_name(BudDescriptorBuild& d, const std::string& name,
+                     unsigned long long& offset, unsigned& length) {
+  const std::size_t at = d.names.find(name);
+  offset = (at == std::string::npos)
+      ? static_cast<unsigned long long>(d.names.size())
+      : static_cast<unsigned long long>(at);
+  if (at == std::string::npos) d.names += name;
+  length = static_cast<unsigned>(name.size());
+}
+
+// The node code for a scalar sem type, or 0 when it is not a scalar.
+//
+// A narrow integer's WIDTH decides it, not its kind: a language spells uint8 as
+// a Longword of intWidth 8, so keying on the kind alone would describe one byte
+// as eight.
+long long bud_scalar_code(const ::bucle::sem::Type* ty) {
+  using K = ::bucle::sem::TypeKind;
+  if (!ty) return 0;
+  switch (ty->kind) {
+    case K::Real:    return kBudF64;
+    case K::Complex: return kBudC128;
+    case K::Boolean: return kBudBool;
+    case K::Char:    return kBudChar;
+    case K::Integer: return kBudI64;
+    case K::Byte: case K::Shortint: case K::Word: case K::Longword: {
+      const long long bits = ty->intWidth > 0 ? ty->intWidth : 64;
+      const bool signedKind = (ty->kind == K::Shortint || ty->kind == K::Byte);
+      if (bits == 8)  return signedKind ? kBudI8  : kBudU8;
+      if (bits == 16) return signedKind ? kBudI16 : kBudU16;
+      if (bits == 32) return signedKind ? kBudI32 : kBudU32;
+      return signedKind ? kBudI64 : kBudU64;
+    }
+    default: return 0;
+  }
+}
+
+// The canonical encoded width of a scalar node code. The format fixes these,
+// and a scalar is transferred as raw bytes only while the language's in-memory
+// width equals this one — which bud_scalar_move_width checks.
+long long bud_canonical_width(long long code) {
+  switch (code) {
+    case kBudI8: case kBudU8: case kBudBool: case kBudChar: return 1;
+    case kBudI16: case kBudU16: return 2;
+    case kBudI32: case kBudU32: case kBudF32: return 4;
+    case kBudI64: case kBudU64: case kBudF64: case kBudC64: return 8;
+    case kBudC128: return 16;
+    default: return 0;
+  }
+}
+
+// Walk one type into the block, preorder. False when the type is one no
+// descriptor can express, or when a ceiling is reached.
+//
+// An extent is 0 when DYNAMIC and its value when FIXED, and the test is whether
+// the extent is a guarantee or a starting value: a compile-time-shaped array
+// guarantees its extents for the life of the value, while a heap collection's
+// declared size is an initial extent it can be resized past. Writing the
+// declared size into the schema there would refuse a legitimately resized
+// value, which is a false refusal rather than a strict one.
+bool bud_build(const ::bucle::sem::Type* ty, BudDescriptorBuild& d) {
+  using K = ::bucle::sem::TypeKind;
+  if (!ty) return false;
+  if (d.nodeCount >= kBudMaxNodes) return false;
+  ++d.nodeCount;
+
+  const long long scalar = bud_scalar_code(ty);
+  if (scalar != 0) {
+    d.nodes.push_back(static_cast<char>(scalar));
+    return true;
+  }
+
+  switch (ty->kind) {
+    case K::FixedString:
+      d.nodes.push_back(static_cast<char>(kBudFixStr));
+      bud_put_u32(d.nodes,
+                  static_cast<unsigned long long>(ty->fixedStringCapacity));
+      return true;
+    case K::String:
+      d.nodes.push_back(static_cast<char>(kBudStr));
+      return true;
+    case K::StaticArray: case K::DynArray:
+    case K::SparseArray: case K::SparseMatrix: {
+      const bool isStatic = (ty->kind == K::StaticArray);
+      const bool isCoo = (ty->kind == K::SparseArray);
+      const bool isCsr = (ty->kind == K::SparseMatrix);
+      const long long code = isCoo ? kBudCoo : isCsr ? kBudCsr
+                           : isStatic ? kBudSArray : kBudDArray;
+      d.nodes.push_back(static_cast<char>(code));
+
+      std::vector<long long> extents;
+      if (isCsr) {
+        // CSR is rank 2 by construction and its dimensions are runtime state.
+        // The format states the two dimensions rather than a rank and a vector,
+        // so no rank byte is written — saying the rank twice would let a file
+        // disagree with itself.
+        extents.assign(2, 0);
+      } else if (isStatic) {
+        extents.assign(ty->arrayDims.begin(), ty->arrayDims.end());
+        if (extents.empty()) extents.push_back(0);
+      } else {
+        const long long rank = ty->dynArrayRank > 0 ? ty->dynArrayRank : 1;
+        extents.assign(static_cast<std::size_t>(rank), 0);
+      }
+      if (extents.size() > 16) return false;
+      d.extentCount += static_cast<long long>(extents.size());
+      if (d.extentCount > kBudMaxExtents) return false;
+
+      if (!isCsr) d.nodes.push_back(static_cast<char>(extents.size()));
+      for (long long e : extents)
+        bud_put_u64(d.nodes, static_cast<unsigned long long>(e));
+      return bud_build(ty->params.empty() ? nullptr : ty->params[0], d);
+    }
+    case K::List: case K::HashSet:
+      d.nodes.push_back(
+          static_cast<char>(ty->kind == K::List ? kBudList : kBudSet));
+      return bud_build(ty->params.empty() ? nullptr : ty->params[0], d);
+    case K::Record: {
+      const std::size_t fields = ty->fieldTypes.size();
+      if (fields > static_cast<std::size_t>(kBudMaxNodes)) return false;
+      d.nodes.push_back(static_cast<char>(kBudRecord));
+      bud_put_u16(d.nodes, static_cast<unsigned>(fields));
+      // The field-name table sits between the count and the children, which is
+      // what lets a reader stamp a name onto each child as it parses it.
+      for (std::size_t i = 0; i < fields; ++i) {
+        const std::string fieldName =
+            i < ty->fieldNames.size() ? ty->fieldNames[i] : std::string();
+        unsigned long long offset = 0;
+        unsigned length = 0;
+        bud_intern_name(d, fieldName, offset, length);
+        bud_put_u32(d.nodes, offset);
+        bud_put_u16(d.nodes, length);
+      }
+      for (std::size_t i = 0; i < fields; ++i)
+        if (!bud_build(ty->fieldTypes[i], d)) return false;
+      return true;
+    }
+    case K::Tuple: {
+      const std::size_t count = ty->params.size();
+      if (count > static_cast<std::size_t>(kBudMaxNodes)) return false;
+      d.nodes.push_back(static_cast<char>(kBudTuple));
+      bud_put_u16(d.nodes, static_cast<unsigned>(count));
+      for (std::size_t i = 0; i < count; ++i)
+        if (!bud_build(ty->params[i], d)) return false;
+      return true;
+    }
+    default:
+      // A view, a ref, a resource handle, a function value, a symbolic
+      // expression — or a kind the vocabulary reserves and no slice implements.
+      // Semantics produced the located diagnostic (SG1); emitting nothing here
+      // is correct, and inventing a node code would not be.
+      return false;
+  }
+}
+
+}  // namespace
+
+bool impl_bud_descriptor_block(const ::bucle::sem::Type* semTy,
+                               std::string& out) {
+  BudDescriptorBuild d;
+  if (!bud_build(semTy, d)) return false;
+  if (d.names.size() > 0xFFFFFFFFull) return false;
+  out.clear();
+  bud_put_u32(out, static_cast<unsigned long long>(d.nodeCount));
+  bud_put_u32(out, static_cast<unsigned long long>(d.names.size()));
+  out += d.nodes;
+  out += d.names;
+  return out.size() <= static_cast<std::size_t>(kBudDescriptorMax);
+}
+
+ValueId impl_bud_descriptor_addr(LoweringContext& C, const std::string& bytes) {
+  // Named by CONTENT, so two types with one descriptor share a global and two
+  // with different descriptors cannot collide on a name. That is deliberately
+  // not the witness mangling: a witness is keyed by type because its BODY
+  // depends on in-memory layout, while a descriptor is keyed by its bytes
+  // because that is all it is.
+  unsigned long long hash = 1469598103934665603ull;      // FNV-1a 64
+  for (unsigned char b : bytes) {
+    hash ^= static_cast<unsigned long long>(b);
+    hash *= 1099511628211ull;
+  }
+  std::string name = "__bud_descriptor_";
+  for (int i = 15; i >= 0; --i) {
+    const unsigned digit = static_cast<unsigned>((hash >> (4 * i)) & 0xF);
+    name.push_back(static_cast<char>(digit < 10 ? ('0' + digit)
+                                                : ('a' + digit - 10)));
+  }
+
+  Type* blockTy =
+      C.B.typeFixedString(static_cast<std::uint32_t>(bytes.size()));
+  bool exists = false;
+  for (const auto& g : C.B.M->globals)
+    if (g.name == name) { exists = true; break; }
+  if (!exists) {
+    // A FixedString global is the carrier because its initializer is exactly
+    // what a descriptor is — a length followed by N raw bytes — and because
+    // BIR's global initializers are otherwise scalar-only. The bytes travel
+    // verbatim, NUL bytes included, which `const_cstr` could not do: a
+    // descriptor is a blob, and truncating one at its first zero byte would
+    // ship a header claiming a length the block does not have.
+    ::bucle::bir::GlobalInit init;
+    init.kind = ::bucle::bir::GlobalInitKind::FixedString;
+    init.strValue = bytes;
+    C.B.createGlobal(name, blockTy, /*isConst=*/true, init);
+  }
+  ValueId base = C.B.global_addr(name, C.B.typePtr(blockTy));
+  // Field 1 is the payload array; field 0 is the inline length, which the
+  // container never reads — it is told the length as a separate argument,
+  // because a block reaching it from anywhere else would carry no such header.
+  return C.B.gep_struct(blockTy, base, 1);
+}
+
+// ── the per-type witness ────────────────────────────────────────────────────
+//
+// `void __bud_witness_<T>(i64 op, i8* slot, i8* walk)`, op 0 write and 1 read.
+//
+// MOST OF IT IS DIRECTION-AGNOSTIC, and that is the point of the primitive set:
+// bucle_bud_walk_bytes, _str and _count each branch on the walk's own direction
+// internally, so a scalar, a fixed string, a record, a tuple and a static array
+// emit ONE piece of straight-line code that serves both directions. Only a heap
+// collection differs, because writing walks elements that exist and reading has
+// to make them first.
+//
+// A collection's ELEMENT is walked through the element type's own witness
+// rather than inline. Inlining would emit the element walk twice per collection
+// — once per direction — and a list of lists of records would carry four copies
+// of the record walk. One call per element bounds the code size linearly, and
+// it is the same emit-once-by-name discipline the ARC element witness and the
+// set key witness already follow, sharing their mangling.
+
+namespace {
+
+// What an emission needs to reach: the walk pointer, the op, and the language's
+// collection names.
+struct BudEmit {
+  ValueId walk = kNoValue;
+  ValueId op = kNoValue;
+  const BudRuntimeFns* fns = nullptr;
+  ::bucle::bir::Function* fn = nullptr;
+  std::size_t* allocaIdx = nullptr;
+  int seq = 0;                 // unique suffix for this witness's blocks
+};
+
+// A scalar's IN-MEMORY width, mirroring bir_storage_type's scalar arm.
+//
+// HAND-SYNC OBLIGATION, core to core: this must track bir_type and
+// impl_narrow_int_bir_type above. It exists because the question here is asked
+// at compile time in C++ — is a raw byte move correct for this scalar? — and
+// size_of_ty answers with a BIR value, which is the right answer for emitting
+// code and the wrong one for deciding what code to emit.
+//
+// The asymmetry that makes this necessary: a narrow integer is stored at its
+// declared width, but `char` is NOT in the integer family, so it takes
+// bir_type's i64 arm and occupies eight bytes where the format's CHAR is one.
+long long bud_storage_width(const ::bucle::sem::Type* ty) {
+  using K = ::bucle::sem::TypeKind;
+  if (!ty) return 0;
+  if (impl_is_narrow_int(ty)) return ty->intWidth / 8;
+  switch (ty->kind) {
+    case K::Boolean: return 1;    // i1, one allocated byte
+    case K::Real:    return 8;
+    case K::Complex: return 16;
+    case K::Integer: case K::Longword: case K::Byte:
+    case K::Shortint: case K::Word:
+    case K::Char:
+      return 8;                   // every one of these takes bir_type's i64 arm
+    default: return 0;
+  }
+}
+
+// The width at which this scalar may be moved as RAW BYTES, or 0 when its
+// in-memory representation is not its canonical encoding and a byte move would
+// therefore transfer the wrong number of them.
+//
+// Checked rather than assumed, and the check earns its keep: `char` fails it.
+// A scalar that fails takes the converting primitive instead, and — this is the
+// part worth stating — an ARRAY of one may not take the bulk fast path, because
+// its elements are eight bytes apart in memory and one byte apart in the file.
+long long bud_scalar_move_width(const ::bucle::sem::Type* ty) {
+  const long long code = bud_scalar_code(ty);
+  if (code == 0) return 0;
+  const long long canonical = bud_canonical_width(code);
+  return (bud_storage_width(ty) == canonical) ? canonical : 0;
+}
+
+void bud_emit_node(LoweringContext& C, const ::bucle::sem::Type* ty,
+                   ValueId addr, BudEmit& E, const BudRuntimeFns& fns);
+
+// call one of the container's neutral walk primitives, or one of the language's
+// collection accessors. ensure_fn takes an initializer_list, and every argument
+// list here is built at run time, so this is its vector-shaped twin.
+ValueId bud_call(LoweringContext& C, const char* name, Type* ret,
+                 const std::vector<Type*>& argTys,
+                 const std::vector<ValueId>& args) {
+  if (!name) return kNoValue;
+  Function* f = nullptr;
+  for (auto& existing : C.M.funcs)
+    if (existing.name == name) { f = &existing; break; }
+  if (!f) f = &C.B.createFunction(name, C.B.typeFnV(ret, argTys));
+  return C.B.call_v(*f, args, ret);
+}
+
+// A heap collection node: the one shape that has to know which way it is going.
+//
+// WRITE walks what is there. READ transfers the count, then rebuilds — which is
+// why the two arms are not one loop with a flag: a read has to resize or clear
+// before it has an element address to walk into, and a write must not.
+void bud_emit_collection(LoweringContext& C, const ::bucle::sem::Type* ty,
+                         ValueId addr, BudEmit& E, const BudRuntimeFns& fns) {
+  using K = ::bucle::sem::TypeKind;
+  Type* i64Ty = C.B.typeI64();
+  Type* voidTy = C.B.typeVoid();
+  Type* ptrTy = C.B.typePtr(C.B.typeI8());
+  const ::bucle::sem::Type* elemTy =
+      ty->params.empty() ? nullptr : ty->params[0];
+  if (!elemTy) return;
+
+  const std::string elemWitness = impl_ensure_bud_witness(C, elemTy, fns);
+  if (elemWitness.empty()) return;
+  Type* witnessFnTy = C.B.typeFnV(voidTy, {i64Ty, ptrTy, ptrTy});
+
+  const int id = E.seq++;
+  const std::string sfx = "_" + std::to_string(id);
+  auto blk = [&](const char* stem) { return std::string(stem) + sfx; };
+
+  // DG-1-18-J1: a mutable heap leaf's identity. A repeat writes a
+  // back-reference and is not walked again; a back-reference on the read side
+  // installs the same pointer instead of materializing a copy. Strings do not
+  // take part — see bucle_bud_walk_shared's note.
+  ValueId handle = C.B.load_ty(ptrTy, addr);
+  ValueId sharedId = bud_call(C, "bucle_bud_walk_shared", i64Ty,
+                              {ptrTy, ptrTy}, {E.walk, handle});
+  ValueId isBackref = C.B.icmp_i64(::bucle::bir::ICmpPred::SGE, sharedId,
+                                   C.B.const_i64(0));
+  C.B.cond_br(isBackref, blk("bud_ref"), blk("bud_own"));
+
+  (void)C.B.createBlock(*E.fn, blk("bud_ref"));
+  {
+    // The write side has already emitted the reference and must not walk the
+    // leaf; the read side installs the object the ordinal named. Releasing what
+    // the slot held keeps the +1 discipline the read direction owes (J3).
+    ValueId isRead = C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, E.op,
+                                  C.B.const_i64(1));
+    C.B.cond_br(isRead, blk("bud_ref_read"), blk("bud_join"));
+    (void)C.B.createBlock(*E.fn, blk("bud_ref_read"));
+    ValueId shared = bud_call(C, "bucle_bud_walk_shared_at", ptrTy,
+                              {ptrTy, i64Ty}, {E.walk, sharedId});
+    ValueId previous = C.B.load_ty(ptrTy, addr);
+    C.B.store_ty(ptrTy, addr, C.B.arc_retain(shared));
+    C.B.arc_release(previous);
+    C.B.br(blk("bud_join"));
+  }
+
+  (void)C.B.createBlock(*E.fn, blk("bud_own"));
+  ValueId isRead = C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, E.op,
+                                C.B.const_i64(1));
+  C.B.cond_br(isRead, blk("bud_read"), blk("bud_write"));
+
+  Type* elemBir = bir_type_inline(C, elemTy);
+  ValueId elemSize = C.B.size_of_ty(elemBir);
+  const long long rank =
+      (ty->kind == K::DynArray && ty->dynArrayRank > 0) ? ty->dynArrayRank : 1;
+
+  // ── write ────────────────────────────────────────────────────────────────
+  (void)C.B.createBlock(*E.fn, blk("bud_write"));
+  {
+    ValueId h = C.B.load_ty(ptrTy, addr);
+    ValueId count = kNoValue;
+    if (ty->kind == K::DynArray) {
+      // Every extent travels: a heap array's extents are runtime state, so the
+      // descriptor declared them dynamic and the record carries them.
+      for (long long axis = 0; axis < rank; ++axis) {
+        ValueId extent = bud_call(C, fns.arrayExtent, i64Ty, {ptrTy, i64Ty},
+                                  {h, C.B.const_i64(axis)});
+        (void)bud_call(C, "bucle_bud_walk_count", i64Ty, {ptrTy, i64Ty},
+                       {E.walk, extent});
+      }
+      count = bud_call(C, fns.arrayLen, i64Ty, {ptrTy}, {h});
+    } else if (ty->kind == K::List) {
+      count = bud_call(C, fns.listLen, i64Ty, {ptrTy}, {h});
+      count = bud_call(C, "bucle_bud_walk_count", i64Ty, {ptrTy, i64Ty},
+                       {E.walk, count});
+    } else {
+      count = bud_call(C, fns.setLen, i64Ty, {ptrTy}, {h});
+      count = bud_call(C, "bucle_bud_walk_count", i64Ty, {ptrTy, i64Ty},
+                       {E.walk, count});
+    }
+
+    if (ty->kind == K::HashSet) {
+      // A hash table is iterated by slot probe, over capacity rather than over
+      // count, testing the language's own occupancy encoding.
+      ValueId capacity = bud_call(C, fns.setCapacity, i64Ty, {ptrTy}, {h});
+      ValueId slot = C.B.alloca_ty_hoisted(i64Ty, &E.fn->blocks.front(),
+                                           *E.allocaIdx);
+      C.B.store_ty(i64Ty, slot, C.B.const_i64(0));
+      C.B.br(blk("bud_wset_head"));
+
+      (void)C.B.createBlock(*E.fn, blk("bud_wset_head"));
+      ValueId i = C.B.load_ty(i64Ty, slot);
+      C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::SLT, i, capacity),
+                  blk("bud_wset_probe"), blk("bud_join"));
+
+      (void)C.B.createBlock(*E.fn, blk("bud_wset_probe"));
+      ValueId idx = C.B.load_ty(i64Ty, slot);
+      ValueId state = bud_call(C, fns.setSlotState, i64Ty, {ptrTy, i64Ty},
+                               {h, idx});
+      C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, state,
+                               C.B.const_i64(fns.setOccupiedState)),
+                  blk("bud_wset_elem"), blk("bud_wset_step"));
+
+      (void)C.B.createBlock(*E.fn, blk("bud_wset_elem"));
+      ValueId key = bud_call(C, fns.setSlotKey, ptrTy, {ptrTy, i64Ty},
+                             {h, C.B.load_ty(i64Ty, slot)});
+      (void)C.B.call_indirect_v(witnessFnTy,
+                                C.B.fn_addr(elemWitness,
+                                            C.B.typePtr(witnessFnTy)),
+                                {E.op, key, E.walk});
+      C.B.br(blk("bud_wset_step"));
+
+      (void)C.B.createBlock(*E.fn, blk("bud_wset_step"));
+      C.B.store_ty(i64Ty, slot,
+                   C.B.add_i64(C.B.load_ty(i64Ty, slot), C.B.const_i64(1)));
+      C.B.br(blk("bud_wset_head"));
+    } else {
+      const char* addrFn =
+          (ty->kind == K::List) ? fns.listElemAddr : fns.arrayFlatAddr;
+      ValueId iSlot = C.B.alloca_ty_hoisted(i64Ty, &E.fn->blocks.front(),
+                                            *E.allocaIdx);
+      C.B.store_ty(i64Ty, iSlot, C.B.const_i64(0));
+      C.B.br(blk("bud_wseq_head"));
+
+      (void)C.B.createBlock(*E.fn, blk("bud_wseq_head"));
+      ValueId i = C.B.load_ty(i64Ty, iSlot);
+      C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::SLT, i, count),
+                  blk("bud_wseq_body"), blk("bud_join"));
+
+      (void)C.B.createBlock(*E.fn, blk("bud_wseq_body"));
+      ValueId ea = bud_call(C, addrFn, ptrTy, {ptrTy, i64Ty},
+                            {h, C.B.load_ty(i64Ty, iSlot)});
+      (void)C.B.call_indirect_v(witnessFnTy,
+                                C.B.fn_addr(elemWitness,
+                                            C.B.typePtr(witnessFnTy)),
+                                {E.op, ea, E.walk});
+      C.B.store_ty(i64Ty, iSlot,
+                   C.B.add_i64(C.B.load_ty(i64Ty, iSlot), C.B.const_i64(1)));
+      C.B.br(blk("bud_wseq_head"));
+    }
+  }
+
+  // ── read ─────────────────────────────────────────────────────────────────
+  (void)C.B.createBlock(*E.fn, blk("bud_read"));
+  {
+    ValueId shapeBuf = kNoValue;
+    ValueId count = kNoValue;
+    if (ty->kind == K::DynArray) {
+      shapeBuf = C.B.alloca_array_const(i64Ty, rank, &E.fn->blocks.front(),
+                                        *E.allocaIdx);
+      ValueId total = C.B.const_i64(1);
+      for (long long axis = 0; axis < rank; ++axis) {
+        ValueId extent = bud_call(C, "bucle_bud_walk_count", i64Ty,
+                                  {ptrTy, i64Ty}, {E.walk, C.B.const_i64(0)});
+        C.B.store_ty(i64Ty, C.B.gep(i64Ty, shapeBuf, C.B.const_i64(axis)),
+                     extent);
+        total = C.B.mul_i64(total, extent);
+      }
+      count = total;
+    } else {
+      count = bud_call(C, "bucle_bud_walk_count", i64Ty, {ptrTy, i64Ty},
+                       {E.walk, C.B.const_i64(0)});
+    }
+
+    // A count read from a failed walk is 0, and a genuine 0 is a legitimate
+    // empty collection — indistinguishable. Resizing on a garbage length is the
+    // one thing the container's latched no-op cannot make harmless, so this is
+    // the single place a witness asks whether the walk is still good.
+    ValueId failed = bud_call(C, "bucle_bud_walk_failed", i64Ty, {ptrTy},
+                              {E.walk});
+    C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::NE, failed,
+                             C.B.const_i64(0)),
+                blk("bud_join"), blk("bud_rebuild"));
+
+    (void)C.B.createBlock(*E.fn, blk("bud_rebuild"));
+    // The destination may hold no collection at all — a fresh temporary is
+    // null-initialized — so one is made before it is filled.
+    ValueId existing = C.B.load_ty(ptrTy, addr);
+    C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, existing,
+                             C.B.ptr_null(ptrTy)),
+                blk("bud_make"), blk("bud_have"));
+
+    (void)C.B.createBlock(*E.fn, blk("bud_make"));
+    // The language builds it, marking included — see BudRuntimeFns::makeEmpty
+    // for why this one operation cannot be a name. A collection built without
+    // its element marking never releases what it holds.
+    ValueId made = fns.makeEmpty ? fns.makeEmpty(C, ty) : kNoValue;
+    if (made != kNoValue) C.B.store_ty(ptrTy, addr, made);
+    C.B.br(blk("bud_have"));
+
+    (void)C.B.createBlock(*E.fn, blk("bud_have"));
+    ValueId h = C.B.load_ty(ptrTy, addr);
+    // Registered BEFORE its elements are read, so a back-reference from inside
+    // this collection to the collection itself resolves. The write side
+    // registers in bucle_bud_walk_shared for the same reason.
+    (void)bud_call(C, "bucle_bud_walk_shared_note", voidTy, {ptrTy, ptrTy},
+                   {E.walk, h});
+
+    if (ty->kind == K::DynArray) {
+      (void)bud_call(C, fns.arrayResizeNd, voidTy, {ptrTy, ptrTy},
+                     {h, shapeBuf});
+      ValueId iSlot = C.B.alloca_ty_hoisted(i64Ty, &E.fn->blocks.front(),
+                                            *E.allocaIdx);
+      C.B.store_ty(i64Ty, iSlot, C.B.const_i64(0));
+      C.B.br(blk("bud_rarr_head"));
+
+      (void)C.B.createBlock(*E.fn, blk("bud_rarr_head"));
+      C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::SLT,
+                               C.B.load_ty(i64Ty, iSlot), count),
+                  blk("bud_rarr_body"), blk("bud_join"));
+
+      (void)C.B.createBlock(*E.fn, blk("bud_rarr_body"));
+      ValueId ea = bud_call(C, fns.arrayFlatAddr, ptrTy, {ptrTy, i64Ty},
+                            {h, C.B.load_ty(i64Ty, iSlot)});
+      (void)C.B.call_indirect_v(witnessFnTy,
+                                C.B.fn_addr(elemWitness,
+                                            C.B.typePtr(witnessFnTy)),
+                                {E.op, ea, E.walk});
+      C.B.store_ty(i64Ty, iSlot,
+                   C.B.add_i64(C.B.load_ty(i64Ty, iSlot), C.B.const_i64(1)));
+      C.B.br(blk("bud_rarr_head"));
+    } else {
+      // A list and a set are both rebuilt from empty through their own
+      // insertion entry point, so the reconstruction cannot depend on either's
+      // internal layout: an element is built in a scratch slot and handed over.
+      const bool isSet = (ty->kind == K::HashSet);
+      (void)bud_call(C, isSet ? fns.setClear : fns.listClear, voidTy, {ptrTy},
+                     {h});
+      if (!isSet)
+        (void)bud_call(C, fns.listReserve, voidTy, {ptrTy, i64Ty}, {h, count});
+
+      // AN INSERTION IS A COPY-IN, NOT A MOVE, and that decides the shape of
+      // both arms below. A language's append and add take their OWN reference
+      // to what they are handed — retaining a string leaf, deep-cloning a
+      // collection one — so a walk that built a value at +1 and then inserted
+      // it would leave the staging slot owning a reference nothing releases.
+      // That is a leak, not a crash, and it is invisible to every check except
+      // a heap balance.
+      //
+      // So both build in a staging slot, insert, and then release what they
+      // built. `destroyValue` is what makes that balance.
+      //
+      // AN EARLIER VERSION APPENDED AN EMPTY ELEMENT AND WALKED INTO THE LIST'S
+      // OWN STORAGE, which needs no release and is cheaper. It is wrong, and
+      // the way it is wrong is worth recording: copy-in on a COLLECTION element
+      // deep-clones, and a zeroed element slot holds a null collection pointer,
+      // so appending one dereferences null. `list[myrecord]` survived it —
+      // copy-in on a record retains its leaves, and retaining null is harmless —
+      // and `list[list[int]]` segfaulted. One shape passing is not evidence for
+      // the other, and uniformity here costs a retain per element.
+      ValueId scratch = C.B.alloca_ty_hoisted(elemBir, &E.fn->blocks.front(),
+                                              *E.allocaIdx);
+      ValueId iSlot = C.B.alloca_ty_hoisted(i64Ty, &E.fn->blocks.front(),
+                                            *E.allocaIdx);
+      C.B.store_ty(i64Ty, iSlot, C.B.const_i64(0));
+      C.B.br(blk("bud_rseq_head"));
+
+      (void)C.B.createBlock(*E.fn, blk("bud_rseq_head"));
+      C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::SLT,
+                               C.B.load_ty(i64Ty, iSlot), count),
+                  blk("bud_rseq_body"), blk("bud_join"));
+
+      (void)C.B.createBlock(*E.fn, blk("bud_rseq_body"));
+      // Zeroed either way, so the element witness sees null ARC slots and
+      // installs at +1 rather than releasing a stale pointer from the previous
+      // iteration.
+      C.B.memset(scratch, C.B.const_int(C.B.typeI8(), 0), elemSize);
+      (void)C.B.call_indirect_v(witnessFnTy,
+                                C.B.fn_addr(elemWitness,
+                                            C.B.typePtr(witnessFnTy)),
+                                {E.op, scratch, E.walk});
+      if (isSet)
+        (void)bud_call(C, fns.setAdd, i64Ty, {ptrTy, ptrTy}, {h, scratch});
+      else
+        (void)bud_call(C, fns.listAppend, voidTy, {ptrTy, ptrTy}, {h, scratch});
+      if (fns.destroyValue) fns.destroyValue(C, elemTy, scratch);
+      C.B.store_ty(i64Ty, iSlot,
+                   C.B.add_i64(C.B.load_ty(i64Ty, iSlot), C.B.const_i64(1)));
+      C.B.br(blk("bud_rseq_head"));
+    }
+  }
+
+  (void)C.B.createBlock(*E.fn, blk("bud_join"));
+}
+
+void bud_emit_node(LoweringContext& C, const ::bucle::sem::Type* ty,
+                   ValueId addr, BudEmit& E, const BudRuntimeFns& fns) {
+  using K = ::bucle::sem::TypeKind;
+  if (!ty || addr == kNoValue) return;
+  Type* i64Ty = C.B.typeI64();
+  Type* voidTy = C.B.typeVoid();
+  Type* ptrTy = C.B.typePtr(C.B.typeI8());
+
+  const long long scalarCode = bud_scalar_code(ty);
+  if (scalarCode != 0) {
+    const long long width = bud_scalar_move_width(ty);
+    if (width > 0) {
+      (void)bud_call(C, "bucle_bud_walk_bytes", voidTy, {ptrTy, ptrTy, i64Ty},
+                     {E.walk, addr, C.B.const_i64(width)});
+    } else {
+      // The widths disagree — `char` today. The converting primitive moves the
+      // file's width and clears the rest of the slot on the way in, so a value
+      // held wider than it is encoded round-trips exactly.
+      (void)bud_call(C, "bucle_bud_walk_narrow", voidTy,
+                     {ptrTy, ptrTy, i64Ty, i64Ty},
+                     {E.walk, addr, C.B.const_i64(bud_storage_width(ty)),
+                      C.B.const_i64(bud_canonical_width(scalarCode))});
+    }
+    return;
+  }
+
+  switch (ty->kind) {
+    case K::FixedString: {
+      // `{ i32 length, [N+1 x i8] data }` inline, and the format's FIXSTR is a
+      // u32 length followed by `capacity` bytes — the same bytes in the same
+      // order, so one move carries both. The trailing NUL is excluded: it is
+      // this representation's invariant, not part of the encoding.
+      const long long capacity = ty->fixedStringCapacity;
+      (void)bud_call(C, "bucle_bud_walk_bytes", voidTy, {ptrTy, ptrTy, i64Ty},
+                     {E.walk, addr, C.B.const_i64(4 + capacity)});
+      return;
+    }
+    case K::String:
+      (void)bud_call(C, "bucle_bud_walk_str", voidTy, {ptrTy, ptrTy},
+                     {E.walk, addr});
+      return;
+    case K::Record: {
+      Type* birTy = bir_type(C, ty);
+      for (std::size_t i = 0; i < ty->fieldTypes.size(); ++i)
+        bud_emit_node(C, ty->fieldTypes[i],
+                      C.B.gep_struct(birTy, addr, static_cast<unsigned>(i)),
+                      E, fns);
+      return;
+    }
+    case K::Tuple: {
+      Type* birTy = bir_type(C, ty);
+      for (std::size_t i = 0; i < ty->params.size(); ++i)
+        bud_emit_node(C, ty->params[i],
+                      C.B.gep_struct(birTy, addr, static_cast<unsigned>(i)),
+                      E, fns);
+      return;
+    }
+    case K::StaticArray: {
+      const ::bucle::sem::Type* elemTy =
+          ty->params.empty() ? nullptr : ty->params[0];
+      if (!elemTy) return;
+      const long long n = ty->arraySize > 0 ? ty->arraySize : 0;
+      Type* inlineTy = bir_type_inline(C, ty);
+      const long long elemWidth = bud_scalar_move_width(elemTy);
+      if (elemWidth > 0) {
+        // The dense fast path INSIDE a walked value. A contiguous run of a
+        // scalar whose encoding is its representation moves in one transfer,
+        // which is the reference's rule applied to a nested node rather than to
+        // a root: an array-of-float field of a record is never walked per
+        // element just because something else in the record has to be.
+        (void)bud_call(C, "bucle_bud_walk_bytes", voidTy,
+                       {ptrTy, ptrTy, i64Ty},
+                       {E.walk, addr, C.B.const_i64(n * elemWidth)});
+        return;
+      }
+      for (long long i = 0; i < n; ++i)
+        bud_emit_node(C, elemTy, C.B.gep_array(inlineTy, addr, C.B.const_i64(i)),
+                      E, fns);
+      return;
+    }
+    case K::List: case K::DynArray: case K::HashSet:
+      bud_emit_collection(C, ty, addr, E, fns);
+      return;
+    default:
+      // Refused by the descriptor, and so by semantics before that.
+      return;
+  }
+}
+
+}  // namespace
+
+std::string impl_ensure_bud_witness(LoweringContext& C,
+                                    const ::bucle::sem::Type* semTy,
+                                    const BudRuntimeFns& fns) {
+  if (!semTy) return {};
+  {
+    // A type with no descriptor has no witness: the two are one walk, and the
+    // descriptor is the cheaper half to ask.
+    std::string probe;
+    if (!impl_bud_descriptor_block(semTy, probe)) return {};
+  }
+
+  const std::string name = "__bud_witness_" + witness_type_key(semTy);
+  for (const auto& f : C.B.M->funcs)
+    if (f.name == name && !f.blocks.empty()) return name;   // emit-once
+
+  auto* savedF = C.B.F;
+  auto* savedBB = C.B.BB;
+  auto* savedFn = C.currentFn;
+
+  Type* i64Ty = C.B.typeI64();
+  Type* ptrTy = C.B.typePtr(C.B.typeI8());
+  Type* fnTy = C.B.typeFnV(C.B.typeVoid(), {i64Ty, ptrTy, ptrTy});
+  Function& W = C.B.createFunction(name, fnTy);
+  (void)C.B.createBlock(W, "entry");
+  ValueId op = C.B.arg(0, i64Ty);
+  ValueId slot = C.B.arg(1, ptrTy);
+  ValueId walk = C.B.arg(2, ptrTy);
+
+  std::size_t allocaIdx = 0;
+  BudEmit E;
+  E.walk = walk;
+  E.op = op;
+  E.fns = &fns;
+  E.fn = &W;
+  E.allocaIdx = &allocaIdx;
+
+  // The depth guard brackets the whole walk rather than each node: it exists
+  // for a back-reference graph, and a graph's depth is the nesting of the
+  // collections that carry the references.
+  (void)bud_call(C, "bucle_bud_walk_enter", C.B.typeVoid(), {ptrTy}, {walk});
+  bud_emit_node(C, semTy, slot, E, fns);
+  (void)bud_call(C, "bucle_bud_walk_leave", C.B.typeVoid(), {ptrTy}, {walk});
+  C.B.ret_void();
+
+  C.B.F = savedF;
+  C.B.BB = savedBB;
+  C.currentFn = savedFn;
+  return name;
+}
+
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Dynarray value-semantics helpers (BUCHAR/DYNARRAYVALUEINIT, DG-5-K).
 // Tier B: every runtime name arrives via DynArrayRuntimeFns; core hardcodes none.
 // Shared by the BUCHAR value-declaration ops and impl_lower_assign below so that

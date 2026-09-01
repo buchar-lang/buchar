@@ -1,25 +1,31 @@
-# BUCHAR/1-18B: what a snapshot refuses, and the difference between the two
-# kinds of refusal.
+# BUCHAR/1-18B, widened by BUCHAR/1-18E: what a snapshot refuses, and the
+# difference between the two kinds of refusal.
 #
-# A DEFERRAL names the serializer that will carry the value: the container
-# already describes it and a later slice writes it. A REFUSAL says the value is
-# not one a file can hold at all, and will still say so when every slice of the
-# campaign is finished.
+# A DEFERRAL names the phase that will carry the value: the container already
+# describes it and a later slice writes it. A REFUSAL says the value is not one
+# a file can hold at all, and will still say so when every slice of the campaign
+# is finished.
+#
+# 1-18E RETIRED TWO DEFERRALS THIS CASE USED TO ASSERT. A `string` and a bare
+# scalar are carried by the general walker now, so they moved from here to
+# t974's round trip. What is left is the permanent set plus the two types that
+# do not exist yet.
 
 var v: vector[float, 3] = [1., 2., 3.];
 var t: dynarray[int, 3, 4] = [];
 var s: string = "text";
 var n: int = 1;
 var f: file = open("out/test/t942.bin", "write");
+var m: assoc[int, string];
 
 # Refusals. None of these is a value a file can recreate.
 var col: view[int, 3] = view[int, .., 2](t);
 let e1 := savebin("out/test/t942.bud", col);
 let e2 := savebin("out/test/t942.bud", f);
 
-# Deferrals, each naming the general serializer.
-let e3 := savebin("out/test/t942.bud", s);
-let e4 := savebin("out/test/t942.bud", n);
+# Deferrals, each naming the phase that owns the type. Neither exists as a
+# `.bud` node yet; the container reserves a code for both.
+let e3 := savebin("out/test/t942.bud", m);
 
 # The `ref` shape is not symmetric: a load writes its destination and must say
 # so, a save reads its argument and must not claim otherwise.

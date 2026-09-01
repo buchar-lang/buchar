@@ -12,48 +12,42 @@ var e3: binwriter = binwriter(1, u);
 <repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:22:52: error: a 'binwriter' prototype is read for its type only; drop the 'ref'
 var e4: binwriter = binwriter("out/test/t949.bud", ref u);
 ---------------------------------------------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:23:52: error: 'binwriter' cannot carry this record type: a string is a leaf this slice does not yet write - a general form arrives with the .bud serializer
-var e5: binwriter = binwriter("out/test/t949.bud", s);
----------------------------------------------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:24:52: error: 'binwriter' cannot carry this record type: a scalar or an unsupported value - a general form arrives with the .bud serializer
-var e6: binwriter = binwriter("out/test/t949.bud", n);
----------------------------------------------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:28:55: error: unknown 'binwriter' mode 'wipe' - expected "write" to create, or "append" to reopen
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:26:55: error: unknown 'binwriter' mode 'wipe' - expected "write" to create, or "append" to reopen
 var e7: binwriter = binwriter("out/test/t949.bud", u, "wipe");
 ------------------------------------------------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:29:55: error: a 'binwriter' mode must be a literal string - "write" or "append"
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:27:55: error: a 'binwriter' mode must be a literal string - "write" or "append"
 var e8: binwriter = binwriter("out/test/t949.bud", u, s);
 ------------------------------------------------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:32:13: error: 'binwriter' has no member 'rewind'
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:30:13: error: 'binwriter' has no member 'rewind'
 let m1 := w.rewind();
 ------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:33:13: error: 'binreader' has no member 'tell'
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:31:13: error: 'binreader' has no member 'tell'
 let m2 := r.tell();
 ------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:38:13: error: 'close' is a method - write 'close(...)'
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:36:13: error: 'close' is a method - write 'close(...)'
 let m3 := w.close;
 ------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:39:9: error: 'count' is a property - write it without parentheses
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:37:9: error: 'count' is a property - write it without parentheses
 print(w.count());
 --------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:42:20: error: 'append' does not write argument 1; drop the 'ref'
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:40:20: error: 'append' does not write argument 1; drop the 'ref'
 let m4 := w.append(ref u);
 -------------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:43:14: error: 'next' writes argument 1 and requires 'ref'
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:41:14: error: 'next' writes argument 1 and requires 'ref'
 print(r.next(u));
 -------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:44:21: error: 'read' writes argument 2 and requires 'ref'
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:42:21: error: 'read' writes argument 2 and requires 'ref'
 let m5 := r.read(0, u);
 --------------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:45:18: error: 'read' does not write argument 1; drop the 'ref'
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:43:18: error: 'read' does not write argument 1; drop the 'ref'
 let m6 := r.read(ref n, ref u);
 -----------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:46:18: error: 'read' expects an integer record index
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:44:18: error: 'read' expects an integer record index
 let m7 := r.read(s, ref u);
 -----------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:51:3: error: the io_status result of 'seek' must be used - check it, or write 'let ignored := ...;' to discard it deliberately
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:49:3: error: the io_status result of 'seek' must be used - check it, or write 'let ignored := ...;' to discard it deliberately
 r.seek(0);
 --^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:50:3: error: the io_status result of 'append' must be used - check it, or write 'let ignored := ...;' to discard it deliberately
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:48:3: error: the io_status result of 'append' must be used - check it, or write 'let ignored := ...;' to discard it deliberately
 w.append(u);
 --^

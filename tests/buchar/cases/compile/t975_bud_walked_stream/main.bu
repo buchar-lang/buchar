@@ -1,0 +1,67 @@
+# BUCHAR/1-18E: a record STREAM whose record type is walked rather than dense.
+#
+# 1-18C's streams carried one value of the snapshot pair's dense vocabulary. The
+# general walker widens that with no second site: `binwriter` reuses the same
+# transferability predicate `savebin` does, so a record type it used to refuse
+# with a deferral is now one it carries.
+#
+# The worked example from the phase specification: the stream's record is a
+# whole `list` of a `record` whose fields are `string`.
+
+type myrecord = record:
+    name: string;
+    surname: string;
+    age: int;
+::
+
+var mydata: list[myrecord] = [
+    myrecord(name="Jon",  surname="Done",   age=42),
+    myrecord(name="Dave", surname="Lister", age=10042)
+];
+
+var out: binwriter = binwriter("out/test/t975_u.bud", mydata);
+# The prototype is schema-only, so the count is 0 until the first append.
+print(out.count);
+let a1 := out.append(mydata);
+print(a1 == io_success);
+print(out.count);
+let c1 := out.close();
+print(c1 == io_success);
+
+var r: binreader = binreader("out/test/t975_u.bud");
+print(r.count);
+var payload: list[myrecord];
+while r.next(ref payload):
+    print(payload.len);
+    print(payload[0].name);
+    print(payload[1].surname);
+::
+let c2 := r.close();
+print(c2 == io_success);
+
+# A stream of a plain record, appended more than once, read back by index. A
+# walked record's size is a property of the value, so this stream is located by
+# its footer index rather than by a stride.
+type row = record:
+    tag: string;
+    v: int;
+::
+var proto: row = row(tag="", v=0);
+var w2: binwriter = binwriter("out/test/t975_rows.bud", proto);
+var one: row = row(tag="alpha", v=1);
+var two: row = row(tag="beta-longer", v=22);
+let a2 := w2.append(one);
+let a3 := w2.append(two);
+print(a2 == io_success); print(a3 == io_success);
+let c3 := w2.close();
+print(c3 == io_success);
+
+var r2: binreader = binreader("out/test/t975_rows.bud");
+print(r2.count);
+var got: row;
+let g1 := r2.read(1, ref got);
+print(g1 == io_success); print(got.tag); print(got.v);
+let g2 := r2.read(0, ref got);
+print(g2 == io_success); print(got.tag); print(got.v);
+let c4 := r2.close();
+print(c4 == io_success);

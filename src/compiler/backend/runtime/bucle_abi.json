@@ -1398,24 +1398,16 @@
           "type": "cstr"
         },
         {
-          "name": "storage",
-          "type": "i32"
+          "name": "descriptor",
+          "type": "buf:const u8"
         },
         {
-          "name": "elem_class",
-          "type": "i32"
+          "name": "descriptor_bytes",
+          "type": "i64"
         },
         {
           "name": "elem_size",
           "type": "i64"
-        },
-        {
-          "name": "rank",
-          "type": "i64"
-        },
-        {
-          "name": "declared",
-          "type": "buf:const i64"
         },
         {
           "name": "shape",
@@ -1449,7 +1441,7 @@
       "state": "crt",
       "provenance": "source",
       "implementation": "bucle",
-      "doc": "Write one whole value as a SNAPSHOT container: header, descriptor, one framed and checksummed record, clean close. Every parameter is neutral - a storage code, an element code, a width, a rank, an extent vector and up to three component runs - so this learns no language collection layout. `declared` carries the schema's extents with 0 where the language declared one dynamic, and `shape` carries the actual ones; the two differ exactly where an extent's value must travel in the record instead of the header. `index0`/`index1` are the COO coordinate block and the CSR row-offset and column-index blocks, and are ignored for a dense storage class. The dense payload is one bulk write, never a per-element walk."
+      "doc": "`descriptor`/`descriptor_bytes` are the value's TYPE as a .bud descriptor block, built by the compiler from a compile-time structural walk and passed as a private constant. BUCHAR/1-18E replaced the storage code, element code, rank and extent vector this entry point used to be told separately: the block states all four and states composite structure the scalars could not, so a dense file and a walked one are described in one vocabulary. The container parses the block, refuses one it cannot interpret, and derives the bulk path's view of it. Write one whole value as a SNAPSHOT container: header, descriptor, one framed and checksummed record, clean close. `shape` carries the ACTUAL extents while the descriptor carries the schema's, with 0 where the language declared one dynamic; the two differ exactly where an extent's value must travel in the record instead of the header. `index0`/`index1` are the COO coordinate block and the CSR row-offset and column-index blocks, and are ignored for a dense storage class. The dense payload is one bulk write, never a per-element walk."
     },
     {
       "name": "bud_load",
@@ -1463,24 +1455,16 @@
           "type": "cstr"
         },
         {
-          "name": "storage",
-          "type": "i32"
+          "name": "descriptor",
+          "type": "buf:const u8"
         },
         {
-          "name": "elem_class",
-          "type": "i32"
+          "name": "descriptor_bytes",
+          "type": "i64"
         },
         {
           "name": "elem_size",
           "type": "i64"
-        },
-        {
-          "name": "rank",
-          "type": "i64"
-        },
-        {
-          "name": "declared",
-          "type": "buf:const i64"
         },
         {
           "name": "values",
@@ -1502,7 +1486,7 @@
       "state": "crt",
       "provenance": "source",
       "implementation": "bucle",
-      "doc": "Read a SNAPSHOT container into a destination, performing every reader obligation of the format reference in its order and touching nothing until they pass. Refuses a record stream by container kind rather than returning its first record, which is the complementary-pair rule. `reshape` is the LANGUAGE's thunk and is how a dynamic extent is reconstructed without this runtime knowing what it reconstructs: given the file's extents it sizes the collection and hands back the buffers to fill. It is passed as an opaque pointer, the convention the collection element witnesses already use. A null `reshape` means the destination is `values` with `capacity` elements and every extent was fixed, which obligation 7 has already proved equal."
+      "doc": "`descriptor`/`descriptor_bytes` are the value's TYPE as a .bud descriptor block, built by the compiler from a compile-time structural walk and passed as a private constant. BUCHAR/1-18E replaced the storage code, element code, rank and extent vector this entry point used to be told separately: the block states all four and states composite structure the scalars could not, so a dense file and a walked one are described in one vocabulary. The container parses the block, refuses one it cannot interpret, and derives the bulk path's view of it. Read a SNAPSHOT container into a destination, performing reader obligations 1 through 9b in the reference's order. `reshape` is the language's thunk for reconstructing a dynamic extent, so this learns no collection layout; with no thunk the caller's buffer is the destination and its capacity must equal what the file holds. Nothing is allocated and nothing in the destination is mutated until the record's own checks have passed."
     },
     {
       "name": "bud_writer_init",
@@ -1549,30 +1533,22 @@
           "type": "i64"
         },
         {
-          "name": "storage",
-          "type": "i32"
+          "name": "descriptor",
+          "type": "buf:const u8"
         },
         {
-          "name": "elem_class",
-          "type": "i32"
+          "name": "descriptor_bytes",
+          "type": "i64"
         },
         {
           "name": "elem_size",
           "type": "i64"
-        },
-        {
-          "name": "rank",
-          "type": "i64"
-        },
-        {
-          "name": "declared",
-          "type": "buf:const i64"
         }
       ],
       "state": "crt",
       "provenance": "source",
       "implementation": "bucle",
-      "doc": "Create or reopen a STREAM container and fix its schema. mode is 0 create-and-truncate, 1 reopen-for-append. Never returns null and never fails a program: a failed open yields a real handle in the closed state carrying the reason, exactly as bucle_file_open does. Creating writes the header and descriptor and claims nothing a crash could falsify - no valid count, no footer index, and FLAG_FIXED_RECORDS only where every extent is fixed in the schema. Reopening reads the file's own descriptor and refuses a schema that is not identical to this one, recovers the record count by stride or by walking the frames, refuses to extend a torn tail, and withdraws the previous close's claims from the header before a new byte is written."
+      "doc": "`descriptor`/`descriptor_bytes` are the value's TYPE as a .bud descriptor block, built by the compiler from a compile-time structural walk and passed as a private constant. BUCHAR/1-18E replaced the storage code, element code, rank and extent vector this entry point used to be told separately: the block states all four and states composite structure the scalars could not, so a dense file and a walked one are described in one vocabulary. The container parses the block, refuses one it cannot interpret, and derives the bulk path's view of it. Open or reopen an appendable STREAM container, returning an ARC-managed writer handle that carries every byte of its own state. `mode` 0 creates and 1 reopens for append; a reopen requires the file's descriptor to be identical to this writer's, not merely compatible, because the records already in the file carry a shape prologue new ones would have to match. Never returns null: an exhausted heap traps at the checked door, and every other failure is latched on the handle as a sticky status."
     },
     {
       "name": "bud_writer_append",
@@ -1586,19 +1562,15 @@
           "type": "handle:BucleBudWriter"
         },
         {
-          "name": "storage",
-          "type": "i32"
+          "name": "descriptor",
+          "type": "buf:const u8"
         },
         {
-          "name": "elem_class",
-          "type": "i32"
-        },
-        {
-          "name": "elem_size",
+          "name": "descriptor_bytes",
           "type": "i64"
         },
         {
-          "name": "rank",
+          "name": "elem_size",
           "type": "i64"
         },
         {
@@ -1633,7 +1605,7 @@
       "state": "crt",
       "provenance": "source",
       "implementation": "bucle",
-      "doc": "Append one framed, checksummed record and update nothing else - no header rewrite, which is what makes ten thousand frames cost ten thousand writes. The value's storage class, element class, width, rank and fixed extents must be the schema fixed at creation; a mismatch is BUCLE_IO_INVALID rather than BUCLE_IO_FORMAT, because the file is exactly what it claims and the CALL appended something else. Latches its outcome on the handle as well as returning it."
+      "doc": "`descriptor`/`descriptor_bytes` are the value's TYPE as a .bud descriptor block, built by the compiler from a compile-time structural walk and passed as a private constant. BUCHAR/1-18E replaced the storage code, element code, rank and extent vector this entry point used to be told separately: the block states all four and states composite structure the scalars could not, so a dense file and a walked one are described in one vocabulary. The container parses the block, refuses one it cannot interpret, and derives the bulk path's view of it. Append one framed, checksummed record to a STREAM, rewriting no header. The descriptor must equal the one the stream was opened with, byte for byte. A fixed extent is enforced against `shape`; a dynamic one travels in the record. Maintains the uniform-stride bookkeeping that decides, at close, whether the stream needs a footer index or is located arithmetically."
     },
     {
       "name": "bud_writer_count",
@@ -1778,24 +1750,16 @@
           "type": "handle:BucleBudReader"
         },
         {
-          "name": "storage",
-          "type": "i32"
+          "name": "descriptor",
+          "type": "buf:const u8"
         },
         {
-          "name": "elem_class",
-          "type": "i32"
+          "name": "descriptor_bytes",
+          "type": "i64"
         },
         {
           "name": "elem_size",
           "type": "i64"
-        },
-        {
-          "name": "rank",
-          "type": "i64"
-        },
-        {
-          "name": "declared",
-          "type": "buf:const i64"
         },
         {
           "name": "values",
@@ -1817,7 +1781,7 @@
       "state": "crt",
       "provenance": "source",
       "implementation": "bucle",
-      "doc": "Read the record at the cursor into the destination and advance. Returns 1 when a record was read and 0 otherwise, because there being another record is not a failure - the end of the stream returns 0 and latches nothing. A failure also returns 0, which is exactly why the status is sticky and the idiom is to check it after the loop rather than inside it."
+      "doc": "`descriptor`/`descriptor_bytes` are the value's TYPE as a .bud descriptor block, built by the compiler from a compile-time structural walk and passed as a private constant. BUCHAR/1-18E replaced the storage code, element code, rank and extent vector this entry point used to be told separately: the block states all four and states composite structure the scalars could not, so a dense file and a walked one are described in one vocabulary. The container parses the block, refuses one it cannot interpret, and derives the bulk path's view of it. Read the record at the sequential cursor into a destination and advance, answering 1 when a record was read and 0 at end of stream or on a latched failure. A reader is opened without a schema and learns the destination's only here, so obligation 7 runs once per call against the file's parsed descriptor."
     },
     {
       "name": "bud_reader_at",
@@ -1835,24 +1799,16 @@
           "type": "i64"
         },
         {
-          "name": "storage",
-          "type": "i32"
+          "name": "descriptor",
+          "type": "buf:const u8"
         },
         {
-          "name": "elem_class",
-          "type": "i32"
+          "name": "descriptor_bytes",
+          "type": "i64"
         },
         {
           "name": "elem_size",
           "type": "i64"
-        },
-        {
-          "name": "rank",
-          "type": "i64"
-        },
-        {
-          "name": "declared",
-          "type": "buf:const i64"
         },
         {
           "name": "values",
@@ -1874,7 +1830,7 @@
       "state": "crt",
       "provenance": "source",
       "implementation": "bucle",
-      "doc": "Read record index into the destination in one seek, by the footer index or by the stride, and leave the cursor after it. Returns an io_status rather than a bool: an out-of-range index is a fault in the call, not the end of anything."
+      "doc": "`descriptor`/`descriptor_bytes` are the value's TYPE as a .bud descriptor block, built by the compiler from a compile-time structural walk and passed as a private constant. BUCHAR/1-18E replaced the storage code, element code, rank and extent vector this entry point used to be told separately: the block states all four and states composite structure the scalars could not, so a dense file and a walked one are described in one vocabulary. The container parses the block, refuses one it cannot interpret, and derives the bulk path's view of it. Read the record at `index` into a destination and leave the sequential cursor just past it. One seek whatever the index - by the footer index, or by the stride when the stream has one - which is the property the footer exists to buy. Obligation 7 runs per call, as for the sequential read."
     },
     {
       "name": "bud_reader_seek",
@@ -1981,6 +1937,385 @@
       "provenance": "source",
       "implementation": "bucle",
       "doc": "Close the file and release the recovered offset index. Idempotent, and the status survives it."
+    },
+    {
+      "name": "bud_walk_bytes",
+      "legacyName": "bucle_bud_walk_bytes",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "walk",
+          "type": "ptr"
+        },
+        {
+          "name": "slot",
+          "type": "ptr"
+        },
+        {
+          "name": "bytes",
+          "type": "i64"
+        }
+      ],
+      "state": "pure",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "An emitted `__bud_witness_<T>(i64 op, i8* slot, i8* walk)` calls this; op 0 writes and op 1 reads. Move a run of raw bytes between the record payload and `slot`: one scalar, one fixed string's inline storage, or a whole contiguous run of POD elements. The dense fast path INSIDE a walked value is this call with a large width - an array-of-float field of a record moves in one transfer, not one per element. A no-op once the walk has latched a failure."
+    },
+    {
+      "name": "bud_walk_count",
+      "legacyName": "bucle_bud_walk_count",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "walk",
+          "type": "ptr"
+        },
+        {
+          "name": "count",
+          "type": "i64"
+        }
+      ],
+      "state": "pure",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "An emitted `__bud_witness_<T>(i64 op, i8* slot, i8* walk)` calls this; op 0 writes and op 1 reads. Transfer an element or byte count. Writing returns what it was given; reading returns what the file said, which is what the witness then resizes a collection to. Returns 0 on a failed walk, which is why a witness tests bucle_bud_walk_failed before acting on a count."
+    },
+    {
+      "name": "bud_walk_narrow",
+      "legacyName": "bucle_bud_walk_narrow",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "walk",
+          "type": "ptr"
+        },
+        {
+          "name": "slot",
+          "type": "ptr"
+        },
+        {
+          "name": "storage_width",
+          "type": "i64"
+        },
+        {
+          "name": "file_width",
+          "type": "i64"
+        }
+      ],
+      "state": "pure",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Transfer a scalar the language holds WIDER than the format encodes it. `char` is the case that exists: BUCHAR keeps one in eight bytes, because `char` is not in the integer family and so takes bir_type's i64 arm, while the format's CHAR is one byte - a raw byte move would transfer eight and describe them as one. Both directions rely on the payload being little-endian, which it is by definition; the read direction clears the whole slot first so the bytes above the encoded ones are zero rather than stale, which makes this exact for an unsigned value. No signed narrowing uses this door, because every signed narrow integer is stored at its own declared width and moves as raw bytes."
+    },
+    {
+      "name": "bud_walk_enter",
+      "legacyName": "bucle_bud_walk_enter",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "walk",
+          "type": "ptr"
+        }
+      ],
+      "state": "pure",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Enter a nested node. The dynamic half of DG-1-18-J2's cycle guard: a walk deeper than any descriptor could describe is a damaged file, and it is reported rather than followed."
+    },
+    {
+      "name": "bud_walk_leave",
+      "legacyName": "bucle_bud_walk_leave",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "walk",
+          "type": "ptr"
+        }
+      ],
+      "state": "pure",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Leave a nested node, undoing one bucle_bud_walk_enter."
+    },
+    {
+      "name": "bud_walk_failed",
+      "legacyName": "bucle_bud_walk_failed",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "walk",
+          "type": "ptr"
+        }
+      ],
+      "state": "pure",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Has this walk latched a failure? Needed in exactly one place - before a witness acts on a count it just read, because a count of zero from a failed read and a genuine zero are indistinguishable, and resizing a collection to a garbage length is the one thing a latched no-op cannot make harmless."
+    },
+    {
+      "name": "bud_walk_str",
+      "legacyName": "bucle_bud_walk_str",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "walk",
+          "type": "ptr"
+        },
+        {
+          "name": "slot",
+          "type": "ptr"
+        }
+      ],
+      "state": "pure",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "An emitted `__bud_witness_<T>(i64 op, i8* slot, i8* walk)` calls this; op 0 writes and op 1 reads. Transfer a `string` leaf, where `slot` is the address of the language's string handle. Neutral because of the ARC-string adapter protocol of bucle_rt_string.h: BUCLE declares the five functions and the owning language defines them, so this reconstructs a language string knowing nothing about the language. The read direction installs the new payload at +1 and releases whatever the slot held, which is copyin_arc_decl_value's discipline and DG-1-18-J3's obligation."
+    },
+    {
+      "name": "bud_walk_shared",
+      "legacyName": "bucle_bud_walk_shared",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "walk",
+          "type": "ptr"
+        },
+        {
+          "name": "leaf",
+          "type": "ptr"
+        }
+      ],
+      "state": "pure",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "An emitted `__bud_witness_<T>(i64 op, i8* slot, i8* walk)` calls this; op 0 writes and op 1 reads. Transfer a mutable heap leaf's identity, per DG-1-18-J1. Writing answers -1 for a leaf not yet written, having entered it into the per-record identity table, and its ordinal for a repeat - in which case the back-reference has already been emitted and the witness must not walk the leaf again. Reading answers -1 when the payload follows and the ordinal of a back-reference when it does not. Applied to `list` and `set` leaves rather than to strings: a BUCHAR string is immutable, so sharing one is unobservable, while a shared collection written twice would split into two independent objects on reload."
+    },
+    {
+      "name": "bud_walk_shared_at",
+      "legacyName": "bucle_bud_walk_shared_at",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "walk",
+          "type": "ptr"
+        },
+        {
+          "name": "id",
+          "type": "i64"
+        }
+      ],
+      "state": "pure",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The object a back-reference named, so a reader installs the same pointer a second time rather than materializing a copy."
+    },
+    {
+      "name": "bud_walk_shared_note",
+      "legacyName": "bucle_bud_walk_shared_note",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "walk",
+          "type": "ptr"
+        },
+        {
+          "name": "leaf",
+          "type": "ptr"
+        }
+      ],
+      "state": "pure",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Register a leaf a reader has just built, so a later back-reference in the same record resolves to it. The write side registers inside bucle_bud_walk_shared because it knows the pointer before it writes; the read side cannot, because the object does not exist until its payload has been read."
+    },
+    {
+      "name": "bud_save_walk",
+      "legacyName": "bucle_bud_save_walk",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        },
+        {
+          "name": "descriptor",
+          "type": "buf:const u8"
+        },
+        {
+          "name": "descriptor_bytes",
+          "type": "i64"
+        },
+        {
+          "name": "value",
+          "type": "ptr"
+        },
+        {
+          "name": "witness",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Write one whole value as a SNAPSHOT through a compiler-emitted per-type witness - the complement of bucle_bud_save for a value whose payload size is data rather than schema. Same header, descriptor block, framing and clean close, so a file written here is indistinguishable to any other reader of this format. The frame's length and checksums are patched after the payload has streamed, rather than measured by walking the value twice."
+    },
+    {
+      "name": "bud_load_walk",
+      "legacyName": "bucle_bud_load_walk",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        },
+        {
+          "name": "descriptor",
+          "type": "buf:const u8"
+        },
+        {
+          "name": "descriptor_bytes",
+          "type": "i64"
+        },
+        {
+          "name": "value",
+          "type": "ptr"
+        },
+        {
+          "name": "witness",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Read a walked SNAPSHOT through a per-type witness, performing reader obligations 1 through 9. `value` is the language's TEMPORARY of the destination's type, never the destination: on success the language commits it, and otherwise destroys it through the type's ARC witness. That is what keeps obligation 9's 'a failed load leaves its destination as it found it' true for a payload that is streamed rather than buffered."
+    },
+    {
+      "name": "bud_writer_append_walk",
+      "legacyName": "bucle_bud_writer_append_walk",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleBudWriter"
+        },
+        {
+          "name": "descriptor",
+          "type": "buf:const u8"
+        },
+        {
+          "name": "descriptor_bytes",
+          "type": "i64"
+        },
+        {
+          "name": "value",
+          "type": "ptr"
+        },
+        {
+          "name": "witness",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Append one framed record to a STREAM through a compiler-emitted per-type witness - the complement of bucle_bud_writer_append for a record whose payload size is data rather than schema. The descriptor must equal the one the stream was opened with, byte for byte. The stride and footer-index bookkeeping is the same helper the bulk append uses, because a reader locating record 40 000 must not have to know which entry point wrote it."
+    },
+    {
+      "name": "bud_reader_next_walk",
+      "legacyName": "bucle_bud_reader_next_walk",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleBudReader"
+        },
+        {
+          "name": "descriptor",
+          "type": "buf:const u8"
+        },
+        {
+          "name": "descriptor_bytes",
+          "type": "i64"
+        },
+        {
+          "name": "value",
+          "type": "ptr"
+        },
+        {
+          "name": "witness",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Read the record at the sequential cursor through a per-type witness and advance, answering 1 when a record was read and 0 at end of stream or on a latched failure. `value` is the language's TEMPORARY of the destination's type, committed by the language on success and destroyed otherwise. Obligation 7 runs per call, as for the bulk read."
+    },
+    {
+      "name": "bud_reader_at_walk",
+      "legacyName": "bucle_bud_reader_at_walk",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleBudReader"
+        },
+        {
+          "name": "index",
+          "type": "i64"
+        },
+        {
+          "name": "descriptor",
+          "type": "buf:const u8"
+        },
+        {
+          "name": "descriptor_bytes",
+          "type": "i64"
+        },
+        {
+          "name": "value",
+          "type": "ptr"
+        },
+        {
+          "name": "witness",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Read the record at `index` through a per-type witness and leave the sequential cursor just past it. One seek whatever the index, by the footer index or by the stride. `value` is the language's temporary, as for the sequential walked read."
     }
   ],
   "globals": [

@@ -326,7 +326,19 @@ void registerCoreRuntimeFragments() {
          "bucle_bud_reader_at",           "bucle_bud_reader_seek",
          "bucle_bud_reader_count",        "bucle_bud_reader_index",
          "bucle_bud_reader_status",       "bucle_bud_reader_clear_status",
-         "bucle_bud_reader_close"}});
+         "bucle_bud_reader_close",
+         // BUCHAR/1-18E - the general walk. The five primitives an emitted
+         // `__bud_witness_<T>` calls, plus the walked complements of the four
+         // transfer entry points above.
+         "bucle_bud_walk_bytes",          "bucle_bud_walk_count",
+         "bucle_bud_walk_narrow",
+         "bucle_bud_walk_enter",          "bucle_bud_walk_leave",
+         "bucle_bud_walk_failed",         "bucle_bud_walk_str",
+         "bucle_bud_walk_shared",         "bucle_bud_walk_shared_at",
+         "bucle_bud_walk_shared_note",
+         "bucle_bud_save_walk",           "bucle_bud_load_walk",
+         "bucle_bud_writer_append_walk",  "bucle_bud_reader_next_walk",
+         "bucle_bud_reader_at_walk"}});
 
     // BUCHAR/1-18A. The low-level file handle, and the fourth fragment BUCLE
     // owns outright. DG-1-18-I put it here rather than in the BUCHAR tree on

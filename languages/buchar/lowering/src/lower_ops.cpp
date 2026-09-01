@@ -63,6 +63,11 @@ static ValueId emit_list_default_alloc(Context& C,
                                        const ::bucle::sem::Type* semTy);
 static ValueId emit_set_default_alloc(Context& C, const ::bucle::sem::Type* semTy);
 static ValueId emit_assoc_default_alloc(Context& C, const ::bucle::sem::Type* semTy);
+// BUCHAR/1-18E: the `.bud` walk builds collections long before either of
+// these is defined, so both are named here.
+static bool mark_aggregate_elem_witness(Context& C, ValueId coll,
+                                        const ::bucle::sem::Type* elemSemTy,
+                                        const char* markFn);
 
 // BUCHAR/5-24: default-construct an initializer-less class-1 (ARC-pointer) value —
 // the single entry point shared by every collection kind, so a module global and a
@@ -3411,11 +3416,124 @@ void impl_buchar_lower_noop(Context& C, const ::bucle::ast::BaseASTNode&) {
 // mode ordinals and the BUCLE_IO_* names already carry from 1-18A.
 enum {
     kBudSArray = 0x50, kBudDArray = 0x51,
+    kBudList = 0x52, kBudSet = 0x53,
     kBudCoo = 0x54, kBudCsr = 0x55,
+    kBudRecord = 0x60, kBudTuple = 0x61,
     kBudI8 = 0x01, kBudI16 = 0x02, kBudI32 = 0x03, kBudI64 = 0x04,
     kBudU8 = 0x05, kBudU16 = 0x06, kBudU32 = 0x07, kBudU64 = 0x08,
-    kBudF64 = 0x11, kBudC128 = 0x19, kBudBool = 0x20, kBudChar = 0x21
+    kBudF64 = 0x11, kBudC128 = 0x19, kBudBool = 0x20, kBudChar = 0x21,
+    kBudFixStr = 0x30, kBudStr = 0x40
 };
+
+// BUCHAR/1-18E: the language's half of the `.bud` serializer.
+//
+// The descriptor and the per-type witness are core's - see BudRuntimeFns in
+// include/bucle/compiler/lowering/ops/lower_ops.hpp for why. All BUCHAR
+// contributes is the names of its own collection entry points, so a witness
+// core emits can walk a BUCHAR list, dynarray or set without core learning one
+// thing about their layouts. Everything else in a BUCHAR value - scalars,
+// `string[n]`, records, tuples, static arrays, and a heap `string` through the
+// ARC-string adapter - core already walks unaided.
+//
+// The occupancy encoding is a PARAMETER rather than a constant in core: which
+// slot state means occupied is BUCHAR's hash-table policy, and it is stated
+// here beside the accessor that returns it.
+// An empty, fully marked dynarray of `semTy`.
+//
+// The declaration path builds one through impl_dynarray_default_alloc with its
+// declared extents; a reconstruction has no extents yet - they arrive in the
+// record and the walk resizes afterwards - so this is the rank-only twin of it.
+// The MARKING is the part that matters and is copied from that path exactly: an
+// unmarked dynarray never releases its elements.
+static ValueId emit_dynarray_marked_alloc(Context& C,
+                                          const ::bucle::sem::Type* semTy) {
+    if (!semTy || semTy->kind != ::bucle::sem::TypeKind::DynArray) return kNoValue;
+    const ::bucle::sem::Type* elemSemTy =
+        semTy->params.empty() ? nullptr : semTy->params[0];
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    auto* i64Ty = C.B.typeI64();
+    const long long rank = semTy->dynArrayRank > 0 ? semTy->dynArrayRank : 1;
+    ::bucle::bir::Type* elemBir =
+        elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeI8();
+    ValueId arr = dynarray_rt_call(C, "buchar_dynarray_new", ptrTy,
+                                   {i64Ty, i64Ty},
+                                   {C.B.const_i64(rank),
+                                    C.B.size_of_ty(elemBir)});
+    const long long elemKind = elem_arc_kind(elemSemTy);
+    if (elemKind != 0) {
+        const char* mfn = elemKind == 1 ? "buchar_dynarray_mark_string"
+                        : elemKind == 2 ? "buchar_dynarray_mark_dynarray"
+                        : elemKind == 3 ? "buchar_dynarray_mark_list"
+                        : elemKind == 4 ? "buchar_dynarray_mark_set"
+                                        : "buchar_dynarray_mark_assoc";
+        dynarray_rt_call(C, mfn, C.B.typeVoid(), {ptrTy}, {arr});
+    } else {
+        mark_aggregate_elem_witness(C, arr, elemSemTy,
+                                    "buchar_dynarray_mark_witness");
+    }
+    return arr;
+}
+
+static const ::bucle::lower::ops::BudRuntimeFns& buchar_bud_fns() {
+    static const ::bucle::lower::ops::BudRuntimeFns fns = [] {
+        ::bucle::lower::ops::BudRuntimeFns f;
+        f.listLen      = "buchar_list_len";
+        f.listElemAddr = "buchar_list_addr";
+        f.listClear    = "buchar_list_clear";
+        f.listReserve  = "buchar_list_reserve";
+        f.listAppend   = "buchar_list_append";
+        f.arrayLen      = "buchar_dynarray_len";
+        f.arrayFlatAddr = "buchar_dynarray_flat_addr";
+        f.arrayExtent   = "buchar_dynarray_dimension";
+        f.arrayResizeNd = "buchar_dynarray_resize_nd";
+        f.setLen       = "buchar_set_len";
+        f.setCapacity  = "buchar_set_capacity";
+        f.setSlotState = "buchar_set_slot_state";
+        f.setSlotKey   = "buchar_set_slot_key";
+        f.setAdd       = "buchar_set_add";
+        f.setClear     = "buchar_set_clear";
+        f.setOccupiedState = 1;
+        // The one callback. Making a collection is `new` PLUS marking its
+        // element's ARC discipline, and that dispatch is BUCHAR's - a list
+        // built without it appends strings it will never release.
+        f.makeEmpty = [](::bucle::lower::LoweringContext& base,
+                         const ::bucle::sem::Type* collectionTy) -> ValueId {
+            Context& C = static_cast<Context&>(base);
+            if (!collectionTy) return kNoValue;
+            switch (collectionTy->kind) {
+              case ::bucle::sem::TypeKind::List:
+                return emit_list_default_alloc(C, collectionTy);
+              case ::bucle::sem::TypeKind::HashSet:
+                return emit_set_default_alloc(C, collectionTy);
+              case ::bucle::sem::TypeKind::DynArray:
+                return emit_dynarray_marked_alloc(C, collectionTy);
+              default:
+                return kNoValue;
+            }
+        };
+        // The second callback, and the last. A set key is built in a staging
+        // slot because it must be complete before it can be hashed, and
+        // `set_add` copies it in - so the staging slot's own reference has to
+        // go. Which release that is depends on the shape: a top-level heap
+        // handle is a pointer, an inline aggregate is the per-type ARC witness
+        // that already exists for scope exit.
+        f.destroyValue = [](::bucle::lower::LoweringContext& base,
+                            const ::bucle::sem::Type* ty, ValueId slot) {
+            Context& C = static_cast<Context&>(base);
+            if (!ty || slot == kNoValue) return;
+            if (!::bucle::sem::helpers::transitivelyOwnsArc(ty)) return;
+            if (::bucle::sem::helpers::isArcOwning(ty)) {
+                auto* ptrTy = C.B.typePtr(C.B.typeI8());
+                C.B.arc_release(C.B.load_ty(ptrTy, slot));
+                return;
+            }
+            aggregate_arc_op(C, slot, ty, 2 /* destroy */);
+        };
+        return f;
+    }();
+    return fns;
+}
+
 
 // Everything the container needs to know about one BUCHAR value, as neutral
 // values: a storage code, an element code, a width, a rank, two extent vectors,
@@ -3443,6 +3561,13 @@ struct BucharBudBlock {
     ValueId  index1 = kNoValue;
     ValueId  index1Count = kNoValue;
     ValueId  reshape = kNoValue;       // the thunk a reconstruction calls back
+    // BUCHAR/1-18E: the value's TYPE, as the descriptor block the container
+    // parses. It replaces the storage/element/rank/extent scalars the four
+    // entry points used to be told separately - those are now derived from this
+    // on the runtime side, so a file's schema and a destination's are described
+    // to the container in one vocabulary instead of two.
+    ValueId  descriptor = kNoValue;
+    long long descriptorBytes = 0;
 };
 
 // Describe one value for the container. Returns false when the value is one the
@@ -3456,6 +3581,267 @@ struct BucharBudBlock {
 // `needShape` fills the ACTUAL extents, which a write needs and a read does not:
 // a read takes its extents from the file, so asking the destination for its
 // current ones would emit a run of dimension calls whose results nothing reads.
+// BUCHAR/1-18E: `savebin` / `loadbin` over a walked value.
+//
+// THE READ DIRECTION RECONSTRUCTS INTO A TEMPORARY, NEVER INTO THE DESTINATION,
+// and that is what keeps reader obligation 9 - "a failed load leaves its
+// destination as it found it" - true for a payload that is streamed rather than
+// buffered. A walked payload's checksum can only be verified after the walk has
+// already built the value, so the value it builds must be one nothing else can
+// see yet. On success the temporary is MOVED into the destination: the
+// destination's own contents are released first, and the bytes are copied
+// shallowly, so every ARC leaf the walk installed at +1 transfers ownership
+// exactly once. On failure the temporary is destroyed through the type's own
+// ARC witness, which frees precisely the leaves the walk had managed to build.
+//
+// The temporary is zeroed before the walk for the same reason a list element's
+// staging slot is: the witness installs a string or a collection by releasing
+// what the slot held, so a slot holding stack garbage would release a garbage
+// pointer on the very first field.
+//
+// Returns false when the value is one semantics already refused.
+static bool buchar_bud_lower_walked_snapshot(
+        Context& C, const ::bucle::ast::BaseASTNode& node, ValueId path,
+        const ::bucle::ast::BaseASTNode* operand,
+        const ::bucle::sem::Type* valueTy, bool isSave) {
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    auto* i64Ty = C.B.typeI64();
+
+    std::string descriptorBytes;
+    if (!::bucle::lower::ops::impl_bud_descriptor_block(valueTy, descriptorBytes))
+        return false;
+    const std::string witness =
+        ::bucle::lower::ops::impl_ensure_bud_witness(C, valueTy, buchar_bud_fns());
+    if (witness.empty()) return false;
+
+    ValueId descriptor = ::bucle::lower::ops::impl_bud_descriptor_addr(
+        C, descriptorBytes);
+    auto* witnessFnTy = C.B.typeFnV(C.B.typeVoid(), {i64Ty, ptrTy, ptrTy});
+    ValueId witnessAddr = C.B.fn_addr(witness, C.B.typePtr(witnessFnTy));
+
+    // The value's STORAGE. BUCHAR/1-24 settled the order this resolves in -
+    // exposed address, then symbol slot - and a walked snapshot needs storage
+    // rather than a value in both directions: the writer reads fields out of it
+    // and the reader writes them back.
+    ValueId slot = buchar_aggregate_lvalue_address(C, operand);
+    if (slot == kNoValue) return false;
+
+    if (isSave) {
+        C.val[&node] = dynarray_rt_call(
+            C, "bucle_bud_save_walk", i64Ty,
+            {ptrTy, ptrTy, i64Ty, ptrTy, ptrTy},
+            {path, descriptor, C.B.const_i64(
+                 static_cast<long long>(descriptorBytes.size())),
+             slot, witnessAddr});
+        return true;
+    }
+
+    ::bucle::bir::Type* storageTy = sem_to_bir_inline(C, valueTy);
+    ValueId temp = C.B.alloca_ty_hoisted(storageTy,
+                                         &C.currentFn->blocks.front(),
+                                         C.allocaInsertIdx);
+    // Zeroed AT THE CALL, not hoisted into the entry block: a `loadbin` inside a
+    // loop reuses one temporary, and a hoisted zero-fill would leave the second
+    // iteration's walk releasing the first iteration's leaves.
+    C.B.memset(temp, C.B.const_int(C.B.typeI8(), 0), C.B.size_of_ty(storageTy));
+
+    ValueId status = dynarray_rt_call(
+        C, "bucle_bud_load_walk", i64Ty,
+        {ptrTy, ptrTy, i64Ty, ptrTy, ptrTy},
+        {path, descriptor, C.B.const_i64(
+             static_cast<long long>(descriptorBytes.size())),
+         temp, witnessAddr});
+
+    ValueId statusSlot = C.B.alloca_ty_hoisted(i64Ty,
+                                               &C.currentFn->blocks.front(),
+                                               C.allocaInsertIdx);
+    C.B.store_ty(i64Ty, statusSlot, status);
+
+    // Block names are unique per call site. Two `loadbin` calls in one function
+    // would otherwise name the same three blocks twice, and the second set
+    // silently reuses the first - which surfaces as an LLVM dominance failure
+    // somewhere else entirely, on whatever value the merged control flow
+    // stranded.
+    static long long walkedLoadSeq = 0;
+    const std::string sfx = "_" + std::to_string(walkedLoadSeq++);
+    const std::string commitBB = "bud_commit" + sfx;
+    const std::string discardBB = "bud_discard" + sfx;
+    const std::string joinBB = "bud_join" + sfx;
+
+    auto* fn = C.currentFn;
+    ValueId ok = C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, status,
+                              C.B.const_i64(0));
+    C.B.cond_br(ok, commitBB, discardBB);
+
+    const bool ownsArc = ::bucle::sem::helpers::transitivelyOwnsArc(valueTy);
+    const bool topLevelArc = ::bucle::sem::helpers::isArcOwning(valueTy);
+
+    // Release one slot's ARC content, whatever shape it is: a top-level heap
+    // handle is a pointer to release, and an inline aggregate goes through the
+    // per-type witness that already exists for scope exit.
+    auto releaseSlot = [&](ValueId at) {
+        if (!ownsArc) return;
+        if (topLevelArc) C.B.arc_release(C.B.load_ty(ptrTy, at));
+        else aggregate_arc_op(C, at, valueTy, 2 /* destroy */);
+    };
+
+    (void)C.B.createBlock(*fn, commitBB);
+    releaseSlot(slot);
+    C.B.memcpy(slot, temp, C.B.size_of_ty(storageTy));
+    C.B.br(joinBB);
+
+    (void)C.B.createBlock(*fn, discardBB);
+    releaseSlot(temp);
+    C.B.br(joinBB);
+
+    (void)C.B.createBlock(*fn, joinBB);
+    C.val[&node] = C.B.load_ty(i64Ty, statusSlot);
+    return true;
+}
+
+// BUCHAR/1-18E: `binwriter.append` / `binreader.next` / `binreader.read` over a
+// walked record.
+//
+// The read arms reconstruct into a TEMPORARY and commit on success, for the
+// reason the snapshot loader does: a walked payload's checksum is verified only
+// after the walk has built the value, so the value it builds must be one
+// nothing else can see yet.
+static void buchar_bud_lower_walked_stream(
+        Context& C, const ::bucle::ast::BaseASTNode& node, ValueId handle,
+        const ::bucle::ast::BaseASTNode* operand,
+        const ::bucle::sem::Type* recTy, ValueId recordIndex,
+        bool isAppend, bool isNext) {
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    auto* i64Ty = C.B.typeI64();
+
+    std::string descriptorBytes;
+    if (!::bucle::lower::ops::impl_bud_descriptor_block(recTy, descriptorBytes))
+        return;
+    const std::string witness =
+        ::bucle::lower::ops::impl_ensure_bud_witness(C, recTy, buchar_bud_fns());
+    if (witness.empty()) return;
+
+    ValueId descriptor =
+        ::bucle::lower::ops::impl_bud_descriptor_addr(C, descriptorBytes);
+    ValueId dbytes =
+        C.B.const_i64(static_cast<long long>(descriptorBytes.size()));
+    auto* witnessFnTy = C.B.typeFnV(C.B.typeVoid(), {i64Ty, ptrTy, ptrTy});
+    ValueId witnessAddr = C.B.fn_addr(witness, C.B.typePtr(witnessFnTy));
+
+    if (isAppend) {
+        ValueId slot = buchar_aggregate_lvalue_address(C, operand);
+        if (slot == kNoValue) return;
+        C.val[&node] = dynarray_rt_call(
+            C, "bucle_bud_writer_append_walk", i64Ty,
+            {ptrTy, ptrTy, i64Ty, ptrTy, ptrTy},
+            {handle, descriptor, dbytes, slot, witnessAddr});
+        return;
+    }
+
+    ValueId destination = buchar_aggregate_lvalue_address(C, operand);
+    if (destination == kNoValue) return;
+
+    ::bucle::bir::Type* storageTy = sem_to_bir_inline(C, recTy);
+    ValueId temp = C.B.alloca_ty_hoisted(storageTy,
+                                         &C.currentFn->blocks.front(),
+                                         C.allocaInsertIdx);
+    C.B.memset(temp, C.B.const_int(C.B.typeI8(), 0), C.B.size_of_ty(storageTy));
+
+    ValueId result = isNext
+        ? dynarray_rt_call(C, "bucle_bud_reader_next_walk", i64Ty,
+                           {ptrTy, ptrTy, i64Ty, ptrTy, ptrTy},
+                           {handle, descriptor, dbytes, temp, witnessAddr})
+        : dynarray_rt_call(C, "bucle_bud_reader_at_walk", i64Ty,
+                           {ptrTy, i64Ty, ptrTy, i64Ty, ptrTy, ptrTy},
+                           {handle, recordIndex, descriptor, dbytes, temp,
+                            witnessAddr});
+
+    // `next` answers 1/0 and `read` answers a status, so "did it work" is the
+    // opposite comparison on the two - which is why the commit test is derived
+    // here rather than shared with the snapshot loader.
+    ValueId resultSlot = C.B.alloca_ty_hoisted(i64Ty,
+                                               &C.currentFn->blocks.front(),
+                                               C.allocaInsertIdx);
+    C.B.store_ty(i64Ty, resultSlot, result);
+    ValueId ok = isNext
+        ? C.B.icmp_i64(::bucle::bir::ICmpPred::NE, result, C.B.const_i64(0))
+        : C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, result, C.B.const_i64(0));
+
+    static long long walkedStreamSeq = 0;
+    const std::string sfx = "_" + std::to_string(walkedStreamSeq++);
+    const std::string commitBB = "bud_scommit" + sfx;
+    const std::string discardBB = "bud_sdiscard" + sfx;
+    const std::string joinBB = "bud_sjoin" + sfx;
+    auto* fn = C.currentFn;
+    C.B.cond_br(ok, commitBB, discardBB);
+
+    const bool ownsArc = ::bucle::sem::helpers::transitivelyOwnsArc(recTy);
+    const bool topLevelArc = ::bucle::sem::helpers::isArcOwning(recTy);
+    auto releaseSlot = [&](ValueId at) {
+        if (!ownsArc) return;
+        if (topLevelArc) C.B.arc_release(C.B.load_ty(ptrTy, at));
+        else aggregate_arc_op(C, at, recTy, 2 /* destroy */);
+    };
+
+    (void)C.B.createBlock(*fn, commitBB);
+    releaseSlot(destination);
+    C.B.memcpy(destination, temp, C.B.size_of_ty(storageTy));
+    C.B.br(joinBB);
+
+    (void)C.B.createBlock(*fn, discardBB);
+    releaseSlot(temp);
+    C.B.br(joinBB);
+
+    (void)C.B.createBlock(*fn, joinBB);
+    ValueId back = C.B.load_ty(i64Ty, resultSlot);
+    // `next` is spelled `bool` at the surface and BUCHAR's bool is an i1.
+    C.val[&node] = isNext
+        ? C.B.icmp_i64(::bucle::bir::ICmpPred::NE, back, C.B.const_i64(0))
+        : back;
+}
+
+// BUCHAR/1-18E: does this type take the BULK path or the WALK?
+//
+// The same test the container applies to a parsed descriptor, asked here
+// instead, because the compiler selects the entry point: a dense or sparse
+// storage class over a scalar whose in-memory width is its encoded width moves
+// as one run, and everything else is walked. Asking it in two places is not a
+// duplication to remove - the runtime still refuses a descriptor that reaches
+// the wrong entry point, which is what makes a disagreement a diagnosed call
+// error rather than a corrupt file.
+static bool buchar_bud_is_bulk(const ::bucle::sem::Type* ty) {
+    using K = ::bucle::sem::TypeKind;
+    if (!ty) return false;
+    if (ty->kind != K::StaticArray && ty->kind != K::DynArray
+        && ty->kind != K::SparseArray && ty->kind != K::SparseMatrix)
+        return false;
+    const ::bucle::sem::Type* elem = ty->params.empty() ? nullptr : ty->params[0];
+    if (!elem) return false;
+    switch (elem->kind) {
+      case K::Integer: case K::Real: case K::Complex: case K::Boolean:
+      case K::Byte: case K::Shortint: case K::Word: case K::Longword:
+        return true;
+      // `char` is deliberately absent: BUCHAR holds one in eight bytes and the
+      // format encodes it in one, so an array of them is not a contiguous run
+      // of its own encoding and must be walked. That is the one scalar where
+      // the two widths disagree.
+      default:
+        return false;
+    }
+}
+
+// The value's type, however it is spelled at the call site.
+static const ::bucle::sem::Type* buchar_bud_value_type(
+    Context& C, const ::bucle::ast::BaseASTNode* operand) {
+    if (!operand || !C.S) return nullptr;
+    auto tit = C.S->resolvedType.find(operand);
+    if (tit != C.S->resolvedType.end() && tit->second) return tit->second;
+    auto sit = C.S->resolvedSymbol.find(operand);
+    if (sit != C.S->resolvedSymbol.end() && sit->second)
+        return sit->second->declaredType;
+    return nullptr;
+}
+
 static bool buchar_bud_describe_value(Context& C,
                                       const ::bucle::ast::BaseASTNode* operand,
                                       bool needShape,
@@ -3475,6 +3861,18 @@ static bool buchar_bud_describe_value(Context& C,
         }
     }
     if (!valueTy) return false;
+
+    // BUCHAR/1-18E: the descriptor block, built from the type and emitted as a
+    // private constant. Built FIRST, because it is the one description every
+    // entry point now takes and because a type whose tree exceeds the
+    // container's ceilings is refused here rather than at the call.
+    {
+        std::string block;
+        if (!::bucle::lower::ops::impl_bud_descriptor_block(valueTy, block))
+            return false;
+        out.descriptor = ::bucle::lower::ops::impl_bud_descriptor_addr(C, block);
+        out.descriptorBytes = static_cast<long long>(block.size());
+    }
 
     const ::bucle::sem::Type* elemTy =
         valueTy->params.empty() ? nullptr : valueTy->params[0];
@@ -4219,6 +4617,17 @@ void impl_buchar_lower_member_expr(
         recordIndex = vit->second;
       }
 
+      // BUCHAR/1-18E: the walked stream trio, selected on the record type
+      // exactly as the snapshot pair is.
+      const ::bucle::ast::BaseASTNode* recOperand =
+          buchar_bud_operand(args[valueAt]);
+      const ::bucle::sem::Type* recTy = buchar_bud_value_type(C, recOperand);
+      if (recTy && !buchar_bud_is_bulk(recTy)) {
+        buchar_bud_lower_walked_stream(C, node, h, recOperand, recTy,
+                                       recordIndex, isAppend, isNext);
+        return;
+      }
+
       BucharBudBlock block;
       if (!buchar_bud_describe_value(C, buchar_bud_operand(args[valueAt]),
                                      /*needShape=*/isAppend, block))
@@ -4227,11 +4636,10 @@ void impl_buchar_lower_member_expr(
       if (isAppend) {
         C.val[&node] = dynarray_rt_call(
             C, "bucle_bud_writer_append", i64Ty,
-            {ptrTy, i32Ty, i32Ty, i64Ty, i64Ty, ptrTy, ptrTy, i64Ty, ptrTy,
+            {ptrTy, ptrTy, i64Ty, i64Ty, ptrTy, ptrTy, i64Ty, ptrTy,
              i64Ty, ptrTy, i64Ty},
-            {h, C.B.const_int(i32Ty, block.storage),
-             C.B.const_int(i32Ty, block.elemCode), block.elemSize,
-             C.B.const_i64(block.rank), block.shapeBuf, block.values,
+            {h, block.descriptor, C.B.const_i64(block.descriptorBytes),
+             block.elemSize, block.shapeBuf, block.values,
              block.count, block.index0, block.index0Count,
              block.index1, block.index1Count});
         return;
@@ -4246,11 +4654,9 @@ void impl_buchar_lower_member_expr(
         // normalised exactly as set.contains and file.eof already are.
         ValueId r = dynarray_rt_call(
             C, "bucle_bud_reader_next", i64Ty,
-            {ptrTy, i32Ty, i32Ty, i64Ty, i64Ty, ptrTy, ptrTy, i64Ty, ptrTy, ptrTy},
-            {h, C.B.const_int(i32Ty, block.storage),
-             C.B.const_int(i32Ty, block.elemCode), block.elemSize,
-             C.B.const_i64(block.rank), block.declaredBuf,
-             values, capacity, owner, reshape});
+            {ptrTy, ptrTy, i64Ty, i64Ty, ptrTy, i64Ty, ptrTy, ptrTy},
+            {h, block.descriptor, C.B.const_i64(block.descriptorBytes),
+             block.elemSize, values, capacity, owner, reshape});
         C.val[&node] = C.B.icmp_i64(::bucle::bir::ICmpPred::NE, r,
                                     C.B.const_i64(0));
         return;
@@ -4258,11 +4664,9 @@ void impl_buchar_lower_member_expr(
 
       C.val[&node] = dynarray_rt_call(
           C, "bucle_bud_reader_at", i64Ty,
-          {ptrTy, i64Ty, i32Ty, i32Ty, i64Ty, i64Ty, ptrTy, ptrTy, i64Ty, ptrTy,
-           ptrTy},
-          {h, recordIndex, C.B.const_int(i32Ty, block.storage),
-           C.B.const_int(i32Ty, block.elemCode), block.elemSize,
-           C.B.const_i64(block.rank), block.declaredBuf,
+          {ptrTy, i64Ty, ptrTy, i64Ty, i64Ty, ptrTy, i64Ty, ptrTy, ptrTy},
+          {h, recordIndex, block.descriptor,
+           C.B.const_i64(block.descriptorBytes), block.elemSize,
            values, capacity, owner, reshape});
       return;
     }
@@ -5719,6 +6123,19 @@ static bool buchar_lower_io_call(Context& C,
         // The value, past a `ref` wrapper. Semantics has already required `ref`
         // on a load and forbidden it on a save, so this only unwraps.
         const ::bucle::ast::BaseASTNode* operand = buchar_bud_operand(args[1]);
+
+        // BUCHAR/1-18E - the walked pair, for a value whose payload size is
+        // data rather than schema. Selected on the TYPE, statically, so the
+        // dense fast path is never entered through a walker and never left by
+        // one either.
+        const ::bucle::sem::Type* valueTy = buchar_bud_value_type(C, operand);
+        if (valueTy && !buchar_bud_is_bulk(valueTy)) {
+            if (!buchar_bud_lower_walked_snapshot(C, node, path, operand,
+                                                  valueTy, bk == BK::SaveBin))
+                return true;
+            return true;
+        }
+
         BucharBudBlock block;
         if (!buchar_bud_describe_value(C, operand, bk == BK::SaveBin, block))
             return true;
@@ -5726,11 +6143,11 @@ static bool buchar_lower_io_call(Context& C,
         if (bk == BK::SaveBin) {
             C.val[&node] = dynarray_rt_call(
                 C, "bucle_bud_save", i64Ty,
-                {ptrTy, i32Ty, i32Ty, i64Ty, i64Ty, ptrTy, ptrTy, ptrTy, i64Ty,
+                {ptrTy, ptrTy, i64Ty, i64Ty, ptrTy, ptrTy, i64Ty,
                  ptrTy, i64Ty, ptrTy, i64Ty},
-                {path, C.B.const_int(i32Ty, block.storage),
-                 C.B.const_int(i32Ty, block.elemCode), block.elemSize,
-                 C.B.const_i64(block.rank), block.declaredBuf, block.shapeBuf,
+                {path, block.descriptor,
+                 C.B.const_i64(block.descriptorBytes), block.elemSize,
+                 block.shapeBuf,
                  block.values, block.count,
                  block.index0, block.index0Count,
                  block.index1, block.index1Count});
@@ -5742,10 +6159,9 @@ static bool buchar_lower_io_call(Context& C,
         buchar_bud_read_destination(C, block, values, capacity, owner, reshape);
         C.val[&node] = dynarray_rt_call(
             C, "bucle_bud_load", i64Ty,
-            {ptrTy, i32Ty, i32Ty, i64Ty, i64Ty, ptrTy, ptrTy, i64Ty, ptrTy, ptrTy},
-            {path, C.B.const_int(i32Ty, block.storage),
-             C.B.const_int(i32Ty, block.elemCode), block.elemSize,
-             C.B.const_i64(block.rank), block.declaredBuf,
+            {ptrTy, ptrTy, i64Ty, i64Ty, ptrTy, i64Ty, ptrTy, ptrTy},
+            {path, block.descriptor,
+             C.B.const_i64(block.descriptorBytes), block.elemSize,
              values, capacity, owner, reshape});
         return true;
     }
@@ -5760,10 +6176,39 @@ static bool buchar_lower_io_call(Context& C,
     // reads.
     if (bk == BK::BinWriter) {
         if (args.size() < 2) return true;
+
+        // BUCHAR/1-18E: a walked prototype describes a stream just as a dense
+        // one does - the descriptor block is the whole schema, and `elemSize`
+        // is meaningful only to the bulk path. The runtime decides which append
+        // the stream takes from the descriptor it is handed here.
+        const ::bucle::sem::Type* protoTy =
+            buchar_bud_value_type(C, buchar_bud_operand(args[1]));
         BucharBudBlock block;
-        if (!buchar_bud_describe_value(C, buchar_bud_operand(args[1]),
-                                       /*needShape=*/false, block))
+        if (protoTy && !buchar_bud_is_bulk(protoTy)) {
+            std::string protoBytes;
+            if (!::bucle::lower::ops::impl_bud_descriptor_block(protoTy,
+                                                                protoBytes))
+                return true;
+            // Ensure the witness exists in this module: `append` will take its
+            // address, and a stream opened in one function and appended to in
+            // another must not depend on which one the compiler saw first.
+            if (::bucle::lower::ops::impl_ensure_bud_witness(
+                    C, protoTy, buchar_bud_fns()).empty())
+                return true;
+            block.descriptor =
+                ::bucle::lower::ops::impl_bud_descriptor_addr(C, protoBytes);
+            block.descriptorBytes = static_cast<long long>(protoBytes.size());
+            // The record's own inline width. Meaningless to a walked stream -
+            // only the bulk path reads it - but not zero: the open validates it
+            // as a width, and bud_dense_dest compares it against the element's
+            // canonical width to decide which append the stream takes. A
+            // walked root fails that test on its node code alone, so the value
+            // here only has to be honest, not load-bearing.
+            block.elemSize = C.B.size_of_ty(sem_to_bir_inline(C, protoTy));
+        } else if (!buchar_bud_describe_value(C, buchar_bud_operand(args[1]),
+                                              /*needShape=*/false, block)) {
             return true;
+        }
 
         // The mode ordinal was validated AND folded by hook_buchar_io_call_type,
         // so it arrives as a constant rather than as a second copy of the mode
@@ -5779,10 +6224,9 @@ static bool buchar_lower_io_call(Context& C,
 
         C.val[&node] = dynarray_rt_call(
             C, "bucle_bud_writer_open", ptrTy,
-            {ptrTy, i64Ty, i32Ty, i32Ty, i64Ty, i64Ty, ptrTy},
-            {path, C.B.const_i64(mode), C.B.const_int(i32Ty, block.storage),
-             C.B.const_int(i32Ty, block.elemCode), block.elemSize,
-             C.B.const_i64(block.rank), block.declaredBuf});
+            {ptrTy, i64Ty, ptrTy, i64Ty, i64Ty},
+            {path, C.B.const_i64(mode), block.descriptor,
+             C.B.const_i64(block.descriptorBytes), block.elemSize});
         C.noteArcTemp(C.val[&node]);
         return true;
     }

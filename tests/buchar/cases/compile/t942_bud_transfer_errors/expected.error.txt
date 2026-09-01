@@ -1,32 +1,29 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:17:40: error: 'savebin' cannot transfer this value: a view borrows strided storage; save its source, or copy it first
+<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:23:40: error: 'savebin' cannot transfer this value: a view borrows strided storage; save its source, or copy it first
 let e1 := savebin("out/test/t942.bud", col);
 ---------------------------------------^
-<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:18:40: error: 'savebin' cannot transfer this value: a resource handle names something outside the program
+<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:24:40: error: 'savebin' cannot transfer this value: a resource handle names something outside the program
 let e2 := savebin("out/test/t942.bud", f);
 ---------------------------------------^
-<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:21:40: error: 'savebin' cannot transfer this value: a string is a leaf this slice does not yet write - a general form arrives with the .bud serializer
-let e3 := savebin("out/test/t942.bud", s);
+<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:28:40: error: 'savebin' cannot transfer this value: an assoc is not yet carried by the .bud serializer
+let e3 := savebin("out/test/t942.bud", m);
 ---------------------------------------^
-<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:22:40: error: 'savebin' cannot transfer this value: a scalar or an unsupported value - a general form arrives with the .bud serializer
-let e4 := savebin("out/test/t942.bud", n);
----------------------------------------^
-<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:26:40: error: 'savebin' does not write its argument; drop the 'ref'
+<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:32:40: error: 'savebin' does not write its argument; drop the 'ref'
 let e5 := savebin("out/test/t942.bud", ref v);
 ---------------------------------------^
-<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:27:40: error: 'loadbin' writes its destination and requires 'ref'
+<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:33:40: error: 'loadbin' writes its destination and requires 'ref'
 let e6 := loadbin("out/test/t942.bud", v);
 ---------------------------------------^
-<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:30:18: error: 'savebin' expects 2 argument(s), got 1 - savebin(path, value)
+<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:36:18: error: 'savebin' expects 2 argument(s), got 1 - savebin(path, value)
 let e7 := savebin("out/test/t942.bud");
 -----------------^
-<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:31:19: error: 'loadbin' expects a string path as argument 1
+<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:37:19: error: 'loadbin' expects a string path as argument 1
 let e8 := loadbin(1, ref v);
 ------------------^
-<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:36:8: error: the io_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
+<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:42:8: error: the io_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
 loadbin("out/test/t942.bud", ref v);
 -------^
-<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:35:8: error: the io_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
+<repo>\tests\buchar\cases\compile\t942_bud_transfer_errors\main.bu:41:8: error: the io_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
 savebin("out/test/t942.bud", v);
 -------^
