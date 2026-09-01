@@ -151,8 +151,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `1-24` | 2026-09-01 | pending | inline aggregates reach every consumer that copies them |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-24` | 2026-09-01 | `ed243616` | make inline aggregate sources addressable and ownership-correct - Fixed record-construc… |
 | `1-23` | 2026-08-31 | `786a93aa` | read narrow collection elements at their declared width - Repaired BUCHAR/1-13 element… |
 | `1-17` | 2026-08-31 | `c3193249` | typed associative container `assoc[K, T]` - Added neutral `TypeKind::HashMap` support a… |
 | `1-16` | 2026-08-31 | `7d66645c` | closed heterogeneous `variant` scalar - Implemented `variant` as a closed inline tagged… |
