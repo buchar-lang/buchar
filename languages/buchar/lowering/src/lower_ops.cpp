@@ -4087,6 +4087,81 @@ static const ::bucle::ast::BaseASTNode* buchar_bud_operand(
     return arg;
 }
 
+// BUCHAR/1-18D - the folded delimiter, and the digit count.
+//
+// The delimiter ordinal was validated AND folded by hook_buchar_io_call_type,
+// so it arrives as a constant rather than as a second copy of the vocabulary
+// living here - the same discipline `open`'s mode and `binwriter`'s take. An
+// absent argument is whitespace, which is ordinal 0.
+static ValueId buchar_text_delim(Context& C,
+                                 const std::vector<const ::bucle::ast::BaseASTNode*>& args,
+                                 std::size_t at) {
+    if (!C.S || args.size() <= at) return C.B.const_i64(0);
+    auto it = C.S->constValue.find(args[at]);
+    if (it == C.S->constValue.end()
+        || it->second.kind != ::bucle::sem::ConstValue::Kind::Int)
+        return C.B.const_i64(0);          // semantics already reported it
+    return C.B.const_i64(it->second.intValue);
+}
+
+// The digit count, which is NOT folded: it is an ordinary integer expression,
+// because unlike a delimiter it selects no behaviour the compiler has to know.
+// Zero means unspecified, and the runtime reads that as its seventeen-digit
+// default (DG-1-18-K3).
+static ValueId buchar_text_digits(Context& C,
+                                  const std::vector<const ::bucle::ast::BaseASTNode*>& args,
+                                  std::size_t at) {
+    if (args.size() <= at) return C.B.const_i64(0);
+    lower_operand_once(C, args[at]);
+    auto it = C.val.find(args[at]);
+    if (it == C.val.end() || it->second == kNoValue) return C.B.const_i64(0);
+    return it->second;
+}
+
+// One `textwriter.append` cell, dispatched on the argument's own type.
+//
+// Two entry points rather than one taking a class code, because the caller
+// already knows which it holds: widening an integer to a double here would
+// print 3 as "3" only by accident of `%g`'s formatting, and a 64-bit integer
+// past 2^53 would print wrong outright.
+//
+// A narrow integer is widened first. The extension's signedness comes from the
+// TYPE and not from the value, and the signed set is the one
+// buchar_bud_describe_value already uses - `byte` and `shortint` are BUCHAR's
+// signed narrow kinds, `word` and `longword` its unsigned ones.
+static void buchar_text_append_cell(Context& C,
+                                    ValueId handle,
+                                    const ::bucle::ast::BaseASTNode* arg) {
+    using K = ::bucle::sem::TypeKind;
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    auto* i64Ty = C.B.typeI64();
+    auto* f64Ty = C.B.typeF64();
+    auto* voidTy = C.B.typeVoid();
+
+    lower_operand_once(C, arg);
+    auto vit = C.val.find(arg);
+    if (vit == C.val.end() || vit->second == kNoValue) return;
+    ValueId value = vit->second;
+
+    const ::bucle::sem::Type* ty = buchar_bud_value_type(C, arg);
+    if (ty && ty->kind == K::Real) {
+        dynarray_rt_call(C, "bucle_text_writer_cell_f64", voidTy,
+                         {ptrTy, f64Ty}, {handle, value});
+        return;
+    }
+
+    if (ty && ty->kind != K::Integer) {
+        const long long bits = ty->intWidth > 0 ? ty->intWidth : 64;
+        if (bits < 64) {
+            const bool isUnsigned =
+                !(ty->kind == K::Byte || ty->kind == K::Shortint);
+            value = C.B.widen_int(value, isUnsigned);
+        }
+    }
+    dynarray_rt_call(C, "bucle_text_writer_cell_i64", voidTy,
+                     {ptrTy, i64Ty}, {handle, value});
+}
+
 // The destination half of a read, which is not symmetric with the source half of
 // a write. A compile-time-shaped destination is filled in place - its extents are
 // fixed and there is nothing to resize - so it passes its own address and
@@ -4668,6 +4743,84 @@ void impl_buchar_lower_member_expr(
           {h, recordIndex, block.descriptor,
            C.B.const_i64(block.descriptorBytes), block.elemSize,
            values, capacity, owner, reshape});
+      return;
+    }
+
+    // BUCHAR/1-18D - the two text families, dispatched on the RECEIVER's type
+    // before the member name is read, for the reason the two stream families
+    // are: `log.append(t, e)`, `out.append(u)` and `things.append(x)` are three
+    // unrelated operations sharing one spelling.
+    const bool isTextWriter = (arrTy->name == "textwriter");
+    const bool isTextReader = (arrTy->name == "textreader");
+    if (isTextWriter || isTextReader) {
+      const char* prefix =
+          isTextWriter ? "bucle_text_writer_" : "bucle_text_reader_";
+      const auto rt = [&](const char* suffix) {
+        return std::string(prefix) + suffix;
+      };
+
+      // Semantics has already rejected a member the receiver does not have, so
+      // these guards never report anything - they are here because the
+      // alternative failure is silent: `w.eof` would otherwise emit a call to a
+      // `bucle_text_writer_eof` that does not exist, and the two tables would
+      // have drifted with nothing to say so.
+      if (memberName == "status")
+        { C.val[&node] = dynarray_rt_call(C, rt("status"), i64Ty, {ptrTy}, {h}); return; }
+      if (memberName == "close")
+        { C.val[&node] = dynarray_rt_call(C, rt("close"), i64Ty, {ptrTy}, {h}); return; }
+      if (memberName == "clearstatus")
+        { dynarray_rt_call(C, rt("clear_status"), voidTy, {ptrTy}, {h}); return; }
+      if (memberName == "count" && isTextWriter)
+        { C.val[&node] = dynarray_rt_call(C, rt("count"), i64Ty, {ptrTy}, {h}); return; }
+      if (memberName == "flush" && isTextWriter)
+        { C.val[&node] = dynarray_rt_call(C, rt("flush"), i64Ty, {ptrTy}, {h}); return; }
+      if (memberName == "index" && isTextReader)
+        { C.val[&node] = dynarray_rt_call(C, rt("index"), i64Ty, {ptrTy}, {h}); return; }
+      if (memberName == "eof" && isTextReader) {
+        ValueId r = dynarray_rt_call(C, rt("eof"), i64Ty, {ptrTy}, {h});
+        C.val[&node] = C.B.icmp_i64(::bucle::bir::ICmpPred::NE, r,
+                                    C.B.const_i64(0));
+        return;
+      }
+
+      // `append` is variadic and lowers to one cell call per column followed by
+      // one row terminator, rather than to a call taking a buffer. The row is
+      // built in the handle's own buffer, so no array is materialized to
+      // describe it and a mixed integer/float row costs nothing extra.
+      if (memberName == "append" && isTextWriter) {
+        for (std::size_t i = 0; i < args.size(); ++i)
+          buchar_text_append_cell(C, h, args[i]);
+        C.val[&node] = dynarray_rt_call(C, rt("endrow"), i64Ty, {ptrTy}, {h});
+        return;
+      }
+
+      if (memberName == "next" && isTextReader && args.size() == 1) {
+        BucharBudBlock block;
+        if (!buchar_bud_describe_value(C, buchar_bud_operand(args[0]),
+                                       /*needShape=*/false, block))
+          return;
+        ValueId values = kNoValue, capacity = kNoValue;
+        ValueId owner = kNoValue, reshape = kNoValue;
+        buchar_bud_read_destination(C, block, values, capacity, owner, reshape);
+
+        // The declared extent of a rank-1 fixed destination, which is its
+        // contract (DG-1-18-K2); a heap destination carries a zero here and is
+        // resized through the thunk instead. Read out of the same declared[]
+        // run the .bud path fills, so the two formats cannot disagree about
+        // which extents are a guarantee.
+        ValueId declared = C.B.load_ty(
+            i64Ty, C.B.gep(i64Ty, block.declaredBuf, C.B.const_i64(0)));
+
+        ValueId r = dynarray_rt_call(
+            C, rt("next"), i64Ty,
+            {ptrTy, i64Ty, i64Ty, i64Ty, ptrTy, i64Ty, ptrTy, ptrTy},
+            {h, C.B.const_i64(block.elemCode), block.elemSize, declared,
+             values, capacity, owner, reshape});
+        // The runtime answers 1 or 0; BUCHAR's bool is an i1.
+        C.val[&node] = C.B.icmp_i64(::bucle::bir::ICmpPred::NE, r,
+                                    C.B.const_i64(0));
+        return;
+      }
       return;
     }
 
@@ -6082,7 +6235,9 @@ static bool buchar_lower_io_call(Context& C,
     const BK bk = cit->second.builtin;
     if (bk != BK::FileOpen && bk != BK::FileExists && bk != BK::FileRemove
         && bk != BK::SaveBin && bk != BK::LoadBin
-        && bk != BK::BinWriter && bk != BK::BinReader)
+        && bk != BK::BinWriter && bk != BK::BinReader
+        && bk != BK::SaveTxt && bk != BK::LoadTxt
+        && bk != BK::TextWriter && bk != BK::TextReader)
         return false;
 
     const auto args = collect_sequence_items(child_field(node, argumentsField));
@@ -6236,6 +6391,74 @@ static bool buchar_lower_io_call(Context& C,
         // checks its own destination against it.
         C.val[&node] = dynarray_rt_call(C, "bucle_bud_reader_open", ptrTy,
                                         {ptrTy}, {path});
+        C.noteArcTemp(C.val[&node]);
+        return true;
+    }
+
+    // BUCHAR/1-18D - the text substrate's four.
+    //
+    // The one-shot pair describes its value through buchar_bud_describe_value,
+    // the SAME helper the `.bud` pair uses, so the storage code, the element
+    // code, the width and the two extent vectors exist once for both formats. A
+    // text file needs less of that block than a binary one does - no descriptor
+    // tree, no component runs - but taking a narrower description from a second
+    // helper is how the element-code table would eventually come to disagree
+    // with itself.
+    if (bk == BK::SaveTxt || bk == BK::LoadTxt) {
+        if (args.size() < 2) return true;
+        const bool isSave = (bk == BK::SaveTxt);
+        const ::bucle::ast::BaseASTNode* operand = buchar_bud_operand(args[1]);
+
+        BucharBudBlock block;
+        if (!buchar_bud_describe_value(C, operand, /*needShape=*/isSave, block))
+            return true;
+
+        ValueId delim = buchar_text_delim(C, args, 2);
+
+        if (isSave) {
+            C.val[&node] = dynarray_rt_call(
+                C, "bucle_text_save", i64Ty,
+                {ptrTy, i64Ty, i64Ty, i64Ty, i64Ty, i64Ty, ptrTy, ptrTy, i64Ty},
+                {path, delim, buchar_text_digits(C, args, 3),
+                 C.B.const_i64(block.elemCode), block.elemSize,
+                 C.B.const_i64(block.rank), block.shapeBuf,
+                 block.values, block.count});
+            return true;
+        }
+
+        ValueId values = kNoValue, capacity = kNoValue;
+        ValueId owner = kNoValue, reshape = kNoValue;
+        buchar_bud_read_destination(C, block, values, capacity, owner, reshape);
+        // `declared[]` rather than `shape[]`: it carries the compile-time
+        // extents of a fixed destination and zeros for a heap one, which is
+        // exactly the distinction DG-1-18-K2 turns on, and it is filled
+        // regardless of `needShape`.
+        C.val[&node] = dynarray_rt_call(
+            C, "bucle_text_load", i64Ty,
+            {ptrTy, i64Ty, i64Ty, i64Ty, i64Ty, ptrTy, ptrTy, i64Ty, ptrTy,
+             ptrTy},
+            {path, delim, C.B.const_i64(block.elemCode), block.elemSize,
+             C.B.const_i64(block.rank), block.declaredBuf,
+             values, capacity, owner, reshape});
+        return true;
+    }
+
+    // The two text handles. Neither takes a prototype: a text file states no
+    // schema, so a writer latches its column count at run time and a reader
+    // checks each destination as it fills it.
+    if (bk == BK::TextWriter) {
+        C.val[&node] = dynarray_rt_call(
+            C, "bucle_text_writer_open", ptrTy, {ptrTy, i64Ty, i64Ty},
+            {path, buchar_text_delim(C, args, 1),
+             buchar_text_digits(C, args, 2)});
+        C.noteArcTemp(C.val[&node]);
+        return true;
+    }
+
+    if (bk == BK::TextReader) {
+        C.val[&node] = dynarray_rt_call(
+            C, "bucle_text_reader_open", ptrTy, {ptrTy, i64Ty},
+            {path, buchar_text_delim(C, args, 1)});
         C.noteArcTemp(C.val[&node]);
         return true;
     }

@@ -1,0 +1,66 @@
+# BUCHAR/1-18D, DG-1-18-K2: which extents are a contract, and which are filled
+# from the file.
+#
+# A `.bud` file carries a schema and is refused on mismatch. A text file carries
+# nothing, so the contract has to come from the destination - and BUCHAR already
+# has the rule. An `array` guarantees its extents for the life of the value, so
+# they are the contract; a `dynarray` - and therefore `vector` and `matrix`,
+# which DG-5-C made spellings of one - has an INITIAL size and is resized.
+
+var a: array[float, 3] = [1., 2., 3.];
+print(savetxt("out/test/t977_three.txt", a) == io_success);
+
+# A rank-1 array of the wrong length is refused, and NOTHING is written: the
+# whole file is scanned and every field proved a number before one byte of the
+# destination is touched.
+var two: array[float, 2] = [9., 9.];
+print(loadtxt("out/test/t977_three.txt", ref two) == io_format);
+print(two[0]);
+print(two[1]);
+
+# The same file into a destination that fits.
+var three: array[float, 3];
+print(loadtxt("out/test/t977_three.txt", ref three) == io_success);
+print(three[2]);
+
+# Rank 2 requires the row and column counts THEMSELVES, not just the total: a
+# 2x3 file and a 3x2 file hold the same six numbers and are not the same matrix.
+var m: array[int, 2, 3] = [[1, 2, 3], [4, 5, 6]];
+print(savetxt("out/test/t977_m23.txt", m) == io_success);
+
+var wrong: array[int, 3, 2] = [[8, 8], [8, 8], [8, 8]];
+print(loadtxt("out/test/t977_m23.txt", ref wrong) == io_format);
+print(wrong[0, 0]);
+print(wrong[2, 1]);
+
+# A heap destination is sized from the file at both ranks, whatever it was
+# declared as.
+var d: dynarray[float, 1];
+print(loadtxt("out/test/t977_three.txt", ref d) == io_success);
+print(d.dimensions(0));
+print(d[1] == 2.);
+
+var g: dynarray[int, 1, 1];
+print(loadtxt("out/test/t977_m23.txt", ref g) == io_success);
+print(g.dimensions(0));
+print(g.dimensions(1));
+print(g[1, 2]);
+
+# A `vector` resizes for the same reason a `dynarray` does - it is one.
+var small: vector[float, 1];
+print(loadtxt("out/test/t977_three.txt", ref small) == io_success);
+print(small.dimensions(0));
+print(small[2] == 3.);
+
+# A rank-1 array takes the file's values in order whatever its LINE structure,
+# so a matrix file read into a flat array of the right total is accepted. This
+# is the one place rank 1 is deliberately looser than rank 2.
+var flat: array[int, 6];
+print(loadtxt("out/test/t977_m23.txt", ref flat) == io_success);
+print(flat[0]);
+print(flat[5]);
+
+# A file that does not exist is reported rather than invented, and the
+# destination is untouched.
+print(loadtxt("out/test/t977_absent.txt", ref three) == io_not_found);
+print(three[2]);

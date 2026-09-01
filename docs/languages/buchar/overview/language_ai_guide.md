@@ -2509,6 +2509,170 @@ let c3 := r2.close();
 - Appending a different type is `io_invalid` and writes nothing; reading into
   one is `io_format` and leaves the destination as it was.
 
+## Saving numbers as text
+
+### `savetxt` and `loadtxt`
+
+```buchar
+var m: array[float, 2, 3] = [[1., 2., 3.], [4., 5., 6.]];
+let w := savetxt("run.txt", m);          # io_success
+```
+
+```
+1 2 3
+4 5 6
+```
+
+- `savetxt(path, value)` writes one dense value, `loadtxt(path, ref target)`
+  reads one back; both return an `io_status` that must be used.
+- Rank 1 is one value per line; rank 2 is one line per row.
+- The value is a rank-1 or rank-2 `array`, `dynarray`, `vector` or `matrix` over
+  an integer or `float`.
+- A float is written at seventeen significant digits, so a value read back is
+  exactly the value written.
+
+```buchar
+var a: array[float, 3] = [1.5, -2.5, 3.75];
+let w := savetxt("a.txt", a);
+var back: array[float, 3];
+let r := loadtxt("a.txt", ref back);
+print(back[1] == -2.5);                  # true
+```
+
+```buchar
+var m: array[int, 2, 3] = [[1, 2, 3], [4, 5, 6]];
+let c := savetxt("m.csv", m, "csv");     # 1,2,3
+let t := savetxt("m.tsv", m, "tsv");     # tab separated
+let s := savetxt("m.txt", m, "whitespace");
+
+var e: array[float, 1] = [0.1];
+let p := savetxt("short.txt", e, "whitespace", 3);   # 0.1
+```
+
+- The separator is a literal `"whitespace"`, `"csv"` or `"tsv"`, whitespace
+  when omitted; the digit count is 1 to 17, and 17 when omitted.
+
+### What the destination's shape decides
+
+```buchar
+var m: array[int, 2, 3] = [[1, 2, 3], [4, 5, 6]];
+let w := savetxt("m.txt", m);
+
+var same: array[int, 2, 3];
+let r1 := loadtxt("m.txt", ref same);    # io_success
+var wrong: array[int, 3, 2];
+let r2 := loadtxt("m.txt", ref wrong);   # io_format - not this shape
+
+var grown: dynarray[int, 1, 1];
+let r3 := loadtxt("m.txt", ref grown);   # io_success - resized to 2 by 3
+print(grown.dimensions(1));              # 3
+```
+
+- An `array` guarantees its extents, so they must match the file exactly.
+- A `dynarray`, `vector` or `matrix` is resized to what the file holds.
+- A rank-1 destination takes the file's values in order whatever its lines are.
+- A failed load leaves an `array` exactly as it was.
+
+### Reading a file something else wrote
+
+```
+# energy trace
+# t      E
+
+  0.5    1.25
+
+  1.5    2.25
+```
+
+```buchar
+var p: dynarray[float, 1, 1];
+let r := loadtxt("from_elsewhere.txt", ref p);
+print(p.dimensions(0));                  # 2
+print(p[1, 1] == 2.25);                  # true
+```
+
+- Blank lines and lines beginning with `#` are skipped.
+- Lines may end with either a newline or a carriage return and newline.
+- Under `"whitespace"`, a run of spaces or tabs is one separator, so aligned
+  columns read correctly.
+- A field that is not a number is `io_format`, and so is one too large for the
+  destination's element type - it is never truncated silently.
+
+```buchar
+var small: dynarray[uint8, 1];
+let r := loadtxt("three_hundred.txt", ref small);   # io_format - 300 is not a uint8
+```
+
+```buchar
+var c: array[complex, 2];
+let e := savetxt("c.txt", c);            # error: no text spelling for complex
+var s: dynarray[string, 2];
+let e2 := savetxt("s.txt", s);           # error: text carries numbers only
+```
+
+- Only numbers travel as text; `savebin` carries every other type exactly.
+
+## Writing a row at a time
+
+### `textwriter` and `textreader`
+
+```buchar
+var log: textwriter = textwriter("energy.dat");
+var step: int = 0;
+while step < 1000:
+    let ignored := log.append(step, energy_at(step));
+    step = step + 1;
+::
+print(log.count);                        # 1000
+let c := log.close();
+```
+
+- `textwriter(path)` creates or truncates a file and returns a handle.
+- `w.append(...)` writes one row, taking one integer or `float` per column.
+- The first row fixes how many columns the file has.
+- `w.count` is how many rows have been written.
+
+```buchar
+var w: textwriter = textwriter("run.csv", "csv");
+let a1 := w.append(1, 2);                # io_success
+let a2 := w.append(1, 2, 3);             # io_invalid - the file has two columns
+print(w.status == io_invalid);           # true
+w.clearstatus();
+let a3 := w.append(3, 4);                # io_success
+let c := w.close();
+```
+
+- A row of the wrong width is rejected and nothing of it is written.
+- `w.status` latches the first failure and survives `close`.
+- `w.clearstatus()` is the only way to unlatch it.
+
+```buchar
+var r: textreader = textreader("run.csv", "csv");
+var row: dynarray[float, 2];
+while r.next(ref row):
+    print(row[0]);
+::
+print(r.index);                          # how many rows were read
+print(r.eof);                            # true
+let c := r.close();
+```
+
+- `r.next(ref row)` fills one row and answers `true` while there was one.
+- The row is a rank-1 value, resized if it is a `dynarray` and matched exactly
+  if it is an `array`.
+- `r.status` reports a failure the loop cannot; check it after the loop ends.
+- A `textreader` has no row count; use `loadtxt` to read a file at once.
+
+```buchar
+var w: textwriter = textwriter("out.txt");
+let a := w.append(1, 2);
+let c := w.close();
+print(w.close() == io_closed);           # true - closing twice is safe
+```
+
+- A handle closes itself when its last reference goes away, but only `close()`
+  says whether the data arrived.
+
 ## Complete executable program
 
 ```buchar

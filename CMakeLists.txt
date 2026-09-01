@@ -647,8 +647,8 @@ bucle_add_runtime_fragment(bucle_io_rt
 # BUCHAR/1-18B - the `.bud` portable binary container.
 #
 # Separate from bucle_io_rt on DG-RT-B's whole-cluster rule: a program that only
-# writes raw bytes should carry no CRC table and no descriptor comparison, and
-# when 1-18D arrives, no text scanner either. It is BUCLE's for DG-1-18-I's
+# writes raw bytes should carry no CRC table and no descriptor comparison,
+# and carries no text scanner either - 1-18D put that in a third fragment. It is BUCLE's for DG-1-18-I's
 # reason - framing and checksumming a record decide nothing about a language.
 #
 # No TARGET argument: the dense path is one bulk fread/fwrite and the checksum is
@@ -656,6 +656,22 @@ bucle_add_runtime_fragment(bucle_io_rt
 bucle_add_runtime_fragment(bucle_bud_rt
   SOURCE    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_bud_rt.c"
   SYMBOL    "kBucleBudRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+# BUCHAR/1-18D - buffered numerical text.
+#
+# The third and last I/O fragment, and the cut W4 named before any of them
+# existed: a program that only writes a .bud snapshot carries no strtod-class
+# scanner, and a program that only writes a two-column log carries no CRC
+# table. BUCLE's for DG-1-18-I's reason - splitting a line on a comma and
+# turning a run of digits into a double decide nothing about a language.
+#
+# No TARGET argument: the scanner is a byte-serial walk over a buffer that ends
+# in a CRT strtod call, and the formatter is a snprintf per cell. Neither
+# vectorizes.
+bucle_add_runtime_fragment(bucle_text_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_text_rt.c"
+  SYMBOL    "kBucleTextRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
 # BUCLE/RUNTIME-8 - the two terminating reports an allocation can end in, and
@@ -679,7 +695,7 @@ bucle_add_runtime_fragment(bucle_oom_rt
   SYMBOL    "kBucleOomRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
-# runtime_fragment.cpp registers all six, so the fragment mechanism's own
+# runtime_fragment.cpp registers all seven, so the fragment mechanism's own
 # translation unit is the consumer here rather than a language provider adapter.
 # They are BUCLE's, so they register with no language in the picture.
 target_include_directories(bucle_runtime PRIVATE "${_BUCLE_FRAGMENT_DIR}")
@@ -688,6 +704,7 @@ add_dependencies(bucle_runtime bucle_fragment_bucle_string_rt
                                bucle_fragment_bucle_arith_rt
                                bucle_fragment_bucle_io_rt
                                bucle_fragment_bucle_bud_rt
+                               bucle_fragment_bucle_text_rt
                                bucle_fragment_bucle_oom_rt)
 
 # BUCHAR/5-8b's linear-algebra kernels, the fragment this mechanism generalizes.

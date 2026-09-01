@@ -17,7 +17,8 @@
     "arith": "The arithmetic contract's runtime half, 1 symbol, in src/compiler/backend/runtime/fragments/bucle_arith_rt.c. Separate from math because a fragment cluster is linked whole: a program that divides two integers must not acquire the whole libm surface to say so. Core lowering is its only emitter, which is why it carries no language name.",
     "io": "The low-level file handle and the two filesystem probes, BUCHAR/1-18A. BUCLE's by DG-1-18-I on LA1's own test: opening a file, moving bytes and reporting a full device contain no language decision, so a language acquires files by adding a surface rather than a second runtime. Every handle's whole state - stream, mode, sticky status - lives in its own ARC payload, so the runtime holds no process-wide mutable state (DG-1-18-D). No entry point here terminates a program (DG-1-18-C): each records a category that latches on the handle until cleared and survives close.",
     "oom": "The two terminating reports an allocation can end in, 2 symbols, in src/compiler/backend/runtime/fragments/bucle_oom_rt.c. BUCLE/RUNTIME-8, on DG-RT-L option (a): a failure the caller has no channel for becomes a diagnostic rather than an access violation. BUCLE's because the allocator is, and a fragment of its own because a cluster links whole and practically every program links this one - it must stay two symbols over two platform doors. The checked doors that call them are always_inline in bucle_rt_alloc.h, so the call site still literally reads malloc and stays visible to --heaptrc and --fault-alloc. A caller that HAS a channel keeps using it: bucle_rt_ws_take stays nullable and sticky, bucle_arc_alloc keeps the null-returning contract arc.hpp documents, and RUNTIME-7C's reporting policy is unchanged.",
-    "bud": "The `.bud` portable binary container, BUCHAR/1-18B. BUCLE's by DG-1-18-I and for DG-1-18-I's reason: framing a record, checksumming it and refusing a forward version contain no language decision, so a BUCHAR-written file is readable by any BUCLE language whose types match structurally. A second fragment rather than two more entries in `io`, on DG-RT-B's whole-cluster rule: a program that only writes raw bytes carries no CRC table and no descriptor comparison. The bytes are specified by docs/references/architecture/bud_format_reference.md, which is canonical - runtime output is evidence, never the contract. Neither entry point holds state, allocates, or terminates a program: each opens, transfers and closes within the call, and reports a BUCLE_IO_* category, with BUCLE_IO_FORMAT distinguishing a file that is not what it claims from a call that was wrong. BUCHAR/1-18C adds the appendable half of the same container: two ARC-managed handles, a writer and a reader, each holding all of its own state in its own payload (DG-1-18-D) so a stream opened in one unit can be closed in another. They add not one byte to the format - STREAM is a container kind version 1 already defines, and the footer index and the trailing length were written into the reference before either handle existed."
+    "bud": "The `.bud` portable binary container, BUCHAR/1-18B. BUCLE's by DG-1-18-I and for DG-1-18-I's reason: framing a record, checksumming it and refusing a forward version contain no language decision, so a BUCHAR-written file is readable by any BUCLE language whose types match structurally. A second fragment rather than two more entries in `io`, on DG-RT-B's whole-cluster rule: a program that only writes raw bytes carries no CRC table and no descriptor comparison. The bytes are specified by docs/references/architecture/bud_format_reference.md, which is canonical - runtime output is evidence, never the contract. Neither entry point holds state, allocates, or terminates a program: each opens, transfers and closes within the call, and reports a BUCLE_IO_* category, with BUCLE_IO_FORMAT distinguishing a file that is not what it claims from a call that was wrong. BUCHAR/1-18C adds the appendable half of the same container: two ARC-managed handles, a writer and a reader, each holding all of its own state in its own payload (DG-1-18-D) so a stream opened in one unit can be closed in another. They add not one byte to the format - STREAM is a container kind version 1 already defines, and the footer index and the trailing length were written into the reference before either handle existed.",
+    "text": "Buffered numerical text, BUCHAR/1-18D, in src/compiler/backend/runtime/fragments/bucle_text_rt.c. BUCLE's for the reason `io` and `bud` are: splitting a line on a comma, turning a run of digits into a double and formatting one back contain no language decision, so a language acquires text I/O by adding a surface rather than a second scanner. A third I/O fragment rather than more of `bud`, on DG-RT-B's whole-cluster rule and on the cut W4 named before either file existed: a program that only writes a .bud snapshot carries no strtod-class scanner, and a program that only writes a two-column log carries no CRC table. DG-1-18-K settles what the format is: one row per line, LF terminated, no header, the integer family and float only, with whitespace, csv and tsv as a closed delimiter vocabulary the language folds to an ordinal at compile time. A float is written at seventeen significant digits by default because that is what round-trips an IEEE double exactly (DG-1-18-K3). Reading is deliberately the more permissive direction - CRLF or LF, blank lines and `#` comment lines skipped - because the file may have been written by something else. The one-shot pair holds no state; the two handles hold all of theirs in their own ARC payload (DG-1-18-D). No entry point terminates a program (DG-1-18-C): each reports a BUCLE_IO_* category, with BUCLE_IO_FORMAT for a file that is not what it claims and BUCLE_IO_INVALID for a call that was wrong."
   },
   "functions": [
     {
@@ -2316,6 +2317,486 @@
       "provenance": "source",
       "implementation": "bucle",
       "doc": "Read the record at `index` through a per-type witness and leave the sequential cursor just past it. One seek whatever the index, by the footer index or by the stride. `value` is the language's temporary, as for the sequential walked read."
+    },
+    {
+      "name": "text_save",
+      "legacyName": "bucle_text_save",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        },
+        {
+          "name": "delim",
+          "type": "i64"
+        },
+        {
+          "name": "digits",
+          "type": "i64"
+        },
+        {
+          "name": "elem_class",
+          "type": "i64"
+        },
+        {
+          "name": "elem_size",
+          "type": "i64"
+        },
+        {
+          "name": "rank",
+          "type": "i64"
+        },
+        {
+          "name": "shape",
+          "type": "buf:const i64"
+        },
+        {
+          "name": "values",
+          "type": "ptr"
+        },
+        {
+          "name": "count",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Write one dense rank-1 or rank-2 value as text and close, in one call. Rank 1 is one value per line; rank 2 is one line per row with `delim` between columns, and `shape` states the two extents. `elem_class` is the scalar half of the .bud node-code vocabulary, so a language describes a text value through the same helper that describes a binary one. `digits` is significant digits for a float and is clamped to 1..17, with 0 meaning the default of 17 - the count that round-trips an IEEE double exactly, which is what makes a save/load pair assertable with equality rather than a tolerance. Formats into one 64 KiB block and writes it in chunks, so nothing is allocated per element."
+    },
+    {
+      "name": "text_load",
+      "legacyName": "bucle_text_load",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        },
+        {
+          "name": "delim",
+          "type": "i64"
+        },
+        {
+          "name": "elem_class",
+          "type": "i64"
+        },
+        {
+          "name": "elem_size",
+          "type": "i64"
+        },
+        {
+          "name": "rank",
+          "type": "i64"
+        },
+        {
+          "name": "declared",
+          "type": "buf:const i64"
+        },
+        {
+          "name": "values",
+          "type": "ptr"
+        },
+        {
+          "name": "capacity",
+          "type": "i64"
+        },
+        {
+          "name": "owner",
+          "type": "ptr"
+        },
+        {
+          "name": "reshape",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Read a whole text file into a dense rank-1 or rank-2 destination. DG-1-18-K2's shape contract decides the destination: `reshape` null is a FIXED destination whose declared extents are the contract and a file that disagrees is BUCLE_IO_FORMAT; non-null is a heap collection resized to what the file holds through the language's own thunk, so this learns no collection layout. It is the same pair of pointers bucle_bud_load reads, so a language describes a destination once for both formats. A rank-1 fixed destination takes the file's values in order whatever its line structure and only the total must agree; a rank-2 one requires the row and column counts themselves, because a 2x3 file and a 3x2 file hold the same six numbers and are not the same matrix. The file is read once into one heap block and passed over twice in memory: the first pass learns the shape, which the destination has to know before it can be sized, and validates every field as a number, so a FIXED destination is left exactly as it was found when the load fails. A parsed value outside the destination's width is BUCLE_IO_FORMAT rather than a silent truncation."
+    },
+    {
+      "name": "text_writer_init",
+      "legacyName": "bucle_text_writer_init",
+      "domain": "text",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Register the textwriter ARC type once per program and cache its id. Idempotent; bucle_text_writer_open calls it first. Internal because generated code never calls it, but not `static`, so the fragment mechanism internalizes it rather than the compiler hiding it."
+    },
+    {
+      "name": "text_writer_arc_destructor",
+      "legacyName": "bucle_text_writer_arc_destructor",
+      "domain": "text",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "payload",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The BucleArcTypeDesc::destructor slot: finish a stream the program never closed. It runs the full close - the unterminated final row, the buffer, the stream - and then discards what that reported, because there is nobody left to tell. That asymmetry is the honest argument for closing explicitly."
+    },
+    {
+      "name": "text_writer_open",
+      "legacyName": "bucle_text_writer_open",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "handle:BucleTextWriter",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        },
+        {
+          "name": "delim",
+          "type": "i64"
+        },
+        {
+          "name": "digits",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Create or truncate a text file and return an ARC-managed writer handle carrying every byte of its own state. `digits` is clamped as bucle_text_save's is. Never returns null: an exhausted heap traps at the checked door, and every other failure is latched on the handle as a sticky status, so a failed open yields a failed handle rather than nothing."
+    },
+    {
+      "name": "text_writer_cell_f64",
+      "legacyName": "bucle_text_writer_cell_f64",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleTextWriter"
+        },
+        {
+          "name": "value",
+          "type": "f64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Append one float cell to the row being built, preceded by the delimiter when it is not the row's first. A separate entry point from the integer one because the caller is generated code that already knows which of the two it holds: a row of mixed cells is ordinary, and widening an integer to a double to pass it here would print 3 as \"3\" only by accident of the format."
+    },
+    {
+      "name": "text_writer_cell_i64",
+      "legacyName": "bucle_text_writer_cell_i64",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleTextWriter"
+        },
+        {
+          "name": "value",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Append one integer cell to the row being built, preceded by the delimiter when it is not the row's first. The integer half of the pair above."
+    },
+    {
+      "name": "text_writer_endrow",
+      "legacyName": "bucle_text_writer_endrow",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleTextWriter"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Terminate the row with LF, append it to the output block and count it. The one place the column count is enforced: the first row LATCHES the width, and a later row of a different width is DROPPED and reported as BUCLE_IO_INVALID rather than BUCLE_IO_FORMAT - the fault is in the CALL, so the program is told to fix its code, and the file is left holding exactly the rows that were accepted at the latched width. Dropping it is why cells are staged in a row accumulator rather than formatted straight into the output block, which would have spliced a rejected row into the file before its width could be known. A row with no cells is BUCLE_IO_INVALID too: it would write a blank line, which the reader skips, so the call would silently do nothing."
+    },
+    {
+      "name": "text_writer_count",
+      "legacyName": "bucle_text_writer_count",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleTextWriter"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "How many rows this stream holds, counting terminated rows and nothing else. A row still being built has not been counted."
+    },
+    {
+      "name": "text_writer_status",
+      "legacyName": "bucle_text_writer_status",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleTextWriter"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The latched failure category, or BUCLE_IO_OK. Sticky in bucle_file_status's sense: the FIRST failure wins, no later success clears it, and it survives close - which is what lets a simulation write ten thousand rows, check once, and still learn that the disk filled at row three thousand."
+    },
+    {
+      "name": "text_writer_clear_status",
+      "legacyName": "bucle_text_writer_clear_status",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleTextWriter"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Unlatch the sticky status. The only way to clear one, and the reason the surface spells it as a method rather than an assignment."
+    },
+    {
+      "name": "text_writer_flush",
+      "legacyName": "bucle_text_writer_flush",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleTextWriter"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Push the buffered block to the stream and flush the stream. Complete rows only: a row still being built is staged in the handle's own row accumulator and is not in the block yet, so a program that flushes mid-row sees everything it has finished and nothing it has not."
+    },
+    {
+      "name": "text_writer_close",
+      "legacyName": "bucle_text_writer_close",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleTextWriter"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Finish an unterminated final row, flush and close. The final row is finished rather than discarded because its cells are already buffered and dropping them would lose data the program believes it wrote; it is still a fault in the call, so it latches. Idempotent, and the status survives it: a second close reports BUCLE_IO_CLOSED without latching it."
+    },
+    {
+      "name": "text_reader_init",
+      "legacyName": "bucle_text_reader_init",
+      "domain": "text",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Register the textreader ARC type once per program and cache its id. Idempotent; bucle_text_reader_open calls it first. Internal for bucle_text_writer_init's reason."
+    },
+    {
+      "name": "text_reader_arc_destructor",
+      "legacyName": "bucle_text_reader_arc_destructor",
+      "domain": "text",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [
+        {
+          "name": "payload",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The BucleArcTypeDesc::destructor slot: close a reader the program never closed, and free its window and line accumulator."
+    },
+    {
+      "name": "text_reader_open",
+      "legacyName": "bucle_text_reader_open",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "handle:BucleTextReader",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        },
+        {
+          "name": "delim",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Open a text file for streaming and return an ARC-managed reader handle. Never returns null, for bucle_text_writer_open's reason. It takes no prototype and no shape: a reader checks each DESTINATION as it fills it, which is what makes one file readable into rows of different widths only when the destination says so."
+    },
+    {
+      "name": "text_reader_next",
+      "legacyName": "bucle_text_reader_next",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleTextReader"
+        },
+        {
+          "name": "elem_class",
+          "type": "i64"
+        },
+        {
+          "name": "elem_size",
+          "type": "i64"
+        },
+        {
+          "name": "declared",
+          "type": "i64"
+        },
+        {
+          "name": "values",
+          "type": "ptr"
+        },
+        {
+          "name": "capacity",
+          "type": "i64"
+        },
+        {
+          "name": "owner",
+          "type": "ptr"
+        },
+        {
+          "name": "reshape",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Read the next row into a rank-1 destination and advance, answering 1 when a row was delivered and 0 at end of file or on a latched failure. The bool rather than a status is deliberate: \"there was another row\" is not a failure, so a loop ends by itself and the failure - if any - is on `status`, which is what the program checks after the loop. Blank lines and `#` comment lines are passed over without being counted. DG-1-18-K2's shape contract decides the destination: `reshape` null is a FIXED destination whose declared extents are the contract and a file that disagrees is BUCLE_IO_FORMAT; non-null is a heap collection resized to what the file holds through the language's own thunk, so this learns no collection layout. It is the same pair of pointers bucle_bud_load reads, so a language describes a destination once for both formats."
+    },
+    {
+      "name": "text_reader_index",
+      "legacyName": "bucle_text_reader_index",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleTextReader"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "How many rows this reader has delivered. There is deliberately no `count` beside it: bucle_bud_reader_count answers from the footer index 1-18C writes, and a text file has no index, so counting rows would mean a full pre-scan - exactly the work a streaming reader exists to avoid."
+    },
+    {
+      "name": "text_reader_eof",
+      "legacyName": "bucle_text_reader_eof",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleTextReader"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Non-zero once the stream is exhausted and its window is drained. Distinct from `next` answering 0, which also covers a latched failure: a loop that ended asks this to learn which of the two it was."
+    },
+    {
+      "name": "text_reader_status",
+      "legacyName": "bucle_text_reader_status",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleTextReader"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The latched failure category, or BUCLE_IO_OK. Sticky exactly as the writer's is, and it is where a parse failure surfaces - `next` reports only that there was no row."
+    },
+    {
+      "name": "text_reader_clear_status",
+      "legacyName": "bucle_text_reader_clear_status",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleTextReader"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Unlatch the sticky status. It does not rewind: a reader that failed mid-file and cleared its status resumes at the line after the one that failed."
+    },
+    {
+      "name": "text_reader_close",
+      "legacyName": "bucle_text_reader_close",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleTextReader"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Close the stream and free the window and the line accumulator. Idempotent, and the status survives it, as the writer's close is."
     }
   ],
   "globals": [

@@ -1,0 +1,89 @@
+# BUCHAR/1-18D: the appendable text stream, which is the slice's real purpose -
+# a simulation writing one row per step, and something reading it back.
+
+var log: textwriter = textwriter("out/test/t979_energy.dat");
+var t: float = 0.;
+var step: int = 0;
+while step < 5:
+    t = t + 0.5;
+    let ignored := log.append(step, t, t * t);
+    step = step + 1;
+::
+print(log.count);
+print(log.status == io_success);
+let c := log.close();
+print(c == io_success);
+
+# The status survives close, and a second close is idempotent.
+print(log.status == io_success);
+print(log.close() == io_closed);
+
+# Reading it back. `next` is a bool because "there was another row" is not a
+# failure: the loop ends by itself, and the failure - if any - is on `status`,
+# which is what the program checks afterwards.
+var r: textreader = textreader("out/test/t979_energy.dat");
+var row: dynarray[float, 3];
+var seen: int = 0;
+while r.next(ref row):
+    print(row[0]);
+    print(row[2]);
+    seen = seen + 1;
+::
+print(seen);
+print(r.index);
+print(r.eof);
+print(r.status == io_success);
+print(r.close() == io_success);
+
+# The column count is LATCHED by the first row. A later row of a different width
+# is io_invalid rather than io_format: the file is intact and the fault is in
+# the CALL, so the program is told to fix its code rather than to go and look at
+# the file.
+var w: textwriter = textwriter("out/test/t979_ragged.csv", "csv");
+print(w.append(1, 2) == io_success);
+print(w.append(1, 2, 3) == io_invalid);
+print(w.status == io_invalid);
+
+# clearstatus is the only way to unlatch, and a following good row is written.
+w.clearstatus();
+print(w.status == io_success);
+print(w.append(3, 4) == io_success);
+print(w.count);
+print(w.close() == io_success);
+
+# The rejected row wrote NOTHING - its cells were staged in the handle's row
+# accumulator and dropped, never reaching the file - so the file holds exactly
+# the two rows that were accepted at the latched width. Formatting cells
+# straight into the output block would instead have spliced "1,2,3" into the
+# middle of the next row, and the sticky io_invalid would have been a lie: it
+# says the CALL was wrong and the file is intact.
+var check: array[int, 2, 2];
+print(loadtxt("out/test/t979_ragged.csv", ref check, "csv") == io_success);
+print(check[0, 0]);
+print(check[1, 1]);
+
+# A fixed row destination binds its width, exactly as a whole-value load does.
+var rr: textreader = textreader("out/test/t979_ragged.csv", "csv");
+var pair: array[int, 2];
+print(rr.next(ref pair));
+print(pair[0]);
+print(pair[1]);
+print(rr.close() == io_success);
+
+# ... and a row of the wrong width is reported rather than partly filled. The
+# latched status survives close, so closing this reader answers io_format
+# rather than io_success - which is the sticky-status contract, not a failure
+# to close.
+var wrong: textreader = textreader("out/test/t979_ragged.csv", "csv");
+var triple: array[int, 3] = [5, 5, 5];
+print(wrong.next(ref triple));
+print(wrong.status == io_format);
+print(triple[0]);
+print(wrong.close() == io_format);
+
+# A reader over a file that is not there reports it and yields no rows.
+var missing: textreader = textreader("out/test/t979_absent.dat");
+var any: dynarray[float, 1];
+print(missing.next(ref any));
+print(missing.status == io_not_found);
+print(missing.close() == io_closed);
