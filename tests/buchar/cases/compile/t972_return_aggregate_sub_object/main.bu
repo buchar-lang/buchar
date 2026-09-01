@@ -1,0 +1,105 @@
+# BUCHAR/1-24: a record or tuple LVALUE publishes its ADDRESS as its value as
+# well as in the lowering context's address map - the address-only convention
+# every bulk-copy consumer relies on. The return path read that value and handed
+# it to the struct return as if it were the aggregate, so `return r.field;`
+# returned the field POINTER: the caller read it as the record's first field.
+# A POD record answered a stack address as an int, and an ARC record printed raw
+# memory where a string belonged. Returning a whole variable, a constructor, or a
+# call result all worked, which is what kept the gap narrow.
+type point = record:
+    a: int = 0;
+    b: int = 0;
+::
+
+type box = record:
+    p: point;
+    pair: tuple[int, int];
+::
+
+var held: box = box(p=point(a=1, b=2), pair=(3, 4));
+var slots: array[point, 2] = [point(a=5, b=6), point(a=7, b=8)];
+var items: list[point] = list[point](point(a=9, b=10));
+
+def from_field() -> point:
+    return held.p;
+::
+
+def from_static_element() -> point:
+    return slots[1];
+::
+
+def from_list_element() -> point:
+    return items[0];
+::
+
+def tuple_from_field() -> tuple[int, int]:
+    return held.pair;
+::
+
+var f: point = from_field();
+print(f.a);
+print(f.b);
+var s: point = from_static_element();
+print(s.a);
+print(s.b);
+var le: point = from_list_element();
+print(le.a);
+print(le.b);
+var t0: int;
+var t1: int;
+t0, t1 = tuple_from_field();
+print(t0);
+print(t1);
+
+# The three shapes that already worked stay as controls, because they take the
+# other arm: a whole variable and a call result publish a genuine struct, and a
+# constructor publishes an address and no value at all.
+var whole: point = point(a=11, b=12);
+
+def from_variable() -> point:
+    return whole;
+::
+
+def from_constructor() -> point:
+    return point(a=13, b=14);
+::
+
+def from_call() -> point:
+    return from_constructor();
+::
+
+var w: point = from_variable();
+print(w.a);
+var c: point = from_constructor();
+print(c.a);
+var k: point = from_call();
+print(k.a);
+
+# An ARC sub-object return is the same defect with a worse answer: the caller
+# read the returned pointer as a `string` and printed whatever bytes it found.
+# The value must also be independently owned - the source keeps its own leaves,
+# so writing through it afterwards must not disturb the returned copy.
+type tagged = record:
+    tag: string = "";
+    items: list[int] = list[int]();
+::
+
+type shelf = record:
+    slot: tagged;
+::
+
+var stored: shelf = shelf(slot=tagged(tag="kept", items=list[int](1, 2)));
+
+def borrow_slot() -> tagged:
+    return stored.slot;
+::
+
+var taken: tagged = borrow_slot();
+print(taken.tag);
+print(taken.items.len);
+stored.slot.tag = "moved on";
+stored.slot.items.append(3);
+print(taken.tag);
+print(taken.items.len);
+print(stored.slot.tag);
+print(stored.slot.items.len);

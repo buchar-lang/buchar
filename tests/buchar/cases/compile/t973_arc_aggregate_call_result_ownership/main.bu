@@ -1,0 +1,68 @@
+# BUCHAR/1-24: an ARC-owning record returned BY VALUE from a call is an owned
+# rvalue - the callee's `return` copied one owning reference into each of its ARC
+# leaves - but nothing registered it as a statement temporary. Core registers the
+# other two shapes of the same `+1`: a top-level ARC pointer, and an aggregate
+# returned through a hidden destination. A record falls between them, so a
+# consumer that COPIES IN rather than MOVES left the callee's references with no
+# owner at all.
+#
+# A declaration and an assignment MOVE the struct, so they stayed balanced and
+# hid this. The eight positions below copy in, and each leaked one reference per
+# leaf on every call. The case is worth nothing without `expect_heap_balance`:
+# every value printed here was already correct while the leak was happening.
+type tagged = record:
+    tag: string = "";
+    items: list[int] = list[int]();
+::
+
+type shelf = record:
+    slot: tagged;
+::
+
+def made(n: int) -> tagged:
+    return tagged(tag="made", items=list[int](n));
+::
+
+# The two shapes that already balanced, kept as controls.
+var moved: tagged = made(1);
+print(moved.tag);
+var reassigned: tagged;
+reassigned = made(2);
+print(reassigned.items[0]);
+
+# A container's staging buffer copies in through its own element witness, so the
+# call result stays registered and the statement boundary releases it.
+var by_ctor: list[tagged] = list[tagged](made(3));
+print(by_ctor[0].items[0]);
+var by_append: list[tagged] = list[tagged]();
+by_append.append(made(4));
+print(by_append[0].items[0]);
+var by_literal: list[tagged] = [made(5)];
+print(by_literal[0].items[0]);
+var by_assoc: assoc[int, tagged] = assoc[int, tagged]();
+by_assoc.put(1, made(6));
+print(by_assoc[1].items[0]);
+
+# A replacement releases the destination's OLD leaves and then moves the call's
+# in, withdrawing the registration. Both halves have to happen, or this is a
+# leak in one direction and a double free in the other.
+var into_field: shelf = shelf(slot=made(7));
+into_field.slot = made(8);
+print(into_field.slot.items[0]);
+var into_element: array[tagged, 1] = [made(9)];
+into_element[0] = made(10);
+print(into_element[0].items[0]);
+var into_list_element: list[tagged] = list[tagged](made(11));
+into_list_element[0] = made(12);
+print(into_list_element[0].items[0]);
+
+# An `own` parameter takes an independent copy, so the argument the caller built
+# is still the caller's to release.
+def counted(own held: tagged) -> int:
+    return held.items[0];
+::
+print(counted(made(13)));
+
+# An unbound call result - nothing consumes it at all - is the shape the
+# registration exists for.
+print(made(14).items[0]);
