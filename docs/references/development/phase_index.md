@@ -152,8 +152,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `7-2C` | 2026-09-02 | pending | the in-house sparse direct solver |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `7-2C` | 2026-09-02 | `84a04e97` | add the in-house sparse direct-solver provider - Added a production sparse LU backend b… |
 | `1-25` | 2026-09-02 | `d7d7ccde` | lower bracket list literals in record constructor fields - Fixed record-constructor arg… |
 | `1-18D` | 2026-09-01 | `60df7589` | buffered numerical text I/O for dense rank-1/2 values - Added `savetxt`, `loadtxt`, `te… |
 | `1-18E` | 2026-09-01 | `8f43e2ce` | general `.bud` serialization for arbitrary BUCHAR values - Generalized `.bud` descripto… |
@@ -488,8 +488,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-02 | `a55f32b8` | record BUCLE/DEEP-GOLDENS commit hash, regenerate index |
-| `—` | 2026-09-02 | `f982a1d6` | record DOCS/UPDATE-19 commit hash, regenerate index |
+| `—` | 2026-09-02 | `da08302d` | record BUCHAR/1-25 commit hash, regenerate index |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
 | `UPDATE-18` | 2026-08-29 | `420304e1` | clarify BIR’s role after toolchain and runtime migrations - Reframed BIR as an internal… |
 | `UPDATE-17` | 2026-08-28 | `118b9a4f` | revise the BUCHAR/7-2C direct-solver provider roadmap - Expanded `buchar-7-2.md` with t… |
