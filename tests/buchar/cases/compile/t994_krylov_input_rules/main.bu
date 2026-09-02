@@ -1,0 +1,93 @@
+import sparse;
+
+# What every method in the module refuses, and why the two families refuse
+# different things: a square solver needs a square operator, and a
+# least-squares solver is the one that does not.
+var build: sparsearray[float, 4, 4];
+for i in range(4):
+    build.add(i, i, 2.);
+    if i > 0: build.add(i, i - 1, -1.); ::
+    if i < 3: build.add(i, i + 1, -1.); ::
+::
+let a: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](build);
+var factor: sparsematrix[float, 4, 4] = a;
+print(ord(sparse_status_from_native(ic0_into(a, ref factor)).status));
+var general: sparsematrix[float, 4, 4] = a;
+print(ord(sparse_status_from_native(ilu0_into(a, ref general)).status));
+
+var rectangular_build: sparsearray[float, 4, 2];
+rectangular_build.add(0, 0, 1.); rectangular_build.add(1, 1, 1.);
+rectangular_build.add(2, 0, 1.); rectangular_build.add(3, 1, 1.);
+let rectangular: sparsematrix[float, 4, 2] =
+    sparsematrix[float, 4, 2](rectangular_build);
+
+var b: vector[float, 4] = [1., 2., 3., 4.];
+var solution: vector[float, 4];
+var short_solution: vector[float, 2];
+let options: solver_options = solver_options(
+    max_iterations=50, tolerance=0.0000000001, restart=4);
+
+# A rectangular operator, rejected by every square method.
+print(linsolve_iccg(rectangular, factor, b, ref solution, options)
+      == ns_invalid_input);
+print(linsolve_icminres(rectangular, factor, b, ref solution, options)
+      == ns_invalid_input);
+print(linsolve_ilubicgstab(rectangular, general, b, ref solution, options)
+      == ns_invalid_input);
+print(linsolve_pgmres(rectangular, general, b, ref solution, options)
+      == ns_invalid_input);
+print(linsolve_fgmres(rectangular, general, b, ref solution, options)
+      == ns_invalid_input);
+
+# A solution vector that does not match the right-hand side.
+print(linsolve_iccg(a, factor, b, ref short_solution, options)
+      == ns_invalid_input);
+print(linsolve_pgmres(a, general, b, ref short_solution, options)
+      == ns_invalid_input);
+
+# A right-hand side that does not match the operator.
+var short_rhs: vector[float, 2] = [1., 2.];
+print(linsolve_icminres(a, factor, short_rhs, ref short_solution, options)
+      == ns_invalid_input);
+print(linsolve_fgmres(a, general, short_rhs, ref short_solution, options)
+      == ns_invalid_input);
+
+# A factor of the wrong shape, which no kernel would catch because a factor and
+# its operator never meet in one call.
+var wrong_build: sparsearray[float, 2, 2];
+wrong_build.add(0, 0, 1.); wrong_build.add(1, 1, 1.);
+let wrong: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](wrong_build);
+print(linsolve_iccg(a, wrong, b, ref solution, options) == ns_invalid_input);
+print(linsolve_icminres(a, wrong, b, ref solution, options)
+      == ns_invalid_input);
+print(linsolve_ilubicgstab(a, wrong, b, ref solution, options)
+      == ns_invalid_input);
+print(linsolve_pgmres(a, wrong, b, ref solution, options) == ns_invalid_input);
+print(linsolve_fgmres(a, wrong, b, ref solution, options) == ns_invalid_input);
+
+# Options that describe no iteration at all.
+let negative: solver_options = solver_options(
+    max_iterations=-1, tolerance=0.0000000001, restart=4);
+let zero_tolerance: solver_options = solver_options(
+    max_iterations=50, tolerance=0., restart=4);
+let zero_restart: solver_options = solver_options(
+    max_iterations=50, tolerance=0.0000000001, restart=0);
+print(linsolve_iccg(a, factor, b, ref solution, negative)
+      == ns_invalid_input);
+print(linsolve_pgmres(a, general, b, ref solution, zero_tolerance)
+      == ns_invalid_input);
+print(linsolve_fgmres(a, general, b, ref solution, zero_restart)
+      == ns_invalid_input);
+print(linsolve_lsqr(a, b, ref solution, negative) == ns_invalid_input);
+print(linsolve_lsmr(a, b, ref solution, zero_tolerance) == ns_invalid_input);
+
+# The least-squares rules: rows match the right-hand side, columns match the
+# solution, and a rectangular operator is accepted rather than refused.
+print(linsolve_lsqr(rectangular, b, ref short_solution, options)
+      == ns_success);
+print(linsolve_lsmr(rectangular, b, ref short_solution, options)
+      == ns_success);
+print(linsolve_lsqr(rectangular, b, ref solution, options)
+      == ns_invalid_input);
+print(linsolve_lsmr(rectangular, short_rhs, ref short_solution, options)
+      == ns_invalid_input);

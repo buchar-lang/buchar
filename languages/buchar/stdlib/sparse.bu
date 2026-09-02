@@ -609,6 +609,803 @@ def linsolve_tfqmr(a: sparsematrix[float, 1, 1], b: vector[float, 1],
     return ns_iteration_limit;
 ::
 
+# ---------------------------------------------------------------------------
+# BUCHAR/7-3: advanced Krylov methods.
+#
+# Every method below is written over kernels the sparse substrate already
+# ships, so none of them is a native operation: the iteration, the stopping
+# rule and the preconditioner policy stay readable source, and only the
+# representation-sensitive work - the products, the triangular applies, the
+# incomplete factorisations - is native.
+#
+# A preconditioner reaches a solver as a factor matrix rather than as a
+# callback, because a BUCHAR function type carries no `ref` parameter and so no
+# function value can write into a caller's vector. That is the better contract
+# anyway: the caller factors once with ilu0_into or ic0_into and reuses the
+# factor across right-hand sides, and the function name states which apply is
+# meant, so no solver has to be handed a preconditioner it then ignores.
+# ---------------------------------------------------------------------------
+
+# A preconditioner must have the shape of the operator it approximates. Extent
+# conformance of the vectors is the kernels' own contract; this is the one
+# relation no kernel sees, because a factor and its operator never meet in the
+# same call.
+def _valid_factor(a: sparsematrix[float, 1, 1],
+                  m: sparsematrix[float, 1, 1]) -> bool:
+    if m.dimensions(0) != a.dimensions(0):
+        return false;
+    ::
+    if m.dimensions(1) != a.dimensions(1):
+        return false;
+    ::
+    return true;
+::
+
+# The least-squares methods are the only ones here that accept a rectangular
+# operator, so squareness is exactly what their input rule drops. The option
+# checks stay identical to the square rule: one options record, one meaning.
+def _valid_least_squares_input(a: sparsematrix[float, 1, 1],
+                               b: vector[float, 1],
+                               solution: vector[float, 1],
+                               options: solver_options) -> bool:
+    if a.dimensions(0) != b.dimensions(0):
+        return false;
+    ::
+    if a.dimensions(1) != solution.dimensions(0):
+        return false;
+    ::
+    if options.max_iterations < 0:
+        return false;
+    ::
+    if options.tolerance <= 0.:
+        return false;
+    ::
+    if options.restart <= 0:
+        return false;
+    ::
+    return true;
+::
+
+# IC(0)-preconditioned conjugate gradients. Structurally linsolve_pcg with the
+# incomplete Cholesky apply in place of the reciprocal diagonal, which is the
+# whole difference between the two: a Jacobi preconditioner is one element per
+# row, and an IC(0) factor is the sparsity pattern of `a` itself.
+#
+# `m` must come from ic0_into(a, ref m). IC(0) is defined for a symmetric
+# positive-definite operator; the factorisation reports
+# ns_not_positive_definite for one that is not, so an unusable factor is
+# diagnosed before it reaches a solver, and the apply's own status is
+# propagated unchanged here.
+def linsolve_iccg(a: sparsematrix[float, 1, 1],
+                  m: sparsematrix[float, 1, 1],
+                  b: vector[float, 1], ref solution: vector[float, 1],
+                  options: solver_options) -> numerical_status:
+    if not _valid_solver_input(a, b, solution, options):
+        return ns_invalid_input;
+    ::
+    if not _valid_factor(a, m):
+        return ns_invalid_input;
+    ::
+    _clear(ref solution);
+    let n: int = b.dimensions(0);
+    var residual: vector[float, n];
+    var preconditioned: vector[float, n];
+    var direction: vector[float, n];
+    var product: vector[float, n];
+    _copy_into(b, ref residual);
+    if norm(residual) < options.tolerance:
+        return ns_success;
+    ::
+    let applied := sparse_status_from_native(
+        ic0_apply_into(m, residual, ref preconditioned));
+    if applied.status != ns_success:
+        return applied.status;
+    ::
+    _copy_into(preconditioned, ref direction);
+    var rz: float = dot(residual, preconditioned);
+    # <r, M^-1 r> is positive for every non-zero r when M is positive definite.
+    # A non-positive value here is the factor failing that test, not the
+    # operator, and it is the one place this solver can observe it.
+    if rz <= 0.:
+        return ns_not_positive_definite;
+    ::
+
+    for iteration in range(options.max_iterations):
+        spmv_into(a, direction, ref product);
+        let denominator: float = dot(direction, product);
+        if denominator <= 0.:
+            return ns_not_positive_definite;
+        ::
+        let alpha: float = rz / denominator;
+        axpy(alpha, direction, ref solution);
+        axpy(-alpha, product, ref residual);
+        if norm(residual) < options.tolerance:
+            return ns_success;
+        ::
+        let next := sparse_status_from_native(
+            ic0_apply_into(m, residual, ref preconditioned));
+        if next.status != ns_success:
+            return next.status;
+        ::
+        let next_rz: float = dot(residual, preconditioned);
+        if rz == 0.:
+            return ns_breakdown;
+        ::
+        axpby_into(preconditioned, next_rz / rz, direction, ref direction);
+        rz = next_rz;
+    ::
+    return ns_iteration_limit;
+::
+
+# IC(0)-preconditioned MINRES: the symmetric-indefinite method with a
+# positive-definite preconditioner. The recurrence is the same Lanczos process
+# linsolve_minres runs, moved into the M^-1 inner product, so the two differ in
+# exactly two places - the Lanczos vector is M^-1 r normalised rather than r
+# normalised, and beta is measured as sqrt(<r, M^-1 r>).
+#
+# The consequence worth stating: residual_estimate is then the residual norm in
+# the M^-1 norm rather than the Euclidean one, so it is a scaled convergence
+# estimate. linalg.relresidual remains the measurement no preconditioner scales.
+def linsolve_icminres(a: sparsematrix[float, 1, 1],
+                      m: sparsematrix[float, 1, 1],
+                      b: vector[float, 1], ref solution: vector[float, 1],
+                      options: solver_options) -> numerical_status:
+    if not _valid_solver_input(a, b, solution, options):
+        return ns_invalid_input;
+    ::
+    if not _valid_factor(a, m):
+        return ns_invalid_input;
+    ::
+    _clear(ref solution);
+    let n: int = b.dimensions(0);
+    var previous_residual: vector[float, n];
+    var residual: vector[float, n];
+    var preconditioned: vector[float, n];
+    var lanczos: vector[float, n];
+    var work: vector[float, n];
+    var direction: vector[float, n];
+    var previous_direction: vector[float, n];
+    var older_direction: vector[float, n];
+    _copy_into(b, ref residual);
+    if norm(residual) < options.tolerance:
+        return ns_success;
+    ::
+    let applied := sparse_status_from_native(
+        ic0_apply_into(m, residual, ref preconditioned));
+    if applied.status != ns_success:
+        return applied.status;
+    ::
+    var beta_squared: float = dot(residual, preconditioned);
+    if beta_squared <= 0.:
+        return ns_not_positive_definite;
+    ::
+    var beta: float = sqrt(beta_squared);
+    var previous_beta: float = 0.;
+    var diagonal_bar: float = 0.;
+    var epsilon: float = 0.;
+    var residual_estimate: float = beta;
+    var cosine: float = -1.;
+    var sine: float = 0.;
+
+    for iteration in range(options.max_iterations):
+        divide_into(preconditioned, beta, ref lanczos);
+        spmv_into(a, lanczos, ref work);
+        if iteration > 0:
+            if previous_beta == 0.:
+                return ns_breakdown;
+            ::
+            axpy(-(beta / previous_beta), previous_residual, ref work);
+        ::
+        let alpha: float = dot(lanczos, work);
+        axpy(-(alpha / beta), residual, ref work);
+        # The same renaming linsolve_minres does, for the same reason: what the
+        # displaced vector holds is junk, and that is safe only because each is
+        # written whole before it is read - work by the next spmv, lanczos by
+        # the divide above it, preconditioned by the apply below.
+        swap(ref previous_residual, ref residual);
+        swap(ref residual, ref work);
+        let next := sparse_status_from_native(
+            ic0_apply_into(m, residual, ref preconditioned));
+        if next.status != ns_success:
+            return next.status;
+        ::
+        previous_beta = beta;
+        beta_squared = dot(residual, preconditioned);
+        if beta_squared < 0.:
+            return ns_not_positive_definite;
+        ::
+        beta = sqrt(beta_squared);
+        let old_epsilon: float = epsilon;
+        let delta: float = cosine * diagonal_bar + sine * alpha;
+        let gamma_bar: float = sine * diagonal_bar - cosine * alpha;
+        epsilon = sine * beta;
+        diagonal_bar = -cosine * beta;
+        let gamma: float = sqrt(gamma_bar * gamma_bar + beta * beta);
+        if gamma == 0.:
+            if abs(residual_estimate) < options.tolerance:
+                return ns_success;
+            ::
+            return ns_breakdown;
+        ::
+        cosine = gamma_bar / gamma;
+        sine = beta / gamma;
+        let phi: float = cosine * residual_estimate;
+        residual_estimate = sine * residual_estimate;
+        swap(ref older_direction, ref previous_direction);
+        swap(ref previous_direction, ref direction);
+        swap(ref direction, ref lanczos);
+        axpy(-old_epsilon, older_direction, ref direction);
+        axpy(-delta, previous_direction, ref direction);
+        _scale_inplace(1. / gamma, ref direction);
+        axpy(phi, direction, ref solution);
+        if abs(residual_estimate) < options.tolerance:
+            return ns_success;
+        ::
+    ::
+    return ns_iteration_limit;
+::
+
+# ILU(0)-preconditioned BiCGSTAB, right-preconditioned: the Krylov space is
+# built for A*M^-1 and each correction is applied through M^-1, which leaves
+# the recurrence's residual the true residual of the original system. Left
+# preconditioning would drive ||M^-1 r|| instead and report a tolerance the
+# caller never asked about.
+#
+# `m` must come from ilu0_into(a, ref m). Two applies per iteration, one for
+# the direction and one for the intermediate residual, are what preconditioning
+# costs here.
+def linsolve_ilubicgstab(a: sparsematrix[float, 1, 1],
+                         m: sparsematrix[float, 1, 1],
+                         b: vector[float, 1], ref solution: vector[float, 1],
+                         options: solver_options) -> numerical_status:
+    if not _valid_solver_input(a, b, solution, options):
+        return ns_invalid_input;
+    ::
+    if not _valid_factor(a, m):
+        return ns_invalid_input;
+    ::
+    _clear(ref solution);
+    let n: int = b.dimensions(0);
+    var residual: vector[float, n];
+    var shadow: vector[float, n];
+    var direction: vector[float, n];
+    var product: vector[float, n];
+    var intermediate: vector[float, n];
+    var second_product: vector[float, n];
+    var preconditioned_direction: vector[float, n];
+    var preconditioned_intermediate: vector[float, n];
+    _copy_into(b, ref residual);
+    _copy_into(b, ref shadow);
+    if norm(residual) < options.tolerance:
+        return ns_success;
+    ::
+    # rho, alpha and omega start at one and the direction and product at zero,
+    # so the first pass reduces to direction = residual with no special case.
+    var rho: float = 1.;
+    var alpha: float = 1.;
+    var omega: float = 1.;
+
+    for iteration in range(options.max_iterations):
+        let next_rho: float = dot(shadow, residual);
+        if next_rho == 0.:
+            return ns_breakdown;
+        ::
+        if rho == 0.:
+            return ns_breakdown;
+        ::
+        if omega == 0.:
+            return ns_breakdown;
+        ::
+        let beta: float = (next_rho / rho) * (alpha / omega);
+        rho = next_rho;
+        axpy(-omega, product, ref direction);
+        axpby_into(residual, beta, direction, ref direction);
+        let applied := sparse_status_from_native(
+            ilu0_apply_into(m, direction, ref preconditioned_direction));
+        if applied.status != ns_success:
+            return applied.status;
+        ::
+        spmv_into(a, preconditioned_direction, ref product);
+        let shadow_product: float = dot(shadow, product);
+        if shadow_product == 0.:
+            return ns_breakdown;
+        ::
+        alpha = next_rho / shadow_product;
+        axpby_into(residual, -alpha, product, ref intermediate);
+        if norm(intermediate) < options.tolerance:
+            axpy(alpha, preconditioned_direction, ref solution);
+            return ns_success;
+        ::
+        let second := sparse_status_from_native(
+            ilu0_apply_into(m, intermediate, ref preconditioned_intermediate));
+        if second.status != ns_success:
+            return second.status;
+        ::
+        spmv_into(a, preconditioned_intermediate, ref second_product);
+        let product_squared: float = dot(second_product, second_product);
+        if product_squared == 0.:
+            return ns_breakdown;
+        ::
+        omega = dot(second_product, intermediate) / product_squared;
+        axpy(alpha, preconditioned_direction, ref solution);
+        axpy(omega, preconditioned_intermediate, ref solution);
+        axpby_into(intermediate, -omega, second_product, ref residual);
+        if norm(residual) < options.tolerance:
+            return ns_success;
+        ::
+    ::
+    return ns_iteration_limit;
+::
+
+# ILU(0)-preconditioned GMRES with a fixed preconditioner, right-preconditioned
+# for the reason stated above: the Arnoldi process runs on A*M^-1, and because
+# M does not change, the whole correction can be pushed through one apply at
+# the end of each restart cycle rather than one per basis vector.
+#
+# That is the only structural difference from linsolve_gmres, and it is also
+# what separates this method from linsolve_fgmres below, which pays for a
+# varying preconditioner by storing the preconditioned basis.
+def linsolve_pgmres(a: sparsematrix[float, 1, 1],
+                    m: sparsematrix[float, 1, 1],
+                    b: vector[float, 1], ref solution: vector[float, 1],
+                    options: solver_options) -> numerical_status:
+    if not _valid_solver_input(a, b, solution, options):
+        return ns_invalid_input;
+    ::
+    if not _valid_factor(a, m):
+        return ns_invalid_input;
+    ::
+    _clear(ref solution);
+    let n: int = b.dimensions(0);
+    let restart: int = options.restart;
+    let restart_plus_one: int = restart + 1;
+    var basis: matrix[float, restart_plus_one, n];
+    var hessenberg: matrix[float, restart_plus_one, restart];
+    var cosine: vector[float, restart];
+    var sine: vector[float, restart];
+    var rotated_rhs: vector[float, restart_plus_one];
+    var coefficients: vector[float, restart];
+    var residual: vector[float, n];
+    var work: vector[float, n];
+    var product: vector[float, n];
+    var preconditioned: vector[float, n];
+    var combination: vector[float, n];
+    if norm(b) < options.tolerance:
+        return ns_success;
+    ::
+
+    for outer_iteration in range(options.max_iterations):
+        spmv_into(a, solution, ref product);
+        axpby_into(b, -1., product, ref residual);
+        let beta: float = norm(residual);
+        if beta < options.tolerance:
+            return ns_success;
+        ::
+        var basis_first: view[float, n] = view[float, 0, ..](basis);
+        divide_into(residual, beta, ref basis_first);
+        rotated_rhs[0] = beta;
+        var used: int = 0;
+        for i in range(restart):
+            var basis_i: view[float, n] = view[float, i, ..](basis);
+            let applied := sparse_status_from_native(
+                ilu0_apply_into(m, basis_i, ref preconditioned));
+            if applied.status != ns_success:
+                return applied.status;
+            ::
+            spmv_into(a, preconditioned, ref work);
+            for k in range(i + 1):
+                var basis_k: view[float, n] = view[float, k, ..](basis);
+                let projection: float = dot(work, basis_k);
+                hessenberg[k, i] = projection;
+                axpy(-projection, basis_k, ref work);
+            ::
+            let next_norm: float = norm(work);
+            hessenberg[i + 1, i] = next_norm;
+            for k in range(i):
+                let upper: float = cosine[k] * hessenberg[k, i]
+                    + sine[k] * hessenberg[k + 1, i];
+                let lower: float = -sine[k] * hessenberg[k, i]
+                    + cosine[k] * hessenberg[k + 1, i];
+                hessenberg[k, i] = upper;
+                hessenberg[k + 1, i] = lower;
+            ::
+            let rotation_norm: float = sqrt(
+                hessenberg[i, i] * hessenberg[i, i] + next_norm * next_norm);
+            if rotation_norm == 0.:
+                return ns_breakdown;
+            ::
+            cosine[i] = hessenberg[i, i] / rotation_norm;
+            sine[i] = next_norm / rotation_norm;
+            hessenberg[i, i] = cosine[i] * hessenberg[i, i]
+                + sine[i] * next_norm;
+            hessenberg[i + 1, i] = 0.;
+            rotated_rhs[i + 1] = -sine[i] * rotated_rhs[i];
+            rotated_rhs[i] = cosine[i] * rotated_rhs[i];
+            used = i + 1;
+            if next_norm != 0.:
+                var basis_next: view[float, n] = view[float, i + 1, ..](basis);
+                divide_into(work, next_norm, ref basis_next);
+            ::
+            if abs(rotated_rhs[i + 1]) < options.tolerance:
+                break;
+            ::
+            if next_norm == 0.:
+                break;
+            ::
+        ::
+        for reverse_index in range(used):
+            let i: int = used - 1 - reverse_index;
+            var value: float = rotated_rhs[i];
+            for k in range(i + 1, used):
+                value = value - hessenberg[i, k] * coefficients[k];
+            ::
+            if hessenberg[i, i] == 0.:
+                return ns_breakdown;
+            ::
+            coefficients[i] = value / hessenberg[i, i];
+        ::
+        # The correction lives in the preconditioned space: x += M^-1 * (V*y).
+        # Accumulating V*y first is what makes one apply per cycle enough.
+        _clear(ref combination);
+        for i in range(used):
+            var basis_i: view[float, n] = view[float, i, ..](basis);
+            axpy(coefficients[i], basis_i, ref combination);
+        ::
+        let correction := sparse_status_from_native(
+            ilu0_apply_into(m, combination, ref preconditioned));
+        if correction.status != ns_success:
+            return correction.status;
+        ::
+        axpy(1., preconditioned, ref solution);
+    ::
+    spmv_into(a, solution, ref product);
+    axpby_into(b, -1., product, ref residual);
+    if norm(residual) < options.tolerance:
+        return ns_success;
+    ::
+    return ns_iteration_limit;
+::
+
+# The inner solve linsolve_fgmres preconditions with. Both numbers are policy
+# carried by the function name rather than by the options record, which stays
+# scalar and shared: a caller who wants a different inner budget wants a
+# different named method, not a knob that silently changes what fgmres means.
+#
+# The tolerance is absolute, as everywhere in this module, and here that costs
+# nothing: the vector handed to the inner solve is an Arnoldi basis vector of
+# unit norm, so an absolute 0.1 is a relative 0.1.
+let fgmres_inner_iterations: int = 4;
+let fgmres_inner_tolerance: float = 0.1;
+
+# Flexible GMRES. The preconditioner is a short ILU(0)-preconditioned BiCGSTAB
+# solve of A*z = v rather than one triangular apply, so it is a different
+# operator at every outer step: the inner method stops where it stops.
+#
+# That is precisely what ordinary preconditioned GMRES may not do. Its
+# correction is M^-1*(V*y) for one fixed M, and there is no such M here. FGMRES
+# stores the preconditioned basis Z as it is produced and forms the correction
+# as Z*y, which costs one more restart-by-n matrix and buys a preconditioner
+# that may be as nonlinear as an inner Krylov method.
+#
+# `m` must come from ilu0_into(a, ref m); it preconditions the inner solve.
+def linsolve_fgmres(a: sparsematrix[float, 1, 1],
+                    m: sparsematrix[float, 1, 1],
+                    b: vector[float, 1], ref solution: vector[float, 1],
+                    options: solver_options) -> numerical_status:
+    if not _valid_solver_input(a, b, solution, options):
+        return ns_invalid_input;
+    ::
+    if not _valid_factor(a, m):
+        return ns_invalid_input;
+    ::
+    _clear(ref solution);
+    let n: int = b.dimensions(0);
+    let restart: int = options.restart;
+    let restart_plus_one: int = restart + 1;
+    var basis: matrix[float, restart_plus_one, n];
+    var preconditioned_basis: matrix[float, restart, n];
+    var hessenberg: matrix[float, restart_plus_one, restart];
+    var cosine: vector[float, restart];
+    var sine: vector[float, restart];
+    var rotated_rhs: vector[float, restart_plus_one];
+    var coefficients: vector[float, restart];
+    var residual: vector[float, n];
+    var work: vector[float, n];
+    var product: vector[float, n];
+    var inner_rhs: vector[float, n];
+    var inner_solution: vector[float, n];
+    let inner_options: solver_options = solver_options(
+        max_iterations=fgmres_inner_iterations,
+        tolerance=fgmres_inner_tolerance,
+        restart=options.restart);
+    if norm(b) < options.tolerance:
+        return ns_success;
+    ::
+
+    for outer_iteration in range(options.max_iterations):
+        spmv_into(a, solution, ref product);
+        axpby_into(b, -1., product, ref residual);
+        let beta: float = norm(residual);
+        if beta < options.tolerance:
+            return ns_success;
+        ::
+        var basis_first: view[float, n] = view[float, 0, ..](basis);
+        divide_into(residual, beta, ref basis_first);
+        rotated_rhs[0] = beta;
+        var used: int = 0;
+        for i in range(restart):
+            var basis_i: view[float, n] = view[float, i, ..](basis);
+            # A borrowed row is not a `ref` argument a written parameter
+            # accepts, so the inner solve reads and writes plain vectors and
+            # its result is copied into the stored basis.
+            copy_into(basis_i, ref inner_rhs);
+            let inner_status: numerical_status = linsolve_ilubicgstab(
+                a, m, inner_rhs, ref inner_solution, inner_options);
+            # Stopping at the budget is the ordinary outcome and the point of
+            # the method. Only an inner failure that leaves no usable
+            # direction - a breakdown, a singular factor - falls back to the
+            # fixed apply, which keeps the outer iteration running on a
+            # preconditioner that is at least defined.
+            if inner_status != ns_success:
+                if inner_status != ns_iteration_limit:
+                    let fallback := sparse_status_from_native(
+                        ilu0_apply_into(m, inner_rhs, ref inner_solution));
+                    if fallback.status != ns_success:
+                        return fallback.status;
+                    ::
+                ::
+            ::
+            var preconditioned_i: view[float, n] =
+                view[float, i, ..](preconditioned_basis);
+            copy_into(inner_solution, ref preconditioned_i);
+            spmv_into(a, inner_solution, ref work);
+            for k in range(i + 1):
+                var basis_k: view[float, n] = view[float, k, ..](basis);
+                let projection: float = dot(work, basis_k);
+                hessenberg[k, i] = projection;
+                axpy(-projection, basis_k, ref work);
+            ::
+            let next_norm: float = norm(work);
+            hessenberg[i + 1, i] = next_norm;
+            for k in range(i):
+                let upper: float = cosine[k] * hessenberg[k, i]
+                    + sine[k] * hessenberg[k + 1, i];
+                let lower: float = -sine[k] * hessenberg[k, i]
+                    + cosine[k] * hessenberg[k + 1, i];
+                hessenberg[k, i] = upper;
+                hessenberg[k + 1, i] = lower;
+            ::
+            let rotation_norm: float = sqrt(
+                hessenberg[i, i] * hessenberg[i, i] + next_norm * next_norm);
+            if rotation_norm == 0.:
+                return ns_breakdown;
+            ::
+            cosine[i] = hessenberg[i, i] / rotation_norm;
+            sine[i] = next_norm / rotation_norm;
+            hessenberg[i, i] = cosine[i] * hessenberg[i, i]
+                + sine[i] * next_norm;
+            hessenberg[i + 1, i] = 0.;
+            rotated_rhs[i + 1] = -sine[i] * rotated_rhs[i];
+            rotated_rhs[i] = cosine[i] * rotated_rhs[i];
+            used = i + 1;
+            if next_norm != 0.:
+                var basis_next: view[float, n] = view[float, i + 1, ..](basis);
+                divide_into(work, next_norm, ref basis_next);
+            ::
+            if abs(rotated_rhs[i + 1]) < options.tolerance:
+                break;
+            ::
+            if next_norm == 0.:
+                break;
+            ::
+        ::
+        for reverse_index in range(used):
+            let i: int = used - 1 - reverse_index;
+            var value: float = rotated_rhs[i];
+            for k in range(i + 1, used):
+                value = value - hessenberg[i, k] * coefficients[k];
+            ::
+            if hessenberg[i, i] == 0.:
+                return ns_breakdown;
+            ::
+            coefficients[i] = value / hessenberg[i, i];
+        ::
+        # x += Z*y. No apply here, and none would be meaningful: the operator
+        # that produced each column of Z was a different one.
+        for i in range(used):
+            var preconditioned_i: view[float, n] =
+                view[float, i, ..](preconditioned_basis);
+            axpy(coefficients[i], preconditioned_i, ref solution);
+        ::
+    ::
+    spmv_into(a, solution, ref product);
+    axpby_into(b, -1., product, ref residual);
+    if norm(residual) < options.tolerance:
+        return ns_success;
+    ::
+    return ns_iteration_limit;
+::
+
+# LSQR: least squares by Golub-Kahan bidiagonalisation. The first method in
+# this module that accepts a rectangular operator, and the reason the sparse
+# substrate ships an allocation-free transpose product - the normal equations
+# A^T*A*x = A^T*b are never formed, because forming them squares the condition
+# number and fills the pattern in.
+#
+# Two convergence tests, because a least-squares problem has two. ||r|| going
+# to zero says the system is consistent and solved; ||A^T*r|| going to zero
+# says the residual is orthogonal to the range, which is all an inconsistent
+# system can offer.
+def linsolve_lsqr(a: sparsematrix[float, 1, 1], b: vector[float, 1],
+                  ref solution: vector[float, 1], options: solver_options)
+                  -> numerical_status:
+    if not _valid_least_squares_input(a, b, solution, options):
+        return ns_invalid_input;
+    ::
+    _clear(ref solution);
+    let rows: int = a.dimensions(0);
+    let columns: int = a.dimensions(1);
+    var u: vector[float, rows];
+    var v: vector[float, columns];
+    var direction: vector[float, columns];
+    var row_work: vector[float, rows];
+    var column_work: vector[float, columns];
+    _copy_into(b, ref u);
+    var beta: float = norm(u);
+    if beta < options.tolerance:
+        return ns_success;
+    ::
+    divide_into(u, beta, ref u);
+    spmv_transpose_into(a, u, ref v);
+    var alpha: float = norm(v);
+    # A^T*b = 0 puts b entirely in the orthogonal complement of the range: the
+    # zero vector already minimises the residual, and it is what solution holds.
+    if alpha == 0.:
+        return ns_success;
+    ::
+    divide_into(v, alpha, ref v);
+    _copy_into(v, ref direction);
+    var phi_bar: float = beta;
+    var rho_bar: float = alpha;
+
+    for iteration in range(options.max_iterations):
+        spmv_into(a, v, ref row_work);
+        axpby_into(row_work, -alpha, u, ref u);
+        beta = norm(u);
+        if beta > 0.:
+            divide_into(u, beta, ref u);
+            spmv_transpose_into(a, u, ref column_work);
+            axpby_into(column_work, -beta, v, ref v);
+            alpha = norm(v);
+            if alpha > 0.:
+                divide_into(v, alpha, ref v);
+            ::
+        ::
+        let rho: float = sqrt(rho_bar * rho_bar + beta * beta);
+        if rho == 0.:
+            return ns_breakdown;
+        ::
+        let cosine: float = rho_bar / rho;
+        let sine: float = beta / rho;
+        let theta: float = sine * alpha;
+        rho_bar = -cosine * alpha;
+        let phi: float = cosine * phi_bar;
+        phi_bar = sine * phi_bar;
+        axpy(phi / rho, direction, ref solution);
+        axpby_into(v, -(theta / rho), direction, ref direction);
+        # phi_bar is ||r||; alpha*|sine*phi| is ||A^T*r||.
+        if abs(phi_bar) < options.tolerance:
+            return ns_success;
+        ::
+        if abs(alpha * sine * phi) < options.tolerance:
+            return ns_success;
+        ::
+        # An exhausted Krylov space on a consistent system: the bidiagonal
+        # recurrence has produced the exact solution and cannot continue.
+        if beta == 0.:
+            return ns_success;
+        ::
+    ::
+    return ns_iteration_limit;
+::
+
+# LSMR over the same bidiagonalisation. Where LSQR minimises ||r|| over the
+# Krylov space, LSMR minimises ||A^T*r||, which makes its normal-equation
+# residual decrease monotonically rather than merely tend to zero - the
+# property that makes an early stop on an inconsistent or ill-conditioned
+# problem trustworthy, and the reason it is worth shipping beside LSQR rather
+# than instead of it.
+def linsolve_lsmr(a: sparsematrix[float, 1, 1], b: vector[float, 1],
+                  ref solution: vector[float, 1], options: solver_options)
+                  -> numerical_status:
+    if not _valid_least_squares_input(a, b, solution, options):
+        return ns_invalid_input;
+    ::
+    _clear(ref solution);
+    let rows: int = a.dimensions(0);
+    let columns: int = a.dimensions(1);
+    var u: vector[float, rows];
+    var v: vector[float, columns];
+    var direction: vector[float, columns];
+    var accumulated: vector[float, columns];
+    var row_work: vector[float, rows];
+    var column_work: vector[float, columns];
+    _copy_into(b, ref u);
+    var beta: float = norm(u);
+    if beta < options.tolerance:
+        return ns_success;
+    ::
+    divide_into(u, beta, ref u);
+    spmv_transpose_into(a, u, ref v);
+    var alpha: float = norm(v);
+    if alpha == 0.:
+        return ns_success;
+    ::
+    divide_into(v, alpha, ref v);
+    _copy_into(v, ref direction);
+    var alpha_bar: float = alpha;
+    var zeta_bar: float = alpha * beta;
+    var rho: float = 1.;
+    var rho_bar: float = 1.;
+    var cosine_bar: float = 1.;
+    var sine_bar: float = 0.;
+
+    for iteration in range(options.max_iterations):
+        spmv_into(a, v, ref row_work);
+        axpby_into(row_work, -alpha, u, ref u);
+        beta = norm(u);
+        if beta > 0.:
+            divide_into(u, beta, ref u);
+            spmv_transpose_into(a, u, ref column_work);
+            axpby_into(column_work, -beta, v, ref v);
+            alpha = norm(v);
+            if alpha > 0.:
+                divide_into(v, alpha, ref v);
+            ::
+        ::
+        let previous_rho: float = rho;
+        let previous_rho_bar: float = rho_bar;
+        rho = sqrt(alpha_bar * alpha_bar + beta * beta);
+        if rho == 0.:
+            return ns_breakdown;
+        ::
+        let cosine: float = alpha_bar / rho;
+        let sine: float = beta / rho;
+        let theta: float = sine * alpha;
+        alpha_bar = cosine * alpha;
+        let theta_bar: float = sine_bar * rho;
+        let scaled_rho: float = cosine_bar * rho;
+        rho_bar = sqrt(scaled_rho * scaled_rho + theta * theta);
+        if rho_bar == 0.:
+            return ns_breakdown;
+        ::
+        cosine_bar = scaled_rho / rho_bar;
+        sine_bar = theta / rho_bar;
+        let zeta: float = cosine_bar * zeta_bar;
+        zeta_bar = -sine_bar * zeta_bar;
+        # Both denominators are products of quantities already guarded
+        # non-zero, including on the first pass, where rho and rho_bar start at
+        # one. The guard is still written, because a recurrence denominator
+        # that is only provably non-zero is the kind that stops being so.
+        let accumulation_denominator: float = previous_rho * previous_rho_bar;
+        if accumulation_denominator == 0.:
+            return ns_breakdown;
+        ::
+        axpby_into(direction, -(theta_bar * rho / accumulation_denominator),
+                   accumulated, ref accumulated);
+        axpy(zeta / (rho * rho_bar), accumulated, ref solution);
+        axpby_into(v, -(theta / rho), direction, ref direction);
+        # |zeta_bar| is ||A^T*r||, the quantity this method minimises.
+        if abs(zeta_bar) < options.tolerance:
+            return ns_success;
+        ::
+        if beta == 0.:
+            return ns_success;
+        ::
+    ::
+    return ns_iteration_limit;
+::
+
 def linsolve(a: sparsematrix[float, 1, 1], b: vector[float, 1],
              ref solution: vector[float, 1], options: solver_options)
              -> numerical_status:

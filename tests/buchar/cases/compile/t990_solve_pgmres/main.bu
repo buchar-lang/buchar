@@ -1,0 +1,66 @@
+import sparse;
+import linalg;
+
+let n: int = 16;
+var build: sparsearray[float, 16, 16];
+for i in range(n):
+    build.add(i, i, 4.);
+    if i > 0: build.add(i, i - 1, -1.7); ::
+    if i < n - 1: build.add(i, i + 1, -0.3); ::
+    if i + 5 < n: build.add(i, i + 5, -0.9); ::
+::
+let a: sparsematrix[float, 16, 16] = sparsematrix[float, 16, 16](build);
+
+var exact: vector[float, 16];
+for i in range(n): exact[i] = 1. + float(i % 3) / 2.; ::
+var b: vector[float, 16];
+spmv_into(a, exact, ref b);
+
+var factor: sparsematrix[float, 16, 16] = a;
+print(ord(sparse_status_from_native(ilu0_into(a, ref factor)).status));
+
+# A restart well below the dimension, so the outer loop actually restarts and
+# the once-per-cycle correction apply is exercised more than once.
+let options: solver_options = solver_options(
+    max_iterations=40, tolerance=0.00000000001, restart=4);
+var solution: vector[float, 16];
+print(ord(linsolve_pgmres(a, factor, b, ref solution, options)));
+print(relresidual(a, solution, b) < 0.000000001);
+var worst: float = 0.;
+for i in range(n):
+    let gap: float = abs(solution[i] - exact[i]);
+    if gap > worst: worst = gap; ::
+::
+print(worst < 0.0000001);
+
+# A full-dimension Krylov space reaches the same answer.
+let full: solver_options = solver_options(
+    max_iterations=40, tolerance=0.00000000001, restart=16);
+print(ord(linsolve_pgmres(a, factor, b, ref solution, full)));
+print(relresidual(a, solution, b) < 0.000000001);
+
+# Two cycles is not enough for either method here, and the preconditioned one
+# is ahead when they stop.
+let short: solver_options = solver_options(
+    max_iterations=2, tolerance=0.00000000001, restart=2);
+var preconditioned_iterate: vector[float, 16];
+var plain_iterate: vector[float, 16];
+print(ord(linsolve_pgmres(a, factor, b, ref preconditioned_iterate, short)));
+print(ord(linsolve_gmres(a, b, ref plain_iterate, short)));
+print(relresidual(a, preconditioned_iterate, b)
+      < relresidual(a, plain_iterate, b));
+
+var zero_rhs: vector[float, 16];
+print(linsolve_pgmres(a, factor, zero_rhs, ref solution, options)
+      == ns_success);
+print(norm(solution));
+
+let none: solver_options = solver_options(
+    max_iterations=0, tolerance=0.00000000001, restart=4);
+print(linsolve_pgmres(a, factor, b, ref solution, none)
+      == ns_iteration_limit);
+
+var small_build: sparsearray[float, 2, 2];
+small_build.add(0, 0, 1.); small_build.add(1, 1, 1.);
+let small: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](small_build);
+print(linsolve_pgmres(a, small, b, ref solution, options) == ns_invalid_input);
