@@ -1,0 +1,54 @@
+import sparse;
+
+# 4x4 nonsymmetric. A * [1,2,3,4] = [8,10,22,26].
+var build: sparsearray[float, 4, 4];
+build.add(0, 0, 2.);  build.add(0, 1, 1.);  build.add(0, 3, 1.);
+build.add(1, 0, 1.);  build.add(1, 1, 3.);  build.add(1, 2, 1.);
+build.add(2, 1, 1.);  build.add(2, 2, 4.);  build.add(2, 3, 2.);
+build.add(3, 0, 3.);  build.add(3, 2, 1.);  build.add(3, 3, 5.);
+var a: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](build);
+
+var analysis: direct_analysis;
+var factor: direct_factor;
+let analyzed := sparse_status_from_native(
+    direct_analyze_into(a, dfc_lu, dfp_native, ref analysis));
+let factored := sparse_status_from_native(
+    direct_factor_into(analysis, a, ref factor));
+var rhs: vector[float, 4] = [8., 10., 22., 26.];
+var x: vector[float, 4] = [0., 0., 0., 0.];
+let solved := sparse_status_from_native(
+    direct_solve_into(factor, rhs, ref x));
+print(ord(analyzed.status));
+print(ord(factored.status));
+print(ord(solved.status));
+print(x[0]); print(x[1]); print(x[2]); print(x[3]);
+
+# One structural analysis, new values on the same pattern. The pattern-only
+# analysis stays valid; only the numeric factor is rebuilt.
+# CSR order is row-major: (0,0) (0,1) (0,3) (1,0) (1,1) (1,2) (2,1) (2,2)
+# (2,3) (3,0) (3,2) (3,3). These values give A * [1,2,3,4] = [7,7,12,12].
+var second: vector[float, 12] =
+    [1., 1., 1., 2., 1., 1., 1., 2., 1., 1., 1., 2.];
+a.replace_values(second);
+let refactored := sparse_status_from_native(
+    direct_factor_into(analysis, a, ref factor));
+var rhs2: vector[float, 4] = [7., 7., 12., 12.];
+let resolved := sparse_status_from_native(
+    direct_solve_into(factor, rhs2, ref x));
+print(ord(refactored.status));
+print(ord(resolved.status));
+print(x[0]); print(x[1]); print(x[2]); print(x[3]);
+
+# Zeroing every stored entry of column 3 leaves the PATTERN intact and the
+# matrix singular. The reported position must be the matrix column, 3 - the
+# internal factor column is a position in an ordering the caller never sees.
+var singular: vector[float, 12] =
+    [1., 1., 0., 2., 1., 1., 1., 2., 0., 1., 1., 0.];
+a.replace_values(singular);
+let bad := sparse_status_from_native(
+    direct_factor_into(analysis, a, ref factor));
+print(ord(bad.status));
+print(bad.position);
+
+direct_release(ref factor);
+direct_release(ref analysis);

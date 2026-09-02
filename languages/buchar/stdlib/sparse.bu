@@ -3,13 +3,19 @@
 
 module sparse;
 
+# BUCHAR/7-2C appended the three provider outcomes rather than grouping them
+# with the numerical ones. Appending keeps every existing ord() value stable,
+# which the goldens that print them depend on.
 type numerical_status = enum[
     ns_success,
     ns_iteration_limit,
     ns_breakdown,
     ns_invalid_input,
     ns_singular,
-    ns_not_positive_definite
+    ns_not_positive_definite,
+    ns_provider_unavailable,
+    ns_provider_incompatible,
+    ns_provider_capability_missing
 ];
 
 type sparse_status = record:
@@ -37,6 +43,18 @@ def sparse_status_from_native(value: tuple[int, int]) -> sparse_status:
     ::
     if category == 6:
         return sparse_status(status=ns_iteration_limit, position=position);
+    ::
+    if category == 7:
+        return sparse_status(status=ns_provider_unavailable,
+                             position=position);
+    ::
+    if category == 8:
+        return sparse_status(status=ns_provider_incompatible,
+                             position=position);
+    ::
+    if category == 9:
+        return sparse_status(status=ns_provider_capability_missing,
+                             position=position);
     ::
     return sparse_status(status=ns_invalid_input, position=position);
 ::

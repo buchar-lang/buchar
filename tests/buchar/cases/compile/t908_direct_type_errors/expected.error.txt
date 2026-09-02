@@ -1,26 +1,32 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
 <repo>\tests\buchar\cases\compile\t908_direct_type_errors\main.bu:12:20: error: 'direct_analyze_into' requires a float sparse matrix
-direct_analyze_into(integer_system, dfc_lu, ref analysis);
+direct_analyze_into(integer_system, dfc_lu, dfp_native, ref analysis);
 -------------------^
 <repo>\tests\buchar\cases\compile\t908_direct_type_errors\main.bu:13:20: error: 'direct_analyze_into' requires a direct_factor_class
-direct_analyze_into(real_system, 0, ref analysis);
+direct_analyze_into(real_system, 0, dfp_native, ref analysis);
 -------------------^
-<repo>\tests\buchar\cases\compile\t908_direct_type_errors\main.bu:14:20: error: 'direct_analyze_into' requires a 'ref direct_analysis' destination
-direct_analyze_into(real_system, dfc_lu, analysis);
+<repo>\tests\buchar\cases\compile\t908_direct_type_errors\main.bu:14:20: error: 'direct_analyze_into' requires a direct_provider_policy
+direct_analyze_into(real_system, dfc_lu, 0, ref analysis);
 -------------------^
-<repo>\tests\buchar\cases\compile\t908_direct_type_errors\main.bu:15:19: error: 'direct_factor_into' requires direct_analysis, a float sparse matrix, and a 'ref direct_factor' destination
+<repo>\tests\buchar\cases\compile\t908_direct_type_errors\main.bu:15:20: error: 'direct_analyze_into' requires a 'ref direct_analysis' destination
+direct_analyze_into(real_system, dfc_lu, dfp_native, analysis);
+-------------------^
+<repo>\tests\buchar\cases\compile\t908_direct_type_errors\main.bu:16:20: error: 'direct_analyze_into' takes 4 argument(s), got 3
+direct_analyze_into(real_system, dfc_lu, ref analysis);
+-------------------^
+<repo>\tests\buchar\cases\compile\t908_direct_type_errors\main.bu:17:19: error: 'direct_factor_into' requires direct_analysis, a float sparse matrix, and a 'ref direct_factor' destination
 direct_factor_into(factor, real_system, ref factor);
 ------------------^
-<repo>\tests\buchar\cases\compile\t908_direct_type_errors\main.bu:16:19: error: 'direct_factor_into' requires direct_analysis, a float sparse matrix, and a 'ref direct_factor' destination
+<repo>\tests\buchar\cases\compile\t908_direct_type_errors\main.bu:18:19: error: 'direct_factor_into' requires direct_analysis, a float sparse matrix, and a 'ref direct_factor' destination
 direct_factor_into(analysis, integer_system, ref factor);
 ------------------^
-<repo>\tests\buchar\cases\compile\t908_direct_type_errors\main.bu:17:18: error: 'direct_solve_into' requires direct_factor, a rank-1 or rank-2 float dense operand, and a matching 'ref' destination
+<repo>\tests\buchar\cases\compile\t908_direct_type_errors\main.bu:19:18: error: 'direct_solve_into' requires direct_factor, a rank-1 or rank-2 float dense operand, and a matching 'ref' destination
 direct_solve_into(analysis, real_vector, ref real_vector);
 -----------------^
-<repo>\tests\buchar\cases\compile\t908_direct_type_errors\main.bu:18:18: error: 'direct_solve_into' requires direct_factor, a rank-1 or rank-2 float dense operand, and a matching 'ref' destination
+<repo>\tests\buchar\cases\compile\t908_direct_type_errors\main.bu:20:18: error: 'direct_solve_into' requires direct_factor, a rank-1 or rank-2 float dense operand, and a matching 'ref' destination
 direct_solve_into(factor, integer_vector, ref integer_vector);
 -----------------^
-<repo>\tests\buchar\cases\compile\t908_direct_type_errors\main.bu:19:15: error: 'direct_release' requires 'ref direct_analysis' or 'ref direct_factor'
+<repo>\tests\buchar\cases\compile\t908_direct_type_errors\main.bu:21:15: error: 'direct_release' requires 'ref direct_analysis' or 'ref direct_factor'
 direct_release(factor);
 --------------^

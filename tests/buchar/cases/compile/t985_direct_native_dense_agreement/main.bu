@@ -1,0 +1,47 @@
+import sparse;
+
+let n: int = 24;
+var build: sparsearray[float, 24, 24];
+for i in range(n):
+    build.add(i, i, 4. + float(i % 5));
+    if i > 0: build.add(i, i - 1, -1. - float(i % 3)); ::
+    if i < n - 1: build.add(i, i + 1, -1.); ::
+    if i + 5 < n: build.add(i, i + 5, 0.5); ::
+    if i >= 5: build.add(i, i - 5, 0.25); ::
+::
+var a: sparsematrix[float, 24, 24] = sparsematrix[float, 24, 24](build);
+
+var exact: vector[float, 24];
+for i in range(n): exact[i] = 1. + float(i) / 8.; ::
+var rhs: vector[float, 24];
+spmv_into(a, exact, ref rhs);
+
+var native_x: vector[float, 24];
+var dense_x: vector[float, 24];
+
+var na: direct_analysis;
+var nf: direct_factor;
+direct_analyze_into(a, dfc_lu, dfp_native, ref na);
+direct_factor_into(na, a, ref nf);
+direct_solve_into(nf, rhs, ref native_x);
+direct_release(ref nf);
+direct_release(ref na);
+
+var da: direct_analysis;
+var df: direct_factor;
+direct_analyze_into(a, dfc_lu, dfp_dense_reference, ref da);
+direct_factor_into(da, a, ref df);
+direct_solve_into(df, rhs, ref dense_x);
+direct_release(ref df);
+direct_release(ref da);
+
+var worst_exact: float = 0.;
+var worst_pair: float = 0.;
+for i in range(n):
+    let to_exact: float = abs(native_x[i] - exact[i]);
+    let to_dense: float = abs(native_x[i] - dense_x[i]);
+    if to_exact > worst_exact: worst_exact = to_exact; ::
+    if to_dense > worst_pair: worst_pair = to_dense; ::
+::
+print(worst_exact < 0.00000001);
+print(worst_pair < 0.00000001);

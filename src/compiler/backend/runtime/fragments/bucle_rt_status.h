@@ -74,7 +74,16 @@ enum {
   BUCLE_RT_STATUS_SINGULAR              = 3,
   BUCLE_RT_STATUS_NOT_POSITIVE_DEFINITE = 4,
   BUCLE_RT_STATUS_BREAKDOWN             = 5,
-  BUCLE_RT_STATUS_ITERATION_LIMIT       = 6
+  BUCLE_RT_STATUS_ITERATION_LIMIT       = 6,
+  /* BUCHAR/7-2C. A direct solve may be served by a backend that is absent,
+   * built against a different ABI, or genuinely unable to do what was asked.
+   * Those are outcomes of selecting an implementation, not of the arithmetic,
+   * so they are categories rather than a second channel: the reporter already
+   * owns the mapping from category to text, and lowering still knows only that
+   * zero is success. They carry no position and report -1. */
+  BUCLE_RT_STATUS_PROVIDER_UNAVAILABLE  = 7,
+  BUCLE_RT_STATUS_PROVIDER_INCOMPATIBLE = 8,
+  BUCLE_RT_STATUS_PROVIDER_CAPABILITY   = 9
 };
 
 /* `position` is read according to `category`: the column for SINGULAR and

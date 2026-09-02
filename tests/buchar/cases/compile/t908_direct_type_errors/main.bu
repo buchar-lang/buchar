@@ -9,9 +9,11 @@ var factor: direct_factor;
 var integer_vector: vector[int, 2] = [1, 2];
 var real_vector: vector[float, 2] = [1., 2.];
 
-direct_analyze_into(integer_system, dfc_lu, ref analysis);
-direct_analyze_into(real_system, 0, ref analysis);
-direct_analyze_into(real_system, dfc_lu, analysis);
+direct_analyze_into(integer_system, dfc_lu, dfp_native, ref analysis);
+direct_analyze_into(real_system, 0, dfp_native, ref analysis);
+direct_analyze_into(real_system, dfc_lu, 0, ref analysis);
+direct_analyze_into(real_system, dfc_lu, dfp_native, analysis);
+direct_analyze_into(real_system, dfc_lu, ref analysis);
 direct_factor_into(factor, real_system, ref factor);
 direct_factor_into(analysis, integer_system, ref factor);
 direct_solve_into(analysis, real_vector, ref real_vector);
