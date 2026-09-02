@@ -37,17 +37,17 @@ module bucle-module {
       %26 = load.f64(%25)
       %27 = gep.struct.struct complex(%24)
       %28 = load.f64(%27)
-      %29 = mul.f64 %23, %26
-      %30 = mul.f64 %21, %28
-      %31 = add.f64 %30, %29
-      %32 = mul.f64 %23, %28
-      %33 = mul.f64 %21, %26
-      %34 = sub.f64 %33, %32
+      %29 = mul.f64 %21, %26
+      %30 = mul.f64 %23, %28
+      %31 = sub.f64 %29, %30
+      %32 = mul.f64 %21, %28
+      %33 = mul.f64 %23, %26
+      %34 = add.f64 %32, %33
       %35 = alloca.ptr()
       %36 = gep.struct.struct complex(%35)
-      store.f64(%36, %34)
+      store.f64(%36, %31)
       %37 = gep.struct.struct complex(%35)
-      store.f64(%37, %31)
+      store.f64(%37, %34)
       %38 = load.struct complex(%35)
       %39 = alloca.ptr()
       store.struct complex(%39, %38)
@@ -71,17 +71,17 @@ module bucle-module {
       %53 = load.f64(%52)
       %54 = gep.struct.struct complex(%51)
       %55 = load.f64(%54)
-      %56 = mul.f64 %50, %53
-      %57 = mul.f64 %48, %55
-      %58 = add.f64 %57, %56
-      %59 = mul.f64 %50, %55
-      %60 = mul.f64 %48, %53
-      %61 = sub.f64 %60, %59
+      %56 = mul.f64 %48, %53
+      %57 = mul.f64 %50, %55
+      %58 = sub.f64 %56, %57
+      %59 = mul.f64 %48, %55
+      %60 = mul.f64 %50, %53
+      %61 = add.f64 %59, %60
       %62 = alloca.ptr()
       %63 = gep.struct.struct complex(%62)
-      store.f64(%63, %61)
+      store.f64(%63, %58)
       %64 = gep.struct.struct complex(%62)
-      store.f64(%64, %58)
+      store.f64(%64, %61)
       %65 = load.struct complex(%62)
       %66 = alloca.ptr()
       store.struct complex(%66, %65)

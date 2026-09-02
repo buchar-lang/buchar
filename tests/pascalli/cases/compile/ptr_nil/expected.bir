@@ -16,57 +16,67 @@ module bucle-module {
       br if.merge1
     if.merge1:
       %8 = new.i64()
-      store.ptr(%1, %8)
-      %9 = const.i64 99
-      %10 = load.ptr(%1)
-      store.i64(%10, %9)
-      %11 = load.ptr(%1)
-      %12 = ptr.null.ptr()
-      %13 = icmp.ne.i1 %11, %12
-      condbr %13, if.then3, if.else5
+      %9 = ptr.null.ptr()
+      %10 = icmp.eq.i1 %8, %9
+      condbr %10, oom.err3, oom.ok4
     if.else2:
       %7 = const.i64 0
       call void @write_i64(%7)
       call void @write_newline()
       br if.merge1
-    if.then3:
+    oom.err3:
+      %11 = const.cstr "new"
+      call void @bucle_rt_out_of_memory(%11)
+      br oom.ok4
+    oom.ok4:
+      store.ptr(%1, %8)
+      %12 = const.i64 99
+      %13 = load.ptr(%1)
+      store.i64(%13, %12)
       %14 = load.ptr(%1)
-      %15 = load.i64(%14)
-      call void @write_i64(%15)
-      call void @write_newline()
-      br if.merge4
-    if.merge4:
+      %15 = ptr.null.ptr()
+      %16 = icmp.ne.i1 %14, %15
+      condbr %16, if.then5, if.else7
+    if.then5:
       %17 = load.ptr(%1)
-      dispose(%17)
-      %18 = ptr.null.ptr()
-      store.ptr(%1, %18)
-      %19 = load.ptr(%1)
-      %20 = ptr.null.ptr()
-      %21 = icmp.eq.i1 %19, %20
-      condbr %21, if.then6, if.else8
-    if.else5:
-      %16 = const.i64 0
-      call void @write_i64(%16)
+      %18 = load.i64(%17)
+      call void @write_i64(%18)
       call void @write_newline()
-      br if.merge4
-    if.then6:
-      %22 = const.i64 1
-      call void @write_i64(%22)
+      br if.merge6
+    if.merge6:
+      %20 = load.ptr(%1)
+      dispose(%20)
+      %21 = ptr.null.ptr()
+      store.ptr(%1, %21)
+      %22 = load.ptr(%1)
+      %23 = ptr.null.ptr()
+      %24 = icmp.eq.i1 %22, %23
+      condbr %24, if.then8, if.else10
+    if.else7:
+      %19 = const.i64 0
+      call void @write_i64(%19)
       call void @write_newline()
-      br if.merge7
-    if.merge7:
-      %24 = const.i64 0
-      ret.i32 %24
-    if.else8:
-      %23 = const.i64 0
-      call void @write_i64(%23)
+      br if.merge6
+    if.then8:
+      %25 = const.i64 1
+      call void @write_i64(%25)
       call void @write_newline()
-      br if.merge7
+      br if.merge9
+    if.merge9:
+      %27 = const.i64 0
+      ret.i32 %27
+    if.else10:
+      %26 = const.i64 0
+      call void @write_i64(%26)
+      call void @write_newline()
+      br if.merge9
   }
   func pascal_strings_init(): void {
   }
   func write_i64(): void {
   }
   func write_newline(): void {
+  }
+  func bucle_rt_out_of_memory(): void {
   }
 }

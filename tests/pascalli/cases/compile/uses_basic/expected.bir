@@ -28,9 +28,9 @@ module bucle-module {
   }
   func mylib_init(): void {
   }
-  func greet(): void {
-  }
   func getval(): i64 {
+  }
+  func greet(): void {
   }
   func pascal_string_from_literal(): ptr {
   }

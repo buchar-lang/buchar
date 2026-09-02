@@ -5,32 +5,42 @@ module bucle-module {
       %1 = alloca.ptr()
       %2 = alloca.ptr()
       %3 = new.i64()
+      %4 = ptr.null.ptr()
+      %5 = icmp.eq.i1 %3, %4
+      condbr %5, oom.err0, oom.ok1
+    oom.err0:
+      %6 = const.cstr "new"
+      call void @bucle_rt_out_of_memory(%6)
+      br oom.ok1
+    oom.ok1:
       store.ptr(%1, %3)
-      %4 = const.i64 42
-      %5 = load.ptr(%1)
-      store.i64(%5, %4)
-      %6 = load.ptr(%1)
-      %7 = load.i64(%6)
-      store.i64(%2, %7)
-      %8 = load.i64(%2)
-      call void @write_i64(%8)
-      call void @write_newline()
+      %7 = const.i64 42
+      %8 = load.ptr(%1)
+      store.i64(%8, %7)
       %9 = load.ptr(%1)
       %10 = load.i64(%9)
-      %11 = const.i64 1
-      %12 = add.i64 %10, %11
-      %13 = load.ptr(%1)
-      store.i64(%13, %12)
-      %14 = load.ptr(%1)
-      %15 = load.i64(%14)
-      call void @write_i64(%15)
+      store.i64(%2, %10)
+      %11 = load.i64(%2)
+      call void @write_i64(%11)
       call void @write_newline()
+      %12 = load.ptr(%1)
+      %13 = load.i64(%12)
+      %14 = const.i64 1
+      %15 = add.i64 %13, %14
       %16 = load.ptr(%1)
-      dispose(%16)
-      %17 = const.i64 0
-      ret.i32 %17
+      store.i64(%16, %15)
+      %17 = load.ptr(%1)
+      %18 = load.i64(%17)
+      call void @write_i64(%18)
+      call void @write_newline()
+      %19 = load.ptr(%1)
+      dispose(%19)
+      %20 = const.i64 0
+      ret.i32 %20
   }
   func pascal_strings_init(): void {
+  }
+  func bucle_rt_out_of_memory(): void {
   }
   func write_i64(): void {
   }

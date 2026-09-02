@@ -20,9 +20,9 @@ module bucle-module {
       %10 = const.i64 1
       %11 = alloca.ptr(%10)
       %12 = const.i64 0
-      %13 = const.i64 0
-      %14 = gep.ptr(%11, %13)
-      store.i64(%14, %12)
+      %13 = gep.ptr(%11, %12)
+      %14 = const.i64 0
+      store.i64(%13, %14)
       %15 = const.i64 6
       %16 = lshr.i64 %8, %15
       %17 = const.i64 63

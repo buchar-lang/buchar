@@ -15,9 +15,9 @@ module bucle-module {
       %8 = const.cstr "hello"
       %9 = const.i64 5
       call void @bucle_fixed_string_init_literal(%6, %7, %8, %9)
-      %39 = sizeof.array()
-      %40 = const.i64 0
-      memset %10, %40, %39
+      %39 = const.i64 0
+      %40 = sizeof.array()
+      memset %10, %39, %40
       %41 = const.i64 0
       %42 = gep.ptr(%10, %41)
       %43 = const.cstr "x"
@@ -60,7 +60,7 @@ module bucle-module {
       arc.release(%67)
       %68 = op.ptr()
       %69 = const.i64 2
-      call void @__arc_elem_witness_array_string__2_(%69, %68)
+      call void @__arc_elem_witness_array_string_2(%69, %68)
       %70 = const.i64 0
       ret.i64 %70
   }
@@ -68,7 +68,7 @@ module bucle-module {
   }
   func bucle_fixed_string_init_literal(): void {
   }
-  func __arc_elem_witness_array_string__2_(): void {
+  func __arc_elem_witness_array_string_2(): void {
     entry:
       %11 = arg 0
       %12 = arg 1

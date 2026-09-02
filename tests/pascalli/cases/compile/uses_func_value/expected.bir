@@ -24,11 +24,11 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func say(): void {
-  }
   func getanswer(): i64 {
   }
   func run(): void {
+  }
+  func say(): void {
   }
   func write_i64(): void {
   }
