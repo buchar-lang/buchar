@@ -18,9 +18,9 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func getval(): i64 {
-  }
   func add(): i64 {
+  }
+  func getval(): i64 {
   }
   func write_i64(): void {
   }

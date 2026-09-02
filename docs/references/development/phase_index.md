@@ -30,11 +30,12 @@ Codes in use:
 `RUNTIME-7D`, `RUNTIME-7E`, `RUNTIME-7F`, `RUNTIME-7G`, `RUNTIME-7H`,
 `RUNTIME-7I`, `RUNTIME-7J`, `RUNTIME-7K`, `RUNTIME-8`, `RUNTIME-9`,
 `SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`,
-`SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`,
-`INFRA`, `PASCALLI`, `SYNERR-T`, `TOOLCHAIN`
+`SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DEEP-GOLDENS`, `DOCS`, `GEN`,
+`HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `PASCALLI`, `SYNERR-T`, `TOOLCHAIN`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `DEEP-GOLDENS` | 2026-09-02 | pending | re-record deep goldens for LLVM-MinGW |
 | `RUNTIME-9` | 2026-08-28 | `48347d14` | close aggregate ARC ownership holes and make witness names structural - Fixed the two H… |
 | `RUNTIME-8` | 2026-08-27 | `8d12a0d4` | make allocation failure diagnostic instead of crashing - Added checked allocation doors… |
 | `HARN-9` | 2026-08-27 | `0def7e34` | detect ARC over-release under heap-balance testing - Corrected the original diagnosis:… |
@@ -485,8 +486,8 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
+| `—` | 2026-09-02 | `f982a1d6` | record DOCS/UPDATE-19 commit hash, regenerate index |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
-| `—` | 2026-09-01 | `fbe126e9` | record BUCHAR/1-18D commit hash, regenerate index |
 | `UPDATE-18` | 2026-08-29 | `420304e1` | clarify BIR’s role after toolchain and runtime migrations - Reframed BIR as an internal… |
 | `UPDATE-17` | 2026-08-28 | `118b9a4f` | revise the BUCHAR/7-2C direct-solver provider roadmap - Expanded `buchar-7-2.md` with t… |
 | `UPDATE-15` | 2026-08-19 | `493fb3b0` | Update of the phase BUCHAR/1-18 |

@@ -17,17 +17,70 @@ types:
   t13: kind=Real name=float
   t14: kind=Complex name=complex
   t15: kind=String name=string
+  t16: kind=Resource name=file
+  t17: kind=Enum name=io_status
+  t18: kind=Resource name=binwriter
+  t19: kind=Resource name=binreader
+  t20: kind=Resource name=textwriter
+  t21: kind=Resource name=textreader
+  t22: kind=Resource name=direct_analysis
+  t23: kind=Resource name=direct_factor
+  t24: kind=Enum name=direct_factor_class
 scopes:
   s0: kind=Global parent=- owner=n0
-    name complex -> y2
-    name n -> y1
-    name print -> y3
-    name z -> y0
+    name binreader -> y3
+    name binwriter -> y2
+    name complex -> y24
+    name dfc_ldlt -> y19
+    name dfc_llt -> y18
+    name dfc_lu -> y20
+    name dfc_qr -> y21
+    name direct_analysis -> y15
+    name direct_factor -> y16
+    name direct_factor_class -> y17
+    name file -> y0
+    name io_closed -> y10
+    name io_device -> y13
+    name io_exists -> y9
+    name io_format -> y14
+    name io_full -> y12
+    name io_invalid -> y11
+    name io_not_found -> y7
+    name io_permission -> y8
+    name io_status -> y1
+    name io_success -> y6
+    name n -> y23
+    name print -> y25
+    name textreader -> y5
+    name textwriter -> y4
+    name z -> y22
 symbols:
-  y0: kind=Variable name=z scope=s0 decl=n3 type=t14 mutable=false external=false
-  y1: kind=Variable name=n scope=s0 decl=n13 type=t14 mutable=false external=false
-  y2: kind=Builtin name=complex scope=s0 decl=- type=- mutable=false external=false
-  y3: kind=Builtin name=print scope=s0 decl=- type=- mutable=false external=false
+  y0: kind=TypeName name=file scope=s0 decl=- type=t16 mutable=false external=false
+  y1: kind=TypeName name=io_status scope=s0 decl=- type=t17 mutable=false external=false
+  y2: kind=TypeName name=binwriter scope=s0 decl=- type=t18 mutable=false external=false
+  y3: kind=TypeName name=binreader scope=s0 decl=- type=t19 mutable=false external=false
+  y4: kind=TypeName name=textwriter scope=s0 decl=- type=t20 mutable=false external=false
+  y5: kind=TypeName name=textreader scope=s0 decl=- type=t21 mutable=false external=false
+  y6: kind=Constant name=io_success scope=s0 decl=- type=t17 mutable=false external=false
+  y7: kind=Constant name=io_not_found scope=s0 decl=- type=t17 mutable=false external=false
+  y8: kind=Constant name=io_permission scope=s0 decl=- type=t17 mutable=false external=false
+  y9: kind=Constant name=io_exists scope=s0 decl=- type=t17 mutable=false external=false
+  y10: kind=Constant name=io_closed scope=s0 decl=- type=t17 mutable=false external=false
+  y11: kind=Constant name=io_invalid scope=s0 decl=- type=t17 mutable=false external=false
+  y12: kind=Constant name=io_full scope=s0 decl=- type=t17 mutable=false external=false
+  y13: kind=Constant name=io_device scope=s0 decl=- type=t17 mutable=false external=false
+  y14: kind=Constant name=io_format scope=s0 decl=- type=t17 mutable=false external=false
+  y15: kind=TypeName name=direct_analysis scope=s0 decl=- type=t22 mutable=false external=false
+  y16: kind=TypeName name=direct_factor scope=s0 decl=- type=t23 mutable=false external=false
+  y17: kind=TypeName name=direct_factor_class scope=s0 decl=- type=t24 mutable=false external=false
+  y18: kind=Constant name=dfc_llt scope=s0 decl=- type=t24 mutable=false external=false
+  y19: kind=Constant name=dfc_ldlt scope=s0 decl=- type=t24 mutable=false external=false
+  y20: kind=Constant name=dfc_lu scope=s0 decl=- type=t24 mutable=false external=false
+  y21: kind=Constant name=dfc_qr scope=s0 decl=- type=t24 mutable=false external=false
+  y22: kind=Variable name=z scope=s0 decl=n3 type=t14 mutable=false external=false
+  y23: kind=Variable name=n scope=s0 decl=n13 type=t14 mutable=false external=false
+  y24: kind=Builtin name=complex scope=s0 decl=- type=- mutable=false external=false
+  y25: kind=Builtin name=print scope=s0 decl=- type=- mutable=false external=false
 facts:
   owningScope:
     n0 buchar::ProgramASTNode -> s0
@@ -63,14 +116,14 @@ facts:
     n30 buchar::ArgItemASTNode -> s0
     n31 buchar::IdentifierASTNode -> s0
   resolvedSymbol:
-    n3 buchar::IdentifierASTNode -> y0
-    n6 buchar::IdentifierASTNode -> y2
-    n13 buchar::IdentifierASTNode -> y1
-    n16 buchar::IdentifierASTNode -> y2
-    n24 buchar::IdentifierASTNode -> y3
-    n26 buchar::IdentifierASTNode -> y0
-    n29 buchar::IdentifierASTNode -> y3
-    n31 buchar::IdentifierASTNode -> y1
+    n3 buchar::IdentifierASTNode -> y22
+    n6 buchar::IdentifierASTNode -> y24
+    n13 buchar::IdentifierASTNode -> y23
+    n16 buchar::IdentifierASTNode -> y24
+    n24 buchar::IdentifierASTNode -> y25
+    n26 buchar::IdentifierASTNode -> y22
+    n29 buchar::IdentifierASTNode -> y25
+    n31 buchar::IdentifierASTNode -> y23
   resolvedType:
     n2 buchar::LetValueDeclASTNode -> t14
     n3 buchar::IdentifierASTNode -> t14
@@ -119,7 +172,7 @@ facts:
     n18 buchar::NumberLiteralASTNode -> Real(0.500000)
     n21 buchar::NumberLiteralASTNode -> Real(0.250000)
   resolvedCall:
-    n5 buchar::CallASTNode -> builtin=Unknown callee=y2 runtimeIntrinsic=false
-    n15 buchar::CallASTNode -> builtin=Unknown callee=y2 runtimeIntrinsic=false
-    n23 buchar::CallASTNode -> builtin=Unknown callee=y3 runtimeIntrinsic=false
-    n28 buchar::CallASTNode -> builtin=Unknown callee=y3 runtimeIntrinsic=false
+    n5 buchar::CallASTNode -> builtin=Unknown callee=y24 runtimeIntrinsic=false
+    n15 buchar::CallASTNode -> builtin=Unknown callee=y24 runtimeIntrinsic=false
+    n23 buchar::CallASTNode -> builtin=Unknown callee=y25 runtimeIntrinsic=false
+    n28 buchar::CallASTNode -> builtin=Unknown callee=y25 runtimeIntrinsic=false
