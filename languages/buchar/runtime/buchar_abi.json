@@ -32,7 +32,7 @@
     "sparsematrix": "CSR computation form, 12 symbols. Converted by RUNTIME-6 into buchar_sparse_rt.c with the COO form it is finalised from.",
     "linalg": "25 kernels ALREADY authored in C and linked from embedded bitcode (buchar_linalg_rt.c). Nothing to convert; RUNTIME-2 moved them onto the fragment mechanism unchanged.",
     "elem-arc": "Per-element ARC witnesses and their guarded dispatch, 9 symbols. Program-specific glue and the boundary the concept's section 6 draws: these stay IRBuilder. RUNTIME-6 moved the two set markers RUNTIME-0 filed here into the set domain and converted every marker with its container's layout.",
-    "direct": "BUCHAR/7-2B2's provider-neutral persistent analyze/factor/solve boundary. The in-tree implementation stores deterministic dense reference factors behind opaque ARC resources; optional provider discovery and vendor handles remain outside this ABI slice.",
+    "direct": "BUCHAR/7-2B2's provider-neutral persistent analyze/factor/solve boundary. The three ABI entry points are dispatchers over an internal vtable, so a backend is C behind this description rather than a compiler change: 7-2C added the native sparse LU, 7-2C2 the sparse Cholesky beside it and split one fragment per backend, and 7-2D appends loaded external providers. The four internal symbols below are that split - one vtable accessor per backend fragment, plus the structural analysis both native backends share. Optional provider discovery and vendor handles remain outside this ABI slice.",
     "variant": "BUCHAR/1-16's closed inline tagged scalar. Copy/drop, equality, printing, typename, and mismatch reporting share its fixed three-word layout."
   },
   "functions": [
@@ -5898,6 +5898,53 @@
       "state": "arc-typeid",
       "provenance": "source",
       "doc": "Register the symbolic-analysis and numeric-factor resource descriptors once per program."
+    },
+    {
+      "name": "direct_structure_pattern",
+      "legacyName": "buchar_direct_structure_pattern",
+      "domain": "direct",
+      "visibility": "internal",
+      "returns": "status",
+      "params": [
+        {"name": "workspace", "type": "ptr"},
+        {"name": "analysis", "type": "ptr"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Build the shared sparse structural analysis into a staged analysis resource: the private CSC pattern, the CSR-entry to CSC-entry position map, and the fill-reducing column order. Every native backend calls it; nothing here depends on values, which is what makes an analysis reusable across a refactorization. Pointers are void* because an inter-fragment symbol is described here and the generated header spells a described pointer that way."
+    },
+    {
+      "name": "direct_dense_backend",
+      "legacyName": "buchar_direct_dense_backend",
+      "domain": "direct",
+      "visibility": "internal",
+      "returns": "ptr",
+      "params": [],
+      "state": "none",
+      "provenance": "source",
+      "doc": "The dense reference backend's vtable. One accessor per backend fragment is the whole inter-fragment surface of the split: `provides` is the fragment mechanism's selection key, so one symbol is the smallest thing that still links."
+    },
+    {
+      "name": "direct_lu_backend",
+      "legacyName": "buchar_direct_lu_backend",
+      "domain": "direct",
+      "visibility": "internal",
+      "returns": "ptr",
+      "params": [],
+      "state": "none",
+      "provenance": "source",
+      "doc": "The native sparse LU backend's vtable."
+    },
+    {
+      "name": "direct_chol_backend",
+      "legacyName": "buchar_direct_chol_backend",
+      "domain": "direct",
+      "visibility": "internal",
+      "returns": "ptr",
+      "params": [],
+      "state": "none",
+      "provenance": "source",
+      "doc": "The native sparse Cholesky backend's vtable, serving dfc_llt and dfc_ldlt under dfp_native."
     },
     {
       "name": "direct_analyze",

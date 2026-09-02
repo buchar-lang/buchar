@@ -1,0 +1,84 @@
+import sparse;
+
+# Every refusal the native Cholesky can make, and the phase each is made in.
+# Only the status is asserted, never the position: which column a Cholesky
+# fails at is a position in the ordering the backend chose, and a better
+# fill-reducing ordering is a named follow-up that would move it without
+# changing the answer.
+var analysis: direct_analysis;
+var factor: direct_factor;
+
+# Symmetric with eigenvalues 3 and -1, so not positive definite. Refused by
+# LLT in the numeric phase - a Cholesky discovers indefiniteness by finding a
+# non-positive pivot, which cannot be a structural test.
+var indefinite_build: sparsearray[float, 2, 2];
+indefinite_build.add(0, 0, 1.);  indefinite_build.add(0, 1, 2.);
+indefinite_build.add(1, 0, 2.);  indefinite_build.add(1, 1, 1.);
+let indefinite: sparsematrix[float, 2, 2] =
+    sparsematrix[float, 2, 2](indefinite_build);
+let llt_analyzed := sparse_status_from_native(
+    direct_analyze_into(indefinite, dfc_llt, dfp_native, ref analysis));
+let llt_factored := sparse_status_from_native(
+    direct_factor_into(analysis, indefinite, ref factor));
+print(ord(llt_analyzed.status));
+print(ord(llt_factored.status));
+direct_release(ref analysis);
+
+# The same matrix through LDLT, which needs no positive pivot and factors it.
+# A * [1,2] = [5,4].
+let ldlt_analyzed := sparse_status_from_native(
+    direct_analyze_into(indefinite, dfc_ldlt, dfp_native, ref analysis));
+let ldlt_factored := sparse_status_from_native(
+    direct_factor_into(analysis, indefinite, ref factor));
+var rhs: vector[float, 2] = [5., 4.];
+var x: vector[float, 2] = [0., 0.];
+let ldlt_solved := sparse_status_from_native(
+    direct_solve_into(factor, rhs, ref x));
+print(ord(ldlt_analyzed.status));
+print(ord(ldlt_factored.status));
+print(ord(ldlt_solved.status));
+print(x[0]); print(x[1]);
+direct_release(ref factor);
+direct_release(ref analysis);
+
+# Where pivot-free stops. [[0,1],[1,0]] is nonsingular and needs a 2x2 block
+# pivot, so LDLT taking the diagonal in order meets a zero and reports it.
+# The dense reference implements block pivoting and remains reachable by name
+# for exactly this case, which t905 exercises.
+var swap_build: sparsearray[float, 2, 2];
+swap_build.add(0, 1, 1.);  swap_build.add(1, 0, 1.);
+let swap: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](swap_build);
+let swap_analyzed := sparse_status_from_native(
+    direct_analyze_into(swap, dfc_ldlt, dfp_native, ref analysis));
+let swap_factored := sparse_status_from_native(
+    direct_factor_into(analysis, swap, ref factor));
+print(ord(swap_analyzed.status));
+print(ord(swap_factored.status));
+direct_release(ref analysis);
+
+# A structurally unsymmetric pattern is refused by the ANALYSIS, once, rather
+# than by every refactorization that follows it.
+var pattern_build: sparsearray[float, 2, 2];
+pattern_build.add(0, 0, 1.);  pattern_build.add(0, 1, 1.);
+pattern_build.add(1, 1, 1.);
+let pattern: sparsematrix[float, 2, 2] =
+    sparsematrix[float, 2, 2](pattern_build);
+let pattern_analyzed := sparse_status_from_native(
+    direct_analyze_into(pattern, dfc_llt, dfp_native, ref analysis));
+print(ord(pattern_analyzed.status));
+
+# A symmetric pattern carrying unsymmetric VALUES passes the analysis and is
+# refused by the factor, because that is the phase in which values exist. The
+# dense reference refuses the same input, so the two backends disagree about
+# no matrix.
+var value_build: sparsearray[float, 2, 2];
+value_build.add(0, 0, 2.);  value_build.add(0, 1, 1.);
+value_build.add(1, 0, 3.);  value_build.add(1, 1, 2.);
+let value: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](value_build);
+let value_analyzed := sparse_status_from_native(
+    direct_analyze_into(value, dfc_llt, dfp_native, ref analysis));
+let value_factored := sparse_status_from_native(
+    direct_factor_into(analysis, value, ref factor));
+print(ord(value_analyzed.status));
+print(ord(value_factored.status));
+direct_release(ref analysis);

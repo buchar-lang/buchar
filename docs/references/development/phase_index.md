@@ -137,8 +137,8 @@ Codes in use:
 `5-12B/Slice-B`, `5-12B/Slice-C`, `5-14`, `5-15`, `5-16`, `5-17A`, `5-17B`,
 `5-17C`, `5-18`, `5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`,
 `5-22/E`, `5-22/F`, `5-23`, `5-24`, `5-25`, `5-26`, `5-27`, `5-28`, `7-1`,
-`7-2`, `7-2A`, `7-2B`, `7-2B2`, `7-2C`, `7-3`, `DIM1 + DIM2`, `DIM4`,
-`DIM5-7`, `DYNARRAYVALUEINIT-B2`, `DYNARRAYVALUEINIT-B3`,
+`7-2`, `7-2A`, `7-2B`, `7-2B2`, `7-2C`, `7-2C2`, `7-3`, `DIM1 + DIM2`,
+`DIM4`, `DIM5-7`, `DYNARRAYVALUEINIT-B2`, `DYNARRAYVALUEINIT-B3`,
 `DYNARRAYVALUEINIT-B3b-(2)`, `DYNARRAYVALUEINIT-B3b-A1+2`,
 `DYNARRAYVALUEINIT-B3b-A3`, `DYNARRAYVALUEINIT-B3b-C`,
 `DYNARRAYVALUEINIT-B3b-DGM`, `DYNARRAYVALUEINIT-B5`, `FS-5`, `PU-G1`,
@@ -153,6 +153,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `7-2C2` | 2026-09-02 | pending | sparse Cholesky, and the fragment split DG-LA4-A unblocked |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `7-3` | 2026-09-03 | `3bb18270` | advanced iterative Krylov solvers - Added seven BUCHAR-level Krylov methods in `sparse.… |
 | `7-2C` | 2026-09-02 | `84a04e97` | add the in-house sparse direct-solver provider - Added a production sparse LU backend b… |
@@ -490,7 +491,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-02 | `ad5cfb83` | record BUCHAR/7-2C commit hash, regenerate index |
+| `—` | 2026-09-03 | `48ca5c66` | record BUCHAR/7-3 commit hash, regenerate index |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
 | `UPDATE-18` | 2026-08-29 | `420304e1` | clarify BIR’s role after toolchain and runtime migrations - Reframed BIR as an internal… |
 | `UPDATE-17` | 2026-08-28 | `118b9a4f` | revise the BUCHAR/7-2C direct-solver provider roadmap - Expanded `buchar-7-2.md` with t… |

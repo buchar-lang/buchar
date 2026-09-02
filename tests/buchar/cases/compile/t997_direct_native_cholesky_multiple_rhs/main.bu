@@ -1,0 +1,38 @@
+import sparse;
+
+# The t984 matrix, which is symmetric and positive definite, solved through
+# both Cholesky classes with two right-hand sides at once.
+var build: sparsearray[float, 3, 3];
+build.add(0, 0, 2.);  build.add(0, 1, 1.);
+build.add(1, 0, 1.);  build.add(1, 1, 3.);  build.add(1, 2, 1.);
+build.add(2, 1, 1.);  build.add(2, 2, 2.);
+var a: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](build);
+
+# A * [1,2,3] = [4,10,8] and A * [1,0,0] = [2,1,0], solved together.
+var rhs: matrix[float, 3, 2] = [[4., 2.], [10., 1.], [8., 0.]];
+
+var llt_analysis: direct_analysis;
+var llt_factor: direct_factor;
+var llt_x: matrix[float, 3, 2];
+direct_analyze_into(a, dfc_llt, dfp_native, ref llt_analysis);
+direct_factor_into(llt_analysis, a, ref llt_factor);
+let llt_solved := sparse_status_from_native(
+    direct_solve_into(llt_factor, rhs, ref llt_x));
+print(ord(llt_solved.status));
+print(llt_x[0, 0]); print(llt_x[1, 0]); print(llt_x[2, 0]);
+print(llt_x[0, 1]); print(llt_x[1, 1]); print(llt_x[2, 1]);
+direct_release(ref llt_factor);
+direct_release(ref llt_analysis);
+
+var ldlt_analysis: direct_analysis;
+var ldlt_factor: direct_factor;
+var ldlt_x: matrix[float, 3, 2];
+direct_analyze_into(a, dfc_ldlt, dfp_native, ref ldlt_analysis);
+direct_factor_into(ldlt_analysis, a, ref ldlt_factor);
+let ldlt_solved := sparse_status_from_native(
+    direct_solve_into(ldlt_factor, rhs, ref ldlt_x));
+print(ord(ldlt_solved.status));
+print(ldlt_x[0, 0]); print(ldlt_x[1, 0]); print(ldlt_x[2, 0]);
+print(ldlt_x[0, 1]); print(ldlt_x[1, 1]); print(ldlt_x[2, 1]);
+direct_release(ref ldlt_factor);
+direct_release(ref ldlt_analysis);

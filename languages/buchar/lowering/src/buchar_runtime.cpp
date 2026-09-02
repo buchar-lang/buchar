@@ -17,9 +17,13 @@
 // only says which symbols the fragment answers for.
 #include "embedded_buchar_linalg_rt.hpp"
 
-// BUCHAR/7-2B2: persistent symbolic-analysis and numeric-factor resources,
-// including the deterministic in-tree reference provider.
+// BUCHAR/7-2B2, 7-2C, 7-2C2: persistent symbolic-analysis and numeric-factor
+// resources, and one fragment per solver backend behind their internal vtable.
 #include "embedded_buchar_direct_rt.hpp"
+#include "embedded_buchar_direct_structure_rt.hpp"
+#include "embedded_buchar_direct_dense_rt.hpp"
+#include "embedded_buchar_direct_lu_rt.hpp"
+#include "embedded_buchar_direct_chol_rt.hpp"
 
 // BUCLE/RUNTIME-5, on the same mechanism: the scalar, complex and string
 // runtime, compiled from C to bitcode by the build (targets
@@ -499,6 +503,24 @@ void registerBucharRuntime() {
        "buchar_linalg_spadd_c128",    "buchar_linalg_spmm_c128",
        "buchar_linalg_spscale_c128",  "buchar_linalg_spdivide_c128"}});
 
+  // BUCHAR/7-2C2 - the direct solver, one fragment per backend behind the
+  // vtable, and the private header DG-LA4-A admitted to make that possible.
+  //
+  // THE DISPATCHER IS REGISTERED FIRST, AND THE ORDER IS LOAD-BEARING, for the
+  // reason bucle_bud_rt is registered before bucle_io_rt: a fragment is linked
+  // only when the module ALREADY declares one of its provided symbols, and
+  // linkRequiredRuntimeFragments walks this registry once per call. The
+  // dispatcher is what declares the four accessors, so with the backends first
+  // their pass would run before anything had asked for them and decline. It
+  // would be rescued by the next of materializeBuiltinRuntime's three linker
+  // passes, which is precisely why the order matters more than it looks:
+  // registered this way the whole cluster links in one pass and nothing depends
+  // on how many passes there happen to be.
+  //
+  // Each backend fragment provides exactly one symbol, its vtable accessor.
+  // `provides` is the selection key, so that one symbol is what pulls the
+  // backend in - and an omission here would link cleanly and fail only when a
+  // program factored something, as a JIT `Symbols not found`.
   registerRuntimeFragment(RuntimeFragment{
       "buchar_direct_rt",
       fragments::kBucharDirectBitcode,
@@ -509,6 +531,30 @@ void registerBucharRuntime() {
        "buchar_direct_analyze",
        "buchar_direct_factor",
        "buchar_direct_solve"}});
+
+  registerRuntimeFragment(RuntimeFragment{
+      "buchar_direct_structure_rt",
+      fragments::kBucharDirectStructureBitcode,
+      fragments::kBucharDirectStructureBitcode_size,
+      {"buchar_direct_structure_pattern"}});
+
+  registerRuntimeFragment(RuntimeFragment{
+      "buchar_direct_dense_rt",
+      fragments::kBucharDirectDenseBitcode,
+      fragments::kBucharDirectDenseBitcode_size,
+      {"buchar_direct_dense_backend"}});
+
+  registerRuntimeFragment(RuntimeFragment{
+      "buchar_direct_lu_rt",
+      fragments::kBucharDirectLuBitcode,
+      fragments::kBucharDirectLuBitcode_size,
+      {"buchar_direct_lu_backend"}});
+
+  registerRuntimeFragment(RuntimeFragment{
+      "buchar_direct_chol_rt",
+      fragments::kBucharDirectCholBitcode,
+      fragments::kBucharDirectCholBitcode_size,
+      {"buchar_direct_chol_backend"}});
 }
 
 } // namespace bucle::runtime
