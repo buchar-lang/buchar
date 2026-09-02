@@ -35,7 +35,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `DEEP-GOLDENS` | 2026-09-02 | pending | re-record deep goldens for LLVM-MinGW |
+| `DEEP-GOLDENS` | 2026-09-02 | `4f468d21` | re-record deep goldens for LLVM-MinGW - Re-recorded the active deep-golden inventory un… |
 | `RUNTIME-9` | 2026-08-28 | `48347d14` | close aggregate ARC ownership holes and make witness names structural - Fixed the two H… |
 | `RUNTIME-8` | 2026-08-27 | `8d12a0d4` | make allocation failure diagnostic instead of crashing - Added checked allocation doors… |
 | `HARN-9` | 2026-08-27 | `0def7e34` | detect ARC over-release under heap-balance testing - Corrected the original diagnosis:… |

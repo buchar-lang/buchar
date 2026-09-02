@@ -2,7 +2,7 @@
 
 ## BUCLE/DEEP-GOLDENS - re-record deep goldens for LLVM-MinGW
 
-**Commit:** pending (2026-09-02)
+**Commit:** `4f468d21` (2026-09-02)
 
 Re-recorded the live deep-golden inventory under the LLVM-MinGW Dev compiler:
 98 PASCALLI cases and 15 BUCHAR cases. The parity-gated update replaced the
