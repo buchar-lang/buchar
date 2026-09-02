@@ -7,16 +7,27 @@ build.add(2, 1, 1.);  build.add(2, 2, 2.);
 var a: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](build);
 var analysis: direct_analysis;
 
-# Generation 1 of the native solver is LU. Cholesky is a later phase, and
-# asking for it reports a missing capability rather than quietly reaching the
-# dense backend - a silent densification is the failure the policy prevents.
+# 7-2C2 added the sparse Cholesky beside the sparse LU, so `native` now serves
+# all three of the square factor classes. It reaches them through two backends -
+# LU and Cholesky share a structural analysis and no numeric code - which the
+# policy hides: a caller asks for a factor class, never for a backend.
 let llt := sparse_status_from_native(
     direct_analyze_into(a, dfc_llt, dfp_native, ref analysis));
 print(ord(llt.status));
+direct_release(ref analysis);
 
 let ldlt := sparse_status_from_native(
     direct_analyze_into(a, dfc_ldlt, dfp_native, ref analysis));
 print(ord(ldlt.status));
+direct_release(ref analysis);
+
+# Sparse QR is nobody's in this campaign - PARDISO has none either - so it is
+# the class that keeps the capability answer honest: asking `native` for it
+# reports a missing capability rather than quietly reaching the dense backend,
+# because a silent densification is the failure the policy prevents.
+let qr := sparse_status_from_native(
+    direct_analyze_into(a, dfc_qr, dfp_native, ref analysis));
+print(ord(qr.status));
 
 # No external provider is loaded, and `required` says so instead of falling
 # back to anything.
@@ -24,15 +35,16 @@ let required := sparse_status_from_native(
     direct_analyze_into(a, dfc_lu, dfp_external_required, ref analysis));
 print(ord(required.status));
 
-# `auto` settles for the native solver, never for the dense reference.
+# `auto` settles for a native backend, never for the dense reference.
 let auto := sparse_status_from_native(
     direct_analyze_into(a, dfc_lu, dfp_auto, ref analysis));
 print(ord(auto.status));
+direct_release(ref analysis);
 
-# The dense reference remains reachable when it is asked for by name, and it
-# is the declared implementation of the classes native LU does not serve.
+# The dense reference remains reachable when it is asked for by name, and it is
+# the declared implementation of the one class no native backend serves.
 let dense := sparse_status_from_native(
-    direct_analyze_into(a, dfc_llt, dfp_dense_reference, ref analysis));
+    direct_analyze_into(a, dfc_qr, dfp_dense_reference, ref analysis));
 print(ord(dense.status));
 
 direct_release(ref analysis);

@@ -524,6 +524,25 @@ set(_BUCLE_FRAGMENT_PLATFORM_DIR
 #                         from a wider one and a scalar door gains nothing at
 #                         all.
 #
+#   PRIVATE_HEADERS <dir> DG-LA4-A. The directory holding the one header a
+#                         language may share among its OWN fragments,
+#                         languages/<lang>/runtime/<lang>_rt_shared.h. LA4's
+#                         include allowlist over-blocked exactly one case - two
+#                         fragments of one language needing to agree on that
+#                         language's own struct, about which no BUCLE header has
+#                         an opinion - and BUCHAR/7-2C paid for the block by
+#                         keeping a 1300-line fragment and writing a worktree
+#                         scheduling rule into its roadmap.
+#
+#                         Per fragment rather than global, and that is the
+#                         point: an include path naming one language's directory
+#                         is what makes "never included across languages" a
+#                         build fact. What the header may contain is audited by
+#                         tests/runtime/check_runtime_fragments.py, which
+#                         rejects an include outside the BUCLE-owned set, a CRT
+#                         or bucle_* declaration, and a type name a BUCLE header
+#                         already defines.
+#
 # Raising a fragment's target does NOT mean preserving its target-cpu and
 # target-features attributes past the link - the thing the stripper's own
 # comment calls "a decision, not a default". The decision is to keep stripping,
@@ -537,7 +556,7 @@ set(_BUCLE_FRAGMENT_PLATFORM_DIR
 # legalizes it into narrower pairs and stays correct.
 
 function(bucle_add_runtime_fragment NAME)
-  cmake_parse_arguments(_FRAG "" "SOURCE;SYMBOL;NAMESPACE;TARGET" "" ${ARGN})
+  cmake_parse_arguments(_FRAG "" "SOURCE;SYMBOL;NAMESPACE;TARGET;PRIVATE_HEADERS" "" ${ARGN})
   if(NOT _FRAG_SOURCE OR NOT _FRAG_SYMBOL OR NOT _FRAG_NAMESPACE)
     message(FATAL_ERROR
             "bucle_add_runtime_fragment(${NAME}): SOURCE, SYMBOL and NAMESPACE are required")
@@ -546,6 +565,16 @@ function(bucle_add_runtime_fragment NAME)
   set(_march "")
   if(_FRAG_TARGET)
     set(_march "-march=${_FRAG_TARGET}")
+  endif()
+
+  # DG-LA4-A. One directory, holding the ONE header a language may share among
+  # its own fragments. It is passed per fragment rather than added for every
+  # fragment of every language on purpose: the include path is what makes
+  # "never included across languages" a build fact instead of a convention, and
+  # tests/runtime/check_runtime_fragments.py audits the header itself.
+  set(_private_include "")
+  if(_FRAG_PRIVATE_HEADERS)
+    set(_private_include -I "${_FRAG_PRIVATE_HEADERS}")
   endif()
 
   set(_bc  "${_BUCLE_FRAGMENT_DIR}/${NAME}.bc")
@@ -567,6 +596,7 @@ function(bucle_add_runtime_fragment NAME)
             ${_march}
             -I "${_BUCLE_FRAGMENT_PLATFORM_DIR}"
             -I "${_RUNTIME_ABI_DIR}"
+            ${_private_include}
             -emit-llvm -c "${_FRAG_SOURCE}" -o "${_bc}"
     DEPENDS "${_FRAG_SOURCE}"
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_platform.h"
@@ -719,15 +749,56 @@ bucle_add_runtime_fragment(buchar_linalg_rt
   NAMESPACE "bucle::runtime::fragments"
   TARGET    "x86-64-v3")
 
-# BUCHAR/7-2B2: the persistent direct-factor resource boundary is kept in its
-# own numerical fragment.  A program using only iterative solvers therefore
-# does not acquire the dense reference backend, while a future optional provider
-# can satisfy the same language contract without changing the CSR runtime.
+# BUCHAR/7-2B2, 7-2C, 7-2C2: the direct solvers, one fragment per backend.
+#
+# 7-2B2 kept the persistent direct-factor resource boundary in a numerical
+# fragment of its own, so a program using only iterative solvers does not
+# acquire the dense reference backend. 7-2C added the native sparse LU behind an
+# internal vtable and planned this split; LA4 admitted no header a
+# language-private struct could live in, so it declined and kept one file.
+# DG-LA4-A removed that obstacle and 7-2C2 performs the split, with the sparse
+# Cholesky as its first consumer rather than its first casualty.
+#
+# The cut is the vtable's: the dispatcher owns the ABI symbols, the resources
+# and the policy, and each backend is selected by the one accessor symbol it
+# provides. Every one of them shares buchar_rt_shared.h and nothing else.
+#
+# TARGET is stated per fragment on the audit's own rule - a raised baseline must
+# buy a wider vector or it is not raised. The dense backend's element loops
+# vectorize and it is raised; the dispatcher is argument validation, the pattern
+# pass is integer graph work, and the two sparse backends are gather/scatter
+# over indices no vectorizer can widen, so all four take the portable default
+# and lose nothing by it.
 bucle_add_runtime_fragment(buchar_direct_rt
   SOURCE    "${CMAKE_SOURCE_DIR}/languages/buchar/lowering/runtime/buchar_direct_rt.c"
   SYMBOL    "kBucharDirectBitcode"
   NAMESPACE "bucle::runtime::fragments"
-  TARGET    "x86-64-v3")
+  PRIVATE_HEADERS "${CMAKE_SOURCE_DIR}/languages/buchar/runtime")
+
+bucle_add_runtime_fragment(buchar_direct_structure_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/buchar/lowering/runtime/buchar_direct_structure_rt.c"
+  SYMBOL    "kBucharDirectStructureBitcode"
+  NAMESPACE "bucle::runtime::fragments"
+  PRIVATE_HEADERS "${CMAKE_SOURCE_DIR}/languages/buchar/runtime")
+
+bucle_add_runtime_fragment(buchar_direct_dense_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/buchar/lowering/runtime/buchar_direct_dense_rt.c"
+  SYMBOL    "kBucharDirectDenseBitcode"
+  NAMESPACE "bucle::runtime::fragments"
+  TARGET    "x86-64-v3"
+  PRIVATE_HEADERS "${CMAKE_SOURCE_DIR}/languages/buchar/runtime")
+
+bucle_add_runtime_fragment(buchar_direct_lu_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/buchar/lowering/runtime/buchar_direct_lu_rt.c"
+  SYMBOL    "kBucharDirectLuBitcode"
+  NAMESPACE "bucle::runtime::fragments"
+  PRIVATE_HEADERS "${CMAKE_SOURCE_DIR}/languages/buchar/runtime")
+
+bucle_add_runtime_fragment(buchar_direct_chol_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/buchar/lowering/runtime/buchar_direct_chol_rt.c"
+  SYMBOL    "kBucharDirectCholBitcode"
+  NAMESPACE "bucle::runtime::fragments"
+  PRIVATE_HEADERS "${CMAKE_SOURCE_DIR}/languages/buchar/runtime")
 
 # BUCLE/RUNTIME-5 - the BUCHAR scalar, string and ARC runtime, three fragments
 # for three ABI clusters (DG-RT-B). buchar_string_rt.c is every symbol that
@@ -1145,6 +1216,10 @@ if(TARGET bucle_lang_buchar_provider_adapter)
   add_dependencies(bucle_lang_buchar_provider_adapter
     bucle_fragment_buchar_linalg_rt
     bucle_fragment_buchar_direct_rt
+    bucle_fragment_buchar_direct_structure_rt
+    bucle_fragment_buchar_direct_dense_rt
+    bucle_fragment_buchar_direct_lu_rt
+    bucle_fragment_buchar_direct_chol_rt
     bucle_fragment_buchar_rt
     bucle_fragment_buchar_complex_rt
     bucle_fragment_buchar_string_rt

@@ -256,8 +256,15 @@ COMPILER_SUPPLIED = {"__main", "_fltused"}
 # scalar doors and structural assembly passes - loops that do not vectorize gain
 # nothing from a wider vector, and raising them would narrow the hardware the
 # runtime runs on for no measured return.
+#
+# BUCHAR/7-2C2 split buchar_direct_rt into five, and only one of them is raised.
+# The dense reference backend's element loops are dense loops and vectorize; the
+# dispatcher is argument validation, the pattern pass is integer graph work, and
+# the two sparse backends are gather/scatter through index arrays no vectorizer
+# can widen. Raising those four would fail the width assertion below, and would
+# deserve to: a wider vector a fragment cannot use is a claim it does not meet.
 FRAGMENT_TARGETS = {
-    "buchar_direct_rt": "x86-64-v3",
+    "buchar_direct_dense_rt": "x86-64-v3",
     "buchar_linalg_rt": "x86-64-v3",
 }
 
@@ -379,6 +386,174 @@ def check_fragment_arithmetic(compiler: pathlib.Path) -> list:
             continue
         print(f"[ok] {name} uncontracted")
 
+    return failures
+
+
+# ---------------------------------------------------------------------------
+# 6. A language-private fragment header stays inside DG-LA4-A's four limits.
+#
+# LA4's purpose is negative - a fragment restates neither a CRT declaration, nor
+# an ARC layout, nor a string layout, nor an allocation convention of its own -
+# but its implementation was an allowlist of includes, and an allowlist
+# over-blocks whatever its author did not foresee. BUCHAR/7-2C found the case:
+# two fragments of one language needing to agree on that language's own struct,
+# about which no BUCLE header has an opinion. It could not share one, so it kept
+# a 1300-line fragment and wrote a worktree scheduling rule into its roadmap -
+# process debt accreting around a rule that was not aimed at it.
+#
+# DG-LA4-A widened the allowlist by exactly one category, scoped to a single
+# language's own fragments, and made the constraint that justified the original
+# rule machine-checked for the first time. That is the net tightening: the rule
+# used to be trusted and is now enforced, even as the allowlist grew.
+#
+# Four limits, one per way this category could become the coupling it replaced.
+
+# The C freestanding headers. A private header may reach these because they
+# declare no symbol - only types, limits and macros - so no convention can
+# diverge behind one.
+FREESTANDING_HEADERS = {
+    "stdint.h", "stddef.h", "stdbool.h", "stdarg.h", "stdalign.h",
+    "stdnoreturn.h", "float.h", "limits.h", "iso646.h",
+}
+
+_COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
+_INCLUDE_QUOTED = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
+_INCLUDE_ANGLED = re.compile(r"^\s*#\s*include\s+<([^>]+)>", re.M)
+# An identifier immediately followed by `(` that does not open a function
+# POINTER declarator. `bucle_rt_status (*analyze)(...)` is a struct member and
+# names no symbol; `void *malloc(size_t)` names one.
+_DECLARATOR = re.compile(r"\b(\w+)\s*\(\s*(?!\*)")
+_TYPEDEF_TRAILING = re.compile(r"\}\s*(\w+)\s*;")
+_TYPEDEF_SIMPLE = re.compile(r"\btypedef\s+[^;{}]*?\b(\w+)\s*;")
+_STRUCT_TAG = re.compile(r"\b(?:struct|union|enum)\s+(\w+)\s*\{")
+
+
+def _strip_comments(text: str) -> str:
+    return _COMMENT.sub(" ", text)
+
+
+def _top_level_chunks(text: str):
+    """Yield the parts of `text` outside any brace-delimited body.
+
+    A call inside a `static inline` body is a use, not a declaration, and the
+    brace depth is exactly what tells the two apart - so the scan below reads
+    only depth zero, and a header may still call bucle_rt_status_at from a
+    helper it defines.
+    """
+    depth = 0
+    current = []
+    for ch in text:
+        if ch == "{":
+            if depth == 0:
+                yield "".join(current)
+                current = []
+            depth += 1
+        elif ch == "}":
+            depth = max(0, depth - 1)
+        elif depth == 0:
+            current.append(ch)
+    yield "".join(current)
+
+
+def _declared_type_names(text: str) -> set:
+    body = _strip_comments(text)
+    names = set(_TYPEDEF_TRAILING.findall(body))
+    names |= set(_TYPEDEF_SIMPLE.findall(body))
+    names |= set(_STRUCT_TAG.findall(body))
+    return names
+
+
+def check_private_fragment_headers() -> list:
+    failures = []
+    owned_dir = ROOT / "src" / "compiler" / "backend" / "runtime" / "fragments"
+    owned_headers = {path.name for path in owned_dir.glob("*.h")}
+    if not owned_headers:
+        return ["BUCLE-owned fragment header directory is empty: "
+                + str(owned_dir)]
+
+    owned_types = set()
+    for path in sorted(owned_dir.glob("*.h")):
+        owned_types |= _declared_type_names(path.read_text(encoding="utf-8"))
+
+    privates = sorted(ROOT.glob("languages/*/runtime/*_rt_shared.h"))
+    if not privates:
+        print("[ok] no language-private fragment header in the tree")
+        return failures
+
+    for header in privates:
+        language = header.parents[1].name
+        rel = header.relative_to(ROOT).as_posix()
+        before = len(failures)
+        expected = language + "_rt_shared.h"
+        if header.name != expected:
+            failures.append(
+                rel + ": a language-private fragment header must be named "
+                + expected + ", so its owner is readable at every include site")
+            continue
+        text = header.read_text(encoding="utf-8")
+        body = _strip_comments(text)
+
+        # Limit 1 - includes only BUCLE-owned fragment headers and freestanding
+        # C headers. Notably not the generated <owner>_rt_abi.h: that is the ABI
+        # description's product and belongs to the .c files, not to a header two
+        # of them share.
+        for name in _INCLUDE_QUOTED.findall(text):
+            if name not in owned_headers:
+                failures.append(
+                    rel + ': includes "' + name + '", which is not a '
+                    "BUCLE-owned fragment header - DG-LA4-A admits only "
+                    + owned_dir.name + "/*.h and the freestanding C headers")
+        for name in _INCLUDE_ANGLED.findall(text):
+            if name not in FREESTANDING_HEADERS:
+                failures.append(
+                    rel + ": includes <" + name + ">, which is not a "
+                    "freestanding C header - a hosted header brings CRT "
+                    "declarations the platform door owns")
+
+        # Limit 2 - declares no CRT symbol and no bucle_* symbol. Either would
+        # be a second spelling of a convention that must have exactly one.
+        for chunk in _top_level_chunks(body):
+            if re.search(r"\bextern\b", chunk):
+                failures.append(
+                    rel + ": carries an `extern` declaration; a private header "
+                    "holds types and inline helpers, and a shared SYMBOL is an "
+                    "ABI entry with a description, not a header line")
+            for name in _DECLARATOR.findall(chunk):
+                if name.startswith("bucle_"):
+                    failures.append(
+                        rel + ": declares " + name + ", a BUCLE symbol - the "
+                        "platform, ARC, status, workspace and allocation "
+                        "conventions have one spelling each, and it is not here")
+                elif name in ALLOWED_CRT:
+                    failures.append(
+                        rel + ": declares the C runtime symbol " + name
+                        + " - a fragment reaches the CRT only through "
+                        "bucle_rt_platform.h")
+
+        # Limit 3 - defines no type name a BUCLE-owned header already defines.
+        clash = sorted(_declared_type_names(text) & owned_types)
+        if clash:
+            failures.append(
+                rel + ": redefines " + ", ".join(clash) + ", which a "
+                "BUCLE-owned fragment header already defines - a layout stated "
+                "twice diverges silently and forever")
+
+        # Limit 4 - never included across languages. The include path in
+        # CMakeLists is per fragment, so this cannot happen by accident; it is
+        # checked because the whole category exists to not become the coupling
+        # it replaced.
+        for source in sorted(ROOT.glob("languages/*/**/*.c")):
+            if header.name not in source.read_text(encoding="utf-8"):
+                continue
+            if source.relative_to(ROOT).parts[1] != language:
+                failures.append(
+                    source.relative_to(ROOT).as_posix() + ": includes "
+                    + header.name + ", which is private to " + language
+                    + " - a private header is shared among ONE language's own "
+                    "fragments and never across two")
+
+        if len(failures) == before:
+            print("[ok] " + rel + " within the DG-LA4-A limits")
     return failures
 
 
@@ -538,6 +713,7 @@ def main() -> int:
     failures = check_jit_resolution(compiler)
     failures += check_fragment_targets(compiler)
     failures += check_fragment_arithmetic(compiler)
+    failures += check_private_fragment_headers()
 
     for language, relative in PROGRAMS:
         source = ROOT / relative

@@ -301,11 +301,14 @@ A **language-private fragment header** lives at
 `languages/<lang>/runtime/<lang>_rt_shared.h` and is included only by fragments
 of that language (DG-LA4-A). It carries what two of one language's own fragments
 must agree on and core has no opinion about - a resource payload struct, a
-backend vtable - and it obeys three rules
+backend vtable - and it obeys four rules
 `tests/runtime/check_runtime_fragments.py` enforces rather than trusts: it
 includes only BUCLE-owned fragment headers and freestanding C headers; it
-declares no CRT symbol and no `bucle_*` symbol; and it defines no type name a
-BUCLE-owned header already defines. It is never included across languages. This
+declares no CRT symbol and no `bucle_*` symbol; it defines no type name a
+BUCLE-owned header already defines; and it is never included by another
+language's fragment. The build enforces the last by construction too - the
+directory reaches a fragment through `bucle_add_runtime_fragment`'s
+`PRIVATE_HEADERS`, named per fragment rather than added for every language. This
 category exists because LA4's purpose is negative - restate nothing core owns -
 while its form is an allowlist, and an allowlist over-blocks whatever its author
 did not foresee. Widening it by one audited category is the fix; routing around
