@@ -11,7 +11,8 @@ var system: sparsematrix[float, 2, 2] =
 var analysis: direct_analysis;
 var factor: direct_factor;
 let analyze_status := sparse_status_from_native(
-    direct_analyze_into(system, dfc_llt, ref analysis));
+    direct_analyze_into(system, dfc_llt, dfp_dense_reference,
+                        ref analysis));
 let first_factor_status := sparse_status_from_native(
     direct_factor_into(analysis, system, ref factor));
 var right_hand_side: vector[float, 2] = [6., 7.];

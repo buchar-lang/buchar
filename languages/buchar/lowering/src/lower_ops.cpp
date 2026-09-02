@@ -7791,7 +7791,10 @@ static bool buchar_lower_direct_call(Context& C,
     return false;
 
   const auto args = collect_sequence_items(child_field(node, argumentsField));
-  const std::size_t want = bk == BK::DirectRelease ? 1u : 3u;
+  // BUCHAR/7-2C (DG-7-2-C-C): analyze alone carries the provider policy, so it
+  // is the one arity that differs.
+  const std::size_t want = bk == BK::DirectRelease ? 1u
+      : bk == BK::DirectAnalyzeInto ? 4u : 3u;
   if (args.size() != want) return true;  // semantics owns the diagnostic
 
   auto typeOf = [&](const ::bucle::ast::BaseASTNode* arg)
@@ -7852,17 +7855,20 @@ static bool buchar_lower_direct_call(Context& C,
   if (bk == BK::DirectAnalyzeInto) {
     const ValueId output = slot(ptrTy);
     C.B.store_ty(ptrTy, output, C.B.ptr_null(ptrTy));
+    // values[1] is the factor class and values[2] the provider policy; both are
+    // predeclared enumerators, which the shared identifier path already folds to
+    // their ordinal, so neither needs a case here.
     dynarray_rt_call(
         C, "buchar_direct_analyze", voidTy,
-        {ptrTy, ptrTy, ptrTy, ptrTy, i64Ty, i64Ty, i64Ty, i64Ty, i64Ty},
+        {ptrTy, ptrTy, ptrTy, ptrTy, i64Ty, i64Ty, i64Ty, i64Ty, i64Ty, i64Ty},
         {status, output,
          buchar_linalg_csr_field(C, values[0], 0, ptrTy),
          buchar_linalg_csr_field(C, values[0], 1, ptrTy),
          buchar_linalg_csr_field(C, values[0], 3, i64Ty),
          buchar_linalg_csr_field(C, values[0], 4, i64Ty),
          buchar_linalg_csr_field(C, values[0], 5, i64Ty), values[1],
-         C.B.const_i64(64)});
-    adoptOnSuccess(status, output, values[2], "direct.analyze");
+         values[2], C.B.const_i64(64)});
+    adoptOnSuccess(status, output, values[3], "direct.analyze");
     C.val[&node] = buchar_linalg_recover_status(
         C, "direct_analyze_into", status, resultType());
     return true;

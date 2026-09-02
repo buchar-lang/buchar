@@ -4938,6 +4938,22 @@ static const std::size_t kBucharDirectFactorClassCount =
     sizeof(kBucharDirectFactorClassNames)
     / sizeof(kBucharDirectFactorClassNames[0]);
 
+// BUCHAR/7-2C (DG-7-2-C-C). Which backend serves an analysis is chosen where the
+// analysis is created, because the analysis owns that backend for its whole life
+// and may never be factored by another - a fourth argument makes the invariant
+// structural rather than a rule someone has to remember.
+//
+// Deliberately vendor-free. WHICH external provider `dfp_auto` and
+// `dfp_external_required` reach is decided by the provider pack an application
+// ships, never by a name in the language: a `dfp_required_superlu` would put a
+// vendor into BUCHAR semantics, which is the one thing the whole provider
+// architecture exists to prevent.
+static const char* const kBucharDirectProviderPolicyNames[] = {
+    "dfp_native", "dfp_dense_reference", "dfp_auto", "dfp_external_required"};
+static const std::size_t kBucharDirectProviderPolicyCount =
+    sizeof(kBucharDirectProviderPolicyNames)
+    / sizeof(kBucharDirectProviderPolicyNames[0]);
+
 const ::bucle::sem::Type* buchar_ensure_resource_type(
     ::bucle::sem::Context& sem, const std::string& name) {
   // A resource IS its descriptor name (core's areTypesStructurallyEquivalent
@@ -5114,6 +5130,21 @@ static const ::bucle::sem::Type* buchar_ensure_direct_factor_class_type(
       sem, "direct_factor_class", names);
 }
 
+static const ::bucle::sem::Type* buchar_ensure_direct_provider_policy_type(
+    ::bucle::sem::Context& sem) {
+  for (const auto& ty : sem.types) {
+    if (ty && ty->kind == ::bucle::sem::TypeKind::Enum
+        && ty->name == "direct_provider_policy")
+      return ty.get();
+  }
+  std::vector<std::string> names;
+  names.reserve(kBucharDirectProviderPolicyCount);
+  for (std::size_t i = 0; i < kBucharDirectProviderPolicyCount; ++i)
+    names.emplace_back(kBucharDirectProviderPolicyNames[i]);
+  return ::bucle::sem::helpers::createEnumType(
+      sem, "direct_provider_policy", names);
+}
+
 void hook_buchar_declare_direct_names(::bucle::sem::SemOpState& s) {
   if (!s.currentNode) return;
 
@@ -5127,13 +5158,15 @@ void hook_buchar_declare_direct_names(::bucle::sem::SemOpState& s) {
       buchar_ensure_resource_type(s.sem, "direct_analysis");
   const auto* factorTy = buchar_ensure_resource_type(s.sem, "direct_factor");
   const auto* classTy = buchar_ensure_direct_factor_class_type(s.sem);
+  const auto* policyTy = buchar_ensure_direct_provider_policy_type(s.sem);
 
   const struct {
     const char* name;
     const ::bucle::sem::Type* type;
   } types[] = {{"direct_analysis", analysisTy},
                {"direct_factor", factorTy},
-               {"direct_factor_class", classTy}};
+               {"direct_factor_class", classTy},
+               {"direct_provider_policy", policyTy}};
   for (const auto& entry : types) {
     const auto* sym = ::bucle::sem::helpers::declareSymbol(
         s.sem, scope, ::bucle::sem::SymbolKind::TypeName, entry.name,
@@ -5148,6 +5181,14 @@ void hook_buchar_declare_direct_names(::bucle::sem::SemOpState& s) {
         kBucharDirectFactorClassNames[i], /*declNode=*/nullptr,
         /*isMutable=*/false, s.package);
     if (sym) const_cast<::bucle::sem::Symbol*>(sym)->declaredType = classTy;
+  }
+
+  for (std::size_t i = 0; i < kBucharDirectProviderPolicyCount; ++i) {
+    const auto* sym = ::bucle::sem::helpers::declareSymbol(
+        s.sem, scope, ::bucle::sem::SymbolKind::Constant,
+        kBucharDirectProviderPolicyNames[i], /*declNode=*/nullptr,
+        /*isMutable=*/false, s.package);
+    if (sym) const_cast<::bucle::sem::Symbol*>(sym)->declaredType = policyTy;
   }
 }
 
@@ -5238,7 +5279,8 @@ void hook_buchar_direct_call_type(::bucle::sem::SemOpState& s) {
         s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
   };
 
-  const std::size_t want = bk == BK::DirectRelease ? 1u : 3u;
+  const std::size_t want = bk == BK::DirectRelease ? 1u
+      : bk == BK::DirectAnalyzeInto ? 4u : 3u;
   if (args.size() != want) {
     const char* name = bk == BK::DirectAnalyzeInto ? "direct_analyze_into" :
         bk == BK::DirectFactorInto ? "direct_factor_into" :
@@ -5251,7 +5293,8 @@ void hook_buchar_direct_call_type(::bucle::sem::SemOpState& s) {
   if (bk == BK::DirectAnalyzeInto) {
     const auto* matrix = argType(0);
     const auto* factorClass = argType(1);
-    const auto* output = refTarget(2);
+    const auto* policy = argType(2);
+    const auto* output = refTarget(3);
     if (!matrix || matrix->kind != ::bucle::sem::TypeKind::SparseMatrix
         || matrix->dynArrayRank != 2 || matrix->params.empty()
         || matrix->params[0]->kind != ::bucle::sem::TypeKind::Real) {
@@ -5261,6 +5304,11 @@ void hook_buchar_direct_call_type(::bucle::sem::SemOpState& s) {
     if (!factorClass || factorClass->kind != ::bucle::sem::TypeKind::Enum
         || factorClass->name != "direct_factor_class") {
       fail("'direct_analyze_into' requires a direct_factor_class");
+      return;
+    }
+    if (!policy || policy->kind != ::bucle::sem::TypeKind::Enum
+        || policy->name != "direct_provider_policy") {
+      fail("'direct_analyze_into' requires a direct_provider_policy");
       return;
     }
     if (!isResource(output, "direct_analysis")) {

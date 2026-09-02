@@ -9,7 +9,7 @@ var system: sparsematrix[float, 2, 2] =
     sparsematrix[float, 2, 2](assembly);
 var analysis: direct_analysis;
 var factor: direct_factor;
-direct_analyze_into(system, dfc_lu, ref analysis);
+direct_analyze_into(system, dfc_lu, dfp_dense_reference, ref analysis);
 direct_factor_into(analysis, system, ref factor);
 
 var singular_values: vector[float, 4] = [1., 2., 2., 4.];
@@ -40,7 +40,8 @@ rectangular_build.add(1, 1, 1.);
 let rectangular: sparsematrix[float, 2, 3] =
     sparsematrix[float, 2, 3](rectangular_build);
 let bad_analyze_status := sparse_status_from_native(
-    direct_analyze_into(rectangular, dfc_lu, ref analysis));
+    direct_analyze_into(rectangular, dfc_lu, dfp_dense_reference,
+                        ref analysis));
 print(ord(bad_analyze_status.status));
 
 var restored_values: vector[float, 4] = [2., 1., 1., 2.];

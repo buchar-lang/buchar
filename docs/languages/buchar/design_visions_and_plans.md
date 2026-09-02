@@ -678,6 +678,80 @@ arguments or a failure-atomic destination protocol. Invalid permutations and
 runtime extent mismatches are structural input errors and trap before a result
 is exposed.
 
+DG-7-2-C-A makes a BUCHAR-owned sparse LU the mandatory default direct solver
+and demotes every external package to an optional provider behind one neutral
+ABI. The gate's original three options all assumed the in-tree alternative was
+the dense reference — `O(n^2)` storage and `O(n^3)` work — and recommended
+optional providers with that reference as the fallback. A genuine sparse LU
+removes the premise. The rejected options fail on ownership rather than on
+engineering: providers-with-dense-fallback ships an open-source compiler whose
+most valuable numerical capability is conditional on a vendor download, and
+bundling one provider makes every user pay its download, notices, and
+security-update duty while making the bundled backend the path actually
+exercised.
+
+The resolution also fixes the order, which the option text left implicit:
+**native first, oracle after.** 7-2C completes against the dense reference at
+`n <= 200` plus residual checks, and SuperLU's independent differential lane
+arrives with 7-2E and may retro-fix 7-2C. Building the providers first was
+weighed and rejected: it would have given the native LU a mature oracle from its
+first slice, which is materially safer, but it delays the vendor-free production
+solver and — the deciding argument — a working SuperLU makes the native solver
+easy to stop finishing. That is the same reasoning that keeps SuperLU out of the
+BUCHAR distribution.
+
+DG-7-2-C-B scopes 7-2C to general LU alone. `dfc_llt` and `dfc_ldlt` under
+`dfp_native` report `ns_provider_capability_missing` until sparse Cholesky
+lands; they stay available under `dfp_dense_reference`. Reporting a missing
+capability is deliberately the loudest available answer, because the silent
+alternative — routing an SPD system to the dense backend — is the packaging
+failure the provider policy already refuses, arriving from the other direction.
+Sparse Cholesky is named as the 7-2C2 successor rather than left unscheduled:
+SPD systems are the majority of the finite-element and Poisson-shaped workloads
+BUCHAR targets, and the elimination tree and column counts that phase builds are
+the structures a supernodal Generation 2 needs. Building both in one phase was
+rejected for having no intermediate merge point, and the asymmetry decides it —
+adding Cholesky to a shipped LU is free, splitting a phase that shipped both is
+not.
+
+DG-7-2-C-C spells backend selection as a fourth argument to
+`direct_analyze_into`, a neutral `direct_provider_policy` value:
+`direct_analyze_into(a, dfc_lu, dfp_native, ref analysis)`. The policy has to be
+chosen where the analysis is created, because an analysis owns its backend for
+its whole life and may never be factored by another. A fourth argument makes
+that structural; a process-global setter was rejected as ambient and
+order-dependent, and a second builtin name for the four-argument form was
+rejected as two permanent spellings for one operation. The five 7-2B2 cases the
+change rewrites are parity-gated by the golden-update path, and the arity is
+cheap to fix now and fixed forever once BUCHAR source outside this repository
+calls it.
+
+The enum stays vendor-free — `dfp_native`, `dfp_dense_reference`, `dfp_auto`,
+`dfp_external_required` — and *which* external provider is reached is decided by
+the pack an application ships, never by a language constant. A
+`dfp_required_superlu` would put a vendor name into BUCHAR semantics, which the
+whole provider architecture exists to prevent. The constants are interned in the
+BUCHAR semantic hook beside `dfc_*` and `io_status`, so the addition is one name
+array and one intern function and reaches no BUCHAR stdlib source.
+
+DG-7-2-C-D splits the two core mechanisms rather than treating them alike.
+`bucle_rt_ws_grow` — the growable workspace block Gilbert-Peierls needs, because
+under partial pivoting the fill is value-dependent and the factor cannot be
+sized before it is built — lands inside BUCHAR/7-2C. It is a new inline function
+in `bucle_rt_workspace.h`, and a new inline cannot break an existing includer,
+so the cross-language blast radius that would justify its own BUCLE branch does
+not exist. The three neutral `BUCLE_RT_STATUS_PROVIDER_*` categories travel with
+it, appended so every existing `numerical_status` `ord()` stays stable. The
+alternative — the solver managing growable buffers through `bucle_rt_alloc.h` —
+was rejected for reintroducing the hand-written free lists BUCLE/RUNTIME-7
+removed.
+
+Target-platform library loading stays a separate BUCLE phase. It is a new core
+subsystem with a platform surface rather than a header addition, it is a
+prerequisite of 7-2D rather than 7-2C, and the existing C++ `ProviderRegistry`
+selects language frontends inside `bucle` and must not be reused or extended for
+numerical DLLs.
+
 ## Input and output
 
 ### DG-1-18-A — I/O runtime ownership, handle types, and API shape

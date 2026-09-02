@@ -5913,11 +5913,12 @@
         {"name": "cols", "type": "i64"},
         {"name": "nnz", "type": "i64"},
         {"name": "factorClass", "type": "i64"},
+        {"name": "providerPolicy", "type": "i64"},
         {"name": "indexWidth", "type": "i64"}
       ],
       "state": "arc-typeid",
       "provenance": "source",
-      "doc": "Validate and copy one canonical CSR sparsity pattern into an opaque symbolic-analysis resource. The output stays null on every failure; factor class and index width are explicit provider-contract fields."
+      "doc": "Validate one canonical CSR sparsity pattern and build an opaque structural-analysis resource through the backend the provider policy selects. The output stays null on every failure; factor class, provider policy, and index width are explicit provider-contract fields. The analysis records its backend, so factor and solve never re-select."
     },
     {
       "name": "direct_factor",

@@ -9,7 +9,8 @@ indefinite_build.add(1, 0, 1.);
 let indefinite: sparsematrix[float, 2, 2] =
     sparsematrix[float, 2, 2](indefinite_build);
 let indefinite_analysis := sparse_status_from_native(
-    direct_analyze_into(indefinite, dfc_ldlt, ref analysis));
+    direct_analyze_into(indefinite, dfc_ldlt, dfp_dense_reference,
+                        ref analysis));
 let indefinite_factor := sparse_status_from_native(
     direct_factor_into(analysis, indefinite, ref factor));
 var indefinite_rhs: vector[float, 2] = [2., 1.];
@@ -32,7 +33,8 @@ general_build.add(1, 1, 3.);
 let general: sparsematrix[float, 2, 2] =
     sparsematrix[float, 2, 2](general_build);
 let general_analysis := sparse_status_from_native(
-    direct_analyze_into(general, dfc_lu, ref analysis));
+    direct_analyze_into(general, dfc_lu, dfp_dense_reference,
+                        ref analysis));
 let general_factor := sparse_status_from_native(
     direct_factor_into(analysis, general, ref factor));
 var general_rhs: vector[float, 2] = [4., 10.];
@@ -55,7 +57,8 @@ rectangular_build.add(2, 1, 1.);
 let rectangular: sparsematrix[float, 3, 2] =
     sparsematrix[float, 3, 2](rectangular_build);
 let rectangular_analysis := sparse_status_from_native(
-    direct_analyze_into(rectangular, dfc_qr, ref analysis));
+    direct_analyze_into(rectangular, dfc_qr, dfp_dense_reference,
+                        ref analysis));
 let rectangular_factor := sparse_status_from_native(
     direct_factor_into(analysis, rectangular, ref factor));
 var rectangular_rhs: vector[float, 3] = [1., 2., 3.];

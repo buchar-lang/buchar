@@ -165,6 +165,53 @@ BUCLE_RT_INLINE void* bucle_rt_ws_result(bucle_rt_workspace* ws, int64_t count,
   return bucle_rt_ws_take(ws, count, size, 1);
 }
 
+/* Grow a block already tracked by this workspace, addressed by the pointer the
+ * kernel is holding. Returns the new pointer, or 0 with the sticky flag set.
+ *
+ * BUCHAR/7-2C added this. A sparse LU with partial pivoting cannot size its
+ * factor before it builds it - the fill depends on the pivots and the pivots
+ * depend on the values - so the one thing the fixed table could not express is
+ * exactly what a direct solver needs. The alternative, letting the kernel own
+ * growable buffers through bucle_rt_alloc.h, would rebuild by hand the free
+ * list this file exists to have removed.
+ *
+ * Failure leaves the OLD block tracked and intact, which is the property that
+ * makes this safe to sit behind the same single terminator: `p = realloc(p, n)`
+ * loses the block when realloc returns null, so the new pointer is committed to
+ * the slot only after it is known to be non-null. A caller that ignores the null
+ * and keeps using its old pointer is still correct - the block is still alive
+ * and abort still frees it exactly once.
+ *
+ * An untracked pointer is a sticky failure rather than an abort or a silent
+ * allocation: it can only be a caller defect, and reporting it the same way as
+ * an exhausted heap keeps every exit on the one path the kernel already has. */
+BUCLE_RT_INLINE void* bucle_rt_ws_grow(bucle_rt_workspace* ws, void* block,
+                                       int64_t count, size_t size) {
+  if (ws->failed) return 0;
+  int32_t at = -1;
+  for (int32_t i = 0; i < ws->count; ++i)
+    if (ws->slot[i].block == block) { at = i; break; }
+  if (at < 0 || count < 0) {
+    ws->failed = 1;
+    return 0;
+  }
+  const size_t n = (size_t)count;
+  if (size != 0 && n > SIZE_MAX / size) {
+    ws->failed = 1;
+    return 0;
+  }
+  size_t bytes = n * size;
+  if (bytes == 0) bytes = 1;
+
+  void* p = bucle_rt_realloc(block, bytes);
+  if (!p) {
+    ws->failed = 1;
+    return 0;
+  }
+  ws->slot[at].block = p;
+  return p;
+}
+
 /* Non-zero once any request has failed. The single test that replaces one null
  * check per block. */
 BUCLE_RT_INLINE int bucle_rt_ws_failed(const bucle_rt_workspace* ws) {

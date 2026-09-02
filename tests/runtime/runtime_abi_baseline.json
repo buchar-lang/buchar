@@ -379,7 +379,7 @@
   {
    "owner": "buchar",
    "name": "buchar_direct_analyze",
-   "sig": "void(ptr, ptr, ptr, ptr, i64, i64, i64, i64, i64)"
+   "sig": "void(ptr, ptr, ptr, ptr, i64, i64, i64, i64, i64, i64)"
   },
   {
    "owner": "buchar",

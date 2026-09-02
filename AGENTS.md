@@ -286,16 +286,32 @@ A runtime authored as C is a **fragment** and follows the same boundary. Its
 source and its `*_abi.json` description live in the language tree, the build
 declares it with `bucle_add_runtime_fragment`, and the language registers it
 with `registerRuntimeFragment` beside its materializer. A fragment includes its
-own generated `<owner>_rt_abi.h` and nothing else but the BUCLE-owned headers
-under `src/compiler/backend/runtime/fragments/`: `bucle_rt_platform.h` for the C
-runtime, always; `bucle_rt_alloc.h` for the checked allocation doors, whenever it
+own generated `<owner>_rt_abi.h`, the BUCLE-owned headers under
+`src/compiler/backend/runtime/fragments/`, and at most one header private to its
+own language. The BUCLE-owned set is: `bucle_rt_platform.h` for the C runtime,
+always; `bucle_rt_alloc.h` for the checked allocation doors, whenever it
 allocates at a site with no status channel to fail into; `bucle_rt_arc.h` for the
 ARC object model when it allocates one; `bucle_rt_status.h` for the structured
 kernel result; `bucle_rt_workspace.h` for the scratch-and-result ownership
 convention; and `bucle_rt_string.h` for the shared heap-string payload when it
 reads or writes one. It restates neither a CRT declaration, nor an ARC layout,
-nor a string layout, nor an allocation convention of its own. An allocation
-result is never stored unchecked: a kernel with a workspace tests
+nor a string layout, nor an allocation convention of its own.
+
+A **language-private fragment header** lives at
+`languages/<lang>/runtime/<lang>_rt_shared.h` and is included only by fragments
+of that language (DG-LA4-A). It carries what two of one language's own fragments
+must agree on and core has no opinion about - a resource payload struct, a
+backend vtable - and it obeys three rules
+`tests/runtime/check_runtime_fragments.py` enforces rather than trusts: it
+includes only BUCLE-owned fragment headers and freestanding C headers; it
+declares no CRT symbol and no `bucle_*` symbol; and it defines no type name a
+BUCLE-owned header already defines. It is never included across languages. This
+category exists because LA4's purpose is negative - restate nothing core owns -
+while its form is an allowlist, and an allowlist over-blocks whatever its author
+did not foresee. Widening it by one audited category is the fix; routing around
+it is not.
+
+An allocation result is never stored unchecked: a kernel with a workspace tests
 `bucle_rt_ws_failed` and aborts, and everything else takes a checked door, which
 traps with a diagnostic naming the operation. Selecting, linking, and internalizing fragments is core and carries no
 language name, as is neutralizing the compile-time stamp clang leaves on a

@@ -1,0 +1,45 @@
+import sparse;
+
+let g: int = 12;
+let n: int = 144;
+var build: sparsearray[float, 144, 144];
+for i in range(g):
+    for j in range(g):
+        let k: int = i * g + j;
+        build.add(k, k, 4.);
+        if i > 0: build.add(k, k - g, -1.); ::
+        if i < g - 1: build.add(k, k + g, -1.); ::
+        if j > 0: build.add(k, k - 1, -1.); ::
+        if j < g - 1: build.add(k, k + 1, -1.); ::
+    ::
+::
+var a: sparsematrix[float, 144, 144] =
+    sparsematrix[float, 144, 144](build);
+
+var exact: vector[float, 144];
+for k in range(n): exact[k] = 1. + float(k % 7) / 4.; ::
+var rhs: vector[float, 144];
+spmv_into(a, exact, ref rhs);
+
+var analysis: direct_analysis;
+var factor: direct_factor;
+var x: vector[float, 144];
+let analyzed := sparse_status_from_native(
+    direct_analyze_into(a, dfc_lu, dfp_native, ref analysis));
+let factored := sparse_status_from_native(
+    direct_factor_into(analysis, a, ref factor));
+let solved := sparse_status_from_native(
+    direct_solve_into(factor, rhs, ref x));
+print(ord(analyzed.status));
+print(ord(factored.status));
+print(ord(solved.status));
+
+var worst: float = 0.;
+for k in range(n):
+    let gap: float = abs(x[k] - exact[k]);
+    if gap > worst: worst = gap; ::
+::
+print(worst < 0.0000001);
+
+direct_release(ref factor);
+direct_release(ref analysis);

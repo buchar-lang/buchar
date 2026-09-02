@@ -383,6 +383,56 @@ itself be a parity defect (P6).
 The full statement lives in `tests/harness/README.md`, which is where a case
 author reads it.
 
+## A rule's purpose outranks its form
+
+**DG-LA4-A resolved: a language may share one audited private header among its
+own fragments.**
+
+LA4 says a runtime fragment restates neither a CRT declaration, nor an ARC
+layout, nor a string layout, nor an allocation convention of its own. That is a
+negative rule, and it earns its place: a fragment that declares `malloc` itself
+diverges from `bucle_rt_platform.h` where the CRT audit cannot see it, and a
+fragment that restates the ARC object layout diverges silently and forever.
+
+It was written as a positive allowlist of includes, which is cheap to check by
+eye and was correct for every case its author had. BUCHAR/7-2C found the case
+they did not have: two fragments of one language needing to agree on that
+language's own struct - `BucharDirectAnalysis`, describing BUCHAR's own resource,
+about which no BUCLE header has any opinion. The letter forbade it. The purpose
+did not care.
+
+What the phase did instead is the part worth recording. It kept one fragment,
+and wrote into the sequencing notes that two future phases must not share a
+worktree wave - a scheduling constraint on work that has nothing to do with
+scheduling, invented to serve a rule that was not aimed at it. That is the
+signature of this failure: not a blocked change, but process debt accreting
+around the block, in a document that then teaches the debt to everyone who
+reads it.
+
+So the resolution widens the allowlist by exactly one category, scoped to a
+single language's own fragments, and makes the constraint that justified the
+original rule machine-checked for the first time -
+`check_runtime_fragments.py` rejects a private header that includes anything
+outside the BUCLE-owned set, declares a CRT or `bucle_*` symbol, or redefines a
+type a BUCLE header owns. The rule is now enforced where it was previously
+trusted, which is a net tightening even as the allowlist grows.
+
+The rejected alternatives are worth naming. Splitting with opaque handles - each
+backend's state hidden behind `void*` and nine described ABI symbols - preserved
+LA4's letter and made ownership worse, since the dispatcher that owns a
+resource's lifetime could no longer see its state. Dropping the allowlist for the
+negative rule alone was more principled and declined: the allowlist's cheapness
+is a feature, and it would have admitted cross-language sharing, which is a real
+coupling hazard nobody asked for.
+
+The general form, because it will recur. **When a rule's purpose is negative but
+its implementation is an allowlist, an over-block is a defect in the
+implementation, not a constraint to design around.** The fix is to widen the
+allowlist by one auditable category. Anyone who finds themselves adding a
+scheduling rule, a naming convention, or a documentation note to accommodate such
+a block should raise the rule instead - the maintainer owns architecture, and a
+rule that has started costing more than it protects is an architectural question.
+
 ## The program target is decoupled from the host toolchain
 
 A BUCHAR/PASCALLI/BUBAS program's target — ABI, CPU baseline, C runtime,
