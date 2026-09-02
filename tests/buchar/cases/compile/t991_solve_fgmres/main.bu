@@ -1,0 +1,72 @@
+import sparse;
+import linalg;
+
+# The operator carries entries outside the pattern an ILU(0) factor keeps, so
+# one triangular apply is a weak preconditioner and an inner solve is worth
+# more than the extra work it costs.
+let n: int = 16;
+var build: sparsearray[float, 16, 16];
+for i in range(n):
+    build.add(i, i, 4.);
+    if i > 0: build.add(i, i - 1, -1.7); ::
+    if i < n - 1: build.add(i, i + 1, -0.3); ::
+    if i + 5 < n: build.add(i, i + 5, -0.9); ::
+    if i - 6 >= 0: build.add(i, i - 6, 0.8); ::
+::
+let a: sparsematrix[float, 16, 16] = sparsematrix[float, 16, 16](build);
+
+var exact: vector[float, 16];
+for i in range(n): exact[i] = 1. + float(i % 3) / 2.; ::
+var b: vector[float, 16];
+spmv_into(a, exact, ref b);
+
+var factor: sparsematrix[float, 16, 16] = a;
+print(ord(sparse_status_from_native(ilu0_into(a, ref factor)).status));
+
+let options: solver_options = solver_options(
+    max_iterations=40, tolerance=0.00000000001, restart=4);
+var solution: vector[float, 16];
+print(ord(linsolve_fgmres(a, factor, b, ref solution, options)));
+print(relresidual(a, solution, b) < 0.000000001);
+var worst: float = 0.;
+for i in range(n):
+    let gap: float = abs(solution[i] - exact[i]);
+    if gap > worst: worst = gap; ::
+::
+print(worst < 0.0000001);
+
+# What the flexible method is for. One Arnoldi vector per cycle and three
+# cycles is far too little for either to converge, but the inner Krylov apply
+# is worth more than a single triangular one - by an order of magnitude here,
+# which is the difference being measured rather than a coincidence of scale.
+let narrow: solver_options = solver_options(
+    max_iterations=3, tolerance=0.0000001, restart=1);
+var flexible_iterate: vector[float, 16];
+var fixed_iterate: vector[float, 16];
+print(ord(linsolve_fgmres(a, factor, b, ref flexible_iterate, narrow)));
+print(ord(linsolve_pgmres(a, factor, b, ref fixed_iterate, narrow)));
+print(relresidual(a, flexible_iterate, b)
+      < relresidual(a, fixed_iterate, b) / 10.);
+
+# Both reach the same system's solution when given room to.
+let full: solver_options = solver_options(
+    max_iterations=40, tolerance=0.00000000001, restart=16);
+print(ord(linsolve_fgmres(a, factor, b, ref solution, full)));
+print(relresidual(a, solution, b) < 0.000000001);
+print(ord(linsolve_pgmres(a, factor, b, ref solution, full)));
+print(relresidual(a, solution, b) < 0.000000001);
+
+var zero_rhs: vector[float, 16];
+print(linsolve_fgmres(a, factor, zero_rhs, ref solution, options)
+      == ns_success);
+print(norm(solution));
+
+let none: solver_options = solver_options(
+    max_iterations=0, tolerance=0.00000000001, restart=4);
+print(linsolve_fgmres(a, factor, b, ref solution, none)
+      == ns_iteration_limit);
+
+var small_build: sparsearray[float, 2, 2];
+small_build.add(0, 0, 1.); small_build.add(1, 1, 1.);
+let small: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](small_build);
+print(linsolve_fgmres(a, small, b, ref solution, options) == ns_invalid_input);

@@ -1,0 +1,67 @@
+import sparse;
+import linalg;
+
+# Symmetric but indefinite: the 1-D Laplacian shifted so that eigenvalues fall
+# on both sides of zero. CG has no answer here; MINRES does.
+let n: int = 12;
+var build: sparsearray[float, 12, 12];
+var spd_build: sparsearray[float, 12, 12];
+for i in range(n):
+    build.add(i, i, 0.);
+    spd_build.add(i, i, 2.);
+    if i > 0:
+        build.add(i, i - 1, -1.);
+        spd_build.add(i, i - 1, -1.);
+    ::
+    if i < n - 1:
+        build.add(i, i + 1, -1.);
+        spd_build.add(i, i + 1, -1.);
+    ::
+::
+let a: sparsematrix[float, 12, 12] = sparsematrix[float, 12, 12](build);
+let spd: sparsematrix[float, 12, 12] = sparsematrix[float, 12, 12](spd_build);
+
+var exact: vector[float, 12];
+for i in range(n): exact[i] = 1. + float(i % 4); ::
+var b: vector[float, 12];
+spmv_into(a, exact, ref b);
+
+# The preconditioner must be positive definite, which the indefinite operator
+# is not - so the factor comes from the unshifted operator beside it.
+var factor: sparsematrix[float, 12, 12] = spd;
+print(ord(sparse_status_from_native(ic0_into(spd, ref factor)).status));
+var refused: sparsematrix[float, 12, 12] = a;
+print(ord(sparse_status_from_native(ic0_into(a, ref refused)).status));
+
+let options: solver_options = solver_options(
+    max_iterations=200, tolerance=0.00000000001, restart=12);
+var solution: vector[float, 12];
+print(ord(linsolve_icminres(a, factor, b, ref solution, options)));
+print(relresidual(a, solution, b) < 0.000000001);
+var worst: float = 0.;
+for i in range(n):
+    let gap: float = abs(solution[i] - exact[i]);
+    if gap > worst: worst = gap; ::
+::
+print(worst < 0.0000001);
+
+# The unpreconditioned method solves the same system, and CG declines it.
+print(ord(linsolve_minres(a, b, ref solution, options)));
+print(relresidual(a, solution, b) < 0.000000001);
+print(linsolve_cg(a, b, ref solution, options) == ns_not_positive_definite);
+
+var zero_rhs: vector[float, 12];
+print(linsolve_icminres(a, factor, zero_rhs, ref solution, options)
+      == ns_success);
+print(norm(solution));
+
+let none: solver_options = solver_options(
+    max_iterations=0, tolerance=0.00000000001, restart=12);
+print(linsolve_icminres(a, factor, b, ref solution, none)
+      == ns_iteration_limit);
+
+var small_build: sparsearray[float, 2, 2];
+small_build.add(0, 0, 1.); small_build.add(1, 1, 1.);
+let small: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](small_build);
+print(linsolve_icminres(a, small, b, ref solution, options)
+      == ns_invalid_input);

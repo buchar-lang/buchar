@@ -1,0 +1,59 @@
+import sparse;
+import linalg;
+
+# The 1-D Laplacian: symmetric positive definite, so it has both an incomplete
+# Cholesky factor and a conjugate-gradient solution.
+let n: int = 12;
+var build: sparsearray[float, 12, 12];
+for i in range(n):
+    build.add(i, i, 2.);
+    if i > 0: build.add(i, i - 1, -1.); ::
+    if i < n - 1: build.add(i, i + 1, -1.); ::
+::
+let a: sparsematrix[float, 12, 12] = sparsematrix[float, 12, 12](build);
+
+var exact: vector[float, 12];
+for i in range(n): exact[i] = 1. + float(i % 5); ::
+var b: vector[float, 12];
+spmv_into(a, exact, ref b);
+
+var factor: sparsematrix[float, 12, 12] = a;
+print(ord(sparse_status_from_native(ic0_into(a, ref factor)).status));
+
+let options: solver_options = solver_options(
+    max_iterations=100, tolerance=0.00000000001, restart=12);
+var solution: vector[float, 12];
+print(ord(linsolve_iccg(a, factor, b, ref solution, options)));
+print(relresidual(a, solution, b) < 0.000000001);
+var worst: float = 0.;
+for i in range(n):
+    let gap: float = abs(solution[i] - exact[i]);
+    if gap > worst: worst = gap; ::
+::
+print(worst < 0.0000001);
+
+# The preconditioner is the whole point: on this operator it reaches the answer
+# in fewer iterations than the unpreconditioned method does.
+let short: solver_options = solver_options(
+    max_iterations=4, tolerance=0.00000000001, restart=12);
+var preconditioned_iterate: vector[float, 12];
+var plain_iterate: vector[float, 12];
+print(ord(linsolve_iccg(a, factor, b, ref preconditioned_iterate, short)));
+print(ord(linsolve_cg(a, b, ref plain_iterate, short)));
+print(relresidual(a, preconditioned_iterate, b)
+      < relresidual(a, plain_iterate, b));
+
+# A zero right-hand side is solved by the zero vector without an iteration.
+var zero_rhs: vector[float, 12];
+print(linsolve_iccg(a, factor, zero_rhs, ref solution, options) == ns_success);
+print(norm(solution));
+
+let none: solver_options = solver_options(
+    max_iterations=0, tolerance=0.00000000001, restart=12);
+print(linsolve_iccg(a, factor, b, ref solution, none) == ns_iteration_limit);
+
+# A factor of the wrong shape is refused before any kernel is called.
+var small_build: sparsearray[float, 2, 2];
+small_build.add(0, 0, 1.); small_build.add(1, 1, 1.);
+let small: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](small_build);
+print(linsolve_iccg(a, small, b, ref solution, options) == ns_invalid_input);

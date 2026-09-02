@@ -1458,6 +1458,47 @@ GMRES, and TFQMR handle general nonsymmetric matrices. Every solver overwrites
 the caller-owned solution from a zero initial guess and reports convergence,
 invalid input, breakdown, or the iteration limit through `numerical_status`.
 
+A preconditioned method takes the factor as an argument, so one factorisation
+serves many right-hand sides:
+
+```buchar
+import sparse;
+
+var factor: sparsematrix[float, 3, 3] = a;
+print(ord(sparse_status_from_native(ic0_into(a, ref factor)).status));  # 0
+let converged: numerical_status =
+    linsolve_iccg(a, factor, b, ref solution, options);
+print(converged == ns_success);              # true
+
+# linsolve_fgmres preconditions with a short inner solve rather than one
+# application of the factor, so its preconditioner varies from step to step.
+print(linsolve_fgmres(a, factor, b, ref solution, options) == ns_success);
+```
+
+`linsolve_iccg` and `linsolve_icminres` take an IC(0) factor from `ic0_into`,
+which exists only for a symmetric positive-definite matrix.
+`linsolve_ilubicgstab`, `linsolve_pgmres`, and `linsolve_fgmres` take an ILU(0)
+factor from `ilu0_into` and accept a general matrix. A factor whose shape
+differs from the matrix it approximates is `ns_invalid_input`.
+
+`linsolve_lsqr` and `linsolve_lsmr` accept a rectangular matrix: the right-hand
+side has one entry per row, the solution one per column. When no solution makes
+the residual zero, they minimise it.
+
+```buchar
+import sparse;
+
+var build: sparsearray[float, 4, 2];
+build.add(0, 0, 1.); build.add(1, 0, 1.); build.add(1, 1, 1.);
+build.add(2, 1, 1.); build.add(3, 0, 1.); build.add(3, 1, 2.);
+let m: sparsematrix[float, 4, 2] = sparsematrix[float, 4, 2](build);
+var rhs: vector[float, 4] = [1., 0., 1., 0.];
+var fit: vector[float, 2];
+print(linsolve_lsqr(m, rhs, ref fit, options) == ns_success);  # true
+# No x solves these four equations exactly, so the residual stays non-zero.
+print(norm(rhs - m * fit) > 0.1);            # true
+```
+
 ### String operations
 
 ```buchar
