@@ -152,8 +152,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `1-25` | 2026-09-02 | pending | lower bracket list literals in record constructor fields |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-25` | 2026-09-02 | `d7d7ccde` | lower bracket list literals in record constructor fields - Fixed record-constructor arg… |
 | `1-18D` | 2026-09-01 | `60df7589` | buffered numerical text I/O for dense rank-1/2 values - Added `savetxt`, `loadtxt`, `te… |
 | `1-18E` | 2026-09-01 | `8f43e2ce` | general `.bud` serialization for arbitrary BUCHAR values - Generalized `.bud` descripto… |
 | `1-24` | 2026-09-01 | `ed243616` | make inline aggregate sources addressable and ownership-correct - Fixed record-construc… |

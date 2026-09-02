@@ -2,7 +2,7 @@
 
 ## BUCHAR/1-25 - lower bracket list literals in record constructor fields
 
-**Commit:** pending (2026-09-02)
+**Commit:** `d7d7ccde` (2026-09-02)
 
 Record-constructor arguments now preserve the target type of a list-typed
 field when the value is a bracket literal. The existing list-literal semantic
