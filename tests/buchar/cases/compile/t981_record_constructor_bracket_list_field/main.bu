@@ -1,0 +1,39 @@
+# BUCHAR/1-25: a bracket list literal in a record-constructor field is typed by
+# the field and materialized through the same list-value path as `list[int](...)`.
+# Named and positional arguments share that target context. The nested envelope
+# checks that an inner record constructor keeps the same context when it appears
+# as the value of an outer constructor field.
+type payload = record:
+    name: string = "";
+    items: list[int] = list[int]();
+::
+
+type envelope = record:
+    value: payload;
+::
+
+var bracket: payload = payload(name="first", items=[3, 4]);
+var explicit: payload = payload(name="first", items=list[int](3, 4));
+
+print(bracket.name);
+print(bracket.items.len);
+print(bracket.items[0]);
+print(bracket.items[1]);
+print(explicit.name);
+print(explicit.items.len);
+print(explicit.items[0]);
+print(explicit.items[1]);
+
+var positional: payload = payload("second", [5, 6]);
+print(positional.name);
+print(positional.items.len);
+print(positional.items[0]);
+print(positional.items[1]);
+
+var nested: envelope = envelope(
+    value=payload(name="nested", items=[7, 8])
+);
+print(nested.value.name);
+print(nested.value.items.len);
+print(nested.value.items[0]);
+print(nested.value.items[1]);
