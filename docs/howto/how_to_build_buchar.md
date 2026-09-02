@@ -4,8 +4,9 @@ This checklist builds a native Windows, MinGW-ABI BUCLE/BUCHAR compiler with a
 self-built LLVM-MinGW 22 UCRT SDK. Paths match the successful installation
 described here and can be changed if the toolchains are moved.
 
-1. **Install the MSYS2 build tools.** Run this from an MSYS2 shell. `pacman`
-   installs the same packages regardless of the shell from which it is called.
+1. **Install the MSYS2 build tools.** Open `https://www.msys2.org`, download the installer for your operational system, and install MSYS2.
+
+2. **Install packages to MSYS2** Launch `MSYS2 MinGW64` shell and run this:
 
    ```bash
    pacman -S --needed \
@@ -17,18 +18,29 @@ described here and can be changed if the toolchains are moved.
        make autoconf libtool
    ```
 
-2. **Use a stable LLVM-MinGW source release.** Clone or check out the selected
-   stable release in `E:\Code\llvm-mingw-source`. Its scripts fetch the matching
-   LLVM source revision automatically.
+    `pacman` installs the same packages regardless of the shell from which it is called.
 
-3. **Open the MSYS2 MinGW64 shell.** Build from this shell, not from a Visual
+3. **Download or use a stable LLVM-MinGW source release.** Clone or check out the selected stable release in `E:\Code\llvm-mingw-source`:
+
+   ```bash
+    cd /e/Code
+    git clone --branch 20260616 \
+        https://github.com/mstorsjo/llvm-mingw.git \
+        llvm-mingw-source
+
+    cd llvm-mingw-source
+   ```
+
+    Its scripts fetch the matching LLVM source revision automatically.
+
+4. **Open the MSYS2 MinGW64 shell.** Build from this shell, not from a Visual
    Studio developer prompt. Enter the source directory:
 
    ```bash
    cd /e/Code/llvm-mingw-source
    ```
 
-4. **Build the bootstrap LLVM-MinGW toolchain.** This first toolchain is built
+5. **Build the bootstrap LLVM-MinGW toolchain.** This first toolchain is built
    with MSYS2 GCC and supplies Clang, LLD, libc++, and the UCRT sysroot needed
    for the self-hosted build. `--disable-dylib` avoids the Windows export-ordinal
    limit encountered while linking a large `libLLVM-22.dll` with GNU `ld`.
@@ -43,7 +55,7 @@ described here and can be changed if the toolchains are moved.
        --disable-clang-tools-extra
    ```
 
-5. **Prepare a clean self-hosting environment.** Put both the bootstrap tools
+6. **Prepare a clean self-hosting environment.** Put both the bootstrap tools
    and their runtime DLLs before MSYS2 in `PATH`. The second directory is
    essential for running newly compiled utilities such as `llvm-min-tblgen.exe`.
 
@@ -58,7 +70,7 @@ described here and can be changed if the toolchains are moved.
    unset NO_RECONF
    ```
 
-6. **Prevent MSYS2 library contamination.** The self-hosted Clang must not mix
+7. **Prevent MSYS2 library contamination.** The self-hosted Clang must not mix
    LLVM-MinGW libc++ with headers or static libraries from
    `E:\Code\msys64\mingw64`. Disable optional LLVM dependencies that CMake
    would otherwise discover there.
@@ -67,7 +79,7 @@ described here and can be changed if the toolchains are moved.
    export LLVM_CMAKEFLAGS="-DLLVM_ENABLE_ZLIB=OFF -DLLVM_ENABLE_ZSTD=OFF -DLLVM_ENABLE_LIBXML2=OFF -DLLVM_ENABLE_CURL=OFF -DLLVM_ENABLE_TERMINFO=OFF -DLLVM_ENABLE_LIBEDIT=OFF"
    ```
 
-7. **Build the full self-hosted LLVM-MinGW SDK.** This installation contains
+8. **Build the full self-hosted LLVM-MinGW SDK.** This installation contains
    the LLVM and LLD CMake packages and static component libraries required by
    BUCLE. Restricting `TOOLCHAIN_ARCHS` prevents unnecessary runtime builds for
    i686 and ARM targets.
@@ -85,22 +97,22 @@ described here and can be changed if the toolchains are moved.
        --disable-clang-tools-extra
    ```
 
-8. **Resume correctly after a failure.** Ninja preserves valid object files.
+9. **Resume correctly after a failure.** Ninja preserves valid object files.
    Use `NO_RECONF=1` only when the CMake configuration itself was valid and no
    option or environment changed. If a configuration test compiled but failed
    to run, correct the environment, leave `NO_RECONF` unset, and re-run the
    command so CMake repeats its tests.
 
-9. **Recognize the two characteristic failures.** They have different causes:
+10. **Recognize the two characteristic failures.** They have different causes:
 
-   - Errors from libc++ saying that `<cstddef>` cannot find the correct
+    - Errors from libc++ saying that `<cstddef>` cannot find the correct
      `<stddef.h>` mean that `E:/Code/msys64/mingw64/include` entered the compile
      command. Repeat steps 5 and 6 and reconfigure.
-   - Exit code `0xc0000135` from `llvm-min-tblgen.exe` means
+    - Exit code `0xc0000135` from `llvm-min-tblgen.exe` means
      `STATUS_DLL_NOT_FOUND`. Ensure that
      `llvm-mingw-built/x86_64-w64-mingw32/bin` is in `PATH`, then reconfigure.
 
-10. **Verify the completed SDK.** The following files must exist:
+11. **Verify the completed SDK.** The following files must exist:
 
     ```bash
     ls /e/Code/llvm-mingw-built-full/bin/x86_64-w64-mingw32-clang++.exe
@@ -109,7 +121,7 @@ described here and can be changed if the toolchains are moved.
     ls /e/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin/*.dll
     ```
 
-11. **Add an LLVM-MinGW CMake configure preset.** Keep the old MSVC presets
+12. **Add an LLVM-MinGW CMake configure preset.** Keep the old MSVC presets
     during migration. The essential part of the new preset is:
 
     ```json
@@ -143,7 +155,7 @@ described here and can be changed if the toolchains are moved.
     `CMAKE_SYSTEM_NAME`, and do not use the old WSL MinGW toolchain file: this
     is a native Windows build.
 
-12. **Add the corresponding build preset.** Place this in `buildPresets`:
+13. **Add the corresponding build preset.** Place this in `buildPresets`:
 
     ```json
     {
@@ -153,14 +165,14 @@ described here and can be changed if the toolchains are moved.
     }
     ```
 
-13. **Configure and build BUCLE/BUCHAR.** Run from the repository root:
+14. **Configure and build BUCLE/BUCHAR.** Run from the repository root:
 
     ```bash
     cmake --preset llvm-mingw-release-dev
     cmake --build --preset build-llvm-mingw-release-dev
     ```
 
-14. **Verify the selected compiler.** Check the generated cache rather than
+15. **Verify the selected compiler.** Check the generated cache rather than
     relying only on VS Code's IntelliSense message:
 
     ```bash
@@ -173,7 +185,7 @@ described here and can be changed if the toolchains are moved.
     `Unable to resolve configuration with compilerPath` message comes from the
     VS Code C/C++ extension, not from CMake itself.
 
-15. **Run the BUCLE/BUCHAR test suite and inspect imports.** The compiler should
+16. **Run the BUCLE/BUCHAR test suite and inspect imports.** The compiler should
     build and run with the MinGW ABI. Use LLVM tools instead of `dumpbin`:
 
     ```bash
@@ -185,7 +197,7 @@ described here and can be changed if the toolchains are moved.
     A development build may import LLVM-MinGW runtime DLLs such as
     `libc++.dll`; it must not import `VCRUNTIME140.dll` or `MSVCP140.dll`.
 
-16. **Keep host migration and target deployment separate.** This CMake preset
+17. **Keep host migration and target deployment separate.** This CMake preset
     changes the ABI of the BUCLE/BUCHAR compiler itself. The private UCRT
     sysroot and embedded LLD MinGW-driver work determine how programs generated
     by BUCHAR are linked and distributed; that remains a separate deployment
