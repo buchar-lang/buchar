@@ -10225,8 +10225,19 @@ void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s) {
             auto valueTypeIt = s.sem.resolvedType.find(valueNode);
             const ::bucle::sem::Type* valueType =
                 valueTypeIt == s.sem.resolvedType.end() ? nullptr : valueTypeIt->second;
+            // BUCHAR/1-25: a list-typed record-constructor field is a target-
+            // typed value position like a declaration, call argument, return,
+            // or field default. Claim its bracket literal before the generic
+            // compatibility check, which deliberately treats an untyped literal
+            // as compatible. Lowering can then materialize `items=[3, 4]`
+            // through the established list-value path instead of leaving the
+            // record field null.
+            if (buchar_propagate_list_literal_expected_type(
+                    s, expectedType, valueNode)) {
+                // claimed: the helper owns element checks
+            }
             // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
-            if (buchar_check_narrow_int_literal(s, expectedType, valueNode)) {
+            else if (buchar_check_narrow_int_literal(s, expectedType, valueNode)) {
                 // handled: retyped in range, or the range error reported
             } else if (!buchar_types_compatible(expectedType, valueType))
                 buchar_report_type_mismatch(s, valueNode, expectedType, valueType);
