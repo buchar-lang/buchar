@@ -479,13 +479,14 @@ Codes in use:
 Codes in use:
 
 `UPDATE-12`, `UPDATE-13`, `UPDATE-14`, `UPDATE-15`, `UPDATE-17`, `UPDATE-18`,
-`AI-ROUTER-LIVE-INVENTORY`, `CLI`, `Languages`, `References`,
+`UPDATE-19`, `AI-ROUTER-LIVE-INVENTORY`, `CLI`, `Languages`, `References`,
 `SANDBOX-REFACTOR`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-01 | `df2384f4` | record BUCHAR/1-18E commit hash, regenerate index |
+| `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
+| `—` | 2026-09-01 | `fbe126e9` | record BUCHAR/1-18D commit hash, regenerate index |
 | `UPDATE-18` | 2026-08-29 | `420304e1` | clarify BIR’s role after toolchain and runtime migrations - Reframed BIR as an internal… |
 | `UPDATE-17` | 2026-08-28 | `118b9a4f` | revise the BUCHAR/7-2C direct-solver provider roadmap - Expanded `buchar-7-2.md` with t… |
 | `UPDATE-15` | 2026-08-19 | `493fb3b0` | Update of the phase BUCHAR/1-18 |
