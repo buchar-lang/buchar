@@ -141,8 +141,8 @@ Codes in use:
 `5-12B/Slice-B`, `5-12B/Slice-C`, `5-14`, `5-15`, `5-16`, `5-17A`, `5-17B`,
 `5-17C`, `5-18`, `5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`,
 `5-22/E`, `5-22/F`, `5-23`, `5-24`, `5-25`, `5-26`, `5-27`, `5-28`, `7-1`,
-`7-2`, `7-2A`, `7-2B`, `7-2B2`, `7-2C`, `7-2C2`, `7-2D`, `7-2E`, `7-3`,
-`DIM1 + DIM2`, `DIM4`, `DIM5-7`, `DYNARRAYVALUEINIT-B2`,
+`7-2`, `7-2A`, `7-2B`, `7-2B2`, `7-2C`, `7-2C2`, `7-2D`, `7-2E`, `7-2E2`,
+`7-3`, `DIM1 + DIM2`, `DIM4`, `DIM5-7`, `DYNARRAYVALUEINIT-B2`,
 `DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-(2)`,
 `DYNARRAYVALUEINIT-B3b-A1+2`, `DYNARRAYVALUEINIT-B3b-A3`,
 `DYNARRAYVALUEINIT-B3b-C`, `DYNARRAYVALUEINIT-B3b-DGM`,
@@ -157,6 +157,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `7-2E2` | 2026-09-03 | pending | SuperLU as a shared vendor DLL |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `7-2E` | 2026-09-03 | `fa85be7c` | add the SuperLU external direct-solver provider - Added the first real adapter against… |
 | `7-2D` | 2026-09-03 | `7d90028a` | external direct-solver provider ABI, discovery, and lifecycle - Added the frozen `bucha… |
@@ -497,7 +498,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-03 | `6665d9be` | record BUCHAR/7-2D commit hash, regenerate index |
+| `—` | 2026-09-03 | `61bba9d9` | record BUCHAR/7-2E commit hash, regenerate index |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
 | `UPDATE-18` | 2026-08-29 | `420304e1` | clarify BIR’s role after toolchain and runtime migrations - Reframed BIR as an internal… |
 | `UPDATE-17` | 2026-08-28 | `118b9a4f` | revise the BUCHAR/7-2C direct-solver provider roadmap - Expanded `buchar-7-2.md` with t… |

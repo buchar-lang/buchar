@@ -1878,17 +1878,34 @@ if(BUCHAR_SUPERLU_ROOT)
       "It must be the devel/ tree of an INSTALLED SuperLU, not its source or "
       "build directory.")
   endif()
-  if(NOT EXISTS "${_slu_lib}/libsuperlu.a")
+  # BUCHAR/7-2E2: the adapter links the SHARED SuperLU through its import
+  # library, and the pack ships `libsuperlu.dll` beside the adapter. The import
+  # library is not something SuperLU's own install produces - the packaging
+  # script links it, merging SuperLU and its internal CBLAS into one DLL - so a
+  # root holding only the static archives is an incompletely prepared root
+  # rather than a differently configured one, and the message says so.
+  # The shared SuperLU itself is a REDISTRIBUTABLE and lives in the root's
+  # sibling `redist/`, which is where the documented layout puts runtime files.
+  # It is copied beside the adapter in the build tree, so that directory is a
+  # complete, runnable provider - without it, pointing
+  # BUCHAR_DIRECT_PROVIDER at the freshly built adapter would fail to load with
+  # no symptom other than an unavailable provider.
+  get_filename_component(_slu_redist "${BUCHAR_SUPERLU_ROOT}/../redist" ABSOLUTE)
+  set(_slu_runtime "${_slu_redist}/libsuperlu.dll")
+  if(NOT EXISTS "${_slu_runtime}")
     message(FATAL_ERROR
-      "BUCHAR_SUPERLU_ROOT=${BUCHAR_SUPERLU_ROOT} has no lib/libsuperlu.a. "
-      "7-2E links SuperLU statically into the adapter, so a shared-library "
-      "install does not serve.")
+      "BUCHAR_SUPERLU_ROOT=${BUCHAR_SUPERLU_ROOT} has no sibling "
+      "redist/libsuperlu.dll. It is linked by "
+      "src/scripts/windows/providers/build_superlu_provider.ps1 alongside the "
+      "import library.")
   endif()
-  if(NOT EXISTS "${_slu_lib}/libblas.a")
+  if(NOT EXISTS "${_slu_lib}/libsuperlu.dll.a")
     message(FATAL_ERROR
-      "BUCHAR_SUPERLU_ROOT=${BUCHAR_SUPERLU_ROOT} has no lib/libblas.a. "
-      "Configure SuperLU with -Denable_internal_blaslib=ON so no external BLAS "
-      "enters the picture.")
+      "BUCHAR_SUPERLU_ROOT=${BUCHAR_SUPERLU_ROOT} has no lib/libsuperlu.dll.a. "
+      "That import library is produced by "
+      "src/scripts/windows/providers/build_superlu_provider.ps1, which links "
+      "SuperLU and its internal CBLAS into one shared library. Run it rather "
+      "than pointing this at a plain SuperLU install.")
   endif()
   # The adapter carries an #error for this too; catching it here says which
   # root is wrong instead of which line of C is.
@@ -1920,6 +1937,8 @@ if(BUCHAR_SUPERLU_ROOT)
   add_custom_command(
     OUTPUT  "${_slu_dll}"
     COMMAND ${CMAKE_COMMAND} -E make_directory "${_BUCLE_SUPERLU_DIR}"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${_slu_runtime}" "${_BUCLE_SUPERLU_DIR}/libsuperlu.dll"
     COMMAND "${_BUCLE_FIXTURE_CLANG}"
             -std=c17 -O2 -Wall -Wextra -shared
             -I "${CMAKE_SOURCE_DIR}/languages/buchar/providers"
@@ -1927,15 +1946,15 @@ if(BUCHAR_SUPERLU_ROOT)
             "-DBUCHAR_DIRECT_SUPERLU_VERSION=\"${_slu_version}\""
             "${CMAKE_SOURCE_DIR}/providers/superlu/buchar_direct_superlu.c"
             -o "${_slu_dll}"
-            -L "${_slu_lib}" -lsuperlu -lblas -lm
-    # The vendor archives are dependencies too, not just the sources. Without
-    # them a rebuilt or reconfigured SuperLU leaves the adapter untouched and
-    # `ninja` reports no work to do, so the shipped DLL silently keeps whatever
-    # library it was first linked against.
+            -L "${_slu_lib}" -lsuperlu -lm
+    # The vendor import library is a dependency too, not just the sources.
+    # Without it a relinked SuperLU leaves the adapter untouched and `ninja`
+    # reports no work to do, so the shipped adapter silently keeps whatever
+    # import table it was first linked against.
     DEPENDS "${CMAKE_SOURCE_DIR}/providers/superlu/buchar_direct_superlu.c"
             "${CMAKE_SOURCE_DIR}/languages/buchar/providers/buchar_direct_provider_v1.h"
-            "${_slu_lib}/libsuperlu.a"
-            "${_slu_lib}/libblas.a"
+            "${_slu_lib}/libsuperlu.dll.a"
+            "${_slu_runtime}"
     COMMENT "Building SuperLU ${_slu_version} adapter -> buchar_direct_superlu_v1.dll"
     VERBATIM
   )
