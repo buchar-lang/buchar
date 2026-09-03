@@ -55,6 +55,12 @@
 #define FIXTURE_FAILPHASE    5
 #define FIXTURE_LEAKY        6
 #define FIXTURE_NO_QUERY     7
+/* BUCHAR/7-2E. Not a defect: a WELL-FORMED provider that, like a real pack,
+ * carries its numerical core in a separate library beside it. It is what makes
+ * dependent-library resolution executable - see
+ * tests/providers/buchar_direct_fixture_kernel.c for why that needed a fixture
+ * of its own rather than waiting for a vendor. */
+#define FIXTURE_DEPENDENT    8
 
 #ifndef FIXTURE_KIND
 #define FIXTURE_KIND FIXTURE_GOOD
@@ -107,6 +113,17 @@ typedef struct {
   int64_t* pivot;   /* the row chosen for each step */
   int32_t  factor_class;
 } FixtureFactor;
+
+#if FIXTURE_KIND == FIXTURE_DEPENDENT
+/* The dependent library's one entry point, declared here rather than reached
+ * through a header. That is deliberate and it is the point of this fixture:
+ * what makes this an inter-module dependency is the IMPORT the linker records,
+ * not where the prototype came from. A real adapter declares its vendor
+ * surface by including the vendor's header; there is exactly one function
+ * here, so the prototype is it. */
+extern int64_t buchar_fixture_kernel_lu_solve(int64_t n, double* matrix,
+                                              double* rhs);
+#endif
 
 static buchar_direct_provider_status result(int32_t code, int64_t position) {
   buchar_direct_provider_status status;
@@ -219,6 +236,19 @@ static buchar_direct_provider_status fixture_factor(
     for (int64_t at = rowptr[row]; at < rowptr[row + 1]; ++at)
       factor->lu[row * n + colidx[at]] = values[at];
 
+#if FIXTURE_KIND == FIXTURE_DEPENDENT
+  /* This kind eliminates NOTHING here. It keeps the densified matrix and hands
+   * the whole factor-and-substitute to the dependent library at solve time,
+   * which is what makes a correct answer proof that the library was mapped AND
+   * ENTERED. A dependency that is merely present, and whose code never runs,
+   * would let the lane pass for the wrong reason.
+   *
+   * One consequence, stated because it differs from every other kind: a
+   * singular matrix is reported from `solve` rather than from `factor`, since
+   * that is where the elimination now happens. The ABI permits either. */
+  *out_factor = factor;
+  return result(BUCHAR_DIRECT_PROVIDER_OK, -1);
+#else
   /* Right-looking dense elimination with partial pivoting. */
   for (int64_t step = 0; step < n; ++step) {
     int64_t best = step;
@@ -256,6 +286,7 @@ static buchar_direct_provider_status fixture_factor(
 
   *out_factor = factor;
   return result(BUCHAR_DIRECT_PROVIDER_OK, -1);
+#endif
 }
 
 /* ── solve ───────────────────────────────────────────────────────────────── */
@@ -281,6 +312,32 @@ static buchar_direct_provider_status fixture_solve(
 #endif
 
   const int64_t n = factor->rows;
+
+#if FIXTURE_KIND == FIXTURE_DEPENDENT
+  /* Delegate to the library beside us, once per right-hand side. The kernel
+   * destroys the matrix it is given, so each call gets a fresh copy - which is
+   * also why the densified matrix was kept rather than factored in place. */
+  {
+    double* scratch = (double*)malloc((size_t)(n > 0 ? n * n : 1)
+                                      * sizeof(double));
+    if (!scratch) return result(BUCHAR_DIRECT_PROVIDER_ALLOCATION_FAILED, -1);
+    for (int64_t column = 0; column < rhs_count; ++column) {
+      double* x = solution + column * n;
+      const double* b = rhs + column * n;
+      for (int64_t at = 0; at < n * n; ++at) scratch[at] = factor->lu[at];
+      for (int64_t row = 0; row < n; ++row) x[row] = b[row];
+      const int64_t zero_pivot =
+          buchar_fixture_kernel_lu_solve(n, scratch, x);
+      if (zero_pivot >= 0) {
+        free(scratch);
+        return result(BUCHAR_DIRECT_PROVIDER_SINGULAR, zero_pivot);
+      }
+    }
+    free(scratch);
+  }
+  return result(BUCHAR_DIRECT_PROVIDER_OK, -1);
+#endif
+
   /* Column-major, each right-hand side contiguous - the layout the ABI states
    * and the one both vendor interfaces take natively. */
   for (int64_t column = 0; column < rhs_count; ++column) {

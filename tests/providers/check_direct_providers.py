@@ -37,6 +37,29 @@ What is audited, in the order the phase specifies:
   independence   a generated EXE with no pack runs on the native solver, and
                  imports no provider at static link time.
 
+BUCHAR/7-2E adds three lanes:
+
+  dependency     a provider whose numerical core is a SEPARATE library beside
+                 it, which is the shape every pack shipping a vendor runtime
+                 has. Both modules are repository-owned, so the lane runs with
+                 no vendor SDK - and it is what proves that the loader's safe
+                 search resolves a DEPENDENCY from the provider's own directory
+                 while still refusing the working directory and %PATH%.
+  E4 oracle      the native sparse LU and SuperLU solve the same 10000-unknown
+                 system and are compared on ||A x - b||, at a size the dense
+                 reference cannot reach. Both value sets of one analysis are
+                 solved, so the comparison covers refactorization.
+  E5 pack        the adapter exports exactly one symbol and imports no
+                 third-party library, MC64 is absent from it, the documented
+                 pack layout loads through a subdirectory in the index,
+                 relocating the pack changes nothing, and the manifest the
+                 build script generated matches the bytes shipped beside it.
+
+Both SKIP VISIBLY when no adapter has been built, which is every machine where
+nobody asked for SuperLU. A skip is printed per lane and again in the summary,
+and never changes the exit code - the point being that an optional oracle whose
+absence looked like success would stop being run.
+
 Usage:
     python tests/providers/check_direct_providers.py --build <dev|stable>
     python tests/providers/check_direct_providers.py            # BUCLE_BUILD
@@ -46,6 +69,8 @@ repository policy; nothing is written into a build tree.
 """
 
 import argparse
+import hashlib
+import json
 import os
 import pathlib
 import re
@@ -98,6 +123,7 @@ class Lane:
 
     def __init__(self):
         self.failures = []
+        self.skips = []
 
     def check(self, name, actual, expected):
         if actual == expected:
@@ -107,6 +133,35 @@ class Lane:
             print("       expected: " + repr(expected))
             print("       actual:   " + repr(actual))
             self.failures.append(name)
+
+    def below(self, name, actual, limit):
+        """A tolerance check, for the residuals the differential lane compares.
+
+        Separate from `check` because two independent pivoting factorizations
+        agree to a tolerance and never to a value, so asserting equality here
+        would be asserting something untrue.
+        """
+        if isinstance(actual, float) and actual >= 0.0 and actual < limit:
+            print("[ok] %s (%.3e < %.0e)" % (name, actual, limit))
+        else:
+            print("[FAIL] " + name)
+            print("       expected: 0 <= value < %r" % limit)
+            print("       actual:   " + repr(actual))
+            self.failures.append(name)
+
+    def skip(self, name, reason):
+        """A lane that cannot run says so, loudly, and is never a pass.
+
+        BUCHAR/7-2E turns on this method. SuperLU is an optional provider built
+        from source by the packager, so its lanes have nothing to run against on
+        a machine where nobody built it - and an oracle whose absence looked
+        like success is exactly how an oracle rots. A skip is therefore visible
+        in the per-lane output AND in the final summary, and it carries the
+        command that would make it run.
+        """
+        print("[skip] " + name)
+        print("       " + reason)
+        self.skips.append(name)
 
 
 def pe_imports(image_path: pathlib.Path) -> list:
@@ -164,12 +219,175 @@ def pe_imports(image_path: pathlib.Path) -> list:
     return names
 
 
+def pe_exports(image_path: pathlib.Path) -> list:
+    """The names in a PE image's export directory.
+
+    The mirror of `pe_imports`, and BUCHAR/7-2E needs it for one claim the
+    provider ABI makes and nothing had yet checked: a provider exports EXACTLY
+    ONE symbol. That is not automatic on Windows - a MinGW link with no
+    explicitly exported symbol exports everything it can reach, which for the
+    SuperLU adapter would publish the whole of SuperLU and its CBLAS out of the
+    module. The walk is data directory 0 rather than 1, then the name-pointer
+    table it points at.
+    """
+    data = image_path.read_bytes()
+    pe = int.from_bytes(data[0x3C:0x40], "little")
+    if data[pe:pe + 4] != b"PE\0\0":
+        raise SystemExit("not a PE image: " + str(image_path))
+    coff = pe + 4
+    sections = int.from_bytes(data[coff + 2:coff + 4], "little")
+    optional_size = int.from_bytes(data[coff + 16:coff + 18], "little")
+    optional = coff + 20
+    magic = int.from_bytes(data[optional:optional + 2], "little")
+    directories = optional + (112 if magic == 0x20B else 96)
+    export_rva = int.from_bytes(data[directories:directories + 4], "little")
+    if export_rva == 0:
+        return []
+
+    table = []
+    for index in range(sections):
+        entry = optional + optional_size + index * 40
+        virtual = int.from_bytes(data[entry + 12:entry + 16], "little")
+        size = int.from_bytes(data[entry + 16:entry + 20], "little")
+        raw = int.from_bytes(data[entry + 20:entry + 24], "little")
+        table.append((virtual, size, raw))
+
+    def offset_of(rva):
+        for virtual, size, raw in table:
+            if virtual <= rva < virtual + size:
+                return raw + (rva - virtual)
+        return None
+
+    at = offset_of(export_rva)
+    if at is None:
+        return []
+    count = int.from_bytes(data[at + 24:at + 28], "little")
+    names_rva = int.from_bytes(data[at + 32:at + 36], "little")
+    names_at = offset_of(names_rva)
+    if names_at is None:
+        return []
+    names = []
+    for index in range(count):
+        entry = names_at + index * 4
+        name_at = offset_of(int.from_bytes(data[entry:entry + 4], "little"))
+        if name_at is None:
+            continue
+        end = data.index(b"\0", name_at)
+        names.append(data[name_at:end].decode("ascii", "replace"))
+    return names
+
+
 def fixture_dir(build_dir: pathlib.Path) -> pathlib.Path:
     return build_dir / "providers" / "fixtures"
 
 
 def fixture(build_dir: pathlib.Path, name: str) -> pathlib.Path:
     return fixture_dir(build_dir) / ("buchar_direct_" + name + "_v1.dll")
+
+
+# ---------------------------------------------------------------------------
+# BUCHAR/7-2E - the SuperLU provider.
+#
+# The adapter is built only when a packager hands CMake an explicit SuperLU
+# root, so on an ordinary machine it is absent and every lane below skips
+# VISIBLY. That is the whole mitigation for the risk the phase names: SuperLU is
+# the independent differential oracle for BUCHAR's own sparse LU, and an oracle
+# behind a manual download stops being run. A lane that failed would make the
+# suite red for everyone who never asked for SuperLU; a lane that quietly passed
+# would let the oracle rot unnoticed. So it skips, and says how to turn it on.
+
+SUPERLU_LIBRARY = "buchar_direct_superlu_v1.dll"
+SUPERLU_SOURCE = ROOT / "providers" / "superlu"
+PACKAGE_ROOT = ROOT / "out" / "package"
+
+# Imports every module on this platform carries. What is left after removing
+# them is the set a pack has to SHIP, which is what `provider.json` declares.
+SYSTEM_IMPORT_PREFIXES = ("api-ms-win-", "kernel32", "msvcrt", "ucrtbase",
+                          "advapi32", "user32", "ntdll")
+
+
+def third_party_imports(image: pathlib.Path) -> list:
+    """The imports a pack must ship beside `image`.
+
+    This is the check that replaced "imports no third-party library". That
+    phrasing only ever fitted a statically linked adapter; the general property
+    is that the import table and the manifest's declared dependency list agree,
+    which is checkable for an empty set and a non-empty one alike.
+    """
+    return sorted(name for name in pe_imports(image)
+                  if not name.lower().startswith(SYSTEM_IMPORT_PREFIXES))
+
+SUPERLU_BUILD_HINT = (
+    "build it with: powershell -File "
+    "src/scripts/windows/providers/build_superlu_provider.ps1 -Build <dev|stable>")
+
+# The residuals both solvers reach on the differential system are around 1e-15,
+# so 1e-10 is four orders of slack: it catches a solver that is wrong without
+# failing one that is merely differently rounded.
+RESIDUAL_LIMIT = 1e-10
+# The two solutions agree to about 1e-14 on that system. This bound is a
+# DIFFERENTIAL check, not an identity check - see the probe's own header.
+AGREEMENT_LIMIT = 1e-8
+
+
+def superlu_adapter(build_dir: pathlib.Path) -> pathlib.Path:
+    return build_dir / "providers" / "superlu" / SUPERLU_LIBRARY
+
+
+def staged_superlu_packs() -> list:
+    """Every pack the build script has staged under out/package/.
+
+    Read rather than created, because only the script generates a manifest, and
+    a manifest this file wrote would prove nothing about the script.
+    """
+    if not PACKAGE_ROOT.exists():
+        return []
+    return sorted(path for path in PACKAGE_ROOT.glob("*/providers/superlu")
+                  if (path / SUPERLU_LIBRARY).exists())
+
+
+def stage_provider_pack(directory: pathlib.Path, subdir: str,
+                        provider: pathlib.Path, dependencies=(), notices=(),
+                        manifest=None):
+    """The documented pack layout, in miniature: the provider in its own
+    subdirectory, whatever it needs beside it, and an index naming a
+    PACK-RELATIVE path with a directory component in it.
+
+    That last detail is why this does not reuse `stage_pack`: every 7-2D fixture
+    sat flat in providers/, so `superlu/buchar_direct_superlu_v1.dll` is the
+    first index entry with a subdirectory in it, and the deployment layout the
+    campaign documents has one. An index path that only worked flat would be a
+    defect nobody had yet been in a position to see.
+
+    `dependencies` are copied ALONGSIDE the provider rather than anywhere else,
+    because that placement is the one the loader's safe search supports: the
+    module's own directory is searched for its dependencies, and the working
+    directory and %PATH% are not.
+    """
+    pack = directory / PACK_DIR
+    inner = pack / subdir
+    inner.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(provider, inner / provider.name)
+    for dependency in dependencies:
+        shutil.copy2(dependency, inner / dependency.name)
+    if notices:
+        licenses = inner / "licenses"
+        licenses.mkdir(parents=True, exist_ok=True)
+        for notice in notices:
+            shutil.copy2(notice, licenses / notice.name)
+    if manifest is not None:
+        (inner / "provider.json").write_bytes(
+            json.dumps(manifest, indent=2).encode("utf-8"))
+    text = ("# BUCHAR/7-2E provider index.\n"
+            + subdir + "/" + provider.name + "\n")
+    (pack / INDEX_NAME).write_bytes(text.encode("utf-8"))
+    return pack
+
+
+def stage_superlu_pack(directory: pathlib.Path, adapter: pathlib.Path):
+    return stage_provider_pack(
+        directory, "superlu", adapter,
+        notices=sorted((SUPERLU_SOURCE / "licenses").glob("*.txt")))
 
 
 def compile_probe(bucle: pathlib.Path, probe: str, out: pathlib.Path,
@@ -233,9 +451,18 @@ def run(executable: pathlib.Path, cwd: pathlib.Path, env_extra=None,
     return result
 
 
+# Lines the INSTRUMENTATION writes to stdout, which are not the probe's output.
+# A `--heaptrc` program ends with a census line, and `--fault-alloc` reports its
+# count, so a lane reading a probe's values has to separate the two streams. The
+# prefixes are matched rather than the lines counted, because a probe's own
+# output is all numbers and a diagnostic never is.
+INSTRUMENTATION_PREFIXES = ("HEAPTRC", "FAULTALLOC")
+
+
 def lines_of(result) -> list:
     return [line.strip() for line in result.stdout.strip().splitlines()
-            if line.strip()]
+            if line.strip()
+            and not line.strip().startswith(INSTRUMENTATION_PREFIXES)]
 
 
 def numbers(result) -> list:
@@ -251,6 +478,17 @@ def numbers(result) -> list:
         except ValueError:
             out.append(round(float(line), 6))
     return out
+
+
+def values_of(result) -> list:
+    """The probe's output as raw floats.
+
+    `numbers` rounds to six decimals, which is right for a status and a
+    solution entry and destroys a residual: 3.04e-15 rounds to 0.0, and a lane
+    comparing that against a tolerance would pass on any value small enough to
+    print as zero - including one produced by a solver that never ran.
+    """
+    return [float(line) for line in lines_of(result)]
 
 
 def trace_events(log: pathlib.Path) -> list:
@@ -596,6 +834,321 @@ def lane_hygiene(lane: Lane, bucle, build_dir):
                trapped > 0, True)
 
 
+def lane_dependent_library(lane: Lane, bucle, build_dir):
+    """BUCHAR/7-2E - a provider whose numerical core is a SEPARATE library.
+
+    This is the shape a real pack has: an adapter plus the vendor runtime it
+    links against. It works because `bucle_dynlib_open` opens the adapter with
+    LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR, so the adapter's own directory is searched
+    for its dependencies - and the working directory and %PATH% are not.
+
+    Nothing had tested that. The SuperLU adapter links its vendor statically
+    (SuperLU's internal CBLAS cannot be a Windows DLL: it needs symbols from
+    SuperLU's own SRC, which links against it in turn, and a DLL must resolve
+    fully at link time), so it has no dependent library at all. The first pack
+    with one would have been 7-2F's, where the dependency problem and Intel's
+    import boundary would have arrived together.
+
+    So the dependency is one this repository OWNS - 7-2D's own move, one level
+    down. The lane is then authoritative rather than a guess about somebody
+    else's library, and it runs with no vendor SDK anywhere.
+    """
+    provider = fixture(build_dir, "dependent")
+    kernel = fixture_dir(build_dir) / "buchar_direct_fixture_kernel.dll"
+    if not provider.exists() or not kernel.exists():
+        lane.skip("dependency: a provider with a dependent library",
+                  "the dependent fixture pair is not built; it is an ordinary "
+                  "target of the release presets")
+        return
+
+    # The dependency is a real PE import rather than something the fixture
+    # resolves for itself. Without this the whole lane could pass on a provider
+    # that never needed the second library.
+    lane.check("dependency: the provider carries a real import",
+               third_party_imports(provider),
+               ["buchar_direct_fixture_kernel.dll"])
+    lane.check("dependency: the dependent library exports its one entry point",
+               sorted(pe_exports(kernel)), ["buchar_fixture_kernel_lu_solve"])
+
+    solved = [OK, OK, OK, 1.0, OK, 1.0, OK]
+    # `auto` and `native` must be untouched by every arrangement below, which is
+    # what makes a refusal a refusal rather than a broken program.
+    refused = [UNAVAILABLE, OK, OK, 0.0, OK, 1.0, OK]
+
+    # 1. Side by side in the pack, which is the shipping arrangement.
+    out = OUT_ROOT / "dependency_pack"
+    exe = compile_probe(bucle, "policy", out)
+    manifest = {
+        "schema": "buchar.direct_provider.pack/1",
+        "dependencies": ["buchar_direct_fixture_kernel.dll"],
+        "hashes": {
+            provider.name: hashlib.sha256(provider.read_bytes()).hexdigest(),
+            kernel.name: hashlib.sha256(kernel.read_bytes()).hexdigest(),
+        },
+    }
+    stage_provider_pack(out, "dependent", provider, dependencies=[kernel],
+                        manifest=manifest)
+    log = out / "trace.txt"
+    result = run(exe, out, {ENV_LOG: log})
+    lane.check("dependency: side by side in the pack", numbers(result), solved)
+    events = trace_events(log)
+    # Mapped AND ENTERED. A dependency that is merely present, whose code never
+    # runs, would let this lane pass for the wrong reason - so the trace has to
+    # show the call, not just the attach.
+    lane.check("dependency: the dependent library was mapped",
+               "kernel attach" in events, True)
+    lane.check("dependency: the dependent library was actually called",
+               "kernel lu_solve" in events, True)
+    lane.check("dependency: it was unmapped again",
+               events.count("kernel attach"), events.count("kernel detach"))
+
+    # The manifest's declared set against the import table, and its hashes
+    # against the bytes. This is the machinery a real pack needs and the reason
+    # a non-empty dependency list is worth exercising at all.
+    inner = out / PACK_DIR / "dependent"
+    lane.check("dependency: the manifest declares what is imported",
+               third_party_imports(inner / provider.name),
+               manifest["dependencies"])
+    mismatched = [name for name, digest in manifest["hashes"].items()
+                  if hashlib.sha256((inner / name).read_bytes()).hexdigest()
+                  != digest]
+    lane.check("dependency: the manifest hashes match the staged bytes",
+               mismatched, [])
+
+    # 2. The dependency removed. A pack missing it must fail cleanly - not
+    # half-load, not fall back - which is also what stops case 1 being vacuous.
+    (inner / kernel.name).unlink()
+    result = run(exe, out)
+    lane.check("dependency: a pack missing it is unavailable",
+               numbers(result), refused)
+
+    # 3. Reachable only through %PATH%.
+    onpath = OUT_ROOT / "dependency_path"
+    if onpath.exists():
+        shutil.rmtree(onpath)
+    onpath.mkdir(parents=True)
+    shutil.copy2(kernel, onpath / kernel.name)
+    result = run(exe, out, path_extra=onpath)
+    lane.check("dependency: %PATH% does not satisfy it", numbers(result),
+               refused)
+
+    # 4. Reachable only through the working directory. Run from a directory
+    # that is neither the executable's nor the pack's.
+    elsewhere = OUT_ROOT / "dependency_cwd"
+    if elsewhere.exists():
+        shutil.rmtree(elsewhere)
+    elsewhere.mkdir(parents=True)
+    shutil.copy2(kernel, elsewhere / kernel.name)
+    result = run(exe, elsewhere)
+    lane.check("dependency: the working directory does not satisfy it",
+               numbers(result), refused)
+
+    # 5. Beside the EXECUTABLE rather than beside the provider. This one
+    # RESOLVES, because LOAD_LIBRARY_SEARCH_DEFAULT_DIRS includes the
+    # application directory - and that is correct rather than a hole: it is
+    # where the program itself lives, so it is trusted by construction. It is
+    # asserted so that a future change to the loader's flags is caught, and
+    # recorded because a packager may legitimately place a shared vendor runtime
+    # there instead of duplicating it under every provider subdirectory.
+    shutil.copy2(kernel, out / kernel.name)
+    result = run(exe, out)
+    lane.check("dependency: the application directory does satisfy it",
+               numbers(result), solved)
+
+
+def lane_superlu_differential(lane: Lane, bucle, build_dir):
+    """E4 - SuperLU as the independent oracle for the native sparse LU.
+
+    Both solvers take the same 10000-unknown system and are compared on
+    ||A x - b||, never on factors and never on bit-identical solutions. This is
+    what retro-validates 7-2C at a size the dense reference cannot reach: a
+    dense n-by-n of that order is 800 MB.
+
+    The lane's own guard against the failure mode that matters most here is the
+    first run: with NO provider the probe must report a refusal on its external
+    lines while still solving natively. Without that, a lane where the provider
+    silently failed to load would compare the native solver against itself and
+    call it agreement.
+    """
+    adapter = superlu_adapter(build_dir)
+    if not adapter.exists():
+        lane.skip("superlu: differential oracle",
+                  "no adapter at " + str(adapter) + "; " + SUPERLU_BUILD_HINT)
+        return
+
+    out = OUT_ROOT / "superlu_differential"
+    exe = compile_probe(bucle, "differential", out)
+
+    # 1. No provider. Native solves; the external half refuses and reports it.
+    result = run(exe, out)
+    lane.check("superlu: probe exit code without a provider",
+               result.returncode, 0)
+    base = values_of(result)
+    lane.check("superlu: the system is the size it claims", base[0], 10000.0)
+    lane.check("superlu: native solves with no provider present",
+               base[1], float(OK))
+    lane.below("superlu: native residual, no provider", base[2], RESIDUAL_LIMIT)
+    lane.check("superlu: the external half really is unreachable",
+               [base[4], base[5], base[6], base[7]],
+               [float(UNAVAILABLE), -1.0, -1.0, -1.0])
+
+    # 2. With the provider. Both solve, and the comparison happens.
+    result = run(exe, out, {ENV_PROVIDER: adapter})
+    lane.check("superlu: probe exit code with the provider",
+               result.returncode, 0)
+    got = values_of(result)
+    lane.check("superlu: native analyze", got[1], float(OK))
+    lane.check("superlu: external analyze", got[4], float(OK))
+    lane.below("superlu: native residual", got[2], RESIDUAL_LIMIT)
+    lane.below("superlu: SuperLU residual", got[5], RESIDUAL_LIMIT)
+    # The refactorizations: a second factor from the SAME analysis over a
+    # DIFFERENT value set. On the SuperLU side this is the SamePattern path, and
+    # a backend reusing row pivots chosen for the first values would show here.
+    lane.below("superlu: native residual after refactor", got[3],
+               RESIDUAL_LIMIT)
+    lane.below("superlu: SuperLU residual after refactor (SamePattern reuse)",
+               got[6], RESIDUAL_LIMIT)
+    lane.below("superlu: the two solutions agree to a tolerance", got[7],
+               AGREEMENT_LIMIT)
+
+    # And the native answer is unchanged by the provider being there at all -
+    # dfp_native is the same on every machine, which is the property that makes
+    # the built-in solver worth having.
+    lane.check("superlu: dfp_native is unaffected by the pack",
+               [got[2], got[3]], [base[2], base[3]])
+
+    # 3. Heap hygiene over the provider path at scale. The fixture lanes prove
+    # this on a 4-by-4; a real backend allocating tens of thousands of entries
+    # is where a leak would actually be worth finding.
+    heap = OUT_ROOT / "superlu_heaptrc"
+    exe = compile_probe(bucle, "differential", heap, heaptrc=True)
+    result = run(exe, heap, {ENV_PROVIDER: adapter})
+    lane.check("superlu: heaptrc exit code", result.returncode, 0)
+    report = result.stdout + result.stderr
+    lane.check("superlu: no heaptrc finding",
+               [line for line in report.splitlines()
+                if line.startswith(HEAPTRC_PREFIX)], [])
+    lane.below("superlu: still solved under heaptrc",
+               values_of(result)[5], RESIDUAL_LIMIT)
+
+
+def lane_superlu_pack(lane: Lane, bucle, build_dir):
+    """E5 - the pack, its relocation, and what its manifest claims.
+
+    The pack is the deployment unit: a providers/ directory beside the
+    application executable, with the adapter in its own subdirectory. Relocating
+    it must change nothing, which is what "application-local" means.
+    """
+    adapter = superlu_adapter(build_dir)
+    if not adapter.exists():
+        lane.skip("superlu: pack and relocation",
+                  "no adapter at " + str(adapter) + "; " + SUPERLU_BUILD_HINT)
+        return
+
+    # -- the module's own surface --------------------------------------------
+    # Exactly one exported symbol, which the ABI requires and which a MinGW
+    # link does NOT give for free.
+    exports = pe_exports(adapter)
+    lane.check("superlu: the adapter exports exactly the query symbol",
+               sorted(exports), ["buchar_direct_provider_v1_query"])
+
+    # The declared dependency set against the import table. For SuperLU that
+    # set is EMPTY, and it is empty for one contingent reason: SuperLU and its
+    # internal CBLAS are linked statically, so the pack is one library. The
+    # check is written as a set comparison rather than as "imports nothing"
+    # because that is the property a pack with a vendor runtime also has - see
+    # lane_dependent_library, which exercises the non-empty case.
+    lane.check("superlu: the import table matches the declared dependencies",
+               third_party_imports(adapter), [])
+
+    # The MC64 licensing claim in licenses/NOTICE-buchar-superlu-pack.txt, read
+    # off the binary. Upstream MC64 carries a notice restricting commercial use
+    # and is reachable only from SuperLU's ILU driver, which this adapter does
+    # not call - so it must not be in the module.
+    nm = shutil.which("llvm-nm") or shutil.which("llvm-nm.exe")
+    if not nm:
+        lane.skip("superlu: MC64 is absent from the adapter",
+                  "llvm-nm is not on PATH; it reads the module symbol table")
+    else:
+        listing = subprocess.run([nm, str(adapter)], capture_output=True,
+                                 text=True, timeout=TIMEOUT).stdout.lower()
+        # The positive control first. Without it "no mc64" would also be the
+        # answer for a module whose symbol table could not be read at all.
+        lane.check("superlu: the symbol table is readable (dgstrf is in it)",
+                   "dgstrf" in listing, True)
+        lane.check("superlu: MC64 is not linked in",
+                   [name for name in ("mc64ad", "dldperm") if name in listing],
+                   [])
+
+    # -- the pack, beside its executable, in both compilation modes ----------
+    expected = [OK, OK, OK, 1.0, OK, 1.0, OK]
+    for mode in ("hardcoded", "dynamic"):
+        out = OUT_ROOT / ("superlu_pack_" + mode)
+        exe = compile_probe(bucle, "policy", out, mode=mode)
+        stage_superlu_pack(out, adapter)
+        result = run(exe, out)
+        lane.check("superlu: pack (" + mode + ")", numbers(result), expected)
+
+    # Relocation: executable and pack moved together, then run from an
+    # unrelated working directory.
+    moved = OUT_ROOT / "superlu_relocated" / "deep" / "elsewhere"
+    if moved.parent.parent.exists():
+        shutil.rmtree(moved.parent.parent)
+    shutil.copytree(OUT_ROOT / "superlu_pack_hardcoded", moved)
+    result = run(moved / "main.exe", moved)
+    lane.check("superlu: pack relocated", numbers(result), expected)
+
+    other = OUT_ROOT / "superlu_relocated" / "cwd"
+    other.mkdir(parents=True, exist_ok=True)
+    result = run(moved / "main.exe", other)
+    lane.check("superlu: pack found from an unrelated working directory",
+               numbers(result), expected)
+
+    # -- the staged pack's manifest ------------------------------------------
+    # Only the build script generates one, so this checks the script's output
+    # when it has run and skips when it has not.
+    packs = staged_superlu_packs()
+    if not packs:
+        lane.skip("superlu: provider.json hashes match the staged pack",
+                  "no pack staged under out/package/; " + SUPERLU_BUILD_HINT)
+        return
+    for pack in packs:
+        label = pack.relative_to(PACKAGE_ROOT).as_posix()
+        manifest_path = pack / "provider.json"
+        if not manifest_path.exists():
+            lane.check("superlu: " + label + " has a manifest", False, True)
+            continue
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        lane.check("superlu: " + label + " manifest schema",
+                   manifest.get("schema"), "buchar.direct_provider.pack/1")
+        # Every hash the packager recorded, verified against the bytes shipped
+        # beside it. This is what makes the manifest checkable rather than
+        # decorative - nothing at run time reads it.
+        mismatched = []
+        for name, expected_hash in manifest.get("hashes", {}).items():
+            target = pack / name
+            if not target.exists():
+                mismatched.append(name + " (missing)")
+                continue
+            actual = hashlib.sha256(target.read_bytes()).hexdigest()
+            if actual != expected_hash:
+                mismatched.append(name)
+        lane.check("superlu: " + label + " manifest hashes", mismatched, [])
+        # And the notices the manifest promises are actually in the pack.
+        missing = [name for name in manifest.get("licenses", [])
+                   if not (pack / name).exists()]
+        lane.check("superlu: " + label + " ships its notices", missing, [])
+        lane.check("superlu: " + label + " declares no dependency",
+                   manifest.get("dependencies"), [])
+        # The reuse mode, recorded so a reader of a shipped pack can see that
+        # BUCHAR pattern reuse was not mapped onto a value-dependent backend
+        # mode. E3 is a property of the adapter; this is its paper trail.
+        reuse = manifest.get("pattern_reuse", {})
+        lane.check("superlu: " + label + " records conservative reuse",
+                   [reuse.get("mode"), reuse.get("value_dependent_row_perm")],
+                   ["SamePattern", False])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", choices=("dev", "stable"), default=None,
@@ -618,7 +1171,9 @@ def main() -> int:
     lane = Lane()
     for check in (lane_no_pack, lane_configured_path, lane_executable_relative,
                   lane_refused_places, lane_negotiation, lane_phases,
-                  lane_lifetime, lane_leaky, lane_hygiene):
+                  lane_lifetime, lane_leaky, lane_hygiene,
+                  lane_dependent_library,
+                  lane_superlu_differential, lane_superlu_pack):
         print("\n-- " + check.__name__[5:].replace("_", " ") + " --")
         check(lane, bucle, build_dir)
 
@@ -626,6 +1181,14 @@ def main() -> int:
     if lane.failures:
         print("FAILED: " + ", ".join(lane.failures))
         return 1
+    # Skips are reported after the verdict and never change it. They are here
+    # so "all lanes passed" cannot be read as "everything ran": the SuperLU
+    # oracle is absent on any machine where nobody built it, and that has to be
+    # visible rather than inferred from a lane nobody notices is missing.
+    if lane.skips:
+        print("SKIPPED (%d): %s" % (len(lane.skips), ", ".join(lane.skips)))
+        print("All other provider lanes passed.")
+        return 0
     print("All provider lanes passed.")
     return 0
 

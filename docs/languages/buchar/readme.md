@@ -41,6 +41,7 @@ tuples, grouped declarations, and a compile parity harness.
 * [Runtime Helpers](runtime/runtime_helpers.md)
 * [Builtin Procedures and Functions](runtime/builtin_procedures_and_functions.md)
 * [Units and Linkage](runtime/units_and_linkage.md)
+* [SuperLU Provider Packaging](runtime/superlu_provider_packaging.md)
 * [Validation Reference](tests/validation_reference.md)
 * [Golden Harness Reference](tests/golden_harness_reference.md)
 * [Known Limitations](tests/known_limitations.md)

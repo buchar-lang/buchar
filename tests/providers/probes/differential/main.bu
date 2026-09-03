@@ -1,0 +1,194 @@
+# BUCHAR/7-2E provider probe: the differential oracle.
+#
+# The native sparse LU and an external provider solve THE SAME SYSTEMS, and the
+# comparison is on ||A x - b||, never on factors and never on bit-identical
+# solutions. Two implementations of a pivoting sparse LU will not agree to the
+# last bit and are not meant to: they choose different orderings, different
+# pivots, and different summation orders. What they must agree on is that the
+# vector each returns actually solves the system it was handed.
+#
+# This is what retro-validates 7-2C at a size the dense reference cannot reach.
+# The dense reference stores n^2 doubles, so it stops being usable exactly where
+# a sparse solver starts being interesting; SuperLU stops at no such place, and
+# is an INDEPENDENT implementation rather than a second opinion from the same
+# author, which is the whole reason it is worth building.
+#
+# The system is a 2D five-point Laplacian on a k-by-k grid: n = k*k unknowns,
+# about 5n stored entries, structurally symmetric, well conditioned, and - the
+# part that matters for a solver test - genuinely sparse, so an ordering that
+# ignores fill would be visible as time rather than as a wrong answer.
+#
+# Output, one value per line:
+#   1  n, the unknown count
+#   2  native:   analyze status
+#   3  native:   relative residual, first value set
+#   4  native:   relative residual, second value set (refactor)
+#   5  external: analyze status
+#   6  external: relative residual, first value set
+#   7  external: relative residual, second value set (refactor)
+#   8  the two solutions' largest relative difference, first value set
+#
+# Lines 4 and 7 are the ones that exercise reuse: both come from a SECOND
+# factorization built from the SAME analysis over a DIFFERENT value set. An
+# analysis depends on the pattern alone, so that has to work, and a backend
+# reusing row pivots chosen for the first value set would show up here.
+#
+# Line 8 is a differential check and not an identity check. It is compared
+# against a loose tolerance, because agreeing to a tolerance is the strongest
+# claim two independent pivoting factorizations can honestly make.
+
+import sparse;
+
+# k = 100 puts n at 10000 unknowns and about 49600 stored entries. The size is
+# chosen to make the phrase "a size the dense reference cannot reach" a fact
+# rather than a flourish: a dense n-by-n of that order is 10^8 doubles, which is
+# 800 MB, while this matrix is under half a megabyte and both solvers finish it
+# in well under a second.
+let k: int = 100;
+let n: int = k * k;
+
+# ---- the pattern, and the two value sets -----------------------------------
+# `scale` is what makes the second matrix a different value set over the same
+# pattern: the diagonal moves and the coupling does not, so the ordering stays
+# valid and the pivots do not.
+var first: sparsearray[float, n, n];
+var second: sparsearray[float, n, n];
+for i in range(k):
+    for j in range(k):
+        let row: int = i * k + j;
+        first.add(row, row, 4.);
+        second.add(row, row, 9.);
+        if i > 0:
+            first.add(row, row - k, -1.);
+            second.add(row, row - k, -1.);
+        ::
+        if i < k - 1:
+            first.add(row, row + k, -1.);
+            second.add(row, row + k, -1.);
+        ::
+        if j > 0:
+            first.add(row, row - 1, -1.);
+            second.add(row, row - 1, -1.);
+        ::
+        if j < k - 1:
+            first.add(row, row + 1, -1.);
+            second.add(row, row + 1, -1.);
+        ::
+    ::
+::
+var a: sparsematrix[float, n, n] = sparsematrix[float, n, n](first);
+var a2: sparsematrix[float, n, n] = sparsematrix[float, n, n](second);
+print(n);
+
+# ---- the exact solution, and the right-hand sides it implies ----------------
+# b is computed from A rather than chosen, so the system has a known answer and
+# the residual measures the solver rather than the data.
+var exact: vector[float, n];
+for i in range(n):
+    exact[i] = 1. + float(i) * 0.001;
+::
+var b: vector[float, n];
+var b2: vector[float, n];
+spmv_into(a, exact, ref b);
+spmv_into(a2, exact, ref b2);
+let b_norm: float = norm(b);
+let b2_norm: float = norm(b2);
+
+var product: vector[float, n];
+var residual: vector[float, n];
+var native_x: vector[float, n];
+var external_x: vector[float, n];
+
+var analysis: direct_analysis;
+var factor: direct_factor;
+
+# ---- the native solver ------------------------------------------------------
+var native_first: float = -1.;
+var native_second: float = -1.;
+let native := sparse_status_from_native(
+    direct_analyze_into(a, dfc_lu, dfp_native, ref analysis));
+print(ord(native.status));
+if ord(native.status) == 0:
+    if ord(sparse_status_from_native(
+            direct_factor_into(analysis, a, ref factor)).status) == 0:
+        if ord(sparse_status_from_native(
+                direct_solve_into(factor, b, ref native_x)).status) == 0:
+            spmv_into(a, native_x, ref product);
+            axpby_into(b, -1., product, ref residual);
+            native_first = norm(residual) / b_norm;
+        ::
+        direct_release(ref factor);
+    ::
+    # The same analysis, the second value set. This is the refactorization.
+    if ord(sparse_status_from_native(
+            direct_factor_into(analysis, a2, ref factor)).status) == 0:
+        var y: vector[float, n];
+        if ord(sparse_status_from_native(
+                direct_solve_into(factor, b2, ref y)).status) == 0:
+            spmv_into(a2, y, ref product);
+            axpby_into(b2, -1., product, ref residual);
+            native_second = norm(residual) / b2_norm;
+        ::
+        direct_release(ref factor);
+    ::
+    direct_release(ref analysis);
+::
+print(native_first);
+print(native_second);
+
+# ---- the external provider --------------------------------------------------
+# dfp_external_required, so this NEVER silently reports the native solver's
+# answer twice. With no pack installed the status is a refusal and the lane
+# skips visibly; it is never a pass for the wrong reason.
+var external_first: float = -1.;
+var external_second: float = -1.;
+let external := sparse_status_from_native(
+    direct_analyze_into(a, dfc_lu, dfp_external_required, ref analysis));
+print(ord(external.status));
+if ord(external.status) == 0:
+    if ord(sparse_status_from_native(
+            direct_factor_into(analysis, a, ref factor)).status) == 0:
+        if ord(sparse_status_from_native(
+                direct_solve_into(factor, b, ref external_x)).status) == 0:
+            spmv_into(a, external_x, ref product);
+            axpby_into(b, -1., product, ref residual);
+            external_first = norm(residual) / b_norm;
+        ::
+        direct_release(ref factor);
+    ::
+    if ord(sparse_status_from_native(
+            direct_factor_into(analysis, a2, ref factor)).status) == 0:
+        var y2: vector[float, n];
+        if ord(sparse_status_from_native(
+                direct_solve_into(factor, b2, ref y2)).status) == 0:
+            spmv_into(a2, y2, ref product);
+            axpby_into(b2, -1., product, ref residual);
+            external_second = norm(residual) / b2_norm;
+        ::
+        direct_release(ref factor);
+    ::
+    direct_release(ref analysis);
+::
+print(external_first);
+print(external_second);
+
+# ---- the two solutions, compared to a tolerance -----------------------------
+# Scaled by the largest entry of the exact solution rather than element-wise, so
+# a small entry does not manufacture a large relative difference.
+var worst: float = -1.;
+if ord(external.status) == 0:
+    var scale: float = 0.;
+    for i in range(n):
+        if abs(exact[i]) > scale:
+            scale = abs(exact[i]);
+        ::
+    ::
+    worst = 0.;
+    for i in range(n):
+        let gap: float = abs(native_x[i] - external_x[i]) / scale;
+        if gap > worst:
+            worst = gap;
+        ::
+    ::
+::
+print(worst);
