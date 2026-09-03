@@ -142,6 +142,7 @@ Codes in use:
 `5-17C`, `5-18`, `5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`,
 `5-22/E`, `5-22/F`, `5-23`, `5-24`, `5-25`, `5-26`, `5-27`, `5-28`, `7-1`,
 `7-2`, `7-2A`, `7-2B`, `7-2B2`, `7-2C`, `7-2C2`, `7-2D`, `7-2E`, `7-3`,
+`7-2`, `7-2A`, `7-2B`, `7-2B2`, `7-2C`, `7-2C2`, `7-2D`, `7-2F`, `7-3`,
 `DIM1 + DIM2`, `DIM4`, `DIM5-7`, `DYNARRAYVALUEINIT-B2`,
 `DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-(2)`,
 `DYNARRAYVALUEINIT-B3b-A1+2`, `DYNARRAYVALUEINIT-B3b-A3`,
@@ -157,6 +158,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `7-2F` | 2026-09-03 | pending | the Intel oneMKL PARDISO provider |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `7-2E` | 2026-09-03 | `fa85be7c` | add the SuperLU external direct-solver provider - Added the first real adapter against… |
 | `7-2D` | 2026-09-03 | `7d90028a` | external direct-solver provider ABI, discovery, and lifecycle - Added the frozen `bucha… |

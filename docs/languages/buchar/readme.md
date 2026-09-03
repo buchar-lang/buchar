@@ -42,6 +42,7 @@ tuples, grouped declarations, and a compile parity harness.
 * [Builtin Procedures and Functions](runtime/builtin_procedures_and_functions.md)
 * [Units and Linkage](runtime/units_and_linkage.md)
 * [SuperLU Provider Packaging](runtime/superlu_provider_packaging.md)
+* [Intel oneMKL PARDISO Provider Pack](runtime/onemkl_provider_pack.md)
 * [Validation Reference](tests/validation_reference.md)
 * [Golden Harness Reference](tests/golden_harness_reference.md)
 * [Known Limitations](tests/known_limitations.md)
