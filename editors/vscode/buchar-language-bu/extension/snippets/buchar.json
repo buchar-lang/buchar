@@ -47,6 +47,85 @@
     ],
     "description": "Insert a BUCHAR enumeration type declaration"
   },
+  "Checked narrow integer conversion": {
+    "prefix": "int8",
+    "body": [
+      "${1|int8,int16,int32,int64,uint8,uint16,uint32,uint64|}(${2:value})"
+    ],
+    "description": "Insert a checked conversion to a fixed-width integer type"
+  },
+  "Complex value": {
+    "prefix": "complex",
+    "body": [
+      "complex(${1:real}, ${2:imaginary})"
+    ],
+    "description": "Construct a complex value from its real and imaginary components"
+  },
+  "Variant type match": {
+    "prefix": "matchtype",
+    "body": [
+      "match ${1:value}:",
+      "    case type int ${2:n}:",
+      "        print(${2});",
+      "    case type float ${3:f}:",
+      "        print(${3});",
+      "    case type complex ${4:z}:",
+      "        print(${4});",
+      "    case type string ${5:s}:",
+      "        print(${5});",
+      "::"
+    ],
+    "description": "Match all four alternatives of a BUCHAR variant"
+  },
+  "Assoc value": {
+    "prefix": "assoc",
+    "body": [
+      "var ${1:values}: assoc[${2:string}, ${3:int}] = assoc[${2:string}, ${3:int}]();"
+    ],
+    "description": "Declare and construct a typed associative container"
+  },
+  "Binary record writer": {
+    "prefix": "binwriter",
+    "body": [
+      "var ${1:writer}: binwriter = binwriter(\"${2:records.bud}\", ${3:prototype});",
+      "let ${4:written} := ${1:writer}.append(${5:value});",
+      "let ${6:closed} := ${1:writer}.close();"
+    ],
+    "description": "Open, append to, and close a typed binary record stream"
+  },
+  "Binary record reader": {
+    "prefix": "binreader",
+    "body": [
+      "var ${1:reader}: binreader = binreader(\"${2:records.bud}\");",
+      "var ${3:value}: ${4:type};",
+      "while ${1:reader}.next(ref ${3:value}):",
+      "    print(${3});",
+      "::",
+      "let ${5:closed} := ${1:reader}.close();"
+    ],
+    "description": "Read and close a typed binary record stream"
+  },
+  "Text row writer": {
+    "prefix": "textwriter",
+    "body": [
+      "var ${1:writer}: textwriter = textwriter(\"${2:output.csv}\", \"${3:csv}\");",
+      "let ${4:written} := ${1:writer}.append(${5:value});",
+      "let ${6:closed} := ${1:writer}.close();"
+    ],
+    "description": "Open, append to, and close a numerical text stream"
+  },
+  "Text row reader": {
+    "prefix": "textreader",
+    "body": [
+      "var ${1:reader}: textreader = textreader(\"${2:input.csv}\", \"${3:csv}\");",
+      "var ${4:row}: dynarray[float, 1];",
+      "while ${1:reader}.next(ref ${4:row}):",
+      "    print(${4}[0]);",
+      "::",
+      "let ${5:closed} := ${1:reader}.close();"
+    ],
+    "description": "Read and close a numerical text stream one row at a time"
+  },
   "Vector type": {
     "prefix": "vector",
     "body": [
@@ -75,12 +154,12 @@
     ],
     "description": "Insert a compressed sparse matrix type"
   },
-  "Outer product operator (planned)": {
+  "Outer product operator": {
     "prefix": "><",
     "body": [
       "${1:left} >< ${2:right}"
     ],
-    "description": "Insert the planned BUCHAR infix outer-product operator"
+    "description": "Insert the BUCHAR infix outer-product operator"
   },
   "Symbolic expression": {
     "prefix": "expr",

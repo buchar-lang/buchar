@@ -60,19 +60,24 @@ add this optional palette to user settings:
 ## Supported syntax
 
 - Nested `/* ... */` block comments and `#` line comments
-- Strings, numeric literals, booleans, and builtin constants
+- Strings, numeric literals, booleans, and builtin constants, including `pi`,
+  `e`, `I`, I/O statuses, and direct-solver policies
 - Runtime declarations, function names, type names, modules, dimensions, and
   units
 - Named `enum[...]` declarations, enum members, and `ord`/`pred`/`succ` calls
 - Dedicated `expr` and `derive` names, formals, and grouped `expr {...}` targets
 - Generic Symbolic VM `@name` operators, including future operator names
 - Symbolic `{...}` listings, visibly distinct from runtime `[...]` array literals
-- Primitive, collection, quantity, reference, and function types, including
-  `vector`, `matrix`, `sparsearray`, and `sparsematrix`
+- Primitive, collection, quantity, reference, function, and resource types,
+  including `complex`, `variant`, `assoc`, `file`, `binwriter`, `binreader`,
+  `textwriter`, and `textreader`
+- Variant inspection through `is`, checked projection through `as`, and
+  `case type T name:` match arms
 - Runtime builtins, user calls, member calls, and properties
 - Current operators, `;` statement terminators, and `::` block terminators
-- Forward-looking highlighting and a snippet for `><`, the planned infix outer
-  product; the current compiler spelling is `outer(left, right)`
+- The `><` infix outer product and its equivalent `outer(left, right)` builtin
+- Snippets for fixed-width integer conversion, complex and variant values,
+  associative containers, and binary or text record streams
 - Parenthesis, bracket, and listing-brace pairing plus BUCHAR block indentation
 
 ## Install
@@ -80,7 +85,7 @@ add this optional palette to user settings:
 Install the prepared package from this directory:
 
 ```powershell
-code --install-extension buchar-language-bu-0.4.0.vsix --force
+code --install-extension buchar-language-bu-0.5.0.vsix --force
 ```
 
 The repository-level `install_to_vsc.bat` performs that command when the VSIX is
@@ -96,5 +101,5 @@ present and otherwise falls back to copying the unpacked extension.
 Create the installation package with:
 
 ```powershell
-vsce package --allow-missing-repository --no-rewrite-relative-links --out buchar-language-bu-0.4.0.vsix
+vsce package --allow-missing-repository --no-rewrite-relative-links --out buchar-language-bu-0.5.0.vsix
 ```
