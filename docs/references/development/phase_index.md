@@ -153,8 +153,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `7-2C2` | 2026-09-02 | pending | sparse Cholesky, and the fragment split DG-LA4-A unblocked |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `7-2C2` | 2026-09-03 | `b578ba6b` | add native sparse LLT/LDLT and split direct-solver fragments - Added native sparse `dfc… |
 | `7-3` | 2026-09-03 | `3bb18270` | advanced iterative Krylov solvers - Added seven BUCHAR-level Krylov methods in `sparse.… |
 | `7-2C` | 2026-09-02 | `84a04e97` | add the in-house sparse direct-solver provider - Added a production sparse LU backend b… |
 | `1-25` | 2026-09-02 | `d7d7ccde` | lower bracket list literals in record constructor fields - Fixed record-constructor arg… |

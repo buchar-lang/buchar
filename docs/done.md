@@ -130,7 +130,7 @@ nothing was submitted.
   
 ## BUCHAR/7-2C2 - sparse Cholesky, and the fragment split DG-LA4-A unblocked
 
-**Commit:** pending (2026-09-02)
+**Commit:** `b578ba6b` (2026-09-03)
 
 Added LLT and pivot-free LDLT to the native sparse direct solver behind the
 existing `direct_analyze_into` / `direct_factor_into` / `direct_solve_into`
