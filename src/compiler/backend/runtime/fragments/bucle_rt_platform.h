@@ -80,6 +80,7 @@ extern void   srand(unsigned int seed);
 extern int    printf(const char* format, ...);
 extern int    snprintf(char* buffer, size_t size, const char* format, ...);
 extern int    scanf(const char* format, ...);
+extern char*  getenv(const char* name);
 _Noreturn extern void exit(int status);
 
 /* ── memory ─────────────────────────────────────────────────────────────── */
@@ -554,13 +555,41 @@ BUCLE_RT_INLINE int bucle_rt_file_remove(const char* path) {
   return remove(path);
 }
 
+/* ── process environment ────────────────────────────────────────────────────
+ *
+ * BUCHAR/7-2D. One door, for one job: reading DEPLOYMENT CONFIGURATION - where
+ * an optional provider pack was installed - which is a property of the machine
+ * a program was installed on rather than of what the program computes.
+ *
+ * The narrowness is the design. This is emphatically not a general environment
+ * facility, no language surface reaches it, and nothing in a compiled program's
+ * numerical behaviour depends on it: a variable that is absent, empty or wrong
+ * leaves the program on its built-in solvers, which is the same answer it gives
+ * on a machine that never heard of a provider. That is what separates it from
+ * the ambient reads the provider policy refuses by name - %PATH% and the
+ * registry - where the danger is a DIFFERENT LIBRARY being loaded because the
+ * environment happened to be arranged a certain way. Here the variable names
+ * one absolute file and nothing is searched.
+ *
+ * The returned pointer is the C runtime's own, valid until the environment is
+ * next modified, which no BUCLE code does. A caller that keeps the value past
+ * its own call copies it.
+ *
+ * Reading it per call rather than caching it is deliberate (DG-1-18-D): a
+ * static holding the first answer would be process-wide state, and the whole
+ * point of the loader beneath this is that every result of a call is returned
+ * by that call. */
+BUCLE_RT_INLINE const char* bucle_rt_env(const char* name) {
+  return getenv(name);
+}
+
 /* ── dynamic libraries ──────────────────────────────────────────────────────
  *
  * BUCLE/DYNLOAD-1, and the `── files ──` block's shape applied a second time.
  * Every operating-system call the loader makes goes through a door here;
  * bucle_dynlib_rt.c names no platform entry point at all, and a future Linux or
- * macOS backend replaces this section - the six declarations, the constants,
- * and the seven doors - and nothing else.
+ * macOS backend replaces this section - the eight declarations, the constants,
+ * and the nine doors - and nothing else.
  *
  * These are NOT the C runtime. The section sits in this header because the
  * header is the platform door rather than only the CRT door: BUCLE/TOOLCHAIN's
@@ -581,7 +610,7 @@ BUCLE_RT_INLINE int bucle_rt_file_remove(const char* path) {
  * for `FILE`. C has no name mangling, so the pointer type never reaches the
  * linker; only this translation unit's consistency depends on it.
  *
- * All six resolve under the JIT by ordinary process search - kernel32.dll is
+ * All eight resolve under the JIT by ordinary process search - kernel32.dll is
  * mapped into every Windows process before any BUCLE code runs - and link ahead
  * of time because `kernel32` is already in the target sysroot's defaultLibs.
  * Neither needed a change for this phase, and both were measured rather than
@@ -600,6 +629,13 @@ extern uint32_t       GetLastError(void);
 extern int            MultiByteToWideChar(uint32_t codepage, uint32_t flags,
                                           const char* bytes, int byte_count,
                                           uint16_t* wide, int wide_count);
+extern int            WideCharToMultiByte(uint32_t codepage, uint32_t flags,
+                                          const uint16_t* wide, int wide_count,
+                                          char* bytes, int byte_count,
+                                          const char* fallback,
+                                          int* used_fallback);
+extern uint32_t       GetModuleFileNameW(BucleRtModule* module, uint16_t* path,
+                                         uint32_t units);
 
 /* The safe dependent-library search, and the whole reason the loader is a
  * mechanism rather than one LoadLibrary call at a call site.
@@ -716,6 +752,46 @@ BUCLE_RT_INLINE int32_t bucle_rt_lib_widen(const char* text, uint16_t* wide,
                                            int32_t wide_count) {
   return (int32_t)MultiByteToWideChar(BUCLE_RT_LIB_CODEPAGE_UTF8, 0, text, -1,
                                       wide, (int)wide_count);
+}
+
+/* The inverse, for the one direction BUCHAR/7-2D added: a path the platform
+ * hands back wide, which the rest of the runtime holds as UTF-8 bytes. Returns
+ * the number of bytes written including the terminator, or zero when the text
+ * does not fit.
+ *
+ * The two trailing arguments of WideCharToMultiByte are null because CP_UTF8
+ * REQUIRES them to be: UTF-8 can encode every code point, so there is no
+ * unconvertible character and no fallback to supply, and passing one makes the
+ * call fail with an invalid-parameter code. */
+BUCLE_RT_INLINE int32_t bucle_rt_lib_narrow(const uint16_t* wide, char* text,
+                                            int32_t byte_count) {
+  return (int32_t)WideCharToMultiByte(BUCLE_RT_LIB_CODEPAGE_UTF8, 0, wide, -1,
+                                      text, (int)byte_count, 0, 0);
+}
+
+/* The absolute path of the running executable, wide, NUL terminated. Returns
+ * the number of code units written excluding the terminator, or zero on
+ * failure - including the case where the path did not fit, which Windows
+ * reports by filling the buffer, truncating, and setting ERROR_INSUFFICIENT_
+ * BUFFER while still returning `units`. Comparing against `units` is what turns
+ * that into a failure rather than a silently truncated path naming a different
+ * directory.
+ *
+ * A null module handle means the executable of the current process, which is
+ * exactly the anchor an application-local provider pack is relative to.
+ *
+ * Under the JIT the current process is the COMPILER, so the anchor is then the
+ * compiler's own directory. That is worth stating plainly rather than leaving a
+ * reader to discover it: a GENERATED executable can never reach the compiler
+ * installation, which is the property BUCHAR/7-2D's discovery policy requires
+ * and tests, but a `bucle run` anchors on `bucle.exe`. No pack is installed
+ * there and none should be; the supported channel for a JIT run is the
+ * configured absolute path. */
+BUCLE_RT_INLINE int32_t bucle_rt_lib_executable_path(uint16_t* path,
+                                                     int32_t units) {
+  const uint32_t written = GetModuleFileNameW(0, path, (uint32_t)units);
+  if (written == 0 || written >= (uint32_t)units) return 0;
+  return (int32_t)written;
 }
 
 /* Map an absolute UTF-16 path under the safe search above. Null on failure,

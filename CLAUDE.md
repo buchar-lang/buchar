@@ -316,6 +316,27 @@ while its form is an allowlist, and an allowlist over-blocks whatever its author
 did not foresee. Widening it by one audited category is the fix; routing around
 it is not.
 
+A **public provider ABI header** lives at `languages/<lang>/providers/*.h` and is
+the frozen contract a third-party implementation compiles against outside this
+repository (BUCHAR/7-2D). The fragment that negotiates with such an
+implementation reaches it through `bucle_add_runtime_fragment`'s
+`PROVIDER_HEADERS`, again named per fragment. Its four limits are LA4's purpose
+restated for a reader who has nothing else from this tree, and
+`tests/runtime/check_runtime_fragments.py` enforces each: it includes only
+freestanding C headers - not a BUCLE-owned fragment header, not a generated
+`<owner>_rt_abi.h`, not the language's private one; it declares no symbol at
+all, carrying types, macros and function-pointer typedefs alone, because a
+provider ABI is a table a loaded module fills in and there is nothing in it to
+link against; it defines no type name a BUCLE-owned header already defines; and
+it is never included by another language's fragment.
+
+The category is DG-LA4-A's own precedent, applied to the case that gate did not
+have. The alternative was a host-side copy of the layout a third party
+compiles against - one layout stated twice, with nothing to keep the two equal
+and a miscomputation rather than a link error when they drift, which is exactly
+what the private category's third limit exists to prevent, one level further out
+where no audit could see it.
+
 An allocation result is never stored unchecked: a kernel with a workspace tests
 `bucle_rt_ws_failed` and aborts, and everything else takes a checked door, which
 traps with a diagnostic naming the operation. Selecting, linking, and internalizing fragments is core and carries no

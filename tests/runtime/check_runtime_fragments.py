@@ -88,7 +88,7 @@ Four checks, all about the boundary between a runtime fragment and its host.
 Usage:
     python tests/runtime/check_runtime_fragments.py [--keep]
 
-Exit code 0 when all five checks pass. Objects are emitted under local/tmp/
+Exit code 0 when all seven checks pass. Objects are emitted under local/tmp/
 per repository artifact policy.
 """
 
@@ -230,6 +230,18 @@ ALLOWED_CRT = {
     # door. Nothing else in the text fragment is new - it formats through the
     # `snprintf` already here and moves bytes through the 1-18A file doors.
     "strtod",
+    # BUCHAR/7-2D, through bucle_rt_platform.h's `process environment` door. One
+    # name, one caller, one job: the direct-solver provider registry reads where
+    # an optional provider pack was installed.
+    #
+    # It is a widening and it is worth stating why it is not the ambient read
+    # the provider policy refuses. %PATH% and the registry are refused because a
+    # DIFFERENT LIBRARY can be loaded through them - the failure is silent and
+    # the program computes with something nobody chose. This variable names one
+    # absolute file, nothing is searched, and a variable that is absent, empty
+    # or wrong leaves the program on its built-in solvers, which is the answer a
+    # machine that never heard of a provider already gives.
+    "getenv",
 }
 
 
@@ -241,7 +253,7 @@ ALLOWED_CRT = {
 # lists apart is what makes "the loader widened the OS surface" a different
 # sentence from "something widened the CRT surface".
 #
-# All six are kernel32 exports. They link ahead of time because `kernel32` is
+# All eight are kernel32 exports. They link ahead of time because `kernel32` is
 # already in the target sysroot's defaultLibs, and they resolve under the JIT by
 # ordinary process search because kernel32.dll is mapped into every Windows
 # process before any BUCLE code runs - so neither the link recipe nor jit.cpp's
@@ -256,9 +268,17 @@ ALLOWED_CRT = {
 # LOAD_LIBRARY_SEARCH_DEFAULT_DIRS and the loaded library's own directory, and a
 # runtime that could add a directory would be discovery policy, which belongs to
 # the caller.
+# BUCHAR/7-2D adds the last two. Discovery has to turn "an executable-relative
+# providers/ directory" into an absolute path before the loader will accept one,
+# and only the platform knows where the running executable is; the narrowing
+# door is its pair, because the path arrives wide and the rest of the runtime
+# holds paths as UTF-8 bytes. Neither is discovery policy - GetModuleFileNameW
+# reports one fact and searches nothing - which is why they belong to the door
+# rather than to the registry that composes paths out of them.
 ALLOWED_PLATFORM = {
     "LoadLibraryExW", "GetProcAddress", "FreeLibrary",
     "GetModuleHandleExW", "GetLastError", "MultiByteToWideChar",
+    "WideCharToMultiByte", "GetModuleFileNameW",
 }
 
 
@@ -590,6 +610,104 @@ def check_private_fragment_headers() -> list:
     return failures
 
 
+# ---------------------------------------------------------------------------
+# 7. A public provider ABI header stays inside its own four limits.
+#
+# BUCHAR/7-2D, and DG-LA4-A's precedent applied a second time. LA4's include
+# allowlist admitted one category - a header private to one language's own
+# fragments - and 7-2D found the case that category does not cover: a header
+# that is deliberately PUBLIC, because a third-party adapter compiles against it
+# outside this repository entirely, and which the registry fragment must read
+# for exactly the reason DG-LA4-A gave - the alternative is a host-side copy of
+# a layout, with no mechanism to keep the two equal and a miscomputation rather
+# than a link error when they drift.
+#
+# So the allowlist grows by one more audited category, and the audit is what
+# makes it a category rather than an exception. The limits are LA4's purpose
+# restated for a header whose reader may have nothing else from this tree:
+#
+#   1. it includes only freestanding C headers - not a BUCLE-owned fragment
+#      header, not a generated ABI header, not the language's private one. A
+#      third party has none of those, so a public contract that needed one would
+#      not be a contract;
+#   2. it declares no symbol. Types, macros and function-pointer typedefs only:
+#      a provider ABI is a table of pointers a loaded module fills in, and there
+#      is nothing in it to link against. An `extern` here would be a runtime
+#      symbol without an ABI description;
+#   3. it defines no type name a BUCLE-owned header already defines;
+#   4. it is never included by another language's fragment.
+PROVIDER_HEADER_GLOB = "languages/*/providers/*.h"
+
+
+def check_provider_abi_headers() -> list:
+    failures = []
+    owned_dir = ROOT / "src" / "compiler" / "backend" / "runtime" / "fragments"
+    owned_types = set()
+    for path in sorted(owned_dir.glob("*.h")):
+        owned_types |= _declared_type_names(path.read_text(encoding="utf-8"))
+
+    headers = sorted(ROOT.glob(PROVIDER_HEADER_GLOB))
+    if not headers:
+        print("[ok] no public provider ABI header in the tree")
+        return failures
+
+    for header in headers:
+        language = header.parents[1].name
+        rel = header.relative_to(ROOT).as_posix()
+        before = len(failures)
+        text = header.read_text(encoding="utf-8")
+        body = _strip_comments(text)
+
+        # Limit 1 - freestanding C headers alone.
+        for name in _INCLUDE_QUOTED.findall(text):
+            failures.append(
+                rel + ': includes "' + name + '" - a public provider ABI '
+                "header is compiled by a third party who has no other file "
+                "from this repository, so it reaches nothing but the "
+                "freestanding C headers")
+        for name in _INCLUDE_ANGLED.findall(text):
+            if name not in FREESTANDING_HEADERS:
+                failures.append(
+                    rel + ": includes <" + name + ">, which is not a "
+                    "freestanding C header")
+
+        # Limit 2 - declares no symbol at all.
+        for chunk in _top_level_chunks(body):
+            if re.search(r"\bextern\b", chunk.replace('extern "C"', "")):
+                failures.append(
+                    rel + ": carries an `extern` declaration - a provider ABI "
+                    "is a table of function POINTERS a loaded module fills in, "
+                    "and a symbol here would be a runtime entry point with no "
+                    "ABI description and nothing to resolve it")
+            for name in _DECLARATOR.findall(chunk):
+                if name in ALLOWED_CRT or name in ALLOWED_PLATFORM:
+                    failures.append(
+                        rel + ": declares the host symbol " + name)
+
+        # Limit 3 - no type name a BUCLE-owned header already defines.
+        clash = sorted(_declared_type_names(text) & owned_types)
+        if clash:
+            failures.append(
+                rel + ": redefines " + ", ".join(clash) + ", which a "
+                "BUCLE-owned fragment header already defines")
+
+        # Limit 4 - never included across languages.
+        for source in sorted(ROOT.glob("languages/*/**/*.c")):
+            if header.name not in source.read_text(encoding="utf-8"):
+                continue
+            if source.relative_to(ROOT).parts[1] != language:
+                failures.append(
+                    source.relative_to(ROOT).as_posix() + ": includes "
+                    + header.name + ", which belongs to " + language
+                    + " - a provider contract is one language's, and a "
+                    "fragment of another reaching it is the cross-language "
+                    "coupling the whole category exists to not become")
+
+        if len(failures) == before:
+            print("[ok] " + rel + " within the public provider ABI limits")
+    return failures
+
+
 def find_compiler() -> pathlib.Path:
     """The executable under test, chosen by bucle_locator.
 
@@ -748,6 +866,7 @@ def main() -> int:
     failures += check_fragment_targets(compiler)
     failures += check_fragment_arithmetic(compiler)
     failures += check_private_fragment_headers()
+    failures += check_provider_abi_headers()
 
     for language, relative in PROGRAMS:
         source = ROOT / relative

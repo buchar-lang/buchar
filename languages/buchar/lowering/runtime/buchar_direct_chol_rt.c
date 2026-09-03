@@ -443,7 +443,11 @@ static int chol_supports(int32_t factor_class) {
 }
 
 static const BucharDirectBackend kBucharDirectCholBackend = {
-  chol_analyze, chol_factor, chol_solve, chol_supports
+  chol_analyze, chol_factor, chol_solve, chol_supports,
+  /* BUCHAR/7-2D's release hooks. Null here, and that is the built-in
+   * backends' whole answer to them: every buffer this backend owns is a
+   * plain block on the payload, which the dispatcher frees. */
+  0, 0
 };
 
 /* The fragment's one exported symbol, and the key the fragment mechanism

@@ -5947,6 +5947,42 @@
       "doc": "The native sparse Cholesky backend's vtable, serving dfc_llt and dfc_ldlt under dfp_native."
     },
     {
+      "name": "direct_provider_backend",
+      "legacyName": "buchar_direct_provider_backend",
+      "domain": "direct",
+      "visibility": "internal",
+      "returns": "ptr",
+      "params": [],
+      "state": "none",
+      "provenance": "source",
+      "doc": "The external provider backend's vtable. ONE entry serves every loaded provider rather than one entry per provider: a provider is discovered at run time and cannot hold a compile-time table slot, so what it holds instead is a record hanging off each resource, and this backend's mathematics is to call through whatever record it is handed."
+    },
+    {
+      "name": "direct_provider_acquire",
+      "legacyName": "buchar_direct_provider_acquire",
+      "domain": "direct",
+      "visibility": "internal",
+      "returns": "i32",
+      "params": [
+        {"name": "factor_class", "type": "i64"},
+        {"name": "out_provider", "type": "ptr"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "Discover, load and negotiate one external provider for a factor class, into a caller-owned record. Returns a bucle_rt_status category: OK, or one of the three PROVIDER_* refusals. It sits outside the backend vtable because it runs BEFORE a backend is chosen - dfp_auto has to know whether a provider exists in order to decide, and dfp_external_required reports exactly what this said. It allocates nothing, so a refusal leaves nothing to unwind."
+    },
+    {
+      "name": "direct_provider_record_bytes",
+      "legacyName": "buchar_direct_provider_record_bytes",
+      "domain": "direct",
+      "visibility": "internal",
+      "returns": "i64",
+      "params": [],
+      "state": "none",
+      "provenance": "source",
+      "doc": "The size of the per-resource provider record, so the dispatcher can stage one without the provider fragment's struct being visible there. A function rather than a constant in the shared header: the layout belongs to that fragment alone, and a size restated elsewhere is a layout stated twice."
+    },
+    {
       "name": "direct_analyze",
       "legacyName": "buchar_direct_analyze",
       "domain": "direct",

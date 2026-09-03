@@ -95,12 +95,23 @@ enum {
 /* Backends, in table order. One entry is one implementation of one family of
  * factor classes, which is why the native solver is two: the sparse LU and the
  * sparse Cholesky share a structural analysis and no numeric code at all, and
- * `supports` is what separates them. 7-2D appends loaded external providers. */
+ * `supports` is what separates them.
+ *
+ * BUCHAR/7-2D appends ONE entry for every loaded external provider rather than
+ * one per provider, and that is the whole shape of the registry. A provider is
+ * discovered at run time, so it cannot have a compile-time table slot; what it
+ * has instead is a record hanging off the resource, and the single external
+ * entry is a backend whose mathematics is "call through whatever record this
+ * resource carries". Two consequences worth naming: the table stays a fixed
+ * array with no growth path to get wrong, and `supports` cannot answer for the
+ * external entry - capability matching happens during acquisition, against the
+ * provider's own advertised bits, which is the only place the answer exists. */
 enum {
   BUCHAR_BACKEND_DENSE       = 0,
   BUCHAR_BACKEND_NATIVE_LU   = 1,
   BUCHAR_BACKEND_NATIVE_CHOL = 2,
-  BUCHAR_BACKEND_COUNT       = 3
+  BUCHAR_BACKEND_EXTERNAL    = 3,
+  BUCHAR_BACKEND_COUNT       = 4
 };
 
 /* Both payloads carry every backend's state. A few null pointers per resource
@@ -155,6 +166,24 @@ typedef struct {
   int64_t* chol_bmap;
   int64_t* chol_parent;
   int64_t* chol_lptr;
+
+  /* External provider backend (buchar_direct_provider_rt.c).
+   *
+   * `provider` is a BucharDirectProvider - the loaded module reference, the
+   * negotiated function table, and the options this resource was created with.
+   * It is a plain block the dispatcher frees like any other, which is what puts
+   * it in this list rather than behind an accessor; what it POINTS AT is not,
+   * and the backend's release hook is what closes the module and hands the
+   * provider its own handle back.
+   *
+   * ONE PROVIDER RECORD PER RESOURCE, each holding its own module reference,
+   * which is the ownership rule the phase asks for stated as a data structure:
+   * a module stays mapped while any resource derived from it is alive, and
+   * there is no global count for a caller to get wrong. A factor takes a second
+   * reference rather than borrowing the analysis's, so releasing an analysis
+   * cannot unmap a module a live factor still calls into. */
+  void* provider;
+  void* provider_analysis;  /* the provider's own opaque handle */
 } BucharDirectAnalysis;
 
 typedef struct {
@@ -187,6 +216,11 @@ typedef struct {
   int64_t* row_perm_inv;
   int64_t* column_order;  /* Q, copied so solve reads only the factor */
   double*  chol_diag;     /* D of L D L^T; null for LLT */
+
+  /* External provider backend. Its own module reference and its own provider
+   * handle; see the matching fields on the analysis. */
+  void* provider;
+  void* provider_factor;
 } BucharDirectFactor;
 
 /* One backend. The dispatcher owns everything common - argument validation, the
@@ -206,8 +240,28 @@ typedef struct {
   bucle_rt_status (*solve)(bucle_rt_workspace* ws,
                            const BucharDirectFactor* factor, double* work,
                            int64_t rhs_count);
-  /* Non-zero when this backend implements that factor class. */
+  /* Non-zero when this backend implements that factor class. Answered from a
+   * compile-time fact, so the external backend returns zero for every class:
+   * what an external provider serves is known only once one has been loaded and
+   * queried, and acquisition matches capabilities there. */
   int (*supports)(int32_t factor_class);
+
+  /* BUCHAR/7-2D. Release what the DISPATCHER cannot see, and only that.
+   *
+   * Null for the three built-in backends, whose whole state is the plain
+   * buffers on the two payloads - the dispatcher frees those and always did.
+   * The external backend is the case that needed a hook: a provider handle is
+   * freed by the provider that minted it and by nothing else, and a module
+   * reference is dropped through the loader, neither of which is a
+   * `bucle_rt_free`.
+   *
+   * Called exactly once per resource, from the ARC destructor, and once more on
+   * the STAGED copy when a create fails - the same hook on both paths, which is
+   * what makes failure atomicity one mechanism instead of two. It must
+   * therefore leave what it released null, and must not free the plain blocks
+   * the dispatcher owns. */
+  void (*release_analysis)(BucharDirectAnalysis* analysis);
+  void (*release_factor)(BucharDirectFactor* factor);
 } BucharDirectBackend;
 
 #endif /* BUCHAR_RT_SHARED_H */

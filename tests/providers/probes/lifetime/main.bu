@@ -1,0 +1,55 @@
+# BUCHAR/7-2D provider probe: a module unloaded while a factor is alive.
+#
+# The analysis is released while a factor derived from it is still in use. If
+# the factor borrowed the analysis's module reference, releasing the analysis
+# would drop the last one, unmap the provider, and the solve below would call
+# into unmapped memory. It does not, because each resource holds its OWN
+# reference - which is what bucle_dynlib_retain exists for, and what makes the
+# ownership rule a data structure rather than a rule about call order.
+#
+# The evidence is in two places at once. Here: line 3 is the solve status and
+# line 4 is solution[0], and both are produced AFTER the analysis is gone. And
+# in the fixture's trace log, which the checker reads: `detach` must fall after
+# `release_factor`, never between `release_analysis` and `solve`.
+#
+# Output, one value per line:
+#   1  analyze status
+#   2  factor status
+#   3  solve status, after the analysis has been released
+#   4  solution[0]
+
+import sparse;
+
+var build: sparsearray[float, 4, 4];
+build.add(0, 0, 2.);  build.add(0, 1, 1.);  build.add(0, 3, 1.);
+build.add(1, 0, 1.);  build.add(1, 1, 3.);  build.add(1, 2, 1.);
+build.add(2, 1, 1.);  build.add(2, 2, 4.);  build.add(2, 3, 2.);
+build.add(3, 0, 3.);  build.add(3, 2, 1.);  build.add(3, 3, 5.);
+var a: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](build);
+
+var rhs: vector[float, 4] = [8., 10., 22., 26.];
+var x: vector[float, 4] = [0., 0., 0., 0.];
+
+var analysis: direct_analysis;
+var factor: direct_factor;
+
+let analyzed := sparse_status_from_native(
+    direct_analyze_into(a, dfc_lu, dfp_external_required, ref analysis));
+print(ord(analyzed.status));
+
+var factored: sparse_status = sparse_status();
+var solved: sparse_status = sparse_status();
+if ord(analyzed.status) == 0:
+    factored = sparse_status_from_native(
+        direct_factor_into(analysis, a, ref factor));
+    # The analysis goes now, before anything is solved with the factor.
+    direct_release(ref analysis);
+    if ord(factored.status) == 0:
+        solved = sparse_status_from_native(
+            direct_solve_into(factor, rhs, ref x));
+    ::
+    direct_release(ref factor);
+::
+print(ord(factored.status));
+print(ord(solved.status));
+print(x[0]);

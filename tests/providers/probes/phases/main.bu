@@ -1,0 +1,69 @@
+# BUCHAR/7-2D provider probe: a failure inside each lifecycle phase.
+#
+# Run against the `failphase` fixture, which selects which phase fails from the
+# factor class it is asked for - LLT fails in analyze, LDLT in factor, LU in
+# solve. One library covers all three, so the three lanes differ in nothing but
+# the phase, which is what makes the comparison mean something.
+#
+# Output, one value per line:
+#   1  llt: analyze status   (4 = ns_singular, from inside the provider)
+#   2  ldlt: analyze status  (0)
+#   3  ldlt: factor status   (5 = ns_not_positive_definite)
+#   4  lu: analyze status    (0)
+#   5  lu: factor status     (0)
+#   6  lu: solve status      (7 = ns_provider_incompatible, from INTERNAL)
+#
+# The last one is worth stating: a provider reporting INTERNAL is reporting a
+# broken contract rather than a numerical outcome, and BUCHAR translates it as
+# an incompatible provider. It is deliberately NOT a numerical status - nothing
+# about the matrix went wrong.
+
+import sparse;
+
+var build: sparsearray[float, 3, 3];
+build.add(0, 0, 4.);  build.add(0, 1, 1.);
+build.add(1, 0, 1.);  build.add(1, 1, 3.);  build.add(1, 2, 1.);
+build.add(2, 1, 1.);  build.add(2, 2, 2.);
+var a: sparsematrix[float, 3, 3] = sparsematrix[float, 3, 3](build);
+
+var rhs: vector[float, 3] = [1., 1., 1.];
+var x: vector[float, 3] = [0., 0., 0.];
+
+var analysis: direct_analysis;
+var factor: direct_factor;
+
+# ---- LLT: the provider refuses during analyze.
+let llt := sparse_status_from_native(
+    direct_analyze_into(a, dfc_llt, dfp_external_required, ref analysis));
+print(ord(llt.status));
+
+# ---- LDLT: analyze succeeds, factor refuses.
+let ldlt := sparse_status_from_native(
+    direct_analyze_into(a, dfc_ldlt, dfp_external_required, ref analysis));
+print(ord(ldlt.status));
+var ldlt_factored: sparse_status = sparse_status();
+if ord(ldlt.status) == 0:
+    ldlt_factored = sparse_status_from_native(
+        direct_factor_into(analysis, a, ref factor));
+    direct_release(ref analysis);
+::
+print(ord(ldlt_factored.status));
+
+# ---- LU: analyze and factor succeed, solve refuses.
+let lu := sparse_status_from_native(
+    direct_analyze_into(a, dfc_lu, dfp_external_required, ref analysis));
+print(ord(lu.status));
+var lu_factored: sparse_status = sparse_status();
+var lu_solved: sparse_status = sparse_status();
+if ord(lu.status) == 0:
+    lu_factored = sparse_status_from_native(
+        direct_factor_into(analysis, a, ref factor));
+    if ord(lu_factored.status) == 0:
+        lu_solved = sparse_status_from_native(
+            direct_solve_into(factor, rhs, ref x));
+        direct_release(ref factor);
+    ::
+    direct_release(ref analysis);
+::
+print(ord(lu_factored.status));
+print(ord(lu_solved.status));
