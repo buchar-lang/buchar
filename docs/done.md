@@ -367,7 +367,7 @@ changed and `bucle submit` was not needed.
 
 ## BUCHAR/7-2F - the Intel oneMKL PARDISO provider
 
-**Commit:** pending (2026-09-03)
+**Commit:** `a81474db` (2026-09-03)
 
 The second optional external direct solver, and the first built against a
 proprietary SDK. The adapter is project-owned and lives at
