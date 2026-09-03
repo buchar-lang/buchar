@@ -1746,13 +1746,22 @@ if(NOT _BUCLE_FIXTURE_CLANG)
       "${_BUCLE_CLANG_DIR}/x86_64-w64-mingw32-clang${CMAKE_EXECUTABLE_SUFFIX}")
 endif()
 
-# bucle_provider_fixture(<name> KIND <FIXTURE_*> [NO_DLLMAIN])
+# bucle_provider_fixture(<name> KIND <FIXTURE_*> [NO_DLLMAIN] [LINK_KERNEL])
+#
+# LINK_KERNEL makes the fixture import buchar_direct_fixture_kernel.dll, which
+# is what turns it into a provider with a dependent library to resolve.
 function(bucle_provider_fixture NAME)
-  cmake_parse_arguments(_FIX "NO_DLLMAIN" "KIND" "" ${ARGN})
+  cmake_parse_arguments(_FIX "NO_DLLMAIN;LINK_KERNEL" "KIND" "" ${ARGN})
   set(_dll "${_BUCLE_FIXTURE_DIR}/buchar_direct_${NAME}_v1.dll")
   set(_extra "")
   if(_FIX_NO_DLLMAIN)
     set(_extra -DFIXTURE_NO_DLLMAIN)
+  endif()
+  set(_link "")
+  set(_link_depends "")
+  if(_FIX_LINK_KERNEL)
+    set(_link -L "${_BUCLE_FIXTURE_DIR}" -lbuchar_direct_fixture_kernel)
+    set(_link_depends "${_BUCLE_FIXTURE_KERNEL_IMPLIB}")
   endif()
   add_custom_command(
     OUTPUT  "${_dll}"
@@ -1765,8 +1774,10 @@ function(bucle_provider_fixture NAME)
             ${_extra}
             "${CMAKE_SOURCE_DIR}/tests/providers/buchar_direct_fixture.c"
             -o "${_dll}"
+            ${_link}
     DEPENDS "${CMAKE_SOURCE_DIR}/tests/providers/buchar_direct_fixture.c"
             "${CMAKE_SOURCE_DIR}/languages/buchar/providers/buchar_direct_provider_v1.h"
+            ${_link_depends}
     COMMENT "Building provider fixture ${NAME} -> buchar_direct_${NAME}_v1.dll"
     VERBATIM
   )
@@ -1774,6 +1785,39 @@ function(bucle_provider_fixture NAME)
   set_target_properties(buchar_direct_fixture_${NAME} PROPERTIES
                         FOLDER "tests/providers")
 endfunction()
+
+# BUCHAR/7-2E - the dependent library the `dependent` fixture imports.
+#
+# A pack that ships a vendor runtime beside its adapter relies on
+# LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR: the adapter's own directory is searched for
+# its dependencies, and the working directory and %PATH% are not. Nothing tested
+# that, because the SuperLU adapter links its vendor statically and so has no
+# dependent library at all. This gives the fixtures one that this repository
+# owns, so the property is executable with no vendor SDK anywhere.
+#
+# Built with an import library, because the consumer must carry a real IMPORT -
+# a dependency resolved by the loader rather than by a symbol lookup the fixture
+# could have handled itself.
+set(_BUCLE_FIXTURE_KERNEL_DLL
+    "${_BUCLE_FIXTURE_DIR}/buchar_direct_fixture_kernel.dll")
+set(_BUCLE_FIXTURE_KERNEL_IMPLIB
+    "${_BUCLE_FIXTURE_DIR}/libbuchar_direct_fixture_kernel.dll.a")
+add_custom_command(
+  OUTPUT  "${_BUCLE_FIXTURE_KERNEL_DLL}" "${_BUCLE_FIXTURE_KERNEL_IMPLIB}"
+  COMMAND ${CMAKE_COMMAND} -E make_directory "${_BUCLE_FIXTURE_DIR}"
+  COMMAND "${_BUCLE_FIXTURE_CLANG}"
+          -std=c17 -O2 -shared
+          "${CMAKE_SOURCE_DIR}/tests/providers/buchar_direct_fixture_kernel.c"
+          -o "${_BUCLE_FIXTURE_KERNEL_DLL}"
+          "-Wl,--out-implib,${_BUCLE_FIXTURE_KERNEL_IMPLIB}"
+  DEPENDS "${CMAKE_SOURCE_DIR}/tests/providers/buchar_direct_fixture_kernel.c"
+  COMMENT "Building provider fixture dependency -> buchar_direct_fixture_kernel.dll"
+  VERBATIM
+)
+add_custom_target(buchar_direct_fixture_kernel ALL
+                  DEPENDS "${_BUCLE_FIXTURE_KERNEL_DLL}")
+set_target_properties(buchar_direct_fixture_kernel PROPERTIES
+                      FOLDER "tests/providers")
 
 bucle_provider_fixture(good        KIND 0)
 bucle_provider_fixture(badversion  KIND 1)
@@ -1783,6 +1827,7 @@ bucle_provider_fixture(overclaim   KIND 4)
 bucle_provider_fixture(failphase   KIND 5)
 bucle_provider_fixture(leaky       KIND 6)
 bucle_provider_fixture(notprovider KIND 7)
+bucle_provider_fixture(dependent   KIND 8 LINK_KERNEL)
 
 add_custom_target(buchar_direct_fixtures DEPENDS
   buchar_direct_fixture_good
@@ -1792,4 +1837,114 @@ add_custom_target(buchar_direct_fixtures DEPENDS
   buchar_direct_fixture_overclaim
   buchar_direct_fixture_failphase
   buchar_direct_fixture_leaky
-  buchar_direct_fixture_notprovider)
+  buchar_direct_fixture_notprovider
+  buchar_direct_fixture_dependent
+  buchar_direct_fixture_kernel)
+
+# =============================
+# BUCHAR/7-2E - the SuperLU provider adapter
+# =============================
+#
+# OPT-IN, and absent from every ordinary build. Both release presets must
+# configure and build with every external-provider root absent, so this target
+# exists only when a packager names one explicitly. There is no discovery here:
+# no find_package, no %PATH% search, no default location. A provider that got
+# built because an SDK happened to be installed somewhere is the same defect as
+# a provider that got LOADED because a DLL happened to be adjacent.
+#
+# The root is the `devel/` tree of a locally built sequential SuperLU, which the
+# documented recipe puts under
+# local/providers/superlu/<version>/<target>/devel/. SuperLU itself is never in
+# this repository - not its source, not its headers, not its archives - and
+# neither is the adapter this builds.
+#
+# The DLL lands in the build tree beside the fixtures rather than beside
+# bucle.exe, for the reason the fixtures do: a provider the compiler could reach
+# would let a test pass because a developer installation supplied a DLL.
+set(BUCHAR_SUPERLU_ROOT "" CACHE PATH
+    "Absolute path to the devel/ tree of a locally built sequential SuperLU. \
+Empty leaves the SuperLU adapter unbuilt, which is the default.")
+
+if(BUCHAR_SUPERLU_ROOT)
+  set(_BUCLE_SUPERLU_DIR "${CMAKE_CURRENT_BINARY_DIR}/providers/superlu")
+  set(_slu_include "${BUCHAR_SUPERLU_ROOT}/include")
+  set(_slu_lib "${BUCHAR_SUPERLU_ROOT}/lib")
+
+  # Configure-time validation of the one root we were handed. Each of these
+  # would otherwise surface as a confusing compile or link failure.
+  if(NOT EXISTS "${_slu_include}/slu_ddefs.h")
+    message(FATAL_ERROR
+      "BUCHAR_SUPERLU_ROOT=${BUCHAR_SUPERLU_ROOT} has no include/slu_ddefs.h. "
+      "It must be the devel/ tree of an INSTALLED SuperLU, not its source or "
+      "build directory.")
+  endif()
+  if(NOT EXISTS "${_slu_lib}/libsuperlu.a")
+    message(FATAL_ERROR
+      "BUCHAR_SUPERLU_ROOT=${BUCHAR_SUPERLU_ROOT} has no lib/libsuperlu.a. "
+      "7-2E links SuperLU statically into the adapter, so a shared-library "
+      "install does not serve.")
+  endif()
+  if(NOT EXISTS "${_slu_lib}/libblas.a")
+    message(FATAL_ERROR
+      "BUCHAR_SUPERLU_ROOT=${BUCHAR_SUPERLU_ROOT} has no lib/libblas.a. "
+      "Configure SuperLU with -Denable_internal_blaslib=ON so no external BLAS "
+      "enters the picture.")
+  endif()
+  # The adapter carries an #error for this too; catching it here says which
+  # root is wrong instead of which line of C is.
+  file(READ "${_slu_include}/superlu_config.h" _slu_config)
+  if(NOT _slu_config MATCHES "define[ \t]+XSDK_INDEX_SIZE[ \t]+64")
+    message(FATAL_ERROR
+      "BUCHAR_SUPERLU_ROOT=${BUCHAR_SUPERLU_ROOT} was not configured with "
+      "XSDK_INDEX_SIZE=64. BUCHAR indices are i64 and 7-2E requires the "
+      "64-bit-index build so no index narrowing is needed.")
+  endif()
+
+  # The version reaches the provider table and the pack manifest from SuperLU's
+  # own pkg-config file, so nobody maintains it by hand in two places.
+  set(_slu_version "unknown")
+  if(EXISTS "${_slu_lib}/pkgconfig/superlu.pc")
+    file(READ "${_slu_lib}/pkgconfig/superlu.pc" _slu_pc)
+    if(_slu_pc MATCHES "Version:[ \t]*([0-9][^\r\n]*)")
+      string(STRIP "${CMAKE_MATCH_1}" _slu_version)
+    endif()
+  endif()
+  set(BUCHAR_SUPERLU_VERSION "${_slu_version}" CACHE INTERNAL
+      "SuperLU version behind the built adapter" FORCE)
+
+  # C, by the same private clang the fixtures and the runtime fragments use, for
+  # the same two reasons: the build-wide language set stays CXX-only, and the
+  # adapter is compiled by exactly the toolchain the program that will load it
+  # was compiled by.
+  set(_slu_dll "${_BUCLE_SUPERLU_DIR}/buchar_direct_superlu_v1.dll")
+  add_custom_command(
+    OUTPUT  "${_slu_dll}"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${_BUCLE_SUPERLU_DIR}"
+    COMMAND "${_BUCLE_FIXTURE_CLANG}"
+            -std=c17 -O2 -Wall -Wextra -shared
+            -I "${CMAKE_SOURCE_DIR}/languages/buchar/providers"
+            -I "${_slu_include}"
+            "-DBUCHAR_DIRECT_SUPERLU_VERSION=\"${_slu_version}\""
+            "${CMAKE_SOURCE_DIR}/providers/superlu/buchar_direct_superlu.c"
+            -o "${_slu_dll}"
+            -L "${_slu_lib}" -lsuperlu -lblas -lm
+    # The vendor archives are dependencies too, not just the sources. Without
+    # them a rebuilt or reconfigured SuperLU leaves the adapter untouched and
+    # `ninja` reports no work to do, so the shipped DLL silently keeps whatever
+    # library it was first linked against.
+    DEPENDS "${CMAKE_SOURCE_DIR}/providers/superlu/buchar_direct_superlu.c"
+            "${CMAKE_SOURCE_DIR}/languages/buchar/providers/buchar_direct_provider_v1.h"
+            "${_slu_lib}/libsuperlu.a"
+            "${_slu_lib}/libblas.a"
+    COMMENT "Building SuperLU ${_slu_version} adapter -> buchar_direct_superlu_v1.dll"
+    VERBATIM
+  )
+  add_custom_target(buchar_direct_superlu ALL DEPENDS "${_slu_dll}")
+  set_target_properties(buchar_direct_superlu PROPERTIES
+                        FOLDER "providers")
+  message(STATUS
+    "BUCHAR/7-2E: SuperLU ${_slu_version} adapter enabled from ${BUCHAR_SUPERLU_ROOT}")
+else()
+  message(STATUS
+    "BUCHAR/7-2E: SuperLU adapter not built (BUCHAR_SUPERLU_ROOT is unset)")
+endif()
