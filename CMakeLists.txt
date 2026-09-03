@@ -1793,3 +1793,13 @@ add_custom_target(buchar_direct_fixtures DEPENDS
   buchar_direct_fixture_failphase
   buchar_direct_fixture_leaky
   buchar_direct_fixture_notprovider)
+
+# =============================
+# BUCHAR/7-2F - optional external provider adapters
+# =============================
+#
+# One include() per adapter, each guarded by its own opt-in cache variable and
+# adding no target when that variable is unset. They sit at the very end because
+# an adapter depends on nothing else here: it links against a vendor SDK and the
+# frozen provider ABI header, never against a BUCLE target.
+include("${CMAKE_SOURCE_DIR}/providers/onemkl/onemkl.cmake")
