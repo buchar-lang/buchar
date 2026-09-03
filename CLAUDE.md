@@ -288,14 +288,16 @@ declares it with `bucle_add_runtime_fragment`, and the language registers it
 with `registerRuntimeFragment` beside its materializer. A fragment includes its
 own generated `<owner>_rt_abi.h`, the BUCLE-owned headers under
 `src/compiler/backend/runtime/fragments/`, and at most one header private to its
-own language. The BUCLE-owned set is: `bucle_rt_platform.h` for the C runtime,
+own language. The BUCLE-owned set is: `bucle_rt_platform.h` for the C runtime
+and, since `BUCLE/DYNLOAD-1`, for the target platform's own entry points too,
 always; `bucle_rt_alloc.h` for the checked allocation doors, whenever it
 allocates at a site with no status channel to fail into; `bucle_rt_arc.h` for the
 ARC object model when it allocates one; `bucle_rt_status.h` for the structured
 kernel result; `bucle_rt_workspace.h` for the scratch-and-result ownership
 convention; and `bucle_rt_string.h` for the shared heap-string payload when it
-reads or writes one. It restates neither a CRT declaration, nor an ARC layout,
-nor a string layout, nor an allocation convention of its own.
+reads or writes one. It restates neither a CRT declaration, nor a platform
+declaration, nor an ARC layout, nor a string layout, nor an allocation
+convention of its own.
 
 A **language-private fragment header** lives at
 `languages/<lang>/runtime/<lang>_rt_shared.h` and is included only by fragments

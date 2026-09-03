@@ -39,7 +39,11 @@ Four checks, all about the boundary between a runtime fragment and its host.
    included, so its undefined symbols are exactly what the runtime requires of
    the C runtime and of the program's own modules. A fragment that quietly
    widens the CRT surface shows up here as a new name rather than being
-   discovered by BUCLE/TOOLCHAIN. The allowlist below is that surface, stated.
+   discovered by BUCLE/TOOLCHAIN. The allowlists below are that surface,
+   stated: ALLOWED_CRT for the C runtime, and - since BUCLE/DYNLOAD-1 put a
+   loader behind the same header - ALLOWED_PLATFORM for the operating system.
+   Two lists rather than one because they are two hosts, and because a phase
+   that widens one should not be able to hide in the other's length.
 
 4. The program's OWN module asks the host for nothing.
 
@@ -226,6 +230,35 @@ ALLOWED_CRT = {
     # door. Nothing else in the text fragment is new - it formats through the
     # `snprintf` already here and moves bytes through the 1-18A file doors.
     "strtod",
+}
+
+
+# BUCLE/DYNLOAD-1. What a program's runtime module is allowed to require of the
+# OPERATING SYSTEM, stated separately from ALLOWED_CRT above because it is a
+# separate host. Everything here is declared by the `dynamic libraries` block of
+# bucle_rt_platform.h, which is the fragments' one door to the platform exactly
+# as the rest of that header is their one door to the C runtime; keeping the two
+# lists apart is what makes "the loader widened the OS surface" a different
+# sentence from "something widened the CRT surface".
+#
+# All six are kernel32 exports. They link ahead of time because `kernel32` is
+# already in the target sysroot's defaultLibs, and they resolve under the JIT by
+# ordinary process search because kernel32.dll is mapped into every Windows
+# process before any BUCLE code runs - so neither the link recipe nor jit.cpp's
+# hand-defined symbol table needed a line for this phase. Both were measured.
+#
+# The list is short on purpose and the omissions are decisions. There is no
+# FormatMessage/LocalFree pair: the Windows text for the case that matters - a
+# library present but missing a dependency - is the same as for an absent
+# library, so it distinguishes nothing the BUCLE_DL_* category does not, and it
+# would put a second character-encoding conversion on a failure path. There is
+# no AddDllDirectory: the search this mechanism performs is fixed by
+# LOAD_LIBRARY_SEARCH_DEFAULT_DIRS and the loaded library's own directory, and a
+# runtime that could add a directory would be discovery policy, which belongs to
+# the caller.
+ALLOWED_PLATFORM = {
+    "LoadLibraryExW", "GetProcAddress", "FreeLibrary",
+    "GetModuleHandleExW", "GetLastError", "MultiByteToWideChar",
 }
 
 
@@ -524,11 +557,11 @@ def check_private_fragment_headers() -> list:
                         rel + ": declares " + name + ", a BUCLE symbol - the "
                         "platform, ARC, status, workspace and allocation "
                         "conventions have one spelling each, and it is not here")
-                elif name in ALLOWED_CRT:
+                elif name in ALLOWED_CRT or name in ALLOWED_PLATFORM:
                     failures.append(
-                        rel + ": declares the C runtime symbol " + name
-                        + " - a fragment reaches the CRT only through "
-                        "bucle_rt_platform.h")
+                        rel + ": declares the host symbol " + name
+                        + " - a fragment reaches the C runtime and the "
+                        "operating system only through bucle_rt_platform.h")
 
         # Limit 3 - defines no type name a BUCLE-owned header already defines.
         clash = sorted(_declared_type_names(text) & owned_types)
@@ -651,10 +684,11 @@ def check_runtime_surface(nm: str, language: str, source: pathlib.Path,
         name for name in undefined_symbols(nm, runtime_obj)
         if not name.startswith(OWNED_PREFIXES)
         and name not in ALLOWED_CRT
+        and name not in ALLOWED_PLATFORM
         and name not in COMPILER_SUPPLIED)
     if unexpected:
-        return [f"{label}: {RUNTIME_OBJ} requires CRT symbols outside the "
-                f"stated surface: {', '.join(unexpected)}"]
+        return [f"{label}: {RUNTIME_OBJ} requires host symbols outside the "
+                f"stated CRT and platform surface: {', '.join(unexpected)}"]
     print(f"[ok] {label} runtime CRT surface")
     return []
 

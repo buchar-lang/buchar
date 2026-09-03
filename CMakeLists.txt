@@ -725,7 +725,31 @@ bucle_add_runtime_fragment(bucle_oom_rt
   SYMBOL    "kBucleOomRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
-# runtime_fragment.cpp registers all seven, so the fragment mechanism's own
+# BUCLE/DYNLOAD-1 - target-platform library loading, and BUCLE's sixth unowned
+# fragment.
+#
+# DG-7-2-C-D kept it out of BUCHAR/7-2D: a new core subsystem with a platform
+# surface rather than a header addition. BUCLE's on LA1's own test - opening a
+# file the operating system happens to execute contains no language decision -
+# and runtime rather than compiler because its caller is, 7-2D's provider
+# registry running inside the compiled program behind the direct solver's
+# backend vtable.
+#
+# A fragment of its own on DG-RT-B's closure rule, argued as bucle_arith_rt's
+# was: practically no program loads a library, so these five symbols must not
+# ride into one on another cluster's back. Its closure is exactly those five -
+# every platform call goes through an always_inline door in
+# bucle_rt_platform.h's `dynamic libraries` block, so it references no other
+# fragment.
+#
+# No TARGET argument: a path check, a character-set conversion and four platform
+# calls vectorize nothing.
+bucle_add_runtime_fragment(bucle_dynlib_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_dynlib_rt.c"
+  SYMBOL    "kBucleDynlibRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+# runtime_fragment.cpp registers all eight, so the fragment mechanism's own
 # translation unit is the consumer here rather than a language provider adapter.
 # They are BUCLE's, so they register with no language in the picture.
 target_include_directories(bucle_runtime PRIVATE "${_BUCLE_FRAGMENT_DIR}")
@@ -735,7 +759,8 @@ add_dependencies(bucle_runtime bucle_fragment_bucle_string_rt
                                bucle_fragment_bucle_io_rt
                                bucle_fragment_bucle_bud_rt
                                bucle_fragment_bucle_text_rt
-                               bucle_fragment_bucle_oom_rt)
+                               bucle_fragment_bucle_oom_rt
+                               bucle_fragment_bucle_dynlib_rt)
 
 # BUCHAR/5-8b's linear-algebra kernels, the fragment this mechanism generalizes.
 #
