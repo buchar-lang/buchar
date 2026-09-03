@@ -433,6 +433,27 @@ scheduling rule, a naming convention, or a documentation note to accommodate suc
 a block should raise the rule instead - the maintainer owns architecture, and a
 rule that has started costing more than it protects is an architectural question.
 
+**It recurred in the next phase.** BUCHAR/7-2D's provider registry has to read
+the layout of `buchar_direct_provider_v1`, the frozen table a third-party
+adapter fills in - and that header is not private, which is the whole point of
+it: it is the one file such an adapter includes, outside this repository, with
+nothing else from this tree. The allowlist admitted the private category and not
+that one.
+
+The alternative was a host-side copy of the layout. That is worse than the
+7-2C case it resembles, because the two statements would live on opposite sides
+of a distribution boundary: nothing keeps them equal, nobody rebuilds both, and
+a divergence miscomputes rather than failing to link. It is exactly what the
+private category's third limit forbids, one level further out where the audit
+could not see it.
+
+So the allowlist grew by a second audited category on the same terms, with the
+limits restated for a reader who has nothing else from this tree - freestanding
+C headers only, no symbol declared at all, no type a BUCLE header owns, never
+included across languages - and `check_runtime_fragments.py` gained the check
+that enforces them. Two applications is enough to call the general form load
+bearing rather than a rationalization of one case.
+
 ## The program target is decoupled from the host toolchain
 
 A BUCHAR/PASCALLI/BUBAS program's target — ABI, CPU baseline, C runtime,

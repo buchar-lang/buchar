@@ -413,6 +413,21 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_direct_provider_acquire",
+   "sig": "i32(i64, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_direct_provider_backend",
+   "sig": "ptr()"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_direct_provider_record_bytes",
+   "sig": "i64()"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_direct_solve",
    "sig": "void(ptr, ptr, ptr, i64, i64, i64, i64, ptr, i64, i64, i64)"
   },
@@ -1840,6 +1855,31 @@
    "owner": "bucle",
    "name": "bucle_bud_writer_status",
    "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_dynlib_category_text",
+   "sig": "ptr(i32)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_dynlib_close",
+   "sig": "i32(ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_dynlib_open",
+   "sig": "i32(ptr, ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_dynlib_retain",
+   "sig": "i32(ptr, ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_dynlib_symbol",
+   "sig": "i32(ptr, ptr, ptr, ptr)"
   },
   {
    "owner": "bucle",

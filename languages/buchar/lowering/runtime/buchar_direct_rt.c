@@ -7,6 +7,7 @@
  * BUCHAR/7-2B2 - persistent direct-factor resources.
  * BUCHAR/7-2C  - the in-house sparse LU, and the backend seam it arrives behind.
  * BUCHAR/7-2C2 - sparse Cholesky, and the fragment split DG-LA4-A unblocked.
+ * BUCHAR/7-2D  - the external provider registry, behind the same table.
  *
  * -- the seam, and why it is here rather than in the compiler ----------------
  *
@@ -38,12 +39,20 @@
  *   buchar_direct_dense_rt.c      the dense reference backend
  *   buchar_direct_lu_rt.c         the native sparse LU
  *   buchar_direct_chol_rt.c       the native sparse Cholesky
+ *   buchar_direct_provider_rt.c   the external provider registry (7-2D)
  *
- * Each backend fragment exports exactly one symbol, an accessor for its vtable,
- * which is what the fragment mechanism selects on: `provides` is the selection
- * key, so one symbol per fragment is the smallest surface that still links.
- * The dispatcher references all four in buchar_direct_init, which is what puts
- * their declarations into the module and pulls each fragment in.
+ * Each backend fragment exports one symbol per job, and every one of them
+ * exports an accessor for its vtable, which is what the fragment mechanism
+ * selects on: `provides` is the selection key, so that accessor is the smallest
+ * surface that still links. The dispatcher references all five in
+ * buchar_direct_init, which is what puts their declarations into the module and
+ * pulls each fragment in.
+ *
+ * 7-2D proved the claim this file made about itself in 7-2C. Adding a whole
+ * provider loader - discovery, ABI negotiation, capability matching, module
+ * lifetime - changed three things here: one line in buchar_direct_init, the
+ * external arm of select_backend, and the release hook the two destructors now
+ * call. Everything else was a new file behind the table.
  */
 
 #include "bucle_rt_platform.h"
@@ -65,8 +74,35 @@ static uint32_t kBucharDirectFactorTypeId = BUCLE_RT_ARC_UNREGISTERED;
 static const BucharDirectBackend* kBucharDirectBackends[BUCHAR_BACKEND_COUNT];
 static int kBucharDirectBackendsReady = 0;
 
+/* BUCHAR/7-2D. Whatever the backend owns and the dispatcher cannot see - a
+ * provider's opaque handle, a module reference - goes back FIRST, while the code
+ * that frees it is still mapped. Then the plain blocks, as always.
+ *
+ * Guarded on the ready flag rather than on the backend index alone: a resource
+ * cannot exist without analyze having run, and analyze calls buchar_direct_init,
+ * so the table is filled - but a destructor is the last place to rely on an
+ * argument like that, and the check costs a load. */
+static void release_backend_analysis(BucharDirectAnalysis* analysis) {
+  if (!kBucharDirectBackendsReady) return;
+  if (analysis->backend < 0 || analysis->backend >= BUCHAR_BACKEND_COUNT)
+    return;
+  const BucharDirectBackend* backend = kBucharDirectBackends[analysis->backend];
+  if (backend && backend->release_analysis) backend->release_analysis(analysis);
+}
+
+static void release_backend_factor(BucharDirectFactor* factor) {
+  if (!kBucharDirectBackendsReady) return;
+  if (factor->backend < 0 || factor->backend >= BUCHAR_BACKEND_COUNT) return;
+  const BucharDirectBackend* backend = kBucharDirectBackends[factor->backend];
+  if (backend && backend->release_factor) backend->release_factor(factor);
+}
+
 void buchar_direct_analysis_arc_destructor(void* payload) {
   BucharDirectAnalysis* analysis = (BucharDirectAnalysis*)payload;
+  release_backend_analysis(analysis);
+  bucle_rt_free(analysis->provider);
+  analysis->provider = 0;
+  analysis->provider_analysis = 0;
   bucle_rt_free(analysis->rowptr);
   bucle_rt_free(analysis->colidx);
   bucle_rt_free(analysis->cscptr);
@@ -95,6 +131,10 @@ void buchar_direct_analysis_arc_destructor(void* payload) {
 
 void buchar_direct_factor_arc_destructor(void* payload) {
   BucharDirectFactor* factor = (BucharDirectFactor*)payload;
+  release_backend_factor(factor);
+  bucle_rt_free(factor->provider);
+  factor->provider = 0;
+  factor->provider_factor = 0;
   bucle_rt_free(factor->data);
   bucle_rt_free(factor->pivots);
   bucle_rt_free(factor->aux);
@@ -147,6 +187,8 @@ void buchar_direct_init(void) {
         (const BucharDirectBackend*)buchar_direct_lu_backend();
     kBucharDirectBackends[BUCHAR_BACKEND_NATIVE_CHOL] =
         (const BucharDirectBackend*)buchar_direct_chol_backend();
+    kBucharDirectBackends[BUCHAR_BACKEND_EXTERNAL] =
+        (const BucharDirectBackend*)buchar_direct_provider_backend();
     kBucharDirectBackendsReady = 1;
   }
 }
@@ -187,10 +229,16 @@ static int same_pattern(const BucharDirectAnalysis* analysis,
       analysis->colidx, colidx, (size_t)nnz * sizeof(int64_t));
 }
 
-/* Policy to backend. 7-2D changes exactly this function: `auto` gains a lookup
- * of the loaded providers before it settles for a native one, and
- * `external_required` stops being an unconditional refusal. Nothing else in the
- * file moves.
+/* Policy to backend. BUCHAR/7-2D is the change this comment predicted: `auto`
+ * now tries to acquire a provider before it settles for a native backend, and
+ * `external_required` is no longer an unconditional refusal.
+ *
+ * Acquisition happens HERE rather than inside the external backend's analyze,
+ * and that is forced by `auto`: whether a provider exists is exactly what `auto`
+ * has to know in order to decide, so the answer must be in hand before a backend
+ * is chosen. The provider record it fills is a workspace result on the analysis
+ * being staged, so a policy that acquires and then fails somewhere later unwinds
+ * through the same single abort as everything else.
  *
  * The native backends are tried in table order, so a factor class no native
  * backend serves reports a missing capability rather than quietly reaching the
@@ -204,7 +252,20 @@ static int same_pattern(const BucharDirectAnalysis* analysis,
  * init - `static const` initializers let the optimizer fold this away, and a
  * prefixed static that survives -O2 arrives in the harvested runtime ABI as a
  * symbol needing a description it should never have. */
+static int32_t select_native(int32_t factor_class, bucle_rt_status* status) {
+  /* Native backends in table order, and the external entry is deliberately
+   * outside the loop: its `supports` answers zero for every class, because what
+   * a provider serves is a run-time fact acquisition alone can establish. */
+  for (int32_t backend = BUCHAR_BACKEND_NATIVE_LU;
+       backend <= BUCHAR_BACKEND_NATIVE_CHOL; ++backend)
+    if (kBucharDirectBackends[backend]->supports(factor_class))
+      return backend;
+  *status = bucle_rt_status_at(BUCLE_RT_STATUS_PROVIDER_CAPABILITY, -1);
+  return -1;
+}
+
 static int32_t select_backend(int64_t policy, int32_t factor_class,
+                              void* provider_record,
                               bucle_rt_status* status) {
   *status = bucle_rt_status_ok();
   if (policy == BUCHAR_DFP_DENSE_REFERENCE) {
@@ -213,19 +274,31 @@ static int32_t select_backend(int64_t policy, int32_t factor_class,
     *status = bucle_rt_status_at(BUCLE_RT_STATUS_PROVIDER_CAPABILITY, -1);
     return -1;
   }
-  if (policy == BUCHAR_DFP_NATIVE || policy == BUCHAR_DFP_AUTO) {
-    /* `auto` settles for a native backend, never for the dense reference: a
-     * caller who did not ask to densify must not be given a dense factor
-     * because no provider happened to be installed. */
-    for (int32_t backend = BUCHAR_BACKEND_NATIVE_LU;
-         backend < BUCHAR_BACKEND_COUNT; ++backend)
-      if (kBucharDirectBackends[backend]->supports(factor_class))
-        return backend;
-    *status = bucle_rt_status_at(BUCLE_RT_STATUS_PROVIDER_CAPABILITY, -1);
-    return -1;
+  /* `native` never reaches a provider. That is what makes the default
+   * deterministic: the same program on the same input gives the same answer
+   * whichever optional libraries happen to be installed beside it. */
+  if (policy == BUCHAR_DFP_NATIVE) return select_native(factor_class, status);
+
+  if (policy == BUCHAR_DFP_AUTO) {
+    const int32_t acquired = (int32_t)buchar_direct_provider_acquire(
+        factor_class, provider_record);
+    if (acquired == BUCLE_RT_STATUS_OK) return BUCHAR_BACKEND_EXTERNAL;
+    /* And otherwise a native backend, never the dense reference: a caller who
+     * did not ask to densify must not be given a dense factor because no
+     * provider happened to be installed. The acquisition's own reason is
+     * discarded here on purpose - under `auto` the absence of a provider is not
+     * an error, and reporting one would make an ordinary machine look broken. */
+    return select_native(factor_class, status);
   }
+
   if (policy == BUCHAR_DFP_EXTERNAL_REQUIRED) {
-    *status = bucle_rt_status_at(BUCLE_RT_STATUS_PROVIDER_UNAVAILABLE, -1);
+    const int32_t acquired = (int32_t)buchar_direct_provider_acquire(
+        factor_class, provider_record);
+    if (acquired == BUCLE_RT_STATUS_OK) return BUCHAR_BACKEND_EXTERNAL;
+    /* Never a fallback, and the three categories stay distinct: nothing is
+     * installed, something is installed and unusable, and something is
+     * installed and does not do this. An operator can act on each. */
+    *status = bucle_rt_status_at(acquired, -1);
     return -1;
   }
   *status = bucle_rt_status_at(BUCLE_RT_STATUS_INVALID_INPUT, 1);
@@ -266,38 +339,87 @@ bucle_rt_status buchar_direct_analyze(
    * filled here, and so is the ARC registration the commit below needs. */
   buchar_direct_init();
 
-  const int32_t backend = select_backend(
-      provider_policy, (int32_t)factor_class, &status);
-  if (backend < 0) return status;
-
   BucharDirectAnalysis staged;
   bucle_rt_zero(&staged, sizeof(staged));
+
+  /* BUCHAR/7-2D opens the workspace BEFORE selection, which 7-2C did after.
+   * Selection may now acquire an external provider, and the record holding its
+   * module reference has to live somewhere the one abort below can reach.
+   *
+   * SCRATCH, not result, and the distinction is the whole reason there are two
+   * blocks here. `dfp_auto` asks for a provider and then settles for a native
+   * backend when there is none, so at the point selection runs nobody yet knows
+   * whether this record belongs to the resource - and a `keep` block the
+   * resource does not adopt is one that commit hands to nobody, which is a leak
+   * rather than an error. So selection writes into scratch, and the record is
+   * copied into a result only once an external backend has actually been
+   * chosen. Sixteen bytes copied on the one path that has a provider at all.
+   *
+   * The record's size comes from the provider fragment rather than a constant
+   * restated here: the layout is that fragment's alone, and a number stated
+   * twice is a layout stated twice. */
+  bucle_rt_workspace ws = bucle_rt_ws_open();
+  const size_t record_bytes = (size_t)buchar_direct_provider_record_bytes();
+  void* probe = bucle_rt_ws_scratch(&ws, 1, record_bytes);
+  if (bucle_rt_ws_failed(&ws))
+    return bucle_rt_ws_abort(&ws, bucle_rt_status_at(
+        BUCLE_RT_STATUS_ALLOCATION_FAILED, -1));
+
+  const int32_t backend = select_backend(
+      provider_policy, (int32_t)factor_class, probe, &status);
+  if (backend < 0) return bucle_rt_ws_abort(&ws, status);
+
+  /* A native or dense analysis carries no provider at all, so it pays nothing
+   * for this path beyond the scratch block commit is about to drop. */
   staged.backend = backend;
+  if (backend == BUCHAR_BACKEND_EXTERNAL) {
+    /* Point the staged analysis at the scratch record FIRST, so the release
+     * hook below has a module reference to give back if this allocation is the
+     * thing that fails. */
+    staged.provider = probe;
+    void* owned = bucle_rt_ws_result(&ws, 1, record_bytes);
+    if (bucle_rt_ws_failed(&ws)) {
+      release_backend_analysis(&staged);
+      return bucle_rt_ws_abort(&ws, bucle_rt_status_at(
+          BUCLE_RT_STATUS_ALLOCATION_FAILED, -1));
+    }
+    bucle_rt_copy(owned, probe, record_bytes);
+    staged.provider = owned;
+  }
+
   staged.factor_class = (int32_t)factor_class;
   staged.index_width = (int32_t)index_width;
   staged.rows = rows;
   staged.cols = cols;
   staged.nnz = nnz;
 
-  bucle_rt_workspace ws = bucle_rt_ws_open();
   staged.rowptr = (int64_t*)bucle_rt_ws_result(&ws, rows + 1, sizeof(int64_t));
   staged.colidx = (int64_t*)bucle_rt_ws_result(&ws, nnz, sizeof(int64_t));
-  if (bucle_rt_ws_failed(&ws))
+  if (bucle_rt_ws_failed(&ws)) {
+    release_backend_analysis(&staged);
     return bucle_rt_ws_abort(&ws, bucle_rt_status_at(
         BUCLE_RT_STATUS_ALLOCATION_FAILED, -1));
+  }
   bucle_rt_copy(staged.rowptr, rowptr, (size_t)(rows + 1) * sizeof(int64_t));
   if (nnz > 0)
     bucle_rt_copy(staged.colidx, colidx, (size_t)nnz * sizeof(int64_t));
 
   status = kBucharDirectBackends[backend]->analyze(&ws, &staged);
-  if (status.category != BUCLE_RT_STATUS_OK)
+  if (status.category != BUCLE_RT_STATUS_OK) {
+    /* The same hook the destructor calls, on the staged copy. One cleanup path
+     * for both, which is what keeps failure atomicity a mechanism rather than a
+     * second implementation nobody exercises. */
+    release_backend_analysis(&staged);
     return bucle_rt_ws_abort(&ws, status);
+  }
 
   BucharDirectAnalysis* analysis =
       (BucharDirectAnalysis*)bucle_arc_alloc(kBucharDirectAnalysisTypeId);
-  if (!analysis)
+  if (!analysis) {
+    release_backend_analysis(&staged);
     return bucle_rt_ws_abort(&ws, bucle_rt_status_at(
         BUCLE_RT_STATUS_ALLOCATION_FAILED, -1));
+  }
   *analysis = staged;
   bucle_rt_ws_commit(&ws);
   *out_analysis = analysis;
@@ -330,14 +452,21 @@ bucle_rt_status buchar_direct_factor(
   bucle_rt_workspace ws = bucle_rt_ws_open();
   bucle_rt_status status = kBucharDirectBackends[analysis->backend]->factor(
       &ws, &staged, analysis, values);
-  if (status.category != BUCLE_RT_STATUS_OK)
+  if (status.category != BUCLE_RT_STATUS_OK) {
+    /* The external backend takes its own module reference partway through its
+     * factor, so a failure after that point has one to give back. The staged
+     * copy is where it lives, and this is the same hook the destructor calls. */
+    release_backend_factor(&staged);
     return bucle_rt_ws_abort(&ws, status);
+  }
 
   BucharDirectFactor* factor =
       (BucharDirectFactor*)bucle_arc_alloc(kBucharDirectFactorTypeId);
-  if (!factor)
+  if (!factor) {
+    release_backend_factor(&staged);
     return bucle_rt_ws_abort(&ws, bucle_rt_status_at(
         BUCLE_RT_STATUS_ALLOCATION_FAILED, -1));
+  }
   *factor = staged;
   bucle_rt_ws_commit(&ws);
   *out_factor = factor;

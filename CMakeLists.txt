@@ -543,6 +543,30 @@ set(_BUCLE_FRAGMENT_PLATFORM_DIR
 #                         or bucle_* declaration, and a type name a BUCLE header
 #                         already defines.
 #
+#   PROVIDER_HEADERS <dir> BUCHAR/7-2D, and DG-LA4-A's precedent applied a second
+#                         time to a case its author did not have. The directory
+#                         holding a language's PUBLIC provider ABI headers,
+#                         languages/<lang>/providers/, which are the frozen
+#                         contract a third-party adapter compiles against.
+#
+#                         The registry fragment has to read the layout of the
+#                         table an adapter fills in, and the only alternative to
+#                         including that file is a host-side copy of it - two
+#                         statements of one layout, with no mechanism to keep
+#                         them equal and a miscomputation rather than a link
+#                         error when they drift. That is precisely what
+#                         DG-LA4-A's limit 3 exists to prevent, one level out
+#                         where the audit could not see it.
+#
+#                         LA4's purpose survives untouched: such a header
+#                         restates no CRT, platform, ARC, string or allocation
+#                         convention, is self-contained over the freestanding C
+#                         headers, and declares no symbol at all - only types and
+#                         function-pointer typedefs, so there is nothing in it to
+#                         link against. check_runtime_fragments.py audits each of
+#                         those, and per fragment rather than global keeps
+#                         "never included across languages" a build fact here too.
+#
 # Raising a fragment's target does NOT mean preserving its target-cpu and
 # target-features attributes past the link - the thing the stripper's own
 # comment calls "a decision, not a default". The decision is to keep stripping,
@@ -556,7 +580,7 @@ set(_BUCLE_FRAGMENT_PLATFORM_DIR
 # legalizes it into narrower pairs and stays correct.
 
 function(bucle_add_runtime_fragment NAME)
-  cmake_parse_arguments(_FRAG "" "SOURCE;SYMBOL;NAMESPACE;TARGET;PRIVATE_HEADERS" "" ${ARGN})
+  cmake_parse_arguments(_FRAG "" "SOURCE;SYMBOL;NAMESPACE;TARGET;PRIVATE_HEADERS;PROVIDER_HEADERS" "" ${ARGN})
   if(NOT _FRAG_SOURCE OR NOT _FRAG_SYMBOL OR NOT _FRAG_NAMESPACE)
     message(FATAL_ERROR
             "bucle_add_runtime_fragment(${NAME}): SOURCE, SYMBOL and NAMESPACE are required")
@@ -575,6 +599,27 @@ function(bucle_add_runtime_fragment NAME)
   set(_private_include "")
   if(_FRAG_PRIVATE_HEADERS)
     set(_private_include -I "${_FRAG_PRIVATE_HEADERS}")
+  endif()
+
+  # BUCHAR/7-2D. The public provider ABI directory, on the same per-fragment
+  # terms and for the same reason: only the fragment that negotiates with an
+  # adapter needs the contract that adapter compiles against.
+  set(_provider_include "")
+  if(_FRAG_PROVIDER_HEADERS)
+    set(_provider_include -I "${_FRAG_PROVIDER_HEADERS}")
+  endif()
+
+  # Both extra include roots are also rebuild inputs. The BUCLE-owned headers
+  # are listed one by one in DEPENDS below; these two are globbed at configure
+  # time, which is the right trade for directories holding a handful of files
+  # that are added by a phase rather than by a build.
+  set(_private_depends "")
+  if(_FRAG_PRIVATE_HEADERS)
+    file(GLOB _private_depends "${_FRAG_PRIVATE_HEADERS}/*.h")
+  endif()
+  set(_provider_depends "")
+  if(_FRAG_PROVIDER_HEADERS)
+    file(GLOB _provider_depends "${_FRAG_PROVIDER_HEADERS}/*.h")
   endif()
 
   set(_bc  "${_BUCLE_FRAGMENT_DIR}/${NAME}.bc")
@@ -597,6 +642,7 @@ function(bucle_add_runtime_fragment NAME)
             -I "${_BUCLE_FRAGMENT_PLATFORM_DIR}"
             -I "${_RUNTIME_ABI_DIR}"
             ${_private_include}
+            ${_provider_include}
             -emit-llvm -c "${_FRAG_SOURCE}" -o "${_bc}"
     DEPENDS "${_FRAG_SOURCE}"
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_platform.h"
@@ -605,6 +651,8 @@ function(bucle_add_runtime_fragment NAME)
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_status.h"
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_workspace.h"
             "${_BUCLE_FRAGMENT_PLATFORM_DIR}/bucle_rt_alloc.h"
+            ${_private_depends}
+            ${_provider_depends}
             "${_RUNTIME_ABI_STAMP}"
     COMMENT "Compiling runtime fragment ${NAME} -> bitcode"
     VERBATIM
@@ -824,6 +872,16 @@ bucle_add_runtime_fragment(buchar_direct_chol_rt
   SYMBOL    "kBucharDirectCholBitcode"
   NAMESPACE "bucle::runtime::fragments"
   PRIVATE_HEADERS "${CMAKE_SOURCE_DIR}/languages/buchar/runtime")
+
+# BUCHAR/7-2D. The one fragment that reads the frozen external contract, so the
+# one that takes PROVIDER_HEADERS. Portable default target: discovery is path
+# composition and a file read, and negotiation is a handful of field compares.
+bucle_add_runtime_fragment(buchar_direct_provider_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/buchar/lowering/runtime/buchar_direct_provider_rt.c"
+  SYMBOL    "kBucharDirectProviderBitcode"
+  NAMESPACE "bucle::runtime::fragments"
+  PRIVATE_HEADERS  "${CMAKE_SOURCE_DIR}/languages/buchar/runtime"
+  PROVIDER_HEADERS "${CMAKE_SOURCE_DIR}/languages/buchar/providers")
 
 # BUCLE/RUNTIME-5 - the BUCHAR scalar, string and ARC runtime, three fragments
 # for three ABI clusters (DG-RT-B). buchar_string_rt.c is every symbol that
@@ -1245,6 +1303,7 @@ if(TARGET bucle_lang_buchar_provider_adapter)
     bucle_fragment_buchar_direct_dense_rt
     bucle_fragment_buchar_direct_lu_rt
     bucle_fragment_buchar_direct_chol_rt
+    bucle_fragment_buchar_direct_provider_rt
     bucle_fragment_buchar_rt
     bucle_fragment_buchar_complex_rt
     bucle_fragment_buchar_string_rt
@@ -1650,3 +1709,87 @@ if(BUCLE_BUILD_EXAMPLES)
   bucle_example(example_lexer_specs_ini_roundtrip ${BUCLE_SRC_DIR}/examples/ini/01_lexer_specs_ini_roundtrip.cpp)
   target_link_libraries(example_lexer_specs_ini_roundtrip PRIVATE bucle_lexer_ini)
 endif()
+# =============================
+# BUCHAR/7-2D - fixture providers
+# =============================
+#
+# Repository-owned stand-ins for a third-party adapter, and the reason 7-2D is
+# complete and mergeable before SuperLU or oneMKL is downloaded. They make the
+# provider registry's failure paths EXECUTABLE: a wrong ABI version, a wrong
+# structure size, a hole in the table, a capability advertised and declined, a
+# failure inside each lifecycle phase, a provider that leaks, and a library that
+# is not a provider at all.
+#
+# MODULE rather than SHARED because nothing links against them: they are opened
+# by name at run time, exactly as a real pack is. They land in the build tree's
+# own providers/fixtures/ directory and NEVER beside bucle.exe - a fixture the
+# compiler could reach would let a test pass because a developer installation
+# happened to supply a DLL, which is the failure the whole discovery policy
+# exists to prevent.
+#
+# They are built unconditionally, and that is not the "external-provider root"
+# both presets must configure without: a fixture is repository source with no
+# vendor SDK behind it, and one that had to be enabled by hand would be a lane
+# that silently stops running.
+set(_BUCLE_FIXTURE_DIR "${CMAKE_CURRENT_BINARY_DIR}/providers/fixtures")
+
+# The fixtures are C and this project enables CXX alone, so they are built by a
+# custom command with the same private clang the runtime fragments use, rather
+# than by enable_language(C). Two reasons, and the second is the real one: it
+# keeps a build-wide language set from changing for the sake of eight test
+# artifacts, and it guarantees a fixture is compiled by exactly the toolchain
+# the program it will be loaded into was compiled by. A DLL from another ABI
+# must never enter a build tree.
+set(_BUCLE_FIXTURE_CLANG "${CMAKE_C_COMPILER}")
+if(NOT _BUCLE_FIXTURE_CLANG)
+  set(_BUCLE_FIXTURE_CLANG
+      "${_BUCLE_CLANG_DIR}/x86_64-w64-mingw32-clang${CMAKE_EXECUTABLE_SUFFIX}")
+endif()
+
+# bucle_provider_fixture(<name> KIND <FIXTURE_*> [NO_DLLMAIN])
+function(bucle_provider_fixture NAME)
+  cmake_parse_arguments(_FIX "NO_DLLMAIN" "KIND" "" ${ARGN})
+  set(_dll "${_BUCLE_FIXTURE_DIR}/buchar_direct_${NAME}_v1.dll")
+  set(_extra "")
+  if(_FIX_NO_DLLMAIN)
+    set(_extra -DFIXTURE_NO_DLLMAIN)
+  endif()
+  add_custom_command(
+    OUTPUT  "${_dll}"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${_BUCLE_FIXTURE_DIR}"
+    COMMAND "${_BUCLE_FIXTURE_CLANG}"
+            -std=c17 -O2 -shared
+            -I "${CMAKE_SOURCE_DIR}/languages/buchar/providers"
+            "-DFIXTURE_KIND=${_FIX_KIND}"
+            "-DFIXTURE_NAME=\"${NAME}\""
+            ${_extra}
+            "${CMAKE_SOURCE_DIR}/tests/providers/buchar_direct_fixture.c"
+            -o "${_dll}"
+    DEPENDS "${CMAKE_SOURCE_DIR}/tests/providers/buchar_direct_fixture.c"
+            "${CMAKE_SOURCE_DIR}/languages/buchar/providers/buchar_direct_provider_v1.h"
+    COMMENT "Building provider fixture ${NAME} -> buchar_direct_${NAME}_v1.dll"
+    VERBATIM
+  )
+  add_custom_target(buchar_direct_fixture_${NAME} ALL DEPENDS "${_dll}")
+  set_target_properties(buchar_direct_fixture_${NAME} PROPERTIES
+                        FOLDER "tests/providers")
+endfunction()
+
+bucle_provider_fixture(good        KIND 0)
+bucle_provider_fixture(badversion  KIND 1)
+bucle_provider_fixture(badsize     KIND 2)
+bucle_provider_fixture(nullslot    KIND 3)
+bucle_provider_fixture(overclaim   KIND 4)
+bucle_provider_fixture(failphase   KIND 5)
+bucle_provider_fixture(leaky       KIND 6)
+bucle_provider_fixture(notprovider KIND 7)
+
+add_custom_target(buchar_direct_fixtures DEPENDS
+  buchar_direct_fixture_good
+  buchar_direct_fixture_badversion
+  buchar_direct_fixture_badsize
+  buchar_direct_fixture_nullslot
+  buchar_direct_fixture_overclaim
+  buchar_direct_fixture_failphase
+  buchar_direct_fixture_leaky
+  buchar_direct_fixture_notprovider)

@@ -24,6 +24,7 @@
 #include "embedded_buchar_direct_dense_rt.hpp"
 #include "embedded_buchar_direct_lu_rt.hpp"
 #include "embedded_buchar_direct_chol_rt.hpp"
+#include "embedded_buchar_direct_provider_rt.hpp"
 
 // BUCLE/RUNTIME-5, on the same mechanism: the scalar, complex and string
 // runtime, compiled from C to bitcode by the build (targets
@@ -555,6 +556,20 @@ void registerBucharRuntime() {
       fragments::kBucharDirectCholBitcode,
       fragments::kBucharDirectCholBitcode_size,
       {"buchar_direct_chol_backend"}});
+
+  // BUCHAR/7-2D. Three provided symbols rather than one, because this backend
+  // is reached two ways: the dispatcher calls its vtable accessor like any
+  // other backend's, and it also calls `acquire` and `record_bytes` directly,
+  // from select_backend and from the staging path. All three must be here - an
+  // omitted `provides` entry links cleanly and fails only when a program
+  // actually asks for a provider, as a JIT `Symbols not found`.
+  registerRuntimeFragment(RuntimeFragment{
+      "buchar_direct_provider_rt",
+      fragments::kBucharDirectProviderBitcode,
+      fragments::kBucharDirectProviderBitcode_size,
+      {"buchar_direct_provider_backend",
+       "buchar_direct_provider_acquire",
+       "buchar_direct_provider_record_bytes"}});
 }
 
 } // namespace bucle::runtime
