@@ -64,9 +64,15 @@ while a backtrace is a property of the machine and the optimizer.
 
 The exit report is emitted before every `return` in `main`, so a case that
 cannot reach a normal exit cannot be observed: the marker on a `compile_only`,
-`expect_runtime_error`, or timing-out case fails rather than passing silently.
-A balanced program prints nothing, so a marked case that allocates nothing
-passes vacuously; mark cases that exercise the lifetime in question.
+`expect_runtime_error`, expected-compile-error, or timing-out case fails rather
+than passing silently.
+
+Nor does the marker pass by proving nothing. The report opens with an
+unconditional `HEAPTRC-CENSUS: allocs=.. frees=.. live=..` line - not a
+`HEAPTRC:` line, so findings keep that prefix to themselves - and a marked case
+whose allocation count is zero fails as a vacuous marker. Mark cases that
+exercise the lifetime in question; running a suite with the marker on every case
+reports which those are.
 
 ## Optional Deep Outputs
 

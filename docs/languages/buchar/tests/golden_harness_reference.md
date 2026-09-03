@@ -25,9 +25,9 @@ executable. `expect_error` marks a compile-error case;
 `expect_runtime_error` marks a case that must compile and then fail at runtime;
 its runtime log is compared with `expected.runtime_error.txt` when present.
 `expect_heap_balance` additionally compiles and runs the case under
-`--heaptrc` and requires it to free every heap block it allocated; it has no
-golden file, because balance is a property of the program while a leak
-backtrace is a property of the machine. `harness.skip` excludes a case from
+`--heaptrc` and requires it to allocate at least one heap block and to free
+every block it allocated; it has no golden file, because balance is a property
+of the program while a leak backtrace is a property of the machine. `harness.skip` excludes a case from
 discovery.
 
 ## Live Inventory

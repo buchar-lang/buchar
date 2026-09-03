@@ -65,9 +65,13 @@ but never expose `--mode dynamic`.
   the JIT domain's allocators are redirected to the tracking wrappers, ARC
   blocks are quarantined rather than returned to the CRT, and a program that
   still holds a block when `main` returns - or that releases one it had already
-  released - reports it. A clean program prints nothing. Both findings are
-  synthesized IR rather than a linked object, which is why they hold here and
-  not only in an emitted executable.
+  released - reports it. Both findings are synthesized IR rather than a linked
+  object, which is why they hold here and not only in an emitted executable.
+- Either regime opens its report with one unconditional
+  `HEAPTRC-CENSUS: allocs=.. frees=.. live=..` line, so a program that balanced
+  is distinguishable from one that never touched the heap. A clean program
+  prints that line and nothing else; every finding carries the `HEAPTRC:`
+  prefix, which the census deliberately does not wear.
 - `--heaptrc-trace` is not part of the `run` surface. Its leak backtraces need
   the native `bucle_heaptrc_rt` object on a link line, and an in-memory program
   has none.
@@ -94,7 +98,8 @@ inventory. The default remains `--execution exe` for backward compatibility.
 
 A case marked `expect_heap_balance` is additionally executed under `--heaptrc`
 in whichever execution mode is selected, so a leak or an over-release that
-appears in only one of them is caught.
+appears in only one of them is caught. The census line is what the lane reads to
+tell a balanced case from one that allocates nothing and so proves nothing.
 
 ## Related commands
 

@@ -91,6 +91,13 @@ int g_overflow = 0;
 unsigned g_overfree = 0;     // free() of a block that was not live
 unsigned g_overrelease = 0;  // bucle_arc_release of a block already retired
 
+// BUCLE/HARN-10 census. `g_live` is a population, not a history: it says what is
+// still held, and says the same nothing about a balanced program as about one
+// that never allocated. These two are the history, and they are what tells the
+// difference.
+unsigned g_allocs = 0;
+unsigned g_frees = 0;
+
 void* const kTomb = reinterpret_cast<void*>(static_cast<uintptr_t>(1));
 
 inline unsigned mix(void* p) {
@@ -156,6 +163,7 @@ extern "C" void bucle_heaptrc_record(void* p) {
     else ++g_used;
     ++g_live;
   }
+  ++g_allocs;
   g_blocks[i].ptr = p;
   g_blocks[i].nframes = heaptrc_capture(g_blocks[i].frames, kMaxFrames);
 }
@@ -167,6 +175,7 @@ extern "C" void bucle_heaptrc_forget(void* p) {
     if (g_blocks[i].ptr == p) {
       g_blocks[i].ptr = kTomb;                     // tombstone; slot reusable
       --g_live;
+      ++g_frees;
       return;
     }
     i = (i + 1) & kMask;
@@ -190,6 +199,12 @@ extern "C" void bucle_heaptrc_forget(void* p) {
 extern "C" void bucle_heaptrc_over_release() { ++g_overrelease; }
 
 extern "C" void bucle_heaptrc_report() {
+  // The census first, and unconditionally: it is what the program did, not a
+  // claim about it, and a reader cannot otherwise tell a balanced program from
+  // one that never touched the heap. Its prefix is deliberately not `HEAPTRC:`,
+  // which stays reserved for findings (BUCLE/HARN-10).
+  printf("HEAPTRC-CENSUS: allocs=%u frees=%u live=%u\n",
+         g_allocs, g_frees, g_live);
   // Three independent findings; a clean program has none and stays silent.
   if (g_overrelease)
     printf("HEAPTRC: over-release: %u release(s) of an ARC block that was "

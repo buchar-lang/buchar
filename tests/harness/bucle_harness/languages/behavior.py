@@ -278,9 +278,18 @@ class BehaviorAdapter:
             if result.compile_rc == 0:
                 details.append(f"{result.mode} unexpectedly compiled")
                 return False
-            return self._compare_golden(case, "expected.error.txt",
-                                        result.compile_output,
-                                        f"{result.mode} compiler diagnostics", details)
+        # BUCLE/HARN-10: a marker on a case that never produces a program
+        # is inert. This arm returns before the marker lanes below run, so
+        # `expect_heap_balance` and `expect_alloc_fault` sat here unchecked -
+        # the same vacuous pass, arrived at by placement rather than by a
+        # program that allocates nothing. Each lane's own "was not observed"
+        # is exactly the right complaint, so ask it here too.
+            return (self._compare_golden(
+                        case, "expected.error.txt", result.compile_output,
+                        f"{result.mode} compiler diagnostics", details)
+                    and heap.validate(result.heap_balance, result.mode, details)
+                    and fault.validate(result.alloc_fault, result.mode,
+                                       case.path / fault.GOLDEN, details))
         if result.compile_rc != 0:
             details.append(f"{result.mode} compilation failed: "
                            f"{result.compile_output.strip()}")

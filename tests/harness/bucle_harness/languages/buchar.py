@@ -379,8 +379,17 @@ def _validate_mode(case: CaseSpec, result: ModeResult,
         if result.compile_rc == 0:
             details.append(f"{label} unexpectedly compiled")
             return False
-        return _compare_golden(case, EXPECTED_ERROR, result.compile_log,
-                               f"{label} compiler diagnostics", details)
+        # BUCLE/HARN-10: a marker on a case that never produces a program
+        # is inert. This arm returns before the marker lanes below run, so
+        # `expect_heap_balance` and `expect_alloc_fault` sat here unchecked -
+        # the same vacuous pass, arrived at by placement rather than by a
+        # program that allocates nothing. Each lane's own "was not observed"
+        # is exactly the right complaint, so ask it here too.
+        return (_compare_golden(case, EXPECTED_ERROR, result.compile_log,
+                                f"{label} compiler diagnostics", details)
+                and heap.validate(result.heap_balance, label, details)
+                and fault.validate(result.alloc_fault, label,
+                                   case.path / fault.GOLDEN, details))
 
     if result.compile_rc != 0:
         details.append(f"{label} compilation failed: {result.compile_log.strip()}")

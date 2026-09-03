@@ -27,10 +27,26 @@ The regime is opt-in per case because it costs a second compilation and a
 second execution, and because the exit report is emitted before every `return`
 in `main`: a case that cannot reach a normal exit cannot be observed at all,
 and says so rather than passing silently.
+
+A third thing had to be made distinguishable (BUCLE/HARN-10): balance from
+absence. `HARN-5` closed the lane over a hole it called unclosable - a marked
+case that allocates nothing prints exactly what a balanced one prints, so the
+marker passes while proving nothing - and `1-22` and `DYNARRAYVALUEINIT-B3b-(2)`
+each answered it by reading emitted IR for an allocating call site by hand. The
+report now opens with an unconditional `HEAPTRC-CENSUS:` line carrying the
+allocation count, so the question is mechanical: a marked case whose count is
+zero fails as a marker that proves nothing.
+
+The census also replaces an inference with evidence. Observation used to be
+argued from exit status 0 - the report is emitted before every `return`, so a
+clean exit implies it ran. It is now read directly: the census line is present
+iff the report ran, and its absence fails the case instead of reading as
+silence.
 """
 
 from dataclasses import dataclass
 import pathlib
+import re
 import subprocess
 import time
 
@@ -39,9 +55,13 @@ from .process import ROOT, norm_text, run_process
 
 MARKER = "expect_heap_balance"
 # Every finding the runtime prints carries this prefix, and a clean program
-# prints nothing at all, so one match is the whole contract.
+# prints no finding at all, so one match is the whole contract.
 REPORT_PREFIX = "HEAPTRC:"
 LEAK_PREFIX = "HEAPTRC: memory leak:"
+# The census is not a finding and deliberately does not wear the finding prefix,
+# so the rule above stays exactly as strict as it was.
+CENSUS_RE = re.compile(
+    r"^HEAPTRC-CENSUS: allocs=(\d+) frees=(\d+) live=(\d+)$", re.MULTILINE)
 PHASE = "heap balance probe"
 
 
@@ -50,6 +70,10 @@ class HeapResult:
     requested: bool = False
     observed: bool = False
     findings: str = ""
+    # None when the report did not run; otherwise the program's own history.
+    allocs: int | None = None
+    frees: int | None = None
+    live: int | None = None
     diagnostic: str = ""
     seconds: float = 0.0
 
@@ -61,6 +85,16 @@ def requested(case_path: pathlib.Path) -> bool:
 def _findings(text: str) -> str:
     return "\n".join(line for line in text.splitlines()
                      if line.startswith(REPORT_PREFIX))
+
+
+def _census(result: HeapResult, text: str) -> None:
+    """Read the last census line; a program may report from several `main`s."""
+    found = None
+    for found in CENSUS_RE.finditer(text):
+        pass
+    if found is None:
+        return
+    result.allocs, result.frees, result.live = (int(g) for g in found.groups())
 
 
 def probe(run_command: list[str], *, compile_command: list[str] | None = None,
@@ -90,6 +124,7 @@ def probe(run_command: list[str], *, compile_command: list[str] | None = None,
             return result
         result.observed = True
         result.findings = _findings(output)
+        _census(result, output)
     finally:
         result.seconds = time.perf_counter() - started
     return result
@@ -107,5 +142,17 @@ def validate(result: HeapResult, label: str, details: list[str]) -> bool:
     if result.findings:
         details.append(f"{label} reports a heap finding under --heaptrc")
         details.append(result.findings)
+        return False
+    # Ranked below findings on purpose: a leaking case must be told it leaks,
+    # not told its report is missing, whatever else its output lacked.
+    if result.allocs is None:
+        details.append(
+            f"{label} printed no --heaptrc census: the exit report did not run")
+        return False
+    if result.allocs == 0:
+        details.append(
+            f"{label} marker proves nothing: the program allocated nothing "
+            f"under --heaptrc, so its balance is vacuous; mark a case that "
+            f"exercises the lifetime in question, or drop {MARKER}")
         return False
     return True

@@ -24,8 +24,8 @@ Codes in use:
 `B2-4`, `B2-5`, `B2-6`, `B3-1`, `B3-2`, `B3-3`, `B3-4`, `B3-5`, `B3-6/DOCS`,
 `DYNLOAD-1`, `FS-1`, `FS-2`, `FS-3`, `FS-4`, `FS-6`, `FS-7`, `FS-9`, `GR-0`,
 `GR-1`, `GR-2`, `GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`, `GR-10`, `HARN-3`,
-`HARN-4`, `HARN-5`, `HARN-6`, `HARN-7`, `HARN-8`, `HARN-9`, `OPT-1`,
-`RUNTIME-0`, `RUNTIME-1`, `RUNTIME-2`, `RUNTIME-3A`, `RUNTIME-3B`,
+`HARN-4`, `HARN-5`, `HARN-6`, `HARN-7`, `HARN-8`, `HARN-9`, `HARN-10`,
+`OPT-1`, `RUNTIME-0`, `RUNTIME-1`, `RUNTIME-2`, `RUNTIME-3A`, `RUNTIME-3B`,
 `RUNTIME-4`, `RUNTIME-5`, `RUNTIME-6`, `RUNTIME-7A`, `RUNTIME-7B`,
 `RUNTIME-7C`, `RUNTIME-7D`, `RUNTIME-7E`, `RUNTIME-7F`, `RUNTIME-7G`,
 `RUNTIME-7H`, `RUNTIME-7I`, `RUNTIME-7J`, `RUNTIME-7K`, `RUNTIME-8`,
@@ -36,6 +36,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `HARN-10` | 2026-09-03 | pending | an `expect_heap_balance` marker can pass vacuously |
 | `DYNLOAD-1` | 2026-09-03 | `1638552b` | add target-platform runtime library loading - Added a language-neutral runtime loader f… |
 | `ABI-1` | 2026-09-03 | `99341bd4` | correct runtime `state` classifications for BUD walk callbacks - Fixed the ten `bucle_b… |
 | `DEEP-GOLDENS` | 2026-09-02 | `4f468d21` | re-record deep goldens for LLVM-MinGW - Re-recorded the active deep-golden inventory un… |
@@ -494,7 +495,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-03 | `d17c4912` | record BUCLE/DYNLOAD-1 commit hash, regenerate index |
+| `—` | 2026-09-03 | `d934ed81` | record MSVSC/PACKAGES-UPDATE4 commit hash, regenerate index |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
 | `UPDATE-18` | 2026-08-29 | `420304e1` | clarify BIR’s role after toolchain and runtime migrations - Reframed BIR as an internal… |
 | `UPDATE-17` | 2026-08-28 | `118b9a4f` | revise the BUCHAR/7-2C direct-solver provider roadmap - Expanded `buchar-7-2.md` with t… |

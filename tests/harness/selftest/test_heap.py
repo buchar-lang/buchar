@@ -20,19 +20,26 @@ def _completed(command, returncode=0, stdout=""):
     return subprocess.CompletedProcess(command, returncode, stdout, "")
 
 
+def _census(allocs=2, frees=2, live=0):
+    """The line every --heaptrc report now opens with (BUCLE/HARN-10)."""
+    return f"HEAPTRC-CENSUS: allocs={allocs} frees={frees} live={live}\n"
+
+
 class HeapProbeTests(unittest.TestCase):
     def test_balanced_program_is_observed_without_a_leak(self):
         with mock.patch.object(heap, "run_process",
-                               return_value=_completed(["main.exe"], 0, "7\n")):
+                               return_value=_completed(["main.exe"], 0,
+                                                       "7\n" + _census())):
             result = heap.probe(["main.exe"])
 
         self.assertTrue(result.observed)
         self.assertEqual("", result.findings)
+        self.assertEqual(2, result.allocs)
         self.assertTrue(heap.validate(result, "hardcoded", []))
 
     def test_leak_report_fails_the_case_and_is_quoted(self):
-        report = (f"7\n{heap.LEAK_PREFIX} 2 block(s) still allocated at exit "
-                  f"(allocs=2, frees=0)\n")
+        report = (_census(2, 0, 2) + f"7\n{heap.LEAK_PREFIX} 2 block(s) still "
+                  f"allocated at exit (allocs=2, frees=0)\n")
         with mock.patch.object(heap, "run_process",
                                return_value=_completed(["main.exe"], 0, report)):
             result = heap.probe(["main.exe"])
@@ -46,8 +53,8 @@ class HeapProbeTests(unittest.TestCase):
         # BUCLE/HARN-6. The whole point: allocs == frees, the program printed
         # what it was supposed to print, and it exited 0. Before the runtime
         # reported this line there was nothing here for the lane to see.
-        report = (f"7\nHEAPTRC: over-release: 1 release(s) of an ARC block "
-                  f"that was already freed\n")
+        report = (_census(3, 3) + "7\nHEAPTRC: over-release: 1 release(s) of "
+                  "an ARC block that was already freed\n")
         with mock.patch.object(heap, "run_process",
                                return_value=_completed(["main.exe"], 0, report)):
             result = heap.probe(["main.exe"])
@@ -59,7 +66,8 @@ class HeapProbeTests(unittest.TestCase):
         self.assertIn("over-release", details[1])
 
     def test_both_findings_are_reported_together(self):
-        report = (f"HEAPTRC: over-release: 2 release(s) of an ARC block that "
+        report = (_census(3, 3, 1)
+                  + f"HEAPTRC: over-release: 2 release(s) of an ARC block that "
                   f"was already freed\n{heap.LEAK_PREFIX} 1 block(s) still "
                   f"allocated at exit (allocs=3, frees=3)\n")
         with mock.patch.object(heap, "run_process",
@@ -74,7 +82,7 @@ class HeapProbeTests(unittest.TestCase):
     def test_a_finding_this_harness_does_not_know_still_fails(self):
         # The lane matches the prefix rather than a menu of known lines, so a
         # future runtime finding fails the case instead of passing quietly.
-        report = f"7\nHEAPTRC: something nobody has written yet: 4\n"
+        report = _census() + "7\nHEAPTRC: something nobody has written yet: 4\n"
         with mock.patch.object(heap, "run_process",
                                return_value=_completed(["main.exe"], 0, report)):
             result = heap.probe(["main.exe"])
@@ -82,13 +90,51 @@ class HeapProbeTests(unittest.TestCase):
         self.assertFalse(heap.validate(result, "hardcoded", []))
 
     def test_ordinary_program_output_is_not_mistaken_for_a_finding(self):
-        report = f"HEAPTRC is a diagnostic\n  HEAPTRC: indented, not a line\n"
+        report = ("HEAPTRC is a diagnostic\n  HEAPTRC: indented, not a line\n"
+                  + _census())
         with mock.patch.object(heap, "run_process",
                                return_value=_completed(["main.exe"], 0, report)):
             result = heap.probe(["main.exe"])
 
         self.assertEqual("", result.findings)
         self.assertTrue(heap.validate(result, "hardcoded", []))
+
+    def test_a_case_that_allocates_nothing_is_a_vacuous_marker(self):
+        # BUCLE/HARN-10. The whole hole: this program is balanced, exited 0 and
+        # reported nothing, and the marker on it proves nothing whatsoever.
+        with mock.patch.object(heap, "run_process",
+                               return_value=_completed(
+                                   ["main.exe"], 0, "7\n" + _census(0, 0, 0))):
+            result = heap.probe(["main.exe"])
+
+        details = []
+        self.assertTrue(result.observed)
+        self.assertEqual("", result.findings)
+        self.assertEqual(0, result.allocs)
+        self.assertFalse(heap.validate(result, "hardcoded", details))
+        self.assertIn("proves nothing", details[0])
+
+    def test_a_missing_census_is_a_report_that_did_not_run(self):
+        # Observation used to be inferred from exit 0; it is read now.
+        with mock.patch.object(heap, "run_process",
+                               return_value=_completed(["main.exe"], 0, "7\n")):
+            result = heap.probe(["main.exe"])
+
+        details = []
+        self.assertIsNone(result.allocs)
+        self.assertFalse(heap.validate(result, "hardcoded", details))
+        self.assertIn("no --heaptrc census", details[0])
+
+    def test_a_finding_outranks_a_missing_census(self):
+        # A leaking case must be told it leaks, whatever else its output lacked.
+        report = f"{heap.LEAK_PREFIX} 2 block(s) still allocated at exit\n"
+        with mock.patch.object(heap, "run_process",
+                               return_value=_completed(["main.exe"], 0, report)):
+            result = heap.probe(["main.exe"])
+
+        details = []
+        self.assertFalse(heap.validate(result, "hardcoded", details))
+        self.assertIn("heap finding", details[0])
 
     def test_failed_heaptrc_compilation_is_not_a_silent_pass(self):
         with mock.patch.object(heap, "run_process",
