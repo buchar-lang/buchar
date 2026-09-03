@@ -180,7 +180,7 @@ the probe never running at all, because both language adapters guard it with
 
 ## BUCHAR/7-2D - external provider ABI, loader, and fixtures
 
-**Commit:** pending (2026-09-03)
+**Commit:** `7d90028a` (2026-09-03)
 
 Everything a direct solver written outside this repository needs in order to
 satisfy BUCHAR's factorization lifecycle, validated end to end with

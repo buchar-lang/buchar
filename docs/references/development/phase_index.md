@@ -157,8 +157,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `7-2D` | 2026-09-03 | pending | external provider ABI, loader, and fixtures |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `7-2D` | 2026-09-03 | `7d90028a` | external direct-solver provider ABI, discovery, and lifecycle - Added the frozen `bucha… |
 | `7-2C2` | 2026-09-03 | `b578ba6b` | add native sparse LLT/LDLT and split direct-solver fragments - Added native sparse `dfc… |
 | `7-3` | 2026-09-03 | `3bb18270` | advanced iterative Krylov solvers - Added seven BUCHAR-level Krylov methods in `sparse.… |
 | `7-2C` | 2026-09-02 | `84a04e97` | add the in-house sparse direct-solver provider - Added a production sparse LU backend b… |
@@ -496,7 +496,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-03 | `d934ed81` | record MSVSC/PACKAGES-UPDATE4 commit hash, regenerate index |
+| `—` | 2026-09-03 | `be31604c` | record BUCLE/HARN-10 commit hash, regenerate index |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
 | `UPDATE-18` | 2026-08-29 | `420304e1` | clarify BIR’s role after toolchain and runtime migrations - Reframed BIR as an internal… |
 | `UPDATE-17` | 2026-08-28 | `118b9a4f` | revise the BUCHAR/7-2C direct-solver provider roadmap - Expanded `buchar-7-2.md` with t… |
