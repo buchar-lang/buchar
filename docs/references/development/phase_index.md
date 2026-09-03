@@ -157,8 +157,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `7-2E` | 2026-09-03 | pending | the SuperLU provider |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `7-2E` | 2026-09-03 | `fa85be7c` | add the SuperLU external direct-solver provider - Added the first real adapter against… |
 | `7-2D` | 2026-09-03 | `7d90028a` | external direct-solver provider ABI, discovery, and lifecycle - Added the frozen `bucha… |
 | `7-2C2` | 2026-09-03 | `b578ba6b` | add native sparse LLT/LDLT and split direct-solver fragments - Added native sparse `dfc… |
 | `7-3` | 2026-09-03 | `3bb18270` | advanced iterative Krylov solvers - Added seven BUCHAR-level Krylov methods in `sparse.… |

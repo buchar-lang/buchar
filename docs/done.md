@@ -2,7 +2,7 @@
 
 ## BUCHAR/7-2E - the SuperLU provider
 
-**Commit:** pending (2026-09-03)
+**Commit:** `fa85be7c` (2026-09-03)
 
 The first adapter written against 7-2D's frozen provider ABI, and the
 independent differential oracle for BUCHAR's own sparse LU. SuperLU is an
