@@ -20,8 +20,8 @@ for any phase is in `docs/done.md` under the same code; open work is in
 
 Codes in use:
 
-`B0-1`, `B0-2`, `B0-3`, `B0-4`, `B0-5`, `B2-1`, `B2-2`, `B2-3`, `B2-4`,
-`B2-5`, `B2-6`, `B3-1`, `B3-2`, `B3-3`, `B3-4`, `B3-5`, `B3-6/DOCS`,
+`ABI-1`, `B0-1`, `B0-2`, `B0-3`, `B0-4`, `B0-5`, `B2-1`, `B2-2`, `B2-3`,
+`B2-4`, `B2-5`, `B2-6`, `B3-1`, `B3-2`, `B3-3`, `B3-4`, `B3-5`, `B3-6/DOCS`,
 `DYNLOAD-1`, `FS-1`, `FS-2`, `FS-3`, `FS-4`, `FS-6`, `FS-7`, `FS-9`, `GR-0`,
 `GR-1`, `GR-2`, `GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`, `GR-10`, `HARN-3`,
 `HARN-4`, `HARN-5`, `HARN-6`, `HARN-7`, `HARN-8`, `HARN-9`, `OPT-1`,
@@ -36,7 +36,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `DYNLOAD-1` | 2026-09-03 | pending | target-platform library loading |
+| `DYNLOAD-1` | 2026-09-03 | `1638552b` | add target-platform runtime library loading - Added a language-neutral runtime loader f… |
+| `ABI-1` | 2026-09-03 | `99341bd4` | correct runtime `state` classifications for BUD walk callbacks - Fixed the ten `bucle_b… |
 | `DEEP-GOLDENS` | 2026-09-02 | `4f468d21` | re-record deep goldens for LLVM-MinGW - Re-recorded the active deep-golden inventory un… |
 | `RUNTIME-9` | 2026-08-28 | `48347d14` | close aggregate ARC ownership holes and make witness names structural - Fixed the two H… |
 | `RUNTIME-8` | 2026-08-27 | `8d12a0d4` | make allocation failure diagnostic instead of crashing - Added checked allocation doors… |
@@ -493,7 +494,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-03 | `b1267e37` | record BUCHAR/7-2C2 commit hash, regenerate index |
+| `—` | 2026-09-03 | `5679f74f` | record BUCLE/ABI-1 commit hash, regenerate index |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
 | `UPDATE-18` | 2026-08-29 | `420304e1` | clarify BIR’s role after toolchain and runtime migrations - Reframed BIR as an internal… |
 | `UPDATE-17` | 2026-08-28 | `118b9a4f` | revise the BUCHAR/7-2C direct-solver provider roadmap - Expanded `buchar-7-2.md` with t… |
