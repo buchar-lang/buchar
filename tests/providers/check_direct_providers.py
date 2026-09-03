@@ -330,8 +330,20 @@ RESIDUAL_LIMIT = 1e-10
 AGREEMENT_LIMIT = 1e-8
 
 
+SUPERLU_VENDOR = "libsuperlu.dll"
+
+
 def superlu_adapter(build_dir: pathlib.Path) -> pathlib.Path:
     return build_dir / "providers" / "superlu" / SUPERLU_LIBRARY
+
+
+def superlu_vendor(build_dir: pathlib.Path) -> pathlib.Path:
+    """The shared SuperLU the adapter imports.
+
+    BUCHAR/7-2E2. It sits beside the adapter in the build tree because that
+    directory has to be a complete provider: the adapter cannot load without it.
+    """
+    return build_dir / "providers" / "superlu" / SUPERLU_VENDOR
 
 
 def staged_superlu_packs() -> list:
@@ -384,9 +396,11 @@ def stage_provider_pack(directory: pathlib.Path, subdir: str,
     return pack
 
 
-def stage_superlu_pack(directory: pathlib.Path, adapter: pathlib.Path):
+def stage_superlu_pack(directory: pathlib.Path, adapter: pathlib.Path,
+                       vendor: pathlib.Path = None):
     return stage_provider_pack(
         directory, "superlu", adapter,
+        dependencies=[vendor] if vendor else [],
         notices=sorted((SUPERLU_SOURCE / "licenses").glob("*.txt")))
 
 
@@ -1052,28 +1066,51 @@ def lane_superlu_pack(lane: Lane, bucle, build_dir):
     lane.check("superlu: the adapter exports exactly the query symbol",
                sorted(exports), ["buchar_direct_provider_v1_query"])
 
-    # The declared dependency set against the import table. For SuperLU that
-    # set is EMPTY, and it is empty for one contingent reason: SuperLU and its
-    # internal CBLAS are linked statically, so the pack is one library. The
-    # check is written as a set comparison rather than as "imports nothing"
-    # because that is the property a pack with a vendor runtime also has - see
-    # lane_dependent_library, which exercises the non-empty case.
+    # BUCHAR/7-2E2: the adapter imports the shared SuperLU, and the pack ships
+    # it. The check is a set comparison rather than "imports nothing" because
+    # that is the property a pack with a vendor runtime has too.
+    vendor = superlu_vendor(build_dir)
+    lane.check("superlu: the vendor runtime sits beside the adapter",
+               vendor.exists(), True)
     lane.check("superlu: the import table matches the declared dependencies",
-               third_party_imports(adapter), [])
+               third_party_imports(adapter), [SUPERLU_VENDOR])
+    # And the vendor runtime itself pulls in nothing further, so the pack is
+    # exactly two files rather than the head of a dependency chain.
+    if vendor.exists():
+        lane.check("superlu: the vendor runtime needs nothing further",
+                   third_party_imports(vendor), [])
 
     # The MC64 licensing claim in licenses/NOTICE-buchar-superlu-pack.txt, read
     # off the binary. Upstream MC64 carries a notice restricting commercial use
     # and is reachable only from SuperLU's ILU driver, which this adapter does
-    # not call - so it must not be in the module.
+    # not call.
+    #
+    # THIS READS THE VENDOR RUNTIME, NOT THE ADAPTER, and 7-2E2 is why. The
+    # SuperLU implementations moved into libsuperlu.dll, so an adapter-targeted
+    # check would no longer be asking about the code that ships.
+    #
+    # It would not have FAILED, which is the dangerous part. MinGW emits an
+    # import thunk into the importing module, so `llvm-nm` on the adapter still
+    # reports `T dgstrf` - a defined text symbol - and the positive control
+    # would have passed happily. The MC64 assertion would then have narrowed,
+    # silently and with nothing going red, from "MC64 is not in the pack" to
+    # "the adapter does not import MC64", which is trivially true of an adapter
+    # that never calls it. A licensing claim would have become a tautology.
+    #
+    # So the control proves the symbol table is readable, and the TARGET is what
+    # makes it prove the right thing. Both matter.
+    #
+    # The exclusion is no longer free, either. A static link omitted MC64 by
+    # never referencing it; the shared link uses --whole-archive, so the
+    # packaging script removes the five objects by hand and this is what
+    # confirms the removal took.
     nm = shutil.which("llvm-nm") or shutil.which("llvm-nm.exe")
     if not nm:
-        lane.skip("superlu: MC64 is absent from the adapter",
+        lane.skip("superlu: MC64 is absent from the vendor runtime",
                   "llvm-nm is not on PATH; it reads the module symbol table")
-    else:
-        listing = subprocess.run([nm, str(adapter)], capture_output=True,
+    elif vendor.exists():
+        listing = subprocess.run([nm, str(vendor)], capture_output=True,
                                  text=True, timeout=TIMEOUT).stdout.lower()
-        # The positive control first. Without it "no mc64" would also be the
-        # answer for a module whose symbol table could not be read at all.
         lane.check("superlu: the symbol table is readable (dgstrf is in it)",
                    "dgstrf" in listing, True)
         lane.check("superlu: MC64 is not linked in",
@@ -1085,9 +1122,21 @@ def lane_superlu_pack(lane: Lane, bucle, build_dir):
     for mode in ("hardcoded", "dynamic"):
         out = OUT_ROOT / ("superlu_pack_" + mode)
         exe = compile_probe(bucle, "policy", out, mode=mode)
-        stage_superlu_pack(out, adapter)
+        stage_superlu_pack(out, adapter, vendor)
         result = run(exe, out)
         lane.check("superlu: pack (" + mode + ")", numbers(result), expected)
+
+    # The vendor runtime removed. A pack missing it must fail cleanly rather
+    # than half-load, which is also what stops the runs above being vacuous -
+    # without this, an adapter that had somehow stopped needing SuperLU would
+    # pass every check here.
+    orphaned = OUT_ROOT / "superlu_pack_orphaned"
+    exe = compile_probe(bucle, "policy", orphaned)
+    stage_superlu_pack(orphaned, adapter, vendor)
+    (orphaned / PACK_DIR / "superlu" / SUPERLU_VENDOR).unlink()
+    result = run(exe, orphaned)
+    lane.check("superlu: a pack missing the vendor runtime is unavailable",
+               numbers(result), [UNAVAILABLE, OK, OK, 0.0, OK, 1.0, OK])
 
     # Relocation: executable and pack moved together, then run from an
     # unrelated working directory.
@@ -1138,8 +1187,14 @@ def lane_superlu_pack(lane: Lane, bucle, build_dir):
         missing = [name for name in manifest.get("licenses", [])
                    if not (pack / name).exists()]
         lane.check("superlu: " + label + " ships its notices", missing, [])
-        lane.check("superlu: " + label + " declares no dependency",
-                   manifest.get("dependencies"), [])
+        # The declared set against what the shipped adapter actually imports,
+        # rather than against a literal. That is what makes the manifest a
+        # checkable claim for any pack, empty set or not.
+        shipped = pack / SUPERLU_LIBRARY
+        if shipped.exists():
+            lane.check("superlu: " + label + " declares what it imports",
+                       sorted(manifest.get("dependencies", [])),
+                       third_party_imports(shipped))
         # The reuse mode, recorded so a reader of a shipped pack can see that
         # BUCHAR pattern reuse was not mapped onto a value-dependent backend
         # mode. E3 is a property of the adapter; this is its paper trail.
