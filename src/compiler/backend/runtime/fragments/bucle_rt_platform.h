@@ -554,6 +554,197 @@ BUCLE_RT_INLINE int bucle_rt_file_remove(const char* path) {
   return remove(path);
 }
 
+/* ── dynamic libraries ──────────────────────────────────────────────────────
+ *
+ * BUCLE/DYNLOAD-1, and the `── files ──` block's shape applied a second time.
+ * Every operating-system call the loader makes goes through a door here;
+ * bucle_dynlib_rt.c names no platform entry point at all, and a future Linux or
+ * macOS backend replaces this section - the six declarations, the constants,
+ * and the seven doors - and nothing else.
+ *
+ * These are NOT the C runtime. The section sits in this header because the
+ * header is the platform door rather than only the CRT door: BUCLE/TOOLCHAIN's
+ * property is that swapping the platform rewrites one file, and a loader
+ * declaring LoadLibraryExW in its own .c would break that for the sake of a
+ * distinction no caller can observe. check_runtime_fragments.py states the
+ * resulting surface separately from ALLOWED_CRT for the same reason: one door,
+ * two hosts.
+ *
+ * WHY NOT <windows.h>. The same answer the CRT surface gives, doubled. It would
+ * widen the emitted surface past what is declared here, and it would drag in
+ * MAX_PATH, HMODULE and the whole BOOL/DWORD vocabulary that the runtime then
+ * has to keep out of its own types. Every parameter below is spelled in
+ * fixed-width C: a DWORD is 32-bit unsigned and a BOOL is a plain `int` on
+ * every Windows ABI, so these declarations are exact rather than approximate.
+ *
+ * `BucleRtModule` stands in for `HMODULE` exactly as `BucleRtFile` stands in
+ * for `FILE`. C has no name mangling, so the pointer type never reaches the
+ * linker; only this translation unit's consistency depends on it.
+ *
+ * All six resolve under the JIT by ordinary process search - kernel32.dll is
+ * mapped into every Windows process before any BUCLE code runs - and link ahead
+ * of time because `kernel32` is already in the target sysroot's defaultLibs.
+ * Neither needed a change for this phase, and both were measured rather than
+ * assumed.
+ */
+
+typedef struct BucleRtModule BucleRtModule;
+
+extern BucleRtModule* LoadLibraryExW(const uint16_t* path, void* reserved,
+                                     uint32_t flags);
+extern void*          GetProcAddress(BucleRtModule* module, const char* name);
+extern int            FreeLibrary(BucleRtModule* module);
+extern int            GetModuleHandleExW(uint32_t flags, const uint16_t* name,
+                                         BucleRtModule** module);
+extern uint32_t       GetLastError(void);
+extern int            MultiByteToWideChar(uint32_t codepage, uint32_t flags,
+                                          const char* bytes, int byte_count,
+                                          uint16_t* wide, int wide_count);
+
+/* The safe dependent-library search, and the whole reason the loader is a
+ * mechanism rather than one LoadLibrary call at a call site.
+ *
+ * LOAD_LIBRARY_SEARCH_DEFAULT_DIRS (0x1000) restricts the search for whatever
+ * the named library itself imports to the application directory, System32, and
+ * directories a program added deliberately with AddDllDirectory. It excludes
+ * the CURRENT WORKING DIRECTORY and %PATH%, which is the property that matters:
+ * a dependent DLL picked up from the directory the user happened to be in is a
+ * preloading vector, and one picked up from %PATH% makes a program's behaviour
+ * depend on an environment variable nobody audited.
+ *
+ * LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR (0x0100) adds back the one directory that
+ * should be searched: the loaded library's own. A provider pack ships its
+ * dependencies beside itself, so this is what lets it resolve them while none
+ * of the above is reachable.
+ *
+ * Both flags require an absolute path, which bucle_dynlib_open enforces before
+ * it ever reaches this door - so the requirement is checked rather than
+ * documented.
+ */
+#define BUCLE_RT_LIB_SEARCH_SAFE 0x00001100u
+
+/* GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS. The second argument is then an
+ * address inside the module rather than a name, and an HMODULE *is* the base
+ * address of the mapped image, so a module's own handle is such an address.
+ * Without GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT (0x2) the call
+ * increments the reference count, which is the retain this door is for. */
+#define BUCLE_RT_LIB_FROM_ADDRESS 0x00000004u
+
+/* CP_UTF8. Every path the runtime holds is UTF-8 bytes and the loader's entry
+ * point is the wide form, so exactly one conversion happens per open. */
+#define BUCLE_RT_LIB_CODEPAGE_UTF8 65001u
+
+/* ── the platform loader failure vocabulary ─────────────────────────────────
+ *
+ * A raw operating-system error code never decides anything above this block.
+ * The door normalizes it into these categories, so the loader, its callers and
+ * every language's own reporting share one vocabulary that names no operating
+ * system - the same discipline BUCLE_IO_* follows for errno. Zero is success.
+ *
+ * The numeric code is not discarded: every entry point hands it back through an
+ * `os_error` out-parameter, because the category answers "what kind of failure"
+ * and only the platform's own number answers "which one".
+ *
+ * No text is formatted here. FormatMessage was weighed and declined: the
+ * Windows message for the case that actually matters - a library that is
+ * present but whose dependency is not - is the same "The specified module could
+ * not be found." as for an absent library, so it distinguishes nothing the
+ * category does not, and it would put a second character-encoding conversion on
+ * a failure path.
+ */
+enum {
+  BUCLE_DL_OK           = 0,  /* the operation succeeded                     */
+  BUCLE_DL_INVALID      = 1,  /* the request was wrong: a null or empty      */
+                              /* argument, a path that is not absolute, or   */
+                              /* one too long to convert                     */
+  BUCLE_DL_NOT_FOUND    = 2,  /* the library, or something it imports, is    */
+                              /* not there                                   */
+  BUCLE_DL_NOT_LOADABLE = 3,  /* it is there and the loader refused it:      */
+                              /* wrong machine, malformed image, or its      */
+                              /* initialization failed                       */
+  BUCLE_DL_NO_SYMBOL    = 4,  /* the module loaded and exports no such name  */
+  BUCLE_DL_PLATFORM     = 5   /* anything else; read os_error                */
+};
+
+/* The Windows status codes this block reads. Spelled here so no caller includes
+ * <winerror.h>, exactly as the seek origins above are spelled so no caller
+ * includes <stdio.h>. */
+#define BUCLE_RT_LIB_E_FILE_NOT_FOUND  2u
+#define BUCLE_RT_LIB_E_PATH_NOT_FOUND  3u
+#define BUCLE_RT_LIB_E_INVALID_NAME    123u
+#define BUCLE_RT_LIB_E_MOD_NOT_FOUND   126u
+#define BUCLE_RT_LIB_E_PROC_NOT_FOUND  127u
+#define BUCLE_RT_LIB_E_BAD_EXE_FORMAT  193u
+#define BUCLE_RT_LIB_E_FILENAME_EXCED  206u
+#define BUCLE_RT_LIB_E_NOACCESS        998u
+#define BUCLE_RT_LIB_E_DLL_INIT_FAILED 1114u
+#define BUCLE_RT_LIB_E_DLL_NOT_FOUND   1157u
+
+/* Normalize a failure the platform has already reported. Never returns OK: it
+ * is reached only once a call has failed, and a platform that failed while
+ * leaving its last error at zero is still a failure - BUCLE_DL_PLATFORM with an
+ * os_error of 0 is exactly that state, stated rather than hidden. */
+BUCLE_RT_INLINE int32_t bucle_rt_lib_category(uint32_t os_error) {
+  switch (os_error) {
+    case BUCLE_RT_LIB_E_FILE_NOT_FOUND:
+    case BUCLE_RT_LIB_E_PATH_NOT_FOUND:
+    case BUCLE_RT_LIB_E_MOD_NOT_FOUND:
+    case BUCLE_RT_LIB_E_DLL_NOT_FOUND:
+      return BUCLE_DL_NOT_FOUND;
+    case BUCLE_RT_LIB_E_INVALID_NAME:
+    case BUCLE_RT_LIB_E_FILENAME_EXCED:
+      return BUCLE_DL_INVALID;
+    case BUCLE_RT_LIB_E_BAD_EXE_FORMAT:
+    case BUCLE_RT_LIB_E_NOACCESS:
+    case BUCLE_RT_LIB_E_DLL_INIT_FAILED:
+      return BUCLE_DL_NOT_LOADABLE;
+    case BUCLE_RT_LIB_E_PROC_NOT_FOUND:
+      return BUCLE_DL_NO_SYMBOL;
+    default:
+      return BUCLE_DL_PLATFORM;
+  }
+}
+
+BUCLE_RT_INLINE uint32_t bucle_rt_lib_error(void) { return GetLastError(); }
+
+/* UTF-8 bytes to UTF-16 code units, NUL terminated, into a caller buffer.
+ * Returns the number of code units written including the terminator, or zero
+ * when the text does not fit or is not well-formed UTF-8. Passing -1 as the
+ * byte count is how this interface asks for a NUL-terminated input and gets a
+ * NUL-terminated output. */
+BUCLE_RT_INLINE int32_t bucle_rt_lib_widen(const char* text, uint16_t* wide,
+                                           int32_t wide_count) {
+  return (int32_t)MultiByteToWideChar(BUCLE_RT_LIB_CODEPAGE_UTF8, 0, text, -1,
+                                      wide, (int)wide_count);
+}
+
+/* Map an absolute UTF-16 path under the safe search above. Null on failure,
+ * with the reason in bucle_rt_lib_error(). */
+BUCLE_RT_INLINE void* bucle_rt_lib_open(const uint16_t* path) {
+  return (void*)LoadLibraryExW(path, 0, BUCLE_RT_LIB_SEARCH_SAFE);
+}
+
+BUCLE_RT_INLINE void* bucle_rt_lib_symbol(void* module, const char* name) {
+  return GetProcAddress((BucleRtModule*)module, name);
+}
+
+/* One more reference on an already-mapped module. Non-zero on success, and
+ * `*retained` is the same handle - that identity is what makes a caller's
+ * retain-then-close pair balance against the open it shares. */
+BUCLE_RT_INLINE int bucle_rt_lib_retain(void* module, void** retained) {
+  BucleRtModule* out = 0;
+  const int ok = GetModuleHandleExW(BUCLE_RT_LIB_FROM_ADDRESS,
+                                    (const uint16_t*)module, &out);
+  *retained = ok ? (void*)out : 0;
+  return ok;
+}
+
+/* Drop one reference. Non-zero on success; the module is unmapped when the last
+ * reference goes. */
+BUCLE_RT_INLINE int bucle_rt_lib_close(void* module) {
+  return FreeLibrary((BucleRtModule*)module);
+}
+
 /* ── pseudo-random source ───────────────────────────────────────────────────
  *
  * CRT state, deliberately: a language runtime that kept its own generator would

@@ -18,6 +18,7 @@
 #include "embedded_bucle_bud_rt.hpp"
 #include "embedded_bucle_text_rt.hpp"
 #include "embedded_bucle_oom_rt.hpp"
+#include "embedded_bucle_dynlib_rt.hpp"
 
 #include <llvm/ADT/StringRef.h>
 #include <llvm/Bitcode/BitcodeReader.h>
@@ -421,6 +422,32 @@ void registerCoreRuntimeFragments() {
         fragments::kBucleOomRuntimeBitcode,
         fragments::kBucleOomRuntimeBitcode_size,
         {"bucle_rt_out_of_memory", "bucle_rt_extent_error"}});
+
+    // BUCLE/DYNLOAD-1. Target-platform library loading, and the sixth fragment
+    // BUCLE owns outright. It registers here for the other five's reason - no
+    // language adapter owns it - and DG-7-2-C-D makes that structural rather
+    // than incidental: BUCHAR/7-2D's provider registry is the first caller, but
+    // the mechanism carries no language, no provider name and no discovery, so
+    // requiring BUCHAR's adapter to register it would put a neutral primitive
+    // behind a language that may not be in the picture at all.
+    //
+    // Order is not load-bearing here, unlike the bud/io pair above: nothing in
+    // this fragment calls a symbol of any neighbour, because every platform
+    // call goes through an always_inline door in bucle_rt_platform.h.
+    //
+    // No program declares one of these five today, and linkRequiredRuntimeFragments
+    // links a fragment only for a symbol the module has already declared and
+    // left empty - so this costs nothing until 7-2D's registry names one, while
+    // --check-runtime-fragments still enumerates it and proves its platform
+    // externals resolve. That is the whole point of registering it now rather
+    // than with its first caller: the JIT-resolution risk is the loader's, and
+    // it is answered here.
+    registerRuntimeFragment(RuntimeFragment{
+        "bucle_dynlib_rt",
+        fragments::kBucleDynlibRuntimeBitcode,
+        fragments::kBucleDynlibRuntimeBitcode_size,
+        {"bucle_dynlib_open", "bucle_dynlib_symbol", "bucle_dynlib_retain",
+         "bucle_dynlib_close", "bucle_dynlib_category_text"}});
   });
 }
 
