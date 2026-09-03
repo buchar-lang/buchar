@@ -2,7 +2,7 @@
 
 ## BUCLE/ABI-1 - ten runtime descriptions use a `state` the audit rejects
 
-**Commit:** pending (2026-09-03)
+**Commit:** `99341bd4` (2026-09-03)
 
 `bucle_abi.json` described the ten `bucle_bud_walk_*` callbacks with
 `"state": "pure"`, a word absent from `check_runtime_abi.py`'s `STATE` set, so

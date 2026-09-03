@@ -35,7 +35,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `ABI-1` | 2026-09-03 | pending | ten runtime descriptions use a `state` the audit rejects |
+| `ABI-1` | 2026-09-03 | `99341bd4` | correct runtime `state` classifications for BUD walk callbacks - Fixed the ten `bucle_b… |
 | `DEEP-GOLDENS` | 2026-09-02 | `4f468d21` | re-record deep goldens for LLVM-MinGW - Re-recorded the active deep-golden inventory un… |
 | `RUNTIME-9` | 2026-08-28 | `48347d14` | close aggregate ARC ownership holes and make witness names structural - Fixed the two H… |
 | `RUNTIME-8` | 2026-08-27 | `8d12a0d4` | make allocation failure diagnostic instead of crashing - Added checked allocation doors… |
