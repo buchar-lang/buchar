@@ -19,12 +19,24 @@ expr gradient(x, y) = {gx(x), gy(y)};
 @log[tag="symbolic"](@text(gradient(3.0, 4.0)));
 
 var heading: Direction = East;
+var byte: uint8 = uint8(42);
+let impedance: complex = 3. + 4. * I;
+var observation: variant = impedance;
+var labels: assoc[int, string] = [(1, "one"), (2, "two")];
 var displacement: vector[float, 2] = [3.0, 4.0];
 var transform: matrix[float, 2, 2] = [[1.0, 0.0], [0.0, 1.0]];
+var dyad: matrix[float, 2, 2] = displacement >< displacement;
 var entries: sparsearray[float, 2, 2];
 entries.add(0, 0, 1.0);
 let sparse: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](entries);
-print(norm(displacement), dot(displacement, displacement), sparse[0, 0]);
+print(byte, abs(impedance), observation.typename, labels[2]);
+match observation:
+    case type complex z:
+        print(real(z), imag(z));
+    else:
+        print(observation);
+::
+print(norm(displacement), dyad[0, 1], sparse[0, 0]);
 if distance2(3.0, 4.0) > 10.0:
     print("far", ord(heading));
 else:

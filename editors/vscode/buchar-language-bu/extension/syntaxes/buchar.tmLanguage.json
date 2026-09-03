@@ -435,11 +435,19 @@
       "patterns": [
         {
           "name": "storage.type.primitive.buchar",
-          "match": "\\b(?:bool|void|int|int8|int16|int32|int64|uint8|uint16|uint32|uint64|float|string|str)\\b"
+          "match": "\\b(?:bool|void|int|int8|int16|int32|int64|uint8|uint16|uint32|uint64|float|complex|variant|string|str)\\b"
         },
         {
           "name": "storage.type.collection.buchar",
-          "match": "\\b(?:tuple|array|dynarray|vector|matrix|sparsearray|sparsematrix|view|list|set|quantity)\\b"
+          "match": "\\b(?:tuple|array|dynarray|vector|matrix|sparsearray|sparsematrix|view|list|set|assoc|quantity)\\b"
+        },
+        {
+          "name": "storage.type.resource.buchar",
+          "match": "\\b(?:file|binwriter|binreader|textwriter|textreader|direct_analysis|direct_factor)\\b"
+        },
+        {
+          "name": "storage.type.enum.buchar",
+          "match": "\\b(?:io_status|direct_factor_class|direct_provider_policy)\\b"
         }
       ]
     },
@@ -451,7 +459,11 @@
         },
         {
           "name": "constant.language.numeric.buchar",
-          "match": "\\b(?:pi|e)\\b"
+          "match": "\\b(?:pi|e|I)\\b"
+        },
+        {
+          "name": "constant.language.enum.buchar",
+          "match": "\\b(?:io_success|io_not_found|io_permission|io_exists|io_closed|io_invalid|io_full|io_device|io_format|dfc_llt|dfc_ldlt|dfc_lu|dfc_qr|dfp_native|dfp_dense_reference|dfp_auto|dfp_external_required)\\b"
         }
       ]
     },
@@ -471,7 +483,7 @@
       "patterns": [
         {
           "name": "support.function.builtin.buchar",
-          "match": "\\b(?:print|input|int|float|str|bool|len|concat|copy|pos|insert|delete|sqrt|sin|cos|tan|asin|acos|atan|exp|ln|log10|expm1|log1p|abs|min|max|round|floor|ceil|trunc|ord|pred|succ|dot|outer|norm|transpose|axpy|hadamard|range)\\b(?=\\s*\\()"
+          "match": "(?<!\\.)\\b(?:print|input|int|int8|int16|int32|int64|uint8|uint16|uint32|uint64|float|complex|real|imag|conj|arg|abs2|str|bool|len|concat|copy|pos|insert|delete|sqrt|sin|cos|tan|asin|acos|atan|exp|ln|log10|expm1|log1p|abs|min|max|round|floor|ceil|trunc|ord|pred|succ|dot|outer|norm|transpose|adjoint|axpy|hadamard|scale_into|divide_into|fill_into|copy_into|hadamard_into|spmv_into|spmv_transpose_into|sptrsv_lower_into|sptrsv_unit_lower_into|sptrsv_diagonal_into|sptrsv_upper_into|sptrsv_lower_transpose_into|sptrsv_unit_lower_transpose_into|sptrsv_diagonal_transpose_into|sptrsv_upper_transpose_into|ilu0_into|ic0_into|ilu0_apply_into|ic0_apply_into|permute_rows|permute_columns|inverse_permutation|scale_rows|scale_columns|direct_analyze_into|direct_factor_into|direct_solve_into|direct_release|axpby_into|sum|minimum|maximum|swap|sqrt_into|abs_into|floor_into|ceil_into|sin_into|cos_into|tan_into|asin_into|acos_into|atan_into|exp_into|ln_into|log10_into|expm1_into|log1p_into|open|exists|remove|savebin|loadbin|binwriter|binreader|savetxt|loadtxt|textwriter|textreader|range)\\b(?=\\s*\\()"
         }
       ]
     },
@@ -497,6 +509,10 @@
     },
     "operators": {
       "patterns": [
+        {
+          "name": "keyword.operator.type.buchar",
+          "match": "\\b(?:is|as)\\b"
+        },
         {
           "name": "keyword.operator.arithmetic.outer-product.buchar",
           "match": "><"

@@ -495,6 +495,7 @@ Codes in use:
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
 | `—` | 2026-09-03 | `5679f74f` | record BUCLE/ABI-1 commit hash, regenerate index |
+| `—` | 2026-09-03 | `b1267e37` | record BUCHAR/7-2C2 commit hash, regenerate index |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
 | `UPDATE-18` | 2026-08-29 | `420304e1` | clarify BIR’s role after toolchain and runtime migrations - Reframed BIR as an internal… |
 | `UPDATE-17` | 2026-08-28 | `118b9a4f` | revise the BUCHAR/7-2C direct-solver provider roadmap - Expanded `buchar-7-2.md` with t… |
@@ -511,11 +512,12 @@ Codes in use:
 
 Codes in use:
 
-`PACKAGES-UPDATE2`, `PACKAGES-UPDATE3`, `BUCHAR-LANGUAGE-BU`,
-`BUCLE-GRAMMAR-BGSYN`, `PACKAGES`
+`PACKAGES-UPDATE2`, `PACKAGES-UPDATE3`, `PACKAGES-UPDATE4`,
+`BUCHAR-LANGUAGE-BU`, `BUCLE-GRAMMAR-BGSYN`, `PACKAGES`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `PACKAGES-UPDATE4` | 2026-09-03 | pending | synchronize the BUCHAR VS Code extension |
 | `PACKAGES-UPDATE3` | 2026-08-14 | `8a1a400a` | BUCHAR collection and outer-product editor support - Updated the VS Code BUCHAR extensi… |
 | `PACKAGES-UPDATE2` | 2026-08-10 | `4bd0b68b` | update BUCHAR VS Code syntax package |
 | `PACKAGES` | 2026-06-15 | `73f3fc5e` | Licence update |
