@@ -1959,7 +1959,7 @@
           "type": "i64"
         }
       ],
-      "state": "pure",
+      "state": "crt",
       "provenance": "source",
       "implementation": "bucle",
       "doc": "An emitted `__bud_witness_<T>(i64 op, i8* slot, i8* walk)` calls this; op 0 writes and op 1 reads. Move a run of raw bytes between the record payload and `slot`: one scalar, one fixed string's inline storage, or a whole contiguous run of POD elements. The dense fast path INSIDE a walked value is this call with a large width - an array-of-float field of a record moves in one transfer, not one per element. A no-op once the walk has latched a failure."
@@ -1980,7 +1980,7 @@
           "type": "i64"
         }
       ],
-      "state": "pure",
+      "state": "crt",
       "provenance": "source",
       "implementation": "bucle",
       "doc": "An emitted `__bud_witness_<T>(i64 op, i8* slot, i8* walk)` calls this; op 0 writes and op 1 reads. Transfer an element or byte count. Writing returns what it was given; reading returns what the file said, which is what the witness then resizes a collection to. Returns 0 on a failed walk, which is why a witness tests bucle_bud_walk_failed before acting on a count."
@@ -2009,7 +2009,7 @@
           "type": "i64"
         }
       ],
-      "state": "pure",
+      "state": "crt",
       "provenance": "source",
       "implementation": "bucle",
       "doc": "Transfer a scalar the language holds WIDER than the format encodes it. `char` is the case that exists: BUCHAR keeps one in eight bytes, because `char` is not in the integer family and so takes bir_type's i64 arm, while the format's CHAR is one byte - a raw byte move would transfer eight and describe them as one. Both directions rely on the payload being little-endian, which it is by definition; the read direction clears the whole slot first so the bytes above the encoded ones are zero rather than stale, which makes this exact for an unsigned value. No signed narrowing uses this door, because every signed narrow integer is stored at its own declared width and moves as raw bytes."
@@ -2026,7 +2026,7 @@
           "type": "ptr"
         }
       ],
-      "state": "pure",
+      "state": "none",
       "provenance": "source",
       "implementation": "bucle",
       "doc": "Enter a nested node. The dynamic half of DG-1-18-J2's cycle guard: a walk deeper than any descriptor could describe is a damaged file, and it is reported rather than followed."
@@ -2043,7 +2043,7 @@
           "type": "ptr"
         }
       ],
-      "state": "pure",
+      "state": "none",
       "provenance": "source",
       "implementation": "bucle",
       "doc": "Leave a nested node, undoing one bucle_bud_walk_enter."
@@ -2060,7 +2060,7 @@
           "type": "ptr"
         }
       ],
-      "state": "pure",
+      "state": "none",
       "provenance": "source",
       "implementation": "bucle",
       "doc": "Has this walk latched a failure? Needed in exactly one place - before a witness acts on a count it just read, because a count of zero from a failed read and a genuine zero are indistinguishable, and resizing a collection to a garbage length is the one thing a latched no-op cannot make harmless."
@@ -2081,7 +2081,7 @@
           "type": "ptr"
         }
       ],
-      "state": "pure",
+      "state": "crt",
       "provenance": "source",
       "implementation": "bucle",
       "doc": "An emitted `__bud_witness_<T>(i64 op, i8* slot, i8* walk)` calls this; op 0 writes and op 1 reads. Transfer a `string` leaf, where `slot` is the address of the language's string handle. Neutral because of the ARC-string adapter protocol of bucle_rt_string.h: BUCLE declares the five functions and the owning language defines them, so this reconstructs a language string knowing nothing about the language. The read direction installs the new payload at +1 and releases whatever the slot held, which is copyin_arc_decl_value's discipline and DG-1-18-J3's obligation."
@@ -2102,7 +2102,7 @@
           "type": "ptr"
         }
       ],
-      "state": "pure",
+      "state": "crt",
       "provenance": "source",
       "implementation": "bucle",
       "doc": "An emitted `__bud_witness_<T>(i64 op, i8* slot, i8* walk)` calls this; op 0 writes and op 1 reads. Transfer a mutable heap leaf's identity, per DG-1-18-J1. Writing answers -1 for a leaf not yet written, having entered it into the per-record identity table, and its ordinal for a repeat - in which case the back-reference has already been emitted and the witness must not walk the leaf again. Reading answers -1 when the payload follows and the ordinal of a back-reference when it does not. Applied to `list` and `set` leaves rather than to strings: a BUCHAR string is immutable, so sharing one is unobservable, while a shared collection written twice would split into two independent objects on reload."
@@ -2123,7 +2123,7 @@
           "type": "i64"
         }
       ],
-      "state": "pure",
+      "state": "none",
       "provenance": "source",
       "implementation": "bucle",
       "doc": "The object a back-reference named, so a reader installs the same pointer a second time rather than materializing a copy."
@@ -2144,7 +2144,7 @@
           "type": "ptr"
         }
       ],
-      "state": "pure",
+      "state": "none",
       "provenance": "source",
       "implementation": "bucle",
       "doc": "Register a leaf a reader has just built, so a later back-reference in the same record resolves to it. The write side registers inside bucle_bud_walk_shared because it knows the pointer before it writes; the read side cannot, because the object does not exist until its payload has been read."
