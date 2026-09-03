@@ -2,7 +2,7 @@
 
 ## BUCHAR/7-2E2 - SuperLU as a shared vendor DLL
 
-**Commit:** pending (2026-09-03)
+**Commit:** `ca295dad` (2026-09-03)
 
 The SuperLU pack is now the two-file shape every vendor pack has:
 `libsuperlu.dll` beside the adapter, which links it through an import library
