@@ -32,6 +32,10 @@ void materializeBuiltinRuntime(llvm::Module& module);
 //     registers it, so the exit report labels each leaked block's stack with our
 //     own function names (no OS symbolizer / debug info needed). Requires the
 //     `bucle_heaptrc_rt` object (+ platform capture lib) on the program link.
+// Either report opens with one unconditional `HEAPTRC-CENSUS: allocs=.. frees=..
+// live=..` line (BUCLE/HARN-10), so a reader can tell a program that balanced
+// from one that never allocated. Findings keep the `HEAPTRC:` prefix to
+// themselves.
 enum class HeapTrackMode { Balance, Trace };
 void installHeapTracking(llvm::Module& module,
                          HeapTrackMode mode = HeapTrackMode::Balance);

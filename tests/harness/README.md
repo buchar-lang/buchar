@@ -27,10 +27,10 @@ printed, which is what `exe_only` does under `--execution jit`.
 The one thing a `[SKIP]` must never be is silent, because an unobserved lane
 that looks green is worse than no lane. So a marker whose observation could not
 be made says so on the line, and a marker applied to a case that cannot satisfy
-it - `expect_heap_balance` on a program that never reaches a normal exit,
-`expect_alloc_fault` on one that allocates without bound - stays a `[FAIL]`:
-that is a real defect too, in the case rather than in the compiler, and it is
-fixed the same way, by changing something.
+it - `expect_heap_balance` on a program that never reaches a normal exit or that
+never touches the heap, `expect_alloc_fault` on one that allocates without bound -
+stays a `[FAIL]`: that is a real defect too, in the case rather than in the
+compiler, and it is fixed the same way, by changing something.
 
 ## Case layout
 
@@ -64,10 +64,17 @@ never heard of fails the case rather than passing quietly.
 There is no golden: what a program did to its heap is a property of the
 program, while a leak backtrace is a property of the machine and the
 optimizer. A case that
-cannot reach a normal exit - `compile_only`, `expect_runtime_error`, or one that
-times out - cannot be observed at all and fails the marker rather than passing
-silently, and a marked case that allocates nothing passes vacuously, so mark
-cases that exercise the lifetime in question.
+cannot reach a normal exit - `compile_only`, `expect_runtime_error`, an expected
+compile error, or one that times out - cannot be observed at all and fails the
+marker rather than passing silently.
+
+Nor does a marked case pass by allocating nothing. Every `--heaptrc` report now
+opens with an unconditional `HEAPTRC-CENSUS: allocs=.. frees=.. live=..` line,
+which is deliberately not a `HEAPTRC:` line so the finding rule above keeps its
+whole prefix, and a marked case whose allocation count is zero fails as a marker
+that proves nothing. Mark cases that exercise the lifetime in question - and the
+census answers which those are, since running the suite with the marker on every
+case reports each one as balanced, leaking, or allocating nothing.
 
 Add an empty `expect_alloc_fault` marker to a case whose allocation-failure
 behavior is part of what it asserts. The harness compiles it once under

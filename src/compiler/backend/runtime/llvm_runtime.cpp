@@ -640,15 +640,22 @@ static llvm::Function* defineHeaptrcRealloc(llvm::Module& M, llvm::Function* raw
   return W;
 }
 
-// bucle_heaptrc_report() -> void : print every finding to stdout at exit
-// (portable, harness-observable; a clean program prints nothing, so existing
-// stdout stays clean).
+// bucle_heaptrc_report() -> void : print the census and every finding to stdout
+// at exit (portable, harness-observable).
 //
 // Two findings, not one. A leak is `live != 0`. An over-release is the
 // BUCLE/HARN-6 counter below, which balance accounting cannot reach at all:
 // releasing a block twice leaves allocs equal to frees. They are independent
 // conditions, so each is tested and printed on its own rather than sharing a
 // guard, and a program can report both.
+//
+// The census (BUCLE/HARN-10) is unconditional and carries its own prefix, and
+// both halves of that are the point. A finding is a claim about the program; a
+// census is what the program did, and a reader - or a harness - that cannot
+// tell "balanced" from "never touched the heap" cannot tell a proof from a
+// vacuum. `HEAPTRC-CENSUS:` is deliberately not a `HEAPTRC:` line, so the rule
+// that every `HEAPTRC:` line is a finding survives intact and an unrecognised
+// one still fails a case rather than passing quietly.
 static llvm::Function* defineHeaptrcReport(llvm::Module& M) {
   auto& C = M.getContext();
   auto* i64Ty  = llvm::Type::getInt64Ty(C);
@@ -671,6 +678,10 @@ static llvm::Function* defineHeaptrcReport(llvm::Module& M) {
   auto* frees  = B.CreateLoad(i64Ty, freesG,  "frees");
   auto* over   = B.CreateLoad(i64Ty, overG,   "overrelease");
   auto* printfF = getOrCreatePrintf(M, C);
+  auto* censusFmtG = getOrCreateCString(
+      M, C, ".fmt.heaptrc.census",
+      "HEAPTRC-CENSUS: allocs=%lld frees=%lld live=%lld\n");
+  B.CreateCall(printfF, {cStringPtr(B, censusFmtG), allocs, frees, live});
   B.CreateCondBr(B.CreateICmpNE(live, zero64), leakBB, afterBB);
 
   B.SetInsertPoint(leakBB);
