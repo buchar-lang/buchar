@@ -31,6 +31,36 @@ class SchedulerTests(unittest.TestCase):
         self.assertEqual(["slow", "fast"],
                          [result.case.name for result in summary.results])
 
+    def test_progress_tracks_started_and_completed_cases(self):
+        runs = [self.make_run("one"), self.make_run("two")]
+        events = []
+
+        class ProgressRecorder:
+            def start(self, key, label):
+                events.append(("start", key, label))
+
+            def finish(self, key):
+                events.append(("finish", key))
+
+            def abandon(self, key):
+                events.append(("abandon", key))
+
+        def runner(case_run: CaseRun) -> CaseResult:
+            return CaseResult(case_run.case, True, "")
+
+        run_cases(runs, runner, jobs=1, fail_fast=False,
+                  progress=ProgressRecorder())
+
+        self.assertEqual(
+            [
+                ("start", pathlib.Path("one"), "one"),
+                ("finish", pathlib.Path("one")),
+                ("start", pathlib.Path("two"), "two"),
+                ("finish", pathlib.Path("two")),
+            ],
+            events,
+        )
+
     def test_exclusive_case_never_overlaps_parallel_cases(self):
         runs = [self.make_run("ordinary-a"), self.make_run("exclusive", exclusive=True),
                 self.make_run("ordinary-b")]

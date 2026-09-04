@@ -9,9 +9,10 @@ from bucle_locator import PRESETS, resolve_or_exit
 
 from .commands.diagnose import SUITES as DIAGNOSTIC_SUITES, run as run_diagnostics
 from .legacy import run_idempotence
-from .model import CaseRun
+from .model import CaseRun, RunSummary
+from .progress import ProgressDisplay
 from .reporting import print_summary
-from .scheduler import resolve_jobs, run_cases
+from .scheduler import CaseRunner, resolve_jobs, run_cases
 
 
 LANGUAGES = ("pascalli", "bubas", "buchar")
@@ -38,6 +39,12 @@ def _add_build_option(parser: argparse.ArgumentParser) -> None:
         "--build", choices=PRESETS, default=None,
         help="release tree to test: 'dev' (out/build/llvm-mingw-release-dev-win)"
              " or 'stable' (...-stable-win). Required when both are built.")
+
+
+def _add_progress_option(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--show-progress", action="store_true",
+        help="show a live progress bar, current test, elapsed time, and ETA")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -68,6 +75,7 @@ def build_parser() -> argparse.ArgumentParser:
                           "'bucle run' ORC/LLJIT (default: exe)")
     run.add_argument("--stress-level", type=_positive_int, default=1, metavar="N",
                      help="repeat the complete selected run sequentially N times")
+    _add_progress_option(run)
     _add_build_option(run)
 
     update = commands.add_parser("update", help="update language golden files")
@@ -87,6 +95,7 @@ def build_parser() -> argparse.ArgumentParser:
     update.add_argument("--timings", action="store_true")
     update.add_argument("--deep", action="store_true",
                         help="also update semantic, BIR, and LLVM goldens")
+    _add_progress_option(update)
     _add_build_option(update)
 
     diagnose = commands.add_parser("diagnose", help="measure test harness time")
@@ -95,6 +104,7 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="*",
         choices=tuple(DIAGNOSTIC_SUITES),
     )
+    _add_progress_option(diagnose)
     _add_build_option(diagnose)
 
     idempotence = commands.add_parser(
@@ -103,6 +113,7 @@ def build_parser() -> argparse.ArgumentParser:
     idempotence.add_argument(
         "--language", action="append", choices=LANGUAGES, dest="languages"
     )
+    _add_progress_option(idempotence)
     _add_build_option(idempotence)
     return parser
 
@@ -169,6 +180,14 @@ def _suite_adapter(language: str, suite: str):
     return ADAPTER
 
 
+def _run_scheduled(runs: list[CaseRun], runner: CaseRunner, jobs: int,
+                   fail_fast: bool, show_progress: bool) -> RunSummary:
+    if show_progress:
+        with ProgressDisplay(len(runs)) as progress:
+            return run_cases(runs, runner, jobs, fail_fast, progress)
+    return run_cases(runs, runner, jobs, fail_fast)
+
+
 def run_migrated(args: argparse.Namespace, adapter) -> int:
 
     if args.strategy != "campaign" and args.parity_case:
@@ -230,7 +249,8 @@ def run_migrated(args: argparse.Namespace, adapter) -> int:
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 2
-    summary = run_cases(runs, adapter.run_case, jobs, args.fail_fast)
+    summary = _run_scheduled(runs, adapter.run_case, jobs, args.fail_fast,
+                             args.show_progress)
     print_summary(summary, args.timings)
     return 0 if summary.passed else 1
 
@@ -272,7 +292,8 @@ def update_command(args: argparse.Namespace) -> int:
     def update_one(case_run: CaseRun):
         return adapter.update_case(case_run, args.write_missing, args.force)
 
-    summary = run_cases(runs, update_one, jobs, args.fail_fast)
+    summary = _run_scheduled(runs, update_one, jobs, args.fail_fast,
+                             args.show_progress)
     print_summary(summary, args.timings)
     return 0 if summary.passed else 1
 
@@ -292,9 +313,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "update":
         return update_command(args)
     if args.command == "diagnose":
-        return run_diagnostics(args.suite)
+        return run_diagnostics(args.suite, args.show_progress)
     if args.command == "idempotence":
-        return run_idempotence(args.languages or list(LANGUAGES))
+        return run_idempotence(args.languages or list(LANGUAGES),
+                               args.show_progress)
     parser.error(f"unknown command: {args.command}")
     return 2
 

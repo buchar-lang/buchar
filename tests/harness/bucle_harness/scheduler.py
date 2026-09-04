@@ -4,12 +4,23 @@ from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 import os
 import pathlib
 import time
-from typing import Callable
+from typing import Callable, Protocol
 
 from .model import CaseResult, CaseRun, RunSummary
 
 
 CaseRunner = Callable[[CaseRun], CaseResult]
+
+
+class ProgressReporter(Protocol):
+    def start(self, key: object, label: str) -> None:
+        ...
+
+    def finish(self, key: object) -> None:
+        ...
+
+    def abandon(self, key: object) -> None:
+        ...
 
 
 def resolve_jobs(value: str) -> int:
@@ -29,8 +40,10 @@ def _result_or_failure(future: Future[CaseResult], case_run: CaseRun) -> CaseRes
                           [f"{type(exc).__name__}: {exc}"])
 
 
-def _run_parallel(runs: list[CaseRun], runner: CaseRunner, jobs: int,
-                  fail_fast: bool) -> tuple[dict[pathlib.Path, CaseResult], bool]:
+def _run_parallel(
+    runs: list[CaseRun], runner: CaseRunner, jobs: int, fail_fast: bool,
+    progress: ProgressReporter | None = None,
+) -> tuple[dict[pathlib.Path, CaseResult], bool]:
     results: dict[pathlib.Path, CaseResult] = {}
     stopped = False
     iterator = iter(runs)
@@ -44,6 +57,8 @@ def _run_parallel(runs: list[CaseRun], runner: CaseRunner, jobs: int,
             except StopIteration:
                 return False
             pending[executor.submit(runner, case_run)] = case_run
+            if progress is not None:
+                progress.start(case_run.case.path, case_run.case.name)
             return True
 
         for _ in range(min(jobs, len(runs))):
@@ -55,6 +70,8 @@ def _run_parallel(runs: list[CaseRun], runner: CaseRunner, jobs: int,
                 case_run = pending.pop(future)
                 result = _result_or_failure(future, case_run)
                 results[case_run.case.path] = result
+                if progress is not None:
+                    progress.finish(case_run.case.path)
                 if fail_fast and not (result.passed or result.skipped):
                     stopped = True
                 if not stopped:
@@ -63,23 +80,34 @@ def _run_parallel(runs: list[CaseRun], runner: CaseRunner, jobs: int,
                 for future in pending:
                     future.cancel()
                 for future, case_run in list(pending.items()):
-                    if not future.cancelled():
+                    if future.cancelled():
+                        if progress is not None:
+                            progress.abandon(case_run.case.path)
+                    else:
                         results[case_run.case.path] = _result_or_failure(future, case_run)
+                        if progress is not None:
+                            progress.finish(case_run.case.path)
                 pending.clear()
     return results, stopped
 
 
 def run_cases(runs: list[CaseRun], runner: CaseRunner, jobs: int,
-              fail_fast: bool) -> RunSummary:
+              fail_fast: bool,
+              progress: ProgressReporter | None = None) -> RunSummary:
     started = time.perf_counter()
     ordinary = [case_run for case_run in runs if not case_run.case.exclusive]
     exclusive = [case_run for case_run in runs if case_run.case.exclusive]
 
-    collected, stopped = _run_parallel(ordinary, runner, jobs, fail_fast)
+    collected, stopped = _run_parallel(ordinary, runner, jobs, fail_fast,
+                                       progress)
     if not stopped:
         for case_run in exclusive:
+            if progress is not None:
+                progress.start(case_run.case.path, case_run.case.name)
             result = runner(case_run)
             collected[case_run.case.path] = result
+            if progress is not None:
+                progress.finish(case_run.case.path)
             if fail_fast and not (result.passed or result.skipped):
                 stopped = True
                 break
