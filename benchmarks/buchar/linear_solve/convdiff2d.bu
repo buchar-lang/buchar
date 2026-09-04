@@ -1,0 +1,181 @@
+# convdiff2d.bu - the nonsymmetric problem of the linear solve benchmark: a
+# 2-D convection-diffusion operator on a k-by-k grid.
+#
+# Same five-point pattern and same size as laplacian2d.bu, so the two are
+# directly comparable, but the convection term makes the two off-diagonals of
+# each axis unequal - east is -1 + c where west is -1 - c. That single change
+# is what the file is for: it removes symmetry, and with it every method and
+# every factorisation that requires it.
+#
+# The diagonal is 4.5 rather than 4, which keeps the operator strictly
+# diagonally dominant at c = 0.25. That is deliberate: a benchmark whose
+# nonsymmetric case is also nearly singular measures conditioning, and the
+# question here is speed.
+#
+# WHAT THIS FILE REFUSES. cg, pcg, minres, iccg and icminres require a
+# symmetric positive-definite operator, and dfc_llt and dfc_ldlt require a
+# symmetric one. Run on this matrix they would return a number, and that number
+# would be meaningless in a speed table. So they are declined here with status
+# -2 rather than measured - an inadmissible lane is not a slow lane.
+#
+# INPUT and OUTPUT are exactly as in laplacian2d.bu. So are the lane numbers;
+# the admissible set is 0, 2, 4, 5, 7, 8, 9, 12, 13, 14, 16, 20, 21, 30 and 31.
+
+import sparse;
+import linalg;
+import bench;
+
+let k: int = int(input());
+let solver_id: int = int(input());
+let repeats: int = int(input());
+let iterations: int = int(input());
+let restart: int = int(input());
+
+let n: int = k * k;
+
+# The convection strength. At 0.25 the two off-diagonals of an axis differ by a
+# factor of five thirds, which is plainly nonsymmetric without being extreme.
+let CONVECTION: float = 0.25;
+
+# ---- the operator ----------------------------------------------------------
+var build: sparsearray[float, n, n];
+var stored: int = 0;
+for i in range(k):
+    for j in range(k):
+        let row: int = i * k + j;
+        build.add(row, row, 4.5);
+        stored += 1;
+        if i > 0:
+            build.add(row, row - k, -1. - CONVECTION);
+            stored += 1;
+        ::
+        if i < k - 1:
+            build.add(row, row + k, -1. + CONVECTION);
+            stored += 1;
+        ::
+        if j > 0:
+            build.add(row, row - 1, -1. - CONVECTION);
+            stored += 1;
+        ::
+        if j < k - 1:
+            build.add(row, row + 1, -1. + CONVECTION);
+            stored += 1;
+        ::
+    ::
+::
+var a: sparsematrix[float, n, n] = sparsematrix[float, n, n](build);
+
+# ---- the exact solution and the right-hand side it implies -----------------
+var exact: vector[float, n];
+for i in range(n):
+    exact[i] = 1. + float(i) * 0.001;
+::
+var b: vector[float, n];
+spmv_into(a, exact, ref b);
+
+var x: vector[float, n];
+var status: int = -1;
+var solved: bool = false;
+
+# ---- admissibility ---------------------------------------------------------
+# Declined before anything is built, so an inadmissible lane costs nothing and
+# reports itself rather than a timing.
+var admissible: bool = true;
+match solver_id:
+    case 1, 3, 6, 10, 11:
+        admissible = false;
+    case 22, 23, 24, 25, 32, 33, 34, 35:
+        admissible = false;
+    case 15:
+        admissible = false;
+    else:
+::
+
+if not admissible:
+    print(n);
+    print(stored);
+    print(-2);
+    print(-1.);
+::
+
+if admissible:
+    # ---- the iterative lanes -----------------------------------------------
+    if (solver_id >= 1) and (solver_id <= 9):
+        status = plain_lane(a, b, ref x, solver_id, repeats, iterations,
+                            restart);
+        solved = true;
+    ::
+    if (solver_id >= 10) and (solver_id <= 16):
+        status = preconditioned_lane(a, b, ref x, solver_id, repeats,
+                                     iterations, restart);
+        solved = (solver_id <= 14);
+    ::
+
+    # ---- the direct lanes ---------------------------------------------------
+    # Inline rather than shared with the other problem file, because a
+    # direct_analysis and a direct_factor cannot cross a module boundary.
+    if (solver_id >= 20) and (solver_id <= 35):
+        let external: bool = (solver_id >= 30);
+        var offset: int = solver_id - 20;
+        if offset >= 10:
+            offset = offset - 10;
+        ::
+        let phase: int = offset % 2;
+
+        # Only the LU family reaches here; the symmetric ones were declined.
+        var family := dfc_lu;
+        var policy := dfp_native;
+        if external:
+            policy = dfp_external_required;
+        ::
+
+        var analysis: direct_analysis;
+        var factor: direct_factor;
+
+        if phase == 0:
+            for repetition in range(repeats):
+                status = ord(sparse_status_from_native(
+                    direct_analyze_into(a, family, policy, ref analysis)).status);
+                if status != 0:
+                    break;
+                ::
+                direct_release(ref analysis);
+            ::
+        else:
+            status = ord(sparse_status_from_native(
+                direct_analyze_into(a, family, policy, ref analysis)).status);
+            if status == 0:
+                for repetition in range(repeats):
+                    status = ord(sparse_status_from_native(
+                        direct_factor_into(analysis, a, ref factor)).status);
+                    if status != 0:
+                        break;
+                    ::
+                    status = ord(sparse_status_from_native(
+                        direct_solve_into(factor, b, ref x)).status);
+                    if status != 0:
+                        break;
+                    ::
+                ::
+                if status == 0:
+                    solved = true;
+                ::
+                direct_release(ref factor);
+                direct_release(ref analysis);
+            ::
+        ::
+    ::
+
+    if solver_id == 0:
+        status = 0;
+    ::
+
+    print(n);
+    print(stored);
+    print(status);
+    if solved:
+        print(relresidual(a, x, b));
+    else:
+        print(-1.);
+    ::
+::

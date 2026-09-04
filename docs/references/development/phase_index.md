@@ -142,8 +142,8 @@ Codes in use:
 `5-17C`, `5-18`, `5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`,
 `5-22/E`, `5-22/F`, `5-23`, `5-24`, `5-25`, `5-26`, `5-27`, `5-28`, `7-1`,
 `7-2`, `7-2A`, `7-2B`, `7-2B2`, `7-2C`, `7-2C2`, `7-2D`, `7-2E`, `7-2E2`,
-`7-2F`, `7-3`, `DIM1 + DIM2`, `DIM4`, `DIM5-7`, `DYNARRAYVALUEINIT-B2`,
-`DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-(2)`,
+`7-2F`, `7-3`, `BENCHMARK-LINSOLVE1`, `DIM1 + DIM2`, `DIM4`, `DIM5-7`,
+`DYNARRAYVALUEINIT-B2`, `DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-(2)`,
 `DYNARRAYVALUEINIT-B3b-A1+2`, `DYNARRAYVALUEINIT-B3b-A3`,
 `DYNARRAYVALUEINIT-B3b-C`, `DYNARRAYVALUEINIT-B3b-DGM`,
 `DYNARRAYVALUEINIT-B5`, `FS-5`, `PU-G1`, `RET-2`, `RET-3`, `RET-3b`, `SEX-1`,
@@ -157,6 +157,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `BENCHMARK-LINSOLVE1` | 2026-09-04 | pending | linear solve speed benchmark |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `7-2E2` | 2026-09-03 | `ca295dad` | package SuperLU as a shared vendor DLL - Reworked the SuperLU provider pack into the in… |
 | `7-2F` | 2026-09-03 | `a81474db` | add the Intel oneMKL PARDISO provider - Added the second optional external direct-solve… |
@@ -499,7 +500,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-03 | `e8c85dc3` | record BUCHAR/7-2F commit hash, regenerate index |
+| `—` | 2026-09-03 | `4e684fd3` | record claude/BUCHAR/7-2E2 commit hash, regenerate index |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
 | `UPDATE-18` | 2026-08-29 | `420304e1` | clarify BIR’s role after toolchain and runtime migrations - Reframed BIR as an internal… |
 | `UPDATE-17` | 2026-08-28 | `118b9a4f` | revise the BUCHAR/7-2C direct-solver provider roadmap - Expanded `buchar-7-2.md` with t… |
