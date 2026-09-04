@@ -55,7 +55,7 @@ trees; its progress/capture bridge is covered by a subprocess self-test.
 
 ## BUCLE/RUNTIME-10 - the clocks
 
-**Commit:** pending (2026-09-04)
+**Commit:** `19841b18` (2026-09-04)
 
 A compiled program could not read a clock. Not a monotonic one, not the
 calendar, not the cycle counter - there was no notion of time in any fragment,
