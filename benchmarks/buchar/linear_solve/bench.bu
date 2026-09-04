@@ -1,0 +1,140 @@
+# bench.bu - the iterative lanes of the BUCHAR linear solve benchmark.
+#
+# WHY A PINNED ITERATION COUNT RATHER THAN A CONVERGENCE TEST. BUCHAR has no
+# clock, so a program cannot time itself and every measurement here is the wall
+# time of a whole process. That makes the timed region's size the one thing the
+# benchmark can control, and time-to-converge is the wrong thing to put in it:
+# it mixes how fast a method's iteration is with how many iterations the method
+# needs, and the second number moves with the operator while the first is the
+# property a speed benchmark is about. So a lane runs a FIXED number of
+# iterations - `tolerance` is set below anything a residual reaches, so the
+# convergence test never fires - and the driver divides by the work done.
+#
+# The stdlib rejects a non-positive tolerance as ns_invalid_input, so this
+# cannot be spelled as zero. It is spelled as a denormal instead.
+#
+# A lane therefore returns ns_iteration_limit on success, and that is the
+# expected outcome rather than a failure. The statuses that do mean something
+# went wrong are ns_invalid_input, ns_breakdown, ns_not_positive_definite and
+# ns_singular, and the driver treats each as a defect in the case rather than a
+# measurement.
+#
+# WHAT IS NOT HERE. The direct lanes live in each problem file instead, because
+# `direct_analysis` and `direct_factor` cannot cross a module boundary.
+
+module bench;
+
+import sparse;
+
+# A tolerance no residual reaches, so an iterative lane always runs to its cap.
+let PINNED_TOLERANCE: float = 1.0e-300;
+
+# Lanes 1 to 9: the methods that carry no preconditioner. One repeat is one
+# complete solve from a zero initial guess, which every stdlib solver
+# establishes itself by clearing the solution on entry - so each repeat does
+# identical work and `repeats` scales the timed region linearly.
+def plain_lane(a: sparsematrix[float, 1, 1],
+               b: vector[float, 1],
+               ref solution: vector[float, 1],
+               solver_id: int, repeats: int,
+               iterations: int, restart: int) -> int:
+    let options: solver_options = solver_options(
+        max_iterations=iterations, tolerance=PINNED_TOLERANCE, restart=restart);
+    var status: int = -1;
+    for repetition in range(repeats):
+        match solver_id:
+            case 1:
+                status = ord(linsolve_cg(a, b, ref solution, options));
+            case 2:
+                status = ord(linsolve_jacobi(a, b, ref solution, options));
+            case 3:
+                status = ord(linsolve_pcg(a, b, ref solution, options));
+            case 4:
+                status = ord(linsolve_bicgstab(a, b, ref solution, options));
+            case 5:
+                status = ord(linsolve_gmres(a, b, ref solution, options));
+            case 6:
+                status = ord(linsolve_minres(a, b, ref solution, options));
+            case 7:
+                status = ord(linsolve_tfqmr(a, b, ref solution, options));
+            case 8:
+                status = ord(linsolve_lsqr(a, b, ref solution, options));
+            case 9:
+                status = ord(linsolve_lsmr(a, b, ref solution, options));
+            else:
+                return -1;
+        ::
+    ::
+    return status;
+::
+
+# Lanes 10 to 16: the preconditioned methods, and the two factorisations they
+# depend on measured on their own.
+#
+# The preconditioner is built ONCE and reused across every repeat, which is
+# what a caller solving repeatedly against one operator does. That is a
+# deliberate choice about what the number means: lanes 10 to 14 report the cost
+# of a preconditioned ITERATION, and lanes 15 and 16 report the cost of
+# building the factor, so the two are reported separately instead of one hiding
+# inside the other.
+def preconditioned_lane(a: sparsematrix[float, 1, 1],
+                        b: vector[float, 1],
+                        ref solution: vector[float, 1],
+                        solver_id: int, repeats: int,
+                        iterations: int, restart: int) -> int:
+    let options: solver_options = solver_options(
+        max_iterations=iterations, tolerance=PINNED_TOLERANCE, restart=restart);
+    let n: int = a.dimensions(0);
+
+    # The factor carries the sparsity pattern of `a`, which copying `a` is how
+    # BUCHAR spells; ic0_into and ilu0_into then overwrite the values in place.
+    var factor: sparsematrix[float, n, n] = a;
+
+    # Lane 15 and 16 measure the construction itself, so it is what repeats.
+    if solver_id == 15:
+        var built: int = -1;
+        for repetition in range(repeats):
+            built = ord(sparse_status_from_native(ic0_into(a, ref factor)).status);
+        ::
+        return built;
+    ::
+    if solver_id == 16:
+        var built: int = -1;
+        for repetition in range(repeats):
+            built = ord(sparse_status_from_native(ilu0_into(a, ref factor)).status);
+        ::
+        return built;
+    ::
+
+    # IC(0) for the symmetric methods, ILU(0) for the general ones. A factor
+    # that cannot be built is reported as itself rather than carried into a
+    # solve that would then report something less specific.
+    var construction: int = -1;
+    if solver_id <= 11:
+        construction = ord(sparse_status_from_native(ic0_into(a, ref factor)).status);
+    else:
+        construction = ord(sparse_status_from_native(ilu0_into(a, ref factor)).status);
+    ::
+    if construction != 0:
+        return construction;
+    ::
+
+    var status: int = -1;
+    for repetition in range(repeats):
+        match solver_id:
+            case 10:
+                status = ord(linsolve_iccg(a, factor, b, ref solution, options));
+            case 11:
+                status = ord(linsolve_icminres(a, factor, b, ref solution, options));
+            case 12:
+                status = ord(linsolve_ilubicgstab(a, factor, b, ref solution, options));
+            case 13:
+                status = ord(linsolve_pgmres(a, factor, b, ref solution, options));
+            case 14:
+                status = ord(linsolve_fgmres(a, factor, b, ref solution, options));
+            else:
+                return -1;
+        ::
+    ::
+    return status;
+::

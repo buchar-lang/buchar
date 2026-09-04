@@ -1,0 +1,189 @@
+# laplacian2d.bu - the symmetric positive-definite problem of the linear
+# solve benchmark: the 2-D five-point Laplacian on a k-by-k grid.
+#
+# n = k*k unknowns and about 5n stored entries. It is the standard test operator
+# for a reason worth stating: it is SPD, so every method in the suite is
+# admissible on it, including the ones that require symmetry (cg, pcg, minres,
+# iccg, icminres) and the Cholesky factorisations (dfc_llt, dfc_ldlt); it is
+# genuinely sparse, so a factorisation that ignores fill shows up as time rather
+# than as a wrong answer; and it is well conditioned enough that no lane here
+# fails for reasons that have nothing to do with speed.
+#
+# The right-hand side is computed from a chosen exact solution rather than
+# picked, so the system has a known answer and the reported residual measures
+# the solver rather than the data.
+#
+# INPUT, one integer per line on stdin:
+#   k            grid parameter; n = k*k
+#   solver_id    which lane to run (see below)
+#   repeats      how many times to repeat the lane's unit of work
+#   iterations   iterations per iterative solve (ignored by the direct lanes)
+#   restart      GMRES restart depth (ignored by the others)
+#
+# OUTPUT, one value per line:
+#   n            the unknown count
+#   stored       the number of stored entries
+#   status       the lane's numerical_status ordinal, or -1 for an unknown lane
+#   residual     ||A x - b|| / ||b||, or -1 for a lane that produces no solution
+#
+# LANES
+#   0        setup only - build the operator and the right-hand side, solve
+#            nothing. This is the driver's subtraction baseline.
+#   1 - 9    unpreconditioned iterative: cg, jacobi, pcg, bicgstab, gmres,
+#            minres, tfqmr, lsqr, lsmr.
+#   10 - 14  preconditioned iterative: iccg, icminres, ilubicgstab, pgmres,
+#            fgmres.
+#   15, 16   the ic0 and ilu0 factorisations on their own.
+#   20 - 25  the native direct solver: lu, llt, ldlt, each as an analyse lane
+#            (even id) and a factor-and-solve lane (odd id).
+#   30 - 35  the same six against an external provider. WHICH provider answers
+#            is deployment configuration, never a name in the language, so the
+#            driver selects it with BUCHAR_DIRECT_PROVIDER and this file cannot
+#            tell SuperLU from oneMKL - which is exactly why the same source
+#            benchmarks both.
+
+import sparse;
+import linalg;
+import bench;
+
+let k: int = int(input());
+let solver_id: int = int(input());
+let repeats: int = int(input());
+let iterations: int = int(input());
+let restart: int = int(input());
+
+let n: int = k * k;
+
+# ---- the operator ----------------------------------------------------------
+var build: sparsearray[float, n, n];
+var stored: int = 0;
+for i in range(k):
+    for j in range(k):
+        let row: int = i * k + j;
+        build.add(row, row, 4.);
+        stored += 1;
+        if i > 0:
+            build.add(row, row - k, -1.);
+            stored += 1;
+        ::
+        if i < k - 1:
+            build.add(row, row + k, -1.);
+            stored += 1;
+        ::
+        if j > 0:
+            build.add(row, row - 1, -1.);
+            stored += 1;
+        ::
+        if j < k - 1:
+            build.add(row, row + 1, -1.);
+            stored += 1;
+        ::
+    ::
+::
+var a: sparsematrix[float, n, n] = sparsematrix[float, n, n](build);
+
+# ---- the exact solution and the right-hand side it implies -----------------
+var exact: vector[float, n];
+for i in range(n):
+    exact[i] = 1. + float(i) * 0.001;
+::
+var b: vector[float, n];
+spmv_into(a, exact, ref b);
+
+var x: vector[float, n];
+var status: int = -1;
+var solved: bool = false;
+
+# ---- the iterative lanes ---------------------------------------------------
+if (solver_id >= 1) and (solver_id <= 9):
+    status = plain_lane(a, b, ref x, solver_id, repeats, iterations, restart);
+    solved = true;
+::
+if (solver_id >= 10) and (solver_id <= 16):
+    status = preconditioned_lane(a, b, ref x, solver_id, repeats, iterations,
+                                 restart);
+    solved = (solver_id <= 14);
+::
+
+# ---- the direct lanes ------------------------------------------------------
+# Inline rather than shared with the other problem file, because a
+# direct_analysis and a direct_factor cannot cross a module boundary.
+if (solver_id >= 20) and (solver_id <= 35):
+    # Spelled with a branch rather than as arithmetic over int(external):
+    # int() of a bool currently emits invalid IR, so this file avoids the cast.
+    let external: bool = (solver_id >= 30);
+    var offset: int = solver_id - 20;
+    if offset >= 10:
+        offset = offset - 10;
+    ::
+    let phase: int = offset % 2;
+
+    var family := dfc_lu;
+    if offset >= 4:
+        family = dfc_ldlt;
+    ::
+    if (offset >= 2) and (offset <= 3):
+        family = dfc_llt;
+    ::
+    var policy := dfp_native;
+    if external:
+        policy = dfp_external_required;
+    ::
+
+    var analysis: direct_analysis;
+    var factor: direct_factor;
+
+    if phase == 0:
+        # The symbolic phase on its own: one analyse and its release per repeat.
+        # Release is inside the loop deliberately - it is what makes each repeat
+        # identical, and leaving it out would rely on an unstated promise that
+        # analysing into a live handle frees the old one.
+        for repetition in range(repeats):
+            status = ord(sparse_status_from_native(
+                direct_analyze_into(a, family, policy, ref analysis)).status);
+            if status != 0:
+                break;
+            ::
+            direct_release(ref analysis);
+        ::
+    else:
+        # One analysis, then the numeric phase repeatedly over it. This is the
+        # reuse pattern the whole direct interface is shaped around, and the
+        # only one where the per-repeat cost is the factorisation rather than
+        # the ordering.
+        status = ord(sparse_status_from_native(
+            direct_analyze_into(a, family, policy, ref analysis)).status);
+        if status == 0:
+            for repetition in range(repeats):
+                status = ord(sparse_status_from_native(
+                    direct_factor_into(analysis, a, ref factor)).status);
+                if status != 0:
+                    break;
+                ::
+                status = ord(sparse_status_from_native(
+                    direct_solve_into(factor, b, ref x)).status);
+                if status != 0:
+                    break;
+                ::
+            ::
+            if status == 0:
+                solved = true;
+            ::
+            direct_release(ref factor);
+            direct_release(ref analysis);
+        ::
+    ::
+::
+
+if solver_id == 0:
+    status = 0;
+::
+
+print(n);
+print(stored);
+print(status);
+if solved:
+    print(relresidual(a, x, b));
+else:
+    print(-1.);
+::
