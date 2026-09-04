@@ -2,29 +2,41 @@
 """Drive the BUCHAR linear solve benchmark: iterative, native direct, and
 every external provider pack that is built.
 
-WHY THE TIMING LIVES HERE AND NOT IN THE BENCHMARK. BUCHAR has no clock. No
-builtin reads a monotonic time, so a BUCHAR program cannot time itself and the
-only clock available is the one around a whole process. That single fact shapes
-everything below.
+WHERE THE TIMING LIVES. Inside the benchmark, since BUCLE/RUNTIME-10 gave
+BUCHAR `now()`. Each program brackets the work of its own lane and prints the
+seconds it measured; this driver reads that number and never invents one.
 
-Two consequences, and what is done about each.
+That is a change of kind rather than of precision. The previous design had no
+clock inside the program at all, so it timed whole processes and recovered a
+per-unit cost by running each lane at `repeats` and again at `2 * repeats` and
+differencing - which cancelled process startup, operator assembly, provider
+loading and symbolic analysis without needing to know what they consisted of,
+but paid two calibrated process runs per figure and could resolve nothing
+smaller than the noise of a process launch. Those costs are now simply outside
+the bracket. One process per lane, and the smallest thing measurable is the
+clock's own step rather than a process.
 
-  PROCESS OVERHEAD IS IN EVERY SAMPLE. Starting the executable, building the
-  operator, forming the right-hand side, loading a provider library and
-  computing a symbolic analysis all happen before or outside the repeated work.
-  None of it is subtracted by a baseline lane; it is CANCELLED, by timing each
-  lane at `repeats` and again at `2 * repeats` and taking the difference. Every
-  one-off cost is identical in the two runs and drops out, whatever it consists
-  of - which matters, because the fixed cost is not the same for every backend.
-  Lane 0 is still measured and reported, but as information about setup, not as
-  a term in the result.
+The wall time of the process is still recorded, in the JSON as
+`seconds_process`. It is not the measurement; it is what makes the difference
+between the two visible, which is the whole fixed cost the old estimator used
+to remove.
 
-  TIME-TO-CONVERGE IS THE WRONG QUANTITY. It mixes how fast an iteration is
-  with how many iterations a method needs, and only the first is a property of
-  the implementation. So the iterative lanes run a FIXED iteration count - the
-  benchmark sets a tolerance no residual reaches - and the reported figure is
-  time per iteration. How many iterations a method actually needs is a
-  different question, and --mode quality answers it separately.
+THREE MODES, BECAUSE THEY ANSWER DIFFERENT QUESTIONS.
+
+  --mode speed     How fast is one iteration, or one call? The iterative lanes
+                   run a FIXED iteration count against a tolerance no residual
+                   reaches, and the figure is time per iteration. This is the
+                   property of the implementation, separated from how many
+                   iterations a method happens to need.
+
+  --mode accuracy  How long does the whole solve take, and how many iterations
+                   does it need, to reach --tolerance? The figure is the total
+                   time to the answer - including building a preconditioner,
+                   because a caller who needs one pays for it - reported beside
+                   the iteration count and the residual actually achieved.
+
+  --mode quality   Is the answer right? One run per lane, status and residual
+                   only, no timing claim at all.
 
 WHICH EXTERNAL PROVIDER ANSWERS IS NOT SPELLED IN BUCHAR. The language has
 dfp_native, dfp_dense_reference, dfp_auto and dfp_external_required, and
@@ -40,6 +52,7 @@ back.
 
 Usage:
     python benchmarks/buchar/linear_solve/run.py --build dev
+    python benchmarks/buchar/linear_solve/run.py --build dev --mode accuracy
     python benchmarks/buchar/linear_solve/run.py --build dev --mode quality
     python benchmarks/buchar/linear_solve/run.py --build dev --onemkl
     python benchmarks/buchar/linear_solve/run.py --build dev --sizes 40,80 --json r.json
@@ -64,10 +77,11 @@ HERE = ROOT / "benchmarks" / "buchar" / "linear_solve"
 WORK = ROOT / "local" / "tmp" / "benchmarks" / "linear_solve"
 PROBLEMS = ("laplacian2d", "convdiff2d")
 
-# A lane's `unit` says what one repeat costs, so a measured time can be divided
-# into something comparable across methods:
+# A lane's `unit` says what one repeat costs, so a speed-mode time can be
+# divided into something comparable across methods:
 #   "iteration"  one repeat is `iterations` iterations; report time/iteration
 #   "call"       one repeat is one call; report time/call
+# In accuracy mode nothing is divided: the figure is the whole solve.
 LANES = {
     0:  ("setup only",         "call",      "baseline"),
     1:  ("cg",                 "iteration", "iterative"),
@@ -99,6 +113,11 @@ LANES = {
     34: ("ldlt analyse",       "call",      "direct-external"),
     35: ("ldlt factor+solve",  "call",      "direct-external"),
 }
+
+# Lanes that have no time-to-accuracy to report: an analyse phase produces no
+# solution, and a factorisation on its own is not a solve. Asking them in
+# accuracy mode would put a number in a column that means something else.
+NO_ACCURACY = frozenset({15, 16, 20, 22, 24, 30, 32, 34})
 
 # numerical_status ordinals, from languages/buchar/stdlib/sparse.bu.
 STATUS = {
@@ -226,9 +245,10 @@ def stage_onemkl(adapter):
 def build_programs(bucle, optimization):
     """Compile each benchmark to an executable once.
 
-    An executable, never `bucle run`: the JIT would put compilation inside the
-    interval being timed, which is the one thing a wall-clock measurement of a
-    whole process cannot subtract away.
+    An executable, never `bucle run`: the JIT would compile inside the process
+    the lane runs in. The clock brackets would still exclude that compilation,
+    but the reported process time would not, and a figure whose context is
+    meaningless is worse than one that is missing.
     """
     WORK.mkdir(parents=True, exist_ok=True)
     built = {}
@@ -247,98 +267,83 @@ def build_programs(bucle, optimization):
     return built
 
 
-def run_once(executable, provider, k, lane, repeats, iterations, restart):
-    """One timed process. Returns (seconds, n, stored, status, residual)."""
+def measure(executable, provider, k, lane, repeats, iterations, restart,
+            trials, tolerance, mode):
+    """One process. Returns the six values the program prints, plus its own
+    wall time.
+
+    The program takes `trials` brackets internally and prints the smallest.
+    The minimum rather than the mean: every error source on a clock is additive
+    - scheduling, another process, a frequency change - so the smallest sample
+    is the least contaminated, and averaging folds contamination in rather than
+    out. Taking the trials inside one process is what makes enough of them
+    cheap.
+    """
     environment = dict(os.environ)
     if provider is None:
         environment.pop("BUCHAR_DIRECT_PROVIDER", None)
     else:
         environment["BUCHAR_DIRECT_PROVIDER"] = str(provider)
 
-    payload = f"{k}\n{lane}\n{repeats}\n{iterations}\n{restart}\n"
+    payload = (f"{k}\n{lane}\n{repeats}\n{iterations}\n{restart}\n"
+               f"{trials}\n{tolerance!r}\n{mode}\n")
     started = time.perf_counter()
     done = subprocess.run([str(executable)], input=payload, env=environment,
                           cwd=WORK, capture_output=True, text=True)
-    elapsed = time.perf_counter() - started
+    process = time.perf_counter() - started
 
+    empty = {"dofs": None, "nnz": None, "status": None, "residual": None,
+             "seconds": None, "iterations": None, "process": process}
     if done.returncode != 0:
-        return elapsed, None, None, None, None
+        return empty
     lines = [line for line in done.stdout.splitlines() if line.strip()]
-    if len(lines) < 4:
-        return elapsed, None, None, None, None
+    if len(lines) < 6:
+        return empty
     try:
-        return (elapsed, int(lines[0]), int(lines[1]), int(lines[2]),
-                float(lines[3]))
+        return {"dofs": int(lines[0]), "nnz": int(lines[1]),
+                "status": int(lines[2]), "residual": float(lines[3]),
+                "seconds": float(lines[4]), "iterations": int(lines[5]),
+                "process": process}
     except ValueError:
-        return elapsed, None, None, None, None
+        return empty
 
 
-def measure(executable, provider, k, lane, repeats, iterations, restart,
-            trials):
-    """The minimum of `trials` samples, with the last run's reported outcome.
+def timed(executable, provider, k, lane, iterations, restart, trials,
+          tolerance, mode, repeats, floor, cap):
+    """Measure a lane, growing `repeats` until the bracket is worth reading.
 
-    The minimum rather than the mean: on a wall clock every source of error is
-    additive - scheduling, other processes, frequency scaling - so the smallest
-    sample is the least contaminated, and averaging folds contamination in
-    rather than out.
+    `now()` steps by about 100 ns on this toolchain, so a bracket of a few
+    microseconds is quantisation and not a measurement. Growing the repeat
+    count is the only lever that does not change what is being measured. The
+    last run IS the reported one - nothing is discarded and re-run - so the
+    growth costs one process per doubling and usually none at all.
+
+    A fixed --repeats disables this, because a sweep comparing sizes sometimes
+    wants the work quantum held constant rather than the measured time.
     """
-    samples = []
-    outcome = (None, None, None, None)
-    for _ in range(trials):
-        elapsed, n, stored, status, residual = run_once(
-            executable, provider, k, lane, repeats, iterations, restart)
-        samples.append(elapsed)
-        outcome = (n, stored, status, residual)
-    return min(samples), outcome
-
-
-def calibrate(executable, provider, k, lane, iterations, restart, baseline,
-              target, cap):
-    """Grow `repeats` until the lane's own work dominates everything fixed."""
-    repeats = 1
+    chosen = repeats if repeats is not None else 1
     while True:
-        elapsed, outcome = measure(executable, provider, k, lane, repeats,
-                                   iterations, restart, 1)
-        if outcome[2] is None or outcome[2] < 0:
-            return repeats
-        if elapsed - baseline >= target or repeats >= cap:
-            return repeats
-        repeats *= 2
-
-
-def marginal_cost(executable, provider, k, lane, repeats, iterations, restart,
-                  trials):
-    """The cost of ONE unit of the lane's work, by a two-point slope.
-
-    Time a process at `repeats` and again at `2 * repeats`, and take the
-    difference. Everything that happens once - starting the process, building
-    the operator, forming the right-hand side, loading a provider library,
-    computing the symbolic analysis - is identical in both runs and cancels
-    exactly, leaving the marginal cost of the repeated work.
-
-    This replaces subtracting a lane-0 baseline, which could only remove the
-    overhead lane 0 also has. It could not remove a provider load, and that
-    omission was not academic: the first oneMKL numbers were dominated by
-    mapping several hundred megabytes of Intel runtime, which lane 0 never
-    touches and so never subtracted. A slope removes fixed cost without having
-    to know what the fixed cost consists of.
-
-    Returns (seconds_per_repeat, outcome, low, high).
-    """
-    low, outcome = measure(executable, provider, k, lane, repeats, iterations,
-                           restart, trials)
-    high, outcome = measure(executable, provider, k, lane, 2 * repeats,
-                            iterations, restart, trials)
-    return (high - low) / repeats, outcome, low, high
+        result = measure(executable, provider, k, lane, chosen, iterations,
+                         restart, trials, tolerance, mode)
+        result["repeats"] = chosen
+        if repeats is not None or mode != 0:
+            return result
+        if result["seconds"] is None or result["seconds"] < 0:
+            return result
+        if result["seconds"] >= floor or chosen >= cap:
+            return result
+        chosen *= 2
 
 
 # ---------------------------------------------------------------------------
 # the sweep
 
 
-def admissible(problem, lane, backend):
+def admissible(problem, lane, backend, mode):
     """Whether this (problem, lane, backend) triple is a thing to measure."""
     if lane == 0:
+        return False
+    if mode == "accuracy" and lane in NO_ACCURACY:
         return False
     kind = LANES[lane][2]
     if kind == "direct-external":
@@ -351,16 +356,16 @@ def admissible(problem, lane, backend):
     return lane not in DECLINED[problem]
 
 
-def verdict(kind, status, net, quality=False):
+def verdict(kind, status, seconds, mode):
     """What the row is worth as a measurement.
 
     A pinned iterative lane is SUPPOSED to end at its iteration limit. Ending
     early means the run did not do the work the timing is divided by, so the
     figure is not comparable and is marked rather than quietly tabulated.
 
-    That rule is about timing only. In quality mode nothing is divided by
-    anything, so converging early is the good outcome rather than a short
-    sample, and it is not marked.
+    That rule belongs to speed mode alone. In accuracy mode convergence is the
+    point and an iteration limit is the failure; in quality mode nothing is
+    divided by anything, so neither is remarkable.
     """
     if status is None:
         return "error"
@@ -368,94 +373,122 @@ def verdict(kind, status, net, quality=False):
         return "declined"
     if status in (6, 7, 8):
         return "unavailable"
-    if kind == "iterative":
+    if mode == "accuracy":
+        if status == 1:
+            return "unconverged"
+        if status != 0:
+            return "failed"
+    elif kind == "iterative":
         if status == 0:
-            return "ok" if quality else "short"
+            return "ok" if mode == "quality" else "short"
         if status != 1:
             return "failed"
     elif status != 0:
         return "failed"
-    if net is not None and net <= 0:
+    if mode != "quality" and seconds is not None and seconds <= 0:
         return "below noise"
     return "ok"
 
 
-def report_row(row):
+def report_row(row, mode):
     # A figure is printed only for a row that earned one. A lane the pack
     # refused still consumed wall time, and showing it would put a number in
     # the table for work that never ran.
-    per = row["seconds_per_unit"] if row["verdict"] == "ok" else None
-    figure = f"{per * 1e6:9.2f} us" if per and per > 0 else "        -    "
     residual = "" if row["residual"] is None or row["residual"] < 0 \
         else f"  res={row['residual']:.2e}"
-    print(f"  {row['problem']:<12} n={row['n'] or 0:<6} {row['backend']:<8} "
-          f"{row['method']:<19} {figure}/{row['unit']:<9} "
-          f"x{row['repeats']:<5} {row['verdict']:<12}{residual}")
+    head = (f"  {row['problem']:<12} {row['backend']:<8} "
+            f"{row['method']:<19}")
+
+    if mode == "quality":
+        # No figure at all. One trial of one repeat is a correctness check,
+        # and printing its time beside a speed table's numbers would invite it
+        # to be read as one of them.
+        print(f"{head} {row['status_text']:<24} {row['verdict']:<12}"
+              f"{residual}")
+        return
+
+    if mode == "accuracy":
+        total = row["seconds"] if row["verdict"] == "ok" else None
+        figure = f"{total * 1e3:9.3f} ms" if total and total > 0 \
+            else "        -    "
+        count = f"{row['iterations']:>5} it" if row["iterations"] is not None \
+            and row["iterations"] >= 0 else "     -   "
+        print(f"{head} {figure} total {count}  {row['verdict']:<12}{residual}")
+        return
+
+    per = row["seconds_per_unit"] if row["verdict"] == "ok" else None
+    figure = f"{per * 1e6:9.2f} us" if per and per > 0 else "        -    "
+    print(f"{head} {figure}/{row['unit']:<9} x{row['repeats']:<5} "
+          f"{row['verdict']:<12}{residual}")
 
 
-def sweep(built, backends, sizes, lanes, iterations, restart, trials, repeats,
-          target, cap, quality):
+def sweep(built, backends, sizes, lanes, args, mode):
+    numeric_mode = 1 if mode == "accuracy" else 0
+    trials = 1 if mode == "quality" else args.trials
     rows = []
     for problem in PROBLEMS:
         executable = built[problem]
         for k in sizes:
-            # One baseline per (problem, size). It is a property of the
-            # program's setup, which no provider takes part in, so it is
-            # measured once and shared by every backend at this size.
-            baseline, base_outcome = measure(executable, None, k, 0, 1,
-                                             iterations, restart, trials)
-            print(f"\n{problem}  k={k}  n={base_outcome[0]}  "
-                  f"stored={base_outcome[1]}  "
-                  f"setup={baseline * 1e3:.1f} ms")
+            # The setup lane, once per (problem, size). It is no longer a term
+            # in any result - nothing is subtracted now - but it is the one
+            # fixed cost every lane pays before its bracket opens, so it is
+            # worth naming rather than leaving inside the process time.
+            setup = measure(executable, None, k, 0, 1, args.iterations,
+                            args.restart, trials, args.tolerance, 0)
+            print(f"\n{problem}  k={k}  dofs={setup['dofs']}  "
+                  f"nnz={setup['nnz']}  "
+                  f"assembly={(setup['seconds'] or 0) * 1e3:.1f} ms")
 
             for backend, provider in backends:
                 for lane in lanes:
-                    if not admissible(problem, lane, backend):
+                    if not admissible(problem, lane, backend, mode):
                         continue
                     name, unit, kind = LANES[lane]
 
-                    # Probe once before timing anything. A lane the operator or
-                    # the pack refuses costs one process to find out, instead of
-                    # a calibration sweep and ten trials that produce a number
-                    # with nothing behind it.
-                    probe_seconds, outcome = measure(
-                        executable, provider, k, lane, 1, iterations, restart, 1)
-                    n, stored, status, residual = outcome
-                    state = verdict(kind, status, None, quality)
+                    result = timed(
+                        executable, provider, k, lane, args.iterations,
+                        args.restart, trials, args.tolerance, numeric_mode,
+                        1 if mode == "quality" else args.repeats,
+                        args.min_seconds, args.max_repeats)
 
-                    chosen = 1
-                    per_repeat = None
-                    low = high = None
-                    if state == "ok" and not quality:
-                        chosen = repeats if repeats is not None else calibrate(
-                            executable, provider, k, lane, iterations, restart,
-                            baseline, target, cap)
-                        per_repeat, outcome, low, high = marginal_cost(
-                            executable, provider, k, lane, chosen, iterations,
-                            restart, trials)
-                        n, stored, status, residual = outcome
-                        state = verdict(kind, status, per_repeat, quality)
-
-                    work = iterations if unit == "iteration" else 1
+                    state = verdict(kind, result["status"], result["seconds"],
+                                    mode)
+                    work = (args.iterations if unit == "iteration" else 1)
+                    per_repeat = (result["seconds"] / result["repeats"]
+                                  if result["seconds"] is not None
+                                  and result["seconds"] >= 0 else None)
                     rows.append({
-                        "problem": problem, "k": k, "n": n, "stored": stored,
+                        "problem": problem, "k": k,
+                        "dofs": result["dofs"], "nnz": result["nnz"],
                         "backend": backend, "lane": lane, "method": name,
-                        "kind": kind, "unit": unit, "repeats": chosen,
-                        "iterations": iterations if unit == "iteration" else None,
-                        "status": status,
-                        "status_text": STATUS.get(status, "declined"
-                                                  if status == -2 else "error"),
-                        "residual": residual,
-                        "seconds_setup": baseline,
-                        "seconds_at_repeats": low,
-                        "seconds_at_double": high,
+                        "kind": kind, "unit": unit, "mode": mode,
+                        "repeats": result["repeats"],
+                        "trials": trials,
+                        "pinned_iterations": (args.iterations
+                                              if mode == "speed"
+                                              and unit == "iteration"
+                                              else None),
+                        "tolerance": (args.tolerance if mode == "accuracy"
+                                      else None),
+                        "iterations": (result["iterations"]
+                                       if result["iterations"] is not None
+                                       and result["iterations"] >= 0
+                                       else None),
+                        "status": result["status"],
+                        "status_text": STATUS.get(
+                            result["status"],
+                            "declined" if result["status"] == -2 else "error"),
+                        "residual": result["residual"],
+                        "seconds": result["seconds"],
                         "seconds_per_repeat": per_repeat,
                         "seconds_per_unit": ((per_repeat / work)
                                              if per_repeat is not None and work
                                              else None),
+                        "seconds_assembly": setup["seconds"],
+                        "seconds_process": result["process"],
                         "verdict": state,
                     })
-                    report_row(rows[-1])
+                    report_row(rows[-1], mode)
     return rows
 
 
@@ -472,19 +505,27 @@ def main():
     parser.add_argument("--lanes", default=None,
                         help="comma-separated lane ids; every lane otherwise")
     parser.add_argument("--iterations", type=int, default=50,
-                        help="pinned iterations per iterative solve")
+                        help="pinned iterations per solve in speed mode; the "
+                             "iteration cap in accuracy mode")
     parser.add_argument("--restart", type=int, default=30,
                         help="GMRES restart depth")
-    parser.add_argument("--trials", type=int, default=5,
-                        help="samples per measurement; the minimum is reported")
+    parser.add_argument("--trials", type=int, default=7,
+                        help="timed brackets per lane, taken in-process; the "
+                             "minimum is reported")
     parser.add_argument("--repeats", type=int, default=None,
-                        help="fixed repeat count; calibrated automatically otherwise")
-    parser.add_argument("--target-seconds", type=float, default=0.35,
-                        help="net time a calibrated lane aims for")
+                        help="fixed repeats inside one bracket; grown "
+                             "automatically otherwise")
+    parser.add_argument("--min-seconds", type=float, default=1.0e-4,
+                        help="bracket length a speed lane grows repeats to reach")
     parser.add_argument("--max-repeats", type=int, default=4096,
-                        help="calibration ceiling")
-    parser.add_argument("--mode", choices=("speed", "quality"), default="speed",
-                        help="speed times pinned work; quality runs each lane "
+                        help="ceiling on that growth")
+    parser.add_argument("--tolerance", type=float, default=1.0e-8,
+                        help="relative residual an accuracy lane must reach")
+    parser.add_argument("--mode", choices=("speed", "accuracy", "quality"),
+                        default="speed",
+                        help="speed times pinned work per iteration; accuracy "
+                             "times the whole solve to --tolerance and reports "
+                             "the iterations it took; quality runs each lane "
                              "once and reports status and residual only")
     parser.add_argument("--onemkl", action="store_true",
                         help="stage the oneMKL pack (several hundred MiB of "
@@ -507,20 +548,29 @@ def main():
         print(f"  skipped {name}: {reason}")
 
     built = build_programs(bucle, args.optimization)
-    rows = sweep(built, backends, sizes, lanes, args.iterations, args.restart,
-                 args.trials, args.repeats, args.target_seconds,
-                 args.max_repeats, args.mode == "quality")
+    rows = sweep(built, backends, sizes, lanes, args, args.mode)
 
     if args.json:
         pathlib.Path(args.json).write_text(json.dumps(rows, indent=2),
                                            encoding="utf-8")
         print(f"\nwrote {args.json}")
 
+    # A lane that did not reach the tolerance is a finding about the method,
+    # not a defect in the suite - jacobi on a Laplacian is the textbook case -
+    # so it is named separately and does not fail the run. What fails a run is
+    # a lane that could not produce a result at all.
     bad = [row for row in rows if row["verdict"] in ("error", "failed")]
+    slow = [row for row in rows if row["verdict"] == "unconverged"]
     print(f"\n{len(rows)} measurements, {len(bad)} failed")
     for row in bad:
         print(f"  {row['problem']} {row['backend']} {row['method']}: "
               f"{row['status_text']}")
+    for row in slow:
+        reached = ("unknown" if row["residual"] is None
+                   else f"{row['residual']:.2e}")
+        print(f"  no convergence within {args.iterations} iterations: "
+              f"{row['problem']} {row['backend']} {row['method']} "
+              f"(residual {reached})")
     return 1 if bad else 0
 
 

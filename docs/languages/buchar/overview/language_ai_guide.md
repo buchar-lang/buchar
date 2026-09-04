@@ -988,9 +988,10 @@ duplicates summed, zeros dropped.
 
 ### Persistent direct factors
 
-Analysis is reusable after replacing values without changing the sparse
-pattern. Factor classes are `dfc_llt`, `dfc_ldlt`, `dfc_lu`, and `dfc_qr`.
-`sparse_status_from_native` names the returned status pair.
+- An analysis is reusable after values change, while the sparse pattern does not.
+- Inputs are dimensionless `float`. Matrix columns are separate right-hand sides.
+- A failure leaves destinations unchanged.
+- Scope exit releases resources; `direct_release` releases early.
 
 ```buchar
 import sparse;
@@ -1002,25 +1003,76 @@ var a: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](build);
 
 var analysis: direct_analysis;
 var factor: direct_factor;
+
+# A factor class and a provider policy, in that order.
 let analyzed := sparse_status_from_native(
-    direct_analyze_into(a, dfc_llt, ref analysis));
+    direct_analyze_into(a, dfc_llt, dfp_native, ref analysis));
 let factored := sparse_status_from_native(
     direct_factor_into(analysis, a, ref factor));
 var b: vector[float, 2] = [6., 7.];
 var x: vector[float, 2] = [0., 0.];
 let solved := sparse_status_from_native(
     direct_solve_into(factor, b, ref x));
-print(x[0]);               # 1
-print(x[1]);               # 2
+print(ord(solved.status));  # 0
+print(x[0]);                # 1
+print(x[1]);                # 2
 
 direct_release(ref factor);
 direct_release(ref analysis);
 ```
 
-LLT, LDLT, and LU require square matrices; QR also accepts tall matrices. Inputs
-are dimensionless `float`. Matrix columns are separate right-hand sides.
-Failures leave destinations unchanged. Scope exit releases resources;
-`direct_release` releases early.
+`sparse_status_from_native` names the returned pair as `.status` and
+`.position`. The status is a `numerical_status`:
+
+```buchar
+print(ord(ns_success), ord(ns_iteration_limit), ord(ns_breakdown));
+                                              # 0 1 2
+print(ord(ns_invalid_input), ord(ns_singular), ord(ns_not_positive_definite));
+                                              # 3 4 5
+print(ord(ns_provider_unavailable), ord(ns_provider_incompatible),
+      ord(ns_provider_capability_missing));   # 6 7 8
+```
+
+Factor classes: `dfc_llt`, `dfc_ldlt`, `dfc_lu` take a square matrix, `dfc_qr`
+a square or tall one.
+
+```buchar
+var probe: direct_analysis;
+var wide_build: sparsearray[float, 2, 3];
+wide_build.add(0, 0, 1.); wide_build.add(1, 1, 1.);
+var wide: sparsematrix[float, 2, 3] = sparsematrix[float, 2, 3](wide_build);
+print(ord(sparse_status_from_native(
+    direct_analyze_into(wide, dfc_qr, dfp_dense_reference, ref probe)).status));
+                                              # 3 — ns_invalid_input
+```
+
+Provider policies. An external provider is installed beside the program, never
+named in source:
+
+```buchar
+# dfp_native — the compiled-in solver, never an external provider.
+print(ord(sparse_status_from_native(
+    direct_analyze_into(a, dfc_lu, dfp_native, ref probe)).status));      # 0
+direct_release(ref probe);
+
+# dfp_dense_reference — the dense reference, and the only policy serving dfc_qr.
+print(ord(sparse_status_from_native(
+    direct_analyze_into(a, dfc_qr, dfp_dense_reference, ref probe)).status));
+                                                                          # 0
+direct_release(ref probe);
+print(ord(sparse_status_from_native(
+    direct_analyze_into(a, dfc_qr, dfp_native, ref probe)).status));      # 8
+
+# dfp_auto — an installed external provider, the compiled-in solver otherwise.
+print(ord(sparse_status_from_native(
+    direct_analyze_into(a, dfc_lu, dfp_auto, ref probe)).status));        # 0
+direct_release(ref probe);
+
+# dfp_external_required — an external provider or its status; never falls back.
+print(ord(sparse_status_from_native(
+    direct_analyze_into(a, dfc_lu, dfp_external_required, ref probe)).status));
+                                              # 6 when none is installed
+```
 
 ### Quantity and expression declarations
 
@@ -1240,8 +1292,8 @@ let b: bool = bool(1);
 
 ```buchar
 let a := abs(-5);
-let lo := min(2, 3);
-let hi := max(2, 3);
+let lo := min(2., 3.);            # min and max take two float arguments
+let hi := max(2., 3.);
 let rounded := round(3.7);
 let down := floor(3.7);
 let up := ceil(3.2);
@@ -1250,6 +1302,8 @@ let trig := sin(pi) + cos(0.0) + tan(0.0);
 let inverse: float = asin(0.5) + acos(0.5) + atan(1.0);
 let logs := exp(1.0) + ln(e) + log10(100.0);
 let safe := expm1(1.e-13) + log1p(1.e-13);
+
+let bad := min(2, 3);             # an integer argument reaches `IR verification failed`
 ```
 
 `pi` and `e` are values, not callable functions. `expm1(x)` is `exp(x) - 1` and
@@ -1487,11 +1541,22 @@ let status: numerical_status =
 print(status == ns_success);                 # true
 ```
 
-CG and PCG require a symmetric positive-definite matrix; PCG uses the Jacobi
-diagonal preconditioner. MINRES accepts symmetric-indefinite matrices. BiCGSTAB,
-GMRES, and TFQMR handle general nonsymmetric matrices. Every solver overwrites
-the caller-owned solution from a zero initial guess and reports convergence,
-invalid input, breakdown, or the iteration limit through `numerical_status`.
+- `linsolve_cg`, `linsolve_pcg` — symmetric positive definite; PCG preconditions
+  with the Jacobi diagonal.
+- `linsolve_minres` — symmetric indefinite.
+- `linsolve_bicgstab`, `linsolve_gmres`, `linsolve_tfqmr` — general nonsymmetric.
+- `linsolve_jacobi` — the diagonal iteration; a zero diagonal is `ns_singular`.
+- `linsolve` selects CG.
+- Every solver overwrites the caller-owned solution from a zero initial guess and
+  reports through `numerical_status`.
+
+```buchar
+print(linsolve(a, b, ref solution, options) == ns_success);         # true
+print(linsolve_jacobi(a, b, ref solution, options) == ns_success);  # true
+
+var inverse_diagonal: vector[float, 3];
+print(jacobi_precondition(a, ref inverse_diagonal) == ns_success);  # true
+```
 
 A preconditioned method takes the factor as an argument, so one factorisation
 serves many right-hand sides:
@@ -1723,7 +1788,7 @@ print(f(0.5));                  # 1.5
 
 expr bad(l): meter = l - L0;    # error: no result annotation
 expr bad(l: meter) = l - L0;    # error: no formal annotation
-let e: expr = dl;               # error: `expr` is not a type
+let typed: expr = dl;           # error: `expr` is not a type
 ```
 
 - The dimension is inferred from the body under the actual arguments.
@@ -2245,7 +2310,7 @@ var d: tuple[int, int]   = {7, 8};
 expr ragged(a) = {{a}, {a + 1, a + 2}, {a + 3, a + 4, a + 5}};
 var rag := ragged(0);                # list[list[int]], lengths 1, 2, 3
 
-var e: array[int, 3] = ragged(0);    # error: ragged into a fixed extent
+var flat: array[int, 3] = ragged(0);  # error: ragged into a fixed extent
 expr mixed(a) = {a, {a, a}};         # error: mixed depth has no element type
 
 var g: list[int] = F(bump());        # bump() is called once, not three times
@@ -2415,21 +2480,37 @@ var g: matrix[float, 2, 3] = [[1., 2., 3.], [4., 5., 6.]];
 var k: sparsearray[float, 4, 4];
 var m: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](k);
 
-let e1 := savebin("s.bud", "text");     # error: a string cannot be saved
-let e2 := savebin("s.bud", 42);         # error: a scalar cannot be saved
+var count: int = 42;                          # a scalar is the simplest record
+var label: string = "text";
+var items: list[int] = [1, 2, 3];
+var pair: tuple[int, float] = {1, 2.};
+print(ord(savebin("count.bud", count)));      # 0
+print(ord(savebin("pair.bud", pair)));        # 0
 ```
 
-- `array`, `dynarray`, `vector`, `matrix`, `sparsearray` and `sparsematrix`
-  over a numeric element. Strings, records, tuples, lists and sets are refused,
-  and the message names what it refused.
-- So are a `view`, a `ref` and a `file`: none owns a value a file could
-  recreate.
+- Every scalar; `string` and `string[n]`; `array`, `dynarray`, `vector`,
+  `matrix`, `list` and `set` over a carried element, at any nesting; `record`
+  and `tuple` whose every field is carried.
+- `sparsearray` and `sparsematrix` are narrower: their entries must be a single
+  numeric scalar.
+- A `view`, a `ref`, a `file`, an `expr`, a function value and an `assoc` are
+  refused, and the message names what it refused.
+
+```buchar
+var grid: array[int, 3, 4] = [[1,2,3,4],[5,6,7,8],[9,10,11,12]];
+var row: view[int, 4] = view[int, 1, ..](grid);
+let bad := savebin("row.bud", row);
+                    # error: a view borrows strided storage; save its source
+var table: assoc[string, int];
+let bad2 := savebin("table.bud", table);
+                    # error: an assoc is not yet carried by the .bud serializer
+```
 
 ### Extents, and which ones the file may change
 
 ```buchar
 var a: array[float, 3];
-let e := loadbin("four.bud", ref a);    # io_format: 3 is part of a's type
+let fixed := loadbin("four.bud", ref a);  # io_format: 3 is part of a's type
 
 var v: vector[float, 1];
 let r := loadbin("four.bud", ref v);    # io_success
@@ -2560,7 +2641,9 @@ var w: binwriter = binwriter("run.bud", u);
 var wrong: vector[int, 3] = [1, 2, 3];
 let a := w.append(wrong);               # io_invalid - not this file's record
 
-var e := binwriter("run.bud", "text");  # error: a string is not a record type
+var table: assoc[string, int];
+var bad := binwriter("run.bud", table);
+                    # error: 'binwriter' cannot carry this record type
 ```
 
 ```buchar
@@ -2621,8 +2704,8 @@ let c := savetxt("m.csv", m, "csv");     # 1,2,3
 let t := savetxt("m.tsv", m, "tsv");     # tab separated
 let s := savetxt("m.txt", m, "whitespace");
 
-var e: array[float, 1] = [0.1];
-let p := savetxt("short.txt", e, "whitespace", 3);   # 0.1
+var one: array[float, 1] = [0.1];
+let p := savetxt("short.txt", one, "whitespace", 3);  # 0.1
 ```
 
 - The separator is a literal `"whitespace"`, `"csv"` or `"tsv"`, whitespace
@@ -2681,7 +2764,7 @@ let r := loadtxt("three_hundred.txt", ref small);   # io_format - 300 is not a u
 
 ```buchar
 var c: array[complex, 2];
-let e := savetxt("c.txt", c);            # error: no text spelling for complex
+let e1 := savetxt("c.txt", c);           # error: no text spelling for complex
 var s: dynarray[string, 2];
 let e2 := savetxt("s.txt", s);           # error: text carries numbers only
 ```
