@@ -138,8 +138,25 @@ static bool resolve_bool_operand(const ::bucle::ast::BaseASTNode& node,
 
 // Converts a BuiltinKind name string (as it appears in the JSON contract)
 // to the corresponding enum value.  Unknown names return None.
+// The `inputFns` key of load_symbol_value, from its JSON spelling.
+//
+// P3, and the asymmetry that makes this list load-bearing: the generated
+// hardcoded engine emits `BuiltinKind::<key>` straight into C++, so any key that
+// names an enumerator compiles, while the dynamic engine has to recognize the
+// spelling HERE. A name this function does not know is not an error - it is
+// dropped, and the builtin then lowers to nothing in dynamic mode only, which is
+// a parity defect that no diagnostic and no hardcoded run can reveal. That is
+// exactly how BUCLE/RUNTIME-10's three clocks first behaved.
 static ::bucle::sem::BuiltinKind parse_builtin_kind(const std::string& name) {
   if (name == "InputLn") return ::bucle::sem::BuiltinKind::InputLn;
+  // BUCLE/RUNTIME-10. A language whose grammar has no empty argument list
+  // spells a clock read as a bare identifier, so its clocks arrive here rather
+  // than through the call table.
+  if (name == "MonotonicSeconds")
+    return ::bucle::sem::BuiltinKind::MonotonicSeconds;
+  if (name == "CycleCount") return ::bucle::sem::BuiltinKind::CycleCount;
+  if (name == "UnixMilliseconds")
+    return ::bucle::sem::BuiltinKind::UnixMilliseconds;
   return ::bucle::sem::BuiltinKind::None;
 }
 

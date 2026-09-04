@@ -10550,6 +10550,54 @@ void hook_buchar_validate_call(::bucle::sem::SemOpState& s) {
 
 // BUCHAR/1-2: ord/pred/succ form the complete enum conversion/stepping surface.
 // The generic builtin table determines their result types and generic lowering
+// BUCLE/RUNTIME-10: the three clocks take no arguments at all.
+//
+// The generic builtin table gives them their result types and generic lowering
+// emits the calls; what this hook owns is the one contract BUCHAR states about
+// them, which is that `now(x)` is an error rather than a silently ignored
+// argument. Without it the generic path evaluates the argument, discards it,
+// and compiles a program whose author plainly meant something else - the same
+// gap ord/pred/succ closed above for the opposite case.
+//
+// It reports and returns `float`/`int` unchanged rather than `error`, because
+// the arity is wrong while the result type is not in doubt: a caller writing
+// `var t: float = now(1);` should see one diagnostic about the argument, not a
+// second about a type that only became `error` because of the first.
+void hook_buchar_validate_clock_builtin(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const auto callIt = s.sem.resolvedCall.find(s.currentNode);
+    if (callIt == s.sem.resolvedCall.end()) return;
+
+    using Bk = ::bucle::sem::BuiltinKind;
+    const Bk builtin = callIt->second.builtin;
+    const char* name = nullptr;
+    switch (builtin) {
+        case Bk::MonotonicSeconds: name = "now";     break;
+        case Bk::CycleCount:       name = "cycles";  break;
+        case Bk::UnixMilliseconds: name = "unix_ms"; break;
+        default: return;
+    }
+
+    std::size_t count = 0;
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    const ::bucle::ast::BaseASTNode* argument = nullptr;
+    s.currentNode->getField("ARGS", argument);
+    while (argument && seen.insert(argument).second) {
+        const ::bucle::ast::BaseASTNode* value = nullptr;
+        argument->getField("VALUE", value);
+        if (value) ++count;
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        argument->getField("NEXT", next);
+        argument = next;
+    }
+    if (count == 0) return;
+
+    ::bucle::sem::helpers::addDiagnostic(
+        s.sem, s.currentNode,
+        std::string("'") + name + "' expects no arguments, got "
+            + std::to_string(count));
+}
+
 // emits the operations; this hook owns BUCHAR's one-enum-argument contract.
 void hook_buchar_validate_enum_builtin(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
@@ -12893,6 +12941,12 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_complex_builtin",
         &hook_buchar_validate_complex_builtin);
+    // BUCLE/RUNTIME-10. P1: the dynamic pipeline resolves a hook by name
+    // through this registry, so a hook named in buchar_sem.json and missing
+    // here fails only in dynamic mode, as `Unregistered sem state hook`.
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_clock_builtin",
+        &hook_buchar_validate_clock_builtin);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_frame_storage",
         &hook_buchar_check_frame_storage);

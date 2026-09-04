@@ -243,7 +243,29 @@ enum class BuiltinKind {
   SaveTxt,    // (path, value [, delim-literal [, digits]]) -> io_status
   LoadTxt,    // (path, ref destination [, delim-literal]) -> io_status
   TextWriter, // (path [, delim-literal [, digits]]) -> textwriter
-  TextReader  // (path [, delim-literal]) -> textreader
+  TextReader, // (path [, delim-literal]) -> textreader
+  // BUCLE/RUNTIME-10. The three clocks, taking no arguments. Named for what
+  // they measure rather than for any language's spelling of them: a language
+  // maps its own name onto one of these in its builtins table, so BUCHAR's
+  // `now()` and PASCALLI's `Now` reach MonotonicSeconds without core learning
+  // either word (LA1).
+  //
+  // THEY ARE NOT SUBSTITUTES, which is why they are three enumerators and not
+  // one with a parameter. MonotonicSeconds answers how long something took and
+  // never moves backwards; CycleCount answers how many cycles it took, which is
+  // a different question whenever the core's frequency is not fixed; and
+  // UnixMilliseconds answers what time it is and is the only one that can jump,
+  // so subtracting it from itself is a defect rather than a measurement.
+  //
+  // NONE OF THEM MAY EVER BE MARKED PURE. A language listing one in its
+  // `pureFns` would let the middle end merge two calls with equal arguments -
+  // and a nullary call has equal arguments to every other nullary call - so
+  // `t1 - t0` would fold to a compile-time zero in optimized builds only, with
+  // every golden still passing. The lowering arms call ensure_fn rather than
+  // ensure_pure_fn so this is structural rather than remembered.
+  MonotonicSeconds,  // () -> float; seconds since boot, differences only
+  CycleCount,        // () -> int; raw cycle counter, uncalibrated
+  UnixMilliseconds   // () -> int; wall clock, milliseconds since 1970
 };
 
 // True for a member of the 7-K elementwise map family. The enumerators above are

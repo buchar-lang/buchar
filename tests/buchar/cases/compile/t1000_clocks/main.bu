@@ -1,0 +1,43 @@
+# BUCLE/RUNTIME-10: the three clocks.
+#
+# Nothing here prints a clock reading. A time is not reproducible, so every
+# assertion is a DERIVED fact that holds on any machine on any day: that the
+# monotonic clock does not run backwards, that the cycle counter advances across
+# real work, and that the wall clock is somewhere between two dates this program
+# is certain to be run between.
+#
+# The loop exists to be measured and must not be optimised away, which is why
+# its result is printed: an accumulator nobody reads is dead code, and a dead
+# loop would make the cycle assertion below pass for the wrong reason.
+
+var t0: float = now();
+var c0: int = cycles();
+
+var acc: float = 0.;
+for i in range(200000):
+    acc = acc + float(i) * 0.5;
+::
+
+var t1: float = now();
+var c1: int = cycles();
+
+# The monotonic clock never moves backwards. `>=` rather than `>` because the
+# loop may finish inside one 100 ns tick on a fast machine, and a case that
+# demanded a strict increase would be asserting the machine's speed rather than
+# the clock's contract.
+print(t1 >= t0);
+print(t1 - t0 >= 0.);
+
+# The cycle counter advances across work. Strict here, unlike the clock above:
+# two hundred thousand floating-point additions cannot retire in zero cycles.
+print(c1 > c0);
+
+# The wall clock reads as a Unix millisecond timestamp. The lower bound is
+# 2023-11-14 and the upper is 2050-01-01; a reading outside that window means
+# the epoch or the scale is wrong, which is the only failure this can have that
+# a monotonicity check would miss.
+var ms: int = unix_ms();
+print(ms > 1700000000000);
+print(ms < 2524608000000);
+
+print(acc > 0.);

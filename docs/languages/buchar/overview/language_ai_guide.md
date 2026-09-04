@@ -1256,6 +1256,41 @@ let safe := expm1(1.e-13) + log1p(1.e-13);
 `log1p(x)` is `ln(1 + x)`, computed without forming the difference or sum that
 would cost the answer its digits near zero; `@simplify` rewrites into them.
 
+### Clocks
+
+```buchar
+let started: float = now();      # seconds, never runs backwards
+let spun: int = cycles();        # processor cycles, uncalibrated
+let stamp: int = unix_ms();      # milliseconds since 1970-01-01 UTC
+```
+
+```buchar
+var t0: float = now();
+var c0: int = cycles();
+var total: float = 0.;
+for i in range(100000):
+    total = total + float(i);
+::
+print(now() - t0 >= 0.);            # true
+print(cycles() > c0);               # true
+print(unix_ms() > 1700000000000);   # true
+print(total > 0.);                  # true — see the note below
+```
+
+`now()` has no specified zero point: a difference is meaningful, the value alone
+is not. `cycles()` is not time — a cycle is not a fixed duration on a machine
+whose clock rate varies. `unix_ms()` is the calendar, and the only one of the
+three that can jump, because setting the machine's clock moves it either way.
+
+All three take no arguments; passing one is an error.
+
+```buchar
+print(now(1));   # error: 'now' expects no arguments, got 1
+```
+
+Two `now()` calls around a computation nobody uses may measure nothing, because
+the computation itself can be removed. Print the result, as above, and it stays.
+
 ### Vector and matrix functions
 
 ```buchar

@@ -362,6 +362,41 @@ Insert('x', s, 2);
 Delete(s, 2, 1)
 ```
 
+### Clocks
+```pascal
+t := Now;
+c := Ticks;
+m := MSecNow
+```
+
+`Now`, `Ticks` and `MSecNow` take no argument list, so they are written as bare
+names in the way `InputLn` is.
+
+`Now` is a `real`: seconds on a clock that never runs backwards. Its zero point
+is not specified, so a difference is meaningful and the value on its own is not.
+
+```pascal
+t0 := Now;
+for i := 1 to 100000 do
+  total := total + i;
+writeln(Now - t0 >= 0.0)   (* true *)
+```
+
+`Ticks` is the processor's cycle counter. It advances across work, but it is not
+time: on a machine whose clock rate varies, a cycle is not a fixed duration.
+
+`MSecNow` is the calendar, in milliseconds since 1970-01-01 UTC. It is the only
+one of the three that can jump, because setting the machine's clock moves it in
+either direction — so it answers what time it is, never how long something took.
+
+```pascal
+writeln(MSecNow > 1700000000000)   (* true *)
+```
+
+Two reads of `Now` around a computation whose result nobody uses may measure
+nothing, because the computation itself can be removed. Write the result out, or
+store it somewhere that is read, and the work stays.
+
 ## Modules
 
 ### Program import

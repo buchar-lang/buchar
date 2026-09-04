@@ -300,7 +300,10 @@
               "Ceil": "bucle_math_ceil",
               "PrintQuantity": "buchar_print_quantity",
               "PrintQuantityNoEol": "buchar_print_quantity_noeol",
-              "PrintComplexNoEol": "buchar_print_complex_noeol"
+              "PrintComplexNoEol": "buchar_print_complex_noeol",
+              "MonotonicSeconds": "bucle_time_monotonic_seconds",
+              "CycleCount": "bucle_time_cycles",
+              "UnixMilliseconds": "bucle_time_unix_ms"
             },
             "pureFns": [
               "bucle_math_sin",

@@ -797,7 +797,28 @@ bucle_add_runtime_fragment(bucle_dynlib_rt
   SYMBOL    "kBucleDynlibRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
-# runtime_fragment.cpp registers all eight, so the fragment mechanism's own
+# BUCLE/RUNTIME-10 - the clocks, and BUCLE's seventh unowned fragment.
+#
+# BUCLE's on LA1's own test, the same one RUNTIME-4 applied to the string
+# algorithms and 7-I to the elementary functions: reading a clock contains no
+# language decision. What a language decides is the spelling of its surface and
+# the type it hands back, and those live in its own tables.
+#
+# A fragment of its own on DG-RT-B's closure rule, argued as bucle_arith_rt's
+# was: folding three clocks into bucle_math_rt would put the whole libm
+# declaration set into a program whose only sin is that it timed a loop. Its
+# closure is exactly these three - every platform call goes through an
+# always_inline door in bucle_rt_platform.h's `clocks` block, so it references
+# no other fragment.
+#
+# No TARGET argument: two platform calls, a division and one rdtsc vectorize
+# nothing.
+bucle_add_runtime_fragment(bucle_time_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_time_rt.c"
+  SYMBOL    "kBucleTimeRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+# runtime_fragment.cpp registers all nine, so the fragment mechanism's own
 # translation unit is the consumer here rather than a language provider adapter.
 # They are BUCLE's, so they register with no language in the picture.
 target_include_directories(bucle_runtime PRIVATE "${_BUCLE_FRAGMENT_DIR}")
@@ -808,7 +829,8 @@ add_dependencies(bucle_runtime bucle_fragment_bucle_string_rt
                                bucle_fragment_bucle_bud_rt
                                bucle_fragment_bucle_text_rt
                                bucle_fragment_bucle_oom_rt
-                               bucle_fragment_bucle_dynlib_rt)
+                               bucle_fragment_bucle_dynlib_rt
+                               bucle_fragment_bucle_time_rt)
 
 # BUCHAR/5-8b's linear-algebra kernels, the fragment this mechanism generalizes.
 #

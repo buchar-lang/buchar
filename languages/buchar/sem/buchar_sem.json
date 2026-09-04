@@ -180,7 +180,10 @@
       "savetxt": "SaveTxt",
       "loadtxt": "LoadTxt",
       "textwriter": "TextWriter",
-      "textreader": "TextReader"
+      "textreader": "TextReader",
+      "now": "MonotonicSeconds",
+      "cycles": "CycleCount",
+      "unix_ms": "UnixMilliseconds"
     },
     "valueBuiltins": {
       "pi": "Pi",
@@ -255,7 +258,10 @@
       "LnInto": "void",
       "Log10Into": "void",
       "Expm1Into": "void",
-      "Log1pInto": "void"
+      "Log1pInto": "void",
+      "MonotonicSeconds": "float",
+      "CycleCount": "int",
+      "UnixMilliseconds": "int"
     },
     "integerTypes": [
       "int",
@@ -3325,6 +3331,12 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_validate_enum_builtin"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_validate_clock_builtin"
               }
             },
             {

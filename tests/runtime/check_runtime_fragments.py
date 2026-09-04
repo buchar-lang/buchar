@@ -275,10 +275,29 @@ ALLOWED_CRT = {
 # holds paths as UTF-8 bytes. Neither is discovery policy - GetModuleFileNameW
 # reports one fact and searches nothing - which is why they belong to the door
 # rather than to the registry that composes paths out of them.
+# BUCLE/RUNTIME-10 adds the last three, from the `clocks` block of the same
+# header. They are the second use this list has seen of the property DYNLOAD-1
+# established and this phase re-measured: all three are kernel32 exports, so they
+# link ahead of time against the target sysroot's defaultLibs and resolve under
+# the JIT by ordinary process search.
+#
+# The omissions are decisions here too. There is no GetTickCount64 and no
+# timeBeginPeriod: the first is the coarse counter the precise entry points
+# replace, and the second changes a process-wide scheduler property to make a
+# clock look better, which is exactly the ambient global state the runtime
+# refuses. There is no GetProcessTimes, so no CPU-time clock: its granularity is
+# the scheduler quantum, about 15 ms, and offering it beside a door measured at
+# 100 ns would invite it to be read as an equal.
+#
+# The cycle counter appears in neither list and needs no entry in either.
+# __builtin_readcyclecounter is an LLVM intrinsic that becomes one rdtsc, so it
+# names no symbol at all - the one door in this header that widens no surface.
 ALLOWED_PLATFORM = {
     "LoadLibraryExW", "GetProcAddress", "FreeLibrary",
     "GetModuleHandleExW", "GetLastError", "MultiByteToWideChar",
     "WideCharToMultiByte", "GetModuleFileNameW",
+    "QueryPerformanceCounter", "QueryPerformanceFrequency",
+    "GetSystemTimePreciseAsFileTime",
 }
 
 

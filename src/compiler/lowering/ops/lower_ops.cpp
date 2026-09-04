@@ -2226,6 +2226,39 @@ static void emit_std_function(LoweringContext& C,
     return;
   }
 
+  // BUCLE/RUNTIME-10. The three clocks, also 0 arguments, so also before the
+  // guard. Tier B: the runtime symbol is the language's parameter, transported
+  // from its lower.json to both the dynamic and the generated engine, so a
+  // language adopting a clock adds no C++ site of its own.
+  //
+  // ensure_fn, NOT ensure_pure_fn, AND THAT IS THE POINT OF THIS BLOCK. A pure
+  // declaration lets the middle end merge repeated calls with equal arguments,
+  // and a nullary call has equal arguments to every other nullary call — so a
+  // clock marked pure collapses `t1 - t0` into a compile-time zero. It would do
+  // so only at -O 2, with every golden still passing at -O 0, which is the worst
+  // shape a defect can take. Routing around ensure_pure_fn makes a language's
+  // `pureFns` entry unable to reach these three at all, so the property is
+  // structural rather than a rule someone has to remember.
+  {
+    using Bk = ::bucle::sem::BuiltinKind;
+    const bool isClock = builtin == Bk::MonotonicSeconds
+                      || builtin == Bk::CycleCount
+                      || builtin == Bk::UnixMilliseconds;
+    if (isClock) {
+      const char* key = builtin == Bk::MonotonicSeconds ? "MonotonicSeconds"
+                      : (builtin == Bk::CycleCount ? "CycleCount"
+                                                   : "UnixMilliseconds");
+      const std::string fn = getFn(key);
+      if (fn.empty()) return;
+      Type* ret = builtin == Bk::MonotonicSeconds ? C.B.typeF64()
+                                                  : C.B.typeI64();
+      Function* fnPtr = ensure_fn(C, fn, ret, {});
+      if (!fnPtr) return;
+      C.val[&node] = C.B.call(*fnPtr, {}, ret);
+      return;
+    }
+  }
+
   if (items.empty()) return;
   const auto* arg0 = items[0];
   ValueId argV = C.val.count(arg0) ? C.val[arg0] : kNoValue;

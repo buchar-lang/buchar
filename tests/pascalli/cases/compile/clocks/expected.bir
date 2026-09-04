@@ -1,0 +1,87 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = alloca.ptr()
+      %2 = alloca.ptr()
+      %3 = alloca.ptr()
+      %4 = alloca.ptr()
+      %5 = alloca.ptr()
+      %6 = alloca.ptr()
+      %7 = alloca.ptr()
+      %8 = call f64 @bucle_time_monotonic_seconds()
+      store.f64(%1, %8)
+      %9 = call i64 @bucle_time_cycles()
+      store.i64(%4, %9)
+      %10 = const.f64 0
+      store.f64(%3, %10)
+      %11 = const.i64 1
+      store.i64(%7, %11)
+      br for.header0
+    for.header0:
+      %12 = const.i64 200000
+      %13 = load.i64(%7)
+      %14 = icmp.sle.i1 %13, %12
+      condbr %14, for.body1, for.exit3
+    for.body1:
+      %15 = load.f64(%3)
+      %16 = load.i64(%7)
+      %17 = const.f64 0.5
+      %18 = mul.f64 %16, %17
+      %19 = add.f64 %15, %18
+      store.f64(%3, %19)
+      br for.step2
+    for.step2:
+      %20 = load.i64(%7)
+      %21 = const.i64 1
+      %22 = add.i64 %20, %21
+      store.i64(%7, %22)
+      br for.header0
+    for.exit3:
+      %23 = call f64 @bucle_time_monotonic_seconds()
+      store.f64(%2, %23)
+      %24 = call i64 @bucle_time_cycles()
+      store.i64(%5, %24)
+      %25 = load.f64(%2)
+      %26 = load.f64(%1)
+      %27 = fcmp.i1(%25, %26)
+      call void @write_bool(%27)
+      call void @write_newline()
+      %28 = load.i64(%5)
+      %29 = load.i64(%4)
+      %30 = icmp.sgt.i1 %28, %29
+      call void @write_bool(%30)
+      call void @write_newline()
+      %31 = call i64 @bucle_time_unix_ms()
+      store.i64(%6, %31)
+      %32 = load.i64(%6)
+      %33 = const.i64 1700000000000
+      %34 = icmp.sgt.i1 %32, %33
+      call void @write_bool(%34)
+      call void @write_newline()
+      %35 = load.i64(%6)
+      %36 = const.i64 2524608000000
+      %37 = icmp.slt.i1 %35, %36
+      call void @write_bool(%37)
+      call void @write_newline()
+      %38 = load.f64(%3)
+      %39 = const.f64 0
+      %40 = fcmp.i1(%38, %39)
+      call void @write_bool(%40)
+      call void @write_newline()
+      %41 = const.i64 0
+      ret.i32 %41
+  }
+  func pascal_strings_init(): void {
+  }
+  func bucle_time_monotonic_seconds(): f64 {
+  }
+  func bucle_time_cycles(): i64 {
+  }
+  func write_bool(): void {
+  }
+  func write_newline(): void {
+  }
+  func bucle_time_unix_ms(): i64 {
+  }
+}

@@ -1,0 +1,14 @@
+# BUCLE/RUNTIME-10: the clocks take no arguments, and saying otherwise is an
+# error rather than an argument the compiler evaluates and discards.
+#
+# Without this contract the generic builtin path lowers the call, drops the
+# operand, and compiles a program whose author plainly meant something else -
+# the same gap ord/pred/succ closed for the opposite case, a builtin given too
+# few arguments.
+
+var a: float = now(1);
+var b: int = cycles(2, 3);
+var c: int = unix_ms(0.);
+print(a);
+print(b);
+print(c);
