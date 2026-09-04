@@ -33,9 +33,26 @@ class ProgressTests(unittest.TestCase):
                 progress.refresh()
 
         self.assertIn("[############------------] 1/2  50%", output.getvalue())
-        self.assertIn("current: beta", output.getvalue())
-        self.assertIn("elapsed 00:15", output.getvalue())
-        self.assertIn("remaining 00:15", output.getvalue())
+        self.assertIn("elapsed 00:00:15", output.getvalue())
+        self.assertIn("remaining 00:00:15", output.getvalue())
+        self.assertIn("active 1 | beta", output.getvalue())
+
+    def test_fixed_fields_precede_the_variable_length_case_name(self):
+        progress = ProgressDisplay(100, refresh_interval=0,
+                                   terminal_width=200)
+        progress._started = 0.0
+        progress.completed = 7
+        progress._active["case"] = "short"
+        short_line = progress._line(15.0)
+        progress._active["case"] = "a-much-longer-case-name"
+        long_line = progress._line(15.0)
+
+        short_fixed, short_name = short_line.rsplit(" | ", 1)
+        long_fixed, long_name = long_line.rsplit(" | ", 1)
+        self.assertEqual(short_fixed, long_fixed)
+        self.assertEqual("short", short_name)
+        self.assertEqual("a-much-longer-case-name", long_name)
+        self.assertIn("  7/100", short_fixed)
 
     def test_diagnose_forwards_progress_to_nested_control_panel(self):
         completed = subprocess.CompletedProcess([], 0)
@@ -57,7 +74,7 @@ class ProgressTests(unittest.TestCase):
 
         self.assertEqual(0, result)
         self.assertTrue(run.call_args.kwargs["capture_output"])
-        self.assertIn("current: regeneration idempotence", output.getvalue())
+        self.assertIn("active 1 | regeneration idempotence", output.getvalue())
         self.assertIn("child output", output.getvalue())
 
 

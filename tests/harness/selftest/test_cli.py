@@ -83,8 +83,8 @@ class CliTests(unittest.TestCase):
 
         self.assertEqual(0, result)
         self.assertIn("[########################] 1/1 100%", output.getvalue())
-        self.assertIn("current: complete", output.getvalue())
-        self.assertIn("remaining 00:00", output.getvalue())
+        self.assertIn("active 0 | complete", output.getvalue())
+        self.assertIn("remaining 00:00:00", output.getvalue())
 
     def test_stress_fail_fast_stops_after_failed_iteration(self):
         adapter = FakeAdapter([True, False, True])
