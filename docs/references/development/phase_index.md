@@ -36,7 +36,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `HARN-11` | 2026-09-04 | pending | opt-in harness progress reporting |
+| `HARN-11` | 2026-09-04 | `185a2f8f` | opt-in harness progress reporting - Added `--show-progress` to `run`, `update`, `diagno… |
 | `HARN-10` | 2026-09-03 | `a3c56c8e` | prevent vacuous heap-balance passes - Added an unconditional `HEAPTRC-CENSUS: allocs=..… |
 | `DYNLOAD-1` | 2026-09-03 | `1638552b` | add target-platform runtime library loading - Added a language-neutral runtime loader f… |
 | `ABI-1` | 2026-09-03 | `99341bd4` | correct runtime `state` classifications for BUD walk callbacks - Fixed the ten `bucle_b… |
