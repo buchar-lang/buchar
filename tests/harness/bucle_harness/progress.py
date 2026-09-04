@@ -10,13 +10,11 @@ from typing import TextIO
 
 def _duration(seconds: float | None, *, round_up: bool = False) -> str:
     if seconds is None:
-        return "--:--"
+        return "--:--:--"
     whole = max(0, math.ceil(seconds) if round_up else int(seconds))
     hours, remainder = divmod(whole, 3600)
     minutes, secs = divmod(remainder, 60)
-    if hours:
-        return f"{hours:02d}:{minutes:02d}:{secs:02d}"
-    return f"{minutes:02d}:{secs:02d}"
+    return f"{hours:02d}:{minutes:02d}:{secs:02d}"
 
 
 class ProgressDisplay:
@@ -100,8 +98,6 @@ class ProgressDisplay:
         if self._active:
             newest = next(reversed(self._active))
             current = self._active[newest]
-            if len(self._active) > 1:
-                current += f" (+{len(self._active) - 1} active)"
         elif self.completed >= self.total:
             current = "complete"
         else:
@@ -110,9 +106,12 @@ class ProgressDisplay:
         if self.completed:
             remaining = (elapsed / self.completed) * (self.total - self.completed)
 
-        fixed = (f"[{bar}] {self.completed}/{self.total} {percent:3d}% | "
-                 f"current: {{}} | elapsed {_duration(elapsed)} | "
-                 f"remaining {_duration(remaining, round_up=True)}")
+        count_width = max(1, len(str(self.total)))
+        fixed = (f"[{bar}] {self.completed:{count_width}d}/"
+                 f"{self.total:{count_width}d} {percent:3d}% | "
+                 f"elapsed {_duration(elapsed)} | "
+                 f"remaining {_duration(remaining, round_up=True)} | "
+                 f"active {len(self._active):{count_width}d} | {{}}")
         width = self.terminal_width
         if width is None:
             width = shutil.get_terminal_size((120, 20)).columns

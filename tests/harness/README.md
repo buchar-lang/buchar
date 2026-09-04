@@ -161,8 +161,8 @@ The default stress level is 1 and preserves the normal single-run output.
 ## Live progress
 
 Every control-panel command accepts `--show-progress`. It adds a refreshable
-console line with a completion bar, the current test or check, elapsed time,
-and estimated remaining time:
+console line with a completion bar first, fixed-width completion and timing
+fields, and the current test or check name last:
 
 ```powershell
 python tests/harness/test.py run buchar compile --strategy parity `
@@ -170,9 +170,9 @@ python tests/harness/test.py run buchar compile --strategy parity `
 python tests/harness/test.py diagnose --show-progress
 ```
 
-The estimate reads `--:--` until one item has completed. Parallel runs name the
-most recently started case and report how many other cases are active. Without
-the switch, console output is unchanged.
+The estimate reads `--:--:--` until one item has completed. Parallel runs name
+the most recently started case and report the active count in its fixed-width
+field. Without the switch, console output is unchanged.
 
 ## Golden updates
 
