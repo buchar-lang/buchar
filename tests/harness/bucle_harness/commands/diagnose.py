@@ -19,13 +19,15 @@ SUITES = {
 }
 
 
-def run(selected: list[str]) -> int:
+def run(selected: list[str], show_progress: bool = False) -> int:
     results = []
     for key in selected or list(SUITES):
         label, arguments = SUITES[key]
         command = [sys.executable, "-u", str(CONTROL_PANEL), *arguments]
         if arguments[0] == "run":
             command += ["--strategy", "parity", "--jobs", "auto", "--timings"]
+        if show_progress:
+            command.append("--show-progress")
         print(f"\n=== {label} ===", flush=True)
         started = time.perf_counter()
         completed = subprocess.run(command, cwd=ROOT)

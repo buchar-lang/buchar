@@ -4,6 +4,8 @@ import pathlib
 import subprocess
 import sys
 
+from .progress import ProgressDisplay
+
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 OLD_HARNESS = ROOT / "tests" / "harness" / "python"
@@ -27,11 +29,21 @@ def run_language_suite(language: str, suite: str, case_filter: str | None) -> in
     return subprocess.run(command, cwd=ROOT).returncode
 
 
-def run_idempotence(languages: list[str]) -> int:
+def run_idempotence(languages: list[str], show_progress: bool = False) -> int:
     command = [sys.executable, str(OLD_HARNESS / "check_regen_idempotence.py")]
     for language in languages:
         command += ["--language", language]
-    return subprocess.run(command, cwd=ROOT).returncode
+    if not show_progress:
+        return subprocess.run(command, cwd=ROOT).returncode
+
+    with ProgressDisplay(1) as progress:
+        progress.start("idempotence", "regeneration idempotence")
+        completed = subprocess.run(command, cwd=ROOT, capture_output=True,
+                                   text=True)
+        progress.finish("idempotence")
+    sys.stdout.write(completed.stdout)
+    sys.stderr.write(completed.stderr)
+    return completed.returncode
 
 
 def run_diagnostics(suites: list[str]) -> int:

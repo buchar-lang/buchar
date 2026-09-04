@@ -43,6 +43,17 @@ class CliTests(unittest.TestCase):
     def test_stress_level_defaults_to_one(self):
         self.assertEqual(1, self.parse_run().stress_level)
 
+    def test_progress_is_available_to_every_command(self):
+        commands = (
+            ["run", "buchar", "compile", "--show-progress"],
+            ["update", "buchar", "compile", "--show-progress"],
+            ["diagnose", "--show-progress"],
+            ["idempotence", "--show-progress"],
+        )
+        for command in commands:
+            with self.subTest(command=command[0]):
+                self.assertTrue(build_parser().parse_args(command).show_progress)
+
     def test_stress_level_must_be_positive(self):
         with contextlib.redirect_stderr(io.StringIO()):
             with self.assertRaises(SystemExit):
@@ -61,6 +72,19 @@ class CliTests(unittest.TestCase):
         self.assertIn("Stress iteration 2/3", output.getvalue())
         self.assertIn("OK stress (3 passed, 0 failed, 3/3 iterations completed)",
                       output.getvalue())
+
+    def test_progress_reports_the_completed_case(self):
+        adapter = FakeAdapter([True])
+        output = io.StringIO()
+        with mock.patch("bucle_harness.cli._suite_adapter",
+                        return_value=adapter):
+            with contextlib.redirect_stdout(output):
+                result = run_command(self.parse_run("--show-progress"))
+
+        self.assertEqual(0, result)
+        self.assertIn("[########################] 1/1 100%", output.getvalue())
+        self.assertIn("current: complete", output.getvalue())
+        self.assertIn("remaining 00:00", output.getvalue())
 
     def test_stress_fail_fast_stops_after_failed_iteration(self):
         adapter = FakeAdapter([True, False, True])
