@@ -157,8 +157,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `BENCHMARK-LINSOLVE1` | 2026-09-04 | pending | linear solve speed benchmark |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `BENCHMARK-LINSOLVE1` | 2026-09-04 | `961bc8f3` | add the linear-solver performance benchmark suite - Added the top-level `benchmarks/` t… |
 | `7-2E2` | 2026-09-03 | `ca295dad` | package SuperLU as a shared vendor DLL - Reworked the SuperLU provider pack into the in… |
 | `7-2F` | 2026-09-03 | `a81474db` | add the Intel oneMKL PARDISO provider - Added the second optional external direct-solve… |
 | `7-2E` | 2026-09-03 | `fa85be7c` | add the SuperLU external direct-solver provider - Added the first real adapter against… |
