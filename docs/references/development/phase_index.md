@@ -161,8 +161,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `BENCHMARK-LINSOLVE2` | 2026-09-04 | pending | the benchmark reads its own clock |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `BENCHMARK-LINSOLVE2` | 2026-09-04 | `6f491c3b` | in-process timing and time-to-accuracy reporting - Reworked the linear-solve benchmark… |
 | `BENCHMARK-LINSOLVE1` | 2026-09-04 | `961bc8f3` | add the linear-solver performance benchmark suite - Added the top-level `benchmarks/` t… |
 | `7-2E2` | 2026-09-03 | `ca295dad` | package SuperLU as a shared vendor DLL - Reworked the SuperLU provider pack into the in… |
 | `7-2F` | 2026-09-03 | `a81474db` | add the Intel oneMKL PARDISO provider - Added the second optional external direct-solve… |
