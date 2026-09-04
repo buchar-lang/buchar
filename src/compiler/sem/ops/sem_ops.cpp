@@ -557,13 +557,40 @@ void impl_sem_bind_builtin_identifier(SemOpState& s, const std::string& tableNam
   if (!table.is_object()) return;
   std::string identText;
   extract_identifier_like_text(*s.currentNode, identText);
-  if (identText.empty() || !table.contains(identText)) return;
-  const std::string kindName = table[identText].get<std::string>();
+  if (identText.empty()) return;
+  // BUCLE/RUNTIME-10. Match the way every other name in the language is
+  // matched. This site compared the source text to the table key literally,
+  // while the CALL path beside it canonicalizes - so in a case-insensitive
+  // language a call builtin answered to any capitalization and a VALUE builtin
+  // answered to exactly one. PASCALLI's `Sqrt(9.0)` worked and its `InputLn`
+  // did not: it bound nothing, lowered to nothing, and left the variable
+  // uninitialized, which is a crash rather than a diagnostic. Its own guide
+  // documents the spelling that failed.
+  //
+  // canonical_name rather than the call path's canonical_operator, which
+  // lowercases unconditionally. A case-SENSITIVE language must keep exact
+  // matching here: BUCHAR's value builtins include `I` for the imaginary unit,
+  // and folding case would let an undeclared `i` - the commonest loop index
+  // there is - bind to it silently instead of being reported as undeclared.
+  // This is the same function scope lookup uses, so a builtin value name is now
+  // matched exactly as a declared name is.
+  const std::string identKey =
+      canonicalize_name(identText, s.package.namePolicy.caseSensitive);
+  if (!table.contains(identKey)) return;
+  const std::string kindName = table[identKey].get<std::string>();
   BuiltinKind bk = BuiltinKind::None;
   if (kindName == "InputLn") bk = BuiltinKind::InputLn;
   if (kindName == "Pi")      bk = BuiltinKind::Pi;
   if (kindName == "Euler")   bk = BuiltinKind::Euler;
   if (kindName == "ImaginaryUnit") bk = BuiltinKind::ImaginaryUnit;
+  // BUCLE/RUNTIME-10. The clocks reach a language through whichever of the two
+  // nullary shapes that language already has: BUCHAR spells a clock read as the
+  // call `now()`, so it maps them in `builtins`; PASCALLI has no empty argument
+  // list in its grammar, so it maps them here beside `inputln`, which is Pascal's
+  // own nullary precedent and reads as Delphi's `Now` does.
+  if (kindName == "MonotonicSeconds") bk = BuiltinKind::MonotonicSeconds;
+  if (kindName == "CycleCount")       bk = BuiltinKind::CycleCount;
+  if (kindName == "UnixMilliseconds") bk = BuiltinKind::UnixMilliseconds;
   if (bk == BuiltinKind::None) return;
   CallBinding binding;
   binding.builtin = bk;
@@ -704,6 +731,15 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
       kindName = "DirectSolveInto";
       break;
     case BuiltinKind::DirectRelease: kindName = "DirectRelease"; break;
+    // BUCLE/RUNTIME-10. The clocks, so a language's builtinReturnTypes entry is
+    // found: float for the monotonic seconds, int for the two counts.
+    case BuiltinKind::MonotonicSeconds:
+      kindName = "MonotonicSeconds";
+      break;
+    case BuiltinKind::CycleCount: kindName = "CycleCount"; break;
+    case BuiltinKind::UnixMilliseconds:
+      kindName = "UnixMilliseconds";
+      break;
     default: break;
   }
   if (kindName.empty()) return;

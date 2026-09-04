@@ -142,7 +142,10 @@
             "roleField": "role",
             "addrRole": "variable_assignment_lhs",
             "inputFns": {
-              "InputLn": "read_line"
+              "InputLn": "read_line",
+              "MonotonicSeconds": "bucle_time_monotonic_seconds",
+              "CycleCount": "bucle_time_cycles",
+              "UnixMilliseconds": "bucle_time_unix_ms"
             },
             "stringFromLiteralFn": "pascal_string_from_literal"
           }

@@ -821,6 +821,147 @@ BUCLE_RT_INLINE int bucle_rt_lib_close(void* module) {
   return FreeLibrary((BucleRtModule*)module);
 }
 
+/* ── clocks ─────────────────────────────────────────────────────────────────
+ *
+ * BUCLE/RUNTIME-10, and the second block here that is the OPERATING SYSTEM's
+ * door rather than the C runtime's. It sits in this header for the reason the
+ * loader's block does: BUCLE/TOOLCHAIN's property is that swapping the platform
+ * rewrites one file, and a fragment declaring QueryPerformanceCounter in its own
+ * .c would break that for a distinction no caller can observe. A future Linux or
+ * macOS backend replaces these three declarations and the three doors over them
+ * - clock_gettime(CLOCK_MONOTONIC) and CLOCK_REALTIME - and nothing else.
+ *
+ * WHY THREE AND NOT ONE. They answer three different questions and are not
+ * substitutes for each other. The monotonic clock answers "how long did that
+ * take"; it never moves backwards and no clock adjustment touches it. The cycle
+ * counter answers "how many cycles did that take", which is a different question
+ * whenever the core's frequency is not fixed. The wall clock answers "what time
+ * is it", which is the only one of the three that can jump - NTP and DST move
+ * it, so it must never be subtracted from itself to measure anything.
+ *
+ * A fourth was weighed and declined. GetProcessTimes reports CPU actually
+ * consumed, which is the honest number for a descheduled process, but its
+ * granularity is the scheduler quantum - about 15 ms. Offering it beside a door
+ * whose granularity is 100 ns would invite it to be read as an equal, and
+ * nothing has asked for it.
+ *
+ * WHY NOT <windows.h>, and WHY NOT <time.h>. The same answer the CRT surface
+ * gives. Including either would widen the emitted surface past what is declared
+ * here, and <time.h> would additionally drag in time_t, whose width is a
+ * platform argument this runtime has no reason to have. Every parameter below is
+ * spelled in fixed-width C: a LARGE_INTEGER is a 64-bit signed integer and a
+ * FILETIME is a pair of 32-bit words that Windows itself documents as a 64-bit
+ * count, so these declarations are exact rather than approximate.
+ *
+ * All three are kernel32 exports, so they link ahead of time - kernel32 is in
+ * the target sysroot's defaultLibs - and resolve under the JIT by ordinary
+ * process search, because kernel32.dll is mapped into every Windows process
+ * before any BUCLE code runs. That is DYNLOAD-1's finding applied again rather
+ * than assumed: it was measured for this phase too, and
+ * --check-runtime-fragments is the standing gate.
+ *
+ * The cycle counter needs none of that. __builtin_readcyclecounter is an LLVM
+ * intrinsic that becomes a single rdtsc, so it names no symbol at all - no CRT
+ * surface, no platform surface, and nothing for the JIT to resolve. It is the
+ * cheapest door in this header and the one with the most caveats attached; both
+ * facts are stated at its own door below.
+ */
+
+extern int  QueryPerformanceCounter(int64_t* count);
+extern int  QueryPerformanceFrequency(int64_t* frequency);
+extern void GetSystemTimePreciseAsFileTime(uint64_t* file_time);
+
+/* Hundred-nanosecond intervals between 1601-01-01 and 1970-01-01, which is the
+ * whole of the difference between a Windows FILETIME and a Unix epoch. Spelled
+ * here so no caller reaches for a platform header to rebase a timestamp. */
+#define BUCLE_RT_FILETIME_UNIX_EPOCH 116444736000000000ULL
+
+/* Hundred-nanosecond intervals per millisecond. */
+#define BUCLE_RT_FILETIME_PER_MS 10000ULL
+
+/* Seconds on a monotonic clock, with NO epoch of its own.
+ *
+ * The value is time since the machine booted, straight from the counter divided
+ * by its frequency. DIFFERENCES ARE MEANINGFUL AND THE ABSOLUTE VALUE IS NOT,
+ * and that is a decision rather than an omission: anchoring the clock at its
+ * first call would need a static holding that first answer, which is exactly the
+ * process-wide state DG-1-18-D refused for the environment door on the principle
+ * that every result of a call is returned by that call.
+ *
+ * Refusing it costs nothing measurable. Binary64 at seconds-since-boot magnitude
+ * carries a ulp around a tenth of a nanosecond, against a counter whose measured
+ * step is 100 ns - so the arithmetic here is three orders of magnitude finer than
+ * the thing it is reporting, and an anchored clock would be no more precise.
+ *
+ * The frequency is read per call rather than cached, for the same reason and at
+ * no cost: it is fixed for the life of the system, so the read is a load from a
+ * page the kernel shares with every process.
+ *
+ * Neither call can fail on any Windows version this toolchain targets - the
+ * counter has been guaranteed present since Windows XP - so there is no failure
+ * channel here to report through. A frequency of zero would be a platform in a
+ * state no program could continue from; it is tested anyway, and yields zero
+ * rather than a division that traps. */
+BUCLE_RT_INLINE double bucle_rt_monotonic_seconds(void) {
+  int64_t count = 0;
+  int64_t frequency = 0;
+  QueryPerformanceCounter(&count);
+  QueryPerformanceFrequency(&frequency);
+  if (frequency == 0) return 0.0;
+  return (double)count / (double)frequency;
+}
+
+/* The processor's cycle counter, raw.
+ *
+ * One rdtsc, no symbol, no call. The caveats are the reason a caller should
+ * usually prefer the monotonic clock above, and they are properties of the
+ * instruction rather than of this door:
+ *
+ *   - IT IS NOT TIME. On a core whose frequency varies, a cycle is not a fixed
+ *     duration. Modern x86 implements an INVARIANT TSC that ticks at a constant
+ *     rate regardless of the core's actual frequency, which makes the counter
+ *     usable as a clock and simultaneously makes it a poor cycle counter - the
+ *     number is neither reliably cycles nor reliably seconds. Use it to compare
+ *     two runs of the same code on the same machine, not to compute a rate.
+ *   - IT IS NOT SERIALIZING. The instruction may be reordered against the work
+ *     it brackets, so a single short measurement carries tens of cycles of
+ *     out-of-order slop. A serializing form was declined: it would cost more
+ *     than it measures for any interval worth measuring.
+ *
+ * The counter is unsigned in the hardware and returned signed here, because
+ * every language surface above this is a signed 64-bit integer. At 3 GHz the
+ * sign bit is 97 years away, so the conversion is exact for any uptime a machine
+ * will see. */
+BUCLE_RT_INLINE int64_t bucle_rt_cycles(void) {
+  return (int64_t)__builtin_readcyclecounter();
+}
+
+/* Milliseconds since the Unix epoch, from the wall clock.
+ *
+ * THIS ONE JUMPS. It is the calendar, so a clock adjustment - NTP stepping the
+ * machine, a daylight-saving transition on a system whose clock is local - moves
+ * it forwards or backwards. Subtracting two readings to measure a duration is
+ * therefore a defect wearing the shape of a measurement; that is what the
+ * monotonic door above exists for.
+ *
+ * `Precise` is the point of the entry point chosen. GetSystemTimeAsFileTime is
+ * updated on the timer tick, so it advances in steps of about 15 ms - it would
+ * report a millisecond field that is wrong most of the time. The Precise form is
+ * interpolated against the same counter the monotonic door reads, and delivers
+ * the full 100 ns resolution the FILETIME format can express.
+ *
+ * The division truncates toward zero, which for a count of intervals since 1970
+ * is truncation toward the past. That is the conventional reading of a
+ * millisecond timestamp and matches every other epoch-milliseconds clock a
+ * caller is likely to compare against. */
+BUCLE_RT_INLINE int64_t bucle_rt_unix_ms(void) {
+  uint64_t file_time = 0;
+  GetSystemTimePreciseAsFileTime(&file_time);
+  if (file_time < BUCLE_RT_FILETIME_UNIX_EPOCH) return 0;
+  return (int64_t)((file_time - BUCLE_RT_FILETIME_UNIX_EPOCH)
+                   / BUCLE_RT_FILETIME_PER_MS);
+}
+
 /* ── pseudo-random source ───────────────────────────────────────────────────
  *
  * CRT state, deliberately: a language runtime that kept its own generator would

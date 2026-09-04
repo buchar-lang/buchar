@@ -2278,6 +2278,21 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_time_cycles",
+   "sig": "i64()"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_time_monotonic_seconds",
+   "sig": "double()"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_time_unix_ms",
+   "sig": "i64()"
+  },
+  {
+   "owner": "bucle",
    "name": "read_f64",
    "sig": "double()"
   },

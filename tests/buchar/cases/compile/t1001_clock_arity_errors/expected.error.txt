@@ -1,0 +1,11 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t1001_clock_arity_errors\main.bu:9:19: error: 'now' expects no arguments, got 1
+var a: float = now(1);
+------------------^
+<repo>\tests\buchar\cases\compile\t1001_clock_arity_errors\main.bu:10:20: error: 'cycles' expects no arguments, got 2
+var b: int = cycles(2, 3);
+-------------------^
+<repo>\tests\buchar\cases\compile\t1001_clock_arity_errors\main.bu:11:21: error: 'unix_ms' expects no arguments, got 1
+var c: int = unix_ms(0.);
+--------------------^

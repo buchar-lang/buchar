@@ -19,6 +19,7 @@
 #include "embedded_bucle_text_rt.hpp"
 #include "embedded_bucle_oom_rt.hpp"
 #include "embedded_bucle_dynlib_rt.hpp"
+#include "embedded_bucle_time_rt.hpp"
 
 #include <llvm/ADT/StringRef.h>
 #include <llvm/Bitcode/BitcodeReader.h>
@@ -448,6 +449,30 @@ void registerCoreRuntimeFragments() {
         fragments::kBucleDynlibRuntimeBitcode_size,
         {"bucle_dynlib_open", "bucle_dynlib_symbol", "bucle_dynlib_retain",
          "bucle_dynlib_close", "bucle_dynlib_category_text"}});
+
+    // BUCLE/RUNTIME-10. The clocks, and the seventh fragment BUCLE owns
+    // outright. It registers here for the same reason the other six do - no
+    // language adapter owns it - and LA1 makes that structural: reading a clock
+    // contains no language decision, so requiring a language's adapter to
+    // register it would put a neutral primitive behind a frontend that may not
+    // be in the picture at all. All three languages reach the same three
+    // symbols, and none defines a clock of its own.
+    //
+    // Order is not load-bearing, as it is not for the loader above: every
+    // platform call goes through an always_inline door in bucle_rt_platform.h,
+    // so this fragment calls no symbol of any neighbour.
+    //
+    // The `provides` list is stated here rather than derived from the bitcode,
+    // and an omission is the failure mode RUNTIME-7 (7-G) recorded: the
+    // mechanism selects the fragment, leaves the symbol undefined, and the
+    // program fails at the LINK - or, under the JIT, as `Symbols not found` -
+    // rather than anywhere near this file.
+    registerRuntimeFragment(RuntimeFragment{
+        "bucle_time_rt",
+        fragments::kBucleTimeRuntimeBitcode,
+        fragments::kBucleTimeRuntimeBitcode_size,
+        {"bucle_time_monotonic_seconds", "bucle_time_cycles",
+         "bucle_time_unix_ms"}});
   });
 }
 

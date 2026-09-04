@@ -65,7 +65,10 @@
       "delete": "Delete"
     },
     "valueBuiltins": {
-      "inputln": "InputLn"
+      "inputln": "InputLn",
+      "now": "MonotonicSeconds",
+      "ticks": "CycleCount",
+      "msecnow": "UnixMilliseconds"
     },
     "builtinReturnTypes": {
       "InputLn": "string",
@@ -81,7 +84,10 @@
       "Length": "integer",
       "Concat": "string",
       "Copy": "string",
-      "Pos": "integer"
+      "Pos": "integer",
+      "MonotonicSeconds": "real",
+      "CycleCount": "integer",
+      "UnixMilliseconds": "integer"
     },
     "declarationRoles": [
       "program_name",

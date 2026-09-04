@@ -38,6 +38,18 @@ Codes in use:
 | --- | --- | --- | --- |
 | `HARN-11B` | 2026-09-04 | `13eb4d6b` | stabilize progress-line field order - Reordered the opt-in progress line so fixed-width… |
 | `HARN-11` | 2026-09-04 | `185a2f8f` | opt-in harness progress reporting - Added `--show-progress` to `run`, `update`, `diagno… |
+`OPT-1`, `RUNTIME-0`, `RUNTIME-1`, `RUNTIME-2`, `RUNTIME-3A`, `RUNTIME-3B`,
+`RUNTIME-4`, `RUNTIME-5`, `RUNTIME-6`, `RUNTIME-7A`, `RUNTIME-7B`,
+`RUNTIME-7C`, `RUNTIME-7D`, `RUNTIME-7E`, `RUNTIME-7F`, `RUNTIME-7G`,
+`RUNTIME-7H`, `RUNTIME-7I`, `RUNTIME-7J`, `RUNTIME-7K`, `RUNTIME-8`,
+`RUNTIME-9`, `RUNTIME-10`, `SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`,
+`SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DEEP-GOLDENS`,
+`DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `PASCALLI`, `SYNERR-T`,
+`TOOLCHAIN`
+
+| Code | Date | Commit | Summary |
+| --- | --- | --- | --- |
+| `RUNTIME-10` | 2026-09-04 | pending | the clocks |
 | `HARN-10` | 2026-09-03 | `a3c56c8e` | prevent vacuous heap-balance passes - Added an unconditional `HEAPTRC-CENSUS: allocs=..… |
 | `DYNLOAD-1` | 2026-09-03 | `1638552b` | add target-platform runtime library loading - Added a language-neutral runtime loader f… |
 | `ABI-1` | 2026-09-03 | `99341bd4` | correct runtime `state` classifications for BUD walk callbacks - Fixed the ten `bucle_b… |
@@ -503,6 +515,7 @@ Codes in use:
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
 | `—` | 2026-09-04 | `4c2519dd` | record BUCLE/HARN-11 commit hash, regenerate index |
+| `—` | 2026-09-04 | `2aa41721` | record BUCHAR/BENCHMARK-LINSOLVE1 commit hash, regenerate index |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
 | `UPDATE-18` | 2026-08-29 | `420304e1` | clarify BIR’s role after toolchain and runtime migrations - Reframed BIR as an internal… |
 | `UPDATE-17` | 2026-08-28 | `118b9a4f` | revise the BUCHAR/7-2C direct-solver provider roadmap - Expanded `buchar-7-2.md` with t… |

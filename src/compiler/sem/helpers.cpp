@@ -747,6 +747,12 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "LoadTxt")    return BuiltinKind::LoadTxt;
   if (value == "TextWriter") return BuiltinKind::TextWriter;
   if (value == "TextReader") return BuiltinKind::TextReader;
+  // BUCLE/RUNTIME-10. The language's own spelling is the table's KEY, so a
+  // language names its clock whatever suits it and core recognizes only what
+  // the clock measures.
+  if (value == "MonotonicSeconds") return BuiltinKind::MonotonicSeconds;
+  if (value == "CycleCount")       return BuiltinKind::CycleCount;
+  if (value == "UnixMilliseconds") return BuiltinKind::UnixMilliseconds;
   return BuiltinKind::None;
 }
 

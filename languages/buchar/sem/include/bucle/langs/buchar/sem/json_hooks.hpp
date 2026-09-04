@@ -252,6 +252,8 @@ void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s);
 void hook_buchar_validate_fixed_string_call_arguments(::bucle::sem::SemOpState& s);
 void hook_buchar_validate_enum_builtin(::bucle::sem::SemOpState& s);
 void hook_buchar_validate_complex_builtin(::bucle::sem::SemOpState& s);
+// BUCLE/RUNTIME-10: `now()`, `cycles()` and `unix_ms()` take no arguments.
+void hook_buchar_validate_clock_builtin(::bucle::sem::SemOpState& s);
 
 // BUCHAR-RET step 2: missing-`return` reachability check. Called postorder on
 // DefFunctionDeclASTNode; reports an error when the declared return type is
