@@ -36,7 +36,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `HARN-11B` | 2026-09-04 | pending | stabilize progress-line field order |
+| `HARN-11B` | 2026-09-04 | `13eb4d6b` | stabilize progress-line field order - Reordered the opt-in progress line so fixed-width… |
 | `HARN-11` | 2026-09-04 | `185a2f8f` | opt-in harness progress reporting - Added `--show-progress` to `run`, `update`, `diagno… |
 | `HARN-10` | 2026-09-03 | `a3c56c8e` | prevent vacuous heap-balance passes - Added an unconditional `HEAPTRC-CENSUS: allocs=..… |
 | `DYNLOAD-1` | 2026-09-03 | `1638552b` | add target-platform runtime library loading - Added a language-neutral runtime loader f… |
