@@ -13,22 +13,33 @@
 # picked, so the system has a known answer and the reported residual measures
 # the solver rather than the data.
 #
-# INPUT, one integer per line on stdin:
+# INPUT, one value per line on stdin:
 #   k            grid parameter; n = k*k
 #   solver_id    which lane to run (see below)
-#   repeats      how many times to repeat the lane's unit of work
-#   iterations   iterations per iterative solve (ignored by the direct lanes)
+#   repeats      units of work inside one timed bracket (pinned mode)
+#   iterations   pinned iteration count, or the iteration cap in accuracy mode
 #   restart      GMRES restart depth (ignored by the others)
+#   trials       timed brackets; the smallest is reported
+#   tolerance    RELATIVE residual target for accuracy mode, as a float
+#   mode         0 = pinned speed, 1 = time and iterations to that accuracy
 #
 # OUTPUT, one value per line:
-#   n            the unknown count
-#   stored       the number of stored entries
-#   status       the lane's numerical_status ordinal, or -1 for an unknown lane
+#   dofs         degrees of freedom, the length of the right-hand side
+#   nnz          stored nonzeros of A, after duplicates are summed
+#   status       the lane's numerical_status ordinal, -1 unknown, -2 declined
 #   residual     ||A x - b|| / ||b||, or -1 for a lane that produces no solution
+#   seconds      smallest measured time of the lane's own work, or -1
+#   iterations   iterations taken to reach the accuracy, or -1 when unknown
+#
+# `seconds` is measured with now() INSIDE this program, around the lane's work
+# alone. Process startup, operator assembly, right-hand-side formation and
+# provider loading are outside every bracket rather than cancelled by an
+# external estimator, which is what BUCLE/RUNTIME-10 made possible.
 #
 # LANES
 #   0        setup only - build the operator and the right-hand side, solve
-#            nothing. This is the driver's subtraction baseline.
+#            nothing. Its `seconds` is the assembly time, which is the one
+#            fixed cost worth naming now that none of them is subtracted.
 #   1 - 9    unpreconditioned iterative: cg, jacobi, pcg, bicgstab, gmres,
 #            minres, tfqmr, lsqr, lsmr.
 #   10 - 14  preconditioned iterative: iccg, icminres, ilubicgstab, pgmres,
@@ -41,6 +52,10 @@
 #            driver selects it with BUCHAR_DIRECT_PROVIDER and this file cannot
 #            tell SuperLU from oneMKL - which is exactly why the same source
 #            benchmarks both.
+#
+# In accuracy mode a direct lane always analyses, factors and solves inside one
+# bracket, whichever of its two phases was asked for: the question is the total
+# time to an answer, and half a factorisation is not an answer.
 
 import sparse;
 import linalg;
@@ -51,32 +66,36 @@ let solver_id: int = int(input());
 let repeats: int = int(input());
 let iterations: int = int(input());
 let restart: int = int(input());
+let trials: int = int(input());
+let relative_tolerance: float = float(input());
+let mode: int = int(input());
 
 let n: int = k * k;
 
+var seconds: float = -1.;
+var used: int = -1;
+
 # ---- the operator ----------------------------------------------------------
+# Timed too. It is the one cost every lane pays before its bracket opens, and
+# reporting it is cheaper and more honest than letting a reader guess what the
+# difference between a lane's time and its process time consists of.
+let assembly_started: float = now();
 var build: sparsearray[float, n, n];
-var stored: int = 0;
 for i in range(k):
     for j in range(k):
         let row: int = i * k + j;
         build.add(row, row, 4.);
-        stored += 1;
         if i > 0:
             build.add(row, row - k, -1.);
-            stored += 1;
         ::
         if i < k - 1:
             build.add(row, row + k, -1.);
-            stored += 1;
         ::
         if j > 0:
             build.add(row, row - 1, -1.);
-            stored += 1;
         ::
         if j < k - 1:
             build.add(row, row + 1, -1.);
-            stored += 1;
         ::
     ::
 ::
@@ -89,6 +108,17 @@ for i in range(n):
 ::
 var b: vector[float, n];
 spmv_into(a, exact, ref b);
+let assembly: float = now() - assembly_started;
+
+# The stdlib compares an ABSOLUTE residual norm against `tolerance`, so a
+# relative target is scaled by ||b|| here. That is what makes one --tolerance
+# mean the same accuracy at every problem size. A zero right-hand side has no
+# scale to borrow, and the target is then already absolute.
+let scale: float = norm(b);
+var tolerance: float = relative_tolerance * scale;
+if scale == 0.:
+    tolerance = relative_tolerance;
+::
 
 var x: vector[float, n];
 var status: int = -1;
@@ -96,12 +126,24 @@ var solved: bool = false;
 
 # ---- the iterative lanes ---------------------------------------------------
 if (solver_id >= 1) and (solver_id <= 9):
-    status = plain_lane(a, b, ref x, solver_id, repeats, iterations, restart);
+    if mode == 1:
+        status = plain_accuracy(a, b, ref x, solver_id, iterations, trials,
+                                restart, tolerance, ref seconds, ref used);
+    else:
+        status = plain_lane(a, b, ref x, solver_id, repeats, trials,
+                            iterations, restart, ref seconds);
+    ::
     solved = true;
 ::
 if (solver_id >= 10) and (solver_id <= 16):
-    status = preconditioned_lane(a, b, ref x, solver_id, repeats, iterations,
-                                 restart);
+    if (mode == 1) and (solver_id <= 14):
+        status = preconditioned_accuracy(a, b, ref x, solver_id, iterations,
+                                         trials, restart, tolerance,
+                                         ref seconds, ref used);
+    else:
+        status = preconditioned_lane(a, b, ref x, solver_id, repeats, trials,
+                                     iterations, restart, ref seconds);
+    ::
     solved = (solver_id <= 14);
 ::
 
@@ -116,7 +158,10 @@ if (solver_id >= 20) and (solver_id <= 35):
     if offset >= 10:
         offset = offset - 10;
     ::
-    let phase: int = offset % 2;
+    var phase: int = offset % 2;
+    if mode == 1:
+        phase = 1;
+    ::
 
     var family := dfc_lu;
     if offset >= 4:
@@ -132,40 +177,98 @@ if (solver_id >= 20) and (solver_id <= 35):
 
     var analysis: direct_analysis;
     var factor: direct_factor;
+    var best: float = -1.;
 
-    if phase == 0:
+    if mode == 1:
+        # Total time to an answer: the ordering, the numeric factorisation and
+        # the triangular solves are all inside one bracket, because a caller
+        # who has only this operator to solve pays for all three.
+        for trial in range(trials):
+            let started: float = now();
+            status = ord(sparse_status_from_native(
+                direct_analyze_into(a, family, policy, ref analysis)).status);
+            if status == 0:
+                status = ord(sparse_status_from_native(
+                    direct_factor_into(analysis, a, ref factor)).status);
+            ::
+            if status == 0:
+                status = ord(sparse_status_from_native(
+                    direct_solve_into(factor, b, ref x)).status);
+            ::
+            let elapsed: float = now() - started;
+            if status != 0:
+                break;
+            ::
+            if (best < 0.) or (elapsed < best):
+                best = elapsed;
+            ::
+            direct_release(ref factor);
+            direct_release(ref analysis);
+        ::
+        seconds = best;
+        if status == 0:
+            solved = true;
+        ::
+    ::
+
+    if (mode != 1) and (phase == 0):
         # The symbolic phase on its own: one analyse and its release per repeat.
         # Release is inside the loop deliberately - it is what makes each repeat
         # identical, and leaving it out would rely on an unstated promise that
         # analysing into a live handle frees the old one.
-        for repetition in range(repeats):
-            status = ord(sparse_status_from_native(
-                direct_analyze_into(a, family, policy, ref analysis)).status);
+        for trial in range(trials):
+            let started: float = now();
+            for repetition in range(repeats):
+                status = ord(sparse_status_from_native(
+                    direct_analyze_into(a, family, policy,
+                                        ref analysis)).status);
+                if status != 0:
+                    break;
+                ::
+                direct_release(ref analysis);
+            ::
+            let elapsed: float = now() - started;
             if status != 0:
                 break;
             ::
-            direct_release(ref analysis);
+            if (best < 0.) or (elapsed < best):
+                best = elapsed;
+            ::
         ::
-    else:
+        seconds = best;
+    ::
+
+    if (mode != 1) and (phase == 1):
         # One analysis, then the numeric phase repeatedly over it. This is the
         # reuse pattern the whole direct interface is shaped around, and the
         # only one where the per-repeat cost is the factorisation rather than
-        # the ordering.
+        # the ordering. The analysis is outside the bracket for the same reason.
         status = ord(sparse_status_from_native(
             direct_analyze_into(a, family, policy, ref analysis)).status);
         if status == 0:
-            for repetition in range(repeats):
-                status = ord(sparse_status_from_native(
-                    direct_factor_into(analysis, a, ref factor)).status);
+            for trial in range(trials):
+                let started: float = now();
+                for repetition in range(repeats):
+                    status = ord(sparse_status_from_native(
+                        direct_factor_into(analysis, a, ref factor)).status);
+                    if status != 0:
+                        break;
+                    ::
+                    status = ord(sparse_status_from_native(
+                        direct_solve_into(factor, b, ref x)).status);
+                    if status != 0:
+                        break;
+                    ::
+                ::
+                let elapsed: float = now() - started;
                 if status != 0:
                     break;
                 ::
-                status = ord(sparse_status_from_native(
-                    direct_solve_into(factor, b, ref x)).status);
-                if status != 0:
-                    break;
+                if (best < 0.) or (elapsed < best):
+                    best = elapsed;
                 ::
             ::
+            seconds = best;
             if status == 0:
                 solved = true;
             ::
@@ -177,13 +280,16 @@ if (solver_id >= 20) and (solver_id <= 35):
 
 if solver_id == 0:
     status = 0;
+    seconds = assembly;
 ::
 
-print(n);
-print(stored);
+print(b.dimensions(0));
+print(a.nnz);
 print(status);
 if solved:
     print(relresidual(a, x, b));
 else:
     print(-1.);
 ::
+print(seconds);
+print(used);

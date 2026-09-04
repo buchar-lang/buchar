@@ -1,23 +1,44 @@
 # bench.bu - the iterative lanes of the BUCHAR linear solve benchmark.
 #
-# WHY A PINNED ITERATION COUNT RATHER THAN A CONVERGENCE TEST. BUCHAR has no
-# clock, so a program cannot time itself and every measurement here is the wall
-# time of a whole process. That makes the timed region's size the one thing the
-# benchmark can control, and time-to-converge is the wrong thing to put in it:
-# it mixes how fast a method's iteration is with how many iterations the method
-# needs, and the second number moves with the operator while the first is the
-# property a speed benchmark is about. So a lane runs a FIXED number of
-# iterations - `tolerance` is set below anything a residual reaches, so the
-# convergence test never fires - and the driver divides by the work done.
+# HOW TIME IS MEASURED. BUCLE/RUNTIME-10 gave BUCHAR `now()`, a monotonic clock
+# whose measured step on the target toolchain is 100 ns, so a lane now brackets
+# exactly the work it means to measure instead of having it inferred from the
+# wall time of a whole process. Everything that used to be cancelled by timing a
+# process twice - starting it, assembling the operator, forming the right-hand
+# side, loading a provider library - is now simply outside the bracket, and the
+# driver divides nothing it did not measure.
 #
-# The stdlib rejects a non-positive tolerance as ns_invalid_input, so this
-# cannot be spelled as zero. It is spelled as a denormal instead.
+# `now()` has no specified zero point, so only the difference of two readings
+# means anything. That is all this file takes from it.
 #
-# A lane therefore returns ns_iteration_limit on success, and that is the
-# expected outcome rather than a failure. The statuses that do mean something
-# went wrong are ns_invalid_input, ns_breakdown, ns_not_positive_definite and
-# ns_singular, and the driver treats each as a defect in the case rather than a
-# measurement.
+# TWO MODES, BECAUSE THEY ANSWER DIFFERENT QUESTIONS.
+#
+#   PINNED. How fast is one iteration of this method? Time-to-converge mixes
+#   that with how many iterations the method needs, and only the first is a
+#   property of the implementation. So a pinned lane sets a tolerance no
+#   residual reaches, runs a FIXED iteration count, and the driver divides by
+#   the work done. The stdlib rejects a non-positive tolerance as
+#   ns_invalid_input, so "never converge" is spelled as a denormal rather than
+#   as zero, and a pinned lane therefore ends at ns_iteration_limit on success.
+#
+#   ACCURACY. How long does this method take to reach a required accuracy, and
+#   how many iterations does that take? Here the tolerance is real, the lane
+#   runs until it converges, and the whole path to the answer is inside the
+#   bracket - including building a preconditioner, because a caller who needs
+#   one pays for it.
+#
+# WHERE THE ITERATION COUNT COMES FROM. The stdlib solvers return a
+# numerical_status and not a count, so the count is recovered rather than
+# reported: bisect max_iterations for the smallest value that still returns
+# ns_success. Every solver clears the solution on entry, so a solve at m
+# iterations is the same computation whatever m was tried before it, and
+# success is monotone in m - which is what makes the search well defined. The
+# search runs OUTSIDE every timed region and before it, so the timed solve is
+# the last thing to touch the solution and the reported residual belongs to it.
+#
+# A probe at or above the answer converges and returns early, so a probe costs
+# min(m, answer) iterations and the whole search costs about log2(cap) solves.
+# It is paid once per lane and is never divided into a figure.
 #
 # WHAT IS NOT HERE. The direct lanes live in each problem file instead, because
 # `direct_analysis` and `direct_factor` cannot cross a module boundary.
@@ -26,62 +47,132 @@ module bench;
 
 import sparse;
 
-# A tolerance no residual reaches, so an iterative lane always runs to its cap.
+# A tolerance no residual reaches, so a pinned lane always runs to its cap.
 let PINNED_TOLERANCE: float = 1.0e-300;
 
-# Lanes 1 to 9: the methods that carry no preconditioner. One repeat is one
-# complete solve from a zero initial guess, which every stdlib solver
-# establishes itself by clearing the solution on entry - so each repeat does
-# identical work and `repeats` scales the timed region linearly.
-def plain_lane(a: sparsematrix[float, 1, 1],
-               b: vector[float, 1],
-               ref solution: vector[float, 1],
-               solver_id: int, repeats: int,
-               iterations: int, restart: int) -> int:
-    let options: solver_options = solver_options(
-        max_iterations=iterations, tolerance=PINNED_TOLERANCE, restart=restart);
+# ---------------------------------------------------------------------------
+# one solve, chosen by lane id
+#
+# Split out of the timing loops so that a pinned lane, a bisection probe and an
+# accuracy run all call the identical thing. A lane id that reaches neither
+# table returns -1 rather than quietly doing nothing, because a lane that
+# measured no work must not be able to report a time for it.
+
+def plain_solve(a: sparsematrix[float, 1, 1],
+                b: vector[float, 1],
+                ref solution: vector[float, 1],
+                solver_id: int, options: solver_options) -> int:
     var status: int = -1;
-    for repetition in range(repeats):
-        match solver_id:
-            case 1:
-                status = ord(linsolve_cg(a, b, ref solution, options));
-            case 2:
-                status = ord(linsolve_jacobi(a, b, ref solution, options));
-            case 3:
-                status = ord(linsolve_pcg(a, b, ref solution, options));
-            case 4:
-                status = ord(linsolve_bicgstab(a, b, ref solution, options));
-            case 5:
-                status = ord(linsolve_gmres(a, b, ref solution, options));
-            case 6:
-                status = ord(linsolve_minres(a, b, ref solution, options));
-            case 7:
-                status = ord(linsolve_tfqmr(a, b, ref solution, options));
-            case 8:
-                status = ord(linsolve_lsqr(a, b, ref solution, options));
-            case 9:
-                status = ord(linsolve_lsmr(a, b, ref solution, options));
-            else:
-                return -1;
-        ::
+    match solver_id:
+        case 1:
+            status = ord(linsolve_cg(a, b, ref solution, options));
+        case 2:
+            status = ord(linsolve_jacobi(a, b, ref solution, options));
+        case 3:
+            status = ord(linsolve_pcg(a, b, ref solution, options));
+        case 4:
+            status = ord(linsolve_bicgstab(a, b, ref solution, options));
+        case 5:
+            status = ord(linsolve_gmres(a, b, ref solution, options));
+        case 6:
+            status = ord(linsolve_minres(a, b, ref solution, options));
+        case 7:
+            status = ord(linsolve_tfqmr(a, b, ref solution, options));
+        case 8:
+            status = ord(linsolve_lsqr(a, b, ref solution, options));
+        case 9:
+            status = ord(linsolve_lsmr(a, b, ref solution, options));
+        else:
     ::
     return status;
 ::
 
-# Lanes 10 to 16: the preconditioned methods, and the two factorisations they
-# depend on measured on their own.
+def precond_solve(a: sparsematrix[float, 1, 1],
+                  factor: sparsematrix[float, 1, 1],
+                  b: vector[float, 1],
+                  ref solution: vector[float, 1],
+                  solver_id: int, options: solver_options) -> int:
+    var status: int = -1;
+    match solver_id:
+        case 10:
+            status = ord(linsolve_iccg(a, factor, b, ref solution, options));
+        case 11:
+            status = ord(linsolve_icminres(a, factor, b, ref solution,
+                                           options));
+        case 12:
+            status = ord(linsolve_ilubicgstab(a, factor, b, ref solution,
+                                              options));
+        case 13:
+            status = ord(linsolve_pgmres(a, factor, b, ref solution, options));
+        case 14:
+            status = ord(linsolve_fgmres(a, factor, b, ref solution, options));
+        else:
+    ::
+    return status;
+::
+
+# IC(0) for the symmetric methods, ILU(0) for the general ones. `factor` must
+# already carry the sparsity pattern of `a`; both kernels overwrite values in
+# place and neither changes the pattern.
+def build_factor(a: sparsematrix[float, 1, 1],
+                 ref factor: sparsematrix[float, 1, 1],
+                 solver_id: int) -> int:
+    if solver_id <= 11:
+        return ord(sparse_status_from_native(ic0_into(a, ref factor)).status);
+    ::
+    return ord(sparse_status_from_native(ilu0_into(a, ref factor)).status);
+::
+
+# ---------------------------------------------------------------------------
+# the pinned lanes
 #
-# The preconditioner is built ONCE and reused across every repeat, which is
-# what a caller solving repeatedly against one operator does. That is a
-# deliberate choice about what the number means: lanes 10 to 14 report the cost
-# of a preconditioned ITERATION, and lanes 15 and 16 report the cost of
-# building the factor, so the two are reported separately instead of one hiding
+# One trial is `repeats` units of work inside one bracket, and the minimum over
+# trials is reported. The minimum rather than the mean: every error source on a
+# clock is additive - scheduling, another process, a frequency change - so the
+# smallest sample is the least contaminated, and averaging folds contamination
+# in rather than out. Trials are now taken inside one process, which is what
+# makes taking enough of them for that argument to hold cheap.
+
+def plain_lane(a: sparsematrix[float, 1, 1],
+               b: vector[float, 1],
+               ref solution: vector[float, 1],
+               solver_id: int, repeats: int, trials: int,
+               iterations: int, restart: int,
+               ref seconds: float) -> int:
+    let options: solver_options = solver_options(
+        max_iterations=iterations, tolerance=PINNED_TOLERANCE, restart=restart);
+    var status: int = -1;
+    var best: float = -1.;
+    for trial in range(trials):
+        let started: float = now();
+        for repetition in range(repeats):
+            status = plain_solve(a, b, ref solution, solver_id, options);
+        ::
+        let elapsed: float = now() - started;
+        if status < 0:
+            seconds = -1.;
+            return -1;
+        ::
+        if (best < 0.) or (elapsed < best):
+            best = elapsed;
+        ::
+    ::
+    seconds = best;
+    return status;
+::
+
+# Lanes 10 to 16. The preconditioner is built ONCE, outside the bracket, and
+# reused across every repeat - which is what a caller solving repeatedly
+# against one operator does. That is a deliberate statement about what the
+# number means: lanes 10 to 14 report the cost of a preconditioned ITERATION
+# and lanes 15 and 16 report the cost of building the factor, so neither hides
 # inside the other.
 def preconditioned_lane(a: sparsematrix[float, 1, 1],
                         b: vector[float, 1],
                         ref solution: vector[float, 1],
-                        solver_id: int, repeats: int,
-                        iterations: int, restart: int) -> int:
+                        solver_id: int, repeats: int, trials: int,
+                        iterations: int, restart: int,
+                        ref seconds: float) -> int:
     let options: solver_options = solver_options(
         max_iterations=iterations, tolerance=PINNED_TOLERANCE, restart=restart);
     let n: int = a.dimensions(0);
@@ -90,51 +181,194 @@ def preconditioned_lane(a: sparsematrix[float, 1, 1],
     # BUCHAR spells; ic0_into and ilu0_into then overwrite the values in place.
     var factor: sparsematrix[float, n, n] = a;
 
-    # Lane 15 and 16 measure the construction itself, so it is what repeats.
-    if solver_id == 15:
-        var built: int = -1;
-        for repetition in range(repeats):
-            built = ord(sparse_status_from_native(ic0_into(a, ref factor)).status);
+    var status: int = -1;
+    var best: float = -1.;
+
+    # Lanes 15 and 16 measure the construction itself, so it is what repeats.
+    # 11 selects IC(0) and 12 selects ILU(0) in build_factor, which is what the
+    # shift spells rather than a second copy of that rule.
+    if (solver_id == 15) or (solver_id == 16):
+        for trial in range(trials):
+            let started: float = now();
+            for repetition in range(repeats):
+                status = build_factor(a, ref factor, solver_id - 4);
+            ::
+            let elapsed: float = now() - started;
+            if (best < 0.) or (elapsed < best):
+                best = elapsed;
+            ::
         ::
-        return built;
-    ::
-    if solver_id == 16:
-        var built: int = -1;
-        for repetition in range(repeats):
-            built = ord(sparse_status_from_native(ilu0_into(a, ref factor)).status);
-        ::
-        return built;
+        seconds = best;
+        return status;
     ::
 
-    # IC(0) for the symmetric methods, ILU(0) for the general ones. A factor
-    # that cannot be built is reported as itself rather than carried into a
-    # solve that would then report something less specific.
-    var construction: int = -1;
-    if solver_id <= 11:
-        construction = ord(sparse_status_from_native(ic0_into(a, ref factor)).status);
-    else:
-        construction = ord(sparse_status_from_native(ilu0_into(a, ref factor)).status);
+    # A factor that cannot be built is reported as itself rather than carried
+    # into a solve that would then report something less specific.
+    let construction: int = build_factor(a, ref factor, solver_id);
+    if construction != 0:
+        seconds = -1.;
+        return construction;
     ::
+
+    for trial in range(trials):
+        let started: float = now();
+        for repetition in range(repeats):
+            status = precond_solve(a, factor, b, ref solution, solver_id,
+                                   options);
+        ::
+        let elapsed: float = now() - started;
+        if status < 0:
+            seconds = -1.;
+            return -1;
+        ::
+        if (best < 0.) or (elapsed < best):
+            best = elapsed;
+        ::
+    ::
+    seconds = best;
+    return status;
+::
+
+# ---------------------------------------------------------------------------
+# the accuracy lanes
+#
+# The bisection invariant is that `hi` converges and everything below `lo` does
+# not, so the search needs a converging cap to start from and each accuracy
+# lane establishes one before searching. `lo` starts at zero because a solver
+# tests the initial residual before its first iteration: a right-hand side
+# already inside the tolerance converges in no iterations at all, and reporting
+# one would be a fabrication.
+
+def minimal_plain(a: sparsematrix[float, 1, 1],
+                  b: vector[float, 1],
+                  ref solution: vector[float, 1],
+                  solver_id: int, cap: int, restart: int,
+                  tolerance: float) -> int:
+    var lo: int = 0;
+    var hi: int = cap;
+    while lo < hi:
+        let mid: int = (lo + hi) // 2;
+        let options: solver_options = solver_options(
+            max_iterations=mid, tolerance=tolerance, restart=restart);
+        if plain_solve(a, b, ref solution, solver_id, options) == 0:
+            hi = mid;
+        else:
+            lo = mid + 1;
+        ::
+    ::
+    return lo;
+::
+
+def minimal_precond(a: sparsematrix[float, 1, 1],
+                    factor: sparsematrix[float, 1, 1],
+                    b: vector[float, 1],
+                    ref solution: vector[float, 1],
+                    solver_id: int, cap: int, restart: int,
+                    tolerance: float) -> int:
+    var lo: int = 0;
+    var hi: int = cap;
+    while lo < hi:
+        let mid: int = (lo + hi) // 2;
+        let options: solver_options = solver_options(
+            max_iterations=mid, tolerance=tolerance, restart=restart);
+        if precond_solve(a, factor, b, ref solution, solver_id,
+                         options) == 0:
+            hi = mid;
+        else:
+            lo = mid + 1;
+        ::
+    ::
+    return lo;
+::
+
+# Time to a required accuracy, and the iteration count it took. `tolerance` is
+# ABSOLUTE, because that is what every stdlib convergence test compares its
+# residual against; the problem file scales a relative target by ||b|| before
+# calling here, so one figure means the same thing at every size.
+def plain_accuracy(a: sparsematrix[float, 1, 1],
+                   b: vector[float, 1],
+                   ref solution: vector[float, 1],
+                   solver_id: int, cap: int, trials: int, restart: int,
+                   tolerance: float,
+                   ref seconds: float, ref used: int) -> int:
+    let options: solver_options = solver_options(
+        max_iterations=cap, tolerance=tolerance, restart=restart);
+
+    seconds = -1.;
+    used = -1;
+
+    # Establish the invariant first. A lane that does not reach the tolerance
+    # within the cap has no time-to-accuracy to report and no count to search
+    # for, and saying so is the whole answer.
+    let reached: int = plain_solve(a, b, ref solution, solver_id, options);
+    if reached != 0:
+        return reached;
+    ::
+
+    used = minimal_plain(a, b, ref solution, solver_id, cap, restart,
+                         tolerance);
+
+    var status: int = -1;
+    var best: float = -1.;
+    for trial in range(trials):
+        let started: float = now();
+        status = plain_solve(a, b, ref solution, solver_id, options);
+        let elapsed: float = now() - started;
+        if (best < 0.) or (elapsed < best):
+            best = elapsed;
+        ::
+    ::
+    seconds = best;
+    return status;
+::
+
+# The preconditioned counterpart. The factor is built INSIDE the bracket here,
+# unlike the pinned lane, because this figure answers "how long to the answer"
+# and a caller who needs a preconditioner pays for building it. The iteration
+# count remains a count of solver iterations, which is what the search measures.
+def preconditioned_accuracy(a: sparsematrix[float, 1, 1],
+                            b: vector[float, 1],
+                            ref solution: vector[float, 1],
+                            solver_id: int, cap: int, trials: int,
+                            restart: int, tolerance: float,
+                            ref seconds: float, ref used: int) -> int:
+    let options: solver_options = solver_options(
+        max_iterations=cap, tolerance=tolerance, restart=restart);
+    let n: int = a.dimensions(0);
+    var factor: sparsematrix[float, n, n] = a;
+
+    seconds = -1.;
+    used = -1;
+
+    let construction: int = build_factor(a, ref factor, solver_id);
     if construction != 0:
         return construction;
     ::
 
+    let reached: int = precond_solve(a, factor, b, ref solution, solver_id,
+                                     options);
+    if reached != 0:
+        return reached;
+    ::
+
+    used = minimal_precond(a, factor, b, ref solution, solver_id, cap, restart,
+                           tolerance);
+
     var status: int = -1;
-    for repetition in range(repeats):
-        match solver_id:
-            case 10:
-                status = ord(linsolve_iccg(a, factor, b, ref solution, options));
-            case 11:
-                status = ord(linsolve_icminres(a, factor, b, ref solution, options));
-            case 12:
-                status = ord(linsolve_ilubicgstab(a, factor, b, ref solution, options));
-            case 13:
-                status = ord(linsolve_pgmres(a, factor, b, ref solution, options));
-            case 14:
-                status = ord(linsolve_fgmres(a, factor, b, ref solution, options));
-            else:
-                return -1;
+    var best: float = -1.;
+    for trial in range(trials):
+        let started: float = now();
+        let built: int = build_factor(a, ref factor, solver_id);
+        if built != 0:
+            seconds = -1.;
+            return built;
+        ::
+        status = precond_solve(a, factor, b, ref solution, solver_id, options);
+        let elapsed: float = now() - started;
+        if (best < 0.) or (elapsed < best):
+            best = elapsed;
         ::
     ::
+    seconds = best;
     return status;
 ::

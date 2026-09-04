@@ -70,6 +70,7 @@ structured Pascal-like control flow. [`languages/bubas/readme.md`](./languages/b
 ### How-to guides
 
 * [`howto/build_buchar.md`](./howto/build_buchar.md)
+* [`howto/enable_external_direct_solvers.md`](./howto/enable_external_direct_solvers.md)
 * [`howto/write_a_language_grammar.md`](./howto/write_a_language_grammar.md)
 * [`howto/use_ast_assembler_in_syntax_description_files.md`](./howto/use_ast_assembler_in_syntax_description_files.md)
 
