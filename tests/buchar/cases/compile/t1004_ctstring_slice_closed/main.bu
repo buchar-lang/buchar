@@ -1,0 +1,41 @@
+# BUCHAR/3-5: `@slice` takes a CLOSED range of characters, because every other
+# `..` in BUCHAR is closed (DG-5-W). `0..2` is THREE characters, not two -- the
+# half-open reading Python would give is the one mistake this case exists to
+# catch.
+#
+# The range is a named parameter rather than `@slice[0..2](s)` because a
+# parameter key is a single identifier terminal, so a bare range does not parse;
+# and it is a range rather than two operands because `..` is what carries the
+# closed reading in the surface.
+expr path = "model_017.buex";
+
+# Three characters: indices 0, 1 and 2. Counting from 0, as a listing does.
+print(@text(@slice[chars = 0..2](path)));
+let three: int = @length(@slice[chars = 0..2](path));
+print(three);
+
+# A single character is a range of length one, and it is a STRING of length one
+# rather than a character code -- which is what keeps the sort closed under
+# selection, so a slice, a part and a join all compose.
+print(@text(@slice[chars = 0..0](path)));
+print(@text(@part(path, 0)));
+
+# The digits, and then the extension. `6..8` is three characters; `9..13` is
+# five.
+print(@text(@slice[chars = 6..8](path)));
+print(@text(@slice[chars = 9..13](path)));
+
+# The whole string is the closed range over its last index, which is
+# `@length - 1`.
+let last: int = @length(path) - 1;
+print(last);
+print(@text(@slice[chars = 0..13](path)));
+
+# Slices compose through the round trip: the inner one materialises into a
+# string literal that the outer one reads straight back as a term.
+print(@text(@slice[chars = 0..1](@slice[chars = 6..8](path))));
+
+# A sliced string is still a string, so it joins and materialises.
+expr stem = @slice[chars = 0..8](path);
+let renamed: string = stem + ".bir";
+print(renamed);

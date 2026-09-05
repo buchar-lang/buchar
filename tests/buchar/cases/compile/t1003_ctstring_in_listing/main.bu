@@ -1,0 +1,33 @@
+# BUCHAR/3-5: a compile-time string is a listing element. `Listing` and `Str`
+# are two sorts of the same algebra, so the sequence operators that already read
+# a listing read one holding strings with no second rule.
+#
+# `@table` builds the listing, and its body joins the index into each element --
+# which is the point: a set of names is generated at compile time rather than
+# written out.
+expr rows = @table[i = 0..2]("row_" + i);
+
+# `@length` counts elements, exactly as it does for a listing of numbers.
+let n: int = @length(rows);
+print(n);
+
+# `@part` selects one, and the selected element is still a string.
+print(@text(@part(rows, 0)));
+print(@text(@part(rows, 2)));
+
+# A string element is itself a sequence, so the two sorts compose: select an
+# element, then read inside it.
+let w: int = @length(@part(rows, 1));
+print(w);
+
+# The listing materialises into a declared collection type, and its elements
+# arrive as ordinary string literals (BUCHAR/3-2V(c)).
+let names: list[string] = @table[i = 0..2]("row_" + i);
+print(names[0]);
+print(names[2]);
+
+# A listing written out by hand, holding strings of different lengths. Ragged
+# lengths are a listing's whole point; only ragged DEPTH has no type.
+expr labels = {"a", "bb", "ccc"};
+let total: int = @length(@part(labels, 0)) + @length(@part(labels, 2));
+print(total);

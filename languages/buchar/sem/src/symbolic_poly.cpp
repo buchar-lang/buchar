@@ -108,6 +108,7 @@ TermPtr atomTermFor(const TermPtr& t) {
         TermPtr onAdd(const TermPtr& t)     const { return verbatim(t); }
         TermPtr onMul(const TermPtr& t)     const { return verbatim(t); }
         TermPtr onListing(const TermPtr& t) const { return verbatim(t); }
+        TermPtr onStr(const TermPtr& t)     const { return verbatim(t); }
         TermPtr onCall(const TermPtr& t) const {
             std::vector<TermPtr> args;
             args.reserve(t->args.size());
@@ -239,6 +240,12 @@ Poly toPolyImpl(const TermPtr& t) {
         // not fail, it would silently become 0. That is precisely the class of
         // defect 3-2T was about, and one explicit line closes it.
         Poly onListing(const TermPtr& t) const { return atomPoly(t); }
+        // Unreachable for the same reason, and stated for the same one. The
+        // fallthrough would have made a string an EMPTY polynomial, which means
+        // zero -- so `"a" * x` would have simplified to 0 rather than being
+        // refused. An empty Poly is the silent wrong answer this arm exists to
+        // prevent.
+        Poly onStr(const TermPtr& t) const { return atomPoly(t); }
     };
     return visitTerm(t, V{});
 }

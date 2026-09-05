@@ -364,6 +364,47 @@ rejected as build-configuration-dependent, and independent switches were
 rejected because defaults can silently treat a new kind as an existing one.
 Sort policy is centralised separately through `sortOf` and algebraic guards.
 
+### DG-3-Z — compile-time string representation
+
+A compile-time string is one inert `Str` atom, and `+` beside a string folds
+where it is written rather than building a node. A deferred concatenation was
+rejected because `Add` is n-ary and unordered while concatenation is not
+commutative, so a deferred form riding on the arithmetic algebra could
+canonicalise `"Hello, " + name` into `name + "Hello, "` — a silent wrong answer
+— and giving it a separate ordered kind would cost every arithmetic site and the
+whole polynomial layer a refusal for a capability no consumer wants: building a
+string over a formal that is still free. Representing a string as a listing of
+character codes was rejected because it makes `@part` sort-changing, needs a
+listing target to print, and stops a string being an atom `@log` can render.
+
+The cost is stated rather than hidden: a string expression over an unbound
+formal cannot be built, only evaluated once the formal is bound.
+
+`Sort::String` is not an algebraic operand but is materialisable, which is the
+distinction the sort layer had not yet had to make — admissibility as a summand
+and compilability into ordinary AST are different questions, and a string is the
+first kind that answers them differently. `ResultRule::AlgebraicExpression`
+therefore admits `StringLiteralASTNode`, as it already admits four listing
+shapes; the rule decides which nodes are a legal ordinary-value root, and `Sort`
+decides algebraicity.
+
+The **hygiene boundary is one-way and settled**: a term becomes a string, a
+string never becomes an identifier. There is no `@symbol`, no `@name`, no
+`@eval`, and no operator whose result is spliced back as source. It is the same
+hole D's `mixin`, Lisp's `string->symbol` and Mathematica's `ToExpression` each
+open, and closing it is what keeps the compile-time evaluator from becoming a
+token-level macro language. It also protects DG-3-W's anti-capture guarantee,
+which rests on a name being written rather than computed, and leaves the
+unknown-identifier check able to reason over the declared name set.
+
+`@slice`'s range is a named `chars = a..b` parameter rather than a bare
+`@slice[a..b]`, because a parameter key is a single identifier terminal — the
+constraint `@part[1]` and DG-3-K already met. Both earlier answers moved the
+value into an operand; that is unavailable here, because `..` is not an
+expression operator and `@slice(s, a, b)` would state the bounds with nothing in
+the syntax saying whether the upper one is included. The range stays closed, as
+every other `..` in BUCHAR is (DG-5-W).
+
 ### DG-3-AC — `Undefined`
 
 Every proved non-finite numeric fold becomes the absorbing `Undefined` term:

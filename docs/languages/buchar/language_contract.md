@@ -733,7 +733,7 @@ The abstract domain covers the complete current operator set as follows:
 | `@part`, symbolic subscripting | Select an exact compile-time component. A replay-time index is accepted only when every possible component agrees. |
 | `@coefficient` | Divide out the requested symbol powers from a scalar operand. A listing operand is rejected. |
 | `@replace` | Preserve the first operand dimension and require both sides of each rewrite rule to agree. |
-| `@length`, `@text`, `@latex` | Produce a dimensionless result. |
+| `@length`, `@text`, `@latex`, `@slice` | Produce a dimensionless result. |
 | `@numerator`, `@denominator` | Permanently rejected: the dimension domain retains the combined dimension, not the exact simplified quotient partition. |
 | `@load` | Permanently rejected: a saved `.buex` expression carries no dimension contract. |
 
@@ -870,6 +870,11 @@ spelled `@integrate`.
 | `@part(L, i)` | One element of a listing; `@part(L, i, j)` descends into a nested one |
 | `r[i]`, `r[i, j]` | Select from a listing inside a symbolic expression; resolves when `r` is bound |
 | `@length(L)` | The element count, as a compile-time integer (usable as an array extent) |
+| `"a" + "b"` | A **compile-time string**: `+` beside a string joins text and folds where it is written |
+| `"n = " + 3` | A numeric operand is auto-stringified; it may be any expression already known while compiling |
+| `@length(s)` | The character count of a compile-time string, as a compile-time integer |
+| `@part(s, i)` | One character, as a string of length one; counting from `0` |
+| `@slice[chars = a..b](s)` | A **closed** range of characters: `0..2` is three of them |
 | `@substitute[x=a, y=b](expr)` | Explicit symbolic substitution |
 | `@replace[A](expr, sin(A) == A)` | Rewrite by pattern; bracketed names are the pattern variables |
 | `@replace[A, B](expr, r1, r2)` | Same, with several rules tried in written order |
@@ -1521,6 +1526,63 @@ alternative, extents are read with `<primary_expr>`, `symbolic-eliminate` runs
 before `build-scopes`, and an integral value materialises as `3` rather than
 `3.`. `@length` is unrelated to the runtime `len` builtin, which asks a runtime
 question about a runtime value.
+
+### Compile-time strings: `+`, `@length`, `@part`, `@slice`
+
+The VM's third sort of value, beside the expression and the listing. A string
+literal is a **term**, so it can be bound to a name, be an `expr` body, be a
+listing element, and be materialised into a runtime `string`.
+
+`+` beside a string joins text rather than summing, and it folds **where it is
+written**. A numeric operand is auto-stringified — the same rule the runtime `+`
+follows — and it may be any expression already known while compiling, not only a
+literal.
+
+```buchar
+expr banner = "model_" + 3 + ".buex";
+let b: string = banner;         # a single literal in the compiled program
+
+expr labelled(n) = "case_" + n;
+let first: string = labelled(2 + 5);    # "case_7"
+
+@length("model_017.buex")               # 14    — a compile-time integer
+@part("abc", 1)                         # "b"   — a string of length one
+@slice[chars = 0..2]("model_017.buex")  # "mod" — THREE characters
+```
+
+The join is a **fold, not a deferred node**. There is no concatenation term, so
+`"Hello, " + name` is either joined on the spot or is a positioned diagnostic
+naming the repair; it is never carried as a value for `@simplify` to reorder.
+That is deliberate: `Add` is n-ary and unordered, and concatenation is not
+commutative, so a deferred concatenation riding on `Add` could canonicalise to
+`name + "Hello, "` — a silent wrong answer. The consequence is stated rather
+than hidden: a string expression over a formal that is still **free** cannot be
+built, only evaluated once the formal is bound.
+
+`@slice`'s range is **closed**, like every other `..` in BUCHAR, so `0..2` is
+three characters and `@length(s) - 1` is the last index. It is written as a
+named parameter because a parameter key is a single identifier terminal and a
+bare `@slice[0..2]` does not parse; the `..` is kept in the surface because it
+is what carries the closed reading at the call site.
+
+A string is **not an algebraic operand**. `s * 2`, `s - "a"` and `-s` are
+positioned errors, and `@d` and `@integrate` decline text with a message naming
+a string rather than a listing.
+
+**A compile-time string may never become an identifier.** The boundary is
+one-way — term to string always, string to symbol never. There is no `@symbol`,
+no `@name`, no `@eval`, and no operator whose result is spliced back in as
+source. A binding key names a symbol and never reaches inside text that spells
+the same thing:
+
+```buchar
+@substitute[x = 5](x + 1)       # 5 + 1
+@substitute[x = 5]("x" + 1)     # "x1"   — the string is untouched
+```
+
+This is what keeps the compile-time evaluator from becoming a token-level macro
+language, and it is what leaves the unknown-identifier check able to reason over
+the name set the program declares before the VM runs.
 
 #### `@d[wrt = ...]` — a computed variable, the gradient, and the Jacobian
 
