@@ -137,14 +137,9 @@ Codes in use:
 `3-1`, `3-2A`, `3-2B`, `3-2C`, `3-2D`, `3-2E`, `3-2E1 follow-up`, `3-2F`,
 `3-2G`, `3-2H`, `3-2I`, `3-2J`, `3-2K`, `3-2L`, `3-2M`, `3-2N`, `3-2O`,
 `3-2P`, `3-2R`, `3-2S`, `3-2T`, `3-2U`, `3-2V(a)`, `3-2V(c)`, `3-2W`, `3-2X`,
-`3-2Z`, `3-2Z1`, `3-3`, `3-4`, `3-6`, `3-6A`, `3-6B`, `3-7`, `3-8`, `3-9`,
-`1-24`, `1-25`, `1a`, `1b`, `1c`, `1d`, `1e`, `2`, `2a`, `3-0`, `3-1`,
-`3-2A`, `3-2B`, `3-2C`, `3-2D`, `3-2E`, `3-2E1 follow-up`, `3-2F`, `3-2G`,
-`3-2H`, `3-2I`, `3-2J`, `3-2K`, `3-2L`, `3-2M`, `3-2N`, `3-2O`, `3-2P`,
-`3-2R`, `3-2S`, `3-2T`, `3-2U`, `3-2V(a)`, `3-2V(c)`, `3-2W`, `3-2X`, `3-2Z`,
-`3-2Z1`, `3-3`, `3-4`, `3-5`, `3-6`, `3-6A`, `3-6B`, `3-7`, `3-8`, `3-9`,
-`3-10`, `5-1`, `5-1b`, `5-2`, `5-3a`, `5-3b`, `5-4`, `5-5`, `5-6`, `5-7`,
-`5-7B`, `5-8`, `5-8a`, `5-8b`, `5-11a`, `5-11b-S0-1a`, `5-11b-S1b1`,
+`3-2Z`, `3-2Z1`, `3-3`, `3-4`, `3-5`, `3-6`, `3-6A`, `3-6B`, `3-7`, `3-8`,
+`3-9`, `3-10`, `5-1`, `5-1b`, `5-2`, `5-3a`, `5-3b`, `5-4`, `5-5`, `5-6`,
+`5-7`, `5-7B`, `5-8`, `5-8a`, `5-8b`, `5-11a`, `5-11b-S0-1a`, `5-11b-S1b1`,
 `5-11b-S2`, `5-11b-S3`, `5-11b-S4`, `5-11c G1+G1b`, `5-11c G7+G3`,
 `5-11c-G1a`, `5-11D`, `5-11E`, `5-12`, `5-12/STATARRAYCALLFIX`, `5-12B`,
 `5-12B/ARC-RESIDUALS`, `5-12B/Slice-B`, `5-12B/Slice-C`, `5-14`, `5-15`,
@@ -170,10 +165,10 @@ Codes in use:
 | --- | --- | --- | --- |
 | `3-5` | 2026-09-05 | pending | compile-time strings in the Symbolic VM |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `BENCHMARK-LINSOLVE1` | 2026-09-05 | `777964b6` | add the linear-solver performance benchmark suiteBUCHAR/3-5: compile-time strings in th… |
 | `1-26` | 2026-09-05 | `fdde9a79` | reconcile fixed-signature value builtins - Added semantic validation for concrete value… |
 | `7-2E3` | 2026-09-04 | `1a9acb54` | fix SuperLU provider build on ordinary Windows accounts - Fixed `build_superlu_provider… |
 | `BENCHMARK-LINSOLVE2` | 2026-09-04 | `6f491c3b` | in-process timing and time-to-accuracy reporting - Reworked the linear-solve benchmark… |
-| `BENCHMARK-LINSOLVE1` | 2026-09-04 | `961bc8f3` | add the linear-solver performance benchmark suite - Added the top-level `benchmarks/` t… |
 | `7-2E2` | 2026-09-03 | `ca295dad` | package SuperLU as a shared vendor DLL - Reworked the SuperLU provider pack into the in… |
 | `7-2F` | 2026-09-03 | `a81474db` | add the Intel oneMKL PARDISO provider - Added the second optional external direct-solve… |
 | `7-2E` | 2026-09-03 | `fa85be7c` | add the SuperLU external direct-solver provider - Added the first real adapter against… |
@@ -516,8 +511,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-05 | `fa6e4b26` | record BUCHAR/1-26 commit hash, regenerate index |
-| `—` | 2026-09-05 | `60c93bee` | record DOCS/UPDATE-20 commit hash, regenerate index |
+| `—` | 2026-09-05 | `08588a04` | record BUCLE/RUNTIME-11 commit hash, regenerate index |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
 | `UPDATE-18` | 2026-08-29 | `420304e1` | clarify BIR’s role after toolchain and runtime migrations - Reframed BIR as an internal… |
