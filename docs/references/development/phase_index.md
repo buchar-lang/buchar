@@ -474,7 +474,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `CLOCKS` | 2026-09-05 | pending | the BASIC surface for the BUCLE clocks |
+| `CLOCKS` | 2026-09-05 | `5dd3bb88` | expose the shared BUCLE clocks in BASIC - Added bare numeric keywords `TIMER`, `TICKS`,… |
 | `FE-1` | 2026-08-11 | `559c30d5` | close already-resolved frontend golden drift |
 | `TESTS` | 2026-07-27 | `2c26a8dc` | refresh frontend AST goldens after the to_chars double format - ff500428 switched the g… |
 | `LOWER` | 2026-05-30 | `bd057cda` | fix isStrVar always-false; refresh parse goldens - bubas_lower_ops.cpp: replace getFiel… |

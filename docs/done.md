@@ -2,7 +2,7 @@
 
 ## BUBAS/CLOCKS - the BASIC surface for the BUCLE clocks
 
-**Commit:** pending (2026-09-05)
+**Commit:** `5dd3bb88` (2026-09-05)
 
 BUBAS now exposes the three shared clocks from `BUCLE/RUNTIME-10` as bare
 numeric keywords: `TIMER` reads monotonic seconds, `TICKS` reads the processor
