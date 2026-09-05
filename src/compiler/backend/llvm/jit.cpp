@@ -200,6 +200,59 @@ llvm::Error defineHostRuntimeSymbols(llvm::orc::LLJIT& jit) {
       llvm::orc::absoluteSymbols(std::move(symbols)));
 }
 
+#if defined(_WIN32)
+// BUCLE/RUNTIME-11, DG-RT-O: name the C runtime a JIT'd program is linked
+// against, instead of letting a search order decide it per symbol.
+//
+// This process has two C runtimes mapped into it. `ucrtbase.dll` is the
+// compiler's own, reached through its import table; `msvcrt.dll` is the legacy
+// one, pulled in by `ADVAPI32.dll`, which the compiler imports. Both export
+// most of the C library, and each carries its own stdout buffer, its own heap,
+// its own errno and its own libm.
+//
+// The process generator below reaches sys::DynamicLibrary's search, which tries
+// the executable and then walks every other loaded module in REVERSE load
+// order. LLVM's comment at that loop names this exact hazard and picks reverse
+// order to avoid it - but the heuristic assumes the UCRT loads last, and here it
+// does not: measured in a live `bucle run`, ucrtbase.dll sits at index 5 and
+// msvcrt.dll at 16, behind ADVAPI32 at 15. Reverse order therefore reached the
+// LEGACY runtime first and every process-searched symbol resolved to it, which
+// is precisely the outcome that comment says reverse order prevents.
+//
+// The consequence was that `bucle run` and `--emit exe` linked different C
+// libraries for the same program. An executable is bound at link time by lld
+// against the sysroot import libraries, so every entry point in it goes to
+// ucrtbase; under the JIT the heap, `exit`, libm, the string family and the
+// whole bucle_rt_platform.h file-I/O door set came from msvcrt. It was not
+// theoretical: a chaotic map amplifying one ULP - x = sin(x*1000) + cos(x*7),
+// 600 iterations from 0.5 - settled to 0.317402 under the JIT and 1.56844
+// ahead of time, each matching its own runtime's libm exactly.
+//
+// Naming the library is the whole fix. ORC tries a JITDylib's generators in the
+// order they are added, so with this one ahead of the process search every
+// symbol the UCRT exports resolves to the UCRT, and only what it genuinely
+// lacks reaches the process at all. That is what makes the JIT agree with the
+// link line by construction rather than by enumeration: correctness here does
+// not depend on a list of names being complete, which is the property the
+// hand-defined table above cannot have.
+//
+// The hand-defined symbols still win over this generator, because a JITDylib's
+// own definitions are found before any generator runs. That ordering is load
+// bearing for putchar and puts, which the UCRT does export: taking them from
+// ucrtbase.dll would be correct for the runtime but would bypass the compiler's
+// own stdout, and every route to standard output has to end in one FILE.
+//
+// Windows-only by construction. A Linux or macOS host has one libc and no
+// ambiguity for this to resolve.
+llvm::Error addUcrtSymbolGenerator(llvm::orc::LLJIT& jit) {
+  auto generator = llvm::orc::DynamicLibrarySearchGenerator::Load(
+      "ucrtbase.dll", jit.getDataLayout().getGlobalPrefix());
+  if (!generator) return generator.takeError();
+  jit.getMainJITDylib().addGenerator(std::move(*generator));
+  return llvm::Error::success();
+}
+#endif
+
 // BUCLE/RUNTIME-2: everything else the runtime reaches - malloc, free, memset,
 // memcpy, pow, exit, atof, strcmp - is an ordinary export of the CRT the
 // compiler is itself linked against, so the process is the right place to look
@@ -212,6 +265,14 @@ llvm::Error defineHostRuntimeSymbols(llvm::orc::LLJIT& jit) {
 // from an object-layer default - and, unlike that fallback, it answers a bare
 // `lookup`, which is what lets resolveSymbolsInJIT below check a fragment's
 // externals without executing anything that happens to call them.
+//
+// BUCLE/RUNTIME-11 narrowed what reaches it on Windows rather than removing it.
+// What is left for it there is what the UCRT does not export: the operating
+// system itself, which is unambiguous because only kernel32.dll exports
+// kernel32's entry points, and compiler-rt support the compiler carries in its
+// own image. Replacing it with an ordered chain of named libraries - so that an
+// unlisted external becomes `Symbols not found` at materialization instead of a
+// silent binding - is DG-RT-O's option (c) and is queued as its own slice.
 llvm::Error addProcessSymbolGenerator(llvm::orc::LLJIT& jit) {
   auto generator = llvm::orc::DynamicLibrarySearchGenerator::GetForCurrentProcess(
       jit.getDataLayout().getGlobalPrefix());
@@ -234,6 +295,11 @@ llvm::Expected<std::unique_ptr<llvm::orc::LLJIT>> makeJIT(OptLevel optLevel) {
   if (!jit) return jit.takeError();
   if (llvm::Error error = defineHostRuntimeSymbols(**jit))
     return std::move(error);
+#if defined(_WIN32)
+  // Ahead of the process search, and the order is the policy: see DG-RT-O.
+  if (llvm::Error error = addUcrtSymbolGenerator(**jit))
+    return std::move(error);
+#endif
   if (llvm::Error error = addProcessSymbolGenerator(**jit))
     return std::move(error);
   return jit;

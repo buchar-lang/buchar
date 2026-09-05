@@ -29,13 +29,14 @@ Codes in use:
 `RUNTIME-3A`, `RUNTIME-3B`, `RUNTIME-4`, `RUNTIME-5`, `RUNTIME-6`,
 `RUNTIME-7A`, `RUNTIME-7B`, `RUNTIME-7C`, `RUNTIME-7D`, `RUNTIME-7E`,
 `RUNTIME-7F`, `RUNTIME-7G`, `RUNTIME-7H`, `RUNTIME-7I`, `RUNTIME-7J`,
-`RUNTIME-7K`, `RUNTIME-8`, `RUNTIME-9`, `RUNTIME-10`, `SYNERR-0`, `SYNERR-1`,
-`SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`,
-`CORE`, `DEEP-GOLDENS`, `DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`,
-`PASCALLI`, `SYNERR-T`, `TOOLCHAIN`
+`RUNTIME-7K`, `RUNTIME-8`, `RUNTIME-9`, `RUNTIME-10`, `RUNTIME-11`,
+`SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`,
+`SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DEEP-GOLDENS`, `DOCS`, `GEN`,
+`HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `PASCALLI`, `SYNERR-T`, `TOOLCHAIN`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `RUNTIME-11` | 2026-09-05 | pending | one C runtime under the JIT |
 | `RUNTIME-10` | 2026-09-04 | `19841b18` | runtime clock support - Added a new `bucle_time_rt` runtime fragment with three distinc… |
 | `HARN-11B` | 2026-09-04 | `13eb4d6b` | stabilize progress-line field order - Reordered the opt-in progress line so fixed-width… |
 | `HARN-11` | 2026-09-04 | `185a2f8f` | opt-in harness progress reporting - Added `--show-progress` to `run`, `update`, `diagno… |
@@ -510,6 +511,7 @@ Codes in use:
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
 | `—` | 2026-09-05 | `1e5269d6` | record BUBAS/CLOCKS commit hash, regenerate index |
+| `—` | 2026-09-05 | `60c93bee` | record DOCS/UPDATE-20 commit hash, regenerate index |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
 | `UPDATE-18` | 2026-08-29 | `420304e1` | clarify BIR’s role after toolchain and runtime migrations - Reframed BIR as an internal… |

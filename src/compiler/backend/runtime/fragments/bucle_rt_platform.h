@@ -365,9 +365,23 @@ _Noreturn BUCLE_RT_INLINE void bucle_rt_exit(int status) { exit(status); }
  * W10's measurement, recorded where the next port will look for it. All nine
  * entry points below are defined in the packaged LLVM-MinGW UCRT sysroot's
  * lib/libmsvcrt.a AND exported by ucrtbase.dll, so they link ahead of time and
- * resolve under the JIT by ordinary process search. This is why jit.cpp needs
- * no host thunk for any of them - unlike printf/scanf/snprintf, which the UCRT
- * declares inline over __stdio_common_* and exports not at all.
+ * resolve under the JIT without a host thunk - unlike printf/scanf/snprintf,
+ * which the UCRT declares inline over __stdio_common_* and exports not at all.
+ *
+ * BUCLE/RUNTIME-11 corrects the second half of that sentence, which used to say
+ * "by ordinary process search" and drew the wrong conclusion from a correct
+ * measurement. The search was real; what it found was not the UCRT. Two C
+ * runtimes are mapped into the compiler process - ucrtbase.dll and, behind
+ * ADVAPI32, the legacy msvcrt.dll - and the process-wide search walked loaded
+ * modules in reverse load order, which reached msvcrt.dll first. All nine of
+ * these were therefore msvcrt's under the JIT and the UCRT's ahead of time. It
+ * worked only because the set is self-consistent: msvcrt's fopen paired with
+ * msvcrt's _errno, so no handle and no errno ever crossed between runtimes.
+ * Consistency by luck is not a property a port can rely on, which is why this
+ * paragraph exists rather than the sentence it replaces. jit.cpp now names
+ * ucrtbase.dll as a generator ahead of that search, so these nine resolve to
+ * the same C runtime the link line binds - by construction now, not by
+ * coincidence.
  *
  * _fseeki64/_ftelli64 are the spelling, and that was a measurement rather than
  * a preference: they were the MSVC-CRT names, they survived the LLVM-MinGW
@@ -614,7 +628,9 @@ BUCLE_RT_INLINE const char* bucle_rt_env(const char* name) {
  * mapped into every Windows process before any BUCLE code runs - and link ahead
  * of time because `kernel32` is already in the target sysroot's defaultLibs.
  * Neither needed a change for this phase, and both were measured rather than
- * assumed.
+ * assumed. Unlike the CRT surface above, the search is a safe answer here and
+ * BUCLE/RUNTIME-11 left it alone: no second module in the process exports these,
+ * so there is nothing for a load order to choose between.
  */
 
 typedef struct BucleRtModule BucleRtModule;
@@ -856,9 +872,11 @@ BUCLE_RT_INLINE int bucle_rt_lib_close(void* module) {
  * All three are kernel32 exports, so they link ahead of time - kernel32 is in
  * the target sysroot's defaultLibs - and resolve under the JIT by ordinary
  * process search, because kernel32.dll is mapped into every Windows process
- * before any BUCLE code runs. That is DYNLOAD-1's finding applied again rather
- * than assumed: it was measured for this phase too, and
- * --check-runtime-fragments is the standing gate.
+ * before any BUCLE code runs and no other module exports these. That is
+ * DYNLOAD-1's finding applied again rather than assumed: it was measured for
+ * this phase too, and --check-runtime-fragments is the standing gate - which
+ * since BUCLE/RUNTIME-11 states kernel32.dll by name rather than trusting the
+ * search to reach it.
  *
  * The cycle counter needs none of that. __builtin_readcyclecounter is an LLVM
  * intrinsic that becomes a single rdtsc, so it names no symbol at all - no CRT

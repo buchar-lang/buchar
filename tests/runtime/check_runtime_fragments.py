@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Audit the BUCLE/RUNTIME-2 fragment mechanism.
 
-Four checks, all about the boundary between a runtime fragment and its host.
+Six numbered checks, all about the boundary between a runtime fragment and
+its host.
 
 1. Every fragment's undefined externals resolve under the JIT.
 
@@ -85,10 +86,32 @@ Four checks, all about the boundary between a runtime fragment and its host.
    is pinned at the source instead, by reading the flag list in CMakeLists.txt,
    which is the thing a slice would delete.
 
+6. Every host symbol the runtime may require resolves from a NAMED library.
+
+   BUCLE/RUNTIME-11. Check 1 proves a fragment's externals resolve; it cannot
+   ask what they resolve TO, and that turned out to be the question. This
+   process has two C runtimes mapped into it - ucrtbase.dll, the compiler's own,
+   and msvcrt.dll, pulled in behind ADVAPI32 - and LLVM's process-wide search
+   walks loaded modules in reverse load order, which here reaches the legacy one
+   first. Every symbol the hand-defined table did not cover therefore bound to
+   msvcrt: a second heap, a second stdout, a second errno, a second libm. It was
+   measurable rather than notional, and check 1 reported success throughout,
+   because it certified resolution against the CRT the program was not going to
+   use.
+
+   jit.cpp now names ucrtbase.dll as a generator ahead of the process search, so
+   what the JIT resolves is chosen rather than found. This check is the standing
+   statement of that: every name ALLOWED_CRT permits must be answerable by
+   jit.cpp's hand-defined table or by a library jit.cpp names, and every name
+   ALLOWED_PLATFORM permits must be a kernel32 export. It reads both the thunk
+   list and the library list out of jit.cpp, so the audit follows the policy
+   instead of restating it - a widened allowlist with no matching thunk fails
+   here, and so does deleting the generator.
+
 Usage:
     python tests/runtime/check_runtime_fragments.py [--keep]
 
-Exit code 0 when all seven checks pass. Objects are emitted under local/tmp/
+Exit code 0 when all eight checks pass. Objects are emitted under local/tmp/
 per repository artifact policy.
 """
 
@@ -157,6 +180,17 @@ PROGRAMS = [
 # IRBuilder materializer, or synthesized by the backend from an LLVM memory
 # intrinsic. A name arriving here that is not on this list is a widened CRT
 # surface and has to be a deliberate, reviewed addition.
+#
+# BUCLE/RUNTIME-11 made the list answerable rather than only declarative. Check 6
+# below requires every name here to resolve under the JIT from a library the
+# compiler NAMES - the hand-defined table in jit.cpp, or ucrtbase.dll - so this
+# is no longer a permission a program can hold while the JIT quietly satisfies it
+# from somewhere else. `sprintf` left with that phase and is the one name the new
+# check found: the UCRT exports it no more than it exports `printf`, nothing in
+# this tree calls it, no door in bucle_rt_platform.h declares it, and permitting
+# it while it could only ever have been answered by msvcrt.dll is precisely what
+# check 6 exists to refuse. Adding it back means adding a thunk beside the printf
+# family, which is the discipline rather than an obstacle to it.
 ALLOWED_CRT = {
     # bucle_rt_platform.h, the fragments' only door to the CRT
     "malloc", "calloc", "free", "memset", "memcpy", "memmove", "memcmp",
@@ -171,7 +205,7 @@ ALLOWED_CRT = {
     # allocate a zero-filled bucket table or flat store, and an alloc-then-zero
     # pair would leave the CRT to touch pages it never has to.
     "abort",
-    "sprintf", "fgets", "fflush", "puts", "putchar",
+    "fgets", "fflush", "puts", "putchar",
     "atoi", "strncmp", "strtoll",
     "sqrt", "fmod", "llabs",
     # BUCLE/RUNTIME-7 (7-I), through bucle_math_rt.c and the doors it reaches
@@ -756,6 +790,100 @@ def check_jit_resolution(compiler: pathlib.Path) -> list:
     return []
 
 
+# BUCLE/RUNTIME-11, DG-RT-O. The two files below state one policy between them,
+# and this check is what keeps them saying the same thing.
+#
+# jit.cpp defines a handful of CRT symbols by hand, then adds a generator for a
+# NAMED library ahead of the process-wide search. Everything the named library
+# exports therefore resolves to it; anything else falls through to a search whose
+# answer is decided by module load order, and this process has two C runtimes
+# mapped into it, so that answer was msvcrt.dll for every symbol the hand-defined
+# table did not cover. Both regexes read jit.cpp rather than restating it, so
+# adding a thunk or naming another library widens this check automatically and
+# deleting either narrows it - which is the only way two files can hold one
+# policy without a third place to forget.
+JIT_SOURCE = ROOT / "src" / "compiler" / "backend" / "llvm" / "jit.cpp"
+_JIT_HAND_DEFINED = re.compile(r'mangleAndIntern\("([^"]+)"\)')
+_JIT_NAMED_LIBRARY = re.compile(
+    r'DynamicLibrarySearchGenerator::Load\(\s*"([^"]+)"')
+
+# The operating system's own entry points are not in that story and need no
+# generator of their own. Only kernel32.dll exports them - there is no second
+# kernel32 for a load order to choose between - so the process search reaches the
+# right module for these by construction rather than by luck. The library is
+# named here anyway, because "attributable to a named library" is the property
+# under audit and DG-RT-O's option (c), which replaces the process search with an
+# ordered chain of named libraries, should find this already answered.
+PLATFORM_LIBRARY = "kernel32.dll"
+
+
+def _exported_names(library: str, names) -> set:
+    """Which of `names` the given DLL exports, asked exactly as the JIT asks.
+
+    GetProcAddress against one module handle is what a DynamicLibrarySearchGenerator
+    built over that library does, so this measures the policy rather than
+    modelling it.
+    """
+    import ctypes
+
+    handle = ctypes.WinDLL(library)._handle
+    get_proc = ctypes.windll.kernel32.GetProcAddress
+    get_proc.restype = ctypes.c_void_p
+    get_proc.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+    return {name for name in names if get_proc(handle, name.encode("ascii"))}
+
+
+def check_jit_crt_attribution() -> list:
+    """Check 6: every permitted host name resolves from a library we name.
+
+    The audit above proves a fragment's externals RESOLVE. This one proves they
+    resolve to something chosen, which is a different question and the one
+    BUCLE/RUNTIME-11 found unanswered: --check-runtime-fragments reported success
+    while certifying resolution against the legacy CRT, and an audit that answers
+    for a different C runtime than the program uses is worse than no audit.
+    """
+    if sys.platform != "win32":
+        print("[skip] JIT CRT attribution is a Windows policy")
+        return []
+
+    source = JIT_SOURCE.read_text(encoding="utf-8")
+    hand_defined = set(_JIT_HAND_DEFINED.findall(source))
+    libraries = _JIT_NAMED_LIBRARY.findall(source)
+    if not libraries:
+        return ["jit.cpp names no library for the JIT to resolve against; "
+                "the CRT surface is back to whatever module load order picks "
+                "(BUCLE/RUNTIME-11)"]
+
+    failures = []
+
+    resolved = set(hand_defined)
+    for library in libraries:
+        resolved |= _exported_names(library, ALLOWED_CRT)
+    unattributable = sorted(ALLOWED_CRT - resolved)
+    if unattributable:
+        failures.append(
+            "ALLOWED_CRT permits host symbols the JIT cannot resolve from a "
+            f"named library ({', '.join(libraries)}) or from jit.cpp's "
+            f"hand-defined table: {', '.join(unattributable)} - each would "
+            "fall through to the process search and bind to whichever C "
+            "runtime module load order reaches first")
+    else:
+        print(f"[ok] ALLOWED_CRT resolves from {', '.join(libraries)} "
+              f"and {len(hand_defined)} hand-defined symbols")
+
+    off_platform = sorted(
+        ALLOWED_PLATFORM - _exported_names(PLATFORM_LIBRARY, ALLOWED_PLATFORM))
+    if off_platform:
+        failures.append(
+            f"ALLOWED_PLATFORM names symbols {PLATFORM_LIBRARY} does not "
+            f"export: {', '.join(off_platform)} - the platform surface is "
+            "stated as one library's exports and this one is not")
+    else:
+        print(f"[ok] ALLOWED_PLATFORM resolves from {PLATFORM_LIBRARY}")
+
+    return failures
+
+
 # Every prefix a runtime symbol can carry: the four owners, plus the unprefixed
 # read/write helpers bucle_abi.json files under naming "unprefixed" and the ARC
 # type-descriptor globals lowering emits per program. bucle_abi.json's own audit
@@ -882,6 +1010,7 @@ def main() -> int:
     print(f"compiler: {compiler.relative_to(ROOT).as_posix()}")
 
     failures = check_jit_resolution(compiler)
+    failures += check_jit_crt_attribution()
     failures += check_fragment_targets(compiler)
     failures += check_fragment_arithmetic(compiler)
     failures += check_private_fragment_headers()

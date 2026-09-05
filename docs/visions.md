@@ -524,3 +524,49 @@ The same rule reaches past code generation. `printf` was already hand-defined
 onto the host runtime, and LLVM's library-call simplifier rewrites some `printf`
 calls into `putchar` and `puts`, so those two had to be defined beside it or a
 program had two standard outputs with independent buffers.
+
+### DG-RT-O — how the JIT's CRT surface is chosen
+
+Resolved: **name the library.** `BUCLE/RUNTIME-11` adds a
+`DynamicLibrarySearchGenerator` for `ucrtbase.dll` to the main JITDylib ahead of
+the process-wide generator, so what a JIT'd program links against is chosen
+rather than found.
+
+The defect it answers is the same shape as DG-TC-D's and one level further out.
+The compiler process has two C runtimes mapped into it: `ucrtbase.dll`, its own,
+and `msvcrt.dll`, pulled in by `ADVAPI32.dll`. LLVM's process-wide symbol search
+walks loaded modules in reverse load order, and its own comment at that loop
+names this hazard and picks reverse order to avoid it — but the heuristic
+assumes the UCRT loads last, and here it loads at index 5 against `msvcrt.dll`
+at 16. Every symbol the hand-defined table did not cover therefore bound to the
+legacy runtime: the heap, `exit`, libm, the string family, and the whole
+`bucle_rt_platform.h` file-I/O door set, each with its own buffer, heap and
+`errno`. `--emit exe` was never affected, because lld binds an executable
+statically against the sysroot import libraries — so the two modes could compute
+different answers for the same program, and a chaotic `sin`/`cos` map made them
+do so: `0.317402` under `bucle run`, `1.56844` ahead of time, at every `-O`.
+
+Rejected: **extending the hand-defined table** to name every CRT entry point the
+corpus reaches. That is the current design extended, and the current design's
+failure is that its coverage is a list — an omission falls through to
+`msvcrt.dll` again, now with a longer list hiding it. Naming the library is
+correct without depending on any enumeration being complete, which is the
+property that made it safe to land against a corpus this size.
+
+Deferred to `BUCLE/RUNTIME-12`: **dropping the process generator entirely** for
+an ordered chain of named libraries. That is the honest end state — an unlisted
+external becomes `Symbols not found` at materialization instead of a silent
+binding — and it is worth doing once the narrower change has shown which
+externals are actually reached.
+
+What the choice also settles is the audit. `resolveSymbolsInJIT`, which
+`--check-runtime-fragments` uses to prove a fragment's externals resolve, builds
+its JIT through the same `makeJIT` and so inherited the same policy: it had been
+certifying resolution against the CRT the program was not going to use, and
+reporting success. An audit that answers for a different runtime than the program
+uses is worse than no audit, so the stated CRT surface and what the JIT resolves
+are now one set, checked by `tests/runtime/check_runtime_fragments.py` against
+the thunk list and the library list it reads out of `jit.cpp`.
+
+The policy is Windows-specific by construction and is conditioned as such. A
+Linux or macOS host has one libc and no ambiguity for it to resolve.
