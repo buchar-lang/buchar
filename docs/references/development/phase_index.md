@@ -500,13 +500,14 @@ Codes in use:
 Codes in use:
 
 `UPDATE-12`, `UPDATE-13`, `UPDATE-14`, `UPDATE-15`, `UPDATE-17`, `UPDATE-18`,
-`UPDATE-19`, `AI-ROUTER-LIVE-INVENTORY`, `CLI`, `Languages`, `References`,
-`SANDBOX-REFACTOR`
+`UPDATE-19`, `UPDATE-20`, `AI-ROUTER-LIVE-INVENTORY`, `CLI`, `Languages`,
+`References`, `SANDBOX-REFACTOR`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `UPDATE-20` | 2026-09-05 | pending | specify the open queue after the 7-2 campaign |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-04 | `e0531660` | record BUCHAR/BENCHMARK-LINSOLVE2 commit hash, regenerate index |
+| `—` | 2026-09-04 | `7e38c07b` | record BUCHAR/7-2E3 commit hash, regenerate index |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
 | `UPDATE-18` | 2026-08-29 | `420304e1` | clarify BIR’s role after toolchain and runtime migrations - Reframed BIR as an internal… |
 | `UPDATE-17` | 2026-08-28 | `118b9a4f` | revise the BUCHAR/7-2C direct-solver provider roadmap - Expanded `buchar-7-2.md` with t… |
