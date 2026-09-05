@@ -2266,6 +2266,10 @@ static void emit_std_function(LoweringContext& C,
   const auto* argTy = resolved_type(C, arg0);
   const bool isReal = argTy && argTy->kind == ::bucle::sem::TypeKind::Real;
   const bool isBool = argTy && argTy->kind == ::bucle::sem::TypeKind::Boolean;
+  const auto asF64 = [&C](ValueId value, const ::bucle::sem::Type* type) {
+    return type && ::bucle::sem::helpers::isIntegerFamilyKind(type->kind)
+        ? C.B.sitofp(value) : value;
+  };
 
   using Bk = ::bucle::sem::BuiltinKind;
   switch (builtin) {
@@ -2290,136 +2294,148 @@ static void emit_std_function(LoweringContext& C,
       const std::string fn = getFn("Trunc");
       if (fn.empty()) break;
       Function* fnPtr = ensure_pure_fn(fn, C.B.typeI64(), {C.B.typeF64()});
-      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeI64());
+      C.val[&node] = C.B.call(*fnPtr, {asF64(argV, argTy)}, C.B.typeI64());
       break;
     }
     case Bk::Round: {
       const std::string fn = getFn("Round");
       if (fn.empty()) break;
       Function* fnPtr = ensure_pure_fn(fn, C.B.typeI64(), {C.B.typeF64()});
-      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeI64());
+      C.val[&node] = C.B.call(*fnPtr, {asF64(argV, argTy)}, C.B.typeI64());
       break;
     }
     case Bk::Sqrt: {
       const std::string fn = getFn("Sqrt");
       if (fn.empty()) break;
       Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
-      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      C.val[&node] = C.B.call(*fnPtr, {asF64(argV, argTy)}, C.B.typeF64());
       break;
     }
     case Bk::Floor: {
       const std::string fn = getFn("Floor");
       if (fn.empty()) break;
       Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
-      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      C.val[&node] = C.B.call(*fnPtr, {asF64(argV, argTy)}, C.B.typeF64());
       break;
     }
     case Bk::Ceil: {
       const std::string fn = getFn("Ceil");
       if (fn.empty()) break;
       Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
-      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      C.val[&node] = C.B.call(*fnPtr, {asF64(argV, argTy)}, C.B.typeF64());
       break;
     }
     case Bk::Sin: {
       const std::string fn = getFn("Sin");
       if (fn.empty()) break;
       Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
-      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      C.val[&node] = C.B.call(*fnPtr, {asF64(argV, argTy)}, C.B.typeF64());
       break;
     }
     case Bk::Cos: {
       const std::string fn = getFn("Cos");
       if (fn.empty()) break;
       Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
-      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      C.val[&node] = C.B.call(*fnPtr, {asF64(argV, argTy)}, C.B.typeF64());
       break;
     }
     case Bk::Tan: {
       const std::string fn = getFn("Tan");
       if (fn.empty()) break;
       Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
-      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      C.val[&node] = C.B.call(*fnPtr, {asF64(argV, argTy)}, C.B.typeF64());
       break;
     }
     case Bk::Exp: {
       const std::string fn = getFn("Exp");
       if (fn.empty()) break;
       Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
-      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      C.val[&node] = C.B.call(*fnPtr, {asF64(argV, argTy)}, C.B.typeF64());
       break;
     }
     case Bk::Asin: {
       const std::string fn = getFn("Asin");
       if (fn.empty()) break;
       Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
-      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      C.val[&node] = C.B.call(*fnPtr, {asF64(argV, argTy)}, C.B.typeF64());
       break;
     }
     case Bk::Acos: {
       const std::string fn = getFn("Acos");
       if (fn.empty()) break;
       Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
-      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      C.val[&node] = C.B.call(*fnPtr, {asF64(argV, argTy)}, C.B.typeF64());
       break;
     }
     case Bk::Atan: {
       const std::string fn = getFn("Atan");
       if (fn.empty()) break;
       Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
-      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      C.val[&node] = C.B.call(*fnPtr, {asF64(argV, argTy)}, C.B.typeF64());
       break;
     }
     case Bk::Ln: {
       const std::string fn = getFn("Ln");
       if (fn.empty()) break;
       Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
-      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      C.val[&node] = C.B.call(*fnPtr, {asF64(argV, argTy)}, C.B.typeF64());
       break;
     }
     case Bk::Log10: {
       const std::string fn = getFn("Log10");
       if (fn.empty()) break;
       Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
-      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      C.val[&node] = C.B.call(*fnPtr, {asF64(argV, argTy)}, C.B.typeF64());
       break;
     }
     case Bk::Expm1: {
       const std::string fn = getFn("Expm1");
       if (fn.empty()) break;
       Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
-      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      C.val[&node] = C.B.call(*fnPtr, {asF64(argV, argTy)}, C.B.typeF64());
       break;
     }
     case Bk::Log1p: {
       const std::string fn = getFn("Log1p");
       if (fn.empty()) break;
       Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
-      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      C.val[&node] = C.B.call(*fnPtr, {asF64(argV, argTy)}, C.B.typeF64());
       break;
     }
     case Bk::Min: {
       if (items.size() < 2) break;
       ValueId a1 = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
       if (a1 == kNoValue) break;
-      const std::string fn = getFn("Min");
+      const auto* arg1Ty = resolved_type(C, items[1]);
+      const auto resultDomain = ::bucle::sem::domainOf(resolved_type(C, &node));
+      const bool integerResult =
+          resultDomain == ::bucle::sem::NumericDomain::Integer;
+      const std::string fn = getFn(integerResult ? "MinInt" : "Min");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(),
-                                   {C.B.typeF64(), C.B.typeF64()});
-      std::vector<ValueId> args2 = {argV, a1};
-      C.val[&node] = C.B.call_v(*fnPtr, args2, C.B.typeF64());
+      Type* valueType = integerResult ? C.B.typeI64() : C.B.typeF64();
+      Function* fnPtr = ensure_pure_fn(fn, valueType, {valueType, valueType});
+      std::vector<ValueId> args2 = integerResult
+          ? std::vector<ValueId>{argV, a1}
+          : std::vector<ValueId>{asF64(argV, argTy), asF64(a1, arg1Ty)};
+      C.val[&node] = C.B.call_v(*fnPtr, args2, valueType);
       break;
     }
     case Bk::Max: {
       if (items.size() < 2) break;
       ValueId a1 = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
       if (a1 == kNoValue) break;
-      const std::string fn = getFn("Max");
+      const auto* arg1Ty = resolved_type(C, items[1]);
+      const auto resultDomain = ::bucle::sem::domainOf(resolved_type(C, &node));
+      const bool integerResult =
+          resultDomain == ::bucle::sem::NumericDomain::Integer;
+      const std::string fn = getFn(integerResult ? "MaxInt" : "Max");
       if (fn.empty()) break;
-      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(),
-                                   {C.B.typeF64(), C.B.typeF64()});
-      std::vector<ValueId> args2 = {argV, a1};
-      C.val[&node] = C.B.call_v(*fnPtr, args2, C.B.typeF64());
+      Type* valueType = integerResult ? C.B.typeI64() : C.B.typeF64();
+      Function* fnPtr = ensure_pure_fn(fn, valueType, {valueType, valueType});
+      std::vector<ValueId> args2 = integerResult
+          ? std::vector<ValueId>{argV, a1}
+          : std::vector<ValueId>{asF64(argV, argTy), asF64(a1, arg1Ty)};
+      C.val[&node] = C.B.call_v(*fnPtr, args2, valueType);
       break;
     }
     case Bk::Pred:
@@ -2830,6 +2846,10 @@ static void emit_std_function(LoweringContext& C,
         C.val[&node] = argV;   // already an i64 in this representation
         break;
       }
+      if (isBool) {
+        C.val[&node] = C.B.widen_int(argV, /*isUnsigned=*/true);
+        break;
+      }
       const std::string fn = getFn("CastInt");
       if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
@@ -2865,17 +2885,19 @@ static void emit_std_function(LoweringContext& C,
       break;
     }
     case Bk::CastStr: {
-      // str(int) or str(float) → ARC-managed string pointer.
-      // Dispatch to language-supplied keyed variants: "CastStrF64" for floats,
-      // "CastStrI64" for integers; fall back to "CastStr" if not keyed separately.
+      // str(int), str(float), or str(bool) → ARC-managed string pointer.
+      // Dispatch to language-supplied keyed variants; fall back to "CastStr"
+      // only when the selected variant is not configured separately.
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      const std::string dispatchKey = isReal ? "CastStrF64" : "CastStrI64";
+      const std::string dispatchKey = isBool ? "CastStrBool"
+          : isReal ? "CastStrF64" : "CastStrI64";
       const std::string fn = [&]() {
         const std::string keyed = getFn(dispatchKey);
         return keyed.empty() ? getFn("CastStr") : keyed;
       }();
       if (fn.empty()) break;
-      Type* argBirTy = isReal ? C.B.typeF64() : C.B.typeI64();
+      Type* argBirTy = isBool ? C.B.typeI1()
+          : isReal ? C.B.typeF64() : C.B.typeI64();
       Function* fnPtr = ensure_pure_fn(fn, strPtrTy, {argBirTy});
       C.val[&node] = C.B.call(*fnPtr, {argV}, strPtrTy);
       note_owned_result();   // 1-21: str(x) materializes a fresh string

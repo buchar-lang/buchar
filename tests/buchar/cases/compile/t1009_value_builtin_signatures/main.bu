@@ -1,0 +1,25 @@
+# BUCHAR/1-26: fixed-signature value builtins reconcile their operand
+# representations before the runtime call. min/max join both argument domains,
+# so the integer pair remains exact and either mixed order produces float.
+
+let exact_boundary: int = 9007199254740992;
+let integer_min: int = min(exact_boundary + 1, exact_boundary + 2);
+let integer_max: int = max(exact_boundary + 1, exact_boundary + 2);
+let mixed_min_left: float = min(7, 3.5);
+let mixed_max_left: float = max(7, 3.5);
+let mixed_min_right: float = min(7.5, 3);
+let mixed_max_right: float = max(7.5, 3);
+
+print(integer_min);
+print(integer_max);
+print(mixed_min_left);
+print(mixed_max_left);
+print(mixed_min_right);
+print(mixed_max_right);
+
+print(sqrt(4), sin(0), cos(0), tan(0), asin(0), acos(1), atan(0),
+      exp(0), ln(1), log10(100), expm1(0), log1p(0), floor(4), ceil(4),
+      round(4), trunc(4));
+
+let flag: bool = true;
+print(int(flag), int(false), str(flag), str(false));

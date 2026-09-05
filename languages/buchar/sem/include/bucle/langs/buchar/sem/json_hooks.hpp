@@ -250,6 +250,9 @@ void hook_buchar_validate_static_array_decl(::bucle::sem::SemOpState& s);
 void hook_buchar_validate_assignment_target(::bucle::sem::SemOpState& s);
 void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s);
 void hook_buchar_validate_fixed_string_call_arguments(::bucle::sem::SemOpState& s);
+// BUCHAR/1-26: validate the fixed-signature scalar math builtins before
+// lowering. min/max additionally compute their symmetric numeric-domain join.
+void hook_buchar_validate_value_builtin(::bucle::sem::SemOpState& s);
 void hook_buchar_validate_enum_builtin(::bucle::sem::SemOpState& s);
 void hook_buchar_validate_complex_builtin(::bucle::sem::SemOpState& s);
 // BUCLE/RUNTIME-10: `now()`, `cycles()` and `unix_ms()` take no arguments.

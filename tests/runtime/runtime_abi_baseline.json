@@ -273,6 +273,11 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_cast_bool_to_str",
+   "sig": "ptr(i1)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_cast_f64_to_str",
    "sig": "ptr(double)"
   },
@@ -1265,6 +1270,16 @@
    "owner": "buchar",
    "name": "buchar_list_reverse",
    "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_max_i64",
+   "sig": "i64(i64, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_min_i64",
+   "sig": "i64(i64, i64)"
   },
   {
    "owner": "buchar",

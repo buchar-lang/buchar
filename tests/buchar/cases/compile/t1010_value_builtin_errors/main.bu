@@ -1,0 +1,12 @@
+# BUCHAR/1-26: unsupported operand domains and every observed min/max arity
+# failure are source-located semantic errors, never lowering or LLVM failures.
+
+let string_min := min("a", "b");
+let complex_max := max(complex(1., 2.), complex(3., 4.));
+let string_root := sqrt("four");
+let complex_acos := acos(complex(1., 0.));
+
+let no_min := min();
+let one_min := min(5.);
+let three_min := min(3., 2., 1.);
+let three_max := max(1., 2., 3.);

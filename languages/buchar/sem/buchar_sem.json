@@ -3330,6 +3330,12 @@
             {
               "op": "hook_call",
               "args": {
+                "fn": "hook_buchar_validate_value_builtin"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
                 "fn": "hook_buchar_validate_enum_builtin"
               }
             },

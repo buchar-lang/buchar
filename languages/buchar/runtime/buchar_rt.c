@@ -118,6 +118,14 @@ int64_t buchar_abs_i64(int64_t x) {
   return x < 0 ? (int64_t)(0u - (uint64_t)x) : x;
 }
 
+int64_t buchar_min_i64(int64_t lhs, int64_t rhs) {
+  return lhs < rhs ? lhs : rhs;
+}
+
+int64_t buchar_max_i64(int64_t lhs, int64_t rhs) {
+  return lhs > rhs ? lhs : rhs;
+}
+
 /* ── error reporters ────────────────────────────────────────────────────────
  *
  * Each prints one located message and terminates. `bucle_rt_exit` is declared

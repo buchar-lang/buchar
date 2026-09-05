@@ -1,0 +1,26 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t1010_value_builtin_errors\main.bu:4:23: error: argument 1 to 'min' must be 'int' or 'float', got 'string'
+let string_min := min("a", "b");
+----------------------^
+<repo>\tests\buchar\cases\compile\t1010_value_builtin_errors\main.bu:5:31: error: argument 1 to 'max' must be 'int' or 'float', got 'complex'
+let complex_max := max(complex(1., 2.), complex(3., 4.));
+------------------------------^
+<repo>\tests\buchar\cases\compile\t1010_value_builtin_errors\main.bu:6:25: error: 'sqrt' argument must be a value that widens to 'float', got 'string'
+let string_root := sqrt("four");
+------------------------^
+<repo>\tests\buchar\cases\compile\t1010_value_builtin_errors\main.bu:7:33: error: 'acos' argument must be a value that widens to 'float', got 'complex'
+let complex_acos := acos(complex(1., 0.));
+--------------------------------^
+<repo>\tests\buchar\cases\compile\t1010_value_builtin_errors\main.bu:9:18: error: 'min' expects 2 arguments, got 0
+let no_min := min();
+-----------------^
+<repo>\tests\buchar\cases\compile\t1010_value_builtin_errors\main.bu:10:19: error: 'min' expects 2 arguments, got 1
+let one_min := min(5.);
+------------------^
+<repo>\tests\buchar\cases\compile\t1010_value_builtin_errors\main.bu:11:21: error: 'min' expects 2 arguments, got 3
+let three_min := min(3., 2., 1.);
+--------------------^
+<repo>\tests\buchar\cases\compile\t1010_value_builtin_errors\main.bu:12:21: error: 'max' expects 2 arguments, got 3
+let three_max := max(1., 2., 3.);
+--------------------^

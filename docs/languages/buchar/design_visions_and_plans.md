@@ -307,6 +307,20 @@ no symbol consumes it. Statement-only cleanup was rejected because nested call
 operands and discarded expression results have the same ownership problem.
 Transfer is explicit: a consumer takes the `+1`; otherwise the root releases it.
 
+### DG-1-26-A — symmetric numeric result for `min` and `max`
+
+The result domain is determined by both arguments: `(int, int)` produces an
+exact `int`, while either argument being `float` produces `float`, independently
+of argument order. The integer arm uses signed integer runtime helpers; mixed
+calls widen only their integer operand before using the floating-point arm.
+
+Always widening was rejected because it loses exact integer ordering above the
+binary64 precision boundary. Returning the first argument's domain was rejected
+because swapping two otherwise equivalent operands could change the result type
+and runtime signature. The symmetric numeric join matches ordinary arithmetic
+and gives semantics enough information to select lowering without making LLVM
+verification a language diagnostic.
+
 ## Symbolic VM
 
 ### DG-3-F — canonical algebraic decision layer
