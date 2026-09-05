@@ -152,6 +152,43 @@ class HeapProbeTests(unittest.TestCase):
             heap.validate(heap.HeapResult(requested=True), "hardcoded", details))
         self.assertIn(heap.MARKER, details[0])
 
+
+class UnprobedTests(unittest.TestCase):
+    """BUCLE/JIT-HEAP-PARALLEL: the arm that used to name nothing."""
+
+    def test_a_timed_out_run_names_the_run_and_its_budget(self):
+        result = heap.not_probed(timed_out=True, runtime_rc=None, output="",
+                                 timeout=30)
+
+        details = []
+        self.assertFalse(result.observed)
+        self.assertFalse(heap.validate(result, "hardcoded", details))
+        # The finding is the case's own run, not a probe that never started.
+        self.assertIn("the case's own execution timed out", details[0])
+        self.assertIn("30s", details[0])
+        self.assertNotIn("--heaptrc", details[0])
+
+    def test_a_failed_run_names_its_status_and_its_output(self):
+        result = heap.not_probed(timed_out=False, runtime_rc=3,
+                                 output="runtime error: boom\n", timeout=5)
+
+        details = []
+        self.assertFalse(heap.validate(result, "hardcoded", details))
+        self.assertIn("exited 3", details[0])
+        self.assertIn("runtime error: boom", details[0])
+        # The standing marker contract survives inside the richer message.
+        self.assertIn(heap.MARKER, details[0])
+
+    def test_it_never_reports_a_diagnostic_free_failure(self):
+        # The whole defect: an empty diagnostic left validate() falling back to
+        # a sentence that named neither the case nor what went wrong.
+        for timed_out, rc in ((True, None), (False, 1), (False, -1)):
+            with self.subTest(timed_out=timed_out, runtime_rc=rc):
+                result = heap.not_probed(timed_out=timed_out, runtime_rc=rc,
+                                         output="", timeout=5)
+                self.assertTrue(result.requested)
+                self.assertNotEqual("", result.diagnostic)
+
     def test_an_unmarked_case_is_not_checked(self):
         self.assertTrue(heap.validate(heap.HeapResult(), "hardcoded", []))
 

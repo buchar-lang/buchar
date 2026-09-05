@@ -68,6 +68,13 @@ cannot reach a normal exit - `compile_only`, `expect_runtime_error`, an expected
 compile error, or one that times out - cannot be observed at all and fails the
 marker rather than passing silently.
 
+Such a failure names the run that failed first. The probe is a second build and
+a second execution, so it starts only once the ordinary run has reached a normal
+exit; when that run exited nonzero or timed out there is no probe to have a
+finding, and reporting the marker's own silence instead was what made a
+`--jobs auto` failure unreadable. The lane now reports the status or the budget
+that stopped the case, and keeps the marker contract inside the same sentence.
+
 Nor does a marked case pass by allocating nothing. Every `--heaptrc` report now
 opens with an unconditional `HEAPTRC-CENSUS: allocs=.. frees=.. live=..` line,
 which is deliberately not a `HEAPTRC:` line so the finding rule above keeps its
@@ -114,6 +121,16 @@ Programs therefore open fixtures through relative paths such as
 tree. Add an empty `exe_only` marker to cases that require this executable
 filesystem contract; `--execution jit` reports those cases as skipped because
 the compiler and program share one repository-root process in that mode.
+
+The two execution modes carry different budgets because they time different
+work. Under `--emit exe` the compile is a separate process with no bound at all
+and the budget applies to `main.exe` alone; under `--execution jit` one
+`bucle run` compiles, generates code and executes, so its budget has to cover
+all three. Sharing one number gave the heaviest case a 38x margin in the first
+mode and 1.9x in the second, which `--jobs auto` erases - and a heap-marked case
+then failed as an unobserved probe rather than as the timeout it was. The JIT
+budget is therefore the larger of the two, sized like the allocation sweep's so
+that only a genuine hang reaches it.
 
 ## Run strategies
 

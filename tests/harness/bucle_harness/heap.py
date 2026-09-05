@@ -28,6 +28,11 @@ second execution, and because the exit report is emitted before every `return`
 in `main`: a case that cannot reach a normal exit cannot be observed at all,
 and says so rather than passing silently.
 
+Saying so is `not_probed` (BUCLE/JIT-HEAP-PARALLEL). The probe runs only after
+the ordinary run has reached a normal exit, so when that run failed there is no
+probe to have a finding, and the lane's job is to name the run that failed
+first rather than to complain about a report nobody tried to produce.
+
 A third thing had to be made distinguishable (BUCLE/HARN-10): balance from
 absence. `HARN-5` closed the lane over a hole it called unclosable - a marked
 case that allocates nothing prints exactly what a balanced one prints, so the
@@ -128,6 +133,32 @@ def probe(run_command: list[str], *, compile_command: list[str] | None = None,
     finally:
         result.seconds = time.perf_counter() - started
     return result
+
+
+def not_probed(*, timed_out: bool, runtime_rc: int | None, output: str,
+               timeout: int) -> HeapResult:
+    """A requested probe the case's own run made impossible (JIT-HEAP-PARALLEL).
+
+    The probe costs a second build and a second execution, so an adapter runs
+    it only once the ordinary run has reached a normal exit. Until this
+    existed, the marked case then carried its untouched `HeapResult` into
+    `validate` and failed as `heap balance was not observed` with an empty
+    diagnostic - the one arm of this lane that named nothing, because every
+    arm inside `probe` sets one and this arm never enters `probe` at all.
+
+    Under `--jobs auto` that was the whole visible symptom of a run that had
+    timed out, which is why the four `direct_*` solver cases failed in the
+    suite and passed under `--case`. Name the run that failed first instead:
+    the probe is a consequence here, never the finding.
+    """
+    if timed_out:
+        reason = (f"the case's own execution timed out after {timeout}s, "
+                  f"before the probe could run")
+    else:
+        reason = (f"the case's own execution exited {runtime_rc} before the "
+                  f"probe could run, and {MARKER} requires a case that "
+                  f"reaches a normal exit: {output.strip()}")
+    return HeapResult(requested=True, diagnostic=reason)
 
 
 def validate(result: HeapResult, label: str, details: list[str]) -> bool:

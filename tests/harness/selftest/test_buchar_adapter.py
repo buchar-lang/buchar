@@ -11,6 +11,7 @@ from unittest import mock
 HARNESS_ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HARNESS_ROOT))
 
+from bucle_harness import heap
 from bucle_harness.languages import buchar
 from bucle_harness.model import CaseRun, CaseSpec
 
@@ -64,6 +65,84 @@ class BucharAdapterTests(unittest.TestCase):
                 b"fixture",
                 (output_dir / buchar.FIXTURES_DIR / "input.bin").read_bytes(),
             )
+
+    def _jit_case(self, root, marker=None):
+        """A one-case tree ready for `_run_mode(..., execution="jit")`."""
+        cases_root = root / "cases"
+        case_path = cases_root / "sample"
+        case_path.mkdir(parents=True)
+        (case_path / "main.bu").write_text("print(1);\n", encoding="utf-8")
+        if marker is not None:
+            (case_path / marker).touch()
+        return cases_root, CaseSpec("buchar", "compile", "sample", case_path)
+
+    def test_a_timed_out_jit_run_names_itself_in_the_heap_lane(self):
+        # BUCLE/JIT-HEAP-PARALLEL. The probe is guarded on a normal exit, so a
+        # run that timed out left the marker's untouched result to be reported
+        # as `heap balance was not observed` with nothing after the colon.
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            cases_root, case = self._jit_case(root, marker=heap.MARKER)
+            calls = []
+
+            def run_process(command, **kwargs):
+                calls.append(command)
+                if len(calls) == 1:      # the `--emit exe` compile
+                    return subprocess.CompletedProcess(command, 0, "", "")
+                raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+            with (mock.patch.object(buchar, "CASES_ROOT", cases_root),
+                  mock.patch.object(buchar, "TMP_ROOT", root / "output"),
+                  mock.patch.object(buchar, "find_bucle", return_value="bucle"),
+                  mock.patch.object(buchar, "run_process",
+                                    side_effect=run_process)):
+                result = buchar._run_mode(case, "hardcoded", execution="jit")
+
+            details = []
+            self.assertTrue(result.timed_out)
+            self.assertFalse(
+                heap.validate(result.heap_balance, "hardcoded", details))
+            self.assertIn("the case's own execution timed out", details[0])
+            self.assertIn(f"{buchar.JIT_TIMEOUT}s", details[0])
+            # Only the compile and the run; no probe was attempted.
+            self.assertEqual(2, len(calls))
+
+    def test_each_lane_is_timed_against_the_work_it_actually_runs(self):
+        # `bucle run` compiles, generates code and executes in one process;
+        # `--emit exe` leaves its compile untimed and bounds `main.exe` alone.
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            cases_root, case = self._jit_case(root, marker=heap.MARKER)
+            output_root = root / "output"
+            budgets = []
+
+            def run_process(command, **kwargs):
+                if "timeout" in kwargs:
+                    budgets.append(kwargs["timeout"])
+                if "--emit" in command:
+                    directory = pathlib.Path(command[command.index("--output-dir") + 1])
+                    directory.mkdir(parents=True, exist_ok=True)
+                    (directory / "main.exe").touch()
+                return subprocess.CompletedProcess(
+                    command, 0, "HEAPTRC-CENSUS: allocs=1 frees=1 live=0\n", "")
+
+            def measure(execution):
+                budgets.clear()
+                with (mock.patch.object(buchar, "CASES_ROOT", cases_root),
+                      mock.patch.object(buchar, "TMP_ROOT", output_root),
+                      mock.patch.object(buchar, "find_bucle",
+                                        return_value="bucle"),
+                      mock.patch.object(buchar, "run_process",
+                                        side_effect=run_process),
+                      mock.patch.object(heap, "run_process",
+                                        side_effect=run_process)):
+                    buchar._run_mode(case, "hardcoded", execution=execution)
+                return list(budgets)
+
+            # The ordinary run and the probe, in that order, in each lane.
+            self.assertEqual([buchar.JIT_TIMEOUT] * 2, measure("jit"))
+            self.assertEqual([buchar.EXE_TIMEOUT] * 2, measure("exe"))
+            self.assertGreater(buchar.JIT_TIMEOUT, buchar.EXE_TIMEOUT)
 
     def test_exe_only_case_is_skipped_for_jit(self):
         case = CaseSpec(
