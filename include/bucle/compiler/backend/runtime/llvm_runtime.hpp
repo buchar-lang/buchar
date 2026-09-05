@@ -56,9 +56,11 @@ void installHeapTracking(llvm::Module& module,
 //
 // `failAt < 1` installs the wrappers and the report but injects nothing, which
 // is how a caller discovers how many allocations a program performs before
-// sweeping 1..N over them. Call ONLY when the regime is requested, ONLY after
-// materializeBuiltinRuntime, and - when HEAPTRC is also on - AFTER
-// installHeapTracking, so a failed allocation is not counted as a live block.
+// sweeping 1..N over them. At process startup, `BUCLE_FAULT_ALLOC` overrides
+// `failAt`, allowing one instrumented executable to serve that whole sweep.
+// Call ONLY when the regime is requested, ONLY after materializeBuiltinRuntime,
+// and - when HEAPTRC is also on - AFTER installHeapTracking, so a failed
+// allocation is not counted as a live block.
 void installAllocationFaultInjection(llvm::Module& module,
                                     std::int64_t failAt);
 

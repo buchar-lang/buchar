@@ -24,22 +24,24 @@ def _completed(returncode=0, stdout=""):
     return subprocess.CompletedProcess(["cmd"], returncode, stdout, "")
 
 
-def _build(_index):
-    return (["bucle", "compile"], ["main.exe"], None)
+def _build(index):
+    return ((["bucle", "compile"] if index == 0 else None),
+            ["main.exe"], None,
+            {fault.SELECTOR_ENV: str(index)})
 
 
 def _sweep(runs, allocations=None):
     """Drive fault.sweep over scripted (returncode, stdout) program results.
 
     `runs` is the per-N program result; the discovery run is synthesized from
-    `allocations`, which defaults to len(runs). Every compile succeeds.
+    `allocations`, which defaults to len(runs). The one compile succeeds.
     """
     total = len(runs) if allocations is None else allocations
     discovery = _completed(
         0, f"FAULTALLOC: {total} allocation(s), no failure injected\n")
     scripted = [_completed(0, ""), discovery]
     for returncode, stdout in runs:
-        scripted += [_completed(0, ""), _completed(returncode, stdout)]
+        scripted.append(_completed(returncode, stdout))
 
     with mock.patch.object(fault, "run_process", side_effect=scripted):
         return fault.sweep(_build)
@@ -188,8 +190,8 @@ class SweepTests(unittest.TestCase):
             0, "FAULTALLOC: 1 allocation(s), no failure injected\n")
         scripted = [
             _completed(0, ""), discovery,                    # discovery
-            _completed(0, ""), subprocess.TimeoutExpired("main.exe", 30),
-            _completed(0, ""), _completed(1, "runtime error: boom\n"),
+            subprocess.TimeoutExpired("main.exe", 30),
+            _completed(1, "runtime error: boom\n"),
         ]
         with mock.patch.object(fault, "run_process", side_effect=scripted):
             result = fault.sweep(_build)
@@ -208,8 +210,7 @@ class SweepTests(unittest.TestCase):
             0, "FAULTALLOC: 1 allocation(s), no failure injected\n")
         stall = subprocess.TimeoutExpired("main.exe", 30)
         scripted = [_completed(0, ""), discovery,
-                    _completed(0, ""), stall,
-                    _completed(0, ""), stall]
+                    stall, stall]
         with mock.patch.object(fault, "run_process", side_effect=scripted):
             result = fault.sweep(_build)
 
@@ -217,16 +218,12 @@ class SweepTests(unittest.TestCase):
         self.assertIn("N=1", result.diagnostic)
         self.assertIn("timed out", result.diagnostic)
 
-    def test_a_failed_compilation_names_the_injection_point(self):
-        discovery = _completed(
-            0, "FAULTALLOC: 2 allocation(s), no failure injected\n")
+    def test_a_failed_instrumented_compilation_stops_the_sweep(self):
         with mock.patch.object(fault, "run_process",
-                               side_effect=[_completed(0, ""), discovery,
-                                            _completed(9, "boom")]):
+                               side_effect=[_completed(9, "boom")]):
             result = fault.sweep(_build)
 
         self.assertFalse(result.observed)
-        self.assertIn("N=1", result.diagnostic)
         self.assertIn("--fault-alloc compilation failed", result.diagnostic)
 
 
@@ -267,6 +264,43 @@ class GoldenTests(unittest.TestCase):
 
 
 class MarkerTests(unittest.TestCase):
+    def test_an_exe_sweep_compiles_once_and_selects_each_run(self):
+        scripted = [
+            _completed(0, ""),
+            _completed(0, "FAULTALLOC: 2 allocation(s), no failure injected\n"),
+            _completed(1, "runtime error: first\n"),
+            _completed(1, "runtime error: second\n"),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            case_path = root / "sample"
+            case_path.mkdir()
+            source = case_path / "main.bu"
+            source.write_text('print("sample");\n', encoding="utf-8")
+            case = CaseSpec("buchar", "compile", "sample", case_path)
+            with (mock.patch.object(buchar, "TMP_ROOT", root / "output"),
+                  mock.patch.object(buchar, "find_bucle", return_value="bucle"),
+                  mock.patch.object(fault, "run_process",
+                                    side_effect=scripted) as ran):
+                result = buchar._sweep_alloc_faults(
+                    case, "hardcoded", source, pathlib.Path("sample"), "exe",
+                )
+
+        self.assertTrue(result.observed)
+        self.assertEqual(4, ran.call_count)
+        compile_command = ran.call_args_list[0].args[0]
+        self.assertIn("compile", compile_command)
+        self.assertEqual("0", compile_command[compile_command.index(
+            "--fault-alloc") + 1])
+        run_calls = ran.call_args_list[1:]
+        self.assertTrue(all(call.args[0][0].endswith("main.exe")
+                            for call in run_calls))
+        self.assertEqual(
+            ["0", "1", "2"],
+            [call.kwargs["env"][fault.SELECTOR_ENV] for call in run_calls],
+        )
+        self.assertEqual(3, len({call.kwargs["cwd"] for call in run_calls}))
+
     def test_the_flag_is_carried_only_when_the_sweep_asks(self):
         with mock.patch.object(buchar, "find_bucle", return_value="bucle"):
             plain = buchar._compile_command("hardcoded", pathlib.Path("main.bu"),

@@ -79,7 +79,7 @@ def find_bucle() -> str:
     return bucle_locator.resolve_or_exit(root=ROOT)
 
 
-def harness_env() -> dict[str, str]:
+def harness_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     environment = os.environ.copy()
     separator = ";" if sys.platform.startswith("win") else ":"
     language_path = str(LANGUAGES_DIR)
@@ -88,16 +88,19 @@ def harness_env() -> dict[str, str]:
         environment["BUCHAR_LANG_PATH"] = current + separator + language_path
     elif not current:
         environment["BUCHAR_LANG_PATH"] = language_path
+    if extra:
+        environment.update(extra)
     return environment
 
 
 def run_process(command: list[str], *, cwd: pathlib.Path = ROOT,
-                stdin_text: str | None = None, timeout: int | None = None
+                stdin_text: str | None = None, timeout: int | None = None,
+                env: dict[str, str] | None = None,
                 ) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         command,
         cwd=cwd,
-        env=harness_env(),
+        env=harness_env(env),
         capture_output=True,
         text=True,
         input=stdin_text,

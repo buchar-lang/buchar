@@ -7,9 +7,10 @@ allocation fail. `--fault-alloc N` can. This lane is what turns that into a
 standing observation rather than a one-off experiment.
 
 A case marked `expect_alloc_fault` is compiled once under `--fault-alloc 0`,
-which counts the program's allocations without failing any, and then once per
-allocation under `--fault-alloc N --heaptrc`. Each run is classified and the
-whole sweep is compared against `expected.alloc_fault.txt`.
+which installs the run-time-selectable instrumentation. That executable first
+counts the program's allocations and then runs once per allocation with
+`BUCLE_FAULT_ALLOC=N`. Each run is classified and the whole sweep is compared
+against `expected.alloc_fault.txt`.
 
 HARN-7 recorded the classification rather than asserting the property, because
 the property did not hold: `bucle_arc_alloc` returned NULL exactly as its ABI
@@ -34,9 +35,11 @@ belongs to rather than of which ones survive - a reviewer reads `N=21 trapped
 runtime error: '+' ran out of memory building the result at 3` and can see the
 sweep is hitting the code it means to.
 
-Exe execution only. A JIT crash does not reach this process as a nonzero status,
-so a sweep run in-memory would score access violations as clean exits - the
-failure mode that makes a harness lane worse than no lane.
+Both execution modes. An emitted executable is compiled once and receives its
+per-run selector through the environment. A JIT sweep retains one `bucle run`
+process per injection point because that command owns compilation and execution
+together. Either process reports an access violation through its nonzero exit
+status, so both are classified against the same golden.
 """
 
 from dataclasses import dataclass, field
@@ -51,22 +54,23 @@ from .process import ROOT, norm_text, run_process
 MARKER = "expect_alloc_fault"
 GOLDEN = "expected.alloc_fault.txt"
 PHASE = "allocation fault sweep"
+SELECTOR_ENV = "BUCLE_FAULT_ALLOC"
 
 LEAK_PREFIX = "HEAPTRC: memory leak:"
 REPORT_RE = re.compile(r"^FAULTALLOC: (\d+) allocation\(s\)", re.MULTILINE)
 DIAGNOSTIC_RE = re.compile(r"^runtime error: .*$", re.MULTILINE)
 
-# A sweep is one compile and one run per allocation, so a case that allocates
-# without bound would stall the suite rather than fail it. The cap is a
-# diagnostic, not a silent truncation.
+# An emitted sweep is one compile and N+1 runs; a JIT sweep is N+1 `bucle run`
+# invocations. Either shape stalls on an unbounded allocation count, so the cap
+# is a diagnostic rather than a silent truncation.
 MAX_ALLOCATIONS = 200
 
 # The sweep gets a far longer per-run timeout than an ordinary case. A swept
 # program is not slow - a crashing one returns in under a tenth of a second even
-# with sixteen of them running at once - but the sweep issues one compile and
-# one execution per allocation, which is two orders of magnitude more process
-# creation than any other case, and under `--jobs auto` an occasional execution
-# has stalled well past the 5s an ordinary run is given.
+# with sixteen of them running at once - but the sweep still creates one process
+# per allocation, which is two orders of magnitude more process creation than
+# any other case, and under `--jobs auto` an occasional execution has stalled
+# well past the 5s an ordinary run is given.
 RUN_TIMEOUT = 30
 
 # A stall is machine state, not compiler behaviour, so one is retried rather
@@ -128,7 +132,7 @@ def _run_one(build, index: int, timeout: int | None, retried: list[str]):
     JIT reaches this lane: `bucle run --fault-alloc N` compiles in memory and
     executes in one process.
     """
-    compile_command, run_command, cwd = build(index)
+    compile_command, run_command, cwd, env = build(index)
     for attempt in range(RUN_RETRIES + 1):
         if compile_command is not None:
             compiled = run_process(compile_command)
@@ -137,7 +141,7 @@ def _run_one(build, index: int, timeout: int | None, retried: list[str]):
                         + norm_text(compiled.stdout + compiled.stderr).strip())
         try:
             executed = run_process(run_command, cwd=cwd or ROOT,
-                                   timeout=timeout or RUN_TIMEOUT)
+                                   timeout=timeout or RUN_TIMEOUT, env=env)
         except subprocess.TimeoutExpired:
             if attempt == RUN_RETRIES:
                 return "--fault-alloc execution timed out"
@@ -150,8 +154,9 @@ def sweep(build, *, timeout: int | None = None) -> FaultResult:
     """Count a program's allocations, then fail each one in turn.
 
     `build` takes an allocation index (0 counts without failing) and returns the
-    (compile_command, run_command, cwd) triple for that run. A `None` compile
-    command means the run command compiles and executes in one process.
+    (compile_command, run_command, cwd, environment) tuple for that run. A
+    `None` compile command means the executable has already been compiled, or
+    the run command compiles and executes in one process.
     """
     started = time.perf_counter()
     result = FaultResult(requested=True)

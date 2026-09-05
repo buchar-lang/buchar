@@ -145,19 +145,25 @@ class BehaviorAdapter:
                 return (None,
                         self._jit_command(mode, source, heaptrc=True,
                                           fault_alloc=index),
-                        None)
+                        None, {fault.SELECTOR_ENV: str(index)})
             return fault.sweep(build)
 
+        probe_root = self.tmp_root / "faultalloc" / mode / relative
+        compile_dir = probe_root / "build"
+
         def build(index: int):
-            probe_dir = self.tmp_root / "faultalloc" / mode / relative / f"n{index}"
-            if probe_dir.exists():
-                shutil.rmtree(probe_dir)
-            probe_dir.mkdir(parents=True, exist_ok=True)
+            run_dir = probe_root / f"n{index}"
+            if index == 0:
+                if probe_root.exists():
+                    shutil.rmtree(probe_root)
+                compile_dir.mkdir(parents=True, exist_ok=True)
+            run_dir.mkdir(parents=True, exist_ok=True)
             return (
-                self._compile_command(mode, source, probe_dir, heaptrc=True,
-                                      fault_alloc=index),
-                [str(probe_dir / "main.exe")],
-                None,
+                (self._compile_command(mode, source, compile_dir, heaptrc=True,
+                                       fault_alloc=0) if index == 0 else None),
+                [str(compile_dir / "main.exe")],
+                run_dir,
+                {fault.SELECTOR_ENV: str(index)},
             )
 
         return fault.sweep(build)
@@ -242,9 +248,10 @@ class BehaviorAdapter:
             result.timings[heap.PHASE] = result.heap_balance.seconds
             result.operations[heap.PHASE] = 1
 
-        # The sweep is one compile and one run per allocation, so it runs only
-        # for a case that asked for it and only once that case has reached a
-        # normal exit - a program that already fails has no baseline to perturb.
+        # The sweep is one instrumented compile and one run per allocation, so
+        # it runs only for a case that asked for it and only once that case has
+        # reached a normal exit - a program that already fails has no baseline
+        # to perturb.
         if result.alloc_fault.requested and result.runtime_rc == 0:
             result.alloc_fault = self._sweep_alloc_faults(mode, source,
                                                           relative, execution)

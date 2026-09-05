@@ -28,7 +28,7 @@ Options:
 - `--ast-pass <name>` / `--bir-pass <name>` - repeatable extra passes.
 - `--verify-bir` / `--verify-llvm` - verification controls; both default true.
 - `--heaptrc` - heap-hygiene check at exit: leaks and ARC over-releases (diagnostic).
-- `--fault-alloc <n>` - fail the `n`-th heap allocation (diagnostic); `0` counts without failing.
+- `--fault-alloc <n>` - fail the `n`-th heap allocation (diagnostic); `0` counts without failing. `BUCLE_FAULT_ALLOC`, when present, supplies the run-time injection point after compilation.
 - `--verbosity <0|1|2>` - frontend verbosity.
 
 Examples:
