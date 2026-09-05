@@ -25,17 +25,19 @@ Codes in use:
 `DYNLOAD-1`, `FS-1`, `FS-2`, `FS-3`, `FS-4`, `FS-6`, `FS-7`, `FS-9`, `GR-0`,
 `GR-1`, `GR-2`, `GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`, `GR-10`, `HARN-3`,
 `HARN-4`, `HARN-5`, `HARN-6`, `HARN-7`, `HARN-8`, `HARN-9`, `HARN-10`,
-`HARN-11`, `HARN-11B`, `OPT-1`, `RUNTIME-0`, `RUNTIME-1`, `RUNTIME-2`,
-`RUNTIME-3A`, `RUNTIME-3B`, `RUNTIME-4`, `RUNTIME-5`, `RUNTIME-6`,
-`RUNTIME-7A`, `RUNTIME-7B`, `RUNTIME-7C`, `RUNTIME-7D`, `RUNTIME-7E`,
-`RUNTIME-7F`, `RUNTIME-7G`, `RUNTIME-7H`, `RUNTIME-7I`, `RUNTIME-7J`,
-`RUNTIME-7K`, `RUNTIME-8`, `RUNTIME-9`, `RUNTIME-10`, `RUNTIME-11`,
-`SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`,
-`SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DEEP-GOLDENS`, `DOCS`, `GEN`,
-`HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `PASCALLI`, `SYNERR-T`, `TOOLCHAIN`
+`HARN-11`, `HARN-11B`, `HARN-12`, `OPT-1`, `RUNTIME-0`, `RUNTIME-1`,
+`RUNTIME-2`, `RUNTIME-3A`, `RUNTIME-3B`, `RUNTIME-4`, `RUNTIME-5`,
+`RUNTIME-6`, `RUNTIME-7A`, `RUNTIME-7B`, `RUNTIME-7C`, `RUNTIME-7D`,
+`RUNTIME-7E`, `RUNTIME-7F`, `RUNTIME-7G`, `RUNTIME-7H`, `RUNTIME-7I`,
+`RUNTIME-7J`, `RUNTIME-7K`, `RUNTIME-8`, `RUNTIME-9`, `RUNTIME-10`,
+`RUNTIME-11`, `SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`,
+`SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DEEP-GOLDENS`, `DOCS`,
+`GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `PASCALLI`, `SYNERR-T`,
+`TOOLCHAIN`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `HARN-12` | 2026-09-05 | `8cc63222` | compile allocation-fault sweeps once - Split allocation-fault instrumentation into comp… |
 | `RUNTIME-11` | 2026-09-05 | `8b50544b` | pin JIT C-runtime resolution to UCRT - Fixed `bucle run` resolving C-runtime symbols fr… |
 | `RUNTIME-10` | 2026-09-04 | `19841b18` | runtime clock support - Added a new `bucle_time_rt` runtime fragment with three distinc… |
 | `HARN-11B` | 2026-09-04 | `13eb4d6b` | stabilize progress-line field order - Reordered the opt-in progress line so fixed-width… |

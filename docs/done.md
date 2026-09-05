@@ -2,7 +2,7 @@
 
 ## BUCLE/HARN-12 - make allocation-fault sweeps compile once
 
-**Commit:** pending (2026-09-05)
+**Commit:** `8cc63222` (2026-09-05)
 
 Allocation-fault instrumentation now separates compile-time enablement from the
 run-time injection point. `--fault-alloc N` remains the standalone default, but
