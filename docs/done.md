@@ -2,7 +2,7 @@
 
 ## BUCHAR/1-26 - reconcile fixed-signature value builtins
 
-**Commit:** pending (2026-09-05)
+**Commit:** `fdde9a79` (2026-09-05)
 
 BUCHAR now checks the concrete value-builtin contract in semantics before
 lowering. The sixteen real-math builtins accept `int` by the ordinary widening

@@ -162,8 +162,8 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `1-26` | 2026-09-05 | pending | reconcile fixed-signature value builtins |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-26` | 2026-09-05 | `fdde9a79` | reconcile fixed-signature value builtins - Added semantic validation for concrete value… |
 | `7-2E3` | 2026-09-04 | `1a9acb54` | fix SuperLU provider build on ordinary Windows accounts - Fixed `build_superlu_provider… |
 | `BENCHMARK-LINSOLVE2` | 2026-09-04 | `6f491c3b` | in-process timing and time-to-accuracy reporting - Reworked the linear-solve benchmark… |
 | `BENCHMARK-LINSOLVE1` | 2026-09-04 | `961bc8f3` | add the linear-solver performance benchmark suite - Added the top-level `benchmarks/` t… |
