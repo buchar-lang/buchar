@@ -21,6 +21,19 @@ GRAMMAR = ROOT / "languages" / LANGUAGE / "grammar" / "buchar.bgsyn"
 TMP_ROOT = ROOT / "local" / "tmp" / "unified_harness" / LANGUAGE / SUITE
 SAVE_SINK = ROOT / "local" / "tmp" / "buchar_save_sink"
 EXE_TIMEOUT = 5
+# BUCLE/JIT-HEAP-PARALLEL. The two execution lanes do not time the same work.
+# `--emit exe` compiles in a separate, entirely untimed process and EXE_TIMEOUT
+# then bounds `main.exe` alone; `bucle run` compiles, generates code and
+# executes in ONE process, so the same number has to cover all three. The
+# heaviest case in the corpus spends 2.5s compiling and 0.13s running, which
+# leaves the exe lane a 38x margin and the JIT lane 1.9x - and `--jobs auto`
+# erases the second. What surfaced was not an honest timeout but the heap lane
+# reporting a probe that never ran.
+#
+# Sized like fault.RUN_TIMEOUT, and for the same reason: the exe lane bounds
+# its compile not at all, so any finite JIT budget is already the stricter of
+# the two, and the number is chosen so that only a genuine hang reaches it.
+JIT_TIMEOUT = 30
 FIXTURES_DIR = "fixtures"
 EXE_ONLY_MARKER = "exe_only"
 
@@ -130,7 +143,7 @@ def _probe_heap(case: CaseSpec, mode: str, source: pathlib.Path,
                 stdin_text: str | None) -> heap.HeapResult:
     if execution == "jit":
         return heap.probe(_jit_command(mode, source, heaptrc=True),
-                          stdin_text=stdin_text, timeout=EXE_TIMEOUT)
+                          stdin_text=stdin_text, timeout=JIT_TIMEOUT)
     probe_dir = TMP_ROOT / "heaptrc" / mode / relative
     if probe_dir.exists():
         shutil.rmtree(probe_dir)
@@ -274,7 +287,7 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
                       for path in output_dir.rglob("*") if path.is_file()}
             run_result = run_process(_jit_command(mode, source),
                                      stdin_text=stdin_text,
-                                     timeout=EXE_TIMEOUT)
+                                     timeout=JIT_TIMEOUT)
             after = {path.relative_to(output_dir).as_posix()
                      for path in output_dir.rglob("*") if path.is_file()}
             result.execution_artifacts_changed = before != after
@@ -287,6 +300,12 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
             if not executable.exists():
                 result.runtime_rc = -1
                 result.program_output = f"exe not found: {executable}\n"
+                if result.heap_balance.requested:
+                    result.heap_balance = heap.not_probed(
+                        timed_out=False,
+                        runtime_rc=result.runtime_rc,
+                        output=result.program_output,
+                        timeout=EXE_TIMEOUT)
                 return result
             run_result = run_process([str(executable)], cwd=output_dir,
                                      stdin_text=stdin_text,
@@ -304,12 +323,20 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
 
     # The balance probe is a second build and a second execution, so it runs
     # only for a case that asked for it and only once that case has already
-    # reached a normal exit; anything else has no report to observe.
-    if result.heap_balance.requested and result.runtime_rc == 0:
-        result.heap_balance = _probe_heap(case, mode, source, relative,
-                                          execution, stdin_text)
-        result.timings[heap.PHASE] = result.heap_balance.seconds
-        result.operations[heap.PHASE] = 1
+    # reached a normal exit; anything else has no report to observe. That
+    # `else` used to leave the marker's untouched result to speak for itself,
+    # which said nothing at all - see heap.not_probed.
+    if result.heap_balance.requested:
+        if result.runtime_rc == 0:
+            result.heap_balance = _probe_heap(case, mode, source, relative,
+                                              execution, stdin_text)
+            result.timings[heap.PHASE] = result.heap_balance.seconds
+            result.operations[heap.PHASE] = 1
+        else:
+            result.heap_balance = heap.not_probed(
+                timed_out=result.timed_out, runtime_rc=result.runtime_rc,
+                output=result.program_output,
+                timeout=JIT_TIMEOUT if execution == "jit" else EXE_TIMEOUT)
 
     # The sweep is one instrumented compile and one run per allocation, so it
     # runs only for a case that asked for it and only once that case has reached

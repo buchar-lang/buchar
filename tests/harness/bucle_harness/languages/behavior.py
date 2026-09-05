@@ -20,6 +20,16 @@ class BehaviorConfig:
     cases_root: pathlib.Path
     grammar: pathlib.Path
     timeout: int = 5
+    # BUCLE/JIT-HEAP-PARALLEL. The two execution lanes do not time the same
+    # work. `--emit exe` compiles in a separate, entirely untimed process and
+    # `timeout` then bounds `main.exe` alone; `bucle run` compiles, generates
+    # code and executes in ONE process, so one number has to cover all three.
+    # Under `--jobs auto` the difference is what a JIT case actually hits, and
+    # in a heap-marked case it surfaced as a probe reported unobserved rather
+    # than as the timeout it was. Sized like fault.RUN_TIMEOUT: the exe lane
+    # bounds its compile not at all, so any finite JIT budget is the stricter
+    # of the two, and this one is reached only by a genuine hang.
+    jit_timeout: int = 30
 
 
 @dataclass
@@ -110,7 +120,7 @@ class BehaviorAdapter:
         if execution == "jit":
             return heap.probe(self._jit_command(mode, source, heaptrc=True),
                               stdin_text=stdin_text,
-                              timeout=self.config.timeout)
+                              timeout=self.config.jit_timeout)
         probe_dir = self.tmp_root / "heaptrc" / mode / relative
         if probe_dir.exists():
             shutil.rmtree(probe_dir)
@@ -214,7 +224,7 @@ class BehaviorAdapter:
                           for path in output_dir.rglob("*") if path.is_file()}
                 run_result = run_process(
                     self._jit_command(mode, source), stdin_text=stdin_text,
-                    timeout=self.config.timeout,
+                    timeout=self.config.jit_timeout,
                 )
                 after = {path.relative_to(output_dir).as_posix()
                          for path in output_dir.rglob("*") if path.is_file()}
@@ -225,6 +235,12 @@ class BehaviorAdapter:
                 if not executable.exists():
                     result.runtime_rc = -1
                     result.program_output = f"exe not found: {executable}\n"
+                    if result.heap_balance.requested:
+                        result.heap_balance = heap.not_probed(
+                            timed_out=False,
+                            runtime_rc=result.runtime_rc,
+                            output=result.program_output,
+                            timeout=self.config.timeout)
                     return result
                 run_result = run_process([str(executable)], stdin_text=stdin_text,
                                          timeout=self.config.timeout)
@@ -241,12 +257,21 @@ class BehaviorAdapter:
 
         # The balance probe is a second build and a second execution, so it runs
         # only for a case that asked for it and only once that case has already
-        # reached a normal exit; anything else has no report to observe.
-        if result.heap_balance.requested and result.runtime_rc == 0:
-            result.heap_balance = self._probe_heap(mode, source, relative,
-                                                   execution, stdin_text)
-            result.timings[heap.PHASE] = result.heap_balance.seconds
-            result.operations[heap.PHASE] = 1
+        # reached a normal exit; anything else has no report to observe. That
+        # `else` used to leave the marker's untouched result to speak for
+        # itself, which said nothing at all - see heap.not_probed.
+        if result.heap_balance.requested:
+            if result.runtime_rc == 0:
+                result.heap_balance = self._probe_heap(mode, source, relative,
+                                                       execution, stdin_text)
+                result.timings[heap.PHASE] = result.heap_balance.seconds
+                result.operations[heap.PHASE] = 1
+            else:
+                result.heap_balance = heap.not_probed(
+                    timed_out=result.timed_out, runtime_rc=result.runtime_rc,
+                    output=result.program_output,
+                    timeout=(self.config.jit_timeout if execution == "jit"
+                             else self.config.timeout))
 
         # The sweep is one instrumented compile and one run per allocation, so
         # it runs only for a case that asked for it and only once that case has
