@@ -1,0 +1,366 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %1 = alloca.ptr()
+      %2 = const.i64 256
+      %3 = alloca.ptr(%2)
+      %4 = alloca.ptr()
+      %5 = const.i64 10
+      store.i64(%1, %5)
+      %6 = const.i64 0
+      store.i64(%4, %6)
+      call void @bubas_rng_init()
+      %7 = alloca.ptr()
+      %8 = alloca.ptr()
+      %59 = alloca.ptr()
+      %63 = alloca.ptr()
+      %66 = alloca.ptr()
+      %71 = alloca.ptr()
+      %113 = alloca.ptr()
+      %117 = alloca.ptr()
+      %124 = alloca.ptr()
+      %142 = alloca.ptr()
+      %152 = alloca.ptr()
+      %159 = alloca.ptr()
+      %166 = alloca.ptr()
+      %176 = alloca.ptr()
+      %186 = alloca.ptr()
+      br sm_dispatch
+    sm_dispatch:
+      %9 = load.i64(%1)
+      %10 = const.i64 10
+      %11 = icmp.eq.i1 %9, %10
+      condbr %11, sm_line10, sm_check20
+    sm_check20:
+      %12 = load.i64(%1)
+      %13 = const.i64 20
+      %14 = icmp.eq.i1 %12, %13
+      condbr %14, sm_line20, sm_check30
+    sm_check30:
+      %15 = load.i64(%1)
+      %16 = const.i64 30
+      %17 = icmp.eq.i1 %15, %16
+      condbr %17, sm_line30, sm_check40
+    sm_check40:
+      %18 = load.i64(%1)
+      %19 = const.i64 40
+      %20 = icmp.eq.i1 %18, %19
+      condbr %20, sm_line40, sm_check50
+    sm_check50:
+      %21 = load.i64(%1)
+      %22 = const.i64 50
+      %23 = icmp.eq.i1 %21, %22
+      condbr %23, sm_line50, sm_check60
+    sm_check60:
+      %24 = load.i64(%1)
+      %25 = const.i64 60
+      %26 = icmp.eq.i1 %24, %25
+      condbr %26, sm_line60, sm_check70
+    sm_check70:
+      %27 = load.i64(%1)
+      %28 = const.i64 70
+      %29 = icmp.eq.i1 %27, %28
+      condbr %29, sm_line70, sm_check80
+    sm_check80:
+      %30 = load.i64(%1)
+      %31 = const.i64 80
+      %32 = icmp.eq.i1 %30, %31
+      condbr %32, sm_line80, sm_check90
+    sm_check90:
+      %33 = load.i64(%1)
+      %34 = const.i64 90
+      %35 = icmp.eq.i1 %33, %34
+      condbr %35, sm_line90, sm_check100
+    sm_check100:
+      %36 = load.i64(%1)
+      %37 = const.i64 100
+      %38 = icmp.eq.i1 %36, %37
+      condbr %38, sm_line100, sm_check110
+    sm_check110:
+      %39 = load.i64(%1)
+      %40 = const.i64 110
+      %41 = icmp.eq.i1 %39, %40
+      condbr %41, sm_line110, sm_check120
+    sm_check120:
+      %42 = load.i64(%1)
+      %43 = const.i64 120
+      %44 = icmp.eq.i1 %42, %43
+      condbr %44, sm_line120, sm_check130
+    sm_check130:
+      %45 = load.i64(%1)
+      %46 = const.i64 130
+      %47 = icmp.eq.i1 %45, %46
+      condbr %47, sm_line130, sm_check140
+    sm_check140:
+      %48 = load.i64(%1)
+      %49 = const.i64 140
+      %50 = icmp.eq.i1 %48, %49
+      condbr %50, sm_line140, sm_check150
+    sm_check150:
+      %51 = load.i64(%1)
+      %52 = const.i64 150
+      %53 = icmp.eq.i1 %51, %52
+      condbr %53, sm_line150, sm_check160
+    sm_check160:
+      %54 = load.i64(%1)
+      %55 = const.i64 160
+      %56 = icmp.eq.i1 %54, %55
+      condbr %56, sm_line160, sm_done
+    sm_done:
+      %57 = const.i64 0
+      ret.i32 %57
+    sm_line10:
+      %58 = call f64 @bucle_time_monotonic_seconds()
+      store.f64(%59, %58)
+      %60 = const.i64 20
+      store.i64(%1, %60)
+      br sm_dispatch
+    sm_line20:
+      %61 = call i64 @bucle_time_cycles()
+      %62 = cast.f64(%61)
+      store.f64(%63, %62)
+      %64 = const.i64 30
+      store.i64(%1, %64)
+      br sm_dispatch
+    sm_line30:
+      %65 = const.f64 0
+      store.f64(%66, %65)
+      %67 = const.i64 40
+      store.i64(%1, %67)
+      br sm_dispatch
+    sm_line40:
+      %68 = const.f64 1
+      %69 = const.f64 200000
+      %70 = const.f64 1
+      store.f64(%71, %68)
+      store.f64(%7, %69)
+      store.f64(%8, %70)
+      %72 = const.f64 0
+      %73 = fcmp.i1(%70, %72)
+      %74 = fcmp.i1(%68, %69)
+      %75 = const.f64 0
+      %76 = fcmp.i1(%70, %75)
+      %77 = fcmp.i1(%68, %69)
+      %78 = and.i64 %73, %74
+      %79 = and.i64 %76, %77
+      %80 = or.i64 %78, %79
+      condbr %80, for.skip0, for.body1
+    sm_line50:
+      %83 = load.f64(%66)
+      %84 = load.f64(%71)
+      %85 = const.f64 0.5
+      %86 = load.f64(%71)
+      %87 = const.f64 0.5
+      %88 = mul.f64 %86, %87
+      %89 = load.f64(%66)
+      %90 = load.f64(%71)
+      %91 = const.f64 0.5
+      %92 = load.f64(%71)
+      %93 = const.f64 0.5
+      %94 = mul.f64 %92, %93
+      %95 = add.f64 %89, %94
+      store.f64(%66, %95)
+      %96 = const.i64 60
+      store.i64(%1, %96)
+      br sm_dispatch
+    sm_line60:
+      %97 = load.f64(%71)
+      %98 = load.f64(%8)
+      %99 = add.f64 %97, %98
+      store.f64(%71, %99)
+      %100 = load.f64(%7)
+      %101 = const.f64 0
+      %102 = fcmp.i1(%98, %101)
+      %103 = fcmp.i1(%99, %100)
+      %104 = const.f64 0
+      %105 = fcmp.i1(%98, %104)
+      %106 = fcmp.i1(%99, %100)
+      %107 = and.i64 %102, %103
+      %108 = and.i64 %105, %106
+      %109 = or.i64 %107, %108
+      condbr %109, next.loop2, next.exit3
+    sm_line70:
+      %112 = call f64 @bucle_time_monotonic_seconds()
+      store.f64(%113, %112)
+      %114 = const.i64 80
+      store.i64(%1, %114)
+      br sm_dispatch
+    sm_line80:
+      %115 = call i64 @bucle_time_cycles()
+      %116 = cast.f64(%115)
+      store.f64(%117, %116)
+      %118 = const.i64 90
+      store.i64(%1, %118)
+      br sm_dispatch
+    sm_line90:
+      %119 = load.f64(%113)
+      %120 = load.f64(%59)
+      %121 = load.f64(%113)
+      %122 = load.f64(%59)
+      %123 = fcmp.i1(%121, %122)
+      %125 = const.f64 0
+      store.f64(%124, %125)
+      condbr %123, boolconv.true4, boolconv.merge5
+    sm_line100:
+      %129 = load.f64(%113)
+      %130 = load.f64(%59)
+      %131 = load.f64(%113)
+      %132 = load.f64(%59)
+      %133 = sub.f64 %131, %132
+      %134 = const.f64 0
+      %135 = load.f64(%113)
+      %136 = load.f64(%59)
+      %137 = load.f64(%113)
+      %138 = load.f64(%59)
+      %139 = sub.f64 %137, %138
+      %140 = const.f64 0
+      %141 = fcmp.i1(%139, %140)
+      %143 = const.f64 0
+      store.f64(%142, %143)
+      condbr %141, boolconv.true6, boolconv.merge7
+    sm_line110:
+      %147 = load.f64(%117)
+      %148 = load.f64(%63)
+      %149 = load.f64(%117)
+      %150 = load.f64(%63)
+      %151 = fcmp.i1(%149, %150)
+      %153 = const.f64 0
+      store.f64(%152, %153)
+      condbr %151, boolconv.true8, boolconv.merge9
+    sm_line120:
+      %157 = call i64 @bucle_time_unix_ms()
+      %158 = cast.f64(%157)
+      store.f64(%159, %158)
+      %160 = const.i64 130
+      store.i64(%1, %160)
+      br sm_dispatch
+    sm_line130:
+      %161 = load.f64(%159)
+      %162 = const.f64 1.7e+12
+      %163 = load.f64(%159)
+      %164 = const.f64 1.7e+12
+      %165 = fcmp.i1(%163, %164)
+      %167 = const.f64 0
+      store.f64(%166, %167)
+      condbr %165, boolconv.true10, boolconv.merge11
+    sm_line140:
+      %171 = load.f64(%159)
+      %172 = const.f64 2.52461e+12
+      %173 = load.f64(%159)
+      %174 = const.f64 2.52461e+12
+      %175 = fcmp.i1(%173, %174)
+      %177 = const.f64 0
+      store.f64(%176, %177)
+      condbr %175, boolconv.true12, boolconv.merge13
+    sm_line150:
+      %181 = load.f64(%66)
+      %182 = const.f64 0
+      %183 = load.f64(%66)
+      %184 = const.f64 0
+      %185 = fcmp.i1(%183, %184)
+      %187 = const.f64 0
+      store.f64(%186, %187)
+      condbr %185, boolconv.true14, boolconv.merge15
+    sm_line160:
+      %191 = const.i64 0
+      ret.i32 %191
+    for.skip0:
+      %81 = const.i64 70
+      store.i64(%1, %81)
+      br sm_dispatch
+    for.body1:
+      %82 = const.i64 50
+      store.i64(%1, %82)
+      br sm_dispatch
+    next.loop2:
+      %110 = const.i64 50
+      store.i64(%1, %110)
+      br sm_dispatch
+    next.exit3:
+      %111 = const.i64 70
+      store.i64(%1, %111)
+      br sm_dispatch
+    boolconv.true4:
+      %126 = const.f64 1
+      store.f64(%124, %126)
+      br boolconv.merge5
+    boolconv.merge5:
+      %127 = load.f64(%124)
+      call void @bubas_print_number(%127)
+      call void @bubas_print_newline()
+      %128 = const.i64 100
+      store.i64(%1, %128)
+      br sm_dispatch
+    boolconv.true6:
+      %144 = const.f64 1
+      store.f64(%142, %144)
+      br boolconv.merge7
+    boolconv.merge7:
+      %145 = load.f64(%142)
+      call void @bubas_print_number(%145)
+      call void @bubas_print_newline()
+      %146 = const.i64 110
+      store.i64(%1, %146)
+      br sm_dispatch
+    boolconv.true8:
+      %154 = const.f64 1
+      store.f64(%152, %154)
+      br boolconv.merge9
+    boolconv.merge9:
+      %155 = load.f64(%152)
+      call void @bubas_print_number(%155)
+      call void @bubas_print_newline()
+      %156 = const.i64 120
+      store.i64(%1, %156)
+      br sm_dispatch
+    boolconv.true10:
+      %168 = const.f64 1
+      store.f64(%166, %168)
+      br boolconv.merge11
+    boolconv.merge11:
+      %169 = load.f64(%166)
+      call void @bubas_print_number(%169)
+      call void @bubas_print_newline()
+      %170 = const.i64 140
+      store.i64(%1, %170)
+      br sm_dispatch
+    boolconv.true12:
+      %178 = const.f64 1
+      store.f64(%176, %178)
+      br boolconv.merge13
+    boolconv.merge13:
+      %179 = load.f64(%176)
+      call void @bubas_print_number(%179)
+      call void @bubas_print_newline()
+      %180 = const.i64 150
+      store.i64(%1, %180)
+      br sm_dispatch
+    boolconv.true14:
+      %188 = const.f64 1
+      store.f64(%186, %188)
+      br boolconv.merge15
+    boolconv.merge15:
+      %189 = load.f64(%186)
+      call void @bubas_print_number(%189)
+      call void @bubas_print_newline()
+      %190 = const.i64 160
+      store.i64(%1, %190)
+      br sm_dispatch
+  }
+  func bubas_rng_init(): void {
+  }
+  func bucle_time_monotonic_seconds(): f64 {
+  }
+  func bucle_time_cycles(): i64 {
+  }
+  func bubas_print_number(): void {
+  }
+  func bubas_print_string(): void {
+  }
+  func bubas_print_newline(): void {
+  }
+  func bubas_print_tab(): void {
+  }
+  func bucle_time_unix_ms(): i64 {
+  }
+}

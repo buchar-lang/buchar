@@ -390,6 +390,21 @@ static bool emit_lower_step_body_bubas(std::ostringstream& os,
     return true;
   }
 
+  if (op == "lower_bubas_timer") {
+    os << I << BNS << "impl_lower_bubas_timer(C_, node);\n";
+    return true;
+  }
+
+  if (op == "lower_bubas_ticks") {
+    os << I << BNS << "impl_lower_bubas_ticks(C_, node);\n";
+    return true;
+  }
+
+  if (op == "lower_bubas_msec") {
+    os << I << BNS << "impl_lower_bubas_msec(C_, node);\n";
+    return true;
+  }
+
   return false;
 }
 

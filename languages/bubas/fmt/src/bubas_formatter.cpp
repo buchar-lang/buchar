@@ -328,6 +328,11 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
+    if (_local == "MillisecondsASTNode") {
+        ctx.emit_keyword("MSEC");
+        return true;
+    }
+
     if (_local == "NextStatementASTNode") {
         ctx.emit_keyword("NEXT");
         ctx.emit_space();
@@ -528,6 +533,16 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             if (c) format_child_expr(node, *c, ctx);
         }
         ctx.emit_token(")");
+        return true;
+    }
+
+    if (_local == "TicksASTNode") {
+        ctx.emit_keyword("TICKS");
+        return true;
+    }
+
+    if (_local == "TimerASTNode") {
+        ctx.emit_keyword("TIMER");
         return true;
     }
 

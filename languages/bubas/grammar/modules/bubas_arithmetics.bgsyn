@@ -314,6 +314,21 @@
             PUSH RA
         }
     ,
+    'TIMER' : {
+            CREATE RA TimerASTNode;
+            PUSH RA
+        }
+    ,
+    'TICKS' : {
+            CREATE RA TicksASTNode;
+            PUSH RA
+        }
+    ,
+    'MSEC' : {
+            CREATE RA MillisecondsASTNode;
+            PUSH RA
+        }
+    ,
     '(' <expression> ')' <subscript_or_slice_opt>
     ;
 

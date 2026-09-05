@@ -220,6 +220,21 @@ bool bubas_dispatcher(const std::string& op,
     return true;
   }
 
+  if (op == "lower_bubas_timer") {
+    bops::impl_lower_bubas_timer(C, node);
+    return true;
+  }
+
+  if (op == "lower_bubas_ticks") {
+    bops::impl_lower_bubas_ticks(C, node);
+    return true;
+  }
+
+  if (op == "lower_bubas_msec") {
+    bops::impl_lower_bubas_msec(C, node);
+    return true;
+  }
+
   return false;
 }
 

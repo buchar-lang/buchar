@@ -37,6 +37,9 @@ void registerBubasLoweringExtensions() {
         "lower_bubas_fn_call",
         "lower_bubas_numeric_unary_fn",
         "lower_bubas_rnd",
+        "lower_bubas_timer",
+        "lower_bubas_ticks",
+        "lower_bubas_msec",
       },
       {
         "lower_sm_for",

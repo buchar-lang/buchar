@@ -157,6 +157,15 @@ void NumericTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDes
 void RandomNumberASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
 }
 
+void TimerASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+}
+
+void TicksASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+}
+
+void MillisecondsASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+}
+
 ArrayAccessASTNode::ArrayAccessASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ARRAY_VAR, std::unique_ptr<::bucle::ast::BaseASTNode> INDEX, const std::string& role)
     : ARRAY_VAR(std::move(ARRAY_VAR)), INDEX(std::move(INDEX)), role(role) {}
 
@@ -311,6 +320,9 @@ void registerValuesNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<StringTypeASTNode>("StringTypeASTNode");
     reg->add<NumericTypeASTNode>("NumericTypeASTNode");
     reg->add<RandomNumberASTNode>("RandomNumberASTNode");
+    reg->add<TimerASTNode>("TimerASTNode");
+    reg->add<TicksASTNode>("TicksASTNode");
+    reg->add<MillisecondsASTNode>("MillisecondsASTNode");
     reg->add<ArrayAccessASTNode>("ArrayAccessASTNode");
     reg->add<LineNumberASTNode>("LineNumberASTNode");
     reg->add<SequenceItemASTNode>("SequenceItemASTNode");

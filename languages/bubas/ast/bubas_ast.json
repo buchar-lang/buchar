@@ -44,6 +44,18 @@
           "fields": []
         },
         {
+          "name": "TimerASTNode",
+          "fields": []
+        },
+        {
+          "name": "TicksASTNode",
+          "fields": []
+        },
+        {
+          "name": "MillisecondsASTNode",
+          "fields": []
+        },
+        {
           "name": "ArrayAccessASTNode",
           "fields": [
             { "name": "ARRAY_VAR", "kind": "child" },

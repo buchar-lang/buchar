@@ -30,6 +30,9 @@
     { "name": "lower_bubas_fn_call",              "kind": "expr" },
     { "name": "lower_bubas_numeric_unary_fn",     "kind": "expr" },
     { "name": "lower_bubas_rnd",                  "kind": "expr" },
+    { "name": "lower_bubas_timer",                "kind": "expr" },
+    { "name": "lower_bubas_ticks",                "kind": "expr" },
+    { "name": "lower_bubas_msec",                 "kind": "expr" },
     { "name": "lower_sm_for",                     "kind": "stmt" },
     { "name": "lower_sm_next",                    "kind": "stmt" },
     { "name": "lower_sm_program",                 "kind": "stmt" },
@@ -344,6 +347,36 @@
       "steps": [
         {
           "op": "lower_bubas_rnd",
+          "args": {}
+        }
+      ]
+    },
+
+    "TimerASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "lower_bubas_timer",
+          "args": {}
+        }
+      ]
+    },
+
+    "TicksASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "lower_bubas_ticks",
+          "args": {}
+        }
+      ]
+    },
+
+    "MillisecondsASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "lower_bubas_msec",
           "args": {}
         }
       ]

@@ -1145,4 +1145,31 @@ void impl_lower_bubas_rnd(Context& C,
   C.isStr[&node] = false;
 }
 
+// Clock reads are deliberately impure. A pure nullary call may be merged with
+// another read under optimization, turning an elapsed-time expression into
+// constant zero. Keep all three on ensure_fn.
+void impl_lower_bubas_timer(Context& C,
+                            const ::bucle::ast::BaseASTNode& node) {
+  auto* f64Ty = C.B.typeF64();
+  Function* fn = ensure_fn(C, "bucle_time_monotonic_seconds", f64Ty, {});
+  C.val[&node] = C.B.call(*fn, {}, f64Ty);
+  C.isStr[&node] = false;
+}
+
+void impl_lower_bubas_ticks(Context& C,
+                            const ::bucle::ast::BaseASTNode& node) {
+  auto* i64Ty = C.B.typeI64();
+  Function* fn = ensure_fn(C, "bucle_time_cycles", i64Ty, {});
+  C.val[&node] = C.B.sitofp(C.B.call(*fn, {}, i64Ty));
+  C.isStr[&node] = false;
+}
+
+void impl_lower_bubas_msec(Context& C,
+                           const ::bucle::ast::BaseASTNode& node) {
+  auto* i64Ty = C.B.typeI64();
+  Function* fn = ensure_fn(C, "bucle_time_unix_ms", i64Ty, {});
+  C.val[&node] = C.B.sitofp(C.B.call(*fn, {}, i64Ty));
+  C.isStr[&node] = false;
+}
+
 } // namespace bucle::langs::bubas::lowering::ops
