@@ -118,7 +118,7 @@ with the cycle precision limit above.
 
 ## BUCLE/RUNTIME-11 - one C runtime under the JIT
 
-**Commit:** pending (2026-09-05)
+**Commit:** `8b50544b` (2026-09-05)
 
 `bucle run` did not link a program against a C runtime. It linked it against a
 per-symbol mixture of two, chosen by a search order nothing in this repository

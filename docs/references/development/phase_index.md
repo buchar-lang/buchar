@@ -36,7 +36,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `RUNTIME-11` | 2026-09-05 | pending | one C runtime under the JIT |
+| `RUNTIME-11` | 2026-09-05 | `8b50544b` | pin JIT C-runtime resolution to UCRT - Fixed `bucle run` resolving C-runtime symbols fr… |
 | `RUNTIME-10` | 2026-09-04 | `19841b18` | runtime clock support - Added a new `bucle_time_rt` runtime fragment with three distinc… |
 | `HARN-11B` | 2026-09-04 | `13eb4d6b` | stabilize progress-line field order - Reordered the opt-in progress line so fixed-width… |
 | `HARN-11` | 2026-09-04 | `185a2f8f` | opt-in harness progress reporting - Added `--show-progress` to `run`, `update`, `diagno… |
@@ -510,8 +510,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-05 | `1e5269d6` | record BUBAS/CLOCKS commit hash, regenerate index |
-| `—` | 2026-09-05 | `60c93bee` | record DOCS/UPDATE-20 commit hash, regenerate index |
+| `—` | 2026-09-05 | `fa6e4b26` | record BUCHAR/1-26 commit hash, regenerate index |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
 | `UPDATE-18` | 2026-08-29 | `420304e1` | clarify BIR’s role after toolchain and runtime migrations - Reframed BIR as an internal… |
