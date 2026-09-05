@@ -90,6 +90,8 @@ TermPtr rewriteBottomUp(const TermPtr& t, const Rule& rule) {
         TermPtr onListing(const TermPtr&) const {
             return rule(makeListing(std::move(args)));
         }
+        // A leaf: no arguments were rewritten, so the rule sees the term itself.
+        TermPtr onStr(const TermPtr& t) const { return rule(t); }
     };
     return visitTerm(t, V{ rule, args });
 }
@@ -130,6 +132,11 @@ double degreeOf(const TermPtr& t) {
         // its degree is the worst of its elements, which is what a caller
         // ranking a whole listing by cancellation risk needs to see.
         double onListing(const TermPtr& t) const { return worstOf(t); }
+        // Zero, like a Num and unlike a Sym: degree measures how far a value has
+        // been amplified by multiplication, and a string is never multiplied
+        // into anything. Answering 1 would let a string tip `@simplify`'s
+        // accuracy ranking between two candidates it has no stake in.
+        double onStr(const TermPtr&) const { return 0.0; }
     };
     return visitTerm(t, V{});
 }
@@ -186,6 +193,11 @@ int operationCount(const TermPtr& t) {
             for (const auto& a : t->args) n += operationCount(a);
             return n;
         }
+
+        // Free, like a Num. The whole string was joined at compile time, so
+        // nothing about it is evaluated at run time and there is no operation to
+        // count.
+        int onStr(const TermPtr&) const { return 0; }
     };
     return visitTerm(t, V{});
 }

@@ -70,6 +70,34 @@ enum class TermKind {
     // node reaches BIR" contract cannot be broken by accident.
     Listing,
 
+    // A compile-time string (BUCHAR/3-5, DG-3-Z option (a)). The text is
+    // carried in `name`, as `Sym` and `Call` already carry theirs.
+    //
+    // WHY IT IS AN INERT ATOM AND CONCATENATION IS NOT A KIND. `Add` is n-ary
+    // and unordered: `toPoly` and `canonicalKey` sort its children, and
+    // `@simplify` reorders summands freely. String concatenation is not
+    // commutative, so a DEFERRED concatenation riding on `Add` would let
+    // `"Hello, " + name` canonicalise to `name + "Hello, "` -- a silent wrong
+    // answer of exactly the kind this algebra exists to prevent. Giving
+    // concatenation its own ordered kind would fix that and cost every
+    // arithmetic site plus the whole polynomial layer a new refusal, for a
+    // capability -- building a string over an UNBOUND formal -- that no
+    // identified consumer wants.
+    //
+    // So `+` over strings folds where it is read, in `termFromAst`, and what
+    // reaches the algebra is always an already-joined atom. No non-commutative
+    // node ever enters the canonicalising algebra, which is why this kind
+    // interacts with the canonical form not at all.
+    //
+    // WHAT IT IS NOT. It is not an algebraic operand -- `s * 2` is refused by
+    // the sort rules below, not by an arithmetic special case. And it is
+    // strictly one-way: a term becomes a string, a string never becomes an
+    // identifier. Rendering out, never parsing back in. That boundary is what
+    // keeps this a compile-time evaluator rather than a token-level macro
+    // language, and it is what leaves BUCHAR's unknown-identifier check able to
+    // reason over the name set the program declares before the VM runs.
+    Str,
+
     // A proved non-finite symbolic result (BUCHAR/3-2U): a pole such as `1/0`,
     // a numeric domain failure, floating-point overflow, or an indeterminate
     // combination such as `0 * (1/0)`. It is absorbing: every term
@@ -91,7 +119,7 @@ using TermPtr = std::shared_ptr<const Term>;
 struct Term {
     TermKind kind = TermKind::Num;
     double number = 0.0;            // Num
-    std::string name;               // Sym, Call
+    std::string name;               // Sym, Call, Str (the text)
     std::vector<TermPtr> args;      // Add, Mul, Pow, Call
 };
 
@@ -132,6 +160,7 @@ TermPtr makeMul(std::vector<TermPtr> args);
 TermPtr makePow(TermPtr base, TermPtr exponent);
 TermPtr makeCall(const std::string& name, std::vector<TermPtr> args);
 TermPtr makeListing(std::vector<TermPtr> args);
+TermPtr makeStr(std::string text);
 TermPtr makeUndefined();
 
 // Sugar that normalises away the operations the term algebra does not model.
@@ -146,6 +175,11 @@ bool isNum(const TermPtr& t);
 // so "is this thing a listing" is decided in one place rather than by five
 // separate `kind ==` comparisons that could each be written slightly wrong.
 bool isListing(const TermPtr& t);
+// True when t is a compile-time string. The companion shape test to isListing,
+// and needed for the same reason: a string is materialisable where a listing is
+// not, so the sites that ask "is this thing algebraic" have to be able to ask
+// "and if not, is it the kind that still has an AST form".
+bool isStr(const TermPtr& t);
 bool isUndefined(const TermPtr& t);
 bool containsUndefined(const TermPtr& t);
 // Does a listing occur ANYWHERE in this tree, including as itself? The question
@@ -181,8 +215,13 @@ enum class Sort {
     Number,     // Num
     Symbolic,   // Sym, Add, Mul, Pow, Call
     Sequence,   // Listing — ordered, and not an algebraic operand
+    // Str — an atom, and not an algebraic operand either, but unlike a Sequence
+    // it materialises: `Sort` answers ADMISSIBILITY, and being inadmissible as
+    // a summand says nothing about being compilable. Keeping the two questions
+    // apart is what lets `let banner: string = <computed>;` work while `s * 2`
+    // stays a positioned error (BUCHAR/3-5).
+    String,
     Undefined   // absorbing indeterminate result, never materialisable
-    // String   — BUCHAR/3-5, when a compile-time string enters the algebra
 };
 
 Sort sortOf(const TermPtr& t);
@@ -250,7 +289,7 @@ bool requireAlgebraic(const TermPtr& t, std::string message, std::string& error)
 // Nothing else in the VM may switch over `TermKind`; the remaining kind
 // comparisons are shape tests (`is this a Mul so I can read its factors`), which
 // stay as they are because they encode no rule.
-static_assert(static_cast<int>(TermKind::Count_) == 8,
+static_assert(static_cast<int>(TermKind::Count_) == 9,
               "a TermKind was added or removed: give it an arm in visitTerm "
               "below and update this count. Every visitor in the Symbolic VM "
               "will then fail to compile until it handles the new kind, which "
@@ -271,6 +310,7 @@ auto visitTerm(const TermPtr& t, V&& v) {
         case TermKind::Pow:     return v.onPow(t);
         case TermKind::Call:    return v.onCall(t);
         case TermKind::Listing: return v.onListing(t);
+        case TermKind::Str:     return v.onStr(t);
         case TermKind::Undefined: return v.onUndefined(t);
     }
     // Unreachable while the switch stays total and default-free, which is the

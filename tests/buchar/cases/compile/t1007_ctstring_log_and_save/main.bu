@@ -1,0 +1,41 @@
+# BUCHAR/3-5 retired `readCompileTimeText`, the parallel evaluator that used to
+# read `@log`'s message and `@save`/`@snapshot`'s spec. It existed only because
+# `TermKind` had no string, so `termFromAst` rejected a string literal by design
+# and text needed a reader of its own.
+#
+# This case is the parity obligation: the three sites must behave exactly as
+# they did, now that they are `termFromAst` plus "what came back must be text".
+expr energy(k, x) = (1/2)*k*x^2;
+
+# A literal message, and literals joined with '+' -- the whole of what the old
+# reader accepted.
+@log("plain message");
+@log("energy      = " + @text(energy(k, x)));
+
+# Numbers and booleans still join a message. A number is auto-stringified
+# (DG-5-O's runtime rule read at compile time) and a boolean contributes its
+# spelling, which is the only compile-time content it has.
+@log("order = " + 2 + ", exact = " + true);
+
+# The named text slots take the same reader, so `tag` behaves as the message
+# does.
+@log[tag = "phase" + 3]("a tagged line");
+
+# WHAT IS NEW, and the reason the consolidation was worth doing: the slot now
+# accepts anything the algebra can fold, not only a literal. A name bound to a
+# compile-time string reaches it, and so does a computed value.
+expr run = "run" + (2 * 3 + 1);
+@log("starting " + run);
+@log("width = " + @length(run));
+@log("stem  = " + @slice[chars = 0..2](run));
+
+# `@save`'s spec is the same reader again, so a path may now be COMPUTED from a
+# model name rather than written out. `@save` names the declaration it saves;
+# a bare declaration name as the whole operand is the one position that admits
+# a reference (BUCHAR/3-2B).
+@save[file = "local/tmp/buchar_ctstring/" + run + ".buex"](energy);
+
+# `@snapshot` shares `@save`'s parameter surface exactly, and therefore its
+# reader; it keeps the expression rather than erasing it.
+expr kept(k, x) = @snapshot[file = "local/tmp/buchar_ctstring/" + run + "_k.buex"](energy(k, x));
+print(@text(kept(k, x)));

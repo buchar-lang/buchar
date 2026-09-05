@@ -144,6 +144,12 @@ bool matchTerm(const TermPtr& pattern, const TermPtr& subject,
         // whichever element happened to sort first, which is a wrong match
         // rather than a missed one.
         bool onListing(const TermPtr& p) const { return inOrder(p); }
+        // Exact text, for the same reason onNum compares exactly: a pattern that
+        // meant "similar text" would have to say how similar. Reached only when
+        // the subject is a Str too -- the kinds are compared before this runs --
+        // so a string never matches a symbol of the same spelling, which is the
+        // hygiene boundary showing up in the matcher.
+        bool onStr(const TermPtr& p) const { return p->name == subject->name; }
     };
     return visitTerm(pattern, V{ subject, vars, bindings });
 }
@@ -201,6 +207,10 @@ TermPtr applyRules(const TermPtr& t, const std::vector<Rule>& rules,
         TermPtr onListing(const TermPtr&) const {
             return makeListing(std::move(args));
         }
+        // A leaf; no arguments to rebuild. `@replace` still rewrites a whole
+        // string term when a rule names one, because that is decided by
+        // matchTerm above rather than here.
+        TermPtr onStr(const TermPtr& t) const { return t; }
     };
     return visitTerm(t, V{ args });
 }

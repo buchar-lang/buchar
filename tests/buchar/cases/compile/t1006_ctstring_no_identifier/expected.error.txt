@@ -1,0 +1,17 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t1006_ctstring_no_identifier\main.bu:18:24: error: unknown symbolic operator '@symbol'
+let a: string = @text(@symbol("x"));
+-----------------------^
+<repo>\tests\buchar\cases\compile\t1006_ctstring_no_identifier\main.bu:21:24: error: unknown symbolic operator '@name'
+let b: string = @text(@name("x"));
+-----------------------^
+<repo>\tests\buchar\cases\compile\t1006_ctstring_no_identifier\main.bu:24:24: error: unknown symbolic operator '@eval'
+let c: string = @text(@eval("x + 1"));
+-----------------------^
+<repo>\tests\buchar\cases\compile\t1006_ctstring_no_identifier\main.bu:29:15: error: symbolic expression 's' expects 0 argument(s), got 1
+let d: int = s(1);
+--------------^
+<repo>\tests\buchar\cases\compile\t1006_ctstring_no_identifier\main.bu:34:24: error: '@d' cannot differentiate by 's': cannot differentiate a compile-time string; '@d' differentiates an algebraic expression, and a string is text rather than a quantity that varies
+let e: string = @text(@d[s](s));
+-----------------------^

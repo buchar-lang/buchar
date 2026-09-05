@@ -30,6 +30,19 @@ std::string numText(double v) {
     return std::string(buf, res.ptr);
 }
 
+// A compile-time string rendered back into the surface spelling a programmer
+// could have written. Every renderer needs it, and each writing it separately is
+// how they drift: `toText` and `renderText` must agree that `"1"` and `1` are
+// different terms, which is exactly what the quotes carry.
+std::string quotedText(const std::string& text) {
+    std::string out = "\"";
+    for (const char c : text) {
+        if (c == '"' || c == '\\') out += '\\';
+        out += c;
+    }
+    return out + '"';
+}
+
 bool isInteger(double v) {
     return std::isfinite(v) && v == std::floor(v);
 }
@@ -125,6 +138,13 @@ TermPtr makeListing(std::vector<TermPtr> args) {
     return t;
 }
 
+TermPtr makeStr(std::string text) {
+    auto t = std::make_shared<Term>();
+    t->kind = TermKind::Str;
+    t->name = std::move(text);
+    return t;
+}
+
 TermPtr makeUndefined() {
     auto t = std::make_shared<Term>();
     t->kind = TermKind::Undefined;
@@ -155,6 +175,10 @@ bool isNumValue(const TermPtr& t, double v) {
 
 bool isListing(const TermPtr& t) {
     return t && t->kind == TermKind::Listing;
+}
+
+bool isStr(const TermPtr& t) {
+    return t && t->kind == TermKind::Str;
 }
 
 bool isUndefined(const TermPtr& t) {
@@ -192,6 +216,7 @@ Sort sortOf(const TermPtr& t) {
         Sort onPow(const TermPtr&)     const { return Sort::Symbolic; }
         Sort onCall(const TermPtr&)    const { return Sort::Symbolic; }
         Sort onListing(const TermPtr&) const { return Sort::Sequence; }
+        Sort onStr(const TermPtr&)     const { return Sort::String; }
         Sort onUndefined(const TermPtr&) const { return Sort::Undefined; }
     };
     return visitTerm(t, V{});
@@ -267,6 +292,11 @@ std::string canonicalKey(const TermPtr& t) {
         // @part(L, 1) agree whenever the elements happened to sort the other
         // way, which is a wrong answer rather than a lost optimisation.
         std::string onListing(const TermPtr& t) const { return keyed(t, "L("); }
+        // Its own prefix, so a string and a symbol of the same spelling can
+        // never share a key. `Sym(x)` keys "Sx"; `Str("x")` keys "Tx". Without
+        // the split, every site that compares keys -- collecting like terms,
+        // ordering children, deciding equality -- would read the two as one.
+        std::string onStr(const TermPtr& t) const { return "T" + t->name; }
     };
     return visitTerm(t, V{});
 }
@@ -319,6 +349,7 @@ std::string toText(const TermPtr& t) {
             return joined(t, t->name + "(", ", ", ")");
         }
         std::string onListing(const TermPtr& t) const { return joined(t, "{", ", ", "}"); }
+        std::string onStr(const TermPtr& t) const { return quotedText(t->name); }
     };
     return visitTerm(t, V{});
 }
@@ -516,6 +547,10 @@ TermPtr togetherImpl(const TermPtr& t) {
         TermPtr onListing(const TermPtr& t) const {
             return makeListing(mapped(t));
         }
+        // An atom with nothing under a bar. @together's law is
+        // `numerator/denominator == t`, and for a string the only reading that
+        // satisfies it is the identity.
+        TermPtr onStr(const TermPtr& t) const { return t; }
     };
     return visitTerm(t, V{});
 }
@@ -626,6 +661,9 @@ int precedenceOf(const TermPtr& t) {
         // call's argument list: nothing outside it can bind more tightly than
         // its own delimiters.
         int onListing(const TermPtr&) const { return kPrecAtom; }
+        // Quote-delimited, so self-parenthesising for the same reason a listing
+        // is: nothing outside it can bind more tightly than its own delimiters.
+        int onStr(const TermPtr&) const { return kPrecAtom; }
     };
     return visitTerm(t, V{});
 }
@@ -682,6 +720,13 @@ std::string renderBare(const TermPtr& t) {
         std::string onListing(const TermPtr& t) const {
             return listed(t, "{", "}");
         }
+
+        // WITH its quotes, which is what "renders as written" means for this
+        // kind. `@text` observes the expression rather than evaluating it, and a
+        // string expression's surface spelling includes its delimiters -- so
+        // `@text("1")` renders `"1"` and `@text(1)` renders `1`, which is the
+        // distinction the sort exists to keep.
+        std::string onStr(const TermPtr& t) const { return quotedText(t->name); }
     };
     return visitTerm(t, V{});
 }
@@ -832,6 +877,7 @@ int latexPrecedenceOf(const TermPtr& t) {
         int onSym(const TermPtr&)     const { return kLatexPrecAtom; }
         int onCall(const TermPtr&)    const { return kLatexPrecAtom; }
         int onListing(const TermPtr&) const { return kLatexPrecAtom; }
+        int onStr(const TermPtr&)     const { return kLatexPrecAtom; }
         int onUndefined(const TermPtr&) const { return kLatexPrecAtom; }
         int onAdd(const TermPtr&)     const { return kLatexPrecAdd; }
         int onMul(const TermPtr& t)   const {
@@ -878,6 +924,15 @@ std::string renderLatexBare(const TermPtr& t) {
 
         std::string onListing(const TermPtr& t) const {
             return "\\left\\{" + latexArguments(t->args) + "\\right\\}";
+        }
+
+        // `\text{...}` is upright roman, which is what prose inside mathematics
+        // is set in -- a string is not a variable and must not render as one.
+        // The text is emitted verbatim: escaping LaTeX's own specials would need
+        // this renderer to model a second language's grammar, and a string
+        // carrying a backslash is already the author's to get right.
+        std::string onStr(const TermPtr& t) const {
+            return "\\text{" + t->name + "}";
         }
     };
     return visitTerm(t, V{});
@@ -950,6 +1005,10 @@ TermPtr substituteSymbols(const TermPtr& t,
         TermPtr onListing(const TermPtr&) const {
             return makeListing(std::move(args));
         }
+        // A leaf, like Num and Sym above. Deliberately NOT substituted into: the
+        // hygiene boundary is one-way, so a string is text and never a name a
+        // binding could reach.
+        TermPtr onStr(const TermPtr& t) const { return t; }
     };
     return visitTerm(t, V{ args });
 }
@@ -1031,6 +1090,12 @@ bool evaluateNumeric(const TermPtr& t, double& out) {
             }
             return folded == Fold::Value;
         }
+
+        // No numeric value, and deliberately no parse of one either: reading
+        // "12" back as 12 is the string-to-value direction that would make the
+        // sort boundary decorative. A string entered the algebra as text and
+        // leaves it as text.
+        bool onStr(const TermPtr&) const { return false; }
     };
     return visitTerm(t, V{ out });
 }
@@ -1388,6 +1453,10 @@ TermPtr simplify(const TermPtr& t) {
         TermPtr onListing(const TermPtr& t) const {
             return makeListing(mapped(t));
         }
+        // Already normal. An atom has no shape to normalise, and folding a
+        // string is what `termFromAst` does at the `+` that builds it -- by the
+        // time one reaches here it is a single joined value.
+        TermPtr onStr(const TermPtr& t) const { return t; }
     };
     return visitTerm(t, V{});
 }
@@ -1450,11 +1519,19 @@ TermPtr differentiate(const TermPtr& t, const std::string& var, std::string& err
     // and would be wrong, not merely surprising, if handed a listing — a limit
     // of a listing has no meaning this algebra can supply. Distributing here
     // would give all three a silent elementwise reading none of them asked for.
-    if (!requireAlgebraic(t, "cannot differentiate a listing here; '@d' maps over "
-                             "the elements of a listing, but the operator that "
-                             "asked for this derivative works on a single "
-                             "expression, so select an element (with '@part') "
-                             "before applying it", error))
+    // Two sorts arrive here and they are two different mistakes, so the rule is
+    // shared and the wording is not (BUCHAR/3-5). Telling the author of
+    // `@d[x]("k")` to "select an element with @part" would send them looking for
+    // a listing they never wrote.
+    if (!requireAlgebraic(t, isStr(t)
+            ? "cannot differentiate a compile-time string; '@d' differentiates "
+              "an algebraic expression, and a string is text rather than a "
+              "quantity that varies"
+            : "cannot differentiate a listing here; '@d' maps over "
+              "the elements of a listing, but the operator that "
+              "asked for this derivative works on a single "
+              "expression, so select an element (with '@part') "
+              "before applying it", error))
         return nullptr;
 
     struct V {
@@ -1534,10 +1611,12 @@ TermPtr differentiate(const TermPtr& t, const std::string& var, std::string& err
             return makeMul({ outer, dinner });   // chain rule
         }
 
-        // Refused by requireAlgebraic above, so this arm is unreachable. It
-        // exists because visitTerm demands it, which is the mechanism that stops
-        // a future non-algebraic kind from quietly acquiring a derivative here.
+        // Refused by requireAlgebraic above, so these arms are unreachable.
+        // They exist because visitTerm demands them, which is the mechanism that
+        // stops a future non-algebraic kind from quietly acquiring a derivative
+        // here.
         TermPtr onListing(const TermPtr&) const { return nullptr; }
+        TermPtr onStr(const TermPtr&) const { return nullptr; }
     };
     return visitTerm(t, V{ var, error });
 }

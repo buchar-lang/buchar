@@ -1,0 +1,38 @@
+# BUCHAR/3-5: a compile-time string is not an algebraic operand. `Sort::String`
+# says so once, and every arithmetic site inherits the refusal instead of each
+# writing its own -- the same discipline `Listing` established.
+#
+# The refusals are positioned where the OPERATOR was written, not where the term
+# is later materialised, so the message can name the symbol the author typed.
+expr s = "ab";
+
+# Multiplication, division and power have no reading on text at all.
+let a: int = @length(s * 2);
+let b: int = @length(s / 2);
+let c: int = @length(s ^ 2);
+
+# Subtraction is refused for the same reason, and is worth stating separately:
+# `-` is not "join backwards", it is arithmetic the sort does not admit.
+let d: int = @length(s - "a");
+
+# Unary minus, reported at the operand rather than deferred to the sort layer,
+# which would no longer know a minus sign had been written.
+let e: int = @length(-s);
+
+# A `+` whose other operand has no compile-time value. `x` is a formal, and a
+# formal is bound only where the expression is APPLIED; referencing `f` without
+# applying it leaves `x` free, and a free symbol has no text. Guessing one would
+# be inventing a name, which is the direction the hygiene boundary forbids.
+expr f(x) = "v" + x;
+let g: string = @text(@simplify(f));
+
+# The same absence reached the other way: an argument that is itself a free
+# symbol rather than a value.
+let h: string = @text(f(y));
+
+# Differentiating text. `@d` shares its rule with `@integrate` through
+# `requireAlgebraic` but not its wording, so this names a string rather than
+# telling the reader to select an element of a listing they never wrote.
+let i: string = @text(@d[s](s));
+
+print(0);

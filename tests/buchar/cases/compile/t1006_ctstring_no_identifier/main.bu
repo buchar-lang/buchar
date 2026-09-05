@@ -1,0 +1,36 @@
+# BUCHAR/3-5, the hygiene boundary. A compile-time string may become text; a
+# string may NEVER become an identifier. The boundary is one-way by design:
+# rendering out, never parsing back in.
+#
+# This is the constraint that keeps BUCHAR's compile-time evaluator from turning
+# into a macro language, and it is the same hole D's `mixin`, Lisp's
+# `string->symbol` and Mathematica's `ToExpression` each opened. It also protects
+# two things already built: DG-3-W's anti-capture guarantee, which rests on a
+# name being written rather than computed, and the unknown-identifier check,
+# which reasons over the name set the program declares before the VM runs.
+#
+# So there is no operator that makes a name from text, and no operand position
+# that reads one. Each refusal below is that absence, observed.
+expr s = "x";
+
+# There is no `@symbol`. The operator table is the whole surface, and adding one
+# would be adding exactly the route this boundary forbids.
+let a: string = @text(@symbol("x"));
+
+# ... and no `@name`, under either spelling a reader might reach for.
+let b: string = @text(@name("x"));
+
+# ... and no `@eval` that would parse text back into an expression.
+let c: string = @text(@eval("x + 1"));
+
+# A string does not become a callee. `s` names a formal-less expression whose
+# value is text, and applying it is an arity error rather than a call to
+# something named "x" -- the string's CONTENT is never looked up.
+let d: int = s(1);
+
+# `@d` differentiates by a NAME written in the brackets. Handing it an
+# expression whose value is text does not differentiate by the symbol that text
+# spells; it differentiates by nothing, because text is not a quantity.
+let e: string = @text(@d[s](s));
+
+print(0);

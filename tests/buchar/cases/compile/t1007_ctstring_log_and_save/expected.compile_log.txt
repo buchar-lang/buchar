@@ -1,0 +1,7 @@
+plain message
+energy      = 1 / 2 * k * x^2
+order = 2, exact = true
+[phase3] a tagged line
+starting run7
+width = 4
+stem  = run

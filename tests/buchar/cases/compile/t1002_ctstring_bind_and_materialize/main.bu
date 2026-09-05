@@ -1,0 +1,38 @@
+# BUCHAR/3-5: a compile-time string is a term (DG-3-Z option (a)), so it can be
+# bound to a name, be an `expr` body, and be materialised into a runtime
+# `string` declaration.
+#
+# `+` beside a string JOINS, and it folds where it is written. A numeric operand
+# is auto-stringified, which is DG-5-O's runtime rule read at compile time; the
+# operand is simplified first, so any expression already known while compiling
+# may be joined, not only a literal.
+expr banner = "model_" + 3 + ".buex";
+let b: string = banner;
+print(b);
+
+# The join folds ONCE, at compile time: `b` above is a single string literal in
+# the compiled program, not a run-time concatenation of three pieces.
+expr version = 2 * 3 + 1;
+expr stamped = "v" + version + "-final";
+let s: string = stamped;
+print(s);
+
+# A formal is bound where the expression is APPLIED, so a body may join a value
+# it does not have until then.
+expr labelled(n) = "case_" + n;
+let first: string = labelled(1);
+let second: string = labelled(2 + 5);
+print(first);
+print(second);
+
+# A string is an atom, so `@length` reads it exactly as it reads a listing.
+let width: int = @length(banner);
+print(width);
+
+# The hygiene boundary, observed rather than asserted: a binding key names a
+# SYMBOL and never reaches inside text that happens to spell the same thing.
+# Side by side, the symbol `x` is substituted and the string "x" is not -- which
+# is what makes a computed string safe to build out of whatever names are in
+# scope (see t1006 for the refusals that keep it one-way).
+print(@text(@substitute[x = 5](x + 1)));
+print(@text(@substitute[x = 5]("x" + 1)));

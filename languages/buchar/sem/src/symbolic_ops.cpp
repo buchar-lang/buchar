@@ -259,7 +259,37 @@ const std::vector<OperatorSig>& table() {
         // runtime `len` builtin, which asks a runtime question about a runtime
         // value.
         op("length", algebraicResult(), 1, 1, {},
-           "the number of elements in a listing, as a compile-time integer"),
+           "the number of elements in a listing, or of characters in a "
+           "compile-time string, as a compile-time integer"),
+
+        // ── compile-time strings (BUCHAR/3-5) ───────────────────────────────
+        //
+        // WHY THE RANGE IS A NAMED PARAMETER AND NOT `@slice[1..3](s)`. A
+        // parameter key is a single identifier terminal -- `<sym_param>` starts
+        // at `$` -- so a bare range does not parse. This is the third time the
+        // constraint has been met (`@part[1]`, and DG-3-K with `@replace`), and
+        // the two earlier answers moved the value into an operand. That is not
+        // available here: `..` is not an expression operator, so an operand
+        // cannot carry a range at all, and `@slice(s, 1, 3)` would state the
+        // bounds with nothing in the syntax to say whether the upper one is
+        // included.
+        //
+        // It has to be said, because BUCHAR's `..` is CLOSED (DG-5-W): `1..3` is
+        // three characters, s[1], s[2] and s[3] -- not Python's two. Keeping the
+        // `..` in the surface is what makes the closed reading visible at the
+        // call site rather than a fact a reader has to look up, and it costs
+        // only the slot key. `@table[i = a..b]` already established the shape.
+        //
+        // The key is `chars` and not the shorter `at` because `at` is a BUCHAR
+        // keyword, and a parameter key is an identifier terminal -- the same
+        // collision rule operator NAMES obey, met one level down.
+        op("slice", algebraicResult(), 1, 1,
+           { named("chars", BinderRule::RequireEq, /*required*/true,
+                   RangeRule::Required) },
+           "a closed range of characters from a compile-time string; "
+           "'@slice[chars = 1..3](s)' is three characters, s[1], s[2] and "
+           "s[3], "
+           "counting from 0"),
 
         // ── rewriting ───────────────────────────────────────────────────────
         // `@simplify` and `@canonical` share one engine and differ in what they

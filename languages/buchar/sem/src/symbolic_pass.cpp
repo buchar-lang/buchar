@@ -591,6 +591,15 @@ struct Env {
     // fields make that context explicit without changing any other operator.
     bool insideDerive = false;
     LogMoment logMoment = LogMoment::Declaration;
+    // BUCHAR/3-5: the operator whose compile-time TEXT slot is being read
+    // (`log`, `save`, `snapshot`), or empty everywhere else.
+    //
+    // It carries no rule -- joining is joining wherever it happens. It carries
+    // only the WORDING, which is the same split `requireAlgebraic` makes: a
+    // reader who wrote `@log("x: " + n)` is owed a message about `@log`, and a
+    // reader who wrote `expr s = "x: " + n;` is owed one about the join. One
+    // rule, said twice, rather than two rules that can drift apart.
+    std::string textSite;
 };
 
 // Where an identifier stands, which decides what a symbolic declaration's name
@@ -604,6 +613,52 @@ struct Env {
 enum class Position { Reference, Value };
 
 TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos);
+
+// One operand of a `+` that has a compile-time string on the other side
+// (BUCHAR/3-5). Appends its text to `out`, or reports why it has none.
+//
+// The auto-stringification of a numeric operand is DG-5-O's runtime rule read at
+// compile time, and it is what `readCompileTimeText` did before this replaced
+// it: `"model_" + 3` is "model_3", not a type error. The reading is widened in
+// exactly one way -- the operand is simplified first, so `"m" + (2 * 3)` is
+// "m6" where the ad-hoc reader accepted only a literal. That is a consequence of
+// having an algebra rather than a special case in it.
+//
+// What is NOT accepted is the whole point of the sort: a symbol that is still
+// free has no text, and guessing one would be inventing a name. Under option (a)
+// of DG-3-Z a string is folded where it is written or it is a diagnostic; there
+// is no deferred concatenation to fall back on, which is precisely why the
+// non-commutative `Concat` node the canonical form would reorder never exists.
+bool appendCompileTimeText(const BaseASTNode& at, const TermPtr& t, VM& C,
+                           const Env& env, std::string& out) {
+    if (isStr(t)) {
+        out += t->name;
+        return true;
+    }
+    const TermPtr folded = simplify(t);
+    if (isNum(folded)) {
+        out += numText(folded->number);
+        return true;
+    }
+    // Inside a text slot the message names that operator and the node kind that
+    // has no compile-time value, which is the wording those sites have always
+    // used and the one their goldens record. Outside one there is no operator to
+    // name, so the message is about the join itself.
+    if (!env.textSite.empty()) {
+        C.error(at, "'@" + env.textSite + "' needs text it can read while "
+                    "compiling: a string, a number, or those joined with '+' (a "
+                    "nested '@text(...)' has already become a string by then). '"
+                    + nodeTypeName(at) + "' is not available at compile time");
+        return false;
+    }
+    C.error(at, "'" + renderText(t) + "' cannot be joined to a compile-time "
+                "string: beside a string, '+' joins text, and only a string or a "
+                "value already known while compiling has any. A formal is bound "
+                "to a value only where the expression is applied to one, so join "
+                "the string where the value is known rather than where it is "
+                "still free");
+    return false;
+}
 TermPtr evaluateToTerm(const BaseASTNode& symNode, VM& C, Env& env);
 Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out);
 TermPtr runDerive(const BaseASTNode& at, const std::string& name,
@@ -806,6 +861,27 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
         return makeNum(v);
     }
 
+    // BUCHAR/3-5. `text` is the DECODED content, without the source quotes,
+    // which is the same shape `makeStringNode` writes back -- so a string makes
+    // the round trip through the algebra unchanged.
+    if (kind == "StringLiteralASTNode")
+        return makeStr(scalarOf(n, "text"));
+
+    // A boolean literal has no term sort of its own, and this phase does not add
+    // one: BUCHAR's Symbolic VM computes over numbers, symbols and now text, and
+    // there is no `@` operator that decides anything on a boolean. What a
+    // boolean HAS at compile time is its spelling, which is exactly how the three
+    // text sites already read it -- `@log("exact = " + true)` prints
+    // `exact = true`. Representing that as text keeps those sites working with
+    // no evaluator of their own, which is what retiring the ad-hoc one means.
+    //
+    // The consequence, stated rather than hidden: `@length(true)` is 4. That is
+    // the honest answer for a kind whose only compile-time content is its text,
+    // and the alternative -- a Bool sort with no operator to use it -- would be
+    // a kind added for the sake of refusing things.
+    if (kind == "BoolLiteralASTNode")
+        return makeStr(scalarOf(n, "text"));
+
     if (kind == "IdentifierASTNode") {
         const std::string name = scalarOf(n, "name");
         const auto sit = env.subst.find(name);
@@ -978,6 +1054,40 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
         const TermPtr r = termFromAst(*rhs, C, env, Position::Value);
         if (!l || !r) return nullptr;
         const std::string op = scalarOf(n, "op");
+
+        // BUCHAR/3-5, DG-3-Z(a). A `+` with a string on either side is text
+        // joining, and it folds HERE -- at the one site that still knows which
+        // operator was written and where it stands, so the diagnostic can be
+        // positioned and name the repair.
+        //
+        // Folding at construction rather than deferring is the whole of option
+        // (a): what reaches the algebra is always an already-joined atom, so
+        // `toPoly`, `canonicalKey` and `@simplify` -- all of which reorder a sum
+        // freely -- never see a concatenation they could commute. `"Hello, " +
+        // name` cannot become `name + "Hello, "` because there is no term that
+        // holds the deferred form.
+        if (isStr(l) || isStr(r)) {
+            if (op != "+") {
+                // Refused where the operator is still visible, rather than at
+                // materialisation where only the built term is left. The sort
+                // rules would catch it either way -- a string is not an
+                // algebraic operand -- but they would catch it having lost which
+                // symbol the author actually typed.
+                C.error(n, "'" + op + "' has no meaning on a compile-time "
+                           "string; '+' joins text, and '@length', '@part' and "
+                           "'@slice' read it, but a string is not a number and "
+                           "has no arithmetic");
+                return nullptr;
+            }
+            // Positioned at the OPERAND that has no text, not at the `+`: the
+            // operator is fine and one of its sides is not, and pointing at the
+            // side is what tells the reader which one.
+            std::string joined;
+            if (!appendCompileTimeText(*lhs, l, C, env, joined)) return nullptr;
+            if (!appendCompileTimeText(*rhs, r, C, env, joined)) return nullptr;
+            return makeStr(std::move(joined));
+        }
+
         if (op == "+") return makeAdd({ l, r });
         if (op == "-") return makeSub(l, r);
         if (op == "*") return makeMul({ l, r });
@@ -1009,6 +1119,14 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
         const TermPtr x = termFromAst(*operand, C, env, Position::Value);
         if (!x) return nullptr;
         const std::string op = scalarOf(n, "op");
+        // Refused here for the same reason the binary arm refuses: `-"a"` is a
+        // negation of text, and saying so beats a sort refusal further down that
+        // no longer knows a minus sign was written.
+        if (isStr(x)) {
+            C.error(n, "unary '" + op + "' has no meaning on a compile-time "
+                       "string");
+            return nullptr;
+        }
         if (op == "-") return makeNeg(x);
         if (op == "+") return x;
         C.error(n, "unary operator '" + op + "' has no symbolic meaning");
@@ -1205,6 +1323,11 @@ bool termIsIntegralNumeric(const TermPtr& t) {
         bool onPow(const TermPtr&)     const { return false; }
         bool onCall(const TermPtr&)    const { return false; }
         bool onListing(const TermPtr&) const { return false; }
+        // Not a number at all, and emphatically not "integral if it parses as
+        // one": this answer chooses whether a literal is emitted as `3` or `3.`,
+        // and reading digits out of a string to decide would be the
+        // string-to-value direction the sort boundary refuses.
+        bool onStr(const TermPtr&)     const { return false; }
         bool onUndefined(const TermPtr&) const { return false; }
     };
     return visitTerm(t, V{});
@@ -1556,6 +1679,21 @@ std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S) {
                 node->setField("ELEMENTS", head);
             return node;
         }
+
+        // The return leg of the round trip, and the reason a string is a term at
+        // all (BUCHAR/3-5). Unlike a listing there is no target to choose: a
+        // compile-time string has exactly one ordinary AST form, and ordinary
+        // semantics types a StringLiteralASTNode as `string` with no help from
+        // this pass. `makeStringNode` carries the DECODED text -- no source
+        // quotes -- which is the same shape the lexer hands an ordinary literal,
+        // so nothing downstream can tell a computed string from a written one.
+        //
+        // This is also the boundary's one legal direction. A term becomes a
+        // string literal here; nothing anywhere turns a string into an
+        // identifier.
+        std::unique_ptr<BaseASTNode> onStr(const TermPtr& t) const {
+            return makeStringNode(t->name, S);
+        }
     };
     return visitTerm(t, V{ S });
 }
@@ -1662,7 +1800,21 @@ bool rootIsLegal(const BaseASTNode& root, ResultRule rule) {
                 || isNodeType(root, "TupleLiteralASTNode")
                 || isNodeType(root, "ListConstructorASTNode")
                 || isNodeType(root, "CallASTNode")
-                || isNodeType(root, "MemberExprASTNode");
+                || isNodeType(root, "MemberExprASTNode")
+                // BUCHAR/3-5. The rule's name is older than its membership: it
+                // has admitted ListingLiteral, ArrayLiteral, TupleLiteral and
+                // ListConstructor since 3-2V, none of which is an algebraic
+                // expression either. What it actually decides is which nodes are
+                // a legal ordinary-value root, and admissibility as an ALGEBRAIC
+                // OPERAND is decided by `Sort` -- one layer, one question each.
+                //
+                // So an operator that computes a string declares
+                // `algebraicResult()` and materialises through the same
+                // astFromTerm path as everything else. The alternative, giving
+                // every such operator `StringValue`, would still have needed
+                // this entry: an `expr` body that folds to a string reaches here
+                // with no operator's contract to consult.
+                || isNodeType(root, "StringLiteralASTNode");
         case ResultRule::StringValue:
             // Exactly one class: ordinary semantics types a StringLiteralASTNode
             // as `string`, and nothing else would acquire that type by standing
@@ -2072,7 +2224,8 @@ bool buildTableElements(const BaseASTNode& symNode, const BaseASTNode& body,
 // the diagnostic reports the value it actually got: an off-by-one in a computed
 // index is the likeliest mistake here, and "got 3" is what identifies it.
 bool readPartIndex(const BaseASTNode& node, const BaseASTNode& at, VM& C,
-                   Env& env, std::size_t limit, std::size_t& out) {
+                   Env& env, const char* container, const char* unit,
+                   std::size_t limit, std::size_t& out) {
     double v = 0.0;
     if (!readListingBound(&node, at, C, env, "a '@part' index", v)) return false;
     if (v < 0.0 || std::floor(v) != v) {
@@ -2081,10 +2234,41 @@ bool readPartIndex(const BaseASTNode& node, const BaseASTNode& at, VM& C,
         return false;
     }
     if (static_cast<std::size_t>(v) >= limit) {
-        C.error(at, "'@part' index " + numText(v) + " is out of range: the "
-                    "listing has " + std::to_string(limit) +
-                    " element(s), so the last index is " +
+        // `container`/`unit` name what was actually indexed. `@part` reads a
+        // listing and, since BUCHAR/3-5, a string; reporting "the listing has 1
+        // element(s)" for `@part("x", 5)` would describe a listing the author
+        // never wrote.
+        C.error(at, "'@part' index " + numText(v) + " is out of range: the " +
+                    container + " has " + std::to_string(limit) + " " + unit +
+                    "(s), so the last index is " +
                     std::to_string(limit == 0 ? 0 : limit - 1));
+        return false;
+    }
+    out = static_cast<std::size_t>(v);
+    return true;
+}
+
+// One end of `@slice[at = a..b]`, against a string of `limit` characters.
+//
+// A sibling of readPartIndex rather than a parameter on it: that function names
+// '@part' in each of its three messages, and threading a `who` string through it
+// would make every existing caller pass a constant to keep one new one honest.
+// The rule is shared through readListingBound, which is where it belongs; only
+// the wording differs, which is the same split requireAlgebraic already makes.
+bool readSliceBound(const BaseASTNode& node, const BaseASTNode& at, VM& C,
+                    Env& env, const char* which, std::size_t limit,
+                    std::size_t& out) {
+    double v = 0.0;
+    const std::string what = std::string("the ") + which + " bound of '@slice'";
+    if (!readListingBound(&node, at, C, env, what, v)) return false;
+    if (v < 0.0 || std::floor(v) != v) {
+        C.error(at, what + " must be a non-negative whole number, got " + numText(v));
+        return false;
+    }
+    if (static_cast<std::size_t>(v) >= limit) {
+        C.error(at, what + " is " + numText(v) + ", but the string has " +
+                    std::to_string(limit) + " character(s), so the last index "
+                    "is " + std::to_string(limit == 0 ? 0 : limit - 1));
         return false;
     }
     out = static_cast<std::size_t>(v);
@@ -2473,80 +2657,39 @@ bool unitLabelFor(const BaseASTNode& symNode, const BaseASTNode& operandNode,
 
 // The compile-time text of an operand.
 //
-// Deliberately *not* termFromAst: that reads algebra, and rejects a string
-// literal by design. A log message is text, so this reads the small constant
-// grammar that produces text — a literal, or literals joined with '+'. A
-// derive-bound formal/intermediate becomes text through `@text`, evaluated in
-// the replay environment. Nothing here reads an ordinary run-time variable: it
-// has no value while compiling.
+// A compile-time TEXT slot: `@log`'s message and `tag`, and `@save`/`@snapshot`'s
+// `file` and `name`.
 //
-// The ordinary rewrite walk handles nested operators child-first. A retained
-// derive body is deliberately not walked, so its replay path evaluates a nested
-// value operator here with the live substitution environment instead.
+// BUCHAR/3-5 RETIRED THE PARALLEL EVALUATOR THAT USED TO LIVE HERE. It was a
+// second reader of the same small grammar -- string, number and boolean
+// literals, joined with `+`, with a nested `@text` absorbed -- written beside
+// the term algebra because `TermKind` had no string and `termFromAst` therefore
+// rejected a string literal by design. Once a string is a term, that reason is
+// gone: this is `termFromAst` plus the requirement that what comes back be text.
 //
-// `who` is the operator asking, so the same reader serves `@log`'s message and
-// `@snapshot`/`@save`'s `file = "..."` without either diagnostic naming the
-// wrong operator.
+// The three consequences are the point of the phase. The slot now accepts
+// anything the algebra can fold, so `@save[file = "m_" + @length(L) + ".buex"]`
+// works where the old reader accepted only a literal. A string bound to a name
+// reaches it, because the name resolves through the ordinary term path. And
+// there is exactly one place left that decides what compile-time text is, so the
+// two readings can no longer drift.
+//
+// `who` names the operator asking. It is carried on the Env rather than passed
+// down, because the node that fails is usually one operand deep -- a `+` reports
+// at the side that has no text -- and every reader between here and there would
+// otherwise have to forward a string it does not use.
 bool readCompileTimeText(const BaseASTNode& n, VM& C, Env& env,
                          const std::string& who, std::string& out) {
-    const std::string kind = nodeTypeName(n);
-
-    if (kind == "StringLiteralASTNode" || kind == "BoolLiteralASTNode") {
-        out += scalarOf(n, "text");
-        return true;
-    }
-
-    if (kind == "NumberLiteralASTNode") {
-        double v = 0.0;
-        n.getField("value", v);
-        out += numText(v);
-        return true;
-    }
-
-    if (kind == "BinaryOpASTNode" && scalarOf(n, "op") == "+") {
-        const BaseASTNode* lhs = childOf(n, "LHS");
-        const BaseASTNode* rhs = childOf(n, "RHS");
-        return lhs && rhs && readCompileTimeText(*lhs, C, env, who, out)
-                          && readCompileTimeText(*rhs, C, env, who, out);
-    }
-
-    if (kind == "SymbolicASTNode") {
-        const std::string opName = scalarOf(n, "operation_name");
-        if (isEffectOperator(findOperator(opName))) {
-            C.error(n, "'@" + opName + "' produces no value, so it cannot be "
-                       "used as compile-time text inside '@" + who + "'");
-            return false;
-        }
-
-        // A derive body is replayed from its retained AST, so its nested value
-        // operators have not been rewritten child-first. Evaluate them now in
-        // the recipe frame; this is how `@log(@text(intermediate))` sees the
-        // substitutions accumulated by the bindings above it.
-        VMResult result;
-        const Eval status = evaluateResult(n, C, env, result);
-        if (status == Eval::Failed) return false;
-        if (status == Eval::Deferred) {
-            C.error(n, "'@" + who + "' cannot render '@" + opName +
-                       "' here: that operator is evaluated after type "
-                       "resolution, while '@" + who + "' runs before it; use "
-                       "'@text[mode=plain]', or bind the quantity to a "
-                       "declaration and use that");
-            return false;
-        }
-        if (const auto* text = std::get_if<TextResult>(&result)) {
-            out += text->text;
-            return true;
-        }
-        C.error(n, "'@" + opName + "' produces " + alternativeName(result) +
-                   ", not compile-time text; wrap it in '@text(...)'");
-        return false;
-    }
-
-    C.error(n, "'@" + who + "' needs text it can read while compiling: a string, "
-               "a number, or those joined with '+' (a nested '@text(...)' has "
-               "already become a string by then). '" + kind + "' is not "
-               "available at compile time");
-    return false;
+    // Saved and restored rather than assigned: a text slot can be read while
+    // another is being read (a `derive` replaying a `@log` whose message calls a
+    // declaration that itself logs), and the inner read must not leave the outer
+    // one naming the wrong operator.
+    const std::string outer = env.textSite;
+    env.textSite = who;
+    const TermPtr t = termFromAst(n, C, env, Position::Value);
+    const bool ok = t && appendCompileTimeText(n, t, C, env, out);
+    env.textSite = outer;
+    return ok;
 }
 
 // One `@log` site's parameters. Every slot is optional; a bare `@log("m")` is a
@@ -3810,7 +3953,7 @@ bool dimOfSymbolic(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K,
 
     // `@length` counts elements; `@text`/`@latex` render. All three yield
     // something with no dimension at all.
-    if (op == "length" || op == "text" || op == "latex") {
+    if (op == "length" || op == "text" || op == "latex" || op == "slice") {
         out = dimNone();
         return true;
     }
@@ -4655,18 +4798,83 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
     }
 
     if (opName == "length") {
+        // Two sequence sorts, one question (BUCHAR/3-5). `@length` was already
+        // "how many elements", and a string's characters are elements in the
+        // only sense the operator has ever meant -- so this is an extension of
+        // one row rather than a second operator that would have to be kept in
+        // step with it.
+        if (isStr(operand)) {
+            out = AlgebraicResult{
+                makeNum(static_cast<double>(operand->name.size())) };
+            return Eval::Ok;
+        }
         if (!isListing(operand)) {
-            C.error(symNode, "'@length' expects a listing, but '" +
-                             renderText(operand) + "' is a single expression");
+            C.error(symNode, "'@length' expects a listing or a compile-time "
+                             "string, but '" + renderText(operand) +
+                             "' is a single expression");
             return Eval::Failed;
         }
         out = AlgebraicResult{ makeNum(static_cast<double>(operand->args.size())) };
         return Eval::Ok;
     }
 
+    // `@slice[chars = a..b](s)` -- a CLOSED range of characters (DG-5-W), so
+    // `1..3` is three of them. The bounds are read through the same
+    // `SymbolicParamASTNode` range fields `@table`'s indices use, which is what
+    // keeps one reading of `..` in the language rather than two.
+    if (opName == "slice") {
+        if (!isStr(operand)) {
+            C.error(symNode, "'@slice' expects a compile-time string, but '" +
+                             renderText(operand) + "' is not one");
+            return Eval::Failed;
+        }
+        const ParamBinding* at = nullptr;
+        const std::vector<ParamBinding> params = readParams(symNode);
+        for (const auto& p : params)
+            if (p.key == "chars") at = &p;
+        if (!at || !at->isRange || !at->value || !at->upper) {
+            C.error(symNode, "'@slice' needs a closed character range: write "
+                             "'@slice[chars = a..b](s)'");
+            return Eval::Failed;
+        }
+
+        const std::string& text = operand->name;
+        std::size_t lo = 0;
+        std::size_t hi = 0;
+        if (!readSliceBound(*at->value, symNode, C, env, "lower", text.size(), lo))
+            return Eval::Failed;
+        if (!readSliceBound(*at->upper, symNode, C, env, "upper", text.size(), hi))
+            return Eval::Failed;
+        if (hi < lo) {
+            C.error(symNode, "'@slice' has an empty range: the upper bound " +
+                             std::to_string(hi) + " is below the lower bound " +
+                             std::to_string(lo) + ", and '..' is a closed range "
+                             "that counts upwards");
+            return Eval::Failed;
+        }
+        // CLOSED, so the count is hi - lo + 1 and the upper bound is INCLUDED.
+        // Copying Python's half-open reading here would silently contradict
+        // DG-5-W, which every other '..' in BUCHAR already obeys.
+        out = AlgebraicResult{ makeStr(text.substr(lo, hi - lo + 1)) };
+        return Eval::Ok;
+    }
+
     if (opName == "part") {
         TermPtr current = operand;
         for (std::size_t i = 1; i < operands.size(); ++i) {
+            // One character, as a string of length 1 -- NOT a character code.
+            // A number would make `@part` sort-changing on this operand and
+            // `@log(@part(s, 0))` print `98` for "b"; keeping the sort closed
+            // under selection is what lets a slice, a part and a join compose.
+            if (isStr(current)) {
+                std::size_t index = 0;
+                if (!readPartIndex(*operands[i], symNode, C, env,
+                                   "string", "character",
+                                   current->name.size(), index))
+                    return Eval::Failed;
+                current = makeStr(current->name.substr(index, 1));
+                continue;
+            }
             if (!isListing(current)) {
                 C.error(symNode, "'@part' has more indices than the listing has "
                                  "levels: '" + renderText(current) +
@@ -4675,6 +4883,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
             }
             std::size_t index = 0;
             if (!readPartIndex(*operands[i], symNode, C, env,
+                               "listing", "element",
                                current->args.size(), index))
                 return Eval::Failed;
             current = current->args[index];
@@ -5189,7 +5398,14 @@ TermPtr evaluateToTerm(const BaseASTNode& symNode, VM& C, Env& env) {
     // so evaluating one in a position that will be rejected anyway would print a
     // stray line next to the diagnostic saying it should not be there.
     if (isEffectOperator(findOperator(scalarOf(symNode, "operation_name")))) {
-        C.error(symNode, "'@" + scalarOf(symNode, "operation_name") +
+        const std::string opName = scalarOf(symNode, "operation_name");
+        if (!env.textSite.empty()) {
+            C.error(symNode, "'@" + opName + "' produces no value, so it cannot "
+                             "be used as compile-time text inside '@" +
+                             env.textSite + "'");
+            return nullptr;
+        }
+        C.error(symNode, "'@" + opName +
                          "' produces no value, so it cannot appear inside a "
                          "symbolic expression");
         return nullptr;
@@ -5200,18 +5416,39 @@ TermPtr evaluateToTerm(const BaseASTNode& symNode, VM& C, Env& env) {
         case Eval::Failed:
             return nullptr;
         case Eval::Deferred:
-            // Deferring is only meaningful where the node can be left standing.
-            // Inside algebra there is nothing to leave it in, and a text result
-            // could not participate anyway — so this is the same error the
-            // evaluated case gives below, just reached a stage earlier.
+            // Deferring is only meaningful where the node can be left standing,
+            // and inside a term there is nothing to leave it in. The reason is
+            // the STAGE rather than the shape: a deferred operator runs after
+            // type resolution, and everything here runs before it.
+            if (!env.textSite.empty()) {
+                C.error(symNode, "'@" + env.textSite + "' cannot render '@" +
+                                 scalarOf(symNode, "operation_name") +
+                                 "' here: that operator is evaluated after type "
+                                 "resolution, while '@" + env.textSite +
+                                 "' runs before it; use '@text[mode=plain]', or "
+                                 "bind the quantity to a declaration and use that");
+                return nullptr;
+            }
             C.error(symNode, "'@" + scalarOf(symNode, "operation_name") +
-                             "' produces a text string, which cannot appear "
-                             "inside a symbolic expression");
+                             "' is evaluated after type resolution, so it cannot "
+                             "appear inside a symbolic expression, which is read "
+                             "before it");
             return nullptr;
         case Eval::Ok:
             break;
     }
     if (const auto* alg = std::get_if<AlgebraicResult>(&r)) return alg->term;
+    // BUCHAR/3-5: a rendered string is a term. This is the seam that lets
+    // `@log(@text(e))` inside a retained `derive` body work with no reader of
+    // its own -- the operator renders, the result becomes a Str, and the join
+    // above treats it exactly as a written literal.
+    if (const auto* tx = std::get_if<TextResult>(&r)) return makeStr(tx->text);
+    if (!env.textSite.empty()) {
+        C.error(symNode, "'@" + scalarOf(symNode, "operation_name") +
+                         "' produces " + std::string(alternativeName(r)) +
+                         ", not compile-time text; wrap it in '@text(...)'");
+        return nullptr;
+    }
     C.error(symNode, "'@" + scalarOf(symNode, "operation_name") + "' produces "
                      + std::string(alternativeName(r)) +
                      ", which cannot appear inside a symbolic expression");
@@ -5296,6 +5533,18 @@ bool prepareListingSynth(const TermPtr& listing, const ListingTargetSpec& spec,
     return true;
 }
 
+// The first compile-time string ANYWHERE in a term, or null. The companion to
+// nonFiniteIn above, and needed for the same reason: the diagnostic has to name
+// the offending value, and by materialisation time the only thing left to name
+// it from is the term.
+TermPtr strIn(const TermPtr& t) {
+    if (!t) return nullptr;
+    if (isStr(t)) return t;
+    for (const auto& a : t->args)
+        if (const TermPtr found = strIn(a)) return found;
+    return nullptr;
+}
+
 RewriteOutcome materialize(const VMResult& r, const OperatorSig& sig,
                            const BaseASTNode& at, VM& C,
                            bool insideSymbolicOperand, bool inTemplateBody,
@@ -5367,7 +5616,19 @@ RewriteOutcome materialize(const VMResult& r, const OperatorSig& sig,
     // genuinely has nowhere to go, which is a program error reported here and
     // now: one diagnostic, at the operator that produced the value.
     Synth S{ nodeTypePrefix(at), at.getToken() };
-    if (produced && containsNonAlgebraic(*produced)) {
+    // A ROOT string is exempt from everything below (BUCHAR/3-5). It is not an
+    // algebraic operand, so `containsNonAlgebraic` answers true for it -- but
+    // unlike a listing it has exactly one ordinary AST form and needs nothing to
+    // say what shape it takes. `Sort` answers admissibility, not compilability,
+    // and this is the site where the difference is load-bearing.
+    //
+    // It is not left standing inside another operator's operand either: a listing
+    // is left standing because materialising it would destroy it, while a string
+    // materialises into a StringLiteralASTNode that the enclosing operator's own
+    // `termFromAst` reads straight back as a Str. Round-tripping is cheaper than
+    // a second mechanism, and it is why `@slice[at = 0..1](@slice[at = 0..2](s))`
+    // composes with no work here.
+    if (produced && containsNonAlgebraic(*produced) && !isStr(*produced)) {
         if (insideSymbolicOperand) return { Rewrite::LeaveStanding, nullptr };
 
         // Stage (ii): a declared collection type at the site says what shape the
@@ -5391,6 +5652,27 @@ RewriteOutcome materialize(const VMResult& r, const OperatorSig& sig,
         // Without this, `expr g(x) = @table[i = 0..2](i * x);` was rejected while
         // the identical `{0, x, 2 * x}` literal was accepted — an inconsistency
         // rather than a rule, and it blocked every listing-valued declaration.
+        // A string standing INSIDE an ARITHMETIC term is its own mistake with
+        // its own repair, and it reaches here only by substitution -- the `+`
+        // arm of termFromAst refuses the written forms where the operator is
+        // still visible. Reporting it as a listing with nowhere to go would send
+        // the reader looking for a listing they never wrote.
+        //
+        // A LISTING is excluded rather than searched: `{"row_0", "row_1"}` has
+        // strings in it and is not one of them in an arithmetic position -- it
+        // is a listing, and it takes the listing path below or materialises into
+        // its own surface. Searching the whole tree here would have rejected
+        // every listing of strings, which is one of the shapes this phase exists
+        // to make work.
+        else if (const TermPtr text =
+                     isListing(*produced) ? nullptr : strIn(*produced)) {
+            C.error(at, "'@" + sig.name + "' evaluates to '" +
+                        renderText(*produced) + "', in which the compile-time "
+                        "string " + toText(text) + " stands in an arithmetic "
+                        "position; '+' joins strings and '@length', '@part' and "
+                        "'@slice' read them, but a string is not a number");
+            return {};
+        }
         else if (!inTemplateBody) {
             C.error(at, "'@" + sig.name + "' evaluates to the listing '" +
                         renderText(*produced) + "', and a listing is a "
@@ -5539,6 +5821,84 @@ const DeriveDecl* calleeIsDerive(const BaseASTNode& node, const DeclScope* scope
 // and `Position::Reference` legalises exactly the unapplied form there, which is
 // the one place an operator binds the formals itself.
 bool fieldNameIs(const std::string& fieldName, const char* want);
+
+// Does a string literal occur anywhere in this subtree? A cheap syntactic
+// pre-test, and deliberately only that: it decides whether evaluating a body is
+// WORTH attempting, never what the body means. A false positive costs one
+// evaluation that declines; a false negative cannot occur, because a term can
+// only become a string by way of a literal that was written or by an operator
+// that already materialised into one before this runs.
+bool containsStringLiteral(const BaseASTNode& n) {
+    if (isNodeType(n, "StringLiteralASTNode")) return true;
+    for (const auto& f : n.getFieldDescriptors()) {
+        if (f.role != FieldRole::Child) continue;
+        const BaseASTNode* child = nullptr;
+        if (!n.getField(f.name, child) || !child) continue;
+        if (containsStringLiteral(*child)) return true;
+    }
+    return false;
+}
+
+// A reference to a symbolic `expr` whose body is a compile-time string, standing
+// in ORDINARY value position: `let b: string = banner;` and `labelled(1)`
+// (BUCHAR/3-5).
+//
+// WHY THIS SITE AND NOT SEX-4. Left to the call path, `expr banner = "model_" +
+// 3 + ".buex";` reaches the back end as written and lowers to two
+// `bucle_string_view_concat` calls plus an int-to-string conversion, run every
+// time the program executes. That produces the right characters, which is why it
+// was never noticed -- but a compile-time string computed at run time is the
+// feature not existing. Folding here makes it a literal in the compiled program,
+// and it is the second half of the round trip `makeStringNode` was already built
+// for. It also settles the type: `inferSymbolicBodyType` has no rule for a
+// string body, so the applied form did not merely lower badly, it did not
+// compile.
+//
+// BOTH SPELLINGS, deliberately. `banner` and `banner(...)` name the same value,
+// and the bare-reference expander below exists precisely to stop the two
+// disagreeing; a fold that caught only one would reintroduce the split it was
+// written to close. termFromAst already reads both shapes -- its Identifier arm
+// inlines a formal-less declaration, its Call arm binds the arguments first --
+// so one call covers them.
+//
+// Guarded on the body actually MENTIONING a string rather than attempted for
+// every declaration, because evaluating a body can record diagnostics and a
+// numeric `expr` must not acquire an error from a fold nobody asked for. Once a
+// string literal is in there the body IS a string expression, and a diagnostic
+// from evaluating it is a real one -- `expr s = "a" * 2;` is reported at the
+// use, exactly as every other body error is.
+std::unique_ptr<BaseASTNode> foldCompileTimeStringReference(
+        const BaseASTNode& child, VM& C, const WalkContext& W) {
+    if (W.insideSymbolicOperand || W.insideDeriveDecl) return nullptr;
+
+    const SymbolicDecl* decl = nullptr;
+    bool ambiguous = false;
+    if (isNodeType(child, "IdentifierASTNode")) {
+        // A role marks an identifier that is not a value reference at all, and
+        // the structural fields are excluded by the caller below.
+        if (!scalarOf(child, "role").empty()) return nullptr;
+        decl = lookupSymbolic(W.scope, scalarOf(child, "name"), ambiguous);
+    } else if (isNodeType(child, "CallASTNode")) {
+        SymbolicCallSite call;
+        if (!readSymbolicCallSite(child, W.scope, call)) return nullptr;
+        decl = lookupSymbolic(call.lookupScope, call.name, ambiguous);
+    }
+    // An ambiguous name is reported where it is used symbolically; an unresolved
+    // one is an ordinary identifier and none of this pass's business.
+    if (ambiguous || !decl) return nullptr;
+
+    const BaseASTNode* body = decl->body();
+    if (!body || !containsStringLiteral(*body)) return nullptr;
+
+    Env env;
+    env.scope = W.scope;
+    env.enclosingDecl = W.enclosingDecl;
+    const TermPtr t = termFromAst(child, C, env, Position::Value);
+    if (!t || !isStr(t)) return nullptr;
+
+    Synth S{ nodeTypePrefix(child), child.getToken() };
+    return makeStringNode(t->name, S);
+}
 
 std::unique_ptr<BaseASTNode> expandBareSymbolicReference(
         const std::string& field, const BaseASTNode& child, VM& C,
@@ -6293,12 +6653,40 @@ void rewrite(BaseASTNode& node, VM& C, WalkContext W) {
             continue;
         }
 
+        // BUCHAR/3-5: an `expr` whose body is a compile-time string, in either
+        // spelling. Ahead of the bare-reference expander below, so a
+        // string-valued reference folds to its literal rather than becoming a
+        // call that expander would have to unpick again.
+        //
+        // The structural fields are excluded here rather than inside, matching
+        // the expander's own list: these are the slots that hold a bare,
+        // role-less name which is not a value reference at all.
+        if (!fieldNameIs(f.name, "name") && !fieldNameIs(f.name, "formals")
+            && !fieldNameIs(f.name, "targets") && !fieldNameIs(f.name, "outputs")) {
+            if (auto text = foldCompileTimeStringReference(*child, C, CW)) {
+                const BaseASTNode* fresh = text.get();
+                if (C.stage == Stage::Typed) eraseSubtreeFacts(*child, C.sem);
+                node.setField(f.name, text);
+                if (C.stage == Stage::Typed) bindStringLiteralFacts(*fresh, C.sem);
+                continue;
+            }
+        }
+
         // BUCHAR/3-4 (SG1): a bare `expr` reference in ordinary value position.
         // At the parent for the same reason as the two arms above — replacing a
         // node means writing into the field that holds it.
         if (auto applied = expandBareSymbolicReference(f.name, *child, C, CW)) {
-            if (C.stage == Stage::Typed) eraseSubtreeFacts(*child, C.sem);
-            node.setField(f.name, applied);
+            if (C.stage == Stage::Typed) {
+                eraseSubtreeFacts(*child, C.sem);
+                // The replacement may now be a string literal (BUCHAR/3-5), and
+                // a literal spliced in after resolve-types has no facts of its
+                // own. Same order and same reason as the Replace arm below.
+                const BaseASTNode* fresh = applied.get();
+                node.setField(f.name, applied);
+                bindStringLiteralFacts(*fresh, C.sem);
+            } else {
+                node.setField(f.name, applied);
+            }
             continue;
         }
 

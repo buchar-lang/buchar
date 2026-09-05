@@ -337,6 +337,7 @@ TermPtr integrateImpl(const TermPtr& t, const std::string& var, std::string& err
         // an arm, which is what keeps a future non-algebraic kind from silently
         // reaching the generic decline instead of its own diagnostic.
         TermPtr onListing(const TermPtr&) const { return nullptr; }
+        TermPtr onStr(const TermPtr&) const { return nullptr; }
     };
     return visitTerm(t, V{ var, error });
 }

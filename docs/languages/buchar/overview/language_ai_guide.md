@@ -2296,6 +2296,59 @@ expr broken(r) = 10. * @part(r, 2);   # error: @part runs while `r` is still fre
 - Inside an `expr` body take a listing apart with `r[i]`, not `@part`.
 - `u[1][0]` and `u[1, 0]` both mean `@part(u, 1, 0)`.
 
+### Compile-time strings — `+`, `@length`, `@part`, `@slice`
+
+```buchar
+expr banner = "model_" + 3 + ".buex";
+let b: string = banner;
+print(b);                                    # model_3.buex
+
+expr labelled(n) = "case_" + n;
+let first: string = labelled(2 + 5);
+print(first);                                # case_7
+
+@text(@length("model_017.buex"));            # 14
+@text(@part("abc", 1));                      # "b"
+@text(@slice[chars = 0..2]("model_017"));    # "mod"
+@text(@slice[chars = 6..8]("model_017"));    # "017"
+
+expr rows = @table[i = 0..2]("row_" + i);
+@text(@length(rows));                        # 3
+@text(@part(rows, 2));                       # "row_2"
+let names: list[string] = @table[i = 0..2]("row_" + i);
+print(names[2]);                             # row_2
+
+expr s = "ab";
+@length(s * 2);                    # error: '*' has no meaning on a string
+@length(s - "a");                  # error: a string has no arithmetic
+expr f(x) = "v" + x;
+@text(@simplify(f));               # error: x has no value here to join
+```
+
+- `+` beside a string joins text; a number is auto-stringified.
+- Either operand may be any value already known while compiling, not just a literal.
+- The join folds where it is written, so `b` above is one literal in the program.
+- A formal is bound where the expression is applied; join there, not before.
+- `@length` counts characters, `@part` gives one as a string of length one.
+- `@slice` ranges are closed: `0..2` is three characters, `@length(s) - 1` is last.
+- The range is written `chars = a..b`; a bare `@slice[0..2]` does not parse.
+- A string is a listing element, and a listing of strings materialises into `list[string]`.
+- A string is not a number: `*`, `/`, `^`, `-` and unary `-` are all errors.
+- `@d` and `@integrate` decline a string.
+
+```buchar
+@text(@substitute[x = 5](x + 1));            # 5 + 1
+@text(@substitute[x = 5]("x" + 1));          # "x1"
+
+@text(@symbol("x"));               # error: there is no @symbol
+@text(@name("x"));                 # error: there is no @name
+@text(@eval("x + 1"));             # error: there is no @eval
+```
+
+- A string never becomes an identifier; the direction is one-way.
+- A binding key names a symbol and never reaches inside text spelling the same.
+- No operator makes a name from text, and none splices a result back as source.
+
 ### Materialising a listing into a collection
 
 ```buchar
