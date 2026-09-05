@@ -752,6 +752,19 @@ prerequisite of 7-2D rather than 7-2C, and the existing C++ `ProviderRegistry`
 selects language frontends inside `bucle` and must not be reused or extended for
 numerical DLLs.
 
+DG-7-2-E2-A ships the SuperLU pack as one shared vendor library and keeps no
+static switch beside it. One validated configuration, matching the shape a
+proprietary provider needs anyway; what it costs is the smaller, skew-proof
+single-file deployment.
+
+DG-7-2-E2-B keeps the object trim defined as "the objects with a licence
+problem" rather than widening it to whatever is believed unused. The narrow rule
+is the one that can be defended on every vendor upgrade.
+
+DG-7-2-E2-C links an adapter against the vendor import library rather than
+resolving vendor entry points inside the adapter. Both adapters share that
+shape.
+
 ## Input and output
 
 ### DG-1-18-A — I/O runtime ownership, handle types, and API shape
