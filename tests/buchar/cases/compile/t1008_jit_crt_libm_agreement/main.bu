@@ -1,0 +1,27 @@
+# BUCLE/RUNTIME-11: `bucle run` and `--emit exe` must call the same libm.
+#
+# This case is a probe rather than a feature. The map below is chaotic - a
+# Lyapunov exponent well above zero - so a disagreement of one unit in the last
+# place between two implementations of sin or cos separates the two trajectories
+# completely within about forty iterations. Six hundred of them turn the
+# smallest possible difference into a different number at the first printed
+# digit, which is what makes one `print` enough.
+#
+# It was written because that disagreement was real. The compiler process has
+# two C runtimes mapped into it, and until this phase the JIT resolved libm
+# through a process-wide search whose answer was the legacy one while an emitted
+# executable was linked against the other: this program printed 0.317402 under
+# `bucle run` and 1.56844 ahead of time, at every optimization level. The value
+# below is the second, and it is the one an executable has always produced.
+#
+# Nothing else in the corpus can see this. The two cases that call libm directly
+# print through %g at six significant digits, and both agree to six digits under
+# either runtime; only amplification makes the difference reach the output.
+
+var x: float = 0.5;
+var i: int = 0;
+while i < 600:
+    x = sin(x * 1000.) + cos(x * 7.);
+    i = i + 1;
+::
+print(x);
