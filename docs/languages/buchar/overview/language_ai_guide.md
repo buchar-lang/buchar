@@ -1283,8 +1283,10 @@ let named: string = input("name: ");
 
 ```buchar
 let i: int = int(3.7);
+let truth: int = int(true);       # 1
 let f: float = float(3);
 let s: string = str(42);
+let word: string = str(false);    # false
 let b: bool = bool(1);
 ```
 
@@ -1292,19 +1294,20 @@ let b: bool = bool(1);
 
 ```buchar
 let a := abs(-5);
-let lo := min(2., 3.);            # min and max take two float arguments
-let hi := max(2., 3.);
+let exact: int = min(2, 3);       # 2
+let mixed: float = max(2, 3.5);   # 3.5
 let rounded := round(3.7);
 let down := floor(3.7);
 let up := ceil(3.2);
-let root := sqrt(9.0);
+let root := sqrt(9);              # integer arguments widen to float
 let trig := sin(pi) + cos(0.0) + tan(0.0);
 let inverse: float = asin(0.5) + acos(0.5) + atan(1.0);
 let logs := exp(1.0) + ln(e) + log10(100.0);
 let safe := expm1(1.e-13) + log1p(1.e-13);
-
-let bad := min(2, 3);             # an integer argument reaches `IR verification failed`
 ```
+
+`min` and `max` take exactly two numeric arguments. Two `int` arguments produce
+an exact `int`; if either argument is a `float`, the result is a `float`.
 
 `pi` and `e` are values, not callable functions. `expm1(x)` is `exp(x) - 1` and
 `log1p(x)` is `ln(1 + x)`, computed without forming the difference or sum that

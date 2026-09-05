@@ -295,6 +295,11 @@ BucharString* buchar_cast_f64_to_str(double value) {
   return buchar_string_from_literal(buffer, (int64_t)written);
 }
 
+BucharString* buchar_cast_bool_to_str(bool value) {
+  const char* text = value ? "true" : "false";
+  return buchar_string_from_literal(text, value ? 4 : 5);
+}
+
 /* str(complex): the same a+bi/a-bi %g policy used by print(complex), returned
  * as a fresh ARC string. This body lives in the string fragment because it
  * constructs a BucharString payload; the mathematical complex fragment stays

@@ -402,6 +402,22 @@
       "doc": "Destroy over `count` consecutive element slots. Stays IRBuilder with the rest of the element-ARC layer."
     },
     {
+      "name": "cast_bool_to_str",
+      "legacyName": "buchar_cast_bool_to_str",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "handle:BucharString",
+      "params": [
+        {
+          "name": "value",
+          "type": "i1"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "str(bool): the lowercase true/false form used by print, as a new ARC string."
+    },
+    {
       "name": "cast_f64_to_str",
       "legacyName": "buchar_cast_f64_to_str",
       "domain": "scalar",
@@ -5533,6 +5549,46 @@
       "state": "crt",
       "provenance": "ir",
       "doc": "Absolute value of a signed 64-bit integer, computed on the unsigned reading so INT64_MIN maps to itself rather than trapping. Emitted since RUNTIME-5 because its cluster is linked whole."
+    },
+    {
+      "name": "min_i64",
+      "legacyName": "buchar_min_i64",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "lhs",
+          "type": "i64"
+        },
+        {
+          "name": "rhs",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "min(int, int): exact signed 64-bit minimum for the integer-preserving scalar arm."
+    },
+    {
+      "name": "max_i64",
+      "legacyName": "buchar_max_i64",
+      "domain": "scalar",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "lhs",
+          "type": "i64"
+        },
+        {
+          "name": "rhs",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "max(int, int): exact signed 64-bit maximum for the integer-preserving scalar arm."
     },
     {
       "name": "trunc_to_i64",

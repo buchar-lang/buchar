@@ -10598,6 +10598,132 @@ void hook_buchar_validate_clock_builtin(::bucle::sem::SemOpState& s) {
             + std::to_string(count));
 }
 
+// BUCHAR/1-26: fixed-signature value builtins are checked where both operand
+// types and source locations are available. Lowering may then select a runtime
+// signature and insert representation conversions without deciding language
+// meaning. min/max use the same Integer < Real join as ordinary arithmetic;
+// the all-integer arm therefore stays exact, independently of argument order.
+void hook_buchar_validate_value_builtin(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const auto callIt = s.sem.resolvedCall.find(s.currentNode);
+    if (callIt == s.sem.resolvedCall.end()) return;
+
+    using Bk = ::bucle::sem::BuiltinKind;
+    const Bk builtin = callIt->second.builtin;
+    const bool isMinMax = builtin == Bk::Min || builtin == Bk::Max;
+    const bool isRealMath = builtin == Bk::Sqrt || builtin == Bk::Sin
+        || builtin == Bk::Cos || builtin == Bk::Tan || builtin == Bk::Asin
+        || builtin == Bk::Acos || builtin == Bk::Atan || builtin == Bk::Exp
+        || builtin == Bk::Ln || builtin == Bk::Log10 || builtin == Bk::Expm1
+        || builtin == Bk::Log1p || builtin == Bk::Floor || builtin == Bk::Ceil
+        || builtin == Bk::Round || builtin == Bk::Trunc;
+    if (!isMinMax && !isRealMath) return;
+
+    const auto values = buchar_call_args(fwd_child(*s.currentNode, "ARGS"));
+    const auto* errorType =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+    const char* name = builtin == Bk::Min ? "min"
+        : builtin == Bk::Max ? "max"
+        : builtin == Bk::Sqrt ? "sqrt"
+        : builtin == Bk::Sin ? "sin"
+        : builtin == Bk::Cos ? "cos"
+        : builtin == Bk::Tan ? "tan"
+        : builtin == Bk::Asin ? "asin"
+        : builtin == Bk::Acos ? "acos"
+        : builtin == Bk::Atan ? "atan"
+        : builtin == Bk::Exp ? "exp"
+        : builtin == Bk::Ln ? "ln"
+        : builtin == Bk::Log10 ? "log10"
+        : builtin == Bk::Expm1 ? "expm1"
+        : builtin == Bk::Log1p ? "log1p"
+        : builtin == Bk::Floor ? "floor"
+        : builtin == Bk::Ceil ? "ceil"
+        : builtin == Bk::Round ? "round" : "trunc";
+
+    if (isMinMax && values.size() != 2) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            std::string("'") + name + "' expects 2 arguments, got "
+                + std::to_string(values.size()));
+        s.sem.resolvedType[s.currentNode] = errorType;
+        return;
+    }
+    if (values.empty()) return;
+
+    std::vector<const ::bucle::sem::Type*> types;
+    types.reserve(values.size());
+    for (const auto* value : values) {
+        const auto typeIt = s.sem.resolvedType.find(value);
+        const auto* type =
+            typeIt != s.sem.resolvedType.end() ? typeIt->second : nullptr;
+        if (!type || type->kind == ::bucle::sem::TypeKind::Error) {
+            s.sem.resolvedType[s.currentNode] = errorType;
+            return;
+        }
+        types.push_back(type);
+    }
+
+    // Symbolic placeholders are not runtime values and never reach these ABI
+    // arms. Their admissibility and result inference belong to the symbolic
+    // pass, which intentionally preserves calls such as sin(x) source-shaped.
+    if (std::any_of(types.begin(), types.end(), [](const auto* type) {
+            return type->kind == ::bucle::sem::TypeKind::SymbolicExpr;
+        }))
+        return;
+
+    if (isMinMax) {
+        // Preserve the established dimensioned min/max path. Both values are
+        // f64 magnitudes and the existing arg0 result retains their quantity
+        // type; mixing a quantity with an ordinary scalar is not that path.
+        if (types[0]->kind == ::bucle::sem::TypeKind::PhysicalQuantity
+            && types[1]->kind == ::bucle::sem::TypeKind::PhysicalQuantity)
+            return;
+
+        for (std::size_t i = 0; i < types.size(); ++i) {
+            const auto domain = ::bucle::sem::domainOf(types[i]);
+            if (buchar_type_is_numeric(types[i])
+                && (domain == ::bucle::sem::NumericDomain::Integer
+                    || domain == ::bucle::sem::NumericDomain::Real))
+                continue;
+            ::bucle::sem::helpers::addDiagnostic(
+                s.sem, values[i],
+                "argument " + std::to_string(i + 1) + " to '" + name
+                    + "' must be 'int' or 'float', got '" + types[i]->name + "'");
+            s.sem.resolvedType[s.currentNode] = errorType;
+            return;
+        }
+
+        const auto resultDomain = ::bucle::sem::joinDomains(
+            ::bucle::sem::domainOf(types[0]), ::bucle::sem::domainOf(types[1]));
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(
+                s.sem, resultDomain == ::bucle::sem::NumericDomain::Real
+                    ? "float" : "int");
+        return;
+    }
+
+    const auto* type = types.front();
+    const auto domain = ::bucle::sem::domainOf(type);
+    if ((buchar_type_is_numeric(type)
+         && (domain == ::bucle::sem::NumericDomain::Integer
+             || domain == ::bucle::sem::NumericDomain::Real))
+        || type->kind == ::bucle::sem::TypeKind::PhysicalQuantity)
+        return;
+
+    const bool complexOverload = builtin == Bk::Sqrt || builtin == Bk::Sin
+        || builtin == Bk::Cos || builtin == Bk::Tan || builtin == Bk::Exp
+        || builtin == Bk::Ln;
+    if (complexOverload && domain == ::bucle::sem::NumericDomain::Complex)
+        return;
+
+    ::bucle::sem::helpers::addDiagnostic(
+        s.sem, values.front(),
+        std::string("'") + name
+            + "' argument must be a value that widens to 'float', got '"
+            + type->name + "'");
+    s.sem.resolvedType[s.currentNode] = errorType;
+}
+
 // emits the operations; this hook owns BUCHAR's one-enum-argument contract.
 void hook_buchar_validate_enum_builtin(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
@@ -12935,6 +13061,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_call_arguments",
         &hook_buchar_validate_call_arguments);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_value_builtin",
+        &hook_buchar_validate_value_builtin);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_enum_builtin",
         &hook_buchar_validate_enum_builtin);
