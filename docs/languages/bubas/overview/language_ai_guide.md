@@ -191,7 +191,8 @@ Comparison operators: `=`, `<>`, `<`, `<=`, `>`, `>=`.
 ## Keywords
 
 `LET`, `PRINT`, `INPUT`, `DIM`, `IF`, `THEN`, `FOR`, `TO`, `STEP`, `NEXT`,
-`GOTO`, `GOSUB`, `RETURN`, `DEF`, `FN`, `STOP`, `NOT`, `AND`, `OR`, `RND`.
+`GOTO`, `GOSUB`, `RETURN`, `DEF`, `FN`, `STOP`, `NOT`, `AND`, `OR`, `RND`,
+`TIMER`, `TICKS`, `MSEC`.
 
 ## Built-ins
 
@@ -227,6 +228,22 @@ Comparison operators: `=`, `<>`, `<`, `<=`, `>`, `>=`.
 90 LET P = PI
 100 LET R = RND
 ```
+
+### Clocks
+
+```basic
+10 LET STARTED = TIMER
+20 LET CYCLES = TICKS
+30 LET STAMP = MSEC
+```
+
+`TIMER` is monotonic seconds with no specified zero point, so differences are
+meaningful. `TICKS` is the processor cycle count, not a fixed duration. `MSEC`
+is Unix time in milliseconds and can move when the machine clock changes. All
+three are numeric values.
+
+A computation between two clock reads can be removed when its result is never
+used. Print or otherwise use the measured result to keep the work observable.
 
 ### String-producing functions
 

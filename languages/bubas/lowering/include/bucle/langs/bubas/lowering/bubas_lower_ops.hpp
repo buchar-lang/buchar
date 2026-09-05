@@ -179,6 +179,15 @@ void impl_lower_bubas_numeric_unary_fn(Context& C,
 void impl_lower_bubas_rnd(Context& C,
                            const ::bucle::ast::BaseASTNode& node);
 
+void impl_lower_bubas_timer(Context& C,
+                            const ::bucle::ast::BaseASTNode& node);
+
+void impl_lower_bubas_ticks(Context& C,
+                            const ::bucle::ast::BaseASTNode& node);
+
+void impl_lower_bubas_msec(Context& C,
+                           const ::bucle::ast::BaseASTNode& node);
+
 } // namespace bucle::langs::bubas::lowering::ops
 
 #endif // BUCLE_LANGS_BUBAS_LOWERING_BUBAS_LOWER_OPS_HPP

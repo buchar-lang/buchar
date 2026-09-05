@@ -87,6 +87,33 @@ public:
     BUBAS_ACCEPT()
 };
 
+class TimerASTNode : public ::bucle::ast::ReflectableASTNode<TimerASTNode> {
+public:
+    TimerASTNode() {}
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+
+    BUBAS_ACCEPT()
+};
+
+class TicksASTNode : public ::bucle::ast::ReflectableASTNode<TicksASTNode> {
+public:
+    TicksASTNode() {}
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+
+    BUBAS_ACCEPT()
+};
+
+class MillisecondsASTNode : public ::bucle::ast::ReflectableASTNode<MillisecondsASTNode> {
+public:
+    MillisecondsASTNode() {}
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+
+    BUBAS_ACCEPT()
+};
+
 class ArrayAccessASTNode : public ::bucle::ast::ReflectableASTNode<ArrayAccessASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> ARRAY_VAR;
     std::unique_ptr<::bucle::ast::BaseASTNode> INDEX;

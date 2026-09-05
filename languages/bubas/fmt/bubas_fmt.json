@@ -86,6 +86,24 @@
       ]
     },
 
+    "TimerASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "TIMER" }
+      ]
+    },
+
+    "TicksASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "TICKS" }
+      ]
+    },
+
+    "MillisecondsASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "MSEC" }
+      ]
+    },
+
     "UnaryOperatorASTNode": {
       "print": [
         { "op": "emit_scalar",      "field": "oper" },

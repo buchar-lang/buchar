@@ -469,11 +469,12 @@ Codes in use:
 Codes in use:
 
 `1-2`, `3`, `4`, `5`, `5b`, `5c`, `BIR-1`, `BIR-2`, `BIR-3`, `BIR-4`,
-`BIR-5`, `BIR-6`, `BIR-7`, `BIR-8`, `FE-1`, `BIR-infra`, `EXAMPLES`, `LOWER`,
-`TEST`, `TESTS`
+`BIR-5`, `BIR-6`, `BIR-7`, `BIR-8`, `FE-1`, `BIR-infra`, `CLOCKS`,
+`EXAMPLES`, `LOWER`, `TEST`, `TESTS`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `CLOCKS` | 2026-09-05 | pending | the BASIC surface for the BUCLE clocks |
 | `FE-1` | 2026-08-11 | `559c30d5` | close already-resolved frontend golden drift |
 | `TESTS` | 2026-07-27 | `2c26a8dc` | refresh frontend AST goldens after the to_chars double format - ff500428 switched the g… |
 | `LOWER` | 2026-05-30 | `bd057cda` | fix isStrVar always-false; refresh parse goldens - bubas_lower_ops.cpp: replace getFiel… |
@@ -506,8 +507,8 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
+| `—` | 2026-09-05 | `60c93bee` | record DOCS/UPDATE-20 commit hash, regenerate index |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |
-| `—` | 2026-09-04 | `7e38c07b` | record BUCHAR/7-2E3 commit hash, regenerate index |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
 | `UPDATE-18` | 2026-08-29 | `420304e1` | clarify BIR’s role after toolchain and runtime migrations - Reframed BIR as an internal… |
 | `UPDATE-17` | 2026-08-28 | `118b9a4f` | revise the BUCHAR/7-2C direct-solver provider roadmap - Expanded `buchar-7-2.md` with t… |

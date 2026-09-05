@@ -113,12 +113,15 @@ public:
     if (node_type_matches(node,"BinaryOperatorASTNode")) { exec_BinaryOperatorASTNode(node); return; }
     if (node_type_matches(node,"FunctionCallASTNode")) { exec_FunctionCallASTNode(node); return; }
     if (node_type_matches(node,"IdentifierASTNode")) { exec_IdentifierASTNode(node); return; }
+    if (node_type_matches(node,"MillisecondsASTNode")) { exec_MillisecondsASTNode(node); return; }
     if (node_type_matches(node,"NumberASTNode")) { exec_NumberASTNode(node); return; }
     if (node_type_matches(node,"NumericUnaryFunctionASTNode")) { exec_NumericUnaryFunctionASTNode(node); return; }
     if (node_type_matches(node,"RandomNumberASTNode")) { exec_RandomNumberASTNode(node); return; }
     if (node_type_matches(node,"StringASTNode")) { exec_StringASTNode(node); return; }
     if (node_type_matches(node,"StringArgNumericFunctionASTNode")) { exec_StringArgNumericFunctionASTNode(node); return; }
     if (node_type_matches(node,"StringUnaryFunctionASTNode")) { exec_StringUnaryFunctionASTNode(node); return; }
+    if (node_type_matches(node,"TicksASTNode")) { exec_TicksASTNode(node); return; }
+    if (node_type_matches(node,"TimerASTNode")) { exec_TimerASTNode(node); return; }
     if (node_type_matches(node,"UnaryOperatorASTNode")) { exec_UnaryOperatorASTNode(node); return; }
   }
 
@@ -187,6 +190,10 @@ public:
     ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_input(C_, node, "TARGET");
   }
 
+  void exec_MillisecondsASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_msec(C_, node);
+  }
+
   void exec_NextStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::bubas::lowering::ops::impl_lower_sm_next(C_, node, "VARIABLE");
   }
@@ -233,6 +240,14 @@ public:
 
   void exec_StringUnaryFunctionASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_string_unary_fn(C_, node, "name", "ARG");
+  }
+
+  void exec_TicksASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_ticks(C_, node);
+  }
+
+  void exec_TimerASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_timer(C_, node);
   }
 
   void exec_UnaryOperatorASTNode(const ::bucle::ast::BaseASTNode& node) {
