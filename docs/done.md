@@ -55,7 +55,7 @@ golden drift is known.
 
 ## BUCLE/JIT-HEAP-PARALLEL - the JIT heap-balance probe is unreliable under `--jobs auto`
 
-**Commit:** `pending` (2026-09-05)
+**Commit:** `f2e27dfd` (2026-09-05)
 
 Two defects, one symptom. `test.py run buchar compile --strategy hardcoded
 --execution jit --jobs auto` failed heap-marked solver cases as `heap balance
