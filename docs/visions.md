@@ -383,6 +383,29 @@ itself be a parity defect (P6).
 The full statement lives in `tests/harness/README.md`, which is where a case
 author reads it.
 
+### DG-HARN-A - where compile-suite cost fixes belong
+
+Resolved for `BUCLE/HARN-12`: **make allocation-fault selection run-time state
+first, and leave compiler unit-object caching to `BUCLE/HARN-12B`.** The fault
+sweep's injection point changes which execution path is observed, not the
+program being compiled. Burning that point into LLVM forced N+1 identical
+compilations for N allocations. An instrumented executable now keeps the CLI
+value as its default and reads `BUCLE_FAULT_ALLOC` once at startup, allowing the
+harness to compile under `--fault-alloc 0` once and select 0..N across isolated
+runs. This removes repeated work without removing a classification or golden.
+
+The unit cache is separate because its key is a correctness boundary: a stale
+unit object can make a test pass against source it did not compile. Its explicit
+compiler-side contract, cache location, identity inputs, and invalidation test
+belong to HARN-12B rather than to the mechanically independent fault selector.
+
+Heap-balance probes continue in both modes under parity. They observe generated
+program behavior, and a mode-specific ownership defect is itself a parity
+failure. Longest-processing-time-first scheduling is deferred until the
+remaining cost drivers are removed and a stable timing source exists; ordering
+the old outliers before removing their repeated compilation would optimize the
+wrong workload.
+
 ## A rule's purpose outranks its form
 
 **DG-LA4-A resolved: a language may share one audited private header among its

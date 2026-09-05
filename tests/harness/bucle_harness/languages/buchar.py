@@ -168,26 +168,32 @@ def _sweep_alloc_faults(case: CaseSpec, mode: str, source: pathlib.Path,
         def build(index: int):
             return (None,
                     _jit_command(mode, source, heaptrc=True, fault_alloc=index),
-                    None)
+                    None, {fault.SELECTOR_ENV: str(index)})
         return fault.sweep(build)
 
     fixtures = case.path / FIXTURES_DIR
+    probe_root = TMP_ROOT / "faultalloc" / mode / relative
+    compile_dir = probe_root / "build"
 
     def build(index: int):
-        probe_dir = TMP_ROOT / "faultalloc" / mode / relative / f"n{index}"
-        if probe_dir.exists():
-            shutil.rmtree(probe_dir)
-        probe_dir.mkdir(parents=True, exist_ok=True)
+        run_dir = probe_root / f"n{index}"
+        if index == 0:
+            if probe_root.exists():
+                shutil.rmtree(probe_root)
+            compile_dir.mkdir(parents=True, exist_ok=True)
+        run_dir.mkdir(parents=True, exist_ok=True)
         if fixtures.is_dir():
-            shutil.copytree(fixtures, probe_dir / FIXTURES_DIR)
-        # The same write container the ordinary run and the heap probe get; see
-        # _probe_heap for what its absence did.
-        (probe_dir / "out" / "test").mkdir(parents=True, exist_ok=True)
+            shutil.copytree(fixtures, run_dir / FIXTURES_DIR)
+        # Give every injection point fresh runtime state while reusing the one
+        # executable. The same write container the ordinary run and heap probe
+        # get is required; see _probe_heap for what its absence did.
+        (run_dir / "out" / "test").mkdir(parents=True, exist_ok=True)
         return (
-            _compile_command(mode, source, probe_dir, heaptrc=True,
-                             fault_alloc=index),
-            [str(probe_dir / "main.exe")],
-            probe_dir,
+            (_compile_command(mode, source, compile_dir, heaptrc=True,
+                              fault_alloc=0) if index == 0 else None),
+            [str(compile_dir / "main.exe")],
+            run_dir,
+            {fault.SELECTOR_ENV: str(index)},
         )
 
     return fault.sweep(build)
@@ -305,9 +311,9 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
         result.timings[heap.PHASE] = result.heap_balance.seconds
         result.operations[heap.PHASE] = 1
 
-    # The sweep is one compile and one run per allocation, so it runs only for a
-    # case that asked for it and only once that case has reached a normal exit -
-    # a program that already fails has no baseline to perturb.
+    # The sweep is one instrumented compile and one run per allocation, so it
+    # runs only for a case that asked for it and only once that case has reached
+    # a normal exit - a program that already fails has no baseline to perturb.
     if result.alloc_fault.requested and result.runtime_rc == 0:
         result.alloc_fault = _sweep_alloc_faults(case, mode, source, relative,
                                                  execution)

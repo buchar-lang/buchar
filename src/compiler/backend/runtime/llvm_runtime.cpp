@@ -1006,14 +1006,70 @@ static llvm::GlobalVariable* getOrCreateFaultAllocCounter(llvm::Module& M,
   return G;
 }
 
+// The selected failure point. The compiler-provided value preserves the
+// standalone `--fault-alloc N` contract; `BUCLE_FAULT_ALLOC` can replace it at
+// process startup so one instrumented executable can serve a complete sweep.
+// LinkOnceODR + COMDAT makes every separately-compiled module observe the same
+// selector, just as they observe one allocation counter above.
+static llvm::GlobalVariable* getOrCreateFaultAllocTarget(llvm::Module& M,
+                                                         llvm::LLVMContext& C,
+                                                         std::int64_t failAt) {
+  const char* name = "bucle_faultalloc_target";
+  if (auto* G = M.getNamedGlobal(name)) return G;
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* G = new llvm::GlobalVariable(
+      M, i64Ty, false, llvm::GlobalValue::LinkOnceODRLinkage,
+      llvm::ConstantInt::get(i64Ty, failAt), name);
+  makeSharedRuntimeGlobal(M, G);
+  return G;
+}
+
+// Read the run-time selector once, before user code can allocate. An absent
+// environment override leaves the compiler-provided default intact, which is
+// what keeps `bucle run --fault-alloc N` and manually emitted binaries working
+// as before.
+static llvm::Function* defineFaultAllocInitializer(llvm::Module& M,
+                                                   std::int64_t failAt) {
+  auto& C = M.getContext();
+  auto* i8PtrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* FT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {}, false);
+  auto* W = makeHeaptrcFn(M, FT, "bucle_faultalloc_init");
+  auto* target = getOrCreateFaultAllocTarget(M, C, failAt);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* parseBB = llvm::BasicBlock::Create(C, "parse", W);
+  auto* doneBB = llvm::BasicBlock::Create(C, "done", W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* getenvF = getOrCreateStrFn(M, C, "getenv", i8PtrTy, {i8PtrTy});
+  auto* value = B.CreateCall(
+      getenvF,
+      {cStringPtr(B, getOrCreateCString(M, C, ".str.faultalloc.env",
+                                        "BUCLE_FAULT_ALLOC"))},
+      "selector");
+  B.CreateCondBr(B.CreateICmpNE(
+                     value, llvm::ConstantPointerNull::get(i8PtrTy)),
+                 parseBB, doneBB);
+  B.SetInsertPoint(parseBB);
+  auto* strtollF = getOrCreateStrFn(M, C, "strtoll", i64Ty,
+                                    {i8PtrTy, i8PtrTy, i32Ty});
+  auto* parsed = B.CreateCall(
+      strtollF,
+      {value, llvm::ConstantPointerNull::get(i8PtrTy), B.getInt32(10)},
+      "selected");
+  B.CreateStore(parsed, target);
+  B.CreateBr(doneBB);
+  B.SetInsertPoint(doneBB);
+  B.CreateRetVoid();
+  return W;
+}
+
 // Emit the shared prologue of every wrapper: bump the counter and branch on
 // whether this call is the injected one. Leaves the builder positioned in the
 // "serve it normally" block and returns the block that must return NULL.
 //
-// N is a compile-time constant rather than a global, which is what keeps this
-// free of any runtime state beyond the counter.
 static llvm::BasicBlock* faultAllocPrologue(llvm::Module& M, llvm::Function* W,
-                                            std::int64_t failAt,
+                                            llvm::GlobalVariable* target,
                                             llvm::IRBuilder<>& B) {
   auto& C = M.getContext();
   auto* i64Ty = llvm::Type::getInt64Ty(C);
@@ -1023,7 +1079,7 @@ static llvm::BasicBlock* faultAllocPrologue(llvm::Module& M, llvm::Function* W,
   B.CreateStore(n, G);
   auto* failBB  = llvm::BasicBlock::Create(C, "inject", W);
   auto* serveBB = llvm::BasicBlock::Create(C, "serve",  W);
-  B.CreateCondBr(B.CreateICmpEQ(n, llvm::ConstantInt::get(i64Ty, failAt)),
+  B.CreateCondBr(B.CreateICmpEQ(n, B.CreateLoad(i64Ty, target, "target")),
                  failBB, serveBB);
   B.SetInsertPoint(serveBB);
   return failBB;
@@ -1033,12 +1089,12 @@ static llvm::BasicBlock* faultAllocPrologue(llvm::Module& M, llvm::Function* W,
 // CRT at all; every other call forwards its arguments unchanged.
 static llvm::Function* defineFaultAllocWrapper(llvm::Module& M, llvm::Function* raw,
                                                const char* name,
-                                               std::int64_t failAt) {
+                                               llvm::GlobalVariable* target) {
   auto& C = M.getContext();
   auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
   auto* W = makeHeaptrcFn(M, raw->getFunctionType(), name);
   llvm::IRBuilder<> B(llvm::BasicBlock::Create(C, "entry", W));
-  auto* failBB = faultAllocPrologue(M, W, failAt, B);
+  auto* failBB = faultAllocPrologue(M, W, target, B);
   std::vector<llvm::Value*> args;
   for (auto& arg : W->args()) args.push_back(&arg);
   B.CreateRet(B.CreateCall(raw, args));
@@ -1056,7 +1112,7 @@ static llvm::Function* defineFaultAllocWrapper(llvm::Module& M, llvm::Function* 
 // through its own diagnostic and exit code, and this line exists for the runs
 // that survive.
 static llvm::Function* defineFaultAllocReport(llvm::Module& M,
-                                              std::int64_t failAt) {
+                                              llvm::GlobalVariable* target) {
   auto& C = M.getContext();
   auto* i64Ty  = llvm::Type::getInt64Ty(C);
   auto* FT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {}, false);
@@ -1071,15 +1127,15 @@ static llvm::Function* defineFaultAllocReport(llvm::Module& M,
   // Fired iff the program got as far as its Nth allocation. The counter is
   // monotonic, so `total >= N` is exactly that question, and N < 1 (the
   // count-only regime) can never satisfy it.
-  auto* atC = llvm::ConstantInt::get(i64Ty, failAt);
-  B.CreateCondBr(B.CreateAnd(B.CreateICmpSGE(total, atC),
-                             B.getInt1(failAt >= 1)),
+  auto* at = B.CreateLoad(i64Ty, target, "target");
+  B.CreateCondBr(B.CreateAnd(B.CreateICmpSGE(total, at),
+                             B.CreateICmpSGE(at, B.getInt64(1))),
                  firedBB, cleanBB);
   B.SetInsertPoint(firedBB);
   B.CreateCall(printfF, {cStringPtr(B, getOrCreateCString(
                              M, C, ".fmt.faultalloc.fired",
                              "FAULTALLOC: %lld allocation(s), failed #%lld\n")),
-                         total, atC});
+                         total, at});
   B.CreateRetVoid();
   B.SetInsertPoint(cleanBB);
   B.CreateCall(printfF, {cStringPtr(B, getOrCreateCString(
@@ -1289,12 +1345,15 @@ void installAllocationFaultInjection(llvm::Module& module,
   llvm::Function* rawMalloc  = module.getFunction("malloc");
   llvm::Function* rawCalloc  = module.getFunction("calloc");
   llvm::Function* rawRealloc = module.getFunction("realloc");
+  llvm::GlobalVariable* target = getOrCreateFaultAllocTarget(
+      module, module.getContext(), failAt);
+  llvm::Function* initF = defineFaultAllocInitializer(module, failAt);
 
   std::unordered_map<llvm::Function*, llvm::Function*> redirect;
   std::unordered_map<llvm::Function*, bool> isWrapper;
   auto wrap = [&](llvm::Function* raw, const char* name) {
     if (!raw) return;               // program never uses this allocator
-    llvm::Function* w = defineFaultAllocWrapper(module, raw, name, failAt);
+    llvm::Function* w = defineFaultAllocWrapper(module, raw, name, target);
     redirect[raw] = w;
     isWrapper[w] = true;
   };
@@ -1324,9 +1383,12 @@ void installAllocationFaultInjection(llvm::Module& module,
   // Report before every `main` return, exactly as HEAPTRC does: only the
   // main-bearing module carries the call, while unit modules still redirect and
   // still count into the shared sequence.
-  llvm::Function* reportF = defineFaultAllocReport(module, failAt);
+  llvm::Function* reportF = defineFaultAllocReport(module, target);
   if (llvm::Function* mainF = module.getFunction("main")) {
     if (!mainF->isDeclaration()) {
+      llvm::IRBuilder<> entryBuilder(
+          &*mainF->getEntryBlock().getFirstInsertionPt());
+      entryBuilder.CreateCall(initF, {});
       for (auto& BB : *mainF) {
         auto* term = BB.getTerminator();
         if (term && llvm::isa<llvm::ReturnInst>(term)) {

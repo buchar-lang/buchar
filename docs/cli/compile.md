@@ -34,7 +34,7 @@ bucle compile [options] <files>...
 * `--verify-llvm` - verify LLVM IR before emission. Default: `true`.
 * `--log-lexer-engine` - enable lexer-engine logging in dynamic mode.
 * `--log-ast-engine` - log AST engine activity in dynamic mode.
-* `--fault-alloc <n>` - diagnostic allocation fault injection: make the `n`-th heap allocation, and only that one, fail. `0` installs the counting wrappers and reports the program's total allocation count without failing any; omitted, the regime is absent and emission is unchanged.
+* `--fault-alloc <n>` - diagnostic allocation fault injection: make the `n`-th heap allocation, and only that one, fail. `0` installs the counting wrappers and reports the program's total allocation count without failing any; omitted, the regime is absent and emission is unchanged. An instrumented executable reads `BUCLE_FAULT_ALLOC` once at startup; when present, that value replaces `n`, so the same executable can be rerun at multiple injection points without recompilation.
 * `--verbosity <0|1|2>` - frontend verbosity. Default: `0`.
 * `-h, --help` - show help.
 

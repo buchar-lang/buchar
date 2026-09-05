@@ -78,10 +78,11 @@ case reports each one as balanced, leaking, or allocating nothing.
 
 Add an empty `expect_alloc_fault` marker to a case whose allocation-failure
 behavior is part of what it asserts. The harness compiles it once under
-`--fault-alloc 0`, which counts the program's allocations without failing any,
-and then once per allocation under `--fault-alloc N --heaptrc`, classifying each
-run as `ok`, `trapped` (a nonzero exit carrying a `runtime error:` diagnostic),
-or `crash` (a nonzero exit carrying none). The whole sweep is recorded in
+`--fault-alloc 0`, which installs the counting wrappers and the run-time
+selector. That executable first counts the program's allocations, then runs
+once per allocation with `BUCLE_FAULT_ALLOC=N`, classifying each run as `ok`,
+`trapped` (a nonzero exit carrying a `runtime error:` diagnostic), or `crash`
+(a nonzero exit carrying none). The whole sweep is recorded in
 `expected.alloc_fault.txt`.
 
 Three properties are asserted on top of the golden:
@@ -101,10 +102,11 @@ slice that moves an allocation changes the file visibly.
 Both execution modes. The classification is a property of the emitted program
 and not of how it was executed, so one golden serves `--emit exe` and the JIT
 alike, and a difference between them is itself a parity defect. An exe sweep is
-one compile plus one run per allocation; a JIT sweep is one `bucle run
---fault-alloc N --heaptrc` per allocation, which compiles in memory and executes
-in the same process. Mark a case with a bounded allocation count; beyond 200 the
-harness refuses rather than stalling the suite.
+one instrumented compile plus one run per allocation; every run gets a fresh
+working directory, so its fixtures and outputs remain isolated. A JIT sweep is
+one `bucle run --fault-alloc N --heaptrc` per allocation, which compiles in
+memory and executes in the same process. Mark a case with a bounded allocation
+count; beyond 200 the harness refuses rather than stalling the suite.
 
 BUCHAR runtime input files belong under a case-local `fixtures/` directory.
 The harness copies that directory into each mode's isolated output tree before
