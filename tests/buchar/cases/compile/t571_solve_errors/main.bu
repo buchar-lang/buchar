@@ -50,10 +50,11 @@ print(@text(@solve[x, y](x*y - 1., x + y - 2.)));
 # cubic, where `x` occurs at several degrees at once.
 print(@text(@solve[x](x^3. - 3.*x + 2.)));
 
-# 8. A NEGATIVE DISCRIMINANT has no real root, and the term algebra has no
-# complex numbers to return one in. `sqrt` of a negative constant would fold to
-# a NaN and reach the model as a silent one.
-print(@text(@solve[x](x^2. + 1.)));
+# 8 was a NEGATIVE DISCRIMINANT, which this operator refused for as long as the
+# term algebra had no complex numbers to return a root in. BUCHAR/3-11 gave it
+# some, so `@solve[x](x^2. + 1.)` is `{-I, I}` and the refusal is gone; the
+# answer is asserted in the complex-roots case rather than here, because this
+# case is about what `@solve` declines.
 
 # 9. A SINGULAR system: the determinant vanishes, so there is no unique
 # solution. The second equation is the first one doubled, which is exactly the

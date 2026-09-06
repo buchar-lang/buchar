@@ -347,14 +347,38 @@ bool polynomialCandidates(const TermPtr& equation, const std::string& unknown,
             makeSub(makePow(b, makeNum(2.0)),
                     makeMul({ makeNum(4.0), a, c })));
 
-        // A negative NUMERIC discriminant has no real root, and BUCHAR's term
-        // algebra has no complex numbers to return one in. Saying so beats
-        // emitting `sqrt` of a negative constant, which would fold to a NaN and
-        // reach the model as a silent one.
+        // A negative NUMERIC discriminant now has two COMPLEX roots
+        // (BUCHAR/3-11). Until this phase the term algebra had no complex
+        // numbers to return one in, and `@solve` said so — a refusal that named
+        // its own gap and was the strongest evidence this phase had a consumer.
+        //
+        // THE PROMOTION IS THE OPERATOR'S, NOT THE FOLDER'S, and the distinction
+        // is the phase's inherited constraint rather than an implementation
+        // detail. `sqrt(0. - 1.)` still proves Undefined, because the domain
+        // follows the operand and a real -1 is a real -1; the runtime agrees, and
+        // `sqrt(x)` for `x: float = -1.` really is -nan(ind) there. What is
+        // different here is that `@solve` is answering a question about ROOTS OF
+        // A POLYNOMIAL, which the fundamental theorem of algebra puts in the
+        // complex numbers whatever the coefficients were. So the widening is
+        // written at the one site that has the standing to make it, in full
+        // sight, rather than being obtained by loosening a fold that other
+        // callers depend on.
+        //
+        // The radical is built as an exact imaginary constant rather than as
+        // `sqrt` of a promoted operand: `sqrt(-4)` is `2*I` with no branch to
+        // choose, and computing it as a real square root of the negated
+        // discriminant keeps whatever exactness the coefficients had.
         if (isNum(disc) && disc->number < 0.0) {
-            error = "the discriminant is negative, so the equation has no real "
-                    "solution";
-            return false;
+            const TermPtr radical = makeCpx(0.0, std::sqrt(-disc->number));
+            const TermPtr twiceA = makeMul({ makeNum(2.0), a });
+            // Negative branch first, for the same content-determined stability
+            // the real branches below are ordered for (rule P6).
+            candidates.push_back({ simplify(makeDiv(
+                makeAdd({ makeNeg(b), makeNeg(radical) }), twiceA)) });
+            candidates.push_back({ simplify(makeDiv(
+                makeAdd({ makeNeg(b), radical }), twiceA)) });
+            out = std::move(candidates);
+            return true;
         }
         if (provablyZero(disc)) {
             candidates.push_back({ simplify(makeDiv(makeNeg(b),

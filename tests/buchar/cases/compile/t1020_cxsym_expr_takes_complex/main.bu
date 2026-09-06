@@ -1,0 +1,60 @@
+# Symbolic VM (3-11): a `complex` value CROSSES an `expr`, inward.
+#
+# The other direction of t1019, and the one where the DOMAIN TRAVELS WITH THE
+# VALUE rather than being read from a type. A formal-containing node carries
+# SymbolicExpr resolvedType -- that contamination is the whole reason the body
+# is expanded structurally instead of through the generic emitters -- so the
+# expansion cannot look a node's domain up. It is carried alongside each lowered
+# subexpression instead, entering at the actual argument, which is the one node
+# in the chain that is not contaminated.
+#
+# The body here is LOWERED rather than folded: nothing in it is constant, so
+# every operator below really does emit complex arithmetic.
+
+let w: complex = complex(1., 2.);
+let v: complex = complex(3., -1.);
+
+# 1. A body with no complex constant at all. It is complex only because its
+# ACTUAL is, which is what makes this the inward direction rather than t1019's.
+expr g(x) = 2. * x;
+print(g(w));
+
+# 2. Each arithmetic operator again, now with the complex operand arriving
+# through the formal.
+expr plus(x) = x + 1.;
+expr minus(x) = x - 1.;
+expr times(x) = x * 3.;
+expr over(x) = x / 2.;
+print(plus(w));
+print(minus(w));
+print(times(w));
+print(over(w));
+
+# 3. The complex operand on the LEFT and on the RIGHT of the same operator, so
+# the join is exercised in both orders. A real operand is widened into the
+# complex domain with a zero imaginary part; a complex one is split.
+expr left(x) = x - 10.;
+expr right(x) = 10. - x;
+print(left(w));
+print(right(w));
+
+# 4. TWO complex actuals, so neither side needs widening.
+expr both(x, y) = x * y;
+expr ratio(x, y) = x / y;
+print(both(w, v));
+print(ratio(w, v));
+
+# 5. Unary minus and an integer power over a complex actual.
+expr negate(x) = -x;
+expr squared(x) = x^2;
+print(negate(w));
+print(squared(w));
+
+# 6. Division by a complex value goes to the runtime helper rather than inline,
+# because the numerically safe form branches on which denominator component is
+# larger. The symbolic path uses the SAME helper the ordinary path uses, so an
+# inlined `expr` and the expression written by hand cannot disagree about a
+# value -- the two lines below must print alike.
+expr inv(x) = 1. / x;
+print(inv(w));
+print(1. / w);

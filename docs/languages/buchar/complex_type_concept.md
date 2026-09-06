@@ -380,7 +380,11 @@ expr z(x, y) = x + I * y;
 expr q(x, y) = @expand(z(x, y)^2.);
 ```
 
-However, runtime complex arithmetic and symbolic complex-domain reasoning should be treated as separate implementation phases.
+Both forms work. Runtime complex arithmetic and symbolic complex-domain
+reasoning were treated as separate implementation phases, and the symbolic half
+has since shipped: `I` is an exact constant in the term algebra, the complex
+built-ins carry algebraic rules, and a complex value crosses an `expr` in both
+directions.
 
 Symbolic simplification depends on assumptions about whether symbols are real or complex. Expressions such as:
 
@@ -393,7 +397,19 @@ sqrt(a*b)
 
 cannot be simplified identically in real and complex domains.
 
-**Recommendation:** first support runtime complex values and complex-aware numerical built-ins. Add symbolic domain assumptions only in a later dedicated design phase.
+**How that is resolved.** A free symbol is complex, the conservative superset,
+and a component operator declines rather than guessing: `@simplify(real(x))` is
+`real(x)`, and only a substitution that replaces `x` by an actual constant lets
+it fold. The choice is forced rather than preferred — the Symbolic VM runs
+before scopes, names and types exist, so there is no binding whose domain could
+be read. `conj` distributes over the ring operations and through every function
+that is real on the real axis, and declines on `ln`, `sqrt` and `arg`, where a
+branch cut makes `conj(f(z)) = f(conj z)` false.
+
+The ring algebra above needs no assumption at all, which is why an `@assume`
+operator is deferrable rather than required: only a declaration-time component
+split with the formals still free would need one. The reasoning is recorded as
+DG-3-11-A, DG-3-11-B and DG-3-11-C in `design_visions_and_plans.md`.
 
 ---
 
@@ -457,7 +473,7 @@ into `1-3A` through `1-3G`. The conceptual order behind that split is:
 9. Generalize arrays, vectors, matrices, and sparse matrices to accept complex elements where currently restricted.
 10. Add complex-aware linear algebra.
 11. Later: complex-valued physical quantities.
-12. Later: symbolic complex-domain assumptions and transformations.
+12. Symbolic complex-domain assumptions and transformations. Shipped; see section 12.
 
 ---
 

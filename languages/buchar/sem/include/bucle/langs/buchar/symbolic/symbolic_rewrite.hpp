@@ -112,6 +112,28 @@ int cancellationRisk(const TermPtr& t);
 // makes the operator idempotent.
 TermPtr simplifyForGoal(const TermPtr& t, Goal goal);
 
+// The spellings `@expand[form = ...]` accepts. Taken from here rather than
+// spelled again in the signature table, for goalSpellings()'s reason: what the
+// validator offers and what the evaluator accepts cannot then drift.
+const std::vector<std::string>& expandFormSpellings();
+
+// The Cartesian normal form `a + I*b` — `@expand[form = complex]`.
+//
+// Other systems call this ComplexExpand or expand_complex, and it is the
+// workhorse of the set: it gives `exp(I*x) -> cos(x) + I*sin(x)` and rationalises
+// a quotient by multiplying through by the conjugate of its denominator.
+TermPtr complexExpandForm(const TermPtr& t);
+
+// The polar form `r * exp(I*theta)` — `@polar`, the one new identifier this
+// phase adds.
+//
+// The inverse of the row above, and with it the four cells of
+// {rectangular, polar} x {exponential, trigonometric} are covered for one name.
+// Returns nullptr and writes `error` when the operand is not in a form this can
+// invert, rather than returning it unchanged: `@factor` established that an
+// operator which can fail should say so (BUCHAR/3-2K).
+TermPtr polarForm(const TermPtr& t, std::string& error);
+
 } // namespace bucle::langs::buchar::symbolic
 
 #endif // LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SYMBOLIC_SYMBOLIC_REWRITE_HPP

@@ -1,0 +1,43 @@
+# Symbolic VM (3-11): `@solve` returns COMPLEX ROOTS instead of refusing.
+#
+# Until this phase a negative discriminant was an error -- "the discriminant is
+# negative, so the equation has no real solution" -- and that refusal named its
+# own gap, which is why it was the strongest evidence this phase had a consumer
+# rather than a hypothesis. t571 pinned the refusal and no longer does.
+#
+# THE PROMOTION IS THE OPERATOR'S, NOT THE FOLDER'S, and the distinction is the
+# phase's inherited constraint rather than an implementation detail. The domain
+# follows the operand everywhere else: `sqrt(0. - 1.)` still proves `undefined`,
+# because a real -1 is a real -1 and the runtime agrees. What is different here
+# is that `@solve` is answering a question about ROOTS OF A POLYNOMIAL, which
+# the fundamental theorem of algebra puts in the complex numbers whatever the
+# coefficients were. So the widening is written at the one site with the
+# standing to make it, in full sight -- see t1017 for the fold that did not move.
+
+# 1. The smallest case, and the one the phase is named for.
+print(@text(@solve[x](x^2. + 1.)));
+
+# 2. A complex conjugate pair with a real part. The negative branch reads first,
+# which is content-determined and therefore stable across both compilation modes.
+print(@text(@solve[x](x^2. + 2. * x + 5.)));
+print(@text(@solve[x](x^2. - 4. * x + 13.)));
+
+# 3. A leading coefficient other than one, so the `2*a` divisor is exercised.
+print(@text(@solve[x](2. * x^2. + 2. * x + 1.)));
+
+# 4. The roots VERIFY. Every candidate is substituted back into the original
+# equation before it is returned, and that check runs in the complex domain
+# too -- `(-I)^2 + 1` is exactly 0 because an integer power of a complex
+# constant is repeated multiplication, not `pow`.
+print(@text(@simplify(@substitute[x = I](x^2. + 1.))));
+print(@text(@simplify(@substitute[x = 0. - I](x^2. + 1.))));
+
+# 5. REAL ROOTS ARE UNCHANGED. A non-negative discriminant never reaches the
+# complex arm at all, so every answer this operator already gave it still gives.
+print(@text(@solve[x](x^2. - 4.)));
+print(@text(@solve[x](x^2. - 2. * x + 1.)));
+print(@text(@solve[x](2. * x - 6.)));
+
+# 6. A SYMBOLIC discriminant is still symbolic: nothing here decides the sign of
+# `a`, so the square root stands exactly as it did before.
+print(@text(@solve[x](x^2. + a)));

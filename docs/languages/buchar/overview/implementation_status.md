@@ -49,6 +49,11 @@ This page summarizes the current state from the language tree and tests. Treat
   surface remain incomplete; sets of sets are rejected.
 * Symbolic operations execute through pre-semantic elimination and post-package
   typed rendering. Active coverage determines the supported operator surface.
+* The symbolic layer is complex-aware: `I` is an exact constant, the complex
+  built-ins carry algebraic rules, `@expand[form = complex]` and `@polar` invert
+  each other, `@solve` returns complex roots, and a `complex` value crosses an
+  `expr` in both directions. A free symbol is taken as complex, so a component
+  operator declines on one; a domain-assumption operator is not implemented.
 * Unit conversion support covers the current stdlib systems and tested
   `using`/`rebase`/`show` flows; the broader language-contract unit surface is
   still evolving.

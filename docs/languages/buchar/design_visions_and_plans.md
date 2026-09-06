@@ -484,6 +484,79 @@ depending on a replay-time formal is rejected. A symbolic cardinality domain
 was rejected as disproportionate when the source already has an exact
 compile-time form and an honest refusal for the other case.
 
+### DG-3-11-A — how a complex constant is represented in the term algebra
+
+A new `TermKind::Cpx` atom carrying a Gaussian pair, with `sortOf` assigning it
+`Sort::Number` and `isNum` left meaning "real number". A `Cpx` never carries a
+zero imaginary part: `makeCpx` returns a `Num` when it would, so "a `Num` is a
+real number" stays true by construction.
+
+Widening `Term::number` to `std::complex<double>` was rejected, and it is the
+option that looks cheapest. Sixty-one lines across seven symbolic sources read
+`->number` directly — an exponent tested for integrality, a listing index, a
+range bound, a polynomial coefficient, a cost estimate — and none is routed
+through `visitTerm`. Every one would have taken its real arm on a value that had
+acquired an imaginary part, silently. That is the class of fallthrough DG-3-Y's
+`Count_` discipline exists to prevent, and a widened field bypasses the
+mechanism entirely. One enumerator instead breaks the `static_assert` and then
+every visitor in the VM until each states its rule.
+
+Leaving `I` a `Sym` and folding by pattern rewriting over
+`Add{Num, Mul{Num, Sym I}}` was rejected at the materialiser rather than in the
+algebra, where it is genuinely viable: `isNum` would be false for a complex
+constant, so every "is this numeric" test would see one as symbolic and
+`@init[x = I](x * x)` could not fold completely.
+
+The invariant has one boundary, and it is stated in the code at both sites that
+could cross it. `complex(re, 0.)` is **not** folded to a `Num`, because at
+runtime it is complex-*typed* and `sqrt` of it takes the principal branch while
+`sqrt` of the real -1 is `-nan(ind)`. The VM runs before types exist and cannot
+tell the two apart, so it leaves the constructor standing rather than folding
+into a value the branch rules would read in the wrong domain.
+
+`I` may fold where `pi` and `e` may not, and the asymmetry is principled rather
+than an inconsistency. Resolving `pi` would turn `sin(pi)` into
+`1.2246467991473532e-16` and defeat every exact test downstream; `I^2` is
+exactly -1, and an integer power of a complex constant is computed by repeated
+complex multiplication rather than through `std::pow`, so no rounding enters.
+
+### DG-3-11-B — the numeric domain of a free symbol
+
+A free symbol is complex, so a component operator declines rather than guessing:
+`real(x)` stands as `real(x)`, and only a substitution replacing `x` by an
+actual constant lets it fold.
+
+Taking the domain from the binding where one exists was the initial
+recommendation and reduces to this in implementation, because there is no
+binding to read. `symbolic-eliminate` runs before `build-scopes`, so when the
+algebra executes there are no scopes, no resolved names and no types anywhere.
+The only bindings that exist at that point are `@init` and `@substitute` values,
+and a substituted constant already carries its own domain — a `Num` is real, a
+`Cpx` is not — so the stated-domain rule and the conservative-superset rule
+agree on every term the VM can reach.
+
+Defaulting free symbols to real was rejected because it is wrong whenever a
+formal is later bound to a `complex` actual, which is the phase's first
+consumer. A silent real assumption is the guess the listing rules refuse
+elsewhere in the VM for the same reason, and declining is the discipline
+`@factor` already follows.
+
+This makes an assumption operator **deferrable rather than required**. Ring
+algebra over the complex numbers needs no assumption at all — `@expand` of
+`(x + I*y)^2` is valid whatever `x` and `y` are — and only a declaration-time
+component split with the formals still free would need `@assume`.
+
+### DG-3-11-C — how far the complex vertical goes
+
+The whole vertical in one phase: the term algebra, the operator surface, and
+the materialiser. Splitting it into an algebra phase and a materialiser phase
+was the initial recommendation on the ground that the third barrier lives in a
+different tree, but the barrier turned out to be a routing change rather than
+new machinery — `lower_ops.cpp` already carried the complex arithmetic layer,
+and the symbolic expansion needed only to state its domain join and delegate to
+it. Shipping the algebra alone was rejected outright: it would have left a
+`complex` value unable to cross an `expr` in a phase named for complex numbers.
+
 ## Collections, ownership, and numerical types
 
 ### Core collection decisions

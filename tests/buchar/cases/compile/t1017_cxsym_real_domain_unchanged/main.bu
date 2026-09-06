@@ -1,0 +1,58 @@
+# Symbolic VM (3-11): THE DOMAIN FOLLOWS THE OPERAND. Nothing is promoted to
+# make a function total.
+#
+# This case exists to pin what did NOT change, which is the harder half of
+# adding complex numbers to an algebra. Measured against the runtime: `sqrt(x)`
+# for `x: float = -1.` is `-nan(ind)`, while `sqrt(complex(-1., 0.))` is `0+1i`.
+# So the VM folding `sqrt(0. - 1.)` to `undefined` is AGREEMENT WITH THE
+# RUNTIME, not a gap, and it stays. Only an operand that is already complex
+# takes a principal branch.
+#
+# A folder that quietly promoted its argument to make a root exist would make
+# the compiler and the emitted program disagree about one expression, which is
+# the worst kind of defect this engine can have.
+
+# 1. The real domain, unchanged. Each of these is a proved numeric failure and
+# absorbs into `undefined` rather than becoming a complex answer.
+print(@text(@simplify(sqrt(0. - 1.))));
+print(@text(@simplify(ln(0. - 1.))));
+print(@text(@simplify(asin(2.))));
+print(@text(@simplify(ln(0.))));
+
+# 2. THE SAME OPERATION IN THE COMPLEX DOMAIN, which is what makes the line
+# above a rule rather than a limitation: a complex operand takes the principal
+# branch, exactly as the runtime does.
+print(@text(@simplify(sqrt(I))));
+print(@text(@simplify(ln(I))));
+print(@text(@simplify(exp(I))));
+
+# 3. A ZERO IMAGINARY PART DOES NOT FOLD, and this is the boundary of the
+# representation rather than an oversight. A complex constant in this algebra
+# never carries a zero imaginary part -- that invariant is what keeps every
+# numeric site written before this phase correct, because a `Num` is still
+# always a REAL. But at runtime `complex(-1., 0.)` is complex-TYPED, and `sqrt`
+# of it is `0+1i` while `sqrt` of the real -1 is -nan(ind). The VM runs before
+# types exist, so it cannot tell those apart -- and rather than guess, it leaves
+# the constructor standing. Nothing folds that could disagree with the program.
+print(@text(@simplify(complex(1., 0.))));
+print(@text(@simplify(sqrt(complex(0. - 1., 0.)))));
+
+# 4. Real folding is untouched. Every constant below folded before this phase
+# and folds to the same value now, because a purely real fold never reaches the
+# complex arm at all.
+print(@text(@simplify(sqrt(4.))));
+print(@text(@simplify(exp(0.))));
+print(@text(@simplify(abs(0. - 3.))));
+print(@text(@simplify(2.^0.5)));
+print(@text(@simplify(min(2., 3.) + max(2., 3.))));
+
+# 5. `pi` AND `e` STILL DO NOT FOLD, which is the asymmetry `I` is measured
+# against. Folding them would turn `sin(pi)` into 1.2246467991473532e-16 and
+# defeat every exact test downstream; `I^2` is exactly -1 and costs nothing.
+print(@text(@simplify(sin(pi))));
+print(@text(@simplify(ln(e))));
+
+# 6. `@d` still refuses a non-holomorphic function, and t1022 pins that: it is
+# an expected-error case, and a compilation that fails produces no runtime
+# output, so the two halves of "the real domain did not move" cannot share one
+# case file.

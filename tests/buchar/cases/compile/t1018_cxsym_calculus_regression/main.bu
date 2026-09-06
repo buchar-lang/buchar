@@ -1,0 +1,40 @@
+# Symbolic VM (3-11): the calculus that ALREADY WORKED, and had to keep working.
+#
+# `@d[x](I * x * x)` was `2 * I * x` and `@limit[x = 0.](sin(I * x) / x)` was `I`
+# before this phase, both because treating `I` as a constant symbol is exactly
+# right under differentiation and under a limit in a real variable. Whatever
+# representation the phase chose had to preserve them, and this case is the
+# regression that a wrong choice would have broken.
+#
+# It is not an idle worry. Under a representation that made `I` an ordinary
+# free symbol, `@d[I](...)` would have a meaning; under one that made it a
+# variable of any kind, the derivative below would gain a term. It is a CONSTANT
+# in the complex numbers, and a constant differentiates to zero.
+
+# 1. The two measured behaviours, unchanged.
+print(@text(@simplify(@d[x](I * x * x))));
+print(@text(@limit[x = 0.](sin(I * x) / x)));
+
+# 2. `I` is a constant, so it survives every derivative rule as a coefficient.
+print(@text(@simplify(@d[x](I))));
+print(@text(@simplify(@d[x](I * x))));
+print(@text(@simplify(@d[x](I * exp(x)))));
+print(@text(@simplify(@d[x](exp(I * x)))));
+print(@text(@simplify(@d[x:2](exp(I * x)))));
+
+# 3. Integration, which is where the folding actually improves an answer rather
+# than merely preserving one: `exp(I*x) / I` and `-I * exp(I*x)` are the same
+# value, and the second is the one a reader recognises.
+print(@text(@integrate[x](exp(I * x))));
+print(@text(@integrate[x](I * x)));
+
+# 4. A Taylor series about a real point with a complex coefficient. Each
+# coefficient is a limit of a derivative, so this exercises both rules above at
+# once.
+print(@text(@series[x = 0., order = 3](exp(I * x))));
+
+# 5. Ordinary real calculus, untouched.
+print(@text(@simplify(@d[x](x * x))));
+print(@text(@simplify(@d[x](sin(x)))));
+print(@text(@limit[x = 0.](sin(x) / x)));
+print(@text(@integrate[x](x * x)));

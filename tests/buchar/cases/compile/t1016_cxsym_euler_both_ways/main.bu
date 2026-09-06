@@ -1,0 +1,47 @@
+# Symbolic VM (3-11): Euler's identity IN BOTH DIRECTIONS.
+#
+# `@expand[form = complex]` is the Cartesian normal form `a + I*b` -- what other
+# systems call ComplexExpand -- and `@polar` is its inverse, `r * exp(I*theta)`.
+# Between them they cover all four cells of {rectangular, polar} x {exponential,
+# trigonometric} for ONE new identifier: `@expand` gains a parameter slot,
+# following `@simplify[goal = ...]`, and only `@polar` is a new name.
+#
+# This is what lets an oscillatory model be written in whichever form is
+# convenient and manipulated in the other.
+
+# 1. Forward: the exponential becomes trigonometric.
+print(@text(@expand[form = complex](exp(I * t))));
+print(@text(@expand[form = complex](exp(0. - I * t))));
+
+# 2. Back again. The two invert each other, which is the whole claim.
+print(@text(@polar(@expand[form = complex](exp(I * t)))));
+print(@text(@polar(cos(t) + I * sin(t))));
+
+# 3. A MAGNITUDE rides through both directions unchanged.
+print(@text(@expand[form = complex](3. * exp(I * t))));
+print(@text(@polar(3. * cos(t) + 3. * I * sin(t))));
+
+# 4. A REAL PART in the exponent splits off as a magnitude, because
+# `exp(a + I*b)` is `exp(a) * (cos b + I sin b)`. This is the damped oscillation
+# an engineer actually writes.
+print(@text(@expand[form = complex](exp(a + I * t))));
+
+# 5. RATIONALISED QUOTIENTS, the other half of the Cartesian form: a quotient is
+# multiplied through by the conjugate of its denominator so that nothing complex
+# is left under the bar.
+print(@text(@expand[form = complex](1. / (2. + I))));
+print(@text(@expand[form = complex](1. / (1. + I))));
+
+# 6. The default form is the ordinary polynomial expansion, unchanged. Adding a
+# parameter to `@expand` changed nothing about what `@expand` already did.
+print(@text(@expand((x + 1.) * (x + 2.))));
+print(@text(@expand[form = rectangular]((x + 1.) * (x + 2.))));
+
+# 7. `@polar` of a numeric constant is exact in its MAGNITUDE and a plain double
+# in its ANGLE -- the algebra has no exact `pi`, deliberately, because folding
+# one would make `sin(pi)` a rounding error rather than zero. And the result is
+# NOT re-simplified: an operator whose output shape is its product imposes that
+# shape itself, or `exp(I * 1.5707963267948966)` would fold straight back to the
+# constant it came from, less accurately than it started.
+print(@text(@polar(complex(0., 2.))));
+print(@text(@polar(7.)));

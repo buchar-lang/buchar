@@ -103,6 +103,10 @@ TermPtr atomTermFor(const TermPtr& t) {
         // likewise exactly what is wanted.
         TermPtr verbatim(const TermPtr& t) const { return t; }
         TermPtr onNum(const TermPtr& t)     const { return verbatim(t); }
+        // Reaches here only as the imaginary unit itself — toPolyImpl below
+        // decomposes every other complex constant before an atom is ever built
+        // — and the unit is as atomic as a Sym.
+        TermPtr onCpx(const TermPtr& t)     const { return verbatim(t); }
         TermPtr onSym(const TermPtr& t)     const { return verbatim(t); }
         TermPtr onUndefined(const TermPtr& t) const { return verbatim(t); }
         TermPtr onAdd(const TermPtr& t)     const { return verbatim(t); }
@@ -205,6 +209,32 @@ Poly toPolyImpl(const TermPtr& t) {
     if (!t) return {};
     struct V {
         Poly onNum(const TermPtr& t)  const { return numberPoly(t->number); }
+
+        // A complex constant enters the polynomial view as `re + im * I`, with
+        // the imaginary unit as ONE shared atom (BUCHAR/3-11).
+        //
+        // The alternative — taking each complex constant as an atom of its own —
+        // would be correct and nearly useless: `1 + I` and `1 - I` would be two
+        // unrelated atoms, so `(1 + I) * (1 - I)` would expand to four monomials
+        // that cancel nothing, and the canonical form would stop deciding
+        // equality for any expression carrying complex literals. Decomposed, the
+        // product is `1 - I^2` — a polynomial in one atom — and fromPoly's
+        // closing simplify() folds `I^2` to the exact -1.
+        //
+        // The coefficient map stays `double`, which is what makes this the right
+        // shape rather than a workaround: the imaginary part is a COEFFICIENT of
+        // a real polynomial in `I`, and `I` is algebraic over the reals with
+        // `I^2 + 1 = 0`. Nothing here is approximated.
+        Poly onCpx(const TermPtr& t) const {
+            Poly imaginary;
+            if (!multiplyPolys(numberPoly(t->imag),
+                               atomPoly(makeImaginaryUnit()), imaginary))
+                return atomPoly(t);
+            Poly acc = numberPoly(t->number);
+            for (const auto& [m, c] : imaginary.terms) addInto(acc, m, c);
+            return acc;
+        }
+
         Poly onSym(const TermPtr& t)  const { return atomPoly(t); }
         Poly onUndefined(const TermPtr& t) const { return atomPoly(t); }
         Poly onCall(const TermPtr& t) const { return atomPoly(t); }

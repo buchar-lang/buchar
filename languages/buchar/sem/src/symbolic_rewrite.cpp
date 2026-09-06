@@ -75,6 +75,7 @@ TermPtr rewriteBottomUp(const TermPtr& t, const Rule& rule) {
         // A leaf has no arguments and is handled above, so the original term is
         // what the rule sees.
         TermPtr onNum(const TermPtr& t) const { return rule(t); }
+        TermPtr onCpx(const TermPtr& t) const { return rule(t); }
         TermPtr onSym(const TermPtr& t) const { return rule(t); }
         TermPtr onUndefined(const TermPtr& t) const { return t; }
         TermPtr onAdd(const TermPtr&) const { return rule(makeAdd(std::move(args))); }
@@ -114,6 +115,10 @@ double degreeOf(const TermPtr& t) {
             return d;
         }
         double onNum(const TermPtr&)  const { return 0.0; }
+        // Degree zero, exactly as a real constant is. A complex constant is a
+        // coefficient, not a variable, and giving it a degree would make
+        // `I * x` rank as quadratic and lose every cost comparison it enters.
+        double onCpx(const TermPtr&)  const { return 0.0; }
         double onSym(const TermPtr&)  const { return 1.0; }
         double onUndefined(const TermPtr&) const { return 0.0; }
         double onCall(const TermPtr&) const { return 1.0; }
@@ -147,6 +152,11 @@ int operationCount(const TermPtr& t) {
     if (!t) return 0;
     struct V {
         int onNum(const TermPtr&) const { return 0; }
+        // A literal costs no operation to evaluate. That is true of a complex
+        // literal as well: the backend materialises it as a constant, not as a
+        // computation, so charging one here would bias every goal that ranks by
+        // evaluation cost against the complex spelling of the same expression.
+        int onCpx(const TermPtr&) const { return 0; }
         int onSym(const TermPtr&) const { return 0; }
         int onUndefined(const TermPtr&) const { return 0; }
 
@@ -539,6 +549,239 @@ TermPtr simplifyForGoal(const TermPtr& t, Goal goal) {
     for (const auto& candidate : candidates)
         if (candidate && better(candidate, best, goal)) best = candidate;
     return best;
+}
+
+// ── The complex forms (BUCHAR/3-11) ──────────────────────────────────────────
+
+namespace {
+
+// Is `f` a PURELY IMAGINARY numeric factor, and if so what real magnitude does
+// it leave behind? `I` leaves nothing, `2*I` leaves 2, `-I` leaves -1.
+//
+// The shape test cannot be `isImaginaryUnit` alone, and that is not a detail:
+// the algebra folds `3 * I` into ONE constant, so by the time a summand reaches
+// either rule below its imaginary unit has been absorbed into its coefficient
+// and there is no separate `I` factor left to find. Asking the question this way
+// makes the unit the k = 1 case of a rule rather than the only case there is.
+bool imaginaryFactor(const TermPtr& f, TermPtr& magnitude) {
+    if (!isCpx(f) || f->number != 0.0) return false;
+    magnitude = (f->imag == 1.0) ? nullptr : makeNum(f->imag);
+    return true;
+}
+
+// exp(I*u) -> cos(u) + I*sin(u), and the same for a product carrying it.
+// Returns nullptr when the argument has no imaginary part to split on.
+//
+// The general identity is exp(a + I*b) = exp(a) * (cos b + I*sin b), so the
+// argument is partitioned into the summands that carry `I` as a factor and those
+// that do not. Partitioning rather than pattern-matching `I * u` is what makes
+// `exp(2. + I*t)` work as well as `exp(I*t)`.
+TermPtr eulerRectangular(const TermPtr& arg) {
+    const TermPtr a = simplify(arg);
+    const std::vector<TermPtr> single{ a };
+    const std::vector<TermPtr>& summands =
+        (a->kind == TermKind::Add) ? a->args : single;
+
+    std::vector<TermPtr> real;
+    std::vector<TermPtr> imaginary;   // the coefficient of I, with I removed
+    for (const auto& s : summands) {
+        // A summand contributes to the imaginary part exactly when its numeric
+        // coefficient has one. splitCoefficient is not visible here, so the
+        // division is done in the algebra: s / I is real iff s was imaginary.
+        std::vector<TermPtr> factors;
+        const std::vector<TermPtr> lone{ s };
+        const std::vector<TermPtr>& fs = (s->kind == TermKind::Mul) ? s->args : lone;
+        bool sawUnit = false;
+        for (const auto& f : fs) {
+            TermPtr magnitude;
+            if (!sawUnit && imaginaryFactor(f, magnitude)) {
+                sawUnit = true;
+                if (magnitude) factors.push_back(magnitude);
+                continue;
+            }
+            factors.push_back(f);
+        }
+        if (!sawUnit) { real.push_back(s); continue; }
+        imaginary.push_back(factors.empty() ? makeNum(1.0)
+                            : (factors.size() == 1 ? factors.front()
+                                                   : makeMul(factors)));
+    }
+    if (imaginary.empty()) return nullptr;
+
+    const TermPtr theta = (imaginary.size() == 1) ? imaginary.front()
+                                                  : makeAdd(imaginary);
+    TermPtr rotation = makeAdd({ makeCall("cos", { theta }),
+                                 makeMul({ makeImaginaryUnit(),
+                                           makeCall("sin", { theta }) }) });
+    if (real.empty()) return simplify(rotation);
+    const TermPtr magnitude = (real.size() == 1) ? real.front() : makeAdd(real);
+    return simplify(makeMul({ makeCall("exp", { magnitude }), rotation }));
+}
+
+// Multiply a quotient through by the conjugate of its denominator, so that what
+// is left under the bar is real. `1 / (a + I*b)` becomes `(a - I*b) / (a^2+b^2)`.
+//
+// Declines — returns the term unchanged — when the denominator's conjugate does
+// not resolve, which under DG-3-11-B is every denominator built from free
+// symbols alone. That is the honest answer: rationalising `1/x` would need to
+// know that `x` is real.
+TermPtr rationaliseQuotient(const TermPtr& t) {
+    std::vector<TermPtr> numerator;
+    std::vector<TermPtr> denominator;
+    splitQuotient(simplify(t), numerator, denominator);
+    if (denominator.empty()) return t;
+
+    const TermPtr d = (denominator.size() == 1) ? denominator.front()
+                                                : makeMul(denominator);
+    const TermPtr c = conjugateOf(d);
+    if (containsConjugate(c)) return t;
+    // Nothing to gain when the denominator was already its own conjugate.
+    if (canonicalKey(simplify(c)) == canonicalKey(simplify(d))) return t;
+
+    numerator.push_back(c);
+    return simplify(makeDiv(makeMul(numerator), makeMul({ d, c })));
+}
+
+// The inverse of eulerRectangular: `a * (cos u + I * sin u)` -> `a * exp(I*u)`.
+// Returns nullptr when the term is not in that shape.
+//
+// Matched on the SIMPLIFIED sum, so the two summands have already been ordered
+// canonically and their coefficients folded — which is what lets one comparison
+// of canonical keys decide that the cosine and the sine share both an argument
+// and a magnitude. Written against the shape rather than through the matcher
+// because associative-commutative matching is explicitly out of scope here (see
+// reduceFunctionalIdentities in symbolic_poly).
+TermPtr eulerPolar(const TermPtr& t) {
+    if (!t || t->kind != TermKind::Add || t->args.size() != 2) return nullptr;
+
+    // Split a summand into (numeric-or-symbolic magnitude, the trig call),
+    // recording whether the imaginary unit was among its factors.
+    struct Part {
+        TermPtr magnitude;
+        TermPtr call;
+        bool    imaginary = false;
+        bool    ok = false;
+    };
+    const auto split = [](const TermPtr& s) {
+        Part p;
+        std::vector<TermPtr> rest;
+        const std::vector<TermPtr> lone{ s };
+        const std::vector<TermPtr>& fs = (s->kind == TermKind::Mul) ? s->args : lone;
+        for (const auto& f : fs) {
+            TermPtr magnitude;
+            if (!p.imaginary && imaginaryFactor(f, magnitude)) {
+                p.imaginary = true;
+                if (magnitude) rest.push_back(magnitude);
+                continue;
+            }
+            if (f->kind == TermKind::Call && f->args.size() == 1
+                && (f->name == "cos" || f->name == "sin") && !p.call) {
+                p.call = f;
+                continue;
+            }
+            rest.push_back(f);
+        }
+        if (!p.call) return p;
+        p.magnitude = rest.empty() ? makeNum(1.0)
+                    : (rest.size() == 1 ? rest.front() : makeMul(rest));
+        p.ok = true;
+        return p;
+    };
+
+    Part a = split(t->args[0]);
+    Part b = split(t->args[1]);
+    if (!a.ok || !b.ok) return nullptr;
+    if (a.imaginary == b.imaginary) return nullptr;
+    // Normalise so `a` is the cosine and `b` the sine.
+    if (a.imaginary) std::swap(a, b);
+    if (a.call->name != "cos" || b.call->name != "sin") return nullptr;
+
+    if (canonicalKey(a.call->args[0]) != canonicalKey(b.call->args[0]))
+        return nullptr;
+    if (canonicalKey(a.magnitude) != canonicalKey(b.magnitude)) return nullptr;
+
+    const TermPtr rotation =
+        makeCall("exp", { makeMul({ makeImaginaryUnit(), a.call->args[0] }) });
+    return simplify(isNumValue(a.magnitude, 1.0)
+                        ? rotation
+                        : makeMul({ a.magnitude, rotation }));
+}
+
+} // namespace
+
+const std::vector<std::string>& expandFormSpellings() {
+    // `rectangular` is the default and is spelled out so that a reader who sees
+    // `form = complex` at one call site can find out what the other value is
+    // without reading the implementation.
+    static const std::vector<std::string> kSpellings = {
+        "rectangular", "complex"
+    };
+    return kSpellings;
+}
+
+TermPtr complexExpandForm(const TermPtr& t) {
+    if (!t) return nullptr;
+    // Euler first, then the polynomial expansion, then rationalisation. The
+    // order matters and is not arbitrary: expanding first would leave
+    // `exp(I*x)` as an opaque atom that the rewrite below could no longer see
+    // into, and rationalising first would be undone by the expansion.
+    const TermPtr euler = rewriteBottomUp(simplify(t), [](const TermPtr& n) {
+        if (n->kind == TermKind::Call && n->name == "exp" && n->args.size() == 1)
+            if (const TermPtr r = eulerRectangular(n->args[0])) return r;
+        return n;
+    });
+    return rationaliseQuotient(expandedForm(euler));
+}
+
+TermPtr polarForm(const TermPtr& t, std::string& error) {
+    if (!t) return nullptr;
+    const TermPtr e = simplify(t);
+
+    // A numeric constant has an exact polar form: r * exp(I * theta), with r and
+    // theta the magnitude and the principal argument (DG-1-3-B: `arg` follows
+    // atan2). A real constant is already in polar form with theta = 0, and
+    // wrapping it in `exp(I * 0)` would be a worse spelling of itself.
+    std::complex<double> z;
+    if (numericValue(e, z)) {
+        if (z.imag() == 0.0) return e;
+        // NOT simplified, and that is the whole of the numeric case.
+        //
+        // `exp(I * 1.5707963267948966)` is a fold away from the constant it came
+        // from, and simplify() would take it — returning `2 * I` written as
+        // `1.2246467991473532e-16 + 2 * I`, which is both not a polar form and
+        // less accurate than the operand. An operator whose OUTPUT SHAPE is its
+        // product imposes that shape itself and does not re-normalise, exactly as
+        // taylorSeries does with its factorials and ascending degrees.
+        //
+        // The angle is a plain double because the algebra has no exact `pi`:
+        // foldBuiltinCall leaves `pi` a Sym precisely so that `sin(pi)` stays
+        // exact, and there is no representation here in which `arg(2*I)` is
+        // exactly a quarter turn. The magnitude, by contrast, is exact whenever
+        // the operand's is.
+        const TermPtr rotation =
+            makeCall("exp", { makeMul({ makeImaginaryUnit(),
+                                        makeNum(std::arg(z)) }) });
+        const double r = std::abs(z);
+        return (r == 1.0) ? rotation : makeMul({ makeNum(r), rotation });
+    }
+
+    // The symbolic case: `a*cos(u) + a*I*sin(u)` is `a*exp(I*u)`. This is the
+    // exact inverse of eulerRectangular above, and it is deliberately the ONLY
+    // symbolic pattern recognised.
+    //
+    // The temptation is to answer for any expression by emitting
+    // `abs(e) * exp(I * arg(e))`, which is true for every `e` and is worth
+    // nothing: it names the polar form rather than computing it, and it would
+    // make `@polar` a function that never fails and never helps. Worse, it would
+    // invite the multiplicativity rule `arg(z*w) = arg z + arg w` to make it
+    // useful — and that identity holds only modulo 2*pi, so the engine would
+    // start returning expressions off by a full turn with nothing to show for it.
+    if (const TermPtr folded = eulerPolar(e)) return folded;
+
+    error = "'@polar' cannot put this in polar form: it recognises a numeric "
+            "constant and the rectangular form 'cos(u) + I * sin(u)', and this "
+            "is neither";
+    return nullptr;
 }
 
 } // namespace bucle::langs::buchar::symbolic

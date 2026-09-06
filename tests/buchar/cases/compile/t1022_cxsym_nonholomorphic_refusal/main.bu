@@ -1,0 +1,24 @@
+# Symbolic VM (3-11): `@d` STILL REFUSES A NON-HOLOMORPHIC FUNCTION.
+#
+# The other half of t1017. Teaching the algebra about complex numbers made the
+# MESSAGE domain-aware; it did not turn the refusal into an answer, and this
+# case exists so that a later phase cannot quietly do so.
+#
+# `conj`, `real`, `imag`, `abs`, `abs2`, `arg` and `norm` are each functions of
+# `z` AND `conj z` rather than of `z` alone. The Cauchy-Riemann equations fail
+# at every point for all of them, so there is no derivative to find -- which is
+# a different fact from a rule this engine happens to be missing, and the
+# diagnostic now says which of the two it is. Emitting one anyway would put a
+# number into a numerical model that no analysis supports.
+
+print(@text(@d[x](conj(x))));
+print(@text(@d[x](real(x))));
+print(@text(@d[x](imag(x))));
+print(@text(@d[x](abs(x))));
+print(@text(@d[x](arg(x))));
+print(@text(@d[x](abs2(x))));
+print(@text(@d[x](norm(x))));
+
+# The contrast, so the refusal is visibly a rule about these functions and not
+# about `@d`: a holomorphic builtin in the same position differentiates.
+print(@text(@d[x](exp(x))));

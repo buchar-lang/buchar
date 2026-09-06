@@ -1,0 +1,48 @@
+# Symbolic VM (3-11): `conj` is a RING AUTOMORPHISM, and it declines at a cut.
+#
+# This is the load-bearing rule of the complex set: `real`, `imag` and `abs2` are
+# each DEFINED from conjugation rather than implemented separately, so what this
+# case pins is four rules at once.
+#
+# THE DOMAIN OF A FREE SYMBOL IS COMPLEX. That is forced by the pass order, not
+# chosen: the Symbolic VM runs before scopes, names and types exist, so there is
+# no binding whose domain could be read. `conj(x)` for a free `x` therefore
+# stands rather than collapsing to `x`, which a "free symbols are real" rule
+# would have made it do -- silently, and wrongly whenever the formal is later
+# bound to a complex actual.
+
+# 1. Involution. True in every domain, so it needs no assumption at all.
+print(@text(@simplify(conj(conj(z)))));
+
+# 2. Distribution over the ring operations. `conj` moves inward through a sum,
+# a product and an integer power; a free symbol is where it stops.
+print(@text(@simplify(conj(z + w))));
+print(@text(@simplify(conj(z * w))));
+print(@text(@simplify(conj(z^2))));
+print(@text(@simplify(conj(z + I * w))));
+
+# 3. Constants conjugate exactly.
+print(@text(@simplify(conj(I))));
+print(@text(@simplify(conj(3. + I * 4.))));
+print(@text(@simplify(conj(7.))));
+
+# 4. SCHWARZ REFLECTION carries `conj` through every function that is real on
+# the real axis. Each of these is provable; the list is closed on purpose.
+print(@text(@simplify(conj(exp(z)))));
+print(@text(@simplify(conj(sin(z)))));
+print(@text(@simplify(conj(cos(z)))));
+print(@text(@simplify(conj(tan(z)))));
+
+# 5. IT DECLINES ON A BRANCH CUT, and this is the half of the rule that matters.
+# `conj(f(z)) = f(conj z)` is FALSE across a cut, so `ln`, `sqrt` and `arg` are
+# absent from the reflection table and the call simply stands. A wrong entry here
+# would be silent -- a well-formed expression that is not equal to the one it
+# replaced.
+print(@text(@simplify(conj(ln(z)))));
+print(@text(@simplify(conj(sqrt(z)))));
+
+# 6. A REAL-VALUED builtin conjugates to itself and does NOT descend into its
+# argument: `conj(abs(z))` is `abs(z)`, not `abs(conj(z))`.
+print(@text(@simplify(conj(abs(z)))));
+print(@text(@simplify(conj(real(z)))));
+print(@text(@simplify(conj(arg(z)))));
