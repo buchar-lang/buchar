@@ -133,7 +133,7 @@ two remaining answers if 30 s proves insufficient.
 
 ## BUCHAR/3-11 - complex numbers in the Symbolic VM
 
-**Commit:** pending (2026-09-06)
+**Commit:** `df649c63` (2026-09-06)
 
 The 1-3 campaign gave BUCHAR a first-class `complex` scalar and none of it
 reached the Symbolic VM: `I` was an opaque free symbol, every complex builtin
