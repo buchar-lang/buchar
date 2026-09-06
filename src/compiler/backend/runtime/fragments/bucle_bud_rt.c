@@ -1325,7 +1325,6 @@ typedef struct BudWalk {
   uint32_t  crc;           /* the running register, finalized by the caller   */
   int64_t   moved;         /* payload bytes transferred so far                */
   int64_t   limit;         /* read side: payload_bytes the frame declared     */
-  int32_t   depth;         /* DG-1-18-J2's dynamic guard                      */
   int32_t   shared;        /* a back-reference was emitted or resolved        */
   void**    leaves;        /* DG-1-18-J1's identity table                     */
   int64_t   leafCount;
@@ -1334,21 +1333,21 @@ typedef struct BudWalk {
   int64_t   scratchCap;
 } BudWalk;
 
-/* The recursion ceiling the walk carries at RUN time.
+/* DG-1-18-J2's dynamic guard is bucle_bud_walk_bound and the frame check in
+ * bud_walk_read_record, and it used to be a recursion DEPTH ceiling of 256.
  *
- * DG-1-18-J2 requires a guard that reports rather than hangs. Its STATIC half
- * is the descriptor's node ceiling, which bounds the type and so bounds any
- * walk over an acyclic value. This is the other half, and it exists for the
- * graph rather than for the type: a back-reference resolves an identifier to an
- * object, and a file whose back-references form a cycle would otherwise walk
- * forever. BUCHAR appears unable to construct a cyclic ARC graph today, because
- * collection copy-in deep-clones a collection leaf, so this is expected never
- * to fire for a value this compiler produced. It fires on a damaged or hostile
- * file, which is exactly the case a container may not hang on.
+ * The ceiling could not fire, and BUCHAR/1-18F removed it rather than restate
+ * it. The emitted bracket it counted was entered once per WITNESS call, so it
+ * measured the type's nesting, which BUD_MAX_NODES bounds at 64; and the case
+ * it was written for - a file whose back-references form a cycle - never
+ * recursed at all, because resolving a back-reference installs a pointer. A
+ * guard that cannot fire is worse than none, because it reads as a discharged
+ * obligation.
  *
- * Far above any nesting a descriptor can express, since BUD_MAX_NODES bounds
- * the type's depth: a legitimate walk cannot approach it. */
-#define BUD_MAX_DEPTH 256
+ * What a damaged file does control is how many elements it claims and how long
+ * it says its record is. Both are now bounded before anything is built from
+ * them, both refuse with BUCLE_IO_FORMAT, and both are proved by a committed
+ * fixture - which is what the obligation asked for. */
 
 static void bud_walk_fail(BudWalk* w, int category) {
   if (category != BUCLE_IO_OK && w->status == BUCLE_IO_OK)
@@ -1467,7 +1466,6 @@ static void bud_walk_begin(BudWalk* w, BucleRtFile* stream, int writing,
   w->crc = 0xFFFFFFFFu;
   w->moved = 0;
   w->limit = limit;
-  w->depth = 0;
   w->shared = 0;
   /* The identity table is per RECORD, not per file, and that is a deliberate
    * narrowing of the reference's "counting from 0 across this file's payload
@@ -1496,7 +1494,6 @@ static void bud_walk_init(BudWalk* w) {
   w->crc = 0xFFFFFFFFu;
   w->moved = 0;
   w->limit = 0;
-  w->depth = 0;
   w->shared = 0;
   w->leaves = 0;
   w->leafCount = 0;
@@ -1559,17 +1556,46 @@ int64_t bucle_bud_walk_count(void* walk, int64_t count) {
   return value;
 }
 
-/* Enter and leave a nested node. The dynamic half of DG-1-18-J2's guard: a
- * walk deeper than a descriptor could describe is a damaged file, and it is
- * reported rather than followed. */
-void bucle_bud_walk_enter(void* walk) {
+/* Bound an element count against the bytes the frame has left, before anything
+ * is built from it. DG-1-18-J2's guard, anchored where a damaged file can
+ * actually reach it (BUCHAR/1-18F).
+ *
+ * WHY THIS IS THE BOUND AND NOT A CONSTANT. Every element of every collection
+ * this format encodes costs at least one byte of payload - the smallest is a
+ * one-byte scalar, and a nested collection is at minimum its presence tag - so
+ * a count larger than the bytes remaining in this record describes a payload
+ * the file does not contain. A ceiling picked as a number would either refuse a
+ * legitimate ten-million-element list or admit a fabricated one; this refuses
+ * exactly the counts no file of this size can honour, and it needs to know
+ * nothing about the type being read.
+ *
+ * It is the count that has to be checked rather than the allocation it leads
+ * to, because the allocation is the LANGUAGE's: a witness resizes a collection
+ * through its own runtime, whose checked doors abort the program on a request
+ * they cannot serve. That is right for a program that asked for too much and
+ * wrong for a file that lied, and a container may not turn the second into the
+ * first (DG-1-18-C). Returning 0 on refusal keeps the latched-no-op discipline:
+ * the witness tests bucle_bud_walk_failed and rebuilds nothing.
+ *
+ * Writing is unbounded, because a count being written is a property of a value
+ * that exists. */
+int64_t bucle_bud_walk_bound(void* walk, int64_t count, int64_t factor) {
   BudWalk* w = (BudWalk*)walk;
-  if (++w->depth > BUD_MAX_DEPTH) bud_walk_fail(w, BUCLE_IO_FORMAT);
-}
-
-void bucle_bud_walk_leave(void* walk) {
-  BudWalk* w = (BudWalk*)walk;
-  if (w->depth > 0) --w->depth;
+  if (w->status != BUCLE_IO_OK) return 0;
+  if (count < 0 || factor < 0) { bud_walk_fail(w, BUCLE_IO_FORMAT); return 0; }
+  /* The product is formed HERE rather than by the caller, because a rank-N
+   * shape multiplies extents the file chose and a wrapped product is a small
+   * positive number that every later check would accept. */
+  if (factor != 0 && count > 0x7FFFFFFFFFFFFFFFll / factor) {
+    bud_walk_fail(w, BUCLE_IO_FORMAT);
+    return 0;
+  }
+  const int64_t total = count * factor;
+  if (!w->writing && total > w->limit - w->moved) {
+    bud_walk_fail(w, BUCLE_IO_FORMAT);
+    return 0;
+  }
+  return total;
 }
 
 /* Has this walk already failed? The witness needs this in exactly one place -
@@ -1643,12 +1669,18 @@ int64_t bucle_bud_walk_shared(void* walk, void* leaf) {
     if (!leaf) { unsigned char tag = 0; bud_walk_move(w, &tag, 1); return -1; }
     const int64_t seen = bud_walk_leaf_id(w, leaf);
     if (seen >= 0) {
-      unsigned char tag = (unsigned char)BUD_BACKREF;
-      bud_walk_move(w, &tag, 1);
-      int64_t id = seen;
-      bud_walk_u64(w, &id);
-      w->shared = 1;
-      return seen;
+      /* A REPEAT IS DECLINED RATHER THAN ENCODED (BUCHAR/1-18F). Emitting the
+       * back-reference here would write a file this reader refuses below, which
+       * is the one outcome worse than declining: a save that reports success
+       * and a load that reports io_format. The category is io_invalid because
+       * the fault is in the VALUE handed to the call, not in any file.
+       *
+       * Unreachable from BUCHAR today - collection copy-in deep-clones a
+       * collection leaf, so no two slots of one value hold one pointer - and
+       * the table still earns its place by terminating the walk of a value that
+       * did share, instead of following it forever. */
+      bud_walk_fail(w, BUCLE_IO_INVALID);
+      return -1;
     }
     unsigned char tag = 1;
     bud_walk_move(w, &tag, 1);
@@ -1660,12 +1692,23 @@ int64_t bucle_bud_walk_shared(void* walk, void* leaf) {
   bud_walk_move(w, &tag, 1);
   if (w->status != BUCLE_IO_OK) return -1;
   if (tag == (unsigned char)BUD_BACKREF) {
-    int64_t id = 0;
-    bud_walk_u64(w, &id);
-    if (w->status != BUCLE_IO_OK) return -1;
-    if (id < 0 || id >= w->leafCount) { bud_walk_fail(w, BUCLE_IO_FORMAT); return -1; }
-    w->shared = 1;
-    return id;
+    /* RESERVED IN THE FORMAT, DECLINED BY THIS READER (BUCHAR/1-18F).
+     *
+     * DG-1-18-J1 promised that two elements holding one pointer still hold one
+     * pointer after a reload. This container cannot keep that promise, and the
+     * reason is not in this file: a collection is rebuilt through the owning
+     * language's own insertion, and an insertion COPIES IN - deep-cloning a
+     * collection leaf - so two elements installed from one object come back as
+     * two objects whatever the file said. Worse, the object a back-reference
+     * would name is the staging value the insertion cloned and then released,
+     * so resolving one retained freed memory.
+     *
+     * The encoding stays reserved in the format reference, because the promise
+     * is deliverable by a language whose insertion can adopt rather than copy,
+     * and that language's phase owns both halves of it. Until then a file
+     * carrying one is refused where a reader can still say why. */
+    bud_walk_fail(w, BUCLE_IO_FORMAT);
+    return -1;
   }
   if (tag != 0 && tag != 1) { bud_walk_fail(w, BUCLE_IO_FORMAT); return -1; }
   return -1;
@@ -1751,6 +1794,27 @@ static int bud_walk_read_record(BucleRtFile* stream, BudWalk* w,
   if (bud_crc(prologue, 12) != bud_get_u32(prologue + 12)) return BUCLE_IO_FORMAT;
   const int64_t payloadBytes = (int64_t)bud_get_u64(prologue + 4);
   if (payloadBytes < 0) return BUCLE_IO_FORMAT;
+
+  /* Obligation 8, applied BEFORE the walk rather than during it
+   * (BUCHAR/1-18F). The dense path predicts a payload's length from the schema
+   * and so meets a truncated file at its own arithmetic; a walked payload has
+   * no predicted length, and its declared one becomes the bound every count in
+   * the record is measured against. A frame claiming more bytes than the file
+   * holds would make that bound a fiction - a 200-byte file could declare a
+   * terabyte and license any count inside it - so the claim is measured against
+   * the file first, and a frame that overruns is refused where a reader can
+   * still say why. */
+  {
+    const int64_t at = bucle_rt_file_tell(stream);
+    if (at < 0) return bud_device_category();
+    if (bucle_rt_file_seek(stream, 0, BUCLE_RT_SEEK_END))
+      return bud_device_category();
+    const int64_t size = bucle_rt_file_tell(stream);
+    if (size < 0) return bud_device_category();
+    if (bucle_rt_file_seek(stream, at, BUCLE_RT_SEEK_SET))
+      return bud_device_category();
+    if (payloadBytes > size - at) return BUCLE_IO_FORMAT;
+  }
 
   bud_walk_begin(w, stream, 0, payloadBytes);
   ((BudWitnessFn)witness)(1 /* read */, value, (void*)w);

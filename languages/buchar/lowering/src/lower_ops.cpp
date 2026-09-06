@@ -3809,6 +3809,14 @@ static void buchar_bud_lower_walked_stream(
 // duplication to remove - the runtime still refuses a descriptor that reaches
 // the wrong entry point, which is what makes a disagreement a diagnosed call
 // error rather than a corrupt file.
+//
+// The STORAGE half is this language's - which of its collections are laid out
+// as one run - and the ELEMENT half is the format's, so BUCHAR/1-18F stopped
+// restating the second here. A scalar qualifies exactly when its canonical
+// encoded width is its in-memory width, and that comparison belongs where the
+// widths are defined. The list this used to carry excluded `char` for a reason
+// no BUCHAR program can reach - `char` is not a BUCHAR type - so nothing in
+// this language could have caught the copy drifting from the original.
 static bool buchar_bud_is_bulk(const ::bucle::sem::Type* ty) {
     using K = ::bucle::sem::TypeKind;
     if (!ty) return false;
@@ -3816,18 +3824,7 @@ static bool buchar_bud_is_bulk(const ::bucle::sem::Type* ty) {
         && ty->kind != K::SparseArray && ty->kind != K::SparseMatrix)
         return false;
     const ::bucle::sem::Type* elem = ty->params.empty() ? nullptr : ty->params[0];
-    if (!elem) return false;
-    switch (elem->kind) {
-      case K::Integer: case K::Real: case K::Complex: case K::Boolean:
-      case K::Byte: case K::Shortint: case K::Word: case K::Longword:
-        return true;
-      // `char` is deliberately absent: BUCHAR holds one in eight bytes and the
-      // format encodes it in one, so an array of them is not a contiguous run
-      // of its own encoding and must be walked. That is the one scalar where
-      // the two widths disagree.
-      default:
-        return false;
-    }
+    return ::bucle::lower::ops::impl_bud_scalar_is_dense(elem);
 }
 
 // The value's type, however it is spelled at the call site.

@@ -1988,6 +1988,31 @@
       "doc": "An emitted `__bud_witness_<T>(i64 op, i8* slot, i8* walk)` calls this; op 0 writes and op 1 reads. Transfer an element or byte count. Writing returns what it was given; reading returns what the file said, which is what the witness then resizes a collection to. Returns 0 on a failed walk, which is why a witness tests bucle_bud_walk_failed before acting on a count."
     },
     {
+      "name": "bud_walk_bound",
+      "legacyName": "bucle_bud_walk_bound",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "walk",
+          "type": "ptr"
+        },
+        {
+          "name": "count",
+          "type": "i64"
+        },
+        {
+          "name": "factor",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "An emitted `__bud_witness_<T>(i64 op, i8* slot, i8* walk)` calls this; op 0 writes and op 1 reads. Form `count * factor` with an overflow check and bound it against the bytes the record has left before anything is built from it: every element costs at least one payload byte, so a larger count describes a payload the file does not hold and is refused as io_format. Writing is unbounded. Returns the count, or 0 on a failed or refused walk, which is why a witness tests bucle_bud_walk_failed before acting on it."
+    },
+    {
       "name": "bud_walk_narrow",
       "legacyName": "bucle_bud_walk_narrow",
       "domain": "bud",
@@ -2015,40 +2040,6 @@
       "provenance": "source",
       "implementation": "bucle",
       "doc": "Transfer a scalar the language holds WIDER than the format encodes it. `char` is the case that exists: BUCHAR keeps one in eight bytes, because `char` is not in the integer family and so takes bir_type's i64 arm, while the format's CHAR is one byte - a raw byte move would transfer eight and describe them as one. Both directions rely on the payload being little-endian, which it is by definition; the read direction clears the whole slot first so the bytes above the encoded ones are zero rather than stale, which makes this exact for an unsigned value. No signed narrowing uses this door, because every signed narrow integer is stored at its own declared width and moves as raw bytes."
-    },
-    {
-      "name": "bud_walk_enter",
-      "legacyName": "bucle_bud_walk_enter",
-      "domain": "bud",
-      "visibility": "abi",
-      "returns": "void",
-      "params": [
-        {
-          "name": "walk",
-          "type": "ptr"
-        }
-      ],
-      "state": "none",
-      "provenance": "source",
-      "implementation": "bucle",
-      "doc": "Enter a nested node. The dynamic half of DG-1-18-J2's cycle guard: a walk deeper than any descriptor could describe is a damaged file, and it is reported rather than followed."
-    },
-    {
-      "name": "bud_walk_leave",
-      "legacyName": "bucle_bud_walk_leave",
-      "domain": "bud",
-      "visibility": "abi",
-      "returns": "void",
-      "params": [
-        {
-          "name": "walk",
-          "type": "ptr"
-        }
-      ],
-      "state": "none",
-      "provenance": "source",
-      "implementation": "bucle",
-      "doc": "Leave a nested node, undoing one bucle_bud_walk_enter."
     },
     {
       "name": "bud_walk_failed",

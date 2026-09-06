@@ -334,8 +334,7 @@ void registerCoreRuntimeFragments() {
          // `__bud_witness_<T>` calls, plus the walked complements of the four
          // transfer entry points above.
          "bucle_bud_walk_bytes",          "bucle_bud_walk_count",
-         "bucle_bud_walk_narrow",
-         "bucle_bud_walk_enter",          "bucle_bud_walk_leave",
+         "bucle_bud_walk_narrow",         "bucle_bud_walk_bound",
          "bucle_bud_walk_failed",         "bucle_bud_walk_str",
          "bucle_bud_walk_shared",         "bucle_bud_walk_shared_at",
          "bucle_bud_walk_shared_note",

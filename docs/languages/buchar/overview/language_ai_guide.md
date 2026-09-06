@@ -2557,6 +2557,93 @@ let dimension_form := @dimension(expression);
 
 These report `recognised but not implemented yet`.
 
+## Files and raw bytes
+
+### Opening a file
+
+```buchar
+var f: file = open("run.bin", "write");  # binary always, on every platform
+if f.status != io_success:
+    print("could not open run.bin");     # and carry on: every call on a
+::                                       # closed handle answers io_closed
+
+var bytes: dynarray[uint8, 4] = [65, 66, 67, 10];
+let w := f.writebytes(bytes);           # io_success
+let c := f.close();                     # io_success - a dropped handle
+                                        # closes too, but says nothing
+```
+
+- `open(path, mode)` answers a `file`; the mode is one of `"read"`, `"write"`,
+  `"append"`, `"readwrite"`, written as a literal word at the call.
+- A failed open answers a *closed* handle whose `status` says why, so nothing
+  stops.
+
+### The handle carries its own status
+
+```buchar
+var m: file = open("missing.dat", "read");
+print(m.status == io_not_found);        # true
+
+var buf: dynarray[uint8, 16];
+let n := m.readbytes(ref buf);          # 0 - the handle is closed
+m.clearstatus();
+print(m.status == io_success);          # true
+```
+
+- `f.status` is the *first* failure since the handle was opened or cleared, so
+  a loop may check once at the end; `f.clearstatus()` is the only reset.
+- Every call on a closed handle answers `io_closed` and does nothing.
+
+### Reading and writing bytes
+
+```buchar
+var g: file = open("run.bin", "read");
+print(g.size);                          # 4 - a property, no parentheses
+print(g.position);                      # 0
+print(g.eof);                           # false
+
+var buf: dynarray[uint8, 16];
+let n := g.readbytes(ref buf);          # 4 - the count, not a status
+print(buf.dimensions(0));               # 16 - the buffer keeps its own size
+
+let s := g.seek(0);                     # io_success
+print(g.position);                      # 0
+let c := g.close();
+```
+
+- `f.readbytes(ref target)` fills a `dynarray[uint8, n]` up to its declared
+  size - never resizing it - and answers how many bytes it read. A short read at
+  the end of the file is ordinary, not a failure: read until it answers 0.
+- `f.writebytes(value)` writes a byte buffer and answers an `io_status`;
+  `f.seek(offset)` counts bytes from the start and is 64-bit.
+- `f.close()` reports a deferred write failure no earlier call could see.
+
+### `readraw` and `writeraw` are not portable
+
+```buchar
+var v: array[float, 3] = [1., 2., 3.];
+var h: file = open("v.raw", "write");
+let w := h.writeraw(v);                 # io_success - the machine's own bytes
+let c := h.close();                     # savebin reloads it here, savetxt
+                                        # hands it to another tool
+```
+
+- These move a value's memory representation, with no shape, element type or
+  byte order beside it: a file written on one machine is not guaranteed to be
+  readable on another, and nothing in the file says so. `readraw` is for a byte
+  layout someone else already fixed.
+
+### Files without a handle
+
+```buchar
+print(exists("run.bin"));               # true
+let gone := remove("run.bin");          # io_success
+print(exists("run.bin"));               # false
+```
+
+- `exists(path)` answers a `bool`; `remove(path)` answers an `io_status` you
+  must use, having no handle to latch on.
+
 ## Saving and reloading a value
 
 ### `savebin` and `loadbin`
@@ -2567,7 +2654,6 @@ var u: vector[float, 3] = [1., 2., 3.];
 let w := savebin("u.bud", u);           # io_success
 if w != io_success:
     print("could not write u.bud");
-    return;
 ::
 
 var back: vector[float, 3];
@@ -2949,6 +3035,8 @@ let c := r.close();
   if it is an `array`.
 - `r.status` reports a failure the loop cannot; check it after the loop ends.
 - A `textreader` has no row count; use `loadtxt` to read a file at once.
+- `loadtxt` holds the whole file in memory - about twenty bytes per value
+  against eight parsed - so a file too large for that wants a `textreader`.
 
 ```buchar
 var w: textwriter = textwriter("out.txt");

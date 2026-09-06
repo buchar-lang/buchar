@@ -592,6 +592,21 @@ struct BudRuntimeFns {
                      ::bucle::bir::ValueId)> destroyValue;
 };
 
+// Does a scalar element move as RAW BYTES in a `.bud` payload?
+//
+// True exactly when the format's canonical encoded width for the element's code
+// is its in-memory width, which is what makes a run of them a contiguous run of
+// its own encoding. False for a composite, and false for a scalar whose two
+// widths disagree - a language holding a one-byte-encoded character in eight
+// bytes, say - which must be walked and converted per element instead.
+//
+// Exported because the strategy is selected in two places that must not
+// disagree: the language chooses the entry point at the call site, and this
+// container refuses a descriptor that reaches the wrong one. The widths are the
+// FORMAT's, so the answer is core's and a language asks for it rather than
+// keeping a second list of scalars in step by hand.
+bool impl_bud_scalar_is_dense(const ::bucle::sem::Type* elem);
+
 // Build the `.bud` descriptor block for one type, per
 // docs/references/architecture/bud_format_reference.md. False when the type is
 // one no descriptor can express (a view, a ref, a resource handle, a function

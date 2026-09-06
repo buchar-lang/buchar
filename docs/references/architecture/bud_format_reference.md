@@ -311,6 +311,27 @@ A payload is the descriptor tree's preorder encoding of one value.
 | `CSR` | dynamic dimensions, `u64 nnz`, `rows + 1` row offsets as `i64`, `nnz` column indices as `i64`, then `nnz` values |
 | `RECORD`, `TUPLE` | its children in order |
 
+A heap-managed node - `LIST`, `SET`, and a `DARRAY` reached inside a walked
+value - is a POINTER in the owning language, so its payload begins with one
+more byte than the table above states:
+
+| Tag | Meaning |
+| --- | --- |
+| `0x00` | the leaf is absent; nothing follows |
+| `0x01` | the leaf's payload follows, as the table states |
+| `0xF0` | a back-reference follows, in place of the payload |
+
+**Which encoding a record uses is decided by its root, and the descriptor says
+which.** A root whose storage class is dense or sparse over a scalar carries the
+bulk encoding, with no presence tag anywhere in it: the value is one contiguous
+run and there is nothing in it that can be absent. Every other root is walked,
+and every heap-managed node inside it carries the tag. A reader derives the same
+answer the writer did, from the descriptor alone, with one exception a file
+cannot state: a scalar whose canonical width here is not the language's
+in-memory width is walked rather than bulk-transferred, because a run of them is
+not a contiguous run of its own encoding. `CHAR` is the only such code today,
+and only for a language that holds a character wider than one byte.
+
 **The dense fast path is a property of this encoding, not a special case.** When
 a `SARRAY` or `DARRAY` element is a scalar whose canonical encoding equals its
 in-memory representation, the elements are one contiguous run of
@@ -340,6 +361,28 @@ stream, counting from 0 and counting only leaves the writer entered into its
 identity table. A file containing any back-reference sets `FLAG_SHARED_LEAVES`,
 so a reader that does not implement them refuses the file at the header rather
 than misreading `0xF0` as a length byte.
+
+**Reserved, and declined by the reader in this repository.** The encoding is
+specified here in full and is not written or read by BUCLE today, and the reason
+is a property of the reader rather than of the format. A collection is rebuilt
+through the owning language's own insertion, an insertion copies in, and a
+copy-in deep-clones a collection leaf - so two elements installed from one
+object come back as two objects whatever the file said, and the promise the
+encoding exists to keep would be silently broken. The container therefore
+reports `BUCLE_IO_FORMAT` on meeting `0xF0`, and reports `BUCLE_IO_INVALID`
+rather than emitting one for a value that shares a leaf, so that no writer of
+this implementation can produce a file it will not read.
+
+Delivering the promise needs an insertion that can adopt a leaf rather than copy
+it, which is a language capability and not a container one. The encoding stays
+reserved for the phase that adds it; a file written by some other implementation
+that does have it is refused here by name rather than misread.
+
+The identity table's ordinals are positional and carry no type, so a reader that
+does implement them owes one check this document did not previously state: the
+leaf an ordinal names must be the same descriptor node as the node being read.
+Without it a file can install a value of one type where another belongs, which
+is a type confusion the checksums cannot see.
 
 ### Footer index
 
@@ -401,6 +444,16 @@ language's business, not this container's.
 9. Per record: each dynamic extent is non-negative and the payload length is
    exactly what the descriptor and those extents predict. A payload longer or
    shorter than its own schema is refused rather than truncated.
+
+9a. For a walked record, whose length no schema predicts: the walk consumes the
+   frame exactly, no primitive reads past the declared payload length, and every
+   count and extent is bounded by the bytes the record has left before anything
+   is built from it. Every element costs at least one payload byte, so a larger
+   count describes a payload the file does not contain. The bound is on the
+   count rather than on the allocation it leads to, because the allocation
+   belongs to the language, whose checked doors abort a program that asked for
+   too much - which is the right answer for a program and the wrong one for a
+   file that lied.
 
 9b. For `COO` and `CSR`, the index blocks describe a well-formed structure.
    Every COO coordinate lies inside its extent. A CSR's row offsets begin at 0,
