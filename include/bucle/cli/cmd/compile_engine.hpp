@@ -38,6 +38,10 @@ struct CompileOptions {
   EmitKind emit = EmitKind::LL;
   OptLevel opt  = OptLevel::O2;
   std::optional<std::string> output_dir;               // per-file outputs into this dir, if provided
+  // Opt-in content-addressed cache for dependency objects. A verified hit
+  // replaces that unit's separate pipeline and restores its runtime
+  // requirements; importing-program semantics and final linking still run.
+  std::optional<std::filesystem::path> unit_cache_dir;
   bool print_ast = false;                              // before passes
   bool print_flattened = true;                         // print flattened ASTs
   bool print_sem = false;                              // after semantic analysis

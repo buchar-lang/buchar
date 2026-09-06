@@ -5,6 +5,14 @@ It owns frontend snapshots, behavioral compile checks, dynamic/hardcoded
 parity, focused campaign runs, parallel scheduling, golden updates, timing
 diagnostics, and scoped regeneration idempotence.
 
+Executable compilation passes `--unit-cache-dir` naming a harness-owned scratch
+cache under `local/tmp/unified_harness/unit_object_cache/`. The selected
+compiler path chooses the cache directory, so Dev, Stable, and explicitly named
+binaries do not share lifecycle state. Distinct cases and their heap/fault
+probe builds share that directory; the compiler's content key separates
+different instrumentation and decides whether a dependency object is valid.
+The harness never copies or validates an object itself.
+
 ## What a verdict means
 
 **A `[FAIL]` names a defect that must be fixed.** That is the whole contract,

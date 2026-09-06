@@ -210,6 +210,14 @@ std::string hostDataLayoutString() {
   return TM->createDataLayout().getStringRepresentation();
 }
 
+std::string programTargetTriple() {
+  return kProgramTargetTriple;
+}
+
+std::string programCpuName(bool cpuNative) {
+  return cpuNative ? llvm::sys::getHostCPUName().str() : kProgramCpuBaseline;
+}
+
 static bool setHostModuleLayout(llvm::Module& M, OptLevel O, bool cpuNative) {
   std::unique_ptr<llvm::TargetMachine> TM = createHostTargetMachine(O, cpuNative);
   if (!TM) return false;

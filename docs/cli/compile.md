@@ -24,6 +24,7 @@ bucle compile [options] <files>...
 * `--emit <bir|ll|bc|obj|exe>` - output artifact kind. Default: `ll`.
 * `-O <0|1|2|3>` - optimization level. Default: `2`.
 * `-o, --output-dir <dir>` - output directory for emitted artifacts.
+* `--unit-cache-dir <dir>` - opt into a content-addressed cache for imported-unit objects. The importing program's module resolution and semantic scope injection, its main module, the program-wide runtime-requirement union, and final linking still run normally. A hit restores the dependency object and its previously collected runtime requirements, skipping that unit's separate compilation. Entries are keyed by source contents, compiler and target identity, optimization/pass settings, verification settings, and diagnostic instrumentation.
 * `--ast-pass <name>` - AST pass, repeatable, applied in order.
 * `--bir-pass <name>` - BIR pass, repeatable, applied in order.
 * `--print-ast` - print AST before lowering.
@@ -77,6 +78,17 @@ This is the normal path for compiled frontends such as `pascalli`.
 * `exe` - linked executable
 
 On Windows, executable emission currently links through LLVM/LLD and the CRT-based console runtime path.
+
+For executable builds with imported units, `--unit-cache-dir` stores immutable
+dependency-object entries below the named directory. Concurrent compilers may
+compute the same miss, but publish complete object-and-metadata entries
+atomically. Omitting the option creates no cache state. Cache invalidation is
+content-addressed: changing a unit or transitive unit, compiler executable,
+target/CPU, optimization/pass setting, `--heaptrc`, `--heaptrc-trace`, or
+`--fault-alloc` selects a different entry rather than rewriting an old one.
+The compiler executable is identified from the running file's stable filesystem
+identity, size, and last-write value; the compiler does not re-hash its own
+binary on every short-lived compile.
 
 ## Current lowering notes
 
