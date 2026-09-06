@@ -2,7 +2,7 @@
 
 ## BUCLE/HARN-12B - cache compiler unit objects without stale results
 
-**Commit:** pending (2026-09-06)
+**Commit:** `a4cdb4e0` (2026-09-06)
 
 `bucle compile --unit-cache-dir <path>` now opts executable builds into an
 immutable, content-addressed imported-unit object cache. A hit restores the

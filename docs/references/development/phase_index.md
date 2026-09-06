@@ -37,7 +37,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `HARN-12B` | 2026-09-06 | pending | cache compiler unit objects without stale results |
+| `HARN-12B` | 2026-09-06 | `a4cdb4e0` | cache imported unit objects without stale results - Added `bucle compile --unit-cache-d… |
 | `JIT-HEAP-PARALLEL` | 2026-09-05 | `f2e27dfd` | stabilize JIT heap probes under parallel load - Fixed misleading `heap balance was not… |
 | `HARN-12` | 2026-09-05 | `8cc63222` | compile allocation-fault sweeps once - Split allocation-fault instrumentation into comp… |
 | `RUNTIME-11` | 2026-09-05 | `8b50544b` | pin JIT C-runtime resolution to UCRT - Fixed `bucle run` resolving C-runtime symbols fr… |
