@@ -233,6 +233,16 @@ void ProgramRuntimeRequirements::collectFrom(const llvm::Module& module) {
   }
 }
 
+void ProgramRuntimeRequirements::add(std::string name, TypeDesc type) {
+  if (name.empty() || functions_.count(name)) return;
+  functions_.emplace(std::move(name), std::move(type));
+}
+
+void ProgramRuntimeRequirements::mergeFrom(
+    const ProgramRuntimeRequirements& other) {
+  for (const auto& entry : other.functions()) add(entry.first, entry.second);
+}
+
 std::unique_ptr<llvm::Module> buildProgramRuntimeModule(
     llvm::LLVMContext& context,
     const ProgramRuntimeRequirements& requirements,

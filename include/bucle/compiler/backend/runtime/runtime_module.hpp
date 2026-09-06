@@ -80,6 +80,12 @@ public:
   // the runtime module depend on the ABI descriptions being exhaustive.
   void collectFrom(const llvm::Module& module);
 
+  // Merge a requirement restored from an immutable compiler cache entry, or a
+  // complete set collected while compiling one dependency. First description
+  // wins, matching collectFrom's cross-module ABI policy.
+  void add(std::string name, TypeDesc type);
+  void mergeFrom(const ProgramRuntimeRequirements& other);
+
   bool empty() const { return functions_.empty(); }
   std::size_t size() const { return functions_.size(); }
 

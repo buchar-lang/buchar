@@ -6,11 +6,6 @@
 
 #include <bucle/cli/cmd/compile_engine.hpp>
 
-#include <fstream>
-#include <iostream>
-#include <filesystem>
-#include <memory>
-
 #include <bucle/cli/cmd/parse_engine.hpp>  // reuse dynamic/hardcoded setup patterns
 
 #include <bucle/compiler/frontend/lang/provider_registry.hpp>
@@ -54,7 +49,21 @@
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
 #include <llvm/IR/Verifier.h>
+#include <llvm/ADT/ArrayRef.h>
+#include <llvm/ADT/StringExtras.h>
+#include <llvm/ADT/StringRef.h>
+#include <llvm/Support/SHA256.h>
 
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <memory>
+#include <sstream>
+#include <system_error>
 
 namespace fs = std::filesystem;
 
@@ -63,6 +72,19 @@ namespace fs = std::filesystem;
 #endif
 
 namespace {
+
+static fs::path current_executable_path() {
+#if defined(_WIN32)
+  wchar_t buf[MAX_PATH];
+  const DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH);
+  if (n > 0 && n < MAX_PATH) return fs::path(buf);
+#else
+  std::error_code ec;
+  fs::path self = fs::read_symlink("/proc/self/exe", ec);
+  if (!ec) return self;
+#endif
+  return {};
+}
 
 // Locate the HEAPTRC Tier B native runtime object (`bucle_heaptrc_rt.obj`) that
 // must be linked into a program built with --heaptrc-trace. Honours the
@@ -73,16 +95,14 @@ static std::string locate_heaptrc_runtime_obj() {
     if (env[0] && fs::exists(env)) return env;
   }
 #if defined(_WIN32)
-  wchar_t buf[MAX_PATH];
-  DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH);
-  if (n > 0 && n < MAX_PATH) {
-    fs::path cand = fs::path(buf).parent_path() / "bucle_heaptrc_rt.lib";
+  const fs::path self = current_executable_path();
+  if (!self.empty()) {
+    fs::path cand = self.parent_path() / "bucle_heaptrc_rt.lib";
     if (fs::exists(cand)) return cand.string();
   }
 #else
-  std::error_code ec;
-  fs::path self = fs::read_symlink("/proc/self/exe", ec);
-  if (!ec) {
+  const fs::path self = current_executable_path();
+  if (!self.empty()) {
     fs::path cand = self.parent_path() / "bucle_heaptrc_rt.o";
     if (fs::exists(cand)) return cand.string();
   }
@@ -117,6 +137,432 @@ using Json = nlohmann::json;
 static const Json& J (const Json& M, const char* key){ static Json e; return M.contains(key) ? M.at(key) : e; }
 static const Json& JG(const Json& o, const char* key){ static Json e; return o.contains(key) ? o.at(key) : e; }
 static bool B(const Json& v, bool def=false){ return v.is_boolean() ? v.get<bool>() : def; }
+
+// BUCLE/HARN-12B: immutable dependency-object cache entries are published as
+// whole directories. A reader therefore sees both `unit.obj` and
+// `metadata.json`, or neither; two workers may compute the same miss, but the
+// first directory rename wins and the loser verifies that completed entry.
+enum class UnitCacheProbe { Miss, Hit, Error };
+
+struct UnitCacheKey {
+  std::string digest;
+  Json inputs;
+};
+
+static Json type_desc_to_json(const ::bucle::runtime::TypeDesc& type) {
+  Json elements = Json::array();
+  for (const auto& element : type.elements)
+    elements.push_back(type_desc_to_json(element));
+  return Json{
+      {"kind", static_cast<unsigned>(type.kind)},
+      {"width", type.width},
+      {"count", type.count},
+      {"var_arg", type.varArg},
+      {"packed", type.packed},
+      {"literal", type.literal},
+      {"name", type.name},
+      {"elements", std::move(elements)},
+  };
+}
+
+static bool type_desc_from_json(const Json& value,
+                                ::bucle::runtime::TypeDesc& type,
+                                std::string& err) {
+  if (!value.is_object()
+      || !value.contains("kind") || !value["kind"].is_number_unsigned()
+      || !value.contains("width") || !value["width"].is_number_unsigned()
+      || !value.contains("count") || !value["count"].is_number_unsigned()
+      || !value.contains("var_arg") || !value["var_arg"].is_boolean()
+      || !value.contains("packed") || !value["packed"].is_boolean()
+      || !value.contains("literal") || !value["literal"].is_boolean()
+      || !value.contains("name") || !value["name"].is_string()
+      || !value.contains("elements") || !value["elements"].is_array()) {
+    err = "invalid runtime requirement type description";
+    return false;
+  }
+  const unsigned kind = value["kind"].get<unsigned>();
+  if (kind > static_cast<unsigned>(::bucle::runtime::TypeDesc::Kind::Unsupported)) {
+    err = "unknown runtime requirement type kind";
+    return false;
+  }
+  type.kind = static_cast<::bucle::runtime::TypeDesc::Kind>(kind);
+  type.width = value["width"].get<unsigned>();
+  type.count = value["count"].get<std::uint64_t>();
+  type.varArg = value["var_arg"].get<bool>();
+  type.packed = value["packed"].get<bool>();
+  type.literal = value["literal"].get<bool>();
+  type.name = value["name"].get<std::string>();
+  for (const Json& encoded : value["elements"]) {
+    ::bucle::runtime::TypeDesc element;
+    if (!type_desc_from_json(encoded, element, err)) return false;
+    type.elements.push_back(std::move(element));
+  }
+  return true;
+}
+
+static Json runtime_requirements_to_json(
+    const ::bucle::runtime::ProgramRuntimeRequirements& requirements) {
+  Json encoded = Json::object();
+  for (const auto& entry : requirements.functions())
+    encoded[entry.first] = type_desc_to_json(entry.second);
+  return encoded;
+}
+
+static bool runtime_requirements_from_json(
+    const Json& value,
+    ::bucle::runtime::ProgramRuntimeRequirements& requirements,
+    std::string& err) {
+  if (!value.is_object()) {
+    err = "runtime requirements are not an object";
+    return false;
+  }
+  for (auto it = value.begin(); it != value.end(); ++it) {
+    ::bucle::runtime::TypeDesc type;
+    if (!type_desc_from_json(it.value(), type, err)) {
+      err += " for '" + it.key() + "'";
+      return false;
+    }
+    requirements.add(it.key(), std::move(type));
+  }
+  return true;
+}
+
+static bool sha256_file(const fs::path& path, std::string& digest,
+                        std::string& err) {
+  std::ifstream input(path, std::ios::binary);
+  if (!input) {
+    err = "cannot read cache identity input: " + path.string();
+    return false;
+  }
+
+  llvm::SHA256 hash;
+  std::array<char, 64 * 1024> buffer{};
+  while (input) {
+    input.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+    const std::streamsize count = input.gcount();
+    if (count > 0) {
+      hash.update(llvm::ArrayRef<std::uint8_t>(
+          reinterpret_cast<const std::uint8_t*>(buffer.data()),
+          static_cast<std::size_t>(count)));
+    }
+  }
+  if (!input.eof()) {
+    err = "failed while reading cache identity input: " + path.string();
+    return false;
+  }
+  digest = llvm::toHex(hash.final(), true);
+  return true;
+}
+
+static std::string sha256_text(const std::string& text) {
+  llvm::SHA256 hash;
+  hash.update(llvm::StringRef(text));
+  return llvm::toHex(hash.final(), true);
+}
+
+static bool compiler_executable_identity(std::string& identity,
+                                         std::string& err) {
+  static const auto cached = [] {
+    std::pair<std::string, std::string> result;
+    const fs::path executable = current_executable_path();
+    if (executable.empty()) {
+      result.second = "cannot locate the running compiler executable";
+      return result;
+    }
+#if defined(_WIN32)
+    const HANDLE handle = CreateFileW(
+        executable.c_str(), FILE_READ_ATTRIBUTES,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (handle == INVALID_HANDLE_VALUE) {
+      result.second = "cannot open the running compiler executable";
+      return result;
+    }
+    BY_HANDLE_FILE_INFORMATION info{};
+    const BOOL haveInfo = GetFileInformationByHandle(handle, &info);
+    CloseHandle(handle);
+    if (!haveInfo) {
+      result.second = "cannot identify the running compiler executable";
+      return result;
+    }
+    std::ostringstream encoded;
+    encoded << std::hex
+            << info.dwVolumeSerialNumber << ':'
+            << info.nFileIndexHigh << ':' << info.nFileIndexLow << ':'
+            << info.nFileSizeHigh << ':' << info.nFileSizeLow << ':'
+            << info.ftLastWriteTime.dwHighDateTime << ':'
+            << info.ftLastWriteTime.dwLowDateTime;
+    result.first = encoded.str();
+#else
+    std::error_code ec;
+    const std::uintmax_t size = fs::file_size(executable, ec);
+    if (ec) {
+      result.second = "cannot inspect the running compiler executable: "
+          + ec.message();
+      return result;
+    }
+    const auto modified = fs::last_write_time(executable, ec);
+    if (ec) {
+      result.second = "cannot timestamp the running compiler executable: "
+          + ec.message();
+      return result;
+    }
+    result.first = fs::absolute(executable).lexically_normal().string() + ':'
+        + std::to_string(size) + ':'
+        + std::to_string(modified.time_since_epoch().count());
+#endif
+    return result;
+  }();
+  identity = cached.first;
+  err = cached.second;
+  return err.empty();
+}
+
+static bool make_unit_cache_key(
+    const ::bucle::cli::cmd::CompileOptions& opt,
+    const fs::path& unitPath,
+    const std::vector<std::string>& transitiveUnitPaths,
+    UnitCacheKey& key,
+    std::string& err) {
+  std::string compilerIdentity;
+  std::string unitDigest;
+  if (!compiler_executable_identity(compilerIdentity, err)
+      || !sha256_file(unitPath, unitDigest, err))
+    return false;
+
+  std::vector<std::string> transitiveDigests;
+  transitiveDigests.reserve(transitiveUnitPaths.size());
+  for (const std::string& path : transitiveUnitPaths) {
+    std::string digest;
+    if (!sha256_file(path, digest, err)) return false;
+    transitiveDigests.push_back(std::move(digest));
+  }
+  std::sort(transitiveDigests.begin(), transitiveDigests.end());
+  transitiveDigests.erase(
+      std::unique(transitiveDigests.begin(), transitiveDigests.end()),
+      transitiveDigests.end());
+
+  const std::string dataLayout = ::bucle::llvmutil::hostDataLayoutString();
+  if (dataLayout.empty()) {
+    err = "cannot determine the program target data layout";
+    return false;
+  }
+
+  key.inputs = Json{
+      {"schema", 1},
+      {"unit_source_sha256", unitDigest},
+      {"transitive_source_sha256", transitiveDigests},
+      {"language", opt.language.value_or("")},
+      {"dependency_mode", "hardcoded"},
+      {"compiler_file_identity", compilerIdentity},
+      {"target_triple", ::bucle::llvmutil::programTargetTriple()},
+      {"target_data_layout", dataLayout},
+      {"target_cpu", ::bucle::llvmutil::programCpuName(opt.cpu_native)},
+      {"optimization_level", static_cast<int>(opt.opt)},
+      {"ast_passes", opt.ast_passes},
+      {"bir_passes", opt.bir_passes},
+      {"verify_bir", opt.verify_bir},
+      {"verify_llvm", opt.verify_llvm},
+      {"heaptrc", opt.heaptrc},
+      {"heaptrc_trace", opt.heaptrc_trace},
+      {"fault_alloc", opt.fault_alloc},
+  };
+  key.digest = sha256_text(key.inputs.dump());
+  return true;
+}
+
+static fs::path unit_cache_entry_path(const fs::path& root,
+                                      const UnitCacheKey& key) {
+  return root / "v1" / key.digest.substr(0, 2) / key.digest;
+}
+
+static UnitCacheProbe probe_unit_cache(const fs::path& root,
+                                       const UnitCacheKey& key,
+                                       fs::path& objectPath,
+                                       ::bucle::runtime::ProgramRuntimeRequirements*
+                                           runtimeRequirements,
+                                       std::string& err) {
+  const fs::path entry = unit_cache_entry_path(root, key);
+  std::error_code ec;
+  if (!fs::exists(entry, ec)) {
+    if (ec) {
+      err = "cannot inspect unit cache entry: " + entry.string()
+          + " (" + ec.message() + ")";
+      return UnitCacheProbe::Error;
+    }
+    return UnitCacheProbe::Miss;
+  }
+  if (!fs::is_directory(entry, ec) || ec) {
+    err = "unit cache entry is not a directory: " + entry.string();
+    return UnitCacheProbe::Error;
+  }
+
+  const fs::path metadataPath = entry / "metadata.json";
+  objectPath = entry / "unit.obj";
+  if (!fs::is_regular_file(metadataPath, ec) || ec
+      || !fs::is_regular_file(objectPath, ec) || ec) {
+    err = "unit cache entry is incomplete: " + entry.string();
+    return UnitCacheProbe::Error;
+  }
+
+  Json metadata;
+  std::string loadError;
+  if (!::bucle::util::json::load_file(metadataPath.string(), metadata,
+                                      &loadError)) {
+    err = "cannot read unit cache metadata: " + metadataPath.string()
+        + " (" + loadError + ")";
+    return UnitCacheProbe::Error;
+  }
+  if (!metadata.is_object()
+      || metadata.value("schema", 0) != 1
+      || metadata.value("key", std::string()) != key.digest
+      || !metadata.contains("inputs")
+      || metadata["inputs"] != key.inputs) {
+    err = "unit cache metadata does not match its identity: "
+        + metadataPath.string();
+    return UnitCacheProbe::Error;
+  }
+
+  std::string objectDigest;
+  if (!sha256_file(objectPath, objectDigest, err)) return UnitCacheProbe::Error;
+  if (metadata.value("object_sha256", std::string()) != objectDigest) {
+    err = "unit cache object digest does not match metadata: "
+        + objectPath.string();
+    return UnitCacheProbe::Error;
+  }
+  if (!metadata.contains("runtime_requirements")) {
+    err = "unit cache metadata has no runtime requirements: "
+        + metadataPath.string();
+    return UnitCacheProbe::Error;
+  }
+  if (runtimeRequirements
+      && !runtime_requirements_from_json(metadata["runtime_requirements"],
+                                         *runtimeRequirements, err)) {
+    err = "invalid unit cache runtime requirements: " + err + ": "
+        + metadataPath.string();
+    return UnitCacheProbe::Error;
+  }
+  return UnitCacheProbe::Hit;
+}
+
+static bool restore_unit_cache_object(const fs::path& cachedObject,
+                                      const fs::path& outputObject,
+                                      std::string& err) {
+  std::error_code ec;
+  if (!outputObject.parent_path().empty())
+    fs::create_directories(outputObject.parent_path(), ec);
+  if (ec) {
+    err = "cannot create unit object output directory: "
+        + outputObject.parent_path().string() + " (" + ec.message() + ")";
+    return false;
+  }
+  fs::copy_file(cachedObject, outputObject,
+                fs::copy_options::overwrite_existing, ec);
+  if (ec) {
+    err = "cannot restore cached unit object: " + outputObject.string()
+        + " (" + ec.message() + ")";
+    return false;
+  }
+  return true;
+}
+
+static std::string unit_cache_temporary_name(const UnitCacheKey& key) {
+  const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+#if defined(_WIN32)
+  const unsigned long processId = GetCurrentProcessId();
+#else
+  const unsigned long processId = 0;
+#endif
+  return ".tmp-" + key.digest + "-" + std::to_string(processId) + "-"
+      + std::to_string(stamp);
+}
+
+static bool publish_unit_cache_object(const fs::path& root,
+                                      const UnitCacheKey& key,
+                                      const fs::path& outputObject,
+                                      const ::bucle::runtime::ProgramRuntimeRequirements&
+                                          runtimeRequirements,
+                                      std::string& err) {
+  const fs::path entry = unit_cache_entry_path(root, key);
+  const fs::path parent = entry.parent_path();
+  std::error_code ec;
+  fs::create_directories(parent, ec);
+  if (ec) {
+    err = "cannot create unit cache directory: " + parent.string()
+        + " (" + ec.message() + ")";
+    return false;
+  }
+
+  // Another worker may have published while this worker emitted its object.
+  fs::path existingObject;
+  const UnitCacheProbe existing = probe_unit_cache(
+      root, key, existingObject, nullptr, err);
+  if (existing == UnitCacheProbe::Hit) return true;
+  if (existing == UnitCacheProbe::Error) return false;
+
+  const fs::path temporary = parent / unit_cache_temporary_name(key);
+  fs::create_directory(temporary, ec);
+  if (ec) {
+    err = "cannot create temporary unit cache entry: " + temporary.string()
+        + " (" + ec.message() + ")";
+    return false;
+  }
+
+  const fs::path temporaryObject = temporary / "unit.obj";
+  fs::copy_file(outputObject, temporaryObject, fs::copy_options::none, ec);
+  if (ec) {
+    std::error_code cleanup;
+    fs::remove_all(temporary, cleanup);
+    err = "cannot stage unit cache object: " + temporaryObject.string()
+        + " (" + ec.message() + ")";
+    return false;
+  }
+
+  std::string objectDigest;
+  if (!sha256_file(temporaryObject, objectDigest, err)) {
+    std::error_code cleanup;
+    fs::remove_all(temporary, cleanup);
+    return false;
+  }
+  Json metadata{
+      {"schema", 1},
+      {"key", key.digest},
+      {"inputs", key.inputs},
+      {"object_sha256", objectDigest},
+      {"runtime_requirements",
+       runtime_requirements_to_json(runtimeRequirements)},
+  };
+  const fs::path metadataPath = temporary / "metadata.json";
+  {
+    std::ofstream output(metadataPath, std::ios::binary | std::ios::trunc);
+    output << metadata.dump(2) << '\n';
+    if (!output) {
+      std::error_code cleanup;
+      fs::remove_all(temporary, cleanup);
+      err = "cannot write unit cache metadata: " + metadataPath.string();
+      return false;
+    }
+  }
+
+  fs::rename(temporary, entry, ec);
+  if (!ec) return true;
+
+  // A failed rename is expected when a concurrent publisher won. Remove only
+  // this process's private staging directory, then accept the winner only after
+  // the same completeness and digest checks a normal reader performs.
+  std::error_code cleanup;
+  fs::remove_all(temporary, cleanup);
+  err.clear();
+  existingObject.clear();
+  const UnitCacheProbe winner = probe_unit_cache(
+      root, key, existingObject, nullptr, err);
+  if (winner == UnitCacheProbe::Hit) return true;
+  if (winner == UnitCacheProbe::Miss) {
+    err = "cannot publish unit cache entry: " + entry.string()
+        + " (" + ec.message() + ")";
+  }
+  return false;
+}
 
 static bool map_builtin_token(const std::string& s, ::bucle::lex::TokenId& out) {
   using namespace bucle::lex;
@@ -559,6 +1005,97 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
   return 0;
 }
 
+// Ask the content-addressed cache before parsing a dependency. The importing
+// main module has already run ModuleResolutionPass, so its semantic scope
+// injection remains normal. Runtime requirements collected on the miss are
+// restored from the entry metadata and merged into the same program-wide union.
+static UnitCacheProbe restore_cached_unit_object(
+    const CompileOptions& objOpt,
+    const std::string& unitPath,
+    const std::vector<std::string>& dependencyPaths,
+    UnitCacheKey& key,
+    ::bucle::runtime::ProgramRuntimeRequirements& programRuntime) {
+  std::string error;
+  if (!objOpt.unit_cache_dir
+      || !make_unit_cache_key(objOpt, unitPath, dependencyPaths, key, error)) {
+    std::cerr << "--unit-cache-dir: "
+              << (error.empty() ? "cache directory is not configured" : error)
+              << "\n";
+    return UnitCacheProbe::Error;
+  }
+
+  fs::path cachedObject;
+  ::bucle::runtime::ProgramRuntimeRequirements cachedRuntime;
+  const UnitCacheProbe probe = probe_unit_cache(
+      *objOpt.unit_cache_dir, key, cachedObject, &cachedRuntime, error);
+  if (probe == UnitCacheProbe::Error) {
+    std::cerr << "--unit-cache-dir: " << error << "\n";
+    return probe;
+  }
+  if (probe == UnitCacheProbe::Miss) {
+    if (objOpt.verbosity > 0)
+      std::cout << "unit object cache miss: "
+                << fs::path(unitPath).filename().string() << "\n";
+    return probe;
+  }
+
+  const fs::path outputObject = bucle::cli::fsutil::deriveOutputPath(
+      unitPath, objOpt.output_dir, ".obj");
+  if (!restore_unit_cache_object(cachedObject, outputObject, error)) {
+    std::cerr << "--unit-cache-dir: " << error << "\n";
+    return UnitCacheProbe::Error;
+  }
+  programRuntime.mergeFrom(cachedRuntime);
+  if (objOpt.verbosity > 0)
+    std::cout << "unit object cache hit: "
+              << fs::path(unitPath).filename().string() << "\n";
+  return UnitCacheProbe::Hit;
+}
+
+// A miss follows the original hardcoded unit path exactly through LLVM
+// lowering. Requirements are collected into a per-unit set for publication and
+// then merged into the program union before the usual runtime module and link.
+static bool compile_and_publish_unit_object(
+    const bucle::ast::BaseASTNode& root,
+    const std::string& languageKey,
+    const CompileOptions& objOpt,
+    const std::string& unitPath,
+    const UnitCacheKey& key,
+    ::bucle::runtime::ProgramRuntimeRequirements& programRuntime) {
+  ::bucle::runtime::ProgramRuntimeRequirements unitRuntime;
+  bucle::llvmutil::InMemoryModule module;
+  const int status = run_pipeline_on_ast(
+      root, languageKey, objOpt, unitPath, {}, {}, nullptr, &module,
+      &unitRuntime);
+  if (status != 0) return false;
+  if (!objOpt.unit_cache_dir || !module.context || !module.module) {
+    std::cerr << "--unit-cache-dir: internal unit cache state is incomplete\n";
+    return false;
+  }
+  const fs::path outputObject = bucle::cli::fsutil::deriveOutputPath(
+      unitPath, objOpt.output_dir, ".obj");
+
+  bucle::llvmutil::EmitOptions emit;
+  emit.kind        = bucle::llvmutil::EmitKind::OBJ;
+  emit.opt         = toLlOpt(objOpt.opt);
+  emit.outDir      = objOpt.output_dir;
+  emit.baseInput   = unitPath;
+  emit.verify      = objOpt.verify_llvm;
+  emit.cpuNative   = objOpt.cpu_native;
+  emit.verboseLink = objOpt.verbosity > 0;
+  if (!bucle::llvmutil::optimizeAndEmit(*module.context, *module.module, emit))
+    return false;
+
+  programRuntime.mergeFrom(unitRuntime);
+  std::string error;
+  if (!publish_unit_cache_object(*objOpt.unit_cache_dir, key, outputObject,
+                                 unitRuntime, error)) {
+    std::cerr << "--unit-cache-dir: " << error << "\n";
+    return false;
+  }
+  return true;
+}
+
 // -------------------------------------------------------------------------------
 // Compile one file in dynamic mode: parse -> AST -> passes -> BIR -> LLVM
 // -------------------------------------------------------------------------------
@@ -639,7 +1176,8 @@ static int run_compile_impl(const CompileOptions& opt,
       ::bucle::runtime::ProgramRuntimeRequirements programRuntime;
 
       auto parseAndCompile = [&](const std::string& path,
-                                 std::vector<std::string>* outUnitPaths) -> bool {
+                                 std::vector<std::string>* outUnitPaths,
+                                 const UnitCacheKey* cacheKey) -> bool {
         std::unique_ptr<bucle::ast::BaseASTNode> root;
         if (!provider->parse_file_with_spec(path, root, spec)) {
           std::cerr << "Failed to parse: " << path << "\n";
@@ -654,6 +1192,10 @@ static int run_compile_impl(const CompileOptions& opt,
           std::cout << "-- AST --\n";
           printAST(*root, p);
         }
+        if (cacheKey) {
+          return compile_and_publish_unit_object(
+              *root, *opt.language, objOpt, path, *cacheKey, programRuntime);
+        }
         bucle::llvmutil::InMemoryModule module;
         const int status = run_pipeline_on_ast(
             *root, *opt.language, objOpt, path, {}, {}, outUnitPaths,
@@ -666,14 +1208,43 @@ static int run_compile_impl(const CompileOptions& opt,
 
       for (const auto& path : opt.files) {
         std::vector<std::string> unitFilePaths;
-        if (!parseAndCompile(path, &unitFilePaths)) { anyFailed = true; continue; }
+        if (!parseAndCompile(path, &unitFilePaths, nullptr)) {
+          anyFailed = true;
+          continue;
+        }
         if (!inMemoryProgram)
           allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(path, objOpt.output_dir, ".obj"));
 
+        std::vector<std::string> dependencyPaths;
         for (const auto& unitPath : unitFilePaths) {
-          if (!parseAndCompile(unitPath, nullptr)) { anyFailed = true; continue; }
+          UnitCacheKey cacheKey;
+          const UnitCacheKey* missKey = nullptr;
+          const bool cacheEligible = !inMemoryProgram && objOpt.unit_cache_dir
+              && !objOpt.print_ast && !objOpt.print_sem && !objOpt.print_bir;
+          if (cacheEligible) {
+            const UnitCacheProbe probe = restore_cached_unit_object(
+                objOpt, unitPath, dependencyPaths, cacheKey, programRuntime);
+            if (probe == UnitCacheProbe::Error) {
+              anyFailed = true;
+              dependencyPaths.push_back(unitPath);
+              continue;
+            }
+            if (probe == UnitCacheProbe::Hit) {
+              allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(
+                  unitPath, objOpt.output_dir, ".obj"));
+              dependencyPaths.push_back(unitPath);
+              continue;
+            }
+            missKey = &cacheKey;
+          }
+          if (!parseAndCompile(unitPath, nullptr, missKey)) {
+            anyFailed = true;
+            dependencyPaths.push_back(unitPath);
+            continue;
+          }
           if (!inMemoryProgram)
             allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(unitPath, objOpt.output_dir, ".obj"));
+          dependencyPaths.push_back(unitPath);
         }
       }
 
@@ -898,29 +1469,61 @@ static int run_compile_impl(const CompileOptions& opt,
       if (!inMemoryProgram)
         allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(path, objOpt.output_dir, ".obj"));
 
+      std::vector<std::string> dependencyPaths;
       for (const auto& unitPath : unitFilePaths) {
         if (!haveUnitProvider) {
           std::cerr << "No provider for unit: " << unitPath << "\n";
-          anyFailed = true; continue;
+          anyFailed = true;
+          dependencyPaths.push_back(unitPath);
+          continue;
+        }
+        CompileOptions hcOpt = objOpt;
+        hcOpt.mode = CompileMode::Hardcoded;  // unit files always via hardcoded sem
+        UnitCacheKey cacheKey;
+        const UnitCacheKey* missKey = nullptr;
+        const bool cacheEligible = !inMemoryProgram && hcOpt.unit_cache_dir
+            && !hcOpt.print_ast && !hcOpt.print_sem && !hcOpt.print_bir;
+        if (cacheEligible) {
+          const UnitCacheProbe probe = restore_cached_unit_object(
+              hcOpt, unitPath, dependencyPaths, cacheKey, programRuntime);
+          if (probe == UnitCacheProbe::Error) {
+            anyFailed = true;
+            dependencyPaths.push_back(unitPath);
+            continue;
+          }
+          if (probe == UnitCacheProbe::Hit) {
+            allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(
+                unitPath, objOpt.output_dir, ".obj"));
+            dependencyPaths.push_back(unitPath);
+            continue;
+          }
+          missKey = &cacheKey;
         }
         std::unique_ptr<bucle::ast::BaseASTNode> unitRoot;
         if (!unitProvider->parse_file_with_spec(unitPath, unitRoot, unitProvider->lexer_spec())) {
           std::cerr << "Failed to parse unit: " << unitPath << "\n";
-          anyFailed = true; continue;
+          anyFailed = true;
+          dependencyPaths.push_back(unitPath);
+          continue;
         }
-        CompileOptions hcOpt = objOpt;
-        hcOpt.mode = CompileMode::Hardcoded;  // unit files always via hardcoded sem
         bucle::llvmutil::InMemoryModule module;
-        if (run_pipeline_on_ast(*unitRoot, langKey, hcOpt, unitPath, {}, {},
-                                nullptr,
-                                inMemoryProgram ? &module : nullptr,
-                                &programRuntime) != 0) {
-          anyFailed = true; continue;
+        const bool compiled = missKey
+            ? compile_and_publish_unit_object(
+                  *unitRoot, langKey, hcOpt, unitPath, *missKey, programRuntime)
+            : run_pipeline_on_ast(*unitRoot, langKey, hcOpt, unitPath, {}, {},
+                                  nullptr,
+                                  inMemoryProgram ? &module : nullptr,
+                                  &programRuntime) == 0;
+        if (!compiled) {
+          anyFailed = true;
+          dependencyPaths.push_back(unitPath);
+          continue;
         }
         if (inMemoryProgram)
           inMemoryProgram->modules.push_back(std::move(module));
         else
           allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(unitPath, objOpt.output_dir, ".obj"));
+        dependencyPaths.push_back(unitPath);
       }
     }
 

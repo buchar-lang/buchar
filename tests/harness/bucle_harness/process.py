@@ -1,5 +1,6 @@
 """Repository paths and subprocess helpers for the shared harness."""
 
+import hashlib
 import os
 import pathlib
 import re
@@ -77,6 +78,22 @@ def find_bucle() -> str:
     at, when both build trees are present.
     """
     return bucle_locator.resolve_or_exit(root=ROOT)
+
+
+def unit_cache_dir(executable: str | None = None) -> pathlib.Path:
+    """Scratch unit-object cache owned by the selected compiler build.
+
+    The executable path, rather than a guessed Dev/Stable label, also gives an
+    explicitly supplied BUCLE binary its own cache. Rebuilding in place remains
+    safe because the compiler records the executable file identity in every
+    entry key.
+    """
+    selected = pathlib.Path(executable or find_bucle()).resolve()
+    identity = hashlib.sha256(
+        os.path.normcase(str(selected)).encode("utf-8")
+    ).hexdigest()[:16]
+    return (ROOT / "local" / "tmp" / "unified_harness"
+            / "unit_object_cache" / identity)
 
 
 def harness_env(extra: dict[str, str] | None = None) -> dict[str, str]:

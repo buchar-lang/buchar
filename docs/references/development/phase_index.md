@@ -25,18 +25,19 @@ Codes in use:
 `DYNLOAD-1`, `FS-1`, `FS-2`, `FS-3`, `FS-4`, `FS-6`, `FS-7`, `FS-9`, `GR-0`,
 `GR-1`, `GR-2`, `GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`, `GR-10`, `HARN-3`,
 `HARN-4`, `HARN-5`, `HARN-6`, `HARN-7`, `HARN-8`, `HARN-9`, `HARN-10`,
-`HARN-11`, `HARN-11B`, `HARN-12`, `OPT-1`, `RUNTIME-0`, `RUNTIME-1`,
-`RUNTIME-2`, `RUNTIME-3A`, `RUNTIME-3B`, `RUNTIME-4`, `RUNTIME-5`,
-`RUNTIME-6`, `RUNTIME-7A`, `RUNTIME-7B`, `RUNTIME-7C`, `RUNTIME-7D`,
-`RUNTIME-7E`, `RUNTIME-7F`, `RUNTIME-7G`, `RUNTIME-7H`, `RUNTIME-7I`,
-`RUNTIME-7J`, `RUNTIME-7K`, `RUNTIME-8`, `RUNTIME-9`, `RUNTIME-10`,
-`RUNTIME-11`, `SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`,
-`SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DEEP-GOLDENS`, `DOCS`,
-`GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `JIT-HEAP-PARALLEL`, `PASCALLI`,
-`SYNERR-T`, `TOOLCHAIN`
+`HARN-11`, `HARN-11B`, `HARN-12`, `HARN-12B`, `OPT-1`, `RUNTIME-0`,
+`RUNTIME-1`, `RUNTIME-2`, `RUNTIME-3A`, `RUNTIME-3B`, `RUNTIME-4`,
+`RUNTIME-5`, `RUNTIME-6`, `RUNTIME-7A`, `RUNTIME-7B`, `RUNTIME-7C`,
+`RUNTIME-7D`, `RUNTIME-7E`, `RUNTIME-7F`, `RUNTIME-7G`, `RUNTIME-7H`,
+`RUNTIME-7I`, `RUNTIME-7J`, `RUNTIME-7K`, `RUNTIME-8`, `RUNTIME-9`,
+`RUNTIME-10`, `RUNTIME-11`, `SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`,
+`SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DEEP-GOLDENS`,
+`DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `JIT-HEAP-PARALLEL`,
+`PASCALLI`, `SYNERR-T`, `TOOLCHAIN`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `HARN-12B` | 2026-09-06 | pending | cache compiler unit objects without stale results |
 | `JIT-HEAP-PARALLEL` | 2026-09-05 | `f2e27dfd` | stabilize JIT heap probes under parallel load - Fixed misleading `heap balance was not… |
 | `HARN-12` | 2026-09-05 | `8cc63222` | compile allocation-fault sweeps once - Split allocation-fault instrumentation into comp… |
 | `RUNTIME-11` | 2026-09-05 | `8b50544b` | pin JIT C-runtime resolution to UCRT - Fixed `bucle run` resolving C-runtime symbols fr… |
@@ -515,7 +516,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-06 | `8dc024ca` | record BUCLE/JIT-HEAP-PARALLEL commit hash, regenerate index |
+| `—` | 2026-09-06 | `32c81c56` | record BUCHAR/3-11 commit hash, regenerate index |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
 | `UPDATE-18` | 2026-08-29 | `420304e1` | clarify BIR’s role after toolchain and runtime migrations - Reframed BIR as an internal… |

@@ -406,6 +406,21 @@ remaining cost drivers are removed and a stable timing source exists; ordering
 the old outliers before removing their repeated compilation would optimize the
 wrong workload.
 
+### DG-HARN-B - unit-object cache surface and lifecycle
+
+Resolved for `BUCLE/HARN-12B`: **the compiler accepts an explicit
+`--unit-cache-dir`, and the harness owns a scratch directory per selected
+build.** Cache validity is a compiler correctness decision, so an environment
+variable understood only by the harness would hide the surface needed to
+reproduce a hit. A persistent user cache would add eviction, versioning, and
+user-state policy before measured developer workflows justify them.
+
+The explicit directory keeps the feature opt-in: an ordinary compile creates
+no persistent state. Harness cases, heap probes, and allocation-fault probes
+share the selected build's scratch directory, while the compiler alone keys,
+verifies, restores, and atomically publishes immutable entries. Persistence can
+therefore be added later without changing what makes an object reusable.
+
 ## A rule's purpose outranks its form
 
 **DG-LA4-A resolved: a language may share one audited private header among its

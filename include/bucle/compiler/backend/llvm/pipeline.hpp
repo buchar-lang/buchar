@@ -43,6 +43,12 @@ bool optimizeAndEmit(llvm::LLVMContext& C, llvm::Module& M, const EmitOptions& o
 // layout mis-measures any aggregate with alignment padding.
 std::string hostDataLayoutString();
 
+// Stable inputs for content-addressing target objects. Target selection belongs
+// to this backend, so cache clients query it rather than restating the program
+// triple or CPU policy.
+std::string programTargetTriple();
+std::string programCpuName(bool cpuNative);
+
 // Link one or more object files into a single executable against the private
 // LLVM-MinGW UCRT target sysroot (BUCLE/TOOLCHAIN T3) — the only program
 // target per DG-TC-A. The sysroot is located beside this running executable;

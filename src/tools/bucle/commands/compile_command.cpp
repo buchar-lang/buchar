@@ -31,6 +31,7 @@ public:
       ("emit", "Emit kind: bir|ll|bc|obj|exe", cxxopts::value<std::string>()->default_value("ll"))
       ("O",    "Opt level: 0|1|2|3",       cxxopts::value<int>()->default_value("2"))
       ("o,output-dir", "Output directory", cxxopts::value<std::string>())
+      ("unit-cache-dir", "Content-addressed dependency-object cache directory", cxxopts::value<std::string>())
 
       ("ast-pass", "AST pass (repeatable, in order)", cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("bir-pass", "BIR pass (repeatable, in order)", cxxopts::value<std::vector<std::string>>()->default_value({}))
@@ -88,6 +89,14 @@ public:
                  default: std::cerr<<"Unknown -O\n"; return 2; }
 
     if (res.count("output-dir")) o.output_dir = res["output-dir"].as<std::string>();
+    if (res.count("unit-cache-dir")) {
+      const auto cacheDir = res["unit-cache-dir"].as<std::string>();
+      if (cacheDir.empty()) {
+        std::cerr << "--unit-cache-dir requires a non-empty path\n";
+        return 2;
+      }
+      o.unit_cache_dir = cacheDir;
+    }
     o.ast_passes = res["ast-pass"].as<std::vector<std::string>>();
     o.bir_passes = res["bir-pass"].as<std::vector<std::string>>();
 

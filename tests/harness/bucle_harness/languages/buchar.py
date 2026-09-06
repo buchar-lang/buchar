@@ -11,7 +11,7 @@ from .. import fault, heap
 from ..model import CaseResult, CaseRun, CaseSpec
 from ..deep import GOLDENS as DEEP_GOLDENS, collect as collect_deep
 from ..process import (ROOT, find_bucle, norm_text, run_process,
-                       strip_bucle_banner)
+                       strip_bucle_banner, unit_cache_dir)
 
 
 LANGUAGE = "buchar"
@@ -110,9 +110,11 @@ def _compile_command(mode: str, source: pathlib.Path,
                      output_dir: pathlib.Path,
                      heaptrc: bool = False,
                      fault_alloc: int | None = None) -> list[str]:
+    compiler = find_bucle()
     command = [
-        find_bucle(), "compile", "--mode", mode, "--language", LANGUAGE,
+        compiler, "compile", "--mode", mode, "--language", LANGUAGE,
         "--emit", "exe", "--output-dir", str(output_dir),
+        "--unit-cache-dir", str(unit_cache_dir(compiler)),
     ]
     if mode == "dynamic":
         command += ["--syntax", str(GRAMMAR)]

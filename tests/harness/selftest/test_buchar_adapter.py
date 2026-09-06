@@ -17,6 +17,10 @@ from bucle_harness.model import CaseRun, CaseSpec
 
 
 class BucharAdapterTests(unittest.TestCase):
+    @staticmethod
+    def _option(command: list[str], name: str) -> str:
+        return command[command.index(name) + 1]
+
     def test_discovery_reads_exe_only_marker(self):
         with tempfile.TemporaryDirectory() as directory:
             cases_root = pathlib.Path(directory)
@@ -65,6 +69,48 @@ class BucharAdapterTests(unittest.TestCase):
                 b"fixture",
                 (output_dir / buchar.FIXTURES_DIR / "input.bin").read_bytes(),
             )
+
+    def test_distinct_cases_and_heap_probes_share_the_selected_build_cache(self):
+        compiler = pathlib.Path("build") / "dev" / "bucle.exe"
+        with mock.patch.object(buchar, "find_bucle",
+                               return_value=str(compiler)):
+            first = buchar._compile_command(
+                "hardcoded", pathlib.Path("case-a/main.bu"),
+                pathlib.Path("out/a"))
+            second = buchar._compile_command(
+                "hardcoded", pathlib.Path("case-b/main.bu"),
+                pathlib.Path("out/b"))
+            heap_probe = buchar._compile_command(
+                "hardcoded", pathlib.Path("case-b/main.bu"),
+                pathlib.Path("out/heap"), heaptrc=True)
+            fault_probe = buchar._compile_command(
+                "hardcoded", pathlib.Path("case-b/main.bu"),
+                pathlib.Path("out/fault"), fault_alloc=0)
+
+        caches = {
+            self._option(command, "--unit-cache-dir")
+            for command in (first, second, heap_probe, fault_probe)
+        }
+        self.assertEqual(1, len(caches))
+        self.assertIn("--heaptrc", heap_probe)
+        self.assertEqual("0", self._option(fault_probe, "--fault-alloc"))
+
+    def test_different_compiler_builds_get_different_scratch_caches(self):
+        with mock.patch.object(buchar, "find_bucle",
+                               return_value="build/dev/bucle.exe"):
+            dev = buchar._compile_command(
+                "hardcoded", pathlib.Path("case/main.bu"),
+                pathlib.Path("out/dev"))
+        with mock.patch.object(buchar, "find_bucle",
+                               return_value="build/stable/bucle.exe"):
+            stable = buchar._compile_command(
+                "hardcoded", pathlib.Path("case/main.bu"),
+                pathlib.Path("out/stable"))
+
+        self.assertNotEqual(
+            self._option(dev, "--unit-cache-dir"),
+            self._option(stable, "--unit-cache-dir"),
+        )
 
     def _jit_case(self, root, marker=None):
         """A one-case tree ready for `_run_mode(..., execution="jit")`."""
