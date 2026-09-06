@@ -1,0 +1,78 @@
+# BUCHAR/1-18F: the walked encoding's own reader obligations, on committed
+# fixtures no BUCHAR program can write.
+#
+# The 1-18B suite proves the DENSE reader against damaged files. Everything
+# below the root of a walked payload had no equivalent, because a walked file's
+# length is a property of the value and the compiler is the only thing that had
+# ever produced one. These fixtures are built by the format's second
+# implementation - tests/buchar/fixtures/bud/generate_bud_fixtures.py - and each
+# fails exactly one obligation.
+#
+# Every one of them reports io_format and leaves the destination as it was
+# found. Three of them terminated the program before this phase: a truncated
+# element segfaulted on a null append, an invented count aborted on the
+# language's checked resize, and a back-reference retained freed memory.
+#
+# exe_only: the fixtures are read by a relative path.
+
+# The valid walked file first, so a refusal below means the fixture and not the
+# reader. Two independent inner lists, byte-identical to what `savebin` writes
+# for the same value.
+var good: list[list[int]];
+print(loadbin("fixtures/walked_list_distinct.bud", ref good) == io_success);
+print(good.len);
+print(good[0].len);
+
+# DG-1-18-J1's back-reference is RESERVED IN THE FORMAT AND DECLINED BY THIS
+# READER. The promise it encodes - two elements that held one pointer still hold
+# one pointer after a reload - cannot be kept by a container that rebuilds a
+# collection through the language's own insertion, because an insertion copies
+# in and a copy-in deep-clones a collection leaf. A file carrying one is
+# well-formed and unreadable here, which is a diagnosis rather than a crash.
+var shared: list[list[int]];
+print(loadbin("fixtures/shared_leaves.bud", ref shared) == io_format);
+print(shared.len);
+
+# The same payload without FLAG_SHARED_LEAVES. Same answer: the flag selects
+# readers, and this reader declines the encoding whether or not it was warned.
+var unflagged: list[list[int]];
+print(loadbin("fixtures/shared_flag_missing.bud", ref unflagged) == io_format);
+
+# A back-reference past the leaves the record registered, and one naming the
+# record's own root - a cycle and a type confusion at once, since an ordinal
+# says nothing about what kind of leaf it named.
+var ranged: list[list[int]];
+print(loadbin("fixtures/shared_backref_range.bud", ref ranged) == io_format);
+var selfref: list[list[int]];
+print(loadbin("fixtures/shared_backref_self.bud", ref selfref) == io_format);
+
+# The tolerated direction: a header claiming shared leaves over a payload that
+# carries none breaks no promise, so it loads. A file that USES the encoding
+# without claiming it is what the flag exists to prevent, and it is refused
+# above.
+var spurious: list[list[int]];
+print(loadbin("fixtures/shared_flag_spurious.bud", ref spurious) == io_success);
+print(spurious.len);
+
+# A count no payload of this length can hold. Every element of every collection
+# costs at least one payload byte, so a count past the bytes left in the record
+# describes a payload the file does not contain - and acting on it would reach
+# the language's checked resize, whose job is to abort a program that asked for
+# too much rather than to report a file that lied.
+var invented: list[list[int]];
+print(loadbin("fixtures/walked_count_overruns.bud", ref invented) == io_format);
+print(invented.len);
+
+# A frame that states more payload than the file holds. The dense reader meets
+# a truncated file at its own arithmetic, because it predicts a payload's length
+# from the schema; a walked payload has no predicted length, so the frame's
+# claim is what every count inside it is bounded against, and an unmeasured
+# claim would make that bound a fiction.
+var overrun: list[list[int]];
+print(loadbin("fixtures/walked_frame_overruns.bud", ref overrun) == io_format);
+
+# The destination survives every refusal above with what it held, which for a
+# fresh declaration is nothing. A load that fails leaves its destination as it
+# found it, and that is as true for a walked value as for a dense one.
+print(shared.len + unflagged.len + ranged.len + selfref.len
+      + invented.len + overrun.len);

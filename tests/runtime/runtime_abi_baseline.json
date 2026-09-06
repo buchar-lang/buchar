@@ -1773,6 +1773,11 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_bud_walk_bound",
+   "sig": "i64(ptr, i64, i64)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_bud_walk_bytes",
    "sig": "void(ptr, ptr, i64)"
   },
@@ -1783,18 +1788,8 @@
   },
   {
    "owner": "bucle",
-   "name": "bucle_bud_walk_enter",
-   "sig": "void(ptr)"
-  },
-  {
-   "owner": "bucle",
    "name": "bucle_bud_walk_failed",
    "sig": "i64(ptr)"
-  },
-  {
-   "owner": "bucle",
-   "name": "bucle_bud_walk_leave",
-   "sig": "void(ptr)"
   },
   {
    "owner": "bucle",

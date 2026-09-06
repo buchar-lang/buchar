@@ -79,7 +79,17 @@ CODE_NAME = {
 }
 
 SARRAY, DARRAY, COO, CSR = 0x50, 0x51, 0x54, 0x55
-F64, F32 = 0x11, 0x10
+STR, FIXSTR, ENUM = 0x40, 0x30, 0x22
+LIST, SET, RECORD, TUPLE = 0x52, 0x53, 0x60, 0x61
+F64, F32, I64, CHAR = 0x11, 0x10, 0x04, 0x21
+
+# BUCHAR/1-18E's back-reference marker, where a heap leaf's payload would begin.
+BACKREF = 0xF0
+
+# The presence tag every WALKED heap-managed node carries ahead of its payload.
+# The reference's payload table describes the leaf itself; this byte says
+# whether one is there at all, and 1-18F adds it to the document beside them.
+LEAF_ABSENT, LEAF_PRESENT = 0x00, 0x01
 
 
 def crc(data: bytes) -> int:
@@ -101,6 +111,38 @@ def dense_descriptor(rank: int, extents, elem_code: int,
         nodes += struct.pack("<Q", extent)
     nodes += struct.pack("<B", elem_code)
     return struct.pack("<II", 2, 0) + nodes
+
+
+def nested_list_descriptor(depth: int, elem_code: int) -> bytes:
+    """`depth` nested LIST nodes over one scalar, as a descriptor block.
+
+    The walked vocabulary's simplest member, and the one BUCHAR/1-18F's shared
+    fixtures are written in: two nested lists carry a leaf that can legitimately
+    be shared, which no dense node can.
+    """
+    nodes = bytes([LIST] * depth) + bytes([elem_code])
+    return struct.pack("<II", depth + 1, 0) + nodes
+
+
+def walked_list(elements, present: bool = True) -> bytes:
+    """One walked LIST payload: the presence tag, the count, then the elements.
+
+    `elements` are already-encoded payloads, so a caller nests these to build a
+    list of lists and substitutes `backref` for an element to share one.
+    """
+    if not present:
+        return bytes([LEAF_ABSENT])
+    return (bytes([LEAF_PRESENT]) + struct.pack("<Q", len(elements))
+            + b"".join(elements))
+
+
+def backref(leaf_id: int) -> bytes:
+    """A back-reference where a heap leaf's payload would begin (DG-1-18-J1)."""
+    return bytes([BACKREF]) + struct.pack("<Q", leaf_id)
+
+
+def i64s(*values) -> bytes:
+    return b"".join(struct.pack("<q", v) for v in values)
 
 
 def header(descriptor: bytes, flags: int, container_kind: int,
@@ -135,6 +177,22 @@ def snapshot(descriptor: bytes, payload: bytes) -> bytes:
                   FLAG_COUNT_VALID | FLAG_FIXED_RECORDS,
                   KIND_SNAPSHOT, len(payload), 1)
     return head + descriptor + frame(payload)
+
+
+def walked_snapshot(descriptor: bytes, payload: bytes,
+                    shared: bool = False) -> bytes:
+    """A snapshot whose payload a per-type witness produced (BUCHAR/1-18E).
+
+    FLAG_FIXED_RECORDS is never claimed: a walked payload's size is a property
+    of the VALUE and not of the schema, so the one record here would prove
+    nothing about a record a later writer appended. FLAG_SHARED_LEAVES is
+    claimed exactly when a back-reference is present, which is what lets a
+    reader that does not implement them refuse the file at its header rather
+    than read 0xF0 as a length byte.
+    """
+    flags = FLAG_COUNT_VALID | (FLAG_SHARED_LEAVES if shared else 0)
+    return (header(descriptor, flags, KIND_SNAPSHOT, 0, 1)
+            + descriptor + frame(payload))
 
 
 def stream(descriptor: bytes, payloads, clean_close: bool = True) -> bytes:
@@ -244,6 +302,44 @@ def dyn_record(values) -> bytes:
             + struct.pack("<" + "d" * len(values), *values))
 
 
+# BUCHAR/1-18F. A `list[list[int]]`, which is the smallest BUCHAR value whose
+# reload can OBSERVE sharing: two elements that held one pointer before the save
+# must hold one pointer after the load, and appending through the first is what
+# makes the difference visible in a program's own output.
+#
+# The reader's identity ordinals are positional and are assigned in the order the
+# walk registers leaves: the outer list registers itself before its elements, so
+# it is 0 and the first inner list is 1. The writer registers in the same order
+# for the same reason, which is what makes an ordinal mean the same thing on both
+# sides without travelling in the file.
+LIST_OF_LIST = nested_list_descriptor(2, I64)
+INNER_12 = walked_list([i64s(1), i64s(2)])
+
+SHARED_PAYLOAD = walked_list([INNER_12, backref(1)])
+DISTINCT_PAYLOAD = walked_list([INNER_12, INNER_12])
+
+
+
+def overstated_frame() -> bytes:
+    """A walked snapshot whose frame states a payload the file does not hold.
+
+    Every checksum is honest - the prologue CRC covers the inflated length, so
+    the file passes the corruption checks and fails on the one property this
+    fixture exists for. That separates a frame that ROTTED from one a writer
+    stated wrongly, which is the same distinction `reindex` draws for the footer
+    index.
+    """
+    payload = DISTINCT_PAYLOAD
+    stated = 1 << 30
+    prologue = struct.pack("<IQ", REC_MAGIC, stated)
+    frame_bytes = (prologue
+                   + struct.pack("<I", crc(prologue))
+                   + struct.pack("<I", crc(payload))
+                   + payload
+                   + struct.pack("<Q", stated))
+    return (header(LIST_OF_LIST, FLAG_COUNT_VALID, KIND_SNAPSHOT, 0, 1)
+            + LIST_OF_LIST + frame_bytes)
+
 
 def build():
     """Every fixture, as (name, bytes, what a reader must say about it)."""
@@ -344,6 +440,69 @@ def build():
         ("stream_count_overstates.bud",
          rebuild_header(uniform_stream, record_count=3),
          "header: record_count claims three records where the file holds two"),
+
+        # BUCHAR/1-18F - the walked encoding, and DG-1-18-J1's back-reference.
+        #
+        # THESE FILES ARE WELL-FORMED AND THE CONTAINER DECLINES SOME OF THEM,
+        # which is not a contradiction and is worth stating once. This script
+        # implements the FORMAT, where the back-reference is a reserved and
+        # fully specified encoding. The container implements a READER, and that
+        # reader cannot keep the promise the encoding makes - a collection is
+        # rebuilt through the owning language's insertion, an insertion copies
+        # in, and a copy-in deep-clones a collection leaf, so two elements
+        # installed from one object come back as two objects. It reports
+        # io_format rather than returning a value the file does not describe.
+        #
+        # So `--verify` accepts a back-reference and `t981` expects a refusal,
+        # and both are right about different things.
+        ("walked_list_distinct.bud",
+         walked_snapshot(LIST_OF_LIST, DISTINCT_PAYLOAD),
+         "valid walked: list[list[int]], two independent inner lists"),
+
+        ("shared_leaves.bud",
+         walked_snapshot(LIST_OF_LIST, SHARED_PAYLOAD, shared=True),
+         "valid walked: the second element is a back-reference to the first"),
+
+        ("shared_backref_range.bud",
+         walked_snapshot(LIST_OF_LIST, walked_list([INNER_12, backref(7)]),
+                         shared=True),
+         "J1: a back-reference names leaf 7, and the record registered two"),
+
+        ("shared_flag_missing.bud",
+         walked_snapshot(LIST_OF_LIST, SHARED_PAYLOAD),
+         "J1: a back-reference is present and FLAG_SHARED_LEAVES is clear"),
+
+        ("shared_flag_spurious.bud",
+         walked_snapshot(LIST_OF_LIST, DISTINCT_PAYLOAD, shared=True),
+         "J1: FLAG_SHARED_LEAVES is claimed over a payload holding none"),
+
+        # The self-reference: leaf 0 is the OUTER list, so this file asks the
+        # reader to install a `list[list[int]]` where a `list[int]` belongs. It
+        # is a cyclic graph and a type confusion at once, and the identity
+        # table's ordinals carry nothing that would catch either.
+        ("shared_backref_self.bud",
+         walked_snapshot(LIST_OF_LIST, walked_list([INNER_12, backref(0)]),
+                         shared=True),
+         "J2: a back-reference to the record's own root leaf"),
+
+        # A count no payload of this length can hold. The bytes after it are
+        # honest; the count is the lie, and a reader that acts on it before
+        # bounding it rebuilds a collection the file never contained.
+        # Obligation 8 for a walked record. The dense path meets a truncated
+        # file at its own arithmetic, because it predicts a payload's length
+        # from the schema; a walked payload has no predicted length, and its
+        # DECLARED length is what every count inside it is bounded against - so
+        # a frame claiming more than the file holds would turn that bound into a
+        # fiction. Checked before the walk, where a reader can still say why.
+        ("walked_frame_overruns.bud", overstated_frame(),
+         "step 8: the frame claims a gigabyte and the file holds a payload of "
+         "59 bytes"),
+
+        ("walked_count_overruns.bud",
+         walked_snapshot(LIST_OF_LIST,
+                         bytes([LEAF_PRESENT]) + struct.pack("<Q", 1 << 40)
+                         + INNER_12),
+         "J2: the outer count claims 2^40 elements in a 27-byte payload"),
     ]
     return items
 
@@ -397,6 +556,14 @@ def parse_descriptor(block: bytes):
     if pool_at < pos:
         raise Refusal("6: the name pool does not fit the descriptor block")
 
+    def name_ref():
+        nonlocal pos
+        offset, length = struct.unpack_from("<IH", block, pos)
+        pos += 6
+        if pool_at + offset + length > len(block):
+            raise Refusal("6: a name reference lies outside the name pool")
+        return block[pool_at + offset:pool_at + offset + length].decode("utf-8")
+
     def node():
         nonlocal pos
         if pos >= pool_at:
@@ -405,6 +572,30 @@ def parse_descriptor(block: bytes):
         pos += 1
         if code in SCALAR_WIDTH:
             return {"code": code, "children": []}
+        if code == STR:
+            return {"code": code, "children": []}
+        if code == FIXSTR:
+            capacity = struct.unpack_from("<I", block, pos)[0]
+            pos += 4
+            return {"code": code, "capacity": capacity, "children": []}
+        if code == ENUM:
+            width = block[pos]
+            pos += 1
+            return {"code": code, "width": width, "name": name_ref(),
+                    "children": []}
+        if code in (LIST, SET):
+            return {"code": code, "children": [node()]}
+        if code == RECORD:
+            field_count = struct.unpack_from("<H", block, pos)[0]
+            pos += 2
+            names = [name_ref() for _ in range(field_count)]
+            return {"code": code, "names": names,
+                    "children": [node() for _ in range(field_count)]}
+        if code == TUPLE:
+            element_count = struct.unpack_from("<H", block, pos)[0]
+            pos += 2
+            return {"code": code,
+                    "children": [node() for _ in range(element_count)]}
         if code in (SARRAY, DARRAY, COO):
             rank = block[pos]
             pos += 1
@@ -465,6 +656,146 @@ def payload_bytes_for(node, dynamic, nnz=None) -> int:
         rows = extents[0]
         return prologue + 8 + 8 * (rows + 1) + 8 * nnz + nnz * width
     raise Refusal(f"9: this reader cannot size 0x{code:02X}")
+
+
+def dense_capable(node) -> bool:
+    """Is this root the BULK encoding's, rather than the walked one's?
+
+    The container derives the same answer from the parsed tree
+    (`bud_dense_dest`): a dense or sparse storage class over a scalar whose
+    canonical width is the language's in-memory width moves as one contiguous
+    run and carries no per-node framing.
+
+    CHAR is the one code where the file alone cannot say. Its canonical width is
+    1 and BUCHAR holds it in eight bytes, because `char` is outside the integer
+    family and takes `bir_type`'s i64 arm, so a BUCHAR file of them is always
+    walked. This reader describes BUCHAR files, so it states that here rather
+    than guessing from a length.
+    """
+    if node["code"] not in (SARRAY, DARRAY, COO, CSR):
+        return False
+    elem = node["children"][0]
+    return elem["code"] in SCALAR_WIDTH and elem["code"] != CHAR
+
+
+class Walk:
+    """The reader's per-record state for a walked payload.
+
+    `leaves` is DG-1-18-J1's identity table. It holds one entry per heap-managed
+    node the walk has entered, in the order it entered them, because that is how
+    a back-reference's ordinal is resolved on both sides without travelling in
+    the file.
+    """
+
+    def __init__(self, payload: bytes):
+        self.buf = payload
+        self.pos = 0
+        self.leaves = []
+        self.shared = False
+
+    def take(self, count: int, what: str) -> bytes:
+        if self.pos + count > len(self.buf):
+            raise Refusal(f"9: the payload ends inside {what}")
+        out = self.buf[self.pos:self.pos + count]
+        self.pos += count
+        return out
+
+    def u64(self, what: str) -> int:
+        value = struct.unpack("<Q", self.take(8, what))[0]
+        if value >> 63:
+            raise Refusal(f"9: {what} is negative as a signed count")
+        return value
+
+    def remaining(self) -> int:
+        return len(self.buf) - self.pos
+
+
+def walk_value(node, walk: Walk) -> None:
+    """Consume one walked value, in the descriptor tree's preorder.
+
+    The walked encoding is the reference's payload table plus one byte the dense
+    encoding has no use for: a heap-managed node is a POINTER in the language, so
+    its payload begins with a presence tag saying whether there is a leaf there
+    at all, and that tag is where a back-reference is substituted.
+    """
+    code = node["code"]
+    if code in SCALAR_WIDTH:
+        walk.take(SCALAR_WIDTH[code], CODE_NAME[code])
+        return
+    if code == ENUM:
+        walk.take(node["width"], "an ENUM ordinal")
+        return
+    if code == FIXSTR:
+        length = struct.unpack("<I", walk.take(4, "a FIXSTR length"))[0]
+        if length > node["capacity"]:
+            raise Refusal(f"9: a FIXSTR of capacity {node['capacity']} "
+                          f"states length {length}")
+        walk.take(node["capacity"], "a FIXSTR payload")
+        return
+    if code == STR:
+        # A string is written BY VALUE and never takes an identity-table entry:
+        # it is immutable, so a shared one and a copied one behave identically
+        # and the sharing is unobservable.
+        length = walk.u64("a STR length")
+        walk.take(length, "a STR payload")
+        return
+    if code in (RECORD, TUPLE):
+        for child in node["children"]:
+            walk_value(child, walk)
+        return
+    if code == SARRAY:
+        count = 1
+        for extent in node["extents"]:
+            if extent == 0:
+                raise Refusal("9: a walked SARRAY carries a dynamic extent")
+            count *= extent
+        for _ in range(count):
+            walk_value(node["children"][0], walk)
+        return
+    if code in (LIST, SET, DARRAY):
+        tag = walk.take(1, "a heap leaf's presence tag")[0]
+        if tag == BACKREF:
+            leaf_id = walk.u64("a back-reference ordinal")
+            if leaf_id >= len(walk.leaves):
+                raise Refusal(f"J1: a back-reference names leaf {leaf_id}, "
+                              f"and {len(walk.leaves)} have been registered")
+            # An ordinal is positional, so nothing in it says what KIND of leaf
+            # it named. A file may therefore ask for an object of one type where
+            # another belongs - the outer list installed as one of its own
+            # elements, say - which is a type confusion and a cycle at once. The
+            # descriptor node each entry was registered for is what settles it,
+            # and it costs the table one field.
+            if walk.leaves[leaf_id] is not node:
+                raise Refusal(
+                    f"J1: a back-reference to leaf {leaf_id} names a "
+                    f"{describe(walk.leaves[leaf_id])} where a "
+                    f"{describe(node)} is being read")
+            walk.shared = True
+            return
+        if tag == LEAF_ABSENT:
+            return
+        if tag != LEAF_PRESENT:
+            raise Refusal(f"J1: 0x{tag:02X} is not a presence tag")
+        # Registered BEFORE its elements, so a back-reference from inside this
+        # collection to the collection itself resolves to it - which is the one
+        # ordering both directions have to agree on.
+        walk.leaves.append(node)
+        if code == DARRAY:
+            count = 1
+            for _ in node["extents"]:
+                count *= walk.u64("a DARRAY extent")
+        else:
+            count = walk.u64(f"a {CODE_NAME[code]} count")
+        # Obligation 9's bound, applied to a count before it is acted on: every
+        # element costs at least one byte, so a count past the bytes left in this
+        # frame describes a payload the file does not contain.
+        if count > walk.remaining():
+            raise Refusal(f"9: a {CODE_NAME[code]} of {count} elements in a "
+                          f"payload with {walk.remaining()} bytes left")
+        for _ in range(count):
+            walk_value(node["children"][0], walk)
+        return
+    raise Refusal(f"9: this reader cannot walk 0x{code:02X}")
 
 
 def verify(blob: bytes, expect_kind=None):
@@ -533,6 +864,7 @@ def verify(blob: bytes, expect_kind=None):
 
     records = []
     offsets = []
+    shared_records = 0
     pos = end
     while pos < records_end:
         offsets.append(pos)
@@ -554,15 +886,28 @@ def verify(blob: bytes, expect_kind=None):
         if trailing != length:
             raise Refusal(f"8: record {len(records)}'s trailing length disagrees")
 
-        dyn_n = dynamic_count(root)
-        dynamic = list(struct.unpack_from("<" + "Q" * dyn_n, blob, payload_at))             if dyn_n else []
-        nnz = None
-        if root["code"] in (COO, CSR):
-            nnz = struct.unpack_from("<Q", blob, payload_at + 8 * dyn_n)[0]
-        predicted = payload_bytes_for(root, list(dynamic), nnz)
-        if predicted != length:
-            raise Refusal(f"9: record {len(records)} is {length} bytes, "
-                          f"its schema predicts {predicted}")
+        if dense_capable(root):
+            dyn_n = dynamic_count(root)
+            dynamic = list(struct.unpack_from("<" + "Q" * dyn_n, blob, payload_at))                 if dyn_n else []
+            nnz = None
+            if root["code"] in (COO, CSR):
+                nnz = struct.unpack_from("<Q", blob, payload_at + 8 * dyn_n)[0]
+            predicted = payload_bytes_for(root, list(dynamic), nnz)
+            if predicted != length:
+                raise Refusal(f"9: record {len(records)} is {length} bytes, "
+                              f"its schema predicts {predicted}")
+        else:
+            # A walked payload's length is a property of the VALUE rather than
+            # of the schema, so it cannot be predicted from the descriptor. It
+            # is walked instead, and the walk having consumed exactly the frame
+            # is obligation 9 stated for a shape no schema fixes.
+            walk = Walk(payload)
+            walk_value(root, walk)
+            if walk.pos != length:
+                raise Refusal(f"9: record {len(records)} is {length} bytes and "
+                              f"its walk consumed {walk.pos}")
+            if walk.shared:
+                shared_records += 1
         records.append(payload)
         pos = payload_end + FRAME_EPILOGUE
 
@@ -584,9 +929,24 @@ def verify(blob: bytes, expect_kind=None):
             raise Refusal(f"header: FLAG_FIXED_RECORDS says {stated} bytes, "
                           f"record {odd[0]} holds {len(records[odd[0]])}")
 
+    # BUCHAR/1-18F. The two directions of FLAG_SHARED_LEAVES are not symmetric,
+    # and the asymmetry is the flag's purpose rather than an oversight. A file
+    # that USES a back-reference without claiming one breaks the promise the
+    # flag exists to make - that a reader without back-reference support refuses
+    # the file at its header instead of reading 0xF0 as a length byte - so it is
+    # refused. A file that claims one and carries none breaks no promise and
+    # costs a reader nothing, so it is reported and accepted.
+    if shared_records and not (flags & FLAG_SHARED_LEAVES):
+        raise Refusal("J1: a payload holds a back-reference and the header "
+                      "does not set FLAG_SHARED_LEAVES")
+
     return {"kind": KNOWN_KINDS[kind], "flags": flags, "records": len(records),
             "index": "footer" if footer is not None else
                      ("stride" if flags & FLAG_FIXED_RECORDS else "walk"),
+            "shared": (f"{shared_records} record(s) carry a back-reference"
+                       if shared_records else
+                       ("claimed by the header, carried by no record"
+                        if flags & FLAG_SHARED_LEAVES else "none")),
             "root": describe(root)}
 
 
@@ -600,6 +960,12 @@ def describe(node) -> str:
     if "extents" in node:
         shape = ",".join("dyn" if e == 0 else str(e) for e in node["extents"])
         return f"{name}[{shape}] of {describe(node['children'][0])}"
+    if node["code"] == RECORD:
+        fields = ", ".join(f"{n}: {describe(c)}"
+                           for n, c in zip(node["names"], node["children"]))
+        return f"{name}({fields})"
+    if node["code"] == TUPLE:
+        return f"{name}({', '.join(describe(c) for c in node['children'])})"
     if node["children"]:
         return f"{name} of {describe(node['children'][0])}"
     return name

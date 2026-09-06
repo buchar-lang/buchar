@@ -4022,33 +4022,23 @@ void bud_emit_collection(LoweringContext& C, const ::bucle::sem::Type* ty,
   const std::string sfx = "_" + std::to_string(id);
   auto blk = [&](const char* stem) { return std::string(stem) + sfx; };
 
-  // DG-1-18-J1: a mutable heap leaf's identity. A repeat writes a
-  // back-reference and is not walked again; a back-reference on the read side
-  // installs the same pointer instead of materializing a copy. Strings do not
-  // take part — see bucle_bud_walk_shared's note.
+  // The heap leaf's presence tag, and DG-1-18-J1's identity table behind it.
+  //
+  // A leaf is null, present, or - in the format, never from this reader - a
+  // back-reference. BUCHAR/1-18F made the container decline the third in both
+  // directions, because a collection is rebuilt through the language's own
+  // insertion and an insertion COPIES IN: two elements installed from one
+  // object come back as two objects whatever the file said, and the object a
+  // back-reference named was the staging value that insertion had already
+  // cloned and released. So no branch is emitted for it here. The witness asks
+  // for the tag, the container reports a file carrying one, and the walk stops
+  // with a status rather than retaining freed memory.
+  //
+  // Strings never take part either way - see bucle_bud_walk_shared's note.
   ValueId handle = C.B.load_ty(ptrTy, addr);
-  ValueId sharedId = bud_call(C, "bucle_bud_walk_shared", i64Ty,
-                              {ptrTy, ptrTy}, {E.walk, handle});
-  ValueId isBackref = C.B.icmp_i64(::bucle::bir::ICmpPred::SGE, sharedId,
-                                   C.B.const_i64(0));
-  C.B.cond_br(isBackref, blk("bud_ref"), blk("bud_own"));
-
-  (void)C.B.createBlock(*E.fn, blk("bud_ref"));
-  {
-    // The write side has already emitted the reference and must not walk the
-    // leaf; the read side installs the object the ordinal named. Releasing what
-    // the slot held keeps the +1 discipline the read direction owes (J3).
-    ValueId isRead = C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, E.op,
-                                  C.B.const_i64(1));
-    C.B.cond_br(isRead, blk("bud_ref_read"), blk("bud_join"));
-    (void)C.B.createBlock(*E.fn, blk("bud_ref_read"));
-    ValueId shared = bud_call(C, "bucle_bud_walk_shared_at", ptrTy,
-                              {ptrTy, i64Ty}, {E.walk, sharedId});
-    ValueId previous = C.B.load_ty(ptrTy, addr);
-    C.B.store_ty(ptrTy, addr, C.B.arc_retain(shared));
-    C.B.arc_release(previous);
-    C.B.br(blk("bud_join"));
-  }
+  (void)bud_call(C, "bucle_bud_walk_shared", i64Ty, {ptrTy, ptrTy},
+                 {E.walk, handle});
+  C.B.br(blk("bud_own"));
 
   (void)C.B.createBlock(*E.fn, blk("bud_own"));
   ValueId isRead = C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, E.op,
@@ -4160,12 +4150,21 @@ void bud_emit_collection(LoweringContext& C, const ::bucle::sem::Type* ty,
                                   {ptrTy, i64Ty}, {E.walk, C.B.const_i64(0)});
         C.B.store_ty(i64Ty, C.B.gep(i64Ty, shapeBuf, C.B.const_i64(axis)),
                      extent);
-        total = C.B.mul_i64(total, extent);
+        // Bounded as it accumulates, so no intermediate product can wrap and
+        // no extent the file invented can reach the language's resize.
+        total = bud_call(C, "bucle_bud_walk_bound", i64Ty,
+                         {ptrTy, i64Ty, i64Ty}, {E.walk, total, extent});
       }
+      // The PRODUCT is what a resize allocates, so the product is what has to
+      // be bounded: three extents that each look plausible multiply to one that
+      // is not, and the language's checked resize would abort the program on it
+      // rather than report the file (DG-1-18-C).
       count = total;
     } else {
       count = bud_call(C, "bucle_bud_walk_count", i64Ty, {ptrTy, i64Ty},
                        {E.walk, C.B.const_i64(0)});
+      count = bud_call(C, "bucle_bud_walk_bound", i64Ty, {ptrTy, i64Ty, i64Ty},
+                       {E.walk, count, C.B.const_i64(1)});
     }
 
     // A count read from a failed walk is 0, and a genuine 0 is a legitimate
@@ -4275,6 +4274,33 @@ void bud_emit_collection(LoweringContext& C, const ::bucle::sem::Type* ty,
                                 C.B.fn_addr(elemWitness,
                                             C.B.typePtr(witnessFnTy)),
                                 {E.op, scratch, E.walk});
+      // AN ELEMENT THE WALK DID NOT BUILD IS NOT INSERTED (BUCHAR/1-18F).
+      //
+      // Every container primitive is a no-op once the walk has latched a
+      // failure, which is what lets a witness be straight-line code — but the
+      // INSERTION below is the language's, and it runs whatever the walk did.
+      // A failure part-way through an element leaves the staging slot as the
+      // memset left it, and a zeroed slot holds a NULL collection pointer:
+      // copy-in on a collection element deep-clones what it is handed, so
+      // appending one dereferences null. Any damaged file whose element is a
+      // list, set or dynarray therefore terminated the program where the
+      // campaign promises a status (DG-1-18-C), and a `list[myrecord]` survived
+      // it only because retaining a null leaf is harmless.
+      //
+      // The half-built value is still destroyed: a walk that installed a string
+      // and then failed owns it, and abandoning the slot without releasing
+      // would trade a crash for a leak.
+      ValueId built = bud_call(C, "bucle_bud_walk_failed", i64Ty, {ptrTy},
+                               {E.walk});
+      C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::NE, built,
+                               C.B.const_i64(0)),
+                  blk("bud_rseq_drop"), blk("bud_rseq_insert"));
+
+      (void)C.B.createBlock(*E.fn, blk("bud_rseq_drop"));
+      if (fns.destroyValue) fns.destroyValue(C, elemTy, scratch);
+      C.B.br(blk("bud_join"));
+
+      (void)C.B.createBlock(*E.fn, blk("bud_rseq_insert"));
       if (isSet)
         (void)bud_call(C, fns.setAdd, i64Ty, {ptrTy, ptrTy}, {h, scratch});
       else
@@ -4380,6 +4406,10 @@ void bud_emit_node(LoweringContext& C, const ::bucle::sem::Type* ty,
 
 }  // namespace
 
+bool impl_bud_scalar_is_dense(const ::bucle::sem::Type* elem) {
+  return bud_scalar_move_width(elem) > 0;
+}
+
 std::string impl_ensure_bud_witness(LoweringContext& C,
                                     const ::bucle::sem::Type* semTy,
                                     const BudRuntimeFns& fns) {
@@ -4416,12 +4446,7 @@ std::string impl_ensure_bud_witness(LoweringContext& C,
   E.fn = &W;
   E.allocaIdx = &allocaIdx;
 
-  // The depth guard brackets the whole walk rather than each node: it exists
-  // for a back-reference graph, and a graph's depth is the nesting of the
-  // collections that carry the references.
-  (void)bud_call(C, "bucle_bud_walk_enter", C.B.typeVoid(), {ptrTy}, {walk});
   bud_emit_node(C, semTy, slot, E, fns);
-  (void)bud_call(C, "bucle_bud_walk_leave", C.B.typeVoid(), {ptrTy}, {walk});
   C.B.ret_void();
 
   C.B.F = savedF;
