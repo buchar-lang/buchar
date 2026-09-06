@@ -5922,6 +5922,48 @@ static bool body_has_symbolic_op(const ::bucle::ast::BaseASTNode* n) {
   return scan.found;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR/3-11 barrier 3: a symbolic body whose operands are complex.
+//
+// The structural expansion below cannot read a node's type to choose its
+// arithmetic — that is the whole reason it exists, since a formal-containing
+// node carries SymbolicExpr resolvedType (SEX-2 contamination). So the DOMAIN
+// travels with the value instead of being looked up from it: every lowered
+// subexpression is a value plus, when it is complex, the sem type that says how
+// to split and pack it. A null `cplx` means "real, handled by the f64 path
+// exactly as before", so the pre-3-11 behaviour is what happens whenever nothing
+// complex is present.
+//
+// The complex arithmetic itself is NOT reimplemented here. It is the same
+// buchar_complex_* layer the ordinary binary-operator path uses, declared
+// forward because it is defined with the other linear-algebra helpers further
+// down. Two spellings of complex multiplication in one file is how the symbolic
+// and the ordinary paths would come to disagree about a value.
+// ─────────────────────────────────────────────────────────────────────────────
+namespace {
+struct SymbolicValue {
+  ValueId v = kNoValue;
+  // Non-null exactly when `v` is a complex aggregate, and then it is the sem
+  // type to split and pack it with.
+  const ::bucle::sem::Type* cplx = nullptr;
+};
+
+// Defined beside the other complex helpers below. `lhsInt`/`rhsInt` say which
+// operands still need `sitofp` before they can join the complex domain, which
+// the caller knows and this cannot: an integer-typed node inside a symbolic body
+// may carry SymbolicExpr instead of Integer.
+static ValueId buchar_symbolic_complex_binary(Context& C, const std::string& oper,
+                                              const SymbolicValue& L,
+                                              const SymbolicValue& R,
+                                              const ::bucle::sem::Type* cplxTy);
+static ValueId buchar_symbolic_complex_negate(Context& C, const SymbolicValue& v);
+// Repeated complex multiplication for `z ^ n` with a known non-negative n, which
+// is the only complex power DG-1-3-A admits and the only one
+// inferSymbolicBodyType reports a complex type for.
+static ValueId buchar_symbolic_complex_int_pow(Context& C, const SymbolicValue& base,
+                                               long long n);
+} // namespace
+
 // Coerce a lowered operand value to f64 when its source node is integer-typed.
 // Formal substitutions and concrete physical quantities are already f64.
 static ValueId coerce_to_f64(Context& C, const ::bucle::ast::BaseASTNode* n,
@@ -5940,11 +5982,11 @@ static ValueId coerce_to_f64(Context& C, const ::bucle::ast::BaseASTNode* n,
 // reference must be detected directly rather than inferred from resolvedType.
 static bool subtree_references_formal(
     Context& C, const ::bucle::ast::BaseASTNode& node,
-    const std::unordered_map<const ::bucle::sem::Symbol*, ValueId>& substMap) {
+    const std::unordered_map<const ::bucle::sem::Symbol*, SymbolicValue>& substMap) {
   if (!C.S) return false;
   struct FormalScan : ::bucle::ast::BaseASTNode::IVisitor {
     const ::bucle::sem::Context* S = nullptr;
-    const std::unordered_map<const ::bucle::sem::Symbol*, ValueId>* sub = nullptr;
+    const std::unordered_map<const ::bucle::sem::Symbol*, SymbolicValue>* sub = nullptr;
     bool found = false;
     ::bucle::ast::BaseASTNode::VisitCtl::Action pre(
         const ::bucle::ast::BaseASTNode& n, int) override {
@@ -5962,13 +6004,26 @@ static bool subtree_references_formal(
   return scan.found;
 }
 
-static ValueId lower_symbolic_body_with_subst(
+// The complex sem type carried by a node, or null. Read from resolvedType, so
+// it answers only for a node that is NOT formal-contaminated — which is exactly
+// the set of nodes whose value the generic path produces.
+static const ::bucle::sem::Type* symbolic_complex_type(
+    Context& C, const ::bucle::ast::BaseASTNode& n) {
+  if (!C.S) return nullptr;
+  auto it = C.S->resolvedType.find(&n);
+  if (it == C.S->resolvedType.end() || !it->second) return nullptr;
+  return (it->second->kind == ::bucle::sem::TypeKind::Complex) ? it->second
+                                                               : nullptr;
+}
+
+static SymbolicValue lower_symbolic_body_with_subst(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
-    const std::unordered_map<const ::bucle::sem::Symbol*, ValueId>& substMap) {
+    const std::unordered_map<const ::bucle::sem::Symbol*, SymbolicValue>& substMap) {
 
   // 1. Formal-parameter substitution: a node resolving to a formal symbol is
-  //    replaced by the corresponding already-lowered actual argument value.
+  //    replaced by the corresponding already-lowered actual argument value,
+  //    carrying that actual's domain with it (BUCHAR/3-11).
   if (C.S) {
     auto symIt = C.S->resolvedSymbol.find(&node);
     if (symIt != C.S->resolvedSymbol.end() && symIt->second) {
@@ -5982,20 +6037,32 @@ static ValueId lower_symbolic_body_with_subst(
   //    all concrete-typed with slots — so the standard, fully-typed emitters
   //    produce correct IR for it. (Subtrees that DO contain a formal are
   //    expanded structurally below, since the formal has no slot.)
+  //
+  //    Its domain is readable here for the same reason its value is: the node
+  //    is not contaminated. `I` in an `expr` body arrives through this branch,
+  //    which is how a body that never mentions a complex FORMAL can still be a
+  //    complex body.
   if (!subtree_references_formal(C, node, substMap)) {
     if (C.lowerExprCallback) C.lowerExprCallback(&node);
     auto vit = C.val.find(&node);
-    return vit != C.val.end() ? vit->second : kNoValue;
+    SymbolicValue out;
+    out.v = (vit != C.val.end()) ? vit->second : kNoValue;
+    out.cplx = symbolic_complex_type(C, node);
+    return out;
   }
 
-  // 3. SymbolicExpr (formal-containing) node: structural f64 expansion.
+  // 3. SymbolicExpr (formal-containing) node: structural expansion, in f64
+  //    unless an operand brought the complex domain with it.
   if (node_type_is(node, "BinaryOpASTNode")) {
     std::string op;
     node.getField("op", op);
     const auto* lhs = child_field(node, "LHS");
     const auto* rhs = child_field(node, "RHS");
-    ValueId L = lhs ? coerce_to_f64(C, lhs,
-                       lower_symbolic_body_with_subst(C, *lhs, substMap)) : kNoValue;
+    SymbolicValue L;
+    if (lhs) {
+      L = lower_symbolic_body_with_subst(C, *lhs, substMap);
+      if (!L.cplx) L.v = coerce_to_f64(C, lhs, L.v);
+    }
 
     if (op == "^") {
       // Constant non-negative integer exponent → repeated multiplication
@@ -6010,30 +6077,57 @@ static ValueId lower_symbolic_body_with_subst(
           known = true;
         }
       }
-      if (L == kNoValue) return kNoValue;
-      if (known && n >= 0 && n <= 16) {
-        if (n == 0) return C.B.const_f64(1.0);
-        ValueId acc = L;
-        for (long long i = 1; i < n; ++i) acc = C.B.mul_f64(acc, L);
-        return acc;
+      if (L.v == kNoValue) return {};
+      // A complex base takes ONLY this arm: `z ^ n` is integer-exponent only
+      // (DG-1-3-A), and inferSymbolicBodyType reports a complex type for a
+      // complex-based power only when the exponent is a known non-negative
+      // integer, so the two agree by construction rather than by coincidence.
+      if (L.cplx) {
+        if (!known || n < 0) return {};
+        return { buchar_symbolic_complex_int_pow(C, L, n), L.cplx };
       }
-      ValueId R = rhs ? coerce_to_f64(C, rhs,
-                         lower_symbolic_body_with_subst(C, *rhs, substMap)) : kNoValue;
-      if (R == kNoValue) return L;
+      if (known && n >= 0 && n <= 16) {
+        if (n == 0) return { C.B.const_f64(1.0), nullptr };
+        ValueId acc = L.v;
+        for (long long i = 1; i < n; ++i) acc = C.B.mul_f64(acc, L.v);
+        return { acc, nullptr };
+      }
+      SymbolicValue R;
+      if (rhs) {
+        R = lower_symbolic_body_with_subst(C, *rhs, substMap);
+        if (!R.cplx) R.v = coerce_to_f64(C, rhs, R.v);
+      }
+      // A complex EXPONENT has no expansion here and none in semantics either;
+      // the body was reported uninferable, so this is unreachable rather than a
+      // silent real answer.
+      if (R.cplx) return {};
+      if (R.v == kNoValue) return L;
       ::bucle::bir::Function* powFn = find_function(C.M, "pow");
       if (!powFn)
         powFn = &C.B.createFunction(
             "pow", C.B.typeFn(C.B.typeF64(), {C.B.typeF64(), C.B.typeF64()}));
-      return C.B.call_v(*powFn, std::vector<ValueId>{L, R}, C.B.typeF64());
+      return { C.B.call_v(*powFn, std::vector<ValueId>{L.v, R.v}, C.B.typeF64()),
+               nullptr };
     }
 
-    ValueId R = rhs ? coerce_to_f64(C, rhs,
-                       lower_symbolic_body_with_subst(C, *rhs, substMap)) : kNoValue;
-    if (L == kNoValue || R == kNoValue) return (L != kNoValue) ? L : R;
-    if (op == "*") return C.B.mul_f64(L, R);
-    if (op == "/") return C.B.fdiv_f64(L, R);
-    if (op == "+") return C.B.add_f64(L, R);
-    if (op == "-") return C.B.sub_f64(L, R);
+    SymbolicValue R;
+    if (rhs) {
+      R = lower_symbolic_body_with_subst(C, *rhs, substMap);
+      if (!R.cplx) R.v = coerce_to_f64(C, rhs, R.v);
+    }
+    if (L.v == kNoValue || R.v == kNoValue) return (L.v != kNoValue) ? L : R;
+
+    // The join: either operand's complex domain governs the node, exactly as
+    // inferSymbolicBodyType's Integer < Real < Complex rank does at the
+    // semantic site. The two must agree about the RESULT type of this node, or
+    // the value and its slot disagree.
+    if (const ::bucle::sem::Type* cplxTy = L.cplx ? L.cplx : R.cplx)
+      return { buchar_symbolic_complex_binary(C, op, L, R, cplxTy), cplxTy };
+
+    if (op == "*") return { C.B.mul_f64(L.v, R.v), nullptr };
+    if (op == "/") return { C.B.fdiv_f64(L.v, R.v), nullptr };
+    if (op == "+") return { C.B.add_f64(L.v, R.v), nullptr };
+    if (op == "-") return { C.B.sub_f64(L.v, R.v), nullptr };
     return L; // unsupported operator in a symbolic body — best effort
   }
 
@@ -6041,17 +6135,25 @@ static ValueId lower_symbolic_body_with_subst(
     std::string op;
     node.getField("op", op);
     const auto* operand = child_field(node, "OPERAND");
-    ValueId v = operand ? coerce_to_f64(C, operand,
-                          lower_symbolic_body_with_subst(C, *operand, substMap))
-                        : kNoValue;
-    if (op == "-" && v != kNoValue) return C.B.sub_f64(C.B.const_f64(0.0), v);
+    SymbolicValue v;
+    if (operand) {
+      v = lower_symbolic_body_with_subst(C, *operand, substMap);
+      if (!v.cplx) v.v = coerce_to_f64(C, operand, v.v);
+    }
+    if (op == "-" && v.v != kNoValue) {
+      if (v.cplx) return { buchar_symbolic_complex_negate(C, v), v.cplx };
+      return { C.B.sub_f64(C.B.const_f64(0.0), v.v), nullptr };
+    }
     return v;
   }
 
   // 4. Fallback — delegate to the generic lowering path.
   if (C.lowerExprCallback) C.lowerExprCallback(&node);
   auto vit = C.val.find(&node);
-  return vit != C.val.end() ? vit->second : kNoValue;
+  SymbolicValue out;
+  out.v = (vit != C.val.end()) ? vit->second : kNoValue;
+  out.cplx = symbolic_complex_type(C, node);
+  return out;
 }
 
 // Expand a symbolic-expression call (callee declaredType == Expression) inline.
@@ -6115,8 +6217,11 @@ static void lower_symbolic_call(
     }
   }
 
-  // Build the formal-symbol → actual-value substitution map.
-  std::unordered_map<const ::bucle::sem::Symbol*, ValueId> substMap;
+  // Build the formal-symbol → actual-value substitution map. An actual argument
+  // node is NOT formal-contaminated, so its declared domain is readable here —
+  // which is where a complex actual enters a symbolic body (BUCHAR/3-11), and
+  // why a complex value must not be coerced to f64 on the way in.
+  std::unordered_map<const ::bucle::sem::Symbol*, SymbolicValue> substMap;
   {
     std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
     const auto* fp = formalsHead;
@@ -6126,15 +6231,18 @@ static void lower_symbolic_call(
       if (fsit != C.S->resolvedSymbol.end() && fsit->second) {
         auto vit = C.val.find(argVals[i]);
         ValueId av = (vit != C.val.end()) ? vit->second : kNoValue;
-        substMap[fsit->second] = coerce_to_f64(C, argVals[i], av);
+        SymbolicValue actual;
+        actual.cplx = symbolic_complex_type(C, *argVals[i]);
+        actual.v = actual.cplx ? av : coerce_to_f64(C, argVals[i], av);
+        substMap[fsit->second] = actual;
       }
       ++i;
       fp = child_field(*fp, "NEXT");
     }
   }
 
-  ValueId result = lower_symbolic_body_with_subst(C, *bodyNode, substMap);
-  if (result != kNoValue) C.val[&node] = result;
+  const SymbolicValue result = lower_symbolic_body_with_subst(C, *bodyNode, substMap);
+  if (result.v != kNoValue) C.val[&node] = result.v;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -8926,6 +9034,74 @@ static ValueId buchar_complex_pow(Context& C,
                                   {base.re, base.im, exponent},
                                   {C.B.typeF64(), C.B.typeF64(), C.B.typeI64()},
                                   addrOut);
+}
+
+// ── BUCHAR/3-11 barrier 3: the symbolic-body callers ────────────────────────
+//
+// Declared far above, beside lower_symbolic_body_with_subst, and defined here
+// because the layer they delegate to is defined here. They exist so that the
+// symbolic expansion states its DOMAIN JOIN and nothing else: the arithmetic
+// itself is buchar_complex_arith, unchanged and shared, so the inline expansion
+// of `f(w)` and the ordinary lowering of the same expression written by hand
+// cannot come to disagree about a value.
+
+// The components of a symbolic operand. Unlike buchar_complex_operand, which
+// reads the operand's declared type, this one is told the domain: a
+// formal-containing node's resolvedType is SymbolicExpr and says nothing.
+static ComplexParts buchar_symbolic_parts(Context& C, const SymbolicValue& x,
+                                          const ::bucle::sem::Type* cplxTy) {
+  if (x.cplx) return buchar_complex_split(C, x.cplx, x.v);
+  // Already f64: the caller coerced every real operand on the way out of the
+  // recursion, exactly as the pre-3-11 expansion did.
+  ComplexParts p;
+  p.re = x.v;
+  p.im = C.B.const_f64(0.0);
+  (void)cplxTy;
+  return p;
+}
+
+static ValueId buchar_symbolic_complex_binary(Context& C, const std::string& oper,
+                                              const SymbolicValue& L,
+                                              const SymbolicValue& R,
+                                              const ::bucle::sem::Type* cplxTy) {
+  const ComplexParts a = buchar_symbolic_parts(C, L, cplxTy);
+  const ComplexParts b = buchar_symbolic_parts(C, R, cplxTy);
+  if (a.re == kNoValue || b.re == kNoValue) return kNoValue;
+  return buchar_complex_arith(C, oper, cplxTy, a, b, /*addrOut*/nullptr);
+}
+
+static ValueId buchar_symbolic_complex_negate(Context& C, const SymbolicValue& v) {
+  if (!v.cplx || v.v == kNoValue) return kNoValue;
+  const ComplexParts z = buchar_complex_split(C, v.cplx, v.v);
+  const ValueId zero = C.B.const_f64(0.0);
+  return buchar_complex_pack(C, v.cplx, C.B.sub_f64(zero, z.re),
+                             C.B.sub_f64(zero, z.im));
+}
+
+static ValueId buchar_symbolic_complex_int_pow(Context& C, const SymbolicValue& base,
+                                               long long n) {
+  if (!base.cplx || base.v == kNoValue) return kNoValue;
+  // n == 0 is the complex 1, not the real one: the node's slot is complex, so a
+  // bare const_f64(1.0) would store a scalar into an aggregate.
+  if (n == 0)
+    return buchar_complex_pack(C, base.cplx, C.B.const_f64(1.0),
+                               C.B.const_f64(0.0));
+  // Repeated multiplication rather than buchar_complex_pow_int, for the reason
+  // the real arm above uses repeated multiplication too: the count is known at
+  // compile time, so the expansion is dependency-free and exact, and it keeps
+  // the symbolic body free of a runtime call it does not need. The real arm caps
+  // this at 16; the same cap applies, and inferSymbolicBodyType is what admits
+  // the node in the first place.
+  if (n > 16) return kNoValue;
+  ComplexParts acc = buchar_complex_split(C, base.cplx, base.v);
+  const ComplexParts z = acc;
+  for (long long i = 1; i < n; ++i) {
+    ComplexParts next;
+    next.re = C.B.sub_f64(C.B.mul_f64(acc.re, z.re), C.B.mul_f64(acc.im, z.im));
+    next.im = C.B.add_f64(C.B.mul_f64(acc.re, z.im), C.B.mul_f64(acc.im, z.re));
+    acc = next;
+  }
+  return buchar_complex_pack(C, base.cplx, acc.re, acc.im);
 }
 
 // Entry point: claim a binary node with a complex operand. Returns true when it

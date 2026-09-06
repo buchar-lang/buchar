@@ -10,6 +10,7 @@
 #include <cctype>
 #include <charconv>
 #include <cmath>
+#include <complex>
 #include <map>
 #include <set>
 #include <string>
@@ -47,17 +48,56 @@ bool isInteger(double v) {
     return std::isfinite(v) && v == std::floor(v);
 }
 
+// Both components finite. The complex counterpart of the `std::isfinite` guard
+// the finite-fold discipline (BUCHAR/3-2T) applies to every folded real, and it
+// has to be both: a constant with a finite real part and an infinite imaginary
+// one is no more representable than an infinite real.
+bool cpxFinite(const std::complex<double>& z) {
+    return std::isfinite(z.real()) && std::isfinite(z.imag());
+}
+
+// An integer power computed by repeated complex multiplication rather than by
+// std::pow (BUCHAR/3-11).
+//
+// This is the reason `I` may fold at all. `std::pow(std::complex(0,1), 2.0)`
+// goes through exp(2 * log(i)) and lands near (-1, 1.2246e-16); the binary
+// exponentiation below computes (0+1i)*(0+1i) = (-1+0i) with no rounding
+// whatsoever, so `I^2` is EXACTLY -1 and `makeCpx` then normalises it to the Num
+// -1. An approximate answer here would defeat every exact test downstream in
+// precisely the way folding `pi` would, which is what the asymmetry between `I`
+// and `pi` turns on.
+std::complex<double> cpxIntPow(std::complex<double> base, long long n) {
+    const bool negative = n < 0;
+    unsigned long long e = negative ? static_cast<unsigned long long>(-(n + 1)) + 1u
+                                    : static_cast<unsigned long long>(n);
+    std::complex<double> acc(1.0, 0.0);
+    while (e) {
+        if (e & 1u) acc *= base;
+        base *= base;
+        e >>= 1;
+    }
+    return negative ? std::complex<double>(1.0, 0.0) / acc : acc;
+}
+
 // Split a product into its numeric coefficient and its remaining factors.
 // `x` → (1, x); `2*x*y` → (2, x*y); `7` → (7, nullptr).
 // This is what lets Add collect `x + x` into `2*x`.
-std::pair<double, TermPtr> splitCoefficient(const TermPtr& t) {
-    if (t->kind == TermKind::Num) return { t->number, nullptr };
-    if (t->kind != TermKind::Mul) return { 1.0, t };
+//
+// The coefficient is complex since BUCHAR/3-11, and that is what makes
+// `I * x + I * x` collect into `2 * I * x` with no arithmetic special case: a
+// complex coefficient is a coefficient. Callers reading it back into a term go
+// through makeCpx, so a real result reverts to a Num and nothing downstream sees
+// a complex constant it did not earn.
+std::pair<std::complex<double>, TermPtr> splitCoefficient(const TermPtr& t) {
+    std::complex<double> z;
+    if (numericValue(t, z)) return { z, nullptr };
+    if (t->kind != TermKind::Mul) return { { 1.0, 0.0 }, t };
 
-    double coeff = 1.0;
+    std::complex<double> coeff(1.0, 0.0);
     std::vector<TermPtr> rest;
     for (const auto& a : t->args) {
-        if (a->kind == TermKind::Num) coeff *= a->number;
+        std::complex<double> f;
+        if (numericValue(a, f)) coeff *= f;
         else rest.push_back(a);
     }
     if (rest.empty()) return { coeff, nullptr };
@@ -87,6 +127,27 @@ TermPtr makeNum(double v) {
     t->kind = TermKind::Num;
     t->number = v;
     return t;
+}
+
+// Normalising to Num on a zero imaginary part is the whole safety argument for
+// DG-3-11-A option (b): it is what keeps "a Num is a real number" true by
+// construction, so the sixty-one `->number` reads that predate this phase still
+// see only reals. Every complex result in the engine is built through here.
+TermPtr makeCpx(double re, double im) {
+    if (im == 0.0) return makeNum(re);
+    auto t = std::make_shared<Term>();
+    t->kind = TermKind::Cpx;
+    t->number = re;
+    t->imag = im;
+    return t;
+}
+
+TermPtr makeCpx(const std::complex<double>& z) {
+    return makeCpx(z.real(), z.imag());
+}
+
+TermPtr makeImaginaryUnit() {
+    return makeCpx(0.0, 1.0);
 }
 
 TermPtr makeSym(const std::string& name) {
@@ -169,6 +230,25 @@ bool isNum(const TermPtr& t) {
     return t && t->kind == TermKind::Num;
 }
 
+bool isCpx(const TermPtr& t) {
+    return t && t->kind == TermKind::Cpx;
+}
+
+bool isNumeric(const TermPtr& t) {
+    return isNum(t) || isCpx(t);
+}
+
+bool numericValue(const TermPtr& t, std::complex<double>& out) {
+    if (!t) return false;
+    if (t->kind == TermKind::Num) { out = { t->number, 0.0 }; return true; }
+    if (t->kind == TermKind::Cpx) { out = { t->number, t->imag }; return true; }
+    return false;
+}
+
+bool isImaginaryUnit(const TermPtr& t) {
+    return isCpx(t) && t->number == 0.0 && t->imag == 1.0;
+}
+
 bool isNumValue(const TermPtr& t, double v) {
     return isNum(t) && t->number == v;
 }
@@ -210,6 +290,8 @@ Sort sortOf(const TermPtr& t) {
     if (!t) return Sort::Symbolic;
     struct V {
         Sort onNum(const TermPtr&)     const { return Sort::Number; }
+        // Admissible exactly where a real constant is; see the Sort declaration.
+        Sort onCpx(const TermPtr&)     const { return Sort::Number; }
         Sort onSym(const TermPtr&)     const { return Sort::Symbolic; }
         Sort onAdd(const TermPtr&)     const { return Sort::Symbolic; }
         Sort onMul(const TermPtr&)     const { return Sort::Symbolic; }
@@ -247,6 +329,8 @@ bool divergesAt(const TermPtr& t) {
     if (!t) return false;
     if (isUndefined(t)) return true;
     if (t->kind == TermKind::Num) return !std::isfinite(t->number);
+    if (t->kind == TermKind::Cpx)
+        return !std::isfinite(t->number) || !std::isfinite(t->imag);
     return t->kind == TermKind::Pow && isNum(t->args[1])
         && t->args[1]->number < 0.0 && isNumValue(simplify(t->args[0]), 0.0);
 }
@@ -279,6 +363,12 @@ std::string canonicalKey(const TermPtr& t) {
             return open + ")";
         }
         std::string onNum(const TermPtr& t)  const { return "N" + numText(t->number); }
+        // Its own prefix and both components, for the reason Str has one: a Cpx
+        // and a Num that happened to share a real part must never key alike, or
+        // simplifyAdd would collect `3` and `3 + 4I` as one summand.
+        std::string onCpx(const TermPtr& t)  const {
+            return "X" + numText(t->number) + "," + numText(t->imag);
+        }
         std::string onSym(const TermPtr& t)  const { return "S" + t->name; }
         std::string onUndefined(const TermPtr&) const { return "U"; }
         std::string onAdd(const TermPtr& t)  const { return keyed(t, "A("); }
@@ -338,6 +428,13 @@ std::string toText(const TermPtr& t) {
             return out + close;
         }
         std::string onNum(const TermPtr& t) const { return numText(t->number); }
+        // Through the shared surface form, so the diagnostic renderer and @text
+        // agree about what a complex constant looks like. This one still fully
+        // parenthesises, because the surface term is rendered by toText's own
+        // rules once it is built.
+        std::string onCpx(const TermPtr& t) const {
+            return toText(complexSurfaceForm(t));
+        }
         std::string onSym(const TermPtr& t) const { return t->name; }
         std::string onUndefined(const TermPtr&) const { return "undefined"; }
         std::string onAdd(const TermPtr& t) const { return joined(t, "(", " + ", ")"); }
@@ -384,18 +481,58 @@ void splitQuotient(const TermPtr& t,
     }
 }
 
+// See the header for why this is one function rather than four spellings.
+//
+// It emits `Sym "I"` and not a Cpx, which is the point: the result is an
+// ORDINARY term, so every renderer's existing negative-summand, leading-minus
+// and precedence machinery applies to it unchanged, and none of them needs a
+// complex arm beyond delegating here. That is also why `Cpx(0, -1)` comes back
+// as `Mul{Num -1, Sym I}` rather than as anything special — the renderer already
+// knows to print that as `-I`.
+TermPtr complexSurfaceForm(const TermPtr& t) {
+    if (!isCpx(t)) return t;
+    const double re = t->number;
+    const double im = t->imag;
+    const TermPtr unit = makeSym("I");
+    // Never `1 * I`; a coefficient of one is not written anywhere else in this
+    // algebra either.
+    const TermPtr imaginary = (im == 1.0) ? unit : makeMul({ makeNum(im), unit });
+    if (re == 0.0) return imaginary;
+    return makeAdd({ makeNum(re), imaginary });
+}
+
 bool negativeSummand(const TermPtr& t, TermPtr& positive) {
     if (isNum(t) && t->number < 0.0) {
         positive = makeNum(-t->number);
         return true;
     }
-    if (t->kind != TermKind::Mul) return false;
-    if (t->args.empty() || !isNum(t->args.front()) || t->args.front()->number >= 0.0)
+    // Asked of the surface shape, so `0 - 2I` renders as `- 2 * I` for the same
+    // reason `0 - 2x` does. A Cpx with BOTH parts present is a sum and has no
+    // single sign, so the surface form is an Add and this correctly declines.
+    if (isCpx(t)) {
+        const TermPtr surface = complexSurfaceForm(t);
+        return surface->kind != TermKind::Cpx && negativeSummand(surface, positive);
+    }
+    if (t->kind != TermKind::Mul || t->args.empty()) return false;
+
+    const TermPtr& lead = t->args.front();
+    TermPtr negated;
+    if (isNum(lead) && lead->number < 0.0) {
+        negated = makeNum(-lead->number);
+    } else if (isCpx(lead) && lead->number == 0.0 && lead->imag < 0.0) {
+        // A PURELY imaginary coefficient with a negative part, and only that.
+        // `-I * w` is a negated summand and renders as `- I * w`; `(3 - 4*I) * w`
+        // is not, because its surface form is a sum and there is no single sign
+        // to lift out of it. Getting this wrong would not be a wrong value — it
+        // would be `+ -I * w` in every rendered conjugate, which is the shape
+        // this predicate exists to prevent.
+        negated = makeCpx(0.0, -lead->imag);
+    } else {
         return false;
+    }
 
     std::vector<TermPtr> rest(t->args.begin() + 1, t->args.end());
-    const double coeff = -t->args.front()->number;
-    if (coeff != 1.0) rest.insert(rest.begin(), makeNum(coeff));
+    if (!isNumValue(negated, 1.0)) rest.insert(rest.begin(), negated);
     positive = (rest.size() == 1) ? rest.front() : makeMul(std::move(rest));
     return true;
 }
@@ -520,6 +657,9 @@ TermPtr togetherImpl(const TermPtr& t) {
             return out;
         }
         TermPtr onNum(const TermPtr& t) const { return t; }
+        // An atom with nothing under a bar, exactly like Num: a complex constant
+        // is one value, not a quotient, so @together's law holds by identity.
+        TermPtr onCpx(const TermPtr& t) const { return t; }
         TermPtr onSym(const TermPtr& t) const { return t; }
         TermPtr onUndefined(const TermPtr& t) const { return t; }
         TermPtr onAdd(const TermPtr& t) const {
@@ -647,6 +787,12 @@ int precedenceOf(const TermPtr& t) {
         int onNum(const TermPtr& t) const {
             return (t->number < 0.0) ? kPrecUnary : kPrecAtom;
         }
+        // The precedence of what it RENDERS as, which for a complex constant
+        // is whatever its surface form renders as: `I` is an atom, `-I` binds
+        // like a unary minus, and `3 + 4 * I` binds like the sum it is.
+        int onCpx(const TermPtr& t) const {
+            return precedenceOf(complexSurfaceForm(t));
+        }
         int onSym(const TermPtr&)  const { return kPrecAtom; }
         int onCall(const TermPtr&) const { return kPrecAtom; }
         int onUndefined(const TermPtr&) const { return kPrecAtom; }
@@ -679,6 +825,9 @@ std::string renderBare(const TermPtr& t) {
             return out + close;
         }
         std::string onNum(const TermPtr& t) const { return numText(t->number); }
+        std::string onCpx(const TermPtr& t) const {
+            return renderBare(complexSurfaceForm(t));
+        }
         std::string onSym(const TermPtr& t) const { return t->name; }
         std::string onUndefined(const TermPtr&) const { return "undefined"; }
 
@@ -874,6 +1023,9 @@ int latexPrecedenceOf(const TermPtr& t) {
 
     struct V {
         int onNum(const TermPtr&)     const { return kLatexPrecAtom; }
+        int onCpx(const TermPtr& t)   const {
+            return latexPrecedenceOf(complexSurfaceForm(t));
+        }
         int onSym(const TermPtr&)     const { return kLatexPrecAtom; }
         int onCall(const TermPtr&)    const { return kLatexPrecAtom; }
         int onListing(const TermPtr&) const { return kLatexPrecAtom; }
@@ -897,6 +1049,12 @@ std::string renderLatexBare(const TermPtr& t) {
 
     struct V {
         std::string onNum(const TermPtr& t) const { return latexNumber(t->number); }
+        // `I` is set as an ordinary mathematical identifier rather than as
+        // \mathrm{i}: the term carries the spelling BUCHAR uses, and @latex
+        // renders the expression as written rather than translating its names.
+        std::string onCpx(const TermPtr& t) const {
+            return renderLatexBare(complexSurfaceForm(t));
+        }
         std::string onSym(const TermPtr& t) const { return latexIdentifier(t->name); }
         std::string onUndefined(const TermPtr&) const { return "\\mathrm{undefined}"; }
 
@@ -990,6 +1148,7 @@ TermPtr substituteSymbols(const TermPtr& t,
         // Handled above; a leaf has no arguments to rebuild, so it is returned
         // as it stands rather than reconstructed.
         TermPtr onNum(const TermPtr& t) const { return t; }
+        TermPtr onCpx(const TermPtr& t) const { return t; }
         TermPtr onSym(const TermPtr& t) const { return t; }
         TermPtr onUndefined(const TermPtr& t) const { return t; }
         TermPtr onAdd(const TermPtr&) const { return makeAdd(std::move(args)); }
@@ -1020,9 +1179,16 @@ namespace {
 TermPtr simplifyAdd(const std::vector<TermPtr>& rawArgs);
 TermPtr simplifyMul(const std::vector<TermPtr>& rawArgs);
 TermPtr simplifyPow(const TermPtr& base, const TermPtr& exponent);
+// The complex-domain rules for a builtin Call whose arguments did not all fold
+// to constants. Returns nullptr when no rule applies, so the caller keeps the
+// call it had. Defined after simplify(), which it uses.
+TermPtr complexCallRules(const std::string& fn, const std::vector<TermPtr>& args);
 enum class Fold { NotBuiltin, OutsideDomain, Value };
 Fold foldBuiltinCall(const std::string& fn, const std::vector<TermPtr>& args,
-                     double& out);
+                     std::complex<double>& out);
+std::complex<double> numericPow(const std::complex<double>& base,
+                                const std::complex<double>& exponent,
+                                bool& representable);
 
 // ── The finite-fold discipline (BUCHAR/3-2T) ─────────────────────────────────
 //
@@ -1035,20 +1201,31 @@ TermPtr foldFinite(double v) {
     return std::isfinite(v) ? makeNum(v) : nullptr;
 }
 
-bool evaluateNumeric(const TermPtr& t, double& out) {
+// The complex counterpart, and the one every complex fold goes through. A
+// non-finite component is not a value this algebra represents, exactly as for a
+// real (BUCHAR/3-2T).
+TermPtr foldFinite(const std::complex<double>& z) {
+    return cpxFinite(z) ? makeCpx(z) : nullptr;
+}
+
+bool evaluateNumeric(const TermPtr& t, std::complex<double>& out) {
     if (!t) return false;
     struct V {
-        double& out;
+        std::complex<double>& out;
 
-        bool onNum(const TermPtr& t) const { out = t->number; return true; }
+        bool onNum(const TermPtr& t) const { out = { t->number, 0.0 }; return true; }
+        bool onCpx(const TermPtr& t) const {
+            out = { t->number, t->imag };
+            return true;
+        }
         bool onSym(const TermPtr&) const { return false; }
         bool onUndefined(const TermPtr&) const { return false; }
         bool onListing(const TermPtr&) const { return false; }
 
         bool onAdd(const TermPtr& t) const {
-            out = 0.0;
+            out = { 0.0, 0.0 };
             for (const auto& a : t->args) {
-                double v = 0.0;
+                std::complex<double> v;
                 if (!evaluateNumeric(a, v)) return false;
                 out += v;
             }
@@ -1056,9 +1233,9 @@ bool evaluateNumeric(const TermPtr& t, double& out) {
         }
 
         bool onMul(const TermPtr& t) const {
-            out = 1.0;
+            out = { 1.0, 0.0 };
             for (const auto& a : t->args) {
-                double v = 0.0;
+                std::complex<double> v;
                 if (!evaluateNumeric(a, v)) return false;
                 out *= v;
             }
@@ -1066,26 +1243,30 @@ bool evaluateNumeric(const TermPtr& t, double& out) {
         }
 
         bool onPow(const TermPtr& t) const {
-            double base = 0.0;
-            double exponent = 0.0;
+            std::complex<double> base;
+            std::complex<double> exponent;
             if (!evaluateNumeric(t->args[0], base)
                 || !evaluateNumeric(t->args[1], exponent))
                 return false;
-            out = std::pow(base, exponent);
-            return true;
+            bool representable = false;
+            out = numericPow(base, exponent, representable);
+            // A complex base raised to a non-integer power is a branch-cut
+            // contract this phase inherits rather than overtakes (DG-1-3-A left
+            // `z ^ n` integer-only), so it has no numeric value here.
+            return representable;
         }
 
         bool onCall(const TermPtr& t) const {
             std::vector<TermPtr> args;
             args.reserve(t->args.size());
             for (const auto& a : t->args) {
-                double v = 0.0;
+                std::complex<double> v;
                 if (!evaluateNumeric(a, v)) return false;
-                args.push_back(makeNum(v));
+                args.push_back(makeCpx(v));
             }
             const Fold folded = foldBuiltinCall(t->name, args, out);
             if (folded == Fold::OutsideDomain) {
-                out = HUGE_VAL;
+                out = { HUGE_VAL, 0.0 };
                 return true;
             }
             return folded == Fold::Value;
@@ -1101,18 +1282,18 @@ bool evaluateNumeric(const TermPtr& t, double& out) {
 }
 
 bool provablyNonFinite(const TermPtr& t) {
-    double value = 0.0;
-    return evaluateNumeric(t, value) && !std::isfinite(value);
+    std::complex<double> value;
+    return evaluateNumeric(t, value) && !cpxFinite(value);
 }
 
 bool zeroTimesNonFinite(const std::vector<TermPtr>& factors) {
-    double numericProduct = 1.0;
+    std::complex<double> numericProduct(1.0, 0.0);
     for (const auto& factor : factors) {
         if (isNumValue(factor, 0.0)) continue;
-        double value = 0.0;
+        std::complex<double> value;
         if (!evaluateNumeric(factor, value)) continue;
         numericProduct *= value;
-        if (!std::isfinite(numericProduct)) return true;
+        if (!cpxFinite(numericProduct)) return true;
     }
     return false;
 }
@@ -1142,14 +1323,17 @@ TermPtr simplifyAdd(const std::vector<TermPtr>& rawArgs) {
     // Collect like terms: group by the non-numeric part, sum the coefficients.
     // A summand whose arithmetic would leave the reals declines to be collected
     // and stands on its own (3-2T): `1e308 + 1e308` is not `inf`.
-    double constant = 0.0;
+    // Complex since BUCHAR/3-11. `I + I` collects to `2 * I` and `1 + I` folds
+    // to a single Cpx constant through the same path a pair of reals takes; the
+    // coefficient's domain is the only thing that changed.
+    std::complex<double> constant(0.0, 0.0);
     std::vector<std::string> order;                 // first-seen order, then sorted
-    std::map<std::string, std::pair<double, TermPtr>> groups;
+    std::map<std::string, std::pair<std::complex<double>, TermPtr>> groups;
     for (const auto& a : flat) {
         auto [coeff, rest] = splitCoefficient(a);
-        if (!std::isfinite(coeff)) return makeUndefined();
+        if (!cpxFinite(coeff)) return makeUndefined();
         if (!rest) {
-            if (!std::isfinite(constant + coeff)) return makeUndefined();
+            if (!cpxFinite(constant + coeff)) return makeUndefined();
             constant += coeff;
             continue;
         }
@@ -1158,7 +1342,7 @@ TermPtr simplifyAdd(const std::vector<TermPtr>& rawArgs) {
         if (it == groups.end()) {
             groups.emplace(key, std::make_pair(coeff, rest));
             order.push_back(key);
-        } else if (!std::isfinite(it->second.first + coeff)) {
+        } else if (!cpxFinite(it->second.first + coeff)) {
             return makeUndefined();
         } else {
             it->second.first += coeff;
@@ -1168,15 +1352,18 @@ TermPtr simplifyAdd(const std::vector<TermPtr>& rawArgs) {
     std::vector<TermPtr> out;
     for (const auto& key : order) {
         const auto& [coeff, rest] = groups.at(key);
-        if (coeff == 0.0) {
+        if (coeff == std::complex<double>(0.0, 0.0)) {
             if (provablyNonFinite(rest)) return makeUndefined();
             continue;                               // x - x vanishes
         }
-        if (coeff == 1.0) out.push_back(rest);
-        else out.push_back(simplifyMul({ makeNum(coeff), rest }));
+        if (coeff == std::complex<double>(1.0, 0.0)) out.push_back(rest);
+        else out.push_back(simplifyMul({ makeCpx(coeff), rest }));
     }
     sortCanonically(out);
-    if (constant != 0.0) out.push_back(makeNum(constant));  // constant reads last
+    // makeCpx normalises a real result back to a Num, so a purely real sum is
+    // byte-identical to what it was before this phase.
+    if (constant != std::complex<double>(0.0, 0.0))
+        out.push_back(makeCpx(constant));           // constant reads last
 
     if (out.empty()) return makeNum(0.0);
     if (out.size() == 1) return out.front();
@@ -1195,20 +1382,24 @@ TermPtr simplifyMul(const std::vector<TermPtr>& rawArgs) {
         }
     }
 
-    double coeff = 1.0;
+    std::complex<double> coeff(1.0, 0.0);
     std::vector<std::string> order;
     std::map<std::string, std::pair<TermPtr, std::vector<TermPtr>>> powers;
     for (const auto& a : flat) {
-        if (a->kind == TermKind::Num) {
-            const double next = coeff * a->number;
-            if (!std::isfinite(next)) return makeUndefined();
+        std::complex<double> factor;
+        if (numericValue(a, factor)) {
+            // Where `I * I` becomes -1, with no arithmetic special case and no
+            // rounding: complex multiplication of two exact Gaussian integers is
+            // exact, and makeCpx then hands back the Num -1.
+            const std::complex<double> next = coeff * factor;
+            if (!cpxFinite(next)) return makeUndefined();
             coeff = next;
             // Zero annihilates a product — but only a product of NUMBERS.
             // `0 * (1/0)` is not zero, and returning zero for it is how the
             // evidence that anything was indeterminate used to disappear
             // (3-2T). The scan runs only on this branch, which is terminal and
             // rare, so the ordinary path costs exactly what it did before.
-            if (coeff == 0.0) {
+            if (coeff == std::complex<double>(0.0, 0.0)) {
                 return zeroTimesNonFinite(flat) ? makeUndefined() : makeNum(0.0);
             }
             continue;
@@ -1239,9 +1430,11 @@ TermPtr simplifyMul(const std::vector<TermPtr>& rawArgs) {
     }
     sortCanonically(out);
 
-    if (out.empty()) return makeNum(coeff);
-    if (coeff == 1.0 && out.size() == 1) return out.front();
-    if (coeff != 1.0) out.insert(out.begin(), makeNum(coeff));  // coefficient reads first
+    if (out.empty()) return makeCpx(coeff);
+    const bool unitCoefficient = (coeff == std::complex<double>(1.0, 0.0));
+    if (unitCoefficient && out.size() == 1) return out.front();
+    if (!unitCoefficient)
+        out.insert(out.begin(), makeCpx(coeff));    // coefficient reads first
     if (out.size() == 1) return out.front();
     return makeMul(std::move(out));
 }
@@ -1286,47 +1479,148 @@ TermPtr simplifyMul(const std::vector<TermPtr>& rawArgs) {
 // needs to tell them apart: limitAt treats the second as evidence that direct
 // evaluation is unsound, and the first as nothing at all.
 Fold foldBuiltinCall(const std::string& fn, const std::vector<TermPtr>& args,
-                     double& out) {
-    for (const auto& a : args)
-        if (!a || a->kind != TermKind::Num) return Fold::NotBuiltin;
+                     std::complex<double>& out) {
+    std::vector<std::complex<double>> z;
+    z.reserve(args.size());
+    for (const auto& a : args) {
+        std::complex<double> v;
+        if (!numericValue(a, v)) return Fold::NotBuiltin;
+        z.push_back(v);
+    }
 
-    const double x = args.empty() ? 0.0 : args.front()->number;
+    // THE DOMAIN FOLLOWS THE OPERAND (BUCHAR/3-11, inherited from DG-1-3-A).
+    // Nothing is promoted to make a function total. Measured against the
+    // runtime: `sqrt(x)` for `x: float = -1.` is `-nan(ind)`, while
+    // `sqrt(complex(-1., 0.))` is `0+1i`. So the real arm below stays exactly
+    // what it was — `sqrt(0. - 1.)` still proves Undefined — and only an operand
+    // that is ALREADY complex takes a principal branch. The symbolic folder and
+    // the runtime must use the same branches, or the two disagree about one
+    // expression.
+    bool anyComplex = false;
+    for (const auto& a : args) if (isCpx(a)) anyComplex = true;
+
+    const std::complex<double> x = z.empty() ? std::complex<double>(0.0, 0.0) : z.front();
+
+    // ── Domain-neutral: the component and magnitude family ──────────────────
+    // These answer for a real operand too, and their real answers are the ones
+    // the runtime gives: real(3) is 3, imag(3) is 0, conj(3) is 3.
+    if (args.size() == 1) {
+        if (fn == "real") { out = { x.real(), 0.0 }; return Fold::Value; }
+        if (fn == "imag") { out = { x.imag(), 0.0 }; return Fold::Value; }
+        if (fn == "conj") { out = std::conj(x);      return Fold::Value; }
+        // abs2 is the SQUARED magnitude and norm(z) equals abs(z) (DG-1-3-A).
+        // Written out rather than via std::norm so the two names cannot drift
+        // apart from the runtime's meaning of them.
+        if (fn == "abs2")
+            { out = { x.real() * x.real() + x.imag() * x.imag(), 0.0 }; return Fold::Value; }
+        if (fn == "norm" || (fn == "abs" && anyComplex))
+            { out = { std::abs(x), 0.0 }; return Fold::Value; }
+        // `arg` follows atan2 (DG-1-3-B), which is what the runtime does.
+        if (fn == "arg") { out = { std::arg(x), 0.0 }; return Fold::Value; }
+    }
+    if (args.size() == 2 && fn == "complex") {
+        // The constructor, and the only folding site that can BUILD a complex
+        // constant from two reals. Both halves must be real: `complex(I, 0.)` is
+        // not a value this language has.
+        if (isCpx(args[0]) || isCpx(args[1])) return Fold::NotBuiltin;
+        // A ZERO IMAGINARY PART DOES NOT FOLD. makeCpx would normalise it to a
+        // Num, and a Num is a REAL — while at runtime `complex(-1., 0.)` is
+        // complex-typed and `sqrt` of it takes the principal branch. The call
+        // stands rather than folding into a value the branch rules would then
+        // read in the wrong domain. termFromAst declines the same shape for the
+        // same reason; both sites are stated because either alone would leave a
+        // path in.
+        if (z[1].real() == 0.0) return Fold::NotBuiltin;
+        out = { z[0].real(), z[1].real() };
+        return Fold::Value;
+    }
+
+    // ── The complex arm: principal branches, per the inherited constraints ──
+    if (anyComplex) {
+        std::complex<double> v;
+        if (args.size() == 1) {
+            if      (fn == "sin")  v = std::sin(x);
+            else if (fn == "cos")  v = std::cos(x);
+            else if (fn == "tan")  v = std::tan(x);
+            else if (fn == "exp")  v = std::exp(x);
+            // Principal logarithm and principal square root (DG-1-3-A/B).
+            else if (fn == "ln")   v = std::log(x);
+            else if (fn == "sqrt") v = std::sqrt(x);
+            else if (fn == "sinh") v = std::sinh(x);
+            else if (fn == "cosh") v = std::cosh(x);
+            else if (fn == "tanh") v = std::tanh(x);
+            else return Fold::NotBuiltin;
+        } else {
+            // No complex min/max: the complex numbers are not ordered, and
+            // inventing an order here would be a silent wrong answer rather than
+            // a missing feature. Likewise round/floor/ceil/trunc, which are
+            // statements about a real line.
+            return Fold::NotBuiltin;
+        }
+        if (!cpxFinite(v)) return Fold::OutsideDomain;
+        out = v;
+        return Fold::Value;
+    }
+
+    // ── The real arm: unchanged from before BUCHAR/3-11 ─────────────────────
+    const double r = x.real();
     double v = 0.0;
 
     if (args.size() == 1) {
-        if      (fn == "sin")   v = std::sin(x);
-        else if (fn == "cos")   v = std::cos(x);
-        else if (fn == "tan")   v = std::tan(x);
+        if      (fn == "sin")   v = std::sin(r);
+        else if (fn == "cos")   v = std::cos(r);
+        else if (fn == "tan")   v = std::tan(r);
         // asin and acos are the only builtins here with a BOUNDED domain, and
         // they need no guard for it: outside [-1, 1] std::asin returns NaN,
         // which is not finite, and the Fold::OutsideDomain arm below already
         // declines to fold anything that is not. The power the argument came
         // from stands instead, which is 3-2T's discipline unchanged.
-        else if (fn == "asin")  v = std::asin(x);
-        else if (fn == "acos")  v = std::acos(x);
-        else if (fn == "atan")  v = std::atan(x);
-        else if (fn == "exp")   v = std::exp(x);
-        else if (fn == "ln")    v = std::log(x);
-        else if (fn == "log10") v = std::log10(x);
-        else if (fn == "expm1") v = std::expm1(x);
-        else if (fn == "log1p") v = std::log1p(x);
-        else if (fn == "sqrt")  v = std::sqrt(x);
-        else if (fn == "abs")   v = std::fabs(x);
-        else if (fn == "round") v = std::round(x);
-        else if (fn == "floor") v = std::floor(x);
-        else if (fn == "ceil")  v = std::ceil(x);
-        else if (fn == "trunc") v = std::trunc(x);
+        else if (fn == "asin")  v = std::asin(r);
+        else if (fn == "acos")  v = std::acos(r);
+        else if (fn == "atan")  v = std::atan(r);
+        else if (fn == "exp")   v = std::exp(r);
+        else if (fn == "ln")    v = std::log(r);
+        else if (fn == "log10") v = std::log10(r);
+        else if (fn == "expm1") v = std::expm1(r);
+        else if (fn == "log1p") v = std::log1p(r);
+        else if (fn == "sqrt")  v = std::sqrt(r);
+        else if (fn == "abs")   v = std::fabs(r);
+        else if (fn == "round") v = std::round(r);
+        else if (fn == "floor") v = std::floor(r);
+        else if (fn == "ceil")  v = std::ceil(r);
+        else if (fn == "trunc") v = std::trunc(r);
         else return Fold::NotBuiltin;
     } else if (args.size() == 2 && (fn == "min" || fn == "max")) {
-        const double y = args[1]->number;
-        v = (fn == "min") ? std::fmin(x, y) : std::fmax(x, y);
+        const double y = z[1].real();
+        v = (fn == "min") ? std::fmin(r, y) : std::fmax(r, y);
     } else {
         return Fold::NotBuiltin;
     }
 
     if (!std::isfinite(v)) return Fold::OutsideDomain;
-    out = v;
+    out = { v, 0.0 };
     return Fold::Value;
+}
+
+// A numeric power, with the integer case computed exactly (BUCHAR/3-11).
+//
+// `representable` is what keeps this phase inside DG-1-3-A's boundary: a complex
+// base is raised only to a REAL INTEGER exponent, because anything else is a
+// branch-cut contract rather than an arithmetic one, and the first campaign left
+// `z ^ n` integer-only for exactly that reason. A complex EXPONENT is refused
+// outright. Two purely real operands take std::pow unchanged, so every existing
+// real fold is byte-identical.
+std::complex<double> numericPow(const std::complex<double>& base,
+                                const std::complex<double>& exponent,
+                                bool& representable) {
+    representable = true;
+    if (base.imag() == 0.0 && exponent.imag() == 0.0)
+        return { std::pow(base.real(), exponent.real()), 0.0 };
+    if (exponent.imag() == 0.0 && isInteger(exponent.real())
+        && std::fabs(exponent.real()) <= 1024.0)
+        return cpxIntPow(base, static_cast<long long>(exponent.real()));
+    representable = false;
+    return { 0.0, 0.0 };
 }
 
 // Does `outer(inner(u))` collapse to `u`?
@@ -1366,11 +1660,30 @@ TermPtr simplifyPow(const TermPtr& rawBase, const TermPtr& rawExponent) {
     if (isNumValue(base, 1.0)) return makeNum(1.0);
     if (isNumValue(base, 0.0) && isNum(exponent) && exponent->number > 0.0)
         return makeNum(0.0);
-    if (isNum(base) && isNum(exponent)) {
-        if (const TermPtr folded = foldFinite(std::pow(base->number, exponent->number)))
-            return folded;
+    if (isNumeric(base) && isNumeric(exponent)) {
+        std::complex<double> b;
+        std::complex<double> e;
+        numericValue(base, b);
+        numericValue(exponent, e);
+        bool representable = false;
+        const std::complex<double> value = numericPow(b, e, representable);
+        // A complex base under a non-integer exponent is not undefined — it is
+        // outside what this phase decides (DG-1-3-A), so the power stands as
+        // written rather than being proved a failure.
+        if (!representable) return makePow(base, exponent);
+        if (const TermPtr folded = foldFinite(value)) return folded;
         return makeUndefined();
     }
+
+    // abs(z)^2 -> abs2(z) (BUCHAR/3-11). The squared magnitude has its own
+    // builtin, and it is the one the runtime computes without a square root, so
+    // leaving a root that is immediately squared again standing would cost a
+    // real operation at every evaluation of the model. Restricted to the
+    // exponent 2 exactly: `abs(z)^4` is `abs2(z)^2` only if the rewrite recurses,
+    // and simplifyPow re-simplifies its result, so it does.
+    if (base->kind == TermKind::Call && base->name == "abs"
+        && base->args.size() == 1 && isNumValue(exponent, 2.0))
+        return simplify(makeCall("abs2", { base->args[0] }));
 
     // (b^p)^q → b^(p*q)
     if (base->kind == TermKind::Pow)
@@ -1422,7 +1735,20 @@ TermPtr simplify(const TermPtr& t) {
             return out;
         }
         TermPtr onNum(const TermPtr& t) const { return t; }
-        TermPtr onSym(const TermPtr& t) const { return t; }
+        TermPtr onCpx(const TermPtr& t) const { return t; }
+        // `I` folds where `pi` and `e` do not, and this is where. The
+        // justification is in the TermKind::Cpx declaration: `I^2` is exactly -1
+        // and costs nothing, while `sin(pi)` folded would be 1.2e-16 and would
+        // cost every exact test downstream. `I` is a reserved builtin constant
+        // that cannot be redeclared, so this Sym can only ever be that one.
+        //
+        // Folding here rather than only at termFromAst makes the round trip
+        // idempotent: complexSurfaceForm emits `Sym I` so that the renderers
+        // inherit their existing rules, and re-simplifying that surface form has
+        // to give the constant back.
+        TermPtr onSym(const TermPtr& t) const {
+            return (t->name == "I") ? makeImaginaryUnit() : t;
+        }
         TermPtr onUndefined(const TermPtr& t) const { return t; }
         TermPtr onAdd(const TermPtr& t) const { return simplifyAdd(t->args); }
         TermPtr onMul(const TermPtr& t) const { return simplifyMul(t->args); }
@@ -1431,10 +1757,10 @@ TermPtr simplify(const TermPtr& t) {
         }
         TermPtr onCall(const TermPtr& t) const {
             std::vector<TermPtr> args = mapped(t);
-            double folded = 0.0;
+            std::complex<double> folded;
             const Fold outcome = foldBuiltinCall(t->name, args, folded);
             if (outcome == Fold::Value)
-                return makeNum(folded);
+                return makeCpx(folded);
             if (outcome == Fold::OutsideDomain)
                 return makeUndefined();
             if (args.size() == 1 && args.front() &&
@@ -1443,6 +1769,7 @@ TermPtr simplify(const TermPtr& t) {
                 inverseComposition(t->name, args.front()->name)) {
                 return args.front()->args.front();
             }
+            if (const TermPtr rule = complexCallRules(t->name, args)) return rule;
             return makeCall(t->name, std::move(args));
         }
         // Elementwise, and NOT collapsed. A listing of one element stays a
@@ -1461,9 +1788,171 @@ TermPtr simplify(const TermPtr& t) {
     return visitTerm(t, V{});
 }
 
+// ── The complex domain (BUCHAR/3-11) ─────────────────────────────────────────
+
+namespace {
+
+// Functions that are REAL ON THE REAL AXIS, so Schwarz reflection carries a
+// conjugate through them: conj(f(z)) = f(conj z). The list is closed on purpose
+// and every member of it is provable; `ln`, `sqrt`, `arg`, `asin`, `acos` and
+// `atan` are absent because each has a branch cut, and the identity is FALSE
+// across one. A wrong entry here is silent — it produces a plausible expression
+// that is simply not equal to the one it replaced — which is why the exclusions
+// are named rather than merely omitted.
+bool reflectsUnderConjugation(const std::string& fn) {
+    return fn == "exp" || fn == "sin"  || fn == "cos"  || fn == "tan"
+        || fn == "sinh" || fn == "cosh" || fn == "tanh"
+        || fn == "expm1";
+}
+
+// Functions whose VALUE is real for every argument. Conjugating one is the
+// identity, and it stops there rather than descending into the argument.
+bool realValuedBuiltin(const std::string& fn) {
+    return fn == "real" || fn == "imag" || fn == "abs"
+        || fn == "abs2" || fn == "norm" || fn == "arg";
+}
+
+} // namespace
+
+bool containsConjugate(const TermPtr& t) {
+    if (!t) return false;
+    if (t->kind == TermKind::Call && t->name == "conj") return true;
+    for (const auto& a : t->args)
+        if (containsConjugate(a)) return true;
+    return false;
+}
+
+TermPtr conjugateOf(const TermPtr& t) {
+    if (!t) return t;
+    struct V {
+        std::vector<TermPtr> mapped(const TermPtr& t) const {
+            std::vector<TermPtr> out;
+            out.reserve(t->args.size());
+            for (const auto& a : t->args) out.push_back(conjugateOf(a));
+            return out;
+        }
+        // The one term that stands for "this did not move".
+        TermPtr declined(const TermPtr& t) const { return makeCall("conj", { t }); }
+
+        TermPtr onNum(const TermPtr& t) const { return t; }
+        TermPtr onCpx(const TermPtr& t) const { return makeCpx(t->number, -t->imag); }
+        // A free symbol is complex (DG-3-11-B), so its conjugate is a different
+        // value and the call stands. Under a "free symbols are real" rule this
+        // arm would return `t` — which is exactly the silent guess that rule was
+        // rejected for.
+        TermPtr onSym(const TermPtr& t) const { return declined(t); }
+        TermPtr onUndefined(const TermPtr& t) const { return t; }
+
+        // The automorphism: conj distributes over the ring operations.
+        TermPtr onAdd(const TermPtr& t) const { return makeAdd(mapped(t)); }
+        TermPtr onMul(const TermPtr& t) const { return makeMul(mapped(t)); }
+        TermPtr onPow(const TermPtr& t) const {
+            // Integer exponents only. `conj(z^0.5)` is a statement about which
+            // square root was taken, which is a branch-cut question and not a
+            // ring one — the same boundary DG-1-3-A drew for `z ^ n`.
+            if (!isNum(t->args[1]) || !isInteger(t->args[1]->number))
+                return declined(t);
+            return makePow(conjugateOf(t->args[0]), t->args[1]);
+        }
+
+        TermPtr onCall(const TermPtr& t) const {
+            if (t->name == "conj" && t->args.size() == 1)
+                return t->args[0];                       // involution
+            if (realValuedBuiltin(t->name)) return t;
+            if (t->args.size() == 1 && reflectsUnderConjugation(t->name))
+                return makeCall(t->name, { conjugateOf(t->args[0]) });
+            return declined(t);
+        }
+
+        // Not algebraic operands, so there is nothing to conjugate; the call
+        // stands and the ordinary sort rules reject it wherever it is used.
+        TermPtr onListing(const TermPtr& t) const { return declined(t); }
+        TermPtr onStr(const TermPtr& t) const { return declined(t); }
+    };
+    return visitTerm(t, V{});
+}
+
+namespace {
+
+// A component rule fires only when conjugation actually moved. See
+// containsConjugate in the header for why: `(x + conj(x)) / 2` is strictly worse
+// than the `real(x)` it would replace.
+bool conjugateResolves(const TermPtr& u, TermPtr& conjugated) {
+    conjugated = conjugateOf(u);
+    return !containsConjugate(conjugated);
+}
+
+TermPtr complexCallRules(const std::string& fn, const std::vector<TermPtr>& args) {
+    if (args.size() != 1) return nullptr;
+    const TermPtr u = args.front();
+    if (!u || !isAlgebraic(u)) return nullptr;
+
+    // conj(conj z) = z, and distribution wherever the automorphism licenses it.
+    // Asked as "did anything move" rather than "is this a conj of a conj", so
+    // conj(x + I) becomes conj(x) - I in one step instead of standing whole.
+    if (fn == "conj") {
+        const TermPtr c = conjugateOf(u);
+        const TermPtr unmoved = makeCall("conj", { u });
+        if (canonicalKey(c) == canonicalKey(unmoved)) return nullptr;
+        return simplify(c);
+    }
+
+    TermPtr c;
+
+    // re = (z + conj z) / 2 and im = (z - conj z) / (2 * I), taken literally.
+    // Defining both from conjugation rather than implementing each separately is
+    // what makes a fix to the automorphism a fix in all of them.
+    if (fn == "real") {
+        if (!conjugateResolves(u, c)) return nullptr;
+        return simplify(makeDiv(makeAdd({ u, c }), makeNum(2.0)));
+    }
+    if (fn == "imag") {
+        if (!conjugateResolves(u, c)) return nullptr;
+        return simplify(makeDiv(makeSub(u, c),
+                                makeMul({ makeNum(2.0), makeImaginaryUnit() })));
+    }
+
+    // abs2(z) = z * conj(z) EXACTLY — not |z|^2 computed through a square root.
+    // This is the identity the magnitude rules are built on, and it is why
+    // `abs(z)^2 -> abs2(z)` in simplifyPow is a reduction rather than a
+    // re-spelling.
+    if (fn == "abs2") {
+        if (!conjugateResolves(u, c)) return nullptr;
+        return simplify(makeMul({ u, c }));
+    }
+
+    // norm(z) EQUALS abs(z) (DG-1-3-A). One spelling in a canonicalising
+    // algebra, and deliberately not a second meaning for `norm`.
+    if (fn == "norm") return simplify(makeCall("abs", { u }));
+
+    // sqrt(abs2 z) -> abs(z). The useful direction of `abs(z) = sqrt(abs2 z)`:
+    // it removes a root, where the other direction would add one.
+    if (fn == "sqrt" && u->kind == TermKind::Call && u->name == "abs2"
+        && u->args.size() == 1)
+        return simplify(makeCall("abs", { u->args[0] }));
+
+    // DELIBERATELY ABSENT: arg(z * w) -> arg z + arg w. It holds only modulo
+    // 2*pi, so the rewrite is wrong on exactly the arguments where it would
+    // matter, and wrong silently — the result is a well-formed expression off by
+    // a full turn. `@polar` below has the same restraint for the same reason.
+    return nullptr;
+}
+
+} // namespace
+
 // ── Differentiation ──────────────────────────────────────────────────────────
 
 namespace {
+
+// The non-holomorphic family (BUCHAR/3-11). Each is a function of `z` and
+// `conj z` rather than of `z` alone, so the Cauchy-Riemann equations fail
+// everywhere and there is no derivative to find. Named so the refusal below can
+// say WHY rather than only THAT, which is the difference between a missing
+// feature and a mathematical fact.
+bool nonHolomorphicBuiltin(const std::string& fn) {
+    return fn == "conj" || fn == "real" || fn == "imag"
+        || fn == "abs"  || fn == "abs2" || fn == "arg" || fn == "norm";
+}
 
 // d/dx of a single-argument builtin, as a function of its argument.
 // Returns nullptr when the builtin has no symbolic derivative.
@@ -1539,6 +2028,12 @@ TermPtr differentiate(const TermPtr& t, const std::string& var, std::string& err
         std::string& error;
 
         TermPtr onNum(const TermPtr&) const { return makeNum(0.0); }
+        // A constant, exactly as a real one is. This is why `@d[x](I * x * x)`
+        // is `2 * I * x` both before and after BUCHAR/3-11: differentiating in a
+        // real variable treats the imaginary unit as the constant it is, and the
+        // representation gate could only have broken that by making `I`
+        // something other than a constant.
+        TermPtr onCpx(const TermPtr&) const { return makeNum(0.0); }
         TermPtr onUndefined(const TermPtr& t) const { return t; }
 
         // Every symbol other than the differentiation variable is a captured
@@ -1603,7 +2098,17 @@ TermPtr differentiate(const TermPtr& t, const std::string& var, std::string& err
             if (!referencesSymbol(inner, var)) return makeNum(0.0);
             const TermPtr outer = builtinDerivative(t->name, inner);
             if (!outer) {
-                error = "'" + t->name + "' has no symbolic derivative";
+                // The refusal stays a refusal (BUCHAR/3-11). `conj`, `real`,
+                // `imag`, `abs` and `arg` are not holomorphic — they are not
+                // complex-differentiable anywhere, not merely unimplemented — so
+                // no rule this phase could add would turn one into an answer.
+                // The message says which of the two it is, because the repairs
+                // differ: one of them has none.
+                error = nonHolomorphicBuiltin(t->name)
+                    ? "'" + t->name + "' has no symbolic derivative: it is not a "
+                      "holomorphic function of a complex variable, so it has no "
+                      "derivative to take rather than one this engine is missing"
+                    : "'" + t->name + "' has no symbolic derivative";
                 return nullptr;
             }
             const TermPtr dinner = differentiate(inner, var, error);
@@ -1693,7 +2198,7 @@ void scanHazards(const TermPtr& t, Hazard& out) {
             out.wildArgument = true;
             if (out.fn.empty()) out.fn = t->name;
         } else {
-            double v = 0.0;
+            std::complex<double> v;
             if (foldBuiltinCall(t->name, args, v) == Fold::OutsideDomain) {
                 out.domain = true;
                 if (out.fn.empty()) out.fn = t->name;

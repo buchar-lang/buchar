@@ -1,0 +1,55 @@
+# Symbolic VM (3-11): a REAL formal and a COMPLEX formal in one body.
+#
+# The join at the materialisation site is Integer < Real < Complex, and it is
+# asserted here in both places it has to hold. Semantics computes it to type the
+# slot; lowering computes it to choose the arithmetic. If the two ever disagreed
+# the result would be a scalar stored into an aggregate or the reverse, which is
+# not a wrong number but a corrupt one -- so the case exercises each rank
+# against each other rank rather than only the interesting pair.
+
+let w: complex = complex(1., 2.);
+
+# 1. Real formal, complex formal, one body. The join makes the body complex
+# whichever position the complex actual takes.
+expr mix(a, b) = a + b;
+print(mix(1., w));
+print(mix(w, 1.));
+
+# 2. INTEGER against COMPLEX. The integer is widened to f64 first and then into
+# the complex domain, so two ranks are crossed in one operand.
+print(mix(3, w));
+print(mix(w, 3));
+
+# 3. INTEGER against REAL is unchanged: neither is complex, so the body stays
+# on the f64 path it has been on since BUCHAR/1-6 and answers `float`.
+expr real_mix(a, b) = a + b;
+let r: float = real_mix(3, 4.);
+print(r);
+
+# 4. All three ranks in one body, so the join has to be taken twice.
+expr three(a, b, c) = a + b * c;
+print(three(1, 2., w));
+print(three(w, 2., 1));
+
+# 5. The join under each operator, not only under `+`.
+expr sub_mix(a, b) = a - b;
+expr mul_mix(a, b) = a * b;
+expr div_mix(a, b) = a / b;
+print(sub_mix(10., w));
+print(mul_mix(10., w));
+print(div_mix(10., w));
+print(sub_mix(w, 10.));
+print(mul_mix(w, 10.));
+print(div_mix(w, 10.));
+
+# 6. A REAL result from a body that mentions no complex value keeps its real
+# slot, so nothing here widened a program that did not ask for it.
+expr scale(a, b) = a * b;
+let s: float = scale(2., 3.);
+print(s);
+
+# 7. A mixed body whose complex part comes from a CONSTANT rather than from a
+# formal, so the join reads one operand from the substitution and the other from
+# the ordinary lowering path.
+expr phasor(mag, ang) = mag * (1. + I * ang);
+print(phasor(2., 3.));

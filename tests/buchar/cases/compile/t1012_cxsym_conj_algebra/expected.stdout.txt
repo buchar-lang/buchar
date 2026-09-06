@@ -1,0 +1,17 @@
+z
+conj(w) + conj(z)
+conj(w) * conj(z)
+conj(z) * conj(z)
+conj(z) - I * conj(w)
+-I
+3 - 4 * I
+7
+exp(conj(z))
+sin(conj(z))
+cos(conj(z))
+tan(conj(z))
+conj(ln(z))
+conj(sqrt(z))
+abs(z)
+real(z)
+arg(z)

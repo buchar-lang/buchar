@@ -1,0 +1,51 @@
+# Symbolic VM (3-11): `I` is an EXACT constant inside the term algebra.
+#
+# Until this phase `I` was an opaque free symbol, so `I * I` stayed `I * I` and
+# `(1 + I) * (1 - I)` expanded to `-I^2 + 1` and stopped there. It now folds.
+#
+# WHY `I` MAY FOLD WHERE `pi` AND `e` MAY NOT. The engine deliberately leaves
+# `pi` and `e` symbolic, because resolving them would turn `sin(pi)` into
+# 1.2246467991473532e-16 and defeat every exact test downstream. `I` is
+# different in kind, not in degree: `I^2` is EXACTLY -1, and the engine computes
+# an integer power of a complex constant by repeated complex multiplication
+# rather than through `pow`, so no rounding enters anywhere below.
+
+# 1. The defining identity, and the reason the whole phase is possible.
+print(@text(@simplify(I * I)));
+print(@text(@simplify(I * I * I)));
+print(@text(@simplify(I * I * I * I)));
+
+# 2. Gaussian arithmetic. Sums and products of complex constants fold to one
+# constant, exactly as two reals do, because the coefficient the algebra
+# collects like terms with is itself complex.
+print(@text(@simplify(1. + I)));
+print(@text(@simplify((3. + I * 4.) + (1. - I * 2.))));
+print(@text(@simplify((1. + I) * (1. + I))));
+
+# 3. The conjugate pair, which is where the polynomial view earns its keep:
+# `(1 + I) * (1 - I)` is a polynomial in ONE atom, so it expands to `1 - I^2`
+# and the closing fold gives 2 rather than four monomials that cancel nothing.
+print(@text(@expand((1. + I) * (1. - I))));
+
+# 4. Reciprocals. `1/I` is `-I` with no branch to choose, and a general
+# reciprocal rationalises through the same complex division.
+print(@text(@simplify(1. / I)));
+print(@text(@simplify(1. / (1. + I))));
+
+# 5. A complex constant COLLECTS like any other coefficient: `I*x + I*x` is
+# `2*I*x`, which is what makes a phasor expression readable after simplifying.
+print(@text(@simplify(I * x + I * x)));
+print(@text(@simplify(I * x - I * x)));
+
+# 6. `@init` folds a complex compile-time constant, which is the complex half of
+# what it already did for reals.
+print(@text(@init[x = I](x * x)));
+print(@text(@init[x = I](x + 1.)));
+
+# 7. The surface spelling round-trips. A complex constant renders as source a
+# programmer could have written, and reading that source back gives the same
+# constant -- `I`, `-I`, `2 * I` and `3 + 4 * I` are one rule, not four.
+print(@text(@simplify(complex(0., 1.))));
+print(@text(@simplify(complex(0., -1.))));
+print(@text(@simplify(complex(0., 2.))));
+print(@text(@simplify(complex(3., 4.))));

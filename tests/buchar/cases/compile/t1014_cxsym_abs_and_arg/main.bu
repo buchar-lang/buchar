@@ -1,0 +1,42 @@
+# Symbolic VM (3-11): magnitudes, and the multiplicativity rule that is ABSENT.
+#
+# `abs2` is the SQUARED magnitude and `norm(z)` equals `abs(z)`. Those are the
+# runtime's meanings and the symbolic rules must not invent a second set, or the
+# same expression would mean one thing folded and another compiled.
+
+# 1. Magnitudes of constants, in both spellings.
+print(@text(@simplify(abs(I))));
+print(@text(@simplify(abs(3. + I * 4.))));
+print(@text(@simplify(abs2(3. + I * 4.))));
+print(@text(@simplify(abs(0. - 3.))));
+
+# 2. `norm` IS `abs`. One spelling in a canonicalising algebra, so two ways of
+# writing a magnitude cannot fail to cancel against each other.
+print(@text(@simplify(norm(I))));
+print(@text(@simplify(norm(z))));
+
+# 3. `abs(z)^2 -> abs2(z)`. A reduction rather than a re-spelling: `abs2` is
+# what the runtime computes WITHOUT a square root, so leaving a root that is
+# immediately squared again would cost a real operation at every evaluation of
+# the model.
+print(@text(@simplify(abs(z)^2.)));
+print(@text(@simplify(abs(z) * abs(z))));
+
+# 4. And the useful direction of `abs(z) = sqrt(abs2 z)`: the one that REMOVES a
+# root. The other direction would add one.
+print(@text(@simplify(sqrt(abs2(z)))));
+
+# 5. `abs2(z) = z * conj(z)` exactly, wherever conjugation resolves.
+print(@text(@simplify(abs2(I * 2.))));
+
+# 6. `arg` DOES NOT DISTRIBUTE OVER A PRODUCT, and this is the load-bearing
+# omission of the whole set. `arg(z*w) = arg z + arg w` holds only MODULO 2*pi,
+# so the rewrite is wrong on exactly the arguments where it would matter -- and
+# wrong silently, since the result is a well-formed expression off by a full
+# turn. It stands instead.
+print(@text(@simplify(arg(z * w))));
+print(@text(@simplify(arg(z^2))));
+
+# 7. `arg` of a constant folds, following `atan2` exactly as the runtime does.
+print(@text(@simplify(arg(1.))));
+print(@text(@simplify(arg(I))));

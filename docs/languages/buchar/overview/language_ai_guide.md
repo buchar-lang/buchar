@@ -2175,6 +2175,75 @@ expr pair(x, y) = sin(x) + cos(y);
 - `@collect` emits `(coefficient) * x^n`, powers ascending, constants last.
 - The coefficient is never redistributed.
 
+### Complex values in a symbolic expression
+
+```buchar
+@text(@simplify(I * I));                  # -1
+@text(@simplify(1. / I));                 # -I
+@text(@simplify(1. / (1. + I)));          # 0.5 - 0.5 * I
+@text(@simplify(I * x + I * x));          # 2 * I * x
+@text(@expand((1. + I) * (1. - I)));      # 2
+
+@text(@simplify(real(3. + I * 4.)));      # 3
+@text(@simplify(imag(3. + I * 4.)));      # 4
+@text(@simplify(abs(I)));                 # 1
+@text(@simplify(abs(z)^2.));              # abs2(z)
+@text(@simplify(sqrt(abs2(z))));          # abs(z)
+@text(@simplify(norm(z)));                # abs(z)
+
+@text(@simplify(conj(conj(z))));          # z
+@text(@simplify(conj(z + w)));            # conj(w) + conj(z)
+@text(@simplify(conj(I)));                # -I
+@text(@simplify(conj(exp(z))));           # exp(conj(z))
+@text(@simplify(conj(ln(z))));            # conj(ln(z))
+@text(@simplify(real(x)));                # real(x)
+@text(@simplify(arg(z * w)));             # arg(w * z)
+
+@text(@simplify(sqrt(0. - 1.)));          # undefined
+@text(@simplify(sqrt(I)));                # 0.7071067811865476 + 0.7071067811865476 * I
+@text(@simplify(@d[x](I * x * x)));       # 2 * I * x
+@text(@integrate[x](exp(I * x)));         # -I * exp(I * x)
+
+expr f(x) = I * x;
+let z1: complex = f(2.);                  # 0+2i
+expr h(w) = 1. / (1. + I * w);
+let z2: complex = h(1.);                  # 0.5-0.5i
+
+@d[x](conj(x));   # error: conj is not holomorphic, so it has no derivative
+```
+
+- `I` is an exact constant: `I^2` is `-1` with no rounding, unlike `pi` and `e`,
+  which stay symbolic.
+- A free symbol is complex, so `real`, `imag`, `conj` and `abs2` decline on one.
+- `conj` distributes over `+`, `*` and an integer power, and through `exp`,
+  `sin`, `cos` and `tan`; it declines on `ln`, `sqrt` and `arg`.
+- `arg(z * w)` does not split: the identity holds only modulo `2*pi`.
+- The domain follows the operand: `sqrt` of a real `-1` is `undefined`, and only
+  a complex operand takes a principal branch.
+- `complex(re, 0.)` is left as written, because it is complex-typed at run time.
+- A `complex` value crosses an `expr` in both directions; `z ^ n` there needs an
+  integer exponent, as it does everywhere else.
+
+### `@expand[form = complex]` and `@polar`
+
+```buchar
+@text(@expand[form = complex](exp(I * t)));        # cos(t) + I * sin(t)
+@text(@expand[form = complex](exp(a + I * t)));    # cos(t) * exp(a) + I * exp(a) * sin(t)
+@text(@expand[form = complex](1. / (2. + I)));     # 0.4 - 0.2 * I
+
+@text(@polar(cos(t) + I * sin(t)));                # exp(I * t)
+@text(@polar(3. * cos(t) + 3. * I * sin(t)));      # 3 * exp(I * t)
+@text(@polar(complex(0., 2.)));                    # 2 * exp(I * 1.5707963267948966)
+@text(@polar(7.));                                 # 7
+
+@polar(x + y);   # error: @polar recognises a numeric constant and cos(u) + I * sin(u)
+```
+
+- `form` is `rectangular` (the default) or `complex`.
+- `form = complex` gives the Cartesian form `a + I*b` and rationalises quotients.
+- `@polar` is its inverse and reports when it cannot invert the operand.
+- `@polar` of a numeric constant is not re-simplified, so the form survives.
+
 ### `@limit` and `@series`
 
 ```buchar
@@ -2438,6 +2507,8 @@ var g: list[int] = F(bump());        # bump() is called once, not three times
 @text(@solve[x](2.*x - 6.));                        # 3
 @text(@solve[x](2.*x == 6.));                       # 3
 @text(@solve[x](x^2. - 4.));                        # {-2, 2}
+@text(@solve[x](x^2. + 1.));                        # {-I, I}
+@text(@solve[x](x^2. + 2.*x + 5.));                 # {-1 - 2 * I, -1 + 2 * I}
 @text(@solve[x, y](x + y == 3., x - y == 1.));      # {2, 1}
 @text(@solve[x, y](a*x + b*y - p, c*x + d*y - q));  # Cramer's rule
 
@@ -2457,7 +2528,8 @@ expr eq(x) = x == 1.;                   # error: a term holds no equation
 - A bare operand is a residual with `= 0` implied; `a == b` becomes `a - b`.
 - Several operands are a system; a listing operand contributes its elements.
 - `shape(result) = shape(branches) ⊗ shape(wrt)`, each degeneracy dropping a level.
-- A quadratic returns two roots, negative branch first.
+- A quadratic returns two roots, negative branch first, complex when the
+  discriminant is negative.
 - `@solve[x]` names an unknown while free; `@solve[wrt = V]` waits until `V` binds.
 - Not both at once.
 - Scope: linear systems by Cramer's rule, univariate degree 1 and 2, and

@@ -1,0 +1,65 @@
+# Symbolic VM (3-11): a `complex` value CROSSES an `expr`, outward.
+#
+# Before this phase both directions failed with one diagnostic -- "cannot
+# determine the type of symbolic expression 'f' from these arguments; its body
+# uses an operation with no compile-time type rule" -- because the body-type
+# rule tested only Integer and Real and answered `float`. Two barriers had to
+# fall: that rule gained a Complex arm with the join Integer < Real < Complex,
+# and the inline expansion of the body gained complex arithmetic in place of an
+# unconditional f64 one. Either alone would have left the slot and the emitted
+# IR disagreeing about a value.
+#
+# The smallest program the phase had to make work is at the bottom of this case:
+# a transfer function written once and materialised into a `complex` slot.
+
+# 1. A real actual, a complex body constant. The result is complex because the
+# BODY is, which is the direction that needs the join to look at both operands.
+expr f(x) = I * x;
+let z: complex = f(2.);
+print(z);
+
+# 2. Every arithmetic operator the inline expansion emits, each with a complex
+# operand somewhere in it.
+expr add_i(x) = x + I;
+expr sub_i(x) = x - I;
+expr mul_i(x) = x * I;
+expr div_i(x) = x / I;
+print(add_i(4.));
+print(sub_i(4.));
+print(mul_i(4.));
+print(div_i(4.));
+
+# 3. Unary minus over a complex body. It negates BOTH components; reporting
+# `float` for it, as the pre-3-11 rule did for every dimensionless operand,
+# would have put a scalar into an aggregate slot.
+expr neg_i(x) = -(x + I);
+print(neg_i(1.));
+
+# 4. `^` WITH AN INTEGER EXPONENT, and only that. `z ^ n` is integer-exponent
+# only -- a complex exponent is a branch-cut contract rather than an arithmetic
+# one -- so the symbolic path admits exactly what the ordinary path admits:
+# `w^2` compiles and `w^2.` is refused in both. The expansion is repeated
+# multiplication by a known count, so it is exact and needs no runtime call.
+expr sq(x) = (x + I)^2;
+expr cube(x) = (x + I)^3;
+print(sq(1.));
+print(cube(1.));
+
+# 5. An INTEGER actual, so the widening path runs before the complex one.
+expr from_int(n) = I * n;
+print(from_int(3));
+
+# 6. CONSUMER 1: a transfer function or phasor written once and materialised
+# into a complex slot. This is the smallest program the phase had to make work,
+# and it failed at the body-type rule before it.
+expr h(w) = 1. / (1. + I * w);
+print(h(0.));
+print(h(1.));
+print(h(2.));
+
+# 7. A complex compile-time constant folded by `@init` and then materialised,
+# which is the complex half of what `@init` already did for reals. It reaches
+# the program as an ordinary `complex(re, im)` call node, so core `ConstValue`
+# needs no complex kind.
+let k: complex = @init[x = I](x + 3.);
+print(k);

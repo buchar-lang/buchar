@@ -1,0 +1,50 @@
+# Symbolic VM (3-11): `real` and `imag` are DEFINED FROM `conj`, and decline
+# where conjugation declines.
+#
+#     re(z) = (z + conj z) / 2        im(z) = (z - conj z) / (2 * I)
+#
+# Both are taken literally rather than implemented separately, so a fix to the
+# automorphism is a fix here too. What makes them usable is a PROGRESS TEST: the
+# identity is applied only when conjugating actually moved. Applying it to a term
+# whose conjugate stood would turn `real(x)` into `(x + conj(x)) / 2`, which is
+# strictly worse than what it replaced.
+#
+# THE CONSEQUENCE OF A COMPLEX FREE SYMBOL. `real(x + I*y)` with `x` and `y` free
+# stands unevaluated, because nothing in the program has said that `x` and `y`
+# are real. Splitting it anyway is the silent guess this engine refuses
+# elsewhere for the same reason. A binding supplies the domain, and then it
+# folds -- which is what the second half of this case shows.
+
+# 1. Components of a constant. Nothing is assumed, so everything folds.
+print(@text(@simplify(real(3. + I * 4.))));
+print(@text(@simplify(imag(3. + I * 4.))));
+print(@text(@simplify(real(I))));
+print(@text(@simplify(imag(I))));
+print(@text(@simplify(real(7.))));
+print(@text(@simplify(imag(7.))));
+
+# 2. A FREE SYMBOL IS COMPLEX, so a component operator declines rather than
+# guessing. This is the measured consequence of DG-3-11-B, and it is the reason
+# an assumption operator is deferrable rather than required.
+print(@text(@simplify(real(x))));
+print(@text(@simplify(imag(x))));
+print(@text(@simplify(real(x + I * y))));
+print(@text(@simplify(imag(x + I * y))));
+
+# 3. A BINDING supplies the domain, and the same expression then folds. This is
+# the whole of what `@assume` would add on top: substitution already carries a
+# domain, because a substituted constant IS its domain.
+print(@text(@simplify(@substitute[x = 3., y = 4.](real(x + I * y)))));
+print(@text(@simplify(@substitute[x = 3., y = 4.](imag(x + I * y)))));
+
+# 4. Ring algebra over the complex numbers needs NO assumption at all, which is
+# what the concept document's own motivating example turns on: squaring
+# `x + I*y` is valid whatever `x` and `y` are.
+print(@text(@expand((x + I * y) * (x + I * y))));
+
+# 5. A REAL COEFFICIENT DOES NOT HELP, and that is the rule stated exactly. What
+# blocks the split is the free symbol's own domain, not the arithmetic around
+# it: `conj(2*x)` is `2*conj(x)`, which still carries a `conj`, so the progress
+# test fails and `real(2*x)` stands. Only binding `x` removes the unknown.
+print(@text(@simplify(real(x * 2.))));
+print(@text(@simplify(imag(x * 2.))));

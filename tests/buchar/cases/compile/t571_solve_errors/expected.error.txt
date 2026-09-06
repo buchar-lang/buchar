@@ -21,33 +21,30 @@ print(@text(@solve[x, y](x*y - 1., x + y - 2.)));
 <repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:51:14: error: '@solve' cannot solve this: the equation is of degree 3 in 'x', and only degree 1 and 2 have a closed form worth emitting
 print(@text(@solve[x](x^3. - 3.*x + 2.)));
 -------------^
-<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:56:14: error: '@solve' cannot solve this: the discriminant is negative, so the equation has no real solution
-print(@text(@solve[x](x^2. + 1.)));
--------------^
-<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:62:14: error: '@solve' cannot solve this: the system is singular, so it has no unique solution
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:63:14: error: '@solve' cannot solve this: the system is singular, so it has no unique solution
 print(@text(@solve[x, y](x + y - 3., 2.*x + 2.*y - 6.)));
 -------------^
-<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:66:14: error: '@solve' cannot solve this: the equation does not contain 'x' once it is reduced, so it constrains nothing
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:67:14: error: '@solve' cannot solve this: the equation does not contain 'x' once it is reduced, so it constrains nothing
 print(@text(@solve[x](x + 1. == 1. + x + 0.*x)));
 -------------^
-<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:73:14: error: '@solve' cannot solve this: 'x' occurs inside something that cannot be inverted, or occurs more than once, so it cannot be isolated
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:74:14: error: '@solve' cannot solve this: 'x' occurs inside something that cannot be inverted, or occurs more than once, so it cannot be isolated
 print(@text(@solve[x](sin(x) + x - 1.)));
 -------------^
-<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:80:14: error: '@solve' cannot solve this: 'x' occurs inside something that cannot be inverted, or occurs more than once, so it cannot be isolated
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:81:14: error: '@solve' cannot solve this: 'x' occurs inside something that cannot be inverted, or occurs more than once, so it cannot be isolated
 print(@text(@solve[x](abs(x) - 3.)));
 -------------^
-<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:85:14: error: '@solve' takes either named unknowns ('@solve[x, y]') or 'wrt = ...', not both
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:86:14: error: '@solve' takes either named unknowns ('@solve[x, y]') or 'wrt = ...', not both
 print(@text(@solve[x, wrt = {y}](x + y - 3.)));
 -------------^
-<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:90:14: error: '@solve' needs an unknown: write '@solve[x](e)' for a named one, or '@solve[wrt = V](E)' to take them from a listing
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:91:14: error: '@solve' needs an unknown: write '@solve[x](e)' for a named one, or '@solve[wrt = V](E)' to take them from a listing
 print(@text(@solve(x + y - 3.)));
 -------------^
-<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:93:14: error: '@solve' names 'x' twice; each unknown may appear once
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:94:14: error: '@solve' names 'x' twice; each unknown may appear once
 print(@text(@solve[x, x](x - 1.)));
 -------------^
-<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:96:14: error: '@solve[wrt = ...]' needs a variable or a listing of variables, but 'x + 1' is not a variable
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:97:14: error: '@solve[wrt = ...]' needs a variable or a listing of variables, but 'x + 1' is not a variable
 print(@text(@solve[wrt = {x + 1.}](x - 1.)));
 -------------^
-<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:103:27: error: '==' is how an equation is written for '@solve', and it is legal only as one of its operands or inside a listing written there. Anywhere else (a declaration body, a subexpression, an operand of another operator) write the residual instead: 'a - b' rather than 'a == b'
+<repo>\tests\buchar\cases\compile\t571_solve_errors\main.bu:104:27: error: '==' is how an equation is written for '@solve', and it is legal only as one of its operands or inside a listing written there. Anywhere else (a declaration body, a subexpression, an operand of another operator) write the residual instead: 'a - b' rather than 'a == b'
 expr bad_eq(x, y) = x + y == 3.;
 --------------------------^

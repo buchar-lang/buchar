@@ -1,0 +1,15 @@
+3
+4
+0
+1
+7
+0
+real(x)
+imag(x)
+real(I * y + x)
+imag(I * y + x)
+3
+4
+-y^2 + 2 * I * x * y + x^2
+real(2 * x)
+imag(2 * x)

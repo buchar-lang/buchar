@@ -1,0 +1,13 @@
+cos(t) + I * sin(t)
+cos(-t) + I * sin(-t)
+exp(I * t)
+exp(I * t)
+3 * cos(t) + 3 * I * sin(t)
+3 * exp(I * t)
+cos(t) * exp(a) + I * exp(a) * sin(t)
+0.4 - 0.2 * I
+0.5 - 0.5 * I
+3 * x + x^2 + 2
+3 * x + x^2 + 2
+2 * exp(I * 1.5707963267948966)
+7

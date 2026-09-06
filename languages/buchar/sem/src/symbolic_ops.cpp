@@ -308,8 +308,33 @@ const std::vector<OperatorSig>& table() {
                    RangeRule::Forbidden, goalSpellings()) },
            "simplify for numerical evaluation; 'goal' is 'accuracy' (default), "
            "'speed', or 'structure' to keep the written shape"),
-        op("expand",    algebraicResult(), 1, 1, {},
-           "expand products and powers over sums, leaving atoms as written"),
+        // `form` follows `@simplify[goal = ...]` exactly — an enum parameter on
+        // an existing operator — and so costs no new identifier (BUCHAR/3-11).
+        // The default keeps the ordinary polynomial expansion; `complex` adds
+        // the Cartesian normal form `a + I*b`, which is what other systems call
+        // ComplexExpand and what an engineer wants before splitting a phasor
+        // into two real equations.
+        op("expand",    algebraicResult(), 1, 1,
+           { named("form", BinderRule::RequireEq, /*required*/false,
+                   RangeRule::Forbidden, expandFormSpellings()) },
+           "expand products and powers over sums, leaving atoms as written; "
+           "'form = complex' also gives the Cartesian normal form 'a + I*b', "
+           "rewriting 'exp(I*x)' as 'cos(x) + I*sin(x)' and rationalising "
+           "quotients"),
+
+        // The one new identifier this phase adds (BUCHAR/3-11).
+        //
+        // `@expand[form = complex]` and `@polar` are inverses, and between them
+        // they cover all four cells of {rectangular, polar} x {exponential,
+        // trigonometric} for one name. It is an operator rather than a builtin
+        // because it has no runtime counterpart at all: there is no `polar(z)`
+        // function to collide with, which is the test DG-5-W applies and the
+        // reason `@conj`, `@real` and `@abs` were rejected — those names are
+        // taken by builtins that already become Call terms.
+        op("polar",     algebraicResult(), 1, 1, {},
+           "the polar form 'r * exp(I * theta)'; the inverse of "
+           "'@expand[form = complex]', and it reports when the operand is not "
+           "in a form it can invert"),
         // The one rewriting operator that can fail, and it says so rather than
         // returning its operand unchanged (BUCHAR/3-2K). The scope is stated in
         // the summary because it is not a budget but a boundary: full

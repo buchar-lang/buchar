@@ -123,6 +123,12 @@ bool matchTerm(const TermPtr& pattern, const TermPtr& subject,
         // the source, not measurements, and a pattern that meant "near" would
         // have to say how near.
         bool onNum(const TermPtr& p) const { return p->number == subject->number; }
+        // BOTH components, exactly, for the reason onNum compares exactly. The
+        // real part alone would make `3 + 4*I` match the pattern `3 + 5*I`,
+        // which is a wrong match rather than a loose one.
+        bool onCpx(const TermPtr& p) const {
+            return p->number == subject->number && p->imag == subject->imag;
+        }
         bool onSym(const TermPtr& p) const { return p->name == subject->name; }
         bool onUndefined(const TermPtr&) const { return true; }
         bool onCall(const TermPtr& p) const {
@@ -193,6 +199,7 @@ TermPtr applyRules(const TermPtr& t, const std::vector<Rule>& rules,
         std::vector<TermPtr>& args;
         // No arguments; handled above.
         TermPtr onNum(const TermPtr& t) const { return t; }
+        TermPtr onCpx(const TermPtr& t) const { return t; }
         TermPtr onSym(const TermPtr& t) const { return t; }
         TermPtr onUndefined(const TermPtr& t) const { return t; }
         TermPtr onAdd(const TermPtr&) const { return makeAdd(std::move(args)); }

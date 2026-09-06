@@ -3,6 +3,6 @@ Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Com
 <repo>\tests\buchar\cases\compile\t557_jacobian_errors\main.bu:18:14: error: '@d' would build 4096 x 2 derivatives, which exceeds the limit of 4096 elements in a compile-time listing
 print(@text(@d[wrt = {x, y}](@table[i = 0..63, j = 0..63](i * x))));
 -------------^
-<repo>\tests\buchar\cases\compile\t557_jacobian_errors\main.bu:25:14: error: '@d' cannot differentiate element [1] by 'x': 'abs' has no symbolic derivative
+<repo>\tests\buchar\cases\compile\t557_jacobian_errors\main.bu:25:14: error: '@d' cannot differentiate element [1] by 'x': 'abs' has no symbolic derivative: it is not a holomorphic function of a complex variable, so it has no derivative to take rather than one this engine is missing
 print(@text(@d[x](F(x))));
 -------------^

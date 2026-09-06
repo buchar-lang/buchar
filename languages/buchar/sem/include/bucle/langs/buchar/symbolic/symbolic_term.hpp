@@ -7,6 +7,7 @@
 #ifndef LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SYMBOLIC_SYMBOLIC_TERM_HPP
 #define LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SYMBOLIC_SYMBOLIC_TERM_HPP
 
+#include <complex>
 #include <map>
 #include <memory>
 #include <set>
@@ -38,6 +39,37 @@ namespace bucle::langs::buchar::symbolic {
 
 enum class TermKind {
     Num,     // numeric literal
+
+    // A complex numeric literal — a Gaussian pair in `number` (real part) and
+    // `imag` (BUCHAR/3-11, DG-3-11-A option (b)).
+    //
+    // WHY A SECOND NUMERIC KIND RATHER THAN A WIDER `number`. Widening
+    // `Term::number` to `std::complex<double>` is the cheaper edit and the
+    // dangerous one. Sixty-one lines across seven symbolic sources read
+    // `->number` directly — an exponent tested for integrality, a listing index,
+    // a range bound, a polynomial coefficient, a cost estimate — and not one of
+    // them is routed through `visitTerm`. Every one would have taken its real
+    // arm on a value that had acquired an imaginary part, silently. That is
+    // precisely the class of fallthrough DG-3-Y's `Count_` discipline exists to
+    // make impossible, and a widened field bypasses the mechanism entirely. One
+    // enumerator instead breaks the static_assert below and then every visitor
+    // in the VM, until each states its rule.
+    //
+    // THE INVARIANT THAT MAKES THOSE SIXTY-ONE READS STAY CORRECT: a Cpx never
+    // carries a zero imaginary part. `makeCpx` returns a Num when it would, so
+    // "a Num is a REAL number" remains true by construction and `isNum` keeps
+    // exactly the meaning it had. A site that has not been taught about complex
+    // numbers therefore still sees only reals; it does not see a wrong real.
+    //
+    // WHY `I` MAY FOLD WHERE `pi` AND `e` MAY NOT. foldBuiltinCall deliberately
+    // leaves `pi` and `e` as Sym leaves, because resolving them would turn
+    // `sin(pi)` into 1.2246467991473532e-16 and defeat every exact test
+    // downstream. `I` is different in kind, not in degree: `I^2` is EXACTLY -1,
+    // and the integer-power path below computes it by complex multiplication
+    // rather than through `std::pow`, so no rounding enters. The asymmetry is
+    // principled, and it is written here so the next reader does not "fix" it.
+    Cpx,
+
     Sym,     // free symbol (a formal, or a captured constant)
     Add,     // n-ary sum       — args
     Mul,     // n-ary product   — args
@@ -118,7 +150,12 @@ using TermPtr = std::shared_ptr<const Term>;
 
 struct Term {
     TermKind kind = TermKind::Num;
-    double number = 0.0;            // Num
+    double number = 0.0;            // Num; Cpx (the real part)
+    // Cpx only, and never zero there — see the kind's declaration above. Kept
+    // beside `number` rather than replacing it so that a Cpx IS a Num with one
+    // more field, which is what lets the numeric folder read both through one
+    // accessor while `->number` alone continues to mean "the real value".
+    double imag = 0.0;              // Cpx (the imaginary part)
     std::string name;               // Sym, Call, Str (the text)
     std::vector<TermPtr> args;      // Add, Mul, Pow, Call
 };
@@ -154,6 +191,16 @@ using VMResult = std::variant<AlgebraicResult, TextResult,
 // every step.
 
 TermPtr makeNum(double v);
+// A complex constant. Returns a Num whenever the imaginary part is zero, which
+// is the invariant the whole design rests on — see TermKind::Cpx. The
+// std::complex overload is the one the numeric folder uses; the pair form is for
+// callers that have the two halves already.
+TermPtr makeCpx(double re, double im);
+TermPtr makeCpx(const std::complex<double>& z);
+// The imaginary unit as a term. `I` reaches the VM as an ordinary identifier
+// (it is a value builtin beside `pi` and `e`, not a token and not a `2i`
+// suffix), and this is what it becomes.
+TermPtr makeImaginaryUnit();
 TermPtr makeSym(const std::string& name);
 TermPtr makeAdd(std::vector<TermPtr> args);
 TermPtr makeMul(std::vector<TermPtr> args);
@@ -170,7 +217,23 @@ TermPtr makeDiv(TermPtr a, TermPtr b);   // a / b  → a * b^(-1)
 
 // ── Inspection ───────────────────────────────────────────────────────────────
 
+// True when t is a REAL numeric literal. Deliberately unchanged by BUCHAR/3-11:
+// a Cpx is not a Num, and the sites that ask this question — exponent
+// integrality, listing indices, range bounds, polynomial coefficients — all mean
+// the real one. Ask isNumeric() instead when either domain will do.
 bool isNum(const TermPtr& t);
+// True when t is a complex numeric literal (and therefore has a non-zero
+// imaginary part).
+bool isCpx(const TermPtr& t);
+// True when t is a numeric constant of EITHER domain. The predicate an
+// arithmetic fold wants, as against the domain question isNum answers.
+bool isNumeric(const TermPtr& t);
+// The value of a numeric constant, whichever domain it is in. False for
+// anything that is not one, so a caller reads
+// `if (!numericValue(t, z)) return ...;`.
+bool numericValue(const TermPtr& t, std::complex<double>& out);
+// Is this the imaginary unit exactly? The shape test the Euler rules share.
+bool isImaginaryUnit(const TermPtr& t);
 // True when t is a listing. The one predicate the operator evaluators share,
 // so "is this thing a listing" is decided in one place rather than by five
 // separate `kind ==` comparisons that could each be written slightly wrong.
@@ -212,7 +275,12 @@ bool isNumValue(const TermPtr& t, double v);
 // operands, which is what `isAlgebraic` answers and what every arithmetic site
 // actually needs to know.
 enum class Sort {
-    Number,     // Num
+    // Num AND Cpx. Sort answers ADMISSIBILITY — may this stand as an operand of
+    // a sum, a product or a power — and a complex constant may, in exactly the
+    // way a real one may. Splitting the domains here would state the same fact
+    // twice and let the two drift; the domain question has its own predicate
+    // (isNum vs isNumeric) precisely so that this one does not have to carry it.
+    Number,     // Num, Cpx
     Symbolic,   // Sym, Add, Mul, Pow, Call
     Sequence,   // Listing — ordered, and not an algebraic operand
     // Str — an atom, and not an algebraic operand either, but unlike a Sequence
@@ -289,7 +357,7 @@ bool requireAlgebraic(const TermPtr& t, std::string message, std::string& error)
 // Nothing else in the VM may switch over `TermKind`; the remaining kind
 // comparisons are shape tests (`is this a Mul so I can read its factors`), which
 // stay as they are because they encode no rule.
-static_assert(static_cast<int>(TermKind::Count_) == 9,
+static_assert(static_cast<int>(TermKind::Count_) == 10,
               "a TermKind was added or removed: give it an arm in visitTerm "
               "below and update this count. Every visitor in the Symbolic VM "
               "will then fail to compile until it handles the new kind, which "
@@ -304,6 +372,7 @@ auto visitTerm(const TermPtr& t, V&& v) {
                   "walk rather than a dispatch");
     switch (t->kind) {
         case TermKind::Num:     return v.onNum(t);
+        case TermKind::Cpx:     return v.onCpx(t);
         case TermKind::Sym:     return v.onSym(t);
         case TermKind::Add:     return v.onAdd(t);
         case TermKind::Mul:     return v.onMul(t);
@@ -399,6 +468,24 @@ void splitQuotient(const TermPtr& t,
 // counterpart to `positive`: `(-2)*b` → `2*b`, so a sum can emit `a - 2 * b`.
 bool negativeSummand(const TermPtr& t, TermPtr& positive);
 
+// The surface shape of a complex constant: `Cpx(3, 4)` becomes
+// `Add{Num 3, Mul{Num 4, Sym I}}`, `Cpx(0, 1)` becomes `Sym I`, and
+// `Cpx(0, -1)` becomes `Mul{Num -1, Sym I}` (BUCHAR/3-11).
+//
+// It belongs here, with splitQuotient and negativeSummand, because it is the
+// same kind of rule they are: the algebra's normal form is not the surface form,
+// and every consumer that renders BACK into source shape has to invert it. There
+// are four such consumers — @text, @latex, the diagnostic renderer, and the
+// term-to-AST bridge — and the reason this is one function rather than four
+// spellings is that they must agree. A complex constant that @text renders as
+// `3 + 4 * I` and the bridge materialises as something else would be two
+// answers to one question.
+//
+// A caller renders the RESULT with its ordinary rules, so unary minus,
+// precedence and parenthesisation are inherited rather than re-derived: `-I`
+// comes out of the existing leading-negative-one rule, not out of a new one.
+TermPtr complexSurfaceForm(const TermPtr& t);
+
 // The two halves of splitQuotient's partition, recombined into terms
 // (BUCHAR/3-2S). These are `@numerator` and `@denominator`.
 //
@@ -475,6 +562,51 @@ TermPtr substituteSymbols(const TermPtr& t,
 // annihilate products containing zero, collect like terms and like bases, and
 // order children canonically.
 TermPtr simplify(const TermPtr& t);
+
+// ── The complex domain (BUCHAR/3-11) ─────────────────────────────────────────
+//
+// The rules below are what makes `@simplify`, `@expand`, `@substitute`, `@init`,
+// `@d`, `@integrate`, `@solve`, `@text` and `@latex` complex-aware at once. Most
+// of the surface costs no new name: `complex`, `real`, `imag`, `conj`, `arg`,
+// `abs`, `abs2`, `norm`, `sqrt`, `exp`, `ln`, `sin`, `cos` and `tan` are already
+// BUCHAR builtins and already arrive as Call terms — what was missing is that
+// the algebra had no rules for them.
+//
+// THE DOMAIN OF A FREE SYMBOL IS COMPLEX (DG-3-11-B). This is not a preference;
+// the pass order forces it. `symbolic-eliminate` runs before `build-scopes`, so
+// when these rules execute there are no scopes, no resolved names and no types
+// anywhere — there is no binding whose domain could be read. A free symbol is
+// therefore the conservative superset, and a component operator DECLINES rather
+// than guessing: `real(x)` stands as `real(x)`, and only a substitution that
+// replaces `x` by an actual constant lets it fold. Declining is the discipline
+// `@factor` already follows, and a silent real assumption is exactly the guess
+// this engine refuses elsewhere.
+
+// The complex conjugate as a rewrite, pushed as far into the term as the
+// automorphism licenses and left standing where it does not.
+//
+// `conj` is a ring automorphism, so it distributes over Add, over Mul and over
+// an integer Pow, and Schwarz reflection carries it through every function that
+// is real on the real axis — exp, sin, cos, tan and their hyperbolic partners.
+// It DECLINES on `ln`, `sqrt` and `arg`: those have branch cuts, and
+// `conj(f(z)) = f(conj z)` is false across one. A declined subterm keeps its
+// `conj(...)` call, which is what "declines" means here — not an error, a term
+// that did not move.
+//
+// This is the load-bearing rule of the whole set: `real`, `imag` and `abs2` are
+// each DEFINED from it below rather than implemented separately, so a fix here
+// is a fix in four places.
+TermPtr conjugateOf(const TermPtr& t);
+
+// Does `t` still contain a `conj` call anywhere? The progress test the component
+// rules share.
+//
+// `real(z)` is `(z + conj z) / 2` as an identity, but applying it to a term
+// whose conjugate did not move produces `(x + conj(x)) / 2` — strictly worse
+// than the `real(x)` it replaced. So each component rule conjugates first and
+// keeps the result only when no `conj` survived in it, which is the same test
+// for all four and is therefore written once.
+bool containsConjugate(const TermPtr& t);
 
 // Partial derivative with respect to `var`. Every other symbol is a constant —
 // that is the language contract: the formals listed in `let f(x, v) = ...` are

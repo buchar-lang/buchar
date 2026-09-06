@@ -1168,6 +1168,42 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
         lookupEnv.scope = call.lookupScope;
         if (!resolveDeclaration(n, name, C, lookupEnv, decl)) return nullptr;
         if (decl) return inlineDeclaration(n, name, *decl, args, /*applied=*/true, C, env);
+        // `complex(re, im)` over two numeric literals is a LITERAL, and enters
+        // the algebra as the constant it is (BUCHAR/3-11).
+        //
+        // The distinction against `2 + 3`, which deliberately does NOT fold
+        // here, is that `2 + 3` is two literals and an operation while this is
+        // one literal and no operation: BUCHAR has no complex literal syntax —
+        // `I` is a value builtin, not a token, and there is no `4i` suffix
+        // (inherited from the 1-3 campaign) — so the constructor call IS how a
+        // complex constant is spelled. Reading it as anything else would make
+        // `@text(complex(3., 4.))` and `@text(3.)` two different kinds of
+        // observation.
+        //
+        // It also closes the round trip. A complex constant materialises as this
+        // call node, so an operator whose result is read back by a second
+        // operator — `@text(@integrate[x](exp(I * x)))` — would otherwise see an
+        // opaque call where it had just written a number, and render
+        // `complex(0, -1) * exp(...)` instead of `-I * exp(...)`.
+        //
+        // A ZERO IMAGINARY PART IS DELIBERATELY NOT FOLDED, and this is the
+        // boundary of the whole representation choice. `makeCpx` normalises such
+        // a value to a Num — that invariant is what keeps "a Num is a real
+        // number" true and the pre-3-11 numeric sites correct — but at RUNTIME
+        // `complex(-1., 0.)` is complex-TYPED, and `sqrt` of it is `0+1i` while
+        // `sqrt` of the real -1 is -nan(ind). Folding it to a Num would put the
+        // folder and the emitted program into disagreement about exactly that
+        // expression, which is the one thing the domain-follows-the-operand rule
+        // exists to prevent.
+        //
+        // The VM has no types — it runs before `build-scopes` — so it cannot
+        // represent "complex-typed and real-valued" and must not pretend the
+        // question does not arise. Leaving the call standing is the honest
+        // answer: it materialises back as itself, nothing folds that should not,
+        // and no site can disagree with the runtime.
+        if (call.renderedName == "complex" && args.size() == 2
+            && isNum(args[0]) && isNum(args[1]) && args[1]->number != 0.0)
+            return makeCpx(args[0]->number, args[1]->number);
         return makeCall(call.renderedName, std::move(args));
     }
 
@@ -1308,6 +1344,11 @@ bool termIsIntegralNumeric(const TermPtr& t) {
         bool onNum(const TermPtr& t) const {
             return std::isfinite(t->number) && std::floor(t->number) == t->number;
         }
+        // Never integral. This answer chooses whether a literal is emitted as
+        // `3` or `3.`, and a complex constant is neither — it materialises as a
+        // `complex(re, im)` call, so an `int` element type inferred from it
+        // would be wrong about the value it is inferring from.
+        bool onCpx(const TermPtr&) const { return false; }
         bool nAry(const TermPtr& t) const {
             for (const auto& a : t->args)
                 if (!termIsIntegralNumeric(a)) return false;
@@ -1572,6 +1613,33 @@ std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S) {
 
         std::unique_ptr<BaseASTNode> onNum(const TermPtr& t) const {
             return makeNumberNode(t->number, S);
+        }
+
+        // A complex constant materialises as `complex(re, im)` (BUCHAR/3-11).
+        //
+        // NOT as `re + im * I`, although complexSurfaceForm says that is what it
+        // LOOKS like and although `I` is a value builtin that would resolve. The
+        // two are different in what they cost and in what they depend on: the
+        // constructor call is one node whose type every later pass reads
+        // directly from `builtinReturnTypes`, while the sum would be three nodes
+        // whose complex type has to be re-derived by the arithmetic join at each
+        // one. Rendering and materialising answer different questions, and this
+        // is the second of the two.
+        //
+        // Both halves are emitted as REAL literals regardless of `S.realLiterals`
+        // — `complex(3, 4)` and `complex(3., 4.)` are the same value, but the
+        // constructor's parameters are `float`, and an integer lexeme there
+        // would depend on an implicit widening rather than on the type it
+        // states. Core `ConstValue` has no complex kind and needs none: this is
+        // an ordinary call node (see the phase's out-of-scope list).
+        std::unique_ptr<BaseASTNode> onCpx(const TermPtr& t) const {
+            Synth R = S;
+            R.realLiterals = true;
+            auto node = makeNode("CallASTNode", S);
+            node->setField("CALLEE", makeIdentifierNode("complex", "func_callee", S));
+            const std::vector<TermPtr> parts{ makeNum(t->number), makeNum(t->imag) };
+            if (auto args = argChainFromTerms(parts, R)) node->setField("ARGS", args);
+            return node;
         }
 
         std::unique_ptr<BaseASTNode> onSym(const TermPtr& t) const {
@@ -2419,8 +2487,14 @@ bool readSubstitutions(const BaseASTNode& symNode, const TermPtr& operand,
 // A fully folded value is a numeric scalar or a listing whose leaves are all
 // numeric. Any other term kind still represents work that would have to happen
 // at runtime, which `@init` deliberately refuses.
+//
+// isNumeric rather than isNum since BUCHAR/3-11: a complex constant is folded,
+// and it materialises — as a `complex(re, im)` call, which is a literal in the
+// only spelling BUCHAR has for one. Asking isNum here would have made
+// `@init[x = I](x * x)` succeed (it folds to the real -1) while
+// `@init[x = I](x + 1.)` failed, which is not a rule anyone could state.
 bool isCompileTimeValue(const TermPtr& term) {
-    if (isNum(term)) return true;
+    if (isNumeric(term)) return true;
     if (!isListing(term)) return false;
     return std::all_of(term->args.begin(), term->args.end(), isCompileTimeValue);
 }
@@ -3911,7 +3985,7 @@ bool dimOfSymbolic(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K,
     // Dimension-transparent: a different spelling of the same quantity.
     if (op == "simplify" || op == "expand" || op == "canonical" ||
         op == "factor" || op == "together" || op == "collect" ||
-        op == "snapshot") {
+        op == "polar" || op == "snapshot") {
         out = dimOfAst(*operands.front(), C, env, K);
         return true;
     }
@@ -4916,8 +4990,32 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
     // distributing products over sums does not license rewriting the inside of
     // a call, so `@expand((x + y) * sin(a + a))` keeps `sin(a + a)`. That one
     // difference is why it is a separate operator rather than an alias.
+    //
+    // `form = complex` adds the Cartesian normal form on top of that expansion
+    // rather than replacing it (BUCHAR/3-11): Euler first, then the polynomial
+    // expansion, then rationalisation of what is left under a bar.
     if (opName == "expand") {
-        out = AlgebraicResult{ expandedForm(operand) };
+        const bool cartesian = enumParamSpelling(symNode, "form") == "complex";
+        out = AlgebraicResult{ cartesian ? complexExpandForm(operand)
+                                         : expandedForm(operand) };
+        return Eval::Ok;
+    }
+
+    // `@expand[form = complex]`'s inverse (BUCHAR/3-11), and the second
+    // rewriting operator that can fail.
+    //
+    // It declines rather than answering `abs(e) * exp(I * arg(e))`, which is
+    // true for every `e` and useless: that names the polar form instead of
+    // computing it. `@factor` established the shape of a rewriting operator that
+    // reports its own scope, and the wording follows it.
+    if (opName == "polar") {
+        std::string error;
+        const TermPtr polar = polarForm(operand, error);
+        if (!polar) {
+            C.error(symNode, error);
+            return Eval::Failed;
+        }
+        out = AlgebraicResult{ polar };
         return Eval::Ok;
     }
 

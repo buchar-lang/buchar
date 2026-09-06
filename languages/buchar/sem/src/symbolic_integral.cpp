@@ -315,6 +315,11 @@ TermPtr integrateImpl(const TermPtr& t, const std::string& var, std::string& err
             return nullptr;
         }
         TermPtr onNum(const TermPtr& t) const { return noRule(t); }
+        // Declines exactly where a real constant declines. A constant integrand
+        // is handled before the recursion reaches here (it has no occurrence of
+        // the variable), so arriving with one is the same defect in either
+        // domain and deserves the same message.
+        TermPtr onCpx(const TermPtr& t) const { return noRule(t); }
         TermPtr onSym(const TermPtr& t) const { return noRule(t); }
         TermPtr onUndefined(const TermPtr& t) const { return t; }
 

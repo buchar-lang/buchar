@@ -11371,22 +11371,55 @@ inferSymbolicBodyType(
 
         // BUCHAR/1-6: dimensionless arithmetic. Both operands are concrete and
         // neither is a quantity, so the body does have a computable type — but
-        // only for the operators lower_symbolic_body_with_subst actually emits,
-        // and it emits every one of them as f64. Answering `float` is what keeps
-        // semantics and the emitted IR of one opinion; answering `int` for an
-        // integer body would recreate the slot/body/consumer disagreement this
-        // phase exists to remove. Any other operator (a comparison, say) stays
-        // uninferable on purpose and earns the diagnostic at the call site,
-        // because lowering has no expansion for it either.
-        const bool lhsNum = lhsTy
-            && (lhsTy->kind == ::bucle::sem::TypeKind::Integer
-                || lhsTy->kind == ::bucle::sem::TypeKind::Real);
-        const bool rhsNum = rhsTy
-            && (rhsTy->kind == ::bucle::sem::TypeKind::Integer
-                || rhsTy->kind == ::bucle::sem::TypeKind::Real);
-        if (lhsNum && rhsNum
-            && (op == "+" || op == "-" || op == "*" || op == "/" || op == "^"))
-            return ::bucle::sem::helpers::ensureBuiltinType(sem, "float");
+        // only for the operators lower_symbolic_body_with_subst actually emits.
+        // Answering the join is what keeps semantics and the emitted IR of one
+        // opinion; answering `int` for an integer body would recreate the
+        // slot/body/consumer disagreement 1-6 exists to remove. Any other
+        // operator (a comparison, say) stays uninferable on purpose and earns
+        // the diagnostic at the call site, because lowering has no expansion for
+        // it either.
+        //
+        // BUCHAR/3-11 added the Complex arm, and it is the whole of barrier 2:
+        // without it `expr f(x) = I * x; let z: complex = f(2.);` reported
+        // "cannot determine the type of symbolic expression 'f' from these
+        // arguments", in BOTH directions — a complex actual and a complex body
+        // constant failed alike. The join is Integer < Real < Complex, matching
+        // what the ordinary binary-operator typing does for the same operands,
+        // and lowering emits complex arithmetic for exactly the cases this
+        // reports complex for.
+        const auto numericRank = [](const ::bucle::sem::Type* t) -> int {
+            if (!t) return 0;
+            switch (t->kind) {
+                case ::bucle::sem::TypeKind::Integer: return 1;
+                case ::bucle::sem::TypeKind::Real:    return 2;
+                case ::bucle::sem::TypeKind::Complex: return 3;
+                default: return 0;
+            }
+        };
+        const int lhsRank = numericRank(lhsTy);
+        const int rhsRank = numericRank(rhsTy);
+        if (lhsRank && rhsRank
+            && (op == "+" || op == "-" || op == "*" || op == "/" || op == "^")) {
+            // `z ^ n` is INTEGER-EXPONENT ONLY (DG-1-3-A left it there because a
+            // complex exponent is a branch-cut contract rather than an
+            // arithmetic one, and the symbolic layer inherits that restriction
+            // rather than overtaking it). So a complex base under anything but a
+            // compile-time integer exponent makes the body uninferable, which is
+            // the same answer this function gives every operator lowering has no
+            // expansion for — and lowering's expansion for a complex base really
+            // is repeated multiplication by a known count.
+            if (op == "^" && (lhsRank == 3 || rhsRank == 3)) {
+                if (rhsRank == 3) return getOrCreateSymbolicExprType(sem);
+                auto cv = sem.constValue.find(rhsNode);
+                if (cv == sem.constValue.end()
+                    || cv->second.kind != ::bucle::sem::ConstValue::Kind::Int
+                    || cv->second.intValue < 0)
+                    return getOrCreateSymbolicExprType(sem);
+            }
+            const int rank = std::max(lhsRank, rhsRank);
+            return ::bucle::sem::helpers::ensureBuiltinType(
+                sem, rank == 3 ? "complex" : "float");
+        }
 
         // Comparison or mixed/unknown operands: fall through to resolvedType.
     }
@@ -11398,9 +11431,14 @@ inferSymbolicBodyType(
             const ::bucle::sem::Type* opTy = inferSymbolicBodyType(*operand, substMap, sem);
             if (opTy && opTy->kind == ::bucle::sem::TypeKind::SymbolicExpr)
                 return getOrCreateSymbolicExprType(sem);
-            // BUCHAR/1-6: same f64 rule as the binary case — unary minus on a
-            // dimensionless operand lowers to a f64 subtract, so an integer
-            // operand must not report `int` back.
+            // BUCHAR/1-6: same rule as the binary case — unary minus on a
+            // dimensionless operand lowers to a subtract from zero, so an
+            // integer operand must not report `int` back. A complex operand
+            // keeps its own domain (BUCHAR/3-11): negating a complex value is
+            // complex, and reporting `float` here would put the slot and the
+            // emitted IR back into disagreement in the other direction.
+            if (opTy && opTy->kind == ::bucle::sem::TypeKind::Complex)
+                return ::bucle::sem::helpers::ensureBuiltinType(sem, "complex");
             if (opTy && (opTy->kind == ::bucle::sem::TypeKind::Integer
                          || opTy->kind == ::bucle::sem::TypeKind::Real))
                 return ::bucle::sem::helpers::ensureBuiltinType(sem, "float");
