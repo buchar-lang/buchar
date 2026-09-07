@@ -67,7 +67,7 @@ known.
 
 ## BUCHAR/1-18F - the obligations the campaign left, and what a file nobody wrote found
 
-**Commit:** `pending` (2026-09-06)
+**Commit:** `da84f769` (2026-09-06)
 
 `1-18` closed its five implementation slices and left four obligations no slice
 discharged. This phase discharges what a slice can, and the interesting part is
