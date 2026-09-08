@@ -2299,6 +2299,10 @@ assembly buffer whose duplicate contributions have no CSR order.
 
 ### Linear algebra
 
+The contract below defines the core semantics. For entry-shaped signatures,
+argument roles, extent and dimension rules, rejections, and executable examples,
+see the [Linear Algebra Reference](reference/linear_algebra.md).
+
 `*` contracts the last axis of the left collection with the first axis of the
 right; a scalar operand scales. Thus vector-vector is an inner product,
 matrix-vector and vector-matrix produce vectors, and matrix-matrix produces a
