@@ -1,0 +1,17 @@
+0
+0
+0
+0
+0 int 7
+0 float 2.5
+0 complex 1+2i
+0 string hello
+0 int 7
+0 hello
+0
+0 2
+7 hello
+int string
+0
+0
+3 field string

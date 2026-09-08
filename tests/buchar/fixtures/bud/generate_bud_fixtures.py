@@ -81,6 +81,8 @@ CODE_NAME = {
 SARRAY, DARRAY, COO, CSR = 0x50, 0x51, 0x54, 0x55
 STR, FIXSTR, ENUM = 0x40, 0x30, 0x22
 LIST, SET, RECORD, TUPLE = 0x52, 0x53, 0x60, 0x61
+VARIANT, ASSOC = 0x70, 0x71
+C128 = 0x19
 F64, F32, I64, CHAR = 0x11, 0x10, 0x04, 0x21
 
 # BUCHAR/1-18E's back-reference marker, where a heap leaf's payload would begin.
@@ -172,6 +174,23 @@ def tuple_node(elements):
     return ("tuple", elements)
 
 
+def variant_node(alternatives):
+    """BUCHAR/1-36. A count and then the alternatives, in TAG ORDER.
+
+    TUPLE's node shape, and no names: an alternative is a type, and its own
+    node code already spells it.
+    """
+    return ("variant", alternatives)
+
+
+def assoc_node(key, value):
+    """BUCHAR/1-36. Two children in a fixed order, key then value.
+
+    No count field: the arity is the code's, as a LIST's single child is.
+    """
+    return ("assoc", key, value)
+
+
 class _Build:
     """A descriptor block under construction: node stream and name pool.
 
@@ -227,6 +246,15 @@ def _emit_node(spec, b: _Build) -> None:
         elements = spec[1]
         b.nodes += bytes([TUPLE]) + struct.pack("<H", len(elements))
         for child in elements:
+            _emit_node(child, b)
+    elif kind == "assoc":
+        b.nodes += bytes([ASSOC])
+        _emit_node(spec[1], b)
+        _emit_node(spec[2], b)
+    elif kind == "variant":
+        alternatives = spec[1]
+        b.nodes += bytes([VARIANT]) + struct.pack("<H", len(alternatives))
+        for child in alternatives:
             _emit_node(child, b)
     else:
         raise AssertionError("no descriptor builder for %r" % (kind,))
@@ -310,6 +338,38 @@ def walked_list(elements, present: bool = True) -> bytes:
         return bytes([LEAF_ABSENT])
     return (bytes([LEAF_PRESENT]) + struct.pack("<Q", len(elements))
             + b"".join(elements))
+
+
+def walked_variant(tag: int, payload: bytes) -> bytes:
+    """One walked VARIANT payload: the u64 tag, then the active alternative.
+
+    NO PRESENCE TAG. A variant is an inline value like a RECORD, not a
+    pointer, so there is nothing there that can be absent; whether an
+    ALTERNATIVE is heap-managed is that alternative's own payload's business.
+
+    `tag` is an INDEX into the descriptor node's children, so a caller passes
+    one outside that range to build a file naming an alternative the type does
+    not have.
+    """
+    return struct.pack("<Q", tag) + payload
+
+
+def walked_assoc(pairs, present: bool = True) -> bytes:
+    """One walked ASSOC payload: the presence tag, the count, then the pairs.
+
+    `pairs` are (key_payload, value_payload) tuples already encoded, and they
+    are written INTERLEAVED - key immediately followed by its value - which is
+    what lets a reader hand one completed pair at a time to the language's own
+    insertion. The count is the number of PAIRS, not of payloads.
+
+    A caller may pass the same key twice: the format admits it and says the
+    last occurrence wins, so a fixture that does is testing a rule rather than
+    a defect.
+    """
+    if not present:
+        return bytes([LEAF_ABSENT])
+    body = b"".join(key + value for key, value in pairs)
+    return bytes([LEAF_PRESENT]) + struct.pack("<Q", len(pairs)) + body
 
 
 def backref(leaf_id: int) -> bytes:
@@ -584,6 +644,36 @@ TUP_PAYLOAD = walked_fields([i64s(7), walked_str("ab")])
 FIXSTR8 = descriptor(fixstr_node(8))
 FIXSTR8_PAYLOAD = walked_fixstr("ab", 8)
 
+# BUCHAR/1-36. `assoc[int, string]`: an i64 key beside a heap STR value, so
+# one pair carries both a fixed-width half and a length that is data - which is
+# what makes it the shape a torn payload can end in the middle of.
+ASSOC_IS = descriptor(assoc_node(scalar(I64), str_node()))
+ASSOC_IS_PAYLOAD = walked_assoc([(i64s(1), walked_str("one")),
+                                 (i64s(2), walked_str("two"))])
+
+# The same schema with one key stated twice. Not damage: the format admits it
+# and says the LAST occurrence wins, so a reader that refuses this file or
+# keeps the first value has read the rule backwards.
+ASSOC_DUP_PAYLOAD = walked_assoc([(i64s(1), walked_str("first")),
+                                  (i64s(2), walked_str("two")),
+                                  (i64s(1), walked_str("last"))])
+
+# An assoc whose VALUE is itself a heap collection, which is where a pair that
+# fails between its halves does real damage: a zeroed value slot holds a null
+# collection pointer, and the language's copy-in deep-clones what it is handed.
+ASSOC_IL = descriptor(assoc_node(scalar(I64), list_node(scalar(I64))))
+
+# BUCHAR's closed `variant`, whose four alternatives are int, float, complex
+# and string in tag order. The STRING alternative is the interesting one: its
+# payload is a length that is data, so a torn file can end inside it, and the
+# destination it lands on may already own a string of its own.
+VARIANT4 = descriptor(variant_node([scalar(I64), scalar(F64),
+                                    scalar(C128), str_node()]))
+VARIANT_STR_PAYLOAD = walked_variant(3, walked_str("hello"))
+VARIANT_INT_PAYLOAD = walked_variant(0, i64s(7))
+ASSOC_IL_PAYLOAD = walked_assoc([(i64s(1), walked_list([i64s(10), i64s(20)])),
+                                 (i64s(2), walked_list([i64s(30)]))])
+
 
 def build():
     """Every fixture, as (name, bytes, what a reader must say about it)."""
@@ -793,6 +883,63 @@ def build():
          relabel(SET_INT, SET_PAYLOAD, 0, bytes([0x7A])),
          "J1: 0x7A is not a presence tag"),
 
+        # BUCHAR/1-36 - the variant node, valid and hostile.
+        ("walked_variant.bud",
+         walked_snapshot(VARIANT4, VARIANT_STR_PAYLOAD),
+         "valid walked: variant holding its string alternative"),
+
+        ("walked_variant_int.bud",
+         walked_snapshot(VARIANT4, VARIANT_INT_PAYLOAD),
+         "valid walked: variant holding its first alternative"),
+
+        # A tag is an INDEX into the node's children, so 9 over four
+        # alternatives names one the type does not have. Selecting on it would
+        # read one alternative's bytes as another's - a type confusion no
+        # checksum can see, because the bytes are valid for the type the file
+        # was written from and merely wrong for this one.
+        ("walked_variant_tag.bud",
+         walked_snapshot(VARIANT4, walked_variant(9, i64s(7))),
+         "1-36: tag 9 names an alternative of a four-alternative variant"),
+
+        ("walked_variant_torn.bud",
+         torn(VARIANT4, VARIANT_STR_PAYLOAD, 3),
+         "9a: the payload ends inside the string alternative's bytes"),
+
+        ("walked_variant_frame.bud",
+         overstated(VARIANT4, VARIANT_STR_PAYLOAD),
+         "8: the frame claims a gigabyte over a small payload"),
+
+        # BUCHAR/1-36 - the associative node, valid and hostile.
+        ("walked_assoc.bud", walked_snapshot(ASSOC_IS, ASSOC_IS_PAYLOAD),
+         "valid walked: assoc[int, string] of two pairs"),
+
+        ("walked_assoc_dup_key.bud",
+         walked_snapshot(ASSOC_IS, ASSOC_DUP_PAYLOAD),
+         "DG-1-36-C: key 1 appears twice and the last occurrence wins"),
+
+        ("walked_assoc_torn.bud", torn(ASSOC_IS, ASSOC_IS_PAYLOAD, 3),
+         "9a: the payload ends inside the second pair's STR bytes"),
+
+        ("walked_assoc_count.bud",
+         relabel(ASSOC_IS, ASSOC_IS_PAYLOAD, 1, struct.pack("<Q", 1 << 40)),
+         "9a: the pair count claims 2^40 associations"),
+
+        ("walked_assoc_frame.bud", overstated(ASSOC_IS, ASSOC_IS_PAYLOAD),
+         "8: the frame claims a gigabyte over a small payload"),
+
+        ("walked_assoc_tag.bud",
+         relabel(ASSOC_IS, ASSOC_IS_PAYLOAD, 0, bytes([0x7A])),
+         "J1: 0x7A is not a presence tag"),
+
+        # The pair that fails BETWEEN its halves. Cut so the key of the second
+        # pair survives and its list value does not: the walk must destroy both
+        # staging slots and insert neither, where inserting the key against a
+        # zeroed list slot would deep-clone a null pointer.
+        ("walked_assoc_half_pair.bud",
+         torn(ASSOC_IL, ASSOC_IL_PAYLOAD, 10),
+         "1-18F for a pair: the second value is truncated, so neither half of "
+         "that pair may be installed"),
+
         ("walked_darray_str.bud",
          walked_snapshot(DARR_STR, DARR_STR_PAYLOAD),
          "valid walked: dynarray[string] of two strings"),
@@ -928,6 +1075,18 @@ def parse_descriptor(block: bytes):
                     "children": []}
         if code in (LIST, SET):
             return {"code": code, "children": [node()]}
+        if code == ASSOC:
+            # Two children, key then value. The arity is the code's, so
+            # nothing in the block states it and nothing can disagree.
+            return {"code": code, "children": [node(), node()]}
+        if code == VARIANT:
+            alternative_count = struct.unpack_from("<H", block, pos)[0]
+            pos += 2
+            if alternative_count < 1:
+                raise Refusal("6: a VARIANT declares no alternatives, so no "
+                              "tag could select one")
+            return {"code": code,
+                    "children": [node() for _ in range(alternative_count)]}
         if code == RECORD:
             field_count = struct.unpack_from("<H", block, pos)[0]
             pos += 2
@@ -1137,6 +1296,41 @@ def walk_value(node, walk: Walk) -> None:
                           f"payload with {walk.remaining()} bytes left")
         for _ in range(count):
             walk_value(node["children"][0], walk)
+        return
+    if code == VARIANT:
+        # No presence tag: a variant is an inline value like a RECORD.
+        tag = walk.u64("a VARIANT tag")
+        # Obligation 6, applied to a tag: it is an INDEX into this node's
+        # children, so one outside their range names an alternative the type
+        # does not have, and reading the payload as that alternative is a type
+        # confusion the checksums cannot see.
+        if tag >= len(node["children"]):
+            raise Refusal(f"6: tag {tag} names an alternative of a "
+                          f"{len(node['children'])}-alternative VARIANT")
+        walk_value(node["children"][tag], walk)
+        return
+    if code == ASSOC:
+        # Heap-managed, so a presence tag, then a PAIR count, then key/value
+        # payloads interleaved. A back-reference is refused here as it is
+        # everywhere else in this reader.
+        tag = walk.take(1, "a heap leaf's presence tag")[0]
+        if tag == BACKREF:
+            raise Refusal("J1: this reader declines a back-reference")
+        if tag == LEAF_ABSENT:
+            return
+        if tag != LEAF_PRESENT:
+            raise Refusal(f"J1: 0x{tag:02X} is not a presence tag")
+        walk.leaves.append(node)
+        count = walk.u64("an ASSOC pair count")
+        # A pair costs at least two bytes, but the bound is stated at one per
+        # pair to match the container: it refuses exactly the counts no file
+        # of this size can honour and no legitimate one.
+        if count > walk.remaining():
+            raise Refusal(f"9: an ASSOC of {count} pairs in a payload with "
+                          f"{walk.remaining()} bytes left")
+        for _ in range(count):
+            walk_value(node["children"][0], walk)
+            walk_value(node["children"][1], walk)
         return
     raise Refusal(f"9: this reader cannot walk 0x{code:02X}")
 

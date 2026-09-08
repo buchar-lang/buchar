@@ -8,6 +8,7 @@
 
 #include <bucle/langs/buchar/sem/json_hooks.hpp>
 #include <bucle/langs/buchar/sem/package.hpp>
+#include <bucle/langs/buchar/sem/variant_type.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_pass.hpp>
 
 #include <bucle/compiler/sem/passes/registry.hpp>
@@ -259,12 +260,10 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
     std::string tname;
     typeNode->getFieldStr("name", tname);
     if (tname == "variant") {
-      return ::bucle::sem::helpers::ensureTaggedUnionType(
-          sem, "variant",
-          {::bucle::sem::helpers::ensureBuiltinType(sem, "int"),
-           ::bucle::sem::helpers::ensureBuiltinType(sem, "float"),
-           ::bucle::sem::helpers::ensureBuiltinType(sem, "complex"),
-           ::bucle::sem::helpers::ensureBuiltinType(sem, "string")});
+      // BUCHAR/1-36: one home for the alternatives and the payload width, so an
+      // imported unit's `variant` annotation cannot describe a different layout
+      // from the importing module's.
+      return ::bucle::langs::buchar::sem::ensureVariantType(sem);
     }
     return lookup_named_type(sem, us, tname);
   }

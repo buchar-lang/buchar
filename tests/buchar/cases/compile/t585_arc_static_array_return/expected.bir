@@ -1,88 +1,88 @@
 module bucle-module {
   func main(): i64 {
     entry:
-      %162 = op.ptr()
-      %181 = op.ptr()
-      %200 = alloca.ptr()
-      %163 = const.i64 0
-      %164 = sizeof.array()
-      memset %162, %163, %164
-      %165 = const.cstr "run"
-      %166 = const.i64 3
-      %167 = call ptr @buchar_string_from_literal(%165, %166)
-      %168 = alloca.ptr()
-      call void @names(%168, %167)
-      %169 = sizeof.array()
-      memcpy %162, %168, %169
-      %170 = const.i64 0
-      call void @__arc_elem_witness_array_string_3(%170, %162)
-      %171 = const.i64 2
-      call void @__arc_elem_witness_array_string_3(%171, %168)
-      arc.release(%167)
+      %171 = op.ptr()
+      %190 = op.ptr()
+      %209 = alloca.ptr()
       %172 = const.i64 0
-      %173 = gep.ptr(%162, %172)
-      %174 = load.ptr(%173)
-      call void @buchar_print_string_noeol(%174)
+      %173 = sizeof.array()
+      memset %171, %172, %173
+      %174 = const.cstr "run"
+      %175 = const.i64 3
+      %176 = call ptr @buchar_string_from_literal(%174, %175)
+      %177 = alloca.ptr()
+      call void @names(%177, %176)
+      %178 = sizeof.array()
+      memcpy %171, %177, %178
+      %179 = const.i64 0
+      call void @__arc_elem_witness_array_string_3(%179, %171)
+      %180 = const.i64 2
+      call void @__arc_elem_witness_array_string_3(%180, %177)
+      arc.release(%176)
+      %181 = const.i64 0
+      %182 = gep.ptr(%171, %181)
+      %183 = load.ptr(%182)
+      call void @buchar_print_string_noeol(%183)
       call void @write_newline()
-      %175 = const.i64 1
-      %176 = gep.ptr(%162, %175)
-      %177 = load.ptr(%176)
-      call void @buchar_print_string_noeol(%177)
+      %184 = const.i64 1
+      %185 = gep.ptr(%171, %184)
+      %186 = load.ptr(%185)
+      call void @buchar_print_string_noeol(%186)
       call void @write_newline()
-      %178 = const.i64 2
-      %179 = gep.ptr(%162, %178)
-      %180 = load.ptr(%179)
-      call void @buchar_print_string_noeol(%180)
-      call void @write_newline()
-      %182 = const.i64 0
-      %183 = sizeof.array()
-      memset %181, %182, %183
-      %184 = alloca.ptr()
-      call void @sizes(%184)
-      %185 = sizeof.array()
-      memcpy %181, %184, %185
-      %186 = const.i64 0
-      call void @__arc_elem_witness_array_list_int_2(%186, %181)
       %187 = const.i64 2
-      call void @__arc_elem_witness_array_list_int_2(%187, %184)
-      %188 = const.i64 0
-      %189 = gep.ptr(%181, %188)
-      %190 = load.ptr(%189)
-      %191 = call i64 @buchar_list_len(%190)
-      call void @buchar_print_i64_noeol(%191)
+      %188 = gep.ptr(%171, %187)
+      %189 = load.ptr(%188)
+      call void @buchar_print_string_noeol(%189)
       call void @write_newline()
-      %192 = const.i64 1
-      %193 = gep.ptr(%181, %192)
-      %194 = load.ptr(%193)
-      %195 = call i64 @buchar_list_len(%194)
-      call void @buchar_print_i64_noeol(%195)
+      %191 = const.i64 0
+      %192 = sizeof.array()
+      memset %190, %191, %192
+      %193 = alloca.ptr()
+      call void @sizes(%193)
+      %194 = sizeof.array()
+      memcpy %190, %193, %194
+      %195 = const.i64 0
+      call void @__arc_elem_witness_array_list_int_2(%195, %190)
+      %196 = const.i64 2
+      call void @__arc_elem_witness_array_list_int_2(%196, %193)
+      %197 = const.i64 0
+      %198 = gep.ptr(%190, %197)
+      %199 = load.ptr(%198)
+      %200 = call i64 @buchar_list_len(%199)
+      call void @buchar_print_i64_noeol(%200)
       call void @write_newline()
-      %196 = const.i64 0
-      %197 = gep.ptr(%181, %196)
-      %198 = load.ptr(%197)
-      %199 = const.i64 99
-      store.i64(%200, %199)
-      call void @buchar_list_append(%198, %200)
-      %201 = const.i64 0
-      %202 = gep.ptr(%181, %201)
+      %201 = const.i64 1
+      %202 = gep.ptr(%190, %201)
       %203 = load.ptr(%202)
       %204 = call i64 @buchar_list_len(%203)
       call void @buchar_print_i64_noeol(%204)
       call void @write_newline()
-      %205 = const.i64 1
-      %206 = gep.ptr(%181, %205)
+      %205 = const.i64 0
+      %206 = gep.ptr(%190, %205)
       %207 = load.ptr(%206)
-      %208 = call i64 @buchar_list_len(%207)
-      call void @buchar_print_i64_noeol(%208)
+      %208 = const.i64 99
+      store.i64(%209, %208)
+      call void @buchar_list_append(%207, %209)
+      %210 = const.i64 0
+      %211 = gep.ptr(%190, %210)
+      %212 = load.ptr(%211)
+      %213 = call i64 @buchar_list_len(%212)
+      call void @buchar_print_i64_noeol(%213)
       call void @write_newline()
-      %209 = op.ptr()
-      %210 = const.i64 2
-      call void @__arc_elem_witness_array_string_3(%210, %209)
-      %211 = op.ptr()
-      %212 = const.i64 2
-      call void @__arc_elem_witness_array_list_int_2(%212, %211)
-      %213 = const.i64 0
-      ret.i64 %213
+      %214 = const.i64 1
+      %215 = gep.ptr(%190, %214)
+      %216 = load.ptr(%215)
+      %217 = call i64 @buchar_list_len(%216)
+      call void @buchar_print_i64_noeol(%217)
+      call void @write_newline()
+      %218 = op.ptr()
+      %219 = const.i64 2
+      call void @__arc_elem_witness_array_string_3(%219, %218)
+      %220 = op.ptr()
+      %221 = const.i64 2
+      call void @__arc_elem_witness_array_list_int_2(%221, %220)
+      %222 = const.i64 0
+      ret.i64 %222
   }
   func names(): void {
     entry:
@@ -96,70 +96,82 @@ module bucle-module {
       memset %43, %44, %45
       %46 = const.i64 0
       %47 = gep.array.array %43, %46
-      %48 = const.i64 1
-      %49 = gep.array.array %43, %48
-      %50 = const.i64 2
-      %51 = gep.array.array %43, %50
-      %52 = load.ptr(%3)
-      %53 = const.cstr "-alpha"
-      %54 = const.i64 6
+      %48 = const.cstr ""
+      %49 = const.i64 0
+      %50 = call ptr @buchar_string_from_literal(%48, %49)
+      store.ptr(%47, %50)
+      %51 = const.i64 1
+      %52 = gep.array.array %43, %51
+      %53 = const.cstr ""
+      %54 = const.i64 0
       %55 = call ptr @buchar_string_from_literal(%53, %54)
-      %56 = call ptr @bucle_string_arc_data(%52)
-      %57 = call i64 @bucle_string_arc_length(%52)
-      %58 = call ptr @bucle_string_arc_data(%55)
-      %59 = call i64 @bucle_string_arc_length(%55)
-      %60 = call ptr @bucle_string_view_concat(%56, %57, %58, %59)
-      %61 = const.i64 0
-      %62 = gep.ptr(%43, %61)
-      %63 = load.ptr(%62)
-      %64 = arc.retain.ptr(%60)
-      %65 = load.ptr(%62)
-      arc.release(%65)
-      store.ptr(%62, %64)
-      arc.release(%60)
-      arc.release(%55)
-      %66 = load.ptr(%3)
-      %67 = const.cstr "-beta"
-      %68 = const.i64 5
-      %69 = call ptr @buchar_string_from_literal(%67, %68)
-      %70 = call ptr @bucle_string_arc_data(%66)
-      %71 = call i64 @bucle_string_arc_length(%66)
-      %72 = call ptr @bucle_string_arc_data(%69)
-      %73 = call i64 @bucle_string_arc_length(%69)
-      %74 = call ptr @bucle_string_view_concat(%70, %71, %72, %73)
-      %75 = const.i64 1
-      %76 = gep.ptr(%43, %75)
-      %77 = load.ptr(%76)
-      %78 = arc.retain.ptr(%74)
-      %79 = load.ptr(%76)
-      arc.release(%79)
-      store.ptr(%76, %78)
+      store.ptr(%52, %55)
+      %56 = const.i64 2
+      %57 = gep.array.array %43, %56
+      %58 = const.cstr ""
+      %59 = const.i64 0
+      %60 = call ptr @buchar_string_from_literal(%58, %59)
+      store.ptr(%57, %60)
+      %61 = load.ptr(%3)
+      %62 = const.cstr "-alpha"
+      %63 = const.i64 6
+      %64 = call ptr @buchar_string_from_literal(%62, %63)
+      %65 = call ptr @bucle_string_arc_data(%61)
+      %66 = call i64 @bucle_string_arc_length(%61)
+      %67 = call ptr @bucle_string_arc_data(%64)
+      %68 = call i64 @bucle_string_arc_length(%64)
+      %69 = call ptr @bucle_string_view_concat(%65, %66, %67, %68)
+      %70 = const.i64 0
+      %71 = gep.ptr(%43, %70)
+      %72 = load.ptr(%71)
+      %73 = arc.retain.ptr(%69)
+      %74 = load.ptr(%71)
       arc.release(%74)
+      store.ptr(%71, %73)
       arc.release(%69)
-      %80 = load.ptr(%3)
-      %81 = const.cstr "-gamma"
-      %82 = const.i64 6
-      %83 = call ptr @buchar_string_from_literal(%81, %82)
-      %84 = call ptr @bucle_string_arc_data(%80)
-      %85 = call i64 @bucle_string_arc_length(%80)
-      %86 = call ptr @bucle_string_arc_data(%83)
-      %87 = call i64 @bucle_string_arc_length(%83)
-      %88 = call ptr @bucle_string_view_concat(%84, %85, %86, %87)
-      %89 = const.i64 2
-      %90 = gep.ptr(%43, %89)
-      %91 = load.ptr(%90)
-      %92 = arc.retain.ptr(%88)
-      %93 = load.ptr(%90)
-      arc.release(%93)
-      store.ptr(%90, %92)
+      arc.release(%64)
+      %75 = load.ptr(%3)
+      %76 = const.cstr "-beta"
+      %77 = const.i64 5
+      %78 = call ptr @buchar_string_from_literal(%76, %77)
+      %79 = call ptr @bucle_string_arc_data(%75)
+      %80 = call i64 @bucle_string_arc_length(%75)
+      %81 = call ptr @bucle_string_arc_data(%78)
+      %82 = call i64 @bucle_string_arc_length(%78)
+      %83 = call ptr @bucle_string_view_concat(%79, %80, %81, %82)
+      %84 = const.i64 1
+      %85 = gep.ptr(%43, %84)
+      %86 = load.ptr(%85)
+      %87 = arc.retain.ptr(%83)
+      %88 = load.ptr(%85)
       arc.release(%88)
+      store.ptr(%85, %87)
       arc.release(%83)
-      %94 = sizeof.array()
-      memcpy %1, %43, %94
-      %95 = const.i64 0
-      call void @__arc_elem_witness_array_string_3(%95, %1)
-      %96 = const.i64 2
-      call void @__arc_elem_witness_array_string_3(%96, %43)
+      arc.release(%78)
+      %89 = load.ptr(%3)
+      %90 = const.cstr "-gamma"
+      %91 = const.i64 6
+      %92 = call ptr @buchar_string_from_literal(%90, %91)
+      %93 = call ptr @bucle_string_arc_data(%89)
+      %94 = call i64 @bucle_string_arc_length(%89)
+      %95 = call ptr @bucle_string_arc_data(%92)
+      %96 = call i64 @bucle_string_arc_length(%92)
+      %97 = call ptr @bucle_string_view_concat(%93, %94, %95, %96)
+      %98 = const.i64 2
+      %99 = gep.ptr(%43, %98)
+      %100 = load.ptr(%99)
+      %101 = arc.retain.ptr(%97)
+      %102 = load.ptr(%99)
+      arc.release(%102)
+      store.ptr(%99, %101)
+      arc.release(%97)
+      arc.release(%92)
+      %103 = sizeof.array()
+      memcpy %1, %43, %103
+      %104 = const.i64 0
+      call void @__arc_elem_witness_array_string_3(%104, %1)
+      %105 = const.i64 2
+      call void @__arc_elem_witness_array_string_3(%105, %43)
       ret.void
   }
   func __arc_elem_witness_array_string_3(): void {
@@ -226,107 +238,107 @@ module bucle-module {
   }
   func sizes(): void {
     entry:
-      %126 = alloca.ptr()
-      %142 = alloca.ptr()
-      %143 = alloca.ptr()
-      %144 = alloca.ptr()
+      %135 = alloca.ptr()
+      %151 = alloca.ptr()
+      %152 = alloca.ptr()
       %153 = alloca.ptr()
-      %154 = alloca.ptr()
-      %97 = arg 0
-      %127 = const.i64 0
-      %128 = sizeof.array()
-      memset %126, %127, %128
-      %129 = const.i64 0
-      %130 = gep.array.array %126, %129
-      %131 = sizeof.i64()
-      %132 = call ptr @buchar_list_new(%131)
-      store.ptr(%130, %132)
-      %133 = const.i64 1
-      %134 = gep.array.array %126, %133
-      %135 = sizeof.i64()
-      %136 = call ptr @buchar_list_new(%135)
-      store.ptr(%134, %136)
-      %137 = const.i64 1
-      %138 = const.i64 2
-      %139 = const.i64 3
+      %162 = alloca.ptr()
+      %163 = alloca.ptr()
+      %106 = arg 0
+      %136 = const.i64 0
+      %137 = sizeof.array()
+      memset %135, %136, %137
+      %138 = const.i64 0
+      %139 = gep.array.array %135, %138
       %140 = sizeof.i64()
       %141 = call ptr @buchar_list_new(%140)
-      store.i64(%142, %137)
-      call void @buchar_list_append(%141, %142)
-      store.i64(%143, %138)
-      call void @buchar_list_append(%141, %143)
-      store.i64(%144, %139)
-      call void @buchar_list_append(%141, %144)
-      %145 = const.i64 0
-      %146 = gep.ptr(%126, %145)
-      %147 = load.ptr(%146)
-      %148 = load.ptr(%146)
-      arc.release(%148)
-      store.ptr(%146, %141)
-      %149 = const.i64 4
-      %150 = const.i64 5
-      %151 = sizeof.i64()
-      %152 = call ptr @buchar_list_new(%151)
-      store.i64(%153, %149)
-      call void @buchar_list_append(%152, %153)
-      store.i64(%154, %150)
-      call void @buchar_list_append(%152, %154)
-      %155 = const.i64 1
-      %156 = gep.ptr(%126, %155)
-      %157 = load.ptr(%156)
-      %158 = load.ptr(%156)
-      arc.release(%158)
-      store.ptr(%156, %152)
-      %159 = sizeof.array()
-      memcpy %97, %126, %159
-      %160 = const.i64 0
-      call void @__arc_elem_witness_array_list_int_2(%160, %97)
-      %161 = const.i64 2
-      call void @__arc_elem_witness_array_list_int_2(%161, %126)
+      store.ptr(%139, %141)
+      %142 = const.i64 1
+      %143 = gep.array.array %135, %142
+      %144 = sizeof.i64()
+      %145 = call ptr @buchar_list_new(%144)
+      store.ptr(%143, %145)
+      %146 = const.i64 1
+      %147 = const.i64 2
+      %148 = const.i64 3
+      %149 = sizeof.i64()
+      %150 = call ptr @buchar_list_new(%149)
+      store.i64(%151, %146)
+      call void @buchar_list_append(%150, %151)
+      store.i64(%152, %147)
+      call void @buchar_list_append(%150, %152)
+      store.i64(%153, %148)
+      call void @buchar_list_append(%150, %153)
+      %154 = const.i64 0
+      %155 = gep.ptr(%135, %154)
+      %156 = load.ptr(%155)
+      %157 = load.ptr(%155)
+      arc.release(%157)
+      store.ptr(%155, %150)
+      %158 = const.i64 4
+      %159 = const.i64 5
+      %160 = sizeof.i64()
+      %161 = call ptr @buchar_list_new(%160)
+      store.i64(%162, %158)
+      call void @buchar_list_append(%161, %162)
+      store.i64(%163, %159)
+      call void @buchar_list_append(%161, %163)
+      %164 = const.i64 1
+      %165 = gep.ptr(%135, %164)
+      %166 = load.ptr(%165)
+      %167 = load.ptr(%165)
+      arc.release(%167)
+      store.ptr(%165, %161)
+      %168 = sizeof.array()
+      memcpy %106, %135, %168
+      %169 = const.i64 0
+      call void @__arc_elem_witness_array_list_int_2(%169, %106)
+      %170 = const.i64 2
+      call void @__arc_elem_witness_array_list_int_2(%170, %135)
       ret.void
   }
   func __arc_elem_witness_array_list_int_2(): void {
     entry:
-      %98 = arg 0
-      %99 = arg 1
-      %100 = const.i64 2
-      %101 = icmp.eq.i1 %98, %100
-      condbr %101, destroy, chk_retain
+      %107 = arg 0
+      %108 = arg 1
+      %109 = const.i64 2
+      %110 = icmp.eq.i1 %107, %109
+      condbr %110, destroy, chk_retain
     chk_retain:
-      %102 = const.i64 1
-      %103 = icmp.eq.i1 %98, %102
-      condbr %103, retain, copyin
+      %111 = const.i64 1
+      %112 = icmp.eq.i1 %107, %111
+      condbr %112, retain, copyin
     copyin:
-      %104 = const.i64 0
-      %105 = gep.array.array %99, %104
-      %106 = load.ptr(%105)
-      %107 = call ptr @buchar_list_clone(%106)
-      store.ptr(%105, %107)
-      %108 = const.i64 1
-      %109 = gep.array.array %99, %108
-      %110 = load.ptr(%109)
-      %111 = call ptr @buchar_list_clone(%110)
-      store.ptr(%109, %111)
+      %113 = const.i64 0
+      %114 = gep.array.array %108, %113
+      %115 = load.ptr(%114)
+      %116 = call ptr @buchar_list_clone(%115)
+      store.ptr(%114, %116)
+      %117 = const.i64 1
+      %118 = gep.array.array %108, %117
+      %119 = load.ptr(%118)
+      %120 = call ptr @buchar_list_clone(%119)
+      store.ptr(%118, %120)
       ret.void
     retain:
-      %112 = const.i64 0
-      %113 = gep.array.array %99, %112
-      %114 = load.ptr(%113)
-      %115 = arc.retain.ptr(%114)
-      %116 = const.i64 1
-      %117 = gep.array.array %99, %116
-      %118 = load.ptr(%117)
-      %119 = arc.retain.ptr(%118)
+      %121 = const.i64 0
+      %122 = gep.array.array %108, %121
+      %123 = load.ptr(%122)
+      %124 = arc.retain.ptr(%123)
+      %125 = const.i64 1
+      %126 = gep.array.array %108, %125
+      %127 = load.ptr(%126)
+      %128 = arc.retain.ptr(%127)
       ret.void
     destroy:
-      %120 = const.i64 0
-      %121 = gep.array.array %99, %120
-      %122 = load.ptr(%121)
-      arc.release(%122)
-      %123 = const.i64 1
-      %124 = gep.array.array %99, %123
-      %125 = load.ptr(%124)
-      arc.release(%125)
+      %129 = const.i64 0
+      %130 = gep.array.array %108, %129
+      %131 = load.ptr(%130)
+      arc.release(%131)
+      %132 = const.i64 1
+      %133 = gep.array.array %108, %132
+      %134 = load.ptr(%133)
+      arc.release(%134)
       ret.void
   }
   func buchar_list_clone(): ptr {

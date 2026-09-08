@@ -214,8 +214,8 @@ module bucle-module {
       %126 = load.ptr(%1)
       %127 = const.i64 3
       %128 = const.i64 3
-      %129 = const.i64 2
-      %130 = const.i64 2
+      %129 = const.i64 4098
+      %130 = const.i64 4098
       %131 = call ptr @buchar_sparsematrix_finalize(%126, %127, %128, %129, %130)
       store.ptr(%121, %131)
       %132 = load.ptr(%121)
@@ -459,8 +459,8 @@ module bucle-module {
       %316 = load.ptr(%280)
       %317 = const.i64 2
       %318 = const.i64 2
-      %319 = const.i64 0
-      %320 = const.i64 2
+      %319 = const.i64 2048
+      %320 = const.i64 4098
       %321 = call ptr @buchar_sparsematrix_finalize(%316, %317, %318, %319, %320)
       store.ptr(%311, %321)
       %322 = load.ptr(%311)
@@ -506,8 +506,8 @@ module bucle-module {
       %358 = load.ptr(%333)
       %359 = const.i64 2
       %360 = const.i64 2
-      %361 = const.i64 1
-      %362 = const.i64 2
+      %361 = const.i64 2049
+      %362 = const.i64 4098
       %363 = call ptr @buchar_sparsematrix_finalize(%358, %359, %360, %361, %362)
       store.ptr(%353, %363)
       %364 = load.ptr(%353)

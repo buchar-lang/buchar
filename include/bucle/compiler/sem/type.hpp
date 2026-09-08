@@ -197,6 +197,26 @@ struct Type {
   // interprets it: which spellings exist, which are implemented, and what each
   // means are the owning language's policy (LA1). Empty for every other kind.
   std::string sparseStorage;
+  // Inline payload width in bytes of a TaggedUnion, beside its i64 tag. Valid
+  // iff kind == TypeKind::TaggedUnion; a multiple of 8. BUCHAR/1-36, DG-1-36-A.
+  //
+  // The defining language STATES it and core lays it out, exactly as
+  // fixedStringCapacity is stated and laid out — which is the precedent, and
+  // the reason this is a field rather than something core derives. Core cannot
+  // derive it: BIR has no compile-time sizeof (Builder::size_of_ty emits an
+  // Op::SizeOf that DataLayout resolves at emission), so a union's widest
+  // alternative is not a quantity bir_type can measure while it is building the
+  // very type that would answer.
+  //
+  // Before this field core returned a hardcoded {i64, [2 x i64]} for every
+  // tagged union — BUCHAR's ABI, written into core, with nothing checking that
+  // an alternative fit inside it. ensureTaggedUnionType now requires the width,
+  // so there is no unvisited site to default and 0 is an internal error rather
+  // than a guess. Whether the widest alternative fits is the defining
+  // language's to establish, and for a CLOSED union it is an audit rather than
+  // a diagnostic: no program can widen a list chosen in C++, so what has to be
+  // caught is an edit, by a check over the sources that edit would touch.
+  std::uint32_t taggedUnionPayloadBytes = 0;
 };
 
 inline constexpr std::uint32_t kMaxFixedStringCapacity =

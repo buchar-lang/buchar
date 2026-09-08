@@ -17,19 +17,19 @@ $bucle_arc_count = comdat any
 @kBucharStringTypeId = internal unnamed_addr global i32 0, align 4
 @kBucharStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str.40, i64 24, ptr @buchar_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str.40 = private unnamed_addr constant [7 x i8] c"string\00", align 1
-@.str.2.61 = private unnamed_addr constant [55 x i8] c"runtime error: fixed-string capacity exceeded (length=\00", align 1
-@.str.3.62 = private unnamed_addr constant [12 x i8] c", capacity=\00", align 1
-@.str.70 = private unnamed_addr constant [34 x i8] c"runtime error: out of memory in '\00", align 1
-@.str.2.72 = private unnamed_addr constant [17 x i8] c"runtime error: '\00", align 1
-@.str.3.73 = private unnamed_addr constant [15 x i8] c"' cannot hold \00", align 1
-@.str.5.75 = private unnamed_addr constant [3 x i8] c"%s\00", align 1
-@.str.6.76 = private unnamed_addr constant [5 x i8] c"%lld\00", align 1
+@.str.2.63 = private unnamed_addr constant [55 x i8] c"runtime error: fixed-string capacity exceeded (length=\00", align 1
+@.str.3.64 = private unnamed_addr constant [12 x i8] c", capacity=\00", align 1
+@.str.72 = private unnamed_addr constant [34 x i8] c"runtime error: out of memory in '\00", align 1
+@.str.2.74 = private unnamed_addr constant [17 x i8] c"runtime error: '\00", align 1
+@.str.3.75 = private unnamed_addr constant [15 x i8] c"' cannot hold \00", align 1
+@.str.5.77 = private unnamed_addr constant [3 x i8] c"%s\00", align 1
+@.str.6.78 = private unnamed_addr constant [5 x i8] c"%lld\00", align 1
 @bucle_arc_registry = linkonce_odr local_unnamed_addr global [64 x ptr] zeroinitializer, comdat
 @bucle_arc_count = linkonce_odr local_unnamed_addr global i32 1, comdat
 @.bucle_arc_site = private unnamed_addr constant [18 x i8] c"ARC type registry\00", align 1
 @str = private unnamed_addr constant [2 x i8] c")\00", align 1
-@str.81 = private unnamed_addr constant [2 x i8] c"'\00", align 1
-@str.82 = private unnamed_addr constant [10 x i8] c" elements\00", align 1
+@str.83 = private unnamed_addr constant [2 x i8] c"'\00", align 1
+@str.84 = private unnamed_addr constant [10 x i8] c" elements\00", align 1
 
 define noundef i64 @main() local_unnamed_addr {
 entry:
@@ -66,23 +66,23 @@ entry:
   store ptr %10, ptr getelementptr inbounds nuw (i8, ptr @values, i64 8), align 8
   %15 = load ptr, ptr @s, align 8
   %16 = load i64, ptr %15, align 8, !tbaa !24
-  %17 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.76, i64 noundef %16) #15
+  %17 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.78, i64 noundef %16) #15
   %putchar.i = tail call i32 @putchar(i32 10)
   %18 = load i32, ptr @fixed, align 8, !tbaa !9
   %19 = zext i32 %18 to i64
-  %20 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.76, i64 noundef %19) #15
+  %20 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.78, i64 noundef %19) #15
   %putchar.i1 = tail call i32 @putchar(i32 10)
   %21 = load ptr, ptr getelementptr inbounds nuw (i8, ptr @values, i64 8), align 8
   %22 = load i64, ptr %21, align 8, !tbaa !24
-  %23 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.76, i64 noundef %22) #15
+  %23 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.78, i64 noundef %22) #15
   %putchar.i2 = tail call i32 @putchar(i32 10)
   %24 = load ptr, ptr @s, align 8
   %25 = load i64, ptr %24, align 8, !tbaa !24
-  %26 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.76, i64 noundef %25) #15
+  %26 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.78, i64 noundef %25) #15
   %putchar.i3 = tail call i32 @putchar(i32 10)
   %27 = load ptr, ptr @s, align 8
   %28 = load i64, ptr %27, align 8, !tbaa !24
-  %29 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.76, i64 noundef %28) #15
+  %29 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.78, i64 noundef %28) #15
   %putchar.i4 = tail call i32 @putchar(i32 10)
   %30 = load ptr, ptr @s, align 8
   %31 = icmp eq ptr %30, null
@@ -346,7 +346,7 @@ declare dso_local noundef i32 @printf(ptr noundef readonly captures(none), ...) 
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @buchar_print_i64_noeol(i64 noundef %0) local_unnamed_addr #4 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.76, i64 noundef %0) #15
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.78, i64 noundef %0) #15
   ret void
 }
 
@@ -595,10 +595,10 @@ define dso_local void @bucle_fixed_string_init_literal(ptr noundef writeonly cap
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
 define internal fastcc void @bucle_fixed_string_capacity_error(i64 noundef %0, i64 noundef %1) unnamed_addr #14 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.75, ptr noundef nonnull @.str.2.61) #15
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.76, i64 noundef %0) #15
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.75, ptr noundef nonnull @.str.3.62) #15
-  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.76, i64 noundef %1) #15
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.77, ptr noundef nonnull @.str.2.63) #15
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.78, i64 noundef %0) #15
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.77, ptr noundef nonnull @.str.3.64) #15
+  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.78, i64 noundef %1) #15
   %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str)
   tail call void @exit(i32 noundef 1) #17
   unreachable
@@ -606,20 +606,20 @@ define internal fastcc void @bucle_fixed_string_capacity_error(i64 noundef %0, i
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
 define dso_local void @bucle_rt_out_of_memory(ptr noundef %0) local_unnamed_addr #14 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.75, ptr noundef nonnull @.str.70) #15
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.75, ptr noundef %0) #15
-  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.81)
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.77, ptr noundef nonnull @.str.72) #15
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.77, ptr noundef %0) #15
+  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.83)
   tail call void @exit(i32 noundef 1) #17
   unreachable
 }
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
 define dso_local void @bucle_rt_extent_error(ptr noundef %0, i64 noundef %1) local_unnamed_addr #14 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.75, ptr noundef nonnull @.str.2.72) #15
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.75, ptr noundef %0) #15
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.75, ptr noundef nonnull @.str.3.73) #15
-  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.76, i64 noundef %1) #15
-  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.82)
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.77, ptr noundef nonnull @.str.2.74) #15
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.77, ptr noundef %0) #15
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.77, ptr noundef nonnull @.str.3.75) #15
+  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.78, i64 noundef %1) #15
+  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.84)
   tail call void @exit(i32 noundef 1) #17
   unreachable
 }

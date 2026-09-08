@@ -447,8 +447,13 @@ bool areTypesStructurallyEquivalent(const Type* lhs, const Type* rhs) {
       return lhs->paramModes == rhs->paramModes && paramsEquivalent();
     case TypeKind::Tuple:
     case TypeKind::Expression:
-    case TypeKind::TaggedUnion:
       return paramsEquivalent();
+    // BUCHAR/1-36: the payload width is layout, so it separates two unions the
+    // alternatives alone would call equal — the same reason FixedString
+    // compares its capacity above.
+    case TypeKind::TaggedUnion:
+      return lhs->taggedUnionPayloadBytes == rhs->taggedUnionPayloadBytes
+          && paramsEquivalent();
     case TypeKind::PhysicalQuantity:
       return lhs->dimVec == rhs->dimVec
           && lhs->scale == rhs->scale
@@ -1234,14 +1239,21 @@ Type* ensureTupleType(Context& sem, const std::vector<const Type*>& elementTypes
 
 Type* ensureTaggedUnionType(Context& sem,
                             const std::string& name,
-                            const std::vector<const Type*>& alternatives) {
+                            const std::vector<const Type*>& alternatives,
+                            std::uint32_t payloadBytes) {
+  // The payload width is part of the INTERNING KEY, not merely of the type.
+  // Two unions with one name and one alternative list but different payload
+  // widths are different layouts, and returning the first for the second would
+  // hand out a type whose GEPs address the wrong bytes.
   for (const auto& candidate : sem.types) {
     if (candidate && candidate->kind == TypeKind::TaggedUnion
-        && candidate->name == name && candidate->params == alternatives)
+        && candidate->name == name && candidate->params == alternatives
+        && candidate->taggedUnionPayloadBytes == payloadBytes)
       return candidate.get();
   }
   auto* type = sem.createType(TypeKind::TaggedUnion, name);
   type->params = alternatives;
+  type->taggedUnionPayloadBytes = payloadBytes;
   return type;
 }
 

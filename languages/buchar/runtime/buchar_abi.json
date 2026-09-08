@@ -142,8 +142,6 @@
         {"name": "value_size", "type": "i64"},
         {"name": "key_desc", "type": "ptr"},
         {"name": "value_desc", "type": "ptr"},
-        {"name": "key_kind", "type": "i64"},
-        {"name": "value_kind", "type": "i64"},
         {"name": "key_witness", "type": "ptr"}
       ],
       "state": "arc-typeid",
@@ -192,6 +190,20 @@
       "state": "arc-typeid",
       "provenance": "source",
       "doc": "Remove and release a pair when present; a missing key is a no-op."
+    },
+    {
+      "name": "assoc_reserve",
+      "legacyName": "buchar_assoc_reserve",
+      "domain": "assoc",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {"name": "self", "type": "handle:BucharAssoc"},
+        {"name": "pair_count", "type": "i64"}
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Size the table once for `pair_count` associations, staying under the 0.75 load-factor trigger so a bulk rebuild pays one growth rather than log2(n). Never shrinks."
     },
     {
       "name": "assoc_slot_key",

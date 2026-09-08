@@ -1,0 +1,42 @@
+# BUCHAR/1-36C: the variant node, met hostile.
+#
+# Built by the second implementation of the format in
+# tests/buchar/fixtures/bud/generate_bud_fixtures.py, not by the runtime under
+# test. Each damaged file fails exactly ONE reader obligation, must report
+# `io_format`, and must leave its destination holding what it held - which is
+# why every destination below is pre-populated, and pre-populated with a STRING:
+# against an int-holding destination a walker that damaged the value would leak
+# nothing, and the leak is half of what is being asserted.
+#
+# exe_only: the fixtures are read by a relative path.
+
+# ── the valid files first, so a refusal below is the reader's ────────────────
+var v0: variant;
+print(loadbin("fixtures/walked_variant.bud", ref v0) == io_success);
+print(v0.typename, v0);
+
+var v1: variant;
+print(loadbin("fixtures/walked_variant_int.bud", ref v1) == io_success);
+print(v1.typename, v1);
+
+# ── a tag naming an alternative the type does not have ───────────────────────
+# The one damage a variant admits that no other node does. A tag is an index
+# into the descriptor node's children, so 9 over four alternatives must be
+# refused BEFORE it selects anything: reading the payload as whichever
+# alternative a jump landed in is a type confusion the checksums cannot see.
+var bad_tag: variant = "keep";
+print(loadbin("fixtures/walked_variant_tag.bud", ref bad_tag) == io_format);
+print(bad_tag.typename, bad_tag);
+
+# ── a payload that ends inside the active alternative ────────────────────────
+# The walk fails after the tag was read and after the scratch was zeroed, so
+# this is the case that proves the destination is written once, at the end, and
+# not progressively.
+var torn: variant = "keep";
+print(loadbin("fixtures/walked_variant_torn.bud", ref torn) == io_format);
+print(torn.typename, torn);
+
+# ── a frame claiming more bytes than the file holds ──────────────────────────
+var framed: variant = "keep";
+print(loadbin("fixtures/walked_variant_frame.bud", ref framed) == io_format);
+print(framed.typename, framed);

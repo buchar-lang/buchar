@@ -1,0 +1,61 @@
+# BUCHAR/1-36C: `.bud` carries a `variant`.
+#
+# The first node whose sub-walk is chosen by a value read out of the file rather
+# than by the static type. What that buys, and what it costs, is asserted here:
+# every alternative round-trips, and a load onto a destination that already
+# holds one must release what it held rather than strand it.
+
+var as_int: variant = 7;
+var as_float: variant = 2.5;
+var as_complex: variant = complex(1., 2.);
+var as_string: variant = "hello";
+
+print(ord(savebin("out/test/t1039_i.bud", as_int)));
+print(ord(savebin("out/test/t1039_f.bud", as_float)));
+print(ord(savebin("out/test/t1039_c.bud", as_complex)));
+print(ord(savebin("out/test/t1039_s.bud", as_string)));
+
+# Every alternative back into one destination, in turn. Each load drops what the
+# destination held before installing, so the string arriving third and leaving
+# fourth is the one the heap balance below is really about.
+var back: variant;
+print(ord(loadbin("out/test/t1039_i.bud", ref back)), back.typename, back);
+print(ord(loadbin("out/test/t1039_f.bud", ref back)), back.typename, back);
+print(ord(loadbin("out/test/t1039_c.bud", ref back)), back.typename, back);
+print(ord(loadbin("out/test/t1039_s.bud", ref back)), back.typename, back);
+
+# A string-holding destination overwritten by an int. The tag changes and the
+# old payload has to go with it; a walker that stored the new tag first would
+# leave the string unreachable and unreleased.
+var held: variant = "occupied";
+print(ord(loadbin("out/test/t1039_i.bud", ref held)), held.typename, held);
+
+# A string-holding destination overwritten by another string, which is the case
+# where a copy instead of a move leaks the one the walk built.
+var replaced: variant = "before";
+print(ord(loadbin("out/test/t1039_s.bud", ref replaced)), replaced);
+
+# Inside a collection: the element witness walks a variant like any other
+# aggregate, so both alternatives survive the list's own rebuild.
+var items: list[variant];
+items.append(as_int);
+items.append(as_string);
+print(ord(savebin("out/test/t1039_l.bud", items)));
+
+var items_back: list[variant];
+print(ord(loadbin("out/test/t1039_l.bud", ref items_back)), items_back.len);
+print(items_back[0], items_back[1]);
+print(items_back[0].typename, items_back[1].typename);
+
+# Inside a record, beside an ordinary field.
+type tagged = record:
+    n: int;
+    v: variant;
+::
+
+var rec: tagged = tagged(n = 3, v = "field");
+print(ord(savebin("out/test/t1039_r.bud", rec)));
+
+var rec_back: tagged;
+print(ord(loadbin("out/test/t1039_r.bud", ref rec_back)));
+print(rec_back.n, rec_back.v, rec_back.v.typename);

@@ -1255,6 +1255,83 @@ the defects - `1-18F` had eight and three of them found a defect that terminated
 the program, and `1-28`'s twenty-three found DG-1-28-D - so splitting the two
 would have meant filing what the new fixtures found instead of fixing it.
 
+### DG-1-36-A through DG-1-36-E — the last two node kinds, and the layout under one of them
+
+`1-16` and `1-17` added `variant` and `assoc`; the I/O campaign never reached
+either, and `savebin` refused both by naming a serializer rather than a reason.
+Version 1 of the container had reserved `0x70 VARIANT` and `0x71 ASSOC` from the
+start, so what remained was to decide their bytes and to fix what the two types
+had accumulated on the way in. All five gates resolved to the recommended
+option.
+
+**DG-1-36-A — where a tagged union's payload width lives. Resolved: on
+`sem::Type`, stated by the defining language.** Core had returned a hardcoded
+`{i64, [2 x i64]}` for every `TaggedUnion` — BUCHAR's ABI written into core
+lowering, with nothing checking that an alternative fit inside it. Three options
+stood. Deriving it in core cannot disagree with itself, but BIR has no
+compile-time `sizeof` — `Builder::size_of_ty` emits an `Op::SizeOf` that
+DataLayout resolves at emission — so `bir_type` would have needed a second,
+scalar-only width oracle and a new core rule about what a union may hold, bought
+to avoid one field. Leaving the constant was rejected on its own terms: it is
+one language's number in core, and it is why the fit check had nowhere to live.
+`fixedStringCapacity` settled it — core does not compute a fixed string's
+capacity either; the language states it and core lays it out.
+
+**The fit check is an audit, not a diagnostic, and the specification was wrong
+about that.** It first called for a located semantic diagnostic. A located
+diagnostic needs a source that can reach the failure, and a closed
+four-alternative union has none: the list is chosen in C++, so no program can
+widen it. What has to be caught is a future EDIT adding a fifth alternative, and
+what catches an edit is a check over the sources that edit would touch.
+
+**DG-1-36-B — the two node encodings. Resolved: `TUPLE`'s node shape for
+`VARIANT`, two children and interleaved pairs for `ASSOC`.** Both are permanent
+bytes. A variant states `u16 alternative_count` and its children in tag order,
+and its payload is a `u64` tag then the active alternative; **the tag is an index
+into the children**, which is what lets a file name an alternative without
+naming a type and without a reader learning one language's spelling. Alternative
+names were declined — an alternative is a type and its node code already spells
+it — and a narrow tag was declined because seven saved bytes are not worth a
+second width rule. An assoc interleaves key and value so a reader can hand one
+completed pair at a time to the owning language's insertion, which is how `LIST`
+and `SET` already rebuild; two component runs, matching `COO`/`CSR`, would
+oblige a reader to hold one run entire, and nothing in this format seeks
+backwards. A future dense map over a POD key and value wants that layout and may
+have a code of its own.
+
+**DG-1-36-C — a repeated key in a file. Resolved: applied in file order, last
+wins, with the rule stated in the format reference.** No writer here emits one,
+so such a file came from elsewhere. The campaign's own principle decided it:
+`1-18F` refused `0xF0` because a shared leaf could not be rebuilt *faithfully*
+and the failure would have been silent, while a duplicate key can be rebuilt
+faithfully under a written rule. Refuse what cannot be rebuilt; accept what can,
+and write the rule down. Refusing instead would also have obliged `SET` to
+change, since `buchar_set_add` already tolerates a repeated element.
+
+The rule has a runtime consequence worth keeping: the reader must use
+insert-or-replace. BUCHAR's strict `buchar_assoc_insert` aborts the process on a
+duplicate, which is exactly what DG-1-18-C forbids and what `1-18F` and `1-28`
+spent two phases removing from every other reader.
+
+**DG-1-36-D — the assoc's element-kind numbering. Resolved: deleted, not
+audited.** `dynarray`, `list` and `set` install an element descriptor through a
+marker the emitter picks by name, so no number crosses the ABI; `assoc` alone
+passed kind codes `0..5`, restated in C++ and in C and checked nowhere. The
+emitter already computed the witness address the number stood in for, so
+`buchar_assoc_new` lost two parameters and the translation table went with them.
+Auditing it would have institutionalised a duplicate the other three
+collections do not have.
+
+**DG-1-36-E — the variant's tag order. Resolved: audited, because it cannot be
+deleted.** The runtime must name an alternative to answer `.typename` and to
+word a projection error, and the semantic side must order them to give a tag its
+meaning, so three sources state one order. Generating the C enum from the
+semantic list would put a generated header inside a fragment — DG-LA4-A's
+allowlist question again, and disproportionate to a four-entry table. The sixth
+`check_vocabulary_agreement.py` check covers the order across all three sources
+plus the payload width, which is DG-1-36-A's fit check in the only form that can
+catch what it is for.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

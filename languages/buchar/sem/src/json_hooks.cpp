@@ -6,6 +6,7 @@
 
 #include <bucle/langs/buchar/sem/json_hooks.hpp>
 #include <bucle/langs/buchar/sem/package.hpp>
+#include <bucle/langs/buchar/sem/variant_type.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_dim.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_validate.hpp>
 
@@ -1763,16 +1764,11 @@ void hook_buchar_complex_binary_op(::bucle::sem::SemOpState& s) {
 // ---------------------------------------------------------------------------
 namespace {
 
+// BUCHAR/1-36: the alternatives and the payload width now have one home, so
+// this reach and the module resolver's cannot describe two different variants.
 static const ::bucle::sem::Type* buchar_ensure_variant_type(
     ::bucle::sem::Context& sem) {
-    const auto* intType = ::bucle::sem::helpers::ensureBuiltinType(sem, "int");
-    const auto* floatType = ::bucle::sem::helpers::ensureBuiltinType(sem, "float");
-    const auto* complexType =
-        ::bucle::sem::helpers::ensureBuiltinType(sem, "complex");
-    const auto* stringType =
-        ::bucle::sem::helpers::ensureBuiltinType(sem, "string");
-    return ::bucle::sem::helpers::ensureTaggedUnionType(
-        sem, "variant", {intType, floatType, complexType, stringType});
+    return ::bucle::langs::buchar::sem::ensureVariantType(sem);
 }
 
 static int buchar_variant_alternative_index(
@@ -12947,15 +12943,32 @@ static bool buchar_bud_transferable(const ::bucle::sem::Type* ty, std::string& w
       return true;
     }
 
-    // Still deferred, and each names the phase that owns it rather than
-    // pretending it never can be carried. The container reserves a node code
-    // for both; neither type exists yet.
-    case K::HashMap:
-      why = "an assoc is not yet carried by the .bud serializer";
-      return false;
-    case K::TaggedUnion:
-      why = "a variant is not yet carried by the .bud serializer";
-      return false;
+    // BUCHAR/1-36 retired the `assoc` deferral. Both of its type parameters
+    // decide it, at any depth, exactly as a list's single one does: the
+    // container carries an association whenever it can carry the key and the
+    // value separately.
+    case K::HashMap: {
+      if (ty->params.size() < 2) {
+        why = "an unresolved key or value type";
+        return false;
+      }
+      return buchar_bud_transferable(ty->params[0], why)
+          && buchar_bud_transferable(ty->params[1], why);
+    }
+
+    // BUCHAR/1-36 retired the `variant` deferral too, so version 1's whole
+    // vocabulary is now carried. Every alternative is checked, which for
+    // BUCHAR's closed four is a formality - all are scalars or a string -
+    // and stops being one the moment the set opens.
+    case K::TaggedUnion: {
+      if (ty->params.empty()) {
+        why = "a variant with no alternatives";
+        return false;
+      }
+      for (const ::bucle::sem::Type* alternative : ty->params)
+        if (!buchar_bud_transferable(alternative, why)) return false;
+      return true;
+    }
 
     // A PASCALLI-shaped value bitset. BUCHAR has no surface for one, and the
     // descriptor has no node code for it - `set[T]` is HashSet above.

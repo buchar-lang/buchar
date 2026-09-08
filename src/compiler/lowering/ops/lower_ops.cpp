@@ -254,8 +254,25 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
       return C.B.typeStruct("tuple_" + std::to_string(ty->params.size()), elemBirTypes);
     }
     case ::bucle::sem::TypeKind::TaggedUnion: {
+      // BUCHAR/1-36 (DG-1-36-A): the payload width comes from the TYPE, which
+      // is what makes this arm a layout rule rather than one language's ABI
+      // written into core. It was a hardcoded [2 x i64] — BUCHAR's 16 bytes —
+      // and nothing checked that an alternative fit inside it.
+      //
+      // The name carries the width for the same reason every other composite's
+      // does: two structurally different layouts may not share a struct name,
+      // or the second silently reuses the first's field offsets.
+      // Rounded up to whole i64 words, and never zero: ensureTaggedUnionType
+      // requires the width, so a 0 means a construction site that bypassed it,
+      // and `[0 x i64]` would lower cleanly and address nothing.
+      const long long stated =
+          static_cast<long long>(ty->taggedUnionPayloadBytes);
+      const long long words = stated > 8 ? (stated + 7) / 8 : 1;
+      const long long payloadBytes = words * 8;
       Type* result = C.B.typeStruct(
-          "tagged_union", {C.B.typeI64(), C.B.typeArray(C.B.typeI64(), 2)});
+          "tagged_union_" + std::to_string(payloadBytes),
+          {C.B.typeI64(), C.B.typeArray(C.B.typeI64(),
+                                        static_cast<unsigned>(words))});
       result->copyKind = ::bucle::bir::CopyKind::Managed;
       return result;
     }
@@ -3677,7 +3694,8 @@ enum {
   kBudFixStr = 0x30, kBudStr = 0x40,
   kBudSArray = 0x50, kBudDArray = 0x51, kBudList = 0x52, kBudSet = 0x53,
   kBudCoo = 0x54, kBudCsr = 0x55,
-  kBudRecord = 0x60, kBudTuple = 0x61
+  kBudRecord = 0x60, kBudTuple = 0x61,
+  kBudVariant = 0x70, kBudAssoc = 0x71
 };
 
 // The container's ceilings, restated here because they are enforced HERE: a
@@ -3841,6 +3859,30 @@ bool bud_build(const ::bucle::sem::Type* ty, BudDescriptorBuild& d) {
       d.nodes.push_back(
           static_cast<char>(ty->kind == K::List ? kBudList : kBudSet));
       return bud_build(ty->params.empty() ? nullptr : ty->params[0], d);
+    // BUCHAR/1-36: two children, key then value, and no count field - the arity
+    // is the code's, as a LIST's single child is. Nothing else about an
+    // associative container reaches the schema: its size is runtime state and
+    // travels with each record, and its bucket order is not a property of the
+    // value at all.
+    case K::HashMap:
+      if (ty->params.size() < 2) return false;
+      d.nodes.push_back(static_cast<char>(kBudAssoc));
+      return bud_build(ty->params[0], d) && bud_build(ty->params[1], d);
+    // BUCHAR/1-36: a count and then the alternatives, in TAG ORDER, which is
+    // TUPLE's node shape. The tag a payload carries is an index into them, so
+    // the order is the whole of what the file needs to name an alternative -
+    // no name is interned, an alternative being a type its own node code
+    // already spells.
+    case K::TaggedUnion: {
+      const std::size_t count = ty->params.size();
+      if (count == 0 || count > static_cast<std::size_t>(kBudMaxNodes))
+        return false;
+      d.nodes.push_back(static_cast<char>(kBudVariant));
+      bud_put_u16(d.nodes, static_cast<unsigned>(count));
+      for (std::size_t i = 0; i < count; ++i)
+        if (!bud_build(ty->params[i], d)) return false;
+      return true;
+    }
     case K::Record: {
       const std::size_t fields = ty->fieldTypes.size();
       if (fields > static_cast<std::size_t>(kBudMaxNodes)) return false;
@@ -4319,6 +4361,321 @@ void bud_emit_collection(LoweringContext& C, const ::bucle::sem::Type* ty,
   (void)C.B.createBlock(*E.fn, blk("bud_join"));
 }
 
+// An associative node: the set's probe, with a second run beside it.
+//
+// SEPARATE FROM bud_emit_collection RATHER THAN A BRANCH INSIDE IT, and the
+// reason is structural rather than stylistic. Every line of that function is
+// written around ONE element type — one `params[0]`, one witness, one BIR type,
+// one staging slot — and a map has two of each. Threading a second everywhere
+// would make three working shapes pay for a fourth, in the one function where a
+// mistake is a corrupt file rather than a compile error.
+//
+// What IS shared is the discipline, reproduced exactly: the presence tag and
+// its identity probe, the split on the walk's direction, the count bounded
+// before anything is built from it, the failed-walk check before a rebuild,
+// and — the rule BUCHAR/1-18F paid for — an element the walk did not finish is
+// destroyed and never inserted.
+void bud_emit_map(LoweringContext& C, const ::bucle::sem::Type* ty,
+                  ValueId addr, BudEmit& E, const BudRuntimeFns& fns) {
+  Type* i64Ty = C.B.typeI64();
+  Type* voidTy = C.B.typeVoid();
+  Type* ptrTy = C.B.typePtr(C.B.typeI8());
+  if (ty->params.size() < 2) return;
+  const ::bucle::sem::Type* keyTy = ty->params[0];
+  const ::bucle::sem::Type* valueTy = ty->params[1];
+  if (!keyTy || !valueTy) return;
+
+  const std::string keyWitness = impl_ensure_bud_witness(C, keyTy, fns);
+  const std::string valueWitness = impl_ensure_bud_witness(C, valueTy, fns);
+  if (keyWitness.empty() || valueWitness.empty()) return;
+  Type* witnessFnTy = C.B.typeFnV(voidTy, {i64Ty, ptrTy, ptrTy});
+  auto callWitness = [&](const std::string& name, ValueId target) {
+    (void)C.B.call_indirect_v(witnessFnTy,
+                              C.B.fn_addr(name, C.B.typePtr(witnessFnTy)),
+                              {E.op, target, E.walk});
+  };
+
+  const int id = E.seq++;
+  const std::string sfx = "_" + std::to_string(id);
+  auto blk = [&](const char* stem) { return std::string(stem) + sfx; };
+
+  ValueId handle = C.B.load_ty(ptrTy, addr);
+  (void)bud_call(C, "bucle_bud_walk_shared", i64Ty, {ptrTy, ptrTy},
+                 {E.walk, handle});
+  C.B.br(blk("bud_own"));
+
+  (void)C.B.createBlock(*E.fn, blk("bud_own"));
+  ValueId isRead = C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, E.op,
+                                C.B.const_i64(1));
+  C.B.cond_br(isRead, blk("bud_read"), blk("bud_write"));
+
+  Type* keyBir = bir_type_inline(C, keyTy);
+  Type* valueBir = bir_type_inline(C, valueTy);
+
+  // ── write ────────────────────────────────────────────────────────────────
+  (void)C.B.createBlock(*E.fn, blk("bud_write"));
+  {
+    ValueId h = C.B.load_ty(ptrTy, addr);
+    ValueId count = bud_call(C, fns.mapLen, i64Ty, {ptrTy}, {h});
+    (void)bud_call(C, "bucle_bud_walk_count", i64Ty, {ptrTy, i64Ty},
+                   {E.walk, count});
+    // Over CAPACITY, testing occupancy, exactly as a set is walked: the live
+    // pairs are scattered across the bucket array and their order is not a
+    // property of the value.
+    ValueId capacity = bud_call(C, fns.mapCapacity, i64Ty, {ptrTy}, {h});
+    ValueId slot = C.B.alloca_ty_hoisted(i64Ty, &E.fn->blocks.front(),
+                                         *E.allocaIdx);
+    C.B.store_ty(i64Ty, slot, C.B.const_i64(0));
+    C.B.br(blk("bud_wmap_head"));
+
+    (void)C.B.createBlock(*E.fn, blk("bud_wmap_head"));
+    C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::SLT,
+                             C.B.load_ty(i64Ty, slot), capacity),
+                blk("bud_wmap_probe"), blk("bud_join"));
+
+    (void)C.B.createBlock(*E.fn, blk("bud_wmap_probe"));
+    ValueId state = bud_call(C, fns.mapSlotState, i64Ty, {ptrTy, i64Ty},
+                             {h, C.B.load_ty(i64Ty, slot)});
+    C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, state,
+                             C.B.const_i64(fns.mapOccupiedState)),
+                blk("bud_wmap_pair"), blk("bud_wmap_step"));
+
+    (void)C.B.createBlock(*E.fn, blk("bud_wmap_pair"));
+    // Key then value, which is the interleaving the format states.
+    ValueId keyAddr = bud_call(C, fns.mapSlotKey, ptrTy, {ptrTy, i64Ty},
+                               {h, C.B.load_ty(i64Ty, slot)});
+    callWitness(keyWitness, keyAddr);
+    ValueId valueAddr = bud_call(C, fns.mapSlotValue, ptrTy, {ptrTy, i64Ty},
+                                 {h, C.B.load_ty(i64Ty, slot)});
+    callWitness(valueWitness, valueAddr);
+    C.B.br(blk("bud_wmap_step"));
+
+    (void)C.B.createBlock(*E.fn, blk("bud_wmap_step"));
+    C.B.store_ty(i64Ty, slot,
+                 C.B.add_i64(C.B.load_ty(i64Ty, slot), C.B.const_i64(1)));
+    C.B.br(blk("bud_wmap_head"));
+  }
+
+  // ── read ─────────────────────────────────────────────────────────────────
+  (void)C.B.createBlock(*E.fn, blk("bud_read"));
+  {
+    ValueId count = bud_call(C, "bucle_bud_walk_count", i64Ty, {ptrTy, i64Ty},
+                             {E.walk, C.B.const_i64(0)});
+    // A pair costs at least two payload bytes, but the bound is stated at one
+    // per pair for the reason the sequence arm states one per element: it
+    // refuses exactly the counts no file of this size can honour, and claiming
+    // more would refuse a legitimate file of very small pairs.
+    count = bud_call(C, "bucle_bud_walk_bound", i64Ty, {ptrTy, i64Ty, i64Ty},
+                     {E.walk, count, C.B.const_i64(1)});
+    ValueId failed = bud_call(C, "bucle_bud_walk_failed", i64Ty, {ptrTy},
+                              {E.walk});
+    C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::NE, failed,
+                             C.B.const_i64(0)),
+                blk("bud_join"), blk("bud_rebuild"));
+
+    (void)C.B.createBlock(*E.fn, blk("bud_rebuild"));
+    ValueId existing = C.B.load_ty(ptrTy, addr);
+    C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, existing,
+                             C.B.ptr_null(ptrTy)),
+                blk("bud_make"), blk("bud_have"));
+
+    (void)C.B.createBlock(*E.fn, blk("bud_make"));
+    ValueId made = fns.makeEmpty ? fns.makeEmpty(C, ty) : kNoValue;
+    if (made != kNoValue) C.B.store_ty(ptrTy, addr, made);
+    C.B.br(blk("bud_have"));
+
+    (void)C.B.createBlock(*E.fn, blk("bud_have"));
+    ValueId h = C.B.load_ty(ptrTy, addr);
+    (void)bud_call(C, fns.mapClear, voidTy, {ptrTy}, {h});
+    // Sized once for what the file says it holds. Without it an n-pair load
+    // rehashes log2(n) times, each rehash rewriting every pair placed so far.
+    if (fns.mapReserve)
+      (void)bud_call(C, fns.mapReserve, voidTy, {ptrTy, i64Ty}, {h, count});
+
+    ValueId keyScratch = C.B.alloca_ty_hoisted(keyBir, &E.fn->blocks.front(),
+                                               *E.allocaIdx);
+    ValueId valueScratch = C.B.alloca_ty_hoisted(valueBir,
+                                                 &E.fn->blocks.front(),
+                                                 *E.allocaIdx);
+    ValueId keySize = C.B.size_of_ty(keyBir);
+    ValueId valueSize = C.B.size_of_ty(valueBir);
+    ValueId iSlot = C.B.alloca_ty_hoisted(i64Ty, &E.fn->blocks.front(),
+                                          *E.allocaIdx);
+    C.B.store_ty(i64Ty, iSlot, C.B.const_i64(0));
+    C.B.br(blk("bud_rmap_head"));
+
+    (void)C.B.createBlock(*E.fn, blk("bud_rmap_head"));
+    C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::SLT,
+                             C.B.load_ty(i64Ty, iSlot), count),
+                blk("bud_rmap_body"), blk("bud_join"));
+
+    (void)C.B.createBlock(*E.fn, blk("bud_rmap_body"));
+    // Both zeroed every iteration, so each witness sees null ARC slots and
+    // installs at +1 rather than releasing a stale pointer from the last pair.
+    C.B.memset(keyScratch, C.B.const_int(C.B.typeI8(), 0), keySize);
+    C.B.memset(valueScratch, C.B.const_int(C.B.typeI8(), 0), valueSize);
+    callWitness(keyWitness, keyScratch);
+    callWitness(valueWitness, valueScratch);
+
+    // BOTH HALVES, OR NEITHER — BUCHAR/1-18F's rule, widened to a pair. A file
+    // that fails between the key and the value leaves two staging slots in
+    // different states, and the insertion below is the LANGUAGE's: it runs
+    // whatever the walk did. Inserting a half-read pair would install a key
+    // against a zeroed value, and where that value is a collection the
+    // language's copy-in deep-clones a null pointer.
+    //
+    // Both are still destroyed: a walk that installed a string into the key and
+    // then failed owns it, and abandoning the slot trades a crash for a leak.
+    ValueId built = bud_call(C, "bucle_bud_walk_failed", i64Ty, {ptrTy},
+                             {E.walk});
+    C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::NE, built,
+                             C.B.const_i64(0)),
+                blk("bud_rmap_drop"), blk("bud_rmap_insert"));
+
+    (void)C.B.createBlock(*E.fn, blk("bud_rmap_drop"));
+    if (fns.destroyValue) {
+      fns.destroyValue(C, keyTy, keyScratch);
+      fns.destroyValue(C, valueTy, valueScratch);
+    }
+    C.B.br(blk("bud_join"));
+
+    (void)C.B.createBlock(*E.fn, blk("bud_rmap_insert"));
+    // INSERT-OR-REPLACE, never a strict insert. The format admits a repeated
+    // key and says the last occurrence wins (DG-1-36-C), so a strict insert
+    // would refuse — or, in the runtime that prompted the rule, abort the
+    // process — on a file this container promises to load.
+    (void)bud_call(C, fns.mapPut, i64Ty, {ptrTy, ptrTy, ptrTy},
+                   {h, keyScratch, valueScratch});
+    // The insertion copied in, so the staging slots still own what they hold.
+    if (fns.destroyValue) {
+      fns.destroyValue(C, keyTy, keyScratch);
+      fns.destroyValue(C, valueTy, valueScratch);
+    }
+    C.B.store_ty(i64Ty, iSlot,
+                 C.B.add_i64(C.B.load_ty(i64Ty, iSlot), C.B.const_i64(1)));
+    C.B.br(blk("bud_rmap_head"));
+  }
+
+  (void)C.B.createBlock(*E.fn, blk("bud_join"));
+}
+
+// A tagged union: the first node whose sub-walk is chosen by a value read out
+// of the file rather than by the static type.
+//
+// THE READ ARM BUILDS INTO A SCRATCH AND COMMITS ONCE, which is what makes a
+// failed load leave its destination as it found it (BUCHAR/1-28). Writing the
+// tag into the destination and then walking its payload would be shorter and
+// would leave a half-built union behind on any damaged file - a tag saying
+// `string` over payload bytes that are not a string handle, which the next
+// release would follow.
+//
+// The commit is a MOVE, not a copy: the scratch owns whatever the walk
+// installed at +1, and the destination takes that reference rather than
+// retaining a second one.
+void bud_emit_variant(LoweringContext& C, const ::bucle::sem::Type* ty,
+                      ValueId addr, BudEmit& E, const BudRuntimeFns& fns) {
+  Type* i64Ty = C.B.typeI64();
+  Type* ptrTy = C.B.typePtr(C.B.typeI8());
+  const std::size_t count = ty->params.size();
+  if (count == 0) return;
+
+  Type* birTy = bir_type(C, ty);
+  const long long payloadBytes =
+      static_cast<long long>(ty->taggedUnionPayloadBytes);
+  if (payloadBytes <= 0) return;
+
+  const int id = E.seq++;
+  const std::string sfx = "_" + std::to_string(id);
+  auto blk = [&](const char* stem) { return std::string(stem) + sfx; };
+
+  ValueId isRead = C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, E.op,
+                                C.B.const_i64(1));
+  C.B.cond_br(isRead, blk("bud_vread"), blk("bud_vwrite"));
+
+  // Dispatch on `tag` at `base`: one arm per alternative, each walking that
+  // alternative into the payload at `base` + 1. Emitted twice, once per
+  // direction, because the two carry different surrounding work and sharing
+  // them would need a phi over a block the caller has not created.
+  auto emitArms = [&](ValueId tag, ValueId base, const char* stem) {
+    const std::string doneLabel = blk(stem) + "_done";
+    for (std::size_t i = 0; i < count; ++i) {
+      const std::string armLabel =
+          blk(stem) + "_arm" + std::to_string(i);
+      const std::string nextLabel =
+          blk(stem) + "_next" + std::to_string(i);
+      ValueId active = C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, tag,
+                                    C.B.const_i64(static_cast<long long>(i)));
+      C.B.cond_br(active, armLabel, nextLabel);
+      (void)C.B.createBlock(*E.fn, armLabel);
+      bud_emit_node(C, ty->params[i], C.B.gep_struct(birTy, base, 1), E, fns);
+      C.B.br(doneLabel);
+      (void)C.B.createBlock(*E.fn, nextLabel);
+    }
+    // A tag no arm claimed cannot arrive: the write side read it out of a live
+    // value and the read side had it bounded by bucle_bud_walk_tag. The fall
+    // through is what an unreachable default has to be in straight-line BIR.
+    C.B.br(doneLabel);
+    (void)C.B.createBlock(*E.fn, doneLabel);
+  };
+
+  // ── write ────────────────────────────────────────────────────────────────
+  (void)C.B.createBlock(*E.fn, blk("bud_vwrite"));
+  {
+    ValueId tag = C.B.load_ty(i64Ty, C.B.gep_struct(birTy, addr, 0));
+    (void)bud_call(C, "bucle_bud_walk_tag", i64Ty, {ptrTy, i64Ty, i64Ty},
+                   {E.walk, tag, C.B.const_i64(static_cast<long long>(count))});
+    emitArms(tag, addr, "bud_vw");
+    C.B.br(blk("bud_vjoin"));
+  }
+
+  // ── read ─────────────────────────────────────────────────────────────────
+  (void)C.B.createBlock(*E.fn, blk("bud_vread"));
+  {
+    ValueId tag = bud_call(
+        C, "bucle_bud_walk_tag", i64Ty, {ptrTy, i64Ty, i64Ty},
+        {E.walk, C.B.const_i64(0),
+         C.B.const_i64(static_cast<long long>(count))});
+    // 0 is both a refusal and a legitimate first alternative, so the walk is
+    // asked directly rather than inferred from the tag.
+    ValueId failed = bud_call(C, "bucle_bud_walk_failed", i64Ty, {ptrTy},
+                              {E.walk});
+    C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::NE, failed,
+                             C.B.const_i64(0)),
+                blk("bud_vjoin"), blk("bud_vbuild"));
+
+    (void)C.B.createBlock(*E.fn, blk("bud_vbuild"));
+    ValueId scratch = C.B.alloca_ty_hoisted(birTy, &E.fn->blocks.front(),
+                                            *E.allocaIdx);
+    // Zeroed so the alternative's own walk sees a null ARC slot and installs at
+    // +1 rather than releasing a stale pointer from a previous record.
+    C.B.memset(scratch, C.B.const_int(C.B.typeI8(), 0),
+               C.B.size_of_ty(birTy));
+    C.B.store_ty(i64Ty, C.B.gep_struct(birTy, scratch, 0), tag);
+    emitArms(tag, scratch, "bud_vr");
+
+    ValueId built = bud_call(C, "bucle_bud_walk_failed", i64Ty, {ptrTy},
+                             {E.walk});
+    C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::NE, built,
+                             C.B.const_i64(0)),
+                blk("bud_vdrop"), blk("bud_vcommit"));
+
+    // A walk that installed a string and then failed owns it. The destination
+    // never learned of it, so releasing the scratch is the whole of the repair.
+    (void)C.B.createBlock(*E.fn, blk("bud_vdrop"));
+    if (fns.destroyValue) fns.destroyValue(C, ty, scratch);
+    C.B.br(blk("bud_vjoin"));
+
+    (void)C.B.createBlock(*E.fn, blk("bud_vcommit"));
+    // Drop what the destination held, then MOVE the scratch onto it. A copy
+    // would leave the scratch owning a reference nothing releases.
+    if (fns.destroyValue) fns.destroyValue(C, ty, addr);
+    C.B.memcpy(addr, scratch, C.B.size_of_ty(birTy));
+    C.B.br(blk("bud_vjoin"));
+  }
+
+  (void)C.B.createBlock(*E.fn, blk("bud_vjoin"));
+}
+
 void bud_emit_node(LoweringContext& C, const ::bucle::sem::Type* ty,
                    ValueId addr, BudEmit& E, const BudRuntimeFns& fns) {
   using K = ::bucle::sem::TypeKind;
@@ -4409,6 +4766,12 @@ void bud_emit_node(LoweringContext& C, const ::bucle::sem::Type* ty,
     }
     case K::List: case K::DynArray: case K::HashSet:
       bud_emit_collection(C, ty, addr, E, fns);
+      return;
+    case K::HashMap:
+      bud_emit_map(C, ty, addr, E, fns);
+      return;
+    case K::TaggedUnion:
+      bud_emit_variant(C, ty, addr, E, fns);
       return;
     default:
       // Refused by the descriptor, and so by semantics before that.

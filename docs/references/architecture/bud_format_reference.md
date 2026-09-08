@@ -227,8 +227,8 @@ with a `u8` type code, and its remaining fields are fixed by that code.
 | `0x55` | `CSR` | `u64 rows`, `u64 cols` | 1 element |
 | `0x60` | `RECORD` | `u16 field_count`, `field_count x (u32 name_offset, u16 name_length)` | `field_count` |
 | `0x61` | `TUPLE` | `u16 element_count` | `element_count` |
-| `0x70` | `VARIANT` | reserved | reserved |
-| `0x71` | `ASSOC` | reserved | reserved |
+| `0x70` | `VARIANT` | `u16 alternative_count` | `alternative_count`, in tag order |
+| `0x71` | `ASSOC` | - | 2: key, then value |
 
 The codes are deliberately not a compiler enumeration's ordinals. `TypeKind` is
 an internal enum whose members are inserted where they read best; a file written
@@ -257,10 +257,11 @@ order, `f32` each and `f64` each respectively. They are scalars here for the
 same reason they are scalars in the semantic model - the pair is a
 representation, not a source-visible aggregate.
 
-`STR` and the two reserved codes are part of version 1's vocabulary and are not
-written by the dense slice. Defining them now is the point: the general
-serializer adds no header field and no format version, because there is nothing
-left for it to add.
+`STR`, `ASSOC` and `VARIANT` are part of version 1's vocabulary and are not
+written by the dense slice. Reserving them here in advance is the point, and
+version 1 now holds every code it named: the general serializer and both
+halves of BUCHAR/1-36 added their nodes without a header field and without a
+format version, because there was nothing left for any of them to add.
 
 #### Structural digest
 
@@ -309,9 +310,54 @@ A payload is the descriptor tree's preorder encoding of one value.
 | `COO` | dynamic extents, `u64 nnz`, `nnz x rank` coordinates as `i64` interleaved by entry, then `nnz` values |
 | `CSR` | dynamic dimensions, `u64 nnz`, `rows + 1` row offsets as `i64`, `nnz` column indices as `i64`, then `nnz` values |
 | `RECORD`, `TUPLE` | its children in order |
+| `ASSOC` | `u64 count`, then `count` key/value payload pairs, interleaved |
+| `VARIANT` | `u64 tag`, then the payload of the alternative that tag names |
 
-A heap-managed node - `LIST`, `SET`, and a `DARRAY` reached inside a walked
-value - is a POINTER in the owning language, so its payload begins with one
+`VARIANT` is `TUPLE`'s node shape and `LIST`'s payload discipline, which is the
+point of it: a reader that implements those two implements this. **The tag is
+an INDEX into the node's children**, counting from 0 in the order the
+descriptor states them, so a file says which alternative it holds without
+naming a type and without a reader learning one language's spelling for it.
+
+A tag no child answers is refused, and it must be checked before it is used to
+select anything: a fabricated tag that reached a jump would read one
+alternative's bytes as another's, which is a type confusion the checksums
+cannot see. Alternative names are deliberately absent - an alternative is a
+type and its node code already spells it - so a `VARIANT` interns nothing in
+the name pool.
+
+The tag is a `u64` like every other count in this format, rather than the one
+byte four alternatives need. Seven saved bytes per variant is not worth a
+second width rule, and a narrow tag would need either a width field or a
+reader that guesses.
+
+**A `VARIANT` carries no presence tag.** It is an inline value like a `RECORD`,
+not a pointer, so there is nothing there that can be absent; whether an
+ALTERNATIVE is heap-managed is that alternative's own business and its own
+payload's tag.
+
+An `ASSOC` pair is a key payload immediately followed by its value payload,
+rather than a run of keys followed by a run of values. Interleaving is what
+lets a reader hand one completed pair at a time to the owning language's own
+insertion, which is how `LIST` and `SET` are already rebuilt; two runs would
+oblige a reader to hold one of them entire before it could insert anything,
+and nothing in this format seeks backwards. A future dense map over a
+POD key and a POD value wants the opposite layout and may have a code of its
+own; it may not reuse this one.
+
+**A repeated key is applied in file order, and the last occurrence wins.** No
+writer of this format emits one - a writer walks the occupied slots of a hash
+table, where a key appears once - so a file carrying a duplicate was written
+by something else. It is admitted rather than refused because it can be
+rebuilt faithfully under a stated rule, which is the line this container
+draws everywhere: a shared leaf is refused because rebuilding it would
+silently lose the identity the encoding promises, while a duplicate key loses
+nothing a rule cannot state. A reader must therefore use an insert-or-replace
+operation, never a strict insert that fails or aborts on a key already
+present.
+
+A heap-managed node - `LIST`, `SET`, `ASSOC`, and a `DARRAY` reached inside a
+walked value - is a POINTER in the owning language, so its payload begins with one
 more byte than the table above states:
 
 | Tag | Meaning |
@@ -616,7 +662,8 @@ vocabulary, and each of them is already accounted for above.
 | dense snapshots | `SARRAY`, `DARRAY`, `COO`, `CSR` and the scalar codes | `SNAPSHOT`, one record, `FLAG_COUNT_VALID` and `FLAG_FIXED_RECORDS` |
 | record streams | append without a header rewrite, the footer index, recovery | `STREAM`, the index, the trailing length, `FLAG_FOOTER_INDEX` |
 | general aggregates | `STR`, `LIST`, `SET`, `RECORD`, `TUPLE`, the back-reference | `FLAG_SHARED_LEAVES` |
-| variant, associative | `VARIANT`, `ASSOC` | reserved codes `0x70`, `0x71` |
+| associative containers | `ASSOC`, its interleaved pairs, the last-wins duplicate rule | code `0x71`, the presence tag |
+| variant | `VARIANT`, its `u64` tag, the tag-is-an-index rule | code `0x70` |
 
 None of them may add a header field, change a flag's meaning, reuse a type code,
 add a container kind whose reader is not its writer's complement, or increment

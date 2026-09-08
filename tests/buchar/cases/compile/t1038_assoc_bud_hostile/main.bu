@@ -1,0 +1,62 @@
+# BUCHAR/1-36B: the associative node, met hostile.
+#
+# Every fixture below is built by the second implementation of the format in
+# tests/buchar/fixtures/bud/generate_bud_fixtures.py, not by the runtime it
+# tests, and each damaged one fails exactly ONE reader obligation. A damaged
+# file must report `io_format` and leave its destination holding what it held,
+# which is why each destination is PRE-POPULATED: against a fresh declaration
+# "untouched" and "cleared" look the same.
+#
+# exe_only: the fixtures are read by a relative path.
+
+# ── the valid file first, so a refusal below is the reader's and not the
+# fixture's ─────────────────────────────────────────────────────────────────
+var m0: assoc[int, string];
+print(loadbin("fixtures/walked_assoc.bud", ref m0) == io_success);
+print(m0.len, m0[1], m0[2]);
+
+# ── a repeated key is a RULE, not damage (DG-1-36-C) ─────────────────────────
+# No writer of this format emits one, so this file came from somewhere else. It
+# is admitted rather than refused because it can be rebuilt faithfully under a
+# stated rule: applied in file order, the last occurrence wins. The fixture
+# states key 1 twice, as "first" and then "last".
+var dup: assoc[int, string];
+print(loadbin("fixtures/walked_assoc_dup_key.bud", ref dup) == io_success);
+print(dup.len, dup[1], dup[2]);
+
+# ── a payload that ends inside a pair ────────────────────────────────────────
+var torn: assoc[int, string];
+torn.insert(99, "keep");
+print(loadbin("fixtures/walked_assoc_torn.bud", ref torn) == io_format);
+print(torn.len, torn[99]);
+
+# ── a pair count no payload of this length can hold ──────────────────────────
+# Bounded before it is acted on: the count reaches a reserve and a rebuild
+# loop, and a fabricated one would drive both.
+var counted: assoc[int, string];
+counted.insert(99, "keep");
+print(loadbin("fixtures/walked_assoc_count.bud", ref counted) == io_format);
+print(counted.len, counted[99]);
+
+# ── a frame claiming more bytes than the file holds ──────────────────────────
+var framed: assoc[int, string];
+framed.insert(99, "keep");
+print(loadbin("fixtures/walked_assoc_frame.bud", ref framed) == io_format);
+print(framed.len, framed[99]);
+
+# ── a byte where the presence tag belongs ────────────────────────────────────
+var tagged: assoc[int, string];
+tagged.insert(99, "keep");
+print(loadbin("fixtures/walked_assoc_tag.bud", ref tagged) == io_format);
+print(tagged.len, tagged[99]);
+
+# ── a pair that fails BETWEEN its halves ─────────────────────────────────────
+# The case a map makes possible and a list does not. The key of the second pair
+# survives the cut and its list value does not, so the walk holds two staging
+# slots in different states. Both must be destroyed and NEITHER installed:
+# inserting the key against a zeroed value slot would hand the language's
+# copy-in a null collection pointer to deep-clone.
+var half: assoc[int, list[int]];
+half.insert(99, list[int](1, 2, 3));
+print(loadbin("fixtures/walked_assoc_half_pair.bud", ref half) == io_format);
+print(half.len, half[99].len, half[99][0]);

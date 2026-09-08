@@ -1,0 +1,90 @@
+# BUCHAR/1-36B: `.bud` carries an `assoc`.
+#
+# The container reserved `0x71` in version 1 for exactly this, so the node
+# arrived without a header field and without a format version. What is asserted
+# here is the round trip and the four shapes whose reconstruction differs:
+# nesting on the value side, a map whose bucket array carries a tombstone, an
+# empty map landing on a populated destination, and a map reached through
+# another collection.
+#
+# Bucket ORDER is deliberately never asserted. A map has none - the container
+# rebuilds through the language's own insertion - so a reload is equal as an
+# `assoc` without being equal byte for byte, and every read below goes through
+# a key.
+
+# ── the plain round trip ─────────────────────────────────────────────────────
+var ages: assoc[string, int];
+ages.insert("ada", 36);
+ages.insert("grace", 45);
+ages.insert("alan", 41);
+print(ord(savebin("out/test/t1037_a.bud", ages)));
+
+var back: assoc[string, int];
+print(ord(loadbin("out/test/t1037_a.bud", ref back)));
+print(back.len);
+print(back["ada"], back["grace"], back["alan"]);
+
+# ── a heap collection on the value side ──────────────────────────────────────
+# The pair is what the walker rebuilds, so a value that is itself rebuilt
+# through its own insertion is the case that proves the two staging slots do not
+# interfere.
+var nested: assoc[int, list[int]];
+nested.insert(1, list[int](10, 20));
+nested.insert(2, list[int](30));
+print(ord(savebin("out/test/t1037_b.bud", nested)));
+
+var nested_back: assoc[int, list[int]];
+print(ord(loadbin("out/test/t1037_b.bud", ref nested_back)));
+print(nested_back.len, nested_back[1].len, nested_back[1][1], nested_back[2][0]);
+
+# ── a tombstone in the bucket array ──────────────────────────────────────────
+# A removal leaves a slot that is neither empty nor occupied. The writer walks
+# capacity and tests occupancy, so a tombstone must be skipped rather than
+# written as a pair.
+var holes: assoc[string, int];
+holes.insert("a", 1);
+holes.insert("b", 2);
+holes.insert("c", 3);
+holes.remove("b");
+print(ord(savebin("out/test/t1037_c.bud", holes)));
+
+var holes_back: assoc[string, int];
+holes_back.insert("stale", 99);
+print(ord(loadbin("out/test/t1037_c.bud", ref holes_back)));
+print(holes_back.len, holes_back.contains("a"), holes_back.contains("b"));
+print(holes_back["c"]);
+
+# ── an empty map over a populated destination ────────────────────────────────
+# The read clears before it fills, so a destination that held pairs must end
+# holding none - and the ones it held must be released rather than stranded,
+# which is what the heap balance below is for.
+var empty: assoc[int, int];
+print(ord(savebin("out/test/t1037_d.bud", empty)));
+
+var populated: assoc[int, int];
+populated.insert(7, 7);
+populated.insert(8, 8);
+print(ord(loadbin("out/test/t1037_d.bud", ref populated)));
+print(populated.len);
+
+# ── a map reached through another collection ─────────────────────────────────
+var outer: list[assoc[int, string]];
+var inner: assoc[int, string];
+inner.insert(7, "seven");
+outer.append(inner);
+print(ord(savebin("out/test/t1037_e.bud", outer)));
+
+var outer_back: list[assoc[int, string]];
+print(ord(loadbin("out/test/t1037_e.bud", ref outer_back)));
+print(outer_back.len, outer_back[0][7]);
+
+# ── a map whose KEY owns a heap payload ──────────────────────────────────────
+# The key half of a pair is walked by its own witness, so a string key exercises
+# the same install-at-+1 discipline the value half does.
+var by_name: assoc[string, list[int]];
+by_name.insert("primes", list[int](2, 3, 5));
+print(ord(savebin("out/test/t1037_f.bud", by_name)));
+
+var by_name_back: assoc[string, list[int]];
+print(ord(loadbin("out/test/t1037_f.bud", ref by_name_back)));
+print(by_name_back.len, by_name_back["primes"].len, by_name_back["primes"][2]);

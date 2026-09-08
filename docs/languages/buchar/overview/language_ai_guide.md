@@ -2714,17 +2714,32 @@ print(ord(savebin("pair.bud", pair)));        # 0
   and `tuple` whose every field is carried.
 - `sparsearray` and `sparsematrix` are narrower: their entries must be a single
   numeric scalar.
-- A `view`, a `ref`, a `file`, an `expr`, a function value and an `assoc` are
-  refused, and the message names what it refused.
+- `assoc[K, T]` whenever its key and its value are themselves carried, and
+  `variant` whenever its alternatives are.
+- A `view`, a `ref`, a `file`, an `expr` and a function value are refused, and
+  the message names what it refused.
 
 ```buchar
 var grid: array[int, 3, 4] = [[1,2,3,4],[5,6,7,8],[9,10,11,12]];
 var row: view[int, 4] = view[int, 1, ..](grid);
 let bad := savebin("row.bud", row);
                     # error: a view borrows strided storage; save its source
-var table: assoc[string, int];
-let bad2 := savebin("table.bud", table);
-                    # error: an assoc is not yet carried by the .bud serializer
+var handle: file = open("notes.txt", "write");
+let bad2 := savebin("handle.bud", handle);
+                    # error: a resource handle names something outside the program
+```
+
+A reloaded `assoc` is read through a key, never through an order:
+
+```buchar
+var ages: assoc[string, int];
+ages.insert("ada", 36);
+ages.insert("grace", 45);
+print(ord(savebin("ages.bud", ages)));        # 0
+
+var back: assoc[string, int];
+print(ord(loadbin("ages.bud", ref back)));    # 0
+print(back.len, back["ada"], back["grace"]);  # 2 36 45
 ```
 
 ### Extents, and which ones the file may change
