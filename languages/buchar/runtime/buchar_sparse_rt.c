@@ -9,12 +9,15 @@
  *
  * A fragment of its own, and the cut is the sharpest one this slice makes.
  * Sparse elements are numeric - semantics rejects anything else - so neither
- * payload carries an element descriptor, neither needs a witness, and nothing
- * here reaches the dynarray/list/set closure or is reached from it. A program
- * that assembles a stiffness matrix and factorises it therefore links this file
- * and not an open-addressing hash table; the two fragments meet only at
- * `bucle_arc_alloc` and at the three error reporters in buchar_rt.c, which
- * every BUCHAR program that prints already has.
+ * payload carries an ARC element descriptor, neither needs a witness, and
+ * nothing here reaches the dynarray/list/set closure or is reached from it. A
+ * program that assembles a stiffness matrix and factorises it therefore links
+ * this file and not an open-addressing hash table; the two fragments meet only
+ * at `bucle_arc_alloc` and at the three error reporters in buchar_rt.c, which
+ * every BUCHAR program that prints already has. `BucharSparseElem` below is a
+ * description of an element too, and deliberately a different kind of one: it
+ * carries width, arithmetic and signedness, owns nothing, and reaches no
+ * registry.
  *
  * Two representations, because assembly and computation want opposite things.
  * COO is O(1) per contribution and tolerates duplicates; CSR is ordered,
@@ -80,6 +83,47 @@ enum {
   BUCHAR_SPARSE_DOMAIN_COMPLEX = 2
 };
 
+/* -- the element descriptor (BUCHAR/1-31) ----------------------------------
+ *
+ * The domain alone used to describe an element, and a narrow integer was
+ * refused for exactly that reason (DG-1-23-A): the domain answers which
+ * arithmetic to do, but not how many bytes the value buffers are strided at,
+ * and not which extension a read out of a narrow slot needs. Three facts
+ * describe an element - domain, declared storage width, signedness - and every
+ * numeric site below now takes all three.
+ *
+ * They travel as ONE packed int64 because that is what the two `finalize` tags
+ * already were: the ABI keeps one parameter per element, the caller computes
+ * the description once, and this file decodes it once. A separate parameter per
+ * fact would have said the same thing in three places and let two of them
+ * disagree.
+ *
+ *   bits 0..7    domain, one of the three tags above
+ *   bits 8..15   declared storage size in BYTES (1, 2, 4, 8 or 16)
+ *   bit  16      set when an integer element is unsigned
+ */
+enum {
+  BUCHAR_SPARSE_ELEM_DOMAIN_MASK = 0xFF,
+  BUCHAR_SPARSE_ELEM_SIZE_SHIFT = 8,
+  BUCHAR_SPARSE_ELEM_SIZE_MASK = 0xFF,
+  BUCHAR_SPARSE_ELEM_UNSIGNED = 1 << 16
+};
+
+typedef struct {
+  int64_t domain;
+  int64_t size;         /* bytes one stored element occupies */
+  int     isUnsigned;   /* integer domain only */
+} BucharSparseElem;
+
+static BucharSparseElem sparse_elem_decode(int64_t tag) {
+  BucharSparseElem elem;
+  elem.domain = tag & BUCHAR_SPARSE_ELEM_DOMAIN_MASK;
+  elem.size =
+      (tag >> BUCHAR_SPARSE_ELEM_SIZE_SHIFT) & BUCHAR_SPARSE_ELEM_SIZE_MASK;
+  elem.isUnsigned = (tag & BUCHAR_SPARSE_ELEM_UNSIGNED) != 0;
+  return elem;
+}
+
 typedef struct {
   int64_t integer;
   double real;
@@ -97,68 +141,158 @@ static void* dup_buffer(const void* source, int64_t bytes) {
   return buffer;
 }
 
-static int64_t sparse_domain_elem_size(int64_t domain) {
-  return domain == BUCHAR_SPARSE_DOMAIN_COMPLEX ? 16 : 8;
+/* Reduce a 64-bit intermediate to what the declared width can hold, extended
+ * the way a read out of that width extends. The narrow integer rule lives here
+ * and nowhere else, because both directions need the same answer: this is what
+ * a store into `elem.size` bytes leaves behind, and what the next load out of
+ * those bytes produces.
+ *
+ * BUCHAR/1-13 invariant W is the rule being obeyed - storage is `elem.size`
+ * bytes wide, every value in flight is 64 bits - and it is also where the
+ * duplicate-merge overflow width comes from: a merged sum wraps at the DECLARED
+ * width, not at 64 bits, because that is the width the program declared. */
+static int64_t sparse_narrow_integer(int64_t value, BucharSparseElem elem) {
+  switch (elem.size) {
+    case 1:
+      return elem.isUnsigned ? (int64_t)(uint8_t)value : (int64_t)(int8_t)value;
+    case 2:
+      return elem.isUnsigned ? (int64_t)(uint16_t)value
+                             : (int64_t)(int16_t)value;
+    case 4:
+      return elem.isUnsigned ? (int64_t)(uint32_t)value
+                             : (int64_t)(int32_t)value;
+    default:
+      return value;
+  }
+}
+
+/* Load one integer element. Copying through a same-width object rather than
+ * into the low bytes of an int64 keeps this endian-neutral, which reading a
+ * byte buffer as a wider integer would not be. */
+static int64_t sparse_load_integer(const void* slot, BucharSparseElem elem) {
+  int64_t raw = 0;
+  switch (elem.size) {
+    case 1: {
+      uint8_t byte = 0;
+      bucle_rt_copy(&byte, slot, sizeof(byte));
+      raw = (int64_t)byte;
+      break;
+    }
+    case 2: {
+      uint16_t half = 0;
+      bucle_rt_copy(&half, slot, sizeof(half));
+      raw = (int64_t)half;
+      break;
+    }
+    case 4: {
+      uint32_t word = 0;
+      bucle_rt_copy(&word, slot, sizeof(word));
+      raw = (int64_t)word;
+      break;
+    }
+    default:
+      bucle_rt_copy(&raw, slot, sizeof(raw));
+      break;
+  }
+  return sparse_narrow_integer(raw, elem);
+}
+
+/* Store one integer element, truncating to the declared width exactly as BIR's
+ * typed store does - which is what makes this file's arithmetic wrap where the
+ * program's own does. */
+static void sparse_store_integer(void* slot, BucharSparseElem elem,
+                                 int64_t value) {
+  switch (elem.size) {
+    case 1: {
+      uint8_t byte = (uint8_t)(uint64_t)value;
+      bucle_rt_copy(slot, &byte, sizeof(byte));
+      return;
+    }
+    case 2: {
+      uint16_t half = (uint16_t)(uint64_t)value;
+      bucle_rt_copy(slot, &half, sizeof(half));
+      return;
+    }
+    case 4: {
+      uint32_t word = (uint32_t)(uint64_t)value;
+      bucle_rt_copy(slot, &word, sizeof(word));
+      return;
+    }
+    default:
+      bucle_rt_copy(slot, &value, sizeof(value));
+      return;
+  }
 }
 
 /* Both payloads keep their values as raw bytes. Copying into aligned fields
  * avoids unaligned loads and C aliasing assumptions about the byte buffer. */
 static BucharSparseNumber value_at(const void* values, int64_t index,
-                                   int64_t elem_size, int64_t domain) {
+                                   BucharSparseElem elem) {
   BucharSparseNumber number = {0, 0.0, 0.0};
-  const char* source = (const char*)values + index * elem_size;
-  if (domain == BUCHAR_SPARSE_DOMAIN_INTEGER)
-    bucle_rt_copy(&number.integer, source, sizeof(int64_t));
+  const char* source = (const char*)values + index * elem.size;
+  if (elem.domain == BUCHAR_SPARSE_DOMAIN_INTEGER)
+    number.integer = sparse_load_integer(source, elem);
   else {
     bucle_rt_copy(&number.real, source, sizeof(double));
-    if (domain == BUCHAR_SPARSE_DOMAIN_COMPLEX)
+    if (elem.domain == BUCHAR_SPARSE_DOMAIN_COMPLEX)
       bucle_rt_copy(&number.imaginary, source + sizeof(double), sizeof(double));
   }
   return number;
 }
 
-static void set_value_at(void* values, int64_t index, int64_t elem_size,
-                         int64_t domain, BucharSparseNumber number) {
-  char* destination = (char*)values + index * elem_size;
-  if (domain == BUCHAR_SPARSE_DOMAIN_INTEGER)
-    bucle_rt_copy(destination, &number.integer, sizeof(int64_t));
+static void set_value_at(void* values, int64_t index, BucharSparseElem elem,
+                         BucharSparseNumber number) {
+  char* destination = (char*)values + index * elem.size;
+  if (elem.domain == BUCHAR_SPARSE_DOMAIN_INTEGER)
+    sparse_store_integer(destination, elem, number.integer);
   else {
     bucle_rt_copy(destination, &number.real, sizeof(double));
-    if (domain == BUCHAR_SPARSE_DOMAIN_COMPLEX)
+    if (elem.domain == BUCHAR_SPARSE_DOMAIN_COMPLEX)
       bucle_rt_copy(destination + sizeof(double), &number.imaginary,
                     sizeof(double));
   }
 }
 
 static BucharSparseNumber convert_value(BucharSparseNumber value,
-                                        int64_t source_domain,
-                                        int64_t destination_domain) {
-  if (source_domain == BUCHAR_SPARSE_DOMAIN_INTEGER
-      && destination_domain != BUCHAR_SPARSE_DOMAIN_INTEGER)
-    value.real = (double)value.integer;
-  if (destination_domain == BUCHAR_SPARSE_DOMAIN_COMPLEX
-      && source_domain != BUCHAR_SPARSE_DOMAIN_COMPLEX)
+                                        BucharSparseElem source,
+                                        BucharSparseElem destination) {
+  if (source.domain == BUCHAR_SPARSE_DOMAIN_INTEGER
+      && destination.domain != BUCHAR_SPARSE_DOMAIN_INTEGER)
+    /* Signedness decides this too, and only at the full width: an unsigned
+     * 64-bit element above INT64_MAX has a bit pattern a signed conversion
+     * reads as negative. A narrow unsigned value arrives zero-extended, so
+     * both arms already agree about it. */
+    value.real = source.isUnsigned ? (double)(uint64_t)value.integer
+                                   : (double)value.integer;
+  if (destination.domain == BUCHAR_SPARSE_DOMAIN_COMPLEX
+      && source.domain != BUCHAR_SPARSE_DOMAIN_COMPLEX)
     value.imaginary = 0.0;
   return value;
 }
 
 static BucharSparseNumber add_values(BucharSparseNumber left,
                                      BucharSparseNumber right,
-                                     int64_t domain) {
+                                     BucharSparseElem elem) {
   BucharSparseNumber sum = {0, 0.0, 0.0};
-  if (domain == BUCHAR_SPARSE_DOMAIN_INTEGER)
-    sum.integer = (int64_t)((uint64_t)left.integer + (uint64_t)right.integer);
+  if (elem.domain == BUCHAR_SPARSE_DOMAIN_INTEGER)
+    /* Unsigned addition, so an overflowing merge wraps rather than being
+     * undefined, and then narrowed so the sum in flight is the sum the
+     * following store leaves behind. Without the second step the zero test that
+     * drops a cancelled entry would answer about a wider number than the
+     * program has. */
+    sum.integer = sparse_narrow_integer(
+        (int64_t)((uint64_t)left.integer + (uint64_t)right.integer), elem);
   else {
     sum.real = left.real + right.real;
-    if (domain == BUCHAR_SPARSE_DOMAIN_COMPLEX)
+    if (elem.domain == BUCHAR_SPARSE_DOMAIN_COMPLEX)
       sum.imaginary = left.imaginary + right.imaginary;
   }
   return sum;
 }
 
-static int value_is_zero(BucharSparseNumber value, int64_t domain) {
-  if (domain == BUCHAR_SPARSE_DOMAIN_INTEGER) return value.integer == 0;
-  if (domain == BUCHAR_SPARSE_DOMAIN_COMPLEX)
+static int value_is_zero(BucharSparseNumber value, BucharSparseElem elem) {
+  if (elem.domain == BUCHAR_SPARSE_DOMAIN_INTEGER) return value.integer == 0;
+  if (elem.domain == BUCHAR_SPARSE_DOMAIN_COMPLEX)
     return value.real == 0.0 && value.imaginary == 0.0;
   return value.real == 0.0;
 }
@@ -369,12 +503,17 @@ BucharSparseMatrix* buchar_sparsematrix_clone(BucharSparseMatrix* source) {
  * zero-dropping only ever remove entries. */
 BucharSparseMatrix* buchar_sparsematrix_finalize(BucharSparseArray* coo,
                                                  int64_t rows, int64_t columns,
-                                                 int64_t source_domain,
-                                                 int64_t destination_domain) {
+                                                 int64_t source_element,
+                                                 int64_t destination_element) {
   struct BucharSparseArray* source = (struct BucharSparseArray*)coo;
-  const int64_t source_elem_size = source->elemSize;
-  const int64_t destination_elem_size =
-      sparse_domain_elem_size(destination_domain);
+  /* Both descriptions come from the two declared element types at one compiler
+   * site, so `source_elem.size` is the same number the COO payload already
+   * carries in `elemSize`; the descriptor is used because it is the one
+   * description, and the destination has no payload to ask yet. */
+  const BucharSparseElem source_elem = sparse_elem_decode(source_element);
+  const BucharSparseElem destination_elem =
+      sparse_elem_decode(destination_element);
+  const int64_t destination_elem_size = destination_elem.size;
   const int64_t nnz = source->nnz;
   struct BucharSparseMatrix* dst =
       (struct BucharSparseMatrix*)buchar_sparsematrix_new(rows, columns,
@@ -410,10 +549,9 @@ BucharSparseMatrix* buchar_sparsematrix_finalize(BucharSparseArray* coo,
     const int64_t at = cursor[row]++;
     columns_buffer[at] = coords[k * 2 + 1];
     const BucharSparseNumber source_value =
-        value_at(source->values, k, source_elem_size, source_domain);
-    set_value_at(values_buffer, at, destination_elem_size, destination_domain,
-                 convert_value(source_value, source_domain,
-                               destination_domain));
+        value_at(source->values, k, source_elem);
+    set_value_at(values_buffer, at, destination_elem,
+                 convert_value(source_value, source_elem, destination_elem));
   }
 
   /* Per row: insertion-sort by column, then merge duplicates and drop zeros,
@@ -438,15 +576,12 @@ BucharSparseMatrix* buchar_sparsematrix_finalize(BucharSparseArray* coo,
         const int64_t column = columns_buffer[j];
         columns_buffer[j]     = columns_buffer[j - 1];
         columns_buffer[j - 1] = column;
-        const BucharSparseNumber high = value_at(
-            values_buffer, j, destination_elem_size, destination_domain);
-        const BucharSparseNumber low  = value_at(values_buffer, j - 1,
-                                                 destination_elem_size,
-                                                 destination_domain);
-        set_value_at(values_buffer, j, destination_elem_size,
-                     destination_domain, low);
-        set_value_at(values_buffer, j - 1, destination_elem_size,
-                     destination_domain, high);
+        const BucharSparseNumber high =
+            value_at(values_buffer, j, destination_elem);
+        const BucharSparseNumber low =
+            value_at(values_buffer, j - 1, destination_elem);
+        set_value_at(values_buffer, j, destination_elem, low);
+        set_value_at(values_buffer, j - 1, destination_elem, high);
         --j;
       }
     }
@@ -458,20 +593,17 @@ BucharSparseMatrix* buchar_sparsematrix_finalize(BucharSparseArray* coo,
     const int64_t row_write_start = write;
     for (int64_t k = row_start; k < row_end; ++k) {
       const int64_t column = columns_buffer[k];
-      const BucharSparseNumber value = value_at(
-          values_buffer, k, destination_elem_size, destination_domain);
+      const BucharSparseNumber value =
+          value_at(values_buffer, k, destination_elem);
       if (write > row_write_start && columns_buffer[write - 1] == column) {
         const BucharSparseNumber previous =
-            value_at(values_buffer, write - 1, destination_elem_size,
-                     destination_domain);
+            value_at(values_buffer, write - 1, destination_elem);
         const BucharSparseNumber sum =
-            add_values(previous, value, destination_domain);
-        set_value_at(values_buffer, write - 1, destination_elem_size,
-                     destination_domain, sum);
+            add_values(previous, value, destination_elem);
+        set_value_at(values_buffer, write - 1, destination_elem, sum);
       } else {
         columns_buffer[write] = column;
-        set_value_at(values_buffer, write, destination_elem_size,
-                     destination_domain, value);
+        set_value_at(values_buffer, write, destination_elem, value);
         ++write;
       }
     }
@@ -479,12 +611,11 @@ BucharSparseMatrix* buchar_sparsematrix_finalize(BucharSparseArray* coo,
     /* Drop the explicit zeros cancellation produced in this row. */
     int64_t keep = row_write_start;
     for (int64_t p = row_write_start; p < write; ++p) {
-      const BucharSparseNumber value = value_at(
-          values_buffer, p, destination_elem_size, destination_domain);
-      if (value_is_zero(value, destination_domain)) continue;
+      const BucharSparseNumber value =
+          value_at(values_buffer, p, destination_elem);
+      if (value_is_zero(value, destination_elem)) continue;
       columns_buffer[keep] = columns_buffer[p];
-      set_value_at(values_buffer, keep, destination_elem_size,
-                   destination_domain, value);
+      set_value_at(values_buffer, keep, destination_elem, value);
       ++keep;
     }
     write = keep;

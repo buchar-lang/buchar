@@ -1264,6 +1264,27 @@ Type* impl_narrow_int_bir_type(LoweringContext& C,
   return C.B.typeInt(semTy->intWidth);
 }
 
+long long impl_scalar_storage_bytes(const ::bucle::sem::Type* semTy) {
+  using K = ::bucle::sem::TypeKind;
+  if (!semTy) return 0;
+  if (impl_is_narrow_int(semTy)) return semTy->intWidth / 8;
+  switch (semTy->kind) {
+    case K::Boolean: return 1;    // i1, one allocated byte
+    case K::Real:    return 8;
+    case K::Complex: return 16;
+    case K::Integer: case K::Longword: case K::Byte:
+    case K::Shortint: case K::Word:
+    case K::Char:
+      return 8;                   // every one of these takes bir_type's i64 arm
+    // A scalar quantity lowers to f64 and a fixed-size one to a pointer, so
+    // eight either way. `.bud` never asks — a quantity has no scalar node code
+    // — but a BUCHAR sparse element accepts one, and answering 0 there would
+    // describe it as having no storage at all.
+    case K::PhysicalQuantity: return 8;
+    default: return 0;
+  }
+}
+
 ValueId impl_load_scalar(LoweringContext& C,
                          const ::bucle::sem::Type* semTy,
                          Type* valueBirTy,
@@ -3721,10 +3742,16 @@ long long bud_scalar_code(const ::bucle::sem::Type* ty) {
     case K::Complex: return kBudC128;
     case K::Boolean: return kBudBool;
     case K::Char:    return kBudChar;
-    case K::Integer: return kBudI64;
+    // BUCHAR/1-31: `Integer` is width-parameterised too. BUCHAR spells int8 as
+    // an Integer of intWidth 8, so a kind-only answer here described one stored
+    // byte as eight — which made `savebin` of any narrow SIGNED element refuse
+    // its own value, while the unsigned spellings (Longword) were already right.
+    case K::Integer:
     case K::Byte: case K::Shortint: case K::Word: case K::Longword: {
       const long long bits = ty->intWidth > 0 ? ty->intWidth : 64;
-      const bool signedKind = (ty->kind == K::Shortint || ty->kind == K::Byte);
+      const bool signedKind = (ty->kind == K::Integer
+                               || ty->kind == K::Shortint
+                               || ty->kind == K::Byte);
       if (bits == 8)  return signedKind ? kBudI8  : kBudU8;
       if (bits == 16) return signedKind ? kBudI16 : kBudU16;
       if (bits == 32) return signedKind ? kBudI32 : kBudU32;
@@ -3940,33 +3967,6 @@ struct BudEmit {
   int seq = 0;                 // unique suffix for this witness's blocks
 };
 
-// A scalar's IN-MEMORY width, mirroring bir_storage_type's scalar arm.
-//
-// HAND-SYNC OBLIGATION, core to core: this must track bir_type and
-// impl_narrow_int_bir_type above. It exists because the question here is asked
-// at compile time in C++ — is a raw byte move correct for this scalar? — and
-// size_of_ty answers with a BIR value, which is the right answer for emitting
-// code and the wrong one for deciding what code to emit.
-//
-// The asymmetry that makes this necessary: a narrow integer is stored at its
-// declared width, but `char` is NOT in the integer family, so it takes
-// bir_type's i64 arm and occupies eight bytes where the format's CHAR is one.
-long long bud_storage_width(const ::bucle::sem::Type* ty) {
-  using K = ::bucle::sem::TypeKind;
-  if (!ty) return 0;
-  if (impl_is_narrow_int(ty)) return ty->intWidth / 8;
-  switch (ty->kind) {
-    case K::Boolean: return 1;    // i1, one allocated byte
-    case K::Real:    return 8;
-    case K::Complex: return 16;
-    case K::Integer: case K::Longword: case K::Byte:
-    case K::Shortint: case K::Word:
-    case K::Char:
-      return 8;                   // every one of these takes bir_type's i64 arm
-    default: return 0;
-  }
-}
-
 // The width at which this scalar may be moved as RAW BYTES, or 0 when its
 // in-memory representation is not its canonical encoding and a byte move would
 // therefore transfer the wrong number of them.
@@ -3979,7 +3979,7 @@ long long bud_scalar_move_width(const ::bucle::sem::Type* ty) {
   const long long code = bud_scalar_code(ty);
   if (code == 0) return 0;
   const long long canonical = bud_canonical_width(code);
-  return (bud_storage_width(ty) == canonical) ? canonical : 0;
+  return (impl_scalar_storage_bytes(ty) == canonical) ? canonical : 0;
 }
 
 void bud_emit_node(LoweringContext& C, const ::bucle::sem::Type* ty,
@@ -4339,7 +4339,7 @@ void bud_emit_node(LoweringContext& C, const ::bucle::sem::Type* ty,
       // held wider than it is encoded round-trips exactly.
       (void)bud_call(C, "bucle_bud_walk_narrow", voidTy,
                      {ptrTy, ptrTy, i64Ty, i64Ty},
-                     {E.walk, addr, C.B.const_i64(bud_storage_width(ty)),
+                     {E.walk, addr, C.B.const_i64(impl_scalar_storage_bytes(ty)),
                       C.B.const_i64(bud_canonical_width(scalarCode))});
     }
     return;

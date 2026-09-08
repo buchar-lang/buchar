@@ -331,6 +331,14 @@ in-memory width is walked rather than bulk-transferred, because a run of them is
 not a contiguous run of its own encoding. `CHAR` is the only such code today,
 and only for a language that holds a character wider than one byte.
 
+Neither half of that case is reachable, and both halves have to be for it to be
+exercised: `char` is not a BUCHAR type, and PASCALLI, which has one, has no
+`.bud` surface. The converting primitive is therefore written and unexercised,
+so whoever makes the pair reachable owns the round-trip case. A narrow INTEGER
+used to look like the same situation and was not - it is stored at its declared
+width and encoded at that width, so it takes the bulk path like any other
+scalar; the codes that said otherwise were a defect, fixed by BUCHAR/1-31.
+
 **The dense fast path is a property of this encoding, not a special case.** When
 a `SARRAY` or `DARRAY` element is a scalar whose canonical encoding equals its
 in-memory representation, the elements are one contiguous run of

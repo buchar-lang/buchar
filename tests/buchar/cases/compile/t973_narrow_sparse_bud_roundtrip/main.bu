@@ -1,0 +1,69 @@
+# BUCHAR/1-31: a narrow sparse element round-trips through `.bud` at its
+# declared width, and so does a narrow dense one.
+#
+# The element class is a width, not a kind, and BUCHAR spells int8 as an
+# `Integer` of intWidth 8 - so the descriptor described one stored byte as
+# eight and `savebin` refused its own value. The unsigned spellings map to
+# `Longword` and were already right, which is exactly why only half of this
+# was visible.
+
+var k: sparsearray[int16, 4, 4];
+k.add(2, 3, -300);
+k.add(0, 0, 32000);
+print(k.nnz);
+let w := savebin("out/test/t973_k.bud", k);
+print(w == io_success);
+var k2: sparsearray[int16, 4, 4];
+let r := loadbin("out/test/t973_k.bud", ref k2);
+print(r == io_success);
+print(k2.nnz);
+print(k2.dimensions(0));
+
+# CSR, whose values block is the same contiguous run at the same width.
+var m: sparsematrix[int16, 4, 4] = sparsematrix[int16, 4, 4](k);
+let w2 := savebin("out/test/t973_m.bud", m);
+print(w2 == io_success);
+var m2: sparsematrix[int16, 4, 4];
+let r2 := loadbin("out/test/t973_m.bud", ref m2);
+print(r2 == io_success);
+print(m2.nnz);
+print(m2[2, 3]);
+print(m2[0, 0]);
+print(m2[1, 1]);
+
+# Unsigned narrow, the half that already worked, kept as a regression.
+var u: sparsearray[uint8, 3, 3];
+u.add(1, 1, 250);
+let w3 := savebin("out/test/t973_u.bud", u);
+print(w3 == io_success);
+var u2: sparsearray[uint8, 3, 3];
+let r3 := loadbin("out/test/t973_u.bud", ref u2);
+print(r3 == io_success);
+print(u2.nnz);
+
+# The dense collections the same defect reached. A narrow SIGNED element
+# refused its own save before this phase; the unsigned one did not.
+var a: dynarray[int8, 4];
+a[0] = 1; a[1] = -2; a[2] = 3; a[3] = -4;
+let w4 := savebin("out/test/t973_a.bud", a);
+print(w4 == io_success);
+var a2: dynarray[int8, 4];
+let r4 := loadbin("out/test/t973_a.bud", ref a2);
+print(r4 == io_success);
+print(a2[0]);
+print(a2[1]);
+print(a2[3]);
+
+var s: array[int32, 3] = [-1, 2000000, -2000000];
+let w5 := savebin("out/test/t973_s.bud", s);
+print(w5 == io_success);
+var s2: array[int32, 3];
+let r5 := loadbin("out/test/t973_s.bud", ref s2);
+print(r5 == io_success);
+print(s2[0]);
+print(s2[2]);
+
+# A file written at one element class is still refused by a destination of
+# another, which is what makes the widths a schema rather than a byte count.
+var wrong: array[int, 3];
+print(loadbin("out/test/t973_s.bud", ref wrong) == io_format);

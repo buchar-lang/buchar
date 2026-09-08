@@ -1,0 +1,58 @@
+# BUCHAR/1-31: every narrow sparse access path, at the declared width.
+#
+# Subscript read, `.update`, iteration, and the value-copy a declaration makes.
+# One of these being right does not make the others right: the value temp, the
+# loop binding and the payload buffer are three separate widths to get wrong.
+
+var k: sparsearray[int16, 3, 4];
+k.add(2, 3, -7);
+k.add(0, 1, 300);
+k.add(2, 1, -32000);
+var a: sparsematrix[int16, 3, 4] = sparsematrix[int16, 3, 4](k);
+
+# Iteration binds the value by value and both coordinates.
+var seen: int = 0;
+for value at row, col in a:
+    print(row);
+    print(col);
+    print(value);
+    seen = seen + 1;
+::
+print(seen);
+
+# Subscript: a stored coordinate and an unstored one.
+print(a[0, 1]);
+print(a[1, 1]);
+
+# `.update` overwrites in place and the following read agrees with it.
+a.update(2, 1, 32000);
+print(a[2, 1]);
+a.update(0, 1, -1);
+print(a[0, 1]);
+
+# A collection is a value, so a declaration copies rather than aliases - and
+# the copy strides its own buffer at the same declared width.
+var b: sparsearray[uint8, 2, 2];
+b.add(0, 0, 250);
+var c: sparsearray[uint8, 2, 2] = b;
+c.add(1, 1, 5);
+print(b.nnz);
+print(c.nnz);
+var d: sparsematrix[uint8, 2, 2] = sparsematrix[uint8, 2, 2](c);
+print(d[0, 0]);
+print(d[1, 1]);
+
+# `.clear` keeps the buffers and the shape, so a refill reads back correctly.
+b.clear();
+print(b.nnz);
+b.add(1, 0, 9);
+var e2: sparsematrix[uint8, 2, 2] = sparsematrix[uint8, 2, 2](b);
+print(e2[1, 0]);
+
+# Rank-N COO at a narrow width: the coordinate block is int64 whatever the
+# element is, so a narrow element must not shrink it.
+var t: sparsearray[int8, 2, 3, 4];
+t.add(1, 2, 3, -9);
+print(t.rank);
+print(t.nnz);
+print(t.dimensions(2));
