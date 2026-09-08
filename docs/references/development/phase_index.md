@@ -402,7 +402,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `L13` | 2026-09-08 | pending | cross-unit const expressions |
+| `L13` | 2026-09-08 | `0646eb5c` | cross-unit constant expressions - Extended PASCALLI constant declarations to accept fol… |
 | `L12` | 2026-08-11 | `dd80e5b0` | fixed-capacity strings on the shared BUCHAR substrate - Added capacity-bounded `string[… |
 | `TESTS` | 2026-07-27 | `c13458b3` | refresh frontend AST goldens after the to_chars double format - Same stale-golden drift… |
 | `SEM-REGEN` | 2026-07-25 | `1d191928` | resync generated sem passes.cpp |
