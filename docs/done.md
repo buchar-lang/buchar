@@ -116,7 +116,7 @@ null handle.
 
 ## BUCHAR/1-28 - a failed load leaves its destination as it found it
 
-**Commit:** pending (2026-09-08)
+**Commit:** `eef68b6a` (2026-09-08)
 
 `1-18` promised, in the format reference and in the language guide alike, that a
 failed read leaves its destination as it was found. Three read paths did not keep
