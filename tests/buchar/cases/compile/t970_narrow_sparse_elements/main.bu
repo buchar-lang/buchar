@@ -1,0 +1,49 @@
+# BUCHAR/1-31: a narrow integer element in the two sparse collections.
+#
+# Refused until now (DG-1-23-A), and for a reason rather than for effort: the
+# sparse payload sized every buffer from the numeric DOMAIN alone and its
+# numeric core copied one int64 or one double per element, so a declared width
+# had no representation in it. The element model is (domain x declared width x
+# signedness) now, which is what every other collection already obeyed.
+#
+# Each declaration below allocates, strides, writes and reads at its own width.
+var a: sparsearray[uint8, 4, 4];
+a.add(0, 0, 200);
+a.add(2, 3, 7);
+print(a.rank);
+print(a.dimensions(0));
+print(a.nnz);
+
+var b: sparsearray[int8, 4];
+b.add(1, -128);
+b.add(3, 127);
+print(b.nnz);
+
+var c: sparsematrix[int16, 3, 3];
+print(c.nnz);
+print(c[0, 0]);
+
+var d: sparsematrix[uint32, 2, 2, csr];
+print(d.nnz);
+
+# A narrow element is read back as the value that was written, sign or zero
+# extended by its own kind. The whole class of defect this replaces was a read
+# that took the domain's width out of a slot holding the declared one.
+var e2: sparsearray[int16, 2, 2];
+e2.add(0, 1, -300);
+e2.add(1, 0, 32000);
+var m: sparsematrix[int16, 2, 2] = sparsematrix[int16, 2, 2](e2);
+print(m[0, 1]);
+print(m[1, 0]);
+print(m[1, 1]);
+
+var f: sparsearray[uint8, 2, 2];
+f.add(0, 1, 255);
+var n: sparsematrix[uint8, 2, 2] = sparsematrix[uint8, 2, 2](f);
+print(n[0, 1]);
+
+# A literal is judged by the element's range, exactly as at a declaration, so
+# the surface accepts what the width holds and names what it does not.
+var g: sparsematrix[uint8, 2, 2] = sparsematrix[uint8, 2, 2](f);
+g.update(0, 1, 254);
+print(g[0, 1]);

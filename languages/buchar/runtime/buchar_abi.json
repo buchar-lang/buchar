@@ -5136,17 +5136,17 @@
           "type": "i64"
         },
         {
-          "name": "source_domain",
+          "name": "source_element",
           "type": "i64"
         },
         {
-          "name": "destination_domain",
+          "name": "destination_element",
           "type": "i64"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "COO to CSR with the defined semantics of the conversion (DG-5-C): widen source values into the destination domain, validate, sort, merge duplicates by summation, and drop explicit zeros. The caller passes language-local domain tags (0 integer, 1 real, 2 complex) because element width alone cannot distinguish integer from real and may change during widening. RUNTIME-0 harvested the first parameter as a matrix handle; it is the COO array being converted."
+      "doc": "COO to CSR with the defined semantics of the conversion (DG-5-C): widen source values into the destination domain, validate, sort, merge duplicates by summation, and drop explicit zeros. Each side is described by a language-local ELEMENT DESCRIPTOR rather than a bare domain (BUCHAR/1-31): the numeric domain in bits 0..7 (0 integer, 1 real, 2 complex), the declared storage width in bytes in bits 8..15, and an unsigned-integer flag in bit 16. The domain is not enough on its own - element width alone cannot distinguish integer from real and may change during widening, while the declared width and signedness are what a narrow integer element needs and what the domain-only model refused it over (DG-1-23-A). RUNTIME-0 harvested the first parameter as a matrix handle; it is the COO array being converted."
     },
     {
       "name": "sparsematrix_find",

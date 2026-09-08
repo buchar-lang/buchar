@@ -3894,14 +3894,19 @@ static bool buchar_bud_describe_value(Context& C,
       case ::bucle::sem::TypeKind::Complex:  out.elemCode = kBudC128; break;
       case ::bucle::sem::TypeKind::Boolean:  out.elemCode = kBudBool; break;
       case ::bucle::sem::TypeKind::Char:     out.elemCode = kBudChar; break;
-      case ::bucle::sem::TypeKind::Integer:  out.elemCode = kBudI64; break;
+      // BUCHAR/1-31: `Integer` is width-parameterised too - int8 is an Integer
+      // of intWidth 8 - so it takes the same width-derived answer the unsigned
+      // spellings already took. Keying on the kind alone described one stored
+      // byte as eight, which refused the value at its own save.
+      case ::bucle::sem::TypeKind::Integer:
       case ::bucle::sem::TypeKind::Byte:
       case ::bucle::sem::TypeKind::Shortint:
       case ::bucle::sem::TypeKind::Word:
       case ::bucle::sem::TypeKind::Longword: {
         const long long bits = elemTy->intWidth > 0 ? elemTy->intWidth : 64;
         const bool signedKind =
-            (elemTy->kind == ::bucle::sem::TypeKind::Shortint
+            (elemTy->kind == ::bucle::sem::TypeKind::Integer
+             || elemTy->kind == ::bucle::sem::TypeKind::Shortint
              || elemTy->kind == ::bucle::sem::TypeKind::Byte);
         if (bits == 8)       out.elemCode = signedKind ? kBudI8  : kBudU8;
         else if (bits == 16) out.elemCode = signedKind ? kBudI16 : kBudU16;
@@ -11237,6 +11242,38 @@ static ValueId emit_sparse_extent_value(Context& C,
   return C.B.const_i64(known < 0 ? 0 : known);
 }
 
+// The element descriptor `buchar_sparse_rt.c` decodes: the numeric domain in
+// the low byte, the declared storage width in bytes above it, and an unsigned
+// flag above that (BUCHAR/1-31). Three facts describe a sparse element, and
+// they travel as one i64 so the ABI keeps one parameter per element.
+//
+// The width comes from core's `impl_scalar_storage_bytes`, which is the same
+// number the layout sites stride the value buffers at. Recomputing it from the
+// sem kind here would give the width model a second opinion, and a sparse
+// buffer whose stride and whose description disagree is precisely the defect
+// DG-1-23-A refused the type over.
+//
+// That helper answers 0 for a type that is not a scalar, which no sparse
+// element can be: semantics refuses a non-numeric element where it is written,
+// and every numeric kind it admits — integer at any width, real, complex, a
+// scalar quantity — has a width there. The guard keeps the encoded size out of
+// the one state the runtime cannot survive rather than describing a case that
+// reaches it, because a zero stride would put every entry in slot 0.
+static long long buchar_sparse_element_tag(const ::bucle::sem::Type* elemSemTy) {
+  long long domain = 0;
+  switch (::bucle::sem::domainOf(elemSemTy)) {
+    case ::bucle::sem::NumericDomain::Integer: domain = 0; break;
+    case ::bucle::sem::NumericDomain::Real:    domain = 1; break;
+    case ::bucle::sem::NumericDomain::Complex: domain = 2; break;
+    case ::bucle::sem::NumericDomain::None:    domain = 0; break;
+  }
+  const long long bytes =
+      ::bucle::lower::ops::impl_scalar_storage_bytes(elemSemTy);
+  const bool isUnsigned =
+      elemSemTy && ::bucle::sem::helpers::isUnsignedIntKind(elemSemTy->kind);
+  return domain | ((bytes > 0 ? bytes : 8) << 8) | (isUnsigned ? 1LL << 16 : 0LL);
+}
+
 // Allocate a default-empty, ARC-managed sparse value for a SparseArray or
 // SparseMatrix sem type. `typeNode` is the declaration's type spec when available.
 static ValueId emit_sparse_default_alloc(Context& C,
@@ -11484,10 +11521,18 @@ static void emit_assoc_decl_init(Context& C, const ::bucle::sem::Symbol* sym,
 // `sparsematrix[T, n, m](k)` — finalise a COO `sparsearray` into CSR. With no
 // argument this is the empty-matrix form and is identical to a declaration.
 //
-// Source and destination numeric-domain tags are passed rather than inferred
+// Source and destination ELEMENT DESCRIPTORS are passed rather than inferred
 // from element width: i64 and f64 are both eight bytes, while widening into a
 // complex destination changes the payload width to sixteen. The fragment owns
 // these language-local tags and converts each source value before CSR merging.
+//
+// BUCHAR/1-31: a descriptor is (domain, declared storage bytes, signedness),
+// not the domain alone. The domain used to be the whole of it, which is exactly
+// why a narrow integer element was refused (DG-1-23-A) — the fragment sized
+// every buffer from the domain and copied one int64 or one double per element,
+// while every other collection strides its buffer at the declared width. Width
+// and signedness ride in the high bits of the same i64 the domain always
+// occupied, so the ABI keeps one parameter per element.
 // ─────────────────────────────────────────────────────────────────────────────
 void impl_buchar_lower_sparsematrix_construct(
     Context& C,
@@ -11520,20 +11565,12 @@ void impl_buchar_lower_sparsematrix_construct(
   if (sourceIt != C.S->resolvedType.end()) sourceTy = sourceIt->second;
   const ::bucle::sem::Type* sourceElemTy =
       sourceTy && !sourceTy->params.empty() ? sourceTy->params[0] : nullptr;
-  auto domainTag = [](const ::bucle::sem::Type* type) -> long long {
-    switch (::bucle::sem::domainOf(type)) {
-      case ::bucle::sem::NumericDomain::Integer: return 0;
-      case ::bucle::sem::NumericDomain::Real:    return 1;
-      case ::bucle::sem::NumericDomain::Complex: return 2;
-      case ::bucle::sem::NumericDomain::None:    return 0;
-    }
-    return 0;
-  };
-  C.val[&node] = dynarray_rt_call(C, "buchar_sparsematrix_finalize", ptrTy,
-                                  {ptrTy, i64Ty, i64Ty, i64Ty, i64Ty},
-                                  {vit->second, rows, cols,
-                                   C.B.const_i64(domainTag(sourceElemTy)),
-                                   C.B.const_i64(domainTag(destinationElemTy))});
+  C.val[&node] = dynarray_rt_call(
+      C, "buchar_sparsematrix_finalize", ptrTy,
+      {ptrTy, i64Ty, i64Ty, i64Ty, i64Ty},
+      {vit->second, rows, cols,
+       C.B.const_i64(buchar_sparse_element_tag(sourceElemTy)),
+       C.B.const_i64(buchar_sparse_element_tag(destinationElemTy))});
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -3910,6 +3910,14 @@ static bool buchar_sparse_storage_implemented(const std::string& tag) {
 // does not have. Rejecting them here keeps the runtime free of element-ARC
 // entirely — unlike `dynarray`, neither sparse payload carries an element
 // descriptor, and that is sound only because this gate holds.
+//
+// A NARROW integer used to be refused beside them (BUCHAR/1-23, DG-1-23-A), and
+// for a reason that no longer holds: the sparse payload sized every buffer from
+// the numeric domain alone and copied one int64 or one double per element, so a
+// declared width had no representation in it. BUCHAR/1-31 widened that model to
+// (domain x declared width x signedness), which is what every other collection
+// already obeyed, so `sparsearray[uint8, n]` and `sparsematrix[int16, n, n]` are
+// ordinary numeric elements now and this gate says nothing about their width.
 static bool buchar_reject_nonnumeric_sparse_element(
     ::bucle::sem::SemOpState& s, const ::bucle::sem::Type* elemTy,
     const char* collection) {
@@ -3923,33 +3931,6 @@ static bool buchar_reject_nonnumeric_sparse_element(
     ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
         std::string("a '") + collection + "' element must be numeric - '"
         + elemTy->name + "' has no zero to leave unstored");
-    return true;
-}
-
-// BUCHAR/1-23: a sparse payload does not store its elements at their declared
-// width. Its numeric core - value_at / set_value_at / add_values / the merge in
-// finalize - reads and writes one int64 or one double per element, and
-// sparse_domain_elem_size sizes every buffer from the numeric DOMAIN alone.
-// A narrow integer element therefore has no representation there: the compiler
-// sized its temp at the declared width while the runtime copied the domain
-// width into it, which overran the frame.
-//
-// This gate is the same shape as the set-key gate: the type is refused where it
-// is written, in terms of what the storage can hold, rather than left to fail
-// later. Widening the sparse element model to (domain x declared width x
-// signedness) is a phase of its own; until then no program reaches the mismatch.
-static bool buchar_reject_narrow_sparse_element(
-    ::bucle::sem::SemOpState& s, const ::bucle::sem::Type* elemTy,
-    const char* collection) {
-    if (!elemTy) return false;
-    if (elemTy->kind == ::bucle::sem::TypeKind::Error) return false;
-    if (!buchar_is_integer_type(elemTy) || elemTy->intWidth >= 64) return false;
-    ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
-        std::string("a '") + collection + "' element of a narrow integer type "
-        "is not supported - '" + elemTy->name + "' is stored in "
-        + std::to_string(elemTy->intWidth)
-        + " bits and a sparse payload stores every element at the width of its "
-          "numeric domain");
     return true;
 }
 
@@ -4031,7 +4012,6 @@ void hook_buchar_resolve_sparsearray_type(::bucle::sem::SemOpState& s) {
         return;
     }
     if (buchar_reject_nonnumeric_sparse_element(s, elemTy, "sparsearray")
-        || buchar_reject_narrow_sparse_element(s, elemTy, "sparsearray")
         || buchar_reject_reference_placement(s, elemTy, s.currentNode,
                                              "a sparsearray element")) {
         s.sem.resolvedType[s.currentNode] =
@@ -4103,7 +4083,6 @@ void hook_buchar_resolve_sparsematrix_type(::bucle::sem::SemOpState& s) {
         buchar_sparse_extent(s, items[1], "sparsematrix")};
 
     if (buchar_reject_nonnumeric_sparse_element(s, elemTy, "sparsematrix")
-        || buchar_reject_narrow_sparse_element(s, elemTy, "sparsematrix")
         || buchar_reject_reference_placement(s, elemTy, s.currentNode,
                                              "a sparsematrix element")) {
         s.sem.resolvedType[s.currentNode] =
@@ -8985,11 +8964,17 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                         ::bucle::sem::helpers::addDiagnostic(
                             s.sem, argVals[static_cast<std::size_t>(i)],
                             "sparsematrix .update index must be an integer");
-            const auto* vTy = typeOf(argVals[2]);
-            if (vTy && elemTy && !buchar_types_compatible(elemTy, vTy))
-                ::bucle::sem::helpers::addDiagnostic(s.sem, argVals[2],
-                    "sparsematrix .update value type does not match '"
-                    + elemTy->name + "'");
+            // BUCHAR/1-31: a constant filling a narrow slot is judged by
+            // range, exactly as it is at a declaration or an assoc insertion.
+            // Without this a `sparsematrix[uint8, n, n]` could not be written
+            // to at all - every literal is an `int` and every `int` narrows.
+            if (!buchar_check_narrow_int_literal(s, elemTy, argVals[2])) {
+                const auto* vTy = typeOf(argVals[2]);
+                if (vTy && elemTy && !buchar_types_compatible(elemTy, vTy))
+                    ::bucle::sem::helpers::addDiagnostic(s.sem, argVals[2],
+                        "sparsematrix .update value type does not match '"
+                        + elemTy->name + "'");
+            }
             setResult(voidTy);
             return;
         }
@@ -9059,12 +9044,18 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
             // The value argument is checked against the element type through the
             // same compatibility rule the rest of the language uses, so a
             // dimension mismatch is reported here rather than silently accepted.
-            const auto* vTy = typeOf(argVals[static_cast<std::size_t>(rank)]);
-            if (vTy && elemTy && !buchar_types_compatible(elemTy, vTy))
-                ::bucle::sem::helpers::addDiagnostic(
-                    s.sem, argVals[static_cast<std::size_t>(rank)],
-                    "sparsearray .add value type does not match '"
-                    + elemTy->name + "'");
+            // BUCHAR/1-31: a constant is judged by range first, so a narrow
+            // element accepts the literals its own range holds and reports the
+            // ones it does not by the number they missed.
+            if (!buchar_check_narrow_int_literal(
+                    s, elemTy, argVals[static_cast<std::size_t>(rank)])) {
+                const auto* vTy = typeOf(argVals[static_cast<std::size_t>(rank)]);
+                if (vTy && elemTy && !buchar_types_compatible(elemTy, vTy))
+                    ::bucle::sem::helpers::addDiagnostic(
+                        s.sem, argVals[static_cast<std::size_t>(rank)],
+                        "sparsearray .add value type does not match '"
+                        + elemTy->name + "'");
+            }
             setResult(voidTy);
             return;
         }

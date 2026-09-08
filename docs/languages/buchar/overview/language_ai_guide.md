@@ -972,6 +972,12 @@ ci.add(0, 1, 3);
 var cm: sparsematrix[complex, 2, 2] =
     sparsematrix[complex, 2, 2](ci);
 print(cm[0, 1]);            # 3+0i
+
+var wi: sparsearray[uint8, 2, 2];
+wi.add(0, 0, 200);
+wi.add(0, 0, 100);
+var wm: sparsematrix[uint8, 2, 2] = sparsematrix[uint8, 2, 2](wi);
+print(wm[0, 0]);            # 44 - merged, then wrapped at eight bits
 ```
 
 `sparsematrix[T, n, m]` is rank 2 and stores rows in compressed form. Writing
@@ -983,7 +989,8 @@ duplicates summed, zeros dropped.
 - `.update` at an unstored coordinate stops the program.
 - A storage format may be written last: `sparsematrix[float, 4, 4, csr]`. `csr`
   is the one available.
-- Elements are `int`, `float`, `complex`, or a dimension. Finalization may
+- Elements are any integer width, `float`, `complex`, or a dimension; a narrow
+  width is the storage, and a merged duplicate wraps there. Finalization may
   widen integer entries to `float` or `complex`, and float entries to `complex`.
 
 ### Persistent direct factors

@@ -1,0 +1,58 @@
+# BUCHAR/1-31: the two decisions finalisation makes about element width.
+#
+# The duplicate merge sums, and it wraps at the DECLARED width, not at 64 bits:
+# a `uint8` element that overflows is the same wraparound the program's own
+# arithmetic performs. The promotion decision is the other one - the destination
+# element size is the declared destination's, and the source is converted into
+# it entry by entry.
+
+# Merging duplicates wraps at 8 bits: 200 + 100 = 300, held as 44.
+var a: sparsearray[uint8, 4, 4];
+a.add(0, 0, 200);
+a.add(2, 3, 7);
+a.add(0, 0, 100);
+print(a.nnz);
+var m: sparsematrix[uint8, 4, 4] = sparsematrix[uint8, 4, 4](a);
+print(m.nnz);
+print(m[0, 0]);
+print(m[2, 3]);
+
+# Signed narrow wraps the same way: 100 + 100 = 200, held as -56 in an int8.
+var b: sparsearray[int8, 2, 2];
+b.add(1, 1, 100);
+b.add(1, 1, 100);
+var n: sparsematrix[int8, 2, 2] = sparsematrix[int8, 2, 2](b);
+print(n[1, 1]);
+
+# Cancellation is detected at the declared width, so the entry is dropped
+# rather than stored as an explicit zero.
+var c: sparsearray[int8, 2, 2];
+c.add(0, 1, 120);
+c.add(0, 1, -120);
+var o: sparsematrix[int8, 2, 2] = sparsematrix[int8, 2, 2](c);
+print(o.nnz);
+print(o[0, 1]);
+
+# Promotion: a narrow integer COO widens into a wider integer CSR, and the
+# negative value proves the read extended by the SOURCE element's signedness
+# rather than by the destination's width.
+var d: sparsearray[int8, 3, 3];
+d.add(0, 0, -7);
+d.add(1, 2, 120);
+var w: sparsematrix[int, 3, 3] = sparsematrix[int, 3, 3](d);
+print(w[0, 0]);
+print(w[1, 2]);
+
+# Promotion into a real destination converts each value after the same
+# extension, which is what a domain-only model could not express.
+var f: sparsearray[int8, 2, 2];
+f.add(0, 1, -5);
+var r: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](f);
+print(r[0, 1]);
+
+# And into a complex one, where the payload width changes to sixteen bytes.
+var g: sparsearray[uint16, 2, 2];
+g.add(1, 1, 65000);
+var z: sparsematrix[complex, 2, 2] = sparsematrix[complex, 2, 2](g);
+print(real(z[1, 1]));
+print(imag(z[1, 1]));

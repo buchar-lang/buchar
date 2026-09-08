@@ -54,6 +54,24 @@ namespace bucle::lower::ops {
 // its two conversions therefore have to be emitted.
 bool impl_is_narrow_int(const ::bucle::sem::Type* semTy);
 
+// The IN-MEMORY width in bytes of a scalar semantic type, or 0 for a type that
+// is not a scalar. The same number `size_of_ty(bir_type(semTy))` answers, asked
+// in C++ because a caller needs it as a constant rather than as an emitted
+// value — which is the right answer for emitting code and the wrong one for
+// deciding what code to emit.
+//
+// A width is not language policy (LA1), so this is core's and there is one of
+// it. Two callers depend on it agreeing with the stride the layout sites emit:
+// the `.bud` decision between a raw byte move and a converting one, and
+// BUCHAR's sparse element descriptor (BUCHAR/1-31). Neither may grow a width
+// model of its own.
+//
+// HAND-SYNC OBLIGATION, core to core: this must track `bir_type` and
+// `impl_narrow_int_bir_type`. The asymmetry that makes it necessary is that a
+// narrow integer is stored at its declared width while `char` is NOT in the
+// integer family, so it takes bir_type's i64 arm and occupies eight bytes.
+long long impl_scalar_storage_bytes(const ::bucle::sem::Type* semTy);
+
 // BUCLE/RUNTIME-7 (7-J), DG-RT-J: guard an integer division whose divisor is
 // runtime state. Emits a compare against zero and a branch to a terminating
 // report, leaving the caller to emit the ordinary sdiv/srem afterwards; the
