@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t1027_alias_constructor_error\main.bu:4:18: error: type alias 'Grid' is not a constructor - write the underlying type explicitly
+let grid: Grid = Grid(source);
+-----------------^
