@@ -143,6 +143,20 @@
 #define BUD_FOOTER_TRAILER 24
 #define BUD_FOOTER_MAGIC   0x46445542u   /* "BUDF" */
 
+/* The two modes bucle_bud_writer_open acts on, named for what each does to a
+ * file that is already there rather than for any surface word.
+ *
+ * BUCLE/RUNTIME-13. They were `if (mode == 0)` and its else, with the meaning
+ * in the branch's comment, so a surface language could renumber its own two
+ * words and quietly turn every append into a truncation. Naming them is what
+ * tests/runtime/check_vocabulary_agreement.py compares a language's folded
+ * ordinal against; the pairing between a word and one of these names lives in
+ * that checker and in neither tree, because a language's vocabulary must not
+ * enter this file (LA1) and an ordinal is an agreed interface rather than a
+ * shared one. */
+#define BUD_STREAM_MODE_CREATE 0  /* a new file, or an existing one replaced  */
+#define BUD_STREAM_MODE_APPEND 1  /* reopen and continue the records present  */
+
 /* The rank ceiling is what keeps every shape-sized buffer automatic. It bounds
  * the descriptor and shape buffers below - and the copies of them a stream
  * handle carries in its payload - and it is far above any rank a language
@@ -948,7 +962,7 @@ int64_t bucle_bud_save(const char* path,
   if (assembled != BUCLE_IO_OK) return assembled;
   const int64_t payloadBytes = record.payloadBytes;
 
-  BucleRtFile* stream = bucle_rt_file_open(path, 1 /* write */);
+  BucleRtFile* stream = bucle_rt_file_open(path, BUCLE_RT_FILE_MODE_TRUNCATE);
   if (!stream) {
     const int category = bucle_rt_io_category();
     return category == BUCLE_IO_OK ? BUCLE_IO_DEVICE : category;
@@ -1192,7 +1206,7 @@ int64_t bucle_bud_load(const char* path,
     if (accepted != BUCLE_IO_OK) return (int64_t)accepted;
   }
 
-  BucleRtFile* stream = bucle_rt_file_open(path, 0 /* read */);
+  BucleRtFile* stream = bucle_rt_file_open(path, BUCLE_RT_FILE_MODE_READ);
   if (!stream) {
     const int category = bucle_rt_io_category();
     return category == BUCLE_IO_OK ? BUCLE_IO_DEVICE : category;
@@ -1918,7 +1932,7 @@ int64_t bucle_bud_save_walk(const char* path,
   if (bud_parse_descriptor(descriptor, descriptorBytes, &tree) != BUCLE_IO_OK)
     return BUCLE_IO_INVALID;
 
-  BucleRtFile* stream = bucle_rt_file_open(path, 1 /* write */);
+  BucleRtFile* stream = bucle_rt_file_open(path, BUCLE_RT_FILE_MODE_TRUNCATE);
   if (!stream) return bud_device_category();
 
   /* FLAG_FIXED_RECORDS is never claimed for a walked snapshot: a walked
@@ -1976,7 +1990,7 @@ int64_t bucle_bud_load_walk(const char* path,
   if (bud_parse_descriptor(descriptor, descriptorBytes, &want) != BUCLE_IO_OK)
     return BUCLE_IO_INVALID;
 
-  BucleRtFile* stream = bucle_rt_file_open(path, 0 /* read */);
+  BucleRtFile* stream = bucle_rt_file_open(path, BUCLE_RT_FILE_MODE_READ);
   if (!stream) return bud_device_category();
 
   unsigned char header[BUD_HEADER_BYTES];
@@ -2332,7 +2346,7 @@ BucleBudWriter* bucle_bud_writer_open(const char* path, int64_t mode,
 
   if (!path || !descriptor || descriptorBytes <= 0
       || descriptorBytes > BUD_DESCRIPTOR_MAX || elemSize <= 0
-      || (mode != 0 && mode != 1)) {
+      || (mode != BUD_STREAM_MODE_CREATE && mode != BUD_STREAM_MODE_APPEND)) {
     w->status = BUCLE_IO_INVALID;
     return (BucleBudWriter*)w;
   }
@@ -2375,11 +2389,11 @@ BucleBudWriter* bucle_bud_writer_open(const char* path, int64_t mode,
       fixed ? bud_dense_count(declared, rank) * elemSize : 0;
   if (fixed) w->uniformBytes = fixedBytes;
 
-  if (mode == 0) {
+  if (mode == BUD_STREAM_MODE_CREATE) {
     /* Create. The header claims nothing a crash could falsify: no valid count,
      * no footer index, and FLAG_FIXED_RECORDS only where the schema itself
      * guarantees it. */
-    w->stream = bucle_rt_file_open(path, 1 /* write */);
+    w->stream = bucle_rt_file_open(path, BUCLE_RT_FILE_MODE_TRUNCATE);
     if (!w->stream) { w->status = (int32_t)bud_device_category(); return (BucleBudWriter*)w; }
 
     unsigned char header[BUD_HEADER_BYTES];
@@ -2404,7 +2418,7 @@ BucleBudWriter* bucle_bud_writer_open(const char* path, int64_t mode,
    * to read the header it is continuing, and it has to rewrite it - both to
    * withdraw the previous close's claims and, at the next close, to state new
    * ones. An append-mode stream can do neither. */
-  w->stream = bucle_rt_file_open(path, 3 /* readwrite */);
+  w->stream = bucle_rt_file_open(path, BUCLE_RT_FILE_MODE_UPDATE);
   if (!w->stream) { w->status = (int32_t)bud_device_category(); return (BucleBudWriter*)w; }
 
   unsigned char header[BUD_HEADER_BYTES];
@@ -2863,7 +2877,7 @@ BucleBudReader* bucle_bud_reader_open(const char* path) {
   r->offsetCapacity = 0;
 
   if (!path) { r->status = BUCLE_IO_INVALID; return (BucleBudReader*)r; }
-  r->stream = bucle_rt_file_open(path, 0 /* read */);
+  r->stream = bucle_rt_file_open(path, BUCLE_RT_FILE_MODE_READ);
   if (!r->stream) { r->status = (int32_t)bud_device_category(); return (BucleBudReader*)r; }
 
   unsigned char header[BUD_HEADER_BYTES];

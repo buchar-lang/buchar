@@ -30,13 +30,14 @@ Codes in use:
 `RUNTIME-5`, `RUNTIME-6`, `RUNTIME-7A`, `RUNTIME-7B`, `RUNTIME-7C`,
 `RUNTIME-7D`, `RUNTIME-7E`, `RUNTIME-7F`, `RUNTIME-7G`, `RUNTIME-7H`,
 `RUNTIME-7I`, `RUNTIME-7J`, `RUNTIME-7K`, `RUNTIME-8`, `RUNTIME-9`,
-`RUNTIME-10`, `RUNTIME-11`, `SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`,
-`SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DEEP-GOLDENS`,
-`DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `JIT-HEAP-PARALLEL`,
-`PASCALLI`, `SYNERR-T`, `TOOLCHAIN`
+`RUNTIME-10`, `RUNTIME-11`, `RUNTIME-13`, `SYNERR-0`, `SYNERR-1`,
+`SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`,
+`CORE`, `DEEP-GOLDENS`, `DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`,
+`JIT-HEAP-PARALLEL`, `PASCALLI`, `SYNERR-T`, `TOOLCHAIN`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `RUNTIME-13` | 2026-09-08 | pending | prove the hand-agreed runtime facts agree |
 | `HARN-12B` | 2026-09-06 | `a4cdb4e0` | cache imported unit objects without stale results - Added `bucle compile --unit-cache-d… |
 | `JIT-HEAP-PARALLEL` | 2026-09-05 | `f2e27dfd` | stabilize JIT heap probes under parallel load - Fixed misleading `heap balance was not… |
 | `HARN-12` | 2026-09-05 | `8cc63222` | compile allocation-fault sweeps once - Split allocation-fault instrumentation into comp… |
@@ -520,7 +521,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-08 | `0f1c3b6b` | record BUCHAR/1-30 commit hash, regenerate index |
+| `—` | 2026-09-08 | `2b219d6a` | record BUCHAR/1-28 commit hash, regenerate index |
 | `UPDATE-21` | 2026-09-08 | `67606d2e` | close the 1-18 campaign and recode the open queue - Removed the closed `buchar-1-18.md`… |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |

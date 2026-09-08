@@ -360,7 +360,7 @@ int64_t bucle_file_write_raw(BucleFile* handle, const int8_t* src, int64_t n) {
 
 int64_t bucle_file_exists(const char* path) {
   if (!path) return 0;
-  BucleRtFile* probe = bucle_rt_file_open(path, 0);
+  BucleRtFile* probe = bucle_rt_file_open(path, BUCLE_RT_FILE_MODE_READ);
   if (!probe) return 0;
   (void)bucle_rt_file_close(probe);
   return 1;

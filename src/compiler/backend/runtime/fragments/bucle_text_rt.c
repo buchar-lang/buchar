@@ -392,7 +392,7 @@ struct TextFile {
 };
 
 static int text_slurp(const char* path, struct TextFile* out) {
-  BucleRtFile* stream = bucle_rt_file_open(path, 0 /* read */);
+  BucleRtFile* stream = bucle_rt_file_open(path, BUCLE_RT_FILE_MODE_READ);
   out->data = 0;
   out->size = 0;
   if (!stream) return bucle_rt_io_category();
@@ -534,7 +534,7 @@ int64_t bucle_text_save(const char* path, int64_t delim, int64_t digits,
   if (!path || rank < 1 || rank > 2 || elemSize <= 0) return BUCLE_IO_INVALID;
   if (count > 0 && !values) return BUCLE_IO_INVALID;
 
-  out.stream = bucle_rt_file_open(path, 1 /* write */);
+  out.stream = bucle_rt_file_open(path, BUCLE_RT_FILE_MODE_TRUNCATE);
   if (!out.stream) return bucle_rt_io_category();
   out.buf = (char*)bucle_rt_alloc_checked(TEXT_BUFFER, "savetxt.buffer");
   out.len = 0;
@@ -862,7 +862,7 @@ BucleTextWriter* bucle_text_writer_open(const char* path, int64_t delim,
     w->delim = (int32_t)delim;
     w->reserved = 0;
 
-    w->stream = bucle_rt_file_open(path, 1 /* write */);
+    w->stream = bucle_rt_file_open(path, BUCLE_RT_FILE_MODE_TRUNCATE);
     if (!w->stream) {
       const int why = bucle_rt_io_category();
       w->status = (int32_t)(why == BUCLE_IO_OK ? BUCLE_IO_NOT_FOUND : why);
@@ -1155,7 +1155,7 @@ BucleTextReader* bucle_text_reader_open(const char* path, int64_t delim) {
     r->eof = 0;
     r->reserved = 0;
 
-    r->stream = bucle_rt_file_open(path, 0 /* read */);
+    r->stream = bucle_rt_file_open(path, BUCLE_RT_FILE_MODE_READ);
     if (!r->stream) {
       const int why = bucle_rt_io_category();
       r->status = (int32_t)(why == BUCLE_IO_OK ? BUCLE_IO_NOT_FOUND : why);

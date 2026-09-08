@@ -1,0 +1,591 @@
+#!/usr/bin/env python3
+"""Audit the runtime facts that two authorities agree by hand.
+
+BUCLE/RUNTIME-13. Five agreements, none of them derived and none of them checked
+before this file existed. A disagreement in any of them is silent: the wrong
+ordinal opens a file in the wrong mode, or writes a column with the wrong
+separator, or scans an element at the wrong width; an unclaimed symbol links
+cleanly and fails only when a program calls it.
+
+1. File modes.  BUCHAR's `kBucharFileModes` against the ordinals
+   `bucle_rt_file_open` acts on, which is what `bucle_file_open` forwards.
+
+2. Stream modes.  BUCHAR's `kBucharStreamModes` against the ordinals
+   `bucle_bud_writer_open` acts on.
+
+3. Delimiters.  BUCHAR's `kBucharTextDelimiters` against `bucle_text_rt.c`'s
+   `TEXT_WS` / `TEXT_CSV` / `TEXT_TSV`.
+
+   The first three are a LANGUAGE's words meeting a CORE fragment's numbers, and
+   the duplication is LA1 working as intended rather than the defect. The words
+   are BUCHAR's - validated at compile time and folded to an ordinal by
+   DG-1-18-H1 and DG-1-18-K4 - and a generated header carrying them into
+   `bucle_text_rt.c` would put a language's vocabulary in core, which is the
+   thing LA1 exists to prevent. The ordinal is the interface, and an interface is
+   meant to be agreed rather than shared.
+
+   So the correspondence between a BUCHAR word and a BUCLE constant lives HERE,
+   in the audit, and in neither tree. That is the whole design: this file is the
+   only place the two vocabularies are allowed to meet, and it holds no
+   authority of its own - it compares a table's declaration order against a
+   constant's value and reports the position where they part.
+
+4. Scalar element codes.  `bucle_text_rt.c` restates nine of `bucle_bud_rt.c`'s
+   node codes as `TEXT_I8` ... `TEXT_F64`. Both fragments are core's, so a shared
+   BUCLE-owned header is architecturally permitted - but it would widen LA4's
+   allowlist of headers a fragment may include, which is the gate DG-LA4-A set
+   the precedent for. The restatement is audited here instead; whoever wants the
+   header opens that gate on its own merits.
+
+5. Provided symbols.  Every fragment's defined non-static functions against the
+   `provides` vector its `*_runtime.cpp` registers it with, in both directions,
+   and against the `*_abi.json` descriptions.
+
+   `provides` is the selection key: a fragment is linked only into a module that
+   already declares one of these names. The claimed-but-undefined direction is
+   audited inside the compiler, against the bitcode, by
+   `collectRuntimeFragmentSurface`. The defined-but-unclaimed direction was
+   audited by nothing, and it is the one with a live failure mode - it builds and
+   links cleanly and surfaces as a JIT `Symbols not found` the first time a
+   program calls the builtin. It found eight on its first run: the `.bud`
+   accessors and reshape thunks of the BUCHAR collections and sparse fragments,
+   whose ADDRESSES lowering hands to the container runtime, so none of them ever
+   selected its own fragment by being called.
+
+Everything is read from canonical source - never from `out/generated/`, never
+from a build product - because the point is to compare the two authorities, not
+what a build made of them.
+
+WHAT THE SOURCE READER CANNOT SEE. Check 5 parses C rather than compiling it,
+so a definition produced by a macro is invisible unless the macro is expanded
+here. Function-like macros invoked at file scope ARE expanded, which is what
+covers `buchar_linalg_rt.c`'s thirty-one wrapper definitions; a definition
+produced any other way would be missed as a claim this audit could not confirm,
+never mistaken for an unclaimed symbol. The compiler's own bitcode audit remains
+the authority for that direction.
+
+Usage:
+    python tests/runtime/check_vocabulary_agreement.py [--build dev|stable]
+
+Exit code 0 when every agreement holds.
+"""
+
+import argparse
+import json
+import os
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+SELF = pathlib.Path(__file__).name
+
+BACKSLASH = chr(92)
+
+JSON_HOOKS = "languages/buchar/sem/src/json_hooks.cpp"
+PLATFORM_H = "src/compiler/backend/runtime/fragments/bucle_rt_platform.h"
+BUD_RT = "src/compiler/backend/runtime/fragments/bucle_bud_rt.c"
+TEXT_RT = "src/compiler/backend/runtime/fragments/bucle_text_rt.c"
+
+# The registration sites, one per owner. A fragment's `provides` vector is
+# written in the `*_runtime.cpp` of whoever owns it; core's unowned clusters
+# register in runtime_fragment.cpp itself.
+REGISTRATION_SITES = [
+    "src/compiler/backend/runtime/runtime_fragment.cpp",
+    "languages/buchar/lowering/src/buchar_runtime.cpp",
+    "languages/bubas/lowering/src/bubas_runtime.cpp",
+    "languages/pascalli/lowering/src/pascalli_runtime.cpp",
+]
+
+# Every runtime ABI description. Taken as a union rather than per owner because a
+# fragment legitimately defines another owner's symbols: PASCALLI's string
+# fragment defines the five `bucle_string_arc_*` names BUCLE declares, which is
+# the adapter protocol that lets a shared algorithm reach a language's string.
+ABI_DESCRIPTIONS = [
+    "src/compiler/backend/runtime/bucle_abi.json",
+    "languages/buchar/runtime/buchar_abi.json",
+    "languages/pascalli/runtime/pascalli_abi.json",
+    "languages/bubas/runtime/bubas_abi.json",
+]
+
+# The three word-to-ordinal agreements, each stated as the language's table, the
+# file that interprets the ordinal, and the pairing between the two spellings in
+# ordinal order.
+#
+# The pairing is the only hand-written fact in this file, and it is deliberately
+# here: a BUCHAR word may not enter a BUCLE fragment (LA1) and a BUCLE constant
+# has no business in a semantic hook, so the two can only be compared by
+# something that is neither. What it asserts is small and checkable - that the
+# word at position i of the language's table and the constant named beside it
+# describe the same thing - and everything else is derived from the two sources.
+VOCABULARIES = [
+    {
+        "agreement": "file modes",
+        "table": "kBucharFileModes",
+        "fragment": PLATFORM_H,
+        "consumer": "bucle_rt_file_open, forwarded by bucle_file_open",
+        "pairs": [
+            ("read", "BUCLE_RT_FILE_MODE_READ"),
+            ("write", "BUCLE_RT_FILE_MODE_TRUNCATE"),
+            ("append", "BUCLE_RT_FILE_MODE_APPEND"),
+            ("readwrite", "BUCLE_RT_FILE_MODE_UPDATE"),
+        ],
+    },
+    {
+        "agreement": "stream modes",
+        "table": "kBucharStreamModes",
+        "fragment": BUD_RT,
+        "consumer": "bucle_bud_writer_open",
+        "pairs": [
+            ("write", "BUD_STREAM_MODE_CREATE"),
+            ("append", "BUD_STREAM_MODE_APPEND"),
+        ],
+    },
+    {
+        "agreement": "text delimiters",
+        "table": "kBucharTextDelimiters",
+        "fragment": TEXT_RT,
+        "consumer": "bucle_text_rt.c's scanners and writers",
+        "pairs": [
+            ("whitespace", "TEXT_WS"),
+            ("csv", "TEXT_CSV"),
+            ("tsv", "TEXT_TSV"),
+        ],
+    },
+]
+
+# The nine scalar codes bucle_text_rt.c restates from bucle_bud_rt.c, by the
+# suffix both spell them with. The other codes the `.bud` format defines are
+# absent from the text fragment by DG-1-18-K1's refusal set, not by oversight.
+ELEMENT_SUFFIXES = ["I8", "I16", "I32", "I64", "U8", "U16", "U32", "U64", "F64"]
+
+
+def read(relative):
+    return (ROOT / relative).read_text(encoding="utf-8")
+
+
+# ── reading C ────────────────────────────────────────────────────────────────
+#
+# Three passes, each removing one thing that would otherwise be mistaken for
+# code: comments (and, where they would confuse the scan, literals), then
+# preprocessor directives, then - for check 5 - the file-scope macro invocations
+# that expand into definitions.
+
+def _blank(text, literals):
+    """Replace every comment - and optionally every literal - with spaces.
+
+    Spaces rather than deletion so every offset still lines up with the original
+    text, which is what lets a failure name a line number and lets a match found
+    here be read back out of the untouched source.
+    """
+    out = []
+    i = 0
+    n = len(text)
+    while i < n:
+        c = text[i]
+        if c == "/" and i + 1 < n and text[i + 1] == "*":
+            end = text.find("*/", i + 2)
+            end = n if end < 0 else end + 2
+        elif c == "/" and i + 1 < n and text[i + 1] == "/":
+            end = text.find("\n", i)
+            end = n if end < 0 else end
+        elif c in ('"', "'"):
+            end = i + 1
+            while end < n:
+                if text[end] == BACKSLASH:
+                    end += 2
+                    continue
+                if text[end] == c:
+                    end += 1
+                    break
+                end += 1
+            if not literals:
+                out.append(text[i:end])
+                i = end
+                continue
+        else:
+            out.append(c)
+            i += 1
+            continue
+        out.append("".join(" " if ch != "\n" else "\n" for ch in text[i:end]))
+        i = end
+    return "".join(out)
+
+
+def without_comments(text):
+    """Comments gone, literals kept - for reading a table of words."""
+    return _blank(text, literals=False)
+
+
+def without_comments_or_literals(text):
+    """Comments and literals gone - for scanning structure."""
+    return _blank(text, literals=True)
+
+
+def blank_directives(text):
+    """Blank every preprocessor line, continuations included.
+
+    A function-like macro's body carries braces, and leaving them in would make
+    the brace-depth scan below count a macro definition as a function.
+    """
+    out = []
+    continued = False
+    for line in text.split("\n"):
+        if continued or line.lstrip().startswith("#"):
+            continued = line.rstrip().endswith(BACKSLASH)
+            out.append(" " * len(line))
+        else:
+            out.append(line)
+    return "\n".join(out)
+
+
+DECLARATOR = re.compile(r"([A-Za-z_]\w*)\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*$")
+SPECIFIERS = re.compile(r"([\w\s*]*)$")
+# BUCLE_RT_INLINE is `static inline __attribute__((always_inline))`, so a
+# definition carrying it defines no symbol another module can link against.
+INTERNAL = re.compile(r"\s*(static|BUCLE_RT_INLINE)\b")
+
+
+def brace_depths(text):
+    """Depth before each character, so a match can be told to be at file scope."""
+    depths = []
+    depth = 0
+    for c in text:
+        if c == "}":
+            depth -= 1
+        depths.append(depth)
+        if c == "{":
+            depth += 1
+    return depths
+
+
+def defined_functions(text):
+    """Every function DEFINED at file scope, as (name, internal, line).
+
+    A definition is a declarator immediately followed by the `{` that opens
+    brace depth 0. Prototypes end in `;` and never reach one; an aggregate
+    initializer's `{` is preceded by `=` and fails the declarator match.
+    """
+    scanned = blank_directives(without_comments_or_literals(text))
+    found = []
+    depth = 0
+    start = 0
+    for i, c in enumerate(scanned):
+        if c == "{":
+            if depth == 0:
+                raw = scanned[start:i]
+                lead = len(raw) - len(raw.lstrip())
+                declarator = raw.strip()
+                match = DECLARATOR.search(declarator)
+                if match:
+                    # Only the specifiers immediately before the name belong to
+                    # this declaration. Anything past a `)` or a `}` is the
+                    # previous construct - a file-scope macro invocation, say -
+                    # and would otherwise hide the `static` that follows it.
+                    specifiers = SPECIFIERS.search(
+                        declarator[:match.start()]).group(1)
+                    at = start + lead + match.start()
+                    found.append((match.group(1),
+                                  bool(INTERNAL.match(specifiers)),
+                                  scanned.count("\n", 0, at) + 1))
+                start = i
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                start = i + 1
+        elif c == ";" and depth == 0:
+            start = i + 1
+    return found
+
+
+MACRO = re.compile(r"^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)\(([^)]*)\)(.*)$",
+                   re.M)
+
+
+def _macro_definitions(stripped):
+    macros = {}
+    for match in MACRO.finditer(stripped):
+        parameters = [p.strip() for p in match.group(2).split(",") if p.strip()]
+        body = match.group(3)
+        end = match.end()
+        while body.rstrip().endswith(BACKSLASH):
+            line_end = stripped.find("\n", end + 1)
+            if line_end < 0:
+                break
+            body = body.rstrip()[:-1] + stripped[end:line_end]
+            end = line_end
+        macros[match.group(1)] = (parameters, body)
+    return macros
+
+
+def _argument_list(text, open_paren):
+    """Split one parenthesised argument list, respecting nesting."""
+    depth = 0
+    arguments = []
+    current = []
+    for i in range(open_paren, len(text)):
+        c = text[i]
+        if c == "(":
+            depth += 1
+            if depth == 1:
+                continue
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                arguments.append("".join(current).strip())
+                return [a for a in arguments if a]
+        elif c == "," and depth == 1:
+            arguments.append("".join(current).strip())
+            current = []
+            continue
+        current.append(c)
+    return None
+
+
+def macro_defined_functions(text):
+    """Every function a FILE-SCOPE macro invocation defines.
+
+    `buchar_linalg_rt.c` writes thirty-one of its symbols this way: sixteen
+    elementwise kernels that differ in one token, eight triangular-solve
+    wrappers, and seven sparse ones over two element types. Substituting an
+    invocation's arguments into the macro body and rescanning is what keeps them
+    visible to check 5 without compiling anything.
+    """
+    stripped = without_comments_or_literals(text)
+    macros = _macro_definitions(stripped)
+    if not macros:
+        return []
+
+    scanned = blank_directives(stripped)
+    depths = brace_depths(scanned)
+    invocation = re.compile(r"\b(" + "|".join(map(re.escape, macros)) + r")\s*\(")
+    found = []
+    for match in invocation.finditer(scanned):
+        if depths[match.start()] != 0:
+            continue
+        arguments = _argument_list(scanned, match.end() - 1)
+        parameters, body = macros[match.group(1)]
+        if arguments is None or len(arguments) != len(parameters):
+            continue
+        expansion = body
+        for parameter, argument in zip(parameters, arguments):
+            expansion = re.sub(r"\b" + re.escape(parameter) + r"\b",
+                               argument, expansion)
+        expansion = re.sub(r"\s*##\s*", "", expansion)
+        line = scanned.count("\n", 0, match.start()) + 1
+        for name, internal, _ in defined_functions(expansion):
+            found.append((name, internal, line))
+    return found
+
+
+DEFINE_VALUE = re.compile(
+    r"^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]+(0[xX][0-9A-Fa-f]+|\d+)\b",
+    re.M)
+
+
+def defined_constants(relative):
+    """Every object-like `#define` whose replacement is an integer literal."""
+    stripped = without_comments(read(relative))
+    return {m.group(1): int(m.group(2), 0)
+            for m in DEFINE_VALUE.finditer(stripped)}
+
+
+STRING_TABLE = (r"static\s+const\s+char\*\s+const\s+{name}"
+                r"\s*\[\s*\]\s*=\s*\{{(.*?)\}}\s*;")
+
+
+def string_table(text, name):
+    """One `static const char* const <name>[] = {...}` in declaration order.
+
+    Declaration order IS ordinal order: the fold beside each table walks it with
+    an index and hands that index to lowering as the folded constant.
+    """
+    match = re.search(STRING_TABLE.format(name=re.escape(name)), text, re.S)
+    if not match:
+        return None
+    return re.findall(r'"([^"]*)"', match.group(1))
+
+
+# ── the checks ───────────────────────────────────────────────────────────────
+
+def check_vocabularies():
+    hooks = without_comments(read(JSON_HOOKS))
+    failures = []
+    for entry in VOCABULARIES:
+        label = entry["agreement"]
+        mine = []
+        words = string_table(hooks, entry["table"])
+        expected = [word for word, _ in entry["pairs"]]
+        if words is None:
+            mine.append(
+                f"{label}: {JSON_HOOKS} declares no table `{entry['table']}` - "
+                f"the language side of this agreement was renamed or removed")
+        elif words != expected:
+            mine.append(
+                f"{label}: `{entry['table']}` reads {words} where this audit "
+                f"pairs {expected}. The language's vocabulary changed, so the "
+                f"pairing in {SELF} has to change with it and "
+                f"{entry['fragment']} has to be renumbered to match")
+        else:
+            constants = defined_constants(entry["fragment"])
+            for ordinal, (word, name) in enumerate(entry["pairs"]):
+                if name not in constants:
+                    mine.append(
+                        f"{label}: {entry['fragment']} defines no `{name}`, so "
+                        f"nothing states which ordinal '{word}' folds to for "
+                        f"{entry['consumer']}")
+                elif constants[name] != ordinal:
+                    mine.append(
+                        f"{label}: position {ordinal} is '{word}' in "
+                        f"`{entry['table']}` and `{name}` = {constants[name]} "
+                        f"in {entry['fragment']} - {entry['consumer']} would "
+                        f"act on the wrong one")
+        if mine:
+            failures += mine
+        else:
+            print(f"[ok] {label}: {len(words)} entries agree")
+    return failures
+
+
+def check_element_codes():
+    bud = defined_constants(BUD_RT)
+    text = defined_constants(TEXT_RT)
+    failures = []
+    for suffix in ELEMENT_SUFFIXES:
+        left, right = "BUD_" + suffix, "TEXT_" + suffix
+        if left not in bud:
+            failures.append(f"element codes: {BUD_RT} defines no `{left}`")
+        elif right not in text:
+            failures.append(
+                f"element codes: {TEXT_RT} defines no `{right}`, so the "
+                f"restatement of `{left}` is gone rather than agreed")
+        elif bud[left] != text[right]:
+            failures.append(
+                f"element codes: `{left}` = {bud[left]:#04x} in {BUD_RT} and "
+                f"`{right}` = {text[right]:#04x} in {TEXT_RT} - a text load "
+                f"would scan the element at the wrong width")
+    if not failures:
+        print(f"[ok] scalar element codes: {len(ELEMENT_SUFFIXES)} restated "
+              f"values agree")
+    return failures
+
+
+FRAGMENT_SOURCE = re.compile(
+    r"bucle_add_runtime_fragment\((\w+)\s*\n\s*SOURCE\s+\"([^\"]+)\"")
+
+
+def fragment_sources():
+    """Fragment name -> its canonical `.c`, from the build's own declaration."""
+    return {m.group(1): m.group(2).replace("${CMAKE_SOURCE_DIR}/", "")
+            for m in FRAGMENT_SOURCE.finditer(read("CMakeLists.txt"))}
+
+
+REGISTRATION = re.compile(
+    r"registerRuntimeFragment\(RuntimeFragment\{(.*?)\}\}\);", re.S)
+
+
+def fragment_provides():
+    """Fragment name -> its `provides` vector, from the owning registration.
+
+    Read with comments removed and literals kept: several of these vectors carry
+    a paragraph of prose between two entries, and a quoted word inside one would
+    otherwise be counted as a provided symbol.
+    """
+    found = {}
+    for site in REGISTRATION_SITES:
+        for match in REGISTRATION.finditer(without_comments(read(site))):
+            names = re.findall(r'"([^"]+)"', match.group(1))
+            found[names[0]] = names[1:]
+    return found
+
+
+def described_symbols():
+    """Every symbol any `*_abi.json` describes, mapped to the description."""
+    found = {}
+    for relative in ABI_DESCRIPTIONS:
+        document = json.loads(read(relative))
+        for entry in document.get("functions", []) + document.get("globals", []):
+            found[entry.get("legacyName", entry["name"])] = relative
+    return found
+
+
+def check_provided_symbols():
+    sources = fragment_sources()
+    provides = fragment_provides()
+    described = described_symbols()
+    failures = []
+
+    for name in sorted(set(sources) - set(provides)):
+        failures.append(
+            f"provided symbols: fragment `{name}` is declared in CMakeLists.txt "
+            f"and registered by no *_runtime.cpp, so nothing can ever select it")
+    for name in sorted(set(provides) - set(sources)):
+        failures.append(
+            f"provided symbols: fragment `{name}` is registered and declared by "
+            f"no bucle_add_runtime_fragment, so it has no source to audit")
+
+    audited = 0
+    for name in sorted(set(sources) & set(provides)):
+        source = sources[name]
+        text = read(source)
+        defined = {symbol: line
+                   for symbol, internal, line
+                   in defined_functions(text) + macro_defined_functions(text)
+                   if not internal}
+        claimed = provides[name]
+        audited += len(claimed)
+
+        for symbol, line in sorted(defined.items()):
+            if symbol not in claimed:
+                failures.append(
+                    f"provided symbols: {source}:{line} defines `{symbol}` and "
+                    f"fragment `{name}` does not claim it - a fragment is "
+                    f"selected only by a symbol in its `provides` vector, so a "
+                    f"module needing this one alone links cleanly and fails at "
+                    f"the JIT with `Symbols not found`")
+        for symbol in claimed:
+            if symbol not in defined:
+                failures.append(
+                    f"provided symbols: fragment `{name}` claims `{symbol}` and "
+                    f"{source} defines no such function - the mechanism would "
+                    f"select the fragment and leave the symbol undefined")
+            if symbol not in described:
+                failures.append(
+                    f"provided symbols: `{symbol}` is provided by fragment "
+                    f"`{name}` and described by no *_abi.json, so its signature "
+                    f"is checked by nothing")
+
+    if not failures:
+        print(f"[ok] provided symbols: {audited} across "
+              f"{len(set(sources) & set(provides))} fragments are defined, "
+              f"claimed and described")
+    return failures
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Audit the runtime facts two authorities agree by hand.")
+    parser.add_argument(
+        "--build", choices=("dev", "stable"),
+        default=os.environ.get("BUCLE_BUILD"),
+        help="accepted for uniformity with the other runtime checkers and "
+             "honoured only as a name: this audit compares two SOURCE "
+             "authorities, so it reads no build tree and needs none built")
+    parser.parse_args()
+
+    failures = check_vocabularies()
+    failures += check_element_codes()
+    failures += check_provided_symbols()
+
+    if failures:
+        print()
+        for failure in failures:
+            print("FAIL: " + failure)
+        return 1
+    print("\nhand-agreed runtime facts agree")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
