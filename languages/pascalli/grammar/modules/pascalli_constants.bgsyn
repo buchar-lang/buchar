@@ -7,7 +7,7 @@
 <const_declaration_item> =
     <identifier> '=' : { 
             PUSHTOKEN; 
-        } <cvalue> ';' : {
+        } <expression> ';' : {
             POP RA;                                 // RA = const value
             POP RB;                                 // RB = identifier
             SETB role 'const_declaration';

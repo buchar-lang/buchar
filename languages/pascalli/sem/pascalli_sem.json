@@ -2026,6 +2026,12 @@
           },
           "steps": [
             {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_fold_const_declaration"
+              }
+            },
+            {
               "op": "propagate_const_value",
               "args": {
                 "identField": "IDENT",

@@ -424,6 +424,7 @@ static bool pascalli_resolve_types_process(
   }
   // rule: const_decl_type_and_value
   if (nmatch(node, "ConstDeclarationItemASTNode")) {
+      hook_fold_const_declaration(_s);
       ::bucle::sem::ops::impl_sem_propagate_const_value(_s, "IDENT", "VALUE");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
   }

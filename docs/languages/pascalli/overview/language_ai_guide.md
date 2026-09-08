@@ -185,10 +185,20 @@ hilo
 
 ### Constants and aliases
 ```pascal
-const Answer = 42; Greeting = 'hello';
+const Base = 41; Answer = Base + 1; Greeting = 'hello';
 type Count = integer;
 var n: Count;
+begin
+  n := Answer;
+  writeln(n)
+end.
+{ Output:
+42
+}
 ```
+
+Constant expressions accept earlier constants, unary `+` and `-`, and numeric
+`+`, `-`, and `*` operations.
 
 ### Label declaration
 ```pascal

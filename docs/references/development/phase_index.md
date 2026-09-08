@@ -396,12 +396,13 @@ Codes in use:
 `L9/L9-2`, `L9/L9-3`, `L9/L9-4`, `L9/L9-5`, `L9b/L9b-1`, `L9b/L9b-2`,
 `L9b/L9b-3`, `L9b/L9b-4`, `L9b/L9b-5`, `L9b/L9b-6`, `L9b/L9b-7`,
 `L9b/L9b-7b`, `L9b/L9b-8`, `L9b/L9b-9`, `L9c`, `L9c-1+2`, `L9c-G4a`,
-`L9c-G4b`, `L9c-G4c`, `L9c-G4d`, `L9c-G5`, `L10`, `L12`, `MDA-0`, `MDA-1`,
-`MDA-2/3/4`, `BUCLE`, `EXAMPLES`, `SEM-REGEN`, `TEST`, `TESTS`,
+`L9c-G4b`, `L9c-G4c`, `L9c-G4d`, `L9c-G5`, `L10`, `L12`, `L13`, `MDA-0`,
+`MDA-1`, `MDA-2/3/4`, `BUCLE`, `EXAMPLES`, `SEM-REGEN`, `TEST`, `TESTS`,
 `UNITCONSTFIX`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `L13` | 2026-09-08 | pending | cross-unit const expressions |
 | `L12` | 2026-08-11 | `dd80e5b0` | fixed-capacity strings on the shared BUCHAR substrate - Added capacity-bounded `string[… |
 | `TESTS` | 2026-07-27 | `c13458b3` | refresh frontend AST goldens after the to_chars double format - Same stale-golden drift… |
 | `SEM-REGEN` | 2026-07-25 | `1d191928` | resync generated sem passes.cpp |
@@ -520,7 +521,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-08 | `0f1c3b6b` | record BUCHAR/1-30 commit hash, regenerate index |
+| `—` | 2026-09-08 | `2b219d6a` | record BUCHAR/1-28 commit hash, regenerate index |
 | `UPDATE-21` | 2026-09-08 | `67606d2e` | close the 1-18 campaign and recode the open queue - Removed the closed `buchar-1-18.md`… |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |

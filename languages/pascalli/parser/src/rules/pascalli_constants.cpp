@@ -108,7 +108,7 @@ struct _Node_const_declaration_item {
 static const _Node_const_declaration_item g_nodes_const_declaration_item[] = {
   { 2, 0, 1, -1, nullptr, 0, 27, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2024, 2, -1, g_code_const_declaration_item_1, (int)(sizeof(g_code_const_declaration_item_1)/sizeof(g_code_const_declaration_item_1[0])), -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 3, -1, nullptr, 0, 13, "<cvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, -1, nullptr, 0, 17, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2035, -1, -1, g_code_const_declaration_item_3, (int)(sizeof(g_code_const_declaration_item_3)/sizeof(g_code_const_declaration_item_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -176,7 +176,7 @@ int PascalliParser::parse_const_declaration_item() {
         int mr = 0;
         switch (N.calleeTag) {
           case 27: mr = this->parse_identifier(); break;
-          case 13: mr = this->parse_cvalue(); break;
+          case 17: mr = this->parse_expression(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

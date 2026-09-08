@@ -14,18 +14,208 @@
 #include <bucle/compiler/sem/helpers.hpp>
 #include <bucle/compiler/sem/names.hpp>
 #include <bucle/compiler/sem/package.hpp>
+#include <bucle/compiler/sem/scope.hpp>
 #include <bucle/compiler/sem/symbol.hpp>
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 #include <bucle/langs/pascalli/sem/package.hpp>
 
+#include <charconv>
+#include <cmath>
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <unordered_set>
 #include <vector>
 
 namespace bucle::langs::pascalli::sem {
 namespace {
+
+static bool checked_add(std::int64_t lhs, std::int64_t rhs,
+                        std::int64_t& result) {
+  if ((rhs > 0 && lhs > std::numeric_limits<std::int64_t>::max() - rhs) ||
+      (rhs < 0 && lhs < std::numeric_limits<std::int64_t>::min() - rhs))
+    return false;
+  result = lhs + rhs;
+  return true;
+}
+
+static bool checked_sub(std::int64_t lhs, std::int64_t rhs,
+                        std::int64_t& result) {
+  if ((rhs > 0 && lhs < std::numeric_limits<std::int64_t>::min() + rhs) ||
+      (rhs < 0 && lhs > std::numeric_limits<std::int64_t>::max() + rhs))
+    return false;
+  result = lhs - rhs;
+  return true;
+}
+
+static bool checked_mul(std::int64_t lhs, std::int64_t rhs,
+                        std::int64_t& result) {
+  if (lhs == 0 || rhs == 0) {
+    result = 0;
+    return true;
+  }
+  if ((lhs == -1 && rhs == std::numeric_limits<std::int64_t>::min()) ||
+      (rhs == -1 && lhs == std::numeric_limits<std::int64_t>::min()))
+    return false;
+  if (lhs > 0) {
+    if ((rhs > 0 && lhs > std::numeric_limits<std::int64_t>::max() / rhs) ||
+        (rhs < 0 && rhs < std::numeric_limits<std::int64_t>::min() / lhs))
+      return false;
+  } else {
+    if ((rhs > 0 && lhs < std::numeric_limits<std::int64_t>::min() / rhs) ||
+        (rhs < 0 && lhs < std::numeric_limits<std::int64_t>::max() / rhs))
+      return false;
+  }
+  result = lhs * rhs;
+  return true;
+}
+
+static const ::bucle::sem::ConstValue* const_value_for_identifier(
+    const ::bucle::ast::BaseASTNode* node,
+    const ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* scope) {
+  auto valueIt = sem.constValue.find(node);
+  if (valueIt != sem.constValue.end()) return &valueIt->second;
+
+  const ::bucle::sem::Symbol* symbol = nullptr;
+  auto symbolIt = sem.resolvedSymbol.find(node);
+  if (symbolIt != sem.resolvedSymbol.end()) symbol = symbolIt->second;
+
+  if (!symbol && scope) {
+    std::string name;
+    node->getFieldStr("identifier", name);
+    const std::string key =
+        ::bucle::sem::canonicalize_name(name, sem.identifiersCaseSensitive);
+    auto scopeIt = scope->names.find(key);
+    if (scopeIt != scope->names.end()) symbol = scopeIt->second;
+  }
+  if (!symbol || symbol->kind != ::bucle::sem::SymbolKind::Constant ||
+      !symbol->declNode)
+    return nullptr;
+
+  valueIt = sem.constValue.find(symbol->declNode);
+  return valueIt != sem.constValue.end() ? &valueIt->second : nullptr;
+}
+
+static bool evaluate_const_expression_impl(
+    const ::bucle::ast::BaseASTNode* node,
+    const ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* scope,
+    ::bucle::sem::ConstValue& result) {
+  if (!node) return false;
+
+  if (const auto* known = const_value_for_identifier(node, sem, scope)) {
+    result = *known;
+    return known->kind != ::bucle::sem::ConstValue::Kind::None;
+  }
+
+  std::string text;
+  if (node->getFieldStr("text", text)) {
+    double value = 0.0;
+    if (!node->getField("value", value)) {
+      result.kind = ::bucle::sem::ConstValue::Kind::String;
+      result.stringValue = text;
+      return true;
+    }
+    const bool isReal = text.find('.') != std::string::npos ||
+                        text.find('e') != std::string::npos ||
+                        text.find('E') != std::string::npos;
+    if (isReal) {
+      if (!std::isfinite(value)) return false;
+      result.kind = ::bucle::sem::ConstValue::Kind::Real;
+      result.realValue = value;
+      return true;
+    }
+    std::int64_t integer = 0;
+    const char* begin = text.data();
+    const char* end = begin + text.size();
+    const auto parsed = std::from_chars(begin, end, integer);
+    if (parsed.ec != std::errc{} || parsed.ptr != end) return false;
+    result.kind = ::bucle::sem::ConstValue::Kind::Int;
+    result.intValue = integer;
+    return true;
+  }
+
+  bool boolean = false;
+  if (node->getField("value", boolean)) {
+    result.kind = ::bucle::sem::ConstValue::Kind::Bool;
+    result.boolValue = boolean;
+    return true;
+  }
+
+  const ::bucle::ast::BaseASTNode* operand = nullptr;
+  if (node->getField("OPERAND", operand) && operand) {
+    ::bucle::sem::ConstValue value;
+    if (!evaluate_const_expression_impl(operand, sem, scope, value)) return false;
+    std::string oper;
+    node->getFieldStr("oper", oper);
+    if (oper == "+" && (value.kind == ::bucle::sem::ConstValue::Kind::Int ||
+                         value.kind == ::bucle::sem::ConstValue::Kind::Real)) {
+      result = value;
+      return true;
+    }
+    if (oper != "-") return false;
+    if (value.kind == ::bucle::sem::ConstValue::Kind::Int) {
+      if (value.intValue == std::numeric_limits<std::int64_t>::min()) return false;
+      result.kind = ::bucle::sem::ConstValue::Kind::Int;
+      result.intValue = -value.intValue;
+      return true;
+    }
+    if (value.kind == ::bucle::sem::ConstValue::Kind::Real) {
+      result.kind = ::bucle::sem::ConstValue::Kind::Real;
+      result.realValue = -value.realValue;
+      return std::isfinite(result.realValue);
+    }
+    return false;
+  }
+
+  const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
+  const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
+  if (!node->getField("LHS", lhsNode) || !lhsNode ||
+      !node->getField("RHS", rhsNode) || !rhsNode)
+    return false;
+
+  ::bucle::sem::ConstValue lhs;
+  ::bucle::sem::ConstValue rhs;
+  if (!evaluate_const_expression_impl(lhsNode, sem, scope, lhs) ||
+      !evaluate_const_expression_impl(rhsNode, sem, scope, rhs))
+    return false;
+  const bool lhsNumeric = lhs.kind == ::bucle::sem::ConstValue::Kind::Int ||
+                          lhs.kind == ::bucle::sem::ConstValue::Kind::Real;
+  const bool rhsNumeric = rhs.kind == ::bucle::sem::ConstValue::Kind::Int ||
+                          rhs.kind == ::bucle::sem::ConstValue::Kind::Real;
+  if (!lhsNumeric || !rhsNumeric) return false;
+
+  std::string oper;
+  node->getFieldStr("oper", oper);
+  if (oper != "+" && oper != "-" && oper != "*") return false;
+  if (lhs.kind == ::bucle::sem::ConstValue::Kind::Int &&
+      rhs.kind == ::bucle::sem::ConstValue::Kind::Int) {
+    std::int64_t value = 0;
+    const bool ok = oper == "+" ? checked_add(lhs.intValue, rhs.intValue, value)
+                    : oper == "-" ? checked_sub(lhs.intValue, rhs.intValue, value)
+                                   : checked_mul(lhs.intValue, rhs.intValue, value);
+    if (!ok) return false;
+    result.kind = ::bucle::sem::ConstValue::Kind::Int;
+    result.intValue = value;
+    return true;
+  }
+
+  const double lhsReal = lhs.kind == ::bucle::sem::ConstValue::Kind::Real
+                             ? lhs.realValue
+                             : static_cast<double>(lhs.intValue);
+  const double rhsReal = rhs.kind == ::bucle::sem::ConstValue::Kind::Real
+                             ? rhs.realValue
+                             : static_cast<double>(rhs.intValue);
+  const double value = oper == "+" ? lhsReal + rhsReal
+                       : oper == "-" ? lhsReal - rhsReal
+                                      : lhsReal * rhsReal;
+  if (!std::isfinite(value)) return false;
+  result.kind = ::bucle::sem::ConstValue::Kind::Real;
+  result.realValue = value;
+  return true;
+}
 
 // If a declaration item's TYPE child is a SetTypeSpecASTNode that has not yet
 // been resolved (e.g. because the resolve_types walk doesn't visit it before
@@ -266,6 +456,28 @@ static void forward_decl_validate_and_build(
 
 } // namespace
 
+bool evaluateConstExpression(const ::bucle::ast::BaseASTNode* node,
+                             const ::bucle::sem::Context& sem,
+                             const ::bucle::sem::Scope* scope,
+                             ::bucle::sem::ConstValue& result) {
+  return evaluate_const_expression_impl(node, sem, scope, result);
+}
+
+void hook_fold_const_declaration(::bucle::sem::SemOpState& _s) {
+  if (!_s.currentNode) return;
+  const ::bucle::ast::BaseASTNode* value = nullptr;
+  _s.currentNode->getField("VALUE", value);
+  ::bucle::sem::ConstValue folded;
+  if (evaluateConstExpression(value, _s.sem, nullptr, folded)) {
+    _s.sem.constValue[value] = folded;
+    return;
+  }
+  ::bucle::sem::helpers::addDiagnostic(
+      _s.sem, value ? value : _s.currentNode,
+      "constant initializer is not foldable; use literals, earlier constants, "
+      "unary '+' or '-', and the '+', '-', or '*' operators");
+}
+
 void hook_resolve_set_type_for_decl(::bucle::sem::SemOpState& _s) {
   impl_resolve_set_type_if_needed(*_s.currentNode, _s.sem);
 }
@@ -411,6 +623,9 @@ void hook_function_decl_type(::bucle::sem::SemOpState& _s) {
 }
 
 void registerPascalliSemExtensions() {
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_fold_const_declaration",
+        &::bucle::langs::pascalli::sem::hook_fold_const_declaration);
     ::bucle::sem::registerSemStateHook("pascalli",
         "hook_resolve_set_type_for_decl",
         &::bucle::langs::pascalli::sem::hook_resolve_set_type_for_decl);
