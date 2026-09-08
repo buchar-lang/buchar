@@ -12,9 +12,30 @@
 
 #include <bucle/compiler/sem/ops/sem_op_state.hpp>
 
+namespace bucle { namespace ast { class BaseASTNode; } }
+
+namespace bucle::sem {
+struct ConstValue;
+struct Context;
+struct Scope;
+}
+
 namespace bucle::langs::pascalli::sem {
 
 void registerPascalliSemExtensions();
+
+// Evaluates the scalar constant-expression subset accepted for PASCALLI const
+// declarations. When scope is non-null, unresolved identifier nodes are looked
+// up there; this is how unanalyzed imported-unit declarations reuse the same
+// evaluator as the normal semantic pass.
+bool evaluateConstExpression(const ::bucle::ast::BaseASTNode* node,
+                             const ::bucle::sem::Context& sem,
+                             const ::bucle::sem::Scope* scope,
+                             ::bucle::sem::ConstValue& result);
+
+// Folds one const declaration's VALUE child before propagate_const_value copies
+// the result onto its declared identifier.
+void hook_fold_const_declaration(::bucle::sem::SemOpState& _s);
 
 // Pre-resolves set type for declaration items whose TYPE child is a set-type
 // specification. Called before propagate_child_type_to_declaration so that the

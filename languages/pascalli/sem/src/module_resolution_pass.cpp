@@ -5,6 +5,7 @@
 // PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 #include <bucle/langs/pascalli/sem/module_resolution_pass.hpp>
+#include <bucle/langs/pascalli/sem/json_hooks.hpp>
 
 #include <bucle/compiler/sem/passes/registry.hpp>
 #include <bucle/compiler/sem/context.hpp>
@@ -149,14 +150,24 @@ static bool read_int_literal(const ::bucle::ast::BaseASTNode* n, long long& out)
   return true;
 }
 
-// Cross-unit `const name = <literal>`: the imported unit is not sem-analysed, so the
-// value that the normal set_const_literal/propagate_const_value rules would record is
-// missing — an importer's read finds no constValue and lowers to 0 (int/bool/real) or
-// `write_cstr(i64 0)` (string). Materialise the value here from the const's VALUE
-// literal, inject the const with its scalar type, and record constValue keyed on the
-// const-item decl node (impl_load_symbol_value's Constant arm falls back to
-// constValue[sym->declNode]). Returns false for a non-literal initializer (const
-// expression / named-constant fold) → caller keeps the prior bare injection.
+static const ::bucle::sem::Type* const_value_type(
+    ::bucle::sem::Context& sem, const ::bucle::sem::ConstValue& value) {
+  using K = ::bucle::sem::ConstValue::Kind;
+  switch (value.kind) {
+    case K::Int:    return ::bucle::sem::helpers::ensureBuiltinType(sem, "integer");
+    case K::Real:   return ::bucle::sem::helpers::ensureBuiltinType(sem, "real");
+    case K::Bool:   return ::bucle::sem::helpers::ensureBuiltinType(sem, "boolean");
+    case K::String: return ::bucle::sem::helpers::ensureBuiltinType(sem, "string");
+    case K::None:   break;
+  }
+  return nullptr;
+}
+
+// Imported units are parsed and walked for their exported symbols but are not
+// sem-analyzed in the importing Context. Reuse PASCALLI's const evaluator over
+// the initializer AST, resolving identifier leaves against constants already
+// injected into this unit scope. The declaration walk is source ordered, which
+// deliberately makes only earlier constants available.
 static bool materialize_const_value(const ::bucle::ast::BaseASTNode* ci,
                                     ::bucle::sem::Scope* us,
                                     ::bucle::sem::Context& sem,
@@ -164,39 +175,9 @@ static bool materialize_const_value(const ::bucle::ast::BaseASTNode* ci,
   const auto* value = get_child(*ci, "VALUE");
   if (!value) return false;
   ::bucle::sem::ConstValue cv;
-  const ::bucle::sem::Type* ty = nullptr;
-  if (node_is(*value, "StringASTNode")) {
-    std::string text;
-    value->getFieldStr("text", text);
-    cv.kind = ::bucle::sem::ConstValue::Kind::String;
-    cv.stringValue = text;
-    ty = ::bucle::sem::helpers::ensureBuiltinType(sem, "string");
-  } else if (node_is(*value, "BooleanASTNode")) {
-    bool b = false;
-    value->getField("value", b);
-    cv.kind = ::bucle::sem::ConstValue::Kind::Bool;
-    cv.boolValue = b;
-    ty = ::bucle::sem::helpers::ensureBuiltinType(sem, "boolean");
-  } else if (node_is(*value, "NumberASTNode")) {
-    double v = 0.0;
-    value->getField("value", v);
-    std::string text;
-    value->getFieldStr("text", text);
-    const bool isReal =
-        text.find('.') != std::string::npos ||
-        text.find('e') != std::string::npos || text.find('E') != std::string::npos;
-    if (isReal) {
-      cv.kind = ::bucle::sem::ConstValue::Kind::Real;
-      cv.realValue = v;
-      ty = ::bucle::sem::helpers::ensureBuiltinType(sem, "real");
-    } else {
-      cv.kind = ::bucle::sem::ConstValue::Kind::Int;
-      cv.intValue = static_cast<long long>(v);
-      ty = ::bucle::sem::helpers::ensureBuiltinType(sem, "integer");
-    }
-  } else {
-    return false;
-  }
+  if (!evaluateConstExpression(value, sem, us, cv)) return false;
+  const ::bucle::sem::Type* ty = const_value_type(sem, cv);
+  if (!ty) return false;
   inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Constant, ci, ty);
   sem.constValue[ci] = cv;
   return true;
@@ -658,10 +639,14 @@ static void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
           if (ci && node_is(*ci, "ConstDeclarationItemASTNode")) {
             const std::string name = get_ident_text(get_child(*ci, "IDENT"));
             if (!name.empty()) {
-              // Materialise a literal const's value + scalar type so it crosses the
-              // `uses` boundary; a non-literal initializer keeps the bare injection.
-              if (!materialize_const_value(ci, us, sem, name))
-                inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Constant, ci);
+              if (!materialize_const_value(ci, us, sem, name)) {
+                sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
+                    "unit '" + unitName + "': exported constant '" + name +
+                    "' has a non-foldable initializer; use literals, earlier "
+                    "constants, unary '+' or '-', and the '+', '-', or '*' operators"});
+                inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Constant,
+                              ci, ::bucle::sem::helpers::ensureBuiltinType(sem, "error"));
+              }
             }
           }
           cc = cnxt;

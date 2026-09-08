@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\pascalli\cases\compile\uses_const_expr_nonfoldable_error\main.pas:1:1: error: unit 'badconst': exported constant 'quotient' has a non-foldable initializer; use literals, earlier constants, unary '+' or '-', and the '+', '-', or '*' operators
+program UsesConstExprNonfoldableError;
+^
