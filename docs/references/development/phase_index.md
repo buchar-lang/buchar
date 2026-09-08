@@ -168,9 +168,9 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `1-31` | 2026-09-08 | pending | narrow elements in the two sparse collections |
 | `3-5` | 2026-09-05 | pending | compile-time strings in the Symbolic VM |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-31` | 2026-09-08 | `9420a205` | support narrow elements in sparse collections - Enabled narrow integer element types su… |
 | `1-28` | 2026-09-08 | `eef68b6a` | failed loads preserve their destination - Fixed all affected read paths so a failed loa… |
 | `1-29` | 2026-09-08 | `e0c22e12` | close four silent semantic failures - Added located semantic diagnostics for tuple subs… |
 | `1-30` | 2026-09-08 | `3b7c8bba` | construct all ARC-owning declaration leaves - Unified declaration-time ARC construction… |
@@ -523,8 +523,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-08 | `3a3dc8e6` | record PASCALLI/L13 commit hash, regenerate index |
-| `—` | 2026-09-08 | `2b219d6a` | record BUCHAR/1-28 commit hash, regenerate index |
+| `—` | 2026-09-08 | `93a78448` | record BUCLE/RUNTIME-13 commit hash, regenerate index |
 | `UPDATE-21` | 2026-09-08 | `67606d2e` | close the 1-18 campaign and recode the open queue - Removed the closed `buchar-1-18.md`… |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |

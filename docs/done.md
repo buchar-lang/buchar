@@ -127,7 +127,7 @@ means and what the omission had suppressed.
 
 ## BUCHAR/1-31 - narrow elements in the two sparse collections
 
-**Commit:** pending (2026-09-08)
+**Commit:** `9420a205` (2026-09-08)
 
 `sparsearray[uint8, n]` and `sparsematrix[int16, n, n]` are ordinary types now.
 DG-1-23-A refused them because the sparse payload described an element by its
