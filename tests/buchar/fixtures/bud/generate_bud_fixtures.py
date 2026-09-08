@@ -124,6 +124,182 @@ def nested_list_descriptor(depth: int, elem_code: int) -> bytes:
     return struct.pack("<II", depth + 1, 0) + nodes
 
 
+# == the walked vocabulary's descriptors ======================================
+#
+# BUCHAR/1-28. The two builders above write the only two shapes `1-18F` needed -
+# a dense root and a nest of lists - while `--verify` below already parses and
+# walks the whole vocabulary. This section is the WRITING half catching up with
+# the reading half, so that every value shape can be handed a damaged frame.
+#
+# A node SPEC is a tuple, and `descriptor` walks it in PREORDER interning names
+# as it goes. That is the compiler's own order and its own name-pool discipline -
+# a name is deduplicated by search, and a field's reference is an offset into a
+# pool whose contents are not final until the walk ends - so the two
+# implementations agree by construction rather than by luck. Nothing here reads
+# the compiler; the order is the one the format reference states.
+
+
+def scalar(code: int):
+    return ("scalar", code)
+
+
+def str_node():
+    return ("str",)
+
+
+def fixstr_node(capacity: int):
+    return ("fixstr", capacity)
+
+
+def list_node(elem):
+    return ("list", elem)
+
+
+def set_node(elem):
+    return ("set", elem)
+
+
+def darray_node(rank: int, elem):
+    return ("darray", rank, elem)
+
+
+def record_node(fields):
+    """`fields` is a list of (name, spec), in declaration order."""
+    return ("record", fields)
+
+
+def tuple_node(elements):
+    return ("tuple", elements)
+
+
+class _Build:
+    """A descriptor block under construction: node stream and name pool.
+
+    The two grow separately and are concatenated once, because a name reference
+    is an offset into a pool that is not final until every node is visited.
+    """
+
+    def __init__(self):
+        self.nodes = bytearray()
+        self.names = bytearray()
+        self.count = 0
+
+    def intern(self, name: str):
+        raw = name.encode("utf-8")
+        at = bytes(self.names).find(raw)
+        if at < 0:
+            at = len(self.names)
+            self.names += raw
+        return at, len(raw)
+
+    def block(self) -> bytes:
+        return (struct.pack("<II", self.count, len(self.names))
+                + bytes(self.nodes) + bytes(self.names))
+
+
+def _emit_node(spec, b: _Build) -> None:
+    b.count += 1
+    kind = spec[0]
+    if kind == "scalar":
+        b.nodes += bytes([spec[1]])
+    elif kind == "str":
+        b.nodes += bytes([STR])
+    elif kind == "fixstr":
+        b.nodes += bytes([FIXSTR]) + struct.pack("<I", spec[1])
+    elif kind in ("list", "set"):
+        b.nodes += bytes([LIST if kind == "list" else SET])
+        _emit_node(spec[1], b)
+    elif kind == "darray":
+        rank = spec[1]
+        b.nodes += bytes([DARRAY, rank]) + struct.pack("<Q", 0) * rank
+        _emit_node(spec[2], b)
+    elif kind == "record":
+        fields = spec[1]
+        b.nodes += bytes([RECORD]) + struct.pack("<H", len(fields))
+        # The field-name table sits between the count and the children, which is
+        # what lets a reader stamp a name onto each child as it parses it.
+        for name, _ in fields:
+            offset, length = b.intern(name)
+            b.nodes += struct.pack("<IH", offset, length)
+        for _, child in fields:
+            _emit_node(child, b)
+    elif kind == "tuple":
+        elements = spec[1]
+        b.nodes += bytes([TUPLE]) + struct.pack("<H", len(elements))
+        for child in elements:
+            _emit_node(child, b)
+    else:
+        raise AssertionError("no descriptor builder for %r" % (kind,))
+
+
+def descriptor(spec) -> bytes:
+    b = _Build()
+    _emit_node(spec, b)
+    return b.block()
+
+
+# == the walked vocabulary's payloads ========================================
+#
+# One builder per node, each returning the bytes that node contributes, so a
+# caller composes a whole value the way the descriptor composes its type.
+
+
+def walked_str(text: str) -> bytes:
+    """A STR: u64 length, then the bytes. No presence tag.
+
+    A string is written BY VALUE and takes no identity-table entry - it is
+    immutable, so a shared one and a copied one are indistinguishable - which is
+    also why it carries no tag where a `list` does.
+    """
+    raw = text.encode("utf-8")
+    return struct.pack("<Q", len(raw)) + raw
+
+
+def walked_fixstr(text: str, capacity: int) -> bytes:
+    """A FIXSTR: u32 length, then `capacity` bytes with the tail zeroed.
+
+    The trailing NUL the language's own representation keeps is NOT part of the
+    encoding, so the block is exactly `capacity` bytes wide.
+    """
+    raw = text.encode("utf-8")
+    assert len(raw) <= capacity
+    return struct.pack("<I", len(raw)) + raw + bytes(capacity - len(raw))
+
+
+def walked_set(elements, present: bool = True) -> bytes:
+    """A SET payload, which frames exactly as a LIST does.
+
+    The ORDER is the writer's: a set has none of its own, and the container
+    rebuilds through the language's insertion, so a reload is equal as a set
+    without being equal byte for byte.
+    """
+    return walked_list(elements, present)
+
+
+def walked_darray(extents, elements, present: bool = True) -> bytes:
+    """A walked DARRAY: the presence tag, one u64 per extent, then the elements.
+
+    A heap array's extents are runtime state, so the descriptor declared them
+    dynamic and the record carries them - one per axis, unlike a LIST's single
+    count.
+    """
+    if not present:
+        return bytes([LEAF_ABSENT])
+    return (bytes([LEAF_PRESENT])
+            + b"".join(struct.pack("<Q", e) for e in extents)
+            + b"".join(elements))
+
+
+def walked_fields(payloads) -> bytes:
+    """A RECORD or TUPLE payload: its children in order, and nothing else.
+
+    Neither carries a count, a tag or a name in the payload: the descriptor
+    already fixed how many children there are and in what order, and repeating
+    it would let a file disagree with itself.
+    """
+    return b"".join(payloads)
+
+
 def walked_list(elements, present: bool = True) -> bytes:
     """One walked LIST payload: the presence tag, the count, then the elements.
 
@@ -320,7 +496,7 @@ DISTINCT_PAYLOAD = walked_list([INNER_12, INNER_12])
 
 
 
-def overstated_frame() -> bytes:
+def overstated(desc: bytes, payload: bytes, stated: int = 1 << 30) -> bytes:
     """A walked snapshot whose frame states a payload the file does not hold.
 
     Every checksum is honest - the prologue CRC covers the inflated length, so
@@ -329,16 +505,84 @@ def overstated_frame() -> bytes:
     stated wrongly, which is the same distinction `reindex` draws for the footer
     index.
     """
-    payload = DISTINCT_PAYLOAD
-    stated = 1 << 30
     prologue = struct.pack("<IQ", REC_MAGIC, stated)
     frame_bytes = (prologue
                    + struct.pack("<I", crc(prologue))
                    + struct.pack("<I", crc(payload))
                    + payload
                    + struct.pack("<Q", stated))
-    return (header(LIST_OF_LIST, FLAG_COUNT_VALID, KIND_SNAPSHOT, 0, 1)
-            + LIST_OF_LIST + frame_bytes)
+    return (header(desc, FLAG_COUNT_VALID, KIND_SNAPSHOT, 0, 1)
+            + desc + frame_bytes)
+
+
+def overstated_frame() -> bytes:
+    return overstated(LIST_OF_LIST, DISTINCT_PAYLOAD)
+
+
+# == BUCHAR/1-28's damaged frames, one helper per lie ========================
+#
+# Each derives a walked snapshot from a VALID payload by one edit and then
+# frames it HONESTLY - the length and both checksums are recomputed - so the
+# file passes every corruption check and fails on the single property the
+# fixture exists for. A fixture whose framing was left stale would be refused at
+# obligation 8 and would prove nothing about the obligation it was written for.
+
+
+def torn(desc: bytes, payload: bytes, cut: int) -> bytes:
+    """A payload that ENDS INSIDE a value, with framing that agrees it does.
+
+    The frame is not the lie here: it states the short length truthfully, and
+    the descriptor is what says more should follow. That is obligation 9a's own
+    case - a walked payload's length is data, so the only thing that can catch
+    this is the walk running out of bytes inside a primitive.
+    """
+    assert 0 < cut < len(payload)
+    return walked_snapshot(desc, payload[:-cut])
+
+
+def relabel(desc: bytes, payload: bytes, offset: int, data: bytes) -> bytes:
+    """One run of payload bytes replaced in place, then framed honestly.
+
+    The edit is INSIDE the payload, so this is a file a writer could have
+    produced by getting its own arithmetic wrong - which is why every count is
+    bounded before it is acted on, and why a presence tag is a closed set.
+    """
+    assert offset + len(data) <= len(payload)
+    return walked_snapshot(
+        desc, payload[:offset] + data + payload[offset + len(data):])
+
+
+# The five value shapes `1-18F` never handed a damaged frame. Each is a type a
+# BUCHAR program can declare and load into, and each descriptor is built by the
+# spec walker above rather than spelled as bytes.
+#
+# RECORD carries its NAME POOL, a STR and a LIST, which is what makes it the
+# richest of the five: three interned names, a length that is data, a count that
+# is data, and a presence tag.
+REC3 = descriptor(record_node([("n", scalar(I64)),
+                               ("s", str_node()),
+                               ("items", list_node(scalar(I64)))]))
+REC3_PAYLOAD = walked_fields([i64s(7), walked_str("ab"),
+                              walked_list([i64s(1), i64s(2)])])
+# Where the LIST's presence tag and count lie, computed rather than counted out
+# by hand: 8 for the i64, then the STR's own length and bytes.
+REC3_TAG_AT = 8 + len(walked_str("ab"))
+REC3_COUNT_AT = REC3_TAG_AT + 1
+
+SET_INT = descriptor(set_node(scalar(I64)))
+# A writer's order, not the language's: a set has none, and the container
+# rebuilds through the language's insertion, so a reload is equal as a SET
+# without being equal byte for byte.
+SET_PAYLOAD = walked_set([i64s(3), i64s(1), i64s(2)])
+
+DARR_STR = descriptor(darray_node(1, str_node()))
+DARR_STR_PAYLOAD = walked_darray([2], [walked_str("ab"), walked_str("cd")])
+
+TUP_INT_STR = descriptor(tuple_node([scalar(I64), str_node()]))
+TUP_PAYLOAD = walked_fields([i64s(7), walked_str("ab")])
+
+FIXSTR8 = descriptor(fixstr_node(8))
+FIXSTR8_PAYLOAD = walked_fixstr("ab", 8)
 
 
 def build():
@@ -503,6 +747,105 @@ def build():
                          bytes([LEAF_PRESENT]) + struct.pack("<Q", 1 << 40)
                          + INNER_12),
          "J2: the outer count claims 2^40 elements in a 27-byte payload"),
+
+        # BUCHAR/1-28 - the rest of the walked vocabulary, hostile.
+        #
+        # `1-18F` handed damaged frames to ONE value shape, a `list[list[int]]`,
+        # and three of its eight fixtures found a defect that terminated the
+        # program. RECORD, SET, DARRAY over STR, TUPLE and FIXSTR had never been
+        # handed one, though `--verify` above has always parsed and walked them.
+        #
+        # Each shape gets the damage set its own encoding admits, and no more: a
+        # presence tag exists only where a heap-managed node does, so RECORD,
+        # SET and DARRAY carry one and TUPLE and FIXSTR have nothing to corrupt.
+        # Inventing one for them would mean testing a different type.
+        ("walked_record.bud", walked_snapshot(REC3, REC3_PAYLOAD),
+         "valid walked: record(n: int, s: string, items: list[int])"),
+
+        ("walked_record_torn.bud", torn(REC3, REC3_PAYLOAD, 4),
+         "9a: the payload ends inside the list's last I64"),
+
+        ("walked_record_count.bud",
+         relabel(REC3, REC3_PAYLOAD, REC3_COUNT_AT, struct.pack("<Q", 1 << 40)),
+         "9a: the record's list count claims 2^40 elements"),
+
+        ("walked_record_frame.bud", overstated(REC3, REC3_PAYLOAD),
+         "8: the frame claims a gigabyte over a 43-byte payload"),
+
+        ("walked_record_tag.bud",
+         relabel(REC3, REC3_PAYLOAD, REC3_TAG_AT, bytes([0x7A])),
+         "J1: 0x7A is not a presence tag"),
+
+        ("walked_set.bud", walked_snapshot(SET_INT, SET_PAYLOAD),
+         "valid walked: set[int] of three values"),
+
+        ("walked_set_torn.bud", torn(SET_INT, SET_PAYLOAD, 4),
+         "9a: the payload ends inside the set's last I64"),
+
+        ("walked_set_count.bud",
+         relabel(SET_INT, SET_PAYLOAD, 1, struct.pack("<Q", 1 << 40)),
+         "9a: the set count claims 2^40 elements"),
+
+        ("walked_set_frame.bud", overstated(SET_INT, SET_PAYLOAD),
+         "8: the frame claims a gigabyte over a 33-byte payload"),
+
+        ("walked_set_tag.bud",
+         relabel(SET_INT, SET_PAYLOAD, 0, bytes([0x7A])),
+         "J1: 0x7A is not a presence tag"),
+
+        ("walked_darray_str.bud",
+         walked_snapshot(DARR_STR, DARR_STR_PAYLOAD),
+         "valid walked: dynarray[string] of two strings"),
+
+        ("walked_darray_str_torn.bud", torn(DARR_STR, DARR_STR_PAYLOAD, 1),
+         "9a: the payload ends inside the second STR's bytes"),
+
+        ("walked_darray_str_count.bud",
+         relabel(DARR_STR, DARR_STR_PAYLOAD, 1, struct.pack("<Q", 1 << 40)),
+         "9a: the array's extent claims 2^40 elements"),
+
+        ("walked_darray_str_frame.bud",
+         overstated(DARR_STR, DARR_STR_PAYLOAD),
+         "8: the frame claims a gigabyte over a 29-byte payload"),
+
+        ("walked_darray_str_tag.bud",
+         relabel(DARR_STR, DARR_STR_PAYLOAD, 0, bytes([0x7A])),
+         "J1: 0x7A is not a presence tag"),
+
+        # A TUPLE holds no heap-managed node, so it carries no presence tag and
+        # no count of its own - the descriptor fixed how many children there are.
+        # What is data is the STR's length, and the two ways it can be wrong are
+        # separable: a payload that stops inside the LENGTH FIELD, and a length
+        # that names more bytes than the record holds.
+        ("walked_tuple.bud", walked_snapshot(TUP_INT_STR, TUP_PAYLOAD),
+         "valid walked: tuple[int, string]"),
+
+        ("walked_tuple_torn.bud", torn(TUP_INT_STR, TUP_PAYLOAD, 4),
+         "9a: the payload ends inside the STR's own length field"),
+
+        ("walked_tuple_count.bud",
+         relabel(TUP_INT_STR, TUP_PAYLOAD, 8, struct.pack("<Q", 1 << 40)),
+         "9a: the STR length claims 2^40 bytes"),
+
+        ("walked_tuple_frame.bud", overstated(TUP_INT_STR, TUP_PAYLOAD),
+         "8: the frame claims a gigabyte over an 18-byte payload"),
+
+        # FIXSTR is the one shape whose length is BOUNDED BY THE SCHEMA rather
+        # than by the bytes left, which is its own obligation and a sharper one:
+        # the capacity is in the descriptor, so a length past it is refused
+        # without consulting the frame at all.
+        ("walked_fixstr.bud", walked_snapshot(FIXSTR8, FIXSTR8_PAYLOAD),
+         "valid walked: string[8] holding two characters"),
+
+        ("walked_fixstr_torn.bud", torn(FIXSTR8, FIXSTR8_PAYLOAD, 3),
+         "9a: the payload ends inside the FIXSTR's capacity block"),
+
+        ("walked_fixstr_capacity.bud",
+         relabel(FIXSTR8, FIXSTR8_PAYLOAD, 0, struct.pack("<I", 9)),
+         "9: a FIXSTR of capacity 8 states length 9"),
+
+        ("walked_fixstr_frame.bud", overstated(FIXSTR8, FIXSTR8_PAYLOAD),
+         "8: the frame claims a gigabyte over a 12-byte payload"),
     ]
     return items
 

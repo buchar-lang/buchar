@@ -1,0 +1,142 @@
+# BUCHAR/1-28D: the walked reader's remaining value shapes, hostile.
+#
+# `1-18F` handed damaged frames to ONE shape, a `list[list[int]]`, and three of
+# its eight fixtures found a defect that terminated the program rather than
+# reporting one. RECORD, SET, DARRAY over STR, TUPLE and FIXSTR had never been
+# handed one, though the independent reader in
+# tests/buchar/fixtures/bud/generate_bud_fixtures.py has always parsed and
+# walked them. This case is the writing half of that script catching up with
+# its reading half.
+#
+# Every fixture below is built by that second implementation of the format, not
+# by the runtime it tests, and each fails exactly ONE reader obligation. Every
+# damaged one must report io_format and leave its destination holding what it
+# held - which is why each destination is PRE-POPULATED here: against a fresh
+# declaration "untouched" and "cleared" look the same.
+#
+# The damage set a shape gets is the one its own encoding admits, and no more. A
+# presence tag exists only where a heap-managed node does, so RECORD, SET and
+# DARRAY carry one and TUPLE and FIXSTR have nothing there to corrupt.
+#
+# exe_only: the fixtures are read by a relative path.
+
+type triple = record:
+    n: int;
+    s: string;
+    items: list[int];
+::
+
+# ── RECORD: a name pool, a length that is data, a count that is data, and a
+# presence tag. The valid file first, so a refusal below is the reader's and not
+# the fixture's.
+var r0: triple;
+print(loadbin("fixtures/walked_record.bud", ref r0) == io_success);
+print(r0.n);
+print(r0.s);
+print(r0.items.len);
+print(r0.items[1]);
+
+var r: triple = triple(n = 99, s = "keep", items = [8, 9, 10]);
+print(loadbin("fixtures/walked_record_torn.bud", ref r) == io_format);
+print(r.n); print(r.s); print(r.items.len);
+print(loadbin("fixtures/walked_record_count.bud", ref r) == io_format);
+print(r.n); print(r.s); print(r.items.len);
+print(loadbin("fixtures/walked_record_frame.bud", ref r) == io_format);
+print(r.n); print(r.s); print(r.items.len);
+print(loadbin("fixtures/walked_record_tag.bud", ref r) == io_format);
+print(r.n); print(r.s); print(r.items.len);
+
+# ── SET: a tag and a count. The file's element ORDER is the writer's, not the
+# language's - a set has none - so a reload is equal as a set without being
+# equal byte for byte, and membership is what the case asserts.
+var s0: set[int] = [40, 41];
+print(loadbin("fixtures/walked_set.bud", ref s0) == io_success);
+print(s0.len);
+print(s0.contains(1));
+print(s0.contains(3));
+print(s0.contains(40));
+
+var st: set[int] = [40, 41];
+print(loadbin("fixtures/walked_set_torn.bud", ref st) == io_format);
+print(st.len); print(st.contains(40));
+print(loadbin("fixtures/walked_set_count.bud", ref st) == io_format);
+print(st.len); print(st.contains(40));
+print(loadbin("fixtures/walked_set_frame.bud", ref st) == io_format);
+print(st.len); print(st.contains(40));
+print(loadbin("fixtures/walked_set_tag.bud", ref st) == io_format);
+print(st.len); print(st.contains(40));
+
+# ── DARRAY over STR: the one shape whose count is an EXTENT PER AXIS rather
+# than a single length, and whose elements are themselves lengths that are data.
+var a0: dynarray[string, 1];
+print(loadbin("fixtures/walked_darray_str.bud", ref a0) == io_success);
+print(a0.dimensions(0));
+print(a0[0]);
+print(a0[1]);
+
+var ds: dynarray[string, 2] = ["keep", "me"];
+print(loadbin("fixtures/walked_darray_str_torn.bud", ref ds) == io_format);
+print(ds.dimensions(0)); print(ds[0]); print(ds[1]);
+print(loadbin("fixtures/walked_darray_str_count.bud", ref ds) == io_format);
+print(ds.dimensions(0)); print(ds[0]); print(ds[1]);
+print(loadbin("fixtures/walked_darray_str_frame.bud", ref ds) == io_format);
+print(ds.dimensions(0)); print(ds[0]); print(ds[1]);
+print(loadbin("fixtures/walked_darray_str_tag.bud", ref ds) == io_format);
+print(ds.dimensions(0)); print(ds[0]); print(ds[1]);
+
+# ── TUPLE: no heap-managed node, so no presence tag and no count of its own -
+# the descriptor already fixed how many children there are and in what order.
+# What is data is the STR's length, and the two ways it can be wrong are
+# separable: a payload that stops inside the length FIELD, and a length that
+# names more bytes than the record holds.
+var t0: tuple[int, string];
+print(loadbin("fixtures/walked_tuple.bud", ref t0) == io_success);
+var ti: int;
+var ts: string;
+ti, ts = t0;
+print(ti);
+print(ts);
+
+var tp: tuple[int, string] = (55, "keep");
+print(loadbin("fixtures/walked_tuple_torn.bud", ref tp) == io_format);
+ti, ts = tp; print(ti); print(ts);
+print(loadbin("fixtures/walked_tuple_count.bud", ref tp) == io_format);
+ti, ts = tp; print(ti); print(ts);
+print(loadbin("fixtures/walked_tuple_frame.bud", ref tp) == io_format);
+ti, ts = tp; print(ti); print(ts);
+
+# ── FIXSTR: a length bounded by the SCHEMA rather than by the bytes left, since
+# the capacity travels in the descriptor and no frame arithmetic can see it.
+#
+# `walked_fixstr_capacity.bud` is the defect these fixtures found. It states
+# length 9 in a `string[8]`, and the reader used to move the length and the
+# capacity block as ONE raw run of `4 + capacity` bytes - which is what they are
+# - so the length landed verbatim and the load answered io_success. The
+# destination then claimed nine characters in an eight-byte buffer, and the
+# first operation that trusted the length read past it; the same file with a
+# length of a megabyte killed the program. A load that reports success and then
+# makes a correct program crash is the exact failure this container exists to
+# prevent, so the capacity is now passed to the reader and the length refused
+# against it.
+var f0: string[8];
+print(loadbin("fixtures/walked_fixstr.bud", ref f0) == io_success);
+print(f0);
+
+var fs: string[8] = "keep";
+print(loadbin("fixtures/walked_fixstr_torn.bud", ref fs) == io_format);
+print(fs);
+print(loadbin("fixtures/walked_fixstr_capacity.bud", ref fs) == io_format);
+print(fs);
+print(fs.len);
+print(loadbin("fixtures/walked_fixstr_frame.bud", ref fs) == io_format);
+print(fs);
+
+# The bound is `>` and not `>=`: a fixed string filled to exactly its capacity
+# is a legitimate value, and refusing one would be a false refusal rather than a
+# strict reader.
+var full: string[8] = "abcdefgh";
+print(savebin("out/test/t1024_full8.bud", full) == io_success);
+var back: string[8] = "keep";
+print(loadbin("out/test/t1024_full8.bud", ref back) == io_success);
+print(back);
+print(back.len);

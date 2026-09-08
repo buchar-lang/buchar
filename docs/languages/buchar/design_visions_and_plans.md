@@ -1182,6 +1182,79 @@ third member would have been the worse half of both options. Predeclared value
 builtins named `csv`/`tsv`/`whitespace` were rejected on DG-1-18-H1's argument:
 each would be a core `BuiltinKind` entry and a global identifier.
 
+### DG-1-28-A through DG-1-28-D — keeping the untouched-destination promise
+
+`1-18` promised, in the format reference and in the language guide alike, that a
+failed read leaves its destination as it was found. Three read paths did not
+keep it and a fourth branch could not be tested at all; these are the four
+decisions `1-28` took to close that, and the alternatives it rejected.
+
+**DG-1-28-A — the dense `.bud` load verifies before it writes, by reading the
+payload twice.** A dense transfer reads straight into the destination, so a
+checksum computed on the way in is computed after the bytes have landed - and a
+heap destination has been resized before that, so its previous contents are gone
+whatever the verdict. The payload is therefore streamed once through a fixed
+stack scratch to compute `payload_crc`, compared, and only then re-read as the
+single bulk transfer, with the reshape moved after verification. The cost is one
+extra sequential read, measured rather than assumed: a one-million-element
+`array[float]` load went from about 35 ms to about 40 ms on the authoring
+machine.
+
+Rejected: keeping the behaviour and sharpening the prose, which leaves a
+correctly-written program with a clobbered variable; an opt-in verified load,
+which is a new surface and a new `BuiltinKind` entry for a guarantee the
+reference already claimed; and a payload-sized temporary buffer, which buys the
+same guarantee by giving up the property the fast path exists for. A walked
+record needs none of this - it reconstructs into a temporary the language
+supplies and commits on success - so this is the dense arm alone.
+
+**DG-1-28-B — one scanner serves both of `loadtxt`'s passes.** `loadtxt` walks
+its buffer twice, once for the shape and once for the fill, and the destination
+is resized between them. Two scanners meant two accepted sets: the shape pass
+proved every field a double, the fill pass converted it to the destination's
+element class, and a field only the second would reject had already cost the
+first a resize. The shape pass now runs the fill pass's own code with no
+destination, converting each cell into a stack scratch, so nothing in the fill
+pass can fail and a destination is resized only when the fill is guaranteed.
+`textreader.next` had the same shape and takes the same helper. The accepted set
+of the call is unchanged - the fill pass rejected these fields already - and only
+the moment of the rejection moves.
+
+**DG-1-28-C — an untestable branch is deleted rather than tested.** The text
+writer's block append carried a separate arm for a run larger than the whole
+block. It was correct and unreachable: `savetxt` appends one cell at a time, and
+the writer handle's only caller is its row flush, so reaching it needed a row
+wider than 65 536 bytes - some 3 300 columns from one `append` loop. The append
+now copies in block-sized chunks, flushing as it goes, so every row length takes
+one path and a row wider than the block stops being a special case. The bytes on
+disk are unchanged; only the number of `fwrite` calls differs.
+
+**DG-1-28-D — a fixed string's length is bounded by its schema, in its own
+container primitive.** The walked reader moved a `FIXSTR`'s u32 length and its
+capacity block as one raw run, which is what those bytes are, so a file stating
+a length past the capacity had it installed verbatim and the load reported
+success. The destination then claimed more characters than its buffer holds, and
+the first operation that trusted the length read off the end - with a length of
+a megabyte, the program died after a load that said `io_success`. The compiler
+now passes the capacity to `bucle_bud_walk_fixstr`, which moves the length,
+refuses it against the capacity in both directions, and only then moves the
+block.
+
+The bound has to be the schema's rather than the frame's, which is why this is
+its own entry point and not a use of `bucle_bud_walk_bound`: a `string`'s length
+can be anything the record has room for, so `bucle_bud_walk_str` bounds it by
+the bytes left, while a `string[n]`'s length cannot exceed `n` whatever the
+record holds. Rejected: asserting it in the emitted witness as
+`bucle_bud_walk_bound(walk, capacity - length, 0)`, which fails the walk on a
+negative count and so needs no new symbol, but expresses a capacity bound as a
+signed-count trick no later reader would recognise as one; and filing the defect
+for a successor, which leaves a `.bud` file able to crash a correct program.
+
+**Coverage and fixes were one phase, deliberately.** The fixtures are what find
+the defects - `1-18F` had eight and three of them found a defect that terminated
+the program, and `1-28`'s twenty-three found DG-1-28-D - so splitting the two
+would have meant filing what the new fixtures found instead of fixing it.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

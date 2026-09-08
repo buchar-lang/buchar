@@ -1,0 +1,94 @@
+# BUCHAR/1-28A: a failed TEXT load leaves its destination as it found it.
+#
+# `loadtxt` walks its buffer twice - once to learn the shape, once to fill - and
+# the destination is RESIZED between the two. The shape pass used to prove every
+# field a DOUBLE and the fill pass converted it to the destination's element
+# class, so a field only the second would reject had already cost the first a
+# resize: `1.5` into a `dynarray[int]` answered io_format with the destination
+# grown to four and its first element overwritten. A program that checked the
+# status correctly still found its variable destroyed, which is worse than the
+# failure it was told about.
+#
+# One scanner now serves both passes, so the shape pass converts each cell
+# exactly as the fill pass will and nothing in the fill pass can fail. The
+# accepted set of the call is unchanged - the fill pass rejected these fields
+# already - and only the moment of the rejection moves.
+
+var mixed: array[float, 4] = [1., 2., 1.5, 4.];
+print(savetxt("out/test/t1023_mixed.txt", mixed) == io_success);
+
+# A HEAP destination, where the resize alone destroys the previous contents
+# whatever the verdict. Both extent and value survive.
+var d: dynarray[int, 1] = [9];
+print(loadtxt("out/test/t1023_mixed.txt", ref d) == io_format);
+print(d.dimensions(0));
+print(d[0]);
+
+# A FIXED destination of exactly the right length, where the extents bind and
+# only the elements could be written. None is.
+var a: array[int, 4] = [7, 7, 7, 7];
+print(loadtxt("out/test/t1023_mixed.txt", ref a) == io_format);
+print(a[0]);
+print(a[1]);
+print(a[3]);
+
+# A RANGE violation rather than an integrality one, which is the other half of
+# the element-class test the shape pass now runs: 300 does not fit a uint8, and
+# the destination is not resized to learn that.
+var wide: array[float, 2] = [300., 1.];
+print(savetxt("out/test/t1023_wide.txt", wide) == io_success);
+var u: dynarray[uint8, 1] = [3];
+print(loadtxt("out/test/t1023_wide.txt", ref u) == io_format);
+print(u.dimensions(0));
+print(u[0]);
+
+# A `float` destination gains nothing and loses nothing: every field that is a
+# number is storable, so the two passes always agreed for it.
+var f: dynarray[float, 1];
+print(loadtxt("out/test/t1023_mixed.txt", ref f) == io_success);
+print(f.dimensions(0));
+print(f[2] == 1.5);
+
+# An INTEGER destination still accepts an integral file, which is what proves
+# the validation did not tighten the accepted set.
+var ints: array[int, 3] = [0, 0, 0];
+print(savetxt("out/test/t1023_ints.txt", ints) == io_success);
+var back: dynarray[int, 1];
+print(loadtxt("out/test/t1023_ints.txt", ref back) == io_success);
+print(back.dimensions(0));
+
+# BUCHAR/1-28A, V2: `textreader.next` has the same shape - it reshapes the row
+# between the two calls - so a row whose values do not fit the destination's
+# element class is refused with the PREVIOUS ROW still in place, entire.
+var r: textreader = textreader("out/test/t1023_mixed.txt");
+var row: dynarray[int, 1];
+var seen: int = 0;
+while r.next(ref row):
+    seen = seen + 1;
+::
+print(seen);
+print(r.status == io_format);
+print(row.dimensions(0));
+print(row[0]);
+print(r.close() == io_format);
+
+# A wider row, so the surviving contents are more than one number: the row is
+# refused whole rather than up to its first bad cell.
+var w: textwriter = textwriter("out/test/t1023_rows.csv", "csv");
+print(w.append(1, 2, 3) == io_success);
+print(w.append(4., 5.5, 6.) == io_success);
+print(w.close() == io_success);
+
+var r2: textreader = textreader("out/test/t1023_rows.csv", "csv");
+var row2: dynarray[int, 1];
+print(r2.next(ref row2));
+print(row2.dimensions(0));
+print(row2[0]);
+print(row2[2]);
+print(r2.next(ref row2));
+print(r2.status == io_format);
+print(row2.dimensions(0));
+print(row2[0]);
+print(row2[1]);
+print(row2[2]);
+let ignored := r2.close();

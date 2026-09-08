@@ -108,6 +108,11 @@
  * be an unremarkable allocation per open handle. */
 #define TEXT_BUFFER 65536
 
+/* The capacity the SHAPE pass counts against: it does not know the
+ * destination's, and a line's field count is bounded by the line's length
+ * anyway. Only the fill pass has a real capacity to refuse a field past. */
+#define TEXT_UNBOUNDED 0x7FFFFFFFFFFFFFFFll
+
 /* The rank ceiling. Rank is 1 or 2 in this slice - DG-1-18-K1 defers rank-N
  * text to a successor - and the constant exists so the automatic shape buffers
  * below are sized by a name rather than by a literal 2 that a later slice would
@@ -289,39 +294,36 @@ static int text_line_skipped(const char* line, const char* limit) {
   return p >= limit || *p == '#';
 }
 
-/* Count the fields on one line, or refuse the first that is not a number. */
-static int text_line_width(const char* line, const char* limit, int delim,
-                           int64_t* width) {
-  const char* p = text_skip_pad(line, limit, delim);
-  int64_t n = 0;
-  *width = 0;
-  while (p < limit) {
-    char* end = 0;
-    (void)bucle_rt_scan_f64(p, &end);
-    if (!end || end == (char*)p || (const char*)end > limit)
-      return BUCLE_IO_FORMAT;
-    p = end;
-    ++n;
-    {
-      int sawSep = 0;
-      const char* after = text_skip_sep(p, limit, delim, &sawSep);
-      if (after >= limit) { p = after; break; }
-      if (!sawSep) return BUCLE_IO_FORMAT;   /* two numbers, no separator */
-      p = after;
-    }
-  }
-  *width = n;
-  return BUCLE_IO_OK;
-}
-
-/* Parse one line into consecutive slots starting at `base`, and report how many
- * it produced. One value past `capacity` is BUCLE_IO_FORMAT rather than a write
- * past the end. */
-static int text_line_fill(const char* line, const char* limit, int delim,
-                          int elemClass, int64_t elemSize, unsigned char* base,
-                          int64_t capacity, int64_t* produced) {
+/* ONE SCANNER SERVES BOTH PASSES, and that is BUCHAR/1-28's fix rather than a
+ * tidying.
+ *
+ * `loadtxt` walks its buffer twice - once to learn the shape, once to fill -
+ * and the destination is RESIZED between them. Two scanners meant two accepted
+ * sets: the shape pass proved every field a DOUBLE, the fill pass converted it
+ * to the destination's element class, and a field the second rejected had
+ * already cost the first a resize. `1.5` into a `dynarray[int]` answered
+ * io_format with the destination grown and partly written - worse than the
+ * failure it reported, because a program that checked the status correctly
+ * still found its variable overwritten.
+ *
+ * So the shape pass runs the fill pass's own code with no destination: the
+ * scanner is chosen by element class in both, and every cell is proved STORABLE
+ * by the same text_store, into a stack scratch when there is nowhere to put it.
+ * Nothing in the fill pass can then fail, so a destination is resized only when
+ * the fill is guaranteed. The accepted set of the CALL is unchanged - the fill
+ * pass rejected exactly these fields already - and only the moment of the
+ * rejection moves.
+ *
+ * `base` null is the validating mode: the cell converts into the scratch and
+ * `elemSize` is not consulted, so the shape pass passes TEXT_UNBOUNDED for a
+ * capacity it does not yet know. */
+static int text_line_cells(const char* line, const char* limit, int delim,
+                           int elemClass, int64_t elemSize,
+                           unsigned char* base, int64_t capacity,
+                           int64_t* produced) {
   const char* p = text_skip_pad(line, limit, delim);
   const int real = text_is_real(elemClass);
+  int64_t scratch = 0;   /* eight bytes: the widest element class fits */
   int64_t n = 0;
   *produced = 0;
   while (p < limit) {
@@ -334,7 +336,8 @@ static int text_line_fill(const char* line, const char* limit, int delim,
       return BUCLE_IO_FORMAT;
     if (n >= capacity) return BUCLE_IO_FORMAT;
     {
-      const int rc = text_store(base + n * elemSize, elemClass, dv, iv);
+      void* slot = base ? (void*)(base + n * elemSize) : (void*)&scratch;
+      const int rc = text_store(slot, elemClass, dv, iv);
       if (rc != BUCLE_IO_OK) return rc;
     }
     p = end;
@@ -343,12 +346,30 @@ static int text_line_fill(const char* line, const char* limit, int delim,
       int sawSep = 0;
       const char* after = text_skip_sep(p, limit, delim, &sawSep);
       if (after >= limit) { p = after; break; }
-      if (!sawSep) return BUCLE_IO_FORMAT;
+      if (!sawSep) return BUCLE_IO_FORMAT;   /* two numbers, no separator */
       p = after;
     }
   }
   *produced = n;
   return BUCLE_IO_OK;
+}
+
+/* Count the fields on one line, or refuse the first the destination cannot
+ * hold. Nothing is written: the cells are converted into a scratch slot. */
+static int text_line_width(const char* line, const char* limit, int delim,
+                           int elemClass, int64_t* width) {
+  return text_line_cells(line, limit, delim, elemClass, 0, 0,
+                         TEXT_UNBOUNDED, width);
+}
+
+/* Parse one line into consecutive slots starting at `base`, and report how many
+ * it produced. One value past `capacity` is BUCLE_IO_FORMAT rather than a write
+ * past the end. */
+static int text_line_fill(const char* line, const char* limit, int delim,
+                          int elemClass, int64_t elemSize, unsigned char* base,
+                          int64_t capacity, int64_t* produced) {
+  return text_line_cells(line, limit, delim, elemClass, elemSize, base,
+                         capacity, produced);
 }
 
 /* ── the whole-file buffer ──────────────────────────────────────────────────
@@ -594,8 +615,11 @@ int64_t bucle_text_load(const char* path, int64_t delim, int64_t elemClass,
   rc = text_slurp(path, &file);
   if (rc != BUCLE_IO_OK) return rc;
 
-  /* Pass one: the shape, with every field validated as a number before a single
-   * byte of the destination is touched. */
+  /* Pass one: the shape, with every field validated AS THE DESTINATION'S
+   * ELEMENT CLASS before a single byte of the destination is touched. Not
+   * merely "as a number": the destination is resized between the two passes, so
+   * a field only the fill pass would reject would cost the resize before it was
+   * rejected (BUCHAR/1-28). */
   {
     const char* p = file.data;
     const char* limit = file.data + file.size;
@@ -605,7 +629,7 @@ int64_t bucle_text_load(const char* path, int64_t delim, int64_t elemClass,
       const char* next = text_next_line(p, limit, &ls, &le);
       if (!text_line_skipped(ls, le)) {
         int64_t w = 0;
-        rc = text_line_width(ls, le, dl, &w);
+        rc = text_line_width(ls, le, dl, cls, &w);
         if (rc != BUCLE_IO_OK) break;
         if (rows == 0) width = w;
         else if (rank == 2 && w != width) { rc = BUCLE_IO_FORMAT; break; }
@@ -657,9 +681,11 @@ int64_t bucle_text_load(const char* path, int64_t delim, int64_t elemClass,
       if (total > 0 && !base) { bucle_rt_free(file.data); return BUCLE_IO_FORMAT; }
     }
 
-    /* Pass two: the fill. Every field has already been proved a number, so the
-     * only failure left is a value outside the destination's width, which
-     * text_store reports rather than truncating. */
+    /* Pass two: the fill. Every field has already been converted exactly as it
+     * is converted here, so nothing in this pass can fail and the destination
+     * is resized only when the fill is guaranteed. The status is still checked:
+     * one scanner serves both passes, and a pass that cannot fail is a property
+     * of that sharing rather than an assumption this loop makes. */
     {
       const char* p = file.data;
       const char* limit = file.data + file.size;
@@ -757,20 +783,40 @@ static void text_writer_flush_buffer(struct BucleTextWriter* w) {
   w->len = 0;
 }
 
-/* Append to the OUTPUT BLOCK, flushing it first when the addition would not
- * fit. A row longer than the block is written by flushing an empty block and
- * then writing the row straight through, so no row length is a limit. */
+/* Append to the OUTPUT BLOCK in block-sized chunks, flushing as it goes, so
+ * every row length takes ONE path.
+ *
+ * BUCHAR/1-28 deleted the special case that used to sit here: an `n` larger
+ * than the whole block was written straight through, bypassing the buffer. The
+ * arm was correct and unreachable. `savetxt` appends one cell at a time, and
+ * the writer handle's only caller is the row flush below, so reaching it needed
+ * a row wider than 65 536 bytes - some 3 300 columns from one `append` loop -
+ * which no source file in this repository can produce and none was written to.
+ * A branch a test cannot reach is a branch nothing keeps honest.
+ *
+ * Chunking costs one loop and removes the case. The bytes on disk are
+ * unchanged; only the number of `fwrite` calls differs, and a row wider than
+ * the block stops being special. */
 static void text_writer_bytes(struct BucleTextWriter* w, const char* src,
                               int64_t n) {
   if (!w->stream || !w->buf) return;
-  if (w->len + n > TEXT_BUFFER) text_writer_flush_buffer(w);
-  if (n > TEXT_BUFFER) {
-    const size_t moved = bucle_rt_file_write(w->stream, src, (size_t)n);
-    if ((int64_t)moved != n) text_writer_latch(w, bucle_rt_io_category());
-    return;
+  while (n > 0) {
+    int64_t room = TEXT_BUFFER - w->len;
+    if (room == 0) {
+      /* The block empties whether the write succeeded or latched a status, so
+       * the loop always makes progress and a failed handle keeps accepting
+       * cells with its sticky status - which is what `close` reports. */
+      text_writer_flush_buffer(w);
+      room = TEXT_BUFFER;
+    }
+    {
+      const int64_t take = n < room ? n : room;
+      bucle_rt_copy(w->buf + w->len, src, (size_t)take);
+      w->len += take;
+      src += take;
+      n -= take;
+    }
   }
-  bucle_rt_copy(w->buf + w->len, src, (size_t)n);
-  w->len += n;
 }
 
 /* Append to the ROW accumulator, growing it by doubling. */
@@ -1154,7 +1200,7 @@ int64_t bucle_text_reader_next(BucleTextReader* handle, int64_t elemClass,
   {
     int64_t width = 0;
     const int rc = text_line_width(r->line, r->line + r->lineLen,
-                                   (int)r->delim, &width);
+                                   (int)r->delim, (int)elemClass, &width);
     unsigned char* base = (unsigned char*)values;
     int64_t room = capacity;
     if (rc != BUCLE_IO_OK) {
@@ -1189,6 +1235,10 @@ int64_t bucle_text_reader_next(BucleTextReader* handle, int64_t elemClass,
       }
     }
 
+    /* The row is RESHAPED between the two calls, which is why the shape call
+     * above validates every cell as this element class rather than as a double
+     * (BUCHAR/1-28). A row whose values do not fit the destination's element
+     * class is refused with the destination still holding the previous row. */
     {
       int64_t produced = 0;
       const int fill = text_line_fill(r->line, r->line + r->lineLen,
