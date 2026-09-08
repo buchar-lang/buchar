@@ -53,7 +53,7 @@ compiler, runtime, ABI, generated authority, or golden was changed.
 
 ## BUCHAR/1-36 - `variant` and `assoc` as carried types
 
-**Commit:** `pending` (2026-09-08)
+**Commit:** `8a34e0ac` (2026-09-09)
 
 Made the two types `1-16` and `1-17` added coherent with the collections and
 scalars around them, then carried both through `.bud`. Version 1 of the
