@@ -1,0 +1,28 @@
+# BUCHAR/1-30: A `string` FIELD IS AN ARC LEAF LIKE ANY OTHER.
+#
+# 5-24 settled that an uninitialised ARC `string` is default-constructed empty,
+# because every READ of a null one - print, len, concat - dereferenced it. 5-26
+# then left a `string` member "to its own declaration path", which a record field
+# does not have: its record's declaration IS its declaration. So a `string` field
+# stayed null and reading it crashed, from the constructor as well as from a bare
+# declaration. Both now construct it, exactly as they construct a `list`.
+
+type label = record:
+    text: string;
+    tail: string;
+::
+
+def use() -> int:
+    var declared: label;
+    var constructed: label = label();
+    print(declared.text.len);       # 0
+    print(constructed.text.len);    # 0
+
+    declared.text = declared.text + "ab";
+    print(declared.text);           # ab
+    print(declared.text.len);       # 2
+    print(declared.tail.len);       # 0
+    return 0;
+::
+
+print(use());                       # 0

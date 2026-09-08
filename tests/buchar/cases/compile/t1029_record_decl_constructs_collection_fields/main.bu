@@ -1,0 +1,45 @@
+# BUCHAR/1-30: A DECLARATION CONSTRUCTS A RECORD'S COLLECTION FIELDS.
+#
+# 5-26 built a collection field from the record CONSTRUCTOR, so `var b: bag =
+# bag();` worked while `var b: bag;` left every field null and the first method
+# call on one dereferenced null. A declaration is the record's construction just
+# as much as the constructor call is, so it now takes the same step, for each of
+# the four ARC-pointer collections.
+#
+# Two neighbouring behaviours are deliberately not asserted here, because each
+# reproduces from `bag()` too and so belongs to no part of this phase. `b.ages`
+# is counted but never subscripted: `b.ages[2] = 33` crashes and reading one back
+# fails IR verification. And a plain field's DEFAULT is not applied by a
+# declaration - only by the constructor - so `tag` is written before it is read.
+# Counting `ages` still proves construction: `.len` on the null field faulted.
+
+type bag = record:
+    cells: dynarray[int, 3];
+    items: list[int];
+    seen: set[int];
+    ages: assoc[int, int];
+    tag: int = 7;
+::
+
+def use() -> int:
+    var b: bag;
+    print(b.cells.dimensions(0));   # 3
+    print(b.items.len);             # 0
+    print(b.seen.len);              # 0
+    print(b.ages.len);              # 0
+
+    b.cells[1] = 20;
+    b.items.append(5);
+    b.items.append(9);
+    b.seen.add(4);
+    b.tag = 7;
+
+    print(b.cells[1]);              # 20
+    print(b.items.len);             # 2
+    print(b.items[1]);              # 9
+    print(b.seen.contains(4));      # true
+    print(b.tag);                   # 7
+    return 0;
+::
+
+print(use());                       # 0

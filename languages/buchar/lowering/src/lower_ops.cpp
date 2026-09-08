@@ -85,24 +85,26 @@ static ValueId emit_class1_default_value(Context& C,
 // read of one — print, len, concat — dereferenced it.
 static ValueId emit_empty_arc_string(Context& C);
 
-// BUCHAR/5-26: default-construct every ARC-pointer collection member of the inline
-// aggregate at `addr`, recursing into nested inline aggregates. A `dynarray`/`list`/
-// `set` member occupies its bare ARC pointer inline in the aggregate buffer, exactly
-// as a `string` leaf does; nothing but a *declaration* used to construct one, so a
-// field or element was left null and the first runtime call on it dereferenced null.
+// BUCHAR/5-26, widened by BUCHAR/1-30: default-construct the ARC value at `addr`,
+// recursing into an inline aggregate so every ARC leaf below it is built too. A
+// `dynarray`/`list`/`set`/`assoc` member occupies its bare ARC pointer inline in the
+// aggregate buffer, exactly as a `string` leaf does; nothing but a *declaration* used
+// to construct one, so a field or element was left null and the first runtime call on
+// it dereferenced null.
 // This is the aggregate counterpart of the declaration's `emit_class1_default_value`
 // and reuses it per leaf, so a member and a local are built by the same allocator.
 // Declared at ops scope so the record-construct and static-array declaration paths
 // (both earlier in this file) reach the single definition below.
-static void construct_arc_collection_members(Context& C, ValueId addr,
-                                             const ::bucle::sem::Type* semTy);
-
-// BUCHAR/5-26: default-construct every ARC element of a static array, `string`
-// leaves included. `construct_arc_collection_members` deliberately leaves a
-// `string` to its own declaration path; here the array IS the declaration of its
-// elements, and 5-24 default-constructs an uninitialised ARC string empty.
-static void construct_arc_elements_of_static_array(
-    Context& C, ValueId addr, const ::bucle::sem::Type* arrSemTy);
+//
+// 1-30 made the leaf set uniform. 5-26 left a `string` leaf to "its own declaration
+// path", which a record field and a static-array element do not have — their
+// aggregate's declaration IS their declaration — so a `string` member stayed null
+// and reading it segfaulted exactly as an unconstructed collection did. The static
+// array's own constructor already knew this and built its `string` elements; that
+// second constructor is gone, because two constructors that must agree about a leaf
+// kind is the shape that disagreed here.
+static void construct_arc_value_at(Context& C, ValueId addr,
+                                   const ::bucle::sem::Type* semTy);
 
 static void buchar_lower_subscript_impl(
     Context& C,
@@ -1927,7 +1929,7 @@ void impl_buchar_lower_value_decl(
     // element now, but only for a declaration with no initializer: every
     // initializer path below (whole-array copy, bracket literal) writes the whole
     // buffer, so constructing first would leak what it overwrites.
-    if (!valNode) construct_arc_collection_members(C, slot, semType);
+    if (!valNode) construct_arc_value_at(C, slot, semType);
 
     // Whole static-array copy-by-value (AGGREGATEVALUECOPY): when the RHS is not
     // an array literal but resolves to a StaticArray (an identifier/field/element,
@@ -2198,9 +2200,18 @@ void impl_buchar_lower_value_decl(
     if (semType->kind == ::bucle::sem::TypeKind::String)
       C.B.store_ty(birType, slot,
                    emit_class1_default_value(C, semType, nullptr, birType));
-    else                       // Record/Tuple: zero every inline ARC-leaf pointer
+    else {                     // Record/Tuple: zero every inline ARC-leaf pointer
       C.B.memset(slot, C.B.const_i64(0),
                  C.B.size_of_ty(sem_to_bir_inline(C, semType)));
+      // BUCHAR/1-30: and then CONSTRUCT them. The zero above is only the
+      // release-safe resting state; it is not a value. `var b: B;` on a record
+      // with a `list` field left that field null and `b.items.append(7)`
+      // dereferenced it — the same crash 5-26 removed from `B()`, which reached
+      // the constructor's own field-default loop and this declaration did not.
+      // The static-array declaration a few branches above already took this step;
+      // a record and a tuple now take the same one.
+      construct_arc_value_at(C, slot, semType);
+    }
   }
   if (valNode) {
     if (C.lowerExprCallback) C.lowerExprCallback(valNode);
@@ -5827,18 +5838,12 @@ static void impl_buchar_lower_record_construct(
         if (fieldWritten[fi]) continue;
         const auto* fSemTy = recTy->fieldTypes[fi];
         if (!::bucle::sem::helpers::transitivelyOwnsArc(fSemTy)) continue;
-        ValueId fp = C.B.gep_struct(recBirTy, structPtr, static_cast<unsigned>(fi));
-        if (fSemTy->kind == ::bucle::sem::TypeKind::DynArray
-            || fSemTy->kind == ::bucle::sem::TypeKind::List
-            || fSemTy->kind == ::bucle::sem::TypeKind::HashSet
-            || fSemTy->kind == ::bucle::sem::TypeKind::HashMap) {
-            ValueId v = emit_class1_default_value(C, fSemTy, nullptr,
-                                                  sem_to_bir(C, fSemTy));
-            if (v != kNoValue)
-                C.B.store_ty(C.B.typePtr(C.B.typeI8()), fp, v);
-        } else {
-            construct_arc_collection_members(C, fp, fSemTy);
-        }
+        // 1-30: one call for every leaf kind. The leaf/aggregate split used to be
+        // repeated here, and it disagreed with the walker about `string`, so a
+        // `string` field left unbound by the constructor stayed null.
+        construct_arc_value_at(
+            C, C.B.gep_struct(recBirTy, structPtr, static_cast<unsigned>(fi)),
+            fSemTy);
     }
 
     // BUCHAR/5-26: the temp now OWNS every ARC field it holds, so an unbound
@@ -10399,8 +10404,9 @@ static void emit_dynarray_element_construct_loop(
   ValueId idx = C.B.load_ty(i64Ty, iv);
   ValueId dst = dynarray_rt_call(C, "buchar_dynarray_flat_addr", ptrTy,
                                  {ptrTy, i64Ty}, {arr, idx});
-  ValueId v = emit_class1_default_value(C, elemSemTy, nullptr, ptrTy);
-  if (v != kNoValue && dst != kNoValue) C.B.store_ty(ptrTy, dst, v);
+  // 1-30: the one constructor, so an inline-aggregate element is walked to its
+  // leaves rather than skipped for want of a class-1 default value.
+  construct_arc_value_at(C, dst, elemSemTy);
   C.B.store_ty(i64Ty, iv, C.B.add_i64(idx, C.B.const_i64(1)));
   C.B.br(condBB.name);
 
@@ -10526,18 +10532,21 @@ static ValueId construct_dynarray_value(Context& C,
     // B3b Stage A: string-leaf inline-aggregate element → per-type witness.
     mark_aggregate_elem_witness(C, arr, elemSemTy, "buchar_dynarray_mark_witness");
   }
-  // BUCHAR/5-26: a dynarray whose ELEMENT is an ARC-pointer collection has one
-  // null pointer per slot after allocation, exactly as a record field and a
-  // static-array element did before slice 1 constructed them. Construct each
-  // element here, but only when the initializer named none: a populated literal
-  // already owns every slot, and constructing first would leak what it stores
-  // over. The loop runs over the allocated length rather than a compile-time
-  // count, so a runtime extent is covered by the same code.
+  // BUCHAR/5-26: a dynarray whose ELEMENT owns ARC has one null pointer per leaf
+  // after allocation, exactly as a record field and a static-array element did
+  // before slice 1 constructed them. Construct each element here, but only when
+  // the initializer named none: a populated literal already owns every slot, and
+  // constructing first would leak what it stores over. The loop runs over the
+  // allocated length rather than a compile-time count, so a runtime extent is
+  // covered by the same code.
+  //
+  // BUCHAR/1-30 widened the element set from the four collections to every
+  // ARC-owning element, for the reason the leaf set was widened in
+  // `construct_arc_value_at`: `dynarray[string, 2]` and `dynarray[R, 2]` for an
+  // ARC-owning `R` are declarations of their elements just as much as
+  // `dynarray[list[int], 2]` is, and each left them null and crashed on first read.
   if (arr != kNoValue && elemSemTy
-      && (elemSemTy->kind == ::bucle::sem::TypeKind::DynArray
-          || elemSemTy->kind == ::bucle::sem::TypeKind::List
-          || elemSemTy->kind == ::bucle::sem::TypeKind::HashSet
-          || elemSemTy->kind == ::bucle::sem::TypeKind::HashMap)
+      && ::bucle::sem::helpers::transitivelyOwnsArc(elemSemTy)
       && buchar_literal_names_no_elements(valNode))
     emit_dynarray_element_construct_loop(C, arr, elemSemTy);
   if (arr == kNoValue) arr = C.B.ptr_null(birType);
@@ -11311,7 +11320,7 @@ static ValueId emit_class1_default_value(Context& C,
   }
 }
 
-// BUCHAR/5-26: see the declaration near the top of this file.
+// BUCHAR/5-26 and BUCHAR/1-30: see the declaration near the top of this file.
 //
 // The walk mirrors emit_aggregate_arc_walk's addressing exactly — a Record/Tuple
 // member is a gep_struct on the aggregate's BIR struct, a StaticArray element a
@@ -11319,10 +11328,11 @@ static ValueId emit_class1_default_value(Context& C,
 // the very address the copy-in and destroy witnesses later visit. Diverging here
 // would construct one slot and release another.
 //
-// Only the three ARC-pointer collections are constructed. A `string` leaf keeps
-// its own declaration/assignment discipline (5-24), an `array` member is an
-// inline value needing no allocation, and a sparse member is out of this phase's
-// scope (DG-INIT-D gives it no literal form and it is not yet composable).
+// Every ARC-pointer leaf is constructed: the four collections and, since 1-30,
+// `string`. An `array` member is an inline value needing no allocation of its own
+// (its elements are visited), and a sparse member is out of scope — DG-INIT-D
+// gives it no literal form, and semantics refuses to index one through a member,
+// so no null sparse handle is reachable from here.
 //
 // `typeNode` is deliberately null: a member has no declaration-site type spec to
 // read runtime extents from, because a runtime extent expression belongs to the
@@ -11330,75 +11340,53 @@ static ValueId emit_class1_default_value(Context& C,
 // rejects a runtime-extent dynarray member (SG1) before lowering, so this walk
 // only ever sees compile-time extents, which the core allocator reads from the
 // interned `arrayDims`.
-static void construct_arc_collection_members(Context& C, ValueId addr,
-                                             const ::bucle::sem::Type* semTy) {
+static void construct_arc_value_at(Context& C, ValueId addr,
+                                   const ::bucle::sem::Type* semTy) {
   using K = ::bucle::sem::TypeKind;
   if (!semTy || addr == kNoValue) return;
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
-  auto handleMember = [&](const ::bucle::sem::Type* mt, ValueId memberAddr) {
-    if (!mt || memberAddr == kNoValue) return;
-    if (mt->kind == K::DynArray || mt->kind == K::List || mt->kind == K::HashSet
-        || mt->kind == K::HashMap) {
-      ValueId v = emit_class1_default_value(C, mt, nullptr, sem_to_bir(C, mt));
-      if (v != kNoValue) C.B.store_ty(ptrTy, memberAddr, v);
-      return;
-    }
-    const bool nestedAggregate = mt->kind == K::Record || mt->kind == K::Tuple
-                              || mt->kind == K::StaticArray;
-    if (nestedAggregate && ::bucle::sem::helpers::transitivelyOwnsArc(mt))
-      construct_arc_collection_members(C, memberAddr, mt);
-  };
   switch (semTy->kind) {
+    case K::String:
+    case K::DynArray:
+    case K::List:
+    case K::HashSet:
+    case K::HashMap: {
+      ValueId v = emit_class1_default_value(C, semTy, nullptr,
+                                            sem_to_bir(C, semTy));
+      if (v != kNoValue) C.B.store_ty(ptrTy, addr, v);
+      break;
+    }
     case K::Record: {
       ::bucle::bir::Type* birTy = sem_to_bir(C, semTy);
-      for (std::size_t i = 0; i < semTy->fieldTypes.size(); ++i)
-        handleMember(semTy->fieldTypes[i],
-                     C.B.gep_struct(birTy, addr, static_cast<unsigned>(i)));
+      for (std::size_t i = 0; i < semTy->fieldTypes.size(); ++i) {
+        const auto* ft = semTy->fieldTypes[i];
+        if (!ft || !::bucle::sem::helpers::transitivelyOwnsArc(ft)) continue;
+        construct_arc_value_at(
+            C, C.B.gep_struct(birTy, addr, static_cast<unsigned>(i)), ft);
+      }
       break;
     }
     case K::Tuple: {
       ::bucle::bir::Type* birTy = sem_to_bir(C, semTy);
-      for (std::size_t i = 0; i < semTy->params.size(); ++i)
-        handleMember(semTy->params[i],
-                     C.B.gep_struct(birTy, addr, static_cast<unsigned>(i)));
+      for (std::size_t i = 0; i < semTy->params.size(); ++i) {
+        const auto* et = semTy->params[i];
+        if (!et || !::bucle::sem::helpers::transitivelyOwnsArc(et)) continue;
+        construct_arc_value_at(
+            C, C.B.gep_struct(birTy, addr, static_cast<unsigned>(i)), et);
+      }
       break;
     }
     case K::StaticArray: {
       const auto* elemTy = semTy->params.empty() ? nullptr : semTy->params[0];
-      if (!elemTy) break;
+      if (!elemTy || !::bucle::sem::helpers::transitivelyOwnsArc(elemTy)) break;
       ::bucle::bir::Type* inlineTy = sem_to_bir_inline(C, semTy);
       const long long n = semTy->arraySize > 0 ? semTy->arraySize : 0;
       for (long long i = 0; i < n; ++i)
-        handleMember(elemTy, C.B.gep_array(inlineTy, addr, C.B.const_i64(i)));
+        construct_arc_value_at(
+            C, C.B.gep_array(inlineTy, addr, C.B.const_i64(i)), elemTy);
       break;
     }
     default: break;
-  }
-}
-
-// BUCHAR/5-26: see the declaration near the top of this file.
-static void construct_arc_elements_of_static_array(
-    Context& C, ValueId addr, const ::bucle::sem::Type* arrSemTy) {
-  if (!arrSemTy || arrSemTy->kind != ::bucle::sem::TypeKind::StaticArray
-      || arrSemTy->params.empty() || addr == kNoValue)
-    return;
-  const ::bucle::sem::Type* elemSemTy = arrSemTy->params[0];
-  ::bucle::bir::Type* inlineTy = sem_to_bir_inline(C, arrSemTy);
-  auto* ptrTy = C.B.typePtr(C.B.typeI8());
-  const long long n = arrSemTy->arraySize > 0 ? arrSemTy->arraySize : 0;
-  for (long long i = 0; i < n; ++i) {
-    ValueId elemAddr = C.B.gep_array(inlineTy, addr, C.B.const_i64(i));
-    if (elemSemTy->kind == ::bucle::sem::TypeKind::String) {
-      C.B.store_ty(ptrTy, elemAddr, emit_empty_arc_string(C));
-      continue;
-    }
-    ValueId v = emit_class1_default_value(C, elemSemTy, nullptr, ptrTy);
-    if (v != kNoValue) {
-      C.B.store_ty(ptrTy, elemAddr, v);
-      continue;
-    }
-    // A nested inline aggregate (record/tuple) owning ARC leaves.
-    construct_arc_collection_members(C, elemAddr, elemSemTy);
   }
 }
 
@@ -12838,7 +12826,7 @@ void impl_buchar_lower_assign(
         aggregate_arc_op(C, addrV, targetTy, /*destroy=*/2);
         C.B.memset(addrV, C.B.const_i64(0),
                    C.B.size_of_ty(sem_to_bir_inline(C, targetTy)));
-        construct_arc_elements_of_static_array(C, addrV, targetTy);
+        construct_arc_value_at(C, addrV, targetTy);
         return;
       }
     }

@@ -139,6 +139,39 @@ expression belongs to the aggregate's declaration scope and not to the point
 where the aggregate is constructed. It is a located semantic rejection, not a
 zero-extent array that traps on first index.
 
+### One constructor, and one leaf set — BUCHAR/1-30
+
+5-26's construction step was written three times: once for a record's fields,
+once for a static array's elements, and once for a dynarray's. The three
+disagreed about which leaf kinds they built, and every disagreement was a
+segfault rather than a missing feature.
+
+The disagreements were not visible as such. The record-field constructor ran from
+the record CONSTRUCTOR only, so `var b: bag = bag();` built its fields and
+`var b: bag;` built nothing — a declaration is the record's construction just as
+much as a constructor call is, and the static-array declaration a few branches
+away had always known that. The static array's own element constructor built
+`string` elements and the shared walk did not, so `var a: array[string, 2];`
+produced null elements while `a = []` on the same variable produced empty ones.
+And the dynarray loop ran for the four collections only, so `dynarray[string, 2]`
+and a dynarray of an ARC-owning record left one null pointer per slot.
+
+A `string` leaf was excluded on the grounds that it keeps "its own
+declaration/assignment discipline" (5-24). A field and an element have no
+declaration of their own; their aggregate's declaration is it. That is the whole
+of the correction: the leaf set is the ARC-owning types, uniformly, and there is
+one walk that constructs them — leaf at the address it is given, aggregate by
+recursion to its members. A second constructor that must agree with the first
+about a leaf kind is the shape that disagreed here.
+
+Two neighbours of this defect were deliberately left alone, because each
+reproduces from the constructor as well and so is not a construction gap. A plain
+field's DEFAULT is applied by the constructor and not by a declaration, so
+`var b: bag;` leaves `tag: int = 7` at zero — whether a bare declaration should
+run field defaults is a language-contract question, not a null-pointer one. And
+an `assoc` reached through a record field cannot be subscripted at all: the write
+crashes and the read fails IR verification.
+
 ### DG-5-26-D and DG-5-26-E — nested literals over a collection element type
 
 DG-INIT-A counted a literal's nesting against the target's rank alone. That works

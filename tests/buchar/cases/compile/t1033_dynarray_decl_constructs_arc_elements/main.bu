@@ -1,0 +1,34 @@
+# BUCHAR/1-30: A `dynarray` DECLARATION CONSTRUCTS EVERY ARC-OWNING ELEMENT.
+#
+# 5-26 ran the element-construction loop for the four collections only, so
+# `dynarray[list[int], 2]` worked while `dynarray[string, 2]` and a dynarray of
+# an ARC-owning record left one null pointer per slot and crashed on first read.
+# The loop now builds whatever the element type owns, through the same walk a
+# record field and a static-array element use.
+#
+# The loop runs over the ALLOCATED length rather than a compile-time count, so a
+# runtime extent is constructed by the same code.
+
+type row = record:
+    items: list[int];
+::
+
+def use(n: int) -> int:
+    var texts: dynarray[string, 2];
+    print(texts[0].len);            # 0
+    texts[0] = texts[0] + "q";
+    print(texts[0]);                # q
+    print(texts[1].len);            # 0
+
+    var rows: dynarray[row, 2];
+    rows[0].items.append(5);
+    print(rows[0].items[0]);        # 5
+    print(rows[1].items.len);       # 0
+
+    var sized: dynarray[string, n];
+    print(sized.dimensions(0));     # 3
+    print(sized[2].len);            # 0
+    return 0;
+::
+
+print(use(3));                      # 0
