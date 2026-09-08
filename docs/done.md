@@ -45,7 +45,7 @@ is a cross-component source-location change outside this phase.
 
 ## BUCLE/RUNTIME-13 - prove the hand-agreed runtime facts agree
 
-**Commit:** pending (2026-09-08)
+**Commit:** `3bf0cca6` (2026-09-08)
 
 Five runtime facts were agreed by hand between two authorities and checked by
 nothing. `tests/runtime/check_vocabulary_agreement.py` now checks all five from
