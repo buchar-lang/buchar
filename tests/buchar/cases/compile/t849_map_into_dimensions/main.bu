@@ -23,10 +23,8 @@ var d1: vector[quantity[meter / second], 2] = [0., 0.];
 sqrt_into(d2, ref d1);
 print(d1[1]);                      # 10 [meter*second^-1]
 
-# abs / floor / ceil preserve. This is a DEPARTURE from the scalar `floor` and
-# `ceil`, whose declared return type is `float` and which therefore drop a
-# dimension silently. A typed destination cannot express that drop, and
-# preserving is the answer that agrees with what the reader wrote.
+# abs / floor / ceil preserve, matching the scalar forms. Rounding changes the
+# magnitude, not what the value measures.
 var s: vector[quantity[meter], 4] = [-1.5, 2.5, -3.5, 4.5];
 var r: vector[quantity[meter], 4] = [0., 0., 0., 0.];
 abs_into(s, ref r);

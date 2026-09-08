@@ -1,0 +1,2 @@
+A collection type alias is not callable as a constructor; the diagnostic must
+precede lowering.

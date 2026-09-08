@@ -1,0 +1,10 @@
+basedim SI = meter;
+dim length = meter;
+
+using SI:
+    let value: length = -1.5;
+    let down := floor(value);
+    let up := ceil(value);
+    print(down);
+    print(up);
+::

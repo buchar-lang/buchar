@@ -1,0 +1,4 @@
+type Grid = matrix[float, 2, 3];
+
+var source: array[float, 6] = [1., 2., 3., 4., 5., 6.];
+let grid: Grid = Grid(source);

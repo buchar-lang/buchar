@@ -8355,6 +8355,12 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
         s.sem.resolvedType[s.currentNode] =
             ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
         return;
+    } else if (objTy && objTy->kind == ::bucle::sem::TypeKind::Tuple) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "a 'tuple' cannot be indexed - access its elements by unpacking it");
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
     } else {
         return;
     }
@@ -9959,7 +9965,11 @@ void hook_buchar_check_return_type(::bucle::sem::SemOpState& s) {
         }
         scope = scope->parent;
     }
-    if (!fnNode) return;
+    if (!fnNode) {
+        s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+            "a 'return' statement is only valid inside a function"});
+        return;
+    }
 
     const ::bucle::ast::BaseASTNode* retTypeNode = nullptr;
     fnNode->getField("RETURN_TYPE", retTypeNode);
@@ -10227,7 +10237,25 @@ void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s) {
     if (sit == s.sem.resolvedSymbol.end() || !sit->second) return;
     const auto* sym = sit->second;
     if (sym->kind != ::bucle::sem::SymbolKind::TypeName) return;
-    if (!sym->declaredType || sym->declaredType->kind != ::bucle::sem::TypeKind::Record) return;
+    if (!sym->declaredType) return;
+    if (sym->declaredType->kind != ::bucle::sem::TypeKind::Record) {
+        // A user-written type alias is not a source-shaped constructor node.
+        // Accepting it as an ordinary call lets lowering mistake collection
+        // storage for a record constructor and can corrupt the program. The
+        // builtin resource types have no declaration node and are resolved by
+        // hook_buchar_io_call_type later in this rule.
+        if (sym->declNode) {
+            std::string calleeName;
+            calleeNode->getFieldStr("name", calleeName);
+            ::bucle::sem::helpers::addDiagnostic(
+                s.sem, calleeNode,
+                "type alias '" + calleeName + "' is not a constructor - write "
+                "the underlying type explicitly");
+            s.sem.resolvedType[s.currentNode] =
+                ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        }
+        return;
+    }
 
     const auto* recTy = sym->declaredType;
     s.sem.resolvedType[s.currentNode] = recTy;
@@ -10707,8 +10735,15 @@ void hook_buchar_validate_value_builtin(::bucle::sem::SemOpState& s) {
     if ((buchar_type_is_numeric(type)
          && (domain == ::bucle::sem::NumericDomain::Integer
              || domain == ::bucle::sem::NumericDomain::Real))
-        || type->kind == ::bucle::sem::TypeKind::PhysicalQuantity)
+        || type->kind == ::bucle::sem::TypeKind::PhysicalQuantity) {
+        // floor and ceil round the magnitude without changing what it measures,
+        // matching their `_into` forms. The generic builtin table supplies the
+        // ordinary scalar result; only a quantity needs this precise override.
+        if (type->kind == ::bucle::sem::TypeKind::PhysicalQuantity
+            && (builtin == Bk::Floor || builtin == Bk::Ceil))
+            s.sem.resolvedType[s.currentNode] = type;
         return;
+    }
 
     const bool complexOverload = builtin == Bk::Sqrt || builtin == Bk::Sin
         || builtin == Bk::Cos || builtin == Bk::Tan || builtin == Bk::Exp

@@ -1,0 +1,2 @@
+var pair: tuple[string, int] = ("answer", 42);
+print(pair[1]);

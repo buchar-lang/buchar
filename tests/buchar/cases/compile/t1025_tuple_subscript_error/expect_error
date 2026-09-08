@@ -1,0 +1,1 @@
+A tuple is accessed by unpacking, not by positional subscripting.
