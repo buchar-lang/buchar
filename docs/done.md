@@ -2,7 +2,7 @@
 
 ## DOCS/UPDATE-21 - close the `1-18` campaign in the documents and recode the queue
 
-**Commit:** pending (2026-09-08)
+**Commit:** `67606d2e` (2026-09-08)
 
 Documentation-only, following `BUCHAR/1-18F`. The campaign was closed in the
 code and still open in the papers: two spec files for landed phases, ten
