@@ -2013,6 +2013,31 @@
       "doc": "An emitted `__bud_witness_<T>(i64 op, i8* slot, i8* walk)` calls this; op 0 writes and op 1 reads. Form `count * factor` with an overflow check and bound it against the bytes the record has left before anything is built from it: every element costs at least one payload byte, so a larger count describes a payload the file does not hold and is refused as io_format. Writing is unbounded. Returns the count, or 0 on a failed or refused walk, which is why a witness tests bucle_bud_walk_failed before acting on it."
     },
     {
+      "name": "bud_walk_fixstr",
+      "legacyName": "bucle_bud_walk_fixstr",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "walk",
+          "type": "ptr"
+        },
+        {
+          "name": "slot",
+          "type": "ptr"
+        },
+        {
+          "name": "capacity",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "An emitted `__bud_witness_<T>(i64 op, i8* slot, i8* walk)` calls this; op 0 writes and op 1 reads. Transfer a `string[n]` leaf, whose inline representation is a u32 length followed by its capacity block - the format's FIXSTR bytes in the format's order, with the representation's trailing NUL excluded. The length is moved first and REFUSED when it exceeds `capacity`, which is why this is not bucle_bud_walk_bytes over `4 + capacity`: a fixed string's length is bounded by its SCHEMA rather than by the bytes the record has left, so no frame arithmetic can catch a file that states one past the capacity, and a destination that accepted one would read off the end of its own buffer at the next operation that trusted the length (BUCHAR/1-28). The bound is applied in both directions, so no writer here can emit a payload this reader declines. A no-op once the walk has latched a failure."
+    },
+    {
       "name": "bud_walk_narrow",
       "legacyName": "bucle_bud_walk_narrow",
       "domain": "bud",
@@ -2099,48 +2124,6 @@
       "provenance": "source",
       "implementation": "bucle",
       "doc": "An emitted `__bud_witness_<T>(i64 op, i8* slot, i8* walk)` calls this; op 0 writes and op 1 reads. Transfer a mutable heap leaf's identity, per DG-1-18-J1. Writing answers -1 for a leaf not yet written, having entered it into the per-record identity table, and its ordinal for a repeat - in which case the back-reference has already been emitted and the witness must not walk the leaf again. Reading answers -1 when the payload follows and the ordinal of a back-reference when it does not. Applied to `list` and `set` leaves rather than to strings: a BUCHAR string is immutable, so sharing one is unobservable, while a shared collection written twice would split into two independent objects on reload."
-    },
-    {
-      "name": "bud_walk_shared_at",
-      "legacyName": "bucle_bud_walk_shared_at",
-      "domain": "bud",
-      "visibility": "abi",
-      "returns": "ptr",
-      "params": [
-        {
-          "name": "walk",
-          "type": "ptr"
-        },
-        {
-          "name": "id",
-          "type": "i64"
-        }
-      ],
-      "state": "none",
-      "provenance": "source",
-      "implementation": "bucle",
-      "doc": "The object a back-reference named, so a reader installs the same pointer a second time rather than materializing a copy."
-    },
-    {
-      "name": "bud_walk_shared_note",
-      "legacyName": "bucle_bud_walk_shared_note",
-      "domain": "bud",
-      "visibility": "abi",
-      "returns": "void",
-      "params": [
-        {
-          "name": "walk",
-          "type": "ptr"
-        },
-        {
-          "name": "leaf",
-          "type": "ptr"
-        }
-      ],
-      "state": "none",
-      "provenance": "source",
-      "implementation": "bucle",
-      "doc": "Register a leaf a reader has just built, so a later back-reference in the same record resolves to it. The write side registers inside bucle_bud_walk_shared because it knows the pointer before it writes; the read side cannot, because the object does not exist until its payload has been read."
     },
     {
       "name": "bud_save_walk",

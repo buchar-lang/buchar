@@ -335,9 +335,9 @@ void registerCoreRuntimeFragments() {
          // transfer entry points above.
          "bucle_bud_walk_bytes",          "bucle_bud_walk_count",
          "bucle_bud_walk_narrow",         "bucle_bud_walk_bound",
+         "bucle_bud_walk_fixstr",
          "bucle_bud_walk_failed",         "bucle_bud_walk_str",
-         "bucle_bud_walk_shared",         "bucle_bud_walk_shared_at",
-         "bucle_bud_walk_shared_note",
+         "bucle_bud_walk_shared",
          "bucle_bud_save_walk",           "bucle_bud_load_walk",
          "bucle_bud_writer_append_walk",  "bucle_bud_reader_next_walk",
          "bucle_bud_reader_at_walk"}});

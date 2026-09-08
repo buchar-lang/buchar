@@ -4195,11 +4195,15 @@ void bud_emit_collection(LoweringContext& C, const ::bucle::sem::Type* ty,
 
     (void)C.B.createBlock(*E.fn, blk("bud_have"));
     ValueId h = C.B.load_ty(ptrTy, addr);
-    // Registered BEFORE its elements are read, so a back-reference from inside
-    // this collection to the collection itself resolves. The write side
-    // registers in bucle_bud_walk_shared for the same reason.
-    (void)bud_call(C, "bucle_bud_walk_shared_note", voidTy, {ptrTy, ptrTy},
-                   {E.walk, h});
+    // NO IDENTITY TABLE ON THE READ SIDE (BUCHAR/1-28). It used to register
+    // this collection here, before its elements, so that a back-reference from
+    // inside it could name it. 1-18F made the container DECLINE every
+    // back-reference on read - a collection is rebuilt through the language's
+    // own insertion, and an insertion copies in - so nothing has consulted the
+    // read-side table since, and registering every collection of every record
+    // was a per-record allocation with no reader. The write side keeps its
+    // table in bucle_bud_walk_shared, where it is what makes a value that does
+    // share a leaf report io_invalid instead of being followed forever.
 
     if (ty->kind == K::DynArray) {
       (void)bud_call(C, fns.arrayResizeNd, voidTy, {ptrTy, ptrTy},
@@ -4345,11 +4349,19 @@ void bud_emit_node(LoweringContext& C, const ::bucle::sem::Type* ty,
     case K::FixedString: {
       // `{ i32 length, [N+1 x i8] data }` inline, and the format's FIXSTR is a
       // u32 length followed by `capacity` bytes — the same bytes in the same
-      // order, so one move carries both. The trailing NUL is excluded: it is
-      // this representation's invariant, not part of the encoding.
+      // order. The trailing NUL is excluded: it is this representation's
+      // invariant, not part of the encoding.
+      //
+      // NOT one raw move of `4 + capacity` (BUCHAR/1-28D). That is what these
+      // bytes are, and it let a file state a length past the capacity: the
+      // length landed verbatim, the load reported success, and the first
+      // operation that trusted the length read off the end of the buffer. The
+      // capacity is a compile-time fact, so it is PASSED to the container,
+      // which is the only place that can refuse on it — a frame bound cannot,
+      // because a record may well have room for bytes this type does not.
       const long long capacity = ty->fixedStringCapacity;
-      (void)bud_call(C, "bucle_bud_walk_bytes", voidTy, {ptrTy, ptrTy, i64Ty},
-                     {E.walk, addr, C.B.const_i64(4 + capacity)});
+      (void)bud_call(C, "bucle_bud_walk_fixstr", voidTy, {ptrTy, ptrTy, i64Ty},
+                     {E.walk, addr, C.B.const_i64(capacity)});
       return;
     }
     case K::String:

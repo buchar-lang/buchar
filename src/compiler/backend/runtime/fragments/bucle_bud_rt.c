@@ -175,6 +175,11 @@
  * a program never reaches this file with one. */
 #define BUD_DESCRIPTOR_MAX 4096
 
+/* The scratch BUCHAR/1-28's verifying pass streams a dense payload through.
+ * Fixed and on the stack, because the whole point is that verification costs no
+ * allocation and no payload-sized buffer: the payload is READ TWICE instead. */
+#define BUD_VERIFY_SCRATCH 4096
+
 static const unsigned char kBudMagic[8] = {
   0x89, 0x42, 0x55, 0x44, 0x0D, 0x0A, 0x1A, 0x0A
 };
@@ -987,6 +992,37 @@ typedef int64_t (*BudReshapeFn)(void* owner, const int64_t* shape, int64_t rank,
                                 int64_t index1Count, void** values,
                                 int64_t** index0, int64_t** index1);
 
+/* Obligation 8's payload checksum, computed WITHOUT a destination.
+ *
+ * BUCHAR/1-28. The dense path's transfer reads straight into the destination,
+ * so a payload checksummed on the way in is checksummed after it has already
+ * been written - and a heap destination has been RESIZED before that, so the
+ * previous contents are gone whatever the verdict. The format reference
+ * promises the opposite: nothing in the destination is mutated before the
+ * record's obligations pass.
+ *
+ * The promise is bought with an extra sequential READ rather than with a
+ * payload-sized buffer or a per-element loop, either of which would give up the
+ * property the fast path exists for. The stream is left positioned wherever the
+ * pass stopped; the caller seeks back.
+ */
+static int bud_verify_payload(BucleRtFile* stream, int64_t payloadBytes,
+                              uint32_t stored) {
+  unsigned char scratch[BUD_VERIFY_SCRATCH];
+  uint32_t crc = 0xFFFFFFFFu;
+  int64_t left = payloadBytes;
+  bud_crc_init();
+  while (left > 0) {
+    const int64_t take = left < BUD_VERIFY_SCRATCH ? left : BUD_VERIFY_SCRATCH;
+    const int status = bud_read_all(stream, scratch, take);
+    if (status != BUCLE_IO_OK) return status;
+    for (int64_t i = 0; i < take; ++i)
+      crc = kBudCrcTable[(crc ^ scratch[i]) & 0xFFu] ^ (crc >> 8);
+    left -= take;
+  }
+  return (crc ^ 0xFFFFFFFFu) == stored ? BUCLE_IO_OK : BUCLE_IO_FORMAT;
+}
+
 /* Obligations 8, 9 and 9b, over a stream already positioned at a record frame.
  *
  * BUCHAR/1-18C factored this out of bucle_bud_load rather than copying it into
@@ -1015,23 +1051,36 @@ static int bud_read_one_record(BucleRtFile* stream, const BudDest* want,
     else payloadBytes = (int64_t)bud_get_u64(prologue + 4);
   }
 
+  /* THE PAYLOAD IS VERIFIED BEFORE IT IS READ, by reading it twice
+   * (BUCHAR/1-28). The first pass streams it through a fixed stack scratch and
+   * proves obligation 8's checksum; the second is the bulk transfer below,
+   * unchanged and with no checksum arithmetic on it at all. Between them the
+   * stream seeks back to where the payload began.
+   *
+   * A mismatch reports io_format having touched nothing - not the destination's
+   * bytes and, for a heap destination, not its extents either. */
+  const int64_t payloadAt = (status == BUCLE_IO_OK)
+                                ? bucle_rt_file_tell(stream) : -1;
+  if (status == BUCLE_IO_OK && payloadAt < 0) status = bud_device_category();
+  if (status == BUCLE_IO_OK)
+    status = bud_verify_payload(stream, payloadBytes,
+                                bud_get_u32(prologue + 16));
+  if (status == BUCLE_IO_OK
+      && bucle_rt_file_seek(stream, payloadAt, BUCLE_RT_SEEK_SET))
+    status = bud_device_category();
+
   /* The shape prologue, which is what a dynamic extent travels in. Reading it
    * before the reshape is what lets the destination be sized from the file. */
   int64_t actual[BUD_MAX_RANK];
   for (int64_t axis = 0; axis < rank; ++axis) actual[axis] = declared[axis];
-  uint32_t payloadCrc = 0xFFFFFFFFu;
   int64_t consumed = 0;
 
   if (status == BUCLE_IO_OK) {
-    bud_crc_init();
-    payloadCrc = 0xFFFFFFFFu;
     for (int64_t axis = 0; axis < rank && status == BUCLE_IO_OK; ++axis) {
       if (declared[axis] != 0) continue;
       unsigned char slot[8];
       status = bud_read_all(stream, slot, 8);
       if (status != BUCLE_IO_OK) break;
-      for (int i = 0; i < 8; ++i)
-        payloadCrc = kBudCrcTable[(payloadCrc ^ slot[i]) & 0xFFu] ^ (payloadCrc >> 8);
       consumed += 8;
       const int64_t extent = (int64_t)bud_get_u64(slot);
       if (extent < 0) { status = BUCLE_IO_FORMAT; break; }
@@ -1046,8 +1095,6 @@ static int bud_read_one_record(BucleRtFile* stream, const BudDest* want,
     unsigned char slot[8];
     status = bud_read_all(stream, slot, 8);
     if (status == BUCLE_IO_OK) {
-      for (int i = 0; i < 8; ++i)
-        payloadCrc = kBudCrcTable[(payloadCrc ^ slot[i]) & 0xFFu] ^ (payloadCrc >> 8);
       consumed += 8;
       nnz = (int64_t)bud_get_u64(slot);
       if (nnz < 0) status = BUCLE_IO_FORMAT;
@@ -1094,52 +1141,21 @@ static int bud_read_one_record(BucleRtFile* stream, const BudDest* want,
 
   /* The index blocks and the values, straight into the destination. This is the
    * bulk transfer the whole design exists for: one read per component run, no
-   * per-element work, whatever the element count is. */
+   * per-element work, whatever the element count is - and, since 1-28, no
+   * checksum arithmetic either, because the verifying pass above has already
+   * proved these bytes are the bytes that were written. */
   if (status == BUCLE_IO_OK && index0Count > 0) {
     if (!dstIndex0) status = BUCLE_IO_INVALID;
-    else {
-      status = bud_read_all(stream, dstIndex0, 8 * index0Count);
-      if (status == BUCLE_IO_OK) {
-        const unsigned char* p = (const unsigned char*)dstIndex0;
-        for (int64_t i = 0; i < 8 * index0Count; ++i)
-          payloadCrc = kBudCrcTable[(payloadCrc ^ p[i]) & 0xFFu] ^ (payloadCrc >> 8);
-      }
-    }
+    else status = bud_read_all(stream, dstIndex0, 8 * index0Count);
   }
   if (status == BUCLE_IO_OK && index1Count > 0) {
     if (!dstIndex1) status = BUCLE_IO_INVALID;
-    else {
-      status = bud_read_all(stream, dstIndex1, 8 * index1Count);
-      if (status == BUCLE_IO_OK) {
-        const unsigned char* p = (const unsigned char*)dstIndex1;
-        for (int64_t i = 0; i < 8 * index1Count; ++i)
-          payloadCrc = kBudCrcTable[(payloadCrc ^ p[i]) & 0xFFu] ^ (payloadCrc >> 8);
-      }
-    }
+    else status = bud_read_all(stream, dstIndex1, 8 * index1Count);
   }
-  if (status == BUCLE_IO_OK && count > 0) {
+  if (status == BUCLE_IO_OK && count > 0)
     status = bud_read_all(stream, dstValues, count * elemSize);
-    if (status == BUCLE_IO_OK) {
-      const unsigned char* p = (const unsigned char*)dstValues;
-      for (int64_t i = 0; i < count * elemSize; ++i)
-        payloadCrc = kBudCrcTable[(payloadCrc ^ p[i]) & 0xFFu] ^ (payloadCrc >> 8);
-    }
-  }
 
-  /* The payload checksum and the trailing length. Both are checked AFTER the
-   * bytes have landed, which is the honest cost of a bulk transfer that reads
-   * straight into the destination: a corrupt payload is detected, reported, and
-   * has already been written over the destination it was read into. The
-   * alternative is a full-size temporary buffer per load, which would give up
-   * the property the fast path exists for. A program that must not see damaged
-   * data on a failed load checks the status - which the unused-result rule makes
-   * it impossible to forget. */
-  if (status == BUCLE_IO_OK) {
-    /* payloadCrc is the running register; the stored value is the finalized
-     * one, so the final XOR happens here and exactly once. */
-    const uint32_t computed = payloadCrc ^ 0xFFFFFFFFu;
-    if (computed != bud_get_u32(prologue + 16)) status = BUCLE_IO_FORMAT;
-  }
+  /* The trailing length, which the verifying pass did not consume. */
   if (status == BUCLE_IO_OK) {
     unsigned char epilogue[BUD_FRAME_EPILOGUE];
     status = bud_read_all(stream, epilogue, BUD_FRAME_EPILOGUE);
@@ -1517,6 +1533,49 @@ void bucle_bud_walk_bytes(void* walk, void* slot, int64_t bytes) {
   bud_walk_move((BudWalk*)walk, slot, bytes);
 }
 
+/* A FIXED STRING, whose stated length is bounded by its CAPACITY.
+ *
+ * BUCHAR/1-28D found this by handing the walked reader a `string[8]` whose
+ * payload stated length 9. It used to be one raw move of `4 + capacity` bytes -
+ * the format's u32 length followed by the capacity block, which is the language's
+ * inline representation exactly - so the length landed verbatim and the load
+ * reported success. The destination then claimed nine characters in an
+ * eight-byte buffer, and the first operation that trusted the length read past
+ * it; with a length of a megabyte the program died. A file made a
+ * correctly-written program crash after a load that said io_success, which is
+ * the whole class of failure this container exists to prevent.
+ *
+ * The bound is the SCHEMA'S, not the frame's, and that is what makes this its
+ * own primitive rather than a use of bucle_bud_walk_bound. A `string`'s length
+ * can be anything the record has room for, so bucle_bud_walk_str bounds it by
+ * the bytes left; a `string[n]`'s length cannot exceed n whatever the record
+ * holds, because the capacity travels in the descriptor and the compiler passes
+ * it in here. Refusing at the capacity is therefore strictly sharper than any
+ * frame arithmetic could be, and it is the same question the format reference
+ * asks of a FIXSTR - "unused bytes zeroed", over `capacity` of them.
+ *
+ * The write direction moves the same bytes it always did. A length past the
+ * capacity there would be a violated invariant of the language's own value
+ * rather than a lie in a file, so it is refused too, in the direction where the
+ * program can still be told. */
+void bucle_bud_walk_fixstr(void* walk, void* slot, int64_t capacity) {
+  BudWalk* w = (BudWalk*)walk;
+  unsigned char* base = (unsigned char*)slot;
+  if (w->status != BUCLE_IO_OK) return;
+  if (capacity < 0) { bud_walk_fail(w, BUCLE_IO_INVALID); return; }
+
+  /* The length field first, in whichever direction, so that reading can refuse
+   * before the capacity block is moved and writing cannot emit a payload this
+   * reader would decline. */
+  bud_walk_move(w, base, 4);
+  if (w->status != BUCLE_IO_OK) return;
+  if ((int64_t)bud_get_u32(base) > capacity) {
+    bud_walk_fail(w, BUCLE_IO_FORMAT);
+    return;
+  }
+  bud_walk_move(w, base + 4, capacity);
+}
+
 /* A scalar the language holds WIDER than the format encodes it.
  *
  * `char` is the case that exists: BUCHAR keeps one in eight bytes, because
@@ -1714,23 +1773,29 @@ int64_t bucle_bud_walk_shared(void* walk, void* leaf) {
   return -1;
 }
 
-/* The object a back-reference named, so the reader can install the same pointer
- * a second time rather than materializing a copy. */
-void* bucle_bud_walk_shared_at(void* walk, int64_t id) {
-  BudWalk* w = (BudWalk*)walk;
-  if (id < 0 || id >= w->leafCount) { bud_walk_fail(w, BUCLE_IO_FORMAT); return 0; }
-  return w->leaves[id];
-}
-
-/* Register a leaf the reader has just built, so a later back-reference in the
- * same record resolves to it. The write side registers in bucle_bud_walk_shared
- * because it knows the pointer before it writes; the read side cannot, because
- * the object does not exist until its payload has been read. */
-void bucle_bud_walk_shared_note(void* walk, void* leaf) {
-  BudWalk* w = (BudWalk*)walk;
-  if (w->status != BUCLE_IO_OK) return;
-  (void)bud_walk_leaf_add(w, leaf);
-}
+/* THE READ SIDE OF THE IDENTITY TABLE IS GONE (BUCHAR/1-28), and the two entry
+ * points that served it with it: `bucle_bud_walk_shared_at`, which resolved a
+ * back-reference to the object it named, and `bucle_bud_walk_shared_note`,
+ * which registered a leaf the reader had just built so a later one could.
+ *
+ * 1-18F made this reader decline every back-reference, for a reason that is a
+ * property of the language rather than of the format: a collection is rebuilt
+ * through the owning language's own insertion, an insertion copies in, and a
+ * copy-in deep-clones a collection leaf. `shared_at` therefore had no caller at
+ * all from that phase onward, and `shared_note` had one - the emitted witness
+ * registered every collection of every record - whose entries nothing ever
+ * looked up. That was a per-record allocation with no reader.
+ *
+ * The WRITE side's table stays, above, in bucle_bud_walk_shared. It is what
+ * detects a repeat and reports BUCLE_IO_INVALID, so that no writer here can
+ * produce a file this reader refuses, and what terminates the walk of a value
+ * that really does share a leaf instead of following it forever.
+ *
+ * The phase that delivers DG-1-18-J1 - which needs an insertion that can adopt
+ * a leaf rather than copy it, a language capability - restores the read half
+ * with the semantics it decides on. Keeping a dead symbol against that day
+ * would be speculative, and a symbol nothing calls is a symbol nothing keeps
+ * honest. */
 
 /* ── one walked record, framed ──────────────────────────────────────────── */
 

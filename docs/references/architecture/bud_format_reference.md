@@ -377,6 +377,14 @@ it, which is a language capability and not a container one. The encoding stays
 reserved for the phase that adds it; a file written by some other implementation
 that does have it is refused here by name rather than misread.
 
+**The reader in this repository therefore keeps no identity table at all.**
+Since nothing consults one - every `0xF0` is refused where it is met - a table
+built on read would be a per-record allocation with no reader, so the read
+direction registers nothing. The WRITE direction keeps its table: it is what
+detects a repeat and reports `BUCLE_IO_INVALID` instead of following a shared
+graph forever. The phase that delivers the promise restores the read half with
+the semantics it decides on.
+
 The identity table's ordinals are positional and carry no type, so a reader that
 does implement them owes one check this document did not previously state: the
 leaf an ordinal names must be the same descriptor node as the node being read.
@@ -462,6 +470,23 @@ language's business, not this container's.
 Nothing is allocated and nothing in the destination is mutated before step 9
 passes for the record being read. A failed load leaves its destination as it
 found it.
+
+**The dense payload is therefore READ TWICE, and that is a requirement rather
+than an implementation detail.** A dense transfer reads straight into the
+destination, so a checksum computed on the way in is computed after the bytes
+have already landed - and a heap destination has been resized before that, so
+its previous contents are gone whatever the verdict. A reader streams the
+payload once through a fixed scratch to compute `payload_crc`, compares it,
+seeks back, and only then sizes the destination and performs the single bulk
+transfer, with no checksum arithmetic on that pass. The cost is one extra
+sequential read; the alternatives are a payload-sized temporary buffer, which
+gives up the property the fast path exists for, or a promise this document does
+not keep. A walked record needs no second pass: it reconstructs into a
+temporary the language supplies and commits on `BUCLE_IO_OK`.
+
+The record reader is one function, so a record stream inherits the second pass
+exactly as a snapshot does: `binreader.read(40000)` verifies before it writes,
+and its cost is the same one extra read of that record's payload alone.
 
 Step 9b runs last, after the checksums, and the order carries information. A
 checksum proves a file arrived as it was written; it says nothing about whether

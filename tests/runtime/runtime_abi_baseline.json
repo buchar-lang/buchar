@@ -1793,6 +1793,11 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_bud_walk_fixstr",
+   "sig": "void(ptr, ptr, i64)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_bud_walk_narrow",
    "sig": "void(ptr, ptr, i64, i64)"
   },
@@ -1800,16 +1805,6 @@
    "owner": "bucle",
    "name": "bucle_bud_walk_shared",
    "sig": "i64(ptr, ptr)"
-  },
-  {
-   "owner": "bucle",
-   "name": "bucle_bud_walk_shared_at",
-   "sig": "ptr(ptr, i64)"
-  },
-  {
-   "owner": "bucle",
-   "name": "bucle_bud_walk_shared_note",
-   "sig": "void(ptr, ptr)"
   },
   {
    "owner": "bucle",
