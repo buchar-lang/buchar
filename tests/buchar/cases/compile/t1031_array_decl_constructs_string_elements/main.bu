@@ -1,0 +1,22 @@
+# BUCHAR/1-30: A STATIC ARRAY OF `string` IS CONSTRUCTED BY ITS DECLARATION.
+#
+# The two constructors 5-26 left behind disagreed about `string`: the one the
+# `a = []` assignment used built its elements, and the one the DECLARATION used
+# skipped them, so `var a: array[string, 2];` produced null elements while the
+# assignment produced empty ones. There is one constructor now, so the two forms
+# agree.
+
+def use() -> int:
+    var declared: array[string, 2];
+    print(declared[0].len);         # 0
+    print(declared[1].len);         # 0
+
+    declared[0] = declared[0] + "x";
+    print(declared[0]);             # x
+
+    declared = [];
+    print(declared[0].len);         # 0
+    return 0;
+::
+
+print(use());                       # 0

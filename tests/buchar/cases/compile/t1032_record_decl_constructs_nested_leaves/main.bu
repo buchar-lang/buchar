@@ -1,0 +1,37 @@
+# BUCHAR/1-30: THE DECLARATION'S CONSTRUCTION RECURSES, AND REACHES A GLOBAL.
+#
+# The walk that builds a record's ARC leaves is the same one 5-26 wrote, so a
+# record inside a record and a static array of collections inside a record are
+# built at the addresses the copy-in and destroy witnesses later visit. A
+# module-level declaration goes through the same lowering path as a local, so it
+# is constructed too.
+
+type inner = record:
+    items: list[int];
+::
+
+type outer = record:
+    nested: inner;
+    rows: array[list[int], 2];
+    name: string;
+::
+
+var global_outer: outer;
+
+def use() -> int:
+    var local_outer: outer;
+    local_outer.nested.items.append(3);
+    local_outer.rows[1].append(4);
+
+    print(local_outer.nested.items.len);    # 1
+    print(local_outer.rows[0].len);         # 0
+    print(local_outer.rows[1][0]);          # 4
+    print(local_outer.name.len);            # 0
+    return 0;
+::
+
+global_outer.nested.items.append(8);
+print(global_outer.nested.items[0]);        # 8
+print(global_outer.rows[0].len);            # 0
+print(global_outer.name.len);               # 0
+print(use());                               # 0
