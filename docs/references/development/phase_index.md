@@ -150,11 +150,11 @@ Codes in use:
 `5-12`, `5-12/STATARRAYCALLFIX`, `5-12B`, `5-12B/ARC-RESIDUALS`,
 `5-12B/Slice-B`, `5-12B/Slice-C`, `5-14`, `5-15`, `5-16`, `5-17A`, `5-17B`,
 `5-17C`, `5-18`, `5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`,
-`5-22/E`, `5-22/F`, `5-23`, `5-24`, `5-25`, `5-26`, `5-27`, `5-28`, `7-1`,
-`7-2`, `7-2A`, `7-2B`, `7-2B2`, `7-2C`, `7-2C2`, `7-2D`, `7-2E`, `7-2E2`,
-`7-2E3`, `7-2F`, `7-3`, `BENCHMARK-LINSOLVE1`, `BENCHMARK-LINSOLVE2`,
-`DIM1 + DIM2`, `DIM4`, `DIM5-7`, `DYNARRAYVALUEINIT-B2`,
-`DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-(2)`,
+`5-22/E`, `5-22/F`, `5-23`, `5-24`, `5-25`, `5-26`, `5-27`, `5-28`, `5-29`,
+`7-1`, `7-2`, `7-2A`, `7-2B`, `7-2B2`, `7-2C`, `7-2C2`, `7-2D`, `7-2E`,
+`7-2E2`, `7-2E3`, `7-2F`, `7-3`, `BENCHMARK-LINSOLVE1`,
+`BENCHMARK-LINSOLVE2`, `DIM1 + DIM2`, `DIM4`, `DIM5-7`,
+`DYNARRAYVALUEINIT-B2`, `DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-(2)`,
 `DYNARRAYVALUEINIT-B3b-A1+2`, `DYNARRAYVALUEINIT-B3b-A3`,
 `DYNARRAYVALUEINIT-B3b-C`, `DYNARRAYVALUEINIT-B3b-DGM`,
 `DYNARRAYVALUEINIT-B5`, `FS-5`, `PU-G1`, `RET-2`, `RET-3`, `RET-3b`, `SEX-1`,
@@ -170,6 +170,7 @@ Codes in use:
 | --- | --- | --- | --- |
 | `3-5` | 2026-09-05 | pending | compile-time strings in the Symbolic VM |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `5-29` | 2026-09-08 | `021b5381` | make sparsematrix indexing consistent across access paths - Fixed finalized `sparsematr… |
 | `1-31` | 2026-09-08 | `9420a205` | support narrow elements in sparse collections - Enabled narrow integer element types su… |
 | `1-28` | 2026-09-08 | `eef68b6a` | failed loads preserve their destination - Fixed all affected read paths so a failed loa… |
 | `1-29` | 2026-09-08 | `e0c22e12` | close four silent semantic failures - Added located semantic diagnostics for tuple subs… |
