@@ -1,0 +1,54 @@
+# BUCHAR/5-29: why a kind is not indexable is a property of the kind, not of how
+# the object was reached, so a record field is refused in the same words a bare
+# variable is. A `sparsematrix` field is indexable and states its arity; a
+# `sparsearray` field is not, and says why; a `tuple` field is not, and says why.
+# A qualified module export is the third reach and answers identically.
+import spx as sp;
+type Bad = record:
+    k: sparsearray[float, 2, 2];
+    t: tuple[int, int];
+    n: int;
+::
+type Ctx = record:
+    m: sparsematrix[float, 2, 2];
+::
+def bump(ref x: float) -> void:
+    x = x + 1.0;
+::
+def use() -> int:
+    var b: Bad = Bad(n = 3);
+    var bare: sparsearray[float, 2, 2];
+
+    # The COO assembly buffer explains itself through both spellings.
+    print(bare[0, 0]);
+    print(b.k[0, 0]);
+
+    # So does a tuple.
+    print(b.t[0]);
+
+    # A kind with no indexed surface at all keeps the generic field message.
+    print(b.n[0]);
+
+    var kk: sparsearray[float, 2, 2];
+    kk.add(0, 0, 1.0);
+    var a: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](kk);
+    var c: Ctx = Ctx(m = a);
+
+    # A sparse read is rank-2 and integer-indexed, checked on the field path.
+    print(c.m[0]);
+    print(c.m[0, 1, 2]);
+    print(c.m[0, "x"]);
+
+    # And it is value-producing: an unstored coordinate has no address, so
+    # neither spelling yields one. Semantics owns that answer (SG1) rather than
+    # letting it surface as a BIR verification failure.
+    bump(ref c.m[0, 0]);
+    bump(ref a[0, 0]);
+
+    # Third reach, same answers.
+    print(sp.seed());
+    print(sp.shared_k[0, 0]);
+    print(sp.shared_m[0, 1, 2]);
+    return 0;
+::
+print(use());

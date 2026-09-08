@@ -1,0 +1,11 @@
+module spx;
+
+var shared_m: sparsematrix[int, 2, 2];
+
+def seed() -> int:
+    var k: sparsearray[int, 2, 2];
+    k.add(0, 1, 5);
+    k.add(1, 0, 6);
+    shared_m = sparsematrix[int, 2, 2](k);
+    return shared_m.nnz;
+::

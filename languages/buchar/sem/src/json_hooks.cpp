@@ -8261,6 +8261,70 @@ void hook_buchar_check_where_bool(::bucle::sem::SemOpState& s) {
             + whereTy->name + "'");
 }
 
+// BUCHAR/5-29: why a kind is not indexable is a property of the kind, never of
+// how the object was reached. A bare variable and a record field ask the same
+// question, so they must get the same sentence — a field-reached refusal that
+// read differently from the variable-reached one was precisely this phase's
+// defect. Reports and marks the site errored; returns false for a kind with no
+// explained refusal of its own, leaving the caller's terminal message to speak.
+static bool buchar_report_unindexable_kind(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* t) {
+    if (!t) return false;
+    const char* why = nullptr;
+    if (t->kind == ::bucle::sem::TypeKind::SparseArray) {
+        // A COO array is an assembly buffer with no addressable element order:
+        // duplicates are legal and nothing is sorted until finalisation, so there
+        // is no single value at (i,j) to return. Say that, rather than letting the
+        // generic "cannot subscript" fall out.
+        why = "a 'sparsearray' cannot be indexed - it is an assembly buffer "
+              "whose duplicate contributions are merged only at finalisation; "
+              "convert it with 'sparsematrix[T, n, m](k)' and index that";
+    } else if (t->kind == ::bucle::sem::TypeKind::Tuple) {
+        why = "a 'tuple' cannot be indexed - access its elements by unpacking it";
+    }
+    if (!why) return false;
+    ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode, why);
+    s.sem.resolvedType[s.currentNode] =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+    return true;
+}
+
+// BUCHAR/5-29: validate the index list the parser folded onto a MemberExpr as
+// BRACKET_ARGS, with the same words hook_buchar_resolve_subscript_type uses for
+// a bare `a[i, j]`. Only the arms that declare an exact arity call this; the
+// pre-existing element arms do not validate arity at all, which is a separate
+// gap on this path and not silently widened here.
+static void buchar_check_bracket_indices(
+    ::bucle::sem::SemOpState& s,
+    long long expected) {
+    const ::bucle::ast::BaseASTNode* head = nullptr;
+    s.currentNode->getField("BRACKET_ARGS", head);
+    long long count = 0;
+    for (const ::bucle::ast::BaseASTNode* cur = head; cur;) {
+        const ::bucle::ast::BaseASTNode* item = nullptr;
+        cur->getField("ITEM", item);
+        if (item) {
+            ++count;
+            auto tit = s.sem.resolvedType.find(item);
+            if (tit != s.sem.resolvedType.end() && tit->second) {
+                const auto k = tit->second->kind;
+                if (k != ::bucle::sem::TypeKind::Integer
+                    && k != ::bucle::sem::TypeKind::Longword)
+                    s.sem.errors.push_back({item->getToken().loc, 1,
+                        "subscript index must be an integer"});
+            }
+        }
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+    }
+    if (count != expected)
+        s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+            "wrong number of indices: expected " + std::to_string(expected)
+            + " but got " + std::to_string(count)});
+}
+
 // Resolve the result type of a SubscriptASTNode whose OBJECT is a StaticArray.
 // Sets resolvedType[node] = element_type and valueCategory = LValue.
 // Runs postorder after the OBJECT identifier has already been typed.
@@ -8322,31 +8386,23 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
         // rejected below (DG-5-AB).
         elemTy = objTy->params[0];
         rank = 2;
-    } else if (objTy && objTy->kind == ::bucle::sem::TypeKind::SparseArray) {
-        // A COO array is an assembly buffer with no addressable element order:
-        // duplicates are legal and nothing is sorted until finalisation, so there
-        // is no single value at (i,j) to return. Say that, rather than letting the
-        // generic "cannot subscript" fall out.
-        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
-            "a 'sparsearray' cannot be indexed - it is an assembly buffer whose "
-            "duplicate contributions are merged only at finalisation; convert it "
-            "with 'sparsematrix[T, n, m](k)' and index that");
-        s.sem.resolvedType[s.currentNode] =
-            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
-        return;
-    } else if (objTy && objTy->kind == ::bucle::sem::TypeKind::Tuple) {
-        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
-            "a 'tuple' cannot be indexed - access its elements by unpacking it");
-        s.sem.resolvedType[s.currentNode] =
-            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+    } else if (buchar_report_unindexable_kind(s, objTy)) {
         return;
     } else {
         return;
     }
 
     s.sem.resolvedType[s.currentNode] = elemTy;
+    // BUCHAR/5-29: a sparse read is value-producing only. Lowering has no
+    // address-producing form for it on purpose — an unstored coordinate has no
+    // address — so calling it an LValue let `ref a[i, j]` past the `ref`
+    // addressability check and fail as a BIR verification error instead of a
+    // located diagnostic. SG1: semantics owns that answer.
     ::bucle::sem::helpers::setValueCategory(
-        s.sem, s.currentNode, ::bucle::sem::ValueCategory::LValue);
+        s.sem, s.currentNode,
+        objTy->kind == ::bucle::sem::TypeKind::SparseMatrix
+            ? ::bucle::sem::ValueCategory::RValue
+            : ::bucle::sem::ValueCategory::LValue);
 
     // Validate that index count matches rank and every index is integer-typed.
     const ::bucle::ast::BaseASTNode* idxHead = nullptr;
@@ -8585,9 +8641,27 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
             }
 
             if (bracketKind == "[]") {
+                // BUCHAR/5-29: the third way to reach the same read. Lowering
+                // already sends this spelling through the shared subscript
+                // path, so only the refusal here stood between an alias-reached
+                // `sp.m[i, j]` and the answer a bare `m[i, j]` gives.
+                if (symbol->declaredType
+                    && symbol->declaredType->kind
+                           == ::bucle::sem::TypeKind::SparseMatrix
+                    && !symbol->declaredType->params.empty()) {
+                    buchar_check_bracket_indices(s, 2);
+                    s.sem.resolvedType[s.currentNode] =
+                        symbol->declaredType->params[0];
+                    ::bucle::sem::helpers::setValueCategory(
+                        s.sem, s.currentNode,
+                        ::bucle::sem::ValueCategory::RValue);
+                    return;
+                }
                 const ::bucle::sem::Type* elemTy =
                     buchar_subscript_elem_type(symbol->declaredType);
                 if (!elemTy) {
+                    if (buchar_report_unindexable_kind(s, symbol->declaredType))
+                        return;
                     ::bucle::sem::helpers::addDiagnostic(
                         s.sem, s.currentNode,
                         "exported name '" + import->moduleName + "." + memberName
@@ -8662,6 +8736,22 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                 std::string bk;
                 s.currentNode->getField("bracket_kind", bk);
                 if (bk == "[]") {
+                    // BUCHAR/5-29: a finalised `sparsematrix` field reads at a
+                    // coordinate exactly as a bare variable does. It is not in
+                    // buchar_subscript_elem_type because that helper answers
+                    // "which param is the element" for kinds whose subscript is
+                    // an addressable element; a sparse read is value-producing
+                    // and takes a fixed pair of indices, so it answers here.
+                    if (fieldTy
+                        && fieldTy->kind == ::bucle::sem::TypeKind::SparseMatrix
+                        && !fieldTy->params.empty()) {
+                        buchar_check_bracket_indices(s, 2);
+                        s.sem.resolvedType[s.currentNode] = fieldTy->params[0];
+                        ::bucle::sem::helpers::setValueCategory(
+                            s.sem, s.currentNode,
+                            ::bucle::sem::ValueCategory::RValue);
+                        return;
+                    }
                     const ::bucle::sem::Type* elemTy =
                         buchar_subscript_elem_type(fieldTy);
                     if (elemTy) {
@@ -8670,6 +8760,7 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                             s.sem, s.currentNode, ::bucle::sem::ValueCategory::LValue);
                         return;
                     }
+                    if (buchar_report_unindexable_kind(s, fieldTy)) return;
                     ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
                         "field '" + memberName + "' of type '"
                         + (fieldTy ? fieldTy->name : std::string("<unknown>"))
@@ -9557,6 +9648,58 @@ static const ::bucle::sem::Symbol* buchar_resolved_symbol_for(
     return it == sem.resolvedSymbol.end() ? nullptr : it->second;
 }
 
+// BUCHAR/5-29: the declared type of the container a MemberExprASTNode names,
+// whether it is a record field or a module export. The node's own resolvedType
+// is the *result* of the access — the element type for a folded subscript — so
+// it cannot answer this. Returns nullptr when the member names neither.
+static const ::bucle::sem::Type* buchar_member_container_type(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* memberNode) {
+    if (!memberNode) return nullptr;
+    // BUCHAR/3-10 stamps the selected export directly on the qualified node.
+    {
+        auto qit = sem.resolvedSymbol.find(memberNode);
+        if (qit != sem.resolvedSymbol.end() && qit->second
+            && qit->second->isExternal)
+            return qit->second->declaredType;
+    }
+    const ::bucle::ast::BaseASTNode* objNode = nullptr;
+    memberNode->getField("OBJECT", objNode);
+    std::string memberName;
+    memberNode->getFieldStr("member_name", memberName);
+    if (!objNode || memberName.empty()) return nullptr;
+    const ::bucle::sem::Type* objTy = nullptr;
+    auto tit = sem.resolvedType.find(objNode);
+    if (tit != sem.resolvedType.end()) objTy = tit->second;
+    if (!objTy) {
+        auto sit = sem.resolvedSymbol.find(objNode);
+        if (sit != sem.resolvedSymbol.end() && sit->second)
+            objTy = sit->second->declaredType;
+    }
+    if (!objTy || objTy->kind != ::bucle::sem::TypeKind::Record) return nullptr;
+    for (std::size_t i = 0; i < objTy->fieldNames.size(); ++i)
+        if (objTy->fieldNames[i] == memberName)
+            return i < objTy->fieldTypes.size() ? objTy->fieldTypes[i] : nullptr;
+    return nullptr;
+}
+
+// DG-5-AB: `A[i, j] = v` on a finalised sparse matrix is rejected
+// *unconditionally*. Whether (i,j) is structurally present is a property of the
+// data, so no compile-time analysis can separate "overwrite a stored value" from
+// "create a new one" — and the second changes the structure, which a CSR matrix
+// does not do. Rejecting the form is the only honest static answer; the two
+// things the writer might have meant both have names, so the diagnostic gives
+// them. Shared by the bare-variable and record-field spellings of the target.
+static void buchar_reject_sparse_structural_assignment(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::ast::BaseASTNode* targetNode) {
+    buchar_reject_assignment_target(
+        s, targetNode,
+        "assignment cannot change the structure of a finalised 'sparsematrix' "
+        "- use '.update(i, j, v)' to overwrite an existing nonzero, or assemble "
+        "into a 'sparsearray' and finalise again to add one");
+}
+
 void hook_buchar_validate_assignment_target(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
 
@@ -9567,18 +9710,31 @@ void hook_buchar_validate_assignment_target(::bucle::sem::SemOpState& s) {
     std::string tn;
     ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(targetNode->nodeTypeId(), tn);
 
+    // BUCHAR/5-29: `r.m[i, j] = v` is the same rejection as `A[i, j] = v` below,
+    // reached through the field. The parser folds the subscript into the
+    // MemberExpr, so it never becomes a SubscriptASTNode and the block below
+    // cannot see it; before 5-29 taught the member path to read a sparse field
+    // at all, the read's own refusal masked this. The node's own resolvedType is
+    // already the element type, so the container type is looked up separately -
+    // which is also what covers the module-export spelling, `sp.m[i, j] = v`.
+    if (tn.find("MemberExprASTNode") != std::string::npos) {
+        std::string bk;
+        targetNode->getFieldStr("bracket_kind", bk);
+        const ::bucle::sem::Type* fieldTy =
+            bk == "[]" ? buchar_member_container_type(s.sem, targetNode) : nullptr;
+        if (fieldTy && fieldTy->kind == ::bucle::sem::TypeKind::SparseMatrix) {
+            buchar_reject_sparse_structural_assignment(s, targetNode);
+            return;
+        }
+    }
+
     if (tn.find("SubscriptASTNode") != std::string::npos) {
         const ::bucle::ast::BaseASTNode* objNode = nullptr;
         targetNode->getField("OBJECT", objNode);
         if (!objNode) return;
 
-        // DG-5-AB: `A[i, j] = v` on a finalised sparse matrix is rejected
-        // *unconditionally*. Whether (i,j) is structurally present is a property
-        // of the data, so no compile-time analysis can separate "overwrite a
-        // stored value" from "create a new one" — and the second changes the
-        // structure, which a CSR matrix does not do. Rejecting the form is the
-        // only honest static answer; the two things the writer might have meant
-        // both have names, so the diagnostic gives them.
+        // DG-5-AB, bare-variable spelling. See
+        // buchar_reject_sparse_structural_assignment for the rationale.
         {
             const ::bucle::sem::Type* objTy = nullptr;
             auto tit = s.sem.resolvedType.find(objNode);
@@ -9589,12 +9745,7 @@ void hook_buchar_validate_assignment_target(::bucle::sem::SemOpState& s) {
                     objTy = sit2->second->declaredType;
             }
             if (objTy && objTy->kind == ::bucle::sem::TypeKind::SparseMatrix) {
-                buchar_reject_assignment_target(
-                    s, targetNode,
-                    "assignment cannot change the structure of a finalised "
-                    "'sparsematrix' - use '.update(i, j, v)' to overwrite an "
-                    "existing nonzero, or assemble into a 'sparsearray' and "
-                    "finalise again to add one");
+                buchar_reject_sparse_structural_assignment(s, targetNode);
                 return;
             }
         }

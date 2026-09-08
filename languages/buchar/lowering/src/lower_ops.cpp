@@ -856,6 +856,49 @@ static ValueId load_dynarray_ptr(Context& C, const ::bucle::ast::BaseASTNode* ob
   return (vit != C.val.end()) ? vit->second : kNoValue;
 }
 
+// BUCHAR/5-8a, shared by BUCHAR/5-29: read one coordinate of a finalised CSR
+// matrix. `A[i, j]` is a binary search within row i, answering the implicit zero
+// when the coordinate is not stored. There is deliberately no address-producing
+// form: an unstored coordinate has no address, and handing one out is exactly how
+// a read would silently become a structural insert (DG-5-AB), so this publishes
+// C.val and never C.addr. The runtime writes the answer into a caller temp, which
+// keeps it generic over element width.
+//
+// One definition serves both spellings of the access. `matPtr` is the matrix
+// handle — a variable's slot for `a[i, j]`, the field's loaded ARC pointer for
+// `r.m[i, j]` — and `idxSeq` is the node's own index sequence, INDICES on a
+// SubscriptASTNode and BRACKET_ARGS on a MemberExprASTNode. Before 5-29 this
+// body existed only inside the subscript path, which is why the field path had
+// no read to reach and fell through to the plain field load.
+static bool buchar_lower_sparse_matrix_read(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const ::bucle::sem::Type* matTy,
+    ValueId matPtr,
+    const ::bucle::ast::BaseASTNode* idxSeq) {
+  if (!matTy || matTy->params.empty() || matPtr == kNoValue || !idxSeq)
+    return false;
+  const ::bucle::sem::Type* elemSemTy = matTy->params[0];
+  ::bucle::bir::Type* elemBir = sem_to_bir_inline(C, elemSemTy);
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+  lower_operand_items_once(C, idxSeq);
+  auto idxItems = collect_sequence_items(idxSeq);
+  if (idxItems.size() != 2) return false;
+  ValueId iv[2];
+  for (int k = 0; k < 2; ++k) {
+    auto iit = C.val.find(idxItems[static_cast<std::size_t>(k)]);
+    if (iit == C.val.end() || iit->second == kNoValue) return false;
+    iv[k] = iit->second;
+  }
+  ValueId out = C.B.alloca_ty_hoisted(elemBir, &C.currentFn->blocks.front(),
+                                      C.allocaInsertIdx);
+  dynarray_rt_call(C, "buchar_sparsematrix_get", C.B.typeVoid(),
+                   {ptrTy, i64Ty, i64Ty, ptrTy}, {matPtr, iv[0], iv[1], out});
+  C.val[&node] = load_element_value(C, elemSemTy, out);
+  return true;
+}
+
 static bool node_type_is(const ::bucle::ast::BaseASTNode& n, const std::string& typeName) {
   std::string tn;
   ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(n.nodeTypeId(), tn);
@@ -4369,6 +4412,22 @@ void impl_buchar_lower_member_expr(
         C.val[&node] = elemAddr;
       else
         C.val[&node] = load_element_value(C, elemSemTy, elemAddr);
+      return;
+    }
+
+    // BUCHAR/5-29: a `sparsematrix` field is an ARC pointer like a dynarray's,
+    // but its access is a value-producing runtime read rather than an address, so
+    // it needs its own arm. Without one the folded subscript fell through to the
+    // plain field path below, which loaded the matrix handle and offered it as
+    // the element value — and semantics refused the form before lowering ever
+    // saw it, which is what hid this. Same read as a bare `a[i, j]`, reached
+    // through the field's loaded handle.
+    if (bk == "[]" && fieldSemTy
+        && fieldSemTy->kind == ::bucle::sem::TypeKind::SparseMatrix) {
+      buchar_lower_sparse_matrix_read(
+          C, node, fieldSemTy,
+          C.B.load_ty(C.B.typePtr(C.B.typeI8()), fieldPtr),
+          child_field(node, "BRACKET_ARGS"));
       return;
     }
 
@@ -12053,34 +12112,11 @@ static void buchar_lower_subscript_impl(
       objSemTy = objSemTy->params[0];
   }
 
-  // SparseMatrix subscript (BUCHAR/5-8a): A[i, j] is a READ of a finalised CSR
-  // matrix — a binary search within row i, answering the implicit zero when the
-  // coordinate is not stored. There is deliberately no address-producing form:
-  // an unstored coordinate has no address, and handing one out is exactly how a
-  // read would silently become a structural insert (DG-5-AB). The runtime writes
-  // the answer into a caller temp, which keeps it generic over element width.
-  if (objSemTy && objSemTy->kind == ::bucle::sem::TypeKind::SparseMatrix
-      && !objSemTy->params.empty()) {
-    const ::bucle::sem::Type* elemSemTy = objSemTy->params[0];
-    ::bucle::bir::Type* elemBir = sem_to_bir_inline(C, elemSemTy);
-    auto* ptrTy = C.B.typePtr(C.B.typeI8());
-    auto* i64Ty = C.B.typeI64();
-    ValueId m = load_dynarray_ptr(C, objNode);
-    if (m == kNoValue) return;
-    lower_operand_items_once(C, idxNode);
-    auto idxItems = collect_sequence_items(idxNode);
-    if (idxItems.size() != 2) return;
-    ValueId iv[2];
-    for (int k = 0; k < 2; ++k) {
-      auto iit = C.val.find(idxItems[static_cast<std::size_t>(k)]);
-      if (iit == C.val.end() || iit->second == kNoValue) return;
-      iv[k] = iit->second;
-    }
-    ValueId out = C.B.alloca_ty_hoisted(elemBir, &C.currentFn->blocks.front(),
-                                        C.allocaInsertIdx);
-    dynarray_rt_call(C, "buchar_sparsematrix_get", C.B.typeVoid(),
-                     {ptrTy, i64Ty, i64Ty, ptrTy}, {m, iv[0], iv[1], out});
-    C.val[&node] = load_element_value(C, elemSemTy, out);
+  // SparseMatrix subscript (BUCHAR/5-8a), bare-variable spelling. See
+  // buchar_lower_sparse_matrix_read for the contract.
+  if (objSemTy && objSemTy->kind == ::bucle::sem::TypeKind::SparseMatrix) {
+    buchar_lower_sparse_matrix_read(C, node, objSemTy,
+                                    load_dynarray_ptr(C, objNode), idxNode);
     return;
   }
 
