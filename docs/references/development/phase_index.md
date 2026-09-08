@@ -167,9 +167,9 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `1-29` | 2026-09-08 | pending | close four silent semantic failures |
 | `3-5` | 2026-09-05 | pending | compile-time strings in the Symbolic VM |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-29` | 2026-09-08 | `e0c22e12` | close four silent semantic failures - Added located semantic diagnostics for tuple subs… |
 | `1-18F` | 2026-09-06 | `da84f769` | close remaining BUD reader and coverage obligations - Extended hostile `.bud` fixture c… |
 | `3-11` | 2026-09-06 | `df649c63` | complex numbers in the Symbolic VM - Added `TermKind::Cpx` as a first-class symbolic co… |
 | `BENCHMARK-LINSOLVE1` | 2026-09-05 | `777964b6` | add the linear-solver performance benchmark suiteBUCHAR/3-5: compile-time strings in th… |

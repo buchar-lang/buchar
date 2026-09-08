@@ -2,7 +2,7 @@
 
 ## BUCHAR/1-29 - close four silent semantic failures
 
-**Commit:** pending (2026-09-08)
+**Commit:** `e0c22e12` (2026-09-08)
 
 Four source forms now reach a definite semantic result before lowering. Tuple
 subscripts and top-level `return` statements produce located diagnostics;
