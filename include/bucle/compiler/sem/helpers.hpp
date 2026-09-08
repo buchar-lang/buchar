@@ -281,9 +281,18 @@ Type* ensureTupleType(Context& sem, const std::vector<const Type*>& elementTypes
 
 // Closed tagged union. params[] contains alternatives in tag order. The display
 // name belongs to the defining language and is not interpreted by core.
+//
+// `payloadBytes` is the inline payload width beside the i64 tag, in bytes, and
+// must be a nonzero multiple of 8 (BUCHAR/1-36, DG-1-36-A). It is REQUIRED
+// rather than defaulted so that no construction site can leave core guessing a
+// layout: core lays out what the language states, as it does for a fixed
+// string's capacity. Whether every alternative fits inside it is the defining
+// language's to establish; core neither derives nor verifies it, having no
+// compile-time sizeof to do so with.
 Type* ensureTaggedUnionType(Context& sem,
                             const std::string& name,
-                            const std::vector<const Type*>& alternatives);
+                            const std::vector<const Type*>& alternatives,
+                            std::uint32_t payloadBytes);
 
 // Return the base type of a subrange type, or nullptr if not a subrange.
 const Type* getSubrangeBase(const Type* subrangeType);

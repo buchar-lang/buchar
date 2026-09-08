@@ -2013,6 +2013,31 @@
       "doc": "An emitted `__bud_witness_<T>(i64 op, i8* slot, i8* walk)` calls this; op 0 writes and op 1 reads. Form `count * factor` with an overflow check and bound it against the bytes the record has left before anything is built from it: every element costs at least one payload byte, so a larger count describes a payload the file does not hold and is refused as io_format. Writing is unbounded. Returns the count, or 0 on a failed or refused walk, which is why a witness tests bucle_bud_walk_failed before acting on it."
     },
     {
+      "name": "bud_walk_tag",
+      "legacyName": "bucle_bud_walk_tag",
+      "domain": "bud",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "walk",
+          "type": "ptr"
+        },
+        {
+          "name": "tag",
+          "type": "i64"
+        },
+        {
+          "name": "count",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "An emitted `__bud_witness_<T>(i64 op, i8* slot, i8* walk)` calls this; op 0 writes and op 1 reads. Transfer a VARIANT's discriminator and, on read, bound it against the `count` alternatives the type has: a tag is an index into the descriptor node's children, so one outside [0, count) names an alternative this type does not have and is refused as io_format. Selecting on an unbounded tag would read one alternative's bytes as another's, which is a type confusion no checksum can see. Writing is unbounded. Returns the tag, or 0 on a failed or refused walk, which is why a witness tests bucle_bud_walk_failed before branching on it."
+    },
+    {
       "name": "bud_walk_fixstr",
       "legacyName": "bucle_bud_walk_fixstr",
       "domain": "bud",

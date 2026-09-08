@@ -3547,6 +3547,18 @@ static const ::bucle::lower::ops::BudRuntimeFns& buchar_bud_fns() {
         f.setAdd       = "buchar_set_add";
         f.setClear     = "buchar_set_clear";
         f.setOccupiedState = 1;
+        // BUCHAR/1-36. `put` and not `insert`: the format admits a repeated
+        // key and says the last wins, while `buchar_assoc_insert` is strict
+        // and aborts the process on one.
+        f.mapLen       = "buchar_assoc_len";
+        f.mapCapacity  = "buchar_assoc_capacity";
+        f.mapSlotState = "buchar_assoc_slot_state";
+        f.mapSlotKey   = "buchar_assoc_slot_key";
+        f.mapSlotValue = "buchar_assoc_slot_value";
+        f.mapPut       = "buchar_assoc_put";
+        f.mapClear     = "buchar_assoc_clear";
+        f.mapReserve   = "buchar_assoc_reserve";
+        f.mapOccupiedState = 1;
         // The one callback. Making a collection is `new` PLUS marking its
         // element's ARC discipline, and that dispatch is BUCHAR's - a list
         // built without it appends strings it will never release.
@@ -3561,6 +3573,8 @@ static const ::bucle::lower::ops::BudRuntimeFns& buchar_bud_fns() {
                 return emit_set_default_alloc(C, collectionTy);
               case ::bucle::sem::TypeKind::DynArray:
                 return emit_dynarray_marked_alloc(C, collectionTy);
+              case ::bucle::sem::TypeKind::HashMap:
+                return emit_assoc_default_alloc(C, collectionTy);
               default:
                 return kNoValue;
             }
@@ -11218,22 +11232,50 @@ static ValueId emit_set_default_alloc(Context& C, const ::bucle::sem::Type* semT
   return set;
 }
 
-struct AssocElemDesc {
-  ValueId witness = kNoValue;
-  ValueId kind = kNoValue;
-};
-
-static AssocElemDesc assoc_elem_desc(Context& C,
-                                     const ::bucle::sem::Type* semTy) {
+// The element-ARC witness ADDRESS for an assoc key or value, or a null pointer
+// for a POD one (BUCHAR/1-36, DG-1-36-D).
+//
+// It used to answer a kind code that `assoc_resolve_elem_desc` in the runtime
+// translated back into one of these addresses - a 0..5 numbering stated in two
+// files and checked in none, and the only place any of the four collections
+// sent a number where the other three send a name. The fixed witnesses are
+// ordinary module symbols, so the address is available here exactly as the
+// per-type aggregate witness's already was.
+static ValueId assoc_elem_desc(Context& C, const ::bucle::sem::Type* semTy) {
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
-  AssocElemDesc out{C.B.ptr_null(ptrTy), C.B.const_i64(elem_arc_kind(semTy))};
-  if (elem_arc_kind(semTy) != 0) return out;
+  auto* witnessFnTy = C.B.typeFnV(C.B.typeVoid(), {C.B.typeI64(), ptrTy});
+  auto* witnessPtrTy = C.B.typePtr(witnessFnTy);
+
+  // A collection or string element takes one of the five fixed witnesses, whose
+  // bodies `buchar_runtime.cpp` fills after the fragment link.
+  //
+  // DECLARED BEFORE ITS ADDRESS IS TAKEN, and that is not a formality.
+  // `fn_addr` on a name the BIR module does not carry reaches bir_to_llvm's
+  // fallback, which inserts a `void()` stub so the IR stays valid; the definer
+  // then finds a function that is present and empty, asks it for two arguments
+  // it does not have, and the compiler segfaults. The three collection markers
+  // never hit this because a marker is a C symbol the fragment declares for
+  // them - which is exactly the crutch DG-1-36-D removed here.
+  const char* fixed = nullptr;
+  switch (elem_arc_kind(semTy)) {
+    case 1: fixed = "buchar_elem_witness_string";   break;
+    case 2: fixed = "buchar_elem_witness_dynarray"; break;
+    case 3: fixed = "buchar_elem_witness_list";     break;
+    case 4: fixed = "buchar_elem_witness_set";      break;
+    case 5: fixed = "buchar_elem_witness_assoc";    break;
+    default: break;
+  }
+  if (fixed) {
+    if (!find_function(C.M, fixed)) (void)C.B.createFunction(fixed, witnessFnTy);
+    return C.B.fn_addr(fixed, witnessPtrTy);
+  }
+
+  // An inline aggregate that owns ARC gets a witness emitted per type; anything
+  // else is POD and installs nothing, which is what keeps a POD map paying
+  // nothing for the discipline.
   const std::string witness = ensure_buchar_aggregate_elem_witness(C, semTy);
-  if (witness.empty()) return out;
-  auto* witnessPtrTy = C.B.typePtr(
-      C.B.typeFnV(C.B.typeVoid(), {C.B.typeI64(), ptrTy}));
-  out.witness = C.B.fn_addr(witness, witnessPtrTy);
-  return out;
+  if (witness.empty()) return C.B.ptr_null(ptrTy);
+  return C.B.fn_addr(witness, witnessPtrTy);
 }
 
 static ValueId emit_assoc_default_alloc(Context& C,
@@ -11247,8 +11289,8 @@ static ValueId emit_assoc_default_alloc(Context& C,
   auto* i64Ty = C.B.typeI64();
   ValueId keySize = C.B.size_of_ty(sem_to_bir_inline(C, keyTy));
   ValueId valueSize = C.B.size_of_ty(sem_to_bir_inline(C, valueTy));
-  const AssocElemDesc keyDesc = assoc_elem_desc(C, keyTy);
-  const AssocElemDesc valueDesc = assoc_elem_desc(C, valueTy);
+  const ValueId keyDesc = assoc_elem_desc(C, keyTy);
+  const ValueId valueDesc = assoc_elem_desc(C, valueTy);
   auto* keyWitnessPtrTy = C.B.typePtr(
       C.B.typeFnV(i64Ty, {i64Ty, ptrTy, ptrTy}));
   const std::string keyWitnessName =
@@ -11259,9 +11301,8 @@ static ValueId emit_assoc_default_alloc(Context& C,
       : C.B.fn_addr(keyWitnessName, keyWitnessPtrTy);
   return dynarray_rt_call(
       C, "buchar_assoc_new", ptrTy,
-      {i64Ty, i64Ty, ptrTy, ptrTy, i64Ty, i64Ty, ptrTy},
-      {keySize, valueSize, keyDesc.witness, valueDesc.witness,
-       keyDesc.kind, valueDesc.kind, keyWitness});
+      {i64Ty, i64Ty, ptrTy, ptrTy, ptrTy},
+      {keySize, valueSize, keyDesc, valueDesc, keyWitness});
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

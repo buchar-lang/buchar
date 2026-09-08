@@ -413,6 +413,7 @@ void registerBucharRuntime() {
        "buchar_assoc_put",              "buchar_assoc_contains",
        "buchar_assoc_remove",           "buchar_assoc_value_addr",
        "buchar_assoc_clear",            "buchar_assoc_clone",
+       "buchar_assoc_reserve",
        // BUCLE/RUNTIME-13. The `.bud` reshape thunk BUCHAR/1-18B added, found
        // unclaimed by check_vocabulary_agreement.py. Lowering takes its ADDRESS
        // - it is handed to bucle_bud_load as a callback rather than called - so

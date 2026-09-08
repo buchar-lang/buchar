@@ -16,16 +16,18 @@ var t: dynarray[int, 3, 4] = [];
 var s: string = "text";
 var n: int = 1;
 var f: file = open("out/test/t942.bin", "write");
-var m: assoc[int, string];
 
 # Refusals. None of these is a value a file can recreate.
 var col: view[int, 3] = view[int, .., 2](t);
 let e1 := savebin("out/test/t942.bud", col);
 let e2 := savebin("out/test/t942.bud", f);
 
-# Deferrals, each naming the phase that owns the type. Neither exists as a
-# `.bud` node yet; the container reserves a code for both.
-let e3 := savebin("out/test/t942.bud", m);
+# NO DEFERRAL REMAINS, which is why this case no longer asserts one.
+# BUCHAR/1-36 retired the last two - an `assoc` is carried whenever its key
+# and value are (t1037), a `variant` whenever its alternatives are (t1039) -
+# so version 1's whole node vocabulary is now written and read. Everything
+# below is a PERMANENT refusal, and will read the same when every slice of
+# the campaign is finished.
 
 # The `ref` shape is not symmetric: a load writes its destination and must say
 # so, a save reads its argument and must not claim otherwise.

@@ -1,0 +1,70 @@
+// =============================================
+// File: languages\buchar\sem\include\bucle\langs\buchar\sem\variant_type.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+//
+// BUCHAR/1-36 - the one place BUCHAR's closed `variant` type is built.
+//
+// The four alternatives and the inline payload width are BUCHAR's ABI (1-16,
+// A1/B6/C1/E2), and before this header they were written twice: once in the
+// semantic hooks and once in the module resolver, which resolves `variant` in
+// an imported unit's annotation. Two statements of one closed alternative list
+// is the C5 defect class 1-36 exists to remove, and DG-1-36-A adds a payload
+// width that would otherwise have been a third and a fourth.
+//
+// Header-only because it is one call over an interned type: `ensureTaggedUnion
+// Type` already deduplicates, so both callers reach the identical `Type*`.
+
+#ifndef LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SEM_VARIANT_TYPE_HPP
+#define LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SEM_VARIANT_TYPE_HPP
+
+#include <bucle/compiler/sem/context.hpp>
+#include <bucle/compiler/sem/helpers.hpp>
+#include <bucle/compiler/sem/type.hpp>
+
+#include <cstdint>
+#include <vector>
+
+namespace bucle::langs::buchar::sem {
+
+// BUCHAR's variant is `{ i64 tag, [2 x i64] payload }`, so sixteen payload
+// bytes beside the tag. The number is stated HERE and nowhere else on the
+// compiler side; `buchar_variant_rt.c` states the C half of the same ABI, and
+// `check_vocabulary_agreement.py` is what proves the two agree (DG-1-36-E).
+//
+// Sixteen is what `complex` needs — two binary64 components — and it is the
+// widest alternative; the other three are eight, a `string` being a handle.
+//
+// THAT THE WIDEST ALTERNATIVE FITS IS AUDITED, NOT DIAGNOSED. A located
+// semantic diagnostic would need a source that can reach the failure, and a
+// closed four-alternative union has none: the list is chosen here, in C++, so a
+// program cannot widen it. The failure it guards against is a future edit
+// adding a fifth alternative, and the thing that catches an edit is a check
+// over the sources it would have to change — which is what
+// `check_vocabulary_agreement.py` does for this constant and for the tag order
+// below.
+inline constexpr std::uint32_t kVariantPayloadBytes = 16;
+
+// The alternatives, in TAG ORDER. The order is the ABI: a tag is an index into
+// this list, which is what lets core walk a union without learning one BUCHAR
+// name, and what `buchar_variant_rt.c`'s BUCHAR_VARIANT_* ordinals restate.
+inline std::vector<const ::bucle::sem::Type*> variantAlternatives(
+    ::bucle::sem::Context& sem) {
+  return {::bucle::sem::helpers::ensureBuiltinType(sem, "int"),
+          ::bucle::sem::helpers::ensureBuiltinType(sem, "float"),
+          ::bucle::sem::helpers::ensureBuiltinType(sem, "complex"),
+          ::bucle::sem::helpers::ensureBuiltinType(sem, "string")};
+}
+
+// The interned `variant` type. Every reach — an annotation, an imported unit's
+// annotation, a `case type` arm — must come through here, so that one payload
+// width and one alternative order describe every variant in the program.
+inline const ::bucle::sem::Type* ensureVariantType(::bucle::sem::Context& sem) {
+  return ::bucle::sem::helpers::ensureTaggedUnionType(
+      sem, "variant", variantAlternatives(sem), kVariantPayloadBytes);
+}
+
+} // namespace bucle::langs::buchar::sem
+
+#endif // LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SEM_VARIANT_TYPE_HPP

@@ -98,10 +98,11 @@
  * BUCHAR/1-18B needed only the four storage codes, because a dense record is
  * one composite over one scalar and the scalar's code travelled as a separate
  * `elemClass` argument. BUCHAR/1-18E parses a general tree, so every code the
- * reference defines is named here - including the two it reserves, which are
- * deliberately NOT given an arity below: `variant` (1-16) and `assoc` (1-17)
- * must be refused as unimplemented rather than silently mis-walked, and a code
- * with no arity entry is exactly what reader obligation 6 rejects. */
+ * reference defines is named here, and BUCHAR/1-36 gave the last two - `assoc`
+ * (0x71) and `variant` (0x70) - an arity and a walk, so version 1's vocabulary
+ * is now implemented entire. A code this reader does not know still has no
+ * arity entry and is refused as unimplemented rather than silently mis-walked,
+ * which is what reader obligation 6 asks for. */
 #define BUD_I8      0x01
 #define BUD_I16     0x02
 #define BUD_I32     0x03
@@ -127,6 +128,8 @@
 #define BUD_CSR     0x55
 #define BUD_RECORD  0x60
 #define BUD_TUPLE   0x61
+#define BUD_VARIANT 0x70
+#define BUD_ASSOC   0x71
 
 /* The back-reference marker of DG-1-18-J1, where a heap leaf's payload would
  * begin. A file containing one sets FLAG_SHARED_LEAVES, so a reader that does
@@ -377,6 +380,14 @@ static int bud_code_arity(int32_t code, int32_t declaredCount) {
       return 1;
     case BUD_RECORD: case BUD_TUPLE:
       return declaredCount;
+    /* BUCHAR/1-36: two children, key then value. The count is fixed by the
+     * code rather than declared, exactly as a LIST's one child is. */
+    case BUD_ASSOC:
+      return 2;
+    /* BUCHAR/1-36: as many children as it declares, like a TUPLE - a tag is
+     * an index into them. */
+    case BUD_VARIANT:
+      return declaredCount;
     default:
       return -1;
   }
@@ -457,10 +468,16 @@ static int bud_parse_node(const unsigned char* block, int64_t bytes,
       }
       break;
     }
-    case BUD_RECORD: case BUD_TUPLE: {
+    /* The three codes that DECLARE how many children they have. A VARIANT
+     * states its alternative count exactly as a TUPLE states its element count,
+     * and its tag is an index into them (BUCHAR/1-36); an ASSOC declares
+     * nothing, its two children being fixed by the code. */
+    case BUD_RECORD: case BUD_TUPLE: case BUD_VARIANT: {
       if (*at + 2 > bytes) return BUCLE_IO_FORMAT;
       declaredCount = (int32_t)bud_get_u16(block + *at); *at += 2;
       if (declaredCount > BUD_MAX_NODES) return BUCLE_IO_FORMAT;
+      /* An alternative-less union names nothing a tag could select. */
+      if (code == BUD_VARIANT && declaredCount < 1) return BUCLE_IO_FORMAT;
       break;
     }
     default:
@@ -1677,6 +1694,36 @@ int64_t bucle_bud_walk_bound(void* walk, int64_t count, int64_t factor) {
  * garbage length is the one thing a latched no-op cannot make harmless. */
 int64_t bucle_bud_walk_failed(void* walk) {
   return ((BudWalk*)walk)->status != BUCLE_IO_OK ? 1 : 0;
+}
+
+/* A VARIANT's discriminator, bounded against the alternatives its type has
+ * (BUCHAR/1-36). The exact analogue of bucle_bud_walk_bound, and it exists for
+ * the same reason: a witness may not branch on a number a file chose.
+ *
+ * The tag is an INDEX into the descriptor node's children, so a tag outside
+ * [0, count) names an alternative the type does not have. Selecting on one
+ * would read the bytes of whatever alternative the jump landed in - a type
+ * confusion the checksums cannot see, because the payload bytes are perfectly
+ * valid for the type the file was written from and merely wrong for this one.
+ *
+ * Returns 0 on refusal, which is a legitimate tag, so a witness must test
+ * bucle_bud_walk_failed before it acts - the same contract bucle_bud_walk_count
+ * carries, and for the same reason: 0 is indistinguishable from a genuine
+ * first alternative.
+ *
+ * Writing is unbounded, because a tag being written is a property of a value
+ * that exists. */
+int64_t bucle_bud_walk_tag(void* walk, int64_t tag, int64_t count) {
+  BudWalk* w = (BudWalk*)walk;
+  if (w->status != BUCLE_IO_OK) return 0;
+  int64_t value = tag;
+  bud_walk_u64(w, &value);
+  if (w->status != BUCLE_IO_OK) return 0;
+  if (!w->writing && (value < 0 || value >= count)) {
+    bud_walk_fail(w, BUCLE_IO_FORMAT);
+    return 0;
+  }
+  return value;
 }
 
 /* A `string` leaf. `slot` is the address of the language's string handle.

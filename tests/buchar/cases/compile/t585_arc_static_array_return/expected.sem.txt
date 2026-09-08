@@ -26,22 +26,28 @@ types:
   t22: kind=Resource name=direct_analysis
   t23: kind=Resource name=direct_factor
   t24: kind=Enum name=direct_factor_class
-  t25: kind=Unknown name=array<string>[3] params=[t15]
-  t26: kind=Function name=function params=[t25, t15]
-  t27: kind=Unknown name=list<int> params=[t4]
-  t28: kind=Unknown name=array<list<int>>[2] params=[t27]
-  t29: kind=Function name=function params=[t28]
+  t25: kind=Enum name=direct_provider_policy
+  t26: kind=Unknown name=array<string>[3] params=[t15]
+  t27: kind=Function name=function params=[t26, t15]
+  t28: kind=Unknown name=list<int> params=[t4]
+  t29: kind=Unknown name=array<list<int>>[2] params=[t28]
+  t30: kind=Function name=function params=[t29]
 scopes:
   s0: kind=Global parent=- owner=n0
     name binreader -> y3
     name binwriter -> y2
-    name dfc_ldlt -> y19
-    name dfc_llt -> y18
-    name dfc_lu -> y20
-    name dfc_qr -> y21
+    name dfc_ldlt -> y20
+    name dfc_llt -> y19
+    name dfc_lu -> y21
+    name dfc_qr -> y22
+    name dfp_auto -> y25
+    name dfp_dense_reference -> y24
+    name dfp_external_required -> y26
+    name dfp_native -> y23
     name direct_analysis -> y15
     name direct_factor -> y16
     name direct_factor_class -> y17
+    name direct_provider_policy -> y18
     name file -> y0
     name io_closed -> y10
     name io_device -> y13
@@ -53,18 +59,18 @@ scopes:
     name io_permission -> y8
     name io_status -> y1
     name io_success -> y6
-    name m -> y28
-    name n -> y27
-    name names -> y22
-    name print -> y29
-    name sizes -> y25
+    name m -> y33
+    name n -> y32
+    name names -> y27
+    name print -> y34
+    name sizes -> y30
     name textreader -> y5
     name textwriter -> y4
   s1: kind=Routine parent=s0 owner=n2
-    name a -> y24
-    name tag -> y23
+    name a -> y29
+    name tag -> y28
   s2: kind=Routine parent=s0 owner=n49
-    name a -> y26
+    name a -> y31
 symbols:
   y0: kind=TypeName name=file scope=s0 decl=- type=t16 mutable=false external=false
   y1: kind=TypeName name=io_status scope=s0 decl=- type=t17 mutable=false external=false
@@ -84,18 +90,23 @@ symbols:
   y15: kind=TypeName name=direct_analysis scope=s0 decl=- type=t22 mutable=false external=false
   y16: kind=TypeName name=direct_factor scope=s0 decl=- type=t23 mutable=false external=false
   y17: kind=TypeName name=direct_factor_class scope=s0 decl=- type=t24 mutable=false external=false
-  y18: kind=Constant name=dfc_llt scope=s0 decl=- type=t24 mutable=false external=false
-  y19: kind=Constant name=dfc_ldlt scope=s0 decl=- type=t24 mutable=false external=false
-  y20: kind=Constant name=dfc_lu scope=s0 decl=- type=t24 mutable=false external=false
-  y21: kind=Constant name=dfc_qr scope=s0 decl=- type=t24 mutable=false external=false
-  y22: kind=Function name=names scope=s0 decl=n3 type=t26 mutable=false external=false
-  y23: kind=Parameter name=tag scope=s1 decl=n5 type=t15 mutable=true external=false
-  y24: kind=Variable name=a scope=s1 decl=n13 type=t25 mutable=true external=false
-  y25: kind=Function name=sizes scope=s0 decl=n50 type=t29 mutable=false external=false
-  y26: kind=Variable name=a scope=s2 decl=n58 type=t28 mutable=true external=false
-  y27: kind=Variable name=n scope=s0 decl=n95 type=t25 mutable=true external=false
-  y28: kind=Variable name=m scope=s0 decl=n130 type=t28 mutable=true external=false
-  y29: kind=Builtin name=print scope=s0 decl=- type=- mutable=false external=false
+  y18: kind=TypeName name=direct_provider_policy scope=s0 decl=- type=t25 mutable=false external=false
+  y19: kind=Constant name=dfc_llt scope=s0 decl=- type=t24 mutable=false external=false
+  y20: kind=Constant name=dfc_ldlt scope=s0 decl=- type=t24 mutable=false external=false
+  y21: kind=Constant name=dfc_lu scope=s0 decl=- type=t24 mutable=false external=false
+  y22: kind=Constant name=dfc_qr scope=s0 decl=- type=t24 mutable=false external=false
+  y23: kind=Constant name=dfp_native scope=s0 decl=- type=t25 mutable=false external=false
+  y24: kind=Constant name=dfp_dense_reference scope=s0 decl=- type=t25 mutable=false external=false
+  y25: kind=Constant name=dfp_auto scope=s0 decl=- type=t25 mutable=false external=false
+  y26: kind=Constant name=dfp_external_required scope=s0 decl=- type=t25 mutable=false external=false
+  y27: kind=Function name=names scope=s0 decl=n3 type=t27 mutable=false external=false
+  y28: kind=Parameter name=tag scope=s1 decl=n5 type=t15 mutable=true external=false
+  y29: kind=Variable name=a scope=s1 decl=n13 type=t26 mutable=true external=false
+  y30: kind=Function name=sizes scope=s0 decl=n50 type=t30 mutable=false external=false
+  y31: kind=Variable name=a scope=s2 decl=n58 type=t29 mutable=true external=false
+  y32: kind=Variable name=n scope=s0 decl=n95 type=t26 mutable=true external=false
+  y33: kind=Variable name=m scope=s0 decl=n130 type=t29 mutable=true external=false
+  y34: kind=Builtin name=print scope=s0 decl=- type=- mutable=false external=false
 facts:
   owningScope:
     n0 buchar::ProgramASTNode -> s0
@@ -281,160 +292,160 @@ facts:
     n180 buchar::SequenceItemASTNode -> s0
     n181 buchar::NumberLiteralASTNode -> s0
   resolvedSymbol:
-    n3 buchar::IdentifierASTNode -> y22
-    n5 buchar::IdentifierASTNode -> y23
-    n13 buchar::IdentifierASTNode -> y24
-    n21 buchar::IdentifierASTNode -> y24
-    n25 buchar::IdentifierASTNode -> y23
-    n30 buchar::IdentifierASTNode -> y24
-    n34 buchar::IdentifierASTNode -> y23
-    n39 buchar::IdentifierASTNode -> y24
-    n43 buchar::IdentifierASTNode -> y23
-    n47 buchar::IdentifierASTNode -> y24
-    n50 buchar::IdentifierASTNode -> y25
-    n58 buchar::IdentifierASTNode -> y26
-    n67 buchar::IdentifierASTNode -> y26
-    n81 buchar::IdentifierASTNode -> y26
-    n92 buchar::IdentifierASTNode -> y26
-    n95 buchar::IdentifierASTNode -> y27
-    n101 buchar::IdentifierASTNode -> y22
-    n106 buchar::IdentifierASTNode -> y29
-    n109 buchar::IdentifierASTNode -> y27
-    n114 buchar::IdentifierASTNode -> y29
-    n117 buchar::IdentifierASTNode -> y27
-    n122 buchar::IdentifierASTNode -> y29
-    n125 buchar::IdentifierASTNode -> y27
-    n130 buchar::IdentifierASTNode -> y28
-    n137 buchar::IdentifierASTNode -> y25
-    n140 buchar::IdentifierASTNode -> y29
-    n144 buchar::IdentifierASTNode -> y28
-    n149 buchar::IdentifierASTNode -> y29
-    n153 buchar::IdentifierASTNode -> y28
-    n159 buchar::IdentifierASTNode -> y28
-    n166 buchar::IdentifierASTNode -> y29
-    n170 buchar::IdentifierASTNode -> y28
-    n175 buchar::IdentifierASTNode -> y29
-    n179 buchar::IdentifierASTNode -> y28
+    n3 buchar::IdentifierASTNode -> y27
+    n5 buchar::IdentifierASTNode -> y28
+    n13 buchar::IdentifierASTNode -> y29
+    n21 buchar::IdentifierASTNode -> y29
+    n25 buchar::IdentifierASTNode -> y28
+    n30 buchar::IdentifierASTNode -> y29
+    n34 buchar::IdentifierASTNode -> y28
+    n39 buchar::IdentifierASTNode -> y29
+    n43 buchar::IdentifierASTNode -> y28
+    n47 buchar::IdentifierASTNode -> y29
+    n50 buchar::IdentifierASTNode -> y30
+    n58 buchar::IdentifierASTNode -> y31
+    n67 buchar::IdentifierASTNode -> y31
+    n81 buchar::IdentifierASTNode -> y31
+    n92 buchar::IdentifierASTNode -> y31
+    n95 buchar::IdentifierASTNode -> y32
+    n101 buchar::IdentifierASTNode -> y27
+    n106 buchar::IdentifierASTNode -> y34
+    n109 buchar::IdentifierASTNode -> y32
+    n114 buchar::IdentifierASTNode -> y34
+    n117 buchar::IdentifierASTNode -> y32
+    n122 buchar::IdentifierASTNode -> y34
+    n125 buchar::IdentifierASTNode -> y32
+    n130 buchar::IdentifierASTNode -> y33
+    n137 buchar::IdentifierASTNode -> y30
+    n140 buchar::IdentifierASTNode -> y34
+    n144 buchar::IdentifierASTNode -> y33
+    n149 buchar::IdentifierASTNode -> y34
+    n153 buchar::IdentifierASTNode -> y33
+    n159 buchar::IdentifierASTNode -> y33
+    n166 buchar::IdentifierASTNode -> y34
+    n170 buchar::IdentifierASTNode -> y33
+    n175 buchar::IdentifierASTNode -> y34
+    n179 buchar::IdentifierASTNode -> y33
   resolvedType:
-    n2 buchar::DefFunctionDeclASTNode -> t26
-    n3 buchar::IdentifierASTNode -> t26
+    n2 buchar::DefFunctionDeclASTNode -> t27
+    n3 buchar::IdentifierASTNode -> t27
     n4 buchar::DefParamASTNode -> t15
     n5 buchar::IdentifierASTNode -> t15
     n6 buchar::PrimitiveTypeASTNode -> t15
-    n7 buchar::StaticArrayTypeASTNode -> t25
+    n7 buchar::StaticArrayTypeASTNode -> t26
     n8 buchar::PrimitiveTypeASTNode -> t15
     n10 buchar::NumberLiteralASTNode -> t4
-    n12 buchar::VarValueDeclASTNode -> t25
-    n13 buchar::IdentifierASTNode -> t25
-    n14 buchar::StaticArrayTypeASTNode -> t25
+    n12 buchar::VarValueDeclASTNode -> t26
+    n13 buchar::IdentifierASTNode -> t26
+    n14 buchar::StaticArrayTypeASTNode -> t26
     n15 buchar::PrimitiveTypeASTNode -> t15
     n17 buchar::NumberLiteralASTNode -> t4
     n20 buchar::SubscriptASTNode -> t15
-    n21 buchar::IdentifierASTNode -> t25
+    n21 buchar::IdentifierASTNode -> t26
     n23 buchar::NumberLiteralASTNode -> t4
     n24 buchar::BinaryOpASTNode -> t15
     n25 buchar::IdentifierASTNode -> t15
     n26 buchar::StringLiteralASTNode -> t15
     n29 buchar::SubscriptASTNode -> t15
-    n30 buchar::IdentifierASTNode -> t25
+    n30 buchar::IdentifierASTNode -> t26
     n32 buchar::NumberLiteralASTNode -> t4
     n33 buchar::BinaryOpASTNode -> t15
     n34 buchar::IdentifierASTNode -> t15
     n35 buchar::StringLiteralASTNode -> t15
     n38 buchar::SubscriptASTNode -> t15
-    n39 buchar::IdentifierASTNode -> t25
+    n39 buchar::IdentifierASTNode -> t26
     n41 buchar::NumberLiteralASTNode -> t4
     n42 buchar::BinaryOpASTNode -> t15
     n43 buchar::IdentifierASTNode -> t15
     n44 buchar::StringLiteralASTNode -> t15
-    n47 buchar::IdentifierASTNode -> t25
-    n49 buchar::DefFunctionDeclASTNode -> t29
-    n50 buchar::IdentifierASTNode -> t29
-    n51 buchar::StaticArrayTypeASTNode -> t28
-    n52 buchar::ListTypeASTNode -> t27
+    n47 buchar::IdentifierASTNode -> t26
+    n49 buchar::DefFunctionDeclASTNode -> t30
+    n50 buchar::IdentifierASTNode -> t30
+    n51 buchar::StaticArrayTypeASTNode -> t29
+    n52 buchar::ListTypeASTNode -> t28
     n53 buchar::PrimitiveTypeASTNode -> t4
     n55 buchar::NumberLiteralASTNode -> t4
-    n57 buchar::VarValueDeclASTNode -> t28
-    n58 buchar::IdentifierASTNode -> t28
-    n59 buchar::StaticArrayTypeASTNode -> t28
-    n60 buchar::ListTypeASTNode -> t27
+    n57 buchar::VarValueDeclASTNode -> t29
+    n58 buchar::IdentifierASTNode -> t29
+    n59 buchar::StaticArrayTypeASTNode -> t29
+    n60 buchar::ListTypeASTNode -> t28
     n61 buchar::PrimitiveTypeASTNode -> t4
     n63 buchar::NumberLiteralASTNode -> t4
-    n66 buchar::SubscriptASTNode -> t27
-    n67 buchar::IdentifierASTNode -> t28
+    n66 buchar::SubscriptASTNode -> t28
+    n67 buchar::IdentifierASTNode -> t29
     n69 buchar::NumberLiteralASTNode -> t4
-    n70 buchar::ListConstructorASTNode -> t27
+    n70 buchar::ListConstructorASTNode -> t28
     n71 buchar::PrimitiveTypeASTNode -> t4
     n73 buchar::NumberLiteralASTNode -> t4
     n75 buchar::NumberLiteralASTNode -> t4
     n77 buchar::NumberLiteralASTNode -> t4
-    n80 buchar::SubscriptASTNode -> t27
-    n81 buchar::IdentifierASTNode -> t28
+    n80 buchar::SubscriptASTNode -> t28
+    n81 buchar::IdentifierASTNode -> t29
     n83 buchar::NumberLiteralASTNode -> t4
-    n84 buchar::ListConstructorASTNode -> t27
+    n84 buchar::ListConstructorASTNode -> t28
     n85 buchar::PrimitiveTypeASTNode -> t4
     n87 buchar::NumberLiteralASTNode -> t4
     n89 buchar::NumberLiteralASTNode -> t4
-    n92 buchar::IdentifierASTNode -> t28
-    n94 buchar::VarValueDeclASTNode -> t25
-    n95 buchar::IdentifierASTNode -> t25
-    n96 buchar::StaticArrayTypeASTNode -> t25
+    n92 buchar::IdentifierASTNode -> t29
+    n94 buchar::VarValueDeclASTNode -> t26
+    n95 buchar::IdentifierASTNode -> t26
+    n96 buchar::StaticArrayTypeASTNode -> t26
     n97 buchar::PrimitiveTypeASTNode -> t15
     n99 buchar::NumberLiteralASTNode -> t4
-    n100 buchar::CallASTNode -> t25
-    n101 buchar::IdentifierASTNode -> t25
+    n100 buchar::CallASTNode -> t26
+    n101 buchar::IdentifierASTNode -> t26
     n103 buchar::StringLiteralASTNode -> t15
     n105 buchar::CallASTNode -> t1
     n106 buchar::IdentifierASTNode -> t0
     n108 buchar::SubscriptASTNode -> t15
-    n109 buchar::IdentifierASTNode -> t25
+    n109 buchar::IdentifierASTNode -> t26
     n111 buchar::NumberLiteralASTNode -> t4
     n113 buchar::CallASTNode -> t1
     n114 buchar::IdentifierASTNode -> t0
     n116 buchar::SubscriptASTNode -> t15
-    n117 buchar::IdentifierASTNode -> t25
+    n117 buchar::IdentifierASTNode -> t26
     n119 buchar::NumberLiteralASTNode -> t4
     n121 buchar::CallASTNode -> t1
     n122 buchar::IdentifierASTNode -> t0
     n124 buchar::SubscriptASTNode -> t15
-    n125 buchar::IdentifierASTNode -> t25
+    n125 buchar::IdentifierASTNode -> t26
     n127 buchar::NumberLiteralASTNode -> t4
-    n129 buchar::VarValueDeclASTNode -> t28
-    n130 buchar::IdentifierASTNode -> t28
-    n131 buchar::StaticArrayTypeASTNode -> t28
-    n132 buchar::ListTypeASTNode -> t27
+    n129 buchar::VarValueDeclASTNode -> t29
+    n130 buchar::IdentifierASTNode -> t29
+    n131 buchar::StaticArrayTypeASTNode -> t29
+    n132 buchar::ListTypeASTNode -> t28
     n133 buchar::PrimitiveTypeASTNode -> t4
     n135 buchar::NumberLiteralASTNode -> t4
-    n136 buchar::CallASTNode -> t28
-    n137 buchar::IdentifierASTNode -> t28
+    n136 buchar::CallASTNode -> t29
+    n137 buchar::IdentifierASTNode -> t29
     n139 buchar::CallASTNode -> t1
     n140 buchar::IdentifierASTNode -> t0
     n142 buchar::MemberExprASTNode -> t4
-    n143 buchar::SubscriptASTNode -> t27
-    n144 buchar::IdentifierASTNode -> t28
+    n143 buchar::SubscriptASTNode -> t28
+    n144 buchar::IdentifierASTNode -> t29
     n146 buchar::NumberLiteralASTNode -> t4
     n148 buchar::CallASTNode -> t1
     n149 buchar::IdentifierASTNode -> t0
     n151 buchar::MemberExprASTNode -> t4
-    n152 buchar::SubscriptASTNode -> t27
-    n153 buchar::IdentifierASTNode -> t28
+    n152 buchar::SubscriptASTNode -> t28
+    n153 buchar::IdentifierASTNode -> t29
     n155 buchar::NumberLiteralASTNode -> t4
     n157 buchar::MemberExprASTNode -> t1
-    n158 buchar::SubscriptASTNode -> t27
-    n159 buchar::IdentifierASTNode -> t28
+    n158 buchar::SubscriptASTNode -> t28
+    n159 buchar::IdentifierASTNode -> t29
     n161 buchar::NumberLiteralASTNode -> t4
     n163 buchar::NumberLiteralASTNode -> t4
     n165 buchar::CallASTNode -> t1
     n166 buchar::IdentifierASTNode -> t0
     n168 buchar::MemberExprASTNode -> t4
-    n169 buchar::SubscriptASTNode -> t27
-    n170 buchar::IdentifierASTNode -> t28
+    n169 buchar::SubscriptASTNode -> t28
+    n170 buchar::IdentifierASTNode -> t29
     n172 buchar::NumberLiteralASTNode -> t4
     n174 buchar::CallASTNode -> t1
     n175 buchar::IdentifierASTNode -> t0
     n177 buchar::MemberExprASTNode -> t4
-    n178 buchar::SubscriptASTNode -> t27
-    n179 buchar::IdentifierASTNode -> t28
+    n178 buchar::SubscriptASTNode -> t28
+    n179 buchar::IdentifierASTNode -> t29
     n181 buchar::NumberLiteralASTNode -> t4
   valueCategory:
     n3 buchar::IdentifierASTNode -> RValue
@@ -568,10 +579,10 @@ facts:
     n172 buchar::NumberLiteralASTNode -> Int(0)
     n181 buchar::NumberLiteralASTNode -> Int(1)
   resolvedCall:
-    n105 buchar::CallASTNode -> builtin=Unknown callee=y29 runtimeIntrinsic=false
-    n113 buchar::CallASTNode -> builtin=Unknown callee=y29 runtimeIntrinsic=false
-    n121 buchar::CallASTNode -> builtin=Unknown callee=y29 runtimeIntrinsic=false
-    n139 buchar::CallASTNode -> builtin=Unknown callee=y29 runtimeIntrinsic=false
-    n148 buchar::CallASTNode -> builtin=Unknown callee=y29 runtimeIntrinsic=false
-    n165 buchar::CallASTNode -> builtin=Unknown callee=y29 runtimeIntrinsic=false
-    n174 buchar::CallASTNode -> builtin=Unknown callee=y29 runtimeIntrinsic=false
+    n105 buchar::CallASTNode -> builtin=Unknown callee=y34 runtimeIntrinsic=false
+    n113 buchar::CallASTNode -> builtin=Unknown callee=y34 runtimeIntrinsic=false
+    n121 buchar::CallASTNode -> builtin=Unknown callee=y34 runtimeIntrinsic=false
+    n139 buchar::CallASTNode -> builtin=Unknown callee=y34 runtimeIntrinsic=false
+    n148 buchar::CallASTNode -> builtin=Unknown callee=y34 runtimeIntrinsic=false
+    n165 buchar::CallASTNode -> builtin=Unknown callee=y34 runtimeIntrinsic=false
+    n174 buchar::CallASTNode -> builtin=Unknown callee=y34 runtimeIntrinsic=false

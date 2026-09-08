@@ -1014,17 +1014,6 @@ static int64_t assoc_call_key_witness(const struct BucharAssoc* self,
   return ((BucharAssocKeyWitness)self->keyWitness)(op, a, b);
 }
 
-static void* assoc_resolve_elem_desc(int64_t kind, void* custom_desc) {
-  switch (kind) {
-    case 1: return (void*)buchar_elem_witness_string;
-    case 2: return (void*)buchar_elem_witness_dynarray;
-    case 3: return (void*)buchar_elem_witness_list;
-    case 4: return (void*)buchar_elem_witness_set;
-    case 5: return (void*)buchar_elem_witness_assoc;
-    default: return custom_desc;
-  }
-}
-
 static void assoc_duplicate_error(void) {
   bucle_rt_print_cstr("runtime error: assoc.insert key is already present\n");
   bucle_rt_exit(1);
@@ -1040,9 +1029,18 @@ void buchar_assoc_init(void) {
   kBucharAssocTypeId = bucle_arc_register_type((void*)&kBucharAssocDesc);
 }
 
+/* BUCHAR/1-36 (DG-1-36-D): the two element descriptors arrive as ADDRESSES,
+ * the way `buchar_set_new` has always taken its `elem_desc`.
+ *
+ * They used to arrive as kind codes 0..5 that this file translated back into
+ * witness addresses, which made a numbering both this file and
+ * `elem_arc_kind` in lowering had to state and nothing checked - the only one
+ * of the four collections to send a number across the ABI, where `dynarray`,
+ * `list` and `set` name their marker and let the linker agree for them. The
+ * emitter already computes the witness address for an aggregate element, so it
+ * had the answer the number was standing in for. */
 BucharAssoc* buchar_assoc_new(int64_t key_size, int64_t value_size,
                               void* key_desc, void* value_desc,
-                              int64_t key_kind, int64_t value_kind,
                               void* key_witness) {
   buchar_assoc_init();
   struct BucharAssoc* self =
@@ -1056,8 +1054,8 @@ BucharAssoc* buchar_assoc_new(int64_t key_size, int64_t value_size,
   self->cap = 0;
   self->keySize = key_size;
   self->valueSize = value_size;
-  self->keyDesc = assoc_resolve_elem_desc(key_kind, key_desc);
-  self->valueDesc = assoc_resolve_elem_desc(value_kind, value_desc);
+  self->keyDesc = key_desc;
+  self->valueDesc = value_desc;
   self->keyWitness = key_witness;
   return (BucharAssoc*)self;
 }
@@ -1167,6 +1165,27 @@ static int64_t assoc_insert_absent(struct BucharAssoc* self, void* key,
   return index;
 }
 
+/* Size the table once for `pair_count` associations, so a bulk rebuild pays one
+ * growth instead of log2(n) (BUCHAR/1-36). `buchar_list_reserve` is the model,
+ * and the difference is the load factor: a list reserves exactly what it is
+ * asked for, while an open-addressing table must stay under the 0.75 trigger
+ * that `insert` and `put` test, or the very next insertion rehashes what this
+ * just built.
+ *
+ * Capacity stays a power of two - the probe index is `hash & (cap - 1)` - and a
+ * request no larger than the current capacity is a no-op, so this never shrinks
+ * a table or discards a tombstone the probe sequence still needs. */
+void buchar_assoc_reserve(BucharAssoc* self, int64_t pair_count) {
+  if (pair_count <= 0) return;
+  int64_t needed = 8;
+  while (needed * 3 < (pair_count + 1) * 4) {
+    if (needed > (int64_t)1 << 60) return;   /* refuse to overflow the shift */
+    needed *= 2;
+  }
+  if (needed <= self->cap) return;
+  buchar_assoc_rehash(self, needed);
+}
+
 void buchar_assoc_insert(BucharAssoc* self, void* key, void* value) {
   const int64_t hash = assoc_call_key_witness(
       self, BUCHAR_SET_KEY_OP_HASH, key, 0);
@@ -1256,7 +1275,6 @@ BucharAssoc* buchar_assoc_clone(BucharAssoc* source) {
   struct BucharAssoc* src = (struct BucharAssoc*)source;
   BucharAssoc* clone = buchar_assoc_new(
       src->keySize, src->valueSize, src->keyDesc, src->valueDesc,
-      0, 0,
       src->keyWitness);
   for (int64_t i = 0; i < src->cap; ++i) {
     if (src->states[i] != BUCHAR_ASSOC_OCCUPIED) continue;

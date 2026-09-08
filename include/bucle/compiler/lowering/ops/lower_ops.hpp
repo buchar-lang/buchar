@@ -582,6 +582,25 @@ struct BudRuntimeFns {
   // The slot state that means "occupied". A language's hash-table encoding is
   // its own, so it is stated here rather than assumed to be 1.
   long long   setOccupiedState = 1;
+  // A keyed hash table with a second parallel run: the set's probe, plus a
+  // value beside each key. BUCHAR/1-36.
+  //
+  // `mapPut` is INSERT-OR-REPLACE and must not be a strict insert. The format
+  // admits a repeated key and states that the last occurrence wins, so a
+  // reader that used a strict insert would fail - or, in the language whose
+  // runtime prompted the rule, abort the process - on a file this container
+  // promises to load (DG-1-36-C).
+  const char* mapLen       = nullptr;  // (i8* map) -> i64
+  const char* mapCapacity  = nullptr;  // (i8* map) -> i64
+  const char* mapSlotState = nullptr;  // (i8* map, i64 slot) -> i64
+  const char* mapSlotKey   = nullptr;  // (i8* map, i64 slot) -> i8*
+  const char* mapSlotValue = nullptr;  // (i8* map, i64 slot) -> i8*
+  const char* mapPut       = nullptr;  // (i8* map, i8* key, i8* value) -> i64
+  const char* mapClear     = nullptr;  // (i8* map)
+  const char* mapReserve   = nullptr;  // (i8* map, i64 pairs)
+  // The slot state meaning "occupied" for the map, stated separately because a
+  // language may encode its two tables differently.
+  long long   mapOccupiedState = 1;
 
   // Construct an EMPTY, fully formed collection of `collectionTy` and answer
   // its handle.

@@ -194,7 +194,7 @@
   {
    "owner": "buchar",
    "name": "buchar_assoc_new",
-   "sig": "ptr(i64, i64, ptr, ptr, i64, i64, ptr)"
+   "sig": "ptr(i64, i64, ptr, ptr, ptr)"
   },
   {
    "owner": "buchar",
@@ -210,6 +210,11 @@
    "owner": "buchar",
    "name": "buchar_assoc_remove",
    "sig": "void(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_assoc_reserve",
+   "sig": "void(ptr, i64)"
   },
   {
    "owner": "buchar",
@@ -1810,6 +1815,11 @@
    "owner": "bucle",
    "name": "bucle_bud_walk_str",
    "sig": "void(ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_bud_walk_tag",
+   "sig": "i64(ptr, i64, i64)"
   },
   {
    "owner": "bucle",

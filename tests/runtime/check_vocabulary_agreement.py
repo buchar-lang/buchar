@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Audit the runtime facts that two authorities agree by hand.
 
-BUCLE/RUNTIME-13. Five agreements, none of them derived and none of them checked
-before this file existed. A disagreement in any of them is silent: the wrong
-ordinal opens a file in the wrong mode, or writes a column with the wrong
-separator, or scans an element at the wrong width; an unclaimed symbol links
-cleanly and fails only when a program calls it.
+BUCLE/RUNTIME-13, extended by BUCHAR/1-36. Six agreements, none of them derived
+and none of them checked before this file existed. A disagreement in any of them
+is silent: the wrong ordinal opens a file in the wrong mode, or writes a column
+with the wrong separator, or scans an element at the wrong width, or projects a
+variant to the wrong alternative; an unclaimed symbol links cleanly and fails
+only when a program calls it.
 
 1. File modes.  BUCHAR's `kBucharFileModes` against the ordinals
    `bucle_rt_file_open` acts on, which is what `bucle_file_open` forwards.
@@ -37,7 +38,16 @@ cleanly and fails only when a program calls it.
    the precedent for. The restatement is audited here instead; whoever wants the
    header opens that gate on its own merits.
 
-5. Provided symbols.  Every fragment's defined non-static functions against the
+5. Variant alternatives.  BUCHAR's closed `variant` states one tag order in
+   three places - the semantic builder in `variant_type.hpp`, the ordinals in
+   `buchar_variant_rt.c`, and the names that file's `variant_type_name` returns
+   - plus one payload width stated in C++ and laid out in C. BUCHAR/1-36
+   deleted the assoc's sibling numbering rather than auditing it, because the
+   emitter already had the witness address the number stood in for; this one
+   has no such replacement, since the runtime must name an alternative to
+   answer `.typename`.
+
+6. Provided symbols.  Every fragment's defined non-static functions against the
    `provides` vector its `*_runtime.cpp` registers it with, in both directions,
    and against the `*_abi.json` descriptions.
 
@@ -86,6 +96,9 @@ JSON_HOOKS = "languages/buchar/sem/src/json_hooks.cpp"
 PLATFORM_H = "src/compiler/backend/runtime/fragments/bucle_rt_platform.h"
 BUD_RT = "src/compiler/backend/runtime/fragments/bucle_bud_rt.c"
 TEXT_RT = "src/compiler/backend/runtime/fragments/bucle_text_rt.c"
+VARIANT_HPP = ("languages/buchar/sem/include/bucle/langs/buchar/sem/"
+               "variant_type.hpp")
+VARIANT_RT = "languages/buchar/runtime/buchar_variant_rt.c"
 
 # The registration sites, one per owner. A fragment's `provides` vector is
 # written in the `*_runtime.cpp` of whoever owns it; core's unowned clusters
@@ -158,6 +171,25 @@ VOCABULARIES = [
 # suffix both spell them with. The other codes the `.bud` format defines are
 # absent from the text fragment by DG-1-18-K1's refusal set, not by oversight.
 ELEMENT_SUFFIXES = ["I8", "I16", "I32", "I64", "U8", "U16", "U32", "U64", "F64"]
+
+# BUCHAR's closed `variant`, whose TAG IS AN INDEX into the alternative list -
+# which is why core can walk a tagged union without learning one BUCHAR name
+# (see TypeKind::TaggedUnion). Three sources state that one order and none
+# derives it from another: the semantic builder chooses it, the runtime's enum
+# numbers it, and the runtime's type-name switch spells it for `.typename` and
+# for a projection diagnostic. A disagreement is silent in the worst way - a
+# projection would accept the wrong alternative, or a value would print under
+# another's name.
+#
+# The pairing below is this audit's own hand-written fact, as VOCABULARIES' is
+# and for the same reason: the semantic side is C++ and the runtime side is C,
+# and neither may name the other (LA1).
+VARIANT_ALTERNATIVES = [
+    ("int", "BUCHAR_VARIANT_INT", "int"),
+    ("float", "BUCHAR_VARIANT_FLOAT", "float"),
+    ("complex", "BUCHAR_VARIANT_COMPLEX", "complex"),
+    ("string", "BUCHAR_VARIANT_STRING", "string"),
+]
 
 
 def read(relative):
@@ -471,6 +503,96 @@ def check_element_codes():
     return failures
 
 
+def check_variant_alternatives():
+    """BUCHAR/1-36, DG-1-36-E. The variant's tag order, and its payload width.
+
+    Unlike the assoc's element-kind numbering, which 1-36 deleted by passing
+    the witness address the emitter already had, this one cannot be deleted:
+    the runtime must name the alternatives to answer `.typename` and to word a
+    projection error, and the semantic side must order them to give a tag its
+    meaning. So it is audited instead.
+
+    The payload width rides along because it is the same kind of fact - one ABI
+    stated in two languages - and DG-1-36-A made the semantic half explicit
+    where it had been a constant buried in core lowering.
+    """
+    header = without_comments(read(VARIANT_HPP))
+    runtime = without_comments(read(VARIANT_RT))
+    failures = []
+
+    # 1. The semantic order, read from the one builder that states it.
+    body = re.search(r"variantAlternatives\s*\([^)]*\)\s*\{(.*?)\n\}",
+                     header, re.S)
+    if not body:
+        failures.append(
+            f"variant alternatives: {VARIANT_HPP} declares no "
+            f"`variantAlternatives`, so nothing states the tag order")
+    else:
+        spelled = re.findall(
+            r'ensureBuiltinType\s*\(\s*sem\s*,\s*"([^"]+)"\s*\)', body.group(1))
+        expected = [word for word, _, _ in VARIANT_ALTERNATIVES]
+        if spelled != expected:
+            failures.append(
+                f"variant alternatives: {VARIANT_HPP} builds {spelled} where "
+                f"this audit pairs {expected}. The tag order changed, so the "
+                f"pairing in {SELF} and the ordinals in {VARIANT_RT} have to "
+                f"change with it")
+
+    # 2. The runtime's ordinals. An enum rather than a #define, so
+    #    defined_constants cannot see them.
+    ordinals = {m.group(1): int(m.group(2), 0) for m in re.finditer(
+        r"(BUCHAR_VARIANT_[A-Z]+)\s*=\s*(\d+)", runtime)}
+    for index, (word, constant, _) in enumerate(VARIANT_ALTERNATIVES):
+        if constant not in ordinals:
+            failures.append(
+                f"variant alternatives: {VARIANT_RT} defines no `{constant}`, "
+                f"so nothing states which tag '{word}' carries")
+        elif ordinals[constant] != index:
+            failures.append(
+                f"variant alternatives: '{word}' is alternative {index} in "
+                f"{VARIANT_HPP} and `{constant}` = {ordinals[constant]} in "
+                f"{VARIANT_RT} - a projection would accept the wrong "
+                f"alternative and `.typename` would answer another's name")
+
+    # 3. The names that reach a program, through `.typename` and through the
+    #    projection diagnostic.
+    named = dict(re.findall(
+        r'case\s+(BUCHAR_VARIANT_[A-Z]+)\s*:\s*return\s+"([^"]*)"', runtime))
+    for word, constant, spelling in VARIANT_ALTERNATIVES:
+        if constant not in named:
+            failures.append(
+                f"variant alternatives: variant_type_name in {VARIANT_RT} "
+                f"spells no name for `{constant}`")
+        elif named[constant] != spelling:
+            failures.append(
+                f"variant alternatives: `{constant}` prints as "
+                f"'{named[constant]}' where the source spells the type "
+                f"'{spelling}'")
+
+    # 4. The payload width, stated in C++ and laid out in C.
+    stated = re.search(r"kVariantPayloadBytes\s*=\s*(\d+)", header)
+    laid_out = re.search(r"uint64_t\s+payload\s*\[\s*(\d+)\s*\]", runtime)
+    if not stated:
+        failures.append(
+            f"variant payload: {VARIANT_HPP} states no "
+            f"`kVariantPayloadBytes`, so core lays out a width nothing "
+            f"declares")
+    elif not laid_out:
+        failures.append(
+            f"variant payload: {VARIANT_RT} declares no `uint64_t payload[N]`, "
+            f"so the C half of the ABI cannot be read from it")
+    elif int(stated.group(1)) != int(laid_out.group(1)) * 8:
+        failures.append(
+            f"variant payload: {VARIANT_HPP} states {stated.group(1)} bytes "
+            f"and {VARIANT_RT} lays out {laid_out.group(1)} x 8 - the compiler "
+            f"and the runtime would disagree on where a variant ends")
+
+    if not failures:
+        print(f"[ok] variant alternatives: {len(VARIANT_ALTERNATIVES)} tags, "
+              f"their names, and the payload width agree")
+    return failures
+
+
 FRAGMENT_SOURCE = re.compile(
     r"bucle_add_runtime_fragment\((\w+)\s*\n\s*SOURCE\s+\"([^\"]+)\"")
 
@@ -576,6 +698,7 @@ def main():
 
     failures = check_vocabularies()
     failures += check_element_codes()
+    failures += check_variant_alternatives()
     failures += check_provided_symbols()
 
     if failures:
