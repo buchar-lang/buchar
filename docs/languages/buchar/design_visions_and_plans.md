@@ -963,6 +963,192 @@ mechanism inside the campaign was rejected as turning a BUCHAR language phase
 into BUCLE infrastructure affecting every language; the I/O bitcode migrates
 into that mechanism when it is built, alongside the linear-algebra bitcode.
 
+### DG-1-18-B — `.bud` format policy
+
+The recommended package was approved with one departure: **a checksum on every
+record, always**, rather than optionally. Framing detects a truncated or torn
+file and cannot detect silent bit-rot, which is precisely the failure mode of
+simulation output kept for months on spinning storage. The cost is a few bytes
+and one pass per record.
+
+The rest is little-endian fixed-width metadata with no ABI struct dumps ever;
+one canonical row-major dense representation; framed records with a committed
+length marker; a clean-close footer index for variable-size streams, with
+scan-based recovery when it is absent and partial-tail rejection; and hard
+refusal of a forward version. File length may recover a fixed-size dense stream;
+a sparse stream requires validated framing.
+
+Two things were placed in version 1 that the first slice did not use, so that a
+later slice could add no header field and no version: a **descriptor tree**
+carrying field names as well as structure, against which a reader performs a
+structural comparison (DG-1-18-J4), and a **reserved back-reference encoding**
+for a repeated ARC leaf (DG-1-18-J1). The byte-level reference and its fixtures
+were written and approved before implementation rather than derived from it.
+
+### DG-1-18-C — an error model built on status values
+
+This replaced the gate's own recommendation, which was to trap, and it is one
+design rather than eight bullets: **BUCHAR I/O does not terminate a program.**
+
+The rationale, recorded because it should settle any later attempt to reopen it:
+the scheme is deliberately safe and strict for the programmer, *and* a program is
+not killed on its first I/O failure — so a long computation whose output disk
+fills at hour six still has a live process, its results still in memory, and a
+chance to run whatever rescue action it wants. Trapping would have thrown that
+away to save a few characters per call site. The strictness and the
+survivability are one decision rather than two in tension: the unused-result
+rule exists precisely so that a program which survives a failure cannot also be
+unaware of it.
+
+What follows from it. `io_status` is a predeclared enumeration interned by the
+language exactly as the handle types are, so a core builtin never returns a type
+that exists only after an import; its categories mirror `bucle_rt_status.h` and
+its spellings follow `sparse.bu`'s `numerical_status`. A failed `open` returns a
+handle in a failed state rather than an out-parameter or a tuple. Every fallible
+operation latches its outcome on `f.status`, which survives until
+`f.clearstatus()` and survives `close` — the `ferror` model with the global
+removed, since the state lives in the handle's own ARC payload. Action methods
+return the status *and* latch it: the return value is what the unused-result
+rule can enforce per call, the sticky property is what makes a check-once loop
+safe. An operation on a closed or failed handle records `io_closed` and does
+nothing. `close` flushes, latches, and stays idempotent, and the ARC destructor
+runs the same path where nobody can read the result — which is the honest
+argument for closing explicitly.
+
+An unused `io_status` is a compile error everywhere, with `let ignored := …` as
+the per-call opt out. This was chosen over scoping the rule to handle-less
+builtins, and over a flow-sensitive exemption BUCHAR's single post-order sem
+pass cannot express. The cost is one binding per fallible call in a hot loop;
+the return is that every ignored failure is visible in review rather than
+inferred.
+
+Two transfer rules ride along. `readbytes` returns a count, because a short read
+at EOF is an ordinary outcome for the byte API and is what makes the read loop
+natural, while the typed API is exact-fill, because a half-read `float` is not a
+value. A non-contiguous view is refused at compile time with a located
+diagnostic: contiguity is a static property of how a view was formed, and
+nothing is packed behind the program's back in an API whose stated property is
+that it has no cost.
+
+### DG-1-18-H — the BUCHAR surface form
+
+A file mode is a **validated string literal** — `open(path, "read")`, with
+`read`, `write`, `append`, `readwrite`. One core `BuiltinKind` entry, and the
+whole vocabulary lives in the BUCHAR sem hook where an unknown spelling and a
+non-literal expression are both located diagnostics. It stays revisable and
+claims no global identifier, in a language whose unknown-identifier check makes
+every free name meaningful. The same shape was reused later for the stream modes
+and for the delimiter words.
+
+BUCHAR's own member rule decides the rest: an argument-less read of a stored
+quantity is a property, anything that acts or takes an argument is a method. So
+`f.size`, `f.position`, `f.eof`, `f.status` are properties and `f.seek(n)`,
+`f.flush()`, `f.close()`, `f.clearstatus()` are methods — which renamed
+DG-1-18-A's `tell()` to the noun `position`.
+
+Copying a handle retains: two names denote one open file and the last release
+closes it, which is what the ARC machinery already does and what makes a plain
+`file` parameter work with no special case. The guide says so explicitly,
+because "assigning it copies the file position too" is the reading a user would
+otherwise reach for.
+
+### DG-1-18-I — BUCLE owns the I/O runtime and the `.bud` format
+
+The runtime and the format are BUCLE's from day one: the C source sits beside
+`bucle_string_rt.c` and its siblings, its symbols are `bucle_*`, its ABI entries
+go in `bucle_abi.json`, its CRT doors go in `bucle_rt_platform.h`, and the
+format reference is an architecture document rather than a BUCHAR one. The
+descriptor vocabulary is defined in terms of `TypeKind` and layout, never in
+terms of BUCHAR spellings, so it describes a PASCALLI record as readily as a
+BUCHAR one.
+
+BUCHAR keeps every surface name, the mode vocabulary, the `io_status` spelling,
+every diagnostic, the contiguity rules, and the emission of each per-type
+witness — because layout is a language's. Another BUCLE language acquires files
+by adding a surface over the same runtime, with no second implementation and no
+second format.
+
+This widens the core budget DG-1-18-A set, deliberately and on that gate's own
+reasoning: the budget existed to keep language *policy* out of core, and a
+neutral file handle is no more policy than `bucle_rt_sin` is. It is the same
+judgement `RUNTIME-7I` made about the elementary functions and `RUNTIME-4` made
+about the string algorithms.
+
+### DG-1-18-J — general aggregate serialization, and the half that could not be kept
+
+Four answers, of which three hold and one was later withdrawn by the
+implementation that tried to deliver it.
+
+**Sharing was to survive the round trip (J1).** The writer keeps a per-handle
+identity table of ARC leaves already written and emits a back-reference for a
+repeat, so two list elements that held one pointer still hold one pointer after
+reload. **This is not delivered, and cannot be by a container alone.** A
+collection is rebuilt through the owning language's own insertion; an insertion
+copies in; a copy-in deep-clones a collection leaf — so two elements installed
+from one object come back as two objects whatever the file said, and the object
+a back-reference names is the staging value the insertion cloned and then
+released. `BUCHAR/1-18F` therefore made the container decline the encoding in
+both directions rather than half-implement it: `io_format` on meeting a
+back-reference, `io_invalid` rather than emitting one. The encoding stays
+reserved and specified in the format reference, and the promise waits for a
+language whose insertion can *adopt* a leaf rather than copy it. A reader that
+does implement it owes two obligations the reference now states: the
+`FLAG_SHARED_LEAVES` cross-check, and the type of the descriptor node an ordinal
+names, since ordinals are positional and a mistyped back-reference is a type
+confusion no checksum can see.
+
+**The walk carries a guard that reports rather than hangs (J2).** Delivered, but
+not as written: the depth ceiling it began as could not fire, because the
+emitted bracket it counted measured the type's nesting, which the descriptor's
+node ceiling already bounds. What a damaged file actually controls is how many
+elements it claims and how long it says its record is, so both are bounded
+before anything is built from them, and both are proved by committed fixtures.
+
+**Reconstruction discipline (J3).** No decision, only obligation: the read op
+takes `+1` on every ARC leaf and releases whatever the destination held.
+`expect_heap_balance` on every round-trip case is mandatory.
+
+**The descriptor carries names and structure (J4).** A reader can say which
+field was renamed, moved or retyped rather than only that the shapes disagree.
+The bytes are paid once in the header and amortised over the whole file. A
+physicist reloading last month's run is exactly the reader who needs the
+specific diagnostic — though `io_status` is a category with no message channel,
+so the surface that would *say* which field is still owed.
+
+### DG-1-18-K — the text substrate
+
+Dense rank-1/2 plus the two stream handles: `savetxt`, `loadtxt`, `textwriter`
+and `textreader` over `vector`, `matrix` and rank-1/2 `array`/`dynarray`, with
+whitespace, CSV and TSV. Rank-1/2 plain text is the format an outside tool
+actually reads and is a complete surface on its own, while self-describing
+rank-N dense text and COO sparse text need a header format of `.bud`'s size —
+so those are refused by name in the diagnostics and left to a successor.
+
+**A fixed extent binds; a heap extent is filled from the file.** A `.bud` file
+carries a schema and is refused on mismatch; a text file carries nothing, so the
+contract has to come from the destination, and the language already has the
+rule: an `array`, `vector` or `matrix` guarantees its extents for the life of
+the value, while a `dynarray`'s declared extents are an initial size only.
+Rejected: strict everywhere, which makes `loadtxt` useless for a file whose row
+count is not known in advance; and infer everywhere, which accepts a truncated
+file as a legitimately shorter dataset and defeats the error model.
+
+**A float is written at seventeen significant digits by default**, because
+`%.17g` round-trips every double exactly, which is what makes `savetxt`/`loadtxt`
+a round trip a test can assert with `==` rather than with a tolerance. An
+optional trailing argument asks for fewer when the file is for a human.
+Shortest-round-trip output was rejected: prettier, and it needs a
+trial-and-reparse loop or a Ryu-class algorithm in the fragment for a cosmetic
+gain.
+
+**The delimiter is a validated literal word, not a character** — and that is
+forced rather than preferred. BUCHAR performs no escape processing on a string
+literal, so `"\t"` is the two characters `\` and `t` and a tab cannot be spelled
+as a character at all; a vocabulary of `" "` and `","` with no way to spell the
+third member would have been the worse half of both options. Predeclared value
+builtins named `csv`/`tsv`/`whitespace` were rejected on DG-1-18-H1's argument:
+each would be a core `BuiltinKind` entry and a global identifier.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

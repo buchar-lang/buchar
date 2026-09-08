@@ -18,7 +18,6 @@ thing a scientific format may not casually do.
 * `src/compiler/backend/runtime/fragments/bucle_bud_rt.c`
 * `src/compiler/backend/runtime/fragments/bucle_io_rt.c`
 * `src/compiler/backend/runtime/fragments/bucle_rt_platform.h`
-* `docs/references/phases/buchar-1-18.md`
 * `docs/references/architecture/runtime_abi.schema.json`
 
 ## Ownership
