@@ -483,19 +483,37 @@ BUCLE_RT_INLINE int bucle_rt_io_category(void) {
  * operation's cause. */
 BUCLE_RT_INLINE void bucle_rt_io_clear_error(void) { *_errno() = 0; }
 
+/* The four open modes, named for the CRT behaviour each selects rather than for
+ * any surface word, and this block is their one definition.
+ *
+ * BUCLE/RUNTIME-13. They were four bare literals in a switch and eleven more at
+ * the call sites of the three I/O fragments, with the meaning carried in a
+ * trailing comment - so a renumbering was a silent change of which file opened
+ * how, and nothing could compare the ordinal a surface language folds to
+ * against the ordinal this door acts on. Naming them is what gives
+ * tests/runtime/check_vocabulary_agreement.py something to hold: it pairs each
+ * name with the surface spelling of whichever language reaches here and fails
+ * on a position that moved. The pairing lives in the checker and in neither
+ * tree, which is the point - a language's words must not enter this file (LA1),
+ * and an ordinal is meant to be an agreed interface rather than a shared one. */
+#define BUCLE_RT_FILE_MODE_READ     0  /* rb  - an existing file, from byte 0 */
+#define BUCLE_RT_FILE_MODE_TRUNCATE 1  /* wb  - create or empty, write only   */
+#define BUCLE_RT_FILE_MODE_APPEND   2  /* ab  - create or keep, write at end  */
+#define BUCLE_RT_FILE_MODE_UPDATE   3  /* r+b - an existing file, read+write  */
+
 /* Open in binary mode, always. Windows text mode translates a newline to CRLF
  * on write and honours 0x1A as end of file on read, either of which silently
  * corrupts a .bud file - and the caller cannot opt into that, because the mode
- * string never leaves this block either. The four spellings are the four modes
- * BUCHAR's `open` accepts; an unrecognized one yields null rather than guessing.
- */
+ * string never leaves this block either. The four spellings above are the four
+ * modes a surface `open` selects between; an unrecognized one yields null
+ * rather than guessing. */
 BUCLE_RT_INLINE BucleRtFile* bucle_rt_file_open(const char* path, int mode) {
   bucle_rt_io_clear_error();
   switch (mode) {
-    case 0:  return fopen(path, "rb");    /* read      */
-    case 1:  return fopen(path, "wb");    /* write     */
-    case 2:  return fopen(path, "ab");    /* append    */
-    case 3:  return fopen(path, "r+b");   /* readwrite */
+    case BUCLE_RT_FILE_MODE_READ:     return fopen(path, "rb");
+    case BUCLE_RT_FILE_MODE_TRUNCATE: return fopen(path, "wb");
+    case BUCLE_RT_FILE_MODE_APPEND:   return fopen(path, "ab");
+    case BUCLE_RT_FILE_MODE_UPDATE:   return fopen(path, "r+b");
     default: return 0;
   }
 }

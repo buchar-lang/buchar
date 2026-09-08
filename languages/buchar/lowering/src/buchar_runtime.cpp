@@ -412,7 +412,16 @@ void registerBucharRuntime() {
        "buchar_assoc_rehash",           "buchar_assoc_insert",
        "buchar_assoc_put",              "buchar_assoc_contains",
        "buchar_assoc_remove",           "buchar_assoc_value_addr",
-       "buchar_assoc_clear",            "buchar_assoc_clone"}});
+       "buchar_assoc_clear",            "buchar_assoc_clone",
+       // BUCLE/RUNTIME-13. The `.bud` reshape thunk BUCHAR/1-18B added, found
+       // unclaimed by check_vocabulary_agreement.py. Lowering takes its ADDRESS
+       // - it is handed to bucle_bud_load as a callback rather than called - so
+       // it never selected this fragment on its own account, and a program
+       // whose only reason to link the collections runtime was a dynarray load
+       // would have failed at the JIT with `Symbols not found`. Nothing reached
+       // that today because such a program declares a dynarray constructor too,
+       // which is luck rather than a property.
+       "buchar_bud_reshape_dynarray"}});
 
   // BUCHAR/5-8a's sparse pair, and a fragment of its own on the sharpest cut
   // this campaign has made: a sparse element is numeric by semantic rule, so
@@ -434,7 +443,17 @@ void registerBucharRuntime() {
        "buchar_sparsematrix_clone",     "buchar_sparsematrix_finalize",
        "buchar_sparsematrix_find",      "buchar_sparsematrix_entry_at",
        "buchar_sparsematrix_get",       "buchar_sparsematrix_update",
-       "buchar_sparsematrix_replace_values"}});
+       "buchar_sparsematrix_replace_values",
+       // BUCLE/RUNTIME-13, and the same omission as the collections fragment's:
+       // seven `.bud` accessors and reshape thunks whose addresses lowering
+       // hands to the container runtime, so none of them ever selected this
+       // fragment by being called.
+       "buchar_bud_sparsearray_coords", "buchar_bud_sparsearray_values",
+       "buchar_bud_sparsematrix_row_offsets",
+       "buchar_bud_sparsematrix_col_indices",
+       "buchar_bud_sparsematrix_values",
+       "buchar_bud_reshape_sparsearray",
+       "buchar_bud_reshape_sparsematrix"}});
 
   // BUCHAR/5-8b's kernels, as a BUCLE/RUNTIME-2 fragment - the list this one set
   // the precedent for.
