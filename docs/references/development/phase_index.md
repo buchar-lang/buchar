@@ -168,9 +168,9 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `8-1` | 2026-09-08 | pending | linear algebra language reference |
 | `3-5` | 2026-09-05 | pending | compile-time strings in the Symbolic VM |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `8-1` | 2026-09-08 | `9bf92f2e` | add the linear algebra language reference - Added the first reader-facing BUCHAR refere… |
 | `5-29` | 2026-09-08 | `021b5381` | make sparsematrix indexing consistent across access paths - Fixed finalized `sparsematr… |
 | `1-31` | 2026-09-08 | `9420a205` | support narrow elements in sparse collections - Enabled narrow integer element types su… |
 | `1-28` | 2026-09-08 | `eef68b6a` | failed loads preserve their destination - Fixed all affected read paths so a failed loa… |
