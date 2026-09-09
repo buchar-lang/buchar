@@ -2,7 +2,7 @@
 
 ## BUCHAR/1-35 - the member-expression bracket path checks arity
 
-**Commit:** pending (2026-09-09)
+**Commit:** `2243a797` (2026-09-09)
 
 An index list is now checked against the indexed thing's own rank rather than
 against how that thing was reached. The parser folds a trailing subscript on a

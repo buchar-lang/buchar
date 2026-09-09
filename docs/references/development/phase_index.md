@@ -169,9 +169,9 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `1-35` | 2026-09-09 | pending | the member-expression bracket path checks arity |
 | `3-5` | 2026-09-05 | pending | compile-time strings in the Symbolic VM |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-35` | 2026-09-09 | `2243a797` | validate member-expression bracket arity - Added semantic arity checking for member-exp… |
 | `1-36` | 2026-09-09 | `8a34e0ac` | carry variant and assoc through the type system and `.bud` - Made `variant` and `assoc`… |
 | `8-1` | 2026-09-08 | `9bf92f2e` | add the linear algebra language reference - Added the first reader-facing BUCHAR refere… |
 | `5-29` | 2026-09-08 | `021b5381` | make sparsematrix indexing consistent across access paths - Fixed finalized `sparsematr… |
