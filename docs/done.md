@@ -2,7 +2,7 @@
 
 ## BUCHAR/1-34 - a field reached through a `ref` record is the caller's field
 
-**Commit:** pending (2026-09-09)
+**Commit:** `3f9c013a` (2026-09-09)
 
 A `ref r: T` slot holds the CALLER's address - the §1-1.6 prologue convention -
 so reaching the aggregate costs one load. The member-expression record path took
