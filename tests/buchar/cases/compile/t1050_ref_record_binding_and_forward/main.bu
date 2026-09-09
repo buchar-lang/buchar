@@ -1,0 +1,44 @@
+# BUCHAR/1-34: THE DEFECT IS THE `ref` BINDING, NOT THE PARAMETER.
+#
+# A `ref r: T` parameter is only the shape that made it visible. The unwrap is
+# keyed on the SYMBOL's `ref[T]` declared type, so a local `var h: ref[T]` binding
+# reached the same broken path - `h.x` read garbage and `h.y = 60` wrote into the
+# binding itself. These separate the two spellings so neither can regress alone.
+#
+# Forwarding is the third shape: `level_two(ref a)` passes the address it holds
+# rather than the address of its own slot (§1-1.5), so the referent stays the
+# caller's record however many frames deep the field read happens.
+
+type point = record:
+    x: int;
+    y: int;
+::
+
+def level_one(ref a: point) -> int:
+    return a.x;
+::
+
+def level_two(ref a: point) -> int:
+    a.y = a.y + 1;
+    return level_one(ref a);
+::
+
+var p: point = point(x=4, y=5);
+
+# A local `ref` binding, not a parameter.
+var h: ref[point] = ref p;
+print(h.x);                         # 4
+h.y = 60;
+print(p.y);                         # 60
+
+# Two frames deep, and the inner write still reaches `p`.
+print(level_two(ref p));            # 4
+print(p.y);                         # 61
+
+# A `ref` to one FIELD of a record already reached through a `ref`.
+def bump(ref a: point) -> void:
+    var slot: ref[int] = ref a.x;
+    slot = 21;
+::
+bump(ref p);
+print(p.x);                         # 21

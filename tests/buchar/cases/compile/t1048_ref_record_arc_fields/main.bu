@@ -1,0 +1,52 @@
+# BUCHAR/1-34: AN ARC-OWNING FIELD REACHED THROUGH A `ref` RECORD.
+#
+# The same missing unwrap, in the shape that does not merely answer wrongly. A
+# `string` field read gave `(null)`, and a `dynarray`, `list` or `set` field
+# segfaulted: the loaded "handle" was really the ref slot's own bytes, which the
+# collection runtime then walked as a header.
+#
+# A write was worse than a wrong answer - it stored an ARC pointer into the ref
+# slot instead of the field, so the caller's string never changed and the
+# callee's held address was destroyed. The heap-balance marker on this case is
+# what holds that half.
+#
+# `assoc` is deliberately absent, for the reason t1042 states and t1029 records:
+# subscripting an assoc FIELD fails IR verification in lowering independently of
+# any `ref`, so a case here could not tell that defect from this one. Its
+# non-subscript access answers correctly through a `ref` already.
+
+type owners = record:
+    name: string;
+    tally: list[int];
+    marks: set[int];
+    grid: dynarray[int, 2];
+::
+
+def peek(ref r: owners) -> void:
+    print(r.name);                  # first
+    print(r.tally[0]);              # 11
+    print(r.tally.len);             # 1
+    print(r.marks.contains(9));     # true
+    print(r.grid[0]);               # 3
+    print(r.grid.dimensions(0));    # 2
+::
+
+def poke(ref r: owners) -> void:
+    r.name = "second";
+    r.grid[1] = 88;
+    r.tally.append(12);
+    r.marks.add(4);
+::
+
+var v: owners = owners();
+v.name = "first";
+v.tally.append(11);
+v.marks.add(9);
+v.grid[0] = 3;
+v.grid[1] = 4;
+peek(ref v);
+poke(ref v);
+print(v.name);                      # second
+print(v.grid[1]);                   # 88
+print(v.tally[1]);                  # 12
+print(v.marks.contains(4));         # true

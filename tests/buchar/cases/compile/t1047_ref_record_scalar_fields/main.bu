@@ -1,0 +1,50 @@
+# BUCHAR/1-34: A FIELD REACHED THROUGH A `ref` RECORD IS THE CALLER'S FIELD.
+#
+# A `ref r: T` slot holds the CALLER's address (the §1-1.6 prologue convention),
+# so reaching the record costs one load. The member path took the slot itself as
+# the struct, which aliased field 0 with the held pointer: a read answered with
+# the address and a write overwrote it. `def peek(ref c: p) -> int: return c.n;`
+# on a record of one `int` returned a garbage integer.
+#
+# No case in the suite passed a record by `ref`, which is why nothing caught it.
+# These read and write every scalar field kind through one.
+
+type scalars = record:
+    whole: int;
+    fraction: float;
+    flag: bool;
+    narrow: int8;
+    unsigned_narrow: uint32;
+    rotation: complex;
+::
+
+def peek(ref r: scalars) -> void:
+    print(r.whole);                 # 42
+    print(r.fraction);              # 2.5
+    print(r.flag);                  # true
+    print(r.narrow);                # -7
+    print(r.unsigned_narrow);       # 4000000000
+    print(r.rotation);              # 1+2i
+::
+
+# A write lands in the caller's storage, not in the callee's ref slot.
+def poke(ref r: scalars) -> void:
+    r.whole = 99;
+    r.fraction = 1.5;
+    r.flag = false;
+    r.narrow = -120;
+    r.unsigned_narrow = 7;
+    r.rotation = complex(3., 4.);
+::
+
+var v: scalars = scalars(whole=42, fraction=2.5, flag=true, narrow=-7,
+                         unsigned_narrow=4000000000,
+                         rotation=complex(1., 2.));
+peek(ref v);
+poke(ref v);
+print(v.whole);                     # 99
+print(v.fraction);                  # 1.5
+print(v.flag);                      # false
+print(v.narrow);                    # -120
+print(v.unsigned_narrow);           # 7
+print(v.rotation);                  # 3+4i

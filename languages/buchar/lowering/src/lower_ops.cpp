@@ -877,6 +877,36 @@ static ValueId load_dynarray_ptr(Context& C, const ::bucle::ast::BaseASTNode* ob
   return (vit != C.val.end()) ? vit->second : kNoValue;
 }
 
+// BUCHAR/1-34: the address of the inline aggregate a symbol's slot stands for.
+// For an ordinary record/tuple/variant binding the slot IS that storage; for a
+// `ref[T]` binding (a `ref r: T` parameter or a `var h: ref[T]` local) the slot
+// holds the CALLER's address instead, so reaching the aggregate costs one load —
+// the §1-1.6 prologue convention, and the same unwrap load_dynarray_ptr performs
+// one function above for the ARC-pointer representation.
+//
+// Every site that consumes a slot as an aggregate base pointer needs this. Two
+// did not have it and read the slot itself as the struct, so field 0 aliased the
+// held pointer: a read answered with the address and a write overwrote it. The
+// alternative was to read C.addr first, which impl_buchar_lower_identifier
+// already publishes unwrapped — but that costs an unconditional lower of the
+// object at every ordinary `r.field` in the language, so the unwrap is stated
+// here instead and the non-reference path emits exactly what it did before.
+//
+// A static-array `ref` parameter is deliberately NOT unwrapped: 5-12B binds its
+// slot directly to the caller's element-zero pointer, so the slot is already the
+// base address and a load here would dereference the array's first element.
+static ValueId buchar_record_slot_address(Context& C,
+                                          const ::bucle::sem::Symbol* sym,
+                                          ValueId slot) {
+  if (!sym || slot == kNoValue) return slot;
+  const ::bucle::sem::Type* declTy = sym->declaredType;
+  if (!declTy || declTy->kind != ::bucle::sem::TypeKind::Reference
+      || declTy->params.empty() || !declTy->params[0]
+      || declTy->params[0]->kind == ::bucle::sem::TypeKind::StaticArray)
+    return slot;
+  return C.B.load_ty(sem_to_bir(C, declTy), slot);
+}
+
 // BUCHAR/5-8a, shared by BUCHAR/5-29: read one coordinate of a finalised CSR
 // matrix. `A[i, j]` is a binary search within row i, answering the implicit zero
 // when the coordinate is not stored. There is deliberately no address-producing
@@ -4375,7 +4405,8 @@ void impl_buchar_lower_member_expr(
     ValueId structPtr = kNoValue;
     if (objSym) {
       auto slit = C.slots.find(objSym);
-      if (slit != C.slots.end()) structPtr = slit->second;
+      if (slit != C.slots.end()) structPtr = buchar_record_slot_address(
+          C, objSym, slit->second);
     }
     if (structPtr == kNoValue) {
       if (!C.addr.count(objNode) && C.lowerExprCallback)
@@ -6870,7 +6901,12 @@ static ValueId buchar_record_operand_addr(
   const auto* sym = (sit != C.S->resolvedSymbol.end()) ? sit->second : nullptr;
   if (sym) {
     auto slit = C.slots.find(sym);
-    if (slit != C.slots.end()) structPtr = slit->second;
+    // BUCHAR/1-34: a `ref[record]` operand's slot holds the referent's address,
+    // not the struct. Without the unwrap the comparison walked the slot itself as
+    // if it were the record, so `ref a == b` answered from the held pointer's
+    // bytes — a plausible-looking `true` for two records that differ.
+    if (slit != C.slots.end())
+      structPtr = buchar_record_slot_address(C, sym, slit->second);
   }
   if (structPtr == kNoValue) {
     if (!C.addr.count(opNode) && C.lowerExprCallback) C.lowerExprCallback(opNode);

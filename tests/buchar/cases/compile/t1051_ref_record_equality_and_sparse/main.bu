@@ -1,0 +1,51 @@
+# BUCHAR/1-34: RECORD EQUALITY AND THE SPARSE FIELDS, THROUGH A `ref`.
+#
+# The field read was not the only slot-as-struct site. `impl_buchar_lower_binary_op`
+# acquires each record operand's address the same way for 5-6's field-wise compare,
+# and lacked the same unwrap - so `a == b` with `a` a `ref` walked the held pointer's
+# bytes as the record. It answered a plausible-looking `true` for two records that
+# differ, which is the reason this half needs a DISCRIMINATING case rather than a
+# passing one: the defect's wrong answer was `true`.
+#
+# The sparse fields close the field-kind survey. `r.stiffness[i, j]` is a
+# value-producing runtime read (5-29) rather than an address, so it is a third
+# arm of the folded subscript and aborted with an out-of-range diagnostic when
+# it walked the ref slot as a CSR header.
+
+type point = record:
+    x: int;
+    y: int;
+::
+
+type sparse_holder = record:
+    stiffness: sparsematrix[float, 3, 3];
+    triplets: sparsearray[float, 3, 3];
+::
+
+def same(ref a: point, b: point) -> bool:
+    return a == b;
+::
+
+def differs(ref a: point, b: point) -> bool:
+    return a != b;
+::
+
+def read_sparse(ref r: sparse_holder) -> void:
+    print(r.stiffness[0, 0]);          # 4
+    print(r.stiffness.nnz);            # 1
+    print(r.triplets.nnz);           # 1
+    print(r.triplets.dimensions(0)); # 3
+::
+
+var p: point = point(x=1, y=2);
+var equal: point = point(x=1, y=2);
+var other: point = point(x=9, y=9);
+print(same(ref p, equal));          # true
+print(same(ref p, other));          # false
+print(differs(ref p, other));       # true
+
+var assembled: sparsearray[float, 3, 3];
+assembled.add(0, 0, 4.0);
+var holder: sparse_holder = sparse_holder(
+    stiffness=sparsematrix[float, 3, 3](assembled), triplets=assembled);
+read_sparse(ref holder);
