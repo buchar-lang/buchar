@@ -1,0 +1,47 @@
+# BUCHAR/1-33 (DG-1-33-A): AN EXPOSED SLOT IS WALKED TO ITS LEAVES.
+#
+# An inline aggregate element has no ARC handle of its own - it occupies element
+# bytes, and what is null is each ARC leaf inside it. Growth reaches those the
+# same way a declaration does, because both go through the one walk 1-30 left:
+# leaf at the address it is given, aggregate by recursion to its members. There
+# is no separate aggregate arm to disagree with the leaf arm.
+
+type row = record:
+    items: list[int];
+    label: string;
+::
+
+type outer = record:
+    inner: row;
+    tags: set[int];
+::
+
+def use() -> int:
+    var rows: dynarray[row, 1];
+    rows[0].items.append(1);
+    rows[0].label = "first";
+    rows.resize(3);
+    print(rows[0].label);           # first  (survivor, both leaves kept)
+    print(rows[0].items[0]);        # 1
+    print(rows[2].items.len);       # 0      (exposed, every leaf built)
+    print(rows[2].label.len);       # 0
+    rows[2].items.append(5);
+    rows[2].label = "third";
+    print(rows[2].items[0]);        # 5
+    print(rows[2].label);           # third
+
+    # A record whose own field is a record: the recursion goes all the way down.
+    var nest: dynarray[outer, 1];
+    nest.resize(2);
+    print(nest[1].inner.items.len); # 0
+    print(nest[1].inner.label.len); # 0
+    print(nest[1].tags.len);        # 0
+
+    # A static-array element: an inline buffer whose elements are the leaves.
+    var grid: dynarray[array[string, 2], 1];
+    grid.resize(2);
+    print(grid[1][1].len);          # 0
+    return 0;
+::
+
+print(use());                       # 0

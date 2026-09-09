@@ -571,7 +571,10 @@ struct BudRuntimeFns {
   const char* arrayLen      = nullptr; // (i8* arr) -> i64
   const char* arrayFlatAddr = nullptr; // (i8* arr, i64 flat) -> i8*
   const char* arrayExtent   = nullptr; // (i8* arr, i64 axis) -> i64
-  const char* arrayResizeNd = nullptr; // (i8* arr, i64* shape)
+  // (i8* arr, i64* shape, void(*construct)(i8* slot)) - the third argument is
+  // the language's per-element-type constructor for the slots a growth
+  // exposes (BUCHAR/1-33); this walk passes null and overwrites them all.
+  const char* arrayResizeNd = nullptr;
   // A keyed hash table, iterated by slot probe and rebuilt by insertion.
   const char* setLen       = nullptr;  // (i8* set) -> i64
   const char* setCapacity  = nullptr;  // (i8* set) -> i64

@@ -139,6 +139,7 @@ Codes in use:
 `1-11R1`, `1-12`, `1-13`, `1-14`, `1-15`, `1-16`, `1-17`, `1-18A`, `1-18B`,
 `1-18C`, `1-18D`, `1-18E`, `1-18F`, `1-18Z`, `1-19`, `1-20`, `1-21`, `1-22`,
 `1-23`, `1-24`, `1-25`, `1-26`, `1-28`, `1-29`, `1-30`, `1-31`, `1-35`,
+`1-23`, `1-24`, `1-25`, `1-26`, `1-28`, `1-29`, `1-30`, `1-31`, `1-33`,
 `1-36`, `1a`, `1b`, `1c`, `1d`, `1e`, `2`, `2a`, `3-0`, `3-1`, `3-2A`,
 `3-2B`, `3-2C`, `3-2D`, `3-2E`, `3-2E1 follow-up`, `3-2F`, `3-2G`, `3-2H`,
 `3-2I`, `3-2J`, `3-2K`, `3-2L`, `3-2M`, `3-2N`, `3-2O`, `3-2P`, `3-2R`,
@@ -169,6 +170,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `1-33` | 2026-09-09 | pending | the null ARC handle |
 | `3-5` | 2026-09-05 | pending | compile-time strings in the Symbolic VM |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `1-35` | 2026-09-09 | `2243a797` | validate member-expression bracket arity - Added semantic arity checking for member-exp… |

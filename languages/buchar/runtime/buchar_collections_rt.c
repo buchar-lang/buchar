@@ -175,6 +175,19 @@ static int64_t call_elem_key_witness(void* witness, int64_t op, void* a,
   return ((BucharElemKeyWitness)witness)(op, a, b);
 }
 
+/* BUCHAR/1-33: the per-element-type constructor a growth path is handed, and the
+ * third shape of per-type glue this file calls without holding - beside the
+ * ownership witness on `elemDesc` and the key witness above.
+ *
+ * It takes the slot and nothing else, which is what keeps it a pointer rather
+ * than a description: everything about the element type is already closed over
+ * at the site lowering emitted it, so this file learns no BUCHAR type from
+ * calling one. Local to this fragment rather than in buchar_rt_shared.h,
+ * because only this fragment has a path that exposes an unconstructed slot -
+ * a list and a set grow their length only through an insertion that copies a
+ * real element in. */
+typedef void (*BucharElemConstructFn)(void* slot);
+
 /* == dynarray ============================================================== */
 
 static const BucleArcTypeDesc kBucharDynArrayDesc = {
@@ -270,14 +283,29 @@ int64_t buchar_dynarray_dimension_or(BucharDynArray* self, int64_t axis,
 }
 
 /* Rank-1 push-back. No element copy-in: the appending lowering hands over an
- * owned value rather than a borrowed one. */
+ * owned value rather than a borrowed one.
+ *
+ * Also dead - no lowering site emits a call to it, the same as the rank-1
+ * `resize` above - and the reason to touch it here is that it is the one place
+ * that breaks the invariant the ARC destructor reads. That destructor releases
+ * `cap` elements rather than product(shape), "because commit and resize_nd both
+ * leave them equal"; this doubles `cap` past the live length and `realloc` does
+ * not zero what it adds, so the slots in between held whatever the allocator had
+ * there and the destructor released them as ARC pointers. Zeroing the added
+ * capacity makes each of those a null handle, which every ARC dispatcher
+ * no-ops on - a weaker guarantee than 1-33's construction, and the right one
+ * here, since a slot above the live length is not readable from BUCHAR and needs
+ * no value, only a safe one. */
 void buchar_dynarray_append(BucharDynArray* self, void* element) {
   const int64_t length = self->shape[0];
   if (length >= self->cap) {
     const int64_t capacity = self->cap < 4 ? 4 : self->cap * 2;
+    const int64_t added    = capacity - self->cap;
     self->data = bucle_rt_realloc_checked(self->data, capacity,
                                           (size_t)self->elemSize,
                                           "dynarray.append");
+    bucle_rt_zero((char*)self->data + self->cap * self->elemSize,
+                  (size_t)(added * self->elemSize));
     self->cap  = capacity;
   }
   bucle_rt_copy((char*)self->data + length * self->elemSize, element,
@@ -285,21 +313,28 @@ void buchar_dynarray_append(BucharDynArray* self, void* element) {
   self->shape[0] = length + 1;
 }
 
-/* Rank-1 length change. Grown slots are zero-filled; a shrink drops the tail
- * without releasing it, which is a 5-3 residual that resize_nd below does
- * handle and this path does not. */
-void buchar_dynarray_resize(BucharDynArray* self, int64_t length) {
-  const int64_t previous = self->shape[0];
-  if (length > self->cap) {
-    self->data = bucle_rt_realloc_checked(self->data, length,
-                                          (size_t)self->elemSize,
-                                          "dynarray.resize");
-    self->cap  = length;
-  }
-  if (length > previous)
-    bucle_rt_zero((char*)self->data + previous * self->elemSize,
-                  (size_t)((length - previous) * self->elemSize));
-  self->shape[0] = length;
+/* Rank-1 length change, and since BUCHAR/1-33 one call to resize_nd rather than
+ * a second implementation of it.
+ *
+ * It used to be that second implementation, and disagreed with the first twice:
+ * it neither retained what it kept nor released what it dropped - the 5-3
+ * residual - and it zero-filled a grown slot where resize_nd now constructs one.
+ * No lowering site has ever emitted a call to it, so neither defect was
+ * reachable from BUCHAR source; the symbol is internal and exists because the
+ * fragment link emits every body in the file. That is an argument for deleting
+ * the divergence, not for leaving a published body wrong, and delegating removes
+ * it without removing the symbol.
+ *
+ * The rank guard is the contract this function always had - "rank-1 length
+ * change" - stated as a test instead of trusted. resize_nd reads `rank` extents
+ * from `new_shape`, so handing it a one-element vector for a rank-2 array would
+ * read past the end of a local. */
+void buchar_dynarray_resize(BucharDynArray* self, int64_t length,
+                            void* construct) {
+  int64_t new_shape[1];
+  if (self->rank != 1) return;
+  new_shape[0] = length;
+  buchar_dynarray_resize_nd(self, new_shape, construct);
 }
 
 /* Terminating range diagnostic. The IRBuilder body spelled this as one printf
@@ -396,7 +431,7 @@ int64_t buchar_bud_reshape_dynarray(BucharDynArray* owner, const int64_t* shape,
    * changes, and branching on equality here would mean this thunk deciding what
    * "already the right shape" means for a collection whose invariants belong to
    * the code above. */
-  buchar_dynarray_resize_nd(self, (void*)(intptr_t)shape);
+  buchar_dynarray_resize_nd(self, (void*)(intptr_t)shape, 0);
 
   if (count == 0) { *values = 0; *index0 = 0; *index1 = 0; return 0; }
   if (!self->data) return 1;
@@ -429,13 +464,37 @@ BucharDynArray* buchar_dynarray_clone(BucharDynArray* source) {
 }
 
 /* Per-axis resize at unchanged rank: the overlapping block is preserved by
- * multi-index position, grown regions are zero-filled and shrunk regions
- * dropped.
+ * multi-index position, newly exposed regions are constructed and shrunk
+ * regions dropped.
  *
  * The element balance is a move rather than a copy: each survivor is retained
  * as it lands in the new buffer and then every old element is released, so
- * ownership transfers and only the dropped ones are actually freed. */
-void buchar_dynarray_resize_nd(BucharDynArray* self, void* shape) {
+ * ownership transfers and only the dropped ones are actually freed.
+ *
+ * BUCHAR/1-33 (DG-1-33-A). A newly exposed slot used to be left as the zero the
+ * allocator gave it, which for an ARC element is a null handle, and the first
+ * read of one segfaulted - `d.resize(4)` then `d[3]` on a `dynarray[string, 1]`.
+ * A DECLARATION has constructed every ARC leaf it exposes since 1-30, so growth
+ * answering differently was the whole defect; it now answers the same way, and
+ * through the same walk.
+ *
+ * WHY A THUNK. That walk is `construct_arc_value_at`, which emits BIR: what a
+ * `list[int]` element needs is `buchar_list_new(4)` and what a
+ * `dynarray[int, 2]` element needs is a new-set_extent-commit sequence, and
+ * neither the element size nor the extents are anywhere on this payload -
+ * `elemDesc` is a witness over a slot, not a description of a type. So the
+ * language emits the constructor per element type at lowering and passes its
+ * address, exactly as it already passes the aggregate element witness through
+ * `buchar_dynarray_mark_witness`. This file learns nothing new about a BUCHAR
+ * type, which is the reason the answer is a pointer rather than a parameter
+ * block.
+ *
+ * `construct` is null for a POD element - there is nothing to build - and for
+ * the three callers that overwrite every slot immediately afterwards: the `.bud`
+ * dense load, its reshape thunk below, and the text-substrate reader. A null
+ * leaves the zero-fill exactly as it was, so those paths are byte-identical. */
+void buchar_dynarray_resize_nd(BucharDynArray* self, void* shape,
+                               void* construct) {
   const int64_t* new_shape = (const int64_t*)shape;
   const int64_t  rank      = self->rank;
   const int64_t  elem_size = self->elemSize;
@@ -486,10 +545,37 @@ void buchar_dynarray_resize_nd(BucharDynArray* self, void* shape) {
 
   buchar_arc_elems_release_n(elem_desc, old_data, old_cap, elem_size);
   bucle_rt_free(old_data);
+
   self->data = new_data;
   self->cap  = new_total;
   for (int64_t axis = 0; axis < rank; ++axis)
     self->shape[axis] = new_shape[axis];
+
+  /* Every slot the survivor loop above did not write, which is every multi-index
+   * with at least one coordinate outside the overlap block. For rank 1 that is
+   * the tail [overlap[0], new_extent); for a higher rank it is an L-shaped
+   * region, which is why this is an index test over the whole new buffer rather
+   * than a range. The decomposition is `new_stride`'s, so it reads the same
+   * addresses the survivor loop wrote and cannot construct over one of them.
+   *
+   * Deliberately AFTER the three fields are published, though a constructor gets
+   * one slot address and reads nothing else. Two reasons, and the second is the
+   * one that matters: an element constructor allocates, so it can take
+   * 1-28's out-of-memory door and not return, and the array it leaves behind
+   * must be a consistent one whose remaining slots are the allocator's nulls -
+   * not a payload still pointing at the buffer freed two lines above. */
+  if (construct) {
+    const BucharElemConstructFn build = (BucharElemConstructFn)construct;
+    for (int64_t f = 0; f < new_total; ++f) {
+      int64_t inside = 1;
+      for (int64_t axis = 0; axis < rank; ++axis) {
+        const int64_t coordinate = (f / new_stride[axis]) % new_shape[axis];
+        if (coordinate >= overlap[axis]) { inside = 0; break; }
+      }
+      if (!inside) build((char*)new_data + f * elem_size);
+    }
+  }
+
   bucle_rt_free(overlap);
   bucle_rt_free(old_stride);
   bucle_rt_free(new_stride);
