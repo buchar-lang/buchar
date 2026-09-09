@@ -1,0 +1,43 @@
+# BUCHAR/1-35: the arity check added for member brackets must accept every
+# correct access, so the rank it computes has to match the one the bare path
+# computes for the same type. A static array is ranked by `arrayDims.size()` and
+# a dynarray by `dynArrayRank`, which agree at rank 1 and would diverge at rank 2
+# if either were read wrongly - so both ranks are exercised through a field here,
+# where t1029 exercises only rank 1.
+#
+# `assoc` is deliberately absent: subscripting an assoc FIELD fails IR
+# verification for reasons that predate this phase and live in lowering, as
+# t1029 already records. Its arity and key-type refusals are asserted in t1041,
+# which stops at semantics and so never reaches that defect.
+
+type Ctx = record:
+    a: array[int, 3];
+    q: array[int, 2, 3];
+    d: dynarray[int, 4];
+    t: dynarray[int, 2, 3];
+    l: list[int];
+::
+
+def use() -> int:
+    var c: Ctx;
+
+    c.a[1] = 10;
+    c.q[1, 2] = 20;
+    c.d[2] = 30;
+    c.t[1, 2] = 40;
+    c.l.append(50);
+
+    print(c.a[1]);          # 10
+    print(c.q[1, 2]);       # 20
+    print(c.d[2]);          # 30
+    print(c.t[1, 2]);       # 40
+    print(c.l[0]);          # 50
+
+    # A computed index is the same access with a non-literal subscript.
+    var i: int = 1;
+    print(c.q[i, 2]);       # 20
+    print(c.t[i, 2]);       # 40
+    return 0;
+::
+
+print(use());               # 0

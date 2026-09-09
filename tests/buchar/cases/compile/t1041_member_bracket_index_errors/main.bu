@@ -1,0 +1,57 @@
+# BUCHAR/1-35: an index list is checked against the indexed thing's own rank, not
+# against how the thing was reached. The parser folds a trailing subscript on a
+# member into the MemberExpr as BRACKET_ARGS, and until now only the two arms
+# with a fixed arity - `sparsematrix`, rank 2 - read it. Every other element arm
+# typed the access and validated nothing, so a wrong-arity read either dropped
+# the extra indices silently or reached LLVM and failed IR verification, which
+# SG1 forbids: semantics owns a semantic error.
+#
+# A field and a bare variable of the same type now expect the same indices, and
+# an `assoc` is asked the key-type question rather than the integer one.
+import mbx as m;
+
+type Ctx = record:
+    a: array[int, 3];
+    q: array[int, 2, 3];
+    d: dynarray[int, 4];
+    t: dynarray[int, 2, 3];
+    l: list[int];
+    g: assoc[int, int];
+::
+
+def use() -> int:
+    var c: Ctx;
+
+    # A static-array field is ranked by its extents: too many indices used to
+    # fold to a flat offset that simply dropped the extras.
+    print(c.a[0, 1]);
+    print(c.q[0]);
+    print(c.q[0, 1, 2]);
+
+    # A dynarray field is ranked by dynArrayRank. Three indices on a rank-1
+    # field used to call the rank-3 address helper.
+    print(c.d[0, 1, 2]);
+    print(c.t[0]);
+
+    # A list is rank 1.
+    print(c.l[0, 1]);
+
+    # An assoc takes exactly one key, of its declared key type.
+    print(c.g[0, 1]);
+    print(c.g["x"]);
+
+    # An index must still be an integer, as on the bare path.
+    print(c.a["x"]);
+
+    # Writes take the same path and were equally unchecked.
+    c.a[0, 1] = 5;
+    c.d[0, 1, 2] = 6;
+
+    # The third reach - a qualified module export - answers identically.
+    print(m.seed());
+    print(m.shared_a[0, 1]);
+    print(m.shared_d[0, 1, 2]);
+    return 0;
+::
+
+print(use());
