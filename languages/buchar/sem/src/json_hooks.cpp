@@ -8288,12 +8288,16 @@ static bool buchar_report_unindexable_kind(
 
 // BUCHAR/5-29: validate the index list the parser folded onto a MemberExpr as
 // BRACKET_ARGS, with the same words hook_buchar_resolve_subscript_type uses for
-// a bare `a[i, j]`. Only the arms that declare an exact arity call this; the
-// pre-existing element arms do not validate arity at all, which is a separate
-// gap on this path and not silently widened here.
+// a bare `a[i, j]`.
+//
+// BUCHAR/1-35: every indexable arm now calls this, not just the two that
+// declare a fixed arity. `assocKeyTy` selects which index-type question to ask,
+// exactly as the bare path's `associative` flag does: an `assoc` takes one key
+// of its declared key type, everything else takes integers.
 static void buchar_check_bracket_indices(
     ::bucle::sem::SemOpState& s,
-    long long expected) {
+    long long expected,
+    const ::bucle::sem::Type* assocKeyTy = nullptr) {
     const ::bucle::ast::BaseASTNode* head = nullptr;
     s.currentNode->getField("BRACKET_ARGS", head);
     long long count = 0;
@@ -8305,10 +8309,16 @@ static void buchar_check_bracket_indices(
             auto tit = s.sem.resolvedType.find(item);
             if (tit != s.sem.resolvedType.end() && tit->second) {
                 const auto k = tit->second->kind;
-                if (k != ::bucle::sem::TypeKind::Integer
-                    && k != ::bucle::sem::TypeKind::Longword)
+                if (assocKeyTy) {
+                    if (!buchar_list_elem_compatible(tit->second, assocKeyTy))
+                        s.sem.errors.push_back({item->getToken().loc, 1,
+                            "assoc subscript key type does not match '"
+                                + assocKeyTy->name + "'"});
+                } else if (k != ::bucle::sem::TypeKind::Integer
+                    && k != ::bucle::sem::TypeKind::Longword) {
                     s.sem.errors.push_back({item->getToken().loc, 1,
                         "subscript index must be an integer"});
+                }
             }
         }
         const ::bucle::ast::BaseASTNode* next = nullptr;
@@ -8453,6 +8463,36 @@ static const ::bucle::sem::Type* buchar_subscript_elem_type(
             return t->params[0];
         default:
             return nullptr;
+    }
+}
+
+// BUCHAR/1-35: expected index count for the kinds buchar_subscript_elem_type
+// calls indexable, and — for an `assoc` — the key type its single index must
+// match, returned through `assocKeyOut`. The two helpers must answer in
+// lockstep: a kind that yields an element type but no rank would be typed and
+// then left unchecked, which is the gap this phase closes. Ranks match
+// hook_buchar_resolve_subscript_type's, so a field and a bare variable of the
+// same type expect the same indices.
+static long long buchar_subscript_rank(
+    const ::bucle::sem::Type* t,
+    const ::bucle::sem::Type** assocKeyOut) {
+    if (assocKeyOut) *assocKeyOut = nullptr;
+    if (!t) return 0;
+    switch (t->kind) {
+        case ::bucle::sem::TypeKind::StaticArray:
+            return static_cast<long long>(t->arrayDims.size());
+        case ::bucle::sem::TypeKind::DynArray:
+            return t->dynArrayRank;
+        case ::bucle::sem::TypeKind::View:
+            // 5-23: a view is rank-N, defaulting to 1 when unrecorded.
+            return t->dynArrayRank > 0 ? t->dynArrayRank : 1;
+        case ::bucle::sem::TypeKind::List:
+            return 1;
+        case ::bucle::sem::TypeKind::HashMap:
+            if (assocKeyOut && !t->params.empty()) *assocKeyOut = t->params[0];
+            return 1;
+        default:
+            return 0;
     }
 }
 
@@ -8664,6 +8704,11 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                             + "' is not indexable");
                     return;
                 }
+                // BUCHAR/1-35: the third reach is checked like the other two.
+                const ::bucle::sem::Type* keyTy = nullptr;
+                buchar_check_bracket_indices(
+                    s, buchar_subscript_rank(symbol->declaredType, &keyTy),
+                    keyTy);
                 s.sem.resolvedType[s.currentNode] = elemTy;
                 ::bucle::sem::helpers::setValueCategory(
                     s.sem, s.currentNode,
@@ -8751,6 +8796,11 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                     const ::bucle::sem::Type* elemTy =
                         buchar_subscript_elem_type(fieldTy);
                     if (elemTy) {
+                        // BUCHAR/1-35: a field is indexed under the same arity
+                        // and key-type rules as a bare variable of its type.
+                        const ::bucle::sem::Type* keyTy = nullptr;
+                        buchar_check_bracket_indices(
+                            s, buchar_subscript_rank(fieldTy, &keyTy), keyTy);
                         s.sem.resolvedType[s.currentNode] = elemTy;
                         ::bucle::sem::helpers::setValueCategory(
                             s.sem, s.currentNode, ::bucle::sem::ValueCategory::LValue);

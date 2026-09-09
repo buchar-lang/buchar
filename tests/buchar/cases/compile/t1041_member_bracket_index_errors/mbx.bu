@@ -1,0 +1,10 @@
+module mbx;
+
+var shared_a: array[int, 3];
+var shared_d: dynarray[int, 4];
+
+def seed() -> int:
+    shared_a[0] = 1;
+    shared_d[0] = 2;
+    return 0;
+::

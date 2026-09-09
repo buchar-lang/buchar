@@ -138,36 +138,38 @@ Codes in use:
 `1-3G`, `1-4`, `1-4B follow-up`, `1-5`, `1-6`, `1-7`, `1-8`, `1-10`, `1-11`,
 `1-11R1`, `1-12`, `1-13`, `1-14`, `1-15`, `1-16`, `1-17`, `1-18A`, `1-18B`,
 `1-18C`, `1-18D`, `1-18E`, `1-18F`, `1-18Z`, `1-19`, `1-20`, `1-21`, `1-22`,
-`1-23`, `1-24`, `1-25`, `1-26`, `1-28`, `1-29`, `1-30`, `1-31`, `1-36`, `1a`,
-`1b`, `1c`, `1d`, `1e`, `2`, `2a`, `3-0`, `3-1`, `3-2A`, `3-2B`, `3-2C`,
-`3-2D`, `3-2E`, `3-2E1 follow-up`, `3-2F`, `3-2G`, `3-2H`, `3-2I`, `3-2J`,
-`3-2K`, `3-2L`, `3-2M`, `3-2N`, `3-2O`, `3-2P`, `3-2R`, `3-2S`, `3-2T`,
-`3-2U`, `3-2V(a)`, `3-2V(c)`, `3-2W`, `3-2X`, `3-2Z`, `3-2Z1`, `3-3`, `3-4`,
-`3-5`, `3-6`, `3-6A`, `3-6B`, `3-7`, `3-8`, `3-9`, `3-10`, `3-11`, `5-1`,
-`5-1b`, `5-2`, `5-3a`, `5-3b`, `5-4`, `5-5`, `5-6`, `5-7`, `5-7B`, `5-8`,
-`5-8a`, `5-8b`, `5-11a`, `5-11b-S0-1a`, `5-11b-S1b1`, `5-11b-S2`, `5-11b-S3`,
-`5-11b-S4`, `5-11c G1+G1b`, `5-11c G7+G3`, `5-11c-G1a`, `5-11D`, `5-11E`,
-`5-12`, `5-12/STATARRAYCALLFIX`, `5-12B`, `5-12B/ARC-RESIDUALS`,
-`5-12B/Slice-B`, `5-12B/Slice-C`, `5-14`, `5-15`, `5-16`, `5-17A`, `5-17B`,
-`5-17C`, `5-18`, `5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`,
-`5-22/E`, `5-22/F`, `5-23`, `5-24`, `5-25`, `5-26`, `5-27`, `5-28`, `5-29`,
-`7-1`, `7-2`, `7-2A`, `7-2B`, `7-2B2`, `7-2C`, `7-2C2`, `7-2D`, `7-2E`,
-`7-2E2`, `7-2E3`, `7-2F`, `7-3`, `8-1`, `BENCHMARK-LINSOLVE1`,
-`BENCHMARK-LINSOLVE2`, `DIM1 + DIM2`, `DIM4`, `DIM5-7`,
-`DYNARRAYVALUEINIT-B2`, `DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-(2)`,
-`DYNARRAYVALUEINIT-B3b-A1+2`, `DYNARRAYVALUEINIT-B3b-A3`,
-`DYNARRAYVALUEINIT-B3b-C`, `DYNARRAYVALUEINIT-B3b-DGM`,
-`DYNARRAYVALUEINIT-B5`, `FS-5`, `PU-G1`, `RET-2`, `RET-3`, `RET-3b`, `SEX-1`,
-`SEX-3`, `SEX-4`, `SEX-5`, `AGGFIX`, `AGGREGATEVALUECOPY`, `ARRAYDIMCONST`,
-`BUBAS`, `CORE`, `CORE+`, `DECL`, `DIM`, `DOCS`, `DYNARRAYVALUEINIT-A`,
-`FMT-COMMAND`, `GRAMMAR`, `LISTCONSISTENCYFIX+AGGREGATEVALUECOPY`,
-`LISTLITERALINIT`, `LOWER`, `MATCH`, `MB`, `PASCALLI`, `PU-B`, `PU-C`,
-`PU-D`, `PU-E`, `PU-F`, `PU-G`, `PU-H + BUCLE/AST`, `PU-I`, `PU/A`, `SEM`,
-`STDLIB+DOCS`, `SV-FUNCTYPE`, `SV-RESERVED`, `SV-UNRESOLVED`, `SYN-IFELSE`,
-`TESTS`, `TUPLEFIX`, `TUPLELITERALTYPING`, `UNDECLUNKNIDENTFIX`
+`1-23`, `1-24`, `1-25`, `1-26`, `1-28`, `1-29`, `1-30`, `1-31`, `1-35`,
+`1-36`, `1a`, `1b`, `1c`, `1d`, `1e`, `2`, `2a`, `3-0`, `3-1`, `3-2A`,
+`3-2B`, `3-2C`, `3-2D`, `3-2E`, `3-2E1 follow-up`, `3-2F`, `3-2G`, `3-2H`,
+`3-2I`, `3-2J`, `3-2K`, `3-2L`, `3-2M`, `3-2N`, `3-2O`, `3-2P`, `3-2R`,
+`3-2S`, `3-2T`, `3-2U`, `3-2V(a)`, `3-2V(c)`, `3-2W`, `3-2X`, `3-2Z`,
+`3-2Z1`, `3-3`, `3-4`, `3-5`, `3-6`, `3-6A`, `3-6B`, `3-7`, `3-8`, `3-9`,
+`3-10`, `3-11`, `5-1`, `5-1b`, `5-2`, `5-3a`, `5-3b`, `5-4`, `5-5`, `5-6`,
+`5-7`, `5-7B`, `5-8`, `5-8a`, `5-8b`, `5-11a`, `5-11b-S0-1a`, `5-11b-S1b1`,
+`5-11b-S2`, `5-11b-S3`, `5-11b-S4`, `5-11c G1+G1b`, `5-11c G7+G3`,
+`5-11c-G1a`, `5-11D`, `5-11E`, `5-12`, `5-12/STATARRAYCALLFIX`, `5-12B`,
+`5-12B/ARC-RESIDUALS`, `5-12B/Slice-B`, `5-12B/Slice-C`, `5-14`, `5-15`,
+`5-16`, `5-17A`, `5-17B`, `5-17C`, `5-18`, `5-19`, `5-20`, `5-22/A`,
+`5-22/B`, `5-22/C`, `5-22/D`, `5-22/E`, `5-22/F`, `5-23`, `5-24`, `5-25`,
+`5-26`, `5-27`, `5-28`, `5-29`, `7-1`, `7-2`, `7-2A`, `7-2B`, `7-2B2`,
+`7-2C`, `7-2C2`, `7-2D`, `7-2E`, `7-2E2`, `7-2E3`, `7-2F`, `7-3`, `8-1`,
+`BENCHMARK-LINSOLVE1`, `BENCHMARK-LINSOLVE2`, `DIM1 + DIM2`, `DIM4`,
+`DIM5-7`, `DYNARRAYVALUEINIT-B2`, `DYNARRAYVALUEINIT-B3`,
+`DYNARRAYVALUEINIT-B3b-(2)`, `DYNARRAYVALUEINIT-B3b-A1+2`,
+`DYNARRAYVALUEINIT-B3b-A3`, `DYNARRAYVALUEINIT-B3b-C`,
+`DYNARRAYVALUEINIT-B3b-DGM`, `DYNARRAYVALUEINIT-B5`, `FS-5`, `PU-G1`,
+`RET-2`, `RET-3`, `RET-3b`, `SEX-1`, `SEX-3`, `SEX-4`, `SEX-5`, `AGGFIX`,
+`AGGREGATEVALUECOPY`, `ARRAYDIMCONST`, `BUBAS`, `CORE`, `CORE+`, `DECL`,
+`DIM`, `DOCS`, `DYNARRAYVALUEINIT-A`, `FMT-COMMAND`, `GRAMMAR`,
+`LISTCONSISTENCYFIX+AGGREGATEVALUECOPY`, `LISTLITERALINIT`, `LOWER`, `MATCH`,
+`MB`, `PASCALLI`, `PU-B`, `PU-C`, `PU-D`, `PU-E`, `PU-F`, `PU-G`,
+`PU-H + BUCLE/AST`, `PU-I`, `PU/A`, `SEM`, `STDLIB+DOCS`, `SV-FUNCTYPE`,
+`SV-RESERVED`, `SV-UNRESOLVED`, `SYN-IFELSE`, `TESTS`, `TUPLEFIX`,
+`TUPLELITERALTYPING`, `UNDECLUNKNIDENTFIX`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `1-35` | 2026-09-09 | pending | the member-expression bracket path checks arity |
 | `3-5` | 2026-09-05 | pending | compile-time strings in the Symbolic VM |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `1-36` | 2026-09-09 | `8a34e0ac` | carry variant and assoc through the type system and `.bud` - Made `variant` and `assoc`… |
@@ -526,7 +528,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-08 | `c30bd9f0` | record BUCHAR/8-1 commit hash, regenerate index |
+| `—` | 2026-09-09 | `867bf27f` | record BUCHAR/1-36 commit hash, regenerate index |
 | `UPDATE-21` | 2026-09-08 | `67606d2e` | close the 1-18 campaign and recode the open queue - Removed the closed `buchar-1-18.md`… |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
