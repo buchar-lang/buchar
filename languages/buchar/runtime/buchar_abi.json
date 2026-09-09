@@ -1111,11 +1111,15 @@
         {
           "name": "new_shape",
           "type": "ptr"
+        },
+        {
+          "name": "construct",
+          "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
-      "doc": "Per-axis resize at unchanged rank: the overlap is preserved by multi-index position, grown regions zero-filled and shrunk regions dropped. The new extents arrive as a caller-owned run of `rank` int64 values."
+      "doc": "Per-axis resize at unchanged rank: the overlap is preserved by multi-index position, grown regions constructed and shrunk regions dropped. The new extents arrive as a caller-owned run of `rank` int64 values. `construct` is BUCHAR/1-33's per-element-type constructor thunk `void(i8* slot)`, emitted at lowering; it is called on every newly exposed slot so growth builds an ARC element exactly as a declaration does. Null means the caller overwrites every slot itself, and a new slot is left zero-filled."
     },
     {
       "name": "bud_reshape_dynarray",
@@ -5794,12 +5798,16 @@
         {
           "name": "length",
           "type": "i64"
+        },
+        {
+          "name": "construct",
+          "type": "ptr"
         }
       ],
       "state": "arc-typeid",
       "provenance": "ir",
       "coverage": "untested",
-      "doc": "Rank-1 length change. Grown slots are zero-filled; a shrink drops the tail without releasing it. RUNTIME-0 could not harvest it - nothing emitted it - so it was described from the source; the fragment link emits it now, and its signature is checked against emitted IR like every other."
+      "doc": "Rank-1 length change, and since BUCHAR/1-33 one call to `resize_nd` rather than a second implementation of it: survivors are retained, dropped elements released, and grown slots built through `construct`. It answers for axis 0 alone and returns without acting on a higher rank, which is the contract it always had stated as a guard. RUNTIME-0 could not harvest it - nothing emitted it - so it was described from the source; the fragment link emits it now, and its signature is checked against emitted IR like every other."
     },
     {
       "name": "dynarray_eq_with",

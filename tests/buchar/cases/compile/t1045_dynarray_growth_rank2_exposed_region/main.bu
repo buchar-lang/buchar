@@ -1,0 +1,44 @@
+# BUCHAR/1-33 (DG-1-33-A): AT RANK 2 THE EXPOSED REGION IS NOT A TAIL.
+#
+# `resize_nd` preserves the overlapping block by multi-index position, so growing
+# a rank-2 array exposes an L-shaped region rather than a contiguous run of
+# flat slots. A fix that constructed `[old_len, new_len)` would build the wrong
+# addresses at rank 2 - some of them slots a survivor already occupies - which is
+# why construction is an index test over the whole new buffer.
+#
+# The survivors are checked as well as the exposed slots: constructing over a
+# survivor would overwrite a live element and leak it.
+
+def use() -> int:
+    var g: dynarray[string, 2, 2];
+    g[0, 0] = "a";
+    g[0, 1] = "b";
+    g[1, 0] = "c";
+    g[1, 1] = "d";
+    g.resize(3, 3);
+    print(g.dimensions(0));         # 3
+    print(g.dimensions(1));         # 3
+
+    # Every survivor keeps its multi-index position and its value.
+    print(g[0, 0]);                 # a
+    print(g[0, 1]);                 # b
+    print(g[1, 0]);                 # c
+    print(g[1, 1]);                 # d
+
+    # The exposed L: the new column, the new row, and the corner.
+    print(g[0, 2].len);             # 0
+    print(g[2, 0].len);             # 0
+    print(g[2, 2].len);             # 0
+    g[2, 2] = g[2, 2] + "z";
+    print(g[2, 2]);                 # z
+
+    # Growing one axis while shrinking the other.
+    var h: dynarray[list[int], 2, 2];
+    h[0, 0].append(1);
+    h.resize(1, 4);
+    print(h[0, 0][0]);              # 1
+    print(h[0, 3].len);             # 0
+    return 0;
+::
+
+print(use());                       # 0

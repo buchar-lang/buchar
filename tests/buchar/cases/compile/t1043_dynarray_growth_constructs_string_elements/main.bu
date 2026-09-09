@@ -1,0 +1,42 @@
+# BUCHAR/1-33 (DG-1-33-A): A `dynarray` THAT GROWS CONSTRUCTS THE SLOTS IT EXPOSES.
+#
+# 1-30 made every ARC leaf a DECLARATION exposes constructed. It left the other
+# way a slot comes into existence: growth. `resize_nd` allocated the new buffer
+# zeroed, and a zero in an ARC element slot is a null handle, so `d[1]` on a
+# declared `dynarray[string, 2]` was an empty string while `d[3]` after
+# `d.resize(4)` segfaulted. Growth now answers the way declaration does, through
+# the same walk.
+#
+# t284 is the case that grew a `dynarray[string]` and passed: it prints the two
+# survivors and steps around the slot growth added. These read it.
+
+def use(n: int) -> int:
+    var d: dynarray[string, 2];
+    d[0] = "a";
+    d[1] = "b";
+    d.resize(4);
+    print(d.dimensions(0));         # 4
+    print(d[1]);                    # b   (survivor kept)
+    print(d[2].len);                # 0   (exposed, constructed)
+    print(d[3].len);                # 0
+
+    # An exposed slot is an ordinary empty string, not merely a readable one.
+    d[3] = d[3] + "q";
+    print(d[3]);                    # q
+
+    # Shrink then re-grow: the re-exposed slot is constructed again, and the
+    # element the shrink dropped was released rather than leaked.
+    d.resize(1);
+    print(d.dimensions(0));         # 1
+    d.resize(3);
+    print(d[2].len);                # 0
+
+    # A runtime extent takes the same path.
+    var sized: dynarray[string, 1];
+    sized.resize(n);
+    print(sized.dimensions(0));     # 3
+    print(sized[2].len);            # 0
+    return 0;
+::
+
+print(use(3));                      # 0

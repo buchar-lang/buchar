@@ -51,7 +51,7 @@ $bucle_arc_count = comdat any
 @.str.6.69 = private unnamed_addr constant [7 x i8] c"string\00", align 1
 @.str.7.70 = private unnamed_addr constant [10 x i8] c"<invalid>\00", align 1
 @switch.table.variant_type_name = private unnamed_addr constant [4 x ptr] [ptr @.str.3.66, ptr @.str.4.67, ptr @.str.5.68, ptr @.str.6.69], align 8
-@.str.4.90 = private unnamed_addr constant [19 x i8] c" out of range [0, \00", align 1
+@.str.3.89 = private unnamed_addr constant [19 x i8] c" out of range [0, \00", align 1
 @kBucharListTypeId = internal unnamed_addr global i32 0, align 4
 @kBucharListDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str.7.93, i64 40, ptr @buchar_list_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str.7.93 = private unnamed_addr constant [5 x i8] c"list\00", align 1
@@ -3938,7 +3938,7 @@ define dso_local i64 @buchar_list_len(ptr noundef readonly captures(none) %0) lo
 define internal fastcc void @buchar_list_oob(i64 noundef %0, i64 noundef %1) unnamed_addr #20 {
   %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.129, ptr noundef nonnull @.str.9.95) #1
   %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.130, i64 noundef %0) #1
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.129, ptr noundef nonnull @.str.4.90) #1
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.129, ptr noundef nonnull @.str.3.89) #1
   %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.130, i64 noundef %1) #1
   %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.135)
   tail call void @exit(i32 noundef 1) #24

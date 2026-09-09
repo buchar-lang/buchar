@@ -19,6 +19,7 @@
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <functional>
 #include <string>
 #include <unordered_set>
@@ -105,6 +106,26 @@ static ValueId emit_empty_arc_string(Context& C);
 // kind is the shape that disagreed here.
 static void construct_arc_value_at(Context& C, ValueId addr,
                                    const ::bucle::sem::Type* semTy);
+
+// BUCHAR/1-33 (DG-1-33-A): emit-once, per element type, the standalone function
+// `__arc_elem_construct_<key>(i8* slot) -> void` whose whole body is the walk
+// above, and return its name — or "" for an element type with no ARC leaf, which
+// needs no constructor at all.
+//
+// It exists because the walk emits BIR and a growth path is C. A `dynarray` that
+// grows exposes slots the allocator zeroed, and a zero is a null ARC handle whose
+// first read segfaults; the runtime cannot build one itself because what a
+// `list[int]` element needs is `buchar_list_new(4)` and what a
+// `dynarray[int, 2]` element needs is a new/set_extent/commit sequence, and
+// neither the element size nor the extents are on the container's payload.
+// `elemDesc` is a witness over a slot, not a description of a type. So the
+// language emits the constructor and the runtime is handed its address — the
+// same division `buchar_dynarray_mark_witness` already makes for the aggregate
+// element witness.
+//
+// Declared at ops scope because `.resize()` lowers far above the definition.
+static std::string ensure_buchar_elem_construct_thunk(
+    Context& C, const ::bucle::sem::Type* elemSemTy);
 
 static void buchar_lower_subscript_impl(
     Context& C,
@@ -4678,7 +4699,15 @@ void impl_buchar_lower_member_expr(
     }
     // .resize(p1, …, pn): pack the n new extents into a temp [n x i64] buffer
     // and hand its base pointer to the runtime, which performs the per-dimension
-    // truncate/zero-fill. Arity (== rank) is already enforced by semantics.
+    // truncate and drop. Arity (== rank) is already enforced by semantics.
+    //
+    // BUCHAR/1-33 (DG-1-33-A): a third argument, the element type's constructor
+    // thunk, so a newly exposed slot is BUILT rather than left as the null the
+    // allocator's zero makes of an ARC handle. Growth and declaration now answer
+    // the same way through the same walk — `var d: dynarray[string, 2]` has
+    // constructed both its elements since 1-30, and `d.resize(4)` left slots 2
+    // and 3 null, so `d[3]` segfaulted where `d[1]` did not. Null for a POD
+    // element, which restores the plain zero-fill exactly.
     if (memberName == "resize") {
       const long long rank = arrTy->dynArrayRank;
       if (rank < 1 || static_cast<long long>(args.size()) != rank) return;
@@ -4692,8 +4721,15 @@ void impl_buchar_lower_member_expr(
         ValueId slotp = C.B.gep(i64Ty, sizes, C.B.const_i64(i));
         C.B.store_ty(i64Ty, slotp, vit->second);
       }
-      dynarray_rt_call(C, "buchar_dynarray_resize_nd", voidTy, {ptrTy, ptrTy},
-                       {arr, sizes});
+      const ::bucle::sem::Type* elemSemTy =
+          arrTy->params.empty() ? nullptr : arrTy->params[0];
+      const std::string ctorName =
+          ensure_buchar_elem_construct_thunk(C, elemSemTy);
+      ValueId ctor = ctorName.empty()
+          ? C.B.ptr_null(ptrTy)
+          : C.B.fn_addr(ctorName, C.B.typePtr(C.B.typeFnV(voidTy, {ptrTy})));
+      dynarray_rt_call(C, "buchar_dynarray_resize_nd", voidTy,
+                       {ptrTy, ptrTy, ptrTy}, {arr, sizes, ctor});
       return;
     }
     return;
@@ -10489,6 +10525,111 @@ static void emit_dynarray_element_construct_loop(
   C.B.br(condBB.name);
 
   C.B.positionAtEnd(&endBB);
+}
+
+// BUCHAR/1-33: the structural key of a constructor thunk's name.
+//
+// NOT core's `witness_type_key`, and the difference is the whole reason this is
+// here. That key is injective over types with the same ARC *leaf layout*, which
+// is all a witness body depends on: a witness walks and retains and releases,
+// and `dynarray[int, 2]` and `dynarray[int, 3]` are one pointer either way, so
+// both mangle to `dynarray_int` there and correctly share one body. A
+// CONSTRUCTOR body depends on the extents too — it allocates — so that key is
+// not injective over what this family emits, and emit-once by name would give
+// the second type the first type's extents. Same trap RUNTIME-9 found for
+// `tuple`, one level out: two types whose bodies differ sharing a name.
+//
+// So the rank and the interned extents are folded in wherever a `dynarray`
+// appears, at any depth. A Record is nominal and already unique; a StaticArray
+// carries its own count; every other structured kind is spelled from its kind
+// tag and its element keys. A runtime extent interns as a negative dimension and
+// is spelled as such: semantics refuses one below a declaration site (SG1), so a
+// thunk never sees one, and folding it in costs nothing and cannot collide with
+// a compile-time extent of the same magnitude.
+static std::string buchar_construct_thunk_key(const ::bucle::sem::Type* t) {
+  using K = ::bucle::sem::TypeKind;
+  if (!t) return "void";
+  auto sanitize = [](const std::string& in) {
+    std::string s;
+    s.reserve(in.size());
+    for (char c : in)
+      s += (std::isalnum(static_cast<unsigned char>(c)) || c == '_') ? c : '_';
+    return s.empty() ? std::string{"anon"} : s;
+  };
+  auto composite = [&t](const char* tag) {
+    std::string s = tag;
+    for (const ::bucle::sem::Type* p : t->params) {
+      s += '_';
+      s += buchar_construct_thunk_key(p);
+    }
+    return s;
+  };
+  switch (t->kind) {
+    case K::Record:   return sanitize(t->name);
+    case K::Tuple:    return composite("tuple");
+    case K::List:     return composite("list");
+    case K::HashSet:  return composite("hashset");
+    case K::HashMap:  return composite("hashmap");
+    case K::DynArray: {
+      std::string s = composite("dynarray");
+      s += "_r";
+      s += std::to_string(t->dynArrayRank > 0 ? t->dynArrayRank : 1);
+      for (long long d : t->arrayDims) {
+        s += d < 0 ? "_n" : "_";
+        s += std::to_string(d < 0 ? -d : d);
+      }
+      return s;
+    }
+    case K::StaticArray: {
+      std::string s = "array_";
+      s += t->params.empty() ? std::string{"void"}
+                             : buchar_construct_thunk_key(t->params[0]);
+      s += '_';
+      s += std::to_string(t->arraySize > 0 ? t->arraySize : 0);
+      return s;
+    }
+    default: return sanitize(t->name);
+  }
+}
+
+// See the declaration at the top of this file for why a growth path is handed a
+// function address rather than a description of the element type.
+static std::string ensure_buchar_elem_construct_thunk(
+    Context& C, const ::bucle::sem::Type* elemSemTy) {
+  if (!elemSemTy || !::bucle::sem::helpers::transitivelyOwnsArc(elemSemTy))
+    return {};
+
+  const std::string name =
+      "__arc_elem_construct_" + buchar_construct_thunk_key(elemSemTy);
+  for (const auto& f : C.M.funcs)
+    if (f.name == name && !f.blocks.empty()) return name;   // emit-once
+
+  // The thunk is a standalone function, so the builder cursor is saved and so is
+  // the lowering cursor. `currentFn` and `allocaInsertIdx` are set rather than
+  // merely restored: the walk hoists into `currentFn->blocks.front()` — a
+  // `dynarray` element's own element loop needs an index slot — and leaving them
+  // pointing at the enclosing function would put that alloca in one function
+  // while its uses went to another.
+  auto* savedF   = C.B.F;
+  auto* savedBB  = C.B.BB;
+  auto* savedFn  = C.currentFn;
+  const auto savedAllocaIdx = C.allocaInsertIdx;
+
+  ::bucle::bir::Type* ptrTy = C.B.typePtr(C.B.typeI8());
+  ::bucle::bir::Type* fnTy  = C.B.typeFnV(C.B.typeVoid(), {ptrTy});
+  ::bucle::bir::Function& W = C.B.createFunction(name, fnTy);
+  (void)C.B.createBlock(W, "entry");
+  C.currentFn      = &W;
+  C.allocaInsertIdx = 0;
+  ValueId slot = C.B.arg(0, ptrTy);
+  construct_arc_value_at(C, slot, elemSemTy);
+  C.B.ret_void();
+
+  C.B.F             = savedF;
+  C.B.BB            = savedBB;
+  C.currentFn       = savedFn;
+  C.allocaInsertIdx = savedAllocaIdx;
+  return name;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

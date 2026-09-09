@@ -4248,8 +4248,13 @@ void bud_emit_collection(LoweringContext& C, const ::bucle::sem::Type* ty,
     // share a leaf report io_invalid instead of being followed forever.
 
     if (ty->kind == K::DynArray) {
-      (void)bud_call(C, fns.arrayResizeNd, voidTy, {ptrTy, ptrTy},
-                     {h, shapeBuf});
+      // BUCHAR/1-33 gave the language's resize a per-element-type constructor
+      // for the slots growth exposes. This caller passes none, and must: the
+      // loop directly below writes every one of `count` slots through the
+      // element walk, so a constructed slot would be overwritten and its leaf
+      // leaked. A null third argument is the zero-fill this call always had.
+      (void)bud_call(C, fns.arrayResizeNd, voidTy, {ptrTy, ptrTy, ptrTy},
+                     {h, shapeBuf, C.B.ptr_null(ptrTy)});
       ValueId iSlot = C.B.alloca_ty_hoisted(i64Ty, &E.fn->blocks.front(),
                                             *E.allocaIdx);
       C.B.store_ty(i64Ty, iSlot, C.B.const_i64(0));

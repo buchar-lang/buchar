@@ -569,12 +569,12 @@
   {
    "owner": "buchar",
    "name": "buchar_dynarray_resize",
-   "sig": "void(ptr, i64)"
+   "sig": "void(ptr, i64, ptr)"
   },
   {
    "owner": "buchar",
    "name": "buchar_dynarray_resize_nd",
-   "sig": "void(ptr, ptr)"
+   "sig": "void(ptr, ptr, ptr)"
   },
   {
    "owner": "buchar",

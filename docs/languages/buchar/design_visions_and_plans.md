@@ -172,6 +172,78 @@ run field defaults is a language-contract question, not a null-pointer one. And
 an `assoc` reached through a record field cannot be subscripted at all: the write
 crashes and the read fails IR verification.
 
+### DG-1-33-A — growth answers the way declaration answers
+
+1-30 made every ARC leaf a DECLARATION exposes constructed. It left the other way
+a slot comes into existence: a `dynarray` that grows. `buchar_dynarray_resize_nd`
+allocated the new buffer zeroed, and a zero in an ARC element slot is a null
+handle, so `var d: dynarray[string, 2]` gave `d[1]` an empty string while
+`d.resize(4)` gave `d[3]` a segfault. The same one line covered
+`dynarray[list[int], 1]`, a dynarray of an ARC-owning record, a rank-2
+`.resize(3, 3)`, and a shrink followed by a re-grow.
+
+The whole of the correction is that growth and declaration now answer the same
+way, through the same walk. The gate's other two options were both worse than
+they look:
+
+- **Trap when an unconstructed slot is read**, on 1-28's checked-allocation
+  precedent. Cheap, and it would have made the class visible. But a WRITE into a
+  grown slot already worked — the store releases a null, which no-ops, and keeps
+  the new value — so the trap would abort on the read of a slot the program was
+  entitled to have written, and `.resize()` would be unusable for every managed
+  element type while appearing to be supported.
+- **Refuse `.resize()` at semantics for an ARC-owning element type.** Nothing
+  here is statically knowable beyond the element type itself, so this removes a
+  feature that already half-works rather than fixing it.
+
+`buchar_dynarray_dimension` is deliberately left unguarded — the comment on it
+still says it must keep failing loudly on a null array — because after this
+there is no reachable null collection handle for it to meet, and a guard would
+quietly absorb the next construction gap instead of exposing it. The 5-22 hoisted
+null is not that gap: it exists so a scope-exit release walks nulls rather than
+stack garbage, and no language-level operation can read one. An untaken-branch
+declaration, a module global, and an unassigned `ref` parameter were each probed
+and each answers correctly.
+
+Only `dynarray` needed the change. A `list` and a `set` grow their capacity
+without growing their length, and their length grows only through an insertion
+that copies a real element in, so neither ever exposes a slot no constructor
+visited.
+
+**Why the constructor is a function address rather than a parameter.** The walk
+is `construct_arc_value_at`, which emits BIR; a growth path is C. What a
+`list[int]` element needs is `buchar_list_new(4)` and what a `dynarray[int, 2]`
+element needs is a new/set_extent/commit sequence, and neither the element size
+nor the extents are anywhere on the container's payload — `elemDesc` is a witness
+over a slot, not a description of a type. Describing the element type to the
+runtime would move BUCHAR type knowledge into it. So the language emits
+`__arc_elem_construct_<key>(i8* slot)` per element type and hands over its
+address, which is the division `buchar_dynarray_mark_witness` already makes for
+the aggregate element witness. A null means the caller writes every slot itself,
+which is what the three `.bud` and text-substrate callers do, and restores the
+plain zero-fill exactly.
+
+That thunk's name key is **not** the witness key, and the difference is
+load-bearing. RUNTIME-9 built `witness_type_key` to be injective over ARC *leaf
+layout*, which is all a witness body depends on; `dynarray[int, 2]` and
+`dynarray[int, 3]` are one pointer either way and correctly share one witness. A
+constructor allocates, so its body depends on the extents too, and emit-once by
+name would have given the second type the first type's extents — RUNTIME-9's own
+`tuple` trap, one level out. The construct key therefore folds in the rank and
+the interned extents wherever a `dynarray` appears at any depth.
+
+Two symbols in the same file were found to be dead — no lowering site has ever
+emitted a call to either — and were corrected rather than left, because a body
+the fragment link publishes should not be wrong. `buchar_dynarray_resize` was a
+second implementation of `resize_nd` that disagreed with it twice, neither
+retaining survivors nor releasing what it dropped (the 5-3 residual); it is now
+one call to it behind a rank guard. `buchar_dynarray_append` doubled `cap` past
+the live length with `realloc`, which does not zero what it adds, while the ARC
+destructor releases `cap` elements rather than product(shape) — so it left the
+destructor releasing allocator garbage as ARC pointers. It now zeroes the added
+capacity, which is the weaker guarantee and the right one there: a slot above the
+live length is not readable from BUCHAR and needs no value, only a safe one.
+
 ### DG-5-26-D and DG-5-26-E — nested literals over a collection element type
 
 DG-INIT-A counted a literal's nesting against the target's rank alone. That works

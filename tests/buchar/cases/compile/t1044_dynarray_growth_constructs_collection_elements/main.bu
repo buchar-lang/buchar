@@ -1,0 +1,45 @@
+# BUCHAR/1-33 (DG-1-33-A): GROWTH CONSTRUCTS A COLLECTION ELEMENT, HANDLE AND ALL.
+#
+# The element kinds whose null slot is a null *collection handle* rather than a
+# null string: reading one reached the runtime with `self == 0` and faulted
+# inside it. `buchar_dynarray_dimension` is deliberately still unguarded - it
+# must keep failing loudly on a null array - so `d[1].dimensions(0)` below is the
+# assertion that growth leaves no null handle for it to meet.
+#
+# The nested `dynarray` also pins the constructor thunk's name key. That key
+# folds in the rank and the extents, which the ARC *witness* key does not need
+# to: a witness walks one pointer either way, while a constructor allocates. Two
+# element types differing only in extent must therefore not share a body.
+
+def use() -> int:
+    var lists: dynarray[list[int], 1];
+    lists.resize(3);
+    print(lists[2].len);            # 0
+    lists[2].append(7);
+    print(lists[2][0]);             # 7
+
+    var sets: dynarray[set[int], 1];
+    sets.resize(2);
+    print(sets[1].len);             # 0
+
+    var nested: dynarray[dynarray[int, 2], 1];
+    nested.resize(2);
+    print(nested[1].dimensions(0)); # 2   (its own declared extent)
+    nested[1][1] = 9;
+    print(nested[1][1]);            # 9
+
+    # Same element type, different extent: distinct constructors, not one shared
+    # body handing the second type the first type's extents.
+    var wide: dynarray[dynarray[int, 5], 1];
+    wide.resize(2);
+    print(wide[1].dimensions(0));   # 5
+
+    # An element that is itself a collection of ARC leaves: the thunk's own body
+    # carries the inner element-construction loop.
+    var deep: dynarray[dynarray[string, 2], 1];
+    deep.resize(2);
+    print(deep[1][1].len);          # 0
+    return 0;
+::
+
+print(use());                       # 0
