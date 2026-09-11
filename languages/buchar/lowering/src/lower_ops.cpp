@@ -412,9 +412,13 @@ static bool is_exported_name(const std::string& name) {
 }
 
 // A BUCHAR module namespace must survive into the native symbol table. Each
-// component is length-prefixed, and dots cannot occur in BUCHAR identifiers,
-// so neither another module/name split nor a user-written program identifier
-// can reproduce the same link spelling.
+// component is length-prefixed, and that alone is what makes the spelling
+// injective: a reader cannot re-split `<len>.<text>` any other way, so neither
+// another module/name split nor a user-written program identifier can reproduce
+// it. The property therefore holds for ANY module string, dots included - which
+// is what BUCHAR/3-12 relies on when a module's name becomes its path
+// (`physics.units.si_units`). It does not rest on dots being absent from
+// BUCHAR identifiers, as this comment previously claimed.
 static std::string module_owned_link_name(const std::string& moduleName,
                                           const std::string& role,
                                           const std::string& sourceName) {
