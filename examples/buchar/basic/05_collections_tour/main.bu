@@ -1,0 +1,76 @@
+# One meaningful operation on each of the five collection types.
+#
+# Demonstrates: `array`, `dynarray`, `list`, `set` and `assoc`, plus the two
+# loop forms that make them convenient - `for ... at`, which binds an index
+# alongside the value, and `for ... where`, which filters.
+#
+# The choice between them is a choice about what is fixed. An `array` has its
+# extents fixed when it is declared; a `dynarray` can be resized; a `list`
+# grows and shrinks at either end; a `set` holds each key once; and an `assoc`
+# owns one value per key. Indices are zero-based throughout.
+
+# --- array: a fixed number of elements, extents known at compile time -------
+
+var readings: array[float, 5] = [12.0, 15.5, 9.25, 15.5, 20.0];
+
+print("array of", readings.dimensions(0), "readings");
+for value at index in readings where value > 12.0:
+    print("  above 12 at index", index + ":", value);
+::
+
+# --- dynarray: the same subscripting, but the extent can change -------------
+
+var trace: dynarray[float, 3] = [1.0, 2.0, 3.0];
+trace.resize(5);
+trace[3] = 4.0;
+trace[4] = 5.0;
+print("dynarray grew to", trace.dimensions(0), "with last element", trace[4]);
+
+# --- list: append, pop, and a length that is not part of the type -----------
+
+var queue: list[int] = [10, 20, 30];
+queue.append(40);
+let served: int = queue.pop();
+print("list holds", queue.len, "after serving", served);
+
+# --- set: each key once, in no particular order ------------------------------
+
+var channels: set[int] = [3, 1, 3, 2];
+channels.add(5);
+print("set holds", channels.len, "channels; contains 3:", channels.contains(3));
+
+# --- assoc: one value per key, written as (key, value) pairs -----------------
+
+var names: assoc[int, string] = [(1, "inlet"), (2, "outlet")];
+print("put 3 inserted:", names.put(3, "vent"));
+print("put 1 inserted:", names.put(1, "intake"));
+print("assoc holds", names.len, "and key 1 is now", names[1]);
+
+# Iterating an `assoc` binds the value and then its key. The order is
+# unspecified, so anything that has to be ordered is sorted by the program -
+# here, by asking for the keys the program already knows.
+for key in range(1, 4):
+    if names.contains(key):
+        print("  channel", key, "is", names[key]);
+    ::
+::
+
+# Output:
+#
+#   array of 5 readings
+#     above 12 at index 1: 15.5
+#     above 12 at index 3: 15.5
+#     above 12 at index 4: 20
+#   dynarray grew to 5 with last element 5
+#   list holds 3 after serving 40
+#   set holds 4 channels; contains 3: true
+#   put 3 inserted: true
+#   put 1 inserted: false
+#   assoc holds 3 and key 1 is now intake
+#     channel 1 is intake
+#     channel 2 is outlet
+#     channel 3 is vent
+#
+# The set was written with four values and holds four channels, because the
+# repeated 3 is one key; `put` answers true only when it inserted a new key,
+# which is how the second call reports that it replaced "inlet" with "intake".

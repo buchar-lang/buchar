@@ -1,0 +1,45 @@
+# Summarises a run of measurements using a module kept in a second file.
+#
+# Demonstrates: `import`, an aliased import, and the difference between an
+# exported and a private declaration.
+#
+# `stats.bu` sits beside this file, and a module is looked for in the importing
+# file's own directory before anywhere else - so a program and the modules it
+# owns travel together. A plain `import` brings the module's exported names in
+# unqualified; `import ... as` puts them behind a name of your choosing, which
+# is what to reach for when two modules export the same word.
+
+import stats;
+import stats as summary;
+
+var readings: array[float, 8] =
+    [20.5, 21.0, 20.75, 22.25, 21.5, 20.0, 23.0, 21.25];
+
+print("readings:", readings.dimensions(0));
+
+# Exported directly, so the name is used as though it were declared here.
+let centre: float = mean(readings);
+print("mean:  ", centre);
+
+# The same function, reached through the alias. Both spellings call one module.
+print("stddev:", summary.stddev(readings));
+
+# `_sum_of` and `_sample_count` are private to `stats`, so neither spelling
+# reaches them and writing `_sum_of(readings)` here is a compile error rather
+# than a name that happens to work.
+
+var above: int = 0;
+for value in readings where value > centre:
+    above = above + 1;
+::
+print("above the mean:", above, "of", readings.dimensions(0));
+
+# Output:
+#
+#   readings: 8
+#   mean:   21.2812
+#   stddev: 0.905172
+#   above the mean: 3 of 8
+#
+# The eight readings sum to 170.25, so the mean is 21.28125 and the population
+# standard deviation is sqrt(6.554687 / 8) = 0.905171.

@@ -1,0 +1,89 @@
+# Normalises a vector of samples in place, then applies several different
+# transformations to it by passing functions as values.
+#
+# Demonstrates: the three parameter modes, and a function type.
+#
+# A plain parameter is an immutable borrow: the callee can read it and cannot
+# keep it. `ref` aliases the caller's own storage, and is written at the call
+# site as well as the declaration - so a reader scanning the call can see which
+# arguments a line may change, without opening the function. `own` gives the
+# callee an independent copy to do as it likes with, which is what lets it take
+# a literal or a fixed string of a different capacity.
+
+# `_into` writes a destination supplied separately; `_inplace` transforms one
+# of its own operands. Both spell `ref` on the argument they write.
+def scale_inplace(ref values: array[float, 6], factor: float) -> void:
+    for index in range(values.dimensions(0)):
+        values[index] = values[index] * factor;
+    ::
+::
+
+def largest_magnitude(values: array[float, 6]) -> float:
+    var best: float = 0.0;
+    for value in values:
+        if abs(value) > best:
+            best = abs(value);
+        ::
+    ::
+    return best;
+::
+
+# `own` takes a checked copy, so the caller's string is untouched and a value
+# of a different capacity - or a literal - is accepted.
+def annotate(own label: string[24], count: int) -> string[24]:
+    label = label + " (" + str(count) + ")";
+    return label;
+::
+
+var samples: array[float, 6] = [3.0, -8.0, 1.5, 6.0, -2.5, 4.0];
+
+# Normalise by the largest magnitude, so every sample lands in [-1, 1].
+let extreme: float = largest_magnitude(samples);
+scale_inplace(ref samples, 1.0 / extreme);
+print("normalised:", samples[0], samples[1], samples[3]);
+
+var title: string[12] = "samples";
+print(annotate(title, 6), "and the original is still", title);
+
+# --- functions as values ----------------------------------------------------
+
+type float_fn = def(float) -> float;
+
+def squared(x: float) -> float:
+    return x * x;
+::
+
+def halved(x: float) -> float:
+    return x / 2.0;
+::
+
+# The function is a parameter like any other, so one routine covers every
+# transformation anyone writes later.
+def total_under(values: array[float, 6], f: float_fn) -> float:
+    var total: float = 0.0;
+    for value in values:
+        total = total + f(value);
+    ::
+    return total;
+::
+
+let sum_of_squares: float = total_under(samples, squared);
+print("sum of squares:", sum_of_squares);
+print("sum halved:    ", total_under(samples, halved));
+
+# A function value can also be bound to a name and called through it.
+let chosen: float_fn = squared;
+print("chosen(0.5) =", chosen(0.5));
+
+# Output:
+#
+#   normalised: 0.375 -1 0.75
+#   samples (6) and the original is still samples
+#   sum of squares: 2.08594
+#   sum halved:     0.25
+#   chosen(0.5) = 0.25
+#
+# The largest magnitude among the samples is 8, so dividing by it sends -8 to
+# exactly -1 and 3 to 0.375. `annotate` was handed a `string[12]` where it
+# declares `own label: string[24]`, and the copy is what makes that accepted -
+# and what leaves the caller's `title` unchanged.

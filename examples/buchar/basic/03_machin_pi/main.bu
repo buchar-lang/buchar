@@ -1,0 +1,81 @@
+# Computes pi two ways to the same accuracy and reports what each one cost.
+#
+# Demonstrates: `while`, a tuple return unpacked into two names, and an error
+# budget spent across several terms.
+#
+# Both methods sum the arctangent series
+#
+#   arctan(x) = x - x^3/3 + x^5/5 - x^7/7 + ...
+#
+# and stop once a term is smaller than the accuracy asked of it. The classical
+# method evaluates it at x = 1, where consecutive terms shrink so slowly that
+# six correct digits cost hundreds of thousands of them. Machin's formula
+#
+#   pi = 16 arctan(1/5) - 4 arctan(1/239)
+#
+# evaluates the same series at two small arguments instead, where x^2 per term
+# is 1/25 and 1/57121 - and reaches the same answer in single-digit iteration
+# counts. That difference is the reason Machin's formula exists, and it is
+# what this program measures rather than asserts.
+
+def arctan_to_accuracy(x: float, required_error: float) -> tuple[float, int]:
+    var sum: float = 0.0;
+    var k: int = 0;
+    var iterations: int = 0;
+
+    var numerator: float = x;
+    var denominator: float = 2 * k + 1;
+    var term: float = numerator / denominator;
+
+    while abs(term) >= required_error:
+        sum = sum + term;
+        iterations = iterations + 1;
+
+        k = k + 1;
+        numerator = -numerator * x * x;
+        denominator = 2 * k + 1;
+        term = numerator / denominator;
+    ::
+
+    return sum, iterations;
+::
+
+let accuracy: float = 0.000001;
+print("Required accuracy:", accuracy);
+
+# Method 1: pi = 4 arctan(1), so arctan(1) must be right to accuracy / 4.
+let (atan_1, iterations_1) := arctan_to_accuracy(1.0, accuracy / 4.0);
+let pi_classical: float = 4.0 * atan_1;
+
+print("");
+print("Classical: pi = 4 arctan(1)");
+print("  pi         =", pi_classical);
+print("  iterations =", iterations_1);
+
+# Method 2: the error budget is split between the two terms, in proportion to
+# the factor each is multiplied by - 16 and 4.
+let (atan_5, iterations_5) := arctan_to_accuracy(1.0 / 5.0, accuracy / 32.0);
+let (atan_239, iterations_239) := arctan_to_accuracy(1.0 / 239.0, accuracy / 8.0);
+let pi_machin: float = 16.0 * atan_5 - 4.0 * atan_239;
+
+print("");
+print("Machin: pi = 16 arctan(1/5) - 4 arctan(1/239)");
+print("  pi         =", pi_machin);
+print("  iterations =", iterations_5, "+", iterations_239,
+      "=", iterations_5 + iterations_239);
+
+# Output:
+#
+#   Required accuracy: 1e-06
+#
+#   Classical: pi = 4 arctan(1)
+#     pi         = 3.14159
+#     iterations = 2000000
+#
+#   Machin: pi = 16 arctan(1/5) - 4 arctan(1/239)
+#     pi         = 3.14159
+#     iterations = 5 + 1 = 6
+#
+# Two million terms against six, for the same six digits. The classical series
+# needs 1/(2k+1) < 2.5e-7, so k passes two million; Machin's two series shrink
+# by 1/25 and 1/57121 per term and are done almost at once.

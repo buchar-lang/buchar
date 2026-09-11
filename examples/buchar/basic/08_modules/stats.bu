@@ -1,0 +1,35 @@
+# A module of summary statistics, imported by `main.bu` beside it.
+#
+# A module's filename and its `module` name must match, so this file must be
+# called `stats.bu`. Every top-level name is exported except one beginning with
+# an underscore, which is private to the module - the underscore has that one
+# meaning and is not used to mark an unused local.
+#
+# Declare a helper before the function that calls it. A call to a `def` written
+# further down the same file is not currently diagnosed and does not run.
+
+module stats;
+
+let _sample_count: int = 8;
+
+def _sum_of(values: array[float, 8]) -> float:
+    var total: float = 0.0;
+    for value in values:
+        total = total + value;
+    ::
+    return total;
+::
+
+def mean(values: array[float, 8]) -> float:
+    return _sum_of(values) / float(_sample_count);
+::
+
+# The population standard deviation: the root of the mean squared deviation.
+def stddev(values: array[float, 8]) -> float:
+    let centre: float = mean(values);
+    var total: float = 0.0;
+    for value in values:
+        total = total + (value - centre) * (value - centre);
+    ::
+    return sqrt(total / float(_sample_count));
+::
