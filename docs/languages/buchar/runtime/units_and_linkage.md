@@ -6,16 +6,25 @@ unit files are resolved and compiled.
 
 ## Current Standard Library
 
-`languages/buchar/stdlib/` contains the current BUCHAR standard-library modules
-for physical dimensions and unit conversion:
+`languages/buchar/stdlib/` is a subject tree (BUCHAR/7-4). Unit systems and
+their conversion bridges live under `physics/units/`:
 
-* `si_prefixes.bu`
-* `si_units.bu`
-* `cgs_units.bu`
-* `gaussian_cgs_units.bu`
-* `abs_fps_units.bu`
-* `grav_fps_units.bu`
-* direct conversion bridge files such as `cgs_si_conv.bu`
+* `physics/units/si_prefixes.bu`
+* `physics/units/si_units.bu`
+* `physics/units/cgs_units.bu`
+* `physics/units/gaussian_cgs_units.bu`
+* `physics/units/abs_fps_units.bu`
+* `physics/units/grav_fps_units.bu`
+* `physics/units/conv/` - the direct conversion bridges, such as
+  `cgs_si_conv.bu`
+
+Numerical modules live under `math/`: `linalg.bu` and `sparse.bu`.
+
+A module's name is still its bare filename, so the tree does not change how a
+module is imported: `import si_units;` and `import sparse;` are unchanged.
+Resolution searches the importing file's own directory first, then every
+subdirectory of the library root; two files sharing one basename are refused
+rather than resolved by directory order.
 
 ## Linkage Contract
 

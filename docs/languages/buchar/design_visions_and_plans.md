@@ -426,6 +426,75 @@ and runtime signature. The symmetric numeric join matches ordinary arithmetic
 and gives semantics enough information to select lowering without making LLVM
 verification a language diagnostic.
 
+## Modules and the standard library
+
+### DG-7-4-A — a module's name follows its folder
+
+A module is named by its path: `import physics.units.si_units;` loads
+`physics/units/si_units.bu`, and that file declares
+`module physics.units.si_units;`. The directory tree is the namespace, matching
+the two-level `Package`Subpackage`` convention the Wolfram Language sources this
+library draws from already use.
+
+A flat global namespace was rejected because the candidate library is roughly
+forty further modules whose natural names collide several times over — `grid`,
+`heap`, `solve`, `waves`, `signal`, and `scheme` each occur in more than one
+subject — so a folder tree that the name does not follow would organise the
+files without organising the names. Encoding the folder in a flat filename
+(`physics_units_si_units.bu`) was rejected because the tree then duplicates
+what the name already spells.
+
+The decision was taken early deliberately. Renaming module identities costs one
+edit per importing file, and that count only grows: with new stdlib modules, and
+invisibly with every program written outside this repository. Nothing about the
+migration gets cheaper by waiting.
+
+The short handle at the use site already exists. `BUCHAR/3-10` shipped
+`import <module> as <alias>;` with qualified-only access, so a long path is
+written once per file and never at a use site.
+
+### DG-7-4-B — the library root is discovered, not assumed
+
+Module roots come from an ordered list: a repeatable `-I`/`--module-path`
+option, then a `BUCHAR_MODULE_PATH` environment list, then the executable's own
+installation, then the working directory. Resolution tries the importing file's
+own directory first, then each root in order.
+
+Deriving the root from the process working directory alone — the original
+behaviour — was rejected because it makes `import sparse;` depend on where the
+compiler happens to be invoked from, which no source file can state and no
+diagnostic can explain. Deriving it only from the existing `--languages-dir`
+was rejected as insufficient: a third-party BUCHAR library has no reason to live
+under a directory whose purpose is language manifests.
+
+The search-path list is language-neutral and belongs to the chassis, so
+PASCALLI's unit resolution — which has no library root at all — can adopt it
+without a second mechanism.
+
+### DG-7-4-C — the tree is the authority for what a root contains
+
+A root is searched by joining the module path to it, and the first root that
+holds the file wins. No index file and no compiled-in subdirectory list
+mediates: adding a folder requires no registration anywhere. Both alternatives
+were rejected as hand-maintained sites that must track a tree they cannot see,
+which is a class of drift this repository has paid for repeatedly.
+
+### DG-7-4-D — folders name subjects
+
+The top level is `math`, `physics`, `pde`, `optics`, `chem`, `data`, and `io`.
+Mirroring the originating Wolfram package names was rejected because those
+names record provenance rather than content, and — since an import is not
+transitive and BUCHAR has no re-export — a folder name is read by users at
+every import line. A shallower tree with everything numerical under `math` was
+rejected because it reproduces one undifferentiated directory a level down.
+
+### DG-7-4-E — conversion bridges are their own folder
+
+Unit-system definitions live in `physics/units/` and the conversion bridges in
+`physics/units/conv/`. A bridge declares only `rules A -> B`, which is a
+different kind of file from a system definition, and the folder makes the `_conv`
+filename suffix that already distinguished them redundant.
+
 ## Symbolic VM
 
 ### DG-3-F — canonical algebraic decision layer

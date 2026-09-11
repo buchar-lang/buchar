@@ -23,9 +23,12 @@
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 #include <bucle/compiler/frontend/lang/provider_registry.hpp>
 
+#include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <system_error>
 #include <unordered_set>
 #include <vector>
 
@@ -58,6 +61,50 @@ std::string get_ident_text(const ::bucle::ast::BaseASTNode* identNode) {
 
 bool is_exported_name(const std::string& name) {
   return !name.empty() && name.front() != '_';
+}
+
+// Every `<name>.bu` beneath `root`, sorted, for the library lookup.
+//
+// BUCHAR/7-4 made the standard library a subject tree (`math/`,
+// `physics/units/`, `physics/units/conv/`), so a module's file sits at some
+// depth under the root rather than directly in it. The scan is recursive
+// because the TREE is the authority for what the root contains (DG-7-4-C):
+// adding a folder requires no registration in an index or a compiled-in list,
+// neither of which could be kept in step with a directory nobody has to
+// consult.
+//
+// Every match is collected rather than the first returned, so `resolve_module`
+// can refuse an ambiguous basename instead of resolving it by directory order.
+//
+// The `std::error_code` overloads are used throughout, and are not defensive
+// padding: the root legitimately does not exist whenever `bucle` runs from a
+// directory with no `languages/buchar/stdlib/` beneath it, and that case must
+// reach the caller as an empty result - which becomes `module not found` - and
+// not as a thrown `filesystem_error` in a compiler built without exceptions.
+std::vector<std::filesystem::path>
+find_library_module(const std::filesystem::path& root, const std::string& name) {
+  namespace fs = std::filesystem;
+  std::vector<fs::path> found;
+
+  std::error_code ec;
+  if (!fs::is_directory(root, ec) || ec) return found;
+
+  const std::string wanted = name + ".bu";
+  fs::recursive_directory_iterator it(
+      root, fs::directory_options::skip_permission_denied, ec);
+  if (ec) return found;
+
+  for (const fs::recursive_directory_iterator end; it != end; it.increment(ec)) {
+    if (ec) break;
+    std::error_code entryEc;
+    if (!it->is_regular_file(entryEc) || entryEc) continue;
+    if (it->path().filename() == wanted) found.push_back(it->path());
+  }
+
+  // Deterministic, because the order reaches a diagnostic and a diagnostic
+  // reaches a golden; a directory iterator's order is not specified.
+  std::sort(found.begin(), found.end());
+  return found;
 }
 
 // Defined below; declared here because the export diagnostics position on it.
@@ -1046,8 +1093,32 @@ void resolve_module(const std::string&               name,
   const fs::path sourceDir = fs::path(sem.sourceFilePath).parent_path();
   const fs::path stdlibDir = fs::current_path() / "languages" / "buchar" / "stdlib";
 
+  // The importing file's own directory wins, unchanged: a module beside the
+  // program shadows a library module of the same name.
   fs::path file = sourceDir / (name + ".bu");
-  if (!fs::exists(file)) file = stdlibDir / (name + ".bu");
+  if (!fs::exists(file)) {
+    const std::vector<fs::path> candidates = find_library_module(stdlibDir, name);
+
+    // Two files under the root sharing one basename is refused rather than
+    // decided. The flat directory this tree replaced could not hold two, so
+    // preferring whichever the scan reached first would introduce a silent
+    // dependence on directory order that did not exist before BUCHAR/7-4.
+    if (candidates.size() > 1) {
+      std::string message = "ambiguous module: " + name + " matches";
+      for (std::size_t i = 0; i < candidates.size(); ++i) {
+        message += (i ? ", " : " ");
+        // Relative to the library root, so the text is independent of where
+        // the tree lives (BUCLE/HARN-6: a golden may not name the directory it
+        // was recorded in), and `/`-separated on every host.
+        message += candidates[i].lexically_relative(stdlibDir).generic_string();
+      }
+      sem.errors.push_back({importLoc, 1, message});
+      inProgress.erase(name);
+      resolved.insert(name);
+      return;
+    }
+    if (!candidates.empty()) file = candidates.front();
+  }
 
   if (!fs::exists(file)) {
     sem.errors.push_back({importLoc, 1, "module not found: " + name});
