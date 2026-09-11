@@ -169,9 +169,9 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `7-4` | 2026-09-10 | pending | structured stdlib layout |
 | `3-5` | 2026-09-05 | pending | compile-time strings in the Symbolic VM |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `7-4` | 2026-09-11 | `7e35b241` | restructure the standard-library tree - Reorganized `languages/buchar/stdlib/` from one… |
 | `1-34` | 2026-09-09 | `3f9c013a` | unwrap ref-record bases for field access - Fixed member access through `ref[record]` bi… |
 | `1-33` | 2026-09-09 | `61333b9a` | construct ARC elements when dynarrays grow - Resolved DG-1-33-A in favor of constructio… |
 | `1-35` | 2026-09-09 | `2243a797` | validate member-expression bracket arity - Added semantic arity checking for member-exp… |

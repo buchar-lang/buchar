@@ -2,7 +2,7 @@
 
 ## BUCHAR/7-4 - structured stdlib layout
 
-**Commit:** pending (2026-09-10)
+**Commit:** `7e35b241` (2026-09-11)
 
 `languages/buchar/stdlib/` was one flat directory of 15 files, which is the
 shape a growing library outgrows first. It is now a subject tree: `math/` for
