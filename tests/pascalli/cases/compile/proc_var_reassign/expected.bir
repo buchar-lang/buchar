@@ -23,15 +23,15 @@ module bucle-module {
       call void @write_newline()
       ret.void
   }
-  func write_i64(): void {
-  }
-  func write_newline(): void {
-  }
   func printtwo(): void {
     entry:
       %2 = const.i64 2
       call void @write_i64(%2)
       call void @write_newline()
       ret.void
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
   }
 }

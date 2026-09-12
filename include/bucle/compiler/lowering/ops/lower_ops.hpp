@@ -754,25 +754,47 @@ void impl_lower_label_entry(LoweringContext& C,
                             const std::string& labelField,
                             const std::string& statementField);
 
+// BUCLE/CALLBIND-1 (DG-CALLBIND-A = A1). Declare every subprogram of one
+// declaration list before any of their bodies is lowered, so a call to one
+// declared further down the file finds it in C.symToFn.
+//
+// declsHead: the head of the declaration sequence (ITEM/NEXT chain).
+// routineDeclNodeTypes: the AST node type names that declare a subprogram in
+//   this language — the only language-specific input, which is why this is
+//   Tier B (LA2) and the names are supplied from <lang>_lower.json rather than
+//   written here.
+//
+// Each match is handed back to the language's own routine-declaration op with
+// C.declareRoutinesOnly set, so the BIR signature is built by the same code
+// that builds it for the definition. Nothing else in the list is visited.
+void impl_predeclare_routines(
+    LoweringContext& C,
+    const ::bucle::ast::BaseASTNode* declsHead,
+    const std::vector<std::string>& routineDeclNodeTypes);
+
 // runtimeInitFns: list of zero-argument void runtime functions called at program entry
 //   before declarations (e.g. ["pascal_strings_init"]).  Empty list = no runtime init.
+// routineDeclNodeTypes: see impl_predeclare_routines. Empty list = no pre-pass.
 void impl_lower_program(LoweringContext& C,
                         const ::bucle::ast::BaseASTNode& node,
                         const std::string& declarationsField,
                         const std::string& mainField,
-                        const std::vector<std::string>& runtimeInitFns);
+                        const std::vector<std::string>& runtimeInitFns,
+                        const std::vector<std::string>& routineDeclNodeTypes);
 
 // implField:  field holding ImplementationSectionASTNode (IMPLEMENTATION).
 // initField:  field holding CompoundStatementASTNode for initialization, or empty.
 // finalField: field holding CompoundStatementASTNode for finalization, or empty.
 // runtimeInitFns: zero-argument void functions called at the start of the unit init section.
+// routineDeclNodeTypes: see impl_predeclare_routines. Empty list = no pre-pass.
 void impl_lower_unit(LoweringContext& C,
                      const ::bucle::ast::BaseASTNode& node,
                      const std::string& nameField,
                      const std::string& implField,
                      const std::string& initField,
                      const std::string& finalField,
-                     const std::vector<std::string>& runtimeInitFns);
+                     const std::vector<std::string>& runtimeInitFns,
+                     const std::vector<std::string>& routineDeclNodeTypes);
 
 // routineKind: "Procedure" or "Function".
 // returnTypeField: field name for the return type node; empty for procedures.

@@ -74,6 +74,34 @@ static bool node_type_is(const ::bucle::ast::BaseASTNode& n, const std::string& 
          tn.compare(tn.size() - suffix.size(), suffix.size(), suffix) == 0;
 }
 
+// The source spelling of a callee node, for a diagnostic. A language spells an
+// identifier's text as `name` or as `identifier`; an expression callee has
+// neither and yields the empty string.
+static std::string callee_name_text(const ::bucle::ast::BaseASTNode* calleeNode) {
+  std::string text;
+  if (!calleeNode) return text;
+  if (!calleeNode->getField("name", text)) text.clear();
+  if (text.empty()) (void)calleeNode->getField("identifier", text);
+  return text;
+}
+
+// Record a fatal lowering error, positioned at `node` when it carries a token.
+// The dynamic interpreter stops on the first one and the hardcoded path
+// propagates it through generated_lower_entry_checked, so a site that cannot
+// emit what the source asked for reports instead of returning silently
+// (BUCLE/CALLBIND-1).
+static void set_lower_error(LoweringContext& C,
+                            const ::bucle::ast::BaseASTNode* node,
+                            const std::string& msg) {
+  if (!C.sourcePath.empty() && node && node->hasToken()) {
+    const auto& loc = node->getToken().loc;
+    C.lowerError = C.sourcePath + ":" + std::to_string(loc.line)
+                 + ":" + std::to_string(loc.column) + ": error: " + msg;
+  } else {
+    C.lowerError = "error: " + msg;
+  }
+}
+
 static bool block_has_terminator(const BasicBlock* BB) {
   if (!BB || BB->insts.empty()) return false;
   const auto op = BB->insts.back().op;
@@ -651,6 +679,18 @@ static std::vector<ValueId> collect_call_args(
       // All four argument shapes are handled directly from the symbol:
       const auto* argSym = resolved_symbol(C, arg);
       ValueId fnPtrV = kNoValue;
+      // BUCLE/CALLBIND-1: a named subprogram argument whose BIR function was
+      // never declared used to push no argument at all, so the call was emitted
+      // one argument short of its signature rather than reported.
+      if (argSym &&
+          (argSym->kind == ::bucle::sem::SymbolKind::Function ||
+           argSym->kind == ::bucle::sem::SymbolKind::Procedure) &&
+          !C.symToFn.count(argSym)) {
+        set_lower_error(C, arg,
+            "internal: no BIR function was declared for subprogram '"
+            + argSym->name + "' before it was passed as an argument");
+        return callArgs;
+      }
       if (argSym && argSym->kind == ::bucle::sem::SymbolKind::Function) {
         // Named function sym: emit fn_addr using the expected parameter type.
         auto fnIt = C.symToFn.find(argSym);
@@ -1652,6 +1692,17 @@ void impl_load_symbol_value(LoweringContext& C,
               *fnIt->second, {}, retSemTy ? bir_type(C, retSemTy) : C.B.typeVoid());
         }
       }
+    } else if (fnIt == C.symToFn.end()) {
+      // BUCLE/CALLBIND-1: the zero-argument call idiom, whose function was never
+      // declared. This produced no value and no diagnostic, so the expression
+      // that consumed it read an uninitialised slot. A callee role is excluded
+      // because the call op owns that site and reports there.
+      std::string role;
+      node.getFieldStr(roleField, role);
+      if (role != "func_callee" && role != "procedure_callee")
+        set_lower_error(C, &node,
+            "internal: no BIR function was declared for subprogram '"
+            + sym->name + "' before a use of it was lowered");
     }
     return;
   }
@@ -1665,6 +1716,12 @@ void impl_load_symbol_value(LoweringContext& C,
       if (fnIt != C.symToFn.end()) {
         Type* fnPtrTy = bir_type(C, sym->declaredType);
         C.val[&node] = C.B.fn_addr(fnIt->second->name, fnPtrTy);
+      } else {
+        // BUCLE/CALLBIND-1: taking the address of a procedure lowering never
+        // declared left the proc-var holding whatever its slot already held.
+        set_lower_error(C, &node,
+            "internal: no BIR function was declared for subprogram '"
+            + sym->name + "' before its address was taken");
       }
     }
     return;
@@ -2984,19 +3041,27 @@ void impl_emit_call(LoweringContext& C,
 
   const auto* calleeNode = child_field(node, calleeField);
   const auto* sym = resolved_symbol(C, calleeNode);
+  std::string calleeName = callee_name_text(calleeNode);
   if (!sym && calleeNode) {
     // Callee was excluded from name-binding (e.g. role="func_callee") so
     // resolvedSymbol is unset.  Fall back to matching by name in symToFn.
-    std::string calleeName;
-    if (!calleeNode->getField("name",       calleeName)) calleeName.clear();
-    if (calleeName.empty()) calleeNode->getField("identifier", calleeName);
     if (!calleeName.empty()) {
       for (const auto& [s, fn] : C.symToFn) {
         if (s && s->name == calleeName) { sym = s; break; }
       }
     }
   }
-  if (!sym) return;
+  // BUCLE/CALLBIND-1: a callee neither semantics nor the name scan could name is
+  // an unresolved call, and SG1 puts that diagnosis in semantics. Returning
+  // here emitted nothing and said nothing — the caller kept its shape, lost its
+  // call, and returned whatever its uninitialised result slot held.
+  if (!sym) {
+    set_lower_error(C, calleeNode ? calleeNode : &node,
+        "internal: call to '"
+        + (calleeName.empty() ? std::string("<unnamed callee>") : calleeName)
+        + "' has no resolved subprogram symbol");
+    return;
+  }
 
   impl_emit_resolved_call(
       C, node, sym, argumentsField, addressInlineAggregateArgs,
@@ -3092,8 +3157,17 @@ void impl_emit_resolved_call(
     return;
   }
 
+  // BUCLE/CALLBIND-1: the callee is a subprogram semantics resolved, so a
+  // missing BIR function means lowering never declared it. Before the
+  // declaration pre-pass that was the ordinary consequence of calling a
+  // subprogram declared further down the file, and it emitted nothing at all.
   auto fnIt = C.symToFn.find(sym);
-  if (fnIt == C.symToFn.end()) return;
+  if (fnIt == C.symToFn.end()) {
+    set_lower_error(C, &node,
+        "internal: no BIR function was declared for subprogram '"
+        + sym->name + "' before a call to it was lowered");
+    return;
+  }
 
   const auto* argsHead = child_field(node, argumentsField);
   auto callArgs = collect_call_args(C, argsHead, sym, false,
@@ -5277,6 +5351,12 @@ void impl_lower_assign(LoweringContext& C,
       if (fnIt != C.symToFn.end()) {
         Type* fnPtrTy = bir_type(C, lhsSym->declaredType);
         C.val[rhsNode] = C.B.fn_addr(fnIt->second->name, fnPtrTy);
+      } else {
+        // BUCLE/CALLBIND-1: the proc-var would have kept whatever it held.
+        set_lower_error(C, rhsNode,
+            "internal: no BIR function was declared for subprogram '"
+            + rhsSym->name + "' before its address was assigned");
+        return;
       }
     } else if (rhsSym &&
                (rhsSym->kind == ::bucle::sem::SymbolKind::Variable ||
@@ -5943,7 +6023,16 @@ void impl_lower_call_stmt(LoweringContext& C,
 
   const auto* calleeNode = child_field(node, calleeField);
   const auto* sym = resolved_symbol(C, calleeNode);
-  if (!sym) return;
+  // BUCLE/CALLBIND-1: an unresolved procedure callee is a semantic error, not a
+  // silent no-op here (SG1).
+  if (!sym) {
+    const std::string calleeName = callee_name_text(calleeNode);
+    set_lower_error(C, calleeNode ? calleeNode : &node,
+        "internal: call to '"
+        + (calleeName.empty() ? std::string("<unnamed callee>") : calleeName)
+        + "' has no resolved subprogram symbol");
+    return;
+  }
 
   // Indirect call through a procedure/function variable or parameter.
   if ((sym->kind == ::bucle::sem::SymbolKind::Variable ||
@@ -5964,8 +6053,16 @@ void impl_lower_call_stmt(LoweringContext& C,
     return;
   }
 
+  // BUCLE/CALLBIND-1: as in impl_emit_resolved_call — a resolved procedure with
+  // no BIR function is a lowering-order defect, and a silent return here made
+  // the whole procedure call vanish without a word.
   auto fnIt = C.symToFn.find(sym);
-  if (fnIt == C.symToFn.end()) return;
+  if (fnIt == C.symToFn.end()) {
+    set_lower_error(C, &node,
+        "internal: no BIR function was declared for subprogram '"
+        + sym->name + "' before a call to it was lowered");
+    return;
+  }
   const auto callArgs = collect_call_args(C, argsHead, sym, true);
   (void)C.B.call_v(*fnIt->second, callArgs, C.B.typeVoid());
 }
@@ -6453,11 +6550,31 @@ void impl_lower_label_entry(LoweringContext& C,
   if (stmtNode && C.lowerStmtCallback) C.lowerStmtCallback(stmtNode);
 }
 
+void impl_predeclare_routines(
+    LoweringContext& C,
+    const ::bucle::ast::BaseASTNode* declsHead,
+    const std::vector<std::string>& routineDeclNodeTypes) {
+  if (!declsHead || routineDeclNodeTypes.empty() || !C.lowerStmtCallback) return;
+  const bool saved = C.declareRoutinesOnly;
+  C.declareRoutinesOnly = true;
+  for (const auto* decl : collect_sequence_items(declsHead)) {
+    if (!decl) continue;
+    if (!C.lowerError.empty()) break;
+    for (const auto& typeName : routineDeclNodeTypes) {
+      if (!node_type_is(*decl, typeName)) continue;
+      C.lowerStmtCallback(decl);
+      break;
+    }
+  }
+  C.declareRoutinesOnly = saved;
+}
+
 void impl_lower_program(LoweringContext& C,
                         const ::bucle::ast::BaseASTNode& node,
                         const std::string& declarationsField,
                         const std::string& mainField,
-                        const std::vector<std::string>& runtimeInitFns) {
+                        const std::vector<std::string>& runtimeInitFns,
+                        const std::vector<std::string>& routineDeclNodeTypes) {
   Function* mainFn = nullptr;
   for (auto& f : C.M.funcs) if (f.name == "main") { mainFn = &f; break; }
   if (!mainFn) {
@@ -6508,6 +6625,11 @@ void impl_lower_program(LoweringContext& C,
   }
 
   const auto* decls = child_field(node, declarationsField);
+  // BUCLE/CALLBIND-1: declare every subprogram of the program before lowering
+  // any body, so a call to one declared further down resolves. Run here rather
+  // than before `main` is created so the order of functions in the module is
+  // the one it already was.
+  impl_predeclare_routines(C, decls, routineDeclNodeTypes);
   for (const auto* decl : collect_sequence_items(decls))
     if (C.lowerStmtCallback) C.lowerStmtCallback(decl);
   const auto* mainNode = child_field(node, mainField);
@@ -6535,7 +6657,8 @@ void impl_lower_unit(LoweringContext& C,
                      const std::string& implField,
                      const std::string& initField,
                      const std::string& finalField,
-                     const std::vector<std::string>& runtimeInitFns) {
+                     const std::vector<std::string>& runtimeInitFns,
+                     const std::vector<std::string>& routineDeclNodeTypes) {
   C.M.isUnit = true;
 
   const auto* nameNode = child_field(node, nameField);
@@ -6633,6 +6756,12 @@ void impl_lower_unit(LoweringContext& C,
     const auto* implSection = child_field(node, implField);
     const ::bucle::ast::BaseASTNode* declHead = nullptr;
     if (implSection) implSection->getField("DECLARATIONS", declHead);
+    // BUCLE/CALLBIND-1: as in impl_lower_program — every subprogram of the
+    // implementation section is declared before any of their bodies is lowered.
+    // The interface section needs no pre-pass of its own: a routine declared
+    // there is defined in the implementation section, and it is the definition
+    // that must be reachable from a call.
+    impl_predeclare_routines(C, declHead, routineDeclNodeTypes);
     for (const auto* decl : collect_sequence_items(declHead)) {
       if (decl && node_type_is(*decl, "VarDeclarationBlockASTNode")) continue;
       if (C.lowerStmtCallback) C.lowerStmtCallback(decl);
@@ -6756,6 +6885,11 @@ void impl_lower_routine_decl(LoweringContext& C,
   for (auto& f : C.M.funcs) if (f.name == fnName) { fn = &f; break; }
   if (!fn) fn = &C.B.createFunction(fnName, fnTy);
   if (sym) C.symToFn[sym] = fn;
+
+  // BUCLE/CALLBIND-1: the pre-pass wants exactly the work above — the signature
+  // this same function would build for the definition, and the symToFn entry a
+  // call site looks for. The body is lowered by the ordinary walk that follows.
+  if (C.declareRoutinesOnly) return;
 
   const auto* impl = child_field(node, implField);
   if (!is_forward_or_external(impl) && fn->blocks.empty())

@@ -471,10 +471,14 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     if (args.contains("runtimeInitFns"))
       for (const auto& fn : args["runtimeInitFns"])
         runtimeInitFns.push_back(fn.get<std::string>());
+    std::vector<std::string> routineDeclNodeTypes;
+    if (args.contains("routineDeclNodeTypes"))
+      for (const auto& n : args["routineDeclNodeTypes"])
+        routineDeclNodeTypes.push_back(n.get<std::string>());
     ops::impl_lower_program(C_, node,
       args.value("declarationsField", "DECLARATIONS"),
       args.value("mainField",         "MAIN"),
-      runtimeInitFns);
+      runtimeInitFns, routineDeclNodeTypes);
     return true;
   }
 
@@ -483,12 +487,16 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     if (args.contains("runtimeInitFns"))
       for (const auto& fn : args["runtimeInitFns"])
         runtimeInitFns.push_back(fn.get<std::string>());
+    std::vector<std::string> routineDeclNodeTypes;
+    if (args.contains("routineDeclNodeTypes"))
+      for (const auto& n : args["routineDeclNodeTypes"])
+        routineDeclNodeTypes.push_back(n.get<std::string>());
     ops::impl_lower_unit(C_, node,
       args.value("nameField",  "NAME"),
       args.value("implField",  "IMPLEMENTATION"),
       args.value("initField",  "INITIALIZATION"),
       args.value("finalField", "FINALIZATION"),
-      runtimeInitFns);
+      runtimeInitFns, routineDeclNodeTypes);
     return true;
   }
 

@@ -66,6 +66,14 @@ entry:
 }
 
 ; Function Attrs: nofree nounwind
+define void @printtwo() local_unnamed_addr #0 {
+entry:
+  %0 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 2)
+  %putchar.i = tail call i32 @putchar(i32 10)
+  ret void
+}
+
+; Function Attrs: nofree nounwind
 define void @write_i64(i64 %0) local_unnamed_addr #0 {
 entry:
   %1 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %0)
@@ -76,14 +84,6 @@ entry:
 define void @write_newline() local_unnamed_addr #0 {
 entry:
   %putchar = tail call i32 @putchar(i32 10)
-  ret void
-}
-
-; Function Attrs: nofree nounwind
-define void @printtwo() local_unnamed_addr #0 {
-entry:
-  %0 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 2)
-  %putchar.i = tail call i32 @putchar(i32 10)
   ret void
 }
 

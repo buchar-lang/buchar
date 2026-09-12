@@ -1,0 +1,76 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %25 = const.i64 10
+      %26 = call i64 @iseven(%25)
+      call void @write_i64(%26)
+      call void @write_newline()
+      %27 = const.i64 10
+      %28 = call i64 @isodd(%27)
+      call void @write_i64(%28)
+      call void @write_newline()
+      %29 = const.i64 7
+      %30 = call i64 @iseven(%29)
+      call void @write_i64(%30)
+      call void @write_newline()
+      %31 = const.i64 0
+      ret.i32 %31
+  }
+  func pascal_strings_init(): void {
+  }
+  func iseven(): i64 {
+    entry:
+      %1 = arg 0
+      %2 = alloca.ptr()
+      store.i64(%2, %1)
+      %3 = alloca.ptr()
+      %4 = load.i64(%2)
+      %5 = const.i64 0
+      %6 = icmp.eq.i1 %4, %5
+      condbr %6, if.then0, if.else2
+    if.then0:
+      %7 = const.i64 1
+      store.i64(%3, %7)
+      br if.merge1
+    if.merge1:
+      %12 = load.i64(%3)
+      ret.i64 %12
+    if.else2:
+      %8 = load.i64(%2)
+      %9 = const.i64 1
+      %10 = sub.i64 %8, %9
+      %11 = call i64 @isodd(%10)
+      store.i64(%3, %11)
+      br if.merge1
+  }
+  func isodd(): i64 {
+    entry:
+      %13 = arg 0
+      %14 = alloca.ptr()
+      store.i64(%14, %13)
+      %15 = alloca.ptr()
+      %16 = load.i64(%14)
+      %17 = const.i64 0
+      %18 = icmp.eq.i1 %16, %17
+      condbr %18, if.then0, if.else2
+    if.then0:
+      %19 = const.i64 0
+      store.i64(%15, %19)
+      br if.merge1
+    if.merge1:
+      %24 = load.i64(%15)
+      ret.i64 %24
+    if.else2:
+      %20 = load.i64(%14)
+      %21 = const.i64 1
+      %22 = sub.i64 %20, %21
+      %23 = call i64 @iseven(%22)
+      store.i64(%15, %23)
+      br if.merge1
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
+  }
+}

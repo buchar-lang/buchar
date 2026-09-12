@@ -63,6 +63,12 @@ entry:
   ret void
 }
 
+define void @run(ptr readonly captures(none) %0) local_unnamed_addr {
+entry:
+  tail call void %0()
+  ret void
+}
+
 ; Function Attrs: nofree nounwind
 define void @write_i64(i64 %0) local_unnamed_addr #0 {
 entry:
@@ -74,12 +80,6 @@ entry:
 define void @write_newline() local_unnamed_addr #0 {
 entry:
   %putchar = tail call i32 @putchar(i32 10)
-  ret void
-}
-
-define void @run(ptr readonly captures(none) %0) local_unnamed_addr {
-entry:
-  tail call void %0()
   ret void
 }
 

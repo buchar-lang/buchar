@@ -35,8 +35,6 @@ module bucle-module {
       %10 = load.ptr(%3)
       ret.ptr %10
   }
-  func pascal_string_from_literal(): ptr {
-  }
   func outer(): ptr {
     entry:
       %11 = alloca.ptr()
@@ -49,6 +47,8 @@ module bucle-module {
       store.ptr(%11, %14)
       %16 = load.ptr(%11)
       ret.ptr %16
+  }
+  func pascal_string_from_literal(): ptr {
   }
   func write_cstr(): void {
   }

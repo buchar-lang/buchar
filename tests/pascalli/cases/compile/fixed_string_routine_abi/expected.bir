@@ -74,12 +74,6 @@ module bucle-module {
       call void @bucle_fixed_string_copy(%27, %35, %23)
       ret.void
   }
-  func bucle_fixed_string_copy(): void {
-  }
-  func pascal_string_from_literal(): ptr {
-  }
-  func bucle_fixed_string_init_literal(): void {
-  }
   func make(): void {
     entry:
       %36 = arg 0
@@ -91,6 +85,12 @@ module bucle-module {
       %42 = const.i64 4
       call void @bucle_fixed_string_init_literal(%36, %40, %41, %42)
       ret.void
+  }
+  func bucle_fixed_string_copy(): void {
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func bucle_fixed_string_init_literal(): void {
   }
   func bucle_fixed_string_print(): void {
   }

@@ -1615,6 +1615,12 @@ static void lower_module_program(
   bool initEmitted = false;
   bool finalEmitted = false;
 
+  // BUCLE/CALLBIND-1: as in impl_buchar_lower_program. C.moduleName is already
+  // set above, so a pre-declared export carries the same link name the
+  // definition will, and an importer still binds to it.
+  ::bucle::lower::ops::impl_predeclare_routines(
+      C, declsHead, {"DefFunctionDeclASTNode"});
+
   // Walk DECLS — skip the module declaration itself (already consumed by the
   // caller); lower value declarations to globals, def/other decls normally,
   // and initialization/finalization block bodies into their dedicated
@@ -1851,6 +1857,12 @@ void impl_buchar_lower_program(
     // global-backed symbols.
     (void)created;
   };
+
+  // BUCLE/CALLBIND-1: every `def` in the file is declared before any body is
+  // lowered, so `caller` calling a `later` written below it resolves. Run after
+  // `main` is created, which keeps the order of functions in the module.
+  ::bucle::lower::ops::impl_predeclare_routines(
+      C, child_field(node, declsField), {"DefFunctionDeclASTNode"});
 
   // Walk DECLS (SequenceItemASTNode ITEM/NEXT chain).
   // Declarations (let/var/def) use lowerStmtCallback; expression statements
@@ -2678,6 +2690,13 @@ void impl_buchar_lower_def_fn(
   // with `_`. bir_to_llvm.cpp applies InternalLinkage (P5) to every function
   // not in exportedFunctions when C.M.isUnit is set.
   if (exported) C.M.exportedFunctions.insert(linkName);
+
+  // BUCLE/CALLBIND-1 (DG-CALLBIND-A = A1): during the declaration pre-pass the
+  // signature and the symToFn entry above are the whole job — the body is
+  // lowered when the ordinary DECLS walk reaches this same node. Building the
+  // signature here rather than deriving it a second time is what keeps the
+  // pre-declared function and the definition the same function.
+  if (C.declareRoutinesOnly) return;
 
   if (!fn->blocks.empty()) return; // forward decl already defined
 
@@ -9812,6 +9831,13 @@ void impl_buchar_lower_identifier(
         if (fnIt != C.symToFn.end()) {
           ::bucle::bir::Type* fnPtrTy = sem_to_bir(C, sit->second->declaredType);
           C.val[&node] = C.B.fn_addr(fnIt->second->name, fnPtrTy);
+        } else {
+          // BUCLE/CALLBIND-1: a def used as a value whose BIR function was never
+          // declared produced no value at all, and whatever consumed it read an
+          // uninitialised slot.
+          set_lower_error(C, &node,
+              "internal: no BIR function was declared for def '"
+              + sit->second->name + "' before a use of it was lowered");
         }
         return;
       }

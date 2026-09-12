@@ -608,3 +608,57 @@ the thunk list and the library list it reads out of `jit.cpp`.
 
 The policy is Windows-specific by construction and is conditioned as such. A
 Linux or macOS host has one libc and no ambiguity for it to resolve.
+
+## A subprogram is visible throughout the file that declares it
+
+### DG-CALLBIND-A - is a forward reference legal?
+
+Resolved (`BUCLE/CALLBIND-1`): **legal**. Every top-level subprogram of a file is
+visible throughout it, in BUCHAR and in PASCALLI alike, and PASCALLI's `forward`
+becomes an optional spelling rather than a requirement.
+
+The gate was raised by a defect: a subprogram calling one declared further down
+the same file compiled clean, linked, exited 0, and computed nothing. The call
+was not mis-lowered - it was absent, and at `-O0` the caller returned an
+uninitialised `alloca`. No diagnostic, no crash, a plausible-looking wrong
+number, and `--verify-bir` / `--verify-llvm` both passed, because the module that
+resulted was well-formed. It simply did not say what the source said.
+
+Two premises the gate was written on did not survive the measurement, and both
+narrowed the question. Semantics *does* bind such a callee: `--print-sem` shows
+the callee identifier resolved to the later subprogram's symbol in both
+languages, because `func_callee` is excluded only from the unknown-identifier
+check and BUCHAR's forward-reference check deliberately guards `Variable`
+symbols alone. And the silent return was not one site but four - a call with
+arguments, a procedure call, the zero-argument function-value idiom, and a
+subprogram passed as an argument - each of which declined to emit and said
+nothing.
+
+So both languages already *accepted* the shape; only lowering failed to honour
+it. That is what settles the gate. Refusing forward references (A2) would have
+meant adding a new refusal to two languages whose semantics admit the program
+today, and making `forward` semantically mandatory in PASCALLI where it is
+currently load-bearing only by accident - it happens to create the BIR function
+early. Legality costs a pre-pass over one declaration list, and mutual recursion
+is a shape no ordering rule can express at all.
+
+The repair's shape matters as much as its answer. The pre-pass does not derive a
+signature of its own: it hands each subprogram declaration back to the language's
+own routine-declaration op with `LoweringContext::declareRoutinesOnly` set, so
+the op builds exactly the signature it would build for the definition and stops
+before the body. One place decides what a subprogram's BIR signature is. The
+alternative - a second derivation from `sem::Type` - is the mistake BUCHAR's
+cross-module stub path already records, where a hand-built signature silently
+truncated an aggregate return to its first eight bytes.
+
+Which node types declare a subprogram is the only language-specific input, so it
+is a Tier-B parameter (`routineDeclNodeTypes`) supplied from
+`languages/<lang>/lowering/<lang>_lower.json`, not a name in core.
+
+The other half is repaired unconditionally, and would have been under either
+answer: a lowering site that can decline to emit a call and say nothing is a
+defect in any design. Each of the four now reports through `C.lowerError` instead
+of returning. Under this answer they are internal-consistency checks that a
+well-formed compile never reaches; under the refused answer they would have been
+unreachable because semantics refused the program first. SG1 puts the diagnosis
+of an unresolvable name in semantics either way.
