@@ -155,7 +155,7 @@ specification named only three retirements. Both are recorded above.
 
 ## BUCHAR/3-12 - dotted module paths
 
-**Commit:** `pending` (2026-09-11)
+**Commit:** `a9f2cde8` (2026-09-12)
 
 A module is now named by its path: `import physics.units.si_units;` loads
 `physics/units/si_units.bu`, which declares `module physics.units.si_units;`,
