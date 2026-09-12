@@ -45,7 +45,7 @@
 
 module bench;
 
-import sparse;
+import math.sparse;
 
 # A tolerance no residual reaches, so a pinned lane always runs to its cap.
 let PINNED_TOLERANCE: float = 1.0e-300;

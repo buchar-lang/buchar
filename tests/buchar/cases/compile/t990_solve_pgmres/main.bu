@@ -1,5 +1,5 @@
-import sparse;
-import linalg;
+import math.sparse;
+import math.linalg;
 
 let n: int = 16;
 var build: sparsearray[float, 16, 16];

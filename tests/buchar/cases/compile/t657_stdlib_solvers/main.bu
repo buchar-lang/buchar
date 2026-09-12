@@ -2,8 +2,8 @@
 # positive-definite system. Convergence is asserted through the residual rather
 # than by comparing floats: a solver's own stopping test is a claim, and
 # relresidual is the independent measurement.
-import sparse;
-import linalg;
+import math.sparse;
+import math.linalg;
 
 var k: sparsearray[float, 4, 4];
 k.add(0,0,4.); k.add(0,1,1.);

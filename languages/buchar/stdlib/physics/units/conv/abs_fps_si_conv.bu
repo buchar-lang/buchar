@@ -1,6 +1,6 @@
 # abs_fps_si_conv.bu — Bidirectional conversion rules: SI ↔ AbsFPS (absolute)
 # Part of the BUCHAR standard library.
-# Import with: import abs_fps_si_conv;
+# Import with: import physics.units.conv.abs_fps_si_conv;
 # Transitively imports: si_units, abs_fps_units.
 #
 # Exact conversion constants (NIST, IAU 1959 agreement):
@@ -8,10 +8,10 @@
 #   1 pound (avoirdupois)  = 0.45359237 kg  (exact)
 #   1 second               = 1 s
 
-module abs_fps_si_conv;
+module physics.units.conv.abs_fps_si_conv;
 
-import si_units;
-import abs_fps_units;
+import physics.units.si_units;
+import physics.units.abs_fps_units;
 
 # ─── SI → AbsFPS ──────────────────────────────────────────────────────────────
 # Rules express each AbsFPS base unit in terms of SI base units.

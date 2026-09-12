@@ -1,4 +1,4 @@
-import sparse;
+import math.sparse;
 
 var assembly: sparsearray[float, 2, 2];
 assembly.add(0, 0, 2.);

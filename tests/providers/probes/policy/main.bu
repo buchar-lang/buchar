@@ -18,7 +18,7 @@
 # solved from one that was never reached: [1,2,3,4] is the exact answer, so
 # 1 on line 4 is evidence the loaded module did the arithmetic.
 
-import sparse;
+import math.sparse;
 
 # 4x4 nonsymmetric, A * [1,2,3,4] = [8,10,22,26].
 var build: sparsearray[float, 4, 4];

@@ -1,0 +1,6 @@
+# Two distinct paths ending in the same file name are refused: the modules of
+# one program need distinct file names.
+import alpha.shapes;
+import beta.shapes;
+
+print(1);

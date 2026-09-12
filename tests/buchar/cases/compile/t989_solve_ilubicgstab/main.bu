@@ -1,5 +1,5 @@
-import sparse;
-import linalg;
+import math.sparse;
+import math.linalg;
 
 # Non-symmetric: unequal off-diagonals, the shape a convection term produces.
 # Neither CG nor MINRES applies; BiCGSTAB does.

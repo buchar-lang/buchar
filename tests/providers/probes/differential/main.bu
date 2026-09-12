@@ -37,7 +37,7 @@
 # against a loose tolerance, because agreeing to a tolerance is the strongest
 # claim two independent pivoting factorizations can honestly make.
 
-import sparse;
+import math.sparse;
 
 # k = 100 puts n at 10000 unknowns and about 49600 stored entries. The size is
 # chosen to make the phrase "a size the dense reference cannot reach" a fact

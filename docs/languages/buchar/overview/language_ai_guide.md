@@ -1001,7 +1001,7 @@ duplicates summed, zeros dropped.
 - Scope exit releases resources; `direct_release` releases early.
 
 ```buchar
-import sparse;
+import math.sparse;
 
 var build: sparsearray[float, 2, 2];
 build.add(0, 0, 4.); build.add(0, 1, 1.);
@@ -1541,7 +1541,7 @@ print(second.len);                           # 2
 ### Sparse iterative solvers
 
 ```buchar
-import sparse;
+import math.sparse;
 
 var solution: vector[float, 3];
 let options: solver_options = solver_options(
@@ -1572,7 +1572,7 @@ A preconditioned method takes the factor as an argument, so one factorisation
 serves many right-hand sides:
 
 ```buchar
-import sparse;
+import math.sparse;
 
 var factor: sparsematrix[float, 3, 3] = a;
 print(ord(sparse_status_from_native(ic0_into(a, ref factor)).status));  # 0
@@ -1596,7 +1596,7 @@ side has one entry per row, the solution one per column. When no solution makes
 the residual zero, they minimise it.
 
 ```buchar
-import sparse;
+import math.sparse;
 
 var build: sparsearray[float, 4, 2];
 build.add(0, 0, 1.); build.add(1, 0, 1.); build.add(1, 1, 1.);
@@ -1755,6 +1755,15 @@ print(c.answer);             # 42
 # Alias/value and duplicate-alias collisions are compile errors.
 ```
 
+```buchar
+import physics.units.si_units;   # physics/units/si_units.bu: beside this file, else in the standard library
+import math.sparse as sp;        # math/sparse.bu, qualified through sp
+import math.nosuch;              # error: module not found: math.nosuch
+
+import alpha.shapes;             # alpha/shapes.bu
+import beta.shapes;              # error: same file name as module 'alpha.shapes'
+```
+
 ### Module and exported declaration
 
 ```buchar
@@ -1767,7 +1776,11 @@ def _private_helper(x: int) -> int:
 ::
 ```
 
-Module filename and module name must match. Leading-underscore declarations
+```buchar
+module physics.units.si_units;   # in physics/units/si_units.bu; a different path is a compile error
+```
+
+A module declares the path it is imported by. Leading-underscore declarations
 are private. Composite globals, parameters, and return values are supported for
 implemented arrays, tuples, records, strings, lists, sets, and dynamic arrays.
 

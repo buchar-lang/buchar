@@ -1,6 +1,6 @@
 # cgs_abs_fps_conv.bu — Bidirectional conversion rules: CGS ↔ AbsFPS
 # Part of the BUCHAR standard library.
-# Import with: import cgs_abs_fps_conv;
+# Import with: import physics.units.conv.cgs_abs_fps_conv;
 # Transitively imports: cgs_units, abs_fps_units.
 # SI is NOT required; this bridge provides a direct CGS↔AbsFPS path.
 #
@@ -9,10 +9,10 @@
 #   1 pound  = 453.59237 grams    (exact)
 #   1 second = 1 second
 
-module cgs_abs_fps_conv;
+module physics.units.conv.cgs_abs_fps_conv;
 
-import cgs_units;
-import abs_fps_units;
+import physics.units.cgs_units;
+import physics.units.abs_fps_units;
 
 # ─── CGS → AbsFPS ─────────────────────────────────────────────────────────────
 # Rules express each AbsFPS base unit in terms of CGS base units.

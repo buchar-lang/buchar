@@ -1,12 +1,12 @@
 # cgs_si_conv.bu — Bidirectional conversion rules: SI ↔ CGS (mechanical)
 # Part of the BUCHAR standard library.
-# Import with: import cgs_si_conv;
+# Import with: import physics.units.conv.cgs_si_conv;
 # Transitively imports: si_units, cgs_units.
 
-module cgs_si_conv;
+module physics.units.conv.cgs_si_conv;
 
-import si_units;
-import cgs_units;
+import physics.units.si_units;
+import physics.units.cgs_units;
 
 # ─── SI → CGS ─────────────────────────────────────────────────────────────────
 # Each rule expresses one CGS base unit in terms of SI base units.

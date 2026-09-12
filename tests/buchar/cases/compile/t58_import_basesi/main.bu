@@ -1,4 +1,4 @@
-import si_units;
+import physics.units.si_units;
 
 using SI:
     let mass_v: mass   = 5.;

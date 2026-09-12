@@ -1709,6 +1709,12 @@
                 }
               },
               {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "module_path"
+                }
+              },
+              {
                 "op": "if_bound",
                 "args": {
                   "fact": {
@@ -1895,6 +1901,12 @@
                 "op": "match_identifier_role",
                 "args": {
                   "role": "tuple_target_decl"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "module_path"
                 }
               },
               {

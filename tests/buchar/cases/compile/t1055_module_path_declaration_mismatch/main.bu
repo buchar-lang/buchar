@@ -1,0 +1,5 @@
+# The file at geometry/shapes.bu declares a different path than the one it is
+# imported by.
+import geometry.shapes;
+
+print(1);

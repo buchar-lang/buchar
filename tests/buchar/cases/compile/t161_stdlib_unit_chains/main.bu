@@ -1,4 +1,4 @@
-import si_units;
+import physics.units.si_units;
 
 using SI:
     var mass_v: mass   = 500.   in milligram;

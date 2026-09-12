@@ -1,4 +1,4 @@
-import sparse;
+import math.sparse;
 
 let g: int = 12;
 let n: int = 144;

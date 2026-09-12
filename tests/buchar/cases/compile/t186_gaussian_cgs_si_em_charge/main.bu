@@ -1,4 +1,4 @@
-import gaussian_cgs_si_conv;
+import physics.units.conv.gaussian_cgs_si_conv;
 
 # 1 statcoulomb → SI coulomb via compound rule matching.
 # statcoulomb dimVec = {gram:1/2, centimeter:3/2, second:-1}.

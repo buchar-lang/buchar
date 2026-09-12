@@ -1,4 +1,4 @@
-import linalg;
+import math.linalg;
 
 var complex_vector: vector[complex, 2] = [1, I];
 var real_destination: vector[float, 2] = [0., 0.];

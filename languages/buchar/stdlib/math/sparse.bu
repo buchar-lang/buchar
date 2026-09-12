@@ -1,7 +1,7 @@
 # sparse.bu — allocation-aware iterative solvers for sparse linear systems
-# Part of the BUCHAR standard library. Import with: import sparse;
+# Part of the BUCHAR standard library. Import with: import math.sparse;
 
-module sparse;
+module math.sparse;
 
 # BUCHAR/7-2C appended the three provider outcomes rather than grouping them
 # with the numerical ones. Appending keeps every existing ord() value stable,

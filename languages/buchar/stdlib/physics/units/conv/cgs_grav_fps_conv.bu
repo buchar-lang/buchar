@@ -1,6 +1,6 @@
 # cgs_grav_fps_conv.bu — Bidirectional conversion rules: CGS ↔ GravFPS
 # Part of the BUCHAR standard library.
-# Import with: import cgs_grav_fps_conv;
+# Import with: import physics.units.conv.cgs_grav_fps_conv;
 # Transitively imports: cgs_units, grav_fps_units.
 # SI is NOT required; this bridge provides a direct CGS↔GravFPS path.
 #
@@ -10,10 +10,10 @@
 #            = 14.5939029372 kg × 1000 g/kg
 #   1 second = 1 second
 
-module cgs_grav_fps_conv;
+module physics.units.conv.cgs_grav_fps_conv;
 
-import cgs_units;
-import grav_fps_units;
+import physics.units.cgs_units;
+import physics.units.grav_fps_units;
 
 # ─── CGS → GravFPS ────────────────────────────────────────────────────────────
 # Rules express each GravFPS base unit in terms of CGS base units.

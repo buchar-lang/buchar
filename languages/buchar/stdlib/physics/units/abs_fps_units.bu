@@ -1,14 +1,14 @@
 # abs_fps_units.bu — Absolute Foot-Pound-Second unit system for BUCHAR
 # Part of the BUCHAR standard library.
-# Import with: import abs_fps_units;
-# For SI↔AbsFPS conversion rules: import abs_fps_si_conv;
+# Import with: import physics.units.abs_fps_units;
+# For SI↔AbsFPS conversion rules: import physics.units.conv.abs_fps_si_conv;
 #
 # Absolute FPS: base units are foot (length), pound (mass, avoirdupois),
 # second (time). The coherent force unit is the poundal (pdl = lb·ft/s²).
 # F = m·a holds without a gravitational conversion factor, making this system
 # physically consistent in the same sense as SI or CGS.
 
-module abs_fps_units;
+module physics.units.abs_fps_units;
 
 # ─── Absolute FPS base dimension system ──────────────────────────────────────
 

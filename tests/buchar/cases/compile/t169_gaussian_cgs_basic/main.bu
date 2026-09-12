@@ -1,4 +1,4 @@
-import gaussian_cgs_units;
+import physics.units.gaussian_cgs_units;
 
 # gaussian_cgs_units declares statcoulomb with fractional exponents:
 #   unit statcoulomb = gram^(1/2) * centimeter^(3/2) / second;

@@ -5,7 +5,7 @@
 # NaN, the residual went all-NaN, and norm answered 0.0, so `0.0 < tolerance`
 # held on the first iteration and every solver in the family reported
 # ns_success on an answer that was never a number.
-import sparse;
+import math.sparse;
 
 var zero: float = 0.;
 let nan: float = zero / zero;

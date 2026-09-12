@@ -1,4 +1,4 @@
-import sparse;
+import math.sparse;
 
 var lower_build: sparsearray[float, 3, 3];
 lower_build.add(0, 0, 2.);

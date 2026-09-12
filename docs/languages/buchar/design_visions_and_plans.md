@@ -495,6 +495,50 @@ Unit-system definitions live in `physics/units/` and the conversion bridges in
 different kind of file from a system definition, and the folder makes the `_conv`
 filename suffix that already distinguished them redundant.
 
+### DG-3-12-A — a module path has one representation
+
+`import` and `module` carry their path as a `PATH` chain of `IdentifierASTNode`
+segments, and the string field that used to hold the name is gone. One helper,
+`module_path_text`, joins the chain with `.` and is the only definition of a
+module's spelling; module resolution, the import hooks, the Symbolic VM's alias
+scope, and lowering's link names all read it.
+
+Keeping the string for the first segment and adding the chain only for the tail
+was rejected: a consumer that read the string and forgot the chain would resolve
+`physics.units.si_units` as `physics` - a wrong module that compiles, rather than
+a failure. Keeping the string and having semantics write the joined path back
+into it was rejected twice over: the formatter runs on a freshly parsed tree
+with no semantic pass, so it needs the chain anyway, and a field that is
+authoritative only after a pass has run is a trap for every later reader.
+
+The removal is loud at run time rather than at compile time. Every consumer
+reads the field by name through the reflective AST API, so a missed one compiles
+and reads an empty name, which fails as `module not found` or a name mismatch.
+What makes the removal complete is that no source reads the old field names at
+all.
+
+A segment is an identifier with the `module_path` role, so name resolution skips
+it the way it skips any other structural name. A segment names a directory or a
+file, never a value, and without the role a path segment would bind to — or be
+reported as a forward reference to — a variable of the same name.
+
+### DG-3-12-B — the modules of one program have distinct file names
+
+Two modules whose paths end in the same file name - `a.x` and `b.x` - are a
+source-located error, and so is a module sharing the program's own file name.
+The comparison folds ASCII case.
+
+This is a rule about the build, not about names. A program is compiled to one
+object per file, named by the file name alone, so `a.x` and `b.x` would both
+produce `x.obj` and one would overwrite the other. Before module names became
+paths this could not happen, because a bare name could reach only one file.
+
+Leaving it undiagnosed was rejected because the failure would surface at link
+time naming neither import. Deriving object names from the module path instead
+was rejected for this phase: it is the correct fix at the root, but it belongs
+to the compile engine and the link line rather than to BUCHAR, and the rule can
+be lifted without breaking any program once that change exists.
+
 ## Symbolic VM
 
 ### DG-3-F — canonical algebraic decision layer

@@ -1,4 +1,4 @@
-import sparse;
+import math.sparse;
 
 let n: int = 24;
 var build: sparsearray[float, 24, 24];

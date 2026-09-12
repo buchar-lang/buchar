@@ -7,6 +7,7 @@
 #include <bucle/langs/buchar/sem/module_resolution_pass.hpp>
 
 #include <bucle/langs/buchar/sem/json_hooks.hpp>
+#include <bucle/langs/buchar/sem/module_path.hpp>
 #include <bucle/langs/buchar/sem/package.hpp>
 #include <bucle/langs/buchar/sem/variant_type.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_pass.hpp>
@@ -23,12 +24,12 @@
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 #include <bucle/compiler/frontend/lang/provider_registry.hpp>
 
-#include <algorithm>
 #include <cstddef>
 #include <filesystem>
 #include <memory>
 #include <string>
 #include <system_error>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -63,50 +64,6 @@ bool is_exported_name(const std::string& name) {
   return !name.empty() && name.front() != '_';
 }
 
-// Every `<name>.bu` beneath `root`, sorted, for the library lookup.
-//
-// BUCHAR/7-4 made the standard library a subject tree (`math/`,
-// `physics/units/`, `physics/units/conv/`), so a module's file sits at some
-// depth under the root rather than directly in it. The scan is recursive
-// because the TREE is the authority for what the root contains (DG-7-4-C):
-// adding a folder requires no registration in an index or a compiled-in list,
-// neither of which could be kept in step with a directory nobody has to
-// consult.
-//
-// Every match is collected rather than the first returned, so `resolve_module`
-// can refuse an ambiguous basename instead of resolving it by directory order.
-//
-// The `std::error_code` overloads are used throughout, and are not defensive
-// padding: the root legitimately does not exist whenever `bucle` runs from a
-// directory with no `languages/buchar/stdlib/` beneath it, and that case must
-// reach the caller as an empty result - which becomes `module not found` - and
-// not as a thrown `filesystem_error` in a compiler built without exceptions.
-std::vector<std::filesystem::path>
-find_library_module(const std::filesystem::path& root, const std::string& name) {
-  namespace fs = std::filesystem;
-  std::vector<fs::path> found;
-
-  std::error_code ec;
-  if (!fs::is_directory(root, ec) || ec) return found;
-
-  const std::string wanted = name + ".bu";
-  fs::recursive_directory_iterator it(
-      root, fs::directory_options::skip_permission_denied, ec);
-  if (ec) return found;
-
-  for (const fs::recursive_directory_iterator end; it != end; it.increment(ec)) {
-    if (ec) break;
-    std::error_code entryEc;
-    if (!it->is_regular_file(entryEc) || entryEc) continue;
-    if (it->path().filename() == wanted) found.push_back(it->path());
-  }
-
-  // Deterministic, because the order reaches a diagnostic and a diagnostic
-  // reaches a golden; a directory iterator's order is not specified.
-  std::sort(found.begin(), found.end());
-  return found;
-}
-
 // Defined below; declared here because the export diagnostics position on it.
 ::bucle::lex::SourceLocation earliest_location(const ::bucle::ast::BaseASTNode& node);
 
@@ -122,12 +79,6 @@ void collect_uses_decls(const ::bucle::ast::BaseASTNode* declHead,
     const auto* item = get_child(*cur, "ITEM");
     if (item && node_is(*item, "UsesDeclarationASTNode")) out.push_back(item);
   }
-}
-
-std::string uses_module_name(const ::bucle::ast::BaseASTNode& usesDecl) {
-  std::string name;
-  usesDecl.getFieldStr("module_name", name);
-  return name;
 }
 
 // Resolves the scalar type name carried by a module's own (unanalyzed) type
@@ -783,8 +734,9 @@ earliest_location(const ::bucle::ast::BaseASTNode& node) {
 }
 
 // Enforces the strict module-file shape (decision gate, confirmed 2026-06-07):
-// `module Name;` must be the declared file's first declaration and its name
-// must match the resolved module name; only declarations are allowed, in
+// `module a.b.name;` must be the declared file's first declaration and its path
+// must match the imported path (BUCHAR/3-12: both are dotted spellings joined by
+// `module_path_text`, so the comparison is text to text); only declarations are allowed, in
 // canonical order, followed by an optional `initialization:` then an optional
 // `finalization:` block (each at most once); bare top-level statements are a
 // semantic error. Populates unitInitSet/unitFinalSet from block presence.
@@ -821,8 +773,7 @@ bool validate_module_structure(const std::string&               moduleName,
     first = false;
 
     if (node_is(*item, "ModuleDeclarationASTNode")) {
-      std::string declaredName;
-      item->getFieldStr("name", declaredName);
+      const std::string declaredName = module_path_text(*item);
       if (!isFirst) {
         report(item, "module '" + moduleName + "': 'module' declaration must be "
                      "the first top-level declaration");
@@ -830,7 +781,7 @@ bool validate_module_structure(const std::string&               moduleName,
       if (declaredName != moduleName) {
         report(item, "module '" + moduleName + "' declares itself as '" +
                      declaredName + "' - expected 'module " + moduleName +
-                     ";' to match the imported module name");
+                     ";' to match the imported module path");
       }
       sawModuleDecl = true;
 
@@ -1068,16 +1019,48 @@ void analyse_retained_module(::bucle::ast::BaseASTNode& moduleRoot,
   if (sem.errors.size() > errorsBefore) sem.errors.resize(errorsBefore);
 }
 
+// The relative file a dotted module path names: `physics.units.si_units` is
+// `physics/units/si_units.bu`. A segment is an identifier, so it can hold
+// neither a separator nor a `..`, and the join cannot leave the root it is
+// appended to.
+std::filesystem::path module_relative_file(const std::string& name) {
+  std::filesystem::path rel;
+  std::size_t begin = 0;
+  for (;;) {
+    const std::size_t dot = name.find('.', begin);
+    if (dot == std::string::npos) {
+      rel /= name.substr(begin) + ".bu";
+      return rel;
+    }
+    rel /= name.substr(begin, dot - begin);
+    begin = dot + 1;
+  }
+}
+
+// The key two module files collide on: the file name, ASCII-folded, because a
+// program's objects are named by file name and the host's file system is
+// case-insensitive.
+std::string file_name_key(const std::filesystem::path& file) {
+  std::string key = file.filename().string();
+  for (char& c : key)
+    if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+  return key;
+}
+
 // `importedAt` is the `import` declaration that asked for this module, used to
 // position the diagnostics that have no node of their own to point at: a module
 // that does not exist, one that fails to parse, and a cycle. The file naming it
 // is the honest place for those, and because a location now carries its own
 // `fileId`, a nested `import` correctly reports against the MODULE that wrote
 // it rather than against the program at the root of the walk.
+//
+// `moduleByFileName` maps the file name key of every module loaded so far to
+// its dotted name, for the DG-3-12-B refusal below.
 void resolve_module(const std::string&               name,
                      ::bucle::sem::Context&           sem,
                      std::unordered_set<std::string>& inProgress,
                      std::unordered_set<std::string>& resolved,
+                     std::unordered_map<std::string, std::string>& moduleByFileName,
                      const ::bucle::ast::BaseASTNode* importedAt) {
   const ::bucle::lex::SourceLocation importLoc =
       importedAt ? earliest_location(*importedAt) : ::bucle::lex::SourceLocation{};
@@ -1090,42 +1073,62 @@ void resolve_module(const std::string&               name,
   inProgress.insert(name);
 
   namespace fs = std::filesystem;
-  const fs::path sourceDir = fs::path(sem.sourceFilePath).parent_path();
+  const fs::path programFile(sem.sourceFilePath);
+  const fs::path sourceDir = programFile.parent_path();
   const fs::path stdlibDir = fs::current_path() / "languages" / "buchar" / "stdlib";
 
-  // The importing file's own directory wins, unchanged: a module beside the
-  // program shadows a library module of the same name.
-  fs::path file = sourceDir / (name + ".bu");
-  if (!fs::exists(file)) {
-    const std::vector<fs::path> candidates = find_library_module(stdlibDir, name);
-
-    // Two files under the root sharing one basename is refused rather than
-    // decided. The flat directory this tree replaced could not hold two, so
-    // preferring whichever the scan reached first would introduce a silent
-    // dependence on directory order that did not exist before BUCHAR/7-4.
-    if (candidates.size() > 1) {
-      std::string message = "ambiguous module: " + name + " matches";
-      for (std::size_t i = 0; i < candidates.size(); ++i) {
-        message += (i ? ", " : " ");
-        // Relative to the library root, so the text is independent of where
-        // the tree lives (BUCLE/HARN-6: a golden may not name the directory it
-        // was recorded in), and `/`-separated on every host.
-        message += candidates[i].lexically_relative(stdlibDir).generic_string();
-      }
-      sem.errors.push_back({importLoc, 1, message});
-      inProgress.erase(name);
-      resolved.insert(name);
-      return;
+  // BUCHAR/3-12: the path is the name, so the lookup is a join and not a
+  // search. The importing file's own directory wins, then the library root; a
+  // relative path present under both is decided by that order, and nothing is
+  // left to be ambiguous. The `std::error_code` overload keeps a missing root -
+  // `bucle` run from a directory with no `languages/buchar/stdlib/` - an
+  // ordinary `module not found` rather than a thrown `filesystem_error`.
+  const fs::path rel = module_relative_file(name);
+  fs::path file;
+  for (const fs::path& root : {sourceDir, stdlibDir}) {
+    std::error_code ec;
+    const fs::path candidate = root / rel;
+    if (fs::is_regular_file(candidate, ec) && !ec) {
+      file = candidate;
+      break;
     }
-    if (!candidates.empty()) file = candidates.front();
   }
 
-  if (!fs::exists(file)) {
+  if (file.empty()) {
     sem.errors.push_back({importLoc, 1, "module not found: " + name});
     inProgress.erase(name);
     resolved.insert(name);
     return;
   }
+
+  // DG-3-12-B: the modules of one program need distinct file names. A program
+  // builds one object per file, named by the file name alone, so `a.x` and `b.x`
+  // - distinct modules once a name is a path - would build the same `x.obj`,
+  // and so would a module sharing the program's own file name. Refused here,
+  // where both spellings are known, rather than left to a link failure that
+  // names neither import. A module imported twice never reaches this check:
+  // `resolved` returns it above.
+  const std::string fileKey = file_name_key(file);
+  if (fileKey == file_name_key(programFile)) {
+    sem.errors.push_back({importLoc, 1,
+        "module '" + name + "' has the same file name as the program ('" +
+        file.filename().string() + "'); a program and its modules must have "
+        "distinct file names"});
+    inProgress.erase(name);
+    resolved.insert(name);
+    return;
+  }
+  const auto clash = moduleByFileName.find(fileKey);
+  if (clash != moduleByFileName.end()) {
+    sem.errors.push_back({importLoc, 1,
+        "module '" + name + "' has the same file name as module '" +
+        clash->second + "' ('" + file.filename().string() + "'); the modules "
+        "of one program must have distinct file names"});
+    inProgress.erase(name);
+    resolved.insert(name);
+    return;
+  }
+  moduleByFileName.emplace(fileKey, name);
 
   auto provider = ::bucle::lang::ProviderRegistry::instance().make("buchar");
   if (!provider) {
@@ -1158,7 +1161,8 @@ void resolve_module(const std::string&               name,
   std::vector<const ::bucle::ast::BaseASTNode*> subImports;
   collect_uses_decls(declHead, subImports);
   for (const auto* sub : subImports)
-    resolve_module(uses_module_name(*sub), sem, inProgress, resolved, sub);
+    resolve_module(module_path_text(*sub), sem, inProgress, resolved,
+                   moduleByFileName, sub);
 
   ::bucle::sem::Scope* us = sem.createScope(::bucle::sem::ScopeKind::Unit, nullptr);
   extract_decls_from_seq(declHead, us, sem, name);
@@ -1207,9 +1211,7 @@ bool ModuleResolutionPass::run(::bucle::ast::BaseASTNode& root,
   // useful diagnostics in the same compile.
   if (const auto* firstItem = get_child(*declHead, "ITEM")) {
     if (node_is(*firstItem, "ModuleDeclarationASTNode")) {
-      std::string declaredName;
-      firstItem->getFieldStr("name", declaredName);
-      validate_module_structure(declaredName, declHead, sem);
+      validate_module_structure(module_path_text(*firstItem), declHead, sem);
     }
   }
 
@@ -1219,9 +1221,10 @@ bool ModuleResolutionPass::run(::bucle::ast::BaseASTNode& root,
 
   std::unordered_set<std::string> inProgress;
   std::unordered_set<std::string> resolved;
+  std::unordered_map<std::string, std::string> moduleByFileName;
   for (const auto* importDecl : imports)
-    resolve_module(uses_module_name(*importDecl), sem, inProgress, resolved,
-                   importDecl);
+    resolve_module(module_path_text(*importDecl), sem, inProgress, resolved,
+                   moduleByFileName, importDecl);
 
   return true;
 }

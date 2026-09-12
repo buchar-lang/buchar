@@ -1,4 +1,4 @@
-import sparse;
+import math.sparse;
 
 # Every refusal the native Cholesky can make, and the phase each is made in.
 # Only the status is asserted, never the position: which column a Cholesky

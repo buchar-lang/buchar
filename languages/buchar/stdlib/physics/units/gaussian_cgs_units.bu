@@ -1,7 +1,7 @@
 # gaussian_cgs_units.bu — Gaussian CGS electromagnetic unit system for BUCHAR
 # Part of the BUCHAR standard library.
-# Import with: import gaussian_cgs_units;
-# For SI↔Gaussian CGS conversion rules: import gaussian_cgs_si_conv;
+# Import with: import physics.units.gaussian_cgs_units;
+# For SI↔Gaussian CGS conversion rules: import physics.units.conv.gaussian_cgs_si_conv;
 #
 # Gaussian CGS has three mechanical base dimensions (centimeter, gram, second).
 # Electromagnetic quantities are derived from these via Coulomb's law without
@@ -9,7 +9,7 @@
 # The <dim_expr> grammar supports fractional exponents, so these are declared
 # as ordinary `unit` expressions.
 
-module gaussian_cgs_units;
+module physics.units.gaussian_cgs_units;
 
 # ─── Gaussian CGS base dimension system ──────────────────────────────────────
 

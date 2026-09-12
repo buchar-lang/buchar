@@ -1,4 +1,4 @@
-import cgs_abs_fps_conv;
+import physics.units.conv.cgs_abs_fps_conv;
 
 # Direct CGS↔AbsFPS conversion: SI is not in scope at all.
 # abs_fps_units is imported after cgs_units inside the bridge, so AbsFPS

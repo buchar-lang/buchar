@@ -1,4 +1,4 @@
-import sparse;
+import math.sparse;
 
 # The differential check the campaign relies on until 7-2E supplies an
 # independent oracle: an up-looking sparse Cholesky against a right-looking

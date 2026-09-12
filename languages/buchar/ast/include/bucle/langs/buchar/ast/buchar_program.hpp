@@ -31,27 +31,27 @@ public:
 };
 
 class UsesDeclarationASTNode : public ::bucle::ast::ReflectableASTNode<UsesDeclarationASTNode> {
-    std::string module_name;
+    std::unique_ptr<::bucle::ast::BaseASTNode> PATH;
     std::string alias;
 public:
-    UsesDeclarationASTNode() : module_name(""), alias("") {}
-    UsesDeclarationASTNode(const std::string& module_name, const std::string& alias);
+    UsesDeclarationASTNode() : PATH(nullptr), alias("") {}
+    UsesDeclarationASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> PATH, const std::string& alias);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
-    const std::string& get_module_name() const noexcept { return module_name; }
+    const ::bucle::ast::BaseASTNode* get_PATH() const noexcept { return PATH.get(); }
     const std::string& get_alias() const noexcept { return alias; }
 
     BUCHAR_ACCEPT()
 };
 
 class ModuleDeclarationASTNode : public ::bucle::ast::ReflectableASTNode<ModuleDeclarationASTNode> {
-    std::string name;
+    std::unique_ptr<::bucle::ast::BaseASTNode> PATH;
 public:
-    ModuleDeclarationASTNode() : name("") {}
-    explicit ModuleDeclarationASTNode(const std::string& name);
+    ModuleDeclarationASTNode() : PATH(nullptr) {}
+    explicit ModuleDeclarationASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> PATH);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
-    const std::string& get_name() const noexcept { return name; }
+    const ::bucle::ast::BaseASTNode* get_PATH() const noexcept { return PATH.get(); }
 
     BUCHAR_ACCEPT()
 };

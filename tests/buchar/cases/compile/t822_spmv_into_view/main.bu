@@ -6,7 +6,7 @@
 # inside the hot loop, which is where a runtime multiply per nonzero would show
 # and therefore where the unit-stride guard has to cover the general arm as well
 # as the fast one - a strided `x` must gather from the right elements.
-import sparse;
+import math.sparse;
 
 var k: sparsearray[float, 3, 3];
 k.add(0, 0, 2.);

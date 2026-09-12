@@ -1,4 +1,4 @@
-import sparse;
+import math.sparse;
 
 # The t984 matrix, which is symmetric and positive definite, solved through
 # both Cholesky classes with two right-hand sides at once.

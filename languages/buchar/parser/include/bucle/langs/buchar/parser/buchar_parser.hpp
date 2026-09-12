@@ -213,6 +213,7 @@ private:
   int parse_grouped_names_after_first_comma();
   int parse_tuple_decl_targets();
   int parse_grouped_values();
+  int parse_module_path_segment();
   int parse_uses_decl();
   int parse_module_decl();
   int parse_initialization_block();

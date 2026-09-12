@@ -1,6 +1,6 @@
 # BUCHAR Units and Linkage
 
-BUCHAR source-level imports use `import module_name;`. The parser builds
+BUCHAR source-level imports use `import a.b.name;`. The parser builds
 `UsesDeclarationASTNode`; semantic and compile integration decide how imported
 unit files are resolved and compiled.
 
@@ -20,11 +20,11 @@ their conversion bridges live under `physics/units/`:
 
 Numerical modules live under `math/`: `linalg.bu` and `sparse.bu`.
 
-A module's name is still its bare filename, so the tree does not change how a
-module is imported: `import si_units;` and `import sparse;` are unchanged.
-Resolution searches the importing file's own directory first, then every
-subdirectory of the library root; two files sharing one basename are refused
-rather than resolved by directory order.
+A module's name is its path in that tree (BUCHAR/3-12):
+`import physics.units.si_units;` and `import math.sparse;`. Resolution joins
+the path under the importing file's own directory first, then under the library
+root. The modules of one program must have distinct file names, because each
+unit is compiled to an object named by its file name alone.
 
 ## Linkage Contract
 

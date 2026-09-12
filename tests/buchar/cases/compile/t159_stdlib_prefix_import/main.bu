@@ -1,4 +1,4 @@
-import si_prefixes;
+import physics.units.si_prefixes;
 
 basedim SI = meter kilogram second;
 

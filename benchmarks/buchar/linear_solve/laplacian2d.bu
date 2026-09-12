@@ -57,8 +57,8 @@
 # bracket, whichever of its two phases was asked for: the question is the total
 # time to an answer, and half a factorisation is not an answer.
 
-import sparse;
-import linalg;
+import math.sparse;
+import math.linalg;
 import bench;
 
 let k: int = int(input());
