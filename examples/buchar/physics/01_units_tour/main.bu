@@ -1,0 +1,82 @@
+# A short drive, measured: the unit vocabulary the rest of this bundle assumes.
+#
+# Demonstrates: `using`, a dimensioned declaration, `in <unit>` on a literal,
+# the six metadata specifiers, and arithmetic that builds a new dimension out
+# of the ones it was given.
+#
+# `import physics.units.si_units;` brings in `basedim SI`, the seven base
+# units, well over a hundred named and prefixed units, and twenty-five abstract
+# dimension names (`length`, `mass`, `time`, `power`, ...) that read better in
+# an annotation than the unit expressions they stand for.
+#
+# A `using <system>:` block says which set of base dimensions the values inside
+# it are measured against, and it is what gives a bare number its unit. The
+# abstract dimension names exist only inside one, so the declarations below are
+# written there. A constant annotated `quantity[meter/second]` needs no `using`
+# block, because it names its units outright - which is how the later examples
+# in this bundle declare their physical constants at the top level.
+
+import physics.units.si_units;
+
+using SI:
+
+    # `12.5 in kilometer` says what unit the NUMBER is written in. The value is
+    # stored in the system's coherent base unit, so `trip` holds 12500 meter -
+    # the `in` converts on the way in and is not a display setting.
+    let trip: length = 12.5 in kilometer;
+    print("trip:", trip);
+
+    # Six specifiers read the metadata the compiler is tracking. `.mag[u]` is a
+    # plain number measured in `u`; `.view[u]` is the quantity itself, re-read
+    # in `u` and still carrying its dimension.
+    print("  .dim               ", trip.dim);
+    print("  .unit              ", trip.unit);
+    print("  .baseunit          ", trip.baseunit);
+    print("  .basemag           ", trip.basemag);
+    print("  .mag[kilometer]    ", trip.mag[kilometer]);
+    print("  .view[kilometer]   ", trip.view[kilometer]);
+
+    # A second quantity, written in minutes and stored in seconds.
+    let duration: time = 15. in minute;
+    print("duration:", duration, "=", duration.mag[minute], "minute");
+
+    # Dividing a length by a time produces a speed, and the compiler works out
+    # its dimension rather than being told. Nothing here names `meter/second`.
+    let average: length / time = trip / duration;
+    print("average speed:", average);
+
+    # `.basemag` drops the dimension deliberately, which is what to reach for
+    # when a number has to leave the type system - to be scaled into km/h here.
+    print("  in km/h:", average.basemag * 3.6);
+
+    # Prefixed units are ordinary units, so a mass written in grams is stored
+    # in kilograms with no arithmetic in the source.
+    let fuel: mass = 850. in gram;
+    print("fuel burned:", fuel, "=", fuel.mag[gram], "gram");
+
+    # The fuel economy of the trip: mass per distance. `.basemag` is in
+    # kilogram per meter, so grams per kilometre is that times 1e6.
+    let economy: mass / length = fuel / trip;
+    print("economy:", economy.basemag * 1.0e6, "gram/kilometer");
+
+::
+
+# Reading the same storage in a different system of units - `show` and
+# `rebase` - is 03_si_to_cgs.
+#
+# Output:
+#
+#   trip: 12500 [meter]
+#     .dim                length
+#     .unit               meter
+#     .baseunit           meter
+#     .basemag            12500
+#     .mag[kilometer]     12.5
+#     .view[kilometer]    12.5 [kilometer]
+#   duration: 900 [second] = 15 minute
+#   average speed: 13.8889 [meter*second^-1]
+#     in km/h: 50
+#   fuel burned: 0.85 [kilogram] = 850 gram
+#   economy: 68 gram/kilometer
+#
+# 12.5 km in 15 min is 50 km/h; 850 g over 12.5 km is 68 g per kilometre.

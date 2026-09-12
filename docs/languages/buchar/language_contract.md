@@ -502,16 +502,31 @@ dimension expression. `UNIT` is a concrete unit expression compatible with
 initializers. It is not part of grouped declarations, tuple-unpack
 declarations, or type-inferred declarations.
 
-Function signatures and symbolic formals also use `type_expr`, so physical
-quantity types are accepted there:
+Function signatures use `type_expr`, so physical quantity types are accepted
+there:
 
 ```buchar
 def speed(d: length, t: time) -> length / time:
     return d / t;
 ::
+```
 
-expr kinetic_energy(m: mass, v: length / time) -> energy =
-    0.5 * m * v * v;
+A symbolic `expr` does not. Its formals are bare untyped names and it carries no
+result annotation; each formal takes the dimension of the argument supplied at
+the call site, and the dimension of the result follows from the body and is
+checked where the result is used:
+
+```buchar
+expr kinetic_energy(m, v) = 0.5 * m * v * v;
+
+using SI:
+    let m: mass = 2.;
+    let v: length / time = 3.;
+    let ke: energy = kinetic_energy(m, v);   # 9 [joule]
+::
+
+expr bad(m: mass) = 0.5 * m;    # error: no formal annotation
+expr bad(m): energy = 0.5 * m;  # error: no result annotation
 ```
 
 Type inference can infer a physical quantity from a physical expression:

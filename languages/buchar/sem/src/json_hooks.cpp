@@ -2214,6 +2214,24 @@ void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s) {
         DimResult dr;
         dr.vec = dimPow(argTy->dimVec, ::bucle::sem::Rational(1, 2));
         s.sem.resolvedType[s.currentNode] = ensureQuantityType(s.sem, dr);
+    } else if (argTy->dimVec.empty()) {
+        // The requirement is that the argument be dimensionless, not that it be
+        // a `float`. A ratio of like quantities — `elapsed / tau` — cancels to a
+        // PhysicalQuantity carrying an empty dimension vector, which satisfies
+        // it, so `exp(elapsed / tau)` needs no cast out of the type system.
+        //
+        // The `^` operator has always accepted exactly this value as an
+        // exponent (see the dimensionless-base branch of the "^" case above,
+        // which permits `e^(x/lambda)`), so refusing it here made `base^ratio`
+        // legal and `exp(ratio)` an error for one value. The test was on the
+        // type's KIND alone and never reached its dimension, which is why the
+        // diagnostic interpolated `dimStr` and printed the self-contradicting
+        // "must be dimensionless; quantity [dimensionless] is not allowed".
+        //
+        // The call keeps the result type the builtin table gave it. A
+        // dimensionless quantity is already a plain f64 at the value level —
+        // which is what let `^` evaluate it — so nothing below semantics
+        // changes.
     } else {
         std::string calleeName;
         calleeNode->getField("name", calleeName);

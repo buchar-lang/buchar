@@ -1,0 +1,11 @@
+# The dimensionless-argument rule still refuses an argument that genuinely
+# carries a dimension. This is the other half of t1062: accepting a cancelled
+# ratio must not accept a length.
+
+basedim SI = meter kilogram second;
+dim length = meter;
+
+using SI:
+    let d: length = 4.;
+    print(exp(d));
+::

@@ -1,0 +1,37 @@
+# A ratio of like quantities is dimensionless and is a legal argument to a
+# transcendental builtin. It is still a PhysicalQuantity, carrying an empty
+# dimension vector, so no cast out of the type system is required.
+#
+# The `^` operator has always accepted exactly this value as an exponent, so
+# `base^ratio` and `exp(ratio)` must agree. They did not: the argument check
+# tested the type's kind alone and never reached its dimension, and rejected
+# every quantity with "quantity [dimensionless] is not allowed".
+
+basedim SI = meter kilogram second;
+dim time   = second;
+
+using SI:
+    let tau: time = 1.;
+    let t:   time = 2.;
+    let ratio := t / tau;
+
+    print(ratio);
+
+    # The two spellings of the same computation must give the same number.
+    let base: float = 2.718281828459045;
+    print(base^ratio);
+    print(exp(ratio));
+
+    print(exp(-ratio));
+    print(sin(ratio));
+    print(ln(ratio));
+
+    # A plain float argument is unaffected.
+    print(exp(2.0));
+
+    # sqrt keeps its own contract: it accepts a dimensioned argument and halves
+    # the exponents, and a dimensionless one stays dimensionless.
+    let area: meter^2 = 16.;
+    print(sqrt(area));
+    print(sqrt(ratio));
+::

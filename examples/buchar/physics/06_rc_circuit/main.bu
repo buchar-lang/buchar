@@ -1,0 +1,102 @@
+# Charging a capacitor through a resistor, sampled over five time constants.
+#
+#     V(t) = V0 * (1 - exp(-t / RC))
+#
+# Demonstrates: units surviving a loop, a call to `exp`, and a dimension that
+# cancels on its way into one.
+#
+# RC IS A TIME, AND NOBODY SAYS SO. An ohm is a volt per ampere and a farad is
+# a coulomb per volt, so their product reduces to a second. The declaration
+# `let tau: time = load * store;` is a check on that reduction: divide instead
+# of multiply, or declare either component with the wrong dimension, and the
+# annotation refuses the result outright -
+#
+#     error: type mismatch: cannot initialize 'time' from
+#     'quantity[ampere^-4*kilogram^2*meter^4*second^-7]'
+#
+# which is what `load / store` gives. Multiplication is commutative, so writing
+# the two factors in the other order is the one variation that is not a
+# mistake. The printed value is a second because the units say it is, not
+# because the program formatted it so.
+#
+# AN EXPONENT MUST BE DIMENSIONLESS, AND `elapsed / tau` IS. A ratio of two
+# times cancels, so it goes straight into `exp` with no cast and no ceremony.
+# The requirement is on the dimension, not on the spelling of the type: the
+# ratio is still a quantity, and a quantity whose dimensions have cancelled is
+# exactly what a dimensionless argument is.
+#
+# A quantity that has NOT cancelled is refused, which is the check earning its
+# keep. Passing `elapsed` itself gives
+#
+#     error: argument to 'exp' must be dimensionless; quantity [quantity[second]]
+#     is not allowed
+#
+# and that is the mistake worth catching - an exponent with a unit attached
+# means the formula lost its time constant somewhere.
+
+import physics.units.si_units;
+
+using SI:
+    let load:  resistance  = 10.  in kilohm;
+    let store: capacitance = 100. in microfarad;
+    let supply: voltage    = 5.   in volt;
+
+    # ohm * farad reduces to second. The annotation is what checks it.
+    let tau: time = load * store;
+
+    print("R   =", load.mag[kilohm], "kilohm");
+    print("C   =", store.mag[microfarad], "microfarad");
+    print("V0  =", supply);
+    print("tau =", tau);
+    print("");
+    print("t/tau     t (s)     V (volt)   charge (percent)");
+
+    for step in range(11):
+        let elapsed: time = (0.5 * float(step)) in second;
+
+        # `elapsed / tau` is a second over a second: dimensionless, and
+        # therefore a legal argument as it stands.
+        let decay: float = exp(-(elapsed / tau));
+        let across: voltage = supply * (1.0 - decay);
+
+        print(0.5 * float(step), "     ", elapsed.mag[second],
+              "     ", across.mag[volt], "     ", 100.0 * (1.0 - decay));
+    ::
+
+    # The charge stored at the end, which needs the capacitance back again:
+    # Q = C * V, a farad times a volt, and the compiler makes that a coulomb.
+    let settled: voltage = supply * (1.0 - exp(-5.0));
+    let stored: charge = store * settled;
+    print("");
+    print("after 5 tau:", settled, "and", stored);
+    print("            ", stored.mag[millicoulomb], "millicoulomb");
+::
+
+# Output:
+#
+#   R   = 10 kilohm
+#   C   = 100 microfarad
+#   V0  = 5 [volt]
+#   tau = 1 [second]
+#
+#   t/tau     t (s)     V (volt)   charge (percent)
+#   0       0       0       0
+#   0.5       0.5       1.96735       39.3469
+#   1       1       3.1606       63.2121
+#   1.5       1.5       3.88435       77.687
+#   2       2       4.32332       86.4665
+#   2.5       2.5       4.58958       91.7915
+#   3       3       4.75106       95.0213
+#   3.5       3.5       4.84901       96.9803
+#   4       4       4.90842       98.1684
+#   4.5       4.5       4.94446       98.8891
+#   5       5       4.96631       99.3262
+#
+#   after 5 tau: 4.96631 [volt] and 0.000496631 [coulomb]
+#                0.496631 millicoulomb
+#
+# 10 kilohm times 100 microfarad is 1 second exactly, so the t/tau column and
+# the seconds column read the same. After one time constant the capacitor is at
+# 1 - 1/e = 63.2% of the supply, after three at 95.0%, and after five at 99.3% -
+# the numbers a reader will recognise without checking. 100 uF at 4.966 V holds
+# 497 microcoulomb.
