@@ -1,0 +1,100 @@
+# The same two quantities, read in SI and in CGS.
+#
+# Demonstrates: `basedim`, `rules`, `show`, and `rebase` - and the difference
+# between the last two, which is the whole point of the file.
+#
+# `show CGS:` changes how a quantity is READ. Inside the block the same storage
+# is presented in centimetres and grams; on the way out nothing has changed.
+#
+# `rebase CGS:` changes what the quantity IS. Inside the block the storage is
+# the CGS one, arithmetic happens there, and the result is carried back when
+# the block ends. The scaling below is done inside a `rebase`, and the SI
+# values printed afterwards have moved.
+#
+# A conversion needs a rule for every base unit of the target system, written
+# in terms of the source system's base units. This file declares CGS and its
+# rules itself, so the whole mechanism is visible in one screen. The standard
+# library ships the same pair as `import physics.units.conv.cgs_si_conv;`,
+# which brings in both systems and both directions of rules; a program that
+# starts in CGS imports that and writes `using CGS:` ... `rebase SI:`.
+
+import physics.units.si_units;
+
+# A second system of base dimensions. `centimeter`, `gram` and `second` are its
+# base units - inside `using CGS:` they are what a bare number means.
+basedim CGS = centimeter gram second;
+
+# One rule per CGS base unit, each in terms of an SI base unit. Without a rule
+# for every one of them the conversion is refused rather than half-performed.
+rules SI -> CGS:
+    rule centimeter = 0.01  * SI.meter;
+    rule gram       = 0.001 * SI.kilogram;
+    rule second     = SI.second;
+::
+
+using SI:
+    var payload: mass   = 5.;
+    var reach:   length = 3.;
+
+    print("SI storage:");
+    print("  ", payload);
+    print("  ", reach);
+
+    # Read-only. The same numbers, presented in CGS.
+    show CGS:
+        print("read as CGS (show):");
+        print("  ", payload);
+        print("  ", reach);
+    ::
+
+    print("after the show block, unchanged:");
+    print("  ", payload);
+    print("  ", reach);
+
+    rebase CGS:
+        print("rebased to CGS:");
+        print("  ", payload);
+        print("  ", reach);
+
+        # Scale both by half again, in CGS. Two targets share one assignment,
+        # and the right-hand side must be a tuple - the parentheses are what
+        # make it one. Drop them and it is a syntax error, because a bare comma
+        # list is not a tuple expression. Two separate assignments say the same
+        # thing and need no tuple.
+        payload, reach = (1.5 * payload, 1.5 * reach);
+
+        print("scaled by 1.5, still in CGS:");
+        print("  ", payload);
+        print("  ", reach);
+    ::
+
+    # The work done inside the `rebase` block came back with it.
+    print("back in SI, and changed:");
+    print("  ", payload);
+    print("  ", reach);
+::
+
+# Output:
+#
+#   SI storage:
+#      5 [kilogram]
+#      3 [meter]
+#   read as CGS (show):
+#      5000 [gram]
+#      300 [centimeter]
+#   after the show block, unchanged:
+#      5 [kilogram]
+#      3 [meter]
+#   rebased to CGS:
+#      5000 [gram]
+#      300 [centimeter]
+#   scaled by 1.5, still in CGS:
+#      7500 [gram]
+#      450 [centimeter]
+#   back in SI, and changed:
+#      7.5 [kilogram]
+#      4.5 [meter]
+#
+# 5 kg is 5000 g and 3 m is 300 cm. Scaling both by 1.5 inside the CGS block
+# gives 7500 g and 450 cm, which is 7.5 kg and 4.5 m on the way out - so
+# `rebase` moved the values and `show` did not.

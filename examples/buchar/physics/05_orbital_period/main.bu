@@ -1,0 +1,96 @@
+# Kepler's third law: how long a planet takes to go round the Sun.
+#
+# Demonstrates: a fractional exponent on a dimensioned quantity, and a check
+# that is worth more than the answer.
+#
+#     T = 2 * pi * sqrt(a^3 / GM)
+#
+# THE DIMENSION CHECK IS THE PROOF THE FORMULA WAS TRANSCRIBED CORRECTLY. `a^3`
+# is a volume, `GM` is meter^3/second^2, so the quotient is a second^2 and its
+# square root is a time. Type `a^2` instead and the return annotation refuses
+# it before the program runs:
+#
+#     error: type mismatch: cannot initialize 'second' from
+#     'quantity[meter^(-1/2)*second]'
+#
+# - a stray half power of a metre, left over because 2 is not 3. There is no
+# set of orbital numbers for which a mistyped exponent gives an answer that
+# merely looks a little off; it gives a compile error instead.
+#
+# `sqrt` takes a dimensioned argument and halves the exponent of every base
+# unit in it, so a second^2 comes back as a second. `(...)^(1/2)` says exactly
+# the same thing - the exponent is a rational number, not a float, and BUCHAR
+# does the same halving. The trigonometric and exponential builtins are the
+# ones that insist on a dimensionless argument, because there is no meaning to
+# the sine of a length; a square root has one.
+
+import physics.units.si_units;
+
+# The Sun's standard gravitational parameter, G times the solar mass. It is
+# known far more precisely than either factor separately, which is why tables
+# publish the product.
+let gm_sun: quantity[meter^3/second^2] = 1.32712440018e20;
+
+def orbital_period(semi_major: quantity[meter],
+                   gravitational_parameter: quantity[meter^3/second^2])
+        -> quantity[second]:
+    return 2.0 * pi * sqrt(semi_major^3 / gravitational_parameter);
+::
+
+let names: array[string, 5] =
+    ["Mercury", "Venus  ", "Earth  ", "Mars   ", "Jupiter"];
+
+# Semi-major axes in metres, from the IAU planetary fact sheets.
+let axes: array[float, 5] =
+    [5.7909050e10, 1.0820893e11, 1.495978707e11, 2.2793664e11, 7.78479e11];
+
+using SI:
+    print("planet    a (AU)    period (day)   period (year)");
+
+    for k in range(5):
+        let a: length = axes[k] in meter;
+        let period: time = orbital_period(a, gm_sun);
+        print(names[k], "  ", a.mag[astronomical_unit],
+              "  ", period.mag[day], "  ", period.mag[year]);
+    ::
+
+    # Kepler's law in its original form: T^2 / a^3 is the same for every body
+    # orbiting the same primary. Squaring a time and cubing a length leaves a
+    # dimensioned constant, and the compiler names it for us.
+    let earth: length = axes[2] in meter;
+    let earth_period: time = orbital_period(earth, gm_sun);
+    let jupiter: length = axes[4] in meter;
+    let jupiter_period: time = orbital_period(jupiter, gm_sun);
+
+    print("");
+    print("T^2 / a^3, Earth:  ", earth_period^2 / earth^3);
+    print("T^2 / a^3, Jupiter:", jupiter_period^2 / jupiter^3);
+    print("4 pi^2 / GM:       ", 4.0 * pi^2 / gm_sun);
+::
+
+# Output:
+#
+#   planet    a (AU)    period (day)   period (year)
+#   Mercury    0.387098    87.9691    0.240846
+#   Venus      0.723332    224.701    0.615198
+#   Earth      1    365.257    1.00002
+#   Mars       1.52366    686.96    1.88079
+#   Jupiter    5.20381    4335.91    11.8711
+#
+#   T^2 / a^3, Earth:   2.97473e-19 [meter^-3*second^2]
+#   T^2 / a^3, Jupiter: 2.97473e-19 [meter^-3*second^2]
+#   4 pi^2 / GM:        2.97473e-19 [meter^-3*second^2]
+#
+# Earth's 365.26 days is the Julian year the standard library's `year` unit is
+# defined as, so its period in years is 1 to six digits - the calculation
+# arrives back at the unit it started from. Mercury's 87.97 days and Mars's
+# 686.96 days match their published sidereal periods.
+#
+# Jupiter's 4335.9 days is about 0.08% above the published 4332.59, and the
+# formula is not at fault: `gm_sun` is the Sun's gravitational parameter alone,
+# while the real two-body period depends on G times the sum of both masses.
+# Jupiter is about a thousandth of a solar mass, which is the size of the
+# discrepancy. The other four planets are light enough for it not to show.
+#
+# The last three lines are Kepler's constant computed two ways and then from
+# theory: T^2/a^3 is the same for Earth and Jupiter, and equals 4*pi^2/GM.

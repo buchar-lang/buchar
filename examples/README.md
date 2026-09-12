@@ -13,6 +13,7 @@ If you are looking for what the compiler is required to do, that lives in
 examples/
   buchar/
     basic/        the language itself, in eight programs
+    physics/      dimensions and units, in eight programs
   pascalli/       five programs
   bubas/          five programs
 ```
@@ -27,8 +28,17 @@ you can see what a program should print without running it, and nothing has to
 be kept in step with a second file.
 
 BUCHAR bundles are organised by the question a reader arrives with rather than
-by which language feature they exercise. `basic` answers *how do I write
-BUCHAR at all*; `physics`, `math`, `symbolic` and `data` follow.
+by which language feature they exercise. `basic` answers *how do I write BUCHAR
+at all*; `physics` answers *why not write this in Python*, by putting the
+dimension checker to work on calculations a reader has done before in a
+language that could not check them. `math`, `symbolic` and `data` follow.
+
+Several `physics` examples quote, in their header comment, the diagnostic the
+compiler produces when the calculation is written wrongly - a dropped square, a
+mistyped exponent, a joule where a watt belongs. Each quoted message was
+produced by making that exact change to that exact file. The example itself
+compiles and runs: the refusal is described where it is relevant and proved in
+`tests/buchar/cases/`, which is where a golden can state it.
 
 ## Running one
 

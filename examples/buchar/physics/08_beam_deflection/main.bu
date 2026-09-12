@@ -1,0 +1,109 @@
+# How far the free end of a cantilever sags under a load at its tip.
+#
+#     delta = F * L^3 / (3 * E * I)
+#
+# Demonstrates: four different dimensions meeting in one expression, and a
+# second moment of area, which is the one of them a reader is most likely to
+# get wrong.
+#
+# THE FOUR DIMENSIONS. A force in newton, a length cubed in meter^3, an elastic
+# modulus in pascal - which is newton per meter^2 - and a second moment of area
+# in meter^4. Multiplied and divided as written, the newtons cancel, and
+# meter^3 / (meter^-2 * meter^4) leaves one metre. That is where the answer
+# comes from, and no single exponent in it can be wrong without the result
+# ceasing to be a length. Write `span^2` for `span^3` and the metres cancel
+# away entirely:
+#
+#     error: type mismatch: cannot initialize 'meter' from 'dimensionless'
+#
+# THE SECOND MOMENT IS THE TRAP. For a rectangle it is b*h^3/12, and the cube
+# is on the DEPTH - the dimension in the direction the beam bends. Turn the bar
+# on its side and the same steel sags further by a factor of (depth/breadth)^2,
+# which the second half of this file shows by computing both. The dimensions
+# are identical either way, so this is a mistake the compiler cannot catch;
+# it is here because the ones it does catch are not the only ones there are.
+#
+# `meter^4` HAS NO NAME AND DOES NOT NEED ONE. It is written as a unit
+# expression in the annotation, exactly as it is spoken. A quantity does not
+# require a named unit to exist; the dimension algebra carries it.
+
+import physics.units.si_units;
+
+def rectangular_second_moment(breadth: quantity[meter],
+                              depth: quantity[meter]) -> quantity[meter^4]:
+    return breadth * depth^3 / 12.0;
+::
+
+def tip_deflection(load: quantity[newton],
+                   span: quantity[meter],
+                   modulus: quantity[pascal],
+                   second_moment: quantity[meter^4]) -> quantity[meter]:
+    return load * span^3 / (3.0 * modulus * second_moment);
+::
+
+using SI:
+    # A structural steel bar, 40 mm wide and 60 mm deep, projecting 1.5 m from
+    # a wall, with 800 N hung on the free end.
+    let breadth: length = 40. in millimeter;
+    let depth:   length = 60. in millimeter;
+    let span:    length = 1.5 in meter;
+    let load:    force  = 800. in newton;
+    let steel:   pressure = 200. in gigapascal;
+
+    let upright: meter^4 = rectangular_second_moment(breadth, depth);
+    let sag: length = tip_deflection(load, span, steel, upright);
+
+    print("section:    ", breadth.mag[millimeter], "x", depth.mag[millimeter], "mm");
+    print("span:       ", span);
+    print("load:       ", load);
+    print("E (steel):  ", steel.mag[gigapascal], "gigapascal");
+    print("I:          ", upright);
+    print("deflection: ", sag, "=", sag.mag[millimeter], "millimeter");
+
+    # The same bar laid on its side: breadth and depth exchanged, nothing else
+    # touched.
+    let flat: meter^4 = rectangular_second_moment(depth, breadth);
+    let flat_sag: length = tip_deflection(load, span, steel, flat);
+
+    print("");
+    print("laid on its side,", depth.mag[millimeter], "x", breadth.mag[millimeter], "mm");
+    print("I:          ", flat);
+    print("deflection: ", flat_sag.mag[millimeter], "millimeter");
+    print("ratio:      ", flat_sag.basemag / sag.basemag);
+
+    # Stiffness goes as the cube of the span, so a beam twice as long sags
+    # eight times as far under the same load.
+    print("");
+    print("span (m)   deflection (mm)");
+    for step in range(4):
+        let trial: length = (0.5 + 0.5 * float(step)) in meter;
+        let bend: length = tip_deflection(load, trial, steel, upright);
+        print(trial.mag[meter], "        ", bend.mag[millimeter]);
+    ::
+::
+
+# Output:
+#
+#   section:     40 x 60 mm
+#   span:        1.5 [meter]
+#   load:        800 [newton]
+#   E (steel):   200 gigapascal
+#   I:           7.2e-07 [meter^4]
+#   deflection:  0.00625 [meter] = 6.25 millimeter
+#
+#   laid on its side, 60 x 40 mm
+#   I:           3.2e-07 [meter^4]
+#   deflection:  14.0625 millimeter
+#   ratio:       2.25
+#
+#   span (m)   deflection (mm)
+#   0.5          0.231481
+#   1          1.85185
+#   1.5          6.25
+#   2          14.8148
+#
+# I for the upright bar is 0.04 * 0.06^3 / 12 = 7.2e-7 m^4, and the deflection
+# is 800 * 3.375 / (3 * 200e9 * 7.2e-7) = 6.25 mm. On its side I is
+# 0.06 * 0.04^3 / 12 = 3.2e-7 m^4, giving 14.06 mm - the ratio is (60/40)^2 =
+# 2.25, because b*h^3 against h*b^3 differs by (h/b)^2. The span table doubles
+# 0.5 m to 1.0 m and the sag goes from 0.231 mm to 1.85 mm, a factor of eight.

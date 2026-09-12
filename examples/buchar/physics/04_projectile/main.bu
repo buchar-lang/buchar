@@ -1,0 +1,92 @@
+# How far a projectile lands, over a range of launch angles.
+#
+# Demonstrates: a top-level `def` with dimensioned parameters, `quantity[...]`
+# as a type, and why an angle is a plain `float`.
+#
+#     range = v^2 * sin(2 * theta) / g
+#
+# A `def` cannot be declared inside a `using` block, so a dimensioned function
+# is written at the top level of the file - which also means it cannot name a
+# dimension through the abstract names `length` or `time`, since those exist
+# only inside a system scope. It spells its dimensions with `quantity[...]`
+# instead, built from the same unit names: `quantity[meter/second]` is a speed
+# whatever system the caller is working in.
+#
+# THE SQUARE IS CHECKED. Drop it - write `speed * sin(...) / gravity` - and the
+# body no longer returns a length:
+#
+#     error: type mismatch: cannot initialize 'meter' from 'quantity[second]'
+#
+# because a speed divided by an acceleration is a time. The mistake is caught
+# at the line that makes it, not by a number that looks plausible and is wrong.
+#
+# AN ANGLE IS DIMENSIONLESS. `sin` refuses a dimensioned argument outright, so
+# `theta` is a `float` in radians. Degrees are converted where they are written
+# rather than carried, which is the honest reading: a radian is a ratio of two
+# lengths and has no dimension to track.
+
+import physics.units.si_units;
+
+# Standard gravity, exact by definition since 1901.
+let standard_gravity: quantity[meter/second^2] = 9.80665;
+
+def flight_range(speed: quantity[meter/second],
+                 theta: float,
+                 gravity: quantity[meter/second^2]) -> quantity[meter]:
+    return speed^2 * sin(2.0 * theta) / gravity;
+::
+
+def radians(degrees: float) -> float:
+    return degrees * pi / 180.0;
+::
+
+using SI:
+    let muzzle: length / time = 20. in meter / second;
+
+    print("launch speed:", muzzle);
+    print("gravity:     ", standard_gravity);
+    print("");
+    print("angle (deg)   range (m)");
+
+    for step in range(8):
+        let degrees: float = 15.0 + 10.0 * float(step);
+        let reach: length = flight_range(muzzle, radians(degrees), standard_gravity);
+        print(degrees, "        ", reach.mag[meter]);
+    ::
+
+    # The maximum is at 45 degrees, where sin(2*theta) is 1 and the range is
+    # exactly v^2/g. Nothing in the loop knows that; it falls out of the
+    # numbers.
+    let best: length = muzzle^2 / standard_gravity;
+    print("");
+    print("v^2/g =", best, "- the 45 degree entry above");
+
+    # The same launch on the Moon, which is the reason `gravity` is a parameter
+    # rather than a constant read from the file.
+    let moon_gravity: quantity[meter/second^2] = 1.62;
+    let moon_reach: length = flight_range(muzzle, radians(45.0), moon_gravity);
+    print("on the Moon at 45 degrees:", moon_reach.mag[meter], "meter");
+::
+
+# Output:
+#
+#   launch speed: 20 [meter*second^-1]
+#   gravity:      9.80665 [meter*second^-2]
+#
+#   angle (deg)   range (m)
+#   15          20.3943
+#   25          31.2459
+#   35          38.3288
+#   45          40.7886
+#   55          38.3288
+#   65          31.2459
+#   75          20.3943
+#   85          7.08287
+#
+#   v^2/g = 40.7886 [meter] - the 45 degree entry above
+#   on the Moon at 45 degrees: 246.914 meter
+#
+# At 20 m/s and 45 degrees the range is 400 / 9.80665 = 40.79 m. The table is
+# symmetric about 45 degrees because sin(2*theta) is, so 35 and 55 degrees
+# carry equally far. The Moon's 1.62 m/s^2 is about a sixth of Earth's, and the
+# range is about six times as far.
