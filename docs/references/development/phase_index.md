@@ -169,9 +169,9 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `7-6` | 2026-09-12 | pending | `physics/`, where dimensions earn their keep |
 | `3-5` | 2026-09-05 | pending | compile-time strings in the Symbolic VM |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `7-6` | 2026-09-12 | `fdcf1f44` | add physics examples that exercise dimension safety - Added eight executable physics ex… |
 | `3-12` | 2026-09-12 | `a9f2cde8` | add dotted module paths - Replaced flat module names with dotted module paths: imports… |
 | `7-5` | 2026-09-11 | `519d86f7` | rebuild and validate the example corpus - Reorganized `examples/buchar/` into `examples… |
 | `7-4` | 2026-09-11 | `7e35b241` | restructure the standard-library tree - Reorganized `languages/buchar/stdlib/` from one… |
