@@ -24,6 +24,8 @@ Options:
 - `--mode <hardcoded|dynamic>` - compilation mode; default `hardcoded`.
 - `--syntax <file>` - required grammar in dynamic mode.
 - `-L, --languages-dir <dir>` - language-manifest root.
+- `-I, --module-path <dir>` - module search root, repeatable and in order; see
+  [Module search roots](compile.md#module-search-roots).
 - `-O <0|1|2|3>` - native code-generation optimization level; default `2`.
 - `--ast-pass <name>` / `--bir-pass <name>` - repeatable extra passes.
 - `--verify-bir` / `--verify-llvm` - verification controls; both default true.
@@ -50,7 +52,7 @@ bubas run [options] program.bas
 ```
 
 They accept `-O`, extra AST/BIR passes, verification controls, and verbosity,
-but never expose `--mode dynamic`.
+but never expose `--mode dynamic`. `buchar run` also accepts `-I`/`--module-path`.
 
 ## Execution behavior
 

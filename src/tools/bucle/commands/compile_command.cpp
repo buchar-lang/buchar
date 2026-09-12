@@ -26,6 +26,7 @@ public:
       ("mode",     "Mode: dynamic | hardcoded", cxxopts::value<std::string>()->default_value("hardcoded"))
       ("syntax",   "Syntax grammar file (dynamic)", cxxopts::value<std::string>())
       ("L,languages-dir", "Root of language folders", cxxopts::value<std::string>())
+      ("I,module-path", "Module search root (repeatable, in order; a path-separator list also works)", cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("syntax-check","Check syntax only", cxxopts::value<bool>()->default_value("false"))
 
       ("emit", "Emit kind: bir|ll|bc|obj|exe", cxxopts::value<std::string>()->default_value("ll"))
@@ -71,6 +72,7 @@ public:
 
     o.language = res["language"].as<std::string>();
     if (res.count("languages-dir")) o.languages_dir = res["languages-dir"].as<std::string>();
+    o.module_paths = res["module-path"].as<std::vector<std::string>>();
     if (res.count("syntax"))        o.syntax_file   = res["syntax"].as<std::string>();
     if (res.count("files"))         o.files         = res["files"].as<std::vector<std::string>>();
     o.syntax_check    = res["syntax-check"].as<bool>();

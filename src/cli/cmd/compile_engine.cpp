@@ -743,6 +743,41 @@ static int finalize_program_runtime(
   return 0;
 }
 
+// BUCLE/MODPATH-1: where an imported module is looked for, highest precedence
+// first - every -I/--module-path occurrence, then BUCLE_MODULE_PATH, then
+// --languages-dir, then the running compiler's installation, then the working
+// directory. The first two name module roots; the last three are directories of
+// language folders, from which a language derives its own library subpath.
+// Entries are made absolute so a diagnostic that names one is unambiguous.
+static std::vector<::bucle::sem::ModuleSearchRoot>
+module_search_roots(const bucle::cli::cmd::CompileOptions& opt) {
+  std::vector<::bucle::sem::ModuleSearchRoot> roots;
+  const auto add = [&roots](::bucle::sem::ModuleSearchRootKind kind,
+                            const fs::path& path) {
+    if (path.empty()) return;
+    std::error_code ec;
+    fs::path absolute = fs::absolute(path, ec);
+    if (ec) absolute = path;
+    roots.push_back({kind, absolute.lexically_normal().make_preferred().string()});
+  };
+  for (const auto& occurrence : opt.module_paths)
+    for (const fs::path& root : bucle::cli::paths::split_path_list(occurrence))
+      add(::bucle::sem::ModuleSearchRootKind::ModuleRoot, root);
+  for (const fs::path& root : bucle::cli::paths::split_path_list_env("BUCLE_MODULE_PATH"))
+    add(::bucle::sem::ModuleSearchRootKind::ModuleRoot, root);
+  if (opt.languages_dir)
+    add(::bucle::sem::ModuleSearchRootKind::LanguagesBase, *opt.languages_dir);
+  // Inert until something installs a language tree beside the executable.
+  const fs::path self = current_executable_path();
+  if (!self.empty())
+    add(::bucle::sem::ModuleSearchRootKind::LanguagesBase, self.parent_path() / "languages");
+  std::error_code ec;
+  const fs::path cwd = fs::current_path(ec);
+  if (!ec)
+    add(::bucle::sem::ModuleSearchRootKind::LanguagesBase, cwd / "languages");
+  return roots;
+}
+
 // -------------------------------------------------------------------------------
 // Unified pipeline for both dynamic & hardcoded paths.
 // Returns 0 on success; non-zero on failure (mirrors your existing codes).
@@ -765,6 +800,7 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
   semOpt.astPasses = opt.ast_passes;
   semOpt.semanticContractPath = semanticContractPath;
   semOpt.sourceFilePath = baseInputPath;
+  semOpt.moduleSearchRoots = module_search_roots(opt);
   ::bucle::sem::SemanticExecutionResult semResult;
   if (!::bucle::sem::runSemanticPipeline(root, semOpt, semResult)) {
     // Print positioned semantic diagnostics (file:line:col format with source caret).

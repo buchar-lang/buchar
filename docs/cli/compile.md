@@ -20,6 +20,7 @@ bucle compile [options] <files>...
 * `--mode <dynamic|hardcoded>` - compile through the dynamic grammar-driven frontend or a compiled-in hardcoded provider. Default: `hardcoded`.
 * `--syntax <file>` - syntax grammar file for dynamic mode.
 * `-L, --languages-dir <dir>` - root directory that contains language folders and manifests.
+* `-I, --module-path <dir>` - module search root, repeatable; roots are tried in command-line order. One occurrence may also carry a list separated by the platform path separator (`;` on Windows, `:` elsewhere). See [Module search roots](#module-search-roots).
 * `--syntax-check` - stop after syntax checking.
 * `--emit <bir|ll|bc|obj|exe>` - output artifact kind. Default: `ll`.
 * `-O <0|1|2|3>` - optimization level. Default: `2`.
@@ -68,6 +69,35 @@ This is the normal path for compiled frontends such as `pascalli`.
 6. BIR
 7. LLVM
 8. emission
+
+## Module search roots
+
+An imported module is looked for beside the importing file first, then under
+each of these, highest precedence first:
+
+| # | Source | Kind |
+| --- | --- | --- |
+| 1 | `-I` / `--module-path` occurrences, in order | module root |
+| 2 | `BUCLE_MODULE_PATH` entries, in list order | module root |
+| 3 | `--languages-dir`, if given | languages directory |
+| 4 | `<compiler executable directory>/languages` | languages directory |
+| 5 | `<working directory>/languages` | languages directory |
+
+A module root is a directory that holds module paths directly - for BUCHAR, one
+that contains `math/` or `physics/`. A languages directory holds language
+folders, and each language completes it with its own library subpath; BUCHAR's
+is `buchar/stdlib`. The first root holding the module wins. When none does,
+`module not found` lists every directory tried, in order.
+
+```powershell
+bucle compile --language buchar -I local/mylib -I vendor/theirlib main.bu
+bucle compile --language buchar -I "local/mylib;vendor/theirlib" main.bu
+$env:BUCLE_MODULE_PATH = "local/mylib;vendor/theirlib"
+```
+
+A root path containing a comma cannot be passed through `-I`: the option parser
+splits every repeatable value on `,`, so it silently becomes two roots. Put such
+a root in `BUCLE_MODULE_PATH`, which is split on the path separator only.
 
 ## Emission kinds
 

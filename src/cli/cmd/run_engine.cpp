@@ -38,6 +38,7 @@ int run_program(const RunOptions& opt) {
   compile.files = {opt.file};
   compile.language = opt.language;
   compile.languages_dir = opt.languages_dir;
+  compile.module_paths = opt.module_paths;
   compile.syntax_file = opt.syntax_file;
   compile.opt = opt.opt;
   compile.verify_bir = opt.verify_bir;

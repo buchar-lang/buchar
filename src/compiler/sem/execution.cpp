@@ -28,6 +28,7 @@ bool run_hardcoded_pipeline(const ::bucle::ast::BaseASTNode& root,
   pm.configureForLanguage(options.languageKey);
   if (!options.sourceFilePath.empty())
     pm.semanticContext().sourceFilePath = options.sourceFilePath;
+  pm.semanticContext().moduleSearchRoots = options.moduleSearchRoots;
   // Populate literal type names BEFORE passes run so number-type inference
   // (impl_sem_infer_number_type_and_const) stamps literals with the correct
   // language-specific names from the start. The hardcoded pipeline reads these
@@ -79,6 +80,7 @@ bool run_dynamic_pipeline(const ::bucle::ast::BaseASTNode& root,
   }
 
   result.sem.sourceFilePath = options.sourceFilePath;
+  result.sem.moduleSearchRoots = options.moduleSearchRoots;
 
   // Run language-declared C++ bridge passes that have no JSON equivalent before
   // the JSON interpreter starts. Pascalli uses this for resolve-uses so imported
@@ -105,6 +107,9 @@ bool run_dynamic_pipeline(const ::bucle::ast::BaseASTNode& root,
     ::bucle::passes::PassManager prePM;
     prePM.configureForLanguage(options.languageKey);
     prePM.semanticContext().sourceFilePath = options.sourceFilePath;
+    // BUCLE/MODPATH-1: module resolution is a pre-package bridge pass, so this
+    // is the context it reads its search roots from in dynamic mode.
+    prePM.semanticContext().moduleSearchRoots = options.moduleSearchRoots;
     // The bridge pre-pass runs LANGUAGE passes, so it needs the language's name
     // policy exactly as the main pass below does. `configureForLanguage` resets
     // the context to defaults (`integer`/`real`), which are PASCALLI's spellings,

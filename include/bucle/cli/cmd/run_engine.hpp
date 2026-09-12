@@ -21,6 +21,7 @@ struct RunOptions {
   std::string file;
   std::optional<std::string> language;
   std::optional<std::filesystem::path> languages_dir;
+  std::vector<std::string> module_paths;  // -I/--module-path, as CompileOptions
   std::optional<std::string> syntax_file;
   OptLevel opt = OptLevel::O2;
   bool verify_bir = true;

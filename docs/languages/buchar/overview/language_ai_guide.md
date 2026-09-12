@@ -1756,7 +1756,7 @@ print(c.answer);             # 42
 ```
 
 ```buchar
-import physics.units.si_units;   # physics/units/si_units.bu: beside this file, else in the standard library
+import physics.units.si_units;   # physics/units/si_units.bu: beside this file, else under each -I root, else in the standard library
 import math.sparse as sp;        # math/sparse.bu, qualified through sp
 import math.nosuch;              # error: module not found: math.nosuch
 

@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t1056_module_path_leaf_not_found\main.bu:3:8: error: module not found: physics.units.no_such_units
+<repo>\tests\buchar\cases\compile\t1056_module_path_leaf_not_found\main.bu:3:8: error: module not found: physics.units.no_such_units (searched: <repo>\tests\buchar\cases\compile\t1056_module_path_leaf_not_found, <build>\bin\Release\languages\buchar\stdlib, <repo>\languages\buchar\stdlib)
 import physics.units.no_such_units;
 -------^
