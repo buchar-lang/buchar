@@ -174,6 +174,67 @@ module bucle-module {
       call void @__arc_elem_witness_array_string_3(%105, %43)
       ret.void
   }
+  func sizes(): void {
+    entry:
+      %135 = alloca.ptr()
+      %151 = alloca.ptr()
+      %152 = alloca.ptr()
+      %153 = alloca.ptr()
+      %162 = alloca.ptr()
+      %163 = alloca.ptr()
+      %106 = arg 0
+      %136 = const.i64 0
+      %137 = sizeof.array()
+      memset %135, %136, %137
+      %138 = const.i64 0
+      %139 = gep.array.array %135, %138
+      %140 = sizeof.i64()
+      %141 = call ptr @buchar_list_new(%140)
+      store.ptr(%139, %141)
+      %142 = const.i64 1
+      %143 = gep.array.array %135, %142
+      %144 = sizeof.i64()
+      %145 = call ptr @buchar_list_new(%144)
+      store.ptr(%143, %145)
+      %146 = const.i64 1
+      %147 = const.i64 2
+      %148 = const.i64 3
+      %149 = sizeof.i64()
+      %150 = call ptr @buchar_list_new(%149)
+      store.i64(%151, %146)
+      call void @buchar_list_append(%150, %151)
+      store.i64(%152, %147)
+      call void @buchar_list_append(%150, %152)
+      store.i64(%153, %148)
+      call void @buchar_list_append(%150, %153)
+      %154 = const.i64 0
+      %155 = gep.ptr(%135, %154)
+      %156 = load.ptr(%155)
+      %157 = load.ptr(%155)
+      arc.release(%157)
+      store.ptr(%155, %150)
+      %158 = const.i64 4
+      %159 = const.i64 5
+      %160 = sizeof.i64()
+      %161 = call ptr @buchar_list_new(%160)
+      store.i64(%162, %158)
+      call void @buchar_list_append(%161, %162)
+      store.i64(%163, %159)
+      call void @buchar_list_append(%161, %163)
+      %164 = const.i64 1
+      %165 = gep.ptr(%135, %164)
+      %166 = load.ptr(%165)
+      %167 = load.ptr(%165)
+      arc.release(%167)
+      store.ptr(%165, %161)
+      %168 = sizeof.array()
+      memcpy %106, %135, %168
+      %169 = const.i64 0
+      call void @__arc_elem_witness_array_list_int_2(%169, %106)
+      %170 = const.i64 2
+      call void @__arc_elem_witness_array_list_int_2(%170, %135)
+      ret.void
+  }
   func __arc_elem_witness_array_string_3(): void {
     entry:
       %4 = arg 0
@@ -235,67 +296,6 @@ module bucle-module {
   func bucle_string_arc_length(): i64 {
   }
   func bucle_string_view_concat(): ptr {
-  }
-  func sizes(): void {
-    entry:
-      %135 = alloca.ptr()
-      %151 = alloca.ptr()
-      %152 = alloca.ptr()
-      %153 = alloca.ptr()
-      %162 = alloca.ptr()
-      %163 = alloca.ptr()
-      %106 = arg 0
-      %136 = const.i64 0
-      %137 = sizeof.array()
-      memset %135, %136, %137
-      %138 = const.i64 0
-      %139 = gep.array.array %135, %138
-      %140 = sizeof.i64()
-      %141 = call ptr @buchar_list_new(%140)
-      store.ptr(%139, %141)
-      %142 = const.i64 1
-      %143 = gep.array.array %135, %142
-      %144 = sizeof.i64()
-      %145 = call ptr @buchar_list_new(%144)
-      store.ptr(%143, %145)
-      %146 = const.i64 1
-      %147 = const.i64 2
-      %148 = const.i64 3
-      %149 = sizeof.i64()
-      %150 = call ptr @buchar_list_new(%149)
-      store.i64(%151, %146)
-      call void @buchar_list_append(%150, %151)
-      store.i64(%152, %147)
-      call void @buchar_list_append(%150, %152)
-      store.i64(%153, %148)
-      call void @buchar_list_append(%150, %153)
-      %154 = const.i64 0
-      %155 = gep.ptr(%135, %154)
-      %156 = load.ptr(%155)
-      %157 = load.ptr(%155)
-      arc.release(%157)
-      store.ptr(%155, %150)
-      %158 = const.i64 4
-      %159 = const.i64 5
-      %160 = sizeof.i64()
-      %161 = call ptr @buchar_list_new(%160)
-      store.i64(%162, %158)
-      call void @buchar_list_append(%161, %162)
-      store.i64(%163, %159)
-      call void @buchar_list_append(%161, %163)
-      %164 = const.i64 1
-      %165 = gep.ptr(%135, %164)
-      %166 = load.ptr(%165)
-      %167 = load.ptr(%165)
-      arc.release(%167)
-      store.ptr(%165, %161)
-      %168 = sizeof.array()
-      memcpy %106, %135, %168
-      %169 = const.i64 0
-      call void @__arc_elem_witness_array_list_int_2(%169, %106)
-      %170 = const.i64 2
-      call void @__arc_elem_witness_array_list_int_2(%170, %135)
-      ret.void
   }
   func __arc_elem_witness_array_list_int_2(): void {
     entry:

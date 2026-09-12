@@ -232,6 +232,17 @@ struct LoweringContext {
   // Symbol → BIR function mapping used for call resolution.
   std::unordered_map<const ::bucle::sem::Symbol*, ::bucle::bir::Function*> symToFn;
 
+  // BUCLE/CALLBIND-1 (DG-CALLBIND-A = A1): set while the subprogram pre-pass
+  // runs over a translation unit's declaration list. A routine-declaration op
+  // that sees it declares its BIR function and records the symToFn entry, then
+  // returns before lowering the body — so every subprogram of the file is in
+  // symToFn before any body is lowered and a call to one declared further down
+  // resolves like any other. The flag reuses the definition's own signature
+  // code rather than a second ABI derivation, which is the point of doing it
+  // this way: there is exactly one place that decides what a routine's BIR
+  // signature is.
+  bool declareRoutinesOnly = false;
+
   // Symbol → BIR global mapping (mirrors symToFn). Consulted by ensure_slot
   // to resolve a Variable/Let symbol's storage to a named global's address
   // (via Op::GlobalAddr) instead of allocating a fresh local — used for

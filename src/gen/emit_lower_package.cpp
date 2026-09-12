@@ -960,37 +960,43 @@ void emit_lower_step_body(std::ostringstream& os,
     return;
   }
 
+  // A brace-enclosed initializer list of string literals for a vector<string>
+  // op parameter; an absent key emits `{}`.
+  auto emit_string_list = [&os, &I](const Json& A_, const char* key) {
+    const Json& items = A_.contains(key) ? A_[key] : Json::array();
+    os << I << "    {";
+    bool first = true;
+    for (const auto& it : items) {
+      if (!first) os << ", ";
+      os << ::bucle::gen::cxx_string_literal(it.get<std::string>());
+      first = false;
+    }
+    os << "}";
+  };
+
   if (op == "lower_program") {
-    const Json& initFns = A.contains("runtimeInitFns") ? A["runtimeInitFns"] : Json::array();
     os << I << NS << "impl_lower_program(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("declarationsField", "DECLARATIONS")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("mainField",         "MAIN")) << ",\n";
-    os << I << "    {";
-    bool firstIF = true;
-    for (const auto& fn : initFns) {
-      if (!firstIF) os << ", ";
-      os << ::bucle::gen::cxx_string_literal(fn.get<std::string>());
-      firstIF = false;
-    }
-    os << "});\n";
+    emit_string_list(A, "runtimeInitFns");
+    os << ",\n";
+    // BUCLE/CALLBIND-1: the subprogram-declaration node types this language
+    // pre-declares before any body is lowered.
+    emit_string_list(A, "routineDeclNodeTypes");
+    os << ");\n";
     return;
   }
 
   if (op == "lower_unit") {
-    const Json& initFns = A.contains("runtimeInitFns") ? A["runtimeInitFns"] : Json::array();
     os << I << NS << "impl_lower_unit(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("nameField",  "NAME"))           << ", "
        << ::bucle::gen::cxx_string_literal(A.value("implField",  "IMPLEMENTATION")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("initField",  "INITIALIZATION")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("finalField", "FINALIZATION"))   << ",\n";
-    os << I << "    {";
-    bool firstIF = true;
-    for (const auto& fn : initFns) {
-      if (!firstIF) os << ", ";
-      os << ::bucle::gen::cxx_string_literal(fn.get<std::string>());
-      firstIF = false;
-    }
-    os << "});\n";
+    emit_string_list(A, "runtimeInitFns");
+    os << ",\n";
+    emit_string_list(A, "routineDeclNodeTypes");
+    os << ");\n";
     return;
   }
 

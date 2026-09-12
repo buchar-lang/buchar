@@ -303,7 +303,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "lower_program";
-      step.args = ::nlohmann::json::parse("{\"declarationsField\":\"DECLARATIONS\",\"mainField\":\"MAIN\",\"runtimeInitFns\":[\"pascal_strings_init\"]}");
+      step.args = ::nlohmann::json::parse("{\"declarationsField\":\"DECLARATIONS\",\"mainField\":\"MAIN\",\"routineDeclNodeTypes\":[\"ProcedureDeclarationASTNode\",\"FunctionDeclarationASTNode\"],\"runtimeInitFns\":[\"pascal_strings_init\"]}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["ProgramDeclarationASTNode"] = std::move(hook);
@@ -363,7 +363,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "lower_unit";
-      step.args = ::nlohmann::json::parse("{\"finalField\":\"FINALIZATION\",\"implField\":\"IMPLEMENTATION\",\"initField\":\"INITIALIZATION\",\"nameField\":\"NAME\",\"runtimeInitFns\":[\"pascal_strings_init\"]}");
+      step.args = ::nlohmann::json::parse("{\"finalField\":\"FINALIZATION\",\"implField\":\"IMPLEMENTATION\",\"initField\":\"INITIALIZATION\",\"nameField\":\"NAME\",\"routineDeclNodeTypes\":[\"ProcedureDeclarationASTNode\",\"FunctionDeclarationASTNode\"],\"runtimeInitFns\":[\"pascal_strings_init\"]}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["UnitDeclarationASTNode"] = std::move(hook);

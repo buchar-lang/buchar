@@ -398,6 +398,10 @@
           "args": {
             "declarationsField": "DECLARATIONS",
             "mainField": "MAIN",
+            "routineDeclNodeTypes": [
+              "ProcedureDeclarationASTNode",
+              "FunctionDeclarationASTNode"
+            ],
             "runtimeInitFns": [
               "pascal_strings_init"
             ]
@@ -415,6 +419,10 @@
             "implField": "IMPLEMENTATION",
             "initField": "INITIALIZATION",
             "finalField": "FINALIZATION",
+            "routineDeclNodeTypes": [
+              "ProcedureDeclarationASTNode",
+              "FunctionDeclarationASTNode"
+            ],
             "runtimeInitFns": [
               "pascal_strings_init"
             ]

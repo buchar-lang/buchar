@@ -77,13 +77,6 @@ entry:
 }
 
 ; Function Attrs: nofree nounwind
-define void @write_newline() local_unnamed_addr #0 {
-entry:
-  %putchar = tail call i32 @putchar(i32 10)
-  ret void
-}
-
-; Function Attrs: nofree nounwind
 define void @saybye() local_unnamed_addr #0 {
 entry:
   %0 = tail call ptr @pascal_string_from_literal(ptr nonnull @.str.lit.4, i64 22)
@@ -91,6 +84,13 @@ entry:
   %2 = load ptr, ptr %1, align 8, !tbaa !14
   %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5, ptr noundef %2) #14
   %putchar.i = tail call i32 @putchar(i32 10)
+  ret void
+}
+
+; Function Attrs: nofree nounwind
+define void @write_newline() local_unnamed_addr #0 {
+entry:
+  %putchar = tail call i32 @putchar(i32 10)
   ret void
 }
 

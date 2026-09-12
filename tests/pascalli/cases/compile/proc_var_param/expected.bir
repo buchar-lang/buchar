@@ -19,10 +19,6 @@ module bucle-module {
       call void @write_newline()
       ret.void
   }
-  func write_i64(): void {
-  }
-  func write_newline(): void {
-  }
   func run(): void {
     entry:
       %2 = arg 0
@@ -31,5 +27,9 @@ module bucle-module {
       %4 = load.ptr(%3)
       op.fn() -> void(%4)
       ret.void
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
   }
 }

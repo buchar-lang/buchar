@@ -953,33 +953,6 @@ module bucle-module {
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%15, %1)
       ret.void
   }
-  func __arc_elem_witness_tagged_union_int_float_complex_string(): void {
-    entry:
-      %9 = arg 0
-      %10 = arg 1
-      %11 = const.i64 2
-      %12 = icmp.eq.i1 %9, %11
-      condbr %12, destroy, chk_retain
-    chk_retain:
-      %13 = const.i64 1
-      %14 = icmp.eq.i1 %9, %13
-      condbr %14, retain, copyin
-    copyin:
-      call void @buchar_variant_copyin(%10)
-      ret.void
-    retain:
-      call void @buchar_variant_retain(%10)
-      ret.void
-    destroy:
-      call void @buchar_variant_destroy(%10)
-      ret.void
-  }
-  func buchar_variant_copyin(): void {
-  }
-  func buchar_variant_retain(): void {
-  }
-  func buchar_variant_destroy(): void {
-  }
   func describe(): void {
     entry:
       %17 = alloca.ptr()
@@ -1083,6 +1056,33 @@ module bucle-module {
       %66 = ptr.null.ptr()
       store.ptr(%56, %66)
       br variant.match.merge.0
+  }
+  func __arc_elem_witness_tagged_union_int_float_complex_string(): void {
+    entry:
+      %9 = arg 0
+      %10 = arg 1
+      %11 = const.i64 2
+      %12 = icmp.eq.i1 %9, %11
+      condbr %12, destroy, chk_retain
+    chk_retain:
+      %13 = const.i64 1
+      %14 = icmp.eq.i1 %9, %13
+      condbr %14, retain, copyin
+    copyin:
+      call void @buchar_variant_copyin(%10)
+      ret.void
+    retain:
+      call void @buchar_variant_retain(%10)
+      ret.void
+    destroy:
+      call void @buchar_variant_destroy(%10)
+      ret.void
+  }
+  func buchar_variant_copyin(): void {
+  }
+  func buchar_variant_retain(): void {
+  }
+  func buchar_variant_destroy(): void {
   }
   func buchar_string_from_literal(): ptr {
   }

@@ -245,7 +245,8 @@ public:
 
   void exec_ProgramDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_lower_program(C_, node, "DECLARATIONS", "MAIN",
-        {"pascal_strings_init"});
+        {"pascal_strings_init"},
+        {"ProcedureDeclarationASTNode", "FunctionDeclarationASTNode"});
   }
 
   void exec_RepeatStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -266,7 +267,8 @@ public:
 
   void exec_UnitDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_lower_unit(C_, node, "NAME", "IMPLEMENTATION", "INITIALIZATION", "FINALIZATION",
-        {"pascal_strings_init"});
+        {"pascal_strings_init"},
+        {"ProcedureDeclarationASTNode", "FunctionDeclarationASTNode"});
   }
 
   void exec_VarDeclarationBlockASTNode(const ::bucle::ast::BaseASTNode& node) {

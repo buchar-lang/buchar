@@ -4,9 +4,6 @@
 # called `stats.bu`. Every top-level name is exported except one beginning with
 # an underscore, which is private to the module - the underscore has that one
 # meaning and is not used to mark an unused local.
-#
-# Declare a helper before the function that calls it. A call to a `def` written
-# further down the same file is not currently diagnosed and does not run.
 
 module stats;
 

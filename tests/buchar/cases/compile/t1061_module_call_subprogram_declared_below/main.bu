@@ -1,0 +1,5 @@
+# A module's own defs resolve regardless of the order they are written in.
+import metrics;
+
+print(summarize(4));
+print(summarize(10));

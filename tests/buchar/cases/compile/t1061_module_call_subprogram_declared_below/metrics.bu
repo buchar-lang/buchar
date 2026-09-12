@@ -1,0 +1,16 @@
+module metrics;
+
+# The exported entry point calls a private helper written below it. A module
+# file has no `main`, so its defs are declared by the same pre-pass the program
+# top level uses.
+def summarize(value: int) -> int:
+    return _scale(value) + _offset();
+::
+
+def _scale(value: int) -> int:
+    return value * 3;
+::
+
+def _offset() -> int:
+    return 7;
+::

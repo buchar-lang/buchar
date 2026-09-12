@@ -1,0 +1,20 @@
+# A def may call one declared further down the same file. The helper below its
+# caller is the first shape a reader writes, and it must compute, not vanish.
+def caller(n: int) -> int:
+    return later(n) + 1;
+::
+
+def later(n: int) -> int:
+    return n * 10;
+::
+
+def shout():
+    quietly();
+::
+
+def quietly():
+    print("helper below its caller");
+::
+
+print(caller(4));
+shout();
