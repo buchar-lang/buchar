@@ -25,6 +25,7 @@ public:
       ("emit",         "Emit kind: ll|bc|obj|exe",          cxxopts::value<std::string>()->default_value("ll"))
       ("O",            "Opt level: 0|1|2|3",                cxxopts::value<int>()->default_value("2"))
       ("o,output-dir", "Output directory",                  cxxopts::value<std::string>())
+      ("I,module-path", "Module search root (repeatable)",  cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("ast-pass",     "AST pass (repeatable, in order)",   cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("bir-pass",     "BIR pass (repeatable, in order)",   cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("print-sem",    "Print semantic tables",             cxxopts::value<bool>()->default_value("false"))
@@ -66,6 +67,7 @@ public:
     }
 
     if (res.count("output-dir")) o.output_dir = res["output-dir"].as<std::string>();
+    o.module_paths = res["module-path"].as<std::vector<std::string>>();
     o.ast_passes = res["ast-pass"].as<std::vector<std::string>>();
     o.bir_passes = res["bir-pass"].as<std::vector<std::string>>();
 

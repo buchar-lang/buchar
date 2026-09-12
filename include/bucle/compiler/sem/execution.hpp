@@ -28,6 +28,7 @@ struct SemanticExecutionOptions {
   std::vector<std::string> astPasses;
   std::filesystem::path semanticContractPath;
   std::string sourceFilePath;
+  std::vector<ModuleSearchRoot> moduleSearchRoots;
 };
 
 struct SemanticExecutionResult {

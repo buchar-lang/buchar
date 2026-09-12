@@ -29,6 +29,9 @@ struct CompileOptions {
   std::vector<std::string> files;
   std::optional<std::string> language;                 // "none" means syntax-check only
   std::optional<std::filesystem::path> languages_dir;  // root of language folders (manifests etc.)
+  // -I/--module-path occurrences in command-line order (BUCLE/MODPATH-1). Each
+  // names module roots and may itself be a platform path-separator list.
+  std::vector<std::string> module_paths;
 
   // dynamic grammar (optional)
   std::optional<std::string> syntax_file;

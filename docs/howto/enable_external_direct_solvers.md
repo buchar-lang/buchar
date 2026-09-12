@@ -245,12 +245,14 @@ their keep.
 bucle compile --language buchar --emit exe -O 2 -o <outdir> simulation.bu
 ```
 
-One caveat that will bite you on the first run: **`import math.sparse;`
-resolves `math/sparse.bu` beside your source file first, then under
-`<current working directory>/languages/buchar/stdlib/`**. There is no search
-path and no environment variable. Run `bucle compile` from the repository root —
-or from any directory that has `languages/buchar/stdlib/` beneath it — or the
-import fails with `module not found: math.sparse`.
+`import math.sparse;` resolves `math/sparse.bu` beside your source file first,
+then under each module search root: `-I`/`--module-path`, `BUCLE_MODULE_PATH`,
+`--languages-dir`, and finally `<working directory>/languages/buchar/stdlib/`
+(full order in [`bucle compile`](../cli/compile.md#module-search-roots)). From
+the repository root nothing needs to be passed. From anywhere else, name the
+library root, for example `-I <repo>/languages/buchar/stdlib`; otherwise the
+import fails with `module not found: math.sparse (searched: ...)`, listing every
+directory it tried.
 
 The resulting executable carries the native solver and imports no adapter. It
 is complete on its own; a pack is added later, beside it.
@@ -490,6 +492,6 @@ BUCHAR semantics, and a BUCHAR program cannot name a provider at all.
 | `ns_provider_incompatible` | the pack was built against a different provider ABI or architecture |
 | a solve silently uses the native solver | the program asked for `dfp_auto`. Rebuild with `dfp_external_required` to see the real reason |
 | segfault on the first factorization with oneMKL | a CPU kernel DLL is missing from the pack. Re-stage with `stage_pack.py` |
-| `module not found: sparse` when compiling | `bucle compile` was not run from a directory containing `languages/buchar/stdlib/` |
+| `module not found: math.sparse` when compiling | none of the directories the message lists holds `math/sparse.bu`; pass `-I <repo>/languages/buchar/stdlib` or run from the repository root |
 | CMake says the adapter is not built | `BUCHAR_SUPERLU_ROOT` / `BUCHAR_ONEMKL_ROOT` is unset. That is the default and is correct for an ordinary build |
 | CMake refuses the SuperLU root | it must be the `devel/` tree the packaging script installs, with a sibling `redist/libsuperlu.dll` and `XSDK_INDEX_SIZE=64`; a plain SuperLU install is not one |

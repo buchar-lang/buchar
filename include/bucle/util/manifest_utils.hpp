@@ -25,6 +25,10 @@
 
 namespace bucle::cli::paths {
 
+// Split on the platform path separator (';' on Windows, ':' elsewhere),
+// dropping empty entries.
+std::vector<std::filesystem::path> split_path_list(const std::string& list);
+
 std::vector<std::filesystem::path> split_path_list_env(const char* name);
 
 std::optional<std::filesystem::path>

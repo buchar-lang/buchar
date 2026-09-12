@@ -133,9 +133,9 @@ def compile_example(bucle, example):
     segfaulted on the way out would pass a checker built on it. A real
     executable run as its own process reports what a reader would see.
 
-    The compiler runs from the repository root because that is where the
-    standard library root is looked for; making it discoverable is
-    `BUCLE/MODPATH-1`.
+    The compiler runs from the repository root, so the standard library is
+    found through the working-directory root with no options - the way a
+    reader following examples/README.md runs it.
     """
     if example.output_dir.exists():
         shutil.rmtree(example.output_dir)

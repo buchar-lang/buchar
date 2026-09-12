@@ -53,6 +53,19 @@ struct IterationInfo {
   bool borrowedReadOnly = true;
 };
 
+// One place an imported module is looked for (BUCLE/MODPATH-1). A ModuleRoot is
+// joined with a module's relative path directly. A LanguagesBase is a directory
+// of language folders, from which a language derives its own library subpath.
+enum class ModuleSearchRootKind {
+  ModuleRoot,
+  LanguagesBase
+};
+
+struct ModuleSearchRoot {
+  ModuleSearchRootKind kind = ModuleSearchRootKind::ModuleRoot;
+  std::string path;
+};
+
 struct Context {
   std::string languageKey;
   // Identifier case policy: true = case-sensitive (Pascalli default).
@@ -68,6 +81,11 @@ struct Context {
 
   // Set by the compile engine; used by ModuleResolutionPass to locate unit files.
   std::string sourceFilePath;
+  // Set by the compile engine (BUCLE/MODPATH-1): where imported modules are
+  // looked for, highest precedence first. The importing file's own directory is
+  // not listed; it precedes every entry and follows from sourceFilePath.
+  // Saved/restored across interpretSemanticPackage's reset (rule P2).
+  std::vector<ModuleSearchRoot> moduleSearchRoots;
   // Populated by ModuleResolutionPass (L9-3); ordered by import declaration.
   std::vector<const Scope*> unitScopes;
   // Absolute file paths of resolved unit files, DFS order (parallel to unitInitNames).

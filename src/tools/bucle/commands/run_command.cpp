@@ -109,6 +109,7 @@ public:
       ("mode", "Mode: dynamic | hardcoded", cxxopts::value<std::string>()->default_value("hardcoded"))
       ("syntax", "Syntax grammar file (dynamic)", cxxopts::value<std::string>())
       ("L,languages-dir", "Root of language folders", cxxopts::value<std::string>())
+      ("I,module-path", "Module search root (repeatable, in order; a path-separator list also works)", cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("O", "Code generation optimization level: 0|1|2|3", cxxopts::value<int>()->default_value("2"))
       ("ast-pass", "AST pass (repeatable, in order)", cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("bir-pass", "BIR pass (repeatable, in order)", cxxopts::value<std::vector<std::string>>()->default_value({}))
@@ -161,6 +162,7 @@ public:
     runOptions.language = parsed["language"].as<std::string>();
     if (parsed.count("languages-dir"))
       runOptions.languages_dir = parsed["languages-dir"].as<std::string>();
+    runOptions.module_paths = parsed["module-path"].as<std::vector<std::string>>();
     if (parsed.count("syntax"))
       runOptions.syntax_file = parsed["syntax"].as<std::string>();
 

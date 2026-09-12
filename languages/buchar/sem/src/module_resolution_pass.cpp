@@ -1074,18 +1074,29 @@ void resolve_module(const std::string&               name,
 
   namespace fs = std::filesystem;
   const fs::path programFile(sem.sourceFilePath);
-  const fs::path sourceDir = programFile.parent_path();
-  const fs::path stdlibDir = fs::current_path() / "languages" / "buchar" / "stdlib";
 
   // BUCHAR/3-12: the path is the name, so the lookup is a join and not a
-  // search. The importing file's own directory wins, then the library root; a
-  // relative path present under both is decided by that order, and nothing is
-  // left to be ambiguous. The `std::error_code` overload keeps a missing root -
-  // `bucle` run from a directory with no `languages/buchar/stdlib/` - an
-  // ordinary `module not found` rather than a thrown `filesystem_error`.
+  // search. The importing file's own directory wins, then each root the compile
+  // engine supplied, in its order (BUCLE/MODPATH-1); a relative path present
+  // under two of them is decided by that order, and nothing is left to be
+  // ambiguous. A module root is joined directly. A languages base is a directory
+  // of language folders, and where BUCHAR's library sits beneath one is BUCHAR's
+  // knowledge, so it is completed here. A directory reached twice is tried once.
+  // The `std::error_code` overload keeps a root that does not exist an ordinary
+  // `module not found` rather than a thrown `filesystem_error`.
+  std::vector<fs::path> roots{programFile.parent_path()};
+  for (const auto& searchRoot : sem.moduleSearchRoots) {
+    fs::path dir(searchRoot.path);
+    if (searchRoot.kind == ::bucle::sem::ModuleSearchRootKind::LanguagesBase)
+      dir = dir / "buchar" / "stdlib";
+    bool seen = false;
+    for (const fs::path& root : roots) seen = seen || root == dir;
+    if (!seen) roots.push_back(std::move(dir));
+  }
+
   const fs::path rel = module_relative_file(name);
   fs::path file;
-  for (const fs::path& root : {sourceDir, stdlibDir}) {
+  for (const fs::path& root : roots) {
     std::error_code ec;
     const fs::path candidate = root / rel;
     if (fs::is_regular_file(candidate, ec) && !ec) {
@@ -1095,7 +1106,15 @@ void resolve_module(const std::string&               name,
   }
 
   if (file.empty()) {
-    sem.errors.push_back({importLoc, 1, "module not found: " + name});
+    // Naming every directory tried is what tells a misspelled module from a
+    // root that was never on the list.
+    std::string searched;
+    for (const fs::path& root : roots) {
+      if (!searched.empty()) searched += ", ";
+      searched += root.empty() ? std::string(".") : root.string();
+    }
+    sem.errors.push_back({importLoc, 1,
+        "module not found: " + name + " (searched: " + searched + ")"});
     inProgress.erase(name);
     resolved.insert(name);
     return;

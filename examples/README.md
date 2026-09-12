@@ -55,9 +55,9 @@ Or build a native executable instead of running it in memory:
 local/tmp/hello/main.exe
 ```
 
-Run the compiler from the repository root: the standard library is looked for
-relative to the working directory until `BUCLE/MODPATH-1` makes its root
-discoverable. An example that reads input carries a `stdin.txt` beside it
+Run the compiler from the repository root, where the standard library is found
+without options; from anywhere else, pass `-I <repo>/languages/buchar/stdlib`
+(see [module search roots](../docs/cli/compile.md#module-search-roots)). An example that reads input carries a `stdin.txt` beside it
 holding one set of answers, so it can also be run unattended.
 
 ## Keeping them honest

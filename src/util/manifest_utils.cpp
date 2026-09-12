@@ -16,20 +16,22 @@ namespace fs = std::filesystem;
 
 namespace bucle::cli::paths {
 
-std::vector<fs::path> split_path_list_env(const char* name) {
+std::vector<fs::path> split_path_list(const std::string& s) {
   std::vector<fs::path> out;
-  if (const char* v = std::getenv(name)) {
-    std::string s(v);
-    size_t start = 0;
-    while (start <= s.size()) {
-      size_t pos = s.find(kPathSep, start);
-      std::string item = s.substr(start, pos == std::string::npos ? pos : pos - start);
-      if (!item.empty()) out.emplace_back(item);
-      if (pos == std::string::npos) break;
-      start = pos + 1;
-    }
+  size_t start = 0;
+  while (start <= s.size()) {
+    size_t pos = s.find(kPathSep, start);
+    std::string item = s.substr(start, pos == std::string::npos ? pos : pos - start);
+    if (!item.empty()) out.emplace_back(item);
+    if (pos == std::string::npos) break;
+    start = pos + 1;
   }
   return out;
+}
+
+std::vector<fs::path> split_path_list_env(const char* name) {
+  if (const char* v = std::getenv(name)) return split_path_list(v);
+  return {};
 }
 
 static std::vector<fs::path> default_roots() {

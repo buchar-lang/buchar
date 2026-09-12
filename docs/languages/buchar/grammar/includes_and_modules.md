@@ -26,8 +26,12 @@ subject (BUCHAR/7-4): `math/` holds `linalg.bu` and `sparse.bu`,
 A module is named by its path (BUCHAR/3-12): each dotted segment is a
 directory and the last is the file, so `import math.sparse;` loads
 `math/sparse.bu`. The path is joined, not searched for - first under the
-importing file's own directory, then under the library root - so a relative
-path present under both is decided by that order. A single-segment import such
+importing file's own directory, then under each module search root in order
+(BUCLE/MODPATH-1: `-I`/`--module-path`, `BUCLE_MODULE_PATH`, then
+`buchar/stdlib/` beneath `--languages-dir`, the compiler's installation, and the
+working directory's `languages/`) - so a relative path present under two of
+them is decided by that order. `module not found` lists every directory tried.
+The order is specified in `docs/cli/compile.md` under *Module search roots*. A single-segment import such
 as `import mid;` names `mid.bu` beside the importing file.
 
 A module's declared path must equal the path it is imported by. The modules of

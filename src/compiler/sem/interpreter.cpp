@@ -733,6 +733,9 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   auto bridgeDimCanonicalUnit   = std::move(sem.dimCanonicalUnit);
   auto bridgeDimVecKeyToDimName = std::move(sem.dimVecKeyToDimName);
   const std::string savedSourceFilePath    = sem.sourceFilePath;
+  // BUCLE/MODPATH-1: where modules are looked for is an input like the source
+  // path, and must not differ between the bridge and the package passes (P2).
+  auto savedModuleSearchRoots = std::move(sem.moduleSearchRoots);
   // Literal type names must survive the reset so number-type inference inside
   // the JSON-driven passes stamps literals with the correct language-specific
   // names (e.g. "int"/"float" for BUCHAR, "integer"/"real" for PASCALLI).
@@ -746,6 +749,7 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   // so bindIdentifier can resolve imported unit symbols during the JSON
   // name-resolution pass.
   sem.sourceFilePath    = savedSourceFilePath;
+  sem.moduleSearchRoots = std::move(savedModuleSearchRoots);
   sem.literalIntTypeName  = savedLiteralIntTypeName;
   sem.literalRealTypeName = savedLiteralRealTypeName;
   for (auto& s : bridgeScopes)  sem.scopes.push_back(std::move(s));
