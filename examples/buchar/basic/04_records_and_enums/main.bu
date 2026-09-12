@@ -1,0 +1,84 @@
+# Builds a few instrument readings and summarises the trustworthy ones.
+#
+# Demonstrates: `record` with field defaults, the named-argument constructor,
+# `enum`, and the `ord` / `pred` / `succ` operations on an enumerator.
+#
+# Two spelling conventions the source culture requires are visible here. Types,
+# fields and enumerators are lowercase snake_case, and every enumerator carries
+# a short prefix made from the initial letters of its enum's name - `q_good`
+# for `quality` - because enumerators are unqualified constants that share a
+# scope with everything else.
+
+type quality = enum[q_good, q_suspect, q_bad];
+
+type measurement = record:
+    label: string = "unnamed";
+    celsius: float = 0.0;
+    flag: quality = q_good;
+::
+
+# Fields with a default may be omitted; the ones given are named, so the order
+# they are written in does not matter and a misspelled field is an error.
+let inlet: measurement = measurement(label="inlet", celsius=21.5);
+let outlet: measurement = measurement(label="outlet", celsius=48.25, flag=q_suspect);
+let vent: measurement = measurement(label="vent", celsius=-40.0, flag=q_bad);
+let spare: measurement = measurement(label="spare", celsius=19.0);
+
+var readings: array[measurement, 4] = [inlet, outlet, vent, spare];
+
+def name_of(flag: quality) -> string:
+    var text: string = "bad";
+    if flag == q_good:
+        text = "good";
+    ::
+    if flag == q_suspect:
+        text = "suspect";
+    ::
+    return text;
+::
+
+# Every field has a default, so a constructor may give none at all.
+let blank: measurement = measurement();
+print("a default measurement:", blank.label, blank.celsius, name_of(blank.flag));
+print("");
+
+print("reading   celsius  quality  ordinal");
+for reading in readings:
+    print(" ", reading.label, reading.celsius,
+          name_of(reading.flag), ord(reading.flag));
+::
+
+# An enum is ordered by the position of its enumerators, so comparing two of
+# them compares those positions. Arithmetic needs `ord` first.
+var total: float = 0.0;
+var counted: int = 0;
+for reading in readings where reading.flag < q_bad:
+    total = total + reading.celsius;
+    counted = counted + 1;
+::
+
+print("");
+print("Averaged over", counted, "readings that are not", name_of(q_bad) + ":",
+      total / float(counted));
+
+# `pred` and `succ` step along the declaration order and do not check the
+# bounds of the enum, so stepping off either end is the caller's problem.
+print("succ(q_good) is q_suspect:", succ(q_good) == q_suspect);
+print("pred(q_bad)  is q_suspect:", pred(q_bad) == q_suspect);
+
+# Output:
+#
+#   a default measurement: unnamed 0 good
+#
+#   reading   celsius  quality  ordinal
+#     inlet 21.5 good 0
+#     outlet 48.25 suspect 1
+#     vent -40 bad 2
+#     spare 19 good 0
+#
+#   Averaged over 3 readings that are not bad: 29.5833
+#   succ(q_good) is q_suspect: true
+#   pred(q_bad)  is q_suspect: true
+#
+# The average is (21.5 + 48.25 + 19) / 3; the vent reading is left out by the
+# `where` clause rather than by a sentinel value standing in for "no reading".

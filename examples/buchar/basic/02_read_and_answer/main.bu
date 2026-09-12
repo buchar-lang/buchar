@@ -1,0 +1,34 @@
+# Reads three answers from the keyboard and replies to them.
+#
+# Demonstrates: `input` with a prompt, the `int` and `float` conversions that
+# turn a typed line into a number, string joining with `+`, and `if`/`else`.
+#
+# Two spellings are worth noticing. A block opens with `:` and closes with
+# `::`, and indentation is conventional only - the `::` is what ends the block.
+# And `print` separates its arguments with one space, so punctuation that has
+# to sit tight against a value is joined onto it with `+` instead of passed as
+# another argument.
+
+let name: string = input("What is your name? ");
+let age: int = int(input("How old are you? "));
+let share: float = float(input("How much of a pizza would you like? "));
+
+print("Hello, " + name + "!");
+
+if age >= 18:
+    print("You are old enough to order for yourself.");
+else:
+    print("Please ask someone older to confirm the order.");
+::
+
+print("Ordering", share, "of a pizza for", name + ".");
+
+# A session, with the three answers typed by the reader. `stdin.txt` beside
+# this file holds the same three, so the example also runs unattended:
+#
+#   What is your name? Ada
+#   How old are you? 36
+#   How much of a pizza would you like? 0.25
+#   Hello, Ada!
+#   You are old enough to order for yourself.
+#   Ordering 0.25 of a pizza for Ada.

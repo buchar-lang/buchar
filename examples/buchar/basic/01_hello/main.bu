@@ -1,0 +1,13 @@
+# Hello world - the smallest complete BUCHAR program.
+#
+# Demonstrates: the shape of a BUCHAR file, and `print`.
+#
+# There is no entry-point wrapper to write. A BUCHAR file is a sequence of
+# top-level declarations and statements, and running the file runs them in the
+# order they are written. `#` starts a comment and `;` ends a statement.
+
+print("Hello world!");
+
+# Output:
+#
+#   Hello world!

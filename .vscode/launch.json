@@ -157,7 +157,7 @@
         //"--output-dir", "out/ir",
         "--emit", "exe",
         "${workspaceFolder}/tests/buchar/cases/compile/t177_missing_dot_def/main.bu"
-        //"${workspaceFolder}/examples/buchar/05_compute_pi_with_accuracy/main.bu"
+        //"${workspaceFolder}/examples/buchar/basic/03_machin_pi/main.bu"
         //"${workspaceFolder}/tests/pascalli/cases/compile/uses_basic/main.pas"
         //"${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.025.pas"
       ],
@@ -252,7 +252,7 @@
         //"${workspaceFolder}/tests/buchar/cases/compile/t20_symbolic_decl/main.bu"
         //"${workspaceFolder}/local/playground/buchar/dimensions_mortale/main4.bu"
         //"${workspaceFolder}/local/playground/buchar/experimento_mortale/main27.bu"        
-        "${workspaceFolder}/examples/buchar/05_compute_pi_with_accuracy/main.bu"
+        "${workspaceFolder}/examples/buchar/basic/03_machin_pi/main.bu"
       ],
       "cwd": "${workspaceFolder}",
       "environment": [

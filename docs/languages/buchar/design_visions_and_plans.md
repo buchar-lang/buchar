@@ -495,6 +495,63 @@ Unit-system definitions live in `physics/units/` and the conversion bridges in
 different kind of file from a system definition, and the folder makes the `_conv`
 filename suffix that already distinguished them redundant.
 
+## The example corpus
+
+### DG-EX-A — the corpus is `examples/`, not `demos/`
+
+It is the directory a reader looks for, matching Rust, Go, LLVM, and most
+language repositories, and the two words promise different things: a *demo* is
+run by its author to show what a system can do, an *example* is read and copied
+by someone solving their own problem. The stated purpose is the second. The
+tree read like scratch because it was scratch, not because of its name, so a
+rename would have cost the `launch.json` paths and bought nothing the
+reorganisation did not already buy. A showcase category, if one is ever wanted,
+becomes `examples/showcase/` rather than a second top-level tree competing for
+the same reader.
+
+### DG-EX-B — the language level stays in the path
+
+`examples/buchar/basic/`, with PASCALLI and BUBAS keeping their own trees.
+Promoting BUCHAR to the root was rejected because `examples/math/` beside
+`examples/bubas/` runs two different axes along one directory level, and a
+reader cannot tell which axis a name belongs to. Keeping the level also lets
+either other language grow bundles later with no second reorganisation.
+
+### DG-EX-C — an example compiles and runs, and asserts nothing
+
+`tests/examples/check_examples.py` compiles every example, runs it, and fails
+on a non-zero exit or a crash. There are no goldens, so an example's printed
+text is free to change with no maintenance and no `update` step; its expected
+output lives in the file as a trailing comment, matching the convention the
+language guide already uses, so a reader sees what a program should print
+without running it and no second file has to be kept in step.
+
+Leaving the corpus unchecked was rejected by measurement: three of the eight
+BUCHAR examples did not compile, each for a reason unrelated to what it taught,
+and a reader meeting a broken file cannot tell by reading it whether the
+language or the example is at fault. Full goldens were rejected because they
+turn every example into the test case it is meant not to be.
+
+**There are no negative examples**, and this is the part of the gate that did
+not survive contact with the corpus. An example that fails on purpose — one
+that does not compile, or that stops at run time to show a diagnostic — is
+indistinguishable, by reading, from one that is simply broken, which is the
+same confusion the checker exists to remove and merely relocates it from the
+tree to the reader's head. A diagnostic worth demonstrating is demonstrated by
+a case under `tests/buchar/cases/`, where a golden states exactly what the
+compiler must print. So the checker carries no `expect_error` marker: within
+`examples/`, a failure is a failure.
+
+### DG-EX-D — five bundles, split by the reader's question
+
+`basic` (how do I write BUCHAR at all), `physics` (why would I use this instead
+of C++ or Python), `math` (can it do real numerical work), `symbolic` (what can
+it do that nothing else can), and `data` (how do I get my data in and out). The
+split is by what a reader arrives wanting, not by which language feature is
+exercised, which is what separates an example from a test case. A graphics or
+reporting bundle is not proposed: BUCHAR has no plotting surface, and an example
+that shelled out to one would teach the shelling out.
+
 ## Symbolic VM
 
 ### DG-3-F — canonical algebraic decision layer

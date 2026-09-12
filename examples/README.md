@@ -1,0 +1,74 @@
+# Examples
+
+Programs written to be read, run, and copied. They are not test cases: each one
+computes something you can check against a reference, and none of them asserts
+anything about its own output.
+
+If you are looking for what the compiler is required to do, that lives in
+`tests/<language>/cases/`, where every case carries a golden.
+
+## The tree
+
+```
+examples/
+  buchar/
+    basic/        the language itself, in eight programs
+  pascalli/       five programs
+  bubas/          five programs
+```
+
+Each example is one directory holding `main.<ext>` plus any module it needs.
+Directories are named `<NN>_<snake_case>`, and the number is a reading order,
+not a dependency: any example stands on its own.
+
+Every file opens with a comment saying what it computes and what it
+demonstrates, and closes with its expected output as a trailing comment - so
+you can see what a program should print without running it, and nothing has to
+be kept in step with a second file.
+
+BUCHAR bundles are organised by the question a reader arrives with rather than
+by which language feature they exercise. `basic` answers *how do I write
+BUCHAR at all*; `physics`, `math`, `symbolic` and `data` follow.
+
+## Running one
+
+```powershell
+$bucle = "out/build/llvm-mingw-release-dev-win/bin/Release/bucle.exe"
+& $bucle run --language buchar examples/buchar/basic/01_hello/main.bu
+```
+
+Or build a native executable instead of running it in memory:
+
+```powershell
+& $bucle compile --language buchar --emit exe `
+    --output-dir local/tmp/hello examples/buchar/basic/01_hello/main.bu
+local/tmp/hello/main.exe
+```
+
+Run the compiler from the repository root: the standard library is looked for
+relative to the working directory until `BUCLE/MODPATH-1` makes its root
+discoverable. An example that reads input carries a `stdin.txt` beside it
+holding one set of answers, so it can also be run unattended.
+
+## Keeping them honest
+
+```powershell
+python tests/examples/check_examples.py --build <dev|stable>
+```
+
+Every example must compile and must then run to a zero exit status. Nothing is
+asserted about what it prints, so an author can improve the wording of a
+message without an `update` step - but an example that stops compiling is a
+failure, because a broken example teaches a reader the wrong thing about the
+language and cannot be told apart, by reading it, from a language defect.
+
+**There are no negative examples.** An example that fails on purpose reads
+exactly like one that is simply broken. A diagnostic worth demonstrating is
+demonstrated by a test case, where a golden says what the compiler must print.
+
+## Adding one
+
+Create the directory, write the file, and run the checker - discovery is by
+`main.<ext>`, so there is no list to register in. House style for BUCHAR source
+is `docs/languages/buchar/buchar_style_contract.md`, and the syntax reference a
+reader needs is `docs/languages/buchar/overview/language_ai_guide.md`.

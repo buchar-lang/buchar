@@ -1,0 +1,82 @@
+# Classifies readings arriving from a sensor that reports three different
+# kinds of thing over one channel.
+#
+# Demonstrates: `variant`, the `is` and `as` operators, `match` over a type
+# pattern, and `match` over values with several selectors and an `else`.
+#
+# A `variant` holds exactly one `int`, `float`, `complex` or `string` at a
+# time and knows which. `is` tests the alternative, `as` exposes it without
+# converting, and a `match` over type patterns has to list all four
+# alternatives or end with `else`.
+
+def describe(sample: variant) -> string:
+    var text: string = "";
+    match sample:
+        case type int n:
+            text = "counter at " + str(n);
+        case type float f:
+            text = "level at " + str(f);
+        case type string s:
+            text = "status '" + s + "'";
+        case type complex z:
+            text = "phasor of magnitude " + str(abs(z));
+    ::
+    return text;
+::
+
+# A three-state classifier over the value itself, once it is known to be a
+# level. `match` takes several selectors per arm, and the `else` arm covers
+# everything the listed arms did not.
+def severity(code: int) -> string:
+    var text: string = "";
+    match code:
+        case 0, 1:
+            text = "nominal";
+        case 2, 3:
+            text = "watch";
+        else:
+            text = "alarm";
+    ::
+    return text;
+::
+
+var sample: variant;
+print("a fresh variant is", sample, "of type", sample.typename);
+
+sample = 7;
+print(describe(sample));
+
+sample = 21.5;
+print(describe(sample));
+print("  is it a float?", sample is float);
+print("  halved:", (sample as float) / 2.0);
+
+sample = "drifting";
+print(describe(sample));
+
+sample = complex(3.0, 4.0);
+print(describe(sample));
+
+print("");
+for code in range(5):
+    print("code", code, "is", severity(code));
+::
+
+# Output:
+#
+#   a fresh variant is 0 of type int
+#   counter at 7
+#   level at 21.5
+#     is it a float? true
+#     halved: 10.75
+#   status 'drifting'
+#   phasor of magnitude 5
+#
+#   code 0 is nominal
+#   code 1 is nominal
+#   code 2 is watch
+#   code 3 is watch
+#   code 4 is alarm
+#
+# A variant with nothing assigned to it holds int(0). The phasor magnitude is
+# the 3-4-5 triangle: abs(complex(3, 4)) is exactly 5.
