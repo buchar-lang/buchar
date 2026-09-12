@@ -2,7 +2,7 @@
 
 ## BUCHAR/7-5 - the example corpus, a checker, and `basic`
 
-**Commit:** pending (2026-09-11)
+**Commit:** `519d86f7` (2026-09-11)
 
 `examples/buchar/` was eight flat directories of which **three did not
 compile**, each for a reason unrelated to what it taught: `06_unit_conversion`
