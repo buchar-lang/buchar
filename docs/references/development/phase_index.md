@@ -25,19 +25,20 @@ Codes in use:
 `CALLBIND-1`, `DYNLOAD-1`, `FS-1`, `FS-2`, `FS-3`, `FS-4`, `FS-6`, `FS-7`,
 `FS-9`, `GR-0`, `GR-1`, `GR-2`, `GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`,
 `GR-10`, `HARN-3`, `HARN-4`, `HARN-5`, `HARN-6`, `HARN-7`, `HARN-8`,
-`HARN-9`, `HARN-10`, `HARN-11`, `HARN-11B`, `HARN-12`, `HARN-12B`, `OPT-1`,
-`RUNTIME-0`, `RUNTIME-1`, `RUNTIME-2`, `RUNTIME-3A`, `RUNTIME-3B`,
-`RUNTIME-4`, `RUNTIME-5`, `RUNTIME-6`, `RUNTIME-7A`, `RUNTIME-7B`,
-`RUNTIME-7C`, `RUNTIME-7D`, `RUNTIME-7E`, `RUNTIME-7F`, `RUNTIME-7G`,
-`RUNTIME-7H`, `RUNTIME-7I`, `RUNTIME-7J`, `RUNTIME-7K`, `RUNTIME-8`,
-`RUNTIME-9`, `RUNTIME-10`, `RUNTIME-11`, `RUNTIME-13`, `SYNERR-0`,
-`SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`,
-`SYNERR-5+4`, `CORE`, `DEEP-GOLDENS`, `DOCS`, `GEN`, `HEAPTRC-A`,
-`HEAPTRC-B`, `INFRA`, `JIT-HEAP-PARALLEL`, `PASCALLI`, `SYNERR-T`,
-`TOOLCHAIN`
+`HARN-9`, `HARN-10`, `HARN-11`, `HARN-11B`, `HARN-12`, `HARN-12B`,
+`MODPATH-1`, `OPT-1`, `RUNTIME-0`, `RUNTIME-1`, `RUNTIME-2`, `RUNTIME-3A`,
+`RUNTIME-3B`, `RUNTIME-4`, `RUNTIME-5`, `RUNTIME-6`, `RUNTIME-7A`,
+`RUNTIME-7B`, `RUNTIME-7C`, `RUNTIME-7D`, `RUNTIME-7E`, `RUNTIME-7F`,
+`RUNTIME-7G`, `RUNTIME-7H`, `RUNTIME-7I`, `RUNTIME-7J`, `RUNTIME-7K`,
+`RUNTIME-8`, `RUNTIME-9`, `RUNTIME-10`, `RUNTIME-11`, `RUNTIME-13`,
+`SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`,
+`SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DEEP-GOLDENS`, `DOCS`, `GEN`,
+`HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `JIT-HEAP-PARALLEL`, `PASCALLI`,
+`SYNERR-T`, `TOOLCHAIN`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `MODPATH-1` | 2026-09-12 | `fb23ee6d` | add ordered module search roots and `-I`/`--module-path` - Added ordered module search… |
 | `CALLBIND-1` | 2026-09-12 | `3cce09e4` | predeclare subprograms before lowering bodies - Resolved DG-CALLBIND-A in favor of forw… |
 | `RUNTIME-13` | 2026-09-08 | `3bf0cca6` | audit runtime vocabulary agreement - Added `check_vocabulary_agreement.py` to verify fi… |
 | `HARN-12B` | 2026-09-06 | `a4cdb4e0` | cache imported unit objects without stale results - Added `bucle compile --unit-cache-d… |

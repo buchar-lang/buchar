@@ -2,7 +2,7 @@
 
 ## BUCLE/MODPATH-1 - module search roots and `-I`/`--module-path`
 
-**Commit:** `pending` (2026-09-12)
+**Commit:** `fb23ee6d` (2026-09-12)
 
 An imported module is now looked for beside the importing file, then under an
 ordered root list: every `-I`/`--module-path` occurrence, then

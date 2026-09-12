@@ -29,7 +29,6 @@ public:
     cxxopts::Options opts("buchar run", "Compile and execute one BUCHAR program in memory.");
     opts.add_options()
       ("O", "Code generation optimization level: 0|1|2|3", cxxopts::value<int>()->default_value("2"))
-      ("I,module-path", "Module search root (repeatable, in order)", cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("ast-pass", "AST pass (repeatable, in order)", cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("bir-pass", "BIR pass (repeatable, in order)", cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("verify-bir", "Verify BIR", cxxopts::value<bool>()->default_value("true"))
@@ -66,7 +65,6 @@ public:
     runOptions.mode = cmd::CompileMode::Hardcoded;
     runOptions.language = "buchar";
     runOptions.file = files.front();
-    runOptions.module_paths = parsed["module-path"].as<std::vector<std::string>>();
     const int optLevel = parsed["O"].as<int>();
     switch (optLevel) {
       case 0: runOptions.opt = cmd::OptLevel::O0; break;
