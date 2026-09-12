@@ -1,0 +1,203 @@
+# Solve a small symmetric positive-definite system by Cholesky factorisation,
+# then measure the answer instead of trusting it.
+#
+# Demonstrates: `import math.linalg;`, the rank-marker signature convention,
+# one factorisation reused across two right-hand sides, and `relresidual` as an
+# external check on a solution.
+#
+#     A x = b,  A = tridiag(-1, 2, -1), 5 by 5
+#
+# This is the second difference operator - the matrix that appears whenever a
+# second derivative is discretised on a uniform grid with the ends held fixed.
+# It is symmetric, and positive definite because x^T A x is a sum of squared
+# differences, so Cholesky applies: A = L L^T with L lower triangular, at half
+# the work of a general LU and with no pivoting to arrange.
+#
+# THE NUMBERS TO CHECK. For this A of size n, both right-hand sides below have
+# a closed form.
+#
+#   b = (1, 1, 1, 1, 1)   gives  x_i = i (n + 1 - i) / 2, so (2.5, 4, 4.5, 4, 2.5)
+#   b = e_3               gives  column 3 of A^-1, so (0.5, 1, 1.5, 1, 0.5)
+#
+# The first is the discrete parabola a constant load bends the grid into; the
+# second is a column of the inverse, which is what a unit load at one point
+# produces everywhere - so the same factorisation answers a different physical
+# question with no new factorisation.
+#
+# THE RANK MARKER IS NOT A SIZE. `math.linalg` writes its signatures as
+#
+#     def relresidual(a: sparsematrix[float, 1, 1], x: vector[float, 1],
+#                     b: vector[float, 1]) -> float
+#
+# and the 1s there are a RANK MARKER, not a length: collection assignment
+# compatibility in BUCHAR is rank-based, because an extent is runtime state. So
+# `vector[float, 1]` in a parameter reads as "some rank-1 vector of float", and
+# the real length is `b.dimensions(0)`. The two functions below are written the
+# same way, which is why `cholesky_factor` can be applied to a matrix of any
+# size without being told one. A reader who takes the 1 for a length will think
+# this library only handles one-element vectors.
+#
+# WHY THE MATRIX IS ASSEMBLED SPARSE AND THEN DENSIFIED. A second-difference
+# operator has three entries per row however large it is, so `sparsearray` is
+# how it is naturally written - one loop, no zeros. This file then solves it
+# densely, so `to_dense` materialises those entries into full storage, which is
+# only sensible because n is 5. `04_sparse_laplacian_cg` solves the same
+# operator in two dimensions and never densifies it; that is the crossover this
+# pair of examples marks.
+
+import math.linalg;
+
+# A = L L^T, L lower triangular, computed a row at a time: each entry is its
+# own matrix entry minus the dot product of the two partial rows above it. The
+# diagonal takes a square root, which is where positive definiteness is needed
+# and where its absence would show up as a square root of a negative number.
+def cholesky_factor(a: matrix[float, 1, 1]) -> matrix[float, 1, 1]:
+    let n: int = a.dimensions(0);
+    var factor: matrix[float, n, n] = zeros_matrix(n, n);
+
+    for i in range(n):
+        for j in range(i + 1):
+            var total: float = a[i, j];
+            for k in range(j):
+                total = total - factor[i, k] * factor[j, k];
+            ::
+            if i == j:
+                factor[i, j] = sqrt(total);
+            else:
+                factor[i, j] = total / factor[j, j];
+            ::
+        ::
+    ::
+
+    return factor;
+::
+
+# L y = b forwards, then L^T x = y backwards. This is the half of the work that
+# depends on b, and the reason a factorisation is worth keeping: it is O(n^2)
+# against the factorisation's O(n^3).
+def solve_with_factor(factor: matrix[float, 1, 1],
+                      b: vector[float, 1]) -> vector[float, 1]:
+    let n: int = b.dimensions(0);
+    var y: vector[float, n] = zeros(n);
+    var x: vector[float, n] = zeros(n);
+
+    for i in range(n):
+        var total: float = b[i];
+        for k in range(i):
+            total = total - factor[i, k] * y[k];
+        ::
+        y[i] = total / factor[i, i];
+    ::
+
+    for step in range(n):
+        let i: int = n - 1 - step;
+        var total: float = y[i];
+        for k in range(i + 1, n):
+            total = total - factor[k, i] * x[k];
+        ::
+        x[i] = total / factor[i, i];
+    ::
+
+    return x;
+::
+
+def print_vector(label: string, v: vector[float, 1]) -> void:
+    for i in range(v.dimensions(0)):
+        print(label, i + 1, v[i]);
+    ::
+::
+
+let size: int = 5;
+
+# Three entries a row: the diagonal, and the two neighbours that make it a
+# second difference.
+var build: sparsearray[float, size, size];
+for i in range(size):
+    build.add(i, i, 2.0);
+    if i > 0:
+        build.add(i, i - 1, -1.0);
+        build.add(i - 1, i, -1.0);
+    ::
+::
+let a: sparsematrix[float, size, size] = sparsematrix[float, size, size](build);
+print("n =", size, " stored entries =", a.nnz);
+
+var dense: matrix[float, size, size] = to_dense(a);
+let factor: matrix[float, size, size] = cholesky_factor(dense);
+
+# det(A) = det(L)^2 = product of the squared diagonal, which for this matrix is
+# n + 1 exactly - a check on the factorisation that costs one loop.
+var determinant: float = 1.0;
+for i in range(size):
+    determinant = determinant * factor[i, i] * factor[i, i];
+::
+print("det(A) =", determinant, " expected", size + 1);
+
+var uniform: vector[float, size] = ones(size);
+var x: vector[float, size] = solve_with_factor(factor, uniform);
+
+print("");
+print("b = (1, 1, 1, 1, 1):  expected x_i = i (n + 1 - i) / 2");
+print_vector("  x", x);
+print("  relresidual =", relresidual(a, x, uniform));
+
+# The same factor, a different right-hand side. A unit load at the middle grid
+# point, whose answer is column 3 of the inverse.
+var point_load: vector[float, size] = zeros(size);
+point_load[2] = 1.0;
+var influence: vector[float, size] = solve_with_factor(factor, point_load);
+
+print("");
+print("b = e_3:  expected column 3 of A^-1");
+print_vector("  x", influence);
+print("  relresidual =", relresidual(a, influence, point_load));
+
+# `relresidual` measures ||b - A x|| / ||b|| with the sparse operator, which is
+# the operator that was actually posed - not the dense copy the solve used, and
+# not the factor. A solver that reported success while returning nonsense would
+# be caught here and nowhere earlier.
+print("");
+print("largest error against the closed form:");
+var worst: float = 0.0;
+for i in range(size):
+    let exact: float = float(i + 1) * float(size - i) / 2.0;
+    worst = max(worst, abs(x[i] - exact));
+::
+print("  b = ones:", worst);
+
+# Output:
+#
+#   n = 5  stored entries = 13
+#   det(A) = 6  expected 6
+#
+#   b = (1, 1, 1, 1, 1):  expected x_i = i (n + 1 - i) / 2
+#     x 1 2.5
+#     x 2 4
+#     x 3 4.5
+#     x 4 4
+#     x 5 2.5
+#     relresidual = 1.05091e-15
+#
+#   b = e_3:  expected column 3 of A^-1
+#     x 1 0.5
+#     x 2 1
+#     x 3 1.5
+#     x 4 1
+#     x 5 0.5
+#     relresidual = 7.4476e-16
+#
+#   largest error against the closed form:
+#     b = ones: 8.88178e-16
+#
+# Both solutions are the closed forms exactly as printed: i(6-i)/2 is 2.5, 4,
+# 4.5, 4, 2.5, and column 3 of the inverse is 0.5, 1, 1.5, 1, 0.5 - symmetric,
+# because A is, and peaked under the load. The determinant is 6 = n + 1, which
+# holds for a second-difference matrix of any size and is the cheapest check
+# there is that the factorisation is the right one.
+#
+# The two relative residuals are at the rounding floor, around 1e-15, which is
+# what "solved" means for a double: the computed x satisfies a system within
+# rounding of the one posed. The final line says the same thing from the other
+# side, against an answer known in advance rather than against the operator -
+# a check only available because this system has a closed form, which is why
+# `relresidual` is the one that generalises.

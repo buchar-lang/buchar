@@ -1,0 +1,194 @@
+# One structural analysis, three factorisations, seventy solves - the shape
+# every direct sparse solver interface has, and the one a reader coming from a
+# single `solve(A, b)` call will not guess.
+#
+# Demonstrates: `direct_analysis` and `direct_factor`, `direct_analyze_into` /
+# `direct_factor_into` / `direct_solve_into`, `sparse_status_from_native`,
+# `.update` on a stored entry, and `direct_release`.
+#
+# THE THREE STAGES, and what each one depends on:
+#
+#   analysis        the sparsity PATTERN only - which entries exist. Chooses a
+#                   fill-reducing ordering and works out how much room the
+#                   factor needs. Valid as long as the pattern is unchanged,
+#                   whatever the values become.
+#   factorisation   the VALUES. Produces the triangular factors. Must be redone
+#                   whenever a number in the matrix changes.
+#   solve           one right-hand side. Two triangular sweeps, and by far the
+#                   cheapest of the three.
+#
+# A `solve(A, b)` that takes a matrix and a vector has to do all three every
+# time it is called, and there is no way to tell it that only the third is
+# needed. That is the whole reason the interface is split.
+#
+# THE PROBLEM. The heat equation on a rod, u_t = u_xx, with the ends held at
+# zero and 9 interior nodes at spacing h = 0.1. Backward Euler discretises it as
+#
+#     (I + dt * L) u_next = u_now,    L = tridiag(-1, 2, -1) / h^2
+#
+# so one linear system per time step. The matrix depends on dt and not on the
+# step number, so a run at fixed dt factors ONCE and solves once per step - and
+# changing dt changes every value in it while touching no entry's position,
+# which is precisely the case the analysis is reusable across.
+#
+# THE NUMBER TO CHECK. The initial condition is sin(pi x), which is an
+# eigenvector of L exactly, with eigenvalue
+#
+#     lambda = 4 sin^2(pi h / 2) / h^2 = 9.7887
+#
+# - the discrete stand-in for pi^2 = 9.8696, low by the usual O(h^2). So the
+# whole solution stays proportional to sin(pi x) and the value at the midpoint
+# is the amplitude. Continuous time would decay it to exp(-lambda t); backward
+# Euler multiplies it by 1 / (1 + dt lambda) per step, so after m steps of
+# size dt the amplitude is (1 + dt lambda)^-m, which for dt = 0.01 and t = 0.1
+# is 0.393028. Halving dt should halve the error, backward Euler being
+# first-order - and the table below is that check, run three times over one
+# analysis.
+
+import math.linalg;
+import math.sparse;
+
+let nodes: int = 9;
+let spacing: float = 0.1;
+
+# I + dt*L, written into a matrix that already has the right entries. `.update`
+# writes a STORED entry and stops the program at one that is not stored, so
+# this can only be called on a matrix built with the tridiagonal pattern - the
+# same requirement that makes the analysis reusable, enforced by the
+# representation rather than by a comment.
+def set_operator(ref a: sparsematrix[float, 1, 1], dt: float,
+                 h: float) -> void:
+    let n: int = a.dimensions(0);
+    let coefficient: float = dt / (h * h);
+    for i in range(n):
+        a.update(i, i, 1.0 + 2.0 * coefficient);
+        if i > 0:
+            a.update(i, i - 1, -coefficient);
+        ::
+        if i < n - 1:
+            a.update(i, i + 1, -coefficient);
+        ::
+    ::
+::
+
+# The pattern, and nothing else: these values are overwritten before the first
+# factorisation. What matters is that every entry the operator will ever need
+# exists, including the two off-diagonals.
+var pattern: sparsearray[float, nodes, nodes];
+for i in range(nodes):
+    pattern.add(i, i, 1.0);
+    if i > 0:
+        pattern.add(i, i - 1, -1.0);
+    ::
+    if i < nodes - 1:
+        pattern.add(i, i + 1, -1.0);
+    ::
+::
+var a: sparsematrix[float, nodes, nodes] =
+    sparsematrix[float, nodes, nodes](pattern);
+
+var analysis: direct_analysis;
+var factor: direct_factor;
+
+# dfc_llt is Cholesky, which applies because I + dt*L is symmetric positive
+# definite for every positive dt. dfp_native is the compiled-in solver; an
+# installed external provider would be selected by dfp_auto without the source
+# naming it.
+let analyzed := sparse_status_from_native(
+    direct_analyze_into(a, dfc_llt, dfp_native, ref analysis));
+print("nodes =", nodes, " stored entries =", a.nnz);
+print("analysis status:", ord(analyzed.status), " (0 is success)");
+
+let decay: float = 4.0 * sin(pi * spacing / 2.0)^2 / (spacing * spacing);
+let reference: float = exp(-decay * 0.1);
+print("discrete eigenvalue", decay, " against pi^2 =", pi^2);
+print("amplitude at t = 0.1 with exact time integration:", reference);
+print("");
+print("     dt   steps   amplitude    error     factorisations");
+
+var dt: float = 0.01;
+var steps: int = 10;
+var factorisations: int = 0;
+var solves: int = 0;
+var failures: int = 0;
+
+var u: vector[float, nodes] = zeros(nodes);
+var previous: vector[float, nodes] = zeros(nodes);
+
+for trial in range(3):
+    # Every value in the matrix changes; not one entry moves.
+    set_operator(ref a, dt, spacing);
+    let factored := sparse_status_from_native(
+        direct_factor_into(analysis, a, ref factor));
+    if factored.status != ns_success:
+        failures = failures + 1;
+    ::
+    factorisations = factorisations + 1;
+
+    for i in range(nodes):
+        u[i] = sin(pi * float(i + 1) * spacing);
+    ::
+
+    for step in range(steps):
+        copy_into(u, ref previous);
+        let solved := sparse_status_from_native(
+            direct_solve_into(factor, previous, ref u));
+        if solved.status != ns_success:
+            failures = failures + 1;
+        ::
+        solves = solves + 1;
+    ::
+
+    print("  ", dt, "  ", steps, "  ", u[4], "  ", abs(u[4] - reference),
+          "  ", factorisations);
+
+    dt = dt / 2.0;
+    steps = steps * 2;
+::
+
+print("");
+print("one analysis,", factorisations, "factorisations,", solves, "solves");
+print("failures:", failures);
+
+# The last solve, measured against the operator it was posed on rather than
+# against the factor that answered it. A direct method should land at the
+# rounding floor, and this is how a reader checks that it did.
+print("relresidual of the final step:", relresidual(a, u, previous));
+
+direct_release(ref factor);
+direct_release(ref analysis);
+
+# Output:
+#
+#   nodes = 9  stored entries = 25
+#   analysis status: 0  (0 is success)
+#   discrete eigenvalue 9.7887  against pi^2 = 9.8696
+#   amplitude at t = 0.1 with exact time integration: 0.375736
+#
+#        dt   steps   amplitude    error     factorisations
+#      0.01    10    0.393028    0.0172926    1
+#      0.005    20    0.384555    0.00881922    2
+#      0.0025    40    0.38019    0.0044544    3
+#
+#   one analysis, 3 factorisations, 70 solves
+#   failures: 0
+#   relresidual of the final step: 1.8098e-16
+#
+# The error column halves as dt halves: 0.01729, 0.00882, 0.00445. That is
+# backward Euler's first order, measured rather than asserted, and it is
+# visible only because the amplitude has a closed form to be wrong against -
+# 25 stored entries, 9 of them the diagonal, and the eigenvector survives the
+# discretisation exactly.
+#
+# The three counts on the second-to-last line are the example. The pattern was
+# analysed once. The values changed three times, so the factorisation ran three
+# times. Seventy time steps each needed a solve, and not one of them needed a
+# factorisation, because within a run dt is fixed and the matrix with it. A
+# `solve(A, b)` interface would have factored seventy times, and on a matrix
+# large enough to be worth solving sparsely that is the difference between a
+# run that finishes and one that does not.
+#
+# `relresidual` at 1.8e-16 is what a direct method is for: the answer is exact
+# to rounding in one pass, with no tolerance to choose and no iteration count
+# to grow with the grid - which `04_sparse_laplacian_cg` pays in exchange for
+# never forming a factor at all.

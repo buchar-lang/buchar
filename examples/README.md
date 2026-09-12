@@ -14,6 +14,7 @@ examples/
   buchar/
     basic/        the language itself, in eight programs
     physics/      dimensions and units, in eight programs
+    math/         numerical work, in five programs
   pascalli/       five programs
   bubas/          five programs
 ```
@@ -31,7 +32,10 @@ BUCHAR bundles are organised by the question a reader arrives with rather than
 by which language feature they exercise. `basic` answers *how do I write BUCHAR
 at all*; `physics` answers *why not write this in Python*, by putting the
 dimension checker to work on calculations a reader has done before in a
-language that could not check them. `math`, `symbolic` and `data` follow.
+language that could not check them; `math` answers *does the numerical work I
+actually do fit in this language*, with root finding, quadrature, and dense,
+iterative and direct linear solvers, each reporting a number checkable against
+a closed form. `symbolic` and `data` follow.
 
 Several `physics` examples quote, in their header comment, the diagnostic the
 compiler produces when the calculation is written wrongly - a dropped square, a

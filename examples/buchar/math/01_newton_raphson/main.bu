@@ -1,0 +1,133 @@
+# Newton's method, driven by the function and its derivative passed in as
+# values - which is what lets one solver serve two unrelated equations.
+#
+# Demonstrates: a function type (`def(float) -> float`), a `def` name used as a
+# value, a tuple return, and quadratic convergence made visible.
+#
+#     x_next = x - f(x) / f'(x)
+#
+# The first equation is Newton's own, from *De analysi* (1669):
+#
+#     x^3 - 2x - 5 = 0
+#
+# He solved it by hand starting from 2 and reached 2.09455148, which is the
+# number every later account of the method repeats. Its root to sixteen digits
+# is 2.0945514815423265, and the table below shows the error against that
+# value shrinking by roughly its own square at every step: 9.5e-2, 5.4e-3,
+# 1.7e-5, 1.6e-10, then nothing a double can still represent.
+#
+# WHY THE DERIVATIVE IS A PARAMETER. Newton's method needs two functions of the
+# same shape, and BUCHAR has no closures, so the solver cannot capture them - it
+# is handed them. `type float_fn = def(float) -> float;` names that shape once,
+# and a plain `def` name is a value of it: `newton(cubic, cubic_derivative, ...)`
+# passes the two functions, not their results. The second call solves
+# cos(x) = x with the same `newton` and nothing else changed.
+#
+# WHAT THIS FILE DOES NOT DO. It does not check that the derivative supplied is
+# the derivative of the function supplied; nothing can, short of the symbolic
+# machinery `examples/buchar/symbolic/` uses. A wrong derivative does not make
+# the method fail, it makes it converge linearly instead of quadratically,
+# which is why the error column is worth printing.
+
+type float_fn = def(float) -> float;
+
+def cubic(x: float) -> float:
+    return x^3 - 2.0 * x - 5.0;
+::
+
+def cubic_derivative(x: float) -> float:
+    return 3.0 * x^2 - 2.0;
+::
+
+def cosine_gap(x: float) -> float:
+    return cos(x) - x;
+::
+
+def cosine_gap_derivative(x: float) -> float:
+    return -sin(x) - 1.0;
+::
+
+# The root, and how many steps it took. A step limit rather than `while true`:
+# a method that cannot converge should stop rather than spin, and the caller
+# can tell the two apart by the count it gets back.
+def newton(fn: float_fn, derivative: float_fn, start: float,
+           tolerance: float, step_limit: int) -> tuple[float, int]:
+    var x: float = start;
+    var steps: int = 0;
+
+    while steps < step_limit:
+        let slope: float = derivative(x);
+        if slope == 0.0:
+            return x, steps;
+        ::
+
+        let moved: float = x - fn(x) / slope;
+        steps = steps + 1;
+        if abs(moved - x) < tolerance:
+            return moved, steps;
+        ::
+        x = moved;
+    ::
+
+    return x, steps;
+::
+
+let cubic_root: float = 2.0945514815423265;
+
+print("f(x) = x^3 - 2x - 5, starting from x = 2");
+print("");
+
+# The step written out, so the error column can be read as it falls. `newton`
+# below runs exactly this recurrence; the difference is that it stops on its
+# own and reports what it cost.
+var x: float = 2.0;
+print("  step 0 x =", x, "error =", abs(x - cubic_root));
+for step in range(4):
+    x = x - cubic(x) / cubic_derivative(x);
+    print("  step", step + 1, "x =", x, "error =", abs(x - cubic_root));
+::
+
+let (root, steps) := newton(cubic, cubic_derivative, 2.0, 1.e-14, 50);
+print("");
+print("newton() gives", root, "in", steps, "steps");
+print("reference      2.0945514815423265");
+print("f(root) =     ", cubic(root));
+
+# The same solver, a different equation: cos(x) = x, whose root is the only
+# fixed point of the cosine and is known as the Dottie number.
+let (dottie, dottie_steps) := newton(cosine_gap, cosine_gap_derivative,
+                                     1.0, 1.e-14, 50);
+print("");
+print("cos(x) = x");
+print("newton() gives", dottie, "in", dottie_steps, "steps");
+print("reference      0.7390851332151607");
+print("cos(root) =   ", cos(dottie));
+
+# Output:
+#
+#   f(x) = x^3 - 2x - 5, starting from x = 2
+#
+#     step 0 x = 2 error = 0.0945515
+#     step 1 x = 2.1 error = 0.00544852
+#     step 2 x = 2.09457 error = 1.66396e-05
+#     step 3 x = 2.09455 error = 1.55873e-10
+#     step 4 x = 2.09455 error = 0
+#
+#   newton() gives 2.09455 in 5 steps
+#   reference      2.0945514815423265
+#   f(root) =      -8.88178e-16
+#
+#   cos(x) = x
+#   newton() gives 0.739085 in 5 steps
+#   reference      0.7390851332151607
+#   cos(root) =    0.739085
+#
+# Square each error and compare it with the next: 0.0945^2 = 8.9e-3 against
+# 5.4e-3, 5.4e-3^2 = 2.9e-5 against 1.7e-5, 1.7e-5^2 = 2.8e-10 against 1.6e-10.
+# That is what quadratic convergence looks like from the outside, and it is why
+# step 4 lands on the root exactly: there were no digits left to correct.
+#
+# `print` shows six significant figures, so the last two rows agree with the
+# reference as far as they are printed and no further. The evidence that they
+# agree beyond it is `f(root)`, which is -8.9e-16 - one unit in the last place
+# of a double near 2.09, so the root is correct to every bit the format has.
