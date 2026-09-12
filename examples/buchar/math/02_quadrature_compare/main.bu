@@ -1,0 +1,231 @@
+# Three quadrature rules on two integrands, and the order each one actually
+# achieves - which is not always the order it is guaranteed.
+#
+# Demonstrates: an integrand passed as a `def(float) -> float` value, so one
+# table compares rules rather than programs; a `void` reporting function reused
+# across integrands; and vector literals as a table of constants.
+#
+#     integral from 0 to 1 of 4 / (1 + x^2) dx = 4 arctan(1) = pi
+#     integral from 0 to 1 of exp(x) dx        = e - 1
+#
+# The first is the same pi as `basic/03_machin_pi`, reached the other way. That
+# program sums the arctangent series and needs two million terms at x = 1; this
+# one integrates the series' own derivative and is finished in tens of points.
+# The two files together are the argument for quadrature: a series converges at
+# the rate its terms shrink, and a quadrature rule at the rate its error term
+# does, which for a smooth integrand is far faster.
+#
+# THE THREE RULES, over n subintervals of width h = 1/n:
+#
+#   trapezoid   a straight line across each subinterval; error O(h^2)
+#   Simpson     a parabola across each PAIR of subintervals; error O(h^4)
+#   Gauss-2     two points per subinterval, placed where the error of a
+#               straight-line fit cancels; error O(h^4)
+#
+# A Gauss rule with m points integrates every polynomial of degree 2m-1
+# exactly, against m-1 for a rule on equally spaced points. The last lines of
+# output are what that is worth: five chosen points beat sixty-five equally
+# spaced ones by three orders of magnitude.
+#
+# THE ORDER IS A FLOOR, NOT A PROMISE. Halving h should divide the trapezoid
+# error by 4 and the other two by 16. It does for exp, and it does not for
+# 4/(1+x^2), where both fourth-order rules improve by 64 instead - a sixth-order
+# rate from a fourth-order rule. Both rules' h^4 error term is proportional to
+#
+#     f'''(1) - f'''(0)
+#
+# and for f = 4/(1+x^2) that difference is exactly zero:
+#
+#     f'''(x) = 96x/(1+x^2)^3 - 192x^3/(1+x^2)^4
+#     f'''(0) = 0,   f'''(1) = 96/8 - 192/16 = 12 - 12 = 0
+#
+# so the leading term is absent and the h^6 term is left to lead. Nothing in
+# the program knows this; it falls out of the measurement, which is why the
+# second integrand is here - exp has no such cancellation and reports the
+# textbook 4 and 16.
+#
+# THE INTEGRANDS ARE SMOOTH AND THAT MATTERS. Both are analytic on [0, 1], so
+# every rule converges at its full order. None of these orders survives a kink;
+# a rule chosen for a smooth function and applied to a rough one reports an
+# answer with no digits in it.
+
+type float_fn = def(float) -> float;
+
+def arctan_integrand(x: float) -> float:
+    return 4.0 / (1.0 + x^2);
+::
+
+def exp_integrand(x: float) -> float:
+    return exp(x);
+::
+
+# Composite trapezoid: the two ends count once, every interior node twice.
+def trapezoid(fn: float_fn, lo: float, hi: float, intervals: int) -> float:
+    let h: float = (hi - lo) / float(intervals);
+    var total: float = 0.5 * (fn(lo) + fn(hi));
+    for i in range(intervals - 1):
+        total = total + fn(lo + float(i + 1) * h);
+    ::
+    return h * total;
+::
+
+# Composite Simpson: interior nodes alternate weight 4 and 2, which is the
+# parabola through each consecutive triple written as one sum. `intervals`
+# must be even, since the parabolas are fitted in pairs.
+def simpson(fn: float_fn, lo: float, hi: float, intervals: int) -> float:
+    let h: float = (hi - lo) / float(intervals);
+    var total: float = fn(lo) + fn(hi);
+    for i in range(intervals - 1):
+        let x: float = lo + float(i + 1) * h;
+        if (i + 1) % 2 == 1:
+            total = total + 4.0 * fn(x);
+        else:
+            total = total + 2.0 * fn(x);
+        ::
+    ::
+    return h * total / 3.0;
+::
+
+# Composite two-point Gauss-Legendre: two nodes per panel, at the panel centre
+# plus and minus half a width times 1/sqrt(3), equally weighted. Those
+# positions are not a choice - they are where a two-point rule integrates every
+# cubic exactly, and no other pair does.
+def gauss2(fn: float_fn, lo: float, hi: float, panels: int) -> float:
+    let offset: float = 0.5773502691896257;
+    let h: float = (hi - lo) / float(panels);
+    let half: float = 0.5 * h;
+    var total: float = 0.0;
+    for i in range(panels):
+        let centre: float = lo + (float(i) + 0.5) * h;
+        total = total + fn(centre - half * offset) + fn(centre + half * offset);
+    ::
+    return half * total;
+::
+
+# One five-point Gauss-Legendre rule over the whole interval, from the standard
+# table on [-1, 1] mapped onto [lo, hi]. Exact for every polynomial up to
+# degree nine.
+def gauss5(fn: float_fn, lo: float, hi: float) -> float:
+    var nodes: vector[float, 5] = [-0.9061798459386640, -0.5384693101056831,
+                                   0.0,
+                                   0.5384693101056831, 0.9061798459386640];
+    var weights: vector[float, 5] = [0.2369268850561891, 0.4786286704993665,
+                                     0.5688888888888889,
+                                     0.4786286704993665, 0.2369268850561891];
+    let centre: float = 0.5 * (lo + hi);
+    let half: float = 0.5 * (hi - lo);
+    var total: float = 0.0;
+    for i in range(5):
+        total = total + weights[i] * fn(centre + half * nodes[i]);
+    ::
+    return half * total;
+::
+
+# n subintervals for the two equally spaced rules, n/2 panels for Gauss-2, so
+# each row spends about the same number of function evaluations on all three:
+# n + 1 for the first two, n for the third.
+def error_table(fn: float_fn, exact: float) -> void:
+    print("      n    trapezoid       Simpson         Gauss-2");
+    var intervals: int = 4;
+    for step in range(5):
+        print("  ", intervals,
+              "  ", abs(trapezoid(fn, 0.0, 1.0, intervals) - exact),
+              "  ", abs(simpson(fn, 0.0, 1.0, intervals) - exact),
+              "  ", abs(gauss2(fn, 0.0, 1.0, intervals // 2) - exact));
+        intervals = intervals * 2;
+    ::
+::
+
+# How much the error fell when n went from 32 to 64. This is the measurement
+# the header's claim about order rests on, so it is computed rather than
+# asserted.
+def error_ratios(fn: float_fn, exact: float) -> void:
+    print("  trapezoid",
+          abs(trapezoid(fn, 0.0, 1.0, 32) - exact)
+          / abs(trapezoid(fn, 0.0, 1.0, 64) - exact));
+    print("  Simpson  ",
+          abs(simpson(fn, 0.0, 1.0, 32) - exact)
+          / abs(simpson(fn, 0.0, 1.0, 64) - exact));
+    print("  Gauss-2  ",
+          abs(gauss2(fn, 0.0, 1.0, 16) - exact)
+          / abs(gauss2(fn, 0.0, 1.0, 32) - exact));
+::
+
+print("integral(0,1) 4/(1+x^2) dx = pi = 3.141592653589793");
+print("");
+print("absolute error");
+error_table(arctan_integrand, pi);
+print("");
+print("error ratio, n = 32 to n = 64");
+error_ratios(arctan_integrand, pi);
+
+let exp_exact: float = e - 1.0;
+print("");
+print("integral(0,1) exp(x) dx = e - 1 = 1.718281828459045");
+print("");
+print("absolute error");
+error_table(exp_integrand, exp_exact);
+print("");
+print("error ratio, n = 32 to n = 64");
+error_ratios(exp_integrand, exp_exact);
+
+# What a node is worth when it is placed rather than counted.
+print("");
+print("5-point Gauss over [0,1]:", gauss5(arctan_integrand, 0.0, 1.0));
+print("  error                 ", abs(gauss5(arctan_integrand, 0.0, 1.0) - pi));
+print("64-interval trapezoid:  ", trapezoid(arctan_integrand, 0.0, 1.0, 64));
+print("  error                 ",
+      abs(trapezoid(arctan_integrand, 0.0, 1.0, 64) - pi));
+
+# Output:
+#
+#   integral(0,1) 4/(1+x^2) dx = pi = 3.141592653589793
+#
+#   absolute error
+#         n    trapezoid       Simpson         Gauss-2
+#      4    0.0104162    2.40261e-05    1.72394e-05
+#      8    0.00260416    1.51131e-07    1.07469e-07
+#      16    0.000651042    2.36497e-09    1.68175e-09
+#      32    0.00016276    3.69571e-11    2.62816e-11
+#      64    4.06901e-05    5.7776e-13    4.10783e-13
+#
+#   error ratio, n = 32 to n = 64
+#     trapezoid 4
+#     Simpson   63.9662
+#     Gauss-2   63.9795
+#
+#   integral(0,1) exp(x) dx = e - 1 = 1.718281828459045
+#
+#   absolute error
+#         n    trapezoid       Simpson         Gauss-2
+#      4    0.00894008    3.70135e-05    2.46634e-05
+#      8    0.00223676    2.32624e-06    1.55063e-06
+#      16    0.0005593    1.45593e-07    9.70589e-08
+#      32    0.000139832    9.10273e-09    6.06844e-09
+#      64    3.49584e-05    5.6897e-10    3.79313e-10
+#
+#   error ratio, n = 32 to n = 64
+#     trapezoid 3.99995
+#     Simpson   15.9986
+#     Gauss-2   15.9985
+#
+#   5-point Gauss over [0,1]: 3.14159
+#     error                  1.3705e-08
+#   64-interval trapezoid:   3.14155
+#     error                  4.06901e-05
+#
+# Read the tables down a column and the order is visible without the ratios:
+# the trapezoid error falls by 4 per row, and the other two by 64 for the
+# arctangent integrand and 16 for the exponential. The ratios below each table
+# say the same thing to three figures.
+#
+# Read the tables across a row instead and the comparison is between rules at
+# equal cost: at n = 64 the trapezoid rule has spent 65 evaluations to reach
+# 4e-5, Simpson has spent 65 to reach 6e-13, and Gauss-2 has spent 64 to reach
+# 4e-13. The two fourth-order rules share an order and differ by a constant of
+# about 1.5 in favour of Gauss.
+#
+# The last block is the same comparison at the other end of the scale. Five
+# Gauss points reach 1.4e-8 where sixty-five equally spaced points reach 4.1e-5
+# - three orders of magnitude for a thirteenth of the work, on an integrand
+# smooth enough for the high-degree exactness to be worth anything.

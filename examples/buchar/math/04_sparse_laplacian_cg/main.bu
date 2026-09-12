@@ -1,0 +1,298 @@
+# The 5-point Laplacian on a square grid, solved by conjugate gradients, and
+# what the iteration count depends on.
+#
+# Demonstrates: `sparsearray` assembly and conversion to `sparsematrix`, the
+# allocation-free kernels (`spmv_into`, `axpy`, `axpby_into`, `hadamard_into`),
+# `jacobi_precondition` from `math.sparse`, and `relresidual` from
+# `math.linalg` as the measurement no solver's own estimate can replace.
+#
+#     -(u_xx + u_yy) = f  on an n by n interior grid, u = 0 on the boundary
+#
+# discretised by the standard five-point stencil, which gives 4 on the diagonal
+# and -1 for each of the up-to-four neighbours inside the grid. The matrix has
+# n^2 rows and under 5 n^2 entries however large n is, so it is assembled
+# sparse and never densified: at n = 32 the dense copy would be a million
+# entries of which 5000 are non-zero.
+#
+# WHY THE ITERATION COUNT IS THE INTERESTING NUMBER. Conjugate gradients
+# converges in a number of steps governed by sqrt(cond(A)), and for this
+# operator cond(A) grows like n^2, being the ratio of the largest to the
+# smallest eigenvalue of a second difference. So the count should grow roughly
+# like n: doubling the grid roughly doubles the iterations, while the work per
+# iteration goes up fourfold with the number of unknowns. The table below
+# measures that rather than assuming it, and the doubling is clean from side 16
+# onwards. The side-8 row is off the trend because 64 unknowns is small enough
+# for CG's other property to take over: in exact arithmetic it terminates in at
+# most n steps, and its residual falls off a cliff near the end rather than
+# gliding to the tolerance asked for.
+#
+# WHY A JACOBI PRECONDITIONER DOES NOTHING HERE, AND WHERE IT DOES SOMETHING.
+# Preconditioned CG replaces A by M^-1 A; the Jacobi choice takes M to be the
+# diagonal of A. Every row of this matrix has the same diagonal, 4, so M is 4I
+# and M^-1 A is A/4, the same matrix scaled. CG is invariant under that
+# scaling, so the preconditioner costs one multiply per element and buys
+# nothing, which the first pair of runs shows by reaching identical counts.
+#
+# The second operator is the same problem with a coefficient that jumps by a
+# factor of a thousand across the middle of the grid, which is a layered
+# material and the ordinary case in practice. Now the diagonal varies by that
+# factor, M is not a multiple of the identity, and the same Jacobi
+# preconditioner is worth having. That contrast is why a preconditioner is
+# chosen for an operator rather than for a method.
+#
+# `math.sparse` ships `linsolve_pcg`, which is this recurrence with the counter
+# removed; the last block runs it on the same system to show the two agree. The
+# loop is written out here because the iteration count is what the example is
+# about, and a solver that returns a status has nowhere to report it.
+
+import math.linalg;
+import math.sparse;
+
+# Interior grid point (i, j) is unknown i*side + j. A neighbour outside the
+# grid is a boundary value of zero, so it contributes to the diagonal and to no
+# off-diagonal entry, which is exactly why the stencil is the matrix.
+def laplacian_5point(side: int) -> sparsematrix[float, 1, 1]:
+    let count: int = side * side;
+    var entries: sparsearray[float, count, count];
+
+    for i in range(side):
+        for j in range(side):
+            let k: int = i * side + j;
+            entries.add(k, k, 4.0);
+            if i > 0:
+                entries.add(k, k - side, -1.0);
+            ::
+            if i < side - 1:
+                entries.add(k, k + side, -1.0);
+            ::
+            if j > 0:
+                entries.add(k, k - 1, -1.0);
+            ::
+            if j < side - 1:
+                entries.add(k, k + 1, -1.0);
+            ::
+        ::
+    ::
+
+    return sparsematrix[float, count, count](entries);
+::
+
+# The conductivity at grid row i: 1 on the lower half, `contrast` on the upper.
+def conductivity(i: int, side: int, contrast: float) -> float:
+    if i >= side // 2:
+        return contrast;
+    ::
+    return 1.0;
+::
+
+# The same stencil with that coefficient. Each edge carries the average of the
+# two cells it joins, and each row's diagonal is the sum of its four incident
+# edge coefficients, counting an edge to the boundary at the cell's own value.
+# This is the finite-volume assembly, and it stays symmetric positive definite
+# whatever the coefficients are.
+def graded_laplacian(side: int, contrast: float) -> sparsematrix[float, 1, 1]:
+    let count: int = side * side;
+    var entries: sparsearray[float, count, count];
+
+    for i in range(side):
+        for j in range(side):
+            let k: int = i * side + j;
+            let here: float = conductivity(i, side, contrast);
+            var diagonal: float = 0.0;
+
+            if i > 0:
+                let edge: float =
+                    0.5 * (here + conductivity(i - 1, side, contrast));
+                entries.add(k, k - side, -edge);
+                diagonal = diagonal + edge;
+            else:
+                diagonal = diagonal + here;
+            ::
+
+            if i < side - 1:
+                let edge: float =
+                    0.5 * (here + conductivity(i + 1, side, contrast));
+                entries.add(k, k + side, -edge);
+                diagonal = diagonal + edge;
+            else:
+                diagonal = diagonal + here;
+            ::
+
+            if j > 0:
+                entries.add(k, k - 1, -here);
+            ::
+            if j < side - 1:
+                entries.add(k, k + 1, -here);
+            ::
+            diagonal = diagonal + 2.0 * here;
+
+            entries.add(k, k, diagonal);
+        ::
+    ::
+
+    return sparsematrix[float, count, count](entries);
+::
+
+# Preconditioned conjugate gradients, counting its steps. `inverse_diagonal` is
+# the preconditioner: the reciprocal diagonal for Jacobi, or a vector of ones
+# for no preconditioning at all. M = I is unpreconditioned CG, which is why one
+# loop serves both, and why the comparison below is exact rather than two
+# implementations being trusted to agree.
+def pcg_count(a: sparsematrix[float, 1, 1], b: vector[float, 1],
+              inverse_diagonal: vector[float, 1],
+              ref solution: vector[float, 1],
+              relative_tolerance: float, step_limit: int) -> int:
+    let n: int = b.dimensions(0);
+    var residual: vector[float, n];
+    var preconditioned: vector[float, n];
+    var direction: vector[float, n];
+    var product: vector[float, n];
+
+    let target: float = relative_tolerance * norm(b);
+    fill_into(0.0, ref solution);
+    copy_into(b, ref residual);
+    hadamard_into(inverse_diagonal, residual, ref preconditioned);
+    copy_into(preconditioned, ref direction);
+    var rz: float = dot(residual, preconditioned);
+
+    for step in range(step_limit):
+        spmv_into(a, direction, ref product);
+        let curvature: float = dot(direction, product);
+        if curvature <= 0.0:
+            return step;
+        ::
+        let alpha: float = rz / curvature;
+        axpy(alpha, direction, ref solution);
+        axpy(-alpha, product, ref residual);
+        if norm(residual) < target:
+            return step + 1;
+        ::
+        hadamard_into(inverse_diagonal, residual, ref preconditioned);
+        let next_rz: float = dot(residual, preconditioned);
+        axpby_into(preconditioned, next_rz / rz, direction, ref direction);
+        rz = next_rz;
+    ::
+
+    return step_limit;
+::
+
+let tolerance: float = 1.e-10;
+let step_limit: int = 4000;
+
+print("5-point Laplacian, unit right-hand side, relative tolerance 1e-10");
+print("");
+print("  side   unknowns   nnz     CG steps   relresidual");
+
+var side: int = 8;
+for doubling in range(4):
+    let count: int = side * side;
+    let a: sparsematrix[float, count, count] = laplacian_5point(side);
+    var b: vector[float, count] = ones(count);
+    var x: vector[float, count] = zeros(count);
+    var unpreconditioned: vector[float, count] = ones(count);
+
+    let steps: int = pcg_count(a, b, unpreconditioned, ref x,
+                               tolerance, step_limit);
+    print("  ", side, "    ", count, "    ", a.nnz, "    ", steps,
+          "    ", relresidual(a, x, b));
+    side = side * 2;
+::
+
+# Jacobi against nothing, on the uniform operator: the diagonal is 4 in every
+# row, so the preconditioner is a scaling and the two counts match.
+let grid: int = 16;
+let count: int = grid * grid;
+let uniform: sparsematrix[float, count, count] = laplacian_5point(grid);
+var b: vector[float, count] = ones(count);
+var x: vector[float, count] = zeros(count);
+var jacobi: vector[float, count];
+var unpreconditioned: vector[float, count] = ones(count);
+
+print("");
+print("uniform coefficient, side 16: the diagonal is 4 in every row");
+print("  jacobi_precondition succeeded:",
+      jacobi_precondition(uniform, ref jacobi) == ns_success);
+print("  1 / diagonal      ", jacobi[0]);
+print("  CG steps          ",
+      pcg_count(uniform, b, unpreconditioned, ref x, tolerance, step_limit));
+print("  Jacobi-PCG steps  ",
+      pcg_count(uniform, b, jacobi, ref x, tolerance, step_limit));
+
+# The same grid with a thousandfold coefficient jump across the middle, where
+# the diagonal varies and the preconditioner has something to do.
+let graded: sparsematrix[float, count, count] = graded_laplacian(grid, 1000.0);
+var graded_jacobi: vector[float, count];
+
+print("");
+print("coefficient jumping from 1 to 1000 across the grid, side 16");
+print("  jacobi_precondition succeeded:",
+      jacobi_precondition(graded, ref graded_jacobi) == ns_success);
+print("  diagonal, first row", 1.0 / graded_jacobi[0],
+      " last row", 1.0 / graded_jacobi[count - 1]);
+
+let plain_steps: int =
+    pcg_count(graded, b, unpreconditioned, ref x, tolerance, step_limit);
+print("  CG steps          ", plain_steps,
+      " relresidual", relresidual(graded, x, b));
+let jacobi_steps: int =
+    pcg_count(graded, b, graded_jacobi, ref x, tolerance, step_limit);
+print("  Jacobi-PCG steps  ", jacobi_steps,
+      " relresidual", relresidual(graded, x, b));
+
+# The library's own solver on the uniform system: the same recurrence with the
+# counter removed and a status returned in its place. Its tolerance is
+# absolute, so the relative one used above is scaled by ||b|| to ask for the
+# same thing.
+let options: solver_options = solver_options(
+    max_iterations=step_limit, tolerance=tolerance * norm(b), restart=30);
+var library_x: vector[float, count] = zeros(count);
+
+print("");
+print("math.sparse linsolve_pcg on the uniform system:");
+print("  converged  ",
+      linsolve_pcg(uniform, b, ref library_x, options) == ns_success);
+print("  relresidual", relresidual(uniform, library_x, b));
+
+# Output:
+#
+#   5-point Laplacian, unit right-hand side, relative tolerance 1e-10
+#
+#     side   unknowns   nnz     CG steps   relresidual
+#      8      64      288      10      1.6741e-15
+#      16      256      1216      31      9.44419e-12
+#      32      1024      4992      66      5.1111e-11
+#      64      4096      20224      132      9.28543e-11
+#
+#   uniform coefficient, side 16: the diagonal is 4 in every row
+#     jacobi_precondition succeeded: true
+#     1 / diagonal       0.25
+#     CG steps           31
+#     Jacobi-PCG steps   31
+#
+#   coefficient jumping from 1 to 1000 across the grid, side 16
+#     jacobi_precondition succeeded: true
+#     diagonal, first row 4  last row 4000
+#     CG steps           365  relresidual 5.50217e-11
+#     Jacobi-PCG steps   53  relresidual 8.98665e-11
+#
+#   math.sparse linsolve_pcg on the uniform system:
+#     converged   true
+#     relresidual 9.44419e-12
+#
+# 31, 66, 132: each doubling of the grid doubles the count, which is sqrt of a
+# condition number growing like n^2. The stored entries grow fourfold over the
+# same rows, 1216 to 4992 to 20224, so each solve costs about eight times the
+# previous one while the dense storage it avoids costs sixteen.
+#
+# The side-8 row converged to 1.7e-15, five orders past what was asked. That is
+# CG's finite termination showing through at 64 unknowns, not a better
+# tolerance: the recurrence exhausts the Krylov space and the residual
+# collapses, so the first check past the threshold is far past it.
+#
+# The middle pair is the point about preconditioners. The uniform operator has
+# the same diagonal in every row, the Jacobi preconditioner is therefore a
+# constant scaling, and 31 steps become 31 steps. On the graded operator,
+# whose diagonal runs from 4 to 4000, the same preconditioner takes 365 steps
+# down to 53 - a sevenfold saving for one elementwise multiply per iteration.
+# Nothing about the METHOD changed between those two runs; only the operator
+# did.

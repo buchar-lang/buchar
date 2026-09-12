@@ -156,7 +156,7 @@ Codes in use:
 `5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`, `5-22/E`, `5-22/F`,
 `5-23`, `5-24`, `5-25`, `5-26`, `5-27`, `5-28`, `5-29`, `7-1`, `7-2`, `7-2A`,
 `7-2B`, `7-2B2`, `7-2C`, `7-2C2`, `7-2D`, `7-2E`, `7-2E2`, `7-2E3`, `7-2F`,
-`7-3`, `7-4`, `7-5`, `7-6`, `8-1`, `BENCHMARK-LINSOLVE1`,
+`7-3`, `7-4`, `7-5`, `7-6`, `7-7`, `8-1`, `BENCHMARK-LINSOLVE1`,
 `BENCHMARK-LINSOLVE2`, `DIM1 + DIM2`, `DIM4`, `DIM5-7`,
 `DYNARRAYVALUEINIT-B2`, `DYNARRAYVALUEINIT-B3`, `DYNARRAYVALUEINIT-B3b-(2)`,
 `DYNARRAYVALUEINIT-B3b-A1+2`, `DYNARRAYVALUEINIT-B3b-A3`,
@@ -172,6 +172,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `7-7` | 2026-09-12 | pending | `math/`, five programs of real numerical work |
 | `3-5` | 2026-09-05 | pending | compile-time strings in the Symbolic VM |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `7-6` | 2026-09-12 | `fdcf1f44` | add physics examples that exercise dimension safety - Added eight executable physics ex… |
