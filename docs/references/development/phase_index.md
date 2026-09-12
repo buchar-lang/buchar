@@ -22,21 +22,23 @@ Codes in use:
 
 `ABI-1`, `B0-1`, `B0-2`, `B0-3`, `B0-4`, `B0-5`, `B2-1`, `B2-2`, `B2-3`,
 `B2-4`, `B2-5`, `B2-6`, `B3-1`, `B3-2`, `B3-3`, `B3-4`, `B3-5`, `B3-6/DOCS`,
-`DYNLOAD-1`, `FS-1`, `FS-2`, `FS-3`, `FS-4`, `FS-6`, `FS-7`, `FS-9`, `GR-0`,
-`GR-1`, `GR-2`, `GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`, `GR-10`, `HARN-3`,
-`HARN-4`, `HARN-5`, `HARN-6`, `HARN-7`, `HARN-8`, `HARN-9`, `HARN-10`,
-`HARN-11`, `HARN-11B`, `HARN-12`, `HARN-12B`, `OPT-1`, `RUNTIME-0`,
-`RUNTIME-1`, `RUNTIME-2`, `RUNTIME-3A`, `RUNTIME-3B`, `RUNTIME-4`,
-`RUNTIME-5`, `RUNTIME-6`, `RUNTIME-7A`, `RUNTIME-7B`, `RUNTIME-7C`,
-`RUNTIME-7D`, `RUNTIME-7E`, `RUNTIME-7F`, `RUNTIME-7G`, `RUNTIME-7H`,
-`RUNTIME-7I`, `RUNTIME-7J`, `RUNTIME-7K`, `RUNTIME-8`, `RUNTIME-9`,
-`RUNTIME-10`, `RUNTIME-11`, `RUNTIME-13`, `SYNERR-0`, `SYNERR-1`,
-`SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`,
-`CORE`, `DEEP-GOLDENS`, `DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`,
-`JIT-HEAP-PARALLEL`, `PASCALLI`, `SYNERR-T`, `TOOLCHAIN`
+`CALLBIND-1`, `DYNLOAD-1`, `FS-1`, `FS-2`, `FS-3`, `FS-4`, `FS-6`, `FS-7`,
+`FS-9`, `GR-0`, `GR-1`, `GR-2`, `GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`,
+`GR-10`, `HARN-3`, `HARN-4`, `HARN-5`, `HARN-6`, `HARN-7`, `HARN-8`,
+`HARN-9`, `HARN-10`, `HARN-11`, `HARN-11B`, `HARN-12`, `HARN-12B`, `OPT-1`,
+`RUNTIME-0`, `RUNTIME-1`, `RUNTIME-2`, `RUNTIME-3A`, `RUNTIME-3B`,
+`RUNTIME-4`, `RUNTIME-5`, `RUNTIME-6`, `RUNTIME-7A`, `RUNTIME-7B`,
+`RUNTIME-7C`, `RUNTIME-7D`, `RUNTIME-7E`, `RUNTIME-7F`, `RUNTIME-7G`,
+`RUNTIME-7H`, `RUNTIME-7I`, `RUNTIME-7J`, `RUNTIME-7K`, `RUNTIME-8`,
+`RUNTIME-9`, `RUNTIME-10`, `RUNTIME-11`, `RUNTIME-13`, `SYNERR-0`,
+`SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`,
+`SYNERR-5+4`, `CORE`, `DEEP-GOLDENS`, `DOCS`, `GEN`, `HEAPTRC-A`,
+`HEAPTRC-B`, `INFRA`, `JIT-HEAP-PARALLEL`, `PASCALLI`, `SYNERR-T`,
+`TOOLCHAIN`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `CALLBIND-1` | 2026-09-12 | `3cce09e4` | predeclare subprograms before lowering bodies - Resolved DG-CALLBIND-A in favor of forw… |
 | `RUNTIME-13` | 2026-09-08 | `3bf0cca6` | audit runtime vocabulary agreement - Added `check_vocabulary_agreement.py` to verify fi… |
 | `HARN-12B` | 2026-09-06 | `a4cdb4e0` | cache imported unit objects without stale results - Added `bucle compile --unit-cache-d… |
 | `JIT-HEAP-PARALLEL` | 2026-09-05 | `f2e27dfd` | stabilize JIT heap probes under parallel load - Fixed misleading `heap balance was not… |
@@ -534,7 +536,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-12 | `faa1147c` | record BUCHAR/3-12 commit hash, regenerate index |
+| `—` | 2026-09-12 | `29b79b33` | record BUCHAR/7-6 commit hash, regenerate index |
 | `UPDATE-21` | 2026-09-08 | `67606d2e` | close the 1-18 campaign and recode the open queue - Removed the closed `buchar-1-18.md`… |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
