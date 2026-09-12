@@ -1,7 +1,7 @@
 # GMRES on a NON-symmetric system, where CG's assumptions do not hold. The
 # solution is verified by reconstructing b, not by comparing the iterate.
-import sparse;
-import linalg;
+import math.sparse;
+import math.linalg;
 
 var k: sparsearray[float, 4, 4];
 k.add(0,0,4.); k.add(0,1,2.);

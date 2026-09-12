@@ -8,8 +8,8 @@
 # swap displaces, and that is safe ONLY because every one of them is written
 # whole before it is read again. A rotation written one swap short, or one that
 # left a stale handle behind, converges to the wrong place or not at all.
-import sparse;
-import linalg;
+import math.sparse;
+import math.linalg;
 
 # A symmetric indefinite system - MINRES's own case, and one CG has no right to
 # solve. The Lanczos recurrence is what the swaps rotate.

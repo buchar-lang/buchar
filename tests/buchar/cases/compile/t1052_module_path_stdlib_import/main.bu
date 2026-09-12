@@ -1,0 +1,11 @@
+# A dotted path resolves against the standard-library tree: the bridge sits at
+# physics/units/conv/, and its own imports are dotted paths into physics/units/.
+import physics.units.conv.cgs_si_conv;
+
+using CGS:
+    var d: length = 250.;
+    print(d);
+    show SI:
+        print(d);
+    ::
+::

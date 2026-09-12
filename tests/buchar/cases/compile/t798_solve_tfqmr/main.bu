@@ -1,5 +1,5 @@
-import sparse;
-import linalg;
+import math.sparse;
+import math.linalg;
 
 var entries: sparsearray[float, 2, 2];
 entries.add(0, 0, 4.); entries.add(0, 1, 1.);

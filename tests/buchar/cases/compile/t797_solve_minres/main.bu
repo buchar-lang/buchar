@@ -1,5 +1,5 @@
-import sparse;
-import linalg;
+import math.sparse;
+import math.linalg;
 
 # Symmetric and indefinite: eigenvalues are -1 and 1.
 var entries: sparsearray[float, 2, 2];

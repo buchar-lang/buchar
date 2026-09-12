@@ -120,11 +120,52 @@
         }
     ;
 
+// ── module path ──────────────────────────────────────────────────────────────
+// `physics.units.si_units` - a SequenceItemASTNode chain of IdentifierASTNodes,
+// built exactly as <tuple_decl_targets> builds its list: the head stays on the
+// stack while the tail moves. Each segment is marked `module_path` so name
+// resolution skips it; a segment names a directory or a file, never a value.
+// `module_path_text` joins the chain and is the one definition of the spelling.
+//
+// The FIRST segment is built by each consumer, in the action attached to its
+// `$`, and not by a shared rule. That action is the only place the identifier is
+// CURRENT (see ACTION BLOCK TIMING above), and the declaration node must be
+// CREATEd there so it is seeded with the first segment's position - where the
+// diagnostics that report against an `import` have always put the caret. The
+// shared rule is therefore one further segment, appended to the chain.
+
+<module_path_segment> =
+    '.' <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (segment)
+            SETA role 'module_path';   // structural name, not a value use
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = path head
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ;
+
 <uses_decl> =
     'import' $ : {
-            CREATE RA UsesDeclarationASTNode;
-            SETA module_name $;        // current token IS the identifier ✓
-            PUSH RA
+            CREATE RB UsesDeclarationASTNode;   // seeded on the first segment
+            PUSH RB;
+            CREATE RA IdentifierASTNode;
+            SETA name $;
+            SETA role 'module_path';
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;                   // path head
+            DUP                        // tail
+        }
+    [ <module_path_segment> ]* : {
+            POP RB;                    // RB = tail
+            POP RA;                    // RA = path head
+            POP RB;                    // RB = UsesDeclarationASTNode
+            SETNODEB PATH RA;
+            PUSH RB
         }
     [ 'as' $ : {
             POP RA;
@@ -136,16 +177,29 @@
     ;
 
 // ── module declaration ────────────────────────────────────────────────────────
-// module Name;  — declares this file as an importable module: it can never be
-// the program entry point (compile-time error if it is). Must be the first
-// top-level declaration when present; declared Name is cross-checked against
-// the resolved filename in semantic analysis.
+// module a.b.name;  — declares this file as an importable module: it can never
+// be the program entry point (compile-time error if it is). Must be the first
+// top-level declaration when present; the declared path is cross-checked against
+// the imported path in semantic analysis.
 
 <module_decl> =
     'module' $ : {
-            CREATE RA ModuleDeclarationASTNode;
+            CREATE RB ModuleDeclarationASTNode;  // seeded on the first segment
+            PUSH RB;
+            CREATE RA IdentifierASTNode;
             SETA name $;
-            PUSH RA
+            SETA role 'module_path';
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;                   // path head
+            DUP                        // tail
+        }
+    [ <module_path_segment> ]* : {
+            POP RB;                    // RB = tail
+            POP RA;                    // RA = path head
+            POP RB;                    // RB = ModuleDeclarationASTNode
+            SETNODEB PATH RA;
+            PUSH RB
         }
     ';'
     ;

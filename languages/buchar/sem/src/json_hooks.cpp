@@ -5,6 +5,7 @@
 // BUCHAR's Universal Computational Hammer for Analysis and Research
 
 #include <bucle/langs/buchar/sem/json_hooks.hpp>
+#include <bucle/langs/buchar/sem/module_path.hpp>
 #include <bucle/langs/buchar/sem/package.hpp>
 #include <bucle/langs/buchar/sem/variant_type.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_dim.hpp>
@@ -119,7 +120,7 @@ static std::vector<BucharDirectImport> buchar_direct_imports(
         if (item && fwd_nmatch(*item, "UsesDeclarationASTNode")) {
             BucharDirectImport import;
             import.declaration = item;
-            item->getFieldStr("module_name", import.moduleName);
+            import.moduleName = module_path_text(*item);
             item->getFieldStr("alias", import.alias);
             import.unitScope = buchar_module_scope(sem, import.moduleName);
             result.push_back(std::move(import));
@@ -7943,7 +7944,8 @@ void hook_buchar_resolve_imported_identifier(::bucle::sem::SemOpState& s) {
 // builtin — i.e. an undeclared name used in value position. Runs in a
 // post-resolve pass so resolvedSymbol (user symbols) and resolvedCall (call and
 // value builtins) are fully populated. Declaration and structural identifiers
-// are excluded by role (`func_callee`, `for_name`), by carrying a resolvedSymbol
+// are excluded by role (`func_callee`, `for_name`, and `module_path` - a segment
+// of an `import`/`module` path, which names a file), by carrying a resolvedSymbol
 // (declaration identifiers via recordDeclIdentifier), or by being a non-identifier
 // node kind (type references are DimNameASTNode, member/field names are scalars).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -7952,7 +7954,7 @@ void hook_buchar_check_unknown_identifier(::bucle::sem::SemOpState& s) {
     std::string role;
     s.currentNode->getField("role", role);
     if (role == "func_callee" || role == "for_name" || role == "arg_name"
-        || role == "field_name")
+        || role == "field_name" || role == "module_path")
         return;
     if (buchar_identifier_is_module_alias_base(s.sem, s.currentNode)) return;
     if (s.sem.resolvedSymbol.count(s.currentNode)
@@ -8220,7 +8222,7 @@ void hook_buchar_check_cross_frame_read(::bucle::sem::SemOpState& s) {
     std::string role;
     s.currentNode->getField("role", role);
     if (role == "func_callee" || role == "procedure_callee" || role == "arg_name"
-        || role == "field_name")
+        || role == "field_name" || role == "module_path")
         return;
 
     if (buchar_frame_reach(s.sem, s.currentNode, sym) !=

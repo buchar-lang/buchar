@@ -1,4 +1,4 @@
-module si_prefixes;
+module physics.units.si_prefixes;
 
 # ─── SI prefix declarations (BIPM 2022, 24 prefixes) ───────────────────────
 

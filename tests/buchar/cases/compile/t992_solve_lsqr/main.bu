@@ -1,5 +1,5 @@
-import sparse;
-import linalg;
+import math.sparse;
+import math.linalg;
 
 # Square and consistent: LSQR is a linear solver too, and this is the shape
 # every other method in the module accepts.

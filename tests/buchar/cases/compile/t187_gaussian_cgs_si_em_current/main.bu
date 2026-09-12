@@ -1,4 +1,4 @@
-import gaussian_cgs_si_conv;
+import physics.units.conv.gaussian_cgs_si_conv;
 
 # 1 statampere → SI ampere via compound rule matching.
 # statampere dimVec = {gram:1/2, centimeter:3/2, second:-2}.

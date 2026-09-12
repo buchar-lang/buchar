@@ -1,4 +1,4 @@
-import cgs_si_conv;
+import physics.units.conv.cgs_si_conv;
 
 # Same bridge import as t165 but uses show SI: instead of rebase SI:.
 # Values in CGS storage are unchanged after the show block exits.

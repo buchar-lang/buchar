@@ -1,7 +1,7 @@
 # grav_fps_units.bu — Gravitational Foot-Pound-Second unit system for BUCHAR
 # Part of the BUCHAR standard library.
-# Import with: import grav_fps_units;
-# For SI↔GravFPS conversion rules: import grav_fps_si_conv;
+# Import with: import physics.units.grav_fps_units;
+# For SI↔GravFPS conversion rules: import physics.units.conv.grav_fps_si_conv;
 #
 # Gravitational FPS: base units are foot (length), slug (mass), second (time).
 # The coherent force unit is the pound-force (lbf = slug·ft/s²).
@@ -9,7 +9,7 @@
 # weight is measured in pound-force, mass in slugs, F = m·a holds directly.
 # 1 slug = 1 lbf·s²/ft ≈ 14.5939029 kg.
 
-module grav_fps_units;
+module physics.units.grav_fps_units;
 
 # ─── Gravitational FPS base dimension system ──────────────────────────────────
 

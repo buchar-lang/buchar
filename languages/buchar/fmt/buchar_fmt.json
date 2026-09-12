@@ -72,7 +72,7 @@
         { "op": "emit_comments_before" },
         { "op": "emit_keyword", "value": "import" },
         { "op": "emit_space" },
-        { "op": "emit_identifier", "field": "module_name" },
+        { "op": "visit_inline_sequence", "field": "PATH", "separator": "." },
         { "op": "emit_token_if_nonempty_scalar", "field": "alias", "value": " as " },
         { "op": "emit_identifier", "field": "alias" }
       ]
@@ -83,7 +83,7 @@
         { "op": "emit_comments_before" },
         { "op": "emit_keyword", "value": "module" },
         { "op": "emit_space" },
-        { "op": "emit_identifier", "field": "name" }
+        { "op": "visit_inline_sequence", "field": "PATH", "separator": "." }
       ]
     },
     "InitializationBlockASTNode": {

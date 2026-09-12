@@ -1,4 +1,4 @@
-import si_units;
+import physics.units.si_units;
 
 using SI:
     var d:      length = 3. in kilometer;

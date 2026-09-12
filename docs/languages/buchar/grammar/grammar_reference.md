@@ -14,8 +14,8 @@ the exact assembler snippets and generated AST fields.
 
 | Rule | Purpose | AST Result |
 | --- | --- | --- |
-| `<uses_decl>` | `import Name;` | `UsesDeclarationASTNode` |
-| `<module_decl>` | `module Name;` | `ModuleDeclarationASTNode` |
+| `<uses_decl>` | `import a.b.name [as alias];` | `UsesDeclarationASTNode` |
+| `<module_decl>` | `module a.b.name;` | `ModuleDeclarationASTNode` |
 | `<initialization_block>` | module initialization block | `InitializationBlockASTNode` |
 | `<finalization_block>` | module finalization block | `FinalizationBlockASTNode` |
 | `<let_decl>` | immutable value declaration | `LetValueDeclASTNode`, `GroupedValueDeclASTNode`, or `TupleUnpackASTNode` |

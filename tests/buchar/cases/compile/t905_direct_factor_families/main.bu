@@ -1,4 +1,4 @@
-import sparse;
+import math.sparse;
 
 var analysis: direct_analysis;
 var factor: direct_factor;

@@ -1,4 +1,4 @@
-import linalg;
+import math.linalg;
 
 var z: vector[float, 4] = zeros(4);
 print(z.dimensions(0));

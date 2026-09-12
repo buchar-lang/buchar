@@ -1,0 +1,7 @@
+module geometry.shapes;
+
+let sides: int = 4;
+
+def area(edge: int) -> int:
+    return edge * edge;
+::

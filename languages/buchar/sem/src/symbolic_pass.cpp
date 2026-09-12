@@ -17,6 +17,7 @@
 #include <bucle/langs/buchar/symbolic/symbolic_validate.hpp>
 
 #include <bucle/langs/buchar/sem/json_hooks.hpp>
+#include <bucle/langs/buchar/sem/module_path.hpp>
 
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
@@ -6950,7 +6951,8 @@ DeclScope* buildImportsScope(::bucle::sem::Context& sem, VM& C, const BaseASTNod
     DeclScope* imports = C.newScope(nullptr);
     std::map<std::string, const DeclScope*> directModules;
     for (const BaseASTNode* importDecl : importDecls(root)) {
-        const std::string moduleName = scalarOf(*importDecl, "module_name");
+        const std::string moduleName =
+            ::bucle::langs::buchar::sem::module_path_text(*importDecl);
         if (moduleName.empty()) continue;
         auto cached = C.moduleTops.find(moduleName);
         if (cached != C.moduleTops.end()) {
@@ -6981,7 +6983,8 @@ DeclScope* buildImportsScope(::bucle::sem::Context& sem, VM& C, const BaseASTNod
     // imports deliberately contribute nothing to this flat scope.
     for (const BaseASTNode* importDecl : importDecls(root)) {
         if (!scalarOf(*importDecl, "alias").empty()) continue;
-        const std::string moduleName = scalarOf(*importDecl, "module_name");
+        const std::string moduleName =
+            ::bucle::langs::buchar::sem::module_path_text(*importDecl);
         auto moduleIt = directModules.find(moduleName);
         if (moduleIt == directModules.end() || !moduleIt->second) continue;
         const DeclScope* top = moduleIt->second;
@@ -7013,7 +7016,8 @@ DeclScope* buildImportsScope(::bucle::sem::Context& sem, VM& C, const BaseASTNod
     for (const BaseASTNode* importDecl : importDecls(root)) {
         const std::string alias = scalarOf(*importDecl, "alias");
         if (alias.empty()) continue;
-        const std::string moduleName = scalarOf(*importDecl, "module_name");
+        const std::string moduleName =
+            ::bucle::langs::buchar::sem::module_path_text(*importDecl);
         auto moduleIt = directModules.find(moduleName);
         if (moduleIt == directModules.end() || !moduleIt->second) continue;
         if (imports->modules.count(alias)) {

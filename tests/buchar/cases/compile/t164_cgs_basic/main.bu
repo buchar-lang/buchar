@@ -1,4 +1,4 @@
-import cgs_units;
+import physics.units.cgs_units;
 
 using CGS:
     var f: force  = 3.;

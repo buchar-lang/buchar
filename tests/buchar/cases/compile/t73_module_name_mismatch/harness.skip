@@ -1,8 +1,8 @@
 A module file whose 'module Name;' declaration does not match the imported
-module name (derived from the filename) is a semantic error.
+module path is a semantic error.
 Expected: sem reports
   "module 'wrongname' declares itself as 'actualname' - expected
-   'module wrongname;' to match the imported module name"
+   'module wrongname;' to match the imported module path"
 via BucharModuleResolutionPass::validate_module_structure.
 Skipped from the automatic harness because the harness expects rc=0 and
 comparable stdout; an expected-compile-error harness path is not yet added.

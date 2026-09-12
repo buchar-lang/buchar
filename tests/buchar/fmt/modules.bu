@@ -1,0 +1,5 @@
+module   geometry . shapes ;
+import  physics.units .si_units;
+import math . sparse   as  sp ;
+import  mathutil ;
+let corners:int=4;

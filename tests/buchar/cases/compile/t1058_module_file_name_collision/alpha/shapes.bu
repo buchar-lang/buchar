@@ -1,0 +1,3 @@
+module alpha.shapes;
+
+let corners: int = 3;

@@ -1,4 +1,4 @@
-import sparse;
+import math.sparse;
 
 # What every method in the module refuses, and why the two families refuse
 # different things: a square solver needs a square operator, and a

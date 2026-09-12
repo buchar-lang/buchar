@@ -623,7 +623,7 @@ print(b[1, 1], y[0]);                      # 6 8
 
 ## Sparse solver types
 
-The following names are exported by `import sparse;`.
+The following names are exported by `import math.sparse;`.
 
 ### `solver_options`
 
@@ -635,7 +635,7 @@ Krylov restart width and must be greater than zero. Every solver validates all
 three fields, including methods that do not otherwise read `restart`.
 
 ```buchar
-import sparse;
+import math.sparse;
 let options: solver_options = solver_options(max_iterations=50,
     tolerance=1.e-9, restart=8);
 print(options.max_iterations, options.restart); # 50 8
@@ -660,7 +660,7 @@ The values, in ordinal order, are:
 The ordinals are zero through eight respectively.
 
 ```buchar
-import sparse;
+import math.sparse;
 print(ord(ns_success), ord(ns_invalid_input), ord(ns_not_positive_definite)); # 0 3 5
 ```
 
@@ -676,7 +676,7 @@ require their factor `m` to have the same shape as `a`.
 Every short solver snippet below continues from this executed fixture:
 
 ```buchar
-import sparse;
+import math.sparse;
 var build: sparsearray[float, 2, 2];
 build.add(0, 0, 4.); build.add(1, 1, 3.);
 let a: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](build);

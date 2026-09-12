@@ -1,10 +1,10 @@
 # si_units.bu — International System of Units for BUCHAR
 # Part of the BUCHAR standard library.
-# Import with: import si_units;
+# Import with: import physics.units.si_units;
 
-module si_units;
+module physics.units.si_units;
 
-import si_prefixes;
+import physics.units.si_prefixes;
 
 # ─── SI base dimension system ────────────────────────────────────────────────
 

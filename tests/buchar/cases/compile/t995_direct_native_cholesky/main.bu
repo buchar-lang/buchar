@@ -1,4 +1,4 @@
-import sparse;
+import math.sparse;
 
 # 4x4 symmetric, strictly diagonally dominant with a positive diagonal, so
 # positive definite. A * [1,2,3,4] = [10,10,18,24].

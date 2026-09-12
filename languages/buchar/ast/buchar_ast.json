@@ -19,14 +19,14 @@
         {
           "name": "UsesDeclarationASTNode",
           "fields": [
-            { "name": "module_name", "kind": "scalar", "type": "string" },
+            { "name": "PATH", "kind": "child" },
             { "name": "alias", "kind": "scalar", "type": "string" }
           ]
         },
         {
           "name": "ModuleDeclarationASTNode",
           "fields": [
-            { "name": "name", "kind": "scalar", "type": "string" }
+            { "name": "PATH", "kind": "child" }
           ]
         },
         {

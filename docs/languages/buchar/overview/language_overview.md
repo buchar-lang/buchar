@@ -79,11 +79,11 @@ All standard library `.bu` files use `snake_case` with a `.bu` extension. The
 | Prefix file | `<system>_prefixes.bu` | `si_prefixes.bu` |
 | Conversion bridge | `<src>_<dst>_conv.bu` | `cgs_si_conv.bu`, `abs_fps_si_conv.bu` |
 
-The `import` statement uses the module name exactly as declared inside the file:
+The `import` statement uses the module path exactly as declared inside the file:
 
 ```buchar
-import si_units;
-import cgs_si_conv;
+import physics.units.si_units;
+import physics.units.conv.cgs_si_conv;
 ```
 
 ### Rationale

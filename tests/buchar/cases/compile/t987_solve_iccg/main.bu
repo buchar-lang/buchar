@@ -1,5 +1,5 @@
-import sparse;
-import linalg;
+import math.sparse;
+import math.linalg;
 
 # The 1-D Laplacian: symmetric positive definite, so it has both an incomplete
 # Cholesky factor and a conjugate-gradient solution.

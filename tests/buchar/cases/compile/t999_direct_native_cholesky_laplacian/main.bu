@@ -1,4 +1,4 @@
-import sparse;
+import math.sparse;
 
 # The five-point Laplacian on a 12x12 grid: symmetric positive definite, and
 # the shape the SPD half of this campaign exists for. The acceptance run at

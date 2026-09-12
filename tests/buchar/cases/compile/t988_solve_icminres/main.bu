@@ -1,5 +1,5 @@
-import sparse;
-import linalg;
+import math.sparse;
+import math.linalg;
 
 # Symmetric but indefinite: the 1-D Laplacian shifted so that eigenvalues fall
 # on both sides of zero. CG has no answer here; MINRES does.

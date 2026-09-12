@@ -1,0 +1,5 @@
+# A single-segment import still names a file beside the importing program.
+import tally;
+
+print(start);
+print(bump(start));

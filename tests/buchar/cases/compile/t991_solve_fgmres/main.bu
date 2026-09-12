@@ -1,5 +1,5 @@
-import sparse;
-import linalg;
+import math.sparse;
+import math.linalg;
 
 # The operator carries entries outside the pattern an ILU(0) factor keeps, so
 # one triangular apply is a weak preconditioner and an inner solve is worth

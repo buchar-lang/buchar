@@ -1,6 +1,6 @@
 # linalg.bu — dense vector and matrix helpers for BUCHAR
 # Part of the BUCHAR standard library.
-# Import with: import linalg;
+# Import with: import math.linalg;
 #
 # Monomorphic in float. BUCHAR has no overloading, so one written function is
 # one element type; float is the only sensible default, and the type-directed
@@ -14,7 +14,7 @@
 # `vector[float, 1]` in a parameter means "some rank-1 vector", and the real
 # length is read with .dimensions(0).
 
-module linalg;
+module math.linalg;
 
 # An n-element vector of zeros. A declared collection is constructed at its
 # declaration, and its storage starts zeroed, so this is the construction

@@ -1358,9 +1358,17 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         ctx.emit_keyword("module");
         ctx.emit_space();
         {
-            std::string _s;
-            get_scalar(node, "name", _s);
-            ctx.emit_token(_s);
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "path");
+            bool first = true;
+            while (seq) {
+                const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
+                if (item) {
+                    if (!first) ctx.emit_token(".");
+                    format_node(*item, ctx);
+                    first = false;
+                }
+                seq = get_child_ptr(*seq, "next");
+            }
         }
         return true;
     }
@@ -2045,9 +2053,17 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         ctx.emit_keyword("import");
         ctx.emit_space();
         {
-            std::string _s;
-            get_scalar(node, "module_name", _s);
-            ctx.emit_token(_s);
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "path");
+            bool first = true;
+            while (seq) {
+                const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, "item");
+                if (item) {
+                    if (!first) ctx.emit_token(".");
+                    format_node(*item, ctx);
+                    first = false;
+                }
+                seq = get_child_ptr(*seq, "next");
+            }
         }
         {
             std::string _s;

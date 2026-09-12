@@ -96,7 +96,7 @@ The direct-solver infrastructure should have three providers behind one neutral 
 ```text
                          BUCHAR program
                               │
-                       import sparse
+                     import math.sparse
                               │
                     BUCHAR direct API
                               │

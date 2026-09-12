@@ -1,4 +1,4 @@
-import linalg;
+import math.linalg;
 
 var k: sparsearray[float, 2, 3];
 k.add(0, 0, 1.5);

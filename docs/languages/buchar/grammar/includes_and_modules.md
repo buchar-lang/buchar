@@ -16,18 +16,30 @@ modules from `languages/buchar/grammar/modules/`.
 
 ## Source Modules
 
-BUCHAR source imports use `import module_name;`. Importable files declare their
-module name with `module module_name;`. The standard library lives under
-`languages/buchar/stdlib/`, organised by subject (BUCHAR/7-4): `math/` holds
-`linalg.bu` and `sparse.bu`, `physics/units/` holds the SI, CGS, and FPS
-unit-system modules, and `physics/units/conv/` holds the direct conversion
-bridges.
+BUCHAR source imports use `import a.b.name;`, optionally `import a.b.name as
+alias;`. Importable files declare their module path with `module a.b.name;`.
+The standard library lives under `languages/buchar/stdlib/`, organised by
+subject (BUCHAR/7-4): `math/` holds `linalg.bu` and `sparse.bu`,
+`physics/units/` holds the SI, CGS, and FPS unit-system modules, and
+`physics/units/conv/` holds the direct conversion bridges.
 
-A module is named by its bare filename regardless of where in that tree it
-sits, so `import sparse;` resolves `math/sparse.bu`. The search order is the
-importing file's own directory, then the library root and every subdirectory
-beneath it. Two library files sharing one basename are a source-located
-`ambiguous module` error rather than a silent choice.
+A module is named by its path (BUCHAR/3-12): each dotted segment is a
+directory and the last is the file, so `import math.sparse;` loads
+`math/sparse.bu`. The path is joined, not searched for - first under the
+importing file's own directory, then under the library root - so a relative
+path present under both is decided by that order. A single-segment import such
+as `import mid;` names `mid.bu` beside the importing file.
+
+A module's declared path must equal the path it is imported by. The modules of
+one program must also have distinct file names: `a.x` and `b.x` are distinct
+modules, but both are `x.bu`, and importing both is a source-located error.
+
+Grammar builds the path as a `PATH` chain of `SequenceItemASTNode` over
+`IdentifierASTNode` on both `UsesDeclarationASTNode` and
+`ModuleDeclarationASTNode`; each segment carries the `module_path` role, so name
+resolution never binds it. `module_path_text`
+(`languages/buchar/sem/include/bucle/langs/buchar/sem/module_path.hpp`) joins
+the chain and is the one definition of a module's spelling.
 
 Unit/module resolution is part of language semantics and compile flow; grammar
 only builds `UsesDeclarationASTNode`, `ModuleDeclarationASTNode`,

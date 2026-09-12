@@ -1,0 +1,3 @@
+module shapes;
+
+let sides: int = 4;

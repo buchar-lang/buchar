@@ -5,6 +5,7 @@
 // BUCHAR's Universal Computational Hammer for Analysis and Research
 
 #include <bucle/langs/buchar/lowering/lower_ops.hpp>
+#include <bucle/langs/buchar/sem/module_path.hpp>
 
 #include <bucle/compiler/lowering/ops/lower_ops.hpp>
 #include <bucle/compiler/bir/builder.hpp>
@@ -1748,7 +1749,7 @@ void impl_buchar_lower_program(
     const std::string& declsField,
     const std::vector<std::string>& runtimeInitFns) {
 
-  // `module Name;` (when present) must be the first DECLS item — enforced by
+  // `module a.b.name;` (when present) must be the first DECLS item — enforced by
   // BucharModuleResolutionPass::validate_module_structure. A module file is
   // import-only and never an entry point, so it gets no `main`.
   const auto* declsHead = child_field(node, declsField);
@@ -1756,9 +1757,11 @@ void impl_buchar_lower_program(
     const ::bucle::ast::BaseASTNode* firstItem = nullptr;
     declsHead->getField("ITEM", firstItem);
     if (firstItem && node_type_is(*firstItem, "ModuleDeclarationASTNode")) {
-      std::string moduleName;
-      firstItem->getFieldStr("name", moduleName);
-      lower_module_program(C, declsHead, moduleName);
+      // The dotted path, spelled exactly as an importer spells it: the link
+      // names below must be the ones importers bind to.
+      lower_module_program(
+          C, declsHead,
+          ::bucle::langs::buchar::sem::module_path_text(*firstItem));
       return;
     }
   }

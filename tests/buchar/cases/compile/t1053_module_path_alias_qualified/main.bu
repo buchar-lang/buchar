@@ -1,0 +1,6 @@
+# A path module beside the program, reached through an alias. Its exports are
+# qualified-only, exactly as for a single-segment aliased import.
+import geometry.shapes as gs;
+
+print(gs.sides);
+print(gs.area(3));

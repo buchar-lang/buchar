@@ -1,4 +1,4 @@
-import abs_fps_units;
+import physics.units.abs_fps_units;
 
 using AbsFPS:
     var d: length = 10.;

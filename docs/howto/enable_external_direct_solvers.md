@@ -199,7 +199,7 @@ remove the duty to ship Intel's terms with it. Do not strip either directory.
 **policy**, and the destination.
 
 ```buchar
-import sparse;
+import math.sparse;
 
 var a: sparsematrix[float, n, n] = sparsematrix[float, n, n](build);
 var analysis: direct_analysis;
@@ -245,12 +245,12 @@ their keep.
 bucle compile --language buchar --emit exe -O 2 -o <outdir> simulation.bu
 ```
 
-One caveat that will bite you on the first run: **`import sparse;` resolves
-beside your source file first, then at `<current working directory>/languages/
-buchar/stdlib/`**. There is no search path and no environment variable. Run
-`bucle compile` from the repository root — or from any directory that has
-`languages/buchar/stdlib/` beneath it — or the import fails with `module not
-found: sparse`.
+One caveat that will bite you on the first run: **`import math.sparse;`
+resolves `math/sparse.bu` beside your source file first, then under
+`<current working directory>/languages/buchar/stdlib/`**. There is no search
+path and no environment variable. Run `bucle compile` from the repository root —
+or from any directory that has `languages/buchar/stdlib/` beneath it — or the
+import fails with `module not found: math.sparse`.
 
 The resulting executable carries the native solver and imports no adapter. It
 is complete on its own; a pack is added later, beside it.

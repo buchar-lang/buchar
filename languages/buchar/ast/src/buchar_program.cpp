@@ -38,28 +38,26 @@ void ProgramASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescrip
 
 }
 
-UsesDeclarationASTNode::UsesDeclarationASTNode(const std::string& module_name, const std::string& alias)
-    : module_name(module_name), alias(alias) {}
+UsesDeclarationASTNode::UsesDeclarationASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> PATH, const std::string& alias)
+    : PATH(std::move(PATH)), alias(alias) {}
 
 void UsesDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
-        "module_name",
-        [](void* obj, const std::string& txt) {
-            static_cast<UsesDeclarationASTNode*>(obj)->module_name = txt;
+        "PATH",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<UsesDeclarationASTNode*>(obj)->PATH;
+            fieldPtr = std::move(incoming);
         },
-        [](void* obj, std::string& out) -> bool {
-            out = static_cast<UsesDeclarationASTNode*>(obj)->module_name;
-            return true;
-        },
-        [](void* obj, void* vptr) {
-            static_cast<UsesDeclarationASTNode*>(obj)->module_name = *static_cast<std::string*>(vptr);
-        },
-        [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<UsesDeclarationASTNode*>(obj)->module_name;
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<UsesDeclarationASTNode*>(obj)->PATH;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
             return true;
         }
     });
-    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 
     _fields.push_back({
         "alias",
@@ -82,28 +80,26 @@ void UsesDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast::Fiel
 
 }
 
-ModuleDeclarationASTNode::ModuleDeclarationASTNode(const std::string& name)
-    : name(name) {}
+ModuleDeclarationASTNode::ModuleDeclarationASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> PATH)
+    : PATH(std::move(PATH)) {}
 
 void ModuleDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
-        "name",
-        [](void* obj, const std::string& txt) {
-            static_cast<ModuleDeclarationASTNode*>(obj)->name = txt;
+        "PATH",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ModuleDeclarationASTNode*>(obj)->PATH;
+            fieldPtr = std::move(incoming);
         },
-        [](void* obj, std::string& out) -> bool {
-            out = static_cast<ModuleDeclarationASTNode*>(obj)->name;
-            return true;
-        },
-        [](void* obj, void* vptr) {
-            static_cast<ModuleDeclarationASTNode*>(obj)->name = *static_cast<std::string*>(vptr);
-        },
-        [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<ModuleDeclarationASTNode*>(obj)->name;
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ModuleDeclarationASTNode*>(obj)->PATH;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
             return true;
         }
     });
-    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 
 }
 

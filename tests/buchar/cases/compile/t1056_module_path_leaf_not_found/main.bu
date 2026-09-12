@@ -1,0 +1,5 @@
+# physics/units/ exists in the standard library; no module file does at the
+# leaf, so this is an unresolved module and not a parse error.
+import physics.units.no_such_units;
+
+print(1);

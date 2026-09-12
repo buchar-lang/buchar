@@ -1,4 +1,4 @@
-import abs_fps_si_conv;
+import physics.units.conv.abs_fps_si_conv;
 
 # abs_fps_units is imported after si_units inside the bridge, so AbsFPS dim
 # names (length=foot, mass=pound, etc.) are active after import.

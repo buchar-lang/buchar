@@ -1,4 +1,4 @@
-import sparse;
+import math.sparse;
 
 # 4x4 nonsymmetric. A * [1,2,3,4] = [8,10,22,26].
 var build: sparsearray[float, 4, 4];

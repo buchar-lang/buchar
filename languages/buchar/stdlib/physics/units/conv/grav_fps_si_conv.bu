@@ -1,6 +1,6 @@
 # grav_fps_si_conv.bu — Bidirectional conversion rules: SI ↔ GravFPS
 # Part of the BUCHAR standard library.
-# Import with: import grav_fps_si_conv;
+# Import with: import physics.units.conv.grav_fps_si_conv;
 # Transitively imports: si_units, grav_fps_units.
 #
 # Exact base-unit conversions:
@@ -10,10 +10,10 @@
 #                           where g_n = 9.80665 m/s² (standard gravity, exact)
 #   1 second                = 1 s
 
-module grav_fps_si_conv;
+module physics.units.conv.grav_fps_si_conv;
 
-import si_units;
-import grav_fps_units;
+import physics.units.si_units;
+import physics.units.grav_fps_units;
 
 # ─── SI → GravFPS ─────────────────────────────────────────────────────────────
 # Rules express each GravFPS base unit in terms of SI base units.

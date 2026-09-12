@@ -1,9 +1,9 @@
 # cgs_units.bu — Centimetre-Gram-Second (mechanical) unit system for BUCHAR
 # Part of the BUCHAR standard library.
-# Import with: import cgs_units;
-# For SI↔CGS conversion rules: import cgs_si_conv;
+# Import with: import physics.units.cgs_units;
+# For SI↔CGS conversion rules: import physics.units.conv.cgs_si_conv;
 
-module cgs_units;
+module physics.units.cgs_units;
 
 # ─── CGS base dimension system ───────────────────────────────────────────────
 

@@ -448,7 +448,7 @@ be declared with `dim`. A standalone concrete `unit` name or raw `basedim` name
 is a semantic error:
 
 ```buchar
-import si_units;
+import physics.units.si_units;
 
 using SI:
     var d: length = 3. in kilometer;    # accepted: length is a dim
@@ -548,7 +548,7 @@ specifier requires an explicit declared physical quantity type.
 ### SI standard library
 
 SI base units, concrete SI units, and abstract `dim` aliases are declared in
-`si_units.bu` and imported with `import si_units;`. They are not language
+`physics/units/si_units.bu` and imported with `import physics.units.si_units;`. They are not language
 keywords. Other implemented systems include CGS, Gaussian CGS, AbsFPS, and
 GravFPS modules plus explicit bridge modules for tested conversions.
 
@@ -565,7 +565,7 @@ on exit. `show DST:` creates display-only shadows; assignment to a physical
 quantity in the block is rejected.
 
 ```buchar
-import cgs_si_conv;
+import physics.units.conv.cgs_si_conv;
 
 using CGS:
     var d: length = 200.;
@@ -2385,7 +2385,7 @@ surface: stdlib imports, abstract `dim` type annotations, concrete `unit`
 source specifiers, and arithmetic dimension checking.
 
 ```buchar
-import si_units;
+import physics.units.si_units;
 
 using SI:
     let spring: force / length = 10.;

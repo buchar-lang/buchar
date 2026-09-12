@@ -18,7 +18,7 @@
 # an incompatible provider. It is deliberately NOT a numerical status - nothing
 # about the matrix went wrong.
 
-import sparse;
+import math.sparse;
 
 var build: sparsearray[float, 3, 3];
 build.add(0, 0, 4.);  build.add(0, 1, 1.);

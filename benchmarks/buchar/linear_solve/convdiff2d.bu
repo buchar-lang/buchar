@@ -23,8 +23,8 @@
 # are the lane numbers; the admissible set is 0, 2, 4, 5, 7, 8, 9, 12, 13, 14,
 # 16, 20, 21, 30 and 31.
 
-import sparse;
-import linalg;
+import math.sparse;
+import math.linalg;
 import bench;
 
 let k: int = int(input());
