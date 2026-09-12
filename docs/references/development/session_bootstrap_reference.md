@@ -77,8 +77,8 @@ path first.
 
 Default development presets:
 
-* configure: `clang-cl-release (buchar/dev)`
-* build: `build-clang-cl-release-(buchar/dev)`
+* configure: `llvm-mingw-release-dev`
+* build: `build-llvm-mingw-release-dev`
 
 For parity-sensitive semantic and lowering changes, validate both dynamic and
 hardcoded paths through `bucle`, not through language-specific cut CLIs.
@@ -89,9 +89,9 @@ hardcoded paths through `bucle`, not through language-specific cut CLIs.
 | --- | --- |
 | docs only | `python tests/docs/validate_agent_docs.py`; `git diff --check` |
 | lexer/parser | `bucle lex` or `bucle parse` for the affected language |
-| PASCALLI semantic/lowering | `bucle compile --print-sem` and `python tests/harness/test.py run pascalli compile --strategy parity --filter <case>` |
-| BUBAS lowering/runtime | `python tests/harness/test.py run bubas compile --strategy parity --filter <case>` |
-| BUCHAR semantic/lowering/runtime | `python tests/harness/test.py run buchar compile --strategy parity --filter <case>` |
+| PASCALLI semantic/lowering | `bucle compile --print-sem` and `python tests/harness/test.py run pascalli compile --strategy parity --filter <case> --build dev` |
+| BUBAS lowering/runtime | `python tests/harness/test.py run bubas compile --strategy parity --filter <case> --build dev` |
+| BUCHAR semantic/lowering/runtime | `python tests/harness/test.py run buchar compile --strategy parity --filter <case> --build dev` |
 | generic lowering | `bucle compile --print-bir --emit bir` and the affected language parity harness |
 | BIR-to-LLVM | `bucle compile --emit ll` |
 | object/linking | `bucle compile --emit obj` or `--emit exe` |

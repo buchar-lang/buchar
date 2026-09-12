@@ -80,4 +80,4 @@ is `languages/bubas/lowering/src/bubas_runtime.cpp`. The separate
 external-linking scenarios.
 
 Both dynamic and hardcoded BUBAS compile modes are validated by
-`python tests/harness/test.py run bubas compile --strategy parity`.
+`python tests/harness/test.py run bubas compile --strategy parity --build dev`.

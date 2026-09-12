@@ -116,7 +116,7 @@ bucle gen --language <lang> --fmt on
 bucle submit --language <lang> --what fmt
 
 # 5. Rebuild
-cmake --build --preset "build-clang-cl-release-(buchar/dev)"
+cmake --build --preset build-llvm-mingw-release-dev
 ```
 
 After rebuilding, the fused `bucle fmt --language <lang>` path and that

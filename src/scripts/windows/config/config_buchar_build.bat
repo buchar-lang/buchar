@@ -11,10 +11,9 @@ pushd "%SCRIPT_DIR%\..\..\..\.."
 set "BUCHAR_ROOT=%CD%"
 popd
 
-rem --- Toolchain / generator presets -----------------------------------------
-rem Pick one of your CMakePresets or your own naming:
-rem   clang-debug-win, clang-release-win, msvc-debug, etc.
-set "BUCHAR_PRESET=clang-release-win"
+rem --- LLVM-MinGW release build tree -----------------------------------------
+rem Use llvm-mingw-release-stable-win for the submitted language sources.
+set "BUCHAR_PRESET=llvm-mingw-release-dev-win"
 
 rem Multi-config build type used by MSVC/Ninja Multi-Config
 set "BUCHAR_CONFIG=Release"

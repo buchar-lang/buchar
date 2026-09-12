@@ -192,7 +192,7 @@ Full explanation and fix pattern:
 
 ## Harness Failure Triage
 
-For `python tests/harness/test.py run pascalli compile --strategy parity --deep`:
+For `python tests/harness/test.py run pascalli compile --strategy parity --deep --build dev`:
 
 * A semantic dump mismatch usually points to semantic pass/context parity.
 * A BIR mismatch with matching semantic output usually points to lowering.

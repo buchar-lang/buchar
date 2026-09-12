@@ -16,15 +16,15 @@ Related references:
 Default development configure/build:
 
 ```text
-cmake --preset "clang-cl-release (buchar/dev)"
-cmake --build --preset "build-clang-cl-release-(buchar/dev)"
+cmake --preset llvm-mingw-release-dev
+cmake --build --preset build-llvm-mingw-release-dev
 ```
 
 Stable validation configure/build:
 
 ```text
-cmake --preset "clang-cl-release (buchar/stable)"
-cmake --build --preset "build-clang-cl-release-(buchar/stable)"
+cmake --preset llvm-mingw-release-stable
+cmake --build --preset build-llvm-mingw-release-stable
 ```
 
 Use the development preset for fast iteration. Use the stable preset when a
@@ -36,7 +36,7 @@ behavior.
 Common Windows build outputs:
 
 ```text
-out/build/clang-release-win/bin/Release/bucle.exe
+out/build/llvm-mingw-release-dev-win/bin/Release/bucle.exe
 ```
 
 Harnesses usually discover `bucle.exe` from common build locations. If needed,
@@ -70,14 +70,14 @@ bucle parse --language <lang> --mode dynamic --syntax languages/<lang>/grammar/<
 Pascalli parser harness:
 
 ```text
-python tests/harness/test.py run pascalli frontend --strategy parity
-python tests/harness/test.py run pascalli frontend --strategy parity --filter <case-filter>
+python tests/harness/test.py run pascalli frontend --strategy parity --build dev
+python tests/harness/test.py run pascalli frontend --strategy parity --filter <case-filter> --build dev
 ```
 
 BUBAS parser harness:
 
 ```text
-python tests/harness/test.py run bubas frontend --strategy parity
+python tests/harness/test.py run bubas frontend --strategy parity --build dev
 ```
 
 If generated parser/lexer output changed, rebuild after regeneration and submit
@@ -95,14 +95,14 @@ bucle compile --language pascalli --mode hardcoded --print-sem --emit ll --outpu
 Parity harness:
 
 ```text
-python tests/harness/test.py run pascalli compile --strategy parity
-python tests/harness/test.py run pascalli compile --strategy parity --filter <case-filter>
+python tests/harness/test.py run pascalli compile --strategy parity --build dev
+python tests/harness/test.py run pascalli compile --strategy parity --filter <case-filter> --build dev
 ```
 
 Golden refresh when intentionally changing expected behavior:
 
 ```text
-python tests/harness/test.py update pascalli compile --write-missing
+python tests/harness/test.py update pascalli compile --write-missing --build dev
 ```
 
 Only refresh goldens after confirming the dynamic and hardcoded outputs are
@@ -120,7 +120,7 @@ bucle compile --language pascalli --mode hardcoded --print-bir --emit bir --outp
 Full parity:
 
 ```text
-python tests/harness/test.py run pascalli compile --strategy parity
+python tests/harness/test.py run pascalli compile --strategy parity --build dev
 ```
 
 Run a filtered case while iterating, then the full harness before finishing a
@@ -145,7 +145,7 @@ bucle compile --language pascalli --mode dynamic --syntax languages/pascalli/gra
 Then run:
 
 ```text
-python tests/harness/test.py run pascalli compile --strategy parity
+python tests/harness/test.py run pascalli compile --strategy parity --build dev
 ```
 
 ## BUBAS Compile Changes
@@ -153,14 +153,14 @@ python tests/harness/test.py run pascalli compile --strategy parity
 BUBAS compile parity harness:
 
 ```text
-python tests/harness/test.py run bubas compile --strategy parity
-python tests/harness/test.py run bubas compile --strategy parity --filter <case-filter>
+python tests/harness/test.py run bubas compile --strategy parity --build dev
+python tests/harness/test.py run bubas compile --strategy parity --filter <case-filter> --build dev
 ```
 
 Golden refresh:
 
 ```text
-python tests/harness/test.py update bubas compile --filter <case-filter> --force
+python tests/harness/test.py update bubas compile --filter <case-filter> --force --build dev
 ```
 
 The harness compiles hardcoded and dynamic modes, compares stdout, and compares
@@ -171,7 +171,7 @@ against goldens when present.
 Run the focused BUCHAR parity harness:
 
 ```text
-python tests/harness/test.py run buchar compile --strategy parity <case-filter>
+python tests/harness/test.py run buchar compile --strategy parity --filter <case-filter> --build dev
 ```
 
 It compares hardcoded/dynamic compile success and normalized diagnostics,
@@ -179,7 +179,7 @@ runtime-error exit/log behavior, and normal executable stdout. Refresh an
 intentional stdout, compile-error, or runtime-error golden with:
 
 ```text
-python tests/harness/test.py run buchar compile --strategy parity --write-golden <case-filter>
+python tests/harness/test.py update buchar compile --filter <case-filter> --force --build dev
 ```
 
 ## Generation and Submit Changes
@@ -231,18 +231,18 @@ harness. For cut CLI behavior, also build and run the affected language CLI.
 Use a broader gate when the change touches shared infrastructure:
 
 ```text
-cmake --build --preset "build-clang-cl-release-(buchar/dev)"
-python tests/harness/test.py run pascalli compile --strategy parity
-python tests/harness/test.py run bubas frontend --strategy parity
-python tests/harness/test.py run bubas compile --strategy parity
-python tests/harness/test.py run buchar compile --strategy parity
+cmake --build --preset build-llvm-mingw-release-dev
+python tests/harness/test.py run pascalli compile --strategy parity --build dev
+python tests/harness/test.py run bubas frontend --strategy parity --build dev
+python tests/harness/test.py run bubas compile --strategy parity --build dev
+python tests/harness/test.py run buchar compile --strategy parity --build dev
 ```
 
 For release/stable confidence:
 
 ```text
-cmake --build --preset "build-clang-cl-release-(buchar/stable)"
-python tests/harness/test.py run pascalli compile --strategy parity
+cmake --build --preset build-llvm-mingw-release-stable
+python tests/harness/test.py run pascalli compile --strategy parity --build stable
 ```
 
 Adjust the final gate to the actual affected languages. Do not run broad checks

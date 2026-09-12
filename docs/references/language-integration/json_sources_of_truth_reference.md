@@ -253,8 +253,8 @@ automatically when `"op": "hook_call"` is found in a rule step.
 ```powershell
 bucle gen --language buchar
 bucle submit --language buchar --what sem
-cmake --build --preset "build-clang-cl-release-(buchar/dev)"
-python tests/harness/test.py run buchar compile --strategy parity
+cmake --build --preset build-llvm-mingw-release-dev
+python tests/harness/test.py run buchar compile --strategy parity --build dev
 ```
 
 **Manual bypass** (generator unavailable): edit stable `passes.cpp` and

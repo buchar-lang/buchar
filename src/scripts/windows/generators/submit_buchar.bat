@@ -2,7 +2,7 @@
 setlocal EnableDelayedExpansion
 
 rem Promote exact indexed BUCHAR artifacts using `bucle submit`.
-set "MODE=clang-release-win\bin\Release"
+set "MODE=llvm-mingw-release-dev-win\bin\Release"
 set "LANGUAGE=buchar"
 rem Valid values: all | lexer | parser | ast | sem | lowering | cmake | tools
 set "SUBMIT_WHAT=all"

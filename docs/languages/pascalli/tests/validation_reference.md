@@ -26,13 +26,13 @@ language behavior.
 Run:
 
 ```powershell
-python tests/harness/test.py run pascalli frontend --strategy parity
+python tests/harness/test.py run pascalli frontend --strategy parity --build dev
 ```
 
 Optional filter:
 
 ```powershell
-python tests/harness/test.py run pascalli frontend --strategy parity --filter <case-name-fragment>
+python tests/harness/test.py run pascalli frontend --strategy parity --filter <case-name-fragment> --build dev
 ```
 
 The frontend harness discovers `tests/pascalli/cases/**/main.pas`, runs lex and
@@ -42,7 +42,7 @@ cases, and checks stable error facts for error cases.
 Update frontend goldens with:
 
 ```powershell
-python tests/harness/test.py update pascalli frontend --write-missing
+python tests/harness/test.py update pascalli frontend --write-missing --build dev
 ```
 
 ## Full Pipeline Harness
@@ -50,13 +50,13 @@ python tests/harness/test.py update pascalli frontend --write-missing
 Run:
 
 ```powershell
-python tests/harness/test.py run pascalli compile --strategy parity
+python tests/harness/test.py run pascalli compile --strategy parity --build dev
 ```
 
 Optional filter:
 
 ```powershell
-python tests/harness/test.py run pascalli compile --strategy parity --filter <case-name-fragment>
+python tests/harness/test.py run pascalli compile --strategy parity --filter <case-name-fragment> --build dev
 ```
 
 The harness discovers `tests/pascalli/cases/compile/**/main.pas` except directories that
@@ -109,6 +109,6 @@ not validated until dynamic and hardcoded outputs match in this harness.
 The direct scripts remain valid compatibility entry points:
 
 ```powershell
-python tests/harness/test.py run pascalli compile --strategy parity
-python tests/harness/test.py update pascalli compile
+python tests/harness/test.py run pascalli compile --strategy parity --build dev
+python tests/harness/test.py update pascalli compile --force --build dev
 ```

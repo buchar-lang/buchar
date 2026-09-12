@@ -1,10 +1,10 @@
 @echo off
 setlocal EnableDelayedExpansion
 
-rem set "MODE=clang-debug-win\bin\Debug"
-set "MODE=clang-release-win\bin\Release"
+rem set "MODE=llvm-mingw-release-stable-win\bin\Release"
+set "MODE=llvm-mingw-release-dev-win\bin\Release"
 
-set "SOURCESDIR=..\..\sources"
+set "SOURCESDIR=..\..\cases\frontend\smoke\minimal"
 set "BINDIR=..\..\..\..\out\build\%MODE%"
 
 pushd "%SOURCESDIR%"
@@ -20,7 +20,7 @@ echo Bind Directory Full Path: %BINDIRFULL%
 pushd "%SOURCESDIRFULL%"
 set "files="
 set "sep="
-for /r %%f in ("*.buchar") do (
+for /r %%f in ("*.bu") do (
     echo Testing file: %%~nxf
     set "files=!files!!sep!"%%~nxf""
     set "sep= "    

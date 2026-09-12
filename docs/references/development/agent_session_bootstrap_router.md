@@ -193,10 +193,10 @@ acceptance; an active expected-error case proves rejection behavior.
 ## Validation routes
 
 ```powershell
-python tests/harness/test.py run pascalli compile --strategy parity --filter <case>
-python tests/harness/test.py run bubas frontend --strategy parity --filter <case>
-python tests/harness/test.py run bubas compile --strategy parity --filter <case>
-python tests/harness/test.py run buchar compile --strategy parity --filter <case>
+python tests/harness/test.py run pascalli compile --strategy parity --filter <case> --build dev
+python tests/harness/test.py run bubas frontend --strategy parity --filter <case> --build dev
+python tests/harness/test.py run bubas compile --strategy parity --filter <case> --build dev
+python tests/harness/test.py run buchar compile --strategy parity --filter <case> --build dev
 ```
 
 Remove the case filter for the full suite. Use `--strategy hardcoded` for a fast

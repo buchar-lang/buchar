@@ -1,32 +1,13 @@
 @echo off
-setlocal EnableDelayedExpansion
+setlocal
 
-rem set "MODE=clang-debug-win\bin\Debug"
-set "MODE=clang-release-win\bin\Release"
+rem set "MODE=llvm-mingw-release-stable-win\bin\Release"
+set "MODE=llvm-mingw-release-dev-win\bin\Release"
+for %%I in ("%~dp0..\..\..\..\..") do set "ROOT=%%~fI"
+set "EXE=%ROOT%\out\build\%MODE%\example_lexer_syntax.exe"
+set "INPUT=%ROOT%\languages\buchar\grammar\buchar.bgsyn"
 
-set "LEXERDIR=..\..\..\..\..\src\tests\fixtures\lexer\syntax"
-set "BINDIR=..\..\..\..\..\out\build\%MODE%"
-
-
-pushd "%LEXERDIR%"
-set "LEXERDIRFULL=%CD%"
-popd
-echo Lexer Directory Full Path: %LEXERDIRFULL%
-
-pushd "%BINDIR%"
-set "BINDIRFULL=%CD%"
-popd
-echo Bind Directory Full Path: %BINDIRFULL%
-
-pushd "%LEXERDIRFULL%"
-
-set "files="
-set "sep="
-for /r %%f in ("*.syn") do (
-    echo Testing file: %%~nxf
-    set "files=!files!!sep!"%LEXERDIR%\%%~nxf""
-    set "sep= "
-    "%BINDIRFULL%\example_lexer_syntax" "%%~nxf"
-)
-popd
-echo.
+if not exist "%EXE%" echo [ERROR] executable not found: "%EXE%" & exit /b 1
+if not exist "%INPUT%" echo [ERROR] input not found: "%INPUT%" & exit /b 1
+"%EXE%" "%INPUT%"
+exit /b %ERRORLEVEL%

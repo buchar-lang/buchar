@@ -136,7 +136,7 @@ BUBAS parse and compile:
 * `tests/bubas/harness/run_compile.py`
 
 The unified primary commands are `python tests/harness/test.py run bubas
-frontend --strategy parity` and `python tests/harness/test.py run bubas compile --strategy parity`; scripts under
+frontend --strategy parity --build dev` and `python tests/harness/test.py run bubas compile --strategy parity --build dev`; scripts under
 `tests/bubas/harness/` are compatibility wrappers.
 
 BUBAS fmt:

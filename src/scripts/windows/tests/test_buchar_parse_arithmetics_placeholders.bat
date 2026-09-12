@@ -1,55 +1,14 @@
 @echo off
-setlocal EnableDelayedExpansion
+setlocal
 
-rem set "MODE=clang-debug-win\bin\Debug"
-set "MODE=clang-release-win\bin\Release"
+rem set "MODE=llvm-mingw-release-stable-win\bin\Release"
+set "MODE=llvm-mingw-release-dev-win\bin\Release"
+for %%I in ("%~dp0..\..\..\..") do set "ROOT=%%~fI"
+set "BUCLE=%ROOT%\out\build\%MODE%\bucle.exe"
+set "SYNTAX=%ROOT%\languages\buchar\grammar\buchar.bgsyn"
+set "SOURCE=%ROOT%\tests\buchar\cases\frontend\smoke\minimal\main.bu"
 
-set "SYNTAXFILE=arithmetics_placeholders"
-
-set "SYNTAXDIR=..\..\..\tests\fixtures\grammar"
-set "PROGRAMSDIR=..\..\..\tests\fixtures\parser"
-set "BINDIR=..\..\..\..\out\build\%MODE%"
-
-pushd "%SYNTAXDIR%"
-set "SYNTAXDIRFULL=%CD%"
-popd
-echo Syntax Directory Full Path: %SYNTAXDIRFULL%
-
-pushd "%PROGRAMSDIR%"
-set "PROGRAMSDIRFULL=%CD%"
-popd
-echo Programs Directory Full Path: %PROGRAMSDIRFULL%
-
-pushd "%BINDIR%"
-set "BINDIRFULL=%CD%"
-popd
-echo Bind Directory Full Path: %BINDIRFULL%
-
-pushd %PROGRAMSDIRFULL%
-
-set "files="
-set "sep="
-for /r %%f in ("%SYNTAXFILE%_*.*.prg") do (
-    echo Adding file: %%~nxf
-    set "files=!files!!sep!"%PROGRAMSDIR%\%%~nxf""
-    set "sep= "
-)
-echo Files to process: %files%
-
-popd
-
-echo %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-echo %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-echo Running Buchar parse command DYNAMIC
-echo %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-echo %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-%BINDIRFULL%\buchardk parse --language buchar --mode dynamic --syntax %SYNTAXDIRFULL%\%SYNTAXFILE%.syn --print-syntax %files%
-
-echo %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-echo %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-echo Running Buchar parse command HARDCODED
-echo %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-echo %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-%BINDIRFULL%\buchardk parse --language buchar --mode hardcoded --print-syntax %files%
+if not exist "%BUCLE%" echo [ERROR] bucle.exe not found: "%BUCLE%" & exit /b 1
+"%BUCLE%" parse --language buchar --mode dynamic --syntax "%SYNTAX%" --languages-dir "%ROOT%\languages" --print-ast "%SOURCE%" || exit /b 1
+"%BUCLE%" parse --language buchar --mode hardcoded --print-ast "%SOURCE%"
+exit /b %ERRORLEVEL%

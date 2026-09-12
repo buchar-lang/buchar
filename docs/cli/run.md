@@ -88,7 +88,7 @@ The compile harness can use ORC instead of launching the emitted executable:
 
 ```text
 python tests/harness/test.py run <language> compile \
-  --strategy parity --execution jit
+  --strategy parity --execution jit --build dev
 ```
 
 The harness still performs its ordinary compile/emission observation first, then

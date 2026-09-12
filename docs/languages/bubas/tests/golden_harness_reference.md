@@ -52,13 +52,13 @@ for both BUBAS roots. Use `$mainFile = 'main.bas'` and set `$caseRoot` to
 Frontend goldens:
 
 ```powershell
-python tests/harness/test.py update bubas frontend --force
+python tests/harness/test.py update bubas frontend --force --build dev
 ```
 
 Compile stdout goldens:
 
 ```powershell
-python tests/harness/test.py update bubas compile --force
+python tests/harness/test.py update bubas compile --force --build dev
 ```
 
 Only update goldens after confirming the behavior change is intentional and both

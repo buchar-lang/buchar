@@ -71,13 +71,13 @@ independently.
 The normal development preset is:
 
 ```text
-clang-cl-release (buchar/dev)
+llvm-mingw-release-dev
 ```
 
 Its build preset is:
 
 ```text
-build-clang-cl-release-(buchar/dev)
+build-llvm-mingw-release-dev
 ```
 
 This preset enables the known language set and explicitly selects `Dev` for
@@ -89,13 +89,13 @@ parser, lexer, AST, semantic, and lowering source modes. Generated pieces come f
 The stable validation preset is:
 
 ```text
-clang-cl-release (buchar/stable)
+llvm-mingw-release-stable
 ```
 
 Its build preset is:
 
 ```text
-build-clang-cl-release-(buchar/stable)
+build-llvm-mingw-release-stable
 ```
 
 This preset explicitly selects `Stable` parser, lexer, AST, semantic, and

@@ -35,9 +35,9 @@ artifacts must match.
 
 | Language | Primary command | Compared observations |
 | --- | --- | --- |
-| PASCALLI | `python tests/harness/test.py run pascalli compile --strategy parity` | compile/runtime outcome and executable stdout |
-| BUBAS | `python tests/harness/test.py run bubas compile --strategy parity` | compile/runtime outcome and executable stdout |
-| BUCHAR | `python tests/harness/test.py run buchar compile --strategy parity` | compile/runtime outcome, compile log, saved files, and executable stdout |
+| PASCALLI | `python tests/harness/test.py run pascalli compile --strategy parity --build dev` | compile/runtime outcome and executable stdout |
+| BUBAS | `python tests/harness/test.py run bubas compile --strategy parity --build dev` | compile/runtime outcome and executable stdout |
+| BUCHAR | `python tests/harness/test.py run buchar compile --strategy parity --build dev` | compile/runtime outcome, compile log, saved files, and executable stdout |
 
 Add `--execution jit` to perform runtime observations through `bucle run` and
 LLVM ORC/LLJIT instead of launching the emitted executable. Artifact compilation
@@ -80,7 +80,7 @@ Add `--deep` to a compile command to compare semantic, BIR, and LLVM artifacts
 in addition to the behavioral baseline:
 
 ```text
-python tests/harness/test.py run pascalli compile --strategy parity --deep
+python tests/harness/test.py run pascalli compile --strategy parity --deep --build dev
 ```
 
 | Tag | Source |
@@ -101,7 +101,7 @@ expected.stdout.txt
 
 Existing deep goldens are checked when present. Without a golden, the deep
 artifacts are still compared between hardcoded and dynamic modes. Deep golden
-updates use `python tests/harness/test.py update <language> compile --deep` and
+updates use `python tests/harness/test.py update <language> compile --deep --force --build dev` and
 retain the rule that parity must pass before any golden is written.
 
 ## Harness Commands
@@ -129,15 +129,15 @@ Every newly supported case still requires parity before its golden is accepted.
 Preferred development build path:
 
 ```text
-cmake --preset "clang-cl-release (buchar/dev)"
-cmake --build --preset "build-clang-cl-release-(buchar/dev)"
+cmake --preset llvm-mingw-release-dev
+cmake --build --preset build-llvm-mingw-release-dev
 ```
 
 Stable validation path:
 
 ```text
-cmake --preset "clang-cl-release (buchar/stable)"
-cmake --build --preset "build-clang-cl-release-(buchar/stable)"
+cmake --preset llvm-mingw-release-stable
+cmake --build --preset build-llvm-mingw-release-stable
 ```
 
 Use the narrowest relevant build and execution path first, then broaden only

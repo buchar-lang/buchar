@@ -25,13 +25,13 @@ implemented BUBAS features.
 Run:
 
 ```powershell
-python tests/harness/test.py run bubas frontend --strategy parity
+python tests/harness/test.py run bubas frontend --strategy parity --build dev
 ```
 
 Optional filter:
 
 ```powershell
-python tests/harness/test.py run bubas frontend --strategy parity --filter t09
+python tests/harness/test.py run bubas frontend --strategy parity --filter t09 --build dev
 ```
 
 The frontend harness discovers `tests/bubas/cases/**/main.bas`, runs lex and
@@ -41,7 +41,7 @@ snapshots.
 Update frontend goldens with:
 
 ```powershell
-python tests/harness/test.py update bubas frontend --force
+python tests/harness/test.py update bubas frontend --force --build dev
 ```
 
 ## Compile Harness
@@ -49,13 +49,13 @@ python tests/harness/test.py update bubas frontend --force
 Run:
 
 ```powershell
-python tests/harness/test.py run bubas compile --strategy parity
+python tests/harness/test.py run bubas compile --strategy parity --build dev
 ```
 
 Optional filter:
 
 ```powershell
-python tests/harness/test.py run bubas compile --strategy parity --filter t10
+python tests/harness/test.py run bubas compile --strategy parity --filter t10 --build dev
 ```
 
 The compile harness discovers `tests/bubas/cases/compile/**/main.bas` except
@@ -83,7 +83,7 @@ here.
 Update compile stdout goldens with:
 
 ```powershell
-python tests/harness/test.py update bubas compile --force
+python tests/harness/test.py update bubas compile --force --build dev
 ```
 
 Temporary outputs are written under `local/tmp/bubas_compile_harness`.

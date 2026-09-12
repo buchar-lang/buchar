@@ -58,13 +58,13 @@ Get-ChildItem -LiteralPath tests/bubas/fmt -Directory |
 After BUBAS parser changes:
 
 ```text
-python tests/harness/test.py run bubas frontend --strategy parity
+python tests/harness/test.py run bubas frontend --strategy parity --build dev
 ```
 
 After BUBAS lowering or runtime changes:
 
 ```text
-python tests/harness/test.py run bubas compile --strategy parity
+python tests/harness/test.py run bubas compile --strategy parity --build dev
 ```
 
 After BUBAS formatter changes:
