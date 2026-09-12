@@ -172,9 +172,9 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `7-7` | 2026-09-12 | pending | `math/`, five programs of real numerical work |
 | `3-5` | 2026-09-05 | pending | compile-time strings in the Symbolic VM |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `7-7` | 2026-09-12 | `da580b42` | add numerical-work examples under `math/` - Added five executable numerical examples co… |
 | `7-6` | 2026-09-12 | `fdcf1f44` | add physics examples that exercise dimension safety - Added eight executable physics ex… |
 | `3-12` | 2026-09-12 | `a9f2cde8` | add dotted module paths - Replaced flat module names with dotted module paths: imports… |
 | `7-5` | 2026-09-11 | `519d86f7` | rebuild and validate the example corpus - Reorganized `examples/buchar/` into `examples… |
@@ -539,7 +539,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-12 | `b6612a0e` | record DOCS/UPDATE-16 commit hash, regenerate index |
+| `—` | 2026-09-12 | `e73884c0` | record BUCLE/MODPATH-1 commit hash, regenerate index |
 | `UPDATE-16` | 2026-09-12 | `7c89ff4f` | retire obsolete build and test commands - Updated the live Windows/documentation surfac… |
 | `UPDATE-21` | 2026-09-08 | `67606d2e` | close the 1-18 campaign and recode the open queue - Removed the closed `buchar-1-18.md`… |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |
