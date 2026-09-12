@@ -492,6 +492,34 @@ included across languages - and `check_runtime_fragments.py` gained the check
 that enforces them. Two applications is enough to call the general form load
 bearing rather than a rationalization of one case.
 
+## Validation commands are named, runnable contracts
+
+A checked-in command is part of the repository interface: it must select a
+build whose provenance is known and it must name an entry point that still
+exists. A command that silently finds whichever build happens to be present is
+not reproducible validation, while a command naming a deleted tree is not
+documentation at all.
+
+### DG-UPDATE-6-A — the legacy PASCALLI test tree
+
+Resolved: **delete the tree.** `tests/pascalli/legacy/` duplicated lexer and
+parser coverage now owned by the unified harness, but retained obsolete source
+formats, Windows scripts, and captured logs. Keeping it frozen would continue
+to make repository-wide command surveys rediscover non-runnable instructions;
+maintaining it would create a second validation contract without adding
+coverage. Removal makes the active harness the sole PASCALLI test authority.
+
+### DG-UPDATE-6-B — the Windows script source-mode switch
+
+Resolved: **the active path is Dev and the commented alternative is Stable.**
+The repository has two Release trees and no Debug preset. Keeping the commented
+line preserves a useful one-line switch between generated and submitted
+language sources without advertising a configuration of another ABI that no
+longer exists.
+
+The gate identifiers retain their original names as stable references; the
+phase that carried both decisions is `DOCS/UPDATE-16`.
+
 ## The program target is decoupled from the host toolchain
 
 A BUCHAR/PASCALLI/BUBAS program's target — ABI, CPU baseline, C runtime,

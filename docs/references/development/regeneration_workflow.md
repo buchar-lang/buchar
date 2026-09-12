@@ -134,7 +134,7 @@ Use `--dry-run --force` to review potential overwrites on an established tree.
 3. Run `bucle gen sem --language <lang>`.
 4. Submit `sem` if stable sources must change.
 5. Rebuild.
-6. Run `python tests/harness/test.py run pascalli compile --strategy parity` or a filtered case.
+6. Run `python tests/harness/test.py run pascalli compile --strategy parity --build dev` or a filtered case.
 
 ### Lowering Package Change
 
@@ -162,8 +162,8 @@ After regeneration, confirm which source tree is compiled:
 
 | Preset | Expected Source Mode |
 | --- | --- |
-| `clang-cl-release (buchar/dev)` | generated development outputs where configured |
-| `clang-cl-release (buchar/stable)` | stable language-tree outputs |
+| `llvm-mingw-release-dev` | generated development outputs where configured |
+| `llvm-mingw-release-stable` | stable language-tree outputs |
 
 If a change works in Dev mode but fails in Stable mode, the generated output may
 not have been submitted or the stable tree may contain stale artifacts.

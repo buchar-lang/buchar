@@ -267,13 +267,13 @@ bucle_add_cut_cli("<lang>")
 run cmake with an explicit `-D` override to update the cache:
 
 ```
-cmake -S . -B out/build/clang-release-win -DBUCLE_ENABLED_LANGS="buchar;pascalli;<lang>"
+cmake --preset llvm-mingw-release-dev -DBUCLE_ENABLED_LANGS="buchar;pascalli;<lang>"
 ```
 
 ### Validation checkpoint
 
 ```
-cmake --build out/build/clang-release-win -- -j 1
+cmake --build --preset build-llvm-mingw-release-dev -- -j 1
 <lang> lex --help
 ```
 
@@ -445,7 +445,7 @@ bucle bootstrap --language <lang>
 bucle submit --language <lang> --what tools
 
 # Build (canonical release path)
-cmake --build out/build/clang-release-win -- -j 1
+cmake --build --preset build-llvm-mingw-release-dev -- -j 1
 
 # Lex a source file (verify token stream)
 <lang> lex <file>
@@ -460,5 +460,5 @@ python tests/<lang>/harness/update_golden.py --write-missing
 python tests/<lang>/harness/run_parse.py
 
 # Run PASCALLI regression harness (after any infrastructure change)
-python tests/harness/test.py run pascalli compile --strategy parity
+python tests/harness/test.py run pascalli compile --strategy parity --build dev
 ```

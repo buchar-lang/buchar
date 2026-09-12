@@ -106,9 +106,9 @@ BIR meaning, not reinterpret source-language semantics.
 | Purpose | Path |
 | --- | --- |
 | Language harness docs | `tests/harness/README.md` |
-| Unified language control panel | `python tests/harness/test.py run <language> <frontend|compile>` |
-| Campaign check | `python tests/harness/test.py run <language> compile --strategy campaign --parity-case <case> --jobs auto` |
-| Timing diagnostics | `python tests/harness/test.py diagnose` |
+| Unified language control panel | `python tests/harness/test.py run <language> <frontend|compile> --build dev` |
+| Campaign check | `python tests/harness/test.py run <language> compile --strategy campaign --parity-case <case> --jobs auto --build dev` |
+| Timing diagnostics | `python tests/harness/test.py diagnose --build dev` |
 | Pascalli direct parity compatibility entry | `tests/harness/python/run_sem.py` |
 | Pascalli direct golden compatibility entry | `tests/harness/python/update_golden_sem.py` |
 | Shared harness implementation | `tests/harness/bucle_harness/` |

@@ -105,7 +105,7 @@ bucle compile --mode dynamic --language buchar ...
 ```
 
 The runtime path is active and covered by
-`python tests/harness/test.py run buchar compile --strategy parity`.
+`python tests/harness/test.py run buchar compile --strategy parity --build dev`.
 
 That harness validates successful stdout cases, normalized expected compile
 errors, expected runtime errors, and compile-only cases in both modes. It does

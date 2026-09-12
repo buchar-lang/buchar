@@ -62,10 +62,10 @@ For any semantic, lowering, BIR, LLVM, or runtime change that could affect
 Pascalli, run the focused case first, then:
 
 ```text
-python tests/harness/test.py run pascalli compile --strategy parity
+python tests/harness/test.py run pascalli compile --strategy parity --build dev
 ```
 
 The harness compares dynamic and hardcoded semantic dumps, BIR, LLVM IR, and
 executable stdout for every active case. The direct
-`python tests/harness/test.py run pascalli compile --strategy parity` command remains available as a
+`python tests/harness/test.py run pascalli compile --strategy parity --build dev` command remains available as a
 compatibility entry point.

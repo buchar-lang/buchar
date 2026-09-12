@@ -52,10 +52,10 @@ using `$caseRoot = 'tests/pascalli/cases/compile'` and `$mainFile = 'main.pas'`.
 Use the update script when intentional behavior changes alter expected output:
 
 ```powershell
-python tests/harness/test.py update pascalli compile --force
+python tests/harness/test.py update pascalli compile --force --build dev
 ```
 
-The direct `python tests/harness/test.py update pascalli compile` command remains a
+The direct `python tests/harness/test.py update pascalli compile --force --build dev` command remains a
 compatibility entry point. Only update goldens after confirming the behavior
 change is intentional and dynamic and hardcoded outputs agree.
 

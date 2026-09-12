@@ -44,11 +44,11 @@ error case, while runtime-error classification requires
 
 ## Updating Goldens
 
-Use the harness `--write-golden` option only when the behavioral change is
-intentional and both hardcoded and dynamic outputs already match.
+Use the harness `update` command with `--force` only when the behavioral change
+is intentional and both hardcoded and dynamic outputs already match.
 
 Use a case filter when updating:
 
 ```text
-python tests/harness/test.py run buchar compile --strategy parity --write-golden <case-filter>
+python tests/harness/test.py update buchar compile --filter <case-filter> --force --build dev
 ```

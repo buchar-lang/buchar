@@ -14,7 +14,7 @@ Raw marker files may overlap; the live classifier applies harness precedence.
 Run:
 
 ```text
-python tests/harness/test.py run buchar compile --strategy parity
+python tests/harness/test.py run buchar compile --strategy parity --build dev
 ```
 
 The harness discovers `tests/buchar/cases/compile/**/main.bu`, compiles each case in both
@@ -41,7 +41,7 @@ omitted after the golden exists.
 To write or refresh an expected-error golden:
 
 ```text
-python tests/harness/test.py run buchar compile --strategy parity --write-golden <case-filter>
+python tests/harness/test.py update buchar compile --filter <case-filter> --force --build dev
 ```
 
 ## Expected Runtime Errors
@@ -55,8 +55,8 @@ log with:
 expected.runtime_error.txt
 ```
 
-Use `--write-golden` with a case filter to write or refresh an expected runtime
-error golden only when the runtime behavior change is intentional.
+Use the `update` command with `--filter` and `--force` to refresh an expected
+runtime error golden only when the runtime behavior change is intentional.
 
 ## What Parity Means Here
 
@@ -75,7 +75,7 @@ compare semantic dumps, BIR files, or LLVM IR files.
 The harness accepts an optional substring filter:
 
 ```text
-python tests/harness/test.py run buchar compile --strategy parity t64
+python tests/harness/test.py run buchar compile --strategy parity --filter t64 --build dev
 ```
 
 ## Parse and Lex Scripts

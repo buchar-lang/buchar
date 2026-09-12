@@ -9,9 +9,9 @@ file paths/behaviour against current code before relying on a detail.
 
 ### Workflow, build & tests
 
-- **Release presets only — never debug.** Use `clang-cl-release (buchar/dev)` +
-  `build-clang-cl-release-(buchar/dev)` for all work; `…(buchar/stable)` for
-  submission/parity validation. `clang-cl-debug …` is permanently forbidden
+- **Release presets only — never debug.** Use `llvm-mingw-release-dev` +
+  `build-llvm-mingw-release-dev` for all work; the corresponding `stable`
+  presets are for submission/parity validation. Debug presets are forbidden
   (different optimisation/LLVM-assertion behaviour, used by no harness). `dev`
   links the **generated** parser/lexer from `out/generated/`; `stable` links the
   **canonical** trees under `languages/<lang>/`.

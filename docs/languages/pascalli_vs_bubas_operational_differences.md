@@ -53,14 +53,14 @@ also has `languages/bubas/runtime/bubas_runtime.cpp`.
 Pascalli primary validation:
 
 ```powershell
-python tests/harness/test.py run pascalli compile --strategy parity
+python tests/harness/test.py run pascalli compile --strategy parity --build dev
 ```
 
 BUBAS primary validation:
 
 ```powershell
-python tests/harness/test.py run bubas frontend --strategy parity
-python tests/harness/test.py run bubas compile --strategy parity
+python tests/harness/test.py run bubas frontend --strategy parity --build dev
+python tests/harness/test.py run bubas compile --strategy parity --build dev
 ```
 
 ## Formatter
