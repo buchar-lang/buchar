@@ -529,15 +529,16 @@ Codes in use:
 
 Codes in use:
 
-`UPDATE-12`, `UPDATE-13`, `UPDATE-14`, `UPDATE-15`, `UPDATE-17`, `UPDATE-18`,
-`UPDATE-19`, `UPDATE-20`, `UPDATE-21`, `AI-ROUTER-LIVE-INVENTORY`, `CLI`,
-`Languages`, `References`, `SANDBOX-REFACTOR`
+`UPDATE-12`, `UPDATE-13`, `UPDATE-14`, `UPDATE-15`, `UPDATE-16`, `UPDATE-17`,
+`UPDATE-18`, `UPDATE-19`, `UPDATE-20`, `UPDATE-21`,
+`AI-ROUTER-LIVE-INVENTORY`, `CLI`, `Languages`, `References`,
+`SANDBOX-REFACTOR`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-12 | `29b79b33` | record BUCHAR/7-6 commit hash, regenerate index |
-| `—` | 2026-09-12 | `faa1147c` | record BUCHAR/3-12 commit hash, regenerate index |
+| `UPDATE-16` | 2026-09-12 | `7c89ff4f` | retire obsolete build and test commands - Updated the live Windows/documentation surfac… |
+| `—` | 2026-09-12 | `5e990d3b` | record BUCLE/CALLBIND-1 commit hash, regenerate index |
 | `UPDATE-21` | 2026-09-08 | `67606d2e` | close the 1-18 campaign and recode the open queue - Removed the closed `buchar-1-18.md`… |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |
 | `UPDATE-19` | 2026-09-02 | `a1aa8909` | refresh LLVM-MinGW build and direct-solver guidance - Updated `how_to_build_buchar.md`… |
