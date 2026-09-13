@@ -541,7 +541,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-13 | `27f819d9` | record BUCHAR/7-8 commit hash, regenerate index |
+| `—` | 2026-09-13 | `b8fdf1dd` | record BUCHAR/1-37 commit hash, regenerate index |
 | `UPDATE-16` | 2026-09-12 | `7c89ff4f` | retire obsolete build and test commands - Updated the live Windows/documentation surfac… |
 | `UPDATE-21` | 2026-09-08 | `67606d2e` | close the 1-18 campaign and recode the open queue - Removed the closed `buchar-1-18.md`… |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |
@@ -562,10 +562,11 @@ Codes in use:
 Codes in use:
 
 `PACKAGES-UPDATE2`, `PACKAGES-UPDATE3`, `PACKAGES-UPDATE4`,
-`BUCHAR-LANGUAGE-BU`, `BUCLE-GRAMMAR-BGSYN`, `PACKAGES`
+`PACKAGES-UPDATE5`, `BUCHAR-LANGUAGE-BU`, `BUCLE-GRAMMAR-BGSYN`, `PACKAGES`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `PACKAGES-UPDATE5` | 2026-09-13 | pending | dotted modules and member-safe BUCHAR highlighting |
 | `PACKAGES-UPDATE4` | 2026-09-03 | `bea9d026` | synchronize the BUCHAR VS Code extension with the current language - Updated `buchar-la… |
 | `PACKAGES-UPDATE3` | 2026-08-14 | `8a1a400a` | BUCHAR collection and outer-product editor support - Updated the VS Code BUCHAR extensi… |
 | `PACKAGES-UPDATE2` | 2026-08-10 | `4bd0b68b` | update BUCHAR VS Code syntax package |

@@ -1,5 +1,13 @@
 # BUCHAR syntax-highlighting smoke sample
 
+import physics.units.si_units;
+
+using SI:
+    let trip: length = 12.5 in kilometer;
+    print(trip.dim, trip.unit, trip.baseunit, trip.basemag);
+    print(trip.mag[kilometer], trip.view[kilometer]);
+::
+
 type Direction = enum[North, East, South, West];
 
 # Runtime code: typed function and ordinary executable calls.

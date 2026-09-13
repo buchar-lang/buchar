@@ -1,4 +1,11 @@
 {
+  "Dotted standard-library import": {
+    "prefix": "import",
+    "body": [
+      "import ${1:physics.units.si_units};"
+    ],
+    "description": "Import a BUCHAR module by its dotted standard-library path"
+  },
   "Function": {
     "prefix": "def",
     "body": [

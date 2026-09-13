@@ -26,6 +26,9 @@
       "include": "#symbolic-operators"
     },
     {
+      "include": "#members"
+    },
+    {
       "include": "#named-declarations"
     },
     {
@@ -42,9 +45,6 @@
     },
     {
       "include": "#numbers"
-    },
-    {
-      "include": "#members"
     },
     {
       "include": "#function-calls"
@@ -351,7 +351,7 @@
           }
         },
         {
-          "match": "\\b(module)(\\s+)([A-Za-z_][A-Za-z0-9_]*)\\b",
+          "match": "\\b(module)(\\s+)([A-Za-z_][A-Za-z0-9_]*(?:\\s*\\.\\s*[A-Za-z_][A-Za-z0-9_]*)*)\\b",
           "captures": {
             "1": {
               "name": "keyword.control.import.buchar"
@@ -362,7 +362,7 @@
           }
         },
         {
-          "match": "\\b(import)(\\s+)([A-Za-z_][A-Za-z0-9_]*)\\b",
+          "match": "\\b(import)(\\s+)([A-Za-z_][A-Za-z0-9_]*(?:\\s*\\.\\s*[A-Za-z_][A-Za-z0-9_]*)*)\\b",
           "captures": {
             "1": {
               "name": "keyword.control.import.buchar"
