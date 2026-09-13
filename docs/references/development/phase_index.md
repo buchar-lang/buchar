@@ -172,9 +172,9 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `7-8` | 2026-09-13 | pending | `symbolic/` and `data/`, and the corpus closes |
 | `3-5` | 2026-09-05 | pending | compile-time strings in the Symbolic VM |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `7-8` | 2026-09-13 | `fda1a532` | complete the symbolic and data example corpus - Added twelve executable examples: eight… |
 | `7-7` | 2026-09-12 | `da580b42` | add numerical-work examples under `math/` - Added five executable numerical examples co… |
 | `7-6` | 2026-09-12 | `fdcf1f44` | add physics examples that exercise dimension safety - Added eight executable physics ex… |
 | `3-12` | 2026-09-12 | `a9f2cde8` | add dotted module paths - Replaced flat module names with dotted module paths: imports… |
