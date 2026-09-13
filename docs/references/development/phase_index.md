@@ -34,10 +34,11 @@ Codes in use:
 `SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`,
 `SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DEEP-GOLDENS`, `DOCS`, `GEN`,
 `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `JIT-HEAP-PARALLEL`, `PASCALLI`,
-`SYNERR-T`, `TOOLCHAIN`
+`SYNERR-T`, `TOOLCHAIN`, `TOOLCHAIN+`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `TOOLCHAIN+` | 2026-09-13 | `c2ef940a` | add release gates and fix clean-machine deployment defects - Added two corpus-wide rele… |
 | `MODPATH-1` | 2026-09-12 | `fb23ee6d` | add ordered module search roots and `-I`/`--module-path` - Added ordered module search… |
 | `CALLBIND-1` | 2026-09-12 | `3cce09e4` | predeclare subprograms before lowering bodies - Resolved DG-CALLBIND-A in favor of forw… |
 | `RUNTIME-13` | 2026-09-08 | `3bf0cca6` | audit runtime vocabulary agreement - Added `check_vocabulary_agreement.py` to verify fi… |
@@ -541,7 +542,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-13 | `b8fdf1dd` | record BUCHAR/1-37 commit hash, regenerate index |
+| `—` | 2026-09-13 | `1ca91e00` | record MSVSC/PACKAGES-UPDATE5 commit hash, regenerate index |
 | `UPDATE-16` | 2026-09-12 | `7c89ff4f` | retire obsolete build and test commands - Updated the live Windows/documentation surfac… |
 | `UPDATE-21` | 2026-09-08 | `67606d2e` | close the 1-18 campaign and recode the open queue - Removed the closed `buchar-1-18.md`… |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |

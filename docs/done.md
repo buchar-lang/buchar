@@ -59,7 +59,7 @@ stdlib layout, and package, README, installer, and VSIX names agree on 0.6.0.
   
 ## BUCLE/TOOLCHAIN+ - the release gates, and the two defects they found (T4)
 
-**Commit:** pending (2026-09-13)
+**Commit:** `c2ef940a` (2026-09-13)
 
 T4 was specified as three release gates: an import-table audit promoted from a
 manual check to a harness-run test, a CPU-baseline scan confirming no emitted
