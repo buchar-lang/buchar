@@ -1,0 +1,174 @@
+# A table of binomial coefficients built entirely by the compiler, checked by
+# two identities, and then used by the finished program as if someone had typed
+# the numbers in.
+#
+# Demonstrates: `{...}` listings, `@table`, `@product`, `@sum`, `@length`,
+# `@part`, `@select` as a lazy compile-time choice, and a listing materialised
+# into a run-time `array`.
+#
+#     C(n, k) = n! / (k! (n - k)!)
+#
+# THE POINT. Everything between here and the last section runs in the compiler.
+# The executable contains the seven numbers 1, 6, 15, 20, 15, 6, 1 as an
+# initialised array - no factorials are computed at run time, no loop fills the
+# table, and there is no startup cost to pay before the first use. A reader who
+# would otherwise write the table out by hand, or compute it once into a static,
+# gets it computed and checked instead, in a form that changes when `order`
+# changes.
+#
+# THE IDENTITIES TO CHECK. Two, both exact for integers:
+#
+#     sum over k of C(n, k)  = 2^n        64 for n = 6
+#     C(n, k) = C(n, n - k)               the row reads the same backwards
+#
+# and one measured at run time: the expansion
+#
+#     (1 + x)^6 = sum over k of C(6, k) x^k
+#
+# evaluated from the table and compared with `(1 + x)^6` computed directly.
+# Agreement there is what proves the table is the table it claims to be, rather
+# than seven plausible numbers.
+#
+# A NOTE ON EXACTNESS, WHICH IS WHY THE FACTORIALS ARE INTEGERS. The compact way
+# to write a binomial coefficient is the running product
+#
+#     C(n, k) = product over i of (n - k + i) / i
+#
+# and over floats it gives {1, 6, 15, 20, 15, 6.000000000000001, 1} for this
+# row: no single ratio is exact and the errors do not all cancel. Over integers
+# the factorial route below is exact, because every division it performs divides
+# evenly. The listing machinery does not choose between them - the types in the
+# expression do.
+
+# 0! through 6!, as exact integers. `@product[i = 1..k]` would need an empty
+# range for k = 0, which is refused, so `@select` supplies the 1 - and because
+# `@select` evaluates only the branch it chooses, the empty product in the other
+# branch is never formed at all.
+print("factorials 0! .. 6!");
+print("  ", @text(@table[k = 0..6](@select(k == 0, 1, @product[i = 1..k](i)))));
+print("");
+
+# The row itself: 6! divided by k! (6-k)!, every division exact.
+print("binomial coefficients C(6, k)");
+print("  ", @text(@table[k = 0..6](
+    720 / (  @select(k == 0, 1, @product[i = 1..k](i))
+           * @select(k == 6, 1, @product[i = 1..(6 - k)](i))))));
+print("");
+
+# What the listing knows about itself, and the row sum - all folded before the
+# program exists.
+print("  length:      ", @text(@length(@table[k = 0..6](
+    720 / (  @select(k == 0, 1, @product[i = 1..k](i))
+           * @select(k == 6, 1, @product[i = 1..(6 - k)](i)))))));
+print("  middle term: ", @text(@part(@table[k = 0..6](
+    720 / (  @select(k == 0, 1, @product[i = 1..k](i))
+           * @select(k == 6, 1, @product[i = 1..(6 - k)](i)))), 3)));
+print("  row sum:     ", @text(@sum(@table[k = 0..6](
+    720 / (  @select(k == 0, 1, @product[i = 1..k](i))
+           * @select(k == 6, 1, @product[i = 1..(6 - k)](i)))))), " and 2^6 = 64");
+print("");
+
+# The table as run-time storage. This declaration is the whole cost of the
+# table in the finished program: seven integers, already known.
+var binomial: array[int, 7] = @table[k = 0..6](
+    720 / (  @select(k == 0, 1, @product[i = 1..k](i))
+           * @select(k == 6, 1, @product[i = 1..(6 - k)](i))));
+
+print("the array the program actually holds");
+print("     k    C(6,k)    C(6,6-k)");
+for k in range(7):
+    print("    ", k, "     ", binomial[k], "         ", binomial[6 - k]);
+::
+print("");
+
+var symmetric: bool = true;
+var total: int = 0;
+for k in range(7):
+    if binomial[k] != binomial[6 - k]:
+        symmetric = false;
+    ::
+    total = total + binomial[k];
+::
+print("symmetric:", symmetric, "   row sum:", total, "  2^6 = 64");
+print("");
+
+# The expansion, evaluated from the table and checked against the direct power.
+# This is the only real arithmetic in the program.
+def expand_from_table(coefficients: array[int, 7], x: float) -> float:
+    var total: float = 0.0;
+    var power: float = 1.0;
+    for k in range(7):
+        total = total + float(coefficients[k]) * power;
+        power = power * x;
+    ::
+    return total;
+::
+
+print("(1 + x)^6 from the table, against the direct power");
+print("        x        from table         (1+x)^6          difference");
+var worst: float = 0.0;
+for i in range(7):
+    let x: float = -1.5 + 0.5 * float(i);
+    let from_table: float = expand_from_table(binomial, x);
+    let direct: float = (1.0 + x)^6;
+    worst = max(worst, abs(from_table - direct));
+    print("   ", x, "    ", from_table, "    ", direct, "    ",
+          abs(from_table - direct));
+::
+print("");
+print("largest difference over the seven points:", worst);
+
+# Output:
+#
+#   factorials 0! .. 6!
+#      {1, 1, 2, 6, 24, 120, 720}
+#
+#   binomial coefficients C(6, k)
+#      {1, 6, 15, 20, 15, 6, 1}
+#
+#     length:       7
+#     middle term:  20
+#     row sum:      64  and 2^6 = 64
+#
+#   the array the program actually holds
+#        k    C(6,k)    C(6,6-k)
+#        0       1           1
+#        1       6           6
+#        2       15           15
+#        3       20           20
+#        4       15           15
+#        5       6           6
+#        6       1           1
+#
+#   symmetric: true    row sum: 64   2^6 = 64
+#
+#   (1 + x)^6 from the table, against the direct power
+#           x        from table         (1+x)^6          difference
+#       -1.5      0.015625      0.015625      0
+#       -1      0      0      0
+#       -0.5      0.015625      0.015625      0
+#       0      1      1      0
+#       0.5      11.3906      11.3906      0
+#       1      64      64      0
+#       1.5      244.141      244.141      0
+#
+#   largest difference over the seven points: 0
+#
+# Every difference is exactly zero, at all seven points, which is more than the
+# table being right: it says the expansion and the direct sixth power agree bit
+# for bit. They need not have. Both routes are exact here only because every
+# value involved - 0.015625 = 2^-6, 11.390625, 244.140625 - is a dyadic
+# rational representable in a double, so neither the seven-term sum nor the
+# repeated squaring loses anything. At x = 0.1 the two would differ in the last
+# place or two, and the table would still be correct.
+#
+# The row sum appears twice on purpose: once as `@sum`, folded by the compiler
+# into the string `64`, and once as `total`, accumulated by the program from the
+# array at run time. Those are two different machines agreeing on the same
+# identity, and the second is the one that would notice if the materialisation
+# into `array[int, 7]` had dropped or reordered an element.
+#
+# The value at x = -1 is exactly 0, which is the alternating-sum identity
+# `sum (-1)^k C(n,k) = 0` arriving by the back door - the expansion evaluated at
+# -1 IS that sum. It is the second classical check on the row, and it costs
+# nothing extra because the sweep already passes through the point.

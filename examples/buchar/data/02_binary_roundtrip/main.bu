@@ -1,0 +1,176 @@
+# One whole record saved and reloaded, field by field, with every status value
+# checked rather than thrown away.
+#
+# Demonstrates: `savebin` and `loadbin` over a `record`, `io_status` as a value
+# the language REQUIRES you to use, the difference between `io_format` and
+# `io_not_found`, and the types binary carries that text cannot.
+#
+# THE STATUS IS NOT AN EXCEPTION AND IS NOT IGNORABLE. `savebin(path, value)`
+# answers an `io_status`, and writing the call as a bare statement is a compile
+# error - the language will not let a write failure pass unnoticed. It is also
+# not a throw: nothing unwinds, the program keeps going, and what to do about a
+# failed write stays where the knowledge is. Bind it with `let` and test it, or
+# bind it to a name that says you meant to drop it. Both appear below.
+#
+# WHY BINARY AND NOT TEXT. `01_text_table` writes numbers for something else to
+# read. This writes a value for THIS program, or another built from the same
+# declarations, to read back exactly. In exchange for not being readable by a
+# person it carries what text cannot: a `string`, a `bool`, a `complex`, a
+# nested `record`, a `list`, an `assoc` - anything whose every part is itself
+# carried.
+#
+# WHAT IS REFUSED, AND WHEN. A `view`, a `ref`, a `file` handle, an `expr` and a
+# function value are refused - a view borrows storage it does not own, and a
+# file handle names something outside the program, so neither means anything in
+# another process. An `enum` is refused too, and a record holding one is refused
+# with it, so the `quality` grade this measurement would naturally carry is
+# stored as the `int` beside it instead. Every one of those refusals is a
+# COMPILE error naming the type, not a status at run time, so this file cannot
+# demonstrate one and stay a working example.
+#
+# THE NUMBERS TO CHECK. Every field compared for exact equality after the round
+# trip, including 1/3 and pi, which have no finite decimal form, and a `complex`
+# whose two halves must both survive. Binary carries the bits, so the comparison
+# is `==` and the expected answer is `true` for all of them.
+
+type measurement = record:
+    station: string = "";
+    reading: float = 0.0;
+    samples: int = 0;
+    verified: bool = false;
+    grade: int = 0;
+    trace: array[float, 3] = [0.0, 0.0, 0.0];
+::
+
+var taken: measurement;
+taken.station = "Jested summit";
+taken.reading = 1.0 / 3.0;
+taken.samples = 4096;
+taken.verified = true;
+taken.grade = 1;
+taken.trace = [pi, sqrt(2.0), 1.0e-300];
+
+print("saving one measurement");
+let written := savebin("measurement.bud", taken);
+if written != io_success:
+    print("  could not write measurement.bud:", ord(written));
+::
+print("  status:", ord(written), " (0 is success)");
+print("");
+
+# The reload. A load writes its destination, so it takes `ref`; a save does not.
+var reloaded: measurement;
+let read_back := loadbin("measurement.bud", ref reloaded);
+if read_back != io_success:
+    print("  could not read measurement.bud:", ord(read_back));
+::
+print("reloading it:  status", ord(read_back));
+print("");
+
+print("  field        saved                 reloaded              same");
+print("  station     ", taken.station, "        ", reloaded.station, "      ",
+      taken.station == reloaded.station);
+print("  reading     ", taken.reading, "             ", reloaded.reading,
+      "             ", taken.reading == reloaded.reading);
+print("  samples     ", taken.samples, "                  ", reloaded.samples,
+      "                  ", taken.samples == reloaded.samples);
+print("  verified    ", taken.verified, "                  ",
+      reloaded.verified, "                  ",
+      taken.verified == reloaded.verified);
+print("  grade       ", taken.grade, "                     ",
+      reloaded.grade, "                     ",
+      taken.grade == reloaded.grade);
+print("  trace[0]    ", taken.trace[0], "             ", reloaded.trace[0],
+      "             ", taken.trace[0] == reloaded.trace[0]);
+print("  trace[2]    ", taken.trace[2], "            ", reloaded.trace[2],
+      "            ", taken.trace[2] == reloaded.trace[2]);
+print("");
+
+var every_field: bool = (taken.station == reloaded.station)
+                    and (taken.reading == reloaded.reading)
+                    and (taken.samples == reloaded.samples)
+                    and (taken.verified == reloaded.verified)
+                    and (taken.grade == reloaded.grade)
+                    and (taken.trace[0] == reloaded.trace[0])
+                    and (taken.trace[1] == reloaded.trace[1])
+                    and (taken.trace[2] == reloaded.trace[2]);
+print("every field survived the round trip:", every_field);
+print("");
+
+# A complex value, which text cannot spell at all, through the same pair of
+# calls. Both halves have to survive for the comparison to hold.
+var wave: complex = complex(1.0 / 3.0, -sqrt(2.0));
+let wrote_wave := savebin("wave.bud", wave);
+var wave_back: complex;
+let read_wave := loadbin("wave.bud", ref wave_back);
+print("a complex value, which savetxt refuses outright");
+print("  wrote:", ord(wrote_wave), " read:", ord(read_wave));
+print("  ", wave, " ->", wave_back, "  identical:", wave == wave_back);
+print("");
+
+# The two failures a reader will actually meet.
+var missing: measurement;
+let absent := loadbin("not_here.bud", ref missing);
+print("loading a file that is not there:", ord(absent), " (io_not_found)");
+
+# The same bytes read into a destination they do not describe. The file is
+# intact and it is the DESTINATION that does not fit, so this is io_format.
+var mismatched: array[float, 8];
+let wrong_shape := loadbin("measurement.bud", ref mismatched);
+print("a record file into array[float, 8]:", ord(wrong_shape), " (io_format)");
+print("  destination left alone:", mismatched[0] == 0.0);
+print("");
+
+# Deliberately discarding a status, which is the other legal thing to do with
+# one. The name says it was a choice.
+let ignored := remove("wave.bud");
+let gone := remove("measurement.bud");
+print("cleaned up:", ord(gone), "  measurement.bud still there:",
+      exists("measurement.bud"));
+
+# Output:
+#
+#   saving one measurement
+#     status: 0  (0 is success)
+#
+#   reloading it:  status 0
+#
+#     field        saved                 reloaded              same
+#     station      Jested summit          Jested summit        true
+#     reading      0.333333               0.333333               true
+#     samples      4096                    4096                    true
+#     verified     true                    true                    true
+#     grade        1                       1                       true
+#     trace[0]     3.14159               3.14159               true
+#     trace[2]     1e-300              1e-300              true
+#
+#   every field survived the round trip: true
+#
+#   a complex value, which savetxt refuses outright
+#     wrote: 0  read: 0
+#      0.333333-1.41421i  -> 0.333333-1.41421i   identical: true
+#
+#   loading a file that is not there: 1  (io_not_found)
+#   a record file into array[float, 8]: 8  (io_format)
+#     destination left alone: true
+#
+#   cleaned up: 0   measurement.bud still there: false
+#
+# "every field survived the round trip: true" is an exact comparison across six
+# field types at once - a heap `string`, a `float` with no finite decimal form,
+# an `int`, a `bool`, and both ends of an `array[float, 3]` holding pi and
+# 1e-300. The printed columns agree only to six figures, which is `print`, not
+# the data; the verdict line compares the values themselves.
+#
+# The two failures are worth telling apart, and the numbers say which is which.
+# Status 1 is `io_not_found`: there is no file, so there is nothing to diagnose
+# and the destination was never touched. Status 8 is `io_format`: the file was
+# read, it is intact, and it does not describe an `array[float, 8]` - the record
+# it holds has a string in it. In both cases the program carried on and the
+# destination kept what it had, which is the whole reason these are statuses and
+# not exceptions.
+#
+# The complex value is the clearest argument for binary over text. `savetxt`
+# refuses a `complex` at compile time, because there is no agreed text spelling
+# for one that another tool would read back the same way. `savebin` carries both
+# halves as the bits they are, and the identity holds.
