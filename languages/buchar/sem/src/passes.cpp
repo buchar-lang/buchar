@@ -552,6 +552,10 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "ViewConstructorASTNode")) {
       hook_buchar_resolve_view_ctor(_s);
   }
+  // rule: string_slice_resolve
+  if (nmatch(node, "StringSliceASTNode")) {
+      hook_buchar_resolve_string_slice(_s);
+  }
   // rule: ref_type_resolve
   if (nmatch(node, "RefTypeASTNode")) {
       hook_buchar_resolve_ref_type(_s);

@@ -578,6 +578,18 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_string_slice";
+      step.args = ::nlohmann::json::parse("{\"sourceField\":\"SOURCE\",\"specsField\":\"SPECS\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["StringSliceASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
       step.op = "buchar_lower_subscript";
       step.args = ::nlohmann::json::parse("{\"indexField\":\"INDICES\",\"objectField\":\"OBJECT\"}");
       hook.steps.push_back(std::move(step));

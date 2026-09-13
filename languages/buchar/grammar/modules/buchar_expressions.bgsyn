@@ -553,6 +553,28 @@
         }
     <ctor_call_opt>
     ,
+    // BUCHAR/1-37: string[a..b](s) — a byte substring with runtime bounds, a new
+    // owned `string`. Reuses <slice_spec_list> (DG-1-37-B); semantics accepts
+    // exactly one range spec, so `string[i](s)` is refused rather than read as
+    // the `string[N]` capacity it resembles. The source is mandatory: bare
+    // `string[N]` stays a type and is reachable only through <type_expr>.
+    'string' '[' : {
+            CREATE RA StringSliceASTNode;
+            PUSH RA
+        }
+    <slice_spec_list> ']' : {
+            POP RA;                    // RA = SliceSpecASTNode chain head
+            POP RB;                    // RB = StringSliceASTNode
+            SETNODEB SPECS RA;
+            PUSH RB
+        }
+    '(' <expr> ')' : {
+            POP RA;                    // RA = source string expression
+            POP RB;                    // RB = StringSliceASTNode
+            SETNODEB SOURCE RA;
+            PUSH RB
+        }
+    ,
     // Type-name cast and builtin keyword identifiers.
     // No <after_ident_primary> — function call is handled by <postfix_suffix>.
     // BUCHAR/1-13: the narrow integer spellings join `int` here so that

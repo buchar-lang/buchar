@@ -12302,6 +12302,86 @@ void impl_buchar_lower_view_construct(
   C.val[&node]  = C.B.load_ty(birTy, slot);
 }
 
+// BUCHAR/1-37: the (data, length) view both string kinds present to the checked
+// byte kernels. An ARC string's value is its handle; a fixed-capacity string's
+// is the address of its inline storage. Both answers are kNoValue on failure.
+static bool buchar_string_byte_view(Context& C,
+                                    const ::bucle::ast::BaseASTNode* srcNode,
+                                    const ::bucle::sem::Type* srcTy,
+                                    ValueId& data, ValueId& length) {
+  data = kNoValue;
+  length = kNoValue;
+  if (!srcNode || !srcTy) return false;
+  const bool fixed = srcTy->kind == ::bucle::sem::TypeKind::FixedString;
+  if (!fixed && srcTy->kind != ::bucle::sem::TypeKind::String) return false;
+  lower_operand_once(C, srcNode);
+  auto vit = C.val.find(srcNode);
+  if (vit == C.val.end() || vit->second == kNoValue) return false;
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+  data = dynarray_rt_call(
+      C, fixed ? "bucle_fixed_string_data" : "bucle_string_arc_data",
+      ptrTy, {ptrTy}, {vit->second});
+  length = dynarray_rt_call(
+      C, fixed ? "bucle_fixed_string_length" : "buchar_string_length",
+      i64Ty, {ptrTy}, {vit->second});
+  return true;
+}
+
+// A byte index or slice bound as the kernels' i64. Semantics admits every
+// integer kind, so a narrow one is widened by its signedness first.
+static ValueId buchar_string_index_i64(Context& C,
+                                       const ::bucle::ast::BaseASTNode* n) {
+  if (!n) return kNoValue;
+  lower_operand_once(C, n);
+  auto vit = C.val.find(n);
+  if (vit == C.val.end() || vit->second == kNoValue) return kNoValue;
+  ValueId value = vit->second;
+  const ::bucle::sem::Type* ty = resolved_type(C, n);
+  if (ty && ty->kind != ::bucle::sem::TypeKind::Integer
+      && ty->intWidth > 0 && ty->intWidth < 64) {
+    const bool isUnsigned = !(ty->kind == ::bucle::sem::TypeKind::Byte
+                              || ty->kind == ::bucle::sem::TypeKind::Shortint);
+    value = C.B.widen_int(value, isUnsigned);
+  }
+  return value;
+}
+
+// impl_buchar_lower_string_slice — `string[a..b](s)` (BUCHAR/1-37).
+// Omitted bounds default to 0 and `len - 1`, as a view's do; the kernel checks
+// both against the length and returns a fresh +1 string, which no symbol names
+// yet, so it is noted on the statement's ARC temp frame (1-20/1-21): a binding
+// or return withdraws it, and an unbound use is released at the boundary.
+void impl_buchar_lower_string_slice(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& specsField,
+    const std::string& sourceField) {
+  if (!C.S) return;
+  const auto* srcNode = child_field(node, sourceField);
+  const auto specs = collect_sequence_items(child_field(node, specsField));
+  if (!srcNode || specs.size() != 1) return;
+
+  ValueId data = kNoValue;
+  ValueId length = kNoValue;
+  if (!buchar_string_byte_view(C, srcNode, resolved_type(C, srcNode),
+                               data, length))
+    return;
+
+  ValueId lo = buchar_string_index_i64(C, child_field(*specs[0], "LOWER"));
+  if (lo == kNoValue) lo = C.B.const_i64(0);
+  ValueId hi = buchar_string_index_i64(C, child_field(*specs[0], "UPPER"));
+  if (hi == kNoValue) hi = C.B.sub_i64(length, C.B.const_i64(1));
+
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+  ValueId result = dynarray_rt_call(C, "buchar_string_slice", ptrTy,
+                                    {ptrTy, i64Ty, i64Ty, i64Ty},
+                                    {data, length, lo, hi});
+  C.val[&node] = result;
+  C.noteArcTemp(result);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // impl_buchar_lower_subscript
 // Handles a[i] for 1-D static arrays, and a[i, j, ...] (via multiple
@@ -12361,6 +12441,25 @@ static void buchar_lower_subscript_impl(
     if (objSemTy && objSemTy->kind == ::bucle::sem::TypeKind::Reference
         && !objSemTy->params.empty() && objSemTy->params[0])
       objSemTy = objSemTy->params[0];
+  }
+
+  // String byte read (BUCHAR/1-37): value only, through the checked kernel.
+  // Semantics made it an RValue, so no caller asks for an address.
+  if (objSemTy && (objSemTy->kind == ::bucle::sem::TypeKind::String
+                   || objSemTy->kind == ::bucle::sem::TypeKind::FixedString)) {
+    const auto idxItems = collect_sequence_items(idxNode);
+    if (idxItems.size() != 1) return;
+    ValueId data = kNoValue;
+    ValueId length = kNoValue;
+    if (!buchar_string_byte_view(C, objNode, objSemTy, data, length)) return;
+    ValueId index = buchar_string_index_i64(C, idxItems[0]);
+    if (index == kNoValue) return;
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    auto* i64Ty = C.B.typeI64();
+    C.val[&node] = dynarray_rt_call(C, "buchar_string_index", i64Ty,
+                                    {ptrTy, i64Ty, i64Ty},
+                                    {data, length, index});
+    return;
   }
 
   // SparseMatrix subscript (BUCHAR/5-8a), bare-variable spelling. See

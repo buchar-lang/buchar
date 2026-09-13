@@ -1752,6 +1752,28 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
+    if (_local == "StringSliceASTNode") {
+        ctx.emit_keyword("string");
+        ctx.emit_token("[");
+        {
+            const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "specs");
+            bool first = true;
+            while (seq) {
+                if (!first) ctx.emit_token(", ");
+                format_node(*seq, ctx);
+                first = false;
+                seq = get_child_ptr(*seq, "next");
+            }
+        }
+        ctx.emit_token("](");
+        {
+            const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "source");
+            if (c) format_child_expr(node, *c, ctx);
+        }
+        ctx.emit_token(")");
+        return true;
+    }
+
     if (_local == "SubscriptASTNode") {
         {
             const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "object");

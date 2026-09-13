@@ -196,6 +196,20 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class StringSliceASTNode : public ::bucle::ast::ReflectableASTNode<StringSliceASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> SPECS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> SOURCE;
+public:
+    StringSliceASTNode() : SPECS(nullptr), SOURCE(nullptr) {}
+    StringSliceASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> SPECS, std::unique_ptr<::bucle::ast::BaseASTNode> SOURCE);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_SPECS() const noexcept { return SPECS.get(); }
+    const ::bucle::ast::BaseASTNode* get_SOURCE() const noexcept { return SOURCE.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
 class RefTypeASTNode : public ::bucle::ast::ReflectableASTNode<RefTypeASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
 public:

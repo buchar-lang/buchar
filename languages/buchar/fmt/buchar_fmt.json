@@ -387,6 +387,16 @@
         { "op": "emit_token_if_child", "field": "ARGS", "separator": ")" }
       ]
     },
+    "StringSliceASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "string" },
+        { "op": "emit_token", "value": "[" },
+        { "op": "visit_inline_node_sequence", "field": "SPECS", "separator": ", " },
+        { "op": "emit_token", "value": "](" },
+        { "op": "visit_child_expr", "field": "SOURCE" },
+        { "op": "emit_token", "value": ")" }
+      ]
+    },
     "RefTypeASTNode": {
       "terminator": ";",
       "print": [

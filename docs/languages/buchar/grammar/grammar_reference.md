@@ -51,6 +51,12 @@ semantic analysis rejects bare ambiguous dynamic-storage forms. List and set
 constructors use `list[T](...)` and `set[T](...)`; dynamic arrays are created by
 their typed declaration/initializer path rather than a call constructor.
 
+`string[a..b](s)` is an expression, not a type: the `string` keyword followed by
+the same `<slice_spec_list>` that `view[T, ...](src)` uses and a mandatory
+parenthesized source. Semantics accepts exactly one range spec (`a..b`, `a..`,
+`..b`, or `..`), so `string[N]` without a source remains the fixed-capacity type
+form.
+
 ## Expressions
 
 | Rule | Purpose | AST Result |

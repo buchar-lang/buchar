@@ -2423,6 +2423,28 @@
           ]
         },
         {
+          "name": "string_slice_resolve",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "StringSliceASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_string_slice"
+              }
+            }
+          ]
+        },
+        {
           "name": "ref_type_resolve",
           "control": "continue",
           "match": {

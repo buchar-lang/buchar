@@ -320,6 +320,13 @@
           ]
         },
         {
+          "name": "StringSliceASTNode",
+          "fields": [
+            { "name": "SPECS",  "kind": "child" },
+            { "name": "SOURCE", "kind": "child" }
+          ]
+        },
+        {
           "name": "RefTypeASTNode",
           "fields": [
             { "name": "ELEMENT_TYPE", "kind": "child" }

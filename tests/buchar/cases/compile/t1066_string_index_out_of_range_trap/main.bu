@@ -1,0 +1,7 @@
+# BUCHAR/1-37: s[i] outside the string traps, for a fixed-capacity string too:
+# the bound is the stored length, not the capacity.
+var fixed: string[8] = "abc";
+print(fixed[2]);
+var i: int = 3;
+print(fixed[i]);
+print("unreachable");

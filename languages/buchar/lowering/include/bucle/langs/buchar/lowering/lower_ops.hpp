@@ -172,6 +172,15 @@ void impl_buchar_lower_view_construct(
     const ::bucle::ast::BaseASTNode& node,
     const std::string& argumentsField);
 
+// BUCHAR/1-37: `string[a..b](s)` — a closed byte range of a `string` or a
+// fixed-capacity string, copied into a new owned ARC string. An omitted bound
+// is 0 or `len - 1`; the runtime traps on a bound outside the string.
+void impl_buchar_lower_string_slice(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& specsField,
+    const std::string& sourceField);
+
 // Tuple unpack assignment/declaration: extract struct fields into target slots.
 void impl_buchar_lower_tuple_unpack(
     Context& C,

@@ -1,0 +1,9 @@
+# BUCHAR/1-37: located refusals for the string slice surface - a non-string
+# source, a fixed index where a range belongs, more than one spec, and a
+# non-integer bound.
+let s: string = "hello";
+let a: array[int, 3] = [1, 2, 3];
+let x := string[0..1](a);
+let y := string[2](s);
+let z := string[0..1, 2..3](s);
+let w := string[0.5..2](s);
