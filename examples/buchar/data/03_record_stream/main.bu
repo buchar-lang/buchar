@@ -1,0 +1,190 @@
+# A trajectory written one state at a time across two separate runs, then read
+# back three ways: straight through, one record by its number, and from a cursor
+# moved without reading.
+#
+# Demonstrates: `binwriter` and `binreader`, `"append"` reopening a file,
+# `count`, `next`, `read(index, ref)`, `seek`, `index`, and the sticky `status`
+# that is asked once after a loop rather than at every step.
+#
+# WHAT THIS IS FOR. `savebin` writes one whole value; a simulation produces a
+# sequence of them and does not know how long the sequence will be. Holding
+# every step in memory to save it at the end needs the memory and loses
+# everything if the run stops. `binwriter` appends one record at a time, so the
+# file grows as the run does and a run that is killed leaves a file holding
+# every complete record it had written.
+#
+# WHAT A RECORD MAY BE. One `array`, `dynarray`, `vector`, `matrix`,
+# `sparsearray` or `sparsematrix` over a numeric element - not a `record` type,
+# despite the name, and not a string. The state below is a
+# `vector[float, 3]` holding the time and the two components of the state.
+#
+# THE PROTOTYPE IS NOT WRITTEN. `binwriter(path, prototype)` takes a value only
+# to fix what a record of this file looks like. It is not appended: `count` is 0
+# until the first `append`, which is worth knowing before you wonder where the
+# extra record came from.
+#
+# THE PHYSICS, AND THE NUMBERS TO CHECK. Simple harmonic motion, x'' = -x, whose
+# exact solution from x(0) = 1, v(0) = 0 is
+#
+#     x(t) = cos(t)      v(t) = -sin(t)
+#
+# so record k holds cos(k dt) and -sin(k dt) and can be checked against the
+# library `cos` and `sin` at any index without replaying the run. The energy
+#
+#     E = x^2 + v^2 = 1
+#
+# is conserved exactly by the closed form, so the largest deviation from 1 over
+# all 100 records measures only floating-point rounding - and it comes out at a
+# few units in the last place, which is what says the file holds what was
+# written rather than something near it.
+
+let steps_per_run: int = 50;
+let dt: float = 0.05;
+
+var state: vector[float, 3] = [0.0, 1.0, 0.0];
+
+# THE FIRST RUN. "write" is the default and truncates, so this starts the file.
+var out: binwriter = binwriter("trajectory.bud", state);
+print("after binwriter(), before any append, count =", out.count);
+
+for k in range(steps_per_run):
+    let t: float = float(k) * dt;
+    state[0] = t;
+    state[1] = cos(t);
+    state[2] = -sin(t);
+    let appended := out.append(state);
+::
+if out.status != io_success:
+    print("  the first run's output is incomplete:", ord(out.status));
+::
+print("first run wrote", out.count, "records, status", ord(out.status));
+let closed_first := out.close();
+print("closed:", ord(closed_first));
+print("");
+
+# THE SECOND RUN. "append" reopens and continues. It does not create: a path
+# that is not there answers io_not_found rather than starting a new file, which
+# is what makes it safe to use for continuing a run that may not have happened.
+var more: binwriter = binwriter("trajectory.bud", state, "append");
+print("reopened in append mode; records already there:", more.count);
+
+for k in range(steps_per_run):
+    let t: float = float(k + steps_per_run) * dt;
+    state[0] = t;
+    state[1] = cos(t);
+    state[2] = -sin(t);
+    let appended := more.append(state);
+::
+print("second run brought it to", more.count, "records, status",
+      ord(more.status));
+let closed_second := more.close();
+print("closed:", ord(closed_second));
+print("");
+
+# READING IT BACK. A reader needs no prototype - the file carries its own record
+# type - and `count` is known before a single record is read.
+var reader: binreader = binreader("trajectory.bud");
+print("the file holds", reader.count, "records");
+
+# Straight through. `next` answers whether there was another record, so the loop
+# ends by itself and nothing has to be counted in advance.
+var frame: vector[float, 3];
+var seen: int = 0;
+var worst_energy: float = 0.0;
+var worst_position: float = 0.0;
+while reader.next(ref frame):
+    let energy: float = frame[1] * frame[1] + frame[2] * frame[2];
+    worst_energy = max(worst_energy, abs(energy - 1.0));
+    worst_position = max(worst_position, abs(frame[1] - cos(frame[0])));
+    seen = seen + 1;
+::
+print("  read", seen, "records; status after the loop:", ord(reader.status));
+print("  largest |x^2 + v^2 - 1| over all of them:", worst_energy);
+print("  largest |x - cos(t)|   over all of them:", worst_position);
+print("");
+
+# ONE RECORD BY ITS NUMBER. This is what the format buys over a text log: record
+# 73 is reached directly, without reading the 73 before it.
+let wanted: int = 73;
+let got := reader.read(wanted, ref frame);
+let expected_time: float = float(wanted) * dt;
+print("record", wanted, "read directly: status", ord(got));
+print("  t =", frame[0], "  x =", frame[1], "  v =", frame[2]);
+print("  cos(t) =", cos(expected_time), "  -sin(t) =", -sin(expected_time));
+print("  agreement:", abs(frame[1] - cos(expected_time))
+                    + abs(frame[2] + sin(expected_time)));
+print("  the cursor now sits at record", reader.index);
+print("");
+
+# SEEK moves the cursor without reading, so the next `next` starts there.
+let sought := reader.seek(0);
+print("seek(0):", ord(sought), "  there is another record:",
+      reader.next(ref frame));
+print("  and it is the first one, t =", frame[0]);
+print("");
+
+# PAST THE END is io_invalid, not io_format: the file is intact and the code
+# asked for a record that was never there.
+let past := reader.read(reader.count, ref frame);
+print("reading record", reader.count, "of", reader.count, ":", ord(past),
+      " (io_invalid - the code asked, the file is fine)");
+let closed_reader := reader.close();
+print("closed the reader:", ord(closed_reader));
+
+let removed := remove("trajectory.bud");
+print("removed:", ord(removed));
+
+# Output:
+#
+#   after binwriter(), before any append, count = 0
+#   first run wrote 50 records, status 0
+#   closed: 0
+#
+#   reopened in append mode; records already there: 50
+#   second run brought it to 100 records, status 0
+#   closed: 0
+#
+#   the file holds 100 records
+#     read 100 records; status after the loop: 0
+#     largest |x^2 + v^2 - 1| over all of them: 2.22045e-16
+#     largest |x - cos(t)|   over all of them: 0
+#
+#   record 73 read directly: status 0
+#     t = 3.65   x = -0.873521   v = 0.486787
+#     cos(t) = -0.873521   -sin(t) = 0.486787
+#     agreement: 0
+#     the cursor now sits at record 74
+#
+#   seek(0): 0   there is another record: true
+#     and it is the first one, t = 0
+#
+#   reading record 100 of 100 : 5  (io_invalid - the code asked, the file is fine)
+#   closed the reader: 0
+#   removed: 0
+#
+# The two counts are the point of the first half. `count` is 0 after
+# `binwriter()` because the prototype is not a record, and it is 50 when the
+# file is reopened in append mode - the second run learned how much was there by
+# asking the file, not by being told.
+#
+# `largest |x - cos(t)|` is exactly 0 over all 100 records. That is the round
+# trip being lossless rather than the physics being right: each record stores
+# the double that `cos(t)` returned, and comparing it with `cos(t)` computed
+# again gives the same bits. A text log at six digits would have shown 1e-7
+# here, and one at seventeen would have shown 0 as well but taken four times the
+# space.
+#
+# `largest |x^2 + v^2 - 1|` is 2.22e-16, which is 2^-52, one unit in the last
+# place of a double near 1. sin^2 + cos^2 is not exactly 1 in floating point for
+# every argument, and this is the whole of the discrepancy - there is no drift,
+# because nothing was integrated. An actual time-stepping scheme would show this
+# number growing with the step count, and that is what makes it worth printing.
+#
+# Record 73 is at t = 3.65 = 73 x 0.05, reached without reading the 72 records
+# before it, and the cursor is left at 74 - `read` positions after what it read,
+# so a random access can be followed by sequential ones. `seek` moves the cursor
+# without reading, which is the cheaper of the two when the record is not wanted.
+#
+# Status 5 is `io_invalid`, and the distinction from `io_format` matters here as
+# much as in `02`: asking for record 100 of 100 is an off-by-one in the code, and
+# the file is exactly as good as it was before the call.

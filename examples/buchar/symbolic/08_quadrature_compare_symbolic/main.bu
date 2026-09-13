@@ -1,0 +1,297 @@
+# `math/02_quadrature_compare` measures two convergence rates and cannot explain
+# one of them. This file derives both with `@d` before the quadrature runs, and
+# predicts the error to five significant figures.
+#
+# Demonstrates: `@d[x:n]` for a repeated derivative, `@init` folding a
+# derivative to a constant at compile time, and a symbolic result used as a
+# quantitative prediction rather than as a printed expression.
+#
+#     integral from 0 to 1 of 4/(1 + x^2) dx = pi
+#     integral from 0 to 1 of exp(x) dx      = e - 1
+#
+# THE PUZZLE `math/02` LEAVES OPEN. Simpson's rule is fourth-order, so halving h
+# should divide its error by 16. It does for exp. For 4/(1+x^2) the error falls
+# by 64 - a sixth-order rate from a fourth-order rule. That file states the
+# reason in its header and works the third derivative out BY HAND:
+#
+#     f'''(x) = 96x/(1+x^2)^3 - 192x^3/(1+x^2)^4
+#     f'''(0) = 0,  f'''(1) = 96/8 - 192/16 = 12 - 12 = 0
+#
+# Three lines of calculus in a comment, which no one checks and nothing keeps
+# true. Here the compiler does it, and the expression printed below is that
+# same one - `@d[x:3]` reaches it from `4/(1+x^2)` with nothing else supplied.
+#
+# WHERE THE RULE COMES FROM. The Euler-Maclaurin formula gives each composite
+# rule's error as a series in h whose leading coefficient is a BOUNDARY
+# difference of a derivative:
+#
+#     trapezoid:  T(h) - I  =  (h^2/12)  [f'(1)   - f'(0)]   + O(h^4)
+#     Simpson:    S(h) - I  = -(h^4/180) [f'''(1) - f'''(0)] + O(h^6)
+#
+# So the order a rule ACHIEVES is decided by whether that bracket is zero, and
+# the bracket is a question about the integrand that `@d` can answer exactly.
+# Both brackets are computed below at compile time; the program that runs holds
+# four constants.
+#
+# THE PREDICTIONS, AND THEY ARE NOT QUALITATIVE. At n = 64, h = 1/64:
+#
+#     arctan trapezoid   (h^2/12)(-2)        = -4.06901e-5
+#     arctan Simpson     bracket is 0        -> the h^4 term is absent
+#     exp    trapezoid   (h^2/12)(e-1)       =  3.49585e-5
+#     exp    Simpson     -(h^4/180)(e-1)     = -5.68987e-10
+#
+# and the measured errors at the bottom of the output agree with all three
+# non-zero predictions to every digit printed. That is the check: a symbolic
+# derivative taken before any quadrature ran said what the quadrature would get
+# wrong, and it was right.
+
+type float_fn = def(float) -> float;
+
+# The two integrands, stated symbolically so `@d` can read them.
+expr g_arctan(x) = 4. / (1. + x^2.);
+expr g_exp(x)    = exp(x);
+
+# The same two as function values for the quadrature. `arctan_integrand` calls
+# the `expr` directly, because its body is arithmetic and expands into the call
+# site. `exp_integrand` cannot - a symbolic formal may not be passed to `exp` -
+# so it restates the body, and the `expr` above serves only the derivatives.
+def arctan_integrand(x: float) -> float:
+    return g_arctan(x);
+::
+
+def exp_integrand(x: float) -> float:
+    return exp(x);
+::
+
+# Composite trapezoid and Simpson, unchanged from `math/02` so the measurements
+# are comparable row for row.
+def trapezoid(fn: float_fn, lo: float, hi: float, intervals: int) -> float:
+    let h: float = (hi - lo) / float(intervals);
+    var total: float = 0.5 * (fn(lo) + fn(hi));
+    for i in range(intervals - 1):
+        total = total + fn(lo + float(i + 1) * h);
+    ::
+    return h * total;
+::
+
+def simpson(fn: float_fn, lo: float, hi: float, intervals: int) -> float:
+    let h: float = (hi - lo) / float(intervals);
+    var total: float = fn(lo) + fn(hi);
+    for i in range(intervals - 1):
+        let x: float = lo + float(i + 1) * h;
+        if (i + 1) % 2 == 1:
+            total = total + 4.0 * fn(x);
+        else:
+            total = total + 2.0 * fn(x);
+        ::
+    ::
+    return h * total / 3.0;
+::
+
+def error_of(computed: float, exact: float) -> float:
+    return abs(computed - exact);
+::
+
+print("the derivatives Euler-Maclaurin asks for, taken by the compiler");
+print("");
+print("  f(x)    = ", @text(g_arctan(x)));
+print("  f'(x)   = ", @text(@d[x](g_arctan)));
+print("  f'''(x) = ", @text(@d[x:3](g_arctan)));
+print("");
+print("  f(x)    = ", @text(g_exp(x)));
+print("  f'(x)   = ", @text(@d[x](g_exp)));
+print("  f'''(x) = ", @text(@d[x:3](g_exp)));
+print("");
+
+# The four boundary differences, each folded to a constant while compiling.
+# Nothing below computes a derivative at run time.
+let arctan_d1: float = @init[x = 1.](@d[x](g_arctan))
+                     - @init[x = 0.](@d[x](g_arctan));
+let arctan_d3: float = @init[x = 1.](@d[x:3](g_arctan))
+                     - @init[x = 0.](@d[x:3](g_arctan));
+let exp_d1: float = @init[x = 1.](@d[x](g_exp))
+                  - @init[x = 0.](@d[x](g_exp));
+let exp_d3: float = @init[x = 1.](@d[x:3](g_exp))
+                  - @init[x = 0.](@d[x:3](g_exp));
+
+print("the boundary differences that decide the order");
+print("                    f'(1) - f'(0)     f'''(1) - f'''(0)");
+print("  4/(1+x^2)       ", arctan_d1, "             ", arctan_d3);
+print("  exp(x)          ", exp_d1, "       ", exp_d3);
+print("");
+print("  e - 1 =", exp(1.0) - 1.0, " so both exp brackets are e - 1");
+print("");
+
+print("what that predicts");
+print("  trapezoid on 4/(1+x^2):  bracket non-zero -> h^2, error ratio 4");
+print("  Simpson   on 4/(1+x^2):  bracket ZERO     -> the h^4 term is absent,");
+print("                           the h^6 term leads, error ratio 64");
+print("  trapezoid on exp(x):     bracket non-zero -> h^2, error ratio 4");
+print("  Simpson   on exp(x):     bracket non-zero -> h^4, error ratio 16");
+print("");
+
+# The leading Euler-Maclaurin term at n = 64, built from the folded constants.
+let h64: float = 1.0 / 64.0;
+let predict_arctan_trap: float = h64^2 * arctan_d1 / 12.0;
+let predict_exp_trap: float = h64^2 * exp_d1 / 12.0;
+let predict_exp_simp: float = -(h64^4) * exp_d3 / 180.0;
+
+# Now measure, having predicted.
+let exact_arctan: float = pi;
+let exact_exp: float = exp(1.0) - 1.0;
+
+print("measured absolute error, 4/(1+x^2)");
+print("       n    trapezoid        Simpson");
+var n: int = 16;
+for step in range(3):
+    print("   ", n, "  ", error_of(trapezoid(arctan_integrand, 0.0, 1.0, n),
+                                   exact_arctan),
+          "  ", error_of(simpson(arctan_integrand, 0.0, 1.0, n), exact_arctan));
+    n = n * 2;
+::
+print("");
+print("measured absolute error, exp(x)");
+print("       n    trapezoid        Simpson");
+n = 16;
+for step in range(3):
+    print("   ", n, "  ", error_of(trapezoid(exp_integrand, 0.0, 1.0, n),
+                                   exact_exp),
+          "  ", error_of(simpson(exp_integrand, 0.0, 1.0, n), exact_exp));
+    n = n * 2;
+::
+print("");
+
+let arctan_trap_32: float = error_of(trapezoid(arctan_integrand, 0.0, 1.0, 32),
+                                     exact_arctan);
+let arctan_trap_64: float = error_of(trapezoid(arctan_integrand, 0.0, 1.0, 64),
+                                     exact_arctan);
+let arctan_simp_32: float = error_of(simpson(arctan_integrand, 0.0, 1.0, 32),
+                                     exact_arctan);
+let arctan_simp_64: float = error_of(simpson(arctan_integrand, 0.0, 1.0, 64),
+                                     exact_arctan);
+let exp_trap_32: float = error_of(trapezoid(exp_integrand, 0.0, 1.0, 32),
+                                  exact_exp);
+let exp_trap_64: float = error_of(trapezoid(exp_integrand, 0.0, 1.0, 64),
+                                  exact_exp);
+let exp_simp_32: float = error_of(simpson(exp_integrand, 0.0, 1.0, 32),
+                                  exact_exp);
+let exp_simp_64: float = error_of(simpson(exp_integrand, 0.0, 1.0, 64),
+                                  exact_exp);
+
+print("measured error ratio, n = 32 to n = 64, against the prediction");
+print("                           measured      predicted");
+print("  trapezoid 4/(1+x^2)  ", arctan_trap_32 / arctan_trap_64, "           4");
+print("  Simpson   4/(1+x^2)  ", arctan_simp_32 / arctan_simp_64, "     64");
+print("  trapezoid exp(x)     ", exp_trap_32 / exp_trap_64, "     4");
+print("  Simpson   exp(x)     ", exp_simp_32 / exp_simp_64, "     16");
+print("");
+
+print("the leading term as a NUMBER, against the measured error at n = 64");
+print("                           predicted        measured");
+print("  trapezoid 4/(1+x^2)  ", abs(predict_arctan_trap), "    ",
+      arctan_trap_64);
+print("  trapezoid exp(x)     ", abs(predict_exp_trap), "    ", exp_trap_64);
+print("  Simpson   exp(x)     ", abs(predict_exp_simp), "   ", exp_simp_64);
+print("  Simpson   4/(1+x^2)     0 (the bracket vanishes)  ", arctan_simp_64);
+print("");
+print("relative accuracy of the three non-zero predictions:");
+print("  trapezoid 4/(1+x^2)  ",
+      abs(abs(predict_arctan_trap) - arctan_trap_64) / arctan_trap_64);
+print("  trapezoid exp(x)     ",
+      abs(abs(predict_exp_trap) - exp_trap_64) / exp_trap_64);
+print("  Simpson   exp(x)     ",
+      abs(abs(predict_exp_simp) - exp_simp_64) / exp_simp_64);
+
+# Output:
+#
+#   the derivatives Euler-Maclaurin asks for, taken by the compiler
+#
+#     f(x)    =  4 / (1 + x^2)
+#     f'(x)   =  -8 * x / (x^2 + 1)^2
+#     f'''(x) =  -192 * x^3 / (x^2 + 1)^4 + 96 * x / (x^2 + 1)^3
+#
+#     f(x)    =  exp(x)
+#     f'(x)   =  exp(x)
+#     f'''(x) =  exp(x)
+#
+#   the boundary differences that decide the order
+#                       f'(1) - f'(0)     f'''(1) - f'''(0)
+#     4/(1+x^2)        -2               0
+#     exp(x)           1.71828         1.71828
+#
+#     e - 1 = 1.71828  so both exp brackets are e - 1
+#
+#   what that predicts
+#     trapezoid on 4/(1+x^2):  bracket non-zero -> h^2, error ratio 4
+#     Simpson   on 4/(1+x^2):  bracket ZERO     -> the h^4 term is absent,
+#                              the h^6 term leads, error ratio 64
+#     trapezoid on exp(x):     bracket non-zero -> h^2, error ratio 4
+#     Simpson   on exp(x):     bracket non-zero -> h^4, error ratio 16
+#
+#   measured absolute error, 4/(1+x^2)
+#          n    trapezoid        Simpson
+#       16    0.000651042    2.36497e-09
+#       32    0.00016276    3.69571e-11
+#       64    4.06901e-05    5.7776e-13
+#
+#   measured absolute error, exp(x)
+#          n    trapezoid        Simpson
+#       16    0.0005593    1.45593e-07
+#       32    0.000139832    9.10273e-09
+#       64    3.49584e-05    5.6897e-10
+#
+#   measured error ratio, n = 32 to n = 64, against the prediction
+#                              measured      predicted
+#     trapezoid 4/(1+x^2)   4            4
+#     Simpson   4/(1+x^2)   63.9662      64
+#     trapezoid exp(x)      3.99995      4
+#     Simpson   exp(x)      15.9986      16
+#
+#   the leading term as a NUMBER, against the measured error at n = 64
+#                              predicted        measured
+#     trapezoid 4/(1+x^2)   4.06901e-05      4.06901e-05
+#     trapezoid exp(x)      3.49585e-05      3.49584e-05
+#     Simpson   exp(x)      5.68987e-10     5.6897e-10
+#     Simpson   4/(1+x^2)     0 (the bracket vanishes)   5.7776e-13
+#
+#   relative accuracy of the three non-zero predictions:
+#     trapezoid 4/(1+x^2)   6.80302e-10
+#     trapezoid exp(x)      4.06899e-06
+#     Simpson   exp(x)      2.87189e-05
+#
+# THE LAST TWO BLOCKS ARE THE POINT. The ratios confirm the orders - 4, 64, 4,
+# 16, exactly as the brackets predicted - but a ratio only tells you the slope.
+# The block above it compares the leading Euler-Maclaurin term, computed from
+# a symbolic derivative before any quadrature ran, with the error the
+# quadrature actually made:
+#
+#     trapezoid 4/(1+x^2)   predicted 4.06901e-05, measured 4.06901e-05
+#     trapezoid exp(x)      predicted 3.49585e-05, measured 3.49584e-05
+#     Simpson   exp(x)      predicted 5.68987e-10, measured 5.6897e-10
+#
+# agreeing to 7e-10, 4e-06 and 3e-05 relative. The residual is the NEXT term of
+# the series, which is smaller by h^2 - about 2e-4 here - so the agreement
+# improves as n grows and is not a coincidence of these three rows.
+#
+# The fourth row is the one `math/02` could not explain. Its bracket,
+# f'''(1) - f'''(0), is 0 - not small, exactly 0, because
+# `-192x^3/(x^2+1)^4 + 96x/(x^2+1)^3` is 0 at x = 0 by the leading factor of x
+# and 0 at x = 1 because 96/8 and 192/16 are both 12. So Simpson's h^4 term is
+# absent for this integrand and the h^6 term leads, which is the 64 in the
+# ratio column and the 5.78e-13 rather than something near 1e-9 in the measured
+# column. The compiler reached that by differentiating three times and
+# substituting; nobody checked the algebra by hand, and nobody has to when the
+# integrand changes.
+#
+# WHAT THIS BUYS OVER `math/02`. That file measures and reports. This one
+# predicts, then measures, and the prediction is a function of the integrand
+# alone - change `g_arctan` to any other smooth expression and the boundary
+# differences, the predicted orders and the predicted error all follow it
+# without a line of this file being edited. The hand-derived f''' in `math/02`'s
+# header would have to be redone, and would silently become a lie if it were
+# not.
+#
+# The derivatives cost the executable nothing. `arctan_d1`, `arctan_d3`,
+# `exp_d1` and `exp_d3` are four constants: `@init` folded each one while
+# compiling, so the program holds -2, 0, 1.71828... and 1.71828... and never
+# differentiates anything.

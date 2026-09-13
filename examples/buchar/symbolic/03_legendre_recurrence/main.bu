@@ -1,0 +1,164 @@
+# Bonnet's recurrence, written once as a compile-time recipe and replayed four
+# times to produce the Legendre polynomials P_2 through P_5 as straight-line
+# code.
+#
+# Demonstrates: `derive` - a named recipe replayed while compiling - several
+# binding sites over one recipe, and `@simplify` inside a recipe body.
+#
+#     (n + 1) P_{n+1}(x) = (2n + 1) x P_n(x) - n P_{n-1}(x)
+#
+# starting from P_0 = 1 and P_1 = x.
+#
+# WHAT A `derive` IS, AND WHY IT IS NOT A FUNCTION. A `def` is compiled once and
+# called; a `derive` is a template replayed at each use, and every replay happens
+# before the program exists. `Bonnet` below is replayed four times with different
+# operands, and what reaches the executable is four polynomials in expanded form.
+# There is no recursion at run time, no stack of previous orders, and no table
+# to initialise - `P_5(x)` costs what evaluating a fifth-degree polynomial costs.
+#
+# WHY THE RECURRENCE AT ALL. Differentiating Rodrigues' formula five times would
+# also give P_5, and is what a symbolic system does if you ask for it directly.
+# The recurrence is numerically the right way and is three multiplications per
+# order, which is why every implementation uses it. Here the reason is simpler
+# still: it makes the point that a recipe can take its own previous output as an
+# operand, which is what "replayed at several binding sites" means.
+#
+# THE NUMBERS TO CHECK. Two classical identities, both exact:
+#
+#     P_n(1)  = 1        for every n
+#     P_n(-1) = (-1)^n
+#
+# and one measured - the normalisation
+#
+#     integral(-1,1) P_n(x)^2 dx = 2 / (2n + 1)
+#
+# which is 2/5, 2/7, 2/9 and 2/11 for n = 2..5. The program computes those by
+# composite Simpson on the polynomials the recipe produced, so agreement is
+# evidence about the polynomials rather than about the quadrature.
+
+# The recipe. `n` arrives as a compile-time number, so `(2n + 1)` and `(n + 1)`
+# are folded during the replay and never appear in the program. A `derive` body
+# admits `expr` bindings and nothing else - no `let`, no `var`, no statement -
+# because there is no run time in which such a thing could happen.
+derive Bonnet(previous, current, x, n) -> (next):
+    expr next = @simplify(((2. * n + 1.) * x * current - n * previous)
+                          / (n + 1.));
+::
+
+# The two the recurrence starts from, written out.
+expr p0(x) = 1.;
+expr p1(x) = x;
+
+# Four binding sites over the one recipe. Each supplies the two polynomials
+# below it and the order it is stepping from; each is replayed independently.
+expr p2(x) = Bonnet(p0(x), p1(x), x, 1.);
+expr p3(x) = Bonnet(p1(x), p2(x), x, 2.);
+expr p4(x) = Bonnet(p2(x), p3(x), x, 3.);
+expr p5(x) = Bonnet(p3(x), p4(x), x, 4.);
+
+print("the polynomials the recipe produced");
+print("  P_2(x) =", @text(p2(x)));
+print("  P_3(x) =", @text(p3(x)));
+print("  P_4(x) =", @text(p4(x)));
+print("  P_5(x) =", @text(p5(x)));
+print("");
+
+# P_n(1) = 1 and P_n(-1) = (-1)^n, both exact for a polynomial with these
+# coefficients - the sum of the coefficients is 1 either way up to the sign.
+print("endpoint values, which are exact");
+print("     n    P_n(1)    P_n(-1)   expected P_n(-1)");
+print("     2  ", p2(1.0), "     ", p2(-1.0), "        1");
+print("     3  ", p3(1.0), "     ", p3(-1.0), "       -1");
+print("     4  ", p4(1.0), "     ", p4(-1.0), "        1");
+print("     5  ", p5(1.0), "     ", p5(-1.0), "       -1");
+print("");
+
+# Composite Simpson over [-1, 1]. Simpson is exact for cubics, so a tenth-degree
+# integrand needs the panels; 400 of them puts the quadrature error far below
+# the digits printed, which is what makes this a test of the polynomials.
+def simpson_of_square(order: int, panels: int) -> float:
+    let a: float = -1.0;
+    let b: float = 1.0;
+    let h: float = (b - a) / float(panels);
+    var total: float = 0.0;
+    for i in range(panels + 1):
+        let x: float = a + float(i) * h;
+        var value: float = 0.0;
+        if order == 2:
+            value = p2(x);
+        ::
+        if order == 3:
+            value = p3(x);
+        ::
+        if order == 4:
+            value = p4(x);
+        ::
+        if order == 5:
+            value = p5(x);
+        ::
+        var weight: float = 2.0;
+        if (i == 0) or (i == panels):
+            weight = 1.0;
+        ::
+        if (i > 0) and (i < panels) and ((i % 2) == 1):
+            weight = 4.0;
+        ::
+        total = total + weight * value * value;
+    ::
+    return total * h / 3.0;
+::
+
+print("normalisation: integral(-1,1) P_n^2 dx should be 2/(2n+1)");
+print("     n     computed        2/(2n+1)         error");
+for n in range(4):
+    let order: int = n + 2;
+    let computed: float = simpson_of_square(order, 400);
+    let expected: float = 2.0 / (2.0 * float(order) + 1.0);
+    print("    ", order, " ", computed, "  ", expected, "  ",
+          abs(computed - expected));
+::
+
+# Output:
+#
+#   the polynomials the recipe produced
+#     P_2(x) = 1.5 * x * x - 0.5
+#     P_3(x) = (2.5 * x * x - 1.5) * x
+#     P_4(x) = (4.375 * x * x - 3.75) * x * x + 0.375
+#     P_5(x) = ((7.875 * x * x - 8.75) * x * x + 1.875) * x
+#
+#   endpoint values, which are exact
+#        n    P_n(1)    P_n(-1)   expected P_n(-1)
+#        2   1       1         1
+#        3   1       -1        -1
+#        4   1       1         1
+#        5   1       -1        -1
+#
+#   normalisation: integral(-1,1) P_n^2 dx should be 2/(2n+1)
+#        n     computed        2/(2n+1)         error
+#        2   0.4    0.4    3.75e-10
+#        3   0.285714    0.285714    3.95824e-09
+#        4   0.222222    0.222222    2.02062e-08
+#        5   0.181818    0.181818    7.14371e-08
+#
+# Read the four polynomials against the textbook forms:
+#
+#     P_2 = (3x^2 - 1)/2       = 1.5x^2 - 0.5
+#     P_3 = (5x^3 - 3x)/2      = 2.5x^3 - 1.5x
+#     P_4 = (35x^4 - 30x^2 + 3)/8  = 4.375x^4 - 3.75x^2 + 0.375
+#     P_5 = (63x^5 - 70x^3 + 15x)/8 = 7.875x^5 - 8.75x^3 + 1.875x
+#
+# and every coefficient agrees. The rational denominators are gone because the
+# recurrence was replayed over floats; 35/8 is exactly 4.375 in binary, as are
+# all twelve coefficients here, so nothing was lost in the conversion.
+#
+# `@simplify` returned each one in nested-multiplication form - `(2.5 * x * x -
+# 1.5) * x` rather than `2.5 * x^3 - 1.5 * x` - which is Horner's scheme,
+# reached because it ranks well on both of the simplifier's criteria at once:
+# it is shorter and it is the form that evaluates a polynomial most accurately.
+# Nothing asked for it.
+#
+# The normalisation errors grow with the order - 3.8e-10 up to 7.1e-8 - and that
+# is the QUADRATURE, not the polynomials. Simpson's error scales with the fourth
+# derivative of the integrand, and P_5^2 is a tenth-degree polynomial whose
+# fourth derivative is far larger than P_2^2's. The endpoint column above is the
+# exact check; this one is exact to eight digits and says so.

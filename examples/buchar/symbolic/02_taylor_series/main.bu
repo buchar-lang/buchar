@@ -1,0 +1,125 @@
+# A Taylor series built by the compiler, then run against the real `exp` across
+# [-1, 1] to see how far apart they get.
+#
+# Demonstrates: `@series`, `@text`, and a symbolic expression that DOES evaluate
+# at run time - because a truncated series is a polynomial, and a polynomial
+# applies no function to its formal.
+#
+#     exp(x) = 1 + x + x^2/2! + x^3/3! + ... + x^8/8! + remainder
+#
+# WHAT THE COMPILER DOES AND WHAT THE PROGRAM DOES. `@series` runs while
+# compiling: it takes the limit that defines each coefficient and writes out the
+# polynomial. The executable contains that polynomial and nothing else - no
+# factorials computed at run time, no loop accumulating terms, no series object.
+# What it does contain is a `def`-free expression expanded at each call site,
+# which is why `taylor8(t)` below is a run-time call at all.
+#
+# THE NUMBER TO CHECK. The error of a truncated Taylor series is the sum of the
+# terms left out. Dropping everything past x^8 leaves, at x = 1,
+#
+#     1/9! + 1/10! + 1/11! + ... = 2.75573e-6 + 2.75573e-7 + 2.50521e-8 + ...
+#                                = 3.05862e-6
+#
+# and 3.05862e-6 is what the sweep reports as its largest deviation, reached at
+# the right-hand end. The first omitted term alone, 1/9! = 2.75573e-6, already
+# accounts for 90% of it: that is what "the remainder is dominated by the first
+# term dropped" means, measured rather than asserted.
+#
+# WHY THE ERROR IS WORST AT +1 AND NOT AT -1. At x = -1 the omitted terms
+# alternate in sign and cancel each other:
+#
+#     -1/9! + 1/10! - 1/11! + ... = -2.50526e-6
+#
+# so the gap there is 2.50e-6 rather than 3.06e-6. An alternating tail is
+# bounded by its first term; a positive one is not. The sweep prints both ends
+# so the asymmetry is visible.
+
+# Two truncations of the same function, so the cost of each order is visible.
+# `@series[x = 0., order = n]` expands about zero and keeps every term through
+# x^n; `k!` stays an explicit divisor rather than being folded to a decimal,
+# which is why the printed form is readable as a Taylor series.
+expr taylor4(x) = @series[x = 0., order = 4](exp(x));
+expr taylor8(x) = @series[x = 0., order = 8](exp(x));
+
+print("order 4: ", @text(taylor4(x)));
+print("");
+print("order 8: ", @text(taylor8(x)));
+print("");
+
+# The sweep. 201 points across [-1, 1], each one comparing the polynomial the
+# compiler wrote with the run-time `exp` from the maths library.
+let samples: int = 201;
+var worst4: float = 0.0;
+var worst8: float = 0.0;
+var worst8_at: float = 0.0;
+
+for i in range(samples):
+    let t: float = -1.0 + 2.0 * float(i) / float(samples - 1);
+    let exact: float = exp(t);
+    let gap4: float = abs(taylor4(t) - exact);
+    let gap8: float = abs(taylor8(t) - exact);
+    worst4 = max(worst4, gap4);
+    if gap8 > worst8:
+        worst8 = gap8;
+        worst8_at = t;
+    ::
+::
+
+print("largest deviation over", samples, "points in [-1, 1]");
+print("  order 4:", worst4);
+print("  order 8:", worst8, " reached at x =", worst8_at);
+print("");
+
+# The two ends, printed separately, because their tails behave differently.
+print("at x = -1:  series", taylor8(-1.0), " exp", exp(-1.0),
+      " gap", abs(taylor8(-1.0) - exp(-1.0)));
+print("at x =  0:  series", taylor8(0.0), " exp", exp(0.0),
+      " gap", abs(taylor8(0.0) - exp(0.0)));
+print("at x = +1:  series", taylor8(1.0), " exp", exp(1.0),
+      " gap", abs(taylor8(1.0) - exp(1.0)));
+print("");
+
+# The first term the order-8 series threw away, 1/9!, computed here so it can be
+# compared with the measured error above.
+var factorial9: float = 1.0;
+for k in range(9):
+    factorial9 = factorial9 * float(k + 1);
+::
+print("1/9! =", 1.0 / factorial9, " against the measured error at x = 1:",
+      abs(taylor8(1.0) - exp(1.0)));
+print("ratio:", abs(taylor8(1.0) - exp(1.0)) * factorial9);
+
+# Output:
+#
+#   order 4:  1 + x + x^2 / 2 + x^3 / 6 + x^4 / 24
+#
+#   order 8:  1 + x + x^2 / 2 + x^3 / 6 + x^4 / 24 + x^5 / 120 + x^6 / 720 + x^7 / 5040 + x^8 / 40320
+#
+#   largest deviation over 201 points in [-1, 1]
+#     order 4: 0.0099485
+#     order 8: 3.05862e-06  reached at x = 1
+#
+#   at x = -1:  series 0.367882  exp 0.367879  gap 2.50327e-06
+#   at x =  0:  series 1  exp 1  gap 0
+#   at x = +1:  series 2.71828  exp 2.71828  gap 3.05862e-06
+#
+#   1/9! = 2.75573e-06  against the measured error at x = 1: 3.05862e-06
+#   ratio: 1.10991
+#
+# Four terms buy three digits and eight terms buy five and a half: 0.00995
+# against 3.06e-6, a factor of 3250 for doubling the order. That is what a
+# factorial denominator does, and it is why nobody computes `exp` this way past
+# a small range - the same series at x = 10 would need about thirty terms.
+#
+# The last line is the check worth keeping. The measured error at x = 1 divided
+# by 1/9! is 1.10991, and the exact ratio is the whole tail over its first term,
+#
+#     (1/9! + 1/10! + 1/11! + ...) / (1/9!) = 1 + 1/10 + 1/110 + ... = 1.10991
+#
+# so the first omitted term accounts for 90.1% of the error and the rest of the
+# series for the remaining 9.9%. A reader who wants a different accuracy can
+# read the order off that relation rather than guessing at it.
+#
+# The gap at x = 0 is exactly zero because every term past the constant has a
+# factor of x, so the series and `exp` agree there by construction rather than
+# by luck.

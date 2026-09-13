@@ -15,6 +15,8 @@ examples/
     basic/        the language itself, in eight programs
     physics/      dimensions and units, in eight programs
     math/         numerical work, in five programs
+    symbolic/     the compile-time symbolic VM, in eight programs
+    data/         files in and out, in four programs
   pascalli/       five programs
   bubas/          five programs
 ```
@@ -35,7 +37,14 @@ dimension checker to work on calculations a reader has done before in a
 language that could not check them; `math` answers *does the numerical work I
 actually do fit in this language*, with root finding, quadrature, and dense,
 iterative and direct linear solvers, each reporting a number checkable against
-a closed form. `symbolic` and `data` follow.
+a closed form; `symbolic` answers *what can the compiler work out before the
+program runs*, with differentiation, series, a replayed recurrence, equation
+solving, integration and a coefficient table, none of which costs the finished
+program anything - its last two programs are `math/01` and `math/02` rewritten
+to derive with `@d` what those files write out by hand, and carry `_symbolic`
+in their names to say so; and `data` answers *how do I get values in and out of files*,
+covering text tables, whole-value binary round trips, record streams and
+row-at-a-time parsing, with every `io_status` checked rather than discarded.
 
 Several `physics` examples quote, in their header comment, the diagnostic the
 compiler produces when the calculation is written wrongly - a dropped square, a

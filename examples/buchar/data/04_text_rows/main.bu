@@ -1,0 +1,231 @@
+# Reading a text file one row at a time: first a small one with a comment header
+# and a blank line in it, the way another tool would have written it, then a
+# large one streamed without ever holding it in memory.
+#
+# Demonstrates: `textreader` and `textwriter`, what a text load tolerates in a
+# file it did not write, the sticky `status` checked once after a loop, and the
+# `open`/`readbytes`/`writebytes` byte door.
+#
+# WHY NOT JUST `loadtxt`. `loadtxt` reads a whole file into a destination in one
+# call, and `01_text_table` uses it for exactly that. It also holds the entire
+# file in memory while it works - roughly twenty bytes per value as text against
+# the eight the parsed double needs - so a file that is large relative to memory
+# wants the other shape: one row at a time, a running total, and nothing kept.
+# The second half of this file computes the same two numbers both ways, and they
+# agree.
+#
+# WHAT A TEXT READER TOLERATES. A file written by something else is not a file
+# written by `savetxt`, and these are the differences that do not matter:
+#
+#   * a line beginning with `#` is skipped, wherever it is
+#   * a blank line is skipped
+#   * a run of spaces or tabs is one separator, so aligned columns read correctly
+#   * a line may end with a newline or with a carriage return and newline
+#
+# and the one that does: the separator is part of the contract. A comma-separated
+# file read as whitespace-separated does not half-work, it reports `io_format`,
+# which the last section shows on purpose.
+#
+# MANUFACTURING THE FOREIGN FILE. BUCHAR has no door from a `string` to a file:
+# `print` goes to the console, and `savetxt` and `textwriter` write numbers. So
+# the comment header below is spelled as the eight bytes it is and written
+# through `writebytes`, and the numbers underneath come from `savetxt` by way of
+# `readbytes`. That is a fair picture of what the raw byte door is for, and it is
+# the only way this example can produce the file it needs to read.
+#
+# THE NUMBERS TO CHECK. The large file holds the pairs (k, k^2) for k = 0..1999,
+# and both of the streamed statistics have closed forms:
+#
+#     sum of k^2 for k = 0..n-1 = (n-1) n (2n-1) / 6 = 2664667000
+#     mean                      = 2664667000 / 2000  = 1332333.5
+#     largest value             = 1999^2              = 3996001
+#
+# all three exactly representable, so the comparison is an equality and not a
+# tolerance.
+
+# --- the small foreign file --------------------------------------------------
+
+var readings: matrix[float, 3, 2] = [[0.0, 21.4], [0.5, 23.9], [1.0, 27.6]];
+let staged := savetxt("rows_only.txt", readings, "whitespace", 4);
+
+# Read the numbers back as raw bytes. `size` is a property of the handle, and
+# resizing the buffer to exactly that means `writebytes` later writes exactly
+# those bytes - it writes the whole buffer, not the count that was read.
+var source: file = open("rows_only.txt", "read");
+let body_bytes: int = source.size;
+var body: dynarray[uint8, 1];
+body.resize(body_bytes);
+let took := source.readbytes(ref body);
+let shut := source.close();
+
+# "# t  T", a newline, and a blank line - the header a logging tool would put at
+# the top of its output, and something `savetxt` would never write.
+var header: dynarray[uint8, 8] = [35, 32, 116, 32, 32, 84, 10, 10];
+
+var destination: file = open("foreign.txt", "write");
+let wrote_header := destination.writebytes(header);
+let wrote_body := destination.writebytes(body);
+let finished := destination.close();
+
+# `size` is asked before the close: every call on a closed handle answers
+# io_closed and does nothing, and the property stops reporting the file too.
+print("manufactured foreign.txt:", body_bytes + 8, "bytes -",
+      "header", ord(wrote_header), " body", ord(wrote_body),
+      " close", ord(finished));
+print("");
+print("it looks like this:");
+print("  # t  T");
+print("  ");
+print("  0 21.4");
+print("  0.5 23.9");
+print("  1 27.6");
+print("");
+
+# Reading it a row at a time. The comment and the blank line never reach the
+# loop; `next` answers whether there was another ROW of numbers.
+var foreign: textreader = textreader("foreign.txt");
+var row: dynarray[float, 2];
+var rows_seen: int = 0;
+print("streaming it:");
+while foreign.next(ref row):
+    rows_seen = rows_seen + 1;
+    print("  row", rows_seen, ":  t =", row[0], "  T =", row[1]);
+::
+print("  rows found:", rows_seen, " (the comment and the blank line were skipped)");
+print("  status after the loop:", ord(foreign.status), "  at end of file:",
+      foreign.eof);
+let closed_foreign := foreign.close();
+print("");
+
+# --- the large file, streamed ------------------------------------------------
+
+let count: int = 2000;
+
+var log: textwriter = textwriter("series.csv", "csv");
+for k in range(count):
+    let appended := log.append(k, k * k);
+::
+print("wrote", log.count, "rows to series.csv, status", ord(log.status));
+let closed_log := log.close();
+print("");
+
+# The streaming pass. One row of storage, however long the file is.
+var stream: textreader = textreader("series.csv", "csv");
+var one_row: dynarray[float, 2];
+var running_total: float = 0.0;
+var running_max: float = 0.0;
+var streamed: int = 0;
+while stream.next(ref one_row):
+    running_total = running_total + one_row[1];
+    running_max = max(running_max, one_row[1]);
+    streamed = streamed + 1;
+::
+print("streamed", streamed, "rows holding two numbers at a time");
+print("  status:", ord(stream.status), "  rows read:", stream.index,
+      "  at end:", stream.eof);
+let closed_stream := stream.close();
+
+let exact_sum: float = float(count - 1) * float(count)
+                     * (2.0 * float(count) - 1.0) / 6.0;
+print("  sum of the second column:", running_total, " exact:", exact_sum,
+      "  equal:", running_total == exact_sum);
+print("  mean:", running_total / float(count), " exact: 1332333.5",
+      "  equal:", running_total / float(count) == 1332333.5);
+print("  largest:", running_max, " exact:", float(count - 1)^2,
+      "  equal:", running_max == float(count - 1)^2);
+print("");
+
+# The same two numbers with the whole file in memory, which is what the
+# streaming pass is avoiding. At 2000 rows it costs nothing; the point is that
+# the answers are identical, so streaming is not an approximation.
+var whole: matrix[float, 1, 1];
+let loaded := loadtxt("series.csv", ref whole, "csv");
+var bulk_total: float = 0.0;
+var bulk_max: float = 0.0;
+for i in range(whole.dimensions(0)):
+    bulk_total = bulk_total + whole[i, 1];
+    bulk_max = max(bulk_max, whole[i, 1]);
+::
+print("loadtxt read the same file at once: status", ord(loaded), " shape",
+      whole.dimensions(0), "by", whole.dimensions(1));
+print("  sum:", bulk_total, "  same as streamed:", bulk_total == running_total);
+print("  max:", bulk_max, "  same as streamed:", bulk_max == running_max);
+print("");
+
+# --- the separator is part of the contract -----------------------------------
+
+# The same file, read as if its columns were separated by whitespace. "0,0" is
+# not a number, so this is io_format: the file is intact and the reader was told
+# the wrong thing about it.
+var wrong_separator: textreader = textreader("series.csv");
+var attempted: dynarray[float, 2];
+let any_rows: bool = wrong_separator.next(ref attempted);
+print("reading the csv as whitespace-separated:");
+print("  a row was produced:", any_rows, "  status:",
+      ord(wrong_separator.status), " (8 is io_format)");
+let closed_wrong := wrong_separator.close();
+print("");
+
+let gone_a := remove("rows_only.txt");
+let gone_b := remove("foreign.txt");
+let gone_c := remove("series.csv");
+print("cleaned up:", ord(gone_a), ord(gone_b), ord(gone_c));
+
+# Output:
+#
+#   manufactured foreign.txt: 31 bytes - header 0  body 0  close 0
+#
+#   it looks like this:
+#     # t  T
+#
+#     0 21.4
+#     0.5 23.9
+#     1 27.6
+#
+#   streaming it:
+#     row 1 :  t = 0   T = 21.4
+#     row 2 :  t = 0.5   T = 23.9
+#     row 3 :  t = 1   T = 27.6
+#     rows found: 3  (the comment and the blank line were skipped)
+#     status after the loop: 0   at end of file: true
+#
+#   wrote 2000 rows to series.csv, status 0
+#
+#   streamed 2000 rows holding two numbers at a time
+#     status: 0   rows read: 2000   at end: true
+#     sum of the second column: 2.66467e+09  exact: 2.66467e+09   equal: true
+#     mean: 1.33233e+06  exact: 1332333.5   equal: true
+#     largest: 3.996e+06  exact: 3.996e+06   equal: true
+#
+#   loadtxt read the same file at once: status 0  shape 2000 by 2
+#     sum: 2.66467e+09   same as streamed: true
+#     max: 3.996e+06   same as streamed: true
+#
+#   reading the csv as whitespace-separated:
+#     a row was produced: false   status: 8  (8 is io_format)
+#
+#   cleaned up: 0 0 0
+#
+# Three rows found in a five-line file is the tolerance working: the `#` line
+# and the blank line never reach the loop, and `next` answers only for a row of
+# numbers. Nothing had to be configured for that - it is what a text load does,
+# and it is why a file another tool wrote can usually just be read.
+#
+# The streamed sum equals the closed form exactly, and so does the mean, at
+# 1332333.5. Both are printed to six figures and compared at full width, which
+# is why the `equal:` column is there at all: `2.66467e+09` on two lines proves
+# nothing by itself. Sum-of-squares to 2000 stays well inside a double's exact
+# integer range, so an inexact answer here would have meant a parsing fault
+# rather than rounding.
+#
+# The two passes agree on both statistics while using very different amounts of
+# memory: the streaming loop holds one two-element row, and `loadtxt` produced a
+# 2000-by-2 matrix. At this size the matrix is 32 kilobytes and nobody cares. At
+# a hundred million rows the streaming loop is unchanged and the other one does
+# not run, and that is the entire reason `textreader` exists beside `loadtxt`.
+#
+# The last section is the mistake this interface is most likely to produce. A
+# comma-separated file read as whitespace-separated yields no rows and latches
+# `io_format`, because `0,0` is not a number - it does not silently return one
+# column, or the first field, or zero. A reader that had trusted `next`'s `false`
+# without asking `status` would have concluded the file was empty.

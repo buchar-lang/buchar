@@ -1,0 +1,153 @@
+# Integrate four expressions, differentiate each answer straight back, and let
+# the program say whether it got where it started. The check is the example.
+#
+# Demonstrates: `@integrate` indefinite and definite, `@canonical` as an
+# equivalence test, and a self-checking program - the comparison is made by the
+# executable on strings the compiler produced, so nothing here is asserted by a
+# comment.
+#
+# WHY `@canonical` AND NOT `@text`. Differentiating an antiderivative gives back
+# the integrand, but not necessarily spelled the same way: `-0.5 * cos(2x)`
+# differentiates to something the printer may order differently from the
+# `sin(2x)` it started as. `@canonical` is the expanded normal form, so two
+# expressions are equal as functions exactly when their canonical texts match.
+# `@simplify` would not do: it returns the best-ranked of several spellings and
+# two equal expressions can rank differently.
+#
+# WHAT THE INTEGRATOR ACTUALLY COVERS. Linearity, the power rule, 1/u and
+# exp/sin/cos at a LINEAR argument, and integration by parts for a polynomial
+# times one of those. That is a deliberately small, completely reliable set:
+# every answer is verified by differentiation inside the compiler before it is
+# returned, so `@integrate` either gives a correct antiderivative or declines
+# with an error naming what it could not do. It never falls back to numeric
+# quadrature and calls it an answer. `@integrate[x](sin(x)*cos(x))` declines,
+# for instance, even though the answer is elementary - the product of two
+# trigonometric functions is outside the set, and being told so is better than
+# being handed a plausible wrong expression.
+#
+# THE NUMBERS TO CHECK. Three definite integrals whose values are exact:
+#
+#     integral(0,2) (2x + 3) dx         = [3x + x^2] = 6 + 4        = 10
+#     integral(0,1) x exp(x) dx         = [exp(x)(x-1)] = 0 - (-1)  = 1
+#     integral(0,pi/2) sin(2x) dx       = [-cos(2x)/2] = 0.5 + 0.5  = 1
+#
+# and one iterated, integral(0,1) integral(0,x) (x + y) dy dx = 1/2.
+
+# The four indefinite integrals, each with its integrand recovered.
+print("indefinite integrals, each differentiated back");
+print("");
+
+let integrand_a: string = @text(@canonical(2. * x + 3.));
+let recovered_a: string = @text(@canonical(@d[x](@integrate[x](2. * x + 3.))));
+print("  integrand      ", integrand_a);
+print("  antiderivative ", @text(@integrate[x](2. * x + 3.)));
+print("  differentiated ", recovered_a);
+print("  recovered:     ", integrand_a == recovered_a);
+print("");
+
+let integrand_b: string = @text(@canonical(x * exp(x)));
+let recovered_b: string = @text(@canonical(@d[x](@integrate[x](x * exp(x)))));
+print("  integrand      ", integrand_b);
+print("  antiderivative ", @text(@integrate[x](x * exp(x))));
+print("  differentiated ", recovered_b);
+print("  recovered:     ", integrand_b == recovered_b);
+print("");
+
+let integrand_c: string = @text(@canonical(sin(2. * x)));
+let recovered_c: string = @text(@canonical(@d[x](@integrate[x](sin(2. * x)))));
+print("  integrand      ", integrand_c);
+print("  antiderivative ", @text(@integrate[x](sin(2. * x))));
+print("  differentiated ", recovered_c);
+print("  recovered:     ", integrand_c == recovered_c);
+print("");
+
+let integrand_d: string = @text(@canonical(1. / (3. * x + 1.)));
+let recovered_d: string = @text(@canonical(@d[x](@integrate[x](1. / (3. * x + 1.)))));
+print("  integrand      ", integrand_d);
+print("  antiderivative ", @text(@integrate[x](1. / (3. * x + 1.))));
+print("  differentiated ", recovered_d);
+print("  recovered:     ", integrand_d == recovered_d);
+print("");
+
+# All four at once, so a reader sees one verdict rather than four.
+var recovered_all: bool = (integrand_a == recovered_a)
+                      and (integrand_b == recovered_b)
+                      and (integrand_c == recovered_c)
+                      and (integrand_d == recovered_d);
+print("every integrand recovered:", recovered_all);
+print("");
+
+# Definite integrals. Each is a constant in the executable; the bounds are
+# written into the operator and the compiler evaluates the antiderivative at
+# both ends. `pi/2` is written out as a literal because a bound must be a
+# compile-time constant and `pi` is a run-time value.
+let area_a: float = @integrate[x = 0. .. 2.](2. * x + 3.);
+let area_b: float = @integrate[x = 0. .. 1.](x * exp(x));
+let area_c: float = @integrate[x = 0. .. 1.5707963267948966](sin(2. * x));
+let area_d: float = @integrate[y = 0. .. x, x = 0. .. 1.](x + y);
+
+print("definite integrals, folded at compile time");
+print("                                    computed    exact");
+print("  integral(0,2) (2x + 3) dx        ", area_a, "        10");
+print("  integral(0,1) x exp(x) dx        ", area_b, "         1");
+print("  integral(0,pi/2) sin(2x) dx      ", area_c, "         1");
+print("  integral(0,1) integral(0,x) (x+y)", area_d, "       0.5");
+print("");
+print("total error against the four exact values:",
+      abs(area_a - 10.0) + abs(area_b - 1.0)
+    + abs(area_c - 1.0) + abs(area_d - 0.5));
+
+# Output:
+#
+#   indefinite integrals, each differentiated back
+#
+#     integrand       2 * x + 3
+#     antiderivative  3 * x + x^2
+#     differentiated  2 * x + 3
+#     recovered:      true
+#
+#     integrand       exp(x) * x
+#     antiderivative  exp(x) * x - exp(x)
+#     differentiated  exp(x) * x
+#     recovered:      true
+#
+#     integrand       sin(2 * x)
+#     antiderivative  -0.5 * cos(2 * x)
+#     differentiated  sin(2 * x)
+#     recovered:      true
+#
+#     integrand       1 / (3 * x + 1)
+#     antiderivative  0.3333333333333333 * ln(3 * x + 1)
+#     differentiated  1 / (3 * x + 1)
+#     recovered:      true
+#
+#   every integrand recovered: true
+#
+#   definite integrals, folded at compile time
+#                                       computed    exact
+#     integral(0,2) (2x + 3) dx         10         10
+#     integral(0,1) x exp(x) dx         1          1
+#     integral(0,pi/2) sin(2x) dx       1          1
+#     integral(0,1) integral(0,x) (x+y) 0.5        0.5
+#
+#   total error against the four exact values: 0
+#
+# The second integral is the one worth reading twice. `x exp(x)` needs
+# integration by parts, and the answer `exp(x) * x - exp(x)` is what parts
+# gives: u = x, dv = exp(x) dx. Differentiating it produces
+# `exp(x) + exp(x) * x - exp(x)`, and the two bare `exp(x)` terms cancel only
+# after expansion - which is exactly the cancellation `@canonical` performs and
+# `@text` alone would not. Comparing the printed antiderivatives would have
+# needed a human; comparing canonical forms did not.
+#
+# No constant of integration appears anywhere, by design: an antiderivative is
+# returned as one representative of its family. That is harmless for the
+# definite integrals below it, where the constant cancels between the bounds.
+#
+# All four definite values are exact to the last bit, total error 0, and that is
+# not a coincidence of the printing: 10, 1, 1 and 0.5 are all exactly
+# representable, and each was reached by evaluating a closed form at two points
+# rather than by summing anything. A quadrature rule would have produced four
+# small non-zero errors instead, which is the difference this file is about -
+# compare `examples/buchar/math/02_quadrature_compare`, which integrates
+# numerically and has to tabulate how wrong it is.

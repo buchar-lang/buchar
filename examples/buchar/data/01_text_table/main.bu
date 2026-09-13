@@ -1,0 +1,178 @@
+# A matrix written as text, read back, and shown to be the same matrix - then
+# the three ways a destination's own type decides what a load is allowed to do.
+#
+# Demonstrates: `savetxt`, `loadtxt`, the separator and digit-count arguments,
+# `io_status` as a value that must be used, `exists` and `remove`.
+#
+# WHY TEXT AT ALL. `savebin` is smaller, faster and carries every type exactly;
+# `02_binary_roundtrip` uses it. Text is for the other case - a file something
+# else has to read, or that a person has to look at. The cost is that only
+# numbers travel: a `complex` or a `string` has no text spelling here and is
+# refused at compile time rather than written wrongly.
+#
+# THE NUMBER TO CHECK, AND WHY IT IS AN EQUALITY. A float is written at
+# seventeen significant digits by default, which is exactly the number of
+# decimal digits needed to distinguish any two doubles. So a value written and
+# read back is the SAME double, not a close one, and the check below is `==`
+# rather than a tolerance. The matrix deliberately holds values with no finite
+# decimal form - 1/3, pi, 2/7 - because 1.5 would round-trip through almost any
+# format and prove nothing.
+#
+# THE THREE DESTINATIONS. This is the part worth knowing before writing a load:
+#
+#   array[float, 3, 4]     extents are part of the type, so the file must match
+#                          them exactly; a file of another shape is io_format
+#                          and the array is left as it was
+#   matrix[float, 1, 1]    resized to whatever the file holds - the declared
+#                          extents are a starting value, not a guarantee
+#   array[float, 12]       rank 1 takes the file's values in order, whatever
+#                          its line structure was
+#
+# A load that fails leaves an `array` exactly as it found it, so a program that
+# checks the status has not already lost the data it was holding.
+
+var original: matrix[float, 3, 4] =
+    [[1.0 / 3.0, pi, 2.0 / 7.0, -0.1],
+     [1.0e-300, 1.0e300, 0.0, -1.0],
+     [sqrt(2.0), exp(1.0), 1.0 / 7.0, 1.0e-17]];
+
+print("writing a 3 by 4 matrix of awkward values");
+let written := savetxt("table.txt", original);
+if written != io_success:
+    print("  could not write table.txt:", ord(written));
+::
+print("  status:", ord(written), " (0 is success)   file exists:",
+      exists("table.txt"));
+print("");
+
+# The exact destination: same element type, same rank, same extents.
+var exact: array[float, 3, 4];
+let read_exact := loadtxt("table.txt", ref exact);
+print("into array[float, 3, 4]:      status", ord(read_exact));
+
+var identical: bool = true;
+var differences: int = 0;
+for i in range(3):
+    for j in range(4):
+        if exact[i, j] != original[i, j]:
+            identical = false;
+            differences = differences + 1;
+        ::
+    ::
+::
+print("  every one of the 12 values identical:", identical,
+      "  differing:", differences);
+print("  original[0,0] =", original[0, 0], " reloaded =", exact[0, 0]);
+print("  original[1,1] =", original[1, 1], " reloaded =", exact[1, 1]);
+print("");
+
+# A destination of the wrong shape. The extents of an `array` are part of its
+# type, so this is refused - and the array keeps the values it already had.
+var wrong: array[float, 4, 3] = [[1., 1., 1.], [1., 1., 1.],
+                                 [1., 1., 1.], [1., 1., 1.]];
+let read_wrong := loadtxt("table.txt", ref wrong);
+print("into array[float, 4, 3]:      status", ord(read_wrong),
+      " (io_format, the file is 3 by 4)");
+print("  destination untouched:", wrong[0, 0] == 1.0,
+      " still all ones:", wrong[3, 2] == 1.0);
+print("");
+
+# A heap destination, which is resized to whatever the file holds. Its declared
+# extents say what it starts as, not what it may become.
+var grown: matrix[float, 1, 1];
+let read_grown := loadtxt("table.txt", ref grown);
+print("into matrix[float, 1, 1]:     status", ord(read_grown));
+print("  resized to", grown.dimensions(0), "by", grown.dimensions(1));
+print("  grown[2,1] =", grown[2, 1], " original[2,1] =", original[2, 1]);
+print("");
+
+# A rank-1 destination takes the values in order and forgets the line breaks.
+var flattened: array[float, 12];
+let read_flat := loadtxt("table.txt", ref flattened);
+print("into array[float, 12]:        status", ord(read_flat));
+print("  the 12 values in file order, first and last:",
+      flattened[0], flattened[11]);
+print("  flattened[4] =", flattened[4], " original[1,0] =", original[1, 0]);
+print("");
+
+# The separator and the digit count, which are what make a file readable by
+# something else. Three digits is enough to look at and not enough to reload.
+var small: matrix[float, 2, 3] = [[1.0 / 3.0, 2.0 / 3.0, 1.0],
+                                  [pi, exp(1.0), sqrt(2.0)]];
+let as_csv := savetxt("table.csv", small, "csv");
+let as_tsv := savetxt("table.tsv", small, "tsv");
+let as_short := savetxt("short.csv", small, "csv", 3);
+print("csv:", ord(as_csv), "  tsv:", ord(as_tsv), "  csv at 3 digits:",
+      ord(as_short));
+
+var from_csv: matrix[float, 1, 1];
+let back_csv := loadtxt("table.csv", ref from_csv, "csv");
+var from_short: matrix[float, 1, 1];
+let back_short := loadtxt("short.csv", ref from_short, "csv");
+print("  17 digits reload exactly:", from_csv[1, 0] == small[1, 0]);
+print("   3 digits do not:        ", from_short[1, 0] == small[1, 0],
+      "  got", from_short[1, 0], "wanted", small[1, 0]);
+print("  error introduced by rounding to 3 digits:",
+      abs(from_short[1, 0] - small[1, 0]));
+print("");
+
+# Tidying up. `remove` has no handle to latch a status on, so it answers one
+# that must be used like any other.
+let gone_a := remove("table.txt");
+let gone_b := remove("table.csv");
+let gone_c := remove("table.tsv");
+let gone_d := remove("short.csv");
+print("removed:", ord(gone_a), ord(gone_b), ord(gone_c), ord(gone_d));
+print("table.txt still there:", exists("table.txt"));
+
+# Output:
+#
+#   writing a 3 by 4 matrix of awkward values
+#     status: 0  (0 is success)   file exists: true
+#
+#   into array[float, 3, 4]:      status 0
+#     every one of the 12 values identical: true   differing: 0
+#     original[0,0] = 0.333333  reloaded = 0.333333
+#     original[1,1] = 1e+300  reloaded = 1e+300
+#
+#   into array[float, 4, 3]:      status 8  (io_format, the file is 3 by 4)
+#     destination untouched: true  still all ones: true
+#
+#   into matrix[float, 1, 1]:     status 0
+#     resized to 3 by 4
+#     grown[2,1] = 2.71828  original[2,1] = 2.71828
+#
+#   into array[float, 12]:        status 0
+#     the 12 values in file order, first and last: 0.333333 1e-17
+#     flattened[4] = 1e-300  original[1,0] = 1e-300
+#
+#   csv: 0   tsv: 0   csv at 3 digits: 0
+#     17 digits reload exactly: true
+#      3 digits do not:         false   got 3.14 wanted 3.14159
+#     error introduced by rounding to 3 digits: 0.00159265
+#
+#   removed: 0 0 0 0
+#   table.txt still there: false
+#
+# "every one of the 12 values identical: true" is the line to read. It is an
+# exact comparison over values chosen to have no short decimal form, including
+# 1e-300 and 1e300 at the two ends of the exponent range and 1e-17 down where
+# the last digit is all that is left. Seventeen significant digits is not a
+# generous default; it is the smallest number that makes this line true for
+# every double, and a format writing sixteen would fail it for some values.
+#
+# The 3-digit file loses 0.00159265, which is exactly pi - 3.14. That is the
+# trade in the open: a file at 3 digits is readable by a person and is no longer
+# the data. Pick the digit count for whoever reads the file, and leave it alone
+# when the reader is a program.
+#
+# Status 8 is `io_format` - the file was read and is not a shape this
+# destination can hold. It is not `io_invalid`, which would mean the CALL was
+# wrong. The distinction is worth learning once: io_format sends you to look at
+# the file, io_invalid sends you to look at your code.
+#
+# The rank-1 load is the one that surprises people. `array[float, 12]` accepts
+# the 3 by 4 file and takes its twelve values in reading order, because a rank-1
+# destination has no opinion about lines. `flattened[4]` being `original[1,0]`
+# is that rule in one number: the fifth value in the file is the start of the
+# second row.

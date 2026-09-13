@@ -1,0 +1,233 @@
+# `math/01_newton_raphson` with the derivative taken away from the caller: you
+# write the function, and `@d` writes f'. The solver is unchanged.
+#
+# Demonstrates: `@d` replacing a hand-written derivative, an `expr` reached from
+# a `def` so it can still be passed as a `def(float) -> float` value, and what
+# a wrong derivative actually costs - measured, not asserted.
+#
+#     x_next = x - f(x) / f'(x)
+#
+# WHAT THIS FIXES. `math/01` says of itself: "It does not check that the
+# derivative supplied is the derivative of the function supplied; nothing can,
+# short of the symbolic machinery `examples/buchar/symbolic/` uses." This is
+# that machinery. There is no second function to get wrong, because `df_cubic`
+# below is not written down - it is `@d[x](f_cubic)`, computed by the compiler
+# from the function immediately above it, and it cannot disagree with it.
+#
+# HOW AN `expr` BECOMES A FUNCTION VALUE. `newton` takes two `float_fn`s, and
+# `expr` is not a type - `let g: expr = ...` is an error, and a symbolic name
+# cannot be passed as a value. So each `expr` gets a one-line `def` wrapper,
+# and the wrapper is what is passed. The wrapper costs nothing at run time: an
+# `expr` is expanded into its call site, so `df_cubic(x)` compiles to the
+# polynomial, not to a call into a symbolic library.
+#
+# THE ONE RESTRICTION, AND WHY EVERY EQUATION HERE IS A POLYNOMIAL. A symbolic
+# formal cannot be handed to a call, so an `expr` whose body applies a function
+# to its formal cannot be evaluated at run time. `math/01`'s second equation is
+# cos(x) = x, and `expr(x) = cos(x) - x` differentiates correctly to
+# `-sin(x) - 1` - printed below - but neither it nor its derivative can be
+# called from the solver. A polynomial has no such call in it, which is why the
+# three equations solved here are polynomials and the transcendental one is
+# shown symbolically and left there. `01_differentiate` takes the other route,
+# folding such a derivative to a constant at compile time with `@init`.
+#
+# THE NUMBERS TO CHECK.
+#
+#     x^3 - 2x - 5              2.0945514815423265, Newton's own example
+#     x^2 - x - 1               1.618033988749895, the golden ratio
+#     (x^2 + 1)(x - 3)(x + 2)   3 exactly - the factored form is the input,
+#                               and nobody expanded it to differentiate it
+
+type float_fn = def(float) -> float;
+
+# Three functions, each written the way it is most readable. Not one derivative
+# is written anywhere in this file.
+expr f_cubic(x)    = x^3. - 2. * x - 5.;
+expr f_golden(x)   = x^2. - x - 1.;
+expr f_factored(x) = (x^2. + 1.) * (x - 3.) * (x + 2.);
+
+expr df_cubic(x)    = @d[x](f_cubic);
+expr df_golden(x)   = @d[x](f_golden);
+expr df_factored(x) = @d[x](f_factored);
+
+def cubic(x: float) -> float:
+    return f_cubic(x);
+::
+def cubic_derivative(x: float) -> float:
+    return df_cubic(x);
+::
+def golden(x: float) -> float:
+    return f_golden(x);
+::
+def golden_derivative(x: float) -> float:
+    return df_golden(x);
+::
+def factored(x: float) -> float:
+    return f_factored(x);
+::
+def factored_derivative(x: float) -> float:
+    return df_factored(x);
+::
+
+# The derivative of the cubic with one digit changed, which is the mistake
+# `math/01` warns about and this file can finally show the cost of. `@d` cannot
+# produce this; a person writing the same line by hand can.
+def cubic_derivative_typo(x: float) -> float:
+    return 3.0 * x^2 - 3.0;
+::
+
+# Unchanged from `math/01`: the solver does not know or care where its
+# derivative came from.
+def newton(fn: float_fn, derivative: float_fn, start: float,
+           tolerance: float, step_limit: int) -> tuple[float, int]:
+    var x: float = start;
+    var steps: int = 0;
+
+    while steps < step_limit:
+        let slope: float = derivative(x);
+        if slope == 0.0:
+            return x, steps;
+        ::
+
+        let moved: float = x - fn(x) / slope;
+        steps = steps + 1;
+        if abs(moved - x) < tolerance:
+            return moved, steps;
+        ::
+        x = moved;
+    ::
+
+    return x, steps;
+::
+
+print("the derivatives the compiler wrote");
+print("  f(x)  = ", @text(f_cubic(x)));
+print("  f'(x) = ", @text(df_cubic(x)));
+print("");
+print("  f(x)  = ", @text(f_golden(x)));
+print("  f'(x) = ", @text(df_golden(x)));
+print("");
+print("  f(x)  = ", @text(f_factored(x)));
+print("  f'(x) = ", @text(df_factored(x)));
+print("  expanded: ", @text(@expand(df_factored(x))));
+print("");
+
+let cubic_root: float = 2.0945514815423265;
+let golden_root: float = 1.618033988749895;
+
+let (root_a, steps_a) := newton(cubic, cubic_derivative, 2.0, 1.e-14, 50);
+let (root_b, steps_b) := newton(golden, golden_derivative, 1.0, 1.e-14, 50);
+let (root_c, steps_c) := newton(factored, factored_derivative, 4.0, 1.e-14, 50);
+
+print("     equation                   root            steps   f(root)");
+print("  x^3 - 2x - 5             ", root_a, "  ", steps_a, "  ", cubic(root_a));
+print("  x^2 - x - 1              ", root_b, "  ", steps_b, "  ", golden(root_b));
+print("  (x^2+1)(x-3)(x+2)        ", root_c, "        ", steps_c, "  ",
+      factored(root_c));
+print("");
+print("  references: 2.0945514815423265, 1.618033988749895, 3");
+print("  errors:", abs(root_a - cubic_root), abs(root_b - golden_root),
+      abs(root_c - 3.0));
+print("");
+
+# What the typo costs. Both columns solve the same equation from the same
+# starting point; only the derivative differs, and the derived one is the one
+# that cannot be wrong.
+print("the same cubic, two derivatives");
+print("           derived by @d                with one digit mistyped");
+print("  step     x            error           x            error");
+
+var exact_x: float = 2.0;
+var typo_x: float = 2.0;
+for step in range(8):
+    exact_x = exact_x - cubic(exact_x) / cubic_derivative(exact_x);
+    typo_x = typo_x - cubic(typo_x) / cubic_derivative_typo(typo_x);
+    print("   ", step + 1, " ", exact_x, "  ", abs(exact_x - cubic_root),
+          "   ", typo_x, "  ", abs(typo_x - cubic_root));
+::
+print("");
+
+let (typo_root, typo_steps) := newton(cubic, cubic_derivative_typo, 2.0,
+                                      1.e-14, 200);
+print("to the same tolerance: @d took", steps_a, "steps, the typo took",
+      typo_steps);
+print("both reached the root:", abs(typo_root - cubic_root) < 1.e-13);
+print("");
+
+# The transcendental case, which differentiates correctly and cannot be run.
+expr f_cosine(x) = cos(x) - x;
+print("cos(x) - x differentiates fine:");
+print("  f'(x) = ", @text(@d[x](f_cosine)));
+print("  but neither it nor f can be called at run time - a symbolic formal");
+print("  cannot be passed to `cos`. See `math/01`, which solves this equation");
+print("  with a hand-written derivative, and `01_differentiate`, which folds");
+print("  such a derivative to a constant with @init.");
+
+# Output:
+#
+#   the derivatives the compiler wrote
+#     f(x)  =  x^3 - 2 * x - 5
+#     f'(x) =  3 * x^2 - 2
+#
+#     f(x)  =  x^2 - x - 1
+#     f'(x) =  2 * x - 1
+#
+#     f(x)  =  (x^2 + 1) * (x - 3) * (x + 2)
+#     f'(x) =  (2 * (x - 3) * x + x^2 + 1) * (x + 2) + (x^2 + 1) * (x - 3)
+#     expanded:  -10 * x - 3 * x^2 + 4 * x^3 - 1
+#
+#        equation                   root            steps   f(root)
+#     x^3 - 2x - 5              2.09455    5    -8.88178e-16
+#     x^2 - x - 1               1.61803    7    0
+#     (x^2+1)(x-3)(x+2)         3          7    0
+#
+#     references: 2.0945514815423265, 1.618033988749895, 3
+#     errors: 0 0 0
+#
+#   the same cubic, two derivatives
+#              derived by @d                with one digit mistyped
+#     step     x            error           x            error
+#       1   2.1    0.00544852     2.11111    0.0165596
+#       2   2.09457    1.66396e-05     2.09312    0.00142979
+#       3   2.09455    1.55873e-10     2.09469    0.000142222
+#       4   2.09455    0     2.09454    1.39813e-05
+#       5   2.09455    0     2.09455    1.37606e-06
+#       6   2.09455    0     2.09455    1.35419e-07
+#       7   2.09455    0     2.09455    1.33267e-08
+#       8   2.09455    0     2.09455    1.3115e-09
+#
+#   to the same tolerance: @d took 5 steps, the typo took 15
+#   both reached the root: true
+#
+#   cos(x) - x differentiates fine:
+#     f'(x) =  -sin(x) - 1
+#     but neither it nor f can be called at run time - a symbolic formal
+#     cannot be passed to `cos`. See `math/01`, which solves this equation
+#     with a hand-written derivative, and `01_differentiate`, which folds
+#     such a derivative to a constant with @init.
+#
+# The third row is the one to read twice. `(x^2+1)(x-3)(x+2)` was never
+# expanded by hand, and its derivative came out in product-rule form -
+# `(2(x-3)x + x^2 + 1)(x+2) + (x^2+1)(x-3)` - which is exactly what the chain of
+# rules produces and exactly what nobody wants to write. `@expand` flattens it
+# to `4x^3 - 3x^2 - 10x - 1` when a reader wants to check it. The root comes out
+# as 3 with error 0, because 3 is a root of the factored form by inspection.
+#
+# All three errors are 0 against references carrying sixteen digits, so the
+# derived derivatives are not merely plausible - they land the iteration on the
+# exact double nearest each root.
+#
+# THE TWO COLUMNS ARE THE ARGUMENT FOR THIS FILE. Both solve the same cubic
+# from the same start; only the derivative differs, by one digit. The left
+# column squares its error every step - 5.4e-3, 1.7e-5, 1.6e-10, then nothing
+# left to correct - which is quadratic convergence. The right column divides its
+# error by about 10.2 every step, all the way down: 1.4e-4, 1.4e-5, 1.4e-6,
+# 1.4e-7. That is LINEAR convergence, and its rate is not arbitrary - it is
+#
+#     |1 - f'(r)/g'(r)| = |1 - 11.164/10.164| = 0.098
+#
+# at the root, where g' is the mistyped derivative. A wrong derivative does not
+# make Newton's method fail; it quietly demotes it to a first-order method, and
+# the answer is still right. That is what makes the mistake expensive to find by
+# reading output - 5 steps against 15 to the same tolerance is a cost, not an
+# error - and it is the entire reason for deriving f' rather than typing it.

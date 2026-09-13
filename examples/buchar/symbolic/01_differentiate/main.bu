@@ -1,0 +1,120 @@
+# One derivative, computed while the program is being compiled, then read three
+# ways: as text, as LaTeX, and as a number the finished program already knows.
+#
+# Demonstrates: `expr`, `@d`, `@simplify`, `@text`, `@latex`, and `@init` - the
+# operator that folds a symbolic expression to a constant at compile time.
+#
+#     f(x)  = x^2 sin(x)
+#     f'(x) = 2x sin(x) + x^2 cos(x)
+#
+# THE POINT OF THE BUNDLE. Every `@` operator here runs while the compiler is
+# running. Nothing below survives into the executable except the numbers: there
+# is no expression tree at run time, no interpreter, and no call to a symbolic
+# library. `f'(0.5)` costs the finished program exactly what the literal
+# 0.6988211790767962 costs it, which is nothing.
+#
+# THE NUMBER TO CHECK. At x = 0.5,
+#
+#     2(0.5) sin(0.5) + (0.5)^2 cos(0.5)
+#       = 0.4794255386042030 + 0.2193956404725932
+#       = 0.6988211790767962
+#
+# and the last line of the output is that value, computed by the compiler from
+# the derivative it worked out itself. `check_derivative` below is the same
+# formula written out by hand as ordinary run-time BUCHAR; the two agreeing is
+# the example's own proof that `@d` did what it claims.
+#
+# A CONSTRAINT WORTH KNOWING. A symbolic formal cannot be handed to a function
+# call at run time: `expr g(x) = sin(x);` declares fine and differentiates
+# fine, but `print(g(0.5))` is refused, because at the point of expansion `x`
+# is still a symbol rather than a float. So a symbolic expression that applies
+# `sin`, `sqrt` or any other function to its formal is evaluated the way this
+# file evaluates it - at compile time, through `@init` - while one that is a
+# plain polynomial evaluates at run time as well. `02_taylor_series` relies on
+# exactly that: a truncated series has no calls left in it.
+
+expr f(x) = x^2. * sin(x);
+
+# `@d[x](f)` differentiates the whole of `f` with its formals left free, which
+# is why the operand is the bare name and not `f(x)`. `@simplify` then picks
+# the shortest of several equivalent spellings; without it the raw derivative
+# is `cos(x) * x^2 + 2 * sin(x) * x`, the same expression unfactored.
+expr df(x) = @d[x](f);
+
+print("f(x)  =", @text(f(x)));
+print("f'(x) =", @text(df(x)));
+print("simplified:", @text(@simplify(df(x))));
+print("");
+
+# The same derivative as a LaTeX fragment, ready to paste into a paper. It is a
+# string literal in the compiled program - the rendering happened at compile
+# time, like everything else here.
+print("LaTeX: " + @latex(@simplify(df(x))));
+print("");
+
+# The derivative worked out by hand, as ordinary run-time BUCHAR. This is the
+# function the reader would have written, and the only reason it is here is to
+# be compared with what the compiler derived.
+def check_derivative(x: float) -> float:
+    return 2.0 * x * sin(x) + x * x * cos(x);
+::
+
+# `@init` binds every free symbol and folds the result to a value. Each of
+# these is a constant in the executable; the compiler evaluated the derivative
+# at that point and emitted the answer.
+let at_00: float = @init[x = 0.0](df);
+let at_05: float = @init[x = 0.5](df);
+let at_10: float = @init[x = 1.0](df);
+let at_pi: float = @init[x = 3.141592653589793](df);
+
+print("      x     f'(x) folded at compile time     the same formula at run time");
+print("    0.0    ", at_00, "                     ", check_derivative(0.0));
+print("    0.5    ", at_05, "                     ", check_derivative(0.5));
+print("    1.0    ", at_10, "                     ", check_derivative(1.0));
+print("     pi    ", at_pi, "                    ", check_derivative(pi));
+print("");
+
+# The largest disagreement across the four points, which is the check. Both
+# columns compute the same real number by different routes - one in the
+# compiler, one in the finished program - so a non-zero difference here would
+# mean `@d` and the hand transcription disagree.
+var worst: float = 0.0;
+worst = max(worst, abs(at_00 - check_derivative(0.0)));
+worst = max(worst, abs(at_05 - check_derivative(0.5)));
+worst = max(worst, abs(at_10 - check_derivative(1.0)));
+worst = max(worst, abs(at_pi - check_derivative(pi)));
+print("largest disagreement over the four points:", worst);
+
+# At x = pi the derivative is 2 pi sin(pi) + pi^2 cos(pi), and sin(pi) is zero,
+# so the exact answer is -pi^2 = -9.869604401089358. The printed value differs
+# from it only by sin(pi) not being exactly zero in floating point.
+print("f'(pi) against -pi^2:", at_pi, "  -pi^2 =", -(pi^2));
+
+# Output:
+#
+#   f(x)  = x^2 * sin(x)
+#   f'(x) = cos(x) * x^2 + 2 * sin(x) * x
+#   simplified: (cos(x) * x + 2 * sin(x)) * x
+#
+#   LaTeX: \left(\cos\left(x\right) \cdot x + 2 \cdot \sin\left(x\right)\right) \cdot x
+#
+#         x     f'(x) folded at compile time     the same formula at run time
+#       0.0     0                       0
+#       0.5     0.698821                       0.698821
+#       1.0     2.22324                       2.22324
+#        pi     -9.8696                      -9.8696
+#
+#   largest disagreement over the four points: 0
+#   f'(pi) against -pi^2: -9.8696   -pi^2 = -9.8696
+#
+# The disagreement is exactly zero, not merely small. Both columns evaluate
+# 2x sin(x) + x^2 cos(x) in double precision and reach the same bits, because
+# `@simplify` rearranged the expression but did not reassociate it into a
+# different rounding: `(cos(x) * x + 2 * sin(x)) * x` and the hand-written
+# `2x sin(x) + x^2 cos(x)` happen to agree here. That is worth checking rather
+# than assuming - a simplifier is free to produce a form that rounds
+# differently, and this one is ranked for accuracy by default.
+#
+# `print` shows six significant figures, which is why the two columns look
+# identical before the difference is taken. The difference is taken on the full
+# doubles, so the zero on the second-to-last line means every bit agreed.
