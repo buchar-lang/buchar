@@ -138,6 +138,76 @@ else()
   endif()
 endif()
 
+# BUCLE/TOOLCHAIN T4: the compiler is self-contained or it is not portable.
+#
+# `bucle.exe` plus the packaged target sysroot beside it is meant to be the
+# whole product (concept 16.1, DG-TC-C). Without this the executables link the
+# LLVM-MinGW C++ runtime dynamically - libc++.dll and libunwind.dll - and
+# neither is packaged; they resolve only because the build toolchain's
+# directory is on a developer's PATH. On a machine without that toolchain the
+# compiler did not start at all, failing with STATUS_DLL_NOT_FOUND before
+# reaching main and therefore without a diagnostic to read. That is invisible
+# to every test on a developer machine, which is why it survived to T4 and why
+# tests/runtime/check_clean_machine.py now refuses it.
+#
+# EXE_LINKER_FLAGS rather than add_link_options, so this reaches the
+# executables and not the MODULE provider fixtures below, which are loaded by
+# name at run time and have no such requirement. The UCRT itself is unaffected:
+# it is an import library against the api-ms-win-crt-* API sets either way,
+# which is what tests/runtime/check_program_target.py audits.
+if(NOT MSVC)
+  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -static")
+endif()
+
+# BUCLE/TOOLCHAIN T4: UTF-8 is the process active code page.
+#
+# See src/platform/windows/bucle_utf8.manifest for what this closes and why it
+# is a manifest rather than a conversion in main(). In one sentence: argv is
+# ANSI and LLVM's file API requires UTF-8, and converting argv alone fixes the
+# LLVM half while breaking the 37 narrow std::fstream sites that open files -
+# measured, by doing exactly that and watching the output-path failure become a
+# source-path failure. This changes what "narrow" means for the whole process,
+# so every side agrees and no call site changes.
+#
+# Built by a custom command rather than enable_language(RC), for the reason the
+# provider fixtures below are built by one rather than enable_language(C): a
+# build-wide language set should not change for the sake of one resource. The
+# presets already configure CMAKE_RC_COMPILER.
+set(BUCLE_WIN_MANIFEST_OBJ "")
+if(WIN32 AND CMAKE_RC_COMPILER)
+  set(_BUCLE_WIN_RES_DIR "${BUCLE_SRC_DIR}/platform/windows")
+  set(BUCLE_WIN_MANIFEST_OBJ
+      "${CMAKE_CURRENT_BINARY_DIR}/gen/bucle_utf8_manifest.o")
+  add_custom_command(
+    OUTPUT  "${BUCLE_WIN_MANIFEST_OBJ}"
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+            "${CMAKE_CURRENT_BINARY_DIR}/gen"
+    COMMAND "${CMAKE_RC_COMPILER}"
+            --include-dir "${_BUCLE_WIN_RES_DIR}"
+            -O coff
+            -i "${_BUCLE_WIN_RES_DIR}/bucle_utf8.rc"
+            -o "${BUCLE_WIN_MANIFEST_OBJ}"
+    DEPENDS "${_BUCLE_WIN_RES_DIR}/bucle_utf8.rc"
+            "${_BUCLE_WIN_RES_DIR}/bucle_utf8.manifest"
+    COMMENT "Compiling the UTF-8 active-code-page manifest resource"
+    VERBATIM)
+  add_custom_target(bucle_win_manifest
+    DEPENDS "${BUCLE_WIN_MANIFEST_OBJ}")
+  set_source_files_properties("${BUCLE_WIN_MANIFEST_OBJ}" PROPERTIES
+    EXTERNAL_OBJECT TRUE
+    GENERATED TRUE)
+endif()
+
+# Give one executable the manifest above. Every shipped CLI needs it: the
+# encoding a path arrives in is a property of the process, so a cut CLI that
+# went without would differ from `bucle` on exactly the paths this fixes.
+function(bucle_add_win_manifest TARGET)
+  if(BUCLE_WIN_MANIFEST_OBJ)
+    target_sources(${TARGET} PRIVATE "${BUCLE_WIN_MANIFEST_OBJ}")
+    add_dependencies(${TARGET} bucle_win_manifest)
+  endif()
+endfunction()
+
 add_compile_definitions(
   NOMINMAX
   _CRT_SECURE_NO_WARNINGS
@@ -1447,6 +1517,7 @@ function(bucle_add_cut_cli L)
     ${_CUT_CLI_SRCS}
     ${_CUT_CMD_SRCS}
   )
+  bucle_add_win_manifest(${L})
   # Ensure the provider registrar object is linked into this CLI
   if(TARGET bucle_lang_${L}_provider_adapter)
     target_sources(${L} PRIVATE $<TARGET_OBJECTS:bucle_lang_${L}_provider_adapter>)
@@ -1658,6 +1729,7 @@ if(BUCLE_BUILD_TOOLS)
     $<TARGET_OBJECTS:cmd_run>
     $<TARGET_OBJECTS:cmd_fmt>
   )
+  bucle_add_win_manifest(bucle)
   target_include_directories(bucle PRIVATE ${BUCLE_INCLUDE_DIR})
   # Ensure the provider registrar object is linked into bucle
   if(TARGET bucle_lang_buchar_provider_adapter)

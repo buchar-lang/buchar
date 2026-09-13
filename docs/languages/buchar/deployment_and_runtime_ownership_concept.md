@@ -675,6 +675,14 @@ Validate:
 - installation and portable relocation of the BUCHAR directory;
 - failure diagnostics when the sysroot is missing or corrupt.
 
+`tests/runtime/check_clean_machine.py` performs all of the above. It runs
+anywhere, because it relocates the install out of the build tree and cuts
+`PATH` to the two Windows system directories, which is what proves the
+compiler reaches no host tool by name. The one thing it cannot establish on a
+developer machine is that nothing is reached by *absolute* path, so it reports
+that as a SKIP; `--clean-machine`, inside Windows Sandbox, turns the SKIP into
+an assertion. Its docstring carries the procedure.
+
 ### 16.2 Import audit
 
 Use `llvm-readobj --coff-imports` or `llvm-objdump -p` to audit:
@@ -687,6 +695,13 @@ Use `llvm-readobj --coff-imports` or `llvm-objdump -p` to audit:
 After the LLVM-MinGW transition, generated programs should not depend on
 `VCRUNTIME140.dll`, `VCRUNTIME140_1.dll`, or `MSVCP140.dll`. UCRT API-set and
 normal Windows system imports are expected.
+
+`tests/runtime/check_program_target.py` performs this over every compile case
+rather than over a chosen few, and states it as an allowlist - a program may
+import the `api-ms-win-crt-*` API sets and `kernel32.dll` - so a DLL nobody
+thought to forbid fails it too. The same walk audits the CPU baseline, which
+this section did not ask for and which needs the same evidence: no emitted
+object may contain an instruction outside `x86-64-v3` (DG-TC-B).
 
 ### 16.3 Runtime uniqueness
 
