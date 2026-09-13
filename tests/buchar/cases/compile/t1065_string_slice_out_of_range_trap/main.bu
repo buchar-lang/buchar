@@ -1,0 +1,7 @@
+# BUCHAR/1-37: a slice bound outside the string traps and names the operation.
+# `from` may equal the length (the empty suffix); one past it may not.
+let s: string = "hello world";
+print(string[11..](s).len);
+let hi := s.len + 89;
+print(string[5..hi](s));
+print("unreachable");

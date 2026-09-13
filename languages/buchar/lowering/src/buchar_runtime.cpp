@@ -332,6 +332,7 @@ void registerBucharRuntime() {
        "buchar_string_eq",         "buchar_string_length",
        "buchar_string_hash",       "buchar_string_byte_at",
        "buchar_fixed_string_byte_at",
+       "buchar_string_slice",      "buchar_string_index",
        "buchar_string_reserve",    "buchar_string_ref_insert",
        "buchar_string_ref_delete",
        "buchar_print_string",      "buchar_print_string_noeol",

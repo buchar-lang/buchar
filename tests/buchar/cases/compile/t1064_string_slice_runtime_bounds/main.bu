@@ -1,0 +1,66 @@
+# BUCHAR/1-37: string[a..b](s) - a closed byte range copied into a new string,
+# and s[i] - one byte as an int. Indices are 0-based; an omitted lower bound is
+# 0 and an omitted upper bound is s.len - 1. Heap balance covers a bound slice,
+# an unbound slice inside print, a slice returned from a function, and a slice
+# in a branch that is not taken.
+
+def middle(t: string) -> string:
+    return string[1..t.len - 2](t);
+::
+
+let s: string = "hello world";
+
+# Closed bounds, both ends included, and the three open forms.
+print(string[0..4](s));
+print(string[6..10](s));
+print(string[6..](s));
+print(string[..4](s));
+print(string[..](s));
+
+# Empty ranges: inverted, and the suffix after the last byte.
+print(string[3..2](s).len);
+print(string[s.len..](s).len);
+print(string[0..-1](s).len);
+
+# Runtime bounds from a loop variable.
+for i in range(0, 3):
+    print(string[i..i + 2](s));
+::
+
+# A bound slice, a returned slice, and a slice of a temporary.
+let word: string = string[..4](s);
+print(word, word.len);
+print(middle(word));
+print(string[0..1](s + "!") + string[10..](s + "!"));
+
+# A slice in a branch that is not taken.
+if s.len > 100:
+    print(string[0..0](s));
+::
+
+# Narrow integer bounds.
+let lo: int8 = 2;
+let hi: uint16 = 3;
+print(string[lo..hi](s));
+
+# A fixed-capacity source gives a heap string.
+var fixed: string[16] = "abcdef";
+let tail: string = string[2..](fixed);
+print(tail, tail.len);
+print(fixed[0], fixed[5]);
+
+# Byte reads.
+print(s[0], s[4], s[s.len - 1]);
+
+# Multi-byte input: the slice counts bytes, not characters. U+00E9 is the two
+# UTF-8 bytes 195 169, and a one-byte slice splits it without complaint. Only
+# lengths, byte values and equalities are printed, so the golden does not
+# depend on how a console decodes the bytes.
+let accent: string = "café!";
+let e_acute: string = "é";
+print(accent.len, e_acute.len);
+print(accent[3], accent[4]);
+print(string[3..4](accent) == e_acute);
+let half: string = string[3..3](accent);
+print(half.len, half[0]);
+print(string[..2](accent));

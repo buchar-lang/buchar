@@ -565,6 +565,13 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
     return true;
   }
 
+  if (op == "buchar_lower_string_slice") {
+    os << I << BNS << "impl_buchar_lower_string_slice(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("specsField",  "SPECS"))  << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("sourceField", "SOURCE")) << ");\n";
+    return true;
+  }
+
   if (op == "buchar_lower_tuple_unpack") {
     os << I << BNS << "impl_buchar_lower_tuple_unpack(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("targetsField", "TARGETS")) << ", "

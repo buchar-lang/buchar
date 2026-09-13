@@ -1603,6 +1603,11 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_string_index",
+   "sig": "i64(ptr, i64, i64)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_string_length",
    "sig": "i64(ptr)"
   },
@@ -1620,6 +1625,11 @@
    "owner": "buchar",
    "name": "buchar_string_reserve",
    "sig": "ptr(ptr, i64, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_string_slice",
+   "sig": "ptr(ptr, i64, i64, i64)"
   },
   {
    "owner": "buchar",

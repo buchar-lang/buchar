@@ -1622,6 +1622,40 @@ delete(mutable_text, 2, 2);
 
 String/numeric concatenation is accepted with dynamic and fixed strings.
 
+### String slicing and byte indexing
+
+A string is a sequence of bytes. `string[a..b](s)` copies the bytes from index
+`a` to index `b`, both included, into a new `string`; `s[i]` reads one byte as
+an `int`. Indices start at 0 and the bounds may be computed at run time.
+
+```buchar
+let s: string = "hello world";
+print(string[0..4](s));         # hello
+print(string[6..](s));          # world — an omitted upper bound is s.len - 1
+print(string[..4](s));          # hello — an omitted lower bound is 0
+print(string[..](s));           # hello world
+print(string[3..2](s).len);     # 0 — an inverted range is empty
+print(string[s.len..](s).len);  # 0 — so is the suffix after the last byte
+print(s[0], s[s.len - 1]);      # 104 100
+
+var fixed: string[16] = "abcdef";
+let tail: string = string[2..](fixed);   # a fixed-capacity source gives a string
+print(tail);                    # cdef
+
+for i in range(0, 3):
+    print(string[i..i + 1](s)); # he, el, ll — one per line
+::
+```
+
+A bound outside the string stops the program: `from` must be between 0 and
+`s.len`, and `to` between -1 and `s.len - 1`.
+
+```buchar
+print(string[5..100](s));   # stops: runtime error: string slice [5..100] out of range for a string of length 11
+print(s[11]);               # stops: runtime error: string index 11 out of range for a string of length 11
+let bad := string[3](s);    # error: a string slice needs a range 'a..b', 'a..', '..b' or '..'
+```
+
 ### Array and dynamic-array members
 
 ```buchar

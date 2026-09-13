@@ -1,0 +1,8 @@
+# BUCHAR/1-37: s[i] only reads. Assigning through it, plainly or augmented, on
+# either string kind, is refused rather than lowered to nothing.
+var s: string = "hello";
+var f: string[8] = "abc";
+s[0] = 65;
+s[1] += 1;
+f[0] = 66;
+print(s);

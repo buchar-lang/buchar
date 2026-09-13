@@ -1,0 +1,23 @@
+hello
+world
+world
+hello
+hello world
+0
+0
+0
+hel
+ell
+llo
+hello 5
+ell
+hed!
+ll
+cdef 4
+97 102
+104 111 100
+6 2
+195 169
+true
+1 195
+caf

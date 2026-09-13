@@ -107,6 +107,10 @@
       "kind": "expr"
     },
     {
+      "name": "buchar_lower_string_slice",
+      "kind": "expr"
+    },
+    {
       "name": "buchar_lower_tuple_unpack",
       "kind": "stmt"
     },
@@ -804,6 +808,18 @@
           "op": "buchar_lower_view_construct",
           "args": {
             "argumentsField": "ARGS"
+          }
+        }
+      ]
+    },
+    "StringSliceASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_string_slice",
+          "args": {
+            "specsField": "SPECS",
+            "sourceField": "SOURCE"
           }
         }
       ]

@@ -1573,6 +1573,57 @@ allowlist question again, and disproportionate to a four-entry table. The sixth
 plus the payload width, which is DG-1-36-A's fit check in the only form that can
 catch what it is for.
 
+### DG-1-37-A through DG-1-37-E — runtime string slicing
+
+The request was `s[from...to]`: a substring whose bounds are computed at run
+time. BUCHAR strings are byte strings end to end — `s.len` counts bytes and
+`for c in s` yields `int` byte values — so a slice is a byte slice, and nothing
+here introduces a codepoint layer.
+
+**DG-1-37-A — the spelling. Resolved: `a..b`, closed.** Three dots would be a
+new lexer terminal, which renumbers the token table and shifts every `id=NNNN`
+parser-error golden, and would give the language two range spellings. DG-5-W
+already declined exactly that and fixed `..` as closed, matching the symbolic
+range, so the slice reuses `TK_DOT_DOT` and the whole `<slice_spec>` family.
+
+**DG-1-37-B — where a slice is written. Resolved: the constructor form
+`string[a..b](s)`.** It mirrors `view[T, s1..sM](src)` and reuses
+`<slice_spec_list>` verbatim, so `SubscriptASTNode` and every consumer of its
+`INDICES` stay untouched. The subscript form `s[a..b]` would have wrapped every
+subscript's indices in `SliceSpec` nodes across the sem subscript hook and the
+lowering subscript implementation, and made `array` slicing parse only to be
+refused. The constructor accepts **one range spec only**: `string[3](s)` beside
+the `string[3]` capacity type would give one spelling two meanings, so a fixed
+index is refused with a pointer to `s[i]`.
+
+**DG-1-37-C — out-of-range bounds. Resolved: trap, with Rust's rule adapted to
+closed bounds.** An omitted lower bound is `0` and an omitted upper bound is
+`len - 1`, exactly as a view's are. `from` must lie in `0..len` and `to` in
+`-1..len-1`, or the program stops with a diagnostic naming the operation; within
+those, `from > to` is the empty string. So `string[len..](s)` is `""`, an empty
+suffix, while `string[len+1..](s)` traps. Clamping was declined because it hides
+an index bug, and because the other BUCHAR bounds checks — dynarray addressing,
+sparse reads, the checked allocation doors — all trap. Without the limits on
+`from` and `to`, "inverted is empty" combined with an open upper bound would have
+turned `string[100..](s)` into a silent clamp.
+
+**DG-1-37-D — a fixed-capacity source. Resolved: accepted, and the result is a
+heap `string`.** A `string[N]` result would need a capacity the expression cannot
+supply. Both string kinds present a `(data, length)` view to one kernel, so the
+source kind costs nothing past the view.
+
+**DG-1-37-E — `s[i]`. Resolved: in the same phase, for strings only.** It had
+been silently accepted and emitted nothing. It now reads one byte as `int`, the
+value `for c in s` yields, through the same checked view, and is an rvalue — a
+string is not mutated through a byte. The terminal diagnostic for every other
+kind with no subscript arm stays with the silent-accept class it belongs to.
+
+**Two substring conventions coexist.** The Pascal-derived `copy(s, from, count)`
+builtin is 1-based, counted and clamping, shared with PASCALLI through
+`bucle_string_view_copy`; the slice is 0-based, closed and trapping, like every
+other BUCHAR index. They answer different questions and neither was changed, but
+a reader meets both.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

@@ -201,6 +201,7 @@ void hook_buchar_resolve_sparsearray_type(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_sparsematrix_type(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_sparsematrix_constructor(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_view_ctor(::bucle::sem::SemOpState& s);
+void hook_buchar_resolve_string_slice(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_ref_type(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_ref_expr(::bucle::sem::SemOpState& s);
 void hook_buchar_ref_transparent_deref(::bucle::sem::SemOpState& s);

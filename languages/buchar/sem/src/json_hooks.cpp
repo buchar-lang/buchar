@@ -4410,6 +4410,102 @@ void hook_buchar_resolve_view_ctor(::bucle::sem::SemOpState& s) {
         s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
 }
 
+// ── BUCHAR/1-37: string[a..b](s) — a byte substring with runtime bounds ─────
+//
+// The <slice_spec> vocabulary `view` uses, over one axis: a `string` or a
+// fixed-capacity string source, exactly one RANGE spec, integer bounds. The
+// result is a fresh owned `string` whatever the source kind (DG-1-37-D), since
+// a `string[N]` result would need a capacity the expression cannot supply. A
+// fixed-index spec is refused rather than read as one byte: `string[3](s)`
+// beside the `string[3]` capacity type would say two things with one spelling,
+// and `s[i]` already reads a byte (DG-1-37-E). Range checking is the runtime's.
+void hook_buchar_resolve_string_slice(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::sem::Type* errTy =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+
+    const ::bucle::ast::BaseASTNode* srcNode = nullptr;
+    s.currentNode->getField("SOURCE", srcNode);
+    const ::bucle::sem::Type* srcTy = nullptr;
+    if (srcNode) {
+        auto it = s.sem.resolvedType.find(srcNode);
+        if (it != s.sem.resolvedType.end()) srcTy = it->second;
+        if (!srcTy) {
+            auto sit = s.sem.resolvedSymbol.find(srcNode);
+            if (sit != s.sem.resolvedSymbol.end() && sit->second)
+                srcTy = sit->second->declaredType;
+        }
+    }
+    if (srcTy && srcTy->kind == ::bucle::sem::TypeKind::Error) {
+        s.sem.resolvedType[s.currentNode] = errTy;
+        return;
+    }
+    if (!srcTy || (srcTy->kind != ::bucle::sem::TypeKind::String
+                   && srcTy->kind != ::bucle::sem::TypeKind::FixedString)) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, srcNode ? srcNode : s.currentNode,
+            "a string slice needs a 'string' source"
+            + std::string(srcTy ? " (got '" + srcTy->name + "')" : "")
+            + " — slice an 'array' or a 'dynarray' with 'view[T, a..b](src)'");
+        s.sem.resolvedType[s.currentNode] = errTy;
+        return;
+    }
+
+    const ::bucle::ast::BaseASTNode* specsHead = nullptr;
+    s.currentNode->getField("SPECS", specsHead);
+    const ::bucle::ast::BaseASTNode* spec = nullptr;
+    long long specCount = 0;
+    for (const ::bucle::ast::BaseASTNode* cur = specsHead; cur; ) {
+        const ::bucle::ast::BaseASTNode* item = nullptr;
+        cur->getField("ITEM", item);
+        if (item) { if (!spec) spec = item; ++specCount; }
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+    }
+    if (specCount != 1) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "a string slice takes exactly one range, e.g. 'string[a..b](s)' — but got "
+            + std::to_string(specCount) + " specifier(s)");
+        s.sem.resolvedType[s.currentNode] = errTy;
+        return;
+    }
+    std::string isRange;
+    spec->getFieldStr("is_range", isRange);
+    if (isRange != "true") {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, spec,
+            "a string slice needs a range 'a..b', 'a..', '..b' or '..' — read a "
+            "single byte with 's[i]'");
+        s.sem.resolvedType[s.currentNode] = errTy;
+        return;
+    }
+    const ::bucle::ast::BaseASTNode* lo = nullptr;
+    const ::bucle::ast::BaseASTNode* hi = nullptr;
+    spec->getField("LOWER", lo);
+    spec->getField("UPPER", hi);
+    bool boundsOk = true;
+    for (const ::bucle::ast::BaseASTNode* b : {lo, hi}) {
+        if (!b) continue;
+        auto it = s.sem.resolvedType.find(b);
+        const ::bucle::sem::Type* bt =
+            (it != s.sem.resolvedType.end()) ? it->second : nullptr;
+        if (bt && !buchar_is_integer_type(bt)
+            && bt->kind != ::bucle::sem::TypeKind::Error) {
+            ::bucle::sem::helpers::addDiagnostic(s.sem, b,
+                "a string slice bound must be an integer expression");
+            boundsOk = false;
+        }
+    }
+    if (!boundsOk) {
+        s.sem.resolvedType[s.currentNode] = errTy;
+        return;
+    }
+
+    s.sem.resolvedType[s.currentNode] =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "string");
+    ::bucle::sem::helpers::setValueCategory(
+        s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+}
+
 // ── BUCHAR/5-8b: linear algebra over the collection types (DG-5-Y, DG-5-X) ───
 //
 // Placed after the dynarray/sparse type helpers because it builds its result
@@ -8412,6 +8508,12 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
         // rejected below (DG-5-AB).
         elemTy = objTy->params[0];
         rank = 2;
+    } else if (objTy && (objTy->kind == ::bucle::sem::TypeKind::String
+                         || objTy->kind == ::bucle::sem::TypeKind::FixedString)) {
+        // BUCHAR/1-37 (DG-1-37-E): s[i] reads one byte as `int`, the value
+        // `for c in s` yields. Read-only: a string is not mutated through a byte.
+        elemTy = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
+        rank = 1;
     } else if (buchar_report_unindexable_kind(s, objTy)) {
         return;
     } else {
@@ -8424,11 +8526,14 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
     // address — so calling it an LValue let `ref a[i, j]` past the `ref`
     // addressability check and fail as a BIR verification error instead of a
     // located diagnostic. SG1: semantics owns that answer.
+    // BUCHAR/1-37: a string byte read has no address either.
+    const bool valueOnly = objTy->kind == ::bucle::sem::TypeKind::SparseMatrix
+        || objTy->kind == ::bucle::sem::TypeKind::String
+        || objTy->kind == ::bucle::sem::TypeKind::FixedString;
     ::bucle::sem::helpers::setValueCategory(
         s.sem, s.currentNode,
-        objTy->kind == ::bucle::sem::TypeKind::SparseMatrix
-            ? ::bucle::sem::ValueCategory::RValue
-            : ::bucle::sem::ValueCategory::LValue);
+        valueOnly ? ::bucle::sem::ValueCategory::RValue
+                  : ::bucle::sem::ValueCategory::LValue);
 
     // Validate that index count matches rank and every index is integer-typed.
     const ::bucle::ast::BaseASTNode* idxHead = nullptr;
@@ -9812,6 +9917,18 @@ void hook_buchar_validate_assignment_target(::bucle::sem::SemOpState& s) {
             }
             if (objTy && objTy->kind == ::bucle::sem::TypeKind::SparseMatrix) {
                 buchar_reject_sparse_structural_assignment(s, targetNode);
+                return;
+            }
+            // BUCHAR/1-37: `s[i]` reads a byte and has no write form, so an
+            // assignment through it is refused here rather than lowered to
+            // nothing.
+            if (objTy && (objTy->kind == ::bucle::sem::TypeKind::String
+                          || objTy->kind == ::bucle::sem::TypeKind::FixedString)) {
+                buchar_reject_assignment_target(
+                    s, targetNode,
+                    "a string byte cannot be assigned - 's[i]' only reads; "
+                    "build a new string from slices, e.g. "
+                    "'string[..i - 1](s) + t + string[i + 1..](s)'");
                 return;
             }
         }
@@ -13502,6 +13619,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_view_ctor",
         &hook_buchar_resolve_view_ctor);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_string_slice",
+        &hook_buchar_resolve_string_slice);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_ref_type",
         &hook_buchar_resolve_ref_type);

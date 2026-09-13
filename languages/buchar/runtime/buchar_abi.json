@@ -5747,6 +5747,58 @@
       "doc": "Zero-extended byte at an index of inline fixed-string storage. Reaches no ARC state; emitted since RUNTIME-5 because its cluster is linked whole."
     },
     {
+      "name": "string_slice",
+      "legacyName": "buchar_string_slice",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "handle:BucharString",
+      "params": [
+        {
+          "name": "data",
+          "type": "ptr"
+        },
+        {
+          "name": "length",
+          "type": "i64"
+        },
+        {
+          "name": "from",
+          "type": "i64"
+        },
+        {
+          "name": "to",
+          "type": "i64"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "BUCHAR/1-37: the closed byte range [from, to] of a (data, length) view of either string kind, as a new +1 ARC string. Traps unless from is in 0..length and to in -1..length-1; an inverted range within those is the empty string."
+    },
+    {
+      "name": "string_index",
+      "legacyName": "buchar_string_index",
+      "domain": "string",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "data",
+          "type": "ptr"
+        },
+        {
+          "name": "length",
+          "type": "i64"
+        },
+        {
+          "name": "index",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "doc": "BUCHAR/1-37: zero-extended byte at a 0-based index of a (data, length) view of either string kind, trapping on an index outside the view. Backs `s[i]`."
+    },
+    {
       "name": "dynarray_append",
       "legacyName": "buchar_dynarray_append",
       "domain": "dynarray",

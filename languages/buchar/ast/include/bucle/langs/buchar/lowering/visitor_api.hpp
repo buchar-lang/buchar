@@ -52,6 +52,7 @@ class StaticArrayTypeASTNode;
 class ViewTypeASTNode;
 class SliceSpecASTNode;
 class ViewConstructorASTNode;
+class StringSliceASTNode;
 class RefTypeASTNode;
 class ListTypeASTNode;
 class SetTypeASTNode;
@@ -147,6 +148,7 @@ struct IBucharVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::buchar::ast::ViewTypeASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::SliceSpecASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::ViewConstructorASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::StringSliceASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::RefTypeASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::ListTypeASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::SetTypeASTNode&) = 0;

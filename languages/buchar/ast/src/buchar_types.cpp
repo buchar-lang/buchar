@@ -507,6 +507,46 @@ void ViewConstructorASTNode::initFieldDescriptors(std::vector<::bucle::ast::Fiel
 
 }
 
+StringSliceASTNode::StringSliceASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> SPECS, std::unique_ptr<::bucle::ast::BaseASTNode> SOURCE)
+    : SPECS(std::move(SPECS)), SOURCE(std::move(SOURCE)) {}
+
+void StringSliceASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "SPECS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<StringSliceASTNode*>(obj)->SPECS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<StringSliceASTNode*>(obj)->SPECS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "SOURCE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<StringSliceASTNode*>(obj)->SOURCE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<StringSliceASTNode*>(obj)->SOURCE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 RefTypeASTNode::RefTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE)
     : ELEMENT_TYPE(std::move(ELEMENT_TYPE)) {}
 
@@ -671,6 +711,7 @@ void registerTypeNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<ViewTypeASTNode>("ViewTypeASTNode");
     reg->add<SliceSpecASTNode>("SliceSpecASTNode");
     reg->add<ViewConstructorASTNode>("ViewConstructorASTNode");
+    reg->add<StringSliceASTNode>("StringSliceASTNode");
     reg->add<RefTypeASTNode>("RefTypeASTNode");
     reg->add<ListTypeASTNode>("ListTypeASTNode");
     reg->add<SetTypeASTNode>("SetTypeASTNode");

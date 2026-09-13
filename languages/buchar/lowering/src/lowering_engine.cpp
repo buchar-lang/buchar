@@ -130,6 +130,7 @@ public:
     if (node_type_matches(node,"SparseMatrixConstructorASTNode")) { exec_SparseMatrixConstructorASTNode(node); return; }
     if (node_type_matches(node,"StaticArrayTypeASTNode")) { exec_StaticArrayTypeASTNode(node); return; }
     if (node_type_matches(node,"StringLiteralASTNode")) { exec_StringLiteralASTNode(node); return; }
+    if (node_type_matches(node,"StringSliceASTNode")) { exec_StringSliceASTNode(node); return; }
     if (node_type_matches(node,"SubscriptASTNode")) { exec_SubscriptASTNode(node); return; }
     if (node_type_matches(node,"TupleLiteralASTNode")) { exec_TupleLiteralASTNode(node); return; }
     if (node_type_matches(node,"TupleTypeASTNode")) { exec_TupleTypeASTNode(node); return; }
@@ -361,6 +362,10 @@ public:
 
   void exec_StringLiteralASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_emit_const_cstr(C_, node, "text", "", "buchar_string_from_literal", true);
+  }
+
+  void exec_StringSliceASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_string_slice(C_, node, "SPECS", "SOURCE");
   }
 
   void exec_SubscriptASTNode(const ::bucle::ast::BaseASTNode& node) {

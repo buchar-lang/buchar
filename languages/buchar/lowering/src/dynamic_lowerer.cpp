@@ -171,6 +171,13 @@ bool buchar_stmt_dispatcher(
     return true;
   }
 
+  if (opName == "buchar_lower_string_slice") {
+    ops::impl_buchar_lower_string_slice(C, node,
+        args.value("specsField",  "SPECS"),
+        args.value("sourceField", "SOURCE"));
+    return true;
+  }
+
   if (opName == "buchar_lower_tuple_unpack") {
     ops::impl_buchar_lower_tuple_unpack(C, node,
         args.value("targetsField", "TARGETS"),
