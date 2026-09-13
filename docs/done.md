@@ -2,7 +2,7 @@
 
 ## MSVSC/PACKAGES-UPDATE5 - dotted modules and member-safe BUCHAR highlighting
 
-**Commit:** pending (2026-09-13)
+**Commit:** `b7add07a` (2026-09-13)
 
 Updated the BUCHAR VS Code extension from 0.5.0 to 0.6.0. `import` and
 `module` declarations now scope the complete dotted module path used by the

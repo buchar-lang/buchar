@@ -566,7 +566,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `PACKAGES-UPDATE5` | 2026-09-13 | pending | dotted modules and member-safe BUCHAR highlighting |
+| `PACKAGES-UPDATE5` | 2026-09-13 | `b7add07a` | update BUCHAR VS Code support for dotted modules and members - Updated the BUCHAR VS Co… |
 | `PACKAGES-UPDATE4` | 2026-09-03 | `bea9d026` | synchronize the BUCHAR VS Code extension with the current language - Updated `buchar-la… |
 | `PACKAGES-UPDATE3` | 2026-08-14 | `8a1a400a` | BUCHAR collection and outer-product editor support - Updated the VS Code BUCHAR extensi… |
 | `PACKAGES-UPDATE2` | 2026-08-10 | `4bd0b68b` | update BUCHAR VS Code syntax package |
