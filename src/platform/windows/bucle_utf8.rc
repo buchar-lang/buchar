@@ -1,0 +1,33 @@
+/* =============================================
+   File: src\platform\windows\bucle_utf8.rc
+   =============================================
+   This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+   BUCLE's Unified Chassis for Language Engineering
+
+   BUCLE/TOOLCHAIN T4. Embeds bucle_utf8.manifest, which makes UTF-8 the
+   process active code page.
+
+   The defect this closes: a console program's narrow `argv` is encoded in the
+   process ANSI code page, while every path reaching `llvm::sys::fs` goes
+   through `widenPath`, which converts UTF-8 to UTF-16 and fails with
+   ERROR_NO_UNICODE_TRANSLATION on anything else. An `--output-dir` holding one
+   non-ASCII character therefore failed in emitLL/emitBC/emitOBJ, while a
+   SOURCE path through the same argv read correctly: that side reaches the
+   narrow CRT, which expects exactly the encoding it was handed. The asymmetry
+   is what made this look like an output-only problem when it is an encoding
+   boundary.
+
+   Why a manifest and not a conversion in main(): converting argv to UTF-8
+   there fixes the LLVM half and breaks the CRT half, because the compiler
+   opens files through 37 narrow std::fstream sites that would then receive
+   UTF-8 and read it as ANSI. That was measured rather than predicted; doing it
+   turned the failing output path into a failing source path, which
+   tests/runtime/check_clean_machine.py caught because it checks both
+   directions. Changing the process code page moves both halves at once, so
+   argv, the fstream sites and LLVM all speak UTF-8 and no call site changes.
+
+   1 is CREATEPROCESS_MANIFEST_RESOURCE_ID and 24 is RT_MANIFEST; the numeric
+   spelling needs no windows.h, so windres reads this with no include path
+   beyond its own directory. */
+
+1 24 "bucle_utf8.manifest"

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  BUCLE/TOOLCHAIN T4. Makes UTF-8 the process active code page, so the narrow
+  Windows and CRT APIs this compiler uses agree with the encoding LLVM
+  requires. The rationale is in bucle_utf8.rc beside this file, which can
+  carry it: an XML comment may not contain two consecutive hyphens, and the
+  explanation needs to name command-line options that start with them.
+
+  Requires Windows 10 1903 or newer. Older versions ignore the setting and
+  keep the host ANSI code page, which is the previous behaviour.
+-->
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <assemblyIdentity
+      type="win32"
+      name="NorthBohemianComputingFactory.Bucle"
+      version="1.0.0.0"/>
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings
+        xmlns:ws2019="http://schemas.microsoft.com/SMI/2019/WindowsSettings">
+      <ws2019:activeCodePage>UTF-8</ws2019:activeCodePage>
+    </windowsSettings>
+  </application>
+</assembly>

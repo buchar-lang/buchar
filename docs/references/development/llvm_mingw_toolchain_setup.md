@@ -7,7 +7,9 @@ compiler builds and tests fine without it.
 
 Related references:
 
-* [BUCLE/TOOLCHAIN phase](../phases/bucle-toolchain.md) — what is built on top
+* [The program target is decoupled from the host toolchain](../../visions.md) —
+  what is built on top, as the four resolved DG-TC gates; `docs/done.md`
+  carries the `BUCLE/TOOLCHAIN` entries themselves
 * [Deployment and runtime ownership concept](../../languages/buchar/deployment_and_runtime_ownership_concept.md) — why
 
 ## What this toolchain is for, and what it is not
@@ -129,9 +131,10 @@ E:\Code\llvm-mingw\bin\clang.exe --target=x86_64-w64-windows-gnu `
 
 The second line of output is the `ld.lld` invocation: startup objects, library
 search paths, the library list and its deliberate repetition, and the
-compiler-rt builtins archive. The current recipe is transcribed in the
-[BUCLE/TOOLCHAIN phase](../phases/bucle-toolchain.md); re-derive rather than
-trust it if the release changes.
+compiler-rt builtins archive. The recipe is not transcribed anywhere in these
+documents: `linkObjects()` in `src/compiler/backend/llvm/pipeline.cpp` builds it
+from the sysroot's own `toolchain.json`, which is where a reader should check
+it. Re-derive rather than trust a transcription if the release changes.
 
 ### 4. Link a real BUCHAR program through the sysroot
 

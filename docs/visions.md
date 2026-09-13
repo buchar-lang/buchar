@@ -527,8 +527,8 @@ linker — must never be inferred from whatever toolchain built the compiler
 itself. The compiler is built by a self-hosted LLVM-MinGW toolchain today and
 was built by MSVC clang-cl before it; either way, `--emit exe` must produce the
 same program. See `docs/languages/buchar/deployment_and_runtime_ownership_concept.md`
-for the full deployment rationale and `docs/references/phases/bucle-toolchain.md`
-for the implementation staging.
+for the full deployment rationale; the phase has landed in full and
+`docs/done.md` carries its staging, T1 through T5.
 
 ### DG-TC-A — what a BUCHAR program targets
 
