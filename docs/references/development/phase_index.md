@@ -142,15 +142,15 @@ Codes in use:
 `1-11R1`, `1-12`, `1-13`, `1-14`, `1-15`, `1-16`, `1-17`, `1-18A`, `1-18B`,
 `1-18C`, `1-18D`, `1-18E`, `1-18F`, `1-18Z`, `1-19`, `1-20`, `1-21`, `1-22`,
 `1-23`, `1-24`, `1-25`, `1-26`, `1-28`, `1-29`, `1-30`, `1-31`, `1-33`,
-`1-34`, `1-35`, `1-36`, `1a`, `1b`, `1c`, `1d`, `1e`, `2`, `2a`, `3-0`,
-`3-1`, `3-2A`, `3-2B`, `3-2C`, `3-2D`, `3-2E`, `3-2E1 follow-up`, `3-2F`,
-`3-2G`, `3-2H`, `3-2I`, `3-2J`, `3-2K`, `3-2L`, `3-2M`, `3-2N`, `3-2O`,
-`3-2P`, `3-2R`, `3-2S`, `3-2T`, `3-2U`, `3-2V(a)`, `3-2V(c)`, `3-2W`, `3-2X`,
-`3-2Z`, `3-2Z1`, `3-3`, `3-4`, `3-5`, `3-6`, `3-6A`, `3-6B`, `3-7`, `3-8`,
-`3-9`, `3-10`, `3-11`, `3-12`, `5-1`, `5-1b`, `5-2`, `5-3a`, `5-3b`, `5-4`,
-`5-5`, `5-6`, `5-7`, `5-7B`, `5-8`, `5-8a`, `5-8b`, `5-11a`, `5-11b-S0-1a`,
-`5-11b-S1b1`, `5-11b-S2`, `5-11b-S3`, `5-11b-S4`, `5-11c G1+G1b`,
-`5-11c G7+G3`, `5-11c-G1a`, `5-11D`, `5-11E`, `5-12`,
+`1-34`, `1-35`, `1-36`, `1-37`, `1a`, `1b`, `1c`, `1d`, `1e`, `2`, `2a`,
+`3-0`, `3-1`, `3-2A`, `3-2B`, `3-2C`, `3-2D`, `3-2E`, `3-2E1 follow-up`,
+`3-2F`, `3-2G`, `3-2H`, `3-2I`, `3-2J`, `3-2K`, `3-2L`, `3-2M`, `3-2N`,
+`3-2O`, `3-2P`, `3-2R`, `3-2S`, `3-2T`, `3-2U`, `3-2V(a)`, `3-2V(c)`, `3-2W`,
+`3-2X`, `3-2Z`, `3-2Z1`, `3-3`, `3-4`, `3-5`, `3-6`, `3-6A`, `3-6B`, `3-7`,
+`3-8`, `3-9`, `3-10`, `3-11`, `3-12`, `5-1`, `5-1b`, `5-2`, `5-3a`, `5-3b`,
+`5-4`, `5-5`, `5-6`, `5-7`, `5-7B`, `5-8`, `5-8a`, `5-8b`, `5-11a`,
+`5-11b-S0-1a`, `5-11b-S1b1`, `5-11b-S2`, `5-11b-S3`, `5-11b-S4`,
+`5-11c G1+G1b`, `5-11c G7+G3`, `5-11c-G1a`, `5-11D`, `5-11E`, `5-12`,
 `5-12/STATARRAYCALLFIX`, `5-12B`, `5-12B/ARC-RESIDUALS`, `5-12B/Slice-B`,
 `5-12B/Slice-C`, `5-14`, `5-15`, `5-16`, `5-17A`, `5-17B`, `5-17C`, `5-18`,
 `5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`, `5-22/E`, `5-22/F`,
@@ -174,6 +174,7 @@ Codes in use:
 | --- | --- | --- | --- |
 | `3-5` | 2026-09-05 | pending | compile-time strings in the Symbolic VM |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `1-37` | 2026-09-13 | `178d8d14` | add runtime string slicing and byte indexing - Added runtime substring slicing `string[… |
 | `7-8` | 2026-09-13 | `fda1a532` | complete the symbolic and data example corpus - Added twelve executable examples: eight… |
 | `7-7` | 2026-09-12 | `da580b42` | add numerical-work examples under `math/` - Added five executable numerical examples co… |
 | `7-6` | 2026-09-12 | `fdcf1f44` | add physics examples that exercise dimension safety - Added eight executable physics ex… |
@@ -540,7 +541,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-12 | `6d4acf11` | record BUCHAR/7-7 commit hash, regenerate index |
+| `—` | 2026-09-13 | `27f819d9` | record BUCHAR/7-8 commit hash, regenerate index |
 | `UPDATE-16` | 2026-09-12 | `7c89ff4f` | retire obsolete build and test commands - Updated the live Windows/documentation surfac… |
 | `UPDATE-21` | 2026-09-08 | `67606d2e` | close the 1-18 campaign and recode the open queue - Removed the closed `buchar-1-18.md`… |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |
