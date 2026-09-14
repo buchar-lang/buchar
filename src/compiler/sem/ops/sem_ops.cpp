@@ -646,8 +646,10 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::Asin:      kindName = "Asin";      break;
     case BuiltinKind::Acos:      kindName = "Acos";      break;
     case BuiltinKind::Atan:      kindName = "Atan";      break;
+    case BuiltinKind::Atan2:     kindName = "Atan2";     break;
     case BuiltinKind::Exp:       kindName = "Exp";       break;
     case BuiltinKind::Ln:        kindName = "Ln";        break;
+    case BuiltinKind::Log2:      kindName = "Log2";      break;
     case BuiltinKind::Log10:     kindName = "Log10";     break;
     case BuiltinKind::Expm1:     kindName = "Expm1";     break;
     case BuiltinKind::Log1p:     kindName = "Log1p";     break;

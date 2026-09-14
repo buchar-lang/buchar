@@ -89,8 +89,21 @@ enum class BuiltinKind {
   Asin,
   Acos,
   Atan,
+  // BUCHAR/9-1. Two-argument arctangent, and the only member of this block that
+  // is not a leaf over a single operand. It exists because `atan(y / x)` cannot
+  // tell the second quadrant from the fourth: forming the ratio discards the two
+  // signs that decide which one the angle is in. That same ratio is why it is
+  // the one function here OUTSIDE the dimensionless-argument rule - only y / x
+  // has to cancel, so two lengths are an admissible pair, and the equal-dimension
+  // contract `abs`, `min` and `max` already carry is the one that fits.
+  Atan2,
   Exp,
   Ln,
+  // Base two beside base ten, and here for the reason base ten is here rather
+  // than spelled `ln(x) / ln(2.)`: the CRT computes it in one step, where the
+  // quotient form rounds twice and loses the exact integer answer a power of two
+  // ought to give.
+  Log2,
   Log10,
   // Accuracy-preserving companions of Exp and Ln. exp(x)-1 and ln(1+x) both
   // lose their significant digits to cancellation as x approaches zero, which

@@ -758,6 +758,63 @@ depending on a replay-time formal is rejected. A symbolic cardinality domain
 was rejected as disproportionate when the source already has an exact
 compile-time form and an honest refusal for the other case.
 
+### DG-9-1-A — three names in the dimensionless set that were not callable
+
+`mathFnsRequiringDimensionless()` was authored from the mathematical class
+"transcendental, trig, exp-log" rather than from BUCHAR's callable vocabulary,
+so it named `log`, `log2` and `atan2` while each answered `is not callable`.
+Three of its original twelve members were in that position; `asin`, `acos` and
+`atan` were bound later and caught up, and these three had not.
+
+Dropping all three was rejected. Neither `atan2` nor `log2` was abandoned or
+lost to a toolchain change — no `BuiltinKind::Atan2` or `::Log2` has ever
+existed — and the reason the set anticipated them is that they belong in it.
+`atan2` in particular is not a convenience: `atan(y / x)` cannot resolve the
+quadrant, because forming the ratio discards the two signs that decide it, so
+the second quadrant and the fourth arrive as the same argument.
+
+`atan2` and `log2` are therefore bound, and `log` is dropped. `log` is the only
+one of the three carrying a naming question rather than an implementation: with
+`ln` and `log10` already spelled, a bound `log` must either duplicate one of
+them or become a two-argument `log(base, x)`, and BUCHAR needs neither. The set
+now names exactly the twelve callable one-argument functions, so its name can be
+read literally.
+
+Binding cost less than the coverage phase's estimate, in a way worth recording.
+`atan2` needed no new platform door — `bucle_rt_atan2` has existed since
+BUCHAR/1-3D, where the principal argument of a complex number is this function,
+so every program using complex numbers already linked it — and its lowering is
+the two-operand shape `min` and `max` carry, minus their domain selection. Only
+`log2` added a genuinely new demand on the C runtime.
+
+### DG-9-1-B — `atan2` requires agreement, not dimensionlessness
+
+`atan2` is the one checked math builtin whose arguments may carry a dimension,
+and it left `mathFnsRequiringDimensionless()` rather than joining it.
+
+Its two operands are a ratio rather than an argument each: only `y / x` has to
+cancel. Two lengths are therefore an admissible pair, and the angle that comes
+back is dimensionless whatever they measured. Requiring each argument to be
+dimensionless was rejected because it refuses the case the function exists for —
+the quadrant-correct direction of a 2-D displacement, whose components are as
+dimensioned as any other measurement — and would force `atan2(dy / meter,
+dx / meter)`, which is noise that also loses the quadrant when the two units
+differ. Accepting anything was rejected for the obvious reason: it permits
+`atan2(seconds, meters)`.
+
+The contract is the one `abs`, `min` and `max` already carry in both modes —
+`requireEqual` rather than `requireDimensionless` — and differs from theirs only
+in the result. They hand back their operands' dimension; an angle has none.
+
+This also re-reads a finding BUCHAR/7-6 left open. That phase recorded that the
+concrete hook read one `ARGS` entry while `@dimcheck` looped over all of them,
+and called the asymmetry a silent gap the moment `atan2` was bound. On this
+reading `atan2` was never a member, so the loop is not what closes it — the
+closure is that the set keeps its literal meaning and `atan2` has a rule of its
+own. The hook loops regardless, because it costs nothing and means a later
+multi-argument member cannot reintroduce the gap by being added to the set
+alone.
+
 ### DG-3-11-A — how a complex constant is represented in the term algebra
 
 A new `TermKind::Cpx` atom carrying a Gaussian pair, with `sortOf` assigning it

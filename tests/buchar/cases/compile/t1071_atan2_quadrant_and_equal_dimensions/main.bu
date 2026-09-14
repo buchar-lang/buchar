@@ -1,0 +1,50 @@
+# atan2 is bound as of this phase, and it is the one checked math builtin whose
+# arguments may carry a dimension.
+#
+# WHY IT EXISTS. atan(y / x) cannot answer the quadrant: forming the ratio throws
+# away the two signs that decide it, so (1, -1) and (-1, 1) arrive as the same
+# argument and come back as the same angle. The four calls below are the four
+# quadrants, and they are four different answers.
+#
+# WHY ITS DIMENSION RULE IS NOT THE SET'S. Only y / x has to cancel, not each
+# argument on its own - so two lengths are an admissible pair and the angle that
+# comes back is dimensionless whatever they measured. Requiring each argument to
+# be dimensionless would refuse exactly the case the function is for: the
+# direction of a 2-D displacement. This is the contract abs, min and max already
+# carry, differing only in the result, which is an angle and therefore has no
+# dimension to inherit.
+
+basedim SI = meter kilogram second;
+dim length = meter;
+dim time   = second;
+
+using SI:
+    # All four quadrants, on plain floats.
+    print(atan2(1.0, 1.0));
+    print(atan2(1.0, -1.0));
+    print(atan2(-1.0, -1.0));
+    print(atan2(-1.0, 1.0));
+
+    # Two EQUAL dimensions: the direction of a displacement whose components are
+    # lengths. Accepted, and the result is a bare number.
+    let dy: length = 1.;
+    let dx: length = 1.;
+    print(atan2(dy, dx));
+
+    # The quadrant survives the dimensions.
+    let up:   length = 3.;
+    let back: length = -4.;
+    print(atan2(up, back));
+
+    # Two dimensionless quantities are equal dimensions too - both cancelled.
+    let tau: time = 2.;
+    let t:   time = 1.;
+    print(atan2(t / tau, t / tau));
+
+    # The rule is agreement, not a particular dimension: a pair of times is as
+    # admissible as a pair of lengths, and gives the same angle for the same
+    # numbers.
+    let sy: time = 1.;
+    let sx: time = 1.;
+    print(atan2(sy, sx));
+::

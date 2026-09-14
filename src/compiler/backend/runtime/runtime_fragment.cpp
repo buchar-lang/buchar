@@ -246,8 +246,8 @@ void registerCoreRuntimeFragments() {
     // BUCLE/RUNTIME-7 (7-I). The elementary functions, and the second fragment
     // BUCLE owns outright. It registers here for the same reason the string one
     // does - no language adapter owns it - and that is the point rather than a
-    // convenience: BUCHAR's seventeen scalar math builtins and BUBAS's eleven
-    // name these same eighteen symbols, so the fragment must be reachable
+    // convenience: BUCHAR's nineteen scalar math builtins and BUBAS's eleven
+    // name these same twenty symbols, so the fragment must be reachable
     // without either language's provider being in the picture.
     //
     // The list is stated here rather than derived from the bitcode for the
@@ -272,8 +272,10 @@ void registerCoreRuntimeFragments() {
          "bucle_math_asin",
          "bucle_math_acos",
          "bucle_math_atan",
+         "bucle_math_atan2",
          "bucle_math_exp",
          "bucle_math_log",
+         "bucle_math_log2",
          "bucle_math_log10",
          "bucle_math_expm1",
          "bucle_math_log1p"}});

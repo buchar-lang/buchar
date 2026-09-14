@@ -783,6 +783,7 @@ using ::bucle::langs::buchar::symbolic::dimMul;
 using ::bucle::langs::buchar::symbolic::dimPow;
 using ::bucle::langs::buchar::symbolic::dimStr;
 using ::bucle::langs::buchar::symbolic::dimStrDisplay;
+using ::bucle::langs::buchar::symbolic::mathFnRequiresEqualDimensions;
 using ::bucle::langs::buchar::symbolic::mathFnsRequiringDimensionless;
 
 // Extended result of evalDimExpr: dimension exponents + magnitude scale + alias name.
@@ -2188,56 +2189,116 @@ void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s) {
             isCheckedMath = true;
         }
     }
+    std::string calleeName;
+    calleeNode->getField("name", calleeName);
+    // Two rules, not one. `atan2`'s operands are a ratio rather than an argument
+    // each, so what must cancel is y / x and the members of the dimensionless set
+    // do not describe it; symbolic_dim.cpp's comment carries the reasoning.
+    bool requiresEqual = false;
     if (!isCheckedMath) {
-        std::string calleeName;
-        calleeNode->getField("name", calleeName);
-        if (mathFnsRequiringDimensionless().count(calleeName))
+        if (mathFnsRequiringDimensionless().count(calleeName)) {
             isCheckedMath = true;
+        } else if (mathFnRequiresEqualDimensions(calleeName)) {
+            isCheckedMath = true;
+            requiresEqual = true;
+        }
     }
     if (!isCheckedMath) return;
 
-    // Get the first argument value node. Arguments are already typed (postorder).
-    const ::bucle::ast::BaseASTNode* argItem = nullptr;
-    s.currentNode->getField("ARGS", argItem);
-    if (!argItem) return;
-    const ::bucle::ast::BaseASTNode* argValue = nullptr;
-    argItem->getField("VALUE", argValue);
-    if (!argValue) return;
+    // EVERY argument, not just the first. BUCHAR/7-6 found this hook reading one
+    // ARGS entry while `@dimcheck`'s path in symbolic_pass.cpp looped over all of
+    // them, and filed the asymmetry as unreachable-but-latent. 9-1 closes it from
+    // both ends: `atan2` is the first member with a second argument to read, and
+    // the loop also means a later one cannot reintroduce the gap merely by being
+    // added to the set. Arguments are already typed here - the pass is postorder.
+    const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+    s.currentNode->getField("ARGS", argsHead);
+    std::vector<const ::bucle::ast::BaseASTNode*> argValues;
+    for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
+        const ::bucle::ast::BaseASTNode* value = nullptr;
+        if (cur->getField("VALUE", value) && value) argValues.push_back(value);
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+    }
+    if (argValues.empty()) return;
 
-    auto tyIt = s.sem.resolvedType.find(argValue);
-    if (tyIt == s.sem.resolvedType.end() || !tyIt->second) return;
-    const auto* argTy = tyIt->second;
-    if (argTy->kind != ::bucle::sem::TypeKind::PhysicalQuantity) return;
+    std::vector<const ::bucle::sem::Type*> argTypes;
+    argTypes.reserve(argValues.size());
+    for (const auto* value : argValues) {
+        const auto it = s.sem.resolvedType.find(value);
+        argTypes.push_back(it == s.sem.resolvedType.end() ? nullptr : it->second);
+    }
+
+    // A type that is not a PhysicalQuantity is an ordinary number, and this rule
+    // reads that exactly as it reads a quantity whose vector cancelled: both are
+    // dimensionless.
+    auto dimensionOf = [](const ::bucle::sem::Type* ty) -> DimVector {
+        return ty && ty->kind == ::bucle::sem::TypeKind::PhysicalQuantity
+            ? ty->dimVec : DimVector{};
+    };
+
+    if (requiresEqual) {
+        // Arity is validate_value_builtin's to report; saying it twice for one
+        // call would put two diagnostics in the golden for one mistake.
+        if (argValues.size() != 2 || !argTypes[0] || !argTypes[1]) return;
+        const DimVector lhs = dimensionOf(argTypes[0]);
+        const DimVector rhs = dimensionOf(argTypes[1]);
+        // Equal dimensions - including both dimensionless - leave the builtin
+        // table's `float`, which is right: an angle in radians has no dimension
+        // whatever the two operands measured.
+        if (dimEq(lhs, rhs)) return;
+        s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+            "arguments to '" + calleeName + "' must have the same dimension, "
+            "because only their ratio has to cancel; got " + dimStr(lhs)
+            + " and " + dimStr(rhs)});
+        return;
+    }
 
     if (isSqrt) {
+        const auto* argTy = argTypes.front();
+        if (!argTy || argTy->kind != ::bucle::sem::TypeKind::PhysicalQuantity)
+            return;
         // sqrt(q) is sugar for q^(1/2): override return type with the half-power dimension.
         DimResult dr;
         dr.vec = dimPow(argTy->dimVec, ::bucle::sem::Rational(1, 2));
         s.sem.resolvedType[s.currentNode] = ensureQuantityType(s.sem, dr);
-    } else if (argTy->dimVec.empty()) {
-        // The requirement is that the argument be dimensionless, not that it be
-        // a `float`. A ratio of like quantities — `elapsed / tau` — cancels to a
-        // PhysicalQuantity carrying an empty dimension vector, which satisfies
-        // it, so `exp(elapsed / tau)` needs no cast out of the type system.
-        //
-        // The `^` operator has always accepted exactly this value as an
-        // exponent (see the dimensionless-base branch of the "^" case above,
-        // which permits `e^(x/lambda)`), so refusing it here made `base^ratio`
-        // legal and `exp(ratio)` an error for one value. The test was on the
-        // type's KIND alone and never reached its dimension, which is why the
-        // diagnostic interpolated `dimStr` and printed the self-contradicting
-        // "must be dimensionless; quantity [dimensionless] is not allowed".
-        //
-        // The call keeps the result type the builtin table gave it. A
-        // dimensionless quantity is already a plain f64 at the value level —
-        // which is what let `^` evaluate it — so nothing below semantics
-        // changes.
-    } else {
-        std::string calleeName;
-        calleeNode->getField("name", calleeName);
+        return;
+    }
+
+    for (const auto* argTy : argTypes) {
+        if (!argTy || argTy->kind != ::bucle::sem::TypeKind::PhysicalQuantity)
+            continue;
+        if (argTy->dimVec.empty()) {
+            // The requirement is that the argument be dimensionless, not that it
+            // be a `float`. A ratio of like quantities — `elapsed / tau` —
+            // cancels to a PhysicalQuantity carrying an empty dimension vector,
+            // which satisfies it, so `exp(elapsed / tau)` needs no cast out of
+            // the type system.
+            //
+            // The `^` operator has always accepted exactly this value as an
+            // exponent (see the dimensionless-base branch of the "^" case above,
+            // which permits `e^(x/lambda)`), so refusing it here made
+            // `base^ratio` legal and `exp(ratio)` an error for one value. The
+            // test was on the type's KIND alone and never reached its dimension,
+            // which is why the diagnostic interpolated `dimStr` and printed the
+            // self-contradicting "must be dimensionless; quantity
+            // [dimensionless] is not allowed".
+            //
+            // The call keeps the result type the builtin table gave it. A
+            // dimensionless quantity is already a plain f64 at the value level —
+            // which is what let `^` evaluate it — so nothing below semantics
+            // changes.
+            continue;
+        }
         s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
             "argument to '" + calleeName + "' must be dimensionless; "
             "quantity [" + dimStr(argTy->dimVec) + "] is not allowed"});
+        // One diagnostic per call. Every member of the set takes one argument
+        // today, so this only decides what a later multi-argument member would
+        // report - and a caller who got the dimension wrong wants the first
+        // place it went wrong, not a line per operand.
+        return;
     }
 }
 
@@ -10964,13 +11025,18 @@ void hook_buchar_validate_value_builtin(::bucle::sem::SemOpState& s) {
     using Bk = ::bucle::sem::BuiltinKind;
     const Bk builtin = callIt->second.builtin;
     const bool isMinMax = builtin == Bk::Min || builtin == Bk::Max;
+    // BUCHAR/9-1. The third shape here: two operands like min/max, but real-only
+    // and with no domain to join - atan2 has no integer reading to select, and
+    // its result is an angle whatever the operands were.
+    const bool isAtan2 = builtin == Bk::Atan2;
     const bool isRealMath = builtin == Bk::Sqrt || builtin == Bk::Sin
         || builtin == Bk::Cos || builtin == Bk::Tan || builtin == Bk::Asin
         || builtin == Bk::Acos || builtin == Bk::Atan || builtin == Bk::Exp
-        || builtin == Bk::Ln || builtin == Bk::Log10 || builtin == Bk::Expm1
+        || builtin == Bk::Ln || builtin == Bk::Log2 || builtin == Bk::Log10
+        || builtin == Bk::Expm1
         || builtin == Bk::Log1p || builtin == Bk::Floor || builtin == Bk::Ceil
         || builtin == Bk::Round || builtin == Bk::Trunc;
-    if (!isMinMax && !isRealMath) return;
+    if (!isMinMax && !isAtan2 && !isRealMath) return;
 
     const auto values = buchar_call_args(fwd_child(*s.currentNode, "ARGS"));
     const auto* errorType =
@@ -10984,8 +11050,10 @@ void hook_buchar_validate_value_builtin(::bucle::sem::SemOpState& s) {
         : builtin == Bk::Asin ? "asin"
         : builtin == Bk::Acos ? "acos"
         : builtin == Bk::Atan ? "atan"
+        : builtin == Bk::Atan2 ? "atan2"
         : builtin == Bk::Exp ? "exp"
         : builtin == Bk::Ln ? "ln"
+        : builtin == Bk::Log2 ? "log2"
         : builtin == Bk::Log10 ? "log10"
         : builtin == Bk::Expm1 ? "expm1"
         : builtin == Bk::Log1p ? "log1p"
@@ -10993,7 +11061,7 @@ void hook_buchar_validate_value_builtin(::bucle::sem::SemOpState& s) {
         : builtin == Bk::Ceil ? "ceil"
         : builtin == Bk::Round ? "round" : "trunc";
 
-    if (isMinMax && values.size() != 2) {
+    if ((isMinMax || isAtan2) && values.size() != 2) {
         ::bucle::sem::helpers::addDiagnostic(
             s.sem, s.currentNode,
             std::string("'") + name + "' expects 2 arguments, got "
@@ -11023,6 +11091,33 @@ void hook_buchar_validate_value_builtin(::bucle::sem::SemOpState& s) {
             return type->kind == ::bucle::sem::TypeKind::SymbolicExpr;
         }))
         return;
+
+    if (isAtan2) {
+        // Both operands may carry a dimension, and whether they carry the SAME
+        // one is hook_buchar_math_fn_dimensionless_check's question rather than
+        // this hook's - it ran before this one and has already reported a
+        // mismatch. What is left here is the representation question: each
+        // operand has to be something that widens to f64.
+        for (std::size_t i = 0; i < types.size(); ++i) {
+            if (types[i]->kind == ::bucle::sem::TypeKind::PhysicalQuantity)
+                continue;
+            const auto domain = ::bucle::sem::domainOf(types[i]);
+            if (buchar_type_is_numeric(types[i])
+                && (domain == ::bucle::sem::NumericDomain::Integer
+                    || domain == ::bucle::sem::NumericDomain::Real))
+                continue;
+            ::bucle::sem::helpers::addDiagnostic(
+                s.sem, values[i],
+                "argument " + std::to_string(i + 1) + " to '" + name
+                    + "' must be a value that widens to 'float', got '"
+                    + types[i]->name + "'");
+            s.sem.resolvedType[s.currentNode] = errorType;
+            return;
+        }
+        // The result keeps the builtin table's `float`: an angle in radians is
+        // dimensionless however the two operands were measured.
+        return;
+    }
 
     if (isMinMax) {
         // Preserve the established dimensioned min/max path. Both values are

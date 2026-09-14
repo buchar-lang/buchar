@@ -1309,8 +1309,15 @@ let up := ceil(3.2);
 let root := sqrt(9);              # integer arguments widen to float
 let trig := sin(pi) + cos(0.0) + tan(0.0);
 let inverse: float = asin(0.5) + acos(0.5) + atan(1.0);
-let logs := exp(1.0) + ln(e) + log10(100.0);
+let logs := exp(1.0) + ln(e) + log2(8.0) + log10(100.0);   # 3. and 2. of those
 let safe := expm1(1.e-13) + log1p(1.e-13);
+
+# atan2(y, x) answers over the full circle, -pi to pi, and takes exactly two
+# arguments. atan(y / x) cannot: the division discards the signs that choose
+# the quadrant, so these two differ while atan of their ratio does not.
+let second := atan2(1.0, -1.0);   # 2.35619
+let fourth := atan2(-1.0, 1.0);   # -0.785398
+let ratio  := atan(1.0 / -1.0);   # -0.785398, for both
 ```
 
 `min` and `max` take exactly two numeric arguments. Two `int` arguments produce
@@ -1319,6 +1326,7 @@ an exact `int`; if either argument is a `float`, the result is a `float`.
 `pi` and `e` are values, not callable functions. `expm1(x)` is `exp(x) - 1` and
 `log1p(x)` is `ln(1 + x)`, computed without forming the difference or sum that
 would cost the answer its digits near zero; `@simplify` rewrites into them.
+`log2` and `log10` are one step each, not a quotient of two logarithms.
 
 ### Clocks
 
@@ -1738,6 +1746,38 @@ unit gram = milli * kilogram;
 using SI:
     var distance: meter = 5.0 in kilometer;
     print(distance);
+::
+```
+
+### Dimensions in mathematical functions
+
+```buchar
+basedim SI = meter kilogram second;
+dim length = meter;
+dim time   = second;
+
+using SI:
+    let tau: time   = 2.;
+    let t:   time   = 1.;
+    let dy:  length = 3.;
+    let dx:  length = -4.;
+    let area: meter^2 = 16.;
+
+    # sin cos tan asin acos atan exp ln log2 log10 expm1 log1p: the argument
+    # must be dimensionless. A ratio of like quantities already is - it stays a
+    # quantity, carrying an empty dimension - so it needs no cast.
+    print(exp(t / tau));           # 1.64872
+    print(exp(t));                 # error: argument to 'exp' must be dimensionless
+
+    # atan2 instead requires its two arguments to AGREE, because only y / x has
+    # to cancel; the angle it returns carries no dimension either way. min and
+    # max agree the same way, but hand back the dimension they were given.
+    print(atan2(dy, dx));          # 2.49809
+    print(atan2(dy, t));           # error: arguments to 'atan2' must have the same dimension
+    print(min(dy, dx));            # -4 [meter]
+
+    # sqrt takes a dimensioned argument and halves its exponents.
+    print(sqrt(area));             # 4 [meter]
 ::
 ```
 

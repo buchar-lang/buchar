@@ -667,8 +667,10 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "Asin")      return BuiltinKind::Asin;
   if (value == "Acos")      return BuiltinKind::Acos;
   if (value == "Atan")      return BuiltinKind::Atan;
+  if (value == "Atan2")     return BuiltinKind::Atan2;
   if (value == "Exp")       return BuiltinKind::Exp;
   if (value == "Ln")        return BuiltinKind::Ln;
+  if (value == "Log2")      return BuiltinKind::Log2;
   if (value == "Log10")     return BuiltinKind::Log10;
   if (value == "Expm1")     return BuiltinKind::Expm1;
   if (value == "Log1p")     return BuiltinKind::Log1p;

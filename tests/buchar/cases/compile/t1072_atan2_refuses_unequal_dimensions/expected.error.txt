@@ -1,0 +1,20 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t1072_atan2_refuses_unequal_dimensions\main.bu:23:16: error: arguments to 'atan2' must have the same dimension, because only their ratio has to cancel; got quantity[meter] and quantity[second]
+    print(atan2(d, s));
+---------------^
+<repo>\tests\buchar\cases\compile\t1072_atan2_refuses_unequal_dimensions\main.bu:26:16: error: arguments to 'atan2' must have the same dimension, because only their ratio has to cancel; got quantity[meter] and dimensionless
+    print(atan2(d, 1.0));
+---------------^
+<repo>\tests\buchar\cases\compile\t1072_atan2_refuses_unequal_dimensions\main.bu:29:16: error: arguments to 'atan2' must have the same dimension, because only their ratio has to cancel; got dimensionless and quantity[meter]
+    print(atan2(1.0, d));
+---------------^
+<repo>\tests\buchar\cases\compile\t1072_atan2_refuses_unequal_dimensions\main.bu:32:16: error: arguments to 'atan2' must have the same dimension, because only their ratio has to cancel; got quantity[meter^2] and quantity[meter]
+    print(atan2(d * a, d));
+---------------^
+<repo>\tests\buchar\cases\compile\t1072_atan2_refuses_unequal_dimensions\main.bu:35:16: error: 'atan2' expects 2 arguments, got 1
+    print(atan2(1.0));
+---------------^
+<repo>\tests\buchar\cases\compile\t1072_atan2_refuses_unequal_dimensions\main.bu:36:16: error: 'atan2' expects 2 arguments, got 3
+    print(atan2(1.0, 2.0, 3.0));
+---------------^

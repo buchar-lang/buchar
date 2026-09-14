@@ -1,0 +1,37 @@
+# The other half of t1071. atan2 accepting two lengths must not become atan2
+# accepting anything: what the rule requires is that the two operands AGREE, so
+# a pair that does not cancel is still refused, and so is a pair where only one
+# side carries a dimension.
+#
+# The third case is the one worth stating. A quantity against a bare float looks
+# like the permissive direction - the float is dimensionless, so surely it
+# cannot be wrong - but a length over a pure number is a length, and an angle
+# cannot be one. It is refused for the same reason the first two are.
+#
+# Arity is reported once, by the value-builtin check, rather than twice.
+
+basedim SI = meter kilogram second;
+dim length = meter;
+dim time   = second;
+
+using SI:
+    let d: length = 4.;
+    let s: time   = 2.;
+    let a: length = 3.;
+
+    # Two different dimensions: the ratio does not cancel.
+    print(atan2(d, s));
+
+    # A dimensioned numerator against a bare number.
+    print(atan2(d, 1.0));
+
+    # And the other way round.
+    print(atan2(1.0, d));
+
+    # An area against a length: the ratio is a length, not a number.
+    print(atan2(d * a, d));
+
+    # Too few arguments, and too many.
+    print(atan2(1.0));
+    print(atan2(1.0, 2.0, 3.0));
+::
