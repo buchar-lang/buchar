@@ -1580,6 +1580,7 @@ Fold foldBuiltinCall(const std::string& fn, const std::vector<TermPtr>& args,
         else if (fn == "atan")  v = std::atan(r);
         else if (fn == "exp")   v = std::exp(r);
         else if (fn == "ln")    v = std::log(r);
+        else if (fn == "log2")  v = std::log2(r);
         else if (fn == "log10") v = std::log10(r);
         else if (fn == "expm1") v = std::expm1(r);
         else if (fn == "log1p") v = std::log1p(r);
@@ -1593,6 +1594,12 @@ Fold foldBuiltinCall(const std::string& fn, const std::vector<TermPtr>& args,
     } else if (args.size() == 2 && (fn == "min" || fn == "max")) {
         const double y = z[1].real();
         v = (fn == "min") ? std::fmin(r, y) : std::fmax(r, y);
+    } else if (args.size() == 2 && fn == "atan2") {
+        // BUCHAR/9-1. Folded through std::atan2 rather than through atan of the
+        // quotient, for the reason the builtin exists: the quotient has already
+        // lost the two signs that choose the quadrant, so the composed spelling
+        // would fold half the plane to the wrong answer rather than to none.
+        v = std::atan2(r, z[1].real());
     } else {
         return Fold::NotBuiltin;
     }

@@ -90,12 +90,21 @@ std::string dimStrDisplay(const DimVector& v);
 // a programmer would write back into `@dimcheck`.
 std::string dimStrFormal(const DimVector& v);
 
-// Transcendental, exponential and logarithmic builtins whose argument must be
-// dimensionless. Shared for the same reason the algebra is: the concrete check
-// at a materialization site and `@dimcheck`'s formal check over a recipe must
-// agree about which functions carry the rule, and a second hand-kept list would
-// be a second thing to forget.
+// Transcendental, exponential and logarithmic builtins whose SINGLE argument
+// must be dimensionless. Shared for the same reason the algebra is: the concrete
+// check at a materialization site and `@dimcheck`'s formal check over a recipe
+// must agree about which functions carry the rule, and a second hand-kept list
+// would be a second thing to forget. Every member is callable and takes exactly
+// one argument; BUCHAR/9-1's comment at the definition says why that was worth
+// stating and what it had to remove to make it true.
 const std::unordered_set<std::string>& mathFnsRequiringDimensionless();
+
+// Builtins whose arguments must agree with each other rather than each be
+// dimensionless, because what has to cancel is their ratio. `atan2` alone, and
+// the definition says why it cannot sit in the set above. Split rather than
+// folded into that set because the two rules differ in what they check, what
+// they report, and what result dimension they leave behind.
+bool mathFnRequiresEqualDimensions(const std::string& name);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Relations, and deciding whether one is implied by others.

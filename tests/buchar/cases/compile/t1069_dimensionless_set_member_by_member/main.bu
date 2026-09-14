@@ -1,0 +1,46 @@
+# Every member of mathFnsRequiringDimensionless(), on a dimensionless QUANTITY.
+#
+# t1062 proved the rule reaches the dimension rather than the type's kind, but
+# it did so for three members - exp, sin and ln - and the other nine were checked
+# once by hand. A hand check from a shell is not coverage, so each member gets a
+# line here and a matching refusal in t1070.
+#
+# The argument is a cancelled ratio throughout, not a plain float: that is the
+# value the rule is subtle about. It stays a PhysicalQuantity carrying an empty
+# dimension vector, and the whole point of the rule is that it satisfies a
+# dimensionless requirement without a cast out of the type system.
+#
+# One ratio serves all twelve. 1/2 is inside asin and acos's bounded domain and
+# positive for the three logarithms, so no member needs a value of its own.
+
+basedim SI = meter kilogram second;
+dim time   = second;
+
+using SI:
+    let tau:  time = 2.;
+    let t:    time = 1.;
+    let ratio := t / tau;
+
+    print(ratio);
+
+    # The circular functions and their inverses.
+    print(sin(ratio));
+    print(cos(ratio));
+    print(tan(ratio));
+    print(asin(ratio));
+    print(acos(ratio));
+    print(atan(ratio));
+
+    # The exponential and the logarithms. log2 is bound as of this phase; it was
+    # named by the rule for three phases while answering 'is not callable'.
+    print(exp(ratio));
+    print(ln(ratio));
+    print(log2(ratio));
+    print(log10(ratio));
+
+    # The accuracy pair: exp(x)-1 and ln(1+x). They add a bare 1 to their
+    # argument, so they carry the rule for the same reason the two they
+    # abbreviate do.
+    print(expm1(ratio));
+    print(log1p(ratio));
+::

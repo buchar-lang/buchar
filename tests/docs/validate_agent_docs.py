@@ -92,7 +92,10 @@ TODO_COMPLETION_MARKERS = (
     (re.compile(r"\*\*Status\.?\*\*\s*Done\b", re.IGNORECASE), "status recap"),
 )
 
-# DT2 — a queue entry is capped; anything longer needs a specification file.
+# DT2 — a queue entry is capped; anything longer needs a specification file. A
+# queue entry is a heading that CARRIES an entry, which is one with no
+# sub-headings of its own; a heading that groups other headings is a part
+# section however deep it sits.
 TODO_ENTRY_CAP = 20
 PHASE_SPEC_DIR = "docs/references/phases/"
 
@@ -122,7 +125,15 @@ def check_work_tracking() -> None:
                 f"{match.group(0).strip()} (DT1)"
             )
 
-    # DT2 — measure each phase entry, which is any heading at ### or deeper.
+    # DT2 — measure each queue entry: a heading at ### or deeper that groups no
+    # other heading. Depth alone cannot separate an entry from a part section,
+    # because this file nests them - `### BUCHAR language implementation` sits
+    # at depth 3 and groups six `####` phases that are each within the cap, so
+    # summing them reported 91 lines against a section with nothing to move out.
+    # Measuring leaves also scopes the specification-link search to the entry
+    # that needs it: over a grouping heading the search reached a `Spec:` line
+    # belonging to one CHILD, so `### Deferred - BUCHAR language` - the same
+    # shape, 104 lines - passed on a link that was not its own.
     lines = todo_text.splitlines()
     starts = [
         (index, len(match.group(1)))
@@ -133,16 +144,20 @@ def check_work_tracking() -> None:
         if depth < 3:  # only phase entries are capped, not part sections
             continue
         end = len(lines)
+        groups_headings = False
         for later_start, later_depth in starts[position + 1:]:
             if later_depth <= depth:
                 end = later_start
                 break
+            groups_headings = True
+        if groups_headings:  # a part section, whose body is its entries' sum
+            continue
         body = lines[start + 1:end]
         if len(body) <= TODO_ENTRY_CAP:
             continue
         if PHASE_SPEC_DIR not in "\n".join(body):
             fail(
-                f"docs/todo.md entry {lines[start].strip()!r} is "
+                f"docs/todo.md queue entry {lines[start].strip()!r} is "
                 f"{len(body)} lines with no {PHASE_SPEC_DIR} link (DT2)"
             )
 

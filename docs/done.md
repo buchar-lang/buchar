@@ -1,5 +1,173 @@
 # BUCLE / BUCHAR / PASCALLI / BUBAS — Done
 
+## BUCHAR/9-1 - the dimensionless-argument set, member by member
+
+**Commit:** pending (2026-09-14)
+
+Gave every member of `mathFnsRequiringDimensionless()` standing coverage on both
+sides, and settled the two findings `7-6` left against it by binding `atan2` and
+`log2`, dropping `log`, and giving `atan2` the dimension rule it actually needs.
+
+**The set was never an inventory, which is why three names in it were not
+callable.** It was authored by DIM6 from the mathematical class - transcendental,
+trig, exp-log - rather than from BUCHAR's callable vocabulary, and `asin`,
+`acos` and `atan` were unbound when it was written too. They caught up in
+`3-2X`; `log`, `log2` and `atan2` had not, and each answered `is not callable`
+while appearing to be checked. Nothing was abandoned and nothing was lost to the
+LLVM-MinGW move: `git log -S` over all refs shows no `BuiltinKind::Atan2` or
+`::Log2` has ever existed.
+
+**Binding cost less than the gate estimated, and the miss is worth carrying
+forward.** `atan2` needed no new platform door - `bucle_rt_atan2` has existed
+since `1-3D`, where the principal argument of a complex number *is* this
+function, so every program using complex numbers already linked it - and its
+lowering arm is the two-operand shape `Min` and `Max` carry minus their domain
+selection, which makes it strictly simpler than either. `atan2` was also already
+in the audit's `ALLOWED_CRT`. Only `log2` was a genuinely new demand on the C
+runtime, and it needed one door, one allowlist entry, and no `jit.cpp` thunk
+because `ucrtbase.dll` exports it.
+
+**`atan2` does not belong in a dimensionless-argument set, and that re-reads
+`7-6`'s second finding** (DG-9-1-B). Its operands are a ratio rather than an
+argument each: only `y / x` has to cancel, so two lengths are admissible and the
+angle is dimensionless whatever they measured. Requiring each argument to be
+dimensionless would refuse the case the function exists for. It therefore left
+the set for the `requireEqual` contract `abs`, `min` and `max` already carry in
+both modes, differing only in the result - they return their operands'
+dimension, an angle has none. `7-6` had called the hook's single-`ARGS` read a
+silent gap the moment `atan2` was bound; on this reading `atan2` was never a
+member, so what closes it is that the set keeps its literal meaning. The hook
+loops over every argument regardless, so a later multi-argument member cannot
+reintroduce the gap by being added to the set alone.
+
+**DT2 was measuring something it was not asking for, and the phase widened to
+fix it on instruction.** `validate_agent_docs.py` capped every heading at depth
+3 or deeper, but `todo.md` nests its parts, so a part section that groups
+compliant phases was measured as the sum of them:
+`### BUCHAR language implementation` reported 91 lines while each of its six
+`####` phases was inside the cap, and there was nothing to move into a
+specification file. The same misreading ran the other way - over a part section
+the link search reached a `Spec:` line belonging to one child, so
+`### Deferred - BUCHAR language`, the same shape at 104 lines, passed on a link
+that was not its own. The check now measures *queue entries*: headings that
+group no other heading, with the link required in the entry's own body. DT2 is
+reformulated to say that, so the rule and the script state the same thing.
+Negative-tested three ways - an over-cap leaf without a link fails, the same
+leaf with one passes, and a sibling's link no longer rescues an entry that
+lacks one.
+
+**Fixing that uncovered a second failure the first was hiding**, because the
+validator raises on its first error. The guide edit below had pushed
+`language_ai_guide.md` to 23.02% prose against a 23% ceiling (AG2), which was
+this phase's own doing - the file sat at 22.80% before it. The added prose moved
+into snippet comments, which is the form the guide authoring contract asks for
+anyway, and it now measures 22.58%: below the ceiling and below where it started.
+
+**Files changed**
+
+- `include/bucle/compiler/sem/builtin.hpp` - `Atan2` and `Log2` enumerators.
+- `src/compiler/sem/helpers.cpp`, `src/compiler/sem/ops/sem_ops.cpp` - the
+  name/kind mappings in both directions.
+- `src/compiler/lowering/ops/lower_ops.cpp` - the two emission arms.
+- `src/compiler/backend/runtime/fragments/bucle_rt_platform.h` - the `log2`
+  declaration and door.
+- `src/compiler/backend/runtime/fragments/bucle_math_rt.c`,
+  `src/compiler/backend/runtime/runtime_fragment.cpp`,
+  `src/compiler/backend/runtime/bucle_abi.json` - two fragment bodies, their
+  `provides` entries, their ABI descriptions, and the symbol counts the three
+  files state.
+- `tests/runtime/check_runtime_fragments.py` - `log2` in `ALLOWED_CRT`.
+- `tests/runtime/runtime_abi_baseline.json` - the two harvested signatures.
+- `languages/buchar/sem/buchar_sem.json`,
+  `languages/buchar/lowering/buchar_lower.json` - the four language tables.
+- `languages/buchar/sem/src/symbolic_dim.cpp` and its header - the set reduced
+  to the twelve callable one-argument functions, plus
+  `mathFnRequiresEqualDimensions`.
+- `languages/buchar/sem/src/json_hooks.cpp` - the dimensionless hook walks every
+  `ARGS` entry and carries the equal-dimension arm; the value-builtin check
+  gains `Log2` and an `Atan2` family.
+- `languages/buchar/sem/src/symbolic_pass.cpp` - the same rule in `@dimcheck`.
+- `languages/buchar/sem/src/symbolic_term.cpp` - numeric folds for both.
+- `tests/buchar/cases/compile/t1069..t1072` - four new cases.
+- `docs/languages/buchar/overview/language_ai_guide.md` - `atan2` and `log2` in
+  the numeric section, and a new dimension-rule subsection.
+- `tests/docs/validate_agent_docs.py`,
+  `docs/references/development/work_tracking_contract.md` - DT2 measures queue
+  entries rather than every heading at depth 3 or deeper, and its text is
+  reformulated to state that.
+- `docs/todo.md`, `docs/done.md`,
+  `docs/languages/buchar/design_visions_and_plans.md` - work tracking and the
+  two resolved gates.
+
+**Generated files regenerated**
+
+- `bucle gen` for all three languages, then `bucle submit --language buchar
+  --what all`: 66 records promoted, of which `sem/src/package.cpp`,
+  `lowering/src/package.cpp` and `lowering/src/lowering_engine.cpp` changed.
+- `tests/runtime/runtime_abi_baseline.json` via
+  `harvest_runtime_abi.py --write-baseline`.
+- `docs/references/development/phase_index.md`.
+
+**Validated**
+
+- Dev and Stable builds clean. Dev was regenerated before its first build of the
+  phase, per the stale-tree rule.
+- BUCHAR compile parity, Dev: 1055 passed, 0 failed. BUCHAR hardcoded, Stable:
+  1055 passed, 0 failed. BUCHAR frontend parity: 2 passed, 0 failed.
+- PASCALLI compile parity 107/107; BUBAS frontend 16/16 and compile 18/18.
+- All four new cases' goldens were written through `test.py update`, which is
+  parity-gated, so each passed both modes before its golden was accepted.
+- Generation idempotence green, and Dev/Stable equivalence reports all 66
+  indexed BUCHAR files matching the stable tree.
+- `check_runtime_fragments.py` passes on both trees, including check 6, which
+  attributes the new `log2` to `ucrtbase.dll` rather than to whichever C runtime
+  module load order reaches first.
+- `check_vocabulary_agreement.py` on both trees: 474 provided symbols across 27
+  fragments, up from 472.
+- `harvest_runtime_abi.py --check-baseline`: the emitted ABI matches the
+  baseline.
+- `check_program_target.py` over 871 emitted programs: the same five import
+  sets as before, `log2` arriving inside the `math` UCRT API set that every
+  program already imported, no EVEX-encoded instruction, and the same 205
+  pinned mnemonics. Binding two libm calls widened neither the import surface
+  nor the instruction vocabulary.
+- Both documented guide snippets were executed; every value and both
+  diagnostics in them are the compiler's own output.
+- `git diff --check` clean.
+
+**Remaining risk**
+
+- `check_runtime_abi.py` still fails on one symbol, `read_sparse`, and the
+  failure is pre-existing and was deliberately not absorbed. It is a
+  user-written `def` in `t1051`, which the harvester misclassifies as a BUCLE
+  runtime symbol; `BUCLE/TOOLCHAIN+` recorded it as open. A fresh harvest
+  writes it into the baseline, which would have turned a known-open defect
+  green by blessing a false symbol as real runtime ABI, so that one row was
+  removed and only the two true additions kept. The audit therefore reports
+  exactly what it reported before this phase.
+- The `_into` elementwise family gained no `atan2_into` or `log2_into`. The
+  scalar surface is what the dimension rule concerns and what this phase was
+  scoped to; the vectorized family is a separate surface with its own
+  destination-dimension rules.
+- `atan2` and `log2` are absent from the Symbolic VM's `differentiate` and
+  `inverseComposition` tables. This matches `log10`, which is absent from both
+  for the same reason, and a miss there declines rather than answers wrongly.
+- **`abs` on a dimensioned quantity fails IR verification**, found while
+  executing a guide snippet rather than by any test. `abs(d)` where `d` is a
+  quantity emits `buchar_abs_i64(double)` and the module is refused with
+  *Call parameter type does not match function signature*. It is pre-existing
+  and unrelated - this phase's only `lower_ops.cpp` additions are the `Log2` and
+  `Atan2` arms - and it reproduces identically on both trees. By SG1 an
+  `IR verification failed` here names a semantic-pass defect: `min` and `max`
+  carry dimensioned operands correctly, so `Abs` alone picks the integer arm for
+  a `PhysicalQuantity`. Filed as `BUCHAR/2-1`, which widened on measurement:
+  the survey it prompted found `abs2` and `norm` refusing a dimensioned scalar
+  too - cleanly, rather than as a verification failure - while the vector
+  reading of `norm` already carries the dimension correctly. Not fixed here.
+- `docs/todo.md` has no open BUCHAR-9 phase left, so the section now carries
+  only the standing constraint on which of the two dimension rules a newly bound
+  math builtin takes. The documentation validator is green.
+
 ## MSVSC/PACKAGES-UPDATE5 - dotted modules and member-safe BUCHAR highlighting
 
 **Commit:** `b7add07a` (2026-09-13)

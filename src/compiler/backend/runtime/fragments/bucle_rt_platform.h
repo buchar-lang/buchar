@@ -69,6 +69,7 @@ extern double sinh(double x);
 extern double cosh(double x);
 extern double exp(double x);
 extern double log(double x);
+extern double log2(double x);
 extern double log10(double x);
 extern double expm1(double x);
 extern double log1p(double x);
@@ -233,6 +234,7 @@ BUCLE_RT_INLINE double bucle_rt_exp(double x) { return exp(x); }
  * between them. bucle_rt_log10 and bucle_rt_log1p sit beside it for the same
  * reason. */
 BUCLE_RT_INLINE double bucle_rt_log(double x) { return log(x); }
+BUCLE_RT_INLINE double bucle_rt_log2(double x) { return log2(x); }
 BUCLE_RT_INLINE double bucle_rt_log10(double x) { return log10(x); }
 
 /* exp(x)-1 and log(1+x), accurate near zero where the obvious spellings are

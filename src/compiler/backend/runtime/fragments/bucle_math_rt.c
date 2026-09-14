@@ -23,8 +23,10 @@
  * a leaf over binary64 with no language policy in it whatever - sin(x) is sin(x)
  * in BASIC and in BUCHAR - which is precisely the test LA1 applies, and the same
  * test that put the shared string algorithms in bucle_string_rt.c. So BUCHAR's
- * seventeen and BUBAS's eleven name the same eighteen symbols, and a language
- * adds none of its own.
+ * nineteen and BUBAS's eleven name the same twenty symbols, and a language
+ * adds none of its own. Seventeen, eleven and eighteen when 7-I wrote that
+ * sentence; BUCHAR/9-1 bound atan2 and log2, and both are leaves over binary64
+ * on exactly the test above, so they landed here rather than in a language.
  *
  * WHAT A LANGUAGE STILL OWNS, and it is the reason PASCALLI appears nowhere
  * below. Anything with a decision in it: pascal_abs_f64 returns -0.0 where fabs
@@ -36,10 +38,10 @@
  * for a cross-fragment call, so "share the door" and "share the symbol" are two
  * mechanisms and a language picks the one that fits what it is adding.
  *
- * ONE FRAGMENT FOR EIGHTEEN LEAVES. DG-RT-B's closure rule does not bind them
+ * ONE FRAGMENT FOR TWENTY LEAVES. DG-RT-B's closure rule does not bind them
  * together: they share no state and call nothing but the doors. They are one
  * fragment for pascalli_math_rt.c's reason - they are one builtin-table group,
- * and the residue in a program that calls one of them is seventeen
+ * and the residue in a program that calls one of them is nineteen
  * two-instruction functions the optimizer removes. What that residue costs at
  * -O 0 is the same cost RUNTIME-3A, 3B, 5 and 6 each recorded, and the same
  * gain: an uncalled signature is checked against emitted IR.
@@ -119,6 +121,15 @@ double bucle_math_asin(double x) { return bucle_rt_asin(x); }
 double bucle_math_acos(double x) { return bucle_rt_acos(x); }
 double bucle_math_atan(double x) { return bucle_rt_atan(x); }
 
+/* BUCHAR/9-1. The quadrant-correct arctangent, and the only two-operand body in
+ * this file that is not a selection. `atan(y / x)` cannot answer it: the
+ * division throws away the two signs, so the second quadrant and the fourth
+ * arrive here as the same ratio. The door is not new - the complex runtime has
+ * reached it since BUCHAR/1-3D, where the principal argument of a complex number
+ * IS this function - so this adds a shared symbol over a call the CRT already
+ * had to answer, not a demand on it. */
+double bucle_math_atan2(double y, double x) { return bucle_rt_atan2(y, x); }
+
 /* ── exponential and logarithmic ────────────────────────────────────────── */
 
 double bucle_math_exp(double x) { return bucle_rt_exp(x); }
@@ -127,6 +138,14 @@ double bucle_math_exp(double x) { return bucle_rt_exp(x); }
  * BUCHAR writes `ln` and BASIC writes `LN`, and neither spelling belongs in a
  * shared symbol that sits beside log10 and log1p. */
 double bucle_math_log(double x) { return bucle_rt_log(x); }
+
+/* BUCHAR/9-1. Base two, beside base ten and for base ten's reason: the CRT
+ * computes it in one step where `bucle_math_log(x) / bucle_math_log(2.0)`
+ * rounds twice, and a power of two is exactly where a caller expects the whole
+ * number the quotient form can miss. This one IS a new name in the import
+ * table - unlike atan2 above, nothing reached log2 before - and it is listed in
+ * the audit's allowlist on that footing. */
+double bucle_math_log2(double x) { return bucle_rt_log2(x); }
 double bucle_math_log10(double x) { return bucle_rt_log10(x); }
 
 double bucle_math_expm1(double x) { return bucle_rt_expm1(x); }

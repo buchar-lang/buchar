@@ -4402,6 +4402,20 @@ DimValue dimOfAst(const BaseASTNode& n, VM& C, DimEnv& env, DimCheck& K) {
                                      "the argument of '" + name + "'", C, K);
             return dimNone();
         }
+        // BUCHAR/9-1. `atan2` requires its operands to AGREE rather than each to
+        // be dimensionless, because only their ratio has to cancel - the same
+        // rule `abs`, `min` and `max` carry below, and the concrete check in
+        // json_hooks.cpp applies the same test at a materialization site (P6).
+        // It differs from those three in the result: they hand back their
+        // operands' dimension, an angle in radians has none.
+        if (mathFnRequiresEqualDimensions(name) && args.size() == 2) {
+            // `requireEqual` prepends "the operands of", so the subject passed
+            // here is the bare name: "the operands of 'atan2' must have the same
+            // dimension". The three callers below read "the operands of the
+            // arguments of 'abs'" instead, which predates this and is theirs.
+            requireEqual(n, args[1], args[0], "'" + name + "'", C, K);
+            return dimNone();
+        }
         // `sqrt` halves the exponents, which is the one builtin that transforms
         // a dimension rather than requiring one.
         if (name == "sqrt" && args.size() == 1)

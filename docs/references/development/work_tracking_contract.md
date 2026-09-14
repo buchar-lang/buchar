@@ -41,7 +41,26 @@ roughly 15 lines: objective, dependencies, gate status, and a link. A phase
 needing more gets `docs/references/phases/<part>-<code>.md` and is reduced in
 `todo.md` to its cap plus that link. This is the rule that keeps `todo.md` flat
 over time; without it the file regrows from specification depth alone, which is
-what happened before this contract existed.
+what happened before this contract existed. The enforced cap is 20 lines, which
+is the slack around "roughly 15".
+
+**What the cap is measured over.** A *queue entry* is a heading that carries an
+entry: one with no sub-headings of its own. A heading that groups other
+headings is a *part section*, and it is not measured, because its length is
+just the sum of entries that are each capped already. The body of an entry runs
+to the next heading at its own level or shallower, and the specification link
+must be inside that body — an entry does not inherit one from a sibling.
+
+**Depth does not decide which is which**, and reading it as though it did was
+this rule's one enforcement defect. `todo.md` nests its parts, so
+`### BUCHAR language implementation` is a part section at depth 3 grouping six
+`####` phases that are each within the cap; summed, it reported 91 lines
+against a section that had nothing to move into a specification file. The same
+misreading ran the other way too: over a part section the link search reached a
+`Spec:` line belonging to one *child*, so `### Deferred - BUCHAR language` —
+the same shape, 104 lines — passed on a link that was not its own. Measuring
+leaves fixes both, because a leaf has no children to borrow from or be
+charged for.
 
 **DT3 — Completed material is sorted, not deleted.** Three different things
 accumulate in `todo.md` around a phase that has landed, and exactly one of them
@@ -136,7 +155,7 @@ and DT4's destination need human judgement and are not machine-checked.
 | Rule | Check |
 | --- | --- |
 | DT1 | `todo.md` contains no `DONE`, `SHIPPED`, or struck-through completion marker |
-| DT2 | no `todo.md` entry exceeds 20 lines without a `docs/references/phases/` link |
+| DT2 | no `todo.md` queue entry — a heading grouping no other heading — exceeds 20 lines without a `docs/references/phases/` link in its own body |
 | DT5 | `done.md` entries are `##`-level and carry a **Commit** field |
 | DT5 | `sync_done_metadata.py` reports no outstanding repair |
 | DT6 | the newest 10 `done.md` headings parse as `<PART>/<CODE> - <summary>` |

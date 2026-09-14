@@ -2068,6 +2068,11 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_math_atan2",
+   "sig": "double(double, double)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_math_ceil",
    "sig": "double(double)"
   },
@@ -2114,6 +2119,11 @@
   {
    "owner": "bucle",
    "name": "bucle_math_log1p",
+   "sig": "double(double)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_math_log2",
    "sig": "double(double)"
   },
   {

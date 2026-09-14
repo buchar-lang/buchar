@@ -225,6 +225,14 @@ ALLOWED_CRT = {
     "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "hypot",
     "sinh", "cosh",
     "exp", "log", "log10", "expm1", "log1p",
+    # BUCHAR/9-1, and the distinction the file draws below applies here rather
+    # than above: `atan2` is already in the list, because the complex runtime has
+    # called it since BUCHAR/1-3D, so binding the builtin moved no new demand
+    # onto the host. `log2` is genuinely new - nothing in this tree reached it
+    # before - and is permitted on the same footing the file-door names are:
+    # ucrtbase.dll exports it, so check 6 attributes it to a named library
+    # rather than to whichever C runtime module load order reaches first.
+    "log2",
     # UCRT stdio plumbing reachable from the above
     "__acrt_iob_func", "__stdio_common_vfprintf", "__stdio_common_vfscanf",
     # BUCHAR/1-18A, through bucle_rt_platform.h's file doors. Unlike RUNTIME-7I's

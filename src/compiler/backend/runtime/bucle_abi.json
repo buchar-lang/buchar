@@ -13,7 +13,7 @@
     "`legacyName` is the symbol emitted today; renaming is not part of RUNTIME-0."
   ],
   "domains": {
-    "math": "The elementary functions, 18 symbols, in src/compiler/backend/runtime/fragments/bucle_math_rt.c. BUCLE's rather than a language's because every one is a leaf over binary64 with no language policy in it: BUCHAR's seventeen scalar math builtins and BUBAS's eleven name these same symbols, and neither language defines one of its own. A language that adds a decision - PASCALLI's -0.0 reading of Abs, its half-away-from-zero Round into an int64 - keeps a symbol of its own and shares the implementation the other way, through the always_inline bucle_rt_* door in bucle_rt_platform.h.",
+    "math": "The elementary functions, 20 symbols, in src/compiler/backend/runtime/fragments/bucle_math_rt.c. BUCLE's rather than a language's because every one is a leaf over binary64 with no language policy in it: BUCHAR's nineteen scalar math builtins and BUBAS's eleven name these same symbols, and neither language defines one of its own. A language that adds a decision - PASCALLI's -0.0 reading of Abs, its half-away-from-zero Round into an int64 - keeps a symbol of its own and shares the implementation the other way, through the always_inline bucle_rt_* door in bucle_rt_platform.h.",
     "arith": "The arithmetic contract's runtime half, 1 symbol, in src/compiler/backend/runtime/fragments/bucle_arith_rt.c. Separate from math because a fragment cluster is linked whole: a program that divides two integers must not acquire the whole libm surface to say so. Core lowering is its only emitter, which is why it carries no language name.",
     "io": "The low-level file handle and the two filesystem probes, BUCHAR/1-18A. BUCLE's by DG-1-18-I on LA1's own test: opening a file, moving bytes and reporting a full device contain no language decision, so a language acquires files by adding a surface rather than a second runtime. Every handle's whole state - stream, mode, sticky status - lives in its own ARC payload, so the runtime holds no process-wide mutable state (DG-1-18-D). No entry point here terminates a program (DG-1-18-C): each records a category that latches on the handle until cleared and survives close.",
     "oom": "The two terminating reports an allocation can end in, 2 symbols, in src/compiler/backend/runtime/fragments/bucle_oom_rt.c. BUCLE/RUNTIME-8, on DG-RT-L option (a): a failure the caller has no channel for becomes a diagnostic rather than an access violation. BUCLE's because the allocator is, and a fragment of its own because a cluster links whole and practically every program links this one - it must stay two symbols over two platform doors. The checked doors that call them are always_inline in bucle_rt_alloc.h, so the call site still literally reads malloc and stays visible to --heaptrc and --fault-alloc. A caller that HAS a channel keeps using it: bucle_rt_ws_take stays nullable and sticky, bucle_arc_alloc keeps the null-returning contract arc.hpp documents, and RUNTIME-7C's reporting policy is unchanged.",
@@ -926,6 +926,27 @@
       "doc": "Arc tangent in radians, principal branch."
     },
     {
+      "name": "math_atan2",
+      "legacyName": "bucle_math_atan2",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "y",
+          "type": "f64"
+        },
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "crt",
+      "doc": "Arc tangent of y / x in radians, using both signs to select the quadrant, over the full (-pi, pi] range. Argument order is C's: the numerator first. The two operands are a ratio rather than an argument each, so a language dimension rule requires them to AGREE rather than requiring either to be dimensionless, and the result is an angle and therefore dimensionless."
+    },
+    {
       "name": "math_exp",
       "legacyName": "bucle_math_exp",
       "domain": "math",
@@ -958,6 +979,23 @@
       "provenance": "ir",
       "implementation": "crt",
       "doc": "Natural logarithm; NaN for a negative argument and -infinity at zero. Carries the CRT's name rather than either language's - BUCHAR writes `ln`, BASIC writes `LN` - so the door, the LLVM intrinsic and this symbol share one vocabulary and nothing translates between them."
+    },
+    {
+      "name": "math_log2",
+      "legacyName": "bucle_math_log2",
+      "domain": "math",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [
+        {
+          "name": "x",
+          "type": "f64"
+        }
+      ],
+      "state": "none",
+      "provenance": "ir",
+      "implementation": "crt",
+      "doc": "Base-2 logarithm, with log's edge cases. One CRT step rather than a quotient of two logarithms, which rounds twice and can miss the whole number a power of two ought to give."
     },
     {
       "name": "math_log10",

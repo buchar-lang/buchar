@@ -1,0 +1,30 @@
+# The other half of t1069: every member of mathFnsRequiringDimensionless()
+# refuses an argument that genuinely carries a dimension.
+#
+# Both halves are needed and neither implies the other. Accepting a cancelled
+# ratio must not become accepting anything, and refusing a length must not become
+# refusing every quantity - which is the defect t1062 was written for, where the
+# test read the type's KIND and never reached its dimension.
+#
+# The diagnostic names the function, so twelve errors on twelve lines say which
+# member failed without any of them having to be read in order.
+
+basedim SI = meter kilogram second;
+dim length = meter;
+
+using SI:
+    let d: length = 4.;
+
+    print(sin(d));
+    print(cos(d));
+    print(tan(d));
+    print(asin(d));
+    print(acos(d));
+    print(atan(d));
+    print(exp(d));
+    print(ln(d));
+    print(log2(d));
+    print(log10(d));
+    print(expm1(d));
+    print(log1p(d));
+::

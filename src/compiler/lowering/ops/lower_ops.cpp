@@ -2476,6 +2476,13 @@ static void emit_std_function(LoweringContext& C,
       C.val[&node] = C.B.call(*fnPtr, {asF64(argV, argTy)}, C.B.typeF64());
       break;
     }
+    case Bk::Log2: {
+      const std::string fn = getFn("Log2");
+      if (fn.empty()) break;
+      Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fnPtr, {asF64(argV, argTy)}, C.B.typeF64());
+      break;
+    }
     case Bk::Log10: {
       const std::string fn = getFn("Log10");
       if (fn.empty()) break;
@@ -2495,6 +2502,22 @@ static void emit_std_function(LoweringContext& C,
       if (fn.empty()) break;
       Function* fnPtr = ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64()});
       C.val[&node] = C.B.call(*fnPtr, {asF64(argV, argTy)}, C.B.typeF64());
+      break;
+    }
+    case Bk::Atan2: {
+      // The two-operand shape Min and Max below already carry, minus their
+      // domain selection: atan2 has no integer reading to choose, so both
+      // operands widen to f64 unconditionally and the result is always f64.
+      if (items.size() < 2) break;
+      ValueId a1 = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
+      if (a1 == kNoValue) break;
+      const auto* arg1Ty = resolved_type(C, items[1]);
+      const std::string fn = getFn("Atan2");
+      if (fn.empty()) break;
+      Function* fnPtr =
+          ensure_pure_fn(fn, C.B.typeF64(), {C.B.typeF64(), C.B.typeF64()});
+      std::vector<ValueId> argsAtan2{asF64(argV, argTy), asF64(a1, arg1Ty)};
+      C.val[&node] = C.B.call_v(*fnPtr, argsAtan2, C.B.typeF64());
       break;
     }
     case Bk::Min: {
