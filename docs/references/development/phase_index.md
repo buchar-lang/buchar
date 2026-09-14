@@ -174,9 +174,9 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `9-1` | 2026-09-14 | pending | the dimensionless-argument set, member by member |
 | `3-5` | 2026-09-05 | pending | compile-time strings in the Symbolic VM |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `9-1` | 2026-09-14 | `03e90f83` | complete dimension-rule coverage for math builtins - Gave every member of `mathFnsRequi… |
 | `1-37` | 2026-09-13 | `178d8d14` | add runtime string slicing and byte indexing - Added runtime substring slicing `string[… |
 | `7-8` | 2026-09-13 | `fda1a532` | complete the symbolic and data example corpus - Added twelve executable examples: eight… |
 | `7-7` | 2026-09-12 | `da580b42` | add numerical-work examples under `math/` - Added five executable numerical examples co… |

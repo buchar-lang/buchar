@@ -2,7 +2,7 @@
 
 ## BUCHAR/9-1 - the dimensionless-argument set, member by member
 
-**Commit:** pending (2026-09-14)
+**Commit:** `03e90f83` (2026-09-14)
 
 Gave every member of `mathFnsRequiringDimensionless()` standing coverage on both
 sides, and settled the two findings `7-6` left against it by binding `atan2` and
