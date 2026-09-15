@@ -110,6 +110,12 @@ pascalli compile [options] <files>...
 * `-O <0|1|2|3>`
   Optimization level. Default: `2`.
 
+* `--lto[=thin|full]`
+  Link-time optimization of an `--emit exe` program. Bare `--lto` selects
+  ThinLTO. Rejected with any other `--emit` value. Same option as
+  `bucle compile --lto`; see
+  [Program builds and the runtime](./compile.md#program-builds-and-the-runtime).
+
 * `-o, --output-dir <dir>`
   Directory for emitted artifacts. Default: current directory.
 

@@ -122,6 +122,10 @@ different programs, so neither is uniformly faster.
 `bucle run --lto` merges the program's modules into one before optimizing, the
 in-memory counterpart of an `--lto` executable.
 
+The language cut CLIs expose the same option on `compile` and `run`
+(`buchar compile --emit exe --lto`, `pascalli run --lto=full`, ...), with the
+same default and rejections.
+
 ## Emission kinds
 
 * `bir` - textual BIR dump written to a `.bir` file

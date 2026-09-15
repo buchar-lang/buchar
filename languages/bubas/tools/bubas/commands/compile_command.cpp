@@ -24,6 +24,7 @@ public:
     opts.add_options()
       ("emit",         "Emit kind: ll|bc|obj|exe",          cxxopts::value<std::string>()->default_value("ll"))
       ("O",            "Opt level: 0|1|2|3",                cxxopts::value<int>()->default_value("2"))
+      ("lto",          "Link-time optimization of an --emit exe program: --lto (thin) | --lto=full", cxxopts::value<std::string>()->implicit_value("thin"))
       ("o,output-dir", "Output directory",                  cxxopts::value<std::string>())
       ("ast-pass",     "AST pass (repeatable, in order)",   cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("bir-pass",     "BIR pass (repeatable, in order)",   cxxopts::value<std::vector<std::string>>()->default_value({}))
@@ -63,6 +64,13 @@ public:
       case 2: o.opt = cmd::OptLevel::O2; break;
       case 3: o.opt = cmd::OptLevel::O3; break;
       default: std::cerr << "Unknown -O\n"; return 2;
+    }
+
+    if (res.count("lto")) {
+      const auto lto = res["lto"].as<std::string>();
+      if      (lto == "thin") o.lto = bucle::cli::cmd::LtoMode::Thin;
+      else if (lto == "full") o.lto = bucle::cli::cmd::LtoMode::Full;
+      else { std::cerr << "Unknown --lto (expected thin or full)\n"; return 2; }
     }
 
     if (res.count("output-dir")) o.output_dir = res["output-dir"].as<std::string>();
