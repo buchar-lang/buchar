@@ -192,7 +192,7 @@ Comparison operators: `=`, `<>`, `<`, `<=`, `>`, `>=`.
 
 `LET`, `PRINT`, `INPUT`, `DIM`, `IF`, `THEN`, `FOR`, `TO`, `STEP`, `NEXT`,
 `GOTO`, `GOSUB`, `RETURN`, `DEF`, `FN`, `STOP`, `NOT`, `AND`, `OR`, `RND`,
-`TIMER`, `TICKS`, `MSEC`.
+`TIMER`, `TICKS`, `MSEC`, `COMMANDCOUNT`.
 
 ## Built-ins
 
@@ -244,6 +244,25 @@ three are numeric values.
 
 A computation between two clock reads can be removed when its result is never
 used. Print or otherwise use the measured result to keep the work observable.
+
+### Command-line arguments
+
+```basic
+10 PRINT COMMANDCOUNT
+20 PRINT COMMAND$(1)
+30 LET A$ = COMMAND$(2)
+40 PRINT A$
+```
+
+```text
+2
+alpha
+two words
+```
+
+For `program.exe alpha "two words"`: `COMMANDCOUNT` counts the arguments;
+`COMMAND$(N)` returns argument `N`, `0` being the program path. Other numbers
+give `""`.
 
 ### String-producing functions
 

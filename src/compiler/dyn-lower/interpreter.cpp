@@ -157,6 +157,8 @@ static ::bucle::sem::BuiltinKind parse_builtin_kind(const std::string& name) {
   if (name == "CycleCount") return ::bucle::sem::BuiltinKind::CycleCount;
   if (name == "UnixMilliseconds")
     return ::bucle::sem::BuiltinKind::UnixMilliseconds;
+  // BUCLE/CMDLN-ARGS-1: a bare-identifier argument count, for the same reason.
+  if (name == "ArgumentCount") return ::bucle::sem::BuiltinKind::ArgumentCount;
   return ::bucle::sem::BuiltinKind::None;
 }
 

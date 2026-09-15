@@ -1698,6 +1698,16 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_args_count",
+   "sig": "i64()"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_args_get",
+   "sig": "ptr(i64)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_arith_divide_by_zero",
    "sig": "void(ptr)"
   },

@@ -127,9 +127,21 @@ public:
       ("h,help", "Show help");
 
     opts.parse_positional({"files"});
-    opts.positional_help("<file>");
+    opts.positional_help("<file> [-- <program arguments>...]");
 
-    auto argv = make_argv("bucle run", args);
+    // BUCLE/CMDLN-ARGS-1: everything after the first `--` is the program's own
+    // command line, handed over untouched rather than read as options, so
+    // "exactly one input file" keeps meaning exactly that.
+    std::vector<std::string> ownArgs;
+    std::vector<std::string> programArgs;
+    bool forProgram = false;
+    for (const std::string& arg : args) {
+      if (forProgram) programArgs.push_back(arg);
+      else if (arg == "--") forProgram = true;
+      else ownArgs.push_back(arg);
+    }
+
+    auto argv = make_argv("bucle run", ownArgs);
     cxxopts::ParseResult parsed;
     try {
       parsed = opts.parse(argv.argc, argv.argv.data());
@@ -160,6 +172,7 @@ public:
 
     cmd::RunOptions runOptions;
     runOptions.file = files.front();
+    runOptions.program_args = std::move(programArgs);
     runOptions.language = parsed["language"].as<std::string>();
     if (parsed.count("languages-dir"))
       runOptions.languages_dir = parsed["languages-dir"].as<std::string>();

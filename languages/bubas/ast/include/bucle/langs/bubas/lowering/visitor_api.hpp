@@ -19,6 +19,7 @@ class RandomNumberASTNode;
 class TimerASTNode;
 class TicksASTNode;
 class MillisecondsASTNode;
+class CommandCountASTNode;
 class ArrayAccessASTNode;
 class LineNumberASTNode;
 class SequenceItemASTNode;
@@ -59,6 +60,7 @@ struct IBubasVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::bubas::ast::TimerASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::TicksASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::MillisecondsASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::bubas::ast::CommandCountASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::ArrayAccessASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::LineNumberASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::SequenceItemASTNode&) = 0;

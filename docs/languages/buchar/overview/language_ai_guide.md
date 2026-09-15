@@ -1363,6 +1363,37 @@ print(now(1));   # error: 'now' expects no arguments, got 1
 Two `now()` calls around a computation nobody uses may measure nothing, because
 the computation itself can be removed. Print the result, as above, and it stays.
 
+### Command-line arguments
+
+```buchar
+# started as:  program.exe alpha "two words"
+print(argc());              # 2
+print(argv(1));             # alpha
+print(argv(2));             # two words
+print(len(argv(0)) > 0);    # true
+print(argv(3) == "");       # true
+```
+
+`argc()` is the number of arguments after the program name. `argv(i)` returns
+argument `i` as a `string`: `1` to `argc()` are the arguments, `0` is the
+program's own path, and any other index gives an empty string. Quotes group
+words into one argument, and non-ASCII text arrives as UTF-8.
+
+```buchar
+var i: int = 1;
+while i <= argc():
+    print(argv(i));
+    i = i + 1;
+::
+```
+
+`argc` takes no arguments and `argv` takes one `int`; anything else is an error.
+
+```buchar
+print(argc(1));    # error: 'argc' expects no arguments, got 1
+print(argv(1.));   # error: 'argv' requires an 'int' index, got 'float'
+```
+
 ### Vector and matrix functions
 
 ```buchar

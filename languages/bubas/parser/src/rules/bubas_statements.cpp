@@ -745,7 +745,7 @@ struct _Node_statement_sequence {
 };
 static const _Node_statement_sequence g_nodes_statement_sequence[] = {
   { 2, 0, 1, -1, g_code_statement_sequence_0, (int)(sizeof(g_code_statement_sequence_0)/sizeof(g_code_statement_sequence_0[0])), 39, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2043, 2, 3, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2045, 2, 3, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 1, -1, g_code_statement_sequence_2, (int)(sizeof(g_code_statement_sequence_2)/sizeof(g_code_statement_sequence_2[0])), 39, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, g_code_statement_sequence_3, (int)(sizeof(g_code_statement_sequence_3)/sizeof(g_code_statement_sequence_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -847,7 +847,7 @@ int BubasParser::parse_statement_sequence() {
   } // for
 }
 
-static const int g_pred_statement_0[] = {2044, 1, 2045, 2, 2047, 3, 2048, 4, 2050, 5, 2052, 6, 2053, 7, 2054, 8, 2055, 9, 2056, 10, 2057, 11, 2058, 12};
+static const int g_pred_statement_0[] = {2046, 1, 2047, 2, 2049, 3, 2050, 4, 2052, 5, 2054, 6, 2055, 7, 2056, 8, 2057, 9, 2058, 10, 2059, 11, 2060, 12};
 struct _Node_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -1065,7 +1065,7 @@ struct _Node_let_statement {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_let_statement g_nodes_let_statement[] = {
-  { 1, 2044, 1, -1, nullptr, 0, -1, "'let'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2046, 1, -1, nullptr, 0, -1, "'let'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 2, -1, nullptr, 0, 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 3, 3, nullptr, 0, 50, "<subscript_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, 4, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
@@ -1201,7 +1201,7 @@ struct _Node_print_statement {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_print_statement g_nodes_print_statement[] = {
-  { 1, 2045, 1, -1, g_code_print_statement_0, (int)(sizeof(g_code_print_statement_0)/sizeof(g_code_print_statement_0[0])), -1, "'print'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2047, 1, -1, g_code_print_statement_0, (int)(sizeof(g_code_print_statement_0)/sizeof(g_code_print_statement_0[0])), -1, "'print'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 31, "<print_sequence_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -1362,7 +1362,7 @@ struct _Node_input_statement {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_input_statement g_nodes_input_statement[] = {
-  { 1, 2047, 1, -1, nullptr, 0, -1, "'input'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2049, 1, -1, nullptr, 0, -1, "'input'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_input_statement_1, (int)(sizeof(g_code_input_statement_1)/sizeof(g_code_input_statement_1[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -1549,9 +1549,9 @@ struct _Node_if_statement {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_if_statement g_nodes_if_statement[] = {
-  { 1, 2048, 1, -1, nullptr, 0, -1, "'if'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2050, 1, -1, nullptr, 0, -1, "'if'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 2, -1, g_code_if_statement_1, (int)(sizeof(g_code_if_statement_1)/sizeof(g_code_if_statement_1[0])), 22, "<numeric_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2049, 3, -1, nullptr, 0, -1, "'then'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2051, 3, -1, nullptr, 0, -1, "'then'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_if_statement_3, (int)(sizeof(g_code_if_statement_3)/sizeof(g_code_if_statement_3[0])), 40, "<statement_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -1781,11 +1781,11 @@ struct _Node_for_statement {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_for_statement g_nodes_for_statement[] = {
-  { 1, 2050, 1, -1, nullptr, 0, -1, "'for'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2052, 1, -1, nullptr, 0, -1, "'for'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 2, -1, g_code_for_statement_1, (int)(sizeof(g_code_for_statement_1)/sizeof(g_code_for_statement_1[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2004, 3, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 4, -1, g_code_for_statement_3, (int)(sizeof(g_code_for_statement_3)/sizeof(g_code_for_statement_3[0])), 22, "<numeric_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2042, 5, -1, nullptr, 0, -1, "'to'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2044, 5, -1, nullptr, 0, -1, "'to'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 6, -1, g_code_for_statement_5, (int)(sizeof(g_code_for_statement_5)/sizeof(g_code_for_statement_5[0])), 22, "<numeric_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 41, "<step_value_controller>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -1941,7 +1941,7 @@ struct _Node_next_statement {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_next_statement g_nodes_next_statement[] = {
-  { 1, 2052, 1, -1, nullptr, 0, -1, "'next'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2054, 1, -1, nullptr, 0, -1, "'next'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_next_statement_1, (int)(sizeof(g_code_next_statement_1)/sizeof(g_code_next_statement_1[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -2094,7 +2094,7 @@ struct _Node_goto_statement {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_goto_statement g_nodes_goto_statement[] = {
-  { 1, 2053, 1, -1, nullptr, 0, -1, "'goto'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2055, 1, -1, nullptr, 0, -1, "'goto'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_goto_statement_1, (int)(sizeof(g_code_goto_statement_1)/sizeof(g_code_goto_statement_1[0])), 16, "<line_number>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -2247,7 +2247,7 @@ struct _Node_gosub_statement {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_gosub_statement g_nodes_gosub_statement[] = {
-  { 1, 2054, 1, -1, nullptr, 0, -1, "'gosub'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2056, 1, -1, nullptr, 0, -1, "'gosub'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_gosub_statement_1, (int)(sizeof(g_code_gosub_statement_1)/sizeof(g_code_gosub_statement_1[0])), 16, "<line_number>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -2392,7 +2392,7 @@ struct _Node_return_statement {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_return_statement g_nodes_return_statement[] = {
-  { 1, 2055, -1, -1, g_code_return_statement_0, (int)(sizeof(g_code_return_statement_0)/sizeof(g_code_return_statement_0[0])), -1, "'return'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2057, -1, -1, g_code_return_statement_0, (int)(sizeof(g_code_return_statement_0)/sizeof(g_code_return_statement_0[0])), -1, "'return'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BubasParser::parse_return_statement() {
@@ -2619,12 +2619,12 @@ struct _Node_def_fn_statement {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_def_fn_statement g_nodes_def_fn_statement[] = {
-  { 1, 2056, 1, -1, nullptr, 0, -1, "'def'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2038, 2, -1, nullptr, 0, -1, "'fn'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2058, 1, -1, nullptr, 0, -1, "'def'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2039, 2, -1, nullptr, 0, -1, "'fn'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 3, -1, g_code_def_fn_statement_2, (int)(sizeof(g_code_def_fn_statement_2)/sizeof(g_code_def_fn_statement_2[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2020, 4, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2021, 4, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 5, -1, nullptr, 0, 26, "<parameter_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2021, 6, -1, g_code_def_fn_statement_5, (int)(sizeof(g_code_def_fn_statement_5)/sizeof(g_code_def_fn_statement_5[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2022, 6, -1, g_code_def_fn_statement_5, (int)(sizeof(g_code_def_fn_statement_5)/sizeof(g_code_def_fn_statement_5[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2004, 7, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_def_fn_statement_7, (int)(sizeof(g_code_def_fn_statement_7)/sizeof(g_code_def_fn_statement_7[0])), 22, "<numeric_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -2822,11 +2822,11 @@ struct _Node_dim_statement {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_dim_statement g_nodes_dim_statement[] = {
-  { 1, 2057, 1, -1, nullptr, 0, -1, "'dim'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2059, 1, -1, nullptr, 0, -1, "'dim'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 2, -1, g_code_dim_statement_1, (int)(sizeof(g_code_dim_statement_1)/sizeof(g_code_dim_statement_1[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2020, 3, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2021, 3, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 4, -1, nullptr, 0, 4, "<dim_argument_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2021, -1, -1, g_code_dim_statement_4, (int)(sizeof(g_code_dim_statement_4)/sizeof(g_code_dim_statement_4[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2022, -1, -1, g_code_dim_statement_4, (int)(sizeof(g_code_dim_statement_4)/sizeof(g_code_dim_statement_4[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BubasParser::parse_dim_statement() {
@@ -2971,7 +2971,7 @@ struct _Node_stop_statement {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_stop_statement g_nodes_stop_statement[] = {
-  { 1, 2058, -1, -1, g_code_stop_statement_0, (int)(sizeof(g_code_stop_statement_0)/sizeof(g_code_stop_statement_0[0])), -1, "'stop'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2060, -1, -1, g_code_stop_statement_0, (int)(sizeof(g_code_stop_statement_0)/sizeof(g_code_stop_statement_0[0])), -1, "'stop'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BubasParser::parse_stop_statement() {
@@ -3616,8 +3616,8 @@ struct _Node_print_element {
 };
 static const _Node_print_element g_nodes_print_element[] = {
   { 2, 0, -1, 1, g_code_print_element_0, (int)(sizeof(g_code_print_element_0)/sizeof(g_code_print_element_0[0])), 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2046, -1, 2, g_code_print_element_1, (int)(sizeof(g_code_print_element_1)/sizeof(g_code_print_element_1[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2039, -1, -1, g_code_print_element_2, (int)(sizeof(g_code_print_element_2)/sizeof(g_code_print_element_2[0])), -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2048, -1, 2, g_code_print_element_1, (int)(sizeof(g_code_print_element_1)/sizeof(g_code_print_element_1[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2040, -1, -1, g_code_print_element_2, (int)(sizeof(g_code_print_element_2)/sizeof(g_code_print_element_2[0])), -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BubasParser::parse_print_element() {
@@ -3769,7 +3769,7 @@ struct _Node_step_value_controller {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_step_value_controller g_nodes_step_value_controller[] = {
-  { 1, 2051, 1, 2, nullptr, 0, -1, "'STEP'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2053, 1, 2, nullptr, 0, -1, "'STEP'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_step_value_controller_1, (int)(sizeof(g_code_step_value_controller_1)/sizeof(g_code_step_value_controller_1[0])), 22, "<numeric_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -4026,7 +4026,7 @@ struct _Node_parameter_list {
 };
 static const _Node_parameter_list g_nodes_parameter_list[] = {
   { 2, 0, 1, 4, g_code_parameter_list_0, (int)(sizeof(g_code_parameter_list_0)/sizeof(g_code_parameter_list_0[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2039, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2040, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 1, -1, g_code_parameter_list_2, (int)(sizeof(g_code_parameter_list_2)/sizeof(g_code_parameter_list_2[0])), 12, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, g_code_parameter_list_3, (int)(sizeof(g_code_parameter_list_3)/sizeof(g_code_parameter_list_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, g_code_parameter_list_4, (int)(sizeof(g_code_parameter_list_4)/sizeof(g_code_parameter_list_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },

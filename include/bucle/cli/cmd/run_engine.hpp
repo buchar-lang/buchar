@@ -38,6 +38,9 @@ struct RunOptions {
   // `--lto` merges all of its modules into one before the middle end runs. Thin
   // and full are accepted for symmetry with `compile` and behave identically.
   LtoMode lto = LtoMode::None;
+  // BUCLE/CMDLN-ARGS-1: the program's own arguments, everything after `--` on
+  // the `run` command line. The program sees `file` as its argument 0.
+  std::vector<std::string> program_args;
   std::vector<std::string> ast_passes;
   std::vector<std::string> bir_passes;
   int verbosity = 0;

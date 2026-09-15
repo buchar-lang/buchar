@@ -29,6 +29,7 @@
 
 #include "bucle_rt_platform.h"
 #include "bucle_rt_arc.h"
+#include "bucle_rt_string.h"
 #include "bucle_rt_alloc.h"
 #include "bubas_rt_abi.h"
 
@@ -103,6 +104,16 @@ BubasString* bubas_string_concat(BubasString* a, BubasString* b) {
   r->data[newlen] = 0;
   r->len = newlen;
   return r;
+}
+
+/* BUCLE/CMDLN-ARGS-1 (DG-CMDLN-C). The one adapter of the shared-string
+ * protocol BUBAS implements: construct a string from a byte run. It is what
+ * lets a BUCLE fragment that produces text - bucle_args_get today - hand a BUBAS
+ * program a BubasString without knowing its layout. The other four adapters
+ * read or mutate a payload in place, which no BUCLE fragment a BUBAS program
+ * reaches does, so they are not defined until one needs them. */
+void* bucle_string_arc_from_bytes(const char* bytes, int64_t length) {
+  return bubas_string_from_cstr(bytes, length);
 }
 
 /* ── queries ────────────────────────────────────────────────────────────── */

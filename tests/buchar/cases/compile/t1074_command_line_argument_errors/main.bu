@@ -1,0 +1,16 @@
+# BUCLE/CMDLN-ARGS-1: `argc()` takes no arguments and `argv(i)` exactly one
+# `int`. Each misuse is refused by semantics with a located diagnostic, never
+# lowered into a call of the wrong shape.
+
+var a: int = argc(1);
+var b: string = argv();
+var c: string = argv(1, 2);
+var d: string = argv(1.);
+var g: string = argv("x");
+var h: string = argv(int8(1));
+print(a);
+print(b);
+print(c);
+print(d);
+print(g);
+print(h);

@@ -111,6 +111,7 @@ public:
   void dispatchExpr(const ::bucle::ast::BaseASTNode& node) {
     if (node_type_matches(node,"ArrayAccessASTNode")) { exec_ArrayAccessASTNode(node); return; }
     if (node_type_matches(node,"BinaryOperatorASTNode")) { exec_BinaryOperatorASTNode(node); return; }
+    if (node_type_matches(node,"CommandCountASTNode")) { exec_CommandCountASTNode(node); return; }
     if (node_type_matches(node,"FunctionCallASTNode")) { exec_FunctionCallASTNode(node); return; }
     if (node_type_matches(node,"IdentifierASTNode")) { exec_IdentifierASTNode(node); return; }
     if (node_type_matches(node,"MillisecondsASTNode")) { exec_MillisecondsASTNode(node); return; }
@@ -152,6 +153,10 @@ public:
 
   void exec_BinaryOperatorASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_binary_op(C_, node, "oper", "LHS", "RHS");
+  }
+
+  void exec_CommandCountASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_command_count(C_, node);
   }
 
   void exec_DimStatementASTNode(const ::bucle::ast::BaseASTNode& node) {

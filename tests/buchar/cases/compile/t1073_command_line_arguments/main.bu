@@ -1,0 +1,28 @@
+# BUCLE/CMDLN-ARGS-1: a program reads its command-line arguments.
+#
+# args.json supplies seven arguments chosen to cross every quoting rule the
+# runtime's splitter reproduces: an embedded space, an empty argument, embedded
+# quotes, a trailing backslash beside a space, a backslash before a quote, and a
+# non-ASCII word whose UTF-8 byte length proves the conversion is not a code
+# page's. Argument 0 is the program's own path, which differs between an
+# executable and `bucle run` by design, so only its non-emptiness is printed.
+
+print(argc());                 # 7
+print(argv(1));                # alpha
+print(argv(2));                # two words
+print(len(argv(3)));           # 0
+print(argv(4));                # say "hi"
+print(argv(5));                # C:\path with space\
+print(len(argv(6)));           # 13
+print(argv(7));                # a\"b
+print(len(argv(0)) > 0);       # true
+print(argv(8) == "");          # true
+print(argv(-1) == "");         # true
+
+var i: int = 1;
+var total: int = 0;
+while i <= argc():
+    total = total + len(argv(i));
+    i = i + 1;
+::
+print(total);                  # 58

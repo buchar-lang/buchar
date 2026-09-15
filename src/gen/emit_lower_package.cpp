@@ -405,6 +405,11 @@ static bool emit_lower_step_body_bubas(std::ostringstream& os,
     return true;
   }
 
+  if (op == "lower_bubas_command_count") {
+    os << I << BNS << "impl_lower_bubas_command_count(C_, node);\n";
+    return true;
+  }
+
   return false;
 }
 

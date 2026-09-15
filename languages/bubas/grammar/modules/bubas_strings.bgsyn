@@ -27,6 +27,15 @@
             SETNODEB ARG RA;
             PUSH RB
         }
+    ,
+    // COMMAND '$' — command-line argument N; 0 is the program name.
+    'COMMAND' '$' <primary> : {
+            POP RA;
+            CREATE RB StringUnaryFunctionASTNode;
+            SETB name 'COMMAND';
+            SETNODEB ARG RA;
+            PUSH RB
+        }
     ;
 
 // ─────────────────────────────────────────────────────────────────────────────

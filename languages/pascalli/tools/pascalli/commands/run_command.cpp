@@ -38,9 +38,20 @@ public:
       ("files", "Input PASCALLI program", cxxopts::value<std::vector<std::string>>())
       ("h,help", "Show help");
     opts.parse_positional({"files"});
-    opts.positional_help("<file>");
+    opts.positional_help("<file> [-- <program arguments>...]");
 
-    auto argv = make_argv("pascalli run", args);
+    // BUCLE/CMDLN-ARGS-1: everything after the first `--` is the program's own
+    // command line, handed over untouched rather than read as options.
+    std::vector<std::string> ownArgs;
+    std::vector<std::string> programArgs;
+    bool forProgram = false;
+    for (const std::string& arg : args) {
+      if (forProgram) programArgs.push_back(arg);
+      else if (arg == "--") forProgram = true;
+      else ownArgs.push_back(arg);
+    }
+
+    auto argv = make_argv("pascalli run", ownArgs);
     cxxopts::ParseResult parsed;
     try {
       parsed = opts.parse(argv.argc, argv.argv.data());
@@ -66,6 +77,7 @@ public:
     runOptions.mode = cmd::CompileMode::Hardcoded;
     runOptions.language = "pascalli";
     runOptions.file = files.front();
+    runOptions.program_args = std::move(programArgs);
     const int optLevel = parsed["O"].as<int>();
     switch (optLevel) {
       case 0: runOptions.opt = cmd::OptLevel::O0; break;

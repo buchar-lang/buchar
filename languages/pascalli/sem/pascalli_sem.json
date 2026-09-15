@@ -62,16 +62,20 @@
       "copy": "Copy",
       "pos": "Pos",
       "insert": "Insert",
-      "delete": "Delete"
+      "delete": "Delete",
+      "paramstr": "ArgumentString"
     },
     "valueBuiltins": {
       "inputln": "InputLn",
       "now": "MonotonicSeconds",
       "ticks": "CycleCount",
-      "msecnow": "UnixMilliseconds"
+      "msecnow": "UnixMilliseconds",
+      "paramcount": "ArgumentCount"
     },
     "builtinReturnTypes": {
       "InputLn": "string",
+      "ArgumentCount": "integer",
+      "ArgumentString": "string",
       "Abs": "arg0",
       "Sqr": "arg0",
       "Trunc": "integer",

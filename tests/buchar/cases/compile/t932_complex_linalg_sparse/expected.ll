@@ -76,17 +76,17 @@ $bucle_arc_count = comdat any
 @kBucharStringTypeId = internal unnamed_addr global i32 0, align 4
 @kBucharStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str.129, i64 24, ptr @buchar_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
 @.str.129 = private unnamed_addr constant [7 x i8] c"string\00", align 1
-@.str.8.137 = private unnamed_addr constant [3 x i8] c"%s\00", align 1
+@.str.13.142 = private unnamed_addr constant [3 x i8] c"%s\00", align 1
 @bucle_arc_registry = linkonce_odr local_unnamed_addr global [64 x ptr] zeroinitializer, comdat
 @bucle_arc_count = linkonce_odr local_unnamed_addr global i32 1, comdat
 @.bucle_arc_site = private unnamed_addr constant [18 x i8] c"ARC type registry\00", align 1
 @str = private unnamed_addr constant [42 x i8] c"' source and destination must not overlap\00", align 1
-@str.157 = private unnamed_addr constant [15 x i8] c"] out of range\00", align 1
-@str.158 = private unnamed_addr constant [61 x i8] c"]: no stored entry there; a finalised matrix cannot gain one\00", align 1
-@str.159 = private unnamed_addr constant [52 x i8] c"sparse coordinate outside the declared matrix shape\00", align 1
-@str.160 = private unnamed_addr constant [2 x i8] c")\00", align 1
-@str.161 = private unnamed_addr constant [2 x i8] c"'\00", align 1
-@str.162 = private unnamed_addr constant [10 x i8] c" elements\00", align 1
+@str.162 = private unnamed_addr constant [15 x i8] c"] out of range\00", align 1
+@str.163 = private unnamed_addr constant [61 x i8] c"]: no stored entry there; a finalised matrix cannot gain one\00", align 1
+@str.164 = private unnamed_addr constant [52 x i8] c"sparse coordinate outside the declared matrix shape\00", align 1
+@str.165 = private unnamed_addr constant [2 x i8] c")\00", align 1
+@str.166 = private unnamed_addr constant [2 x i8] c"'\00", align 1
+@str.167 = private unnamed_addr constant [10 x i8] c" elements\00", align 1
 
 define noundef i64 @main() local_unnamed_addr {
 entry:
@@ -2520,8 +2520,8 @@ scalar.ph:                                        ; preds = %scalar.ph.preheader
   br i1 %1424, label %vector.early.exit, label %1427
 
 vector.early.exit:                                ; preds = %scalar.ph, %middle.split
-  %1425 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.2.120) #29
-  %1426 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.lit.832) #29
+  %1425 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.2.120) #29
+  %1426 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.lit.832) #29
   %puts.i = tail call i32 @puts(ptr nonnull dereferenceable(1) @str)
   tail call void @exit(i32 noundef 1) #31
   unreachable
@@ -3444,13 +3444,13 @@ declare dso_local void @exit(i32 noundef) local_unnamed_addr #4
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
 define dso_local void @buchar_linalg_extent_error(ptr noundef %0, ptr noundef %1, i64 noundef %2, i64 noundef %3) local_unnamed_addr #5 {
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.2.120) #29
-  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef %0) #29
-  %7 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.17) #29
-  %8 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef %1) #29
-  %9 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.18) #29
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.2.120) #29
+  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef %0) #29
+  %7 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.17) #29
+  %8 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef %1) #29
+  %9 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.18) #29
   %10 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.124, i64 noundef %3) #29
-  %11 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.19) #29
+  %11 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.19) #29
   %12 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.124, i64 noundef %2) #29
   %putchar = tail call i32 @putchar(i32 10)
   tail call void @exit(i32 noundef 1) #31
@@ -3494,8 +3494,8 @@ define dso_local void @buchar_linalg_require_no_overlap(ptr noundef %0, ptr noun
   br i1 %30, label %31, label %34
 
 31:                                               ; preds = %24, %22
-  %32 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.2.120) #29
-  %33 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef %0) #29
+  %32 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.2.120) #29
+  %33 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef %0) #29
   %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str)
   tail call void @exit(i32 noundef 1) #31
   unreachable
@@ -3511,9 +3511,9 @@ define dso_local void @buchar_linalg_require_no_overlap(ptr noundef %0, ptr noun
 
 ; Function Attrs: nofree noreturn nounwind uwtable
 define dso_local void @buchar_linalg_status_error(ptr noundef %0, i32 noundef %1, i64 noundef %2) local_unnamed_addr #6 {
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.2.120) #29
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef %0) #29
-  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.17) #29
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.2.120) #29
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef %0) #29
+  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.17) #29
   switch i32 %1, label %19 [
     i32 1, label %7
     i32 2, label %9
@@ -3524,31 +3524,31 @@ define dso_local void @buchar_linalg_status_error(ptr noundef %0, i32 noundef %1
   ]
 
 7:                                                ; preds = %3
-  %8 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.22) #29
+  %8 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.22) #29
   br label %23
 
 9:                                                ; preds = %3
-  %10 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.23) #29
+  %10 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.23) #29
   br label %23
 
 11:                                               ; preds = %3
-  %12 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.24) #29
+  %12 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.24) #29
   br label %23
 
 13:                                               ; preds = %3
-  %14 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.25) #29
+  %14 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.25) #29
   br label %23
 
 15:                                               ; preds = %3
-  %16 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.26) #29
+  %16 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.26) #29
   br label %23
 
 17:                                               ; preds = %3
-  %18 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.27) #29
+  %18 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.27) #29
   br label %23
 
 19:                                               ; preds = %3
-  %20 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.28) #29
+  %20 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.28) #29
   %21 = sext i32 %1 to i64
   %22 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.124, i64 noundef %21) #29
   br label %23
@@ -3558,7 +3558,7 @@ define dso_local void @buchar_linalg_status_error(ptr noundef %0, i32 noundef %1
   br i1 %24, label %25, label %28
 
 25:                                               ; preds = %23
-  %26 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.29) #29
+  %26 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.29) #29
   %27 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.124, i64 noundef %2) #29
   br label %28
 
@@ -3570,29 +3570,29 @@ define dso_local void @buchar_linalg_status_error(ptr noundef %0, i32 noundef %1
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
 define dso_local void @buchar_sparse_index_error(i64 noundef %0, i64 noundef %1) local_unnamed_addr #5 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.30) #29
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.30) #29
   %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.124, i64 noundef %0) #29
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.31) #29
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.31) #29
   %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.124, i64 noundef %1) #29
-  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.157)
+  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.162)
   tail call void @exit(i32 noundef 1) #31
   unreachable
 }
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
 define dso_local void @buchar_sparse_absent_error(i64 noundef %0, i64 noundef %1) local_unnamed_addr #5 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.33) #29
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.33) #29
   %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.124, i64 noundef %0) #29
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.31) #29
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.31) #29
   %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.124, i64 noundef %1) #29
-  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.158)
+  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.163)
   tail call void @exit(i32 noundef 1) #31
   unreachable
 }
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
 define dso_local void @buchar_sparse_coord_error() local_unnamed_addr #5 {
-  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.159)
+  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.164)
   tail call void @exit(i32 noundef 1) #31
   unreachable
 }
@@ -3975,11 +3975,11 @@ declare dso_local noalias noundef ptr @malloc(i64 noundef) local_unnamed_addr #2
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
 define internal fastcc void @buchar_dynarray_oob(i64 noundef %0, i64 noundef %1) unnamed_addr #5 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.2.48) #29
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.2.48) #29
   %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.124, i64 noundef %0) #29
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.3.49) #29
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.3.49) #29
   %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.124, i64 noundef %1) #29
-  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.160)
+  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.165)
   tail call void @exit(i32 noundef 1) #31
   unreachable
 }
@@ -7788,20 +7788,20 @@ define dso_local void @buchar_linalg_spdivide_c128(ptr dead_on_unwind noalias wr
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
 define dso_local void @bucle_rt_out_of_memory(ptr noundef %0) local_unnamed_addr #5 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.118) #29
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef %0) #29
-  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.161)
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.118) #29
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef %0) #29
+  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.166)
   tail call void @exit(i32 noundef 1) #31
   unreachable
 }
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
 define dso_local void @bucle_rt_extent_error(ptr noundef %0, i64 noundef %1) local_unnamed_addr #5 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.2.120) #29
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef %0) #29
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef nonnull @.str.3.121) #29
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.2.120) #29
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef %0) #29
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef nonnull @.str.3.121) #29
   %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.124, i64 noundef %1) #29
-  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.162)
+  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.167)
   tail call void @exit(i32 noundef 1) #31
   unreachable
 }
@@ -7951,7 +7951,7 @@ define dso_local range(i64 0, 2) i64 @buchar_string_eq(ptr noundef readonly capt
 define dso_local void @buchar_print_string_noeol(ptr noundef readonly captures(none) %0) local_unnamed_addr #2 {
   %2 = getelementptr inbounds nuw i8, ptr %0, i64 16
   %3 = load ptr, ptr %2, align 8, !tbaa !352
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.8.137, ptr noundef %3) #29
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.13.142, ptr noundef %3) #29
   ret void
 }
 

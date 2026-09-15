@@ -185,7 +185,9 @@
       "textreader": "TextReader",
       "now": "MonotonicSeconds",
       "cycles": "CycleCount",
-      "unix_ms": "UnixMilliseconds"
+      "unix_ms": "UnixMilliseconds",
+      "argc": "ArgumentCount",
+      "argv": "ArgumentString"
     },
     "valueBuiltins": {
       "pi": "Pi",
@@ -265,7 +267,9 @@
       "Log1pInto": "void",
       "MonotonicSeconds": "float",
       "CycleCount": "int",
-      "UnixMilliseconds": "int"
+      "UnixMilliseconds": "int",
+      "ArgumentCount": "int",
+      "ArgumentString": "string"
     },
     "integerTypes": [
       "int",
@@ -3381,6 +3385,12 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_validate_clock_builtin"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_validate_argument_builtin"
               }
             },
             {

@@ -19,6 +19,7 @@
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
 #include <llvm/Linker/Linker.h>
+#include <llvm/Support/ConvertUTF.h>
 #include <llvm/Support/Error.h>
 #include <llvm/Support/MemoryBufferRef.h>
 #include <llvm/Support/TargetSelect.h>
@@ -28,6 +29,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <memory>
+#include <string>
 #include <utility>
 
 namespace bucle::llvmutil {
@@ -106,6 +108,80 @@ int hostSnprintf(char* buffer, std::size_t size, const char* format, ...) {
   va_end(args);
   return result;
 }
+
+#if defined(_WIN32)
+// BUCLE/CMDLN-ARGS-1 (DG-CMDLN-A): the program's command line, answered for the
+// JIT.
+//
+// bucle_args_rt reads the platform's wide command line and splits it itself.
+// Ahead of time that line is the executable's. Here the process is the
+// compiler, so the platform's answer would be `bucle run ...` - which is why the
+// name is defined in the hand-defined table below rather than left to the
+// kernel32 search: a JITDylib's own definitions are found before any generator.
+//
+// The line lives in the compiler, not in the program's runtime module, so P5's
+// one-runtime rule is untouched and the program still owns no argument state.
+// It is function-local rather than a namespace-scope static to avoid global
+// construction, and it starts empty, which is a valid command line with no
+// program name and no arguments - the answer resolveSymbolsInJIT's JIT gives if
+// anything ever called it there.
+std::wstring& programCommandLine() {
+  static std::wstring line;
+  return line;
+}
+
+wchar_t* hostGetCommandLineW() { return programCommandLine().data(); }
+
+// One argument, quoted so the C runtime's splitter - reproduced in
+// bucle_args_rt.c - recovers it exactly. An argument with no space, tab,
+// newline or quote needs nothing: a backslash is literal unless a quote follows
+// it, and none can. Otherwise it is wrapped in quotes, a backslash run before a
+// quote is doubled and the quote escaped, and a trailing backslash run is
+// doubled so it cannot escape the closing quote. The empty argument is `""`.
+void appendQuotedArgument(std::string& line, const std::string& argument) {
+  if (!argument.empty() &&
+      argument.find_first_of(" \t\n\v\"") == std::string::npos) {
+    line += argument;
+    return;
+  }
+  line += '"';
+  std::size_t backslashes = 0;
+  for (const char c : argument) {
+    if (c == '\\') {
+      ++backslashes;
+      continue;
+    }
+    line.append(c == '"' ? backslashes * 2 + 1 : backslashes, '\\');
+    backslashes = 0;
+    line += c;
+  }
+  line.append(backslashes * 2, '\\');
+  line += '"';
+}
+
+// Compose the line. The program name has a rule of its own in the splitter -
+// quotes are dropped and backslashes are literal - so it is quoted whole, and a
+// quote inside it, which no Windows path can contain, is dropped rather than
+// escaped.
+bool setProgramCommandLine(const ProgramCommandLine& commandLine,
+                           std::string& error) {
+  std::string line = "\"";
+  for (const char c : commandLine.programName)
+    if (c != '"') line += c;
+  line += '"';
+  for (const std::string& argument : commandLine.arguments) {
+    line += ' ';
+    appendQuotedArgument(line, argument);
+  }
+  std::wstring wide;
+  if (!llvm::ConvertUTF8toWide(line, wide)) {
+    error = "a program argument is not valid UTF-8";
+    return false;
+  }
+  programCommandLine() = std::move(wide);
+  return true;
+}
+#endif
 
 // BUCLE/TOOLCHAIN (T5): the MinGW entry-point convention, answered for the JIT.
 //
@@ -202,6 +278,14 @@ llvm::Error defineHostRuntimeSymbols(llvm::orc::LLJIT& jit) {
   symbols[jit.mangleAndIntern("snprintf")] = {
       llvm::orc::ExecutorAddr::fromPtr(&hostSnprintf),
       llvm::JITSymbolFlags::Exported};
+#if defined(_WIN32)
+  // BUCLE/CMDLN-ARGS-1: the program's command line rather than the compiler's.
+  // Defined in every JIT this file builds, including resolveSymbolsInJIT's, so
+  // the fragment audit resolves the same name a running program does.
+  symbols[jit.mangleAndIntern("GetCommandLineW")] = {
+      llvm::orc::ExecutorAddr::fromPtr(&hostGetCommandLineW),
+      llvm::JITSymbolFlags::Exported};
+#endif
   return jit.getMainJITDylib().define(
       llvm::orc::absoluteSymbols(std::move(symbols)));
 }
@@ -355,7 +439,8 @@ llvm::Expected<InMemoryModule> mergeProgram(std::vector<InMemoryModule>& modules
 
 JITExecutionResult executeInMemory(std::vector<InMemoryModule> modules,
                                    OptLevel optLevel,
-                                   bool wholeProgram) {
+                                   bool wholeProgram,
+                                   const ProgramCommandLine& commandLine) {
   if (modules.empty()) {
     JITExecutionResult result;
     result.error = "no LLVM modules were supplied for execution";
@@ -396,6 +481,17 @@ JITExecutionResult executeInMemory(std::vector<InMemoryModule> modules,
 
   auto mainSymbol = jit->lookup("main");
   if (!mainSymbol) return failure(mainSymbol.takeError());
+
+#if defined(_WIN32)
+  std::string commandLineError;
+  if (!setProgramCommandLine(commandLine, commandLineError)) {
+    JITExecutionResult result;
+    result.error = commandLineError;
+    return result;
+  }
+#else
+  (void)commandLine;
+#endif
 
   using MainFn = int (*)();
   MainFn mainFn = mainSymbol->toPtr<MainFn>();

@@ -278,7 +278,16 @@ enum class BuiltinKind {
   // ensure_pure_fn so this is structural rather than remembered.
   MonotonicSeconds,  // () -> float; seconds since boot, differences only
   CycleCount,        // () -> int; raw cycle counter, uncalibrated
-  UnixMilliseconds   // () -> int; wall clock, milliseconds since 1970
+  UnixMilliseconds,  // () -> int; wall clock, milliseconds since 1970
+  // BUCLE/CMDLN-ARGS-1. The program's command-line arguments, named for what
+  // they read rather than for any language's spelling: BUCHAR's `argc()` and
+  // PASCALLI's `ParamCount` reach ArgumentCount through their own tables (LA1).
+  //
+  // Neither may be marked pure. The count could be, but the string read
+  // allocates a fresh +1 on every call, and one rule for the pair is cheaper
+  // than remembering which of the two is safe to merge.
+  ArgumentCount,     // () -> int; user arguments, excluding the program name
+  ArgumentString     // (int) -> string; 0 is the program name, out of range ""
 };
 
 // True for a member of the 7-K elementwise map family. The enumerators above are

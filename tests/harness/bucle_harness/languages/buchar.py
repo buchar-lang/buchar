@@ -10,7 +10,7 @@ import time
 from .. import fault, heap
 from ..model import CaseResult, CaseRun, CaseSpec
 from ..deep import GOLDENS as DEEP_GOLDENS, collect as collect_deep
-from ..process import (ROOT, find_bucle, norm_text, run_process,
+from ..process import (ROOT, find_bucle, norm_text, program_args, run_process,
                        strip_bucle_banner, unit_cache_dir)
 
 
@@ -132,7 +132,8 @@ def _compile_command(mode: str, source: pathlib.Path,
 def _jit_command(mode: str, source: pathlib.Path,
                  heaptrc: bool = False,
                  fault_alloc: int | None = None,
-                 lto: str | None = None) -> list[str]:
+                 lto: str | None = None,
+                 args: list[str] | tuple[str, ...] = ()) -> list[str]:
     command = [find_bucle(), "run", "--mode", mode, "--language", LANGUAGE]
     if mode == "dynamic":
         command += ["--syntax", str(GRAMMAR)]
@@ -143,14 +144,18 @@ def _jit_command(mode: str, source: pathlib.Path,
     if lto:
         command.append(f"--lto={lto}")
     command.append(str(source))
+    # BUCLE/CMDLN-ARGS-1: the program's own arguments follow `--`.
+    if args:
+        command += ["--", *args]
     return command
 
 
 def _probe_heap(case: CaseSpec, mode: str, source: pathlib.Path,
                 relative: pathlib.Path, execution: str,
                 stdin_text: str | None) -> heap.HeapResult:
+    args = program_args(case.path)
     if execution == "jit":
-        return heap.probe(_jit_command(mode, source, heaptrc=True),
+        return heap.probe(_jit_command(mode, source, heaptrc=True, args=args),
                           stdin_text=stdin_text, timeout=JIT_TIMEOUT)
     probe_dir = TMP_ROOT / "heaptrc" / mode / relative
     if probe_dir.exists():
@@ -168,7 +173,7 @@ def _probe_heap(case: CaseSpec, mode: str, source: pathlib.Path,
     # a load to have resized.
     (probe_dir / "out" / "test").mkdir(parents=True, exist_ok=True)
     return heap.probe(
-        [str(probe_dir / "main.exe")],
+        [str(probe_dir / "main.exe"), *args],
         compile_command=_compile_command(mode, source, probe_dir, heaptrc=True),
         cwd=probe_dir, stdin_text=stdin_text, timeout=EXE_TIMEOUT,
     )
@@ -185,10 +190,12 @@ def _sweep_alloc_faults(case: CaseSpec, mode: str, source: pathlib.Path,
     probe directory, because nothing is emitted; a case with fixtures reads them
     relative to the source, exactly as its ordinary JIT run does.
     """
+    args = program_args(case.path)
     if execution == "jit":
         def build(index: int):
             return (None,
-                    _jit_command(mode, source, heaptrc=True, fault_alloc=index),
+                    _jit_command(mode, source, heaptrc=True, fault_alloc=index,
+                                 args=args),
                     None, {fault.SELECTOR_ENV: str(index)})
         return fault.sweep(build)
 
@@ -212,7 +219,7 @@ def _sweep_alloc_faults(case: CaseSpec, mode: str, source: pathlib.Path,
         return (
             (_compile_command(mode, source, compile_dir, heaptrc=True,
                               fault_alloc=0) if index == 0 else None),
-            [str(compile_dir / "main.exe")],
+            [str(compile_dir / "main.exe"), *args],
             run_dir,
             {fault.SELECTOR_ENV: str(index)},
         )
@@ -274,6 +281,7 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
 
     stdin_path = case.path / "stdin.txt"
     stdin_text = stdin_path.read_text(encoding="utf-8") if stdin_path.exists() else None
+    args = program_args(case.path)
     run_phase = "program execution"
     run_started = time.perf_counter()
     result.operations[run_phase] = 1
@@ -297,7 +305,7 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
         if execution == "jit":
             before = {path.relative_to(output_dir).as_posix()
                       for path in output_dir.rglob("*") if path.is_file()}
-            run_result = run_process(_jit_command(mode, source, lto=lto),
+            run_result = run_process(_jit_command(mode, source, lto=lto, args=args),
                                      stdin_text=stdin_text,
                                      timeout=JIT_TIMEOUT)
             after = {path.relative_to(output_dir).as_posix()
@@ -319,7 +327,7 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
                         output=result.program_output,
                         timeout=EXE_TIMEOUT)
                 return result
-            run_result = run_process([str(executable)], cwd=output_dir,
+            run_result = run_process([str(executable), *args], cwd=output_dir,
                                      stdin_text=stdin_text,
                                      timeout=EXE_TIMEOUT)
             stdout = run_result.stdout

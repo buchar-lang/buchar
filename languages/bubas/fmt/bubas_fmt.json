@@ -104,6 +104,12 @@
       ]
     },
 
+    "CommandCountASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "COMMANDCOUNT" }
+      ]
+    },
+
     "UnaryOperatorASTNode": {
       "print": [
         { "op": "emit_scalar",      "field": "oper" },

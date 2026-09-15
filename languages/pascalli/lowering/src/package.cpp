@@ -159,7 +159,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "emit_call";
-      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGUMENTS\",\"builtinFns\":{\"Abs\":\"pascal_abs_i64\",\"AbsReal\":\"pascal_abs_f64\",\"Concat\":\"pascal_string_concat\",\"Copy\":\"pascal_string_copy\",\"Delete\":\"pascal_string_delete\",\"Insert\":\"pascal_string_insert\",\"Length\":\"pascal_string_length\",\"Ord\":\"pascal_ord_bool\",\"Pos\":\"pascal_string_pos\",\"Round\":\"pascal_round\",\"Sqrt\":\"pascal_sqrt\",\"Trunc\":\"pascal_trunc\"},\"calleeField\":\"CALLEE\",\"preferStringViews\":false}");
+      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGUMENTS\",\"builtinFns\":{\"Abs\":\"pascal_abs_i64\",\"AbsReal\":\"pascal_abs_f64\",\"ArgumentString\":\"bucle_args_get\",\"Concat\":\"pascal_string_concat\",\"Copy\":\"pascal_string_copy\",\"Delete\":\"pascal_string_delete\",\"Insert\":\"pascal_string_insert\",\"Length\":\"pascal_string_length\",\"Ord\":\"pascal_ord_bool\",\"Pos\":\"pascal_string_pos\",\"Round\":\"pascal_round\",\"Sqrt\":\"pascal_sqrt\",\"Trunc\":\"pascal_trunc\"},\"calleeField\":\"CALLEE\",\"preferStringViews\":false}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["FunctionCallASTNode"] = std::move(hook);
@@ -195,7 +195,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "load_symbol_value";
-      step.args = ::nlohmann::json::parse("{\"addrRole\":\"variable_assignment_lhs\",\"inputFns\":{\"CycleCount\":\"bucle_time_cycles\",\"InputLn\":\"read_line\",\"MonotonicSeconds\":\"bucle_time_monotonic_seconds\",\"UnixMilliseconds\":\"bucle_time_unix_ms\"},\"roleField\":\"role\",\"stringFromLiteralFn\":\"pascal_string_from_literal\"}");
+      step.args = ::nlohmann::json::parse("{\"addrRole\":\"variable_assignment_lhs\",\"inputFns\":{\"ArgumentCount\":\"bucle_args_count\",\"CycleCount\":\"bucle_time_cycles\",\"InputLn\":\"read_line\",\"MonotonicSeconds\":\"bucle_time_monotonic_seconds\",\"UnixMilliseconds\":\"bucle_time_unix_ms\"},\"roleField\":\"role\",\"stringFromLiteralFn\":\"pascal_string_from_literal\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["IdentifierASTNode"] = std::move(hook);
