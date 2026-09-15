@@ -52,8 +52,9 @@ pascalli run [options] program.pas
 bubas run [options] program.bas
 ```
 
-They accept `-O`, extra AST/BIR passes, verification controls, and verbosity,
-but never expose `--mode dynamic`. `buchar run` also accepts `-I`/`--module-path`.
+They accept `-O`, `--lto[=thin|full]`, extra AST/BIR passes, verification
+controls, and verbosity, but never expose `--mode dynamic`. Their `--lto` is the
+fused CLI's option, with the same default and rejections. `buchar run` also accepts `-I`/`--module-path`.
 
 ## Execution behavior
 

@@ -33,6 +33,7 @@ public:
       ("bir-pass", "BIR pass (repeatable, in order)", cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("verify-bir", "Verify BIR", cxxopts::value<bool>()->default_value("true"))
       ("verify-llvm", "Verify LLVM IR", cxxopts::value<bool>()->default_value("true"))
+      ("lto", "Optimize the whole program as one module: --lto (thin) | --lto=full", cxxopts::value<std::string>()->implicit_value("thin"))
       ("verbosity", "Verbosity 0..2", cxxopts::value<int>()->default_value("0"))
       ("files", "Input BUCHAR program", cxxopts::value<std::vector<std::string>>())
       ("h,help", "Show help");
@@ -79,6 +80,15 @@ public:
     runOptions.bir_passes = parsed["bir-pass"].as<std::vector<std::string>>();
     runOptions.verify_bir = parsed["verify-bir"].as<bool>();
     runOptions.verify_llvm = parsed["verify-llvm"].as<bool>();
+    if (parsed.count("lto")) {
+      const std::string lto = parsed["lto"].as<std::string>();
+      if (lto == "thin") runOptions.lto = cmd::LtoMode::Thin;
+      else if (lto == "full") runOptions.lto = cmd::LtoMode::Full;
+      else {
+        std::cerr << "Unknown --lto (expected thin or full)\n";
+        return 2;
+      }
+    }
     runOptions.verbosity = parsed["verbosity"].as<int>();
     return cmd::run_program(runOptions);
   }
