@@ -38,7 +38,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `RUNTIME-14B` | 2026-09-15 | pending | --lto on the language cut CLIs |
+| `RUNTIME-14B` | 2026-09-15 | `7ceb653b` | expose LTO on the language-specific CLIs - Added `--lto[=thin\|full]` to `buchar`, `pas… |
 | `RUNTIME-14` | 2026-09-15 | `473118f7` | inline runtime bodies by default and add optional LTO - Restored optimizer visibility i… |
 | `TOOLCHAIN+` | 2026-09-13 | `c2ef940a` | add release gates and fix clean-machine deployment defects - Added two corpus-wide rele… |
 | `MODPATH-1` | 2026-09-12 | `fb23ee6d` | add ordered module search roots and `-I`/`--module-path` - Added ordered module search… |
