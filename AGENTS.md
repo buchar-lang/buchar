@@ -233,20 +233,26 @@ EXE compilation, obtain paths from `sem.unitFilePaths`, create the provider via
 outer mode governs the program, not dependency compilation.
 
 **P5 — One runtime module per program.** A program build — `--emit exe`,
-`bucle run`, in-memory — materializes no runtime into its own modules. Main and
-every unit carry runtime declarations only; the collected union is materialized
-once into the program's runtime module and reaches the program as
-`program_runtime.obj` on the link line, or as one more module in the JIT domain.
-A unit never materializes a runtime, even emitted standalone. A standalone
-non-unit emission still does, so it stays independently linkable and remains the
-artifact the runtime ABI audit harvests. Both modes route through
+`bucle run`, in-memory — owns exactly one runtime module, the only definition of
+every runtime symbol and of all runtime state. Main and every unit declare the
+runtime they call; the collected union is materialized once into the program's
+runtime module and reaches the program as `program_runtime.obj` on the link
+line, or as one more module in the JIT domain. Above `-O 0` each program module
+also carries an inlinable copy of the bodies it calls (`BUCLE/RUNTIME-14`): the
+copy's external functions are `available_externally`, its runtime state is
+declared and never defined, and only local code is duplicated. `--lto` changes
+how those modules are optimized, never what they own. A unit never materializes
+a runtime, even emitted standalone. A standalone non-unit emission still does,
+so it stays independently linkable and remains the artifact the runtime ABI
+audit harvests. Both modes route through `run_pipeline_on_ast` and
 `finalize_program_runtime`, so neither can acquire a private runtime.
 
 This replaces the unit `InternalLinkage` demotion, which existed only because
 units carried duplicate runtime definitions. Its `F.blocks.empty()` guard in
 `bir_to_llvm.cpp` step 1 stays and matters more than before: every runtime
-symbol in a unit is now a declaration-only stub, and internalizing one would
-stop the unit binding to the program's runtime module.
+symbol a unit lowers is a declaration-only stub until the inlinable copy
+arrives, and internalizing one would stop the unit binding to the program's
+runtime module.
 
 **P6 — Require parity coverage immediately.** New supported cases must pass
 dynamic and hardcoded comparison before goldens are accepted. No permanent

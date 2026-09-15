@@ -28,6 +28,8 @@
 
 #include <llvm/ADT/ArrayRef.h>
 #include <llvm/ADT/SmallVector.h>
+#include <llvm/Analysis/ModuleSummaryAnalysis.h>
+#include <llvm/Analysis/ProfileSummaryInfo.h>
 #include <llvm/Bitcode/BitcodeWriter.h>
 #include <llvm/IR/BasicBlock.h>
 #include <llvm/IR/Constants.h>
@@ -226,6 +228,50 @@ static bool setHostModuleLayout(llvm::Module& M, OptLevel O, bool cpuNative) {
   return true;
 }
 
+// BUCLE/RUNTIME-14. An LTO link generates code long after this module's target
+// machine is gone, and LLD's MinGW driver has no option naming a CPU; what it
+// does honour is the per-function target attributes. Stamping them here is how
+// the program CPU baseline (DG-TC-B) - or --cpu native - survives the link.
+static bool stampProgramTarget(llvm::Module& M, OptLevel O, bool cpuNative) {
+  std::unique_ptr<llvm::TargetMachine> TM = createHostTargetMachine(O, cpuNative);
+  if (!TM) return false;
+  const std::string cpu = TM->getTargetCPU().str();
+  const std::string features = TM->getTargetFeatureString().str();
+  for (llvm::Function& F : M) {
+    if (F.isDeclaration()) continue;
+    F.addFnAttr("target-cpu", cpu);
+    if (!features.empty()) F.addFnAttr("target-features", features);
+  }
+  return true;
+}
+
+// Write a program object for an LTO link. ThinLTO bitcode carries the module
+// summary its thin link needs; full-LTO bitcode carries none, which is how LLD
+// tells the two apart.
+//
+// The module hash is not optional. When the thin link lets one module reach a
+// private symbol of another, it promotes that symbol to `<name>.llvm.<hash>`, and
+// the hash is what keeps two units' `.str.2` apart - without one every module
+// hashes to 0 and two units with the same private name fail the link as
+// duplicate symbols (measured on PASCALLI uses_transitive).
+static bool emitLtoBitcode(llvm::Module& M, const std::string& path, bool thin) {
+  std::error_code EC;
+  llvm::raw_fd_ostream OS(path, EC, llvm::sys::fs::OF_None);
+  if (EC) { llvm::errs() << "emitLtoBitcode: " << EC.message() << "\n"; return false; }
+  if (thin) {
+    // The summary builder reads the profile summary unconditionally; a module
+    // with no profile simply answers "no profile" through it.
+    llvm::ProfileSummaryInfo profile(M);
+    llvm::ModuleSummaryIndex index =
+        llvm::buildModuleSummaryIndex(M, nullptr, &profile);
+    llvm::WriteBitcodeToFile(M, OS, /*ShouldPreserveUseListOrder=*/false, &index,
+                             /*GenerateHash=*/true);
+  } else {
+    llvm::WriteBitcodeToFile(M, OS);
+  }
+  return true;
+}
+
 static bool emitOBJ(llvm::Module& M, const std::string& path, OptLevel O, bool cpuNative) {
   std::unique_ptr<llvm::TargetMachine> TM = createHostTargetMachine(O, cpuNative);
   if (!TM) return false;
@@ -317,7 +363,9 @@ static std::optional<TargetSysroot> loadTargetSysroot(std::string& err) {
 bool linkObjects(const std::vector<std::string>& objPaths, const std::string& exePath,
                  const std::vector<std::string>& extraObjs,
                  const std::vector<std::string>& extraDefaultLibs,
-                 bool verboseLink) {
+                 bool verboseLink,
+                 LtoMode lto,
+                 OptLevel ltoOpt) {
 #if defined(_WIN32)
   using namespace llvm;
 
@@ -345,6 +393,16 @@ bool linkObjects(const std::vector<std::string>& objPaths, const std::string& ex
   // choice (DG-TC-A) rather than by an explicit flag.
   argStrings.push_back("-o");
   argStrings.push_back(exePath);
+
+  // BUCLE/RUNTIME-14: the program objects are bitcode, so LLD runs the middle
+  // end and code generation itself - at the level the compile was asked for,
+  // rather than at LLD's own defaults. Whether the link is thin or full is
+  // carried by the bitcode (a module summary or none), not by an option.
+  if (lto != LtoMode::None) {
+    const std::string level(1, static_cast<char>('0' + static_cast<int>(ltoOpt)));
+    argStrings.push_back("--lto-O" + level);
+    argStrings.push_back("--lto-CGO" + level);
+  }
 
   for (const auto& o : sysroot->startupObjects) argStrings.push_back(o);
 
@@ -413,6 +471,7 @@ bool linkObjects(const std::vector<std::string>& objPaths, const std::string& ex
   return true;
 #else
   (void)objPaths; (void)exePath; (void)extraObjs; (void)extraDefaultLibs; (void)verboseLink;
+  (void)lto; (void)ltoOpt;
   return false;
 #endif
 }
@@ -427,10 +486,33 @@ bool optimizeAndEmit(llvm::LLVMContext& C, llvm::Module& M, const EmitOptions& o
     }
   }
 
+  if (!setHostModuleLayout(M, opt.opt, opt.cpuNative)) return false;
+
+  // BUCLE/RUNTIME-14: a program object for an LTO link. It runs the pre-link
+  // pipeline rather than the per-module one - which defers the work the link
+  // will do with the whole program in view - and is written as bitcode under
+  // the object name the link line already expects.
+  if (opt.lto != LtoMode::None) {
+    if (opt.kind != EmitKind::OBJ) {
+      llvm::errs() << "link-time optimization emits program objects only\n";
+      return false;
+    }
+    const bool thin = (opt.lto == LtoMode::Thin);
+    if (!stampProgramTarget(M, opt.opt, opt.cpuNative)) return false;
+    runLtoPreLinkPipeline(M, opt.opt, thin);
+    if (opt.verify && llvm::verifyModule(M, &llvm::errs())) {
+      llvm::errs() << "IR verification failed after optimisation.\n";
+      return false;
+    }
+    auto out = deriveOutputPath(opt.baseInput, opt.outDir, ".obj");
+    if (!emitLtoBitcode(M, out, thin)) return false;
+    llvm::outs() << "wrote " << out << "\n";
+    return true;
+  }
+
   // Middle-end optimisation runs ahead of the emission switch so that every
   // kind observes the same IR: `--emit ll` and `--emit bc` show what the object
   // is actually built from rather than the unoptimised lowering. O0 skips it.
-  if (!setHostModuleLayout(M, opt.opt, opt.cpuNative)) return false;
   runMiddleEndPipeline(M, opt.opt);
 
   if (opt.verify) {

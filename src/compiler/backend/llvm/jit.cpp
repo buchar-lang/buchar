@@ -13,10 +13,16 @@
 #include <llvm/ExecutionEngine/Orc/JITTargetMachineBuilder.h>
 #include <llvm/ExecutionEngine/Orc/LLJIT.h>
 #include <llvm/ExecutionEngine/Orc/ThreadSafeModule.h>
+#include <llvm/ADT/SmallVector.h>
+#include <llvm/Bitcode/BitcodeReader.h>
+#include <llvm/Bitcode/BitcodeWriter.h>
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
+#include <llvm/Linker/Linker.h>
 #include <llvm/Support/Error.h>
+#include <llvm/Support/MemoryBufferRef.h>
 #include <llvm/Support/TargetSelect.h>
+#include <llvm/Support/raw_ostream.h>
 
 #include <cstdarg>
 #include <cstddef>
@@ -307,12 +313,60 @@ llvm::Expected<std::unique_ptr<llvm::orc::LLJIT>> makeJIT(OptLevel optLevel) {
 
 } // namespace
 
+namespace {
+
+// BUCLE/RUNTIME-14 (DG-RT14-A). The program's modules were lowered each in its
+// own context, and llvm::Linker joins modules of one context only, so each
+// module crosses into a fresh context as bitcode - the same representation an
+// `--lto` link hands LLD - and is linked into the first. Every input is released
+// as soon as it has been serialized.
+llvm::Expected<InMemoryModule> mergeProgram(std::vector<InMemoryModule>& modules) {
+  auto context = std::make_unique<llvm::LLVMContext>();
+  std::unique_ptr<llvm::Module> merged;
+  for (InMemoryModule& input : modules) {
+    if (!input.context || !input.module)
+      return llvm::createStringError(llvm::inconvertibleErrorCode(),
+                                     "an empty LLVM module was supplied for execution");
+    llvm::SmallVector<char, 0> buffer;
+    {
+      llvm::raw_svector_ostream stream(buffer);
+      llvm::WriteBitcodeToFile(*input.module, stream);
+    }
+    input.module.reset();
+    input.context.reset();
+
+    auto parsed = llvm::parseBitcodeFile(
+        llvm::MemoryBufferRef(llvm::StringRef(buffer.data(), buffer.size()),
+                              "program-module"),
+        *context);
+    if (!parsed) return parsed.takeError();
+    if (!merged) {
+      merged = std::move(*parsed);
+      continue;
+    }
+    if (llvm::Linker::linkModules(*merged, std::move(*parsed)))
+      return llvm::createStringError(llvm::inconvertibleErrorCode(),
+                                     "linking the program's modules into one failed");
+  }
+  return InMemoryModule(std::move(context), std::move(merged));
+}
+
+} // namespace
+
 JITExecutionResult executeInMemory(std::vector<InMemoryModule> modules,
-                                   OptLevel optLevel) {
+                                   OptLevel optLevel,
+                                   bool wholeProgram) {
   if (modules.empty()) {
     JITExecutionResult result;
     result.error = "no LLVM modules were supplied for execution";
     return result;
+  }
+
+  if (wholeProgram && modules.size() > 1) {
+    auto merged = mergeProgram(modules);
+    if (!merged) return failure(merged.takeError());
+    modules.clear();
+    modules.push_back(std::move(*merged));
   }
 
   auto jitExpected = makeJIT(optLevel);

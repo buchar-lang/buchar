@@ -117,6 +117,7 @@ public:
       ("verify-llvm", "Verify LLVM IR", cxxopts::value<bool>()->default_value("true"))
       ("heaptrc", "Heap-balance leak check at exit (diagnostic; -gh analogue)", cxxopts::value<bool>()->default_value("false"))
       ("fault-alloc", "Fail the Nth heap allocation (diagnostic; 0 counts without failing)", cxxopts::value<int64_t>()->default_value("-1"))
+      ("lto", "Optimize the whole program as one module: --lto (thin) | --lto=full", cxxopts::value<std::string>()->implicit_value("thin"))
       ("verbosity", "Verbosity 0..2", cxxopts::value<int>()->default_value("0"))
       ("check-runtime-fragments",
        "Diagnostic: list every runtime fragment's undefined externals and prove "
@@ -191,6 +192,15 @@ public:
     runOptions.verify_llvm = parsed["verify-llvm"].as<bool>();
     runOptions.heaptrc = parsed["heaptrc"].as<bool>();
     runOptions.fault_alloc = parsed["fault-alloc"].as<int64_t>();
+    if (parsed.count("lto")) {
+      const std::string lto = parsed["lto"].as<std::string>();
+      if (lto == "thin") runOptions.lto = cmd::LtoMode::Thin;
+      else if (lto == "full") runOptions.lto = cmd::LtoMode::Full;
+      else {
+        std::cerr << "Unknown --lto (expected thin or full)\n";
+        return 2;
+      }
+    }
     runOptions.verbosity = parsed["verbosity"].as<int>();
     return cmd::run_program(runOptions);
   }

@@ -1,172 +1,352 @@
 # BUCLE / BUCHAR / PASCALLI / BUBAS — Done
 
-## BUCHAR/9-1 - the dimensionless-argument set, member by member
+## BUCLE/RUNTIME-14 - inlinable runtime copies by default, link-time optimization behind --lto
 
-**Commit:** `03e90f83` (2026-09-14)
+**Commit:** pending (2026-09-14)
 
-Gave every member of `mathFnsRequiringDimensionless()` standing coverage on both
-sides, and settled the two findings `7-6` left against it by binding `atan2` and
-`log2`, dropping `log`, and giving `atan2` the dimension rule it actually needs.
+`BUCLE/RUNTIME-1` put every runtime body in one `program_runtime.obj`, so every
+runtime call became opaque to the optimizer. DG-RT-A accepted that cost on a
+numerical measurement that showed none. This phase measured the rest: an
+element access in a loop paid the full call. The recovery comes in two options,
+both approved by the maintainer, and DG-RT-A revisited plus DG-RT14-A..E now
+live in `docs/references/phases/bucle-runtime.md`.
 
-**The set was never an inventory, which is why three names in it were not
-callable.** It was authored by DIM6 from the mathematical class - transcendental,
-trig, exp-log - rather than from BUCHAR's callable vocabulary, and `asin`,
-`acos` and `atan` were unbound when it was written too. They caught up in
-`3-2X`; `log`, `log2` and `atan2` had not, and each answered `is not callable`
-while appearing to be checked. Nothing was abandoned and nothing was lost to the
-LLVM-MinGW move: `git log -S` over all refs shows no `BuiltinKind::Atan2` or
-`::Log2` has ever existed.
+**Option B, the default.** Above `-O 0`, every module of a program build gets
+an inlinable copy of the runtime bodies its own declarations require, built by
+the same materializers (`injectInlinableRuntime`). External functions in the
+copy are `available_externally`. They are inlined where profitable and never
+emitted, so `program_runtime.obj` stays their only definition. Runtime state is
+never copied: every global except a local `unnamed_addr` constant becomes a
+declaration, and the runtime module exports it. That rule is not optional. The
+ARC type-id caches and `kInputBuffer` are `internal` mutable globals, and a
+per-module copy of them would silently split state between modules. A state
+global without a stable name fails the build, because modules bind to it by
+name. The 42 static data symbols across all fragments have no duplicate name
+today. At `-O 0` no copy is made, so a `-O 0` module is exactly RUNTIME-1's.
 
-**Binding cost less than the gate estimated, and the miss is worth carrying
-forward.** `atan2` needed no new platform door - `bucle_rt_atan2` has existed
-since `1-3D`, where the principal argument of a complex number *is* this
-function, so every program using complex numbers already linked it - and its
-lowering arm is the two-operand shape `Min` and `Max` carry minus their domain
-selection, which makes it strictly simpler than either. `atan2` was also already
-in the audit's `ALLOWED_CRT`. Only `log2` was a genuinely new demand on the C
-runtime, and it needed one door, one allowlist entry, and no `jit.cpp` thunk
-because `ucrtbase.dll` exports it.
+**Option A, `--lto[=thin|full]`.** Every program object is written as bitcode
+under its usual name: the pre-link pipeline's output, with the program CPU
+stamped on each function. LLD then optimizes the whole program at link time.
+Bare `--lto` selects ThinLTO. `bucle run --lto` links the in-memory modules into
+one before optimizing (DG-RT14-A). `--lto` is rejected with any `--emit` other
+than `exe` and together with `--heaptrc`, `--heaptrc-trace`, or `--fault-alloc`
+(DG-RT14-C). The unit-cache key records the mode.
 
-**`atan2` does not belong in a dimensionless-argument set, and that re-reads
-`7-6`'s second finding** (DG-9-1-B). Its operands are a ratio rather than an
-argument each: only `y / x` has to cancel, so two lengths are admissible and the
-angle is dimensionless whatever they measured. Requiring each argument to be
-dimensionless would refuse the case the function exists for. It therefore left
-the set for the `requireEqual` contract `abs`, `min` and `max` already carry in
-both modes, differing only in the result - they return their operands'
-dimension, an angle has none. `7-6` had called the hook's single-`ARGS` read a
-silent gap the moment `atan2` was bound; on this reading `atan2` was never a
-member, so what closes it is that the set keeps its literal meaning. The hook
-loops over every argument regardless, so a later multi-argument member cannot
-reintroduce the gap by being added to the set alone.
+Three defects were found and fixed along the way:
 
-**DT2 was measuring something it was not asking for, and the phase widened to
-fix it on instruction.** `validate_agent_docs.py` capped every heading at depth
-3 or deeper, but `todo.md` nests its parts, so a part section that groups
-compliant phases was measured as the sum of them:
-`### BUCHAR language implementation` reported 91 lines while each of its six
-`####` phases was inside the cap, and there was nothing to move into a
-specification file. The same misreading ran the other way - over a part section
-the link search reached a `Spec:` line belonging to one child, so
-`### Deferred - BUCHAR language`, the same shape at 104 lines, passed on a link
-that was not its own. The check now measures *queue entries*: headings that
-group no other heading, with the link required in the entry's own body. DT2 is
-reformulated to say that, so the rule and the script state the same thing.
-Negative-tested three ways - an over-cap leaf without a link fails, the same
-leaf with one passes, and a sibling's link no longer rescues an entry that
-lacks one.
+- ThinLTO crashed the compiler, because the module summary builder dereferences
+  its profile-summary argument.
+- ThinLTO bitcode needs a module hash. Without one, two units with the same
+  private name (`.str.2`) were both promoted to `.str.2.llvm.0` and failed the
+  link.
+- The target gate's `--write-baseline` had no way to record an LTO-only
+  instruction, which DG-RT14-E answered.
 
-**Fixing that uncovered a second failure the first was hiding**, because the
-validator raises on its first error. The guide edit below had pushed
-`language_ai_guide.md` to 23.02% prose against a 23% ceiling (AG2), which was
-this phase's own doing - the file sat at 22.80% before it. The added prose moved
-into snippet comments, which is the form the guide authoring contract asks for
-anyway, and it now measures 22.58%: below the ceiling and below where it started.
+**Measured on the finished compiler.** Speedup over the pre-phase program build;
+nine interleaved rounds, best time, i7-10700. Every copy ran from a path of equal
+length (see *Remaining risk*), and every variant's stdout agreed.
+
+| Workload (working set) | B | `--lto=thin` | `--lto=full` |
+| --- | --- | --- | --- |
+| `list` indexing (3.2 KB) | 2.31x | 4.14x | 3.42x |
+| `dynarray` write and read (3.2 KB) | 1.30x | 2.67x | 2.67x |
+| collection mix, 400 elements (3.2 KB) | 1.18x | 1.32x | 1.61x |
+| collection mix, 40000 elements (320 KB) | 1.20x | 1.39x | 1.73x |
+| `list.append` alone | 0.96x | 0.99x | 1.27x |
+| 24x24 matrix products (13.8 KB) | 1.01x | 1.00x | 1.00x |
+| unit exporting a list accessor (3.2 KB) | 1.69x | 5.82x | 3.58x |
+| unit exporting a scalar function | 1.00x | 8.87x | 2.16x |
+
+B matches the emulated option and the fully inlined upper bound, which was
+2.32x on list indexing. ThinLTO's 8.87x folds that loop to a closed form and is
+not representative. `-fwrapv` was measured as well: `pascal_set_fill_range` is
+0-4% faster with it, at every span, so the flag stays and that finding is closed.
 
 **Files changed**
 
-- `include/bucle/compiler/sem/builtin.hpp` - `Atan2` and `Log2` enumerators.
-- `src/compiler/sem/helpers.cpp`, `src/compiler/sem/ops/sem_ops.cpp` - the
-  name/kind mappings in both directions.
-- `src/compiler/lowering/ops/lower_ops.cpp` - the two emission arms.
-- `src/compiler/backend/runtime/fragments/bucle_rt_platform.h` - the `log2`
-  declaration and door.
-- `src/compiler/backend/runtime/fragments/bucle_math_rt.c`,
-  `src/compiler/backend/runtime/runtime_fragment.cpp`,
-  `src/compiler/backend/runtime/bucle_abi.json` - two fragment bodies, their
-  `provides` entries, their ABI descriptions, and the symbol counts the three
-  files state.
-- `tests/runtime/check_runtime_fragments.py` - `log2` in `ALLOWED_CRT`.
-- `tests/runtime/runtime_abi_baseline.json` - the two harvested signatures.
-- `languages/buchar/sem/buchar_sem.json`,
-  `languages/buchar/lowering/buchar_lower.json` - the four language tables.
-- `languages/buchar/sem/src/symbolic_dim.cpp` and its header - the set reduced
-  to the twelve callable one-argument functions, plus
-  `mathFnRequiresEqualDimensions`.
-- `languages/buchar/sem/src/json_hooks.cpp` - the dimensionless hook walks every
-  `ARGS` entry and carries the equal-dimension arm; the value-builtin check
-  gains `Log2` and an `Atan2` family.
-- `languages/buchar/sem/src/symbolic_pass.cpp` - the same rule in `@dimcheck`.
-- `languages/buchar/sem/src/symbolic_term.cpp` - numeric folds for both.
-- `tests/buchar/cases/compile/t1069..t1072` - four new cases.
-- `docs/languages/buchar/overview/language_ai_guide.md` - `atan2` and `log2` in
-  the numeric section, and a new dimension-rule subsection.
-- `tests/docs/validate_agent_docs.py`,
-  `docs/references/development/work_tracking_contract.md` - DT2 measures queue
-  entries rather than every heading at depth 3 or deeper, and its text is
-  reformulated to state that.
-- `docs/todo.md`, `docs/done.md`,
-  `docs/languages/buchar/design_visions_and_plans.md` - work tracking and the
-  two resolved gates.
+- Core: `include/bucle/compiler/backend/runtime/runtime_module.hpp`,
+  `src/compiler/backend/runtime/runtime_module.cpp` (state export,
+  `injectInlinableRuntime`); `src/cli/cmd/compile_engine.cpp` (copy injection,
+  `--lto` validation, emission, link and cache key);
+  `include/bucle/cli/cmd/compile_engine.hpp`, `run_engine.hpp`,
+  `src/cli/cmd/run_engine.cpp`; `include/bucle/compiler/backend/llvm/pipeline.hpp`,
+  `src/compiler/backend/llvm/pipeline.cpp` (pre-link bitcode, CPU stamp, LLD LTO
+  arguments); `opt_pipeline.hpp`/`.cpp` (`runLtoPreLinkPipeline`); `jit.hpp`/`.cpp`
+  (whole-program merge).
+- CLI: `src/tools/bucle/commands/compile_command.cpp`, `run_command.cpp`.
+- Harness: `tests/harness/bucle_harness/cli.py`, `model.py`,
+  `languages/buchar.py`, `languages/behavior.py` (`run ... --lto <thin|full>`;
+  under it the heap-balance and allocation-fault lanes record a `[SKIP]` note).
+- Audits: `tests/runtime/check_runtime_ownership.py` (local copies of runtime
+  code are accepted, any copy of state is refused);
+  `check_runtime_fragments.py` (the program-module check reads `-O 0` objects);
+  `check_program_target.py` (`--lto`, DG-RT14-E recording);
+  `program_instruction_baseline.json`.
+- Contract and documentation: P5 in `AGENTS.md` and `CLAUDE.md`;
+  `docs/cli/compile.md`, `docs/cli/run.md`;
+  `docs/references/phases/bucle-runtime.md` (resolved gates); `docs/todo.md`.
 
 **Generated files regenerated**
 
-- `bucle gen` for all three languages, then `bucle submit --language buchar
-  --what all`: 66 records promoted, of which `sem/src/package.cpp`,
-  `lowering/src/package.cpp` and `lowering/src/lowering_engine.cpp` changed.
-- `tests/runtime/runtime_abi_baseline.json` via
-  `harvest_runtime_abi.py --write-baseline`.
+- `tests/runtime/program_instruction_baseline.json`, re-recorded with the
+  maintainer's approval, 205 to 250 mnemonics. The default build adds `addw`,
+  `cmovgel`, `cmovnpq`, `cmovpq`, `decb`, `movbel`, `movbew`, `roll`, `sbbb`,
+  `vblendpd`, `vmovmskps`, `vpackssdw`, `vpand`, `vpblendd`, `vpbroadcastb`,
+  `vpslld`, and `vpsrad`. The LTO builds alone add `cmoval`, `cmovbel`, `cmovsl`,
+  `imull`, `incb`, `negb`, `seto`, `shrb`, `subb`, `vbroadcastf128`,
+  `vbroadcasti128`, `vcmpeq_uqsd`, `vhsubpd`, `vmaskmovpd`, `vpacksswb`,
+  `vperm2f128`, `vpermilpd`, `vpermilps`, `vpermpd`, `vpermq`, `vpinsrb`,
+  `vpmaskmovq`, `vpmovmskb`, `vpmovsxdq`, `vpmovzxbq`, `vpshuflw`, `vpsllw`,
+  `vpunpckhqdq`, `vroundpd`, `vtestps`, and `vunpckhpd`. `setnp`, `setp`, and
+  `vcmpneqsd` are no longer emitted by any of the three builds. Every addition
+  is within `x86-64-v3`, and no instruction is EVEX-encoded.
+- BUCHAR, PASCALLI, and BUBAS Dev products were regenerated before the first
+  Dev build, because the tree predated `BUCHAR/1-37`. No canonical language
+  input changed.
 - `docs/references/development/phase_index.md`.
 
 **Validated**
 
-- Dev and Stable builds clean. Dev was regenerated before its first build of the
-  phase, per the stale-tree rule.
-- BUCHAR compile parity, Dev: 1055 passed, 0 failed. BUCHAR hardcoded, Stable:
-  1055 passed, 0 failed. BUCHAR frontend parity: 2 passed, 0 failed.
-- PASCALLI compile parity 107/107; BUBAS frontend 16/16 and compile 18/18.
-- All four new cases' goldens were written through `test.py update`, which is
-  parity-gated, so each passed both modes before its golden was accepted.
-- Generation idempotence green, and Dev/Stable equivalence reports all 66
-  indexed BUCHAR files matching the stable tree.
-- `check_runtime_fragments.py` passes on both trees, including check 6, which
-  attributes the new `log2` to `ucrtbase.dll` rather than to whichever C runtime
-  module load order reaches first.
-- `check_vocabulary_agreement.py` on both trees: 474 provided symbols across 27
-  fragments, up from 472.
-- `harvest_runtime_abi.py --check-baseline`: the emitted ABI matches the
-  baseline.
-- `check_program_target.py` over 871 emitted programs: the same five import
-  sets as before, `log2` arriving inside the `math` UCRT API set that every
-  program already imported, no EVEX-encoded instruction, and the same 205
-  pinned mnemonics. Binding two libm calls widened neither the import surface
-  nor the instruction vocabulary.
-- Both documented guide snippets were executed; every value and both
-  diagnostics in them are the compiler's own output.
-- `git diff --check` clean.
+- Dev and Stable LLVM-MinGW release builds.
+- Compile suites, parity, all passing:
+
+  | Lane | PASCALLI | BUBAS | BUCHAR |
+  | --- | --- | --- | --- |
+  | default build, exe | 107 | 18 | 1051 |
+  | default build, JIT | 107 | 18 | 1041, 10 exe-only skipped |
+  | `--lto thin`, exe | 107 | 18 | 1051 |
+  | `--lto full`, exe | 107 | 18 | 1051 |
+  | `--lto thin`, JIT | 107 | 18 | 1041, 10 exe-only skipped |
+
+- Frontend suites, parity: 36, 16, and 2 passed.
+- `check_program_target.py` against the recorded baseline: default build, `--lto
+  thin`, and `--lto full`. 869 programs each, five import sets, no EVEX.
+- `check_runtime_ownership.py`, `check_runtime_fragments.py`, and
+  `check_vocabulary_agreement.py` pass.
+- `tests/examples/check_examples.py`: 43 of 43 on Dev and 43 of 43 on Stable.
+- Negative checks by hand: all three `--lto` rejections, bare `--lto` before the
+  file name, and `bucle run --lto` on a two-unit program.
 
 **Remaining risk**
 
-- `check_runtime_abi.py` still fails on one symbol, `read_sparse`, and the
-  failure is pre-existing and was deliberately not absorbed. It is a
-  user-written `def` in `t1051`, which the harvester misclassifies as a BUCLE
-  runtime symbol; `BUCLE/TOOLCHAIN+` recorded it as open. A fresh harvest
-  writes it into the baseline, which would have turned a known-open defect
-  green by blessing a false symbol as real runtime ABI, so that one row was
-  removed and only the two true additions kept. The audit therefore reports
-  exactly what it reported before this phase.
-- The `_into` elementwise family gained no `atan2_into` or `log2_into`. The
-  scalar surface is what the dimension rule concerns and what this phase was
-  scoped to; the vectorized family is a separate surface with its own
-  destination-dimension rules.
-- `atan2` and `log2` are absent from the Symbolic VM's `differentiate` and
-  `inverseComposition` tables. This matches `log10`, which is absent from both
-  for the same reason, and a miss there declines rather than answers wrongly.
-- **`abs` on a dimensioned quantity fails IR verification**, found while
-  executing a guide snippet rather than by any test. `abs(d)` where `d` is a
-  quantity emits `buchar_abs_i64(double)` and the module is refused with
-  *Call parameter type does not match function signature*. It is pre-existing
-  and unrelated - this phase's only `lower_ops.cpp` additions are the `Log2` and
-  `Atan2` arms - and it reproduces identically on both trees. By SG1 an
-  `IR verification failed` here names a semantic-pass defect: `min` and `max`
-  carry dimensioned operands correctly, so `Abs` alone picks the integer arm for
-  a `PhysicalQuantity`. Filed as `BUCHAR/2-1`, which widened on measurement:
-  the survey it prompted found `abs2` and `norm` refusing a dimensioned scalar
-  too - cleanly, rather than as a verification failure - while the vector
-  reading of `norm` already carries the dimension correctly. Not fixed here.
-- `docs/todo.md` has no open BUCHAR-9 phase left, so the section now carries
-  only the standing constraint on which of the two dimension rules a newly bound
-  math builtin takes. The documentation validator is green.
+- **The 24x24 matrix-product workload runs 1.9x slower from some executable
+  paths, and this predates the phase.** At a path of 104 characters the
+  pre-phase build, B, and both LTO builds all take 0.48 s. At other lengths
+  they all take 0.26 s, from byte-identical code, so the process's stack
+  placement drives it, not codegen. A first benchmark pass read this as an LTO
+  regression until the path length was controlled. A numerical timing taken
+  without that control can be wrong by 2x.
+- `harvest_runtime_abi.py --check-baseline` still fails on the pre-existing
+  `+ bucle: read_sparse void(ptr)` finding, unchanged by this phase.
+- `tests/docs/validate_agent_docs.py` still fails DT2 on the pre-existing
+  95-line `### BUCHAR language implementation` entry. `HEAD`'s `todo.md` shows
+  the same violation.
+- Link and compile time under `--lto`, and the compile-time cost of the
+  per-module runtime copy on large programs, were not measured on the finished
+  compiler. The emulation measured the copy at roughly 5% of compile time on one
+  program.
+- `check_program_target.py --lto` observes LTO machine code by relinking with
+  `--lto-emit-asm` and assembling the output, because LLD's MinGW driver cannot
+  keep the object it generates. It needs `ld.lld` and `clang` on `PATH`.
+- Under `--lto` lanes, marked cases skip the heap-balance and allocation-fault
+  lanes by design (DG-RT14-C). Those lanes run only on the default build.
+- A future runtime global whose static name collides with another fragment's
+  fails the build as unbindable state. That is the intended failure, and today
+  it cannot fire.
+
+## BUCLE/TOOLCHAIN+ - the release gates, and the two defects they found (T4)
+
+**Commit:** pending (2026-09-13)
+
+T4 was specified as three release gates: an import-table audit promoted from a
+manual check to a harness-run test, a CPU-baseline scan confirming no emitted
+object exceeds `x86-64-v3`, and clean-machine validation in Windows Sandbox.
+All three are built. The third found two defects that no test on a developer
+machine could have found, and both are fixed here, which is why this entry is
+longer than a gates phase should need.
+
+**The import audit reads every compile case, and is an allowlist.**
+`tests/runtime/check_program_target.py` builds all 1184 cases at the shipping
+default `-O 2` and reads the import table of each of the 869 programs that
+result. The rule is that a program may import the `api-ms-win-crt-*` API sets
+and `kernel32.dll`, stated positively rather than as the three MSVC runtimes
+concept 16.2 names, because an allowlist is complete: a DLL nobody thought to
+forbid fails it too. Negative-tested on `vcruntime140.dll`, `msvcrt.dll`,
+`libgcc_s_seh-1.dll` and an invented `wibble.dll`. Measured before the rule was
+written: the corpus produces exactly five distinct import sets and every one of
+them already conformed, so this gate documents a property rather than
+repairing one.
+
+**The CPU-baseline audit reads instruction encodings, not disassembly text.**
+No LLVM tool will answer whether an instruction is inside `x86-64-v3`:
+`llvm-mc` assembles `vaddpd %zmm1, %zmm2, %zmm3` without complaint at
+`-mcpu=x86-64-v3`, and the disassembler decodes the whole ISA regardless of
+`--mcpu`. So the audit classifies instructions itself, in two halves.
+
+The sound half is the EVEX prefix. An encoding beginning `0x62` is EVEX, and in
+64-bit mode nothing else is, so that byte is AVX-512 or APX and above the
+baseline either way. Reading the byte rather than the text is not
+fastidiousness: the text cannot answer the question at all. An unmasked
+AVX-512VL `vaddpd %ymm1, %ymm2, %ymm3`
+disassembles to characters identical to its VEX form, the two
+separated only by `0x62` against `0xc5`, and LLVM prints no `{evex}` marker to
+distinguish them. The `ymm` grep that found T2's original `getHostCPUName()`
+hazard is therefore blind to exactly the 256-bit AVX-512 forms a leaked host
+target emits on a machine whose preferred vector width is 256.
+
+The complete half is a pinned vocabulary. EVEX covers the AVX-512 family and
+nothing else, while post-`v3` space also holds SHA, VAES, GFNI, AVX-VNNI, AMX,
+AES-NI and PCLMUL - neither of the last two is in `v3` - all VEX- or
+legacy-encoded. A denylist of those would go stale against the next extension,
+so `tests/runtime/program_instruction_baseline.json` records the 205 mnemonics
+the corpus emits and anything new fails as a reviewable diff. That is
+`harvest_runtime_abi.py`'s trade for the runtime ABI, made again for the same
+reason, and it carries the same cost: a codegen change churns the file and the
+diff has to be read rather than re-recorded reflexively.
+
+A third check was added that the specification did not ask for: `x86-64-v3` is
+written down three times - `kProgramCpuBaseline` in pipeline.cpp, `cpuBaseline`
+in the sysroot's `toolchain.json`, and the baseline file - and measuring what
+was emitted cannot notice that one of the three was changed and the others were
+not. A sysroot built for a different floor than the compiler targets links
+cleanly and produces a program that is wrong on some machine nobody has.
+
+**The two audits share the corpus walk with `harvest_runtime_abi.py` by
+importing its `SUITES` table**, so a language added there is audited here with
+no second edit. What they cannot share is the emission: the harvest is pinned at
+`-O 0` because the optimizer rewrites `internal` runtime signatures above it,
+and at `-O 0` nothing vectorizes, which would make an instruction-baseline
+check vacuous.
+
+**Defect one: the compiler was not self-contained.** `bucle.exe` linked the
+LLVM-MinGW C++ runtime dynamically and neither `libc++.dll` nor
+`libunwind.dll` is packaged beside it; both resolved only because the build
+toolchain's directory is on a developer's PATH. With PATH cut to the system
+directories a relocated install failed with STATUS_DLL_NOT_FOUND - before
+reaching `main`, so with no diagnostic to read. On a machine without
+LLVM-MinGW installed the compiler did not start at all, which contradicts both
+DG-TC-C's packaging story and the intent already stated in `CMakeLists.txt`
+beside the fragment-bitcode choice, "so nothing travels beside the executable".
+Fixed by linking the executables statically, `libc++.a` and `libunwind.a` being
+present in the toolchain. `CMAKE_EXE_LINKER_FLAGS` rather than
+`add_link_options`, so it reaches the executables and not the MODULE provider
+fixtures, which are loaded by name at run time and have no such requirement.
+The UCRT is unaffected: an import library against the API sets either way.
+
+**Defect two: a non-ASCII output path failed.** `--output-dir` holding one
+non-ASCII character produced ERROR_NO_UNICODE_TRANSLATION from
+`emitLL`/`emitBC`/`emitOBJ`, while a *source* path through the same argv read
+correctly. That asymmetry is the whole diagnosis: a console program's narrow
+argv is ANSI-encoded, the source side reaches the narrow CRT which expects
+exactly that, and the output side reaches `llvm::sys::fs`, whose `widenPath`
+requires UTF-8. Concept 16.1 asks for this case by name.
+
+The first fix attempted was the obvious one, converting argv to UTF-8 at the
+four CLI entry points, and it is recorded here because it was wrong in an
+instructive way: it fixed the LLVM half and broke the CRT half, turning the
+failing output path into a failing source path. The compiler opens files
+through 37 narrow `std::fstream` sites, and UTF-8 argv makes every one of them
+misread. Editing 37 call sites in a gates phase is not a smaller change than
+the alternative, so the fix is an application manifest setting
+`activeCodePage` to UTF-8: it changes what "narrow" means for the process, so
+argv, the fstream sites and LLVM all agree and no call site changes. Measured
+on a probe before adoption - argv arrives `c4 9b c5 a1 ...` with the manifest
+and `ec 9a e8 f8` without, and the narrow `ifstream` opens in both cases
+because both are self-consistent.
+
+The manifest is built by a custom command rather than `enable_language(RC)`,
+for the reason the provider fixtures are built by one rather than
+`enable_language(C)`: a build-wide language set should not change for one
+resource. It went on all four shipped CLIs, because the encoding a path
+arrives in is a property of the process and a cut CLI without it would differ
+from `bucle` on exactly these paths.
+
+**Two things the gates caught that were mine.** The instruction parser first
+dropped every instruction whose encoding is ten bytes or longer: the byte
+column is padded to a fixed width except when the encoding fills it, where the
+last byte is followed by the tab and no padding, and a pattern letting the byte
+group end on any whitespace ate that tab and could not backtrack to a match.
+`movabsq` is such an encoding and is how BUCHAR loads every float constant, so
+the first recorded baseline was wrong and both it and the EVEX scan were blind
+where it mattered most - an EVEX instruction with a displacement and an
+immediate is exactly that long. Caught by an AVX-512 object reporting 12 EVEX
+instructions where a grep found 13. And the clean-machine checker first put
+spaces and non-ASCII in one path that every check then used, so one unwritable
+directory failed all nine and reported one defect nine times; each property has
+its own check and its own path now.
+
+**Files changed.** `CMakeLists.txt`; new `src/platform/windows/bucle_utf8.rc`
+and `src/platform/windows/bucle_utf8.manifest`; new
+`tests/runtime/check_program_target.py`,
+`tests/runtime/program_instruction_baseline.json` and
+`tests/runtime/check_clean_machine.py`;
+`docs/languages/buchar/deployment_and_runtime_ownership_concept.md`,
+`docs/references/development/llvm_mingw_toolchain_setup.md`,
+`docs/visions.md`, `docs/todo.md`, `docs/done.md`,
+`docs/references/development/phase_index.md`. Deleted:
+`docs/references/phases/bucle-toolchain.md` - the phase is closed and no
+successor inherits it; DG-TC-A..D live in `docs/visions.md` and the T1-T3 and
+T5 records in this file. No compiler source changed.
+
+**Generated files regenerated.** `bucle gen` for all three languages, which
+this phase needed only as bootstrap: the Dev tree predated the `BUCHAR/1-37`
+merge, and a generator that old refuses the corpus, reporting `unhandled
+lowering opcode 'buchar_lower_string_slice'`. Recovered by building Stable
+first, which compiles from the submitted tree and needs no generated input.
+Output is byte-identical to the submitted tree - 66, 76 and 47 indexed files -
+so no `bucle submit` was required and none was run.
+
+**Validated.** Dev: BUCHAR compile parity 1051/1051 and frontend parity 2/2;
+PASCALLI compile parity 107/107 and frontend parity 36/36; BUBAS compile parity
+18/18 and frontend parity 16/16; `tests/examples/check_examples.py` 43/43;
+generation idempotence and Dev/Stable equivalence for all three languages.
+Stable: reconfigured and rebuilt clean, BUCHAR hardcoded 1051/1051, PASCALLI
+107/107, BUBAS 18/18. Both new gates pass on both trees and agree: 869
+programs, five import sets, no EVEX, 205 mnemonics either way. Runtime audits:
+fragments, ownership, vocabulary, dynamic loader and `check_runtime_abi` all
+pass. `check_clean_machine.py` passes 15 checks with one SKIP, on both trees.
+Each gate was negative-tested rather than only observed passing - the EVEX scan
+against a real AVX-512 object and against a `v3` object built from the same
+source, the import allowlist against four forbidden DLLs, and the
+three-way baseline agreement by perturbing one of the three.
+
+**Remaining risk.** The clean-machine gate's host-tool check is a SKIP here and
+the Windows Sandbox run with `--clean-machine` is still owed; `docs/todo.md`
+carries it. A scrubbed PATH proves the compiler reaches no host tool by name
+and cannot prove it reaches none by absolute path while Visual Studio and LLVM
+exist on the disk.
+
+`activeCodePage` needs Windows 10 1903 or newer. Older versions ignore it and
+keep the host ANSI code page, which is the previous behaviour - argv and the
+CRT stay mutually consistent and a path outside that code page fails - so this
+is a capability that degrades rather than a build that breaks. Generated
+programs are unaffected either way: they carry no manifest, and what they do
+with a non-ASCII path was not in scope.
+
+The pinned mnemonic vocabulary will churn when lowering or LLVM codegen
+legitimately changes shape. That is the cost the alternative denylist avoided
+by being incomplete, and it is only worth paying if the diff is read.
+
+This is the second `done.md` entry whose code is `BUCLE/TOOLCHAIN`, and
+`sync_done_metadata.py` cannot resolve it. Until this phase is committed the
+code answers to exactly one commit, T1-T3's `94eec847` from August, so
+`--check` plans to rewrite the `pending` above to that hash and date - do not
+run it against this entry before the commit exists. Afterwards two commits
+answer to the spelling, the tool refuses both as ambiguous by design, and this
+`pending` will never be filled in automatically. DT8 fixes the code to the
+branch, so the alternative was not available; the hash wants entering by hand
+once the commit is made.
+
+`harvest_runtime_abi.py --check-baseline` fails on a clean checkout, and not
+because of anything here: `read_sparse`, `void(ptr)`, is emitted by
+`t1051_ref_record_equality_and_sparse` alone on both trees, appears in no
+`*_abi.json` and not in `runtime_abi_baseline.json`, arrived with `1-34` and
+survived `1-37`'s re-record. Regeneration is excluded as a cause, the indexed
+output being byte-identical to the submitted tree. Left unrecorded rather than
+re-recorded, because re-recording would settle by fiat whether a fourth
+`read_*` helper belongs in the global C namespace; `docs/todo.md` carries it
+under the runtime follow-ups it is an instance of.
+
 
 ## MSVSC/PACKAGES-UPDATE5 - dotted modules and member-safe BUCHAR highlighting
 

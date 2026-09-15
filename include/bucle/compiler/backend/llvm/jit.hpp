@@ -45,8 +45,13 @@ struct JITExecutionResult {
 
 // Add every module to one ORC JITDylib, run constructors, call the generated
 // zero-argument i32 main(), then run deinitializers after a normal return.
+//
+// BUCLE/RUNTIME-14 (DG-RT14-A): with `wholeProgram`, the modules are first
+// linked into one module in one context, so the middle end optimizes the whole
+// program at once - the in-memory counterpart of an `--lto` link.
 JITExecutionResult executeInMemory(std::vector<InMemoryModule> modules,
-                                   OptLevel optLevel);
+                                   OptLevel optLevel,
+                                   bool wholeProgram = false);
 
 // Which of `symbols` the JIT can resolve, using exactly the symbol resolution
 // `executeInMemory` installs: the hand-defined host thunks first, then the

@@ -18,6 +18,8 @@ namespace bucle::llvmutil {
 
 enum class EmitKind { BIR, LL, BC, OBJ, EXE };
 enum class OptLevel { O0, O1, O2, O3 };
+// BUCLE/RUNTIME-14: how a program object takes part in link-time optimization.
+enum class LtoMode { None, Thin, Full };
 
 struct EmitOptions {
   EmitKind kind = EmitKind::LL;
@@ -31,6 +33,10 @@ struct EmitOptions {
   bool cpuNative = false;
   // Print the complete logical link recipe before invoking LLD (concept 4.4).
   bool verboseLink = false;
+  // BUCLE/RUNTIME-14: with EmitKind::OBJ, write the pre-link pipeline's bitcode
+  // (ThinLTO bitcode carries its summary) instead of machine code, under the
+  // same object file name, for linkObjects to optimize at link time.
+  LtoMode lto = LtoMode::None;
 };
 
 bool optimizeAndEmit(llvm::LLVMContext& C, llvm::Module& M, const EmitOptions& opt);
@@ -57,10 +63,14 @@ std::string programCpuName(bool cpuNative);
 // `extraObjs` are additional object files to link (e.g. the HEAPTRC runtime under
 // --heaptrc-trace); `extraDefaultLibs` are extra default library names (e.g. kernel32),
 // linked in addition to the sysroot's own default set.
+// `lto` other than None asks LLD to optimize the program's bitcode objects at
+// link time at `ltoOpt`, for both the middle end and code generation.
 bool linkObjects(const std::vector<std::string>& objPaths, const std::string& exePath,
                  const std::vector<std::string>& extraObjs = {},
                  const std::vector<std::string>& extraDefaultLibs = {},
-                 bool verboseLink = false);
+                 bool verboseLink = false,
+                 LtoMode lto = LtoMode::None,
+                 OptLevel ltoOpt = OptLevel::O2);
 
 }
 

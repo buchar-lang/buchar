@@ -30,6 +30,12 @@ namespace bucle::runtime {
 // and materializes them exactly once, into a dedicated module the program links
 // (`program_runtime.obj`) or executes alongside its own modules under the JIT.
 //
+// BUCLE/RUNTIME-14: an optimized program module also carries an inlinable copy
+// of the bodies it calls (injectInlinableRuntime). The copy never defines what
+// the runtime module owns - its external functions are available_externally and
+// its runtime state is declared - so the runtime module is still the only
+// definition of every runtime symbol and of all runtime state.
+//
 // A standalone emission (`bucle compile --emit ll|bc|obj` on one non-unit file)
 // is not a program build and keeps materializing into its own module, so it
 // stays independently linkable and remains the ground truth the runtime ABI
@@ -104,10 +110,29 @@ private:
 // before. A body a materializer gave local linkage is then promoted, because a
 // definition that the program's other modules must bind to can no longer be
 // private to the module that holds it.
+//
+// BUCLE/RUNTIME-14: runtime state - every global a program can observe by
+// address - is exported too, because the inlinable copies injectInlinableRuntime
+// places in the program's other modules bind to it by name. Returns null, with a
+// diagnostic, when a piece of state cannot be bound by name.
 std::unique_ptr<llvm::Module> buildProgramRuntimeModule(
     llvm::LLVMContext& context,
     const ProgramRuntimeRequirements& requirements,
     const std::string& dataLayout);
+
+// BUCLE/RUNTIME-14 (option B): give one module of a program build an inlinable
+// copy of the runtime bodies its own declarations require.
+//
+// The copy is built exactly as the program runtime module is, then reshaped so
+// that the program runtime module stays the only definition of everything that
+// can be told apart by identity: an externally visible function becomes
+// `available_externally` (inlined where profitable, never emitted), runtime state
+// becomes a declaration, and constructors are dropped. Local functions and local
+// address-insignificant constants stay as private copies - code and literals
+// carry no state. `requirements` must be collected from `module` before the call.
+// Returns false, with a diagnostic, when the copy cannot be built or linked.
+bool injectInlinableRuntime(llvm::Module& module,
+                            const ProgramRuntimeRequirements& requirements);
 
 // True when the built runtime module carries anything worth emitting. A program
 // that calls no runtime function at all produces an empty module, which is

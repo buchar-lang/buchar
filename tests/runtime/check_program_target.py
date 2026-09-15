@@ -87,6 +87,16 @@ this audit must use the shipping default `-O 2`, because at `-O 0` nothing
 vectorizes and an instruction-baseline check over unvectorized code is
 vacuous.
 
+BUCLE/RUNTIME-14 (DG-RT14-D). `--lto thin|full` audits the programs the
+`--lto` build produces, against the same allowlist and the same pinned
+vocabulary, so an instruction link-time optimization introduces fails as a
+reviewable diff rather than entering a second baseline nobody reads. Under
+`--lto` the emitted objects are bitcode and the machine code exists only inside
+the link, and LLD's MinGW driver has no option that keeps the object it
+generates. It does have `--lto-emit-asm`, so each program is linked a second
+time with that option from the recipe the compiler prints, and the assembly -
+one file per LTO partition - is assembled and scanned exactly as an object is.
+
 Cases carrying `expect_error` or `harness.skip` are expected not to produce a
 program and are counted, not audited. A case that fails to compile with
 neither marker is reported: it is coverage this audit silently lost, which is
@@ -96,6 +106,7 @@ Usage:
     python tests/runtime/check_program_target.py [--jobs N] [--language L]
     python tests/runtime/check_program_target.py --filter t253 --verbose
     python tests/runtime/check_program_target.py --write-baseline
+    python tests/runtime/check_program_target.py --lto thin
 
 Exit code 0 when both checks pass. Programs are emitted under local/tmp/ per
 repository artifact policy, one case at a time, and removed as soon as they
@@ -314,18 +325,68 @@ def scan_object(objdump: str, obj: pathlib.Path):
     return mnemonics, evex
 
 
-def audit_case(compiler: pathlib.Path, readobj: str, objdump: str,
-               language: str, source: pathlib.Path, keep: bool):
+def link_recipe(output: str) -> list:
+    """The LLD argument list `--verbosity 1` prints, without argv[0]."""
+    lines = output.splitlines()
+    try:
+        start = lines.index("bucle: link recipe:")
+    except ValueError:
+        return []
+    recipe = []
+    for line in lines[start + 1:]:
+        if not line.startswith("  "):
+            break
+        recipe.append(line[2:])
+    return recipe[1:]
+
+
+def lto_machine_code(tools: dict, recipe: list, out_dir: pathlib.Path) -> list:
+    """Assemble what an --lto link generates, as objects this audit can scan.
+
+    The link is repeated with --lto-emit-asm, which writes the code generator's
+    output instead of linking it; LLD names each partition's file after the
+    output, so they are found by glob rather than predicted.
+    """
+    args = list(recipe)
+    stem = out_dir / "lto_codegen"
+    args[args.index("-o") + 1] = str(stem)
+    emitted = subprocess.run([tools["ld.lld"], "--lto-emit-asm", *args],
+                             capture_output=True, text=True)
+    if emitted.returncode != 0:
+        raise SystemExit(f"--lto-emit-asm link failed in {out_dir}: "
+                         f"{emitted.stderr.strip()[-400:]}")
+    objects = []
+    for asm in sorted(out_dir.glob(stem.name + "*")):
+        if asm.suffix == ".o":
+            continue
+        obj = asm.with_name(asm.name + ".o")
+        assembled = subprocess.run(
+            [tools["clang"], "--target=x86_64-w64-windows-gnu", "-c",
+             "-x", "assembler", str(asm), "-o", str(obj)],
+            capture_output=True, text=True)
+        if assembled.returncode != 0:
+            raise SystemExit(f"assembling {asm} failed: "
+                             f"{assembled.stderr.strip()[-400:]}")
+        objects.append(obj)
+    if not objects:
+        raise SystemExit(f"--lto-emit-asm wrote no assembly in {out_dir}")
+    return objects
+
+
+def audit_case(compiler: pathlib.Path, tools: dict, language: str,
+               source: pathlib.Path, keep: bool, lto: str | None):
     """Build one program and read both its import table and its objects."""
+    readobj, objdump = tools["llvm-readobj"], tools["llvm-objdump"]
     case = source.parent.name
     out_dir = OUT_ROOT / language / case
     if out_dir.exists():
         shutil.rmtree(out_dir, ignore_errors=True)
     out_dir.mkdir(parents=True, exist_ok=True)
     try:
+        lto_args = [f"--lto={lto}", "--verbosity", "1"] if lto else []
         built = subprocess.run(
             [str(compiler), "compile", "--language", language,
-             "--mode", "hardcoded", "--emit", "exe",
+             "--mode", "hardcoded", "--emit", "exe", *lto_args,
              "--output-dir", str(out_dir), str(source)],
             capture_output=True, text=True, cwd=ROOT)
         exe = out_dir / (source.stem + ".exe")
@@ -337,7 +398,10 @@ def audit_case(compiler: pathlib.Path, readobj: str, objdump: str,
         dlls = imported_dlls(readobj, exe)
         mnemonics = collections.Counter()
         evex = []
-        for obj in sorted(out_dir.glob("*.obj")):
+        scanned = (lto_machine_code(tools, link_recipe(built.stdout + built.stderr),
+                                    out_dir)
+                   if lto else sorted(out_dir.glob("*.obj")))
+        for obj in scanned:
             found, wide = scan_object(objdump, obj)
             mnemonics.update(found)
             evex += [f"{obj.name}:{m}" for m in wide]
@@ -473,6 +537,47 @@ def check_coverage(results: list) -> list:
     return []
 
 
+def audit_corpus(compiler: pathlib.Path, tools: dict, selected: list,
+                 args: argparse.Namespace, lto: str | None) -> list:
+    """Build and read every selected case once, in one build configuration."""
+    results = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        futures = [pool.submit(audit_case, compiler, tools,
+                               language, source, args.keep, lto)
+                   for language, source in selected]
+        for future in concurrent.futures.as_completed(futures):
+            row = future.result()
+            results.append(row)
+            if args.verbose:
+                state = "built" if row["built"] else (
+                    "skipped" if row["expected_skip"] else "FAILED TO BUILD")
+                print(f"  {row['language']}/{row['case']}: {state}")
+
+    # A case that produced no program and was not expected to is retried once,
+    # serially. Some BUCHAR cases write their snapshot to a fixed shared path
+    # (`@snapshot[file="local/tmp/buchar_save_sink/..."]`), so two of them
+    # running at once race over one file and one loses. That is a property of
+    # the corpus, not of the compiler, and without the retry this gate reports
+    # an intermittent coverage loss that is not real. It hides nothing: a case
+    # that genuinely cannot compile fails the retry too.
+    retried = [row for row in results
+               if not row["built"] and not row["expected_skip"]]
+    if retried:
+        print(f"retrying {len(retried)} unexplained build failures serially")
+        by_case = {(row["language"], row["case"]): row for row in results}
+        for row in retried:
+            language, source = next(
+                (lang, src) for lang, src in selected
+                if lang == row["language"] and src.parent.name == row["case"])
+            again = audit_case(compiler, tools, language, source,
+                               args.keep, lto)
+            by_case[(row["language"], row["case"])] = again
+            print(f"  {language}/{row['case']}: "
+                  f"{'built on retry' if again['built'] else 'still no program'}")
+        results = list(by_case.values())
+    return results
+
+
 def _jobs(value: str) -> int:
     if value == "auto":
         # Twice the core count, because a job spends nearly all of its time
@@ -506,7 +611,18 @@ def main() -> int:
     parser.add_argument("--write-baseline", action="store_true",
                         help="record the emitted instruction vocabulary as the "
                              "committed baseline")
+    parser.add_argument("--lto", choices=("thin", "full"), default=None,
+                        help="audit the programs an --lto=<mode> build "
+                             "produces, against the same baseline")
     args = parser.parse_args()
+
+    # The pinned vocabulary is the default build's. An --lto audit is read
+    # against it; letting it rewrite the file would make the default gate
+    # accept whatever link-time optimization happened to emit.
+    if args.write_baseline and args.lto:
+        print("--write-baseline records the default build; drop --lto",
+              file=sys.stderr)
+        return 2
 
     # A baseline is a statement about the whole corpus. Recording one from a
     # subset would pin a vocabulary narrower than what ships and fail every
@@ -517,55 +633,35 @@ def main() -> int:
         return 2
 
     compiler = find_compiler()
-    readobj = find_tool("llvm-readobj", "it reads the COFF import tables")
-    objdump = find_tool("llvm-objdump", "it disassembles the emitted objects")
+    tools = {
+        "llvm-readobj": find_tool("llvm-readobj", "it reads the COFF import tables"),
+        "llvm-objdump": find_tool("llvm-objdump", "it disassembles the emitted objects"),
+    }
+    if args.lto or args.write_baseline:
+        tools["ld.lld"] = find_tool("ld.lld", "--lto relinks to emit the LTO code")
+        tools["clang"] = find_tool("clang", "--lto assembles the LTO code")
     print(f"compiler: {compiler.relative_to(ROOT).as_posix()}")
 
     selected = cases(args.language, args.filter)
     if not selected:
         print("no cases selected", file=sys.stderr)
         return 2
-    print(f"auditing {len(selected)} compile cases at the default -O 2 "
-          f"({args.jobs} jobs)")
+    print(f"auditing {len(selected)} compile cases at the default -O 2"
+          f"{f' with --lto={args.lto}' if args.lto else ''} ({args.jobs} jobs)")
 
     if OUT_ROOT.exists():
         shutil.rmtree(OUT_ROOT, ignore_errors=True)
 
+    # DG-RT14-E. The pinned vocabulary describes every build the compiler
+    # ships - the default one and both --lto modes - so recording it audits all
+    # three and keeps the union. An ordinary audit reads one of them.
+    configurations = [None, "thin", "full"] if args.write_baseline else [args.lto]
     results = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        futures = [pool.submit(audit_case, compiler, readobj, objdump,
-                               language, source, args.keep)
-                   for language, source in selected]
-        for future in concurrent.futures.as_completed(futures):
-            row = future.result()
-            results.append(row)
-            if args.verbose:
-                state = "built" if row["built"] else (
-                    "skipped" if row["expected_skip"] else "FAILED TO BUILD")
-                print(f"  {row['language']}/{row['case']}: {state}")
-
-    # A case that produced no program and was not expected to is retried once,
-    # serially. Some BUCHAR cases write their snapshot to a fixed shared path
-    # (`@snapshot[file="local/tmp/buchar_save_sink/..."]`), so two of them
-    # running at once race over one file and one loses. That is a property of
-    # the corpus, not of the compiler, and without the retry this gate reports
-    # an intermittent coverage loss that is not real. It hides nothing: a case
-    # that genuinely cannot compile fails the retry too.
-    retried = [row for row in results
-               if not row["built"] and not row["expected_skip"]]
-    if retried:
-        print(f"retrying {len(retried)} unexplained build failures serially")
-        by_case = {(row["language"], row["case"]): row for row in results}
-        for row in retried:
-            language, source = next(
-                (lang, src) for lang, src in selected
-                if lang == row["language"] and src.parent.name == row["case"])
-            again = audit_case(compiler, readobj, objdump, language, source,
-                               args.keep)
-            by_case[(row["language"], row["case"])] = again
-            print(f"  {language}/{row['case']}: "
-                  f"{'built on retry' if again['built'] else 'still no program'}")
-        results = list(by_case.values())
+    for lto in configurations:
+        if len(configurations) > 1:
+            print(f"recording pass: "
+                  f"{f'--lto={lto}' if lto else 'default build'}")
+        results += audit_corpus(compiler, tools, selected, args, lto)
 
     built = [row for row in results if row["built"]]
     skipped = len(results) - len(built)
