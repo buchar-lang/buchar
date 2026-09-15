@@ -17,6 +17,7 @@ examples/
     math/         numerical work, in five programs
     symbolic/     the compile-time symbolic VM, in eight programs
     data/         files in and out, in four programs
+    pde/          finite-difference boundary problems, in two programs
   pascalli/       five programs
   bubas/          five programs
 ```
@@ -42,9 +43,14 @@ program runs*, with differentiation, series, a replayed recurrence, equation
 solving, integration and a coefficient table, none of which costs the finished
 program anything - its last two programs are `math/01` and `math/02` rewritten
 to derive with `@d` what those files write out by hand, and carry `_symbolic`
-in their names to say so; and `data` answers *how do I get values in and out of files*,
+in their names to say so; `data` answers *how do I get values in and out of files*,
 covering text tables, whole-value binary round trips, record streams and
-row-at-a-time parsing, with every `io_status` checked rather than discarded.
+row-at-a-time parsing, with every `io_status` checked rather than discarded;
+and `pde` answers *can it do the numerical work I came here for*, by solving a
+boundary-value problem with the discretisation derived while compiling - the
+stencil from the Lagrange basis of its window, the Newton Jacobian from the
+equation - so that neither program contains a stencil, a matrix row, or a
+derivative anyone wrote.
 
 Several `physics` examples quote, in their header comment, the diagnostic the
 compiler produces when the calculation is written wrongly - a dropped square, a

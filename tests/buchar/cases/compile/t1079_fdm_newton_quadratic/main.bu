@@ -1,0 +1,70 @@
+# BUCHAR/7-9: Newton on a nonlinear model converges quadratically, which is the
+# observable signature of an EXACT Jacobian - an approximate one converges
+# linearly. Pins that `fdm_model` differentiates the cubic term correctly.
+import pde.fdm;
+import math.sparse;
+
+expr exact(x)         = 0.5*x - 0.5*x*x;
+expr source(x, a, b)  = a + 1. - exact(x) - b*exact(x)*exact(x)*exact(x);
+expr equation(uu, du, d2u, x, a, b) =
+    a*d2u + uu + b*uu*uu*uu - 1. + source(x, a, b);
+expr terms(uu, du, d2u, x, a, b) =
+    fdm_model(equation(uu, du, d2u, x, a, b));
+
+def interior(uu: float, du: float, d2u: float, x: float, a: float,
+             b: float) -> vector[float, 1]:
+    var t: vector[float, 4] = terms(uu, du, d2u, x, a, b);
+    return t;
+::
+
+let n: int = 21;
+let grid: vector[float, 1] = fdm_grid(0., 1., n);
+var u: vector[float, n];
+var slope: vector[float, n];
+var curvature: vector[float, n];
+var table: matrix[float, n, 4];
+let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-12,
+                                   damping=1.0, tolerance=1.e-14,
+                                   solver_iterations=5000);
+var previous: float = 1.;
+var quadratic: bool = true;
+var taken: int = 0;
+
+for iteration in range(20):
+    let ok: bool = fdm_derivatives(2, grid, u, ref slope, ref curvature);
+    for i in range(n):
+        var t: vector[float, 4];
+        if i == 0:
+            t = fdm_dirichlet(u[i], 0.);
+        else:
+            if i == n - 1:
+                t = fdm_dirichlet(u[i], 0.);
+            else:
+                t = interior(u[i], slope[i], curvature[i], grid[i], 1., 2.1);
+            ::
+        ::
+        table[i, 0] = t[0]; table[i, 1] = t[1];
+        table[i, 2] = t[2]; table[i, 3] = t[3];
+    ::
+    let report: fdm_report = fdm_step(2, grid, table, ref u, ctl);
+    taken = iteration + 1;
+    # Each step norm must be no larger than the previous one squared, times a
+    # generous constant - that is what quadratic convergence means.
+    if (taken > 1) and (report.step_norm > 1.e-14):
+        if report.step_norm > 10. * previous * previous:
+            quadratic = false;
+        ::
+    ::
+    previous = report.step_norm;
+    if report.step_norm < ctl.min_step:
+        break;
+    ::
+::
+
+print("converged in few iterations:", taken <= 6);
+print("convergence is quadratic:", quadratic);
+var worst: float = 0.;
+for i in range(n):
+    worst = max(worst, abs(u[i] - (0.5*grid[i] - 0.5*grid[i]*grid[i])));
+::
+print("solution matches the closed form:", worst < 1.e-13);

@@ -1,0 +1,359 @@
+# fdm.bu - finite-difference solvers for one-dimensional boundary problems.
+# Part of the BUCHAR standard library. Import with: import pde.fdm;
+#
+# A port of the Wolfram packages FDM/LinearParametric.wl and
+# FDM/NonlinearParametric.wl. Those compile a boundary problem into sparse-array
+# generator functions when the notebook is evaluated; here the same compilation
+# happens while the program is compiled, so the finished executable holds
+# straight-line arithmetic and carries no symbolic machinery at all.
+#
+# TWO IDEAS CARRY THE WHOLE MODULE.
+#
+# First, a finite-difference weight is a derivative of the window's Lagrange
+# basis at the point. That is what the `fd_*` recipes below compute, and it is
+# why no stencil table appears in this file: ask for a window and the compiler
+# works out its weights, one-sided windows at a boundary included.
+#
+# Second, the matrix row is a derivative. Write the equation as a residual R in
+# u, u' and u''; the entry coupling a point to a neighbour is dR/du_neighbour,
+# which the chain rule splits into three window-independent partial derivatives
+# of R and the stencil weights that are already to hand:
+#
+#     dR/du_j = dR/du (j is the point itself) + dR/du' w1_j/h + dR/du'' w2_j/h^2
+#
+# For a linear equation that IS the row; for a nonlinear one it is the Newton
+# Jacobian. So a caller supplies one function - the residual and its three
+# partial derivatives, all four produced by `fdm_model` - and the same assembly
+# serves both cases.
+
+module pde.fdm;
+
+import math.sparse;
+
+# WHERE THE CALLER'S CODE MEETS THIS MODULE, and why it is a table rather than a
+# callback. A function type cannot cross a module boundary today, so this module
+# cannot be handed the equation and own the iteration. It owns the parts that
+# are the same for every problem - the window, the weights, the chain rule, the
+# assembly and the solve - and the caller evaluates its own model into a table
+# of four columns per point:
+#
+#     column 0   R, the residual
+#     column 1   dR/du
+#     column 2   dR/du'
+#     column 3   dR/du''
+#
+# `fdm_model` produces all four from the residual alone, so the caller still
+# writes no derivative. The iteration stays in the caller's file, where a reader
+# can see it.
+
+# Newton controls. Defaults suit a well-scaled problem; `damping` below 1
+# shortens every step, which is what the harder demo models need.
+type fdm_control = record:
+    max_iterations: int = 40;
+    min_step: float = 1.e-10;
+    damping: float = 1.0;
+    tolerance: float = 1.e-14;
+    solver_iterations: int = 5000;
+::
+
+type fdm_report = record:
+    status: numerical_status = ns_success;
+    iterations: int = 0;
+    step_norm: float = 0.;
+::
+
+# ---------------------------------------------------------------------------
+# Compile-time: stencil weights
+#
+# w_jk is the k-th derivative at s = 0 of the j-th Lagrange basis polynomial of
+# the window, so the k-th derivative of u is (1/h^k) sum_j w_jk u_j. The window
+# offsets `o` must be literal at the replay site: `@select` under a still-free
+# symbol matches nothing and silently takes its default, which would yield a
+# plausible wrong stencil rather than an error.
+# ---------------------------------------------------------------------------
+
+derive fd_d1_3(o) -> (w):
+    expr w = @table[j = 0..2](
+        @init[s = 0.](@d[s:1](
+            @product[m = 0..2](
+                @select(m == j, 1., (s - o[m]) / (o[j] - o[m]))))));
+::
+
+derive fd_d2_3(o) -> (w):
+    expr w = @table[j = 0..2](
+        @init[s = 0.](@d[s:2](
+            @product[m = 0..2](
+                @select(m == j, 1., (s - o[m]) / (o[j] - o[m]))))));
+::
+
+derive fd_d1_5(o) -> (w):
+    expr w = @table[j = 0..4](
+        @init[s = 0.](@d[s:1](
+            @product[m = 0..4](
+                @select(m == j, 1., (s - o[m]) / (o[j] - o[m]))))));
+::
+
+derive fd_d2_5(o) -> (w):
+    expr w = @table[j = 0..4](
+        @init[s = 0.](@d[s:2](
+            @product[m = 0..4](
+                @select(m == j, 1., (s - o[m]) / (o[j] - o[m]))))));
+::
+
+# The residual and its three partial derivatives, from the residual alone. The
+# operand must be written in the placeholders `uu`, `du` and `d2u`; those names
+# are the module's one naming convention and the reason a caller writes no
+# derivative by hand.
+derive fdm_model(OP) -> (terms):
+    expr terms = {OP, @d[uu](OP), @d[du](OP), @d[d2u](OP)};
+::
+
+# ---------------------------------------------------------------------------
+# Run time
+# ---------------------------------------------------------------------------
+
+# n points from xmin to xmax inclusive, so the spacing is (xmax - xmin)/(n - 1).
+def fdm_grid(xmin: float, xmax: float, n: int) -> vector[float, 1]:
+    var g: vector[float, n];
+    let h: float = (xmax - xmin) / float(n - 1);
+    for i in range(n):
+        g[i] = xmin + float(i) * h;
+    ::
+    return g;
+::
+
+# Where a point's window starts, relative to the point. The centred choice is
+# -(width/2); a window running off either end slides back inside, which is what
+# gives a near-boundary point its one-sided stencil. Returns the start offset.
+def fdm_window_start(i: int, n: int, width: int) -> int:
+    var s: int = -(width // 2);
+    if i + s < 0:
+        s = -i;
+    ::
+    if i + s + width - 1 > n - 1:
+        s = n - width - i;
+    ::
+    return s;
+::
+
+# The weight table for one derivative order, with ONE ROW PER WINDOW POSITION.
+# Row v is the window starting at offset -v, so `fdm_window_start` picks the row
+# with v = -s: row 0 is fully forward (the left edge), the middle row is centred,
+# and the last row is fully backward (the right edge). A width-W scheme has W
+# such positions, which is why the table is square.
+#
+# This family is what makes a derivative available AT an endpoint, and so what
+# makes a Neumann or Robin condition expressible. Every row is derived; the
+# forward and backward rows are where a hand-written table is usually wrong.
+#
+# Orders 2 and 4 are the supported set. `@d[s:k]` needs a literal derivative
+# order and `@table` a literal window size, so each order is its own recipe
+# rather than a parameter; the callers refuse any other order rather than
+# reaching one of these tables with a mismatched width.
+def fdm_stencil_d1(order: int) -> matrix[float, 1, 1]:
+    if order == 2:
+        var m3: matrix[float, 3, 3] = {fd_d1_3({ 0., 1., 2.}),
+                                       fd_d1_3({-1., 0., 1.}),
+                                       fd_d1_3({-2.,-1., 0.})};
+        return m3;
+    ::
+    var m5: matrix[float, 5, 5] = {fd_d1_5({ 0., 1., 2., 3., 4.}),
+                                   fd_d1_5({-1., 0., 1., 2., 3.}),
+                                   fd_d1_5({-2.,-1., 0., 1., 2.}),
+                                   fd_d1_5({-3.,-2.,-1., 0., 1.}),
+                                   fd_d1_5({-4.,-3.,-2.,-1., 0.})};
+    return m5;
+::
+
+def fdm_stencil_d2(order: int) -> matrix[float, 1, 1]:
+    if order == 2:
+        var m3: matrix[float, 3, 3] = {fd_d2_3({ 0., 1., 2.}),
+                                       fd_d2_3({-1., 0., 1.}),
+                                       fd_d2_3({-2.,-1., 0.})};
+        return m3;
+    ::
+    var m5: matrix[float, 5, 5] = {fd_d2_5({ 0., 1., 2., 3., 4.}),
+                                   fd_d2_5({-1., 0., 1., 2., 3.}),
+                                   fd_d2_5({-2.,-1., 0., 1., 2.}),
+                                   fd_d2_5({-3.,-2.,-1., 0., 1.}),
+                                   fd_d2_5({-4.,-3.,-2.,-1., 0.})};
+    return m5;
+::
+
+# Load a run-time settings file, writing the caller's defaults when there is
+# none. Returns true when the file was read, false when it was just seeded.
+#
+# The seeding is not a convenience. A program built from an example runs in its
+# own output directory, so a file shipped beside the source is not there to be
+# read; and BUCHAR has no door from a string to a file, so nothing can write a
+# labelled one. Seeding gives a clean directory a working run and leaves an
+# editable file behind, which the next run honours with no recompilation.
+def fdm_settings(path: string, ref values: vector[float, 1]) -> bool:
+    let r := loadtxt(path, ref values);
+    if r == io_success:
+        return true;
+    ::
+    let w := savetxt(path, values);
+    return false;
+::
+
+
+# The first and second derivatives of u at EVERY point, endpoints included.
+#
+# An endpoint is not a special case: `fdm_window_start` slides its window inside
+# the grid, so point 0 gets the fully one-sided window {0, 1, 2, ...} and the
+# derivative there is as accurate as the scheme order promises. That is what
+# makes a Neumann or Robin condition expressible - the boundary equation can
+# talk about u' because u' exists there.
+def fdm_derivatives(order: int, grid: vector[float, 1], u: vector[float, 1],
+                    ref du: vector[float, 1],
+                    ref d2u: vector[float, 1]) -> bool:
+    let n: int = grid.dimensions(0);
+    let width: int = order + 1;
+    if (order != 2) and (order != 4):
+        return false;
+    ::
+    if (n < width) or (n < 3):
+        return false;
+    ::
+    let h: float = grid[1] - grid[0];
+    let w1: matrix[float, 1, 1] = fdm_stencil_d1(order);
+    let w2: matrix[float, 1, 1] = fdm_stencil_d2(order);
+    du.resize(n);
+    d2u.resize(n);
+    for i in range(n):
+        du[i] = 0.;
+        d2u[i] = 0.;
+    ::
+    for i in range(n):
+        let s: int = fdm_window_start(i, n, width);
+        let v: int = -s;
+        var first: float = 0.;
+        var second: float = 0.;
+        for j in range(width):
+            first = first + w1[v, j] * u[i + s + j];
+            second = second + w2[v, j] * u[i + s + j];
+        ::
+        du[i] = first / h;
+        d2u[i] = second / (h * h);
+    ::
+    return true;
+::
+
+# The three standard boundary conditions, as rows of the terms table. Each
+# returns {R, dR/du, dR/du', dR/du''} for one point, so a caller writes
+#
+#     var b: vector[float, 4] = fdm_dirichlet(u[0], 0.);
+#
+# and copies it into row 0. They are conveniences, not mechanism: a boundary
+# equation these do not cover is written as an `expr` and passed through
+# `fdm_model` like the interior equation.
+
+# u = target.
+def fdm_dirichlet(value: float, target: float) -> vector[float, 1]:
+    var t: vector[float, 4] = [value - target, 1., 0., 0.];
+    return t;
+::
+
+# du/dx = target. The derivative comes from the one-sided window at that point,
+# so the condition is imposed to the scheme's own order rather than to first
+# order, which is the usual defect of a hand-written Neumann boundary.
+def fdm_neumann(slope: float, target: float) -> vector[float, 1]:
+    var t: vector[float, 4] = [slope - target, 0., 1., 0.];
+    return t;
+::
+
+# a u + b du/dx = target.
+def fdm_robin(value: float, slope: float, a: float, b: float,
+              target: float) -> vector[float, 1]:
+    var t: vector[float, 4] = [a * value + b * slope - target, a, b, 0.];
+    return t;
+::
+
+# One Newton step: assemble, solve, and apply the damped update in place.
+#
+# The row is the chain rule. A point contributes dR/du at its own column, and
+# dR/du' w1_j/h + dR/du'' w2_j/h^2 at each column its window reaches - so the
+# same assembly serves a linear equation and a nonlinear one, and the only
+# difference between them is how many times a caller comes back.
+#
+# EVERY ROW IS BUILT THE SAME WAY, boundary rows included. A boundary condition
+# is not a different mechanism, it is a different equation at one point, so the
+# caller fills rows 0 and n-1 of `terms` with the boundary residual and its
+# partial derivatives exactly as it fills the interior:
+#
+#     Dirichlet   R = u - g          dR/du = 1                  `fdm_dirichlet`
+#     Neumann     R = u' - g         dR/du' = 1                 `fdm_neumann`
+#     Robin       R = a u + b u' - g dR/du = a, dR/du' = b      `fdm_robin`
+#
+# The Dirichlet row then comes out as the identity row a hand-written solver
+# would special-case, and the Neumann row as the one-sided derivative stencil -
+# both from the same chain rule, neither written here. A nonlinear boundary
+# condition needs no new machinery either: give it a residual and `fdm_model`
+# differentiates it like any other.
+#
+# `terms` holds one row per grid point and four columns, as described at the top
+# of this file. The report carries the mean relative step size, which is what a
+# caller tests for convergence.
+#
+# Damping scales the whole update, boundary rows included, as the demo notebooks
+# this module is ported from do. With a damping below 1 an endpoint therefore
+# approaches its prescribed value geometrically rather than landing on it in one
+# step - visible only when that value is not zero, and gone by convergence.
+def fdm_step(order: int, grid: vector[float, 1], terms: matrix[float, 1, 1],
+             ref u: vector[float, 1], ctl: fdm_control) -> fdm_report:
+    let n: int = grid.dimensions(0);
+    let width: int = order + 1;
+    var report: fdm_report = fdm_report(status=ns_success, iterations=1,
+                                        step_norm=0.);
+    if (order != 2) and (order != 4):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    if (n < width) or (n < 3) or (terms.dimensions(0) != n)
+       or (terms.dimensions(1) != 4):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    let h: float = grid[1] - grid[0];
+    let w1: matrix[float, 1, 1] = fdm_stencil_d1(order);
+    let w2: matrix[float, 1, 1] = fdm_stencil_d2(order);
+
+    var build: sparsearray[float, n, n];
+    var rhs: vector[float, n];
+
+    for i in range(n):
+        let s: int = fdm_window_start(i, n, width);
+        let v: int = -s;
+        for j in range(width):
+            var entry: float = terms[i, 2] * w1[v, j] / h
+                             + terms[i, 3] * w2[v, j] / (h * h);
+            if i + s + j == i:
+                entry = entry + terms[i, 1];
+            ::
+            build.add(i, i + s + j, entry);
+        ::
+        rhs[i] = -terms[i, 0];
+    ::
+
+    let a: sparsematrix[float, n, n] = sparsematrix[float, n, n](build);
+    var step: vector[float, n];
+    let opts: solver_options = solver_options(
+        max_iterations=ctl.solver_iterations, tolerance=ctl.tolerance,
+        restart=30);
+    let solved: numerical_status = linsolve_bicgstab(a, rhs, ref step, opts);
+    if solved != ns_success:
+        report.status = solved;
+        return report;
+    ::
+
+    var moved: float = 0.;
+    for i in range(n):
+        u[i] = u[i] + ctl.damping * step[i];
+        if abs(u[i]) > 0.:
+            moved = moved + abs(step[i] / u[i]);
+        ::
+    ::
+    report.step_norm = moved / float(n);
+    return report;
+::

@@ -1,0 +1,17 @@
+width 3 over 6 points
+  i = 0  start = 0
+  i = 1  start = -1
+  i = 2  start = -1
+  i = 3  start = -1
+  i = 4  start = -1
+  i = 5  start = -2
+width 5 over 7 points
+  i = 0  start = 0
+  i = 1  start = -1
+  i = 2  start = -2
+  i = 3  start = -2
+  i = 4  start = -2
+  i = 5  start = -3
+  i = 6  start = -4
+every window lies inside the grid: true
+every window contains its own point: true

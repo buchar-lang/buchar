@@ -1,0 +1,6 @@
+R       = (b * uu * uu + 1) * uu + a * d2u + x - 1
+dR/du   = 3 * uu * uu * b + 1
+dR/du1  = 0
+dR/du2  = a
+flux dR/du1 = 1
+flux dR/du2 = 0

@@ -1,0 +1,5 @@
+dirichlet: 2 1 0 0
+neumann:   3 0 1 0
+robin:     25 2 4 0
+neumann end, order 2: true
+neumann end, order 4: true

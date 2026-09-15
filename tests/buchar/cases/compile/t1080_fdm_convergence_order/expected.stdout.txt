@@ -1,0 +1,3 @@
+order 2 halving ratios near 4: true true
+order 4 halving ratios at least 12: true true
+order 4 is far more accurate: true

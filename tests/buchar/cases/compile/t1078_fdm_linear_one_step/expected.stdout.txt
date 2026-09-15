@@ -1,0 +1,3 @@
+solved: true
+one step reaches the solution: true
+endpoints pinned: true true

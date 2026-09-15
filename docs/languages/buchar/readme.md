@@ -9,6 +9,8 @@ tuples, grouped declarations, and a compile parity harness.
 
 * [AI Guide](overview/language_ai_guide.md)
 * [Linear Algebra Reference](reference/linear_algebra.md)
+* [Finite-Difference Reference](reference/finite_differences.md)
+* [Standard-Library Module Tree](stdlib_module_tree.md)
 * [Language Contract](language_contract.md)
 * [BUCHAR Style Contract](buchar_style_contract.md)
 * [Design Rationale](design_visions_and_plans.md)

@@ -1,0 +1,183 @@
+# A linear boundary-value problem solved by finite differences, where the
+# compiler works out the discretisation and the program only does arithmetic.
+#
+#     a u'' + u - 1 + f(x) = 0 on [0, 1],   u(0) = 0,  u'(1) = -1/2
+#
+# Demonstrates: `pde.fdm`, a `derive` recipe replayed across a module boundary,
+# a model written once and differentiated by the compiler, stencil weights
+# derived rather than tabulated, a Dirichlet and a Neumann boundary condition
+# built by the same mechanism as the equation, and a two-file configuration -
+# `config.bu` read while compiling, `fdm_run.txt` read when running.
+#
+# THE TWO ENDS ARE DIFFERENT KINDS OF CONDITION on purpose. The left fixes the
+# value, the right fixes the slope. A Neumann condition is the one a
+# finite-difference code most often gets wrong, because it needs an accurate
+# derivative AT the boundary, where no centred window fits. Here the one-sided
+# window is derived like any other and the condition is imposed to the scheme's
+# full order - and in this file it is one call, `fdm_neumann`, sitting beside
+# `fdm_dirichlet` in the same switch.
+#
+# WHAT IS NOT IN THIS FILE. No stencil. No matrix row. No derivative. The
+# equation is written once, in `config.bu`, in the form a physicist would write
+# it on paper; `fdm_model` turns it into the residual and its three partial
+# derivatives, and `pde.fdm` combines those with the window weights to build
+# each row. Change `scheme_order` from 2 to 4 in `config.bu` and every weight
+# in the program changes, including the one-sided windows next to the
+# boundaries - and nothing in this file is touched.
+#
+# THE SETTINGS FILE. `fdm_run.txt` appears beside the executable on the first
+# run, holding the defaults below with a row per line. Edit it and run again:
+# the numbers are read, not compiled, so no recompilation is needed. The file is
+# a column of numbers because BUCHAR writes numbers to text files, not strings.
+#
+#     row 0   grid points
+#     row 1   the parameter a
+#
+# THE NUMBER TO CHECK. The source term is manufactured from the exact solution
+# u = x/2 - x^2/2, so the printed error is the discretisation error and nothing
+# else. That solution is a quadratic, and both schemes here are exact for
+# quadratics, so the error is at rounding level rather than merely small - which
+# is a sharper check than a tolerance would be.
+
+import pde.fdm;
+import math.sparse;
+import config;
+
+# The model in the one form `pde.fdm` asks for: the residual and its three
+# partial derivatives, as a listing the compiler fills in. This is the only
+# place the two files meet, and it is the whole of the plumbing.
+expr model_terms(uu, du, d2u, x, a) =
+    fdm_model(equation(uu, du, d2u, x, a));
+
+# The same four numbers behind a `def`, so the interior equation and the two
+# boundary conditions are all callable the same way and the loop below can
+# choose between them. A listing materialises where it is declared, which is
+# what this wrapper is for.
+def interior(uu: float, du: float, d2u: float, x: float,
+             a: float) -> vector[float, 1]:
+    var t: vector[float, 4] = model_terms(uu, du, d2u, x, a);
+    return t;
+::
+
+# The run-time settings, seeded on a first run and read on every later one.
+var settings: vector[float, 2] = [21., 1.0];
+let loaded: bool = fdm_settings("fdm_run.txt", ref settings);
+let n: int = int(settings[0]);
+var params: vector[float, 1] = [settings[1]];
+
+print("finite-difference linear solver");
+if loaded:
+    print("  settings read from fdm_run.txt");
+else:
+    print("  no settings file - wrote fdm_run.txt with the defaults");
+::
+# A compile-time constant folds into an ordinary run-time value here.
+let order: int = scheme_order;
+
+print("  scheme order   ", order);
+print("  grid points    ", n);
+print("  parameter a    ", params[0]);
+print("");
+
+let grid: vector[float, 1] = fdm_grid(0., 1., n);
+var u: vector[float, n];
+
+# A linear equation needs exactly ONE step. Its residual is affine in u, so the
+# Newton step from any starting point lands on the solution - which is the
+# practical content of the claim that a matrix row is a derivative. Example 02
+# writes the same three statements inside a loop and calls it Newton's method.
+var slope: vector[float, n];
+var curvature: vector[float, n];
+var terms: matrix[float, n, 4];
+
+let ok: bool = fdm_derivatives(order, grid, u, ref slope, ref curvature);
+for i in range(n):
+    # Which equation does this point carry? The interior carries the PDE, the
+    # two ends carry their boundary conditions - and all three are the same kind
+    # of object, a residual with its partial derivatives.
+    var t: vector[float, 4];
+    if i == 0:
+        t = fdm_dirichlet(u[i], left_value);
+    else:
+        if i == n - 1:
+            t = fdm_neumann(slope[i], right_slope);
+        else:
+            t = interior(u[i], slope[i], curvature[i], grid[i], params[0]);
+        ::
+    ::
+    terms[i, 0] = t[0];
+    terms[i, 1] = t[1];
+    terms[i, 2] = t[2];
+    terms[i, 3] = t[3];
+::
+let ctl: fdm_control = fdm_control(max_iterations=1, min_step=0., damping=1.0,
+                                   tolerance=1.e-14, solver_iterations=5000);
+let report: fdm_report = fdm_step(order, grid, terms, ref u, ctl);
+
+print("  solved:", report.status == ns_success);
+print("");
+
+# The error against the closed form the source term was built from.
+var worst: float = 0.;
+for i in range(n):
+    worst = max(worst, abs(u[i] - (0.5*grid[i] - 0.5*grid[i]*grid[i])));
+::
+
+print("        x         computed          exact");
+for k in range(5):
+    let i: int = k * ((n - 1) // 4);
+    print("   ", grid[i], "    ", u[i], "    ",
+          0.5*grid[i] - 0.5*grid[i]*grid[i]);
+::
+print("");
+print("  largest error over the grid:", worst);
+
+# Output:
+#
+#   finite-difference linear solver
+#     no settings file - wrote fdm_run.txt with the defaults
+#     scheme order    4
+#     grid points     21
+#     parameter a     1
+#
+#     solved: true
+#
+#           x         computed          exact
+#       0      0      0
+#       0.25      0.09375      0.09375
+#       0.5      0.125      0.125
+#       0.75      0.09375      0.09375
+#       1      -4.85822e-15      0
+#
+#     largest error over the grid: 4.85822e-15
+#
+# A second run prints "settings read from fdm_run.txt" instead of the seeding
+# line, and whatever is in the file by then.
+#
+# THE LAST POINT IS NOT PINNED. u(1) prints as -4.9e-15 rather than an exact 0
+# because nothing fixes it: the right end carries a slope, so the value there is
+# computed like every interior value and lands on zero only because the slope
+# condition and the equation agree it should. That is the difference between a
+# Neumann and a Dirichlet end, visible in the output.
+#
+# THE ERROR IS ROUNDING, NOT APPROXIMATION. The exact solution is a quadratic;
+# a second-order scheme differentiates a quadratic exactly and so does a
+# fourth-order one, so neither carries truncation error here and what is left
+# is the arithmetic. Set `scheme_order` to 2 in `config.bu` and the error moves
+# to 3.64e-15 - different rounding, not a different method being worse. To see
+# the orders actually separate, change `exact` to something a polynomial window
+# cannot reproduce, such as `sin(3.*x)`, and refine the grid. Measured that way,
+# the second-order error falls by exactly four each time the point count
+# doubles - 7.8e-3, 1.9e-3, 4.8e-4, 1.2e-4 - and the fourth-order error by
+# sixteen or better: 1.9e-4, 6.4e-6, 2.0e-7, 1.4e-8. That the fourth-order rate
+# survives at all is the check worth understanding, because the points nearest
+# each boundary cannot have a centred window and use a one-sided one instead; a
+# solver that got those weights wrong would still converge, just at second
+# order, and only a refinement study would show it.
+#
+# WHAT THE COMPILER DID. Every stencil weight in the executable was derived from
+# the Lagrange basis of its window while compiling - the centred ones, the
+# one-sided ones next to each boundary, and the fully one-sided one that makes
+# the Neumann condition possible at all. The matrix row came from
+# differentiating the residual. Neither this file nor `config.bu` contains a
+# number that came from a table.

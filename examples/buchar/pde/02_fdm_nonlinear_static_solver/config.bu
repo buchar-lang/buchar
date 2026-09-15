@@ -1,0 +1,40 @@
+# The model, read while the program is compiled.
+#
+# THE PROBLEM. The same steady equation as example 01 with a cubic term added,
+# which is what makes it nonlinear and Newton's method necessary:
+#
+#     a u'' + u + b u^3 - 1 + f(x) = 0,     u(0) = u(1) = 0
+#
+# f is manufactured from the same exact solution u = x/2 - x^2/2, so the printed
+# error is again the discretisation error and nothing else. Putting that u back
+# into the equation, and using u'' = -1, gives
+#
+#     f = a + 1 - u - b u^3
+#
+# NOTHING BELOW IS DIFFERENTIATED BY HAND. `fdm_model` takes this residual and
+# produces dR/du, dR/du' and dR/du'' with it - the `3 b u^2` that a textbook
+# derivation writes out for the Jacobian is worked out by the compiler.
+#
+# TO TRY ANOTHER MODEL, replace `nonlinearity` below. The demo notebooks this
+# example is ported from use three: the cubic here, `exp(c u) - 1`, and
+# `u^3/(c^2 + u^2) + c/4`. Each is one line, and the Jacobian follows.
+
+module config;
+
+# 2 is the three-point window, 4 the five-point one. The stencil derived from
+# this is compile-time work, so this value is too.
+expr scheme_order = 2;
+
+expr cube(t)          = t*t*t;
+expr nonlinearity(uu, b) = b*cube(uu);
+
+expr exact(x)         = 0.5*x - 0.5*x*x;
+expr source(x, a, b)  = a + 1. - exact(x) - nonlinearity(exact(x), b);
+
+# The equation, as a residual that must vanish. `uu`, `du` and `d2u` are the
+# placeholders `pde.fdm` recognises.
+expr equation(uu, du, d2u, x, a, b) =
+    a*d2u + uu + nonlinearity(uu, b) - 1. + source(x, a, b);
+
+expr left_value  = 0.;
+expr right_value = 0.;

@@ -1,0 +1,58 @@
+# BUCHAR/7-9: Dirichlet, Neumann and Robin conditions are rows of the same
+# terms table, built by the same chain rule as the interior equation. A Neumann
+# condition is imposed to the scheme's own order because the derivative at the
+# endpoint comes from a derived one-sided window.
+import pde.fdm;
+import math.sparse;
+
+# The three helpers produce the rows they promise.
+var d: vector[float, 4] = fdm_dirichlet(3., 1.);
+var m: vector[float, 4] = fdm_neumann(5., 2.);
+var r: vector[float, 4] = fdm_robin(3., 5., 2., 4., 1.);
+print("dirichlet:", d[0], d[1], d[2], d[3]);
+print("neumann:  ", m[0], m[1], m[2], m[3]);
+print("robin:    ", r[0], r[1], r[2], r[3]);
+
+# u'' + u - 1 + f = 0 with exact u = x/2 - x^2/2, so u(0) = 0 and u'(1) = -1/2.
+expr equation(uu, du, d2u, x) = d2u + uu - 1. + (2. - 0.5*x + 0.5*x*x);
+expr terms(uu, du, d2u, x)    = fdm_model(equation(uu, du, d2u, x));
+
+def interior(uu: float, du: float, d2u: float, x: float) -> vector[float, 1]:
+    var t: vector[float, 4] = terms(uu, du, d2u, x);
+    return t;
+::
+
+def solve_with_slope_end(order: int, n: int) -> float:
+    let grid: vector[float, 1] = fdm_grid(0., 1., n);
+    var u: vector[float, n];
+    var slope: vector[float, n];
+    var curvature: vector[float, n];
+    var table: matrix[float, n, 4];
+    let ctl: fdm_control = fdm_control(max_iterations=1, min_step=0.,
+                                       damping=1.0, tolerance=1.e-15,
+                                       solver_iterations=50000);
+    let ok: bool = fdm_derivatives(order, grid, u, ref slope, ref curvature);
+    for i in range(n):
+        var t: vector[float, 4];
+        if i == 0:
+            t = fdm_dirichlet(u[i], 0.);
+        else:
+            if i == n - 1:
+                t = fdm_neumann(slope[i], -0.5);
+            else:
+                t = interior(u[i], slope[i], curvature[i], grid[i]);
+            ::
+        ::
+        table[i, 0] = t[0]; table[i, 1] = t[1];
+        table[i, 2] = t[2]; table[i, 3] = t[3];
+    ::
+    let report: fdm_report = fdm_step(order, grid, table, ref u, ctl);
+    var worst: float = 0.;
+    for i in range(n):
+        worst = max(worst, abs(u[i] - (0.5*grid[i] - 0.5*grid[i]*grid[i])));
+    ::
+    return worst;
+::
+
+print("neumann end, order 2:", solve_with_slope_end(2, 21) < 1.e-12);
+print("neumann end, order 4:", solve_with_slope_end(4, 21) < 1.e-12);

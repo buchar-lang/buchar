@@ -1681,6 +1681,91 @@ builtin is 1-based, counted and clamping, shared with PASCALLI through
 other BUCHAR index. They answer different questions and neither was changed, but
 a reader meets both.
 
+## The finite-difference module
+
+`pde/fdm.bu` ports two Wolfram packages, `FDM/LinearParametric.wl` and
+`FDM/NonlinearParametric.wl`. The originals compile a boundary-value problem
+into sparse-array generator functions when the notebook is evaluated. BUCHAR
+does the same compilation while the program is compiled, so the executable
+holds straight-line arithmetic and carries no symbolic engine at all. Four
+gates were resolved on 2026-09-15, each on measured evidence rather than on
+preference.
+
+**DG-FDM-A - where the configuration lives: the hybrid (A3).** The Symbolic VM
+runs only at compile time, so anything shaping the discretisation - the
+equation, the scheme order, the variable set - must be known then. Everything
+else is a number and can wait. That is the split, and it is forced rather than
+chosen. Two further facts closed the alternatives: BUCHAR has no door from a
+`string` to a file, so a run-time configuration is an unlabelled column of
+numbers rather than `key = value`; and a `let` global cannot stand where a
+compile-time literal is required, so the compile-time half is a module of
+`expr` constants. A pure run-time configuration could not express a single
+structural setting; a pure compile-time one would make a parameter sweep a
+recompile.
+
+**DG-FDM-B - where the engine lives: a module of recipes (B1).** A `derive`
+crosses a module boundary and replays at the import site, and a recipe in a
+module may call others beside it. So the discretiser is a library, not a
+template the user copies. This is what makes the physicist's file short: the
+equation, the settings, and one instantiation line.
+
+**DG-FDM-C - how stencils are obtained: derived from the Lagrange basis (C1).**
+The weights for the k-th derivative on a window are the k-th derivatives of the
+window's Lagrange basis polynomials at the point, which `@product`, `@d` and
+`@init` produce directly. This is not the original's method - it Taylor-expands
+and solves - and the substitution was forced: `@solve` declines a 4x4 linear
+system although its documented limit is six, so a fourth-order window cannot be
+reached that way. The replacement is better than a workaround. It needs no
+solver, it is exact on integer offsets, it handles one-sided boundary windows
+by the same expression, and it produced the textbook fourth-order weights in
+0.2 s.
+
+**DG-FDM-D - what the examples cover: staged, one idea each.** The 23 demo
+notebooks vary along six axes, and six of them differ from a sibling only in a
+parameter value. An example corpus reproducing them one-for-one would teach
+less than four examples that each add one mechanism. Six settings-only variants
+become an edit to the run-time file.
+
+**DG-FDM-E - no cached stencil artifact (resolved 2026-09-15, against the
+initial choice).** The `.buex` cache was chosen before compile cost was
+measured, on the expectation that higher dimensions would make the derivation
+expensive. Measurement reversed it. In one dimension the order-4 derivation
+costs 0.2 s, so there is nothing to cache; and in two or three dimensions the
+expensive computation is not merely affordable, it is *unnecessary*.
+
+The Wolfram original does a genuine multivariate solve for every mixed
+derivative of a box window, and caches the result to disk - `GenerateSchemes`
+"calculates or loads", and `GenerateMultiaxialSchemes` ships a progress bar with
+a time-to-go estimate, which is what 125 multivariate solves for a 3-D
+fourth-order window costs. But on a tensor-product grid the multivariate
+Lagrange interpolant is the product of the per-axis one-dimensional bases, so
+the multi-dimensional weight is the product of the one-dimensional weights:
+`d2/dxdy` over a 3x3 window is the outer product of `{-1/2, 0, 1/2}` with
+itself, which BUCHAR produces at compile time from the same `fd_*` recipes.
+Cost scales as `d * (order + 1)` rather than `(order + 1)^d`.
+
+Two further facts make the cache the wrong instrument regardless of cost.
+BUCHAR cannot perform the multivariate solve at all - `@solve` caps at six
+unknowns and fails at four, while a 3-D fourth-order window has 124 - so the
+expensive route was never available to cache. And the case where weights truly
+cannot be derived while compiling is a non-uniform, adaptive or scattered grid,
+where the node positions are not known until run time; a compile-time cache
+cannot help there either. Those want weights computed numerically at startup,
+once per distinct window geometry, from the linear algebra the standard library
+already has.
+
+The principle the resolution protects: **structure is compile-time, geometry is
+compile-time only when it is genuinely known then.** A cache blurs that line
+instead of drawing it, and adds an artifact whose staleness would be invisible -
+a wrong stencil still converges, only slower.
+
+**The trap this design must keep naming.** `@select` in a replayed `derive`
+body falls to its default, with no diagnostic, when its condition compares
+against a symbol that is still free. A structural argument passed as a formal
+rather than a literal therefore yields a plausible wrong stencil rather than an
+error. Every recipe taking an order, a window or a centre index is replayed
+with literals for that reason.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were
