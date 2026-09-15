@@ -1,0 +1,3 @@
+converged in few iterations: true
+convergence is quadratic: true
+solution matches the closed form: true

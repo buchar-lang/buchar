@@ -1,0 +1,6 @@
+centred d1: -0.5 0 0.5
+forward d1: -1.5 2 -0.5
+centred d2: 1 -2 1
+forward d2: 1 -2 1
+centred d2 order 4: -0.0833333 1.33333 -2.5 1.33333 -0.0833333
+every row sums to zero: true

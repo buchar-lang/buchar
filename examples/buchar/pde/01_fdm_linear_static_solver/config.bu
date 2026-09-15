@@ -1,0 +1,40 @@
+# The model, read while the program is compiled.
+#
+# Everything here shapes the discretisation, so it must be known before the
+# program exists: the equation is differentiated and the stencil is worked out
+# at compile time. Numbers that only scale the arithmetic - how many points, the
+# parameter value - are not here; they live in `fdm_run.txt`, which the program
+# reads when it runs and writes for you the first time.
+#
+# THE PROBLEM. A steady linear equation on [0, 1] with fixed ends:
+#
+#     a u'' + u - 1 + f(x) = 0,     u(0) = u(1) = 0
+#
+# f is manufactured so the answer is known: choosing u = x/2 - x^2/2 and putting
+# it back into the equation gives f = a + 1 - x/2 + x^2/2, and the program can
+# then print the error rather than a picture.
+
+module config;
+
+# The scheme order. 2 is the three-point window, 4 the five-point one; a
+# near-boundary point gets a one-sided window of the same width. This is a
+# compile-time value because the stencil derived from it is.
+expr scheme_order = 4;
+
+# The exact solution and the source term it implies. Written once, used twice -
+# once by the equation below and once by the program to measure its own error.
+expr exact(x)       = 0.5*x - 0.5*x*x;
+expr source(x, a)   = a + 1. - 0.5*x + 0.5*x*x;
+
+# The equation, as a residual that must vanish. `uu`, `du` and `d2u` are the
+# placeholders `pde.fdm` recognises - the value, the first derivative and the
+# second. Nothing else in this file is a name the module knows.
+expr equation(uu, du, d2u, x, a) = a*d2u + uu - 1. + source(x, a);
+
+# THE TWO ENDS, AND THEY ARE DIFFERENT ON PURPOSE. The left end fixes the value
+# (Dirichlet); the right end fixes the SLOPE (Neumann), which a finite-difference
+# code can only do if it has an accurate one-sided derivative there. Both are
+# taken from the same exact solution, so the two conditions are consistent:
+# u(0) = 0, and u'(x) = 0.5 - x gives u'(1) = -0.5.
+expr left_value  = 0.;
+expr right_slope = -0.5;

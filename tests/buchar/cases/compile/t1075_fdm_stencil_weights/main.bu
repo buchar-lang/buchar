@@ -1,0 +1,38 @@
+# BUCHAR/7-9: the finite-difference weights `pde.fdm` derives from the Lagrange
+# basis of a window. Nothing else in the corpus pins these numbers, and a wrong
+# one degrades accuracy silently rather than failing - a solver with a bad
+# one-sided weight still converges, just at a lower order.
+import pde.fdm;
+
+@log("d1 forward  = " + @text(fd_d1_3({ 0., 1., 2.})));
+@log("d1 centred  = " + @text(fd_d1_3({-1., 0., 1.})));
+@log("d1 backward = " + @text(fd_d1_3({-2.,-1., 0.})));
+@log("d2 forward  = " + @text(fd_d2_3({ 0., 1., 2.})));
+@log("d2 centred  = " + @text(fd_d2_3({-1., 0., 1.})));
+@log("d2 centred4 = " + @text(fd_d2_5({-2.,-1., 0., 1., 2.})));
+@log("d2 forward4 = " + @text(fd_d2_5({ 0., 1., 2., 3., 4.})));
+
+# The same weights as run-time data, printed exactly.
+let w1: matrix[float, 1, 1] = fdm_stencil_d1(2);
+let w2: matrix[float, 1, 1] = fdm_stencil_d2(2);
+print("centred d1:", w1[1, 0], w1[1, 1], w1[1, 2]);
+print("forward d1:", w1[0, 0], w1[0, 1], w1[0, 2]);
+print("centred d2:", w2[1, 0], w2[1, 1], w2[1, 2]);
+print("forward d2:", w2[0, 0], w2[0, 1], w2[0, 2]);
+
+let f4: matrix[float, 1, 1] = fdm_stencil_d2(4);
+print("centred d2 order 4:", f4[2, 0], f4[2, 1], f4[2, 2], f4[2, 3], f4[2, 4]);
+
+# Every stencil sums to zero for a derivative of order 1 or more: a constant
+# field has no derivative, whatever the window.
+var worst: float = 0.;
+for v in range(3):
+    var s1: float = 0.;
+    var s2: float = 0.;
+    for j in range(3):
+        s1 = s1 + w1[v, j];
+        s2 = s2 + w2[v, j];
+    ::
+    worst = max(worst, max(abs(s1), abs(s2)));
+::
+print("every row sums to zero:", worst < 1.e-14);

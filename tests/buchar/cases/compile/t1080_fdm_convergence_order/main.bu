@@ -1,0 +1,63 @@
+# BUCHAR/7-9: the scheme orders separate under grid refinement. This is the one
+# case that can catch a wrong ONE-SIDED weight: a solver whose boundary windows
+# are wrong still converges, at second order, and only a refinement study shows
+# it. Solves u'' + u - 1 + f = 0 with exact u = sin(3x), where no polynomial
+# window is exact.
+import pde.fdm;
+import math.sparse;
+
+expr equation(uu, du, d2u, x) =
+    d2u + uu - 1. + (9.*sin(3.*x) - sin(3.*x) + 1.);
+expr terms(uu, du, d2u, x) = fdm_model(equation(uu, du, d2u, x));
+
+def interior(uu: float, du: float, d2u: float, x: float) -> vector[float, 1]:
+    var t: vector[float, 4] = terms(uu, du, d2u, x);
+    return t;
+::
+
+def solve_at(order: int, n: int) -> float:
+    let grid: vector[float, 1] = fdm_grid(0., 1., n);
+    var u: vector[float, n];
+    var slope: vector[float, n];
+    var curvature: vector[float, n];
+    var table: matrix[float, n, 4];
+    let ctl: fdm_control = fdm_control(max_iterations=1, min_step=0.,
+                                       damping=1.0, tolerance=1.e-15,
+                                       solver_iterations=50000);
+    let ok: bool = fdm_derivatives(order, grid, u, ref slope, ref curvature);
+    for i in range(n):
+        var t: vector[float, 4];
+        if i == 0:
+            t = fdm_dirichlet(u[i], 0.);
+        else:
+            if i == n - 1:
+                t = fdm_dirichlet(u[i], sin(3.));
+            else:
+                t = interior(u[i], slope[i], curvature[i], grid[i]);
+            ::
+        ::
+        table[i, 0] = t[0]; table[i, 1] = t[1];
+        table[i, 2] = t[2]; table[i, 3] = t[3];
+    ::
+    let report: fdm_report = fdm_step(order, grid, table, ref u, ctl);
+    var worst: float = 0.;
+    for i in range(n):
+        worst = max(worst, abs(u[i] - sin(3.*grid[i])));
+    ::
+    return worst;
+::
+
+let e2a: float = solve_at(2, 21);
+let e2b: float = solve_at(2, 41);
+let e2c: float = solve_at(2, 81);
+let e4a: float = solve_at(4, 21);
+let e4b: float = solve_at(4, 41);
+let e4c: float = solve_at(4, 81);
+
+# Ratios, not errors: the ratio is the order and is stable across machines.
+print("order 2 halving ratios near 4:",
+      (e2a / e2b > 3.5) and (e2a / e2b < 4.5),
+      (e2b / e2c > 3.5) and (e2b / e2c < 4.5));
+print("order 4 halving ratios at least 12:",
+      e4a / e4b > 12., e4b / e4c > 12.);
+print("order 4 is far more accurate:", e4c < e2c / 100.);

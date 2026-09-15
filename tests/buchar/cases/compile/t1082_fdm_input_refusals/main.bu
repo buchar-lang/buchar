@@ -1,0 +1,48 @@
+# BUCHAR/7-9: the module refuses a grid too small for its window and a terms
+# table of the wrong shape, rather than reading past an edge.
+import pde.fdm;
+import math.sparse;
+
+let ctl: fdm_control = fdm_control(max_iterations=1, min_step=0., damping=1.0,
+                                   tolerance=1.e-14, solver_iterations=100);
+
+# A five-point window needs five points.
+let small: vector[float, 1] = fdm_grid(0., 1., 4);
+var u4: vector[float, 4];
+var s4: vector[float, 4];
+var c4: vector[float, 4];
+print("derivatives refuse n < width:",
+      fdm_derivatives(4, small, u4, ref s4, ref c4) == false);
+
+var table4: matrix[float, 4, 4];
+let r1: fdm_report = fdm_step(4, small, table4, ref u4, ctl);
+print("step refuses n < width:", r1.status == ns_invalid_input);
+
+# The table must have one row per point and four columns.
+let grid: vector[float, 1] = fdm_grid(0., 1., 9);
+var u9: vector[float, 9];
+var wrong_rows: matrix[float, 8, 4];
+var wrong_cols: matrix[float, 9, 3];
+let r2: fdm_report = fdm_step(2, grid, wrong_rows, ref u9, ctl);
+let r3: fdm_report = fdm_step(2, grid, wrong_cols, ref u9, ctl);
+print("step refuses a short table:", r2.status == ns_invalid_input);
+print("step refuses a narrow table:", r3.status == ns_invalid_input);
+
+# Orders 2 and 4 are the supported set; anything else is refused rather than
+# silently reaching a weight table of the wrong width.
+var u9b: vector[float, 9];
+var s9: vector[float, 9];
+var c9: vector[float, 9];
+var table9: matrix[float, 9, 4];
+print("derivatives refuse order 3:",
+      fdm_derivatives(3, grid, u9b, ref s9, ref c9) == false);
+let r4: fdm_report = fdm_step(3, grid, table9, ref u9b, ctl);
+print("step refuses order 3:", r4.status == ns_invalid_input);
+
+# A width-3 window fits three points exactly.
+let tiny: vector[float, 1] = fdm_grid(0., 1., 3);
+var u3: vector[float, 3];
+var s3: vector[float, 3];
+var c3: vector[float, 3];
+print("width 3 fits 3 points:",
+      fdm_derivatives(2, tiny, u3, ref s3, ref c3));

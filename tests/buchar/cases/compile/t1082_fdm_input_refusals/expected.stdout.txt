@@ -1,0 +1,7 @@
+derivatives refuse n < width: true
+step refuses n < width: true
+step refuses a short table: true
+step refuses a narrow table: true
+derivatives refuse order 3: true
+step refuses order 3: true
+width 3 fits 3 points: true

@@ -1,0 +1,32 @@
+# BUCHAR/7-9: `fdm_window_start` slides a window inside the grid at a boundary.
+# An off-by-one here is silent: the solver still converges, at a lower order.
+import pde.fdm;
+
+print("width 3 over 6 points");
+for i in range(6):
+    print("  i =", i, " start =", fdm_window_start(i, 6, 3));
+::
+print("width 5 over 7 points");
+for i in range(7):
+    print("  i =", i, " start =", fdm_window_start(i, 7, 5));
+::
+
+# Two invariants, checked rather than described: every window lies inside the
+# grid, and it contains the point it belongs to.
+var inside: bool = true;
+var contains: bool = true;
+for width in range(3, 6):
+    for n in range(width, 12):
+        for i in range(n):
+            let s: int = fdm_window_start(i, n, width);
+            if (i + s < 0) or (i + s + width - 1 > n - 1):
+                inside = false;
+            ::
+            if (s > 0) or (s + width - 1 < 0):
+                contains = false;
+            ::
+        ::
+    ::
+::
+print("every window lies inside the grid:", inside);
+print("every window contains its own point:", contains);

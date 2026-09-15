@@ -1,0 +1,32 @@
+# BUCHAR/7-9: `fdm_model` turns a residual into itself plus its three partial
+# derivatives. This pins the chain-rule contract the assembler depends on - in
+# particular that a nonlinear term contributes its own derivative.
+import pde.fdm;
+
+expr residual(uu, du, d2u, x, a, b) =
+    a*d2u + uu + b*uu*uu*uu - 1. + x;
+expr terms(uu, du, d2u, x, a, b) =
+    fdm_model(residual(uu, du, d2u, x, a, b));
+
+@log("R       = " + @text(@simplify(terms(uu, du, d2u, x, a, b)[0])));
+@log("dR/du   = " + @text(@simplify(terms(uu, du, d2u, x, a, b)[1])));
+@log("dR/du1  = " + @text(@simplify(terms(uu, du, d2u, x, a, b)[2])));
+@log("dR/du2  = " + @text(@simplify(terms(uu, du, d2u, x, a, b)[3])));
+
+# And the same four numbers at a point, so the goldens cover the run-time path.
+def sample(uu: float, du: float, d2u: float, x: float, a: float,
+       b: float) -> vector[float, 1]:
+    var t: vector[float, 4] = terms(uu, du, d2u, x, a, b);
+    return t;
+::
+
+var t: vector[float, 4] = sample(2., 0., -1., 0.5, 3., 5.);
+print("R      =", t[0]);
+print("dR/du  =", t[1]);
+print("dR/du2 =", t[3]);
+
+# A first-derivative term appears only where the residual has one.
+expr flux(uu, du, d2u, x) = du + uu;
+expr flux_terms(uu, du, d2u, x) = fdm_model(flux(uu, du, d2u, x));
+@log("flux dR/du1 = " + @text(flux_terms(uu, du, d2u, x)[2]));
+@log("flux dR/du2 = " + @text(flux_terms(uu, du, d2u, x)[3]));
