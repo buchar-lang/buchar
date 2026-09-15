@@ -2,7 +2,7 @@
 
 ## BUCLE/RUNTIME-14 - inlinable runtime copies by default, link-time optimization behind --lto
 
-**Commit:** pending (2026-09-14)
+**Commit:** `473118f7` (2026-09-15)
 
 `BUCLE/RUNTIME-1` put every runtime body in one `program_runtime.obj`, so every
 runtime call became opaque to the optimizer. DG-RT-A accepted that cost on a
@@ -156,7 +156,7 @@ not representative. `-fwrapv` was measured as well: `pascal_set_fill_range` is
 
 ## BUCLE/TOOLCHAIN+ - the release gates, and the two defects they found (T4)
 
-**Commit:** pending (2026-09-13)
+**Commit:** `c2ef940a` (2026-09-13)
 
 T4 was specified as three release gates: an import-table audit promoted from a
 manual check to a harness-run test, a CPU-baseline scan confirming no emitted

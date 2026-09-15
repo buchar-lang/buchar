@@ -38,7 +38,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `RUNTIME-14` | 2026-09-14 | pending | inlinable runtime copies by default, link-time optimization behind --lto |
+| `RUNTIME-14` | 2026-09-15 | `473118f7` | inline runtime bodies by default and add optional LTO - Restored optimizer visibility i… |
 | `TOOLCHAIN+` | 2026-09-13 | `c2ef940a` | add release gates and fix clean-machine deployment defects - Added two corpus-wide rele… |
 | `MODPATH-1` | 2026-09-12 | `fb23ee6d` | add ordered module search roots and `-I`/`--module-path` - Added ordered module search… |
 | `CALLBIND-1` | 2026-09-12 | `3cce09e4` | predeclare subprograms before lowering bodies - Resolved DG-CALLBIND-A in favor of forw… |
@@ -545,7 +545,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-13 | `4fc7452f` | record BUCLE/TOOLCHAIN+ commit hash, regenerate index |
+| `—` | 2026-09-14 | `ff0ca301` | record BUCHAR/9-1 commit hash, regenerate index |
 | `UPDATE-16` | 2026-09-12 | `7c89ff4f` | retire obsolete build and test commands - Updated the live Windows/documentation surfac… |
 | `UPDATE-21` | 2026-09-08 | `67606d2e` | close the 1-18 campaign and recode the open queue - Removed the closed `buchar-1-18.md`… |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |
