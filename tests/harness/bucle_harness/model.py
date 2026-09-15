@@ -20,6 +20,9 @@ class CaseRun:
     modes: tuple[str, ...]
     deep: bool = False
     execution: str = "exe"
+    # BUCLE/RUNTIME-14: "thin" or "full" builds and runs every program with
+    # --lto; None is the default build.
+    lto: str | None = None
 
 
 @dataclass

@@ -47,6 +47,7 @@ public:
       ("heaptrc-trace", "Leak backtraces at exit (diagnostic Tier B; implies --heaptrc)", cxxopts::value<bool>()->default_value("false"))
       ("fault-alloc", "Fail the Nth heap allocation (diagnostic; 0 counts without failing)", cxxopts::value<int64_t>()->default_value("-1"))
       ("cpu", "Program CPU baseline: x86-64-v3 (default) | native", cxxopts::value<std::string>()->default_value("x86-64-v3"))
+      ("lto", "Link-time optimization of an --emit exe program: --lto (thin) | --lto=full", cxxopts::value<std::string>()->implicit_value("thin"))
 
       ("log-lexer-engine", "Log lexer", cxxopts::value<bool>()->default_value("false"))
       ("log-ast-engine",   "Log AST engine", cxxopts::value<bool>()->default_value("false"))
@@ -117,6 +118,13 @@ public:
     if      (cpu == "x86-64-v3") o.cpu_native = false;
     else if (cpu == "native")    o.cpu_native = true;
     else { std::cerr << "Unknown --cpu (expected x86-64-v3 or native)\n"; return 2; }
+
+    if (res.count("lto")) {
+      const auto lto = res["lto"].as<std::string>();
+      if      (lto == "thin") o.lto = bucle::cli::cmd::LtoMode::Thin;
+      else if (lto == "full") o.lto = bucle::cli::cmd::LtoMode::Full;
+      else { std::cerr << "Unknown --lto (expected thin or full)\n"; return 2; }
+    }
 
     o.log_lexer_engine = res["log-lexer-engine"].as<bool>();
     o.log_ast_engine   = res["log-ast-engine"].as<bool>();

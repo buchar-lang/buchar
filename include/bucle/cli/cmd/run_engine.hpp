@@ -34,6 +34,10 @@ struct RunOptions {
   // 0 counts without failing, N fails the Nth allocation. Unlike HEAPTRC's
   // trace tier this needs nothing on a link line, so the JIT offers it in full.
   std::int64_t fault_alloc = -1;
+  // BUCLE/RUNTIME-14 (DG-RT14-A): an in-memory program has no link step, so
+  // `--lto` merges all of its modules into one before the middle end runs. Thin
+  // and full are accepted for symmetry with `compile` and behave identically.
+  LtoMode lto = LtoMode::None;
   std::vector<std::string> ast_passes;
   std::vector<std::string> bir_passes;
   int verbosity = 0;

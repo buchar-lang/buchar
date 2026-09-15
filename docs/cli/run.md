@@ -31,6 +31,7 @@ Options:
 - `--verify-bir` / `--verify-llvm` - verification controls; both default true.
 - `--heaptrc` - heap-hygiene check at exit: leaks and ARC over-releases (diagnostic).
 - `--fault-alloc <n>` - fail the `n`-th heap allocation (diagnostic); `0` counts without failing. `BUCLE_FAULT_ALLOC`, when present, supplies the run-time injection point after compilation.
+- `--lto[=thin|full]` - optimize the whole program as one module: the main module, every unit, and the runtime are linked into one before the optimizer runs, so the run sees the same whole program an `--lto` executable does. `thin` and `full` behave identically here. Rejected together with `--heaptrc` or `--fault-alloc`.
 - `--verbosity <0|1|2>` - frontend verbosity.
 
 Examples:

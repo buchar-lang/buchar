@@ -115,7 +115,9 @@ static std::string locate_heaptrc_runtime_obj() {
 // dynamic and hardcoded EXE paths. Returns a run_compile status code.
 static int link_program(const std::vector<std::string>& objs,
                         const std::string& exePath,
-                        const ::bucle::cli::cmd::CompileOptions& opt) {
+                        const ::bucle::cli::cmd::CompileOptions& opt,
+                        bucle::llvmutil::LtoMode lto,
+                        bucle::llvmutil::OptLevel ltoOpt) {
   std::vector<std::string> extraObjs, extraLibs;
   if (opt.heaptrc_trace) {
     std::string rt = locate_heaptrc_runtime_obj();
@@ -128,7 +130,8 @@ static int link_program(const std::vector<std::string>& objs,
     extraObjs.push_back(rt);
     extraLibs.push_back("kernel32");   // RtlCaptureStackBackTrace
   }
-  if (!bucle::llvmutil::linkObjects(objs, exePath, extraObjs, extraLibs, opt.verbosity > 0)) return 9;
+  if (!bucle::llvmutil::linkObjects(objs, exePath, extraObjs, extraLibs,
+                                    opt.verbosity > 0, lto, ltoOpt)) return 9;
   std::cout << "wrote " << exePath << "\n";
   return 0;
 }
@@ -366,6 +369,10 @@ static bool make_unit_cache_key(
       {"heaptrc", opt.heaptrc},
       {"heaptrc_trace", opt.heaptrc_trace},
       {"fault_alloc", opt.fault_alloc},
+      // BUCLE/RUNTIME-14: an --lto entry is bitcode and every other is machine
+      // code, so neither may ever answer the other.
+      {"lto", opt.lto == ::bucle::cli::cmd::LtoMode::Thin   ? "thin"
+            : opt.lto == ::bucle::cli::cmd::LtoMode::Full ? "full" : "none"},
   };
   key.digest = sha256_text(key.inputs.dump());
   return true;
@@ -678,6 +685,17 @@ static inline bucle::llvmutil::OptLevel toLlOpt(bucle::cli::cmd::OptLevel o) {
   return L::O2; // fallback
 }
 
+static inline bucle::llvmutil::LtoMode toLlLto(bucle::cli::cmd::LtoMode m) {
+  using C = bucle::cli::cmd::LtoMode;
+  using L = bucle::llvmutil::LtoMode;
+  switch (m) {
+    case C::None: return L::None;
+    case C::Thin: return L::Thin;
+    case C::Full: return L::Full;
+  }
+  return L::None;
+}
+
 // -------------------------------------------------------------------------------
 // BUCLE/RUNTIME-1 (DG-RT-A): materialize the program's runtime exactly once and
 // hand it to the program - as `program_runtime.obj` on the link line, or as one
@@ -736,6 +754,7 @@ static int finalize_program_runtime(
   eo.verify      = opt.verify_llvm;
   eo.cpuNative   = opt.cpu_native;
   eo.verboseLink = opt.verbosity > 0;
+  eo.lto         = toLlLto(opt.lto);
   if (!bucle::llvmutil::optimizeAndEmit(*context, *module, eo)) return 9;
 
   objPaths.push_back(bucle::cli::fsutil::deriveOutputPath(
@@ -991,10 +1010,24 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
   //   Standalone emission of a unit file: a unit is never a program. It is
   //     always linked against a module that owns the runtime, so it never
   //     materializes one.
-  if (programRuntime)
-    programRuntime->collectFrom(*llmod);
-  else if (!birMod.isUnit)
+  //
+  // BUCLE/RUNTIME-14 (option B): a program-build module also receives an
+  // inlinable copy of the runtime bodies it requires. The runtime module stays
+  // their only definition and the only owner of runtime state; the copy only
+  // gives the optimizer something to inline. Requirements are collected first,
+  // so the union and the unit cache record what the module asked for. At -O 0
+  // no middle end runs to inline anything, so no copy is injected and the
+  // module is exactly the declarations-only module RUNTIME-1 defined.
+  if (programRuntime) {
+    ::bucle::runtime::ProgramRuntimeRequirements moduleRuntime;
+    moduleRuntime.collectFrom(*llmod);
+    programRuntime->mergeFrom(moduleRuntime);
+    if (opt.opt != OptLevel::O0
+        && !::bucle::runtime::injectInlinableRuntime(*llmod, moduleRuntime))
+      return 9;
+  } else if (!birMod.isUnit) {
     ::bucle::runtime::materializeBuiltinRuntime(*llmod);
+  }
 
   // HEAPTRC diagnostic regime: redirect CRT allocators to tracking wrappers and
   // emit the exit report. Off by default, so release builds are unaffected. Runs
@@ -1034,6 +1067,7 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
   eo.verify      = opt.verify_llvm;
   eo.cpuNative   = opt.cpu_native;
   eo.verboseLink = opt.verbosity > 0;
+  eo.lto         = toLlLto(opt.lto);
 
   if (!bucle::llvmutil::optimizeAndEmit(*llctx, *llmod, eo))
     return 9;
@@ -1119,6 +1153,7 @@ static bool compile_and_publish_unit_object(
   emit.verify      = objOpt.verify_llvm;
   emit.cpuNative   = objOpt.cpu_native;
   emit.verboseLink = objOpt.verbosity > 0;
+  emit.lto         = toLlLto(objOpt.lto);
   if (!bucle::llvmutil::optimizeAndEmit(*module.context, *module.module, emit))
     return false;
 
@@ -1182,6 +1217,28 @@ static int run_compile_impl(const CompileOptions& opt,
   if (opt.files.empty()) {
     std::cerr << "No input files.\n";
     return 1;
+  }
+
+  // BUCLE/RUNTIME-14. Link-time optimization is a property of a whole program,
+  // so it applies where a program is built (DG-RT14-B), and it may delete an
+  // allocation it proves unused, which would move the counts the diagnostic
+  // regimes are read against (DG-RT14-C).
+  if (opt.lto != LtoMode::None) {
+    if (!inMemoryProgram && opt.emit != EmitKind::EXE) {
+      std::cerr << "--lto applies to a program build: use it with --emit exe "
+                   "or with bucle run\n";
+      return 2;
+    }
+    std::string regimes;
+    if (opt.heaptrc_trace)        regimes += " --heaptrc-trace";
+    else if (opt.heaptrc)         regimes += " --heaptrc";
+    if (opt.fault_alloc >= 0)     regimes += " --fault-alloc";
+    if (!regimes.empty()) {
+      std::cerr << "--lto cannot be combined with" << regimes
+                << ": link-time optimization may remove allocations those "
+                   "diagnostics count; build the diagnostic run without --lto\n";
+      return 2;
+    }
   }
 
   // ---------------- Hardcoded path ----------------
@@ -1298,7 +1355,8 @@ static int run_compile_impl(const CompileOptions& opt,
 
       const std::string exePath =
           bucle::cli::fsutil::deriveOutputPath(opt.files[0], opt.output_dir, ".exe");
-      return link_program(allObjPaths, exePath, opt);
+      return link_program(allObjPaths, exePath, opt, toLlLto(opt.lto),
+                          toLlOpt(opt.opt));
     }
 
     // --- Non-EXE path (ll / bc / obj / bir): single-file pipeline per input ---
@@ -1577,7 +1635,8 @@ static int run_compile_impl(const CompileOptions& opt,
 
     const std::string exePath =
         bucle::cli::fsutil::deriveOutputPath(opt.files[0], opt.output_dir, ".exe");
-    return link_program(allObjPaths, exePath, opt);
+    return link_program(allObjPaths, exePath, opt, toLlLto(opt.lto),
+                        toLlOpt(opt.opt));
   }
 
   // --- Non-EXE path: single-file pipeline per input ---

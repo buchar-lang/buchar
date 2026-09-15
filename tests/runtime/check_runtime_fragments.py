@@ -922,13 +922,13 @@ def defined_symbols(nm: str, obj: pathlib.Path) -> set:
 
 
 def build(compiler: pathlib.Path, language: str, source: pathlib.Path,
-          out_dir: pathlib.Path) -> None:
+          out_dir: pathlib.Path, extra: tuple = ()) -> None:
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     result = subprocess.run(
         [str(compiler), "compile", "--language", language, "--mode", "hardcoded",
-         "--emit", "exe", "--output-dir", str(out_dir), str(source)],
+         "--emit", "exe", *extra, "--output-dir", str(out_dir), str(source)],
         capture_output=True, text=True)
     if result.returncode != 0:
         raise SystemExit(
@@ -968,6 +968,13 @@ def check_program_module_surface(nm: str, language: str, source: pathlib.Path,
     whatever the rest of ITS OWN compile defines - a unit's functions and
     globals, which are undefined here for an ordinary linking reason and have
     nothing to do with the C runtime.
+
+    The objects read here are built at -O 0. BUCLE/RUNTIME-14 gives an
+    optimized program module an inlinable copy of the runtime it calls, and an
+    inlined runtime body legitimately names the C library from the program's
+    own object - so at -O 2 this check could no longer tell a lowering table
+    from the optimizer's work. At -O 0 no copy is injected, the module is
+    exactly what lowering produced, and lowering does not depend on -O.
     """
     label = f"{language}/{source.parent.name}"
     objects = sorted(out_dir.glob("*.obj"))
@@ -1021,7 +1028,10 @@ def main() -> int:
         out_dir = OUT_ROOT / language / source.parent.name
         build(compiler, language, source, out_dir)
         failures += check_runtime_surface(nm, language, source, out_dir)
-        failures += check_program_module_surface(nm, language, source, out_dir)
+        lowered_dir = out_dir / "O0"
+        build(compiler, language, source, lowered_dir, ("-O", "0"))
+        failures += check_program_module_surface(nm, language, source,
+                                                 lowered_dir)
 
     if not args.keep and OUT_ROOT.exists():
         shutil.rmtree(OUT_ROOT, ignore_errors=True)

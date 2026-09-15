@@ -8,6 +8,8 @@
 
 #include <bucle/compiler/backend/runtime/llvm_runtime.hpp>
 
+#include <llvm/ADT/STLExtras.h>
+#include <llvm/ADT/StringExtras.h>
 #include <llvm/ADT/StringRef.h>
 #include <llvm/IR/DerivedTypes.h>
 #include <llvm/IR/Function.h>
@@ -16,10 +18,13 @@
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
 #include <llvm/IR/Type.h>
+#include <llvm/Linker/Linker.h>
 #include <llvm/Support/Casting.h>
+#include <llvm/Support/raw_ostream.h>
 
 #include <set>
 #include <utility>
+#include <vector>
 
 namespace bucle::runtime {
 
@@ -144,6 +149,32 @@ llvm::StructType* materializeStruct(const TypeDesc& desc,
   }
   created->setBody(fields, desc.packed);
   return created;
+}
+
+// BUCLE/RUNTIME-14. What a copy of the runtime may duplicate and what it may
+// not. A local constant whose address the optimizer may merge is a literal, and
+// a second copy of a literal is indistinguishable from the first. Anything else
+// with an initializer - every mutable global, every constant whose address is
+// significant, anything a sibling module could already name - is state the
+// program observes by identity, and a second copy of it would silently split
+// that state between the modules holding one.
+bool isRuntimeState(const llvm::GlobalVariable& global) {
+  if (!global.hasInitializer()) return false;
+  if (global.hasAppendingLinkage()) return false;      // llvm.global_ctors & co.
+  if (global.getName().starts_with("llvm.")) return false;
+  return !(global.isConstant() && global.hasLocalLinkage() &&
+           global.hasAtLeastLocalUnnamedAddr());
+}
+
+// Modules bind to runtime state by name, so a name LLVM had to invent or change
+// - an unnamed global, or `name.N` after a collision inside one module - does not
+// mean the same object in two modules materialized from different requirements.
+bool bindableByName(const llvm::GlobalVariable& global) {
+  if (!global.hasName()) return false;
+  const llvm::StringRef name = global.getName();
+  const std::size_t dot = name.rfind('.');
+  if (dot == llvm::StringRef::npos || dot + 1 == name.size()) return true;
+  return !llvm::all_of(name.substr(dot + 1), llvm::isDigit);
 }
 
 } // namespace
@@ -275,6 +306,24 @@ std::unique_ptr<llvm::Module> buildProgramRuntimeModule(
     fn->setVisibility(llvm::GlobalValue::DefaultVisibility);
   }
 
+  // BUCLE/RUNTIME-14: the program's other modules carry inlinable copies of
+  // these bodies, and an inlined body reaches the runtime's state by name. The
+  // state is therefore owned here and made visible to the link - including a
+  // LinkOnceODR global no body in this module still references, which would
+  // otherwise be discarded while a sibling module binds to it.
+  for (llvm::GlobalVariable& global : module->globals()) {
+    if (!isRuntimeState(global)) continue;
+    if (!bindableByName(global)) {
+      llvm::errs() << "program runtime: state global '" << global.getName()
+                   << "' has no stable name, so the program's modules cannot "
+                      "bind to one definition of it\n";
+      return nullptr;
+    }
+    global.setLinkage(llvm::GlobalValue::ExternalLinkage);
+    global.setVisibility(llvm::GlobalValue::DefaultVisibility);
+    global.setComdat(nullptr);
+  }
+
   // Requirements no materializer answered - CRT entry points nothing here calls,
   // and user functions defined in a sibling module - are simply dropped.
   std::vector<llvm::Function*> unused;
@@ -283,6 +332,51 @@ std::unique_ptr<llvm::Module> buildProgramRuntimeModule(
   for (llvm::Function* fn : unused) fn->eraseFromParent();
 
   return module;
+}
+
+bool injectInlinableRuntime(llvm::Module& module,
+                            const ProgramRuntimeRequirements& requirements) {
+  if (requirements.empty()) return true;
+
+  std::unique_ptr<llvm::Module> runtime = buildProgramRuntimeModule(
+      module.getContext(), requirements, module.getDataLayoutStr());
+  if (!runtime) return false;
+  if (!runtimeModuleHasDefinitions(*runtime)) return true;
+  runtime->setTargetTriple(module.getTargetTriple());
+
+  // Everything the program runtime module defines under an external name stays
+  // defined only there: the copy keeps the body for the inliner and nothing else.
+  // A LinkOnceODR or weak body is left as it is - the program runtime module does
+  // not promise to emit one, and a folded COMDAT copy of code is harmless.
+  for (llvm::Function& fn : *runtime) {
+    if (fn.isDeclaration() || !fn.hasExternalLinkage()) continue;
+    fn.setLinkage(llvm::GlobalValue::AvailableExternallyLinkage);
+    fn.setComdat(nullptr);
+  }
+
+  // State is never copied; constructors run once, from the runtime module.
+  std::vector<llvm::GlobalVariable*> dropped;
+  for (llvm::GlobalVariable& global : runtime->globals()) {
+    if (global.hasAppendingLinkage() || global.getName().starts_with("llvm.")) {
+      dropped.push_back(&global);
+      continue;
+    }
+    if (!global.hasInitializer() || !global.hasExternalLinkage()) continue;
+    global.setInitializer(nullptr);
+    global.setComdat(nullptr);
+  }
+  for (llvm::GlobalVariable* global : dropped) global->eraseFromParent();
+
+  // LinkOnlyNeeded: a body enters the module only when the module declares it,
+  // together with whatever that body reaches, so the copy is exactly the closure
+  // of this module's own requirements.
+  if (llvm::Linker::linkModules(module, std::move(runtime),
+                                llvm::Linker::Flags::LinkOnlyNeeded)) {
+    llvm::errs() << "program runtime: linking the inlinable runtime copy into '"
+                 << module.getModuleIdentifier() << "' failed\n";
+    return false;
+  }
+  return true;
 }
 
 bool runtimeModuleHasDefinitions(const llvm::Module& module) {

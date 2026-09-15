@@ -29,6 +29,12 @@ namespace bucle::llvmutil {
 // unsound.
 void runMiddleEndPipeline(llvm::Module& M, OptLevel optLevel);
 
+// BUCLE/RUNTIME-14: the pre-link half of link-time optimization. Selected by
+// OptLevel exactly as above, but the ThinLTO or full-LTO pre-link pipeline runs
+// instead of the per-module one, deferring the whole-program work to the link;
+// O0 runs LLVM's O0 pipeline prepared for that link.
+void runLtoPreLinkPipeline(llvm::Module& M, OptLevel optLevel, bool thin);
+
 } // namespace bucle::llvmutil
 
 #endif // BUCLE_COMPILER_BACKEND_LLVM_OPT_PIPELINE_HPP

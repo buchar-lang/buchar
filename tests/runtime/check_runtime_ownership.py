@@ -4,11 +4,21 @@
 BUCLE/RUNTIME-1. Builds a representative program per language and reads the
 emitted object symbol tables, rejecting:
 
-  - a runtime symbol defined by a program or unit object rather than by the
-    program's single `program_runtime.obj`;
-  - a runtime symbol, ARC registry global, or ARC type-id cache defined more
-    than once across the program's objects;
+  - a runtime symbol defined externally by a program or unit object rather than
+    by the program's single `program_runtime.obj`;
+  - runtime state - a described runtime global, the ARC registry, or an ARC
+    type-id cache - defined by a program or unit object at all, local or not;
+  - a runtime symbol or piece of runtime state defined externally more than
+    once across the program's objects;
   - a program that uses the runtime but emits no runtime object at all.
+
+BUCLE/RUNTIME-14 split the first RUNTIME-1 rule in two. A program module now
+carries an inlinable copy of the runtime bodies it calls, whose externally
+visible functions are `available_externally` and never emitted - but a cold
+local helper such as an out-of-range reporter that the optimizer chose not to
+inline is emitted as a private copy. Code carries no state, so a local copy of
+a runtime function is correct; a local copy of runtime state would silently
+split it between modules, and remains the defect this audit exists for.
 
 Why this exists rather than trusting the suites
 -----------------------------------------------
@@ -104,17 +114,22 @@ def runtime_symbols() -> tuple[set, set]:
 _NM_LINE = re.compile(r"^\s*(?:[0-9a-fA-F]+)?\s*([A-Za-z?])\s+(\S+)\s*$")
 
 
-def defined_symbols(nm: str, obj: pathlib.Path) -> set:
+def defined_symbols(nm: str, obj: pathlib.Path) -> dict:
+    """Defined symbol name -> nm type letter; lower case is a local symbol."""
     result = subprocess.run([nm, "--defined-only", str(obj)],
                             capture_output=True, text=True)
     if result.returncode != 0:
         raise SystemExit(f"llvm-nm failed on {obj}: {result.stderr.strip()}")
-    names = set()
+    names = {}
     for line in result.stdout.splitlines():
         match = _NM_LINE.match(line)
         if match:
-            names.add(match.group(2))
+            names[match.group(2)] = match.group(1)
     return names
+
+
+def external(defined: dict) -> set:
+    return {name for name, kind in defined.items() if kind.isupper()}
 
 
 def build(compiler: pathlib.Path, language: str, source: pathlib.Path,
@@ -143,14 +158,20 @@ def check_program(nm: str, language: str, source: pathlib.Path,
         return failures
 
     defined = {obj: defined_symbols(nm, obj) for obj in objects}
+    arc_state = {"bucle_arc_registry", "bucle_arc_count"}
+    state_syms = gv_syms | arc_state | {cache for _, _, cache
+                                        in CONVERTED_TYPE_ID_CACHES}
 
-    # 1. No user object defines a runtime symbol.
+    # 1. No user object defines a runtime symbol externally, and none defines
+    # runtime state in any form. A local copy of runtime code is the inlinable
+    # runtime copy's cold remainder (RUNTIME-14) and carries no state.
     for obj in user_objects:
-        leaked = sorted((defined[obj] & fn_syms) | (defined[obj] & gv_syms))
+        leaked = sorted((external(defined[obj]) & fn_syms)
+                        | (set(defined[obj]) & state_syms))
         if leaked:
             failures.append(
-                f"{label}: {obj.name} defines runtime symbols that belong to "
-                f"{RUNTIME_OBJ}: {', '.join(leaked)}")
+                f"{label}: {obj.name} defines runtime symbols or state that "
+                f"belong to {RUNTIME_OBJ}: {', '.join(leaked)}")
 
     # 2. A program that references the runtime emits exactly one runtime object.
     used = set()
@@ -171,11 +192,14 @@ def check_program(nm: str, language: str, source: pathlib.Path,
 
     # 3. Every runtime symbol and every piece of runtime state is defined once.
     # The ARC registry is the state the whole invariant exists to protect, so it
-    # is called out by name rather than left to the generic count.
-    arc_state = {"bucle_arc_registry", "bucle_arc_count"}
+    # is called out by name rather than left to the generic count. Local code
+    # copies are private to their object and do not take part in the link, so
+    # only external definitions of functions are counted; state is counted in
+    # every form, because rule 1 already refuses it outside the runtime object.
     counts = {}
     for obj in objects:
-        for name in defined[obj] & (fn_syms | gv_syms):
+        owned = (external(defined[obj]) & fn_syms) | (set(defined[obj]) & state_syms)
+        for name in owned:
             counts.setdefault(name, []).append(obj.name)
     for name, owners in sorted(counts.items()):
         if len(owners) == 1:

@@ -81,7 +81,8 @@ class BehaviorAdapter:
     def _compile_command(self, mode: str, source: pathlib.Path,
                          output_dir: pathlib.Path,
                          heaptrc: bool = False,
-                         fault_alloc: int | None = None) -> list[str]:
+                         fault_alloc: int | None = None,
+                         lto: str | None = None) -> list[str]:
         compiler = find_bucle()
         command = [
             compiler, "compile", "--mode", mode,
@@ -96,12 +97,15 @@ class BehaviorAdapter:
             command.append("--heaptrc")
         if fault_alloc is not None:
             command += ["--fault-alloc", str(fault_alloc)]
+        if lto:
+            command.append(f"--lto={lto}")
         command.append(str(source))
         return command
 
     def _jit_command(self, mode: str, source: pathlib.Path,
                      heaptrc: bool = False,
-                     fault_alloc: int | None = None) -> list[str]:
+                     fault_alloc: int | None = None,
+                     lto: str | None = None) -> list[str]:
         command = [
             find_bucle(), "run", "--mode", mode,
             "--language", self.config.language,
@@ -113,6 +117,8 @@ class BehaviorAdapter:
             command.append("--heaptrc")
         if fault_alloc is not None:
             command += ["--fault-alloc", str(fault_alloc)]
+        if lto:
+            command.append(f"--lto={lto}")
         command.append(str(source))
         return command
 
@@ -181,7 +187,7 @@ class BehaviorAdapter:
         return fault.sweep(build)
 
     def _run_mode(self, case: CaseSpec, mode: str, deep: bool = False,
-                  execution: str = "exe") -> ModeResult:
+                  execution: str = "exe", lto: str | None = None) -> ModeResult:
         source = case.path / f"main.{self.config.extension}"
         relative = case.path.relative_to(self.config.cases_root)
         output_dir = self.tmp_root / mode / relative
@@ -190,13 +196,19 @@ class BehaviorAdapter:
         if output_dir.exists():
             shutil.rmtree(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
-        compile_result = run_process(self._compile_command(mode, source, output_dir))
+        compile_result = run_process(self._compile_command(mode, source, output_dir,
+                                                           lto=lto))
+        # --lto rejects --heaptrc and --fault-alloc (DG-RT14-C), so under an LTO
+        # lane neither marker lane runs; run_case says so in the details.
+        lanes = lto is None
         result = ModeResult(
             mode,
             compile_result.returncode,
             norm_text(compile_result.stdout + compile_result.stderr),
-            heap_balance=heap.HeapResult(requested=heap.requested(case.path)),
-            alloc_fault=fault.FaultResult(requested=fault.requested(case.path)),
+            heap_balance=heap.HeapResult(
+                requested=lanes and heap.requested(case.path)),
+            alloc_fault=fault.FaultResult(
+                requested=lanes and fault.requested(case.path)),
             timings={compile_phase: time.perf_counter() - started},
             operations={compile_phase: 1},
         )
@@ -225,7 +237,7 @@ class BehaviorAdapter:
                 before = {path.relative_to(output_dir).as_posix()
                           for path in output_dir.rglob("*") if path.is_file()}
                 run_result = run_process(
-                    self._jit_command(mode, source), stdin_text=stdin_text,
+                    self._jit_command(mode, source, lto=lto), stdin_text=stdin_text,
                     timeout=self.config.jit_timeout,
                 )
                 after = {path.relative_to(output_dir).as_posix()
@@ -401,9 +413,14 @@ class BehaviorAdapter:
     def run_case(self, case_run: CaseRun) -> CaseResult:
         started = time.perf_counter()
         results = {mode: self._run_mode(case_run.case, mode, case_run.deep,
-                                        case_run.execution)
+                                        case_run.execution, case_run.lto)
                    for mode in case_run.modes}
         details: list[str] = []
+        if case_run.lto and (heap.requested(case_run.case.path)
+                             or fault.requested(case_run.case.path)):
+            details.append(f"[SKIP] --lto={case_run.lto}: the heap-balance and "
+                           f"allocation-fault lanes do not run, because --lto "
+                           f"rejects --heaptrc and --fault-alloc")
         passed = all(self._validate_mode(case_run.case, result, details,
                                          case_run.deep)
                      for result in results.values())

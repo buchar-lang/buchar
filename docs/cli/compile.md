@@ -24,6 +24,7 @@ bucle compile [options] <files>...
 * `--syntax-check` - stop after syntax checking.
 * `--emit <bir|ll|bc|obj|exe>` - output artifact kind. Default: `ll`.
 * `-O <0|1|2|3>` - optimization level. Default: `2`.
+* `--lto[=thin|full]` - link-time optimization of a program: `--emit exe` only. Bare `--lto` selects ThinLTO. Every program object - the main module, each unit, and `program_runtime.obj` - is written as pre-link bitcode under its usual `.obj` name, with the program CPU recorded on each function, and the linker optimizes the whole program at `-O`. It inlines across units, which the default build does not. Rejected together with `--heaptrc`, `--heaptrc-trace`, or `--fault-alloc`, because link-time optimization may remove allocations those diagnostics count, and with any other `--emit` value. See [Program builds and the runtime](#program-builds-and-the-runtime).
 * `-o, --output-dir <dir>` - output directory for emitted artifacts.
 * `--unit-cache-dir <dir>` - opt into a content-addressed cache for imported-unit objects. The importing program's module resolution and semantic scope injection, its main module, the program-wide runtime-requirement union, and final linking still run normally. A hit restores the dependency object and its previously collected runtime requirements, skipping that unit's separate compilation. Entries are keyed by source contents, compiler and target identity, optimization/pass settings, verification settings, and diagnostic instrumentation.
 * `--ast-pass <name>` - AST pass, repeatable, applied in order.
@@ -98,6 +99,28 @@ $env:BUCLE_MODULE_PATH = "local/mylib;vendor/theirlib"
 A root path containing a comma cannot be passed through `-I`: the option parser
 splits every repeatable value on `,`, so it silently becomes two roots. Put such
 a root in `BUCLE_MODULE_PATH`, which is split on the path separator only.
+
+## Program builds and the runtime
+
+`--emit exe` builds a program: the main module, one module per used unit, and
+one `program_runtime.obj` that holds the only definition of every runtime
+function and of all runtime state.
+
+Above `-O 0`, each program module also carries an inlinable copy of the runtime
+bodies it calls. The optimizer inlines what is profitable - element access in a
+collection loop becomes a bounds check and a load instead of a call - and the
+copy itself is never emitted as a definition, so the runtime object stays the
+single owner. At `-O 0` nothing inlines and no copy is made.
+
+`--lto[=thin|full]` goes further. Every program object is bitcode, and the
+linker optimizes the whole program at once: a function exported by a unit can
+inline into the loop that calls it, and program-wide values that no other
+object can see become private. `thin` runs ThinLTO, which optimizes modules in
+parallel; `full` merges the program into one module first. The two favour
+different programs, so neither is uniformly faster.
+
+`bucle run --lto` merges the program's modules into one before optimizing, the
+in-memory counterpart of an `--lto` executable.
 
 ## Emission kinds
 

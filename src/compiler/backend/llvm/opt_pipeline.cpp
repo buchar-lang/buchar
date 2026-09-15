@@ -10,6 +10,7 @@
 #include <llvm/Analysis/LoopAnalysisManager.h>
 #include <llvm/IR/Module.h>
 #include <llvm/IR/PassManager.h>
+#include <llvm/Pass.h>
 #include <llvm/Passes/OptimizationLevel.h>
 #include <llvm/Passes/PassBuilder.h>
 
@@ -60,6 +61,36 @@ void runMiddleEndPipeline(llvm::Module& M, OptLevel optLevel) {
   // `bucle run` and `bucle compile` equivalent; target-specific tuning belongs
   // to instruction selection, which does have the TargetMachine.
   llvm::ModulePassManager MPM = PB.buildPerModuleDefaultPipeline(*level);
+  MPM.run(M, MAM);
+}
+
+void runLtoPreLinkPipeline(llvm::Module& M, OptLevel optLevel, bool thin) {
+  const std::optional<llvm::OptimizationLevel> level =
+      mapMiddleEndOptLevel(optLevel);
+
+  llvm::LoopAnalysisManager LAM;
+  llvm::FunctionAnalysisManager FAM;
+  llvm::CGSCCAnalysisManager CGAM;
+  llvm::ModuleAnalysisManager MAM;
+
+  llvm::PassBuilder PB;
+  PB.registerModuleAnalyses(MAM);
+  PB.registerCGSCCAnalyses(CGAM);
+  PB.registerFunctionAnalyses(FAM);
+  PB.registerLoopAnalyses(LAM);
+  PB.crossRegisterProxies(LAM, FAM, CGAM, MAM);
+
+  // No TargetMachine, for the reason runMiddleEndPipeline gives: the pre-link
+  // half stays target-generic, and the link-time half - which LLD runs with the
+  // target machine the stamped function attributes describe - is where target
+  // tuning happens.
+  const llvm::ThinOrFullLTOPhase phase = thin
+      ? llvm::ThinOrFullLTOPhase::ThinLTOPreLink
+      : llvm::ThinOrFullLTOPhase::FullLTOPreLink;
+  llvm::ModulePassManager MPM =
+      !level ? PB.buildO0DefaultPipeline(llvm::OptimizationLevel::O0, phase)
+      : thin ? PB.buildThinLTOPreLinkDefaultPipeline(*level)
+             : PB.buildLTOPreLinkDefaultPipeline(*level);
   MPM.run(M, MAM);
 }
 

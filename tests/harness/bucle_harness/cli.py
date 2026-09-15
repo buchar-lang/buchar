@@ -73,6 +73,11 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--execution", choices=("exe", "jit"), default="exe",
                      help="execute programs as emitted executables or through "
                           "'bucle run' ORC/LLJIT (default: exe)")
+    run.add_argument("--lto", choices=("thin", "full"), default=None,
+                     help="build and run every program with --lto=<mode> "
+                          "against the existing goldens; the heap-balance and "
+                          "allocation-fault lanes do not run, because --lto "
+                          "rejects their diagnostic flags (BUCLE/RUNTIME-14)")
     run.add_argument("--stress-level", type=_positive_int, default=1, metavar="N",
                      help="repeat the complete selected run sequentially N times")
     _add_progress_option(run)
@@ -242,7 +247,8 @@ def run_migrated(args: argparse.Namespace, adapter) -> int:
                      if case.name in parity_cases or relative in parity_cases
                      else ("hardcoded",))
         runs.append(CaseRun(case, modes, args.deep and args.suite == "compile",
-                            args.execution))
+                            args.execution,
+                            args.lto if args.suite == "compile" else None))
 
     try:
         jobs = resolve_jobs(args.jobs)

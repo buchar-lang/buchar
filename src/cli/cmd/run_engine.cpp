@@ -45,6 +45,7 @@ int run_program(const RunOptions& opt) {
   compile.verify_llvm = opt.verify_llvm;
   compile.heaptrc = opt.heaptrc;
   compile.fault_alloc = opt.fault_alloc;
+  compile.lto = opt.lto;
   compile.ast_passes = opt.ast_passes;
   compile.bir_passes = opt.bir_passes;
   compile.verbosity = opt.verbosity;
@@ -55,7 +56,8 @@ int run_program(const RunOptions& opt) {
 
   bucle::llvmutil::JITExecutionResult result =
       bucle::llvmutil::executeInMemory(std::move(program.modules),
-                                       toLlvmOptLevel(opt.opt));
+                                       toLlvmOptLevel(opt.opt),
+                                       opt.lto != LtoMode::None);
   if (!result.ok) {
     std::cerr << "JIT execution failed: " << result.error << "\n";
     return 9;

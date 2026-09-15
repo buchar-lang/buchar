@@ -109,7 +109,8 @@ def _snapshot_saved() -> dict[str, str]:
 def _compile_command(mode: str, source: pathlib.Path,
                      output_dir: pathlib.Path,
                      heaptrc: bool = False,
-                     fault_alloc: int | None = None) -> list[str]:
+                     fault_alloc: int | None = None,
+                     lto: str | None = None) -> list[str]:
     compiler = find_bucle()
     command = [
         compiler, "compile", "--mode", mode, "--language", LANGUAGE,
@@ -122,13 +123,16 @@ def _compile_command(mode: str, source: pathlib.Path,
         command.append("--heaptrc")
     if fault_alloc is not None:
         command += ["--fault-alloc", str(fault_alloc)]
+    if lto:
+        command.append(f"--lto={lto}")
     command.append(str(source))
     return command
 
 
 def _jit_command(mode: str, source: pathlib.Path,
                  heaptrc: bool = False,
-                 fault_alloc: int | None = None) -> list[str]:
+                 fault_alloc: int | None = None,
+                 lto: str | None = None) -> list[str]:
     command = [find_bucle(), "run", "--mode", mode, "--language", LANGUAGE]
     if mode == "dynamic":
         command += ["--syntax", str(GRAMMAR)]
@@ -136,6 +140,8 @@ def _jit_command(mode: str, source: pathlib.Path,
         command.append("--heaptrc")
     if fault_alloc is not None:
         command += ["--fault-alloc", str(fault_alloc)]
+    if lto:
+        command.append(f"--lto={lto}")
     command.append(str(source))
     return command
 
@@ -215,7 +221,7 @@ def _sweep_alloc_faults(case: CaseSpec, mode: str, source: pathlib.Path,
 
 
 def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
-              execution: str = "exe") -> ModeResult:
+              execution: str = "exe", lto: str | None = None) -> ModeResult:
     source = case.path / "main.bu"
     relative = case.path.relative_to(CASES_ROOT)
     output_dir = TMP_ROOT / mode / relative
@@ -229,17 +235,21 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
     output_dir.mkdir(parents=True, exist_ok=True)
     if case.exclusive and SAVE_SINK.exists():
         shutil.rmtree(SAVE_SINK)
-    compile_result = run_process(_compile_command(mode, source, output_dir))
+    compile_result = run_process(_compile_command(mode, source, output_dir,
+                                                  lto=lto))
     compile_log = _normalize_compile_log(compile_result.stdout + compile_result.stderr)
     timings[compile_phase] = time.perf_counter() - started
+    # --lto rejects --heaptrc and --fault-alloc (DG-RT14-C), so under an LTO lane
+    # neither marker lane runs; run_case says so in the details.
+    lanes = lto is None
     result = ModeResult(
         mode=mode,
         compile_rc=compile_result.returncode,
         compile_log=compile_log,
         emitted_log=_extract_compile_log(compile_log),
         saved=_snapshot_saved() if case.exclusive else {},
-        heap_balance=heap.HeapResult(requested=heap.requested(case.path)),
-        alloc_fault=fault.FaultResult(requested=fault.requested(case.path)),
+        heap_balance=heap.HeapResult(requested=lanes and heap.requested(case.path)),
+        alloc_fault=fault.FaultResult(requested=lanes and fault.requested(case.path)),
         timings=timings,
         operations=operations,
     )
@@ -287,7 +297,7 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
         if execution == "jit":
             before = {path.relative_to(output_dir).as_posix()
                       for path in output_dir.rglob("*") if path.is_file()}
-            run_result = run_process(_jit_command(mode, source),
+            run_result = run_process(_jit_command(mode, source, lto=lto),
                                      stdin_text=stdin_text,
                                      timeout=JIT_TIMEOUT)
             after = {path.relative_to(output_dir).as_posix()
@@ -524,9 +534,14 @@ def run_case(case_run: CaseRun) -> CaseResult:
 
     started = time.perf_counter()
     mode_results = {mode: _run_mode(case_run.case, mode, case_run.deep,
-                                    case_run.execution)
+                                    case_run.execution, case_run.lto)
                     for mode in case_run.modes}
     details: list[str] = []
+    if case_run.lto and (heap.requested(case_run.case.path)
+                         or fault.requested(case_run.case.path)):
+        details.append(f"[SKIP] --lto={case_run.lto}: the heap-balance and "
+                       f"allocation-fault lanes do not run, because --lto "
+                       f"rejects --heaptrc and --fault-alloc")
     passed = all(_validate_mode(case_run.case, result, details, case_run.deep)
                  for result in mode_results.values())
     passed = _validate_parity(case_run.case, mode_results, details,

@@ -21,6 +21,8 @@ enum class CompileMode { Dynamic, Hardcoded };
 
 enum class EmitKind { BIR, LL, BC, OBJ, EXE };   // .ll, .bc, .o, linked exe
 enum class OptLevel { O0, O1, O2, O3 };
+// BUCLE/RUNTIME-14 (DG-RT14-B): link-time optimization of a program build.
+enum class LtoMode { None, Thin, Full };
 
 struct CompileOptions {
   CompileMode mode = CompileMode::Hardcoded;
@@ -61,6 +63,12 @@ struct CompileOptions {
   // Program CPU baseline (BUCLE/TOOLCHAIN DG-TC-B): the default is the
   // portable x86-64-v3 baseline; --cpu native opts into this machine's CPU.
   bool cpu_native = false;
+
+  // Link-time optimization (BUCLE/RUNTIME-14, `--lto[=thin|full]`). A program
+  // build only - `--emit exe`, or the in-memory program `bucle run` executes -
+  // and never together with the diagnostic regimes above (DG-RT14-C), whose
+  // allocation counts an LTO link is free to change.
+  LtoMode lto = LtoMode::None;
 
   // pass controls (names are resolved in PassManager)
   std::vector<std::string> ast_passes; // ordered
