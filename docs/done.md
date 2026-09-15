@@ -135,7 +135,7 @@ reverts `RUNTIME-14B`.
   
 ## BUCHAR/7-9 - the finite-difference module and its first two examples
 
-**Commit:** pending (2026-09-15)
+**Commit:** `1cbf4052` (2026-09-15)
 
 A port of the Wolfram packages `FDM/LinearParametric.wl` and
 `FDM/NonlinearParametric.wl` to `languages/buchar/stdlib/pde/fdm.bu`, with the

@@ -177,9 +177,9 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `7-9` | 2026-09-15 | pending | the finite-difference module and its first two examples |
 | `3-5` | 2026-09-05 | pending | compile-time strings in the Symbolic VM |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `7-9` | 2026-09-15 | `1cbf4052` | add the finite-difference stdlib module and first PDE examples - Added `stdlib/pde/fdm.… |
 | `9-1` | 2026-09-14 | `03e90f83` | complete dimension-rule coverage for math builtins - Gave every member of `mathFnsRequi… |
 | `1-37` | 2026-09-13 | `178d8d14` | add runtime string slicing and byte indexing - Added runtime substring slicing `string[… |
 | `7-8` | 2026-09-13 | `fda1a532` | complete the symbolic and data example corpus - Added twelve executable examples: eight… |
@@ -548,7 +548,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-15 | `647701a6` | record BUCLE/RUNTIME-14B commit hash, regenerate index |
+| `—` | 2026-09-15 | `69bd7d5d` | record BUCLE/CMDLN-ARGS-1 commit hash, regenerate index |
 | `UPDATE-16` | 2026-09-12 | `7c89ff4f` | retire obsolete build and test commands - Updated the live Windows/documentation surfac… |
 | `UPDATE-21` | 2026-09-08 | `67606d2e` | close the 1-18 campaign and recode the open queue - Removed the closed `buchar-1-18.md`… |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |
