@@ -56,6 +56,10 @@
           "fields": []
         },
         {
+          "name": "CommandCountASTNode",
+          "fields": []
+        },
+        {
           "name": "ArrayAccessASTNode",
           "fields": [
             { "name": "ARRAY_VAR", "kind": "child" },

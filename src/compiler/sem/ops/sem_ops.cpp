@@ -591,6 +591,9 @@ void impl_sem_bind_builtin_identifier(SemOpState& s, const std::string& tableNam
   if (kindName == "MonotonicSeconds") bk = BuiltinKind::MonotonicSeconds;
   if (kindName == "CycleCount")       bk = BuiltinKind::CycleCount;
   if (kindName == "UnixMilliseconds") bk = BuiltinKind::UnixMilliseconds;
+  // BUCLE/CMDLN-ARGS-1. The argument count is nullary too, so a language with
+  // no empty argument list maps it here, as PASCALLI's `ParamCount`.
+  if (kindName == "ArgumentCount")    bk = BuiltinKind::ArgumentCount;
   if (bk == BuiltinKind::None) return;
   CallBinding binding;
   binding.builtin = bk;
@@ -742,6 +745,9 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::UnixMilliseconds:
       kindName = "UnixMilliseconds";
       break;
+    // BUCLE/CMDLN-ARGS-1: int for the count, string for the argument.
+    case BuiltinKind::ArgumentCount:  kindName = "ArgumentCount";  break;
+    case BuiltinKind::ArgumentString: kindName = "ArgumentString"; break;
     default: break;
   }
   if (kindName.empty()) return;

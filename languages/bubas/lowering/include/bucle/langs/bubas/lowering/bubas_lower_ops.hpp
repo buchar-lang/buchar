@@ -188,6 +188,10 @@ void impl_lower_bubas_ticks(Context& C,
 void impl_lower_bubas_msec(Context& C,
                            const ::bucle::ast::BaseASTNode& node);
 
+// BUCLE/CMDLN-ARGS-1: COMMANDCOUNT, the number of user arguments.
+void impl_lower_bubas_command_count(Context& C,
+                                    const ::bucle::ast::BaseASTNode& node);
+
 } // namespace bucle::langs::bubas::lowering::ops
 
 #endif // BUCLE_LANGS_BUBAS_LOWERING_BUBAS_LOWER_OPS_HPP

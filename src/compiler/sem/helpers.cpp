@@ -760,6 +760,9 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "MonotonicSeconds") return BuiltinKind::MonotonicSeconds;
   if (value == "CycleCount")       return BuiltinKind::CycleCount;
   if (value == "UnixMilliseconds") return BuiltinKind::UnixMilliseconds;
+  // BUCLE/CMDLN-ARGS-1, on the clocks' rule: the language's spelling is the key.
+  if (value == "ArgumentCount")  return BuiltinKind::ArgumentCount;
+  if (value == "ArgumentString") return BuiltinKind::ArgumentString;
   return BuiltinKind::None;
 }
 

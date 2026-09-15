@@ -52,7 +52,7 @@ void registerBubasRuntime() {
        "bubas_string_arc_destructor", "bubas_string_from_cstr",
        "bubas_string_concat", "bubas_string_cmp", "bubas_chr", "bubas_code",
        "bubas_str_fn", "bubas_val", "bubas_read_string",
-       "bubas_print_string"}});
+       "bubas_print_string", "bucle_string_arc_from_bytes"}});
 }
 
 } // namespace bucle::runtime

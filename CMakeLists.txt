@@ -888,7 +888,23 @@ bucle_add_runtime_fragment(bucle_time_rt
   SYMBOL    "kBucleTimeRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
-# runtime_fragment.cpp registers all nine, so the fragment mechanism's own
+# BUCLE/CMDLN-ARGS-1 - the program's command-line arguments, and BUCLE's eighth
+# unowned fragment.
+#
+# BUCLE's on LA1's own test: splitting a command line contains no language
+# decision. A fragment of its own on DG-RT-B's closure rule: a program that
+# reads its arguments must not acquire a clock or a file handle to do it. Its
+# closure is these two symbols plus the language's bucle_string_arc_from_bytes
+# adapter; every platform call goes through the `process command line` block of
+# bucle_rt_platform.h.
+#
+# No TARGET argument: a character scan and one conversion vectorize nothing.
+bucle_add_runtime_fragment(bucle_args_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_args_rt.c"
+  SYMBOL    "kBucleArgsRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+# runtime_fragment.cpp registers all ten, so the fragment mechanism's own
 # translation unit is the consumer here rather than a language provider adapter.
 # They are BUCLE's, so they register with no language in the picture.
 target_include_directories(bucle_runtime PRIVATE "${_BUCLE_FRAGMENT_DIR}")
@@ -900,7 +916,8 @@ add_dependencies(bucle_runtime bucle_fragment_bucle_string_rt
                                bucle_fragment_bucle_text_rt
                                bucle_fragment_bucle_oom_rt
                                bucle_fragment_bucle_dynlib_rt
-                               bucle_fragment_bucle_time_rt)
+                               bucle_fragment_bucle_time_rt
+                               bucle_fragment_bucle_args_rt)
 
 # BUCHAR/5-8b's linear-algebra kernels, the fragment this mechanism generalizes.
 #

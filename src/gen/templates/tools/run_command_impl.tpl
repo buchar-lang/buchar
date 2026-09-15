@@ -27,13 +27,25 @@ public:
       ("bir-pass", "BIR pass (repeatable, in order)", cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("verify-bir", "Verify BIR", cxxopts::value<bool>()->default_value("true"))
       ("verify-llvm", "Verify LLVM IR", cxxopts::value<bool>()->default_value("true"))
+      ("lto", "Optimize the whole program as one module: --lto (thin) | --lto=full", cxxopts::value<std::string>()->implicit_value("thin"))
       ("verbosity", "Verbosity 0..2", cxxopts::value<int>()->default_value("0"))
       ("files", "Input {{LANG_UPPER}} program", cxxopts::value<std::vector<std::string>>())
       ("h,help", "Show help");
     opts.parse_positional({"files"});
-    opts.positional_help("<file>");
+    opts.positional_help("<file> [-- <program arguments>...]");
 
-    auto argv = make_argv("{{BINARY_NAME}} run", args);
+    // BUCLE/CMDLN-ARGS-1: everything after the first `--` is the program's own
+    // command line, handed over untouched rather than read as options.
+    std::vector<std::string> ownArgs;
+    std::vector<std::string> programArgs;
+    bool forProgram = false;
+    for (const std::string& arg : args) {
+      if (forProgram) programArgs.push_back(arg);
+      else if (arg == "--") forProgram = true;
+      else ownArgs.push_back(arg);
+    }
+
+    auto argv = make_argv("{{BINARY_NAME}} run", ownArgs);
     cxxopts::ParseResult parsed;
     try {
       parsed = opts.parse(argv.argc, argv.argv.data());
@@ -59,6 +71,7 @@ public:
     runOptions.mode = cmd::CompileMode::Hardcoded;
     runOptions.language = "{{LANG}}";
     runOptions.file = files.front();
+    runOptions.program_args = std::move(programArgs);
     const int optLevel = parsed["O"].as<int>();
     switch (optLevel) {
       case 0: runOptions.opt = cmd::OptLevel::O0; break;
@@ -73,6 +86,15 @@ public:
     runOptions.bir_passes = parsed["bir-pass"].as<std::vector<std::string>>();
     runOptions.verify_bir = parsed["verify-bir"].as<bool>();
     runOptions.verify_llvm = parsed["verify-llvm"].as<bool>();
+    if (parsed.count("lto")) {
+      const std::string lto = parsed["lto"].as<std::string>();
+      if (lto == "thin") runOptions.lto = cmd::LtoMode::Thin;
+      else if (lto == "full") runOptions.lto = cmd::LtoMode::Full;
+      else {
+        std::cerr << "Unknown --lto (expected thin or full)\n";
+        return 2;
+      }
+    }
     runOptions.verbosity = parsed["verbosity"].as<int>();
     return cmd::run_program(runOptions);
   }

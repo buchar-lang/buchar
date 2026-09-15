@@ -557,8 +557,24 @@ void hook_validate_fixed_string_call(::bucle::sem::SemOpState& _s) {
     using Bk = ::bucle::sem::BuiltinKind;
     const Bk builtin = builtinIt->second.builtin;
     if (builtin != Bk::Length && builtin != Bk::Concat && builtin != Bk::Copy &&
-        builtin != Bk::Pos && builtin != Bk::Insert && builtin != Bk::Delete)
+        builtin != Bk::Pos && builtin != Bk::Insert && builtin != Bk::Delete &&
+        builtin != Bk::ArgumentString)
       return;
+    // BUCLE/CMDLN-ARGS-1: ParamStr(i) takes exactly one integer. Checked here,
+    // before lowering, because a real or string index would otherwise reach
+    // the runtime call as the wrong type (SG1).
+    if (builtin == Bk::ArgumentString) {
+      if (args.size() != 1) {
+        ::bucle::sem::helpers::addDiagnostic(
+            _s.sem, _s.currentNode, "ParamStr expects 1 argument(s)");
+        return;
+      }
+      const auto* type = resolved_type(_s.sem, args[0]);
+      if (!type || type->kind != ::bucle::sem::TypeKind::Integer)
+        ::bucle::sem::helpers::addDiagnostic(
+            _s.sem, args[0], "ParamStr requires an integer argument");
+      return;
+    }
     const std::size_t expected = builtin == Bk::Length ? 1U
         : ((builtin == Bk::Concat || builtin == Bk::Pos) ? 2U : 3U);
     if (args.size() != expected) {

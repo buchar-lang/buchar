@@ -1000,6 +1000,51 @@ BUCLE_RT_INLINE int64_t bucle_rt_unix_ms(void) {
                    / BUCLE_RT_FILETIME_PER_MS);
 }
 
+/* ── process command line ───────────────────────────────────────────────────
+ *
+ * BUCLE/CMDLN-ARGS-1, and the third block here that is the operating system's
+ * door rather than the C runtime's, for the clocks' reason: swapping the
+ * platform rewrites this file and nothing else.
+ *
+ * WHY THE WIDE COMMAND LINE AND NOT argv. The narrow `argv` crt2.o hands `main`
+ * is converted through the process's active code page, and a generated
+ * executable carries no UTF-8 manifest, so any argument outside that code page
+ * arrives lossy before a BUCLE body ever runs. The wide command line is the
+ * platform's own record of what the process was started with, and it converts
+ * to UTF-8 exactly - one conversion per argument read, by the fragment.
+ *
+ * WHY IT STAYS CORRECT UNDER THE JIT. Under `bucle run` the running process is
+ * the compiler, whose command line is not the program's. jit.cpp therefore
+ * defines this name in its hand-defined table - which a JITDylib consults
+ * before any generator - with a host thunk returning the command line composed
+ * from the `run` arguments. The fragment is the same body in both domains and
+ * the splitting is done by it alone, so exe and JIT cannot disagree about where
+ * one argument ends.
+ *
+ * NO STATE. The line is read per call and nothing is cached (DG-1-18-D). The
+ * pointer is the process's own, valid for its life. */
+
+extern uint16_t* GetCommandLineW(void);
+
+/* The process command line, UTF-16, NUL terminated. Never null on Windows. */
+BUCLE_RT_INLINE const uint16_t* bucle_rt_command_line(void) {
+  return GetCommandLineW();
+}
+
+/* `units` UTF-16 code units to UTF-8, into a caller buffer of `capacity` bytes,
+ * WITHOUT a terminator. Returns the byte count; with a null buffer and zero
+ * capacity, the byte count the conversion needs. An unpaired surrogate becomes
+ * U+FFFD rather than a failure, which is the platform's default and the only
+ * answer a program asking for its own arguments can use. Zero units convert to
+ * zero bytes here, because the platform call treats a zero count as an error. */
+BUCLE_RT_INLINE int32_t bucle_rt_utf8_from_utf16(const uint16_t* wide,
+                                                 int32_t units, char* bytes,
+                                                 int32_t capacity) {
+  if (units <= 0) return 0;
+  return (int32_t)WideCharToMultiByte(BUCLE_RT_LIB_CODEPAGE_UTF8, 0, wide,
+                                      (int)units, bytes, (int)capacity, 0, 0);
+}
+
 /* ── pseudo-random source ───────────────────────────────────────────────────
  *
  * CRT state, deliberately: a language runtime that kept its own generator would

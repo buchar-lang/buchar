@@ -20,6 +20,7 @@
 #include "embedded_bucle_oom_rt.hpp"
 #include "embedded_bucle_dynlib_rt.hpp"
 #include "embedded_bucle_time_rt.hpp"
+#include "embedded_bucle_args_rt.hpp"
 
 #include <llvm/ADT/StringRef.h>
 #include <llvm/Bitcode/BitcodeReader.h>
@@ -474,6 +475,21 @@ void registerCoreRuntimeFragments() {
         fragments::kBucleTimeRuntimeBitcode_size,
         {"bucle_time_monotonic_seconds", "bucle_time_cycles",
          "bucle_time_unix_ms"}});
+
+    // BUCLE/CMDLN-ARGS-1. The program's command-line arguments, and the eighth
+    // fragment BUCLE owns outright, for the clocks' reason: splitting a command
+    // line contains no language decision, and all three languages reach the
+    // same two symbols.
+    //
+    // Order is not load-bearing. The getter calls the language's
+    // bucle_string_arc_from_bytes adapter, which a language string fragment
+    // defines; interFragmentSymbols keeps that name external whichever of the
+    // two is linked first.
+    registerRuntimeFragment(RuntimeFragment{
+        "bucle_args_rt",
+        fragments::kBucleArgsRuntimeBitcode,
+        fragments::kBucleArgsRuntimeBitcode_size,
+        {"bucle_args_count", "bucle_args_get"}});
   });
 }
 

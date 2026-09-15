@@ -690,3 +690,60 @@ of returning. Under this answer they are internal-consistency checks that a
 well-formed compile never reaches; under the refused answer they would have been
 unreachable because semantics refused the program first. SG1 puts the diagnosis
 of an unresolvable name in semantics either way.
+
+## A program reads its command line from the platform, not from `main`
+
+`BUCLE/CMDLN-ARGS-1` gave compiled programs their command-line arguments. Its
+four gates were resolved together, each on the recommended option.
+
+### DG-CMDLN-A - how the arguments reach the runtime
+
+Resolved: **the runtime parses the platform command line and the JIT supplies
+it.** `bucle_args_rt` reads `GetCommandLineW` through a door in
+`bucle_rt_platform.h` and splits it with the UCRT's own rules on every call.
+Under `bucle run`, `jit.cpp` defines `GetCommandLineW` in its hand-defined table
+as a host thunk returning a command line composed from the `run` arguments,
+quoted by the same rules.
+
+Rejected: **`main(argc, argv)`.** It changes `main`'s signature in every
+language's BIR and LLVM, enters core lowering, keeps process-wide state, and
+inherits the C runtime's code-page-converted `argv`, which is lossy in an
+executable without a UTF-8 manifest. Rejected: **a host-seeded runtime global.**
+It is two code paths agreeing rather than one, caches process state against
+DG-1-18-D, and its table is an allocation HEAPTRC would have to forgive.
+
+What settles it is that one splitter serves both domains, so an executable and a
+JIT run agree on where an argument ends by construction, and the answer needs no
+state and no golden it does not add.
+
+### DG-CMDLN-B - the neutral ABI
+
+Resolved: `bucle_args_count() -> i64` is the number of user arguments, excluding
+the program name; `bucle_args_get(i64) -> ptr` returns index 0 as the program
+name and `1..count` as the user arguments, as a fresh language string. An index
+out of range yields an empty string rather than a trap, so the primitive carries
+no language policy. The program name differs by domain - the executable's path,
+or the source file's path under `run` - and no golden prints it. Neither symbol
+is ever marked pure: the getter allocates a fresh +1 per call.
+
+### DG-CMDLN-C - how BUBAS builds the returned string
+
+Resolved: **BUBAS adopts the shared adapter** `bucle_string_arc_from_bytes`, over
+its own `bubas_string_from_cstr`. Rejected: a byte-copy ABI beside the getter,
+which would have given BUCHAR and PASCALLI a two-call protocol they do not need,
+and a BUBAS-private wrapper fragment, which is a second ABI for one question.
+
+### DG-CMDLN-D - the language spellings
+
+Resolved, each on the language's own precedent for a runtime-backed builtin:
+
+| Language | Surface | Mechanism |
+| --- | --- | --- |
+| BUCHAR | `argc() -> int`, `argv(i: int) -> string` | `tables.builtins`, as `now()` |
+| PASCALLI | `ParamCount`, `ParamStr(i)` | `valueBuiltins` and `builtins`, as Turbo Pascal |
+| BUBAS | `COMMANDCOUNT`, `COMMAND$(i)` | a keyword atom as `TIMER`, and a string function as `CHR$` |
+
+Rejected for BUCHAR: `args() -> list[string]`, which is better written later as
+BUCHAR library code over the two primitives. Rejected for BUBAS: QuickBASIC's
+argument-less `COMMAND$` returning the whole tail, which cannot express an
+argument that contains a space.

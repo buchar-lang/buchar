@@ -407,6 +407,32 @@ Two reads of `Now` around a computation whose result nobody uses may measure
 nothing, because the computation itself can be removed. Write the result out, or
 store it somewhere that is read, and the work stays.
 
+### Command-line arguments
+```pascal
+(* started as:  program.exe alpha "two words" *)
+writeln(ParamCount);            (* 2 *)
+writeln(ParamStr(1));           (* alpha *)
+writeln(ParamStr(2));           (* two words *)
+writeln(Length(ParamStr(3)))    (* 0 *)
+```
+
+`ParamCount` is the number of arguments after the program name, written as a
+bare name like `Now`. `ParamStr(i)` returns argument `i` as a `string`: `1` to
+`ParamCount` are the arguments, `0` is the program's own path, and any other
+index gives an empty string. Quotes group words into one argument, and non-ASCII
+text arrives as UTF-8.
+
+```pascal
+for i := 1 to ParamCount do
+  writeln(ParamStr(i))
+```
+
+`ParamStr` takes exactly one integer.
+
+```pascal
+s := ParamStr(1.5)   (* error: ParamStr requires an integer argument *)
+```
+
 ## Modules
 
 ### Program import

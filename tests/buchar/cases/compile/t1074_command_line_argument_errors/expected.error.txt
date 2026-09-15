@@ -1,0 +1,20 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t1074_command_line_argument_errors\main.bu:5:18: error: 'argc' expects no arguments, got 1
+var a: int = argc(1);
+-----------------^
+<repo>\tests\buchar\cases\compile\t1074_command_line_argument_errors\main.bu:6:21: error: 'argv' expects 1 argument, got 0
+var b: string = argv();
+--------------------^
+<repo>\tests\buchar\cases\compile\t1074_command_line_argument_errors\main.bu:7:21: error: 'argv' expects 1 argument, got 2
+var c: string = argv(1, 2);
+--------------------^
+<repo>\tests\buchar\cases\compile\t1074_command_line_argument_errors\main.bu:8:22: error: 'argv' requires an 'int' index, got 'float'
+var d: string = argv(1.);
+---------------------^
+<repo>\tests\buchar\cases\compile\t1074_command_line_argument_errors\main.bu:9:22: error: 'argv' requires an 'int' index, got 'string'
+var g: string = argv("x");
+---------------------^
+<repo>\tests\buchar\cases\compile\t1074_command_line_argument_errors\main.bu:10:26: error: 'argv' requires an 'int' index, got 'int8'
+var h: string = argv(int8(1));
+-------------------------^

@@ -166,6 +166,9 @@ void TicksASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescripto
 void MillisecondsASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
 }
 
+void CommandCountASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+}
+
 ArrayAccessASTNode::ArrayAccessASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ARRAY_VAR, std::unique_ptr<::bucle::ast::BaseASTNode> INDEX, const std::string& role)
     : ARRAY_VAR(std::move(ARRAY_VAR)), INDEX(std::move(INDEX)), role(role) {}
 
@@ -323,6 +326,7 @@ void registerValuesNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<TimerASTNode>("TimerASTNode");
     reg->add<TicksASTNode>("TicksASTNode");
     reg->add<MillisecondsASTNode>("MillisecondsASTNode");
+    reg->add<CommandCountASTNode>("CommandCountASTNode");
     reg->add<ArrayAccessASTNode>("ArrayAccessASTNode");
     reg->add<LineNumberASTNode>("LineNumberASTNode");
     reg->add<SequenceItemASTNode>("SequenceItemASTNode");

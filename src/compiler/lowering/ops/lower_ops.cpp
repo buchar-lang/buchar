@@ -2354,6 +2354,18 @@ static void emit_std_function(LoweringContext& C,
     }
   }
 
+  // BUCLE/CMDLN-ARGS-1. The argument count, nullary and so before the guard.
+  // Tier B like the clocks, and ensure_fn like them: see ArgumentCount in
+  // builtin.hpp for why neither argument builtin is ever marked pure.
+  if (builtin == ::bucle::sem::BuiltinKind::ArgumentCount) {
+    const std::string fn = getFn("ArgumentCount");
+    if (fn.empty()) return;
+    Function* fnPtr = ensure_fn(C, fn, C.B.typeI64(), {});
+    if (!fnPtr) return;
+    C.val[&node] = C.B.call(*fnPtr, {}, C.B.typeI64());
+    return;
+  }
+
   if (items.empty()) return;
   const auto* arg0 = items[0];
   ValueId argV = C.val.count(arg0) ? C.val[arg0] : kNoValue;
@@ -2577,6 +2589,19 @@ static void emit_std_function(LoweringContext& C,
       // chr(n): n is i64; char is also i64 in BIR — identity conversion.
       C.val[&node] = argV;
       break;
+    case Bk::ArgumentString: {
+      // BUCLE/CMDLN-ARGS-1 (Tier B). ensure_fn, not ensure_pure_fn: every read
+      // returns a fresh +1, so two reads must stay two strings. The index is an
+      // int that the language's semantics already required.
+      const std::string fn = getFn("ArgumentString");
+      if (fn.empty()) break;
+      auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+      Function* fnPtr = ensure_fn(C, fn, strPtrTy, {C.B.typeI64()});
+      if (!fnPtr) break;
+      C.val[&node] = C.B.call(*fnPtr, {argV}, strPtrTy);
+      note_owned_result();   // 1-21: an argument read is a fresh +1
+      break;
+    }
     case Bk::Length: {
       if (preferStringViews ||
           (argTy && argTy->kind == ::bucle::sem::TypeKind::FixedString)) {

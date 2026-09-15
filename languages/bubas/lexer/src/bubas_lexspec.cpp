@@ -21,6 +21,14 @@ namespace bucle::langs::bubas::lexer {
   spec.emitNewline = true;
   spec.includePaths.push_back(".");
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_COMMANDCOUNT; d.name="TOK_COMMANDCOUNT"; d.spelling="COMMANDCOUNT";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::bucle::lex::TerminalDef d; d.id=TK_COMMAND; d.name="TOK_COMMAND"; d.spelling="COMMAND";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_RETURN; d.name="TOK_RETURN"; d.spelling="return";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}

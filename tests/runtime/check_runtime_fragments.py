@@ -340,6 +340,12 @@ ALLOWED_PLATFORM = {
     "WideCharToMultiByte", "GetModuleFileNameW",
     "QueryPerformanceCounter", "QueryPerformanceFrequency",
     "GetSystemTimePreciseAsFileTime",
+    # BUCLE/CMDLN-ARGS-1, from the `process command line` block. A kernel32
+    # export like the clocks, so it links ahead of time the same way; under the
+    # JIT it is deliberately NOT the process's, because that process is the
+    # compiler - jit.cpp's hand-defined table answers it with the program's
+    # command line, and a JITDylib's own definitions win over every generator.
+    "GetCommandLineW",
 }
 
 

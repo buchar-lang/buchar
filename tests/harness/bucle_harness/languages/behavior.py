@@ -9,8 +9,8 @@ import time
 from .. import fault, heap
 from ..model import CaseResult, CaseRun, CaseSpec
 from ..deep import GOLDENS as DEEP_GOLDENS, collect as collect_deep
-from ..process import (LANGUAGES_DIR, ROOT, find_bucle, norm_text, run_process,
-                       strip_bucle_banner, unit_cache_dir)
+from ..process import (LANGUAGES_DIR, ROOT, find_bucle, norm_text, program_args,
+                       run_process, strip_bucle_banner, unit_cache_dir)
 
 
 @dataclass(frozen=True)
@@ -105,7 +105,8 @@ class BehaviorAdapter:
     def _jit_command(self, mode: str, source: pathlib.Path,
                      heaptrc: bool = False,
                      fault_alloc: int | None = None,
-                     lto: str | None = None) -> list[str]:
+                     lto: str | None = None,
+                     args: list[str] | tuple[str, ...] = ()) -> list[str]:
         command = [
             find_bucle(), "run", "--mode", mode,
             "--language", self.config.language,
@@ -120,13 +121,18 @@ class BehaviorAdapter:
         if lto:
             command.append(f"--lto={lto}")
         command.append(str(source))
+        # BUCLE/CMDLN-ARGS-1: the program's own arguments follow `--`.
+        if args:
+            command += ["--", *args]
         return command
 
     def _probe_heap(self, mode: str, source: pathlib.Path,
                     relative: pathlib.Path, execution: str,
-                    stdin_text: str | None) -> heap.HeapResult:
+                    stdin_text: str | None,
+                    args: list[str] | tuple[str, ...] = ()) -> heap.HeapResult:
         if execution == "jit":
-            return heap.probe(self._jit_command(mode, source, heaptrc=True),
+            return heap.probe(self._jit_command(mode, source, heaptrc=True,
+                                                args=args),
                               stdin_text=stdin_text,
                               timeout=self.config.jit_timeout)
         probe_dir = self.tmp_root / "heaptrc" / mode / relative
@@ -134,7 +140,7 @@ class BehaviorAdapter:
             shutil.rmtree(probe_dir)
         probe_dir.mkdir(parents=True, exist_ok=True)
         return heap.probe(
-            [str(probe_dir / "main.exe")],
+            [str(probe_dir / "main.exe"), *args],
             compile_command=self._compile_command(mode, source, probe_dir,
                                                   heaptrc=True),
             stdin_text=stdin_text, timeout=self.config.timeout,
@@ -142,7 +148,8 @@ class BehaviorAdapter:
 
     def _sweep_alloc_faults(self, mode: str, source: pathlib.Path,
                             relative: pathlib.Path,
-                            execution: str) -> fault.FaultResult:
+                            execution: str,
+                            args: list[str] | tuple[str, ...] = ()) -> fault.FaultResult:
         """Fail each of the program's allocations in turn (BUCLE/HARN-7).
 
         BUCLE/RUNTIME-8 runs it under the JIT too. HARN-7 refused to, believing
@@ -162,7 +169,7 @@ class BehaviorAdapter:
             def build(index: int):
                 return (None,
                         self._jit_command(mode, source, heaptrc=True,
-                                          fault_alloc=index),
+                                          fault_alloc=index, args=args),
                         None, {fault.SELECTOR_ENV: str(index)})
             return fault.sweep(build)
 
@@ -179,7 +186,7 @@ class BehaviorAdapter:
             return (
                 (self._compile_command(mode, source, compile_dir, heaptrc=True,
                                        fault_alloc=0) if index == 0 else None),
-                [str(compile_dir / "main.exe")],
+                [str(compile_dir / "main.exe"), *args],
                 run_dir,
                 {fault.SELECTOR_ENV: str(index)},
             )
@@ -230,6 +237,7 @@ class BehaviorAdapter:
 
         stdin_path = case.path / "stdin.txt"
         stdin_text = stdin_path.read_text(encoding="utf-8") if stdin_path.exists() else None
+        args = program_args(case.path)
         run_started = time.perf_counter()
         result.operations["program execution"] = 1
         try:
@@ -237,7 +245,8 @@ class BehaviorAdapter:
                 before = {path.relative_to(output_dir).as_posix()
                           for path in output_dir.rglob("*") if path.is_file()}
                 run_result = run_process(
-                    self._jit_command(mode, source, lto=lto), stdin_text=stdin_text,
+                    self._jit_command(mode, source, lto=lto, args=args),
+                    stdin_text=stdin_text,
                     timeout=self.config.jit_timeout,
                 )
                 after = {path.relative_to(output_dir).as_posix()
@@ -256,7 +265,8 @@ class BehaviorAdapter:
                             output=result.program_output,
                             timeout=self.config.timeout)
                     return result
-                run_result = run_process([str(executable)], stdin_text=stdin_text,
+                run_result = run_process([str(executable), *args],
+                                         stdin_text=stdin_text,
                                          timeout=self.config.timeout)
                 stdout = run_result.stdout
             result.runtime_rc = run_result.returncode
@@ -277,7 +287,8 @@ class BehaviorAdapter:
         if result.heap_balance.requested:
             if result.runtime_rc == 0:
                 result.heap_balance = self._probe_heap(mode, source, relative,
-                                                       execution, stdin_text)
+                                                       execution, stdin_text,
+                                                       args)
                 result.timings[heap.PHASE] = result.heap_balance.seconds
                 result.operations[heap.PHASE] = 1
             else:
@@ -293,7 +304,8 @@ class BehaviorAdapter:
         # to perturb.
         if result.alloc_fault.requested and result.runtime_rc == 0:
             result.alloc_fault = self._sweep_alloc_faults(mode, source,
-                                                          relative, execution)
+                                                          relative, execution,
+                                                          args)
             result.timings[fault.PHASE] = result.alloc_fault.seconds
             result.operations[fault.PHASE] = result.alloc_fault.allocations + 1
         return result

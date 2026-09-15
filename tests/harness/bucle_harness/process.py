@@ -1,6 +1,7 @@
 """Repository paths and subprocess helpers for the shared harness."""
 
 import hashlib
+import json
 import os
 import pathlib
 import re
@@ -59,6 +60,28 @@ def norm_text(text: str | None) -> str:
         return ""
     cleaned = ANSI_RE.sub("", text).replace("\r\n", "\n")
     return normalize_roots(cleaned).rstrip() + "\n"
+
+
+PROGRAM_ARGS = "args.json"
+
+
+def program_args(case_path: pathlib.Path) -> list[str]:
+    """The command-line arguments a case's program runs with (BUCLE/CMDLN-ARGS-1).
+
+    `args.json` holds a JSON array of strings rather than one argument per
+    line, because an argument may be empty or contain a newline. An absent file
+    means no arguments, so every case written before the channel existed is
+    unchanged. Every execution lane passes the same list - the exe run, the JIT
+    run, the heap probe and the fault sweep - since a lane that forgot would
+    observe a different program.
+    """
+    path = case_path / PROGRAM_ARGS
+    if not path.exists():
+        return []
+    value = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise ValueError(f"{path}: expected a JSON array of strings")
+    return value
 
 
 def strip_bucle_banner(text: str) -> str:

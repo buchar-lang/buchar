@@ -145,7 +145,8 @@
               "InputLn": "read_line",
               "MonotonicSeconds": "bucle_time_monotonic_seconds",
               "CycleCount": "bucle_time_cycles",
-              "UnixMilliseconds": "bucle_time_unix_ms"
+              "UnixMilliseconds": "bucle_time_unix_ms",
+              "ArgumentCount": "bucle_args_count"
             },
             "stringFromLiteralFn": "pascal_string_from_literal"
           }
@@ -200,7 +201,8 @@
               "Copy": "pascal_string_copy",
               "Pos": "pascal_string_pos",
               "Insert": "pascal_string_insert",
-              "Delete": "pascal_string_delete"
+              "Delete": "pascal_string_delete",
+              "ArgumentString": "bucle_args_get"
             }
           }
         }

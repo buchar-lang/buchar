@@ -329,6 +329,11 @@
             PUSH RA
         }
     ,
+    'COMMANDCOUNT' : {
+            CREATE RA CommandCountASTNode;
+            PUSH RA
+        }
+    ,
     '(' <expression> ')' <subscript_or_slice_opt>
     ;
 

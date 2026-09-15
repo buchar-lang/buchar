@@ -235,6 +235,11 @@ bool bubas_dispatcher(const std::string& op,
     return true;
   }
 
+  if (op == "lower_bubas_command_count") {
+    bops::impl_lower_bubas_command_count(C, node);
+    return true;
+  }
+
   return false;
 }
 

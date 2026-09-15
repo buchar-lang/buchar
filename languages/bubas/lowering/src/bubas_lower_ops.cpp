@@ -887,6 +887,11 @@ void impl_lower_bubas_string_unary_fn(Context& C,
   } else if (name == "STR") {
     Function* fn = ensure_fn(C, "bubas_str_fn", ptrI8, {C.B.typeF64()});
     C.val[&node] = C.B.call(*fn, {argV}, ptrI8);
+  } else if (name == "COMMAND") {
+    // BUCLE/CMDLN-ARGS-1. The index truncates toward zero, as CHR$'s code
+    // does. Not pure: every read allocates a fresh string.
+    Function* fn = ensure_fn(C, "bucle_args_get", ptrI8, {C.B.typeI64()});
+    C.val[&node] = C.B.call(*fn, {C.B.fptosi(argV)}, ptrI8);
   } else {
     C.val[&node] = C.B.const_cstr("");
   }
@@ -1168,6 +1173,16 @@ void impl_lower_bubas_msec(Context& C,
                            const ::bucle::ast::BaseASTNode& node) {
   auto* i64Ty = C.B.typeI64();
   Function* fn = ensure_fn(C, "bucle_time_unix_ms", i64Ty, {});
+  C.val[&node] = C.B.sitofp(C.B.call(*fn, {}, i64Ty));
+  C.isStr[&node] = false;
+}
+
+// BUCLE/CMDLN-ARGS-1. The runtime ABI's i64 count, widened to BUBAS's f64 as
+// TICKS and MSEC widen theirs.
+void impl_lower_bubas_command_count(Context& C,
+                                    const ::bucle::ast::BaseASTNode& node) {
+  auto* i64Ty = C.B.typeI64();
+  Function* fn = ensure_fn(C, "bucle_args_count", i64Ty, {});
   C.val[&node] = C.B.sitofp(C.B.call(*fn, {}, i64Ty));
   C.isStr[&node] = false;
 }

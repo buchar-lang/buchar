@@ -22,10 +22,10 @@ Codes in use:
 
 `ABI-1`, `B0-1`, `B0-2`, `B0-3`, `B0-4`, `B0-5`, `B2-1`, `B2-2`, `B2-3`,
 `B2-4`, `B2-5`, `B2-6`, `B3-1`, `B3-2`, `B3-3`, `B3-4`, `B3-5`, `B3-6/DOCS`,
-`CALLBIND-1`, `DYNLOAD-1`, `FS-1`, `FS-2`, `FS-3`, `FS-4`, `FS-6`, `FS-7`,
-`FS-9`, `GR-0`, `GR-1`, `GR-2`, `GR-3`, `GR-6`, `GR-7`, `GR-8`, `GR-9`,
-`GR-10`, `HARN-3`, `HARN-4`, `HARN-5`, `HARN-6`, `HARN-7`, `HARN-8`,
-`HARN-9`, `HARN-10`, `HARN-11`, `HARN-11B`, `HARN-12`, `HARN-12B`,
+`CALLBIND-1`, `CMDLN-ARGS-1`, `DYNLOAD-1`, `FS-1`, `FS-2`, `FS-3`, `FS-4`,
+`FS-6`, `FS-7`, `FS-9`, `GR-0`, `GR-1`, `GR-2`, `GR-3`, `GR-6`, `GR-7`,
+`GR-8`, `GR-9`, `GR-10`, `HARN-3`, `HARN-4`, `HARN-5`, `HARN-6`, `HARN-7`,
+`HARN-8`, `HARN-9`, `HARN-10`, `HARN-11`, `HARN-11B`, `HARN-12`, `HARN-12B`,
 `MODPATH-1`, `OPT-1`, `RUNTIME-0`, `RUNTIME-1`, `RUNTIME-2`, `RUNTIME-3A`,
 `RUNTIME-3B`, `RUNTIME-4`, `RUNTIME-5`, `RUNTIME-6`, `RUNTIME-7A`,
 `RUNTIME-7B`, `RUNTIME-7C`, `RUNTIME-7D`, `RUNTIME-7E`, `RUNTIME-7F`,
@@ -38,6 +38,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `CMDLN-ARGS-1` | 2026-09-15 | pending | compiled programs read their command-line arguments |
 | `RUNTIME-14B` | 2026-09-15 | `7ceb653b` | expose LTO on the language-specific CLIs - Added `--lto[=thin\|full]` to `buchar`, `pas… |
 | `RUNTIME-14` | 2026-09-15 | `473118f7` | inline runtime bodies by default and add optional LTO - Restored optimizer visibility i… |
 | `TOOLCHAIN+` | 2026-09-13 | `c2ef940a` | add release gates and fix clean-machine deployment defects - Added two corpus-wide rele… |
@@ -546,7 +547,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-15 | `3e8aa4c1` | record BUCLE/RUNTIME-14 commit hash, regenerate index |
+| `—` | 2026-09-15 | `647701a6` | record BUCLE/RUNTIME-14B commit hash, regenerate index |
 | `UPDATE-16` | 2026-09-12 | `7c89ff4f` | retire obsolete build and test commands - Updated the live Windows/documentation surfac… |
 | `UPDATE-21` | 2026-09-08 | `67606d2e` | close the 1-18 campaign and recode the open queue - Removed the closed `buchar-1-18.md`… |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |

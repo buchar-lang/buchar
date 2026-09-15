@@ -15,7 +15,7 @@ main module to one JIT symbol domain.
 ## Fused CLI
 
 ```text
-bucle run --language <lang> [options] <file>
+bucle run --language <lang> [options] <file> [-- <program arguments>...]
 ```
 
 Options:
@@ -33,11 +33,15 @@ Options:
 - `--fault-alloc <n>` - fail the `n`-th heap allocation (diagnostic); `0` counts without failing. `BUCLE_FAULT_ALLOC`, when present, supplies the run-time injection point after compilation.
 - `--lto[=thin|full]` - optimize the whole program as one module: the main module, every unit, and the runtime are linked into one before the optimizer runs, so the run sees the same whole program an `--lto` executable does. `thin` and `full` behave identically here. Rejected together with `--heaptrc` or `--fault-alloc`.
 - `--verbosity <0|1|2>` - frontend verbosity.
+- `-- <arguments>...` - everything after the first `--` is the program's own
+  command line: it is not read as options, and the program receives it as its
+  arguments 1..n. See [Program arguments](#program-arguments).
 
 Examples:
 
 ```text
 bucle run --language buchar program.bu
+bucle run --language buchar program.bu -- alpha "two words"
 bucle run --language pascalli --mode dynamic \
   --syntax languages/pascalli/grammar/pascalli.bgsyn program.pas
 ```
@@ -47,13 +51,13 @@ bucle run --language pascalli --mode dynamic \
 The cut CLIs hardcode their language and compilation mode:
 
 ```text
-buchar run [options] program.bu
-pascalli run [options] program.pas
-bubas run [options] program.bas
+buchar run [options] program.bu [-- <program arguments>...]
+pascalli run [options] program.pas [-- <program arguments>...]
+bubas run [options] program.bas [-- <program arguments>...]
 ```
 
 They accept `-O`, `--lto[=thin|full]`, extra AST/BIR passes, verification
-controls, and verbosity, but never expose `--mode dynamic`. Their `--lto` is the
+controls, verbosity, and `--` program arguments, but never expose `--mode dynamic`. Their `--lto` is the
 fused CLI's option, with the same default and rejections. `buchar run` also accepts `-I`/`--module-path`.
 
 ## Execution behavior
@@ -63,8 +67,8 @@ fused CLI's option, with the same default and rejections. `buchar run` also acce
   terminates that process, and a native crash also terminates it.
 - ORC constructors run before `main`; deinitializers run after a normal return.
 - The CLI returns the integer status returned by `main`.
-- Program arguments are not supported. The current language contract generates
-  a zero-argument `i32 main()`.
+- Program arguments reach the program as they reach an emitted executable; see
+  [Program arguments](#program-arguments).
 - `--heaptrc` applies the same diagnostic regime the emitted executable gets:
   the JIT domain's allocators are redirected to the tracking wrappers, ARC
   blocks are quarantined rather than returned to the CRT, and a program that
@@ -86,6 +90,22 @@ fused CLI's option, with the same default and rejections. `buchar run` also acce
   same value the emitted executable exits with. Measured over the first eight
   injection points of `t649_linalg_sparse_ops`, the two agree at every one.
 
+## Program arguments
+
+A compiled program reads its arguments through its language's builtins -
+BUCHAR `argc()`/`argv(i)`, PASCALLI `ParamCount`/`ParamStr(i)`, BUBAS
+`COMMANDCOUNT`/`COMMAND$(i)` - and gets the same answer from `run` as from an
+emitted executable. The runtime does not use the C runtime's `argv`: it reads
+the process's wide command line and splits it with the Windows C runtime's
+quoting rules, converting each argument to UTF-8.
+
+Under `run` the process is the compiler, so `run` composes a command line from
+`<file>` and the arguments after `--`, quoted by those same rules, and the
+program reads that one instead of the compiler's. Argument 0 therefore differs
+by design: it is the source file's path under `run` and the executable's path
+when the emitted program is started directly. Arguments 1..n are identical.
+An argument that is not valid UTF-8 is refused before the program runs.
+
 ## Harness execution
 
 The compile harness can use ORC instead of launching the emitted executable:
@@ -104,6 +124,11 @@ A case marked `expect_heap_balance` is additionally executed under `--heaptrc`
 in whichever execution mode is selected, so a leak or an over-release that
 appears in only one of them is caught. The census line is what the lane reads to
 tell a balanced case from one that allocates nothing and so proves nothing.
+
+A case directory may carry `args.json`, a JSON array of strings. Every execution
+lane passes it as the program's arguments - the emitted executable directly, and
+`bucle run` after `--` - including the heap-balance probe and the
+allocation-fault sweep. Without the file a case runs with no arguments.
 
 ## Related commands
 

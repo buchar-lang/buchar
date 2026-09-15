@@ -20,6 +20,7 @@
     "bud": "The `.bud` portable binary container, BUCHAR/1-18B. BUCLE's by DG-1-18-I and for DG-1-18-I's reason: framing a record, checksumming it and refusing a forward version contain no language decision, so a BUCHAR-written file is readable by any BUCLE language whose types match structurally. A second fragment rather than two more entries in `io`, on DG-RT-B's whole-cluster rule: a program that only writes raw bytes carries no CRC table and no descriptor comparison. The bytes are specified by docs/references/architecture/bud_format_reference.md, which is canonical - runtime output is evidence, never the contract. Neither entry point holds state, allocates, or terminates a program: each opens, transfers and closes within the call, and reports a BUCLE_IO_* category, with BUCLE_IO_FORMAT distinguishing a file that is not what it claims from a call that was wrong. BUCHAR/1-18C adds the appendable half of the same container: two ARC-managed handles, a writer and a reader, each holding all of its own state in its own payload (DG-1-18-D) so a stream opened in one unit can be closed in another. They add not one byte to the format - STREAM is a container kind version 1 already defines, and the footer index and the trailing length were written into the reference before either handle existed.",
     "text": "Buffered numerical text, BUCHAR/1-18D, in src/compiler/backend/runtime/fragments/bucle_text_rt.c. BUCLE's for the reason `io` and `bud` are: splitting a line on a comma, turning a run of digits into a double and formatting one back contain no language decision, so a language acquires text I/O by adding a surface rather than a second scanner. A third I/O fragment rather than more of `bud`, on DG-RT-B's whole-cluster rule and on the cut W4 named before either file existed: a program that only writes a .bud snapshot carries no strtod-class scanner, and a program that only writes a two-column log carries no CRC table. DG-1-18-K settles what the format is: one row per line, LF terminated, no header, the integer family and float only, with whitespace, csv and tsv as a closed delimiter vocabulary the language folds to an ordinal at compile time. A float is written at seventeen significant digits by default because that is what round-trips an IEEE double exactly (DG-1-18-K3). Reading is deliberately the more permissive direction - CRLF or LF, blank lines and `#` comment lines skipped - because the file may have been written by something else. The one-shot pair holds no state; the two handles hold all of theirs in their own ARC payload (DG-1-18-D). No entry point terminates a program (DG-1-18-C): each reports a BUCLE_IO_* category, with BUCLE_IO_FORMAT for a file that is not what it claims and BUCLE_IO_INVALID for a call that was wrong.",
     "dynlib": "Target-platform library loading, 5 symbols, in src/compiler/backend/runtime/fragments/bucle_dynlib_rt.c. BUCLE/DYNLOAD-1, kept out of BUCHAR/7-2D by DG-7-2-C-D because it is a new core subsystem with a platform surface rather than a header addition. BUCLE's on LA1's own test: opening a file the operating system happens to execute, resolving a name in it and counting references to it contain no language decision. Runtime rather than compiler because its caller is - 7-2D's provider registry lives behind the direct solver's backend vtable and runs inside the compiled program - and the C++ lang::ProviderRegistry that selects language frontends inside `bucle` is a different mechanism at a different time that must not be extended to serve it. The mechanism carries no discovery, no factor class, no provider name, no ABI negotiation and no fallback policy: a caller decides which file by itself and passes an absolute path. A fragment of its own on DG-RT-B's whole-cluster rule, read as bucle_arith_rt.c reads it - practically no program loads a library, so these five symbols must not ride into one on another cluster's back. It allocates nothing and holds no process-wide state, so it needs neither a workspace to abort nor a checked door to trap through (BUCLE/RUNTIME-8), and it has no `last error` a second caller could read by mistake (DG-1-18-D). Every platform call goes through a door in the `dynamic libraries` block of bucle_rt_platform.h, which states the BUCLE_DL_* category vocabulary the same way it states BUCLE_IO_* for errno.",
+    "args": "The program's command-line arguments, 2 symbols, in src/compiler/backend/runtime/fragments/bucle_args_rt.c. BUCLE/CMDLN-ARGS-1. BUCLE's on LA1's own test: splitting a command line contains no language decision, and each language maps its own spelling onto these two. The fragment reads the platform's wide command line and splits it with the UCRT's rules on every call, holding no state; under the JIT, jit.cpp supplies the command line through a host thunk, so the splitter is one body in both domains.",
     "time": "The three clocks, 3 symbols, in src/compiler/backend/runtime/fragments/bucle_time_rt.c. BUCLE/RUNTIME-10. BUCLE's on LA1's own test, the same one RUNTIME-4 applied to the string algorithms and 7-I to the elementary functions: reading a clock contains no language decision, and a clock is a clock in BASIC and in BUCHAR. What a language decides is the spelling of its surface and the type it hands back, and those live in its own tables. Three symbols rather than one because they answer three questions that are not substitutes for each other - how long did that take, how many cycles did that take, and what time is it - and only the first is safe to subtract from itself while only the last can move backwards. A fourth, process CPU time through GetProcessTimes, was weighed and declined on granularity: about 15 ms beside a door measured at 100 ns would be read as an equal. A fragment of its own on DG-RT-B's whole-cluster rule, argued as bucle_arith_rt.c's was - folding three clocks into bucle_math_rt would put the whole libm declaration set into a program whose only sin is that it timed a loop. It allocates nothing, holds no process-wide state and caches nothing between calls, so it takes neither of RUNTIME-8's allocation doors and has no anchored epoch a second caller could read by mistake (DG-1-18-D). Every platform call goes through a door in the `clocks` block of bucle_rt_platform.h; the cycle counter reaches no symbol at all, being one rdtsc from an LLVM intrinsic."
   },
   "functions": [
@@ -2958,6 +2959,35 @@
       "coverage": "untested",
       "implementation": "bucle",
       "doc": "The BUCLE_DL_* category's own name, neutral English naming no operating system, for a caller composing a diagnostic. BUCLE's to state for the reason bucle_rt_out_of_memory owns the text of its own report; a language that wants different phrasing maps the category itself, and must not invent a sixth category, because the vocabulary is closed. The platform's number is deliberately not part of the text - the caller has it from the same call, and only the caller knows whether its reader is a developer or a program user."
+    },
+    {
+      "name": "args_count",
+      "legacyName": "bucle_args_count",
+      "domain": "args",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The number of user command-line arguments, excluding the program name. Rescans the platform's wide command line on every call and holds no state (DG-1-18-D). Under the JIT the command line is the one jit.cpp composed from the `run` arguments, supplied through its hand-defined GetCommandLineW thunk, so the answer agrees with the executable's by construction."
+    },
+    {
+      "name": "args_get",
+      "legacyName": "bucle_args_get",
+      "domain": "args",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "index",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Command-line argument `index` as a fresh language ARC string, built through bucle_string_arc_from_bytes, so the caller owns a +1. Index 0 is the program name - the executable's path ahead of time, the source file's path under `bucle run`, and never equal between the two; 1..count are the user arguments, split with the UCRT's quote and backslash rules and converted from UTF-16 to UTF-8. Any other index yields an empty string rather than a trap: whether an index out of range is an error is a language's policy, not this primitive's (DG-CMDLN-B)."
     },
     {
       "name": "time_monotonic_seconds",

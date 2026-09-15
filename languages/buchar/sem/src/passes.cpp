@@ -707,6 +707,7 @@ static bool buchar_resolve_types_process(
       hook_buchar_validate_value_builtin(_s);
       hook_buchar_validate_enum_builtin(_s);
       hook_buchar_validate_clock_builtin(_s);
+      hook_buchar_validate_argument_builtin(_s);
       hook_buchar_validate_complex_builtin(_s);
       hook_buchar_io_call_type(_s);
   }

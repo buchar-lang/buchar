@@ -114,6 +114,15 @@ public:
     BUBAS_ACCEPT()
 };
 
+class CommandCountASTNode : public ::bucle::ast::ReflectableASTNode<CommandCountASTNode> {
+public:
+    CommandCountASTNode() {}
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+
+    BUBAS_ACCEPT()
+};
+
 class ArrayAccessASTNode : public ::bucle::ast::ReflectableASTNode<ArrayAccessASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> ARRAY_VAR;
     std::unique_ptr<::bucle::ast::BaseASTNode> INDEX;

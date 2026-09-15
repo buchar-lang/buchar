@@ -96,6 +96,48 @@ static const ::bucle::ast::assembler::Instr g_code_string_function_call_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::ast::assembler::Instr g_code_string_function_call_8[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "StringUnaryFunctionASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "name",
+  { ::bucle::ast::assembler::ValueKind::Literal, "COMMAND", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ARG",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
 struct _Node_string_function_call {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -114,12 +156,15 @@ struct _Node_string_function_call {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_string_function_call g_nodes_string_function_call[] = {
-  { 1, 2040, 1, 3, nullptr, 0, -1, "'CHR'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2041, 1, 3, nullptr, 0, -1, "'CHR'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2000, 2, -1, nullptr, 0, -1, "'$'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_string_function_call_2, (int)(sizeof(g_code_string_function_call_2)/sizeof(g_code_string_function_call_2[0])), 28, "<primary>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2041, 4, -1, nullptr, 0, -1, "'STR'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2042, 4, 6, nullptr, 0, -1, "'STR'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2000, 5, -1, nullptr, 0, -1, "'$'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_string_function_call_5, (int)(sizeof(g_code_string_function_call_5)/sizeof(g_code_string_function_call_5[0])), 28, "<primary>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2043, 7, -1, nullptr, 0, -1, "'COMMAND'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2000, 8, -1, nullptr, 0, -1, "'$'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_string_function_call_8, (int)(sizeof(g_code_string_function_call_8)/sizeof(g_code_string_function_call_8[0])), 28, "<primary>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BubasParser::parse_string_function_call() {
@@ -271,7 +316,7 @@ struct _Node_string_subscript_content {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_string_subscript_content g_nodes_string_subscript_content[] = {
-  { 1, 2042, 1, 2, g_code_string_subscript_content_0, (int)(sizeof(g_code_string_subscript_content_0)/sizeof(g_code_string_subscript_content_0[0])), -1, "'to'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2044, 1, 2, g_code_string_subscript_content_0, (int)(sizeof(g_code_string_subscript_content_0)/sizeof(g_code_string_subscript_content_0[0])), -1, "'to'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 49, "<string_to_bound_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 3, -1, nullptr, 0, 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 43, "<string_after_first_num>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
@@ -787,9 +832,9 @@ struct _Node_string_after_first_num {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_string_after_first_num g_nodes_string_after_first_num[] = {
-  { 1, 2042, 1, 2, g_code_string_after_first_num_0, (int)(sizeof(g_code_string_after_first_num_0)/sizeof(g_code_string_after_first_num_0[0])), -1, "'to'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2044, 1, 2, g_code_string_after_first_num_0, (int)(sizeof(g_code_string_after_first_num_0)/sizeof(g_code_string_after_first_num_0[0])), -1, "'to'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 49, "<string_to_bound_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2039, 3, 5, g_code_string_after_first_num_2, (int)(sizeof(g_code_string_after_first_num_2)/sizeof(g_code_string_after_first_num_2[0])), -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2040, 3, 5, g_code_string_after_first_num_2, (int)(sizeof(g_code_string_after_first_num_2)/sizeof(g_code_string_after_first_num_2[0])), -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 4, -1, g_code_string_after_first_num_3, (int)(sizeof(g_code_string_after_first_num_3)/sizeof(g_code_string_after_first_num_3[0])), 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 47, "<string_more_array_indices>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, g_code_string_after_first_num_5, (int)(sizeof(g_code_string_after_first_num_5)/sizeof(g_code_string_after_first_num_5[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
@@ -1020,7 +1065,7 @@ struct _Node_string_more_array_indices {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_string_more_array_indices g_nodes_string_more_array_indices[] = {
-  { 1, 2039, 1, 2, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2040, 1, 2, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 0, -1, g_code_string_more_array_indices_1, (int)(sizeof(g_code_string_more_array_indices_1)/sizeof(g_code_string_more_array_indices_1[0])), 6, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, g_code_string_more_array_indices_2, (int)(sizeof(g_code_string_more_array_indices_2)/sizeof(g_code_string_more_array_indices_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };

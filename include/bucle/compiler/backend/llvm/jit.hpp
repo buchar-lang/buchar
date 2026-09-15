@@ -43,15 +43,26 @@ struct JITExecutionResult {
   std::string error;
 };
 
+// BUCLE/CMDLN-ARGS-1 (DG-CMDLN-A): what an in-memory program is told it was
+// started with. The running process is the compiler, so its own command line is
+// not the program's; executeInMemory composes this one, quoted by the C
+// runtime's rules, and answers the program's GetCommandLineW with it. The
+// program's runtime splits it back exactly as it splits an executable's.
+struct ProgramCommandLine {
+  std::string programName;             // reported as argument 0
+  std::vector<std::string> arguments;  // UTF-8, reported as 1..count
+};
+
 // Add every module to one ORC JITDylib, run constructors, call the generated
 // zero-argument i32 main(), then run deinitializers after a normal return.
 //
 // BUCLE/RUNTIME-14 (DG-RT14-A): with `wholeProgram`, the modules are first
 // linked into one module in one context, so the middle end optimizes the whole
 // program at once - the in-memory counterpart of an `--lto` link.
-JITExecutionResult executeInMemory(std::vector<InMemoryModule> modules,
-                                   OptLevel optLevel,
-                                   bool wholeProgram = false);
+JITExecutionResult executeInMemory(
+    std::vector<InMemoryModule> modules, OptLevel optLevel,
+    bool wholeProgram = false,
+    const ProgramCommandLine& commandLine = ProgramCommandLine());
 
 // Which of `symbols` the JIT can resolve, using exactly the symbol resolution
 // `executeInMemory` installs: the hand-defined host thunks first, then the

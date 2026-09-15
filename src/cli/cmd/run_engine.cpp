@@ -54,10 +54,14 @@ int run_program(const RunOptions& opt) {
   const int compileStatus = compile_to_memory(compile, program);
   if (compileStatus != 0) return compileStatus;
 
+  bucle::llvmutil::ProgramCommandLine commandLine;
+  commandLine.programName = opt.file;
+  commandLine.arguments = opt.program_args;
+
   bucle::llvmutil::JITExecutionResult result =
       bucle::llvmutil::executeInMemory(std::move(program.modules),
                                        toLlvmOptLevel(opt.opt),
-                                       opt.lto != LtoMode::None);
+                                       opt.lto != LtoMode::None, commandLine);
   if (!result.ok) {
     std::cerr << "JIT execution failed: " << result.error << "\n";
     return 9;

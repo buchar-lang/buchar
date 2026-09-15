@@ -11012,6 +11012,64 @@ void hook_buchar_validate_clock_builtin(::bucle::sem::SemOpState& s) {
             + std::to_string(count));
 }
 
+// BUCLE/CMDLN-ARGS-1: `argc()` takes no arguments and `argv(i)` exactly one
+// `int`.
+//
+// Both are checked here, before lowering, for SG1's reason: an extra argument
+// to `argc` would be evaluated and silently dropped, and an `argv` index that is
+// not a 64-bit integer would reach the runtime call as the wrong BIR type, which
+// only IR verification would notice. A narrow integer is refused rather than
+// widened, as every other runtime-backed builtin taking an index is.
+//
+// The result type is left as the builtin table set it, for the clock hook's
+// reason above: the arity is wrong, not the type of the result.
+void hook_buchar_validate_argument_builtin(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const auto callIt = s.sem.resolvedCall.find(s.currentNode);
+    if (callIt == s.sem.resolvedCall.end()) return;
+
+    using Bk = ::bucle::sem::BuiltinKind;
+    const Bk builtin = callIt->second.builtin;
+    if (builtin != Bk::ArgumentCount && builtin != Bk::ArgumentString) return;
+
+    std::vector<const ::bucle::ast::BaseASTNode*> values;
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    const ::bucle::ast::BaseASTNode* argument = nullptr;
+    s.currentNode->getField("ARGS", argument);
+    while (argument && seen.insert(argument).second) {
+        const ::bucle::ast::BaseASTNode* value = nullptr;
+        argument->getField("VALUE", value);
+        if (value) values.push_back(value);
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        argument->getField("NEXT", next);
+        argument = next;
+    }
+
+    if (builtin == Bk::ArgumentCount) {
+        if (values.empty()) return;
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            "'argc' expects no arguments, got " + std::to_string(values.size()));
+        return;
+    }
+
+    if (values.size() != 1) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            "'argv' expects 1 argument, got " + std::to_string(values.size()));
+        return;
+    }
+    const auto typeIt = s.sem.resolvedType.find(values[0]);
+    const ::bucle::sem::Type* type =
+        typeIt != s.sem.resolvedType.end() ? typeIt->second : nullptr;
+    if (!type || type->kind == ::bucle::sem::TypeKind::Error) return;
+    if (type->kind == ::bucle::sem::TypeKind::Integer && type->intWidth >= 64)
+        return;
+    ::bucle::sem::helpers::addDiagnostic(
+        s.sem, values[0],
+        "'argv' requires an 'int' index, got '" + type->name + "'");
+}
+
 // BUCHAR/1-26: fixed-signature value builtins are checked where both operand
 // types and source locations are available. Lowering may then select a runtime
 // signature and insert representation conversions without deciding language
@@ -13586,6 +13644,10 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_clock_builtin",
         &hook_buchar_validate_clock_builtin);
+    // BUCLE/CMDLN-ARGS-1, and registered for the same P1 reason.
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_argument_builtin",
+        &hook_buchar_validate_argument_builtin);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_frame_storage",
         &hook_buchar_check_frame_storage);

@@ -134,6 +134,11 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
+    if (_local == "CommandCountASTNode") {
+        ctx.emit_keyword("COMMANDCOUNT");
+        return true;
+    }
+
     if (_local == "DimStatementASTNode") {
         ctx.emit_keyword("DIM");
         ctx.emit_space();
