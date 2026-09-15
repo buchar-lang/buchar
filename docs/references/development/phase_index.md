@@ -38,7 +38,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `CMDLN-ARGS-1` | 2026-09-15 | pending | compiled programs read their command-line arguments |
+| `CMDLN-ARGS-1` | 2026-09-15 | `8ab9d657` | expose program command-line arguments - Added the shared `bucle_args_rt` runtime fragme… |
 | `RUNTIME-14B` | 2026-09-15 | `7ceb653b` | expose LTO on the language-specific CLIs - Added `--lto[=thin\|full]` to `buchar`, `pas… |
 | `RUNTIME-14` | 2026-09-15 | `473118f7` | inline runtime bodies by default and add optional LTO - Restored optimizer visibility i… |
 | `TOOLCHAIN+` | 2026-09-13 | `c2ef940a` | add release gates and fix clean-machine deployment defects - Added two corpus-wide rele… |
