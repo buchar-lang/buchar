@@ -177,9 +177,9 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
-| `7-10` | 2026-09-16 | pending | coupled fields and internal interface conditions in the finite-difference module |
 | `3-5` | 2026-09-05 | pending | compile-time strings in the Symbolic VM |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
+| `7-10` | 2026-09-16 | `9714f862` | coupled FDM fields, sided interfaces, and configuration corpus - Generalized `pde/fdm.b… |
 | `7-9` | 2026-09-15 | `1cbf4052` | add the finite-difference stdlib module and first PDE examples - Added `stdlib/pde/fdm.… |
 | `9-1` | 2026-09-14 | `03e90f83` | complete dimension-rule coverage for math builtins - Gave every member of `mathFnsRequi… |
 | `1-37` | 2026-09-13 | `178d8d14` | add runtime string slicing and byte indexing - Added runtime substring slicing `string[… |
