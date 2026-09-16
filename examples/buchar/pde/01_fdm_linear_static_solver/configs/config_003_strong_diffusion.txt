@@ -1,0 +1,7 @@
+# Ten times the diffusion. The source term is manufactured FROM a, so the
+# exact solution is unchanged and only the conditioning of the matrix is -
+# which is the point of a manufactured source.
+# grid points
+41
+# the parameter a
+10.0

@@ -1,0 +1,15 @@
+# A cap of two on an easy problem, so the solver stops short and says so.
+# The solution file therefore holds a half-converged field: the error
+# column is the one to look at, and it is not at rounding level.
+# grid points
+41
+# the parameter a
+1.0
+# the parameter b
+2.1
+# damping, 0 < d <= 1
+1.0
+# the Newton iteration cap
+2
+# the convergence threshold on the mean relative step
+1.e-12

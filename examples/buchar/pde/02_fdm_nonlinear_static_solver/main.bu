@@ -24,8 +24,30 @@
 #
 # and the `3 b u^2` in it is the entire content of "linearise the equation".
 #
-# THE SETTINGS FILE. `fdm_run.txt` appears beside the executable on the first
-# run. Every row is a number the program reads rather than compiles:
+# THE SETTINGS FILE, AND WHY ONE BUILD SERVES MANY RUNS. The run-time numbers
+# come from a text file named on the command line, or from `fdm_run.txt` when no
+# name is given:
+#
+#     solver.exe               reads fdm_run.txt
+#     solver.exe coarse.txt    reads coarse.txt
+#
+# A file that is not there yet is written with the defaults below, one number
+# per row, so starting a new case is choosing a new name and editing what the
+# run leaves behind. None of it is compiled, so a directory of settings files is
+# a directory of computations from a single build. (The rows are bare numbers
+# because BUCHAR writes numbers to text files, not strings.)
+#
+# THE CONFIG SET. `configs/` holds one settings file per thing this example is
+# meant to show, each carrying its own explanation in `#` lines that `loadtxt`
+# skips. `tests/examples/check_examples.py` runs the built executable once per
+# config, from this directory, as
+#
+#     main.exe configs/<name>.txt results/<name>.solution.txt
+#
+# and keeps both what the program wrote and what it printed under `results/`,
+# which is part of the example and is tracked. So every answer below is there to
+# read without building anything, and a re-run has to reproduce it byte for
+# byte.
 #
 #     row 0   grid points
 #     row 1   the parameter a
@@ -59,7 +81,8 @@ def interior(uu: float, du: float, d2u: float, x: float, a: float,
 
 # grid points, a, b, damping, iteration cap, convergence threshold
 var settings: vector[float, 6] = [41., 1.0, 2.1, 1.0, 40., 1.e-12];
-let loaded: bool = fdm_settings("fdm_run.txt", ref settings);
+let run_file: string = fdm_settings_path("fdm_run.txt");
+let loaded: bool = fdm_settings(run_file, ref settings);
 let n: int = int(settings[0]);
 var params: vector[float, 2] = [settings[1], settings[2]];
 let max_steps: int = int(settings[4]);
@@ -71,9 +94,10 @@ let ctl: fdm_control = fdm_control(max_iterations=1, min_step=settings[5],
 
 print("finite-difference nonlinear solver");
 if loaded:
-    print("  settings read from fdm_run.txt");
+    print("  settings read from " + run_file);
 else:
-    print("  no settings file - wrote fdm_run.txt with the defaults");
+    print("  no settings file - wrote " + run_file
+          + " with the defaults");
 ::
 print("  scheme order   ", order);
 print("  grid points    ", n);
@@ -151,6 +175,30 @@ for k in range(5):
 print("");
 print("  largest error over the grid:", worst);
 
+# THE SOLUTION FILE. A second command-line argument names a file to write the
+# solution into, one row per grid point. BUCHAR text files carry numbers only -
+# there is no door from a `string` to a file - so the program cannot put a
+# header line in it. The columns are named on standard output instead, which is
+# what the checker captures beside the file.
+if argc() >= 2:
+    var solution: matrix[float, n, 4];
+    for i in range(n):
+        let want: float = 0.5*grid[i] - 0.5*grid[i]*grid[i];
+        solution[i, 0] = grid[i];
+        solution[i, 1] = u[i];
+        solution[i, 2] = want;
+        solution[i, 3] = u[i] - want;
+    ::
+    let written := savetxt(argv(2), solution, "whitespace", 12);
+    print("");
+    if written == io_success:
+        print("  solution written to " + argv(2));
+        print("    columns: x  computed  exact  error");
+    else:
+        print("  could not write the solution to " + argv(2));
+    ::
+::
+
 # Output:
 #
 #   finite-difference nonlinear solver
@@ -183,8 +231,11 @@ print("  largest error over the grid:", worst);
 # converges linearly, dropping by a constant factor instead. Nobody wrote that
 # Jacobian. `@d` did, from the residual in `config.bu`, while compiling.
 #
-# THINGS WORTH CHANGING IN fdm_run.txt. Raise b to 80 and the first steps grow
-# before they shrink, because the cubic term dominates far from the solution;
-# drop damping to 0.1 and it converges again, more slowly, which is exactly the
-# trade the damped-Newton demos this example is ported from are exploring. Set
-# the iteration cap to 2 to watch it stop short and say so.
+# THINGS WORTH CHANGING IN THE SETTINGS FILE, all of them shipped as configs.
+# Raise b to 200 and Newton needs eight steps instead of four, the first few
+# falling by only a factor of three because the cubic dominates far from the
+# solution and quadratic convergence is a statement about the neighbourhood of
+# the answer. Raise it to 1000 and a full step overshoots: the iteration wanders
+# and never settles. Cut damping to 0.3 there and it converges again, in eighty
+# steps - which is the trade the damped-Newton demos this example is ported from
+# are exploring. Set the iteration cap to 2 to watch it stop short and say so.

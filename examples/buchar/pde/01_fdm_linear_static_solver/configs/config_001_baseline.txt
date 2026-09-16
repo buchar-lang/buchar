@@ -1,0 +1,6 @@
+# The example's own defaults, so this run reproduces the trailing
+# `# Output:` block in main.bu exactly.
+# grid points
+21
+# the parameter a
+1.0

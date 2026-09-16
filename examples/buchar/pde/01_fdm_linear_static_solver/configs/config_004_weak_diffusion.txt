@@ -1,0 +1,8 @@
+# The other end of the same knob: diffusion an order of magnitude weaker than
+# the reaction term. The exact solution is still x/2 - x^2/2, and the error is
+# still at the linear solve's level - an order larger than the baseline,
+# because a smaller a leaves a worse-conditioned matrix.
+# grid points
+41
+# the parameter a
+0.1

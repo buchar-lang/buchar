@@ -1,0 +1,273 @@
+# Two coupled fields solved together by damped Newton iteration, where the
+# compiler supplies the whole Jacobian - the coupling blocks included.
+#
+#     u'' + a u v - 1 + fu(x) = 0        on [0, 1], u(0) = u(1) = 0
+#     v'' + b (u^2 + v^2) - 1 + fv(x) = 0           v(0) = v(1) = 0
+#
+# Demonstrates: `pde.fdm` on a system, `fdm_model_system` producing four
+# collections nobody wrote, and a Newton loop whose quadratic convergence is the
+# observable proof that the off-diagonal blocks are exact.
+#
+# THE ONLY DIFFERENCE FROM EXAMPLE 02 is the shape of the unknown. There, one
+# value per grid point and a table of four numbers; here, k values per point,
+# k residuals, and three k by k blocks of partial derivatives. The window, the
+# stencil weights, the chain rule and the sparse assembly are the same code -
+# `fdm_step` is `fdm_step_system` with k = 1.
+#
+# WHERE THE COUPLING LIVES. The row for equation a at point i gains a column for
+# every field b at every node its window reaches:
+#
+#     dR_a/du_b(j) = dR_a/du_b  (j is the point itself)
+#                  + dR_a/du'_b  w1_j/h
+#                  + dR_a/du''_b w2_j/h^2
+#
+# The first term is the k by k block `ju`, and its off-diagonal entries are the
+# coupling. Set them to zero and this program still finds the same answer - in
+# fifteen iterations instead of five, dropping by a roughly constant factor each
+# time instead of squaring. That difference is the only thing in the output that
+# separates an exact Jacobian from a plausible one, which is why it is printed.
+#
+# THE SETTINGS FILE, AND WHY ONE BUILD SERVES MANY RUNS. The run-time numbers
+# come from a text file named on the command line, or from `fdm_run.txt` when no
+# name is given:
+#
+#     solver.exe               reads fdm_run.txt
+#     solver.exe coarse.txt    reads coarse.txt
+#
+# A file that is not there yet is written with the defaults below, one number
+# per row, so starting a new case is choosing a new name and editing what the
+# run leaves behind. None of it is compiled, so a directory of settings files is
+# a directory of computations from a single build. (The rows are bare numbers
+# because BUCHAR writes numbers to text files, not strings.)
+#
+# THE CONFIG SET. `configs/` holds one settings file per thing this example is
+# meant to show, each carrying its own explanation in `#` lines that `loadtxt`
+# skips. `tests/examples/check_examples.py` runs the built executable once per
+# config, from this directory, as
+#
+#     main.exe configs/<name>.txt results/<name>.solution.txt
+#
+# and keeps both what the program wrote and what it printed under `results/`,
+# which is part of the example and is tracked. So every answer below is there to
+# read without building anything, and a re-run has to reproduce it byte for
+# byte.
+#
+#     row 0   grid points
+#     row 1   the parameter a          - couples v into the u equation
+#     row 2   the parameter b          - couples u into the v equation
+#     row 3   damping, 0 < d <= 1      - below 1 shortens every step
+#     row 4   the Newton iteration cap
+#     row 5   the convergence threshold on the mean relative step
+
+import pde.fdm;
+import math.sparse;
+import config;
+
+# The residual pair and its three blocks of partial derivatives, produced from
+# the residual pair alone. Four names for four results, bound as a group.
+expr {model_res(u0, u1, q0, q1, s0, s1, x, pa, pb),
+      model_ju(u0, u1, q0, q1, s0, s1, x, pa, pb),
+      model_jdu(u0, u1, q0, q1, s0, s1, x, pa, pb),
+      model_jd2u(u0, u1, q0, q1, s0, s1, x, pa, pb)} =
+    fdm_model_system(pair(u0, u1, q0, q1, s0, s1, x, pa, pb),
+                     fields(u0, u1), first(q0, q1), second(s0, s1));
+
+# grid points, a, b, damping, iteration cap, convergence threshold
+var settings: vector[float, 6] = [81., 1.5, 0.75, 1.0, 20., 1.e-12];
+let run_file: string = fdm_settings_path("fdm_run.txt");
+let loaded: bool = fdm_settings(run_file, ref settings);
+let count: int = int(settings[0]);
+let width: int = 2;
+var params: vector[float, 2] = [settings[1], settings[2]];
+let max_steps: int = int(settings[4]);
+let order: int = scheme_order;
+
+let ctl: fdm_control = fdm_control(max_iterations=1, min_step=settings[5],
+                                   damping=settings[3], tolerance=1.e-12,
+                                   solver_iterations=20000);
+
+print("finite-difference coupled-field solver");
+if loaded:
+    print("  settings read from " + run_file);
+else:
+    print("  no settings file - wrote " + run_file
+          + " with the defaults");
+::
+print("  scheme order   ", order);
+print("  grid points    ", count);
+print("  fields         ", width);
+print("  parameters     a =", params[0], " b =", params[1]);
+print("  damping        ", ctl.damping);
+print("");
+
+let grid: vector[float, 1] = fdm_grid(0., 1., count);
+
+# The unknown is k values per point, and so are its two derivatives. The model
+# is four collections: one residual per field, and three k by k blocks.
+var state: matrix[float, count, width];
+var slope: matrix[float, 1, 1];
+var curvature: matrix[float, 1, 1];
+var res: matrix[float, count, width];
+var ju: dynarray[float, count, width, width];
+var jdu: dynarray[float, count, fdm_channels, width, width];
+var jd2u: dynarray[float, count, fdm_channels, width, width];
+var sides: matrix[fdm_side, count, fdm_channels];
+
+# Newton's method. Four statements: derivatives over the grid, clear the model,
+# evaluate it point by point, take one step.
+var taken: int = 0;
+var converged: bool = false;
+var failed: bool = false;
+print("  iteration     mean relative step");
+for iteration in range(max_steps):
+    let ok: bool = fdm_derivatives_system(order, fs_slid, grid, state,
+                                          ref slope, ref curvature);
+    let cleared: bool = fdm_clear_system(ref res, ref ju, ref jdu, ref jd2u,
+                                         ref sides);
+    for i in range(count):
+        var r: vector[float, width] =
+            model_res(state[i,0], state[i,1], slope[i,0], slope[i,1],
+                      curvature[i,0], curvature[i,1], grid[i],
+                      params[0], params[1]);
+        var block_u: matrix[float, width, width] =
+            model_ju(state[i,0], state[i,1], slope[i,0], slope[i,1],
+                     curvature[i,0], curvature[i,1], grid[i],
+                     params[0], params[1]);
+        var block_d1: matrix[float, width, width] =
+            model_jdu(state[i,0], state[i,1], slope[i,0], slope[i,1],
+                      curvature[i,0], curvature[i,1], grid[i],
+                      params[0], params[1]);
+        var block_d2: matrix[float, width, width] =
+            model_jd2u(state[i,0], state[i,1], slope[i,0], slope[i,1],
+                       curvature[i,0], curvature[i,1], grid[i],
+                       params[0], params[1]);
+        let set_point: bool = fdm_set_point(i, r, block_u, ref res, ref ju);
+        let set_side: bool = fdm_set_channel(i, fdm_channel_a, fs_slid,
+                                             block_d1, block_d2,
+                                             ref jdu, ref jd2u, ref sides);
+        # Both endpoints hold both fields at zero. A boundary condition is an
+        # equation at one point, so it simply overwrites the row the bulk model
+        # has just written there.
+        if (i == 0) or (i == count - 1):
+            for f in range(width):
+                let fixed: bool = fdm_dirichlet_at(i, f, state[i, f], 0.,
+                                                   ref res, ref ju, ref jdu,
+                                                   ref jd2u);
+            ::
+        ::
+    ::
+    let report: fdm_report = fdm_step_system(order, grid, res, ju, jdu, jd2u,
+                                             sides, ref state, ctl);
+    taken = iteration + 1;
+    if report.status != ns_success:
+        failed = true;
+        break;
+    ::
+    print("      ", taken, "         ", report.step_norm);
+    if report.step_norm < ctl.min_step:
+        converged = true;
+        break;
+    ::
+::
+print("");
+
+if failed:
+    print("  the linear solve failed after", taken, "iterations");
+else:
+    if converged:
+        print("  converged in", taken, "Newton iterations");
+    else:
+        print("  stopped at the iteration cap after", taken, "iterations");
+    ::
+::
+print("");
+
+var worst_u: float = 0.;
+var worst_v: float = 0.;
+for i in range(count):
+    worst_u = max(worst_u, abs(state[i,0] - sin(pi*grid[i])));
+    worst_v = max(worst_v, abs(state[i,1] - grid[i]*(1. - grid[i])));
+::
+
+print("        x          u          u exact        v          v exact");
+for sample in range(5):
+    let i: int = sample * ((count - 1) // 4);
+    print("   ", grid[i], "   ", state[i,0], "   ", sin(pi*grid[i]),
+          "   ", state[i,1], "   ", grid[i]*(1. - grid[i]));
+::
+print("");
+print("  largest error in u:", worst_u);
+print("  largest error in v:", worst_v);
+
+# THE SOLUTION FILE. A second command-line argument names a file to write both
+# fields into, one row per grid point. BUCHAR text files carry numbers only -
+# there is no door from a `string` to a file - so the program cannot put a
+# header line in it. The columns are named on standard output instead, which is
+# what the checker captures beside the file.
+if argc() >= 2:
+    var solution: matrix[float, count, 5];
+    for i in range(count):
+        solution[i, 0] = grid[i];
+        solution[i, 1] = state[i, 0];
+        solution[i, 2] = sin(pi*grid[i]);
+        solution[i, 3] = state[i, 1];
+        solution[i, 4] = grid[i]*(1. - grid[i]);
+    ::
+    let written := savetxt(argv(2), solution, "whitespace", 12);
+    print("");
+    if written == io_success:
+        print("  solution written to " + argv(2));
+        print("    columns: x  u  u exact  v  v exact");
+    else:
+        print("  could not write the solution to " + argv(2));
+    ::
+::
+
+# Output:
+#
+#   finite-difference coupled-field solver
+#     no settings file - wrote fdm_run.txt with the defaults
+#     scheme order    2
+#     grid points     81
+#     fields          2
+#     parameters     a = 1.5  b = 0.75
+#     damping         1
+#
+#     iteration     mean relative step
+#          1           0.975309
+#          2           0.136914
+#          3           0.000938155
+#          4           5.51332e-08
+#          5           7.7105e-17
+#
+#     converged in 5 Newton iterations
+#
+#           x          u          u exact        v          v exact
+#       0     0     0     0     0
+#       0.25     0.707202     0.707107     0.187513     0.1875
+#       0.5     1.00014     1     0.250018     0.25
+#       0.75     0.707202     0.707107     0.187513     0.1875
+#       1     0     1.22465e-16     0     0
+#
+#     largest error in u: 0.00013547
+#     largest error in v: 1.84502e-05
+#
+# READ THE MIDDLE COLUMN. 0.98, then 1.4e-1, then 9.4e-4, then 5.5e-8, then
+# 7.7e-17: each step norm is roughly the square of the one before, and the last
+# is rounding. That is quadratic convergence, and with a COUPLED system it says
+# something the one-field examples cannot: the off-diagonal blocks are right. A
+# Jacobian carrying only its diagonal - dR_u/du and dR_v/dv, with dR_u/dv and
+# dR_v/du dropped - reaches the same answer to the same accuracy in fifteen
+# iterations, falling by a roughly constant factor each time instead of by its
+# own square. Nothing else in the printed output would distinguish the two.
+#
+# THE ERRORS are the discretisation error of the three-point scheme, since the
+# manufactured sources make the exact pair solve the continuous problem. With
+# h = 1/80, h^2 is 1.6e-4 and the u error is 1.4e-4; v is a quadratic, which the
+# three-point second difference reproduces exactly, so its error is smaller by
+# an order and comes from its coupling to u rather than from its own stencil.
+#
+# THINGS WORTH CHANGING IN THE SETTINGS FILE. Raise a to 20 and the two equations pull
+# on each other much harder, so the first steps grow before they shrink; drop
+# damping to 0.3 and it converges again, more slowly. Set the grid to 161 and
+# both errors fall by four, which is the second order the scheme promises.

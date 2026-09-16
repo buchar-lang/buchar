@@ -1,0 +1,19 @@
+finite-difference linear solver
+  settings read from configs/config_003_strong_diffusion.txt
+  scheme order    4
+  grid points     41
+  parameter a     10
+
+  solved: true
+
+        x         computed          exact
+    0      0      0
+    0.25      0.09375      0.09375
+    0.5      0.125      0.125
+    0.75      0.09375      0.09375
+    1      3.96621e-15      0
+
+  largest error over the grid: 4.42701e-15
+
+  solution written to results/config_003_strong_diffusion.solution.txt
+    columns: x  computed  exact  error

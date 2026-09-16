@@ -1,0 +1,29 @@
+finite-difference coupled-field solver
+  settings read from configs/config_001_baseline.txt
+  scheme order    2
+  grid points     81
+  fields          2
+  parameters     a = 1.5  b = 0.75
+  damping         1
+
+  iteration     mean relative step
+       1           0.975309
+       2           0.136914
+       3           0.000938155
+       4           5.51332e-08
+       5           7.7105e-17
+
+  converged in 5 Newton iterations
+
+        x          u          u exact        v          v exact
+    0     0     0     0     0
+    0.25     0.707202     0.707107     0.187513     0.1875
+    0.5     1.00014     1     0.250018     0.25
+    0.75     0.707202     0.707107     0.187513     0.1875
+    1     0     1.22465e-16     0     0
+
+  largest error in u: 0.00013547
+  largest error in v: 1.84502e-05
+
+  solution written to results/config_001_baseline.solution.txt
+    columns: x  u  u exact  v  v exact

@@ -1,0 +1,119 @@
+# BUCHAR/7-10: Newton on a COUPLED pair converges quadratically, and it does so
+# only because the off-diagonal blocks of `ju` are exact. Dropping them leaves a
+# Jacobian that is still close enough to converge - linearly - to the same
+# answer, which is why nothing but the iteration count reveals the difference.
+# This case pins that difference.
+import pde.fdm;
+import math.sparse;
+
+expr exact_u(x) = sin(pi*x);
+expr exact_v(x) = x*(1. - x);
+expr src_u(x)   = 1. + pi*pi*sin(pi*x) - 1.5*exact_u(x)*exact_v(x);
+expr src_v(x)   = 3. - 0.75*(exact_u(x)*exact_u(x) + exact_v(x)*exact_v(x));
+
+expr fields(u0, u1) = {u0, u1};
+expr first(q0, q1)  = {q0, q1};
+expr second(s0, s1) = {s0, s1};
+expr pair(u0, u1, q0, q1, s0, s1, x) =
+    {s0 + 1.5*u0*u1 - 1. + src_u(x),
+     s1 + 0.75*(u0*u0 + u1*u1) - 1. + src_v(x)};
+
+expr {p_res(u0, u1, q0, q1, s0, s1, x), p_ju(u0, u1, q0, q1, s0, s1, x),
+      p_jdu(u0, u1, q0, q1, s0, s1, x), p_jd2u(u0, u1, q0, q1, s0, s1, x)} =
+    fdm_model_system(pair(u0, u1, q0, q1, s0, s1, x),
+                     fields(u0, u1), first(q0, q1), second(s0, s1));
+
+let count: int = 41;
+let span: int = 2;
+let grid: vector[float, 1] = fdm_grid(0., 1., count);
+let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-12,
+                                   damping=1.0, tolerance=1.e-12,
+                                   solver_iterations=20000);
+
+var taken_full: int = 0;
+var taken_diagonal: int = 0;
+var quadratic: bool = true;
+var worst_full: float = 1.;
+var worst_diagonal: float = 1.;
+
+for attempt in range(2):
+    let cross: bool = attempt == 0;
+    var state: matrix[float, count, span];
+    var slope: matrix[float, 1, 1];
+    var curvature: matrix[float, 1, 1];
+    var res: matrix[float, count, span];
+    var ju: dynarray[float, count, span, span];
+    var jdu: dynarray[float, count, fdm_channels, span, span];
+    var jd2u: dynarray[float, count, fdm_channels, span, span];
+    var sides: matrix[fdm_side, count, fdm_channels];
+    var previous: float = 1.;
+    var taken: int = 0;
+    for iteration in range(30):
+        let ok: bool = fdm_derivatives_system(2, fs_slid, grid, state,
+                                              ref slope, ref curvature);
+        let cleared: bool = fdm_clear_system(ref res, ref ju, ref jdu,
+                                             ref jd2u, ref sides);
+        for i in range(count):
+            var r: vector[float, span] =
+                p_res(state[i,0], state[i,1], slope[i,0], slope[i,1],
+                      curvature[i,0], curvature[i,1], grid[i]);
+            var bu: matrix[float, span, span] =
+                p_ju(state[i,0], state[i,1], slope[i,0], slope[i,1],
+                     curvature[i,0], curvature[i,1], grid[i]);
+            var b1: matrix[float, span, span] =
+                p_jdu(state[i,0], state[i,1], slope[i,0], slope[i,1],
+                      curvature[i,0], curvature[i,1], grid[i]);
+            var b2: matrix[float, span, span] =
+                p_jd2u(state[i,0], state[i,1], slope[i,0], slope[i,1],
+                       curvature[i,0], curvature[i,1], grid[i]);
+            if not cross:
+                bu[0, 1] = 0.;
+                bu[1, 0] = 0.;
+            ::
+            let sp: bool = fdm_set_point(i, r, bu, ref res, ref ju);
+            let ca: bool = fdm_set_channel(i, fdm_channel_a, fs_slid, b1, b2,
+                                           ref jdu, ref jd2u, ref sides);
+            if (i == 0) or (i == count - 1):
+                for f in range(span):
+                    let fixed: bool = fdm_dirichlet_at(i, f, state[i, f], 0.,
+                                                       ref res, ref ju,
+                                                       ref jdu, ref jd2u);
+                ::
+            ::
+        ::
+        let report: fdm_report = fdm_step_system(2, grid, res, ju, jdu, jd2u,
+                                                 sides, ref state, ctl);
+        taken = iteration + 1;
+        if cross:
+            if (taken > 1) and (report.step_norm > 1.e-14):
+                if report.step_norm > 10. * previous * previous:
+                    quadratic = false;
+                ::
+            ::
+        ::
+        previous = report.step_norm;
+        if report.step_norm < ctl.min_step:
+            break;
+        ::
+    ::
+    var worst: float = 0.;
+    for i in range(count):
+        worst = max(worst, abs(state[i,0] - sin(pi*grid[i])));
+        worst = max(worst, abs(state[i,1] - grid[i]*(1. - grid[i])));
+    ::
+    if cross:
+        taken_full = taken;
+        worst_full = worst;
+    else:
+        taken_diagonal = taken;
+        worst_diagonal = worst;
+    ::
+::
+
+print("full jacobian converges in few steps:", taken_full <= 6);
+print("full jacobian convergence is quadratic:", quadratic);
+print("diagonal-only jacobian needs many more:", taken_diagonal >= 2*taken_full);
+print("both reach the same solution:",
+      abs(worst_full - worst_diagonal) < 1.e-12);
+print("discretisation error is second order:",
+      worst_full < 6.e-4, worst_full > 1.e-5);

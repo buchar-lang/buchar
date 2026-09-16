@@ -1,0 +1,14 @@
+# Half the grid. Compare the two error lines with the baseline: they are
+# four times larger, which is the second order of the three-point scheme.
+# grid points
+41
+# the parameter a - couples v into the u equation
+1.5
+# the parameter b - couples u into the v equation
+0.75
+# damping, 0 < d <= 1
+1.0
+# the Newton iteration cap
+20
+# the convergence threshold on the mean relative step
+1.e-12

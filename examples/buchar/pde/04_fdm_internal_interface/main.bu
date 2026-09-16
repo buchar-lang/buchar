@@ -1,0 +1,463 @@
+# An internal interface condition, and a field that exists on only part of the
+# domain.
+#
+# Demonstrates: the two derivative channels of `fdm_step_system`, a node whose
+# equation reads u'(x-) and u'(x+) at once, `fdm_absent` for a field that does
+# not live in a region, and a boundary condition written in the one-sided
+# expansion rather than assumed from the point's position.
+#
+# THE MECHANISM IN ONE PARAGRAPH. Every point of the grid has three windows
+# available to it: the centred one it slides inside the grid, the fully backward
+# one that ends at it, and the fully forward one that starts at it. A row says
+# which of them its derivative sensitivities refer to, one side code per
+# channel, and the assembler reads the named window. A bulk row names one
+# channel; the interface node names two. Nothing else changes - the stencil
+# weights, the chain rule and the sparse assembly are the same code the
+# one-field examples use.
+#
+# WHERE THE WINDOW MATTERS AWAY FROM THE INTERFACE, too. A bulk window that
+# straddles the join would fit a polynomial across a kink and lose the order of
+# accuracy the scheme promises. So a bulk node whose centred window would cross
+# takes the one-sided window on its own side instead - two lines in the fill
+# loop below, and the reason this program is as accurate at order 4 as at
+# order 2.
+#
+# AT AN ENDPOINT THE DISTINCTION VANISHES: the slid window at point 0 IS the
+# fully forward one, and at point n-1 the fully backward one. So the general
+# one-sided boundary form F(k, u'(x+), u(x+)) = 0 has always been available at
+# an outer boundary. What this phase adds is the same form at an INTERIOR node,
+# where the point has a window on either side and must say which it means.
+#
+# THE SOLVER IS NOT THE DEFAULT, and that is a property of the matrix. Mixing a
+# one-sided row into an otherwise near-symmetric discretisation makes the system
+# genuinely nonsymmetric, and BiCGStab breaks down on it at every tolerance
+# rather than converging slowly. `fm_gmres` with `restart = 0` - the full system
+# size - solves it exactly. A tolerance of 1.e-14 is also unreachable here,
+# because it is a RELATIVE residual and the assembled matrix has entries of
+# order 1/h^2.
+#
+# THE SETTINGS FILE, AND WHY ONE BUILD SERVES MANY RUNS. The run-time numbers
+# come from a text file named on the command line, or from `fdm_run.txt` when no
+# name is given:
+#
+#     solver.exe               reads fdm_run.txt
+#     solver.exe coarse.txt    reads coarse.txt
+#
+# A file that is not there yet is written with the defaults below, one number
+# per row, so starting a new case is choosing a new name and editing what the
+# run leaves behind. None of it is compiled, so a directory of settings files is
+# a directory of computations from a single build. (The rows are bare numbers
+# because BUCHAR writes numbers to text files, not strings.)
+#
+# THE CONFIG SET. `configs/` holds one settings file per thing this example is
+# meant to show, each carrying its own explanation in `#` lines that `loadtxt`
+# skips. `tests/examples/check_examples.py` runs the built executable once per
+# config, from this directory, as
+#
+#     main.exe configs/<name>.txt results/<name>.solution.txt
+#
+# and keeps both what the program wrote and what it printed under `results/`,
+# which is part of the example and is tracked. So every answer below is there to
+# read without building anything, and a re-run has to reproduce it byte for
+# byte.
+#
+#     row 0   grid points, odd so that a node lands on the interface
+#     row 1   kl, the left conductivity
+#     row 2   kr, the right conductivity
+#     row 3   j0, the flux prescribed at x = 0
+#     row 4   c1, the interface term in u
+#     row 5   c2, the interface term in w
+#     row 6   wm, the value w takes where its layer ends
+
+import pde.fdm;
+import math.sparse;
+import config;
+
+expr {bulk_res(u0, u1, q0, q1, s0, s1), bulk_ju(u0, u1, q0, q1, s0, s1),
+      bulk_jdu(u0, u1, q0, q1, s0, s1), bulk_jd2u(u0, u1, q0, q1, s0, s1)} =
+    fdm_model_system(bulk(u0, u1, q0, q1, s0, s1),
+                     fields(u0, u1), first(q0, q1), second(s0, s1));
+
+expr {left_res(u0, u1, q0, q1, s0, s1, kl, j0),
+      left_ju(u0, u1, q0, q1, s0, s1, kl, j0),
+      left_jdu(u0, u1, q0, q1, s0, s1, kl, j0),
+      left_jd2u(u0, u1, q0, q1, s0, s1, kl, j0)} =
+    fdm_model_system(left_end(u0, u1, q0, q1, s0, s1, kl, j0),
+                     fields(u0, u1), first(q0, q1), second(s0, s1));
+
+expr {right_res(u0, u1, q0, q1, s0, s1), right_ju(u0, u1, q0, q1, s0, s1),
+      right_jdu(u0, u1, q0, q1, s0, s1), right_jd2u(u0, u1, q0, q1, s0, s1)} =
+    fdm_model_system(right_end(u0, u1, q0, q1, s0, s1),
+                     fields(u0, u1), first(q0, q1), second(s0, s1));
+
+expr {if_res(u0, u1, m0, m1, cm0, cm1, p0, p1, cp0, cp1, kl, kr, c1, c2, wm),
+      if_ju(u0, u1, m0, m1, cm0, cm1, p0, p1, cp0, cp1, kl, kr, c1, c2, wm),
+      if_jdm(u0, u1, m0, m1, cm0, cm1, p0, p1, cp0, cp1, kl, kr, c1, c2, wm),
+      if_jd2m(u0, u1, m0, m1, cm0, cm1, p0, p1, cp0, cp1, kl, kr, c1, c2, wm),
+      if_jdp(u0, u1, m0, m1, cm0, cm1, p0, p1, cp0, cp1, kl, kr, c1, c2, wm),
+      if_jd2p(u0, u1, m0, m1, cm0, cm1, p0, p1, cp0, cp1, kl, kr, c1, c2, wm)} =
+    fdm_model_interface(interface(u0, u1, m0, m1, cm0, cm1, p0, p1, cp0, cp1,
+                                  kl, kr, c1, c2, wm),
+                        fields(u0, u1), first_back(m0, m1),
+                        second_back(cm0, cm1), first_fwd(p0, p1),
+                        second_fwd(cp0, cp1));
+
+# grid points, kl, kr, j0, c1, c2, wm
+var settings: vector[float, 7] = [41., 1.0, 3.0, 2.0, 0.5, 0.25, 1.2];
+let run_file: string = fdm_settings_path("fdm_run.txt");
+let loaded: bool = fdm_settings(run_file, ref settings);
+let count: int = int(settings[0]);
+let span: int = 2;
+let order: int = scheme_order;
+let stencil_width: int = order + 1;
+let join: int = (count - 1) // 2;
+
+let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-12,
+                                   damping=1.0, tolerance=1.e-10,
+                                   solver_iterations=20000, restart=0,
+                                   method=fm_gmres);
+
+let grid: vector[float, 1] = fdm_grid(0., 1., count);
+let join_x: float = grid[join];
+
+print("finite-difference internal-interface solver");
+if loaded:
+    print("  settings read from " + run_file);
+else:
+    print("  no settings file - wrote " + run_file
+          + " with the defaults");
+::
+print("  scheme order   ", order);
+print("  grid points    ", count);
+print("  interface at   ", join_x, " node ", join);
+print("  kl, kr         ", settings[1], settings[2]);
+print("  flux at x = 0  ", settings[3]);
+print("  interface c1, c2, wm ", settings[4], settings[5], settings[6]);
+print("");
+print("  one-sided windows fit at the interface: ",
+      fdm_sided_fits(join, count, order, fs_minus),
+      fdm_sided_fits(join, count, order, fs_plus));
+print("");
+
+var state: matrix[float, count, span];
+var slope_slid: matrix[float, 1, 1];
+var curve_slid: matrix[float, 1, 1];
+var slope_back: matrix[float, 1, 1];
+var curve_back: matrix[float, 1, 1];
+var slope_fwd: matrix[float, 1, 1];
+var curve_fwd: matrix[float, 1, 1];
+var res: matrix[float, count, span];
+var ju: dynarray[float, count, span, span];
+var jdu: dynarray[float, count, fdm_channels, span, span];
+var jd2u: dynarray[float, count, fdm_channels, span, span];
+var sides: matrix[fdm_side, count, fdm_channels];
+
+# Three derivative passes, one per window family the problem uses. The bulk
+# reads the slid pass; the interface node reads the other two.
+let ok_slid: bool = fdm_derivatives_system(order, fs_slid, grid, state,
+                                           ref slope_slid, ref curve_slid);
+let ok_back: bool = fdm_derivatives_system(order, fs_minus, grid, state,
+                                           ref slope_back, ref curve_back);
+let ok_fwd: bool = fdm_derivatives_system(order, fs_plus, grid, state,
+                                          ref slope_fwd, ref curve_fwd);
+let cleared: bool = fdm_clear_system(ref res, ref ju, ref jdu, ref jd2u,
+                                     ref sides);
+
+# The fill loop. Each point is asked which equation it carries and which window
+# its derivatives come from - the same {predicate, equations} shape the Wolfram
+# original uses, with the window now part of the answer.
+for i in range(count):
+
+    # THE INTERFACE NODE. Channel A reads the backward window, channel B the
+    # forward one, and the residual mentions both.
+    if i == join:
+        var r: vector[float, span] =
+            if_res(state[i,0], state[i,1],
+                   slope_back[i,0], slope_back[i,1],
+                   curve_back[i,0], curve_back[i,1],
+                   slope_fwd[i,0], slope_fwd[i,1],
+                   curve_fwd[i,0], curve_fwd[i,1],
+                   settings[1], settings[2], settings[4], settings[5],
+                   settings[6]);
+        var bv: matrix[float, span, span] =
+            if_ju(state[i,0], state[i,1],
+                  slope_back[i,0], slope_back[i,1],
+                  curve_back[i,0], curve_back[i,1],
+                  slope_fwd[i,0], slope_fwd[i,1],
+                  curve_fwd[i,0], curve_fwd[i,1],
+                  settings[1], settings[2], settings[4], settings[5],
+                  settings[6]);
+        var bm1: matrix[float, span, span] =
+            if_jdm(state[i,0], state[i,1],
+                   slope_back[i,0], slope_back[i,1],
+                   curve_back[i,0], curve_back[i,1],
+                   slope_fwd[i,0], slope_fwd[i,1],
+                   curve_fwd[i,0], curve_fwd[i,1],
+                   settings[1], settings[2], settings[4], settings[5],
+                   settings[6]);
+        var bm2: matrix[float, span, span] =
+            if_jd2m(state[i,0], state[i,1],
+                    slope_back[i,0], slope_back[i,1],
+                    curve_back[i,0], curve_back[i,1],
+                    slope_fwd[i,0], slope_fwd[i,1],
+                    curve_fwd[i,0], curve_fwd[i,1],
+                    settings[1], settings[2], settings[4], settings[5],
+                    settings[6]);
+        var bp1: matrix[float, span, span] =
+            if_jdp(state[i,0], state[i,1],
+                   slope_back[i,0], slope_back[i,1],
+                   curve_back[i,0], curve_back[i,1],
+                   slope_fwd[i,0], slope_fwd[i,1],
+                   curve_fwd[i,0], curve_fwd[i,1],
+                   settings[1], settings[2], settings[4], settings[5],
+                   settings[6]);
+        var bp2: matrix[float, span, span] =
+            if_jd2p(state[i,0], state[i,1],
+                    slope_back[i,0], slope_back[i,1],
+                    curve_back[i,0], curve_back[i,1],
+                    slope_fwd[i,0], slope_fwd[i,1],
+                    curve_fwd[i,0], curve_fwd[i,1],
+                    settings[1], settings[2], settings[4], settings[5],
+                    settings[6]);
+        let sp: bool = fdm_set_point(i, r, bv, ref res, ref ju);
+        let ca: bool = fdm_set_channel(i, fdm_channel_a, fs_minus, bm1, bm2,
+                                       ref jdu, ref jd2u, ref sides);
+        let cb: bool = fdm_set_channel(i, fdm_channel_b, fs_plus, bp1, bp2,
+                                       ref jdu, ref jd2u, ref sides);
+    ::
+
+    # x = 0. The prescribed flux, in the forward expansion. At point 0 the slid
+    # window IS the forward one, so naming fs_plus here changes nothing - it
+    # says what the equation means rather than relying on where the point sits.
+    if i == 0:
+        var r: vector[float, span] =
+            left_res(state[i,0], state[i,1], slope_fwd[i,0], slope_fwd[i,1],
+                     curve_fwd[i,0], curve_fwd[i,1], settings[1], settings[3]);
+        var bv: matrix[float, span, span] =
+            left_ju(state[i,0], state[i,1], slope_fwd[i,0], slope_fwd[i,1],
+                    curve_fwd[i,0], curve_fwd[i,1], settings[1], settings[3]);
+        var b1: matrix[float, span, span] =
+            left_jdu(state[i,0], state[i,1], slope_fwd[i,0], slope_fwd[i,1],
+                     curve_fwd[i,0], curve_fwd[i,1], settings[1], settings[3]);
+        var b2: matrix[float, span, span] =
+            left_jd2u(state[i,0], state[i,1], slope_fwd[i,0], slope_fwd[i,1],
+                      curve_fwd[i,0], curve_fwd[i,1], settings[1],
+                      settings[3]);
+        let sp: bool = fdm_set_point(i, r, bv, ref res, ref ju);
+        let ca: bool = fdm_set_channel(i, fdm_channel_a, fs_plus, b1, b2,
+                                       ref jdu, ref jd2u, ref sides);
+    ::
+
+    # x = 1. u is held, and w does not exist: its row is the trivial equation
+    # w = 0, written here as the second entry of the residual and written by
+    # `fdm_absent` in the region below. They are the same row.
+    if i == count - 1:
+        var r: vector[float, span] =
+            right_res(state[i,0], state[i,1], slope_slid[i,0], slope_slid[i,1],
+                      curve_slid[i,0], curve_slid[i,1]);
+        var bv: matrix[float, span, span] =
+            right_ju(state[i,0], state[i,1], slope_slid[i,0], slope_slid[i,1],
+                     curve_slid[i,0], curve_slid[i,1]);
+        var b1: matrix[float, span, span] =
+            right_jdu(state[i,0], state[i,1], slope_slid[i,0], slope_slid[i,1],
+                      curve_slid[i,0], curve_slid[i,1]);
+        var b2: matrix[float, span, span] =
+            right_jd2u(state[i,0], state[i,1], slope_slid[i,0],
+                       slope_slid[i,1], curve_slid[i,0], curve_slid[i,1]);
+        let sp: bool = fdm_set_point(i, r, bv, ref res, ref ju);
+        let ca: bool = fdm_set_channel(i, fdm_channel_a, fs_slid, b1, b2,
+                                       ref jdu, ref jd2u, ref sides);
+    ::
+
+    # INSIDE A LAYER. One equation for both layers, but not always the same
+    # window: a centred window that would straddle the join fits a polynomial
+    # across a kink and loses the order of accuracy the scheme promises, so a
+    # node close to the join takes the one-sided window on its own side.
+    if (i > 0) and (i < count - 1) and (i != join):
+        var side: fdm_side = fs_slid;
+        let start: int = fdm_window_start(i, count, stencil_width);
+        if (i < join) and (i + start + stencil_width - 1 > join):
+            side = fs_minus;
+        ::
+        if (i > join) and (i + start < join):
+            side = fs_plus;
+        ::
+        var f0: float = slope_slid[i,0];
+        var f1: float = slope_slid[i,1];
+        var g0: float = curve_slid[i,0];
+        var g1: float = curve_slid[i,1];
+        if side == fs_minus:
+            f0 = slope_back[i,0]; f1 = slope_back[i,1];
+            g0 = curve_back[i,0]; g1 = curve_back[i,1];
+        ::
+        if side == fs_plus:
+            f0 = slope_fwd[i,0]; f1 = slope_fwd[i,1];
+            g0 = curve_fwd[i,0]; g1 = curve_fwd[i,1];
+        ::
+        var r: vector[float, span] =
+            bulk_res(state[i,0], state[i,1], f0, f1, g0, g1);
+        var bv: matrix[float, span, span] =
+            bulk_ju(state[i,0], state[i,1], f0, f1, g0, g1);
+        var b1: matrix[float, span, span] =
+            bulk_jdu(state[i,0], state[i,1], f0, f1, g0, g1);
+        var b2: matrix[float, span, span] =
+            bulk_jd2u(state[i,0], state[i,1], f0, f1, g0, g1);
+        let sp: bool = fdm_set_point(i, r, bv, ref res, ref ju);
+        let ca: bool = fdm_set_channel(i, fdm_channel_a, side, b1, b2,
+                                       ref jdu, ref jd2u, ref sides);
+
+        # Past the join the state quantity does not exist. Its row becomes the
+        # trivial equation w = 0, which keeps the matrix square and costs one
+        # diagonal entry - and the fill loop says what it means.
+        if i > join:
+            let gone: bool = fdm_absent(i, 1, state[i,1], ref res, ref ju,
+                                        ref jdu, ref jd2u);
+        ::
+    ::
+::
+
+# The problem is linear, so one step lands on the answer.
+let report: fdm_report = fdm_step_system(order, grid, res, ju, jdu, jd2u,
+                                         sides, ref state, ctl);
+if report.status != ns_success:
+    print("  the linear solve failed");
+else:
+    print("  solved in one step, mean relative step ", report.step_norm);
+::
+print("");
+# THE EXACT SOLUTION, worked out here so the error below means something. u is
+# linear in each layer; the flux at x = 0 fixes the left slope, u(1) = 1 fixes
+# the right end, and the matching condition fixes the value at the join:
+#
+#     pL = j0 / kl
+#     u(xm) = (kr/(1-xm) - j0 + c2 wm) / (kr/(1-xm) - c1)
+#     pR = (1 - u(xm)) / (1 - xm)
+#
+# and w rises linearly from 0 to wm across the active layer.
+let slope_left: float = settings[3] / settings[1];
+let reduced: float = settings[2] / (1. - join_x);
+let join_u: float = (reduced - settings[3] + settings[5]*settings[6])
+                  / (reduced - settings[4]);
+let slope_right: float = (1. - join_u) / (1. - join_x);
+let left_u0: float = join_u - slope_left*join_x;
+
+var worst_u: float = 0.;
+var worst_w: float = 0.;
+for i in range(count):
+    var want_u: float = left_u0 + slope_left*grid[i];
+    var want_w: float = settings[6]*grid[i] / join_x;
+    if i > join:
+        want_u = join_u + slope_right*(grid[i] - join_x);
+        want_w = 0.;
+    ::
+    worst_u = max(worst_u, abs(state[i,0] - want_u));
+    worst_w = max(worst_w, abs(state[i,1] - want_w));
+::
+
+print("        x          u          u exact        w          w exact");
+for sample in range(5):
+    let i: int = sample * ((count - 1) // 4);
+    var want_u: float = left_u0 + slope_left*grid[i];
+    var want_w: float = settings[6]*grid[i] / join_x;
+    if i > join:
+        want_u = join_u + slope_right*(grid[i] - join_x);
+        want_w = 0.;
+    ::
+    print("   ", grid[i], "   ", state[i,0], "   ", want_u,
+          "   ", state[i,1], "   ", want_w);
+::
+print("");
+print("  u at the interface ", state[join,0], " exact ", join_u);
+print("  flux from the left ", settings[1]*slope_left);
+print("  flux to the right  ", settings[2]*slope_right);
+print("  interface source   ",
+      settings[4]*join_u + settings[5]*settings[6]);
+print("");
+print("  largest error in u:", worst_u);
+print("  largest error in w:", worst_w);
+
+# THE SOLUTION FILE. A second command-line argument names a file to write both
+# fields into, one row per grid point, the absent field included so the rows all
+# have the same width. BUCHAR text files carry numbers only - there is no door
+# from a `string` to a file - so the program cannot put a header line in it. The
+# columns are named on standard output instead, which is what the checker
+# captures beside the file.
+if argc() >= 2:
+    var solution: matrix[float, count, 5];
+    for i in range(count):
+        var want_u: float = left_u0 + slope_left*grid[i];
+        var want_w: float = settings[6]*grid[i] / join_x;
+        if i > join:
+            want_u = join_u + slope_right*(grid[i] - join_x);
+            want_w = 0.;
+        ::
+        solution[i, 0] = grid[i];
+        solution[i, 1] = state[i, 0];
+        solution[i, 2] = want_u;
+        solution[i, 3] = state[i, 1];
+        solution[i, 4] = want_w;
+    ::
+    let written := savetxt(argv(2), solution, "whitespace", 12);
+    print("");
+    if written == io_success:
+        print("  solution written to " + argv(2));
+        print("    columns: x  u  u exact  w  w exact");
+    else:
+        print("  could not write the solution to " + argv(2));
+    ::
+::
+
+# Output:
+#
+#   finite-difference internal-interface solver
+#     no settings file - wrote fdm_run.txt with the defaults
+#     scheme order    4
+#     grid points     41
+#     interface at    0.5  node  20
+#     kl, kr          1 3
+#     flux at x = 0   2
+#     interface c1, c2, wm  0.5 0.25 1.2
+#
+#     one-sided windows fit at the interface:  true true
+#
+#     solved in one step, mean relative step  0.743902
+#
+#           x          u          u exact        w          w exact
+#       0     -0.218182     -0.218182     0     0
+#       0.25     0.281818     0.281818     0.6     0.6
+#       0.5     0.781818     0.781818     1.2     1.2
+#       0.75     0.890909     0.890909     0     0
+#       1     1     1     0     0
+#
+#     u at the interface  0.781818  exact  0.781818
+#     flux from the left  2
+#     flux to the right   1.30909
+#     interface source    0.690909
+#
+#     largest error in u: 1.39344e-12
+#     largest error in w: 6.1684e-13
+#
+# READ THE THREE FLUX LINES. 2 goes in from the left, 1.30909 leaves to the
+# right, and the difference 0.690909 is exactly c1 u(xm) + c2 wm. The matching
+# condition holds to the accuracy of the linear solve, which is what the two
+# error lines report: 1.4e-12 against an exact solution that is piecewise
+# linear, and so is reproduced exactly by the stencil. Nothing here is
+# approximated except the linear solve.
+#
+# WHY THE ERROR IS NOT 1e-16. The solve stops at a relative residual of 1.e-10
+# and the assembled matrix carries entries of order 1/h^2, so 1e-12 is the level
+# that buys. Tighten `tolerance` and it falls; tighten it past the attainable
+# level and GMRES reports ns_iteration_limit instead, because the residual can
+# never get there.
+#
+# THINGS WORTH TRYING. Set `scheme_order` to 2 in config.bu: the answer is the
+# same, because a piecewise-linear solution is exact for both stencils. Then, at
+# order 4, delete the two lines in the fill loop that choose a one-sided window
+# near the join, so every bulk node uses its centred window. The error jumps to
+# 0.18 - a five-point window straddling the join fits a polynomial across the
+# kink, and no amount of refinement repairs it. That is the whole argument for
+# making the window a per-point choice.
+#
+# Raise c1 towards kr/(1 - xm) - here 6 - and the interface condition stops
+# determining u(xm): the denominator in the exact solution above goes to zero,
+# and the matrix becomes singular as it does.

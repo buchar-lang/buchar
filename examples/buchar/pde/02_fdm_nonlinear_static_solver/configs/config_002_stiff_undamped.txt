@@ -1,0 +1,18 @@
+# The cubic term a hundred times stronger, with no damping. Newton still
+# converges, in eight steps rather than four, and the norm column shows
+# why: far from the solution it falls by only a factor of three or four
+# per step, and turns quadratic only over the last three. Quadratic
+# convergence is a statement about the neighbourhood of the answer, not
+# about the whole iteration.
+# grid points
+41
+# the parameter a
+1.0
+# the parameter b
+200.0
+# damping, 0 < d <= 1
+1.0
+# the Newton iteration cap
+40
+# the convergence threshold on the mean relative step
+1.e-12

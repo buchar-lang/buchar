@@ -1,0 +1,5 @@
+order 2 solves: true true
+order 4 solves: true true
+order 2 error falls by four: true true
+order 4 error falls by sixteen: true true
+order 4 is more accurate than order 2: true

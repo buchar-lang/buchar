@@ -1,0 +1,3 @@
+an argument is present but empty: true true
+the fallback is used: true
+the caller chooses the fallback: true

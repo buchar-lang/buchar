@@ -1,0 +1,12 @@
+# BUCHAR/7-10: an EMPTY first argument falls back to the caller's default rather
+# than trying to open "". A shell that expands a variable to nothing should not
+# silently change which file a run reads, and `loadtxt("")` would fail in a way
+# that reads as a missing settings file rather than as a missing argument.
+import pde.fdm;
+import math.sparse;
+
+print("an argument is present but empty:", argc() == 1, len(argv(1)) == 0);
+print("the fallback is used:",
+      fdm_settings_path("fdm_run.txt") == "fdm_run.txt");
+print("the caller chooses the fallback:",
+      fdm_settings_path("other.txt") == "other.txt");

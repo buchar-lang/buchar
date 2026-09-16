@@ -1,0 +1,9 @@
+# Four times the grid. The error does NOT fall - it drifts UP, from 5e-15 to
+# 3e-14 - and that is the right answer. The exact solution is a quadratic,
+# which both the three- and five-point schemes reproduce exactly, so there is
+# no discretisation error left to remove; what is left is the linear solve,
+# and a bigger system accumulates a little more of it.
+# grid points
+81
+# the parameter a
+1.0

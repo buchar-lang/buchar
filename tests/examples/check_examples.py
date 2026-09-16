@@ -35,13 +35,41 @@ nothing from either. A diagnostic worth demonstrating is demonstrated by a test
 case under `tests/buchar/cases/`, where a golden says exactly what the compiler
 must print. So there is no `expect_error` marker here: a failure is a failure.
 
-The one marker, and it is optional:
+Two optional markers:
 
   stdin.txt       fed to the program on standard input
+  configs/*.txt   one run per file, with its results kept beside the example
 
 An example needing no input still runs, with standard input already at
 end-of-file rather than a terminal - never inherited, so a checker run cannot
 block on a program waiting for a person.
+
+CONFIG-DRIVEN RUNS, AND WHY THEIR RESULTS ARE TRACKED. A solver is not
+demonstrated by one run. `examples/buchar/pde` ships a `configs/` directory per
+example, and this checker runs the built executable once per file in it:
+
+    main.exe configs/<name>.txt results/<name>.solution.txt
+
+with the working directory set to the EXAMPLE's own directory, so both paths are
+relative and nothing in the recorded output names a machine. The program writes
+the numeric solution itself; this checker writes what the program printed beside
+it, as `results/<name>.console.txt`, because BUCHAR text files carry numbers only
+and a program cannot put a header line in a file it writes.
+
+`results/` is part of the example and is tracked, which is the point: a reader
+studying what a solver does under a stiff parameter should not have to build and
+run anything to see it. That makes re-runnability a contract rather than a
+convenience - the same build over the same config must produce byte-identical
+files, or every checker run would dirty the tree. Two things follow, and both are
+enforced here rather than hoped for: the captured console is normalised to LF,
+because a Windows executable prints CRLF while `savetxt` writes LF; and a config
+file is compared before and after its run, because `fdm_settings` rewrites a
+settings file it cannot parse, and a checker that silently repaired its own
+tracked inputs would be worse than one that failed.
+
+The no-argument run still happens first, from the build directory as before, so
+the trailing `# Output:` comment in an example stays the thing a reader can
+trust without running anything.
 
 Usage:
     python tests/examples/check_examples.py --build <dev|stable>
@@ -49,8 +77,8 @@ Usage:
     python tests/examples/check_examples.py --filter basic
 
 Exit code 0 when every example passes. Compilation artifacts go under
-`local/tmp/examples/` per repository policy; nothing is written into the
-examples tree or a build tree.
+`local/tmp/examples/` per repository policy; the only thing written into the
+examples tree is `results/`, and only for an example that ships `configs/`.
 """
 
 import argparse
@@ -87,6 +115,10 @@ class Example:
         stdin_file = self.directory / "stdin.txt"
         self.stdin = stdin_file.read_bytes() if stdin_file.exists() else b""
         self.output_dir = OUT_ROOT / self.name.replace("/", os.sep)
+        config_dir = self.directory / "configs"
+        self.configs = (sorted(config_dir.glob("*.txt"))
+                        if config_dir.is_dir() else [])
+        self.results_dir = self.directory / "results"
 
 
 def discover(selector):
@@ -168,6 +200,63 @@ def run_example(example):
     return completed, None
 
 
+def run_with_config(example, config):
+    """Run the built executable once against one config, from the example itself.
+
+    The working directory is the EXAMPLE's directory rather than the build
+    directory, which is the whole reason the recorded output is portable: both
+    arguments are then relative, so nothing in `results/` names a machine, a
+    user or a checkout. The executable still lives under `local/tmp`.
+
+    Returns (completed, problem). `problem` is a sentence when the run could not
+    be trusted rather than when the program failed - the caller reports that.
+    """
+    executable = example.output_dir / (example.main.stem + ".exe")
+    if not executable.exists():
+        executable = example.output_dir / example.main.stem
+    example.results_dir.mkdir(parents=True, exist_ok=True)
+
+    stem = config.stem
+    relative_config = "configs/" + config.name
+    relative_solution = "results/" + stem + ".solution.txt"
+    before = config.read_bytes()
+
+    completed = subprocess.run(
+        [str(executable), relative_config, relative_solution],
+        cwd=str(example.directory), input=example.stdin,
+        capture_output=True, timeout=RUN_TIMEOUT)
+
+    if config.read_bytes() != before:
+        return completed, ("the run rewrote its own config, %s - a settings file"
+                           " that cannot be parsed is replaced by the defaults,"
+                           " so this one does not match what the example reads"
+                           % relative_config)
+
+    # A Windows executable prints CRLF and `savetxt` writes LF. Normalising here
+    # keeps both tracked artifacts in one convention, and keeps a re-run from
+    # dirtying the tree on a platform that prints the other one.
+    console = completed.stdout.replace(b"\r\n", b"\n")
+    (example.results_dir / (stem + ".console.txt")).write_bytes(console)
+    return completed, None
+
+
+def orphaned_results(example):
+    """Result files no config explains any more, named so they can be removed.
+
+    Not an error and not deleted here: `results/` is tracked, and a checker that
+    removed tracked files it did not create would be a worse trade than a line
+    of output a reader can act on.
+    """
+    if not example.results_dir.is_dir():
+        return []
+    expected = set()
+    for config in example.configs:
+        expected.add(config.stem + ".solution.txt")
+        expected.add(config.stem + ".console.txt")
+    return sorted(f.name for f in example.results_dir.iterdir()
+                  if f.is_file() and f.name not in expected)
+
+
 def describe_exit(status):
     """Name a crash status, because the number alone teaches nothing.
 
@@ -214,7 +303,31 @@ def check(bucle, example, report):
                     + completed.stderr.decode("utf-8", "replace"))
         return
 
-    report.ok(example, "compiled and ran")
+    for config in example.configs:
+        try:
+            completed, problem = run_with_config(example, config)
+        except subprocess.TimeoutExpired:
+            report.fail(example, "config %s did not finish in %ds"
+                        % (config.name, RUN_TIMEOUT))
+            return
+        if problem is not None:
+            report.fail(example, problem)
+            return
+        if completed.returncode != 0:
+            report.fail(example,
+                        "config %s failed: " % config.name
+                        + describe_exit(completed.returncode),
+                        completed.stdout.decode("utf-8", "replace")
+                        + completed.stderr.decode("utf-8", "replace"))
+            return
+
+    detail = "compiled and ran"
+    if example.configs:
+        detail += ", %d config%s" % (len(example.configs),
+                                     "" if len(example.configs) == 1 else "s")
+    report.ok(example, detail)
+    for name in orphaned_results(example):
+        print("       note: results/%s matches no config - remove it" % name)
 
 
 def main():

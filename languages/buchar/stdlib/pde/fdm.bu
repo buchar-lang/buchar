@@ -7,10 +7,10 @@
 # happens while the program is compiled, so the finished executable holds
 # straight-line arithmetic and carries no symbolic machinery at all.
 #
-# TWO IDEAS CARRY THE WHOLE MODULE.
+# THREE IDEAS CARRY THE WHOLE MODULE.
 #
 # First, a finite-difference weight is a derivative of the window's Lagrange
-# basis at the point. That is what the `fd_*` recipes below compute, and it is
+# basis at the point. That is what the fd_* recipes below compute, and it is
 # why no stencil table appears in this file: ask for a window and the compiler
 # works out its weights, one-sided windows at a boundary included.
 #
@@ -22,9 +22,20 @@
 #     dR/du_j = dR/du (j is the point itself) + dR/du' w1_j/h + dR/du'' w2_j/h^2
 #
 # For a linear equation that IS the row; for a nonlinear one it is the Newton
-# Jacobian. So a caller supplies one function - the residual and its three
-# partial derivatives, all four produced by `fdm_model` - and the same assembly
-# serves both cases.
+# Jacobian. So a caller supplies one function - the residual and its partial
+# derivatives, all produced by a fdm_model recipe - and the same assembly serves
+# both cases.
+#
+# Third, the window is a CHOICE, not a property of the point. Every point has a
+# fully backward window and a fully forward one as well as the centred window it
+# usually reads, and the chain rule above does not care which it was given.
+# Saying so per point is what lets one node carry a condition in u'(x-) and
+# u'(x+) at once - an internal interface - and it costs nothing at a point that
+# only wants its own window.
+#
+# Those three generalise together to k coupled fields, where the unknown is k
+# values per node, an equation is a k-vector, and each partial derivative is a
+# k by k block. The chain rule is unchanged; only the indexing widens.
 
 module pde.fdm;
 
@@ -34,26 +45,88 @@ import math.sparse;
 # callback. A function type cannot cross a module boundary today, so this module
 # cannot be handed the equation and own the iteration. It owns the parts that
 # are the same for every problem - the window, the weights, the chain rule, the
-# assembly and the solve - and the caller evaluates its own model into a table
-# of four columns per point:
+# assembly and the solve - and the caller evaluates its own model into storage.
+#
+# ONE FIELD, ONE WINDOW PER POINT. The narrow surface: a table of four columns
+# per point,
 #
 #     column 0   R, the residual
 #     column 1   dR/du
 #     column 2   dR/du'
 #     column 3   dR/du''
 #
-# `fdm_model` produces all four from the residual alone, so the caller still
-# writes no derivative. The iteration stays in the caller's file, where a reader
-# can see it.
+# filled with fdm_model and handed to fdm_step.
+#
+# K FIELDS, UP TO TWO WINDOWS PER POINT. The general surface: five collections,
+# filled with fdm_model_system or fdm_model_interface and handed to
+# fdm_step_system. With n points, k fields and the two channels below,
+#
+#     res    matrix[float, n, k]            R_a at the point
+#     ju     dynarray[float, n, k, k]       dR_a/du_b
+#     jdu    dynarray[float, n, 2, k, k]    dR_a/du'_b, per channel
+#     jd2u   dynarray[float, n, 2, k, k]    dR_a/du''_b, per channel
+#     sides  matrix[fdm_side, n, 2]         the window each channel reads
+#
+# The unknown is stored as matrix[float, n, k] and enters the linear system
+# node-major, at row i*k + a, so a field's neighbours stay contiguous.
+#
+# fdm_step is the same assembler with k = 1 and one channel, so nothing is
+# special-cased and neither surface can drift from the other.
 
-# Newton controls. Defaults suit a well-scaled problem; `damping` below 1
+# WHICH WINDOW A ROW'S DERIVATIVE SENSITIVITIES REFER TO.
+#
+#     fs_none    the channel carries nothing and is skipped entirely
+#     fs_slid    the point's own window, slid inside the grid - the usual one
+#     fs_minus   the fully backward window ending at the point, so u'(x-)
+#     fs_plus    the fully forward window starting at the point, so u'(x+)
+#
+# fs_none is the first value, so a freshly declared `sides` already says that
+# every channel is unused and a caller only marks the ones it fills.
+type fdm_side = enum[
+    fs_none,
+    fs_slid,
+    fs_minus,
+    fs_plus
+];
+
+# WHICH KRYLOV METHOD SOLVES THE STEP. These are the unpreconditioned solvers
+# math.sparse offers, named rather than chosen, because no one of them serves
+# every row shape this module can assemble.
+#
+# fm_bicgstab is the default and is what a bulk problem wants. AN INTERFACE ROW
+# CHANGES THE ANSWER: mixing a one-sided row into an otherwise near-symmetric
+# discretisation makes the system genuinely nonsymmetric, and BiCGStab breaks
+# down on it at every tolerance rather than converging slowly. fm_gmres with a
+# `restart` of 0 - meaning the full system size - solves it, and fm_lsqr solves
+# it without any tolerance care at all. This is a property of the matrix, not a
+# defect: a caller assembling an interface names one of the latter two.
+type fdm_method = enum[
+    fm_bicgstab,
+    fm_gmres,
+    fm_tfqmr,
+    fm_cg,
+    fm_minres,
+    fm_lsqr,
+    fm_lsmr
+];
+
+# Newton controls. Defaults suit a well-scaled problem; damping below 1
 # shortens every step, which is what the harder demo models need.
+#
+# `restart` is GMRES's subspace size and 0 asks for the full system, which is
+# what makes GMRES a direct method up to rounding. `tolerance` is a RELATIVE
+# residual, so a value below the attainable level - roughly the norm of the
+# assembled matrix times the machine epsilon, which a 1/h^2 discretisation
+# pushes up as the grid refines - reports ns_iteration_limit forever rather
+# than converging. 1.e-10 is a working choice where 1.e-14 is not.
 type fdm_control = record:
     max_iterations: int = 40;
     min_step: float = 1.e-10;
     damping: float = 1.0;
     tolerance: float = 1.e-14;
     solver_iterations: int = 5000;
+    restart: int = 30;
+    method: fdm_method = fm_bicgstab;
 ::
 
 type fdm_report = record:
@@ -62,12 +135,19 @@ type fdm_report = record:
     step_norm: float = 0.;
 ::
 
+# A point has two derivative channels. One is all a bulk equation or a one-sided
+# boundary condition needs; two is what an internal interface needs, and in one
+# space dimension a node has no third side.
+let fdm_channels: int = 2;
+let fdm_channel_a: int = 0;
+let fdm_channel_b: int = 1;
+
 # ---------------------------------------------------------------------------
 # Compile-time: stencil weights
 #
 # w_jk is the k-th derivative at s = 0 of the j-th Lagrange basis polynomial of
 # the window, so the k-th derivative of u is (1/h^k) sum_j w_jk u_j. The window
-# offsets `o` must be literal at the replay site: `@select` under a still-free
+# offsets `o` must be literal at the replay site: @select under a still-free
 # symbol matches nothing and silently takes its default, which would yield a
 # plausible wrong stencil rather than an error.
 # ---------------------------------------------------------------------------
@@ -100,12 +180,44 @@ derive fd_d2_5(o) -> (w):
                 @select(m == j, 1., (s - o[m]) / (o[j] - o[m]))))));
 ::
 
-# The residual and its three partial derivatives, from the residual alone. The
-# operand must be written in the placeholders `uu`, `du` and `d2u`; those names
-# are the module's one naming convention and the reason a caller writes no
-# derivative by hand.
+# ONE FIELD. The residual and its three partial derivatives, from the residual
+# alone. The operand must be written in the placeholders `uu`, `du` and `d2u`;
+# those names are this recipe's one naming convention and the reason a caller
+# writes no derivative by hand.
 derive fdm_model(OP) -> (terms):
     expr terms = {OP, @d[uu](OP), @d[du](OP), @d[d2u](OP)};
+::
+
+# K FIELDS, ONE WINDOW. R is the k equations at the point, U the k values, D1
+# the k first derivatives and D2 the k second derivatives - each a listing the
+# caller writes, so this surface imposes no placeholder names at all. @d over
+# two listings gives shape(operand) by shape(wrt), which is exactly the block
+# dR_a/du_b with equations down the rows and fields across the columns.
+derive fdm_model_system(R, U, D1, D2) -> (res, ju, jdu, jd2u):
+    expr res  = R;
+    expr ju   = @d[wrt = U](R);
+    expr jdu  = @d[wrt = D1](R);
+    expr jd2u = @d[wrt = D2](R);
+::
+
+# K FIELDS, TWO WINDOWS. The same, for a node whose equation reads the backward
+# and forward expansions at once - an internal interface. D1M and D2M are the
+# one-sided derivatives from the left, D1P and D2P those from the right, so a
+# general matching condition
+#
+#     F(k_left, u'(x-), k_right, u'(x+), u(x-), u(x+)) = 0
+#
+# is written as an ordinary residual and differentiated like any other. Nothing
+# about it is a boundary condition to this module; it is an equation whose two
+# derivative channels happen to read different windows.
+derive fdm_model_interface(R, U, D1M, D2M, D1P, D2P)
+        -> (res, ju, jdu_minus, jd2u_minus, jdu_plus, jd2u_plus):
+    expr res        = R;
+    expr ju         = @d[wrt = U](R);
+    expr jdu_minus  = @d[wrt = D1M](R);
+    expr jd2u_minus = @d[wrt = D2M](R);
+    expr jdu_plus   = @d[wrt = D1P](R);
+    expr jd2u_plus  = @d[wrt = D2P](R);
 ::
 
 # ---------------------------------------------------------------------------
@@ -136,18 +248,66 @@ def fdm_window_start(i: int, n: int, width: int) -> int:
     return s;
 ::
 
+# The same, for a named side. fs_minus asks for the window that ends at the
+# point and fs_plus for the one that starts at it; anything else is the slid
+# window above. A requested one-sided window that would run off the grid slides
+# back inside exactly as the centred one does, so a derivative is defined at
+# every point - but it is then no longer one-sided, which is what fdm_sided_fits
+# reports before a caller relies on it.
+def fdm_window_start_sided(i: int, n: int, width: int, side: fdm_side) -> int:
+    var s: int = fdm_window_start(i, n, width);
+    if side == fs_minus:
+        s = -(width - 1);
+        if i + s < 0:
+            s = -i;
+        ::
+    ::
+    if side == fs_plus:
+        s = 0;
+        if i + s + width - 1 > n - 1:
+            s = n - width - i;
+        ::
+    ::
+    return s;
+::
+
+# Whether the requested one-sided window fits at this point without sliding.
+# An internal interface needs both sides to fit, so a node carrying one must sit
+# at least `order` points from either end of the grid. Ask before assembling: a
+# slid window in place of a one-sided one is a plausible wrong answer rather
+# than a failure, and nothing downstream would notice.
+def fdm_sided_fits(i: int, n: int, order: int, side: fdm_side) -> bool:
+    let width: int = order + 1;
+    if (order != 2) and (order != 4):
+        return false;
+    ::
+    if n < width:
+        return false;
+    ::
+    if side == fs_minus:
+        return i >= width - 1;
+    ::
+    if side == fs_plus:
+        return i <= n - width;
+    ::
+    return true;
+::
+
 # The weight table for one derivative order, with ONE ROW PER WINDOW POSITION.
-# Row v is the window starting at offset -v, so `fdm_window_start` picks the row
+# Row v is the window starting at offset -v, so fdm_window_start picks the row
 # with v = -s: row 0 is fully forward (the left edge), the middle row is centred,
 # and the last row is fully backward (the right edge). A width-W scheme has W
 # such positions, which is why the table is square.
 #
 # This family is what makes a derivative available AT an endpoint, and so what
-# makes a Neumann or Robin condition expressible. Every row is derived; the
+# makes a Neumann or Robin condition expressible. It is also what makes an
+# internal interface expressible: fs_minus is row W-1 of this same table and
+# fs_plus is row 0, so the one-sided expansions a matching condition needs are
+# already here and need no separate derivation. Every row is derived; the
 # forward and backward rows are where a hand-written table is usually wrong.
 #
-# Orders 2 and 4 are the supported set. `@d[s:k]` needs a literal derivative
-# order and `@table` a literal window size, so each order is its own recipe
+# Orders 2 and 4 are the supported set. @d[s:k] needs a literal derivative
+# order and @table a literal window size, so each order is its own recipe
 # rather than a parameter; the callers refuse any other order rather than
 # reaching one of these tables with a mismatched width.
 def fdm_stencil_d1(order: int) -> matrix[float, 1, 1]:
@@ -197,10 +357,38 @@ def fdm_settings(path: string, ref values: vector[float, 1]) -> bool:
     return false;
 ::
 
+# Which settings file to read: the first command-line argument when there is
+# one, and `fallback` otherwise.
+#
+# THIS IS WHAT MAKES ONE EXECUTABLE SERVE MANY COMPUTATIONS. What a caller puts
+# in its `config.bu` is compiled in - the equation, the scheme order, the number
+# of fields - but everything `fdm_settings` reads is not. So
+#
+#     solver.exe                 reads fdm_run.txt
+#     solver.exe coarse.txt      reads coarse.txt
+#     solver.exe stiff_case.txt  reads stiff_case.txt
+#
+# and a directory of settings files is a directory of computations from a single
+# build. A named file that does not exist yet is seeded with the caller's
+# defaults, so starting a new case is running the solver under a new name and
+# editing what it leaves behind.
+#
+# An empty first argument falls back rather than trying to open "", because a
+# shell that expands a variable to nothing should not change which file a run
+# reads.
+def fdm_settings_path(fallback: string) -> string:
+    if argc() >= 1:
+        if len(argv(1)) > 0:
+            return argv(1);
+        ::
+    ::
+    return fallback;
+::
+
 
 # The first and second derivatives of u at EVERY point, endpoints included.
 #
-# An endpoint is not a special case: `fdm_window_start` slides its window inside
+# An endpoint is not a special case: fdm_window_start slides its window inside
 # the grid, so point 0 gets the fully one-sided window {0, 1, 2, ...} and the
 # derivative there is as accurate as the scheme order promises. That is what
 # makes a Neumann or Robin condition expressible - the boundary equation can
@@ -240,14 +428,58 @@ def fdm_derivatives(order: int, grid: vector[float, 1], u: vector[float, 1],
     return true;
 ::
 
-# The three standard boundary conditions, as rows of the terms table. Each
-# returns {R, dR/du, dR/du', dR/du''} for one point, so a caller writes
+# The same, for k fields and a named side. `uu` is n by k and so are the two
+# destinations, which are resized to match.
+#
+# CALL IT ONCE PER SIDE A PROBLEM USES. A problem with no interface calls it
+# once with fs_slid, exactly as the one-field version above does implicitly. A
+# problem with an interface calls it three times - fs_slid for the bulk,
+# fs_minus and fs_plus for the matching node - and reads each result where that
+# side applies. The extra two cost one pass over the grid each, and they are
+# what let one node's equation mention u'(x-) and u'(x+) together.
+def fdm_derivatives_system(order: int, side: fdm_side, grid: vector[float, 1],
+                           uu: matrix[float, 1, 1],
+                           ref du: matrix[float, 1, 1],
+                           ref d2u: matrix[float, 1, 1]) -> bool:
+    let n: int = grid.dimensions(0);
+    let k: int = uu.dimensions(1);
+    let width: int = order + 1;
+    if (order != 2) and (order != 4):
+        return false;
+    ::
+    if (n < width) or (n < 3) or (k < 1) or (uu.dimensions(0) != n):
+        return false;
+    ::
+    let h: float = grid[1] - grid[0];
+    let w1: matrix[float, 1, 1] = fdm_stencil_d1(order);
+    let w2: matrix[float, 1, 1] = fdm_stencil_d2(order);
+    du.resize(n, k);
+    d2u.resize(n, k);
+    for i in range(n):
+        let s: int = fdm_window_start_sided(i, n, width, side);
+        let v: int = -s;
+        for f in range(k):
+            var first: float = 0.;
+            var second: float = 0.;
+            for j in range(width):
+                first = first + w1[v, j] * uu[i + s + j, f];
+                second = second + w2[v, j] * uu[i + s + j, f];
+            ::
+            du[i, f] = first / h;
+            d2u[i, f] = second / (h * h);
+        ::
+    ::
+    return true;
+::
+
+# The three standard boundary conditions, as rows of the one-field terms table.
+# Each returns {R, dR/du, dR/du', dR/du''} for one point, so a caller writes
 #
 #     var b: vector[float, 4] = fdm_dirichlet(u[0], 0.);
 #
 # and copies it into row 0. They are conveniences, not mechanism: a boundary
 # equation these do not cover is written as an `expr` and passed through
-# `fdm_model` like the interior equation.
+# fdm_model like the interior equation.
 
 # u = target.
 def fdm_dirichlet(value: float, target: float) -> vector[float, 1]:
@@ -270,36 +502,346 @@ def fdm_robin(value: float, slope: float, a: float, b: float,
     return t;
 ::
 
-# One Newton step: assemble, solve, and apply the damped update in place.
+# ---------------------------------------------------------------------------
+# Filling the k-field collections
 #
-# The row is the chain rule. A point contributes dR/du at its own column, and
-# dR/du' w1_j/h + dR/du'' w2_j/h^2 at each column its window reaches - so the
-# same assembly serves a linear equation and a nonlinear one, and the only
-# difference between them is how many times a caller comes back.
+# Five small writers, so a caller's fill loop states what it means rather than
+# copying blocks by index. Each returns false on a shape or range mismatch and
+# writes nothing, which is what a caller asserts on once rather than per point.
+# ---------------------------------------------------------------------------
+
+# Zero every block and mark every channel unused. Call it at the top of a Newton
+# iteration: a row left over from the previous sweep is the one mistake this
+# layout makes easy, because an unwritten block is silently believed.
+def fdm_clear_system(ref res: matrix[float, 1, 1],
+                     ref ju: dynarray[float, 1, 1, 1],
+                     ref jdu: dynarray[float, 1, 1, 1, 1],
+                     ref jd2u: dynarray[float, 1, 1, 1, 1],
+                     ref sides: matrix[fdm_side, 1, 1]) -> bool:
+    let n: int = res.dimensions(0);
+    let k: int = res.dimensions(1);
+    for i in range(n):
+        for c in range(fdm_channels):
+            sides[i, c] = fs_none;
+        ::
+        for a in range(k):
+            res[i, a] = 0.;
+            for b in range(k):
+                ju[i, a, b] = 0.;
+                for c in range(fdm_channels):
+                    jdu[i, c, a, b] = 0.;
+                    jd2u[i, c, a, b] = 0.;
+                ::
+            ::
+        ::
+    ::
+    return true;
+::
+
+# One point's k residuals and its k by k value block, as fdm_model_system and
+# fdm_model_interface produce them.
+def fdm_set_point(i: int, r: vector[float, 1], block: matrix[float, 1, 1],
+                  ref res: matrix[float, 1, 1],
+                  ref ju: dynarray[float, 1, 1, 1]) -> bool:
+    let k: int = res.dimensions(1);
+    if (i < 0) or (i >= res.dimensions(0)):
+        return false;
+    ::
+    if (r.dimensions(0) != k) or (block.dimensions(0) != k)
+       or (block.dimensions(1) != k):
+        return false;
+    ::
+    for a in range(k):
+        res[i, a] = r[a];
+        for b in range(k):
+            ju[i, a, b] = block[a, b];
+        ::
+    ::
+    return true;
+::
+
+# One channel of one point: the window it reads, and its two derivative blocks.
+# A bulk point sets channel A to fs_slid and leaves channel B alone; an
+# interface node sets A to fs_minus and B to fs_plus.
+def fdm_set_channel(i: int, channel: int, side: fdm_side,
+                    first: matrix[float, 1, 1], second: matrix[float, 1, 1],
+                    ref jdu: dynarray[float, 1, 1, 1, 1],
+                    ref jd2u: dynarray[float, 1, 1, 1, 1],
+                    ref sides: matrix[fdm_side, 1, 1]) -> bool:
+    let k: int = jdu.dimensions(2);
+    if (i < 0) or (i >= jdu.dimensions(0)):
+        return false;
+    ::
+    if (channel < 0) or (channel >= fdm_channels):
+        return false;
+    ::
+    if (first.dimensions(0) != k) or (first.dimensions(1) != k)
+       or (second.dimensions(0) != k) or (second.dimensions(1) != k):
+        return false;
+    ::
+    for a in range(k):
+        for b in range(k):
+            jdu[i, channel, a, b] = first[a, b];
+            jd2u[i, channel, a, b] = second[a, b];
+        ::
+    ::
+    sides[i, channel] = side;
+    return true;
+::
+
+# Mark a channel unused and clear its blocks. The assembler skips an fs_none
+# channel outright, so this costs nothing at run time beyond the clearing.
+def fdm_clear_channel(i: int, channel: int,
+                      ref jdu: dynarray[float, 1, 1, 1, 1],
+                      ref jd2u: dynarray[float, 1, 1, 1, 1],
+                      ref sides: matrix[fdm_side, 1, 1]) -> bool:
+    let k: int = jdu.dimensions(2);
+    if (i < 0) or (i >= jdu.dimensions(0)):
+        return false;
+    ::
+    if (channel < 0) or (channel >= fdm_channels):
+        return false;
+    ::
+    for a in range(k):
+        for b in range(k):
+            jdu[i, channel, a, b] = 0.;
+            jd2u[i, channel, a, b] = 0.;
+        ::
+    ::
+    sides[i, channel] = fs_none;
+    return true;
+::
+
+# u_f = target at one point, as the identity row a hand-written solver
+# special-cases. Equation f of this point is overwritten: its value block keeps
+# only the diagonal 1, and both channels lose their sensitivity to it, so it may
+# be called after a bulk model has already filled the row.
+def fdm_dirichlet_at(i: int, f: int, value: float, target: float,
+                     ref res: matrix[float, 1, 1],
+                     ref ju: dynarray[float, 1, 1, 1],
+                     ref jdu: dynarray[float, 1, 1, 1, 1],
+                     ref jd2u: dynarray[float, 1, 1, 1, 1]) -> bool:
+    let k: int = res.dimensions(1);
+    if (i < 0) or (i >= res.dimensions(0)) or (f < 0) or (f >= k):
+        return false;
+    ::
+    res[i, f] = value - target;
+    for b in range(k):
+        ju[i, f, b] = 0.;
+        for c in range(fdm_channels):
+            jdu[i, c, f, b] = 0.;
+            jd2u[i, c, f, b] = 0.;
+        ::
+    ::
+    ju[i, f, f] = 1.;
+    return true;
+::
+
+# The field f does not live at this point. The node still carries a row for it,
+# and that row is the trivial equation u_f = 0: the system stays square, the
+# cost is one diagonal entry, and the fill loop says what it means. `value` is
+# the current iterate u[i, f], so the residual vanishes once that has been
+# driven to zero and Newton is not fighting a row it has already solved.
+def fdm_absent(i: int, f: int, value: float,
+               ref res: matrix[float, 1, 1],
+               ref ju: dynarray[float, 1, 1, 1],
+               ref jdu: dynarray[float, 1, 1, 1, 1],
+               ref jd2u: dynarray[float, 1, 1, 1, 1]) -> bool:
+    return fdm_dirichlet_at(i, f, value, 0., ref res, ref ju, ref jdu,
+                            ref jd2u);
+::
+
+# The named Krylov method, dispatched. fm_bicgstab is the fallthrough, so the
+# default control reaches exactly the call this module has always made.
+def _fdm_solve(method: fdm_method, a: sparsematrix[float, 1, 1],
+               b: vector[float, 1], ref solution: vector[float, 1],
+               options: solver_options) -> numerical_status:
+    if method == fm_gmres:
+        return linsolve_gmres(a, b, ref solution, options);
+    ::
+    if method == fm_tfqmr:
+        return linsolve_tfqmr(a, b, ref solution, options);
+    ::
+    if method == fm_cg:
+        return linsolve_cg(a, b, ref solution, options);
+    ::
+    if method == fm_minres:
+        return linsolve_minres(a, b, ref solution, options);
+    ::
+    if method == fm_lsqr:
+        return linsolve_lsqr(a, b, ref solution, options);
+    ::
+    if method == fm_lsmr:
+        return linsolve_lsmr(a, b, ref solution, options);
+    ::
+    return linsolve_bicgstab(a, b, ref solution, options);
+::
+
+# One Newton step for k coupled fields: assemble, solve, and apply the damped
+# update in place.
 #
-# EVERY ROW IS BUILT THE SAME WAY, boundary rows included. A boundary condition
-# is not a different mechanism, it is a different equation at one point, so the
-# caller fills rows 0 and n-1 of `terms` with the boundary residual and its
-# partial derivatives exactly as it fills the interior:
+# THE ROW IS THE CHAIN RULE, and it is the same chain rule as the one-field case
+# with two indices added and the window made explicit. Equation a at point i
+# contributes dR_a/du_b at its own column b, and at each column its channels
+# reach,
 #
-#     Dirichlet   R = u - g          dR/du = 1                  `fdm_dirichlet`
-#     Neumann     R = u' - g         dR/du' = 1                 `fdm_neumann`
-#     Robin       R = a u + b u' - g dR/du = a, dR/du' = b      `fdm_robin`
+#     dR_a/du'_b w1_j/h  +  dR_a/du''_b w2_j/h^2
+#
+# summed over the channels, each channel reading the window its side names. So
+# the same assembly serves a linear equation, a nonlinear one, a boundary
+# condition and an internal interface, and the only differences between them are
+# which blocks a caller filled and which windows it named.
+#
+# EVERY ROW IS BUILT THE SAME WAY. A boundary condition is not a different
+# mechanism, it is a different equation at one point:
+#
+#     Dirichlet   R = u - g            dR/du = 1        fdm_dirichlet_at
+#     Neumann     R = u' - g           dR/du' = 1       one fs_slid channel
+#     Robin       R = a u + b u' - g   dR/du = a        one fs_slid channel
+#     Interface   F(u'(x-), u'(x+), u) = 0              fs_minus and fs_plus
+#     Absent      R = u_f              dR/du_f = 1      fdm_absent
 #
 # The Dirichlet row then comes out as the identity row a hand-written solver
 # would special-case, and the Neumann row as the one-sided derivative stencil -
-# both from the same chain rule, neither written here. A nonlinear boundary
-# condition needs no new machinery either: give it a residual and `fdm_model`
-# differentiates it like any other.
+# both from the same chain rule, neither written here.
 #
-# `terms` holds one row per grid point and four columns, as described at the top
-# of this file. The report carries the mean relative step size, which is what a
-# caller tests for convergence.
+# The unknown enters the system at row i*k + a, node-major, so a field's
+# neighbours stay contiguous in a window. The report carries the mean relative
+# step size over all n*k unknowns, which is what a caller tests for convergence.
 #
 # Damping scales the whole update, boundary rows included, as the demo notebooks
 # this module is ported from do. With a damping below 1 an endpoint therefore
 # approaches its prescribed value geometrically rather than landing on it in one
 # step - visible only when that value is not zero, and gone by convergence.
+def fdm_step_system(order: int, grid: vector[float, 1],
+                    res: matrix[float, 1, 1],
+                    ju: dynarray[float, 1, 1, 1],
+                    jdu: dynarray[float, 1, 1, 1, 1],
+                    jd2u: dynarray[float, 1, 1, 1, 1],
+                    sides: matrix[fdm_side, 1, 1],
+                    ref u: matrix[float, 1, 1],
+                    ctl: fdm_control) -> fdm_report:
+    let n: int = grid.dimensions(0);
+    let k: int = res.dimensions(1);
+    let width: int = order + 1;
+    var report: fdm_report = fdm_report(status=ns_success, iterations=1,
+                                        step_norm=0.);
+    if (order != 2) and (order != 4):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    if (n < width) or (n < 3) or (k < 1) or (res.dimensions(0) != n):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    if (ju.dimensions(0) != n) or (ju.dimensions(1) != k)
+       or (ju.dimensions(2) != k):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    if (jdu.dimensions(0) != n) or (jdu.dimensions(1) != fdm_channels)
+       or (jdu.dimensions(2) != k) or (jdu.dimensions(3) != k):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    if (jd2u.dimensions(0) != n) or (jd2u.dimensions(1) != fdm_channels)
+       or (jd2u.dimensions(2) != k) or (jd2u.dimensions(3) != k):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    if (sides.dimensions(0) != n) or (sides.dimensions(1) != fdm_channels):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    if (u.dimensions(0) != n) or (u.dimensions(1) != k):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    let h: float = grid[1] - grid[0];
+    let w1: matrix[float, 1, 1] = fdm_stencil_d1(order);
+    let w2: matrix[float, 1, 1] = fdm_stencil_d2(order);
+    let m: int = n * k;
+
+    var build: sparsearray[float, m, m];
+    var rhs: vector[float, m];
+
+    for i in range(n):
+        # The value block rides on the first active channel's own column, where
+        # the one-field assembler has always put it. Every window of a point
+        # contains the point, so such a column always exists; a row with no
+        # active channel at all - a Dirichlet row, an absent field - adds it on
+        # its own below.
+        var value_done: bool = false;
+        for c in range(fdm_channels):
+            let side: fdm_side = sides[i, c];
+            if side != fs_none:
+                let s: int = fdm_window_start_sided(i, n, width, side);
+                let v: int = -s;
+                for j in range(width):
+                    let col: int = i + s + j;
+                    for a in range(k):
+                        for b in range(k):
+                            var entry: float =
+                                  jdu[i, c, a, b] * w1[v, j] / h
+                                + jd2u[i, c, a, b] * w2[v, j] / (h * h);
+                            if (col == i) and (not value_done):
+                                entry = entry + ju[i, a, b];
+                            ::
+                            build.add(i * k + a, col * k + b, entry);
+                        ::
+                    ::
+                ::
+                value_done = true;
+            ::
+        ::
+        if not value_done:
+            for a in range(k):
+                for b in range(k):
+                    build.add(i * k + a, i * k + b, ju[i, a, b]);
+                ::
+            ::
+        ::
+        for a in range(k):
+            rhs[i * k + a] = -res[i, a];
+        ::
+    ::
+
+    let system: sparsematrix[float, m, m] = sparsematrix[float, m, m](build);
+    var step: vector[float, m];
+    var restart: int = ctl.restart;
+    if restart <= 0:
+        restart = m;
+    ::
+    let opts: solver_options = solver_options(
+        max_iterations=ctl.solver_iterations, tolerance=ctl.tolerance,
+        restart=restart);
+    let solved: numerical_status = _fdm_solve(ctl.method, system, rhs,
+                                              ref step, opts);
+    if solved != ns_success:
+        report.status = solved;
+        return report;
+    ::
+
+    var moved: float = 0.;
+    for i in range(n):
+        for f in range(k):
+            u[i, f] = u[i, f] + ctl.damping * step[i * k + f];
+            if abs(u[i, f]) > 0.:
+                moved = moved + abs(step[i * k + f] / u[i, f]);
+            ::
+        ::
+    ::
+    report.step_norm = moved / float(m);
+    return report;
+::
+
+# One Newton step for one field, from the four-column table described at the top
+# of this file.
+#
+# It is the k = 1, one-channel case of fdm_step_system and forwards to it, so
+# this module holds one assembler and one chain rule rather than two that could
+# drift. Column 2 and column 3 become channel A reading its own slid window,
+# which is what this surface has always meant.
 def fdm_step(order: int, grid: vector[float, 1], terms: matrix[float, 1, 1],
              ref u: vector[float, 1], ctl: fdm_control) -> fdm_report:
     let n: int = grid.dimensions(0);
@@ -315,45 +857,31 @@ def fdm_step(order: int, grid: vector[float, 1], terms: matrix[float, 1, 1],
         report.status = ns_invalid_input;
         return report;
     ::
-    let h: float = grid[1] - grid[0];
-    let w1: matrix[float, 1, 1] = fdm_stencil_d1(order);
-    let w2: matrix[float, 1, 1] = fdm_stencil_d2(order);
 
-    var build: sparsearray[float, n, n];
-    var rhs: vector[float, n];
+    var res: matrix[float, n, 1];
+    var ju: dynarray[float, n, 1, 1];
+    var jdu: dynarray[float, n, fdm_channels, 1, 1];
+    var jd2u: dynarray[float, n, fdm_channels, 1, 1];
+    var sides: matrix[fdm_side, n, fdm_channels];
+    var state: matrix[float, n, 1];
 
     for i in range(n):
-        let s: int = fdm_window_start(i, n, width);
-        let v: int = -s;
-        for j in range(width):
-            var entry: float = terms[i, 2] * w1[v, j] / h
-                             + terms[i, 3] * w2[v, j] / (h * h);
-            if i + s + j == i:
-                entry = entry + terms[i, 1];
-            ::
-            build.add(i, i + s + j, entry);
-        ::
-        rhs[i] = -terms[i, 0];
+        res[i, 0] = terms[i, 0];
+        ju[i, 0, 0] = terms[i, 1];
+        jdu[i, fdm_channel_a, 0, 0] = terms[i, 2];
+        jd2u[i, fdm_channel_a, 0, 0] = terms[i, 3];
+        sides[i, fdm_channel_a] = fs_slid;
+        sides[i, fdm_channel_b] = fs_none;
+        state[i, 0] = u[i];
     ::
 
-    let a: sparsematrix[float, n, n] = sparsematrix[float, n, n](build);
-    var step: vector[float, n];
-    let opts: solver_options = solver_options(
-        max_iterations=ctl.solver_iterations, tolerance=ctl.tolerance,
-        restart=30);
-    let solved: numerical_status = linsolve_bicgstab(a, rhs, ref step, opts);
-    if solved != ns_success:
-        report.status = solved;
+    report = fdm_step_system(order, grid, res, ju, jdu, jd2u, sides,
+                             ref state, ctl);
+    if report.status != ns_success:
         return report;
     ::
-
-    var moved: float = 0.;
     for i in range(n):
-        u[i] = u[i] + ctl.damping * step[i];
-        if abs(u[i]) > 0.:
-            moved = moved + abs(step[i] / u[i]);
-        ::
+        u[i] = state[i, 0];
     ::
-    report.step_norm = moved / float(n);
     return report;
 ::

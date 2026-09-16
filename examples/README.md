@@ -95,9 +95,40 @@ language and cannot be told apart, by reading it, from a language defect.
 exactly like one that is simply broken. A diagnostic worth demonstrating is
 demonstrated by a test case, where a golden says what the compiler must print.
 
+## Examples driven by a set of configurations
+
+A solver is not demonstrated by one run, so an example may ship a `configs/`
+directory: one settings file per thing it is meant to show, each a column of
+numbers carrying its own explanation in `#` lines the reader of the file skips.
+The checker runs the built executable once per config, from the example's own
+directory:
+
+```
+main.exe configs/<name>.txt results/<name>.solution.txt
+```
+
+Both paths are relative, so nothing recorded names a machine. The program writes
+the numeric solution; the checker writes what the program printed beside it as
+`results/<name>.console.txt`, because a BUCHAR text file carries numbers only and
+a program cannot put a header line in one it writes.
+
+**`results/` is part of the example and is tracked.** A reader who wants to know
+what the solver does under a stiff parameter should not have to build anything to
+find out. That makes re-runnability a contract: the same build over the same
+config must produce byte-identical files, or every checker run would dirty the
+tree. The checker enforces the two things that would break it - the captured
+console is normalised to LF, since a Windows executable prints CRLF while
+`savetxt` writes LF, and each config is compared before and after its run, since
+a settings file that cannot be parsed is rewritten with the program's defaults.
+
+The no-argument run happens first and is unchanged, so the trailing `# Output:`
+comment in an example is still the thing a reader can trust without running
+anything. `examples/buchar/pde` is the corpus that uses this.
+
 ## Adding one
 
 Create the directory, write the file, and run the checker - discovery is by
-`main.<ext>`, so there is no list to register in. House style for BUCHAR source
+`main.<ext>`, so there is no list to register in, and a `configs/` directory is
+picked up the same way. House style for BUCHAR source
 is `docs/languages/buchar/buchar_style_contract.md`, and the syntax reference a
 reader needs is `docs/languages/buchar/overview/language_ai_guide.md`.

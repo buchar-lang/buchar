@@ -1,0 +1,100 @@
+# BUCHAR/7-10: the window is a per-point choice, and a one-sided window must
+# read only its own side. A backward window that quietly slid inside the grid,
+# or one that reached across the point, would produce a plausible wrong
+# derivative that nothing downstream could notice - so the one-sidedness is
+# pinned directly, with a step function the two sides cannot agree about.
+import pde.fdm;
+import math.sparse;
+
+let count: int = 21;
+let order: int = 4;
+let width: int = order + 1;
+let join: int = 10;
+let grid: vector[float, 1] = fdm_grid(0., 2., count);
+
+# Where each window starts, relative to the point.
+print("backward window ends at the point:",
+      fdm_window_start_sided(join, count, width, fs_minus) == -(width - 1));
+print("forward window starts at the point:",
+      fdm_window_start_sided(join, count, width, fs_plus) == 0);
+print("slid window is centred inside:",
+      fdm_window_start_sided(join, count, width, fs_slid)
+          == fdm_window_start(join, count, width));
+print("an unnamed side takes the slid window:",
+      fdm_window_start_sided(join, count, width, fs_none)
+          == fdm_window_start(join, count, width));
+
+# Where a one-sided window fits without sliding. At order 4 a backward window
+# needs four points to its left and a forward window four to its right.
+print("backward fits from point four on:",
+      fdm_sided_fits(3, count, order, fs_minus) == false,
+      fdm_sided_fits(4, count, order, fs_minus) == true);
+print("forward fits up to point n-5:",
+      fdm_sided_fits(count - 5, count, order, fs_plus) == true,
+      fdm_sided_fits(count - 4, count, order, fs_plus) == false);
+print("the slid window always fits:",
+      fdm_sided_fits(0, count, order, fs_slid),
+      fdm_sided_fits(count - 1, count, order, fs_slid));
+print("an unsupported order fits nowhere:",
+      fdm_sided_fits(join, count, 3, fs_minus) == false);
+
+# A cubic, so a five-point window of any position is exact for it - and then a
+# jump past the join, which only a window reaching past the join can see.
+var smooth: matrix[float, count, 1];
+var stepped: matrix[float, count, 1];
+for i in range(count):
+    let cube: float = grid[i]*grid[i]*grid[i];
+    smooth[i, 0] = cube;
+    stepped[i, 0] = cube;
+    if i > join:
+        stepped[i, 0] = cube + 1000.;
+    ::
+::
+
+var slope: matrix[float, 1, 1];
+var curve: matrix[float, 1, 1];
+let want1: float = 3. * grid[join] * grid[join];
+let want2: float = 6. * grid[join];
+
+let ok_slid: bool = fdm_derivatives_system(order, fs_slid, grid, smooth,
+                                           ref slope, ref curve);
+print("slid window is exact for a cubic:", ok_slid,
+      abs(slope[join,0] - want1) < 1.e-10,
+      abs(curve[join,0] - want2) < 1.e-10);
+
+let ok_back: bool = fdm_derivatives_system(order, fs_minus, grid, smooth,
+                                           ref slope, ref curve);
+print("backward window is exact for a cubic:", ok_back,
+      abs(slope[join,0] - want1) < 1.e-10,
+      abs(curve[join,0] - want2) < 1.e-10);
+
+let ok_fwd: bool = fdm_derivatives_system(order, fs_plus, grid, smooth,
+                                          ref slope, ref curve);
+print("forward window is exact for a cubic:", ok_fwd,
+      abs(slope[join,0] - want1) < 1.e-10,
+      abs(curve[join,0] - want2) < 1.e-10);
+
+# THE ONE-SIDEDNESS ITSELF. Everything past the join is lifted by 1000. The
+# backward derivative at the join must not notice; the forward one must.
+let ok_back2: bool = fdm_derivatives_system(order, fs_minus, grid, stepped,
+                                            ref slope, ref curve);
+let back_slope: float = slope[join, 0];
+let ok_fwd2: bool = fdm_derivatives_system(order, fs_plus, grid, stepped,
+                                           ref slope, ref curve);
+let fwd_slope: float = slope[join, 0];
+print("backward derivative ignores the far side:",
+      abs(back_slope - want1) < 1.e-10);
+print("forward derivative sees the far side:",
+      abs(fwd_slope - want1) > 1.e3);
+print("the two sides disagree at the join:",
+      abs(back_slope - fwd_slope) > 1.e3);
+
+# The last point's slid window IS the backward one, and the first point's IS
+# the forward one, which is why a one-sided condition at an outer boundary has
+# always been expressible.
+print("slid equals backward at the last point:",
+      fdm_window_start_sided(count - 1, count, width, fs_slid)
+          == fdm_window_start_sided(count - 1, count, width, fs_minus));
+print("slid equals forward at the first point:",
+      fdm_window_start_sided(0, count, width, fs_slid)
+          == fdm_window_start_sided(0, count, width, fs_plus));

@@ -1,0 +1,108 @@
+# BUCHAR/7-10: `fdm_step` is now the k = 1, one-channel case of
+# `fdm_step_system` and forwards to it, so the module holds one assembler and
+# one chain rule rather than two that could drift. That is only safe if the
+# forwarding is exact, so this case runs the same nonlinear problem through both
+# surfaces and demands BIT-IDENTICAL results - not agreement to a tolerance.
+import pde.fdm;
+import math.sparse;
+
+expr exact(x)        = 0.5*x - 0.5*x*x;
+expr source(x, a, b) = a + 1. - exact(x) - b*exact(x)*exact(x)*exact(x);
+expr equation(uu, du, d2u, x, a, b) =
+    a*d2u + uu + b*uu*uu*uu - 1. + source(x, a, b);
+expr terms(uu, du, d2u, x, a, b) =
+    fdm_model(equation(uu, du, d2u, x, a, b));
+
+let count: int = 21;
+let order: int = 2;
+let grid: vector[float, 1] = fdm_grid(0., 1., count);
+let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-12,
+                                   damping=0.8, tolerance=1.e-14,
+                                   solver_iterations=5000);
+
+# The narrow surface: one vector of unknowns, one table of four columns.
+var narrow: vector[float, count];
+var slope: vector[float, count];
+var curvature: vector[float, count];
+var table: matrix[float, count, 4];
+
+# The general surface with k = 1: five collections, one channel, fs_slid.
+var wide: matrix[float, count, 1];
+var wide_slope: matrix[float, 1, 1];
+var wide_curve: matrix[float, 1, 1];
+var res: matrix[float, count, 1];
+var ju: dynarray[float, count, 1, 1];
+var jdu: dynarray[float, count, fdm_channels, 1, 1];
+var jd2u: dynarray[float, count, fdm_channels, 1, 1];
+var sides: matrix[fdm_side, count, fdm_channels];
+
+var identical: bool = true;
+var norms_identical: bool = true;
+var derivatives_identical: bool = true;
+
+for iteration in range(24):
+    let ok_narrow: bool = fdm_derivatives(order, grid, narrow, ref slope,
+                                          ref curvature);
+    let ok_wide: bool = fdm_derivatives_system(order, fs_slid, grid, wide,
+                                               ref wide_slope, ref wide_curve);
+    for i in range(count):
+        if (slope[i] != wide_slope[i,0]) or (curvature[i] != wide_curve[i,0]):
+            derivatives_identical = false;
+        ::
+    ::
+    let cleared: bool = fdm_clear_system(ref res, ref ju, ref jdu, ref jd2u,
+                                         ref sides);
+    for i in range(count):
+        var t: vector[float, 4] = terms(narrow[i], slope[i], curvature[i],
+                                        grid[i], 1., 2.1);
+        if i == 0:
+            t = fdm_dirichlet(narrow[i], 0.);
+        ::
+        if i == count - 1:
+            t = fdm_dirichlet(narrow[i], 0.);
+        ::
+        table[i, 0] = t[0]; table[i, 1] = t[1];
+        table[i, 2] = t[2]; table[i, 3] = t[3];
+
+        var w: vector[float, 4] = terms(wide[i,0], wide_slope[i,0],
+                                        wide_curve[i,0], grid[i], 1., 2.1);
+        if i == 0:
+            w = fdm_dirichlet(wide[i,0], 0.);
+        ::
+        if i == count - 1:
+            w = fdm_dirichlet(wide[i,0], 0.);
+        ::
+        var r: vector[float, 1] = [w[0]];
+        var bv: matrix[float, 1, 1];
+        var b1: matrix[float, 1, 1];
+        var b2: matrix[float, 1, 1];
+        bv[0, 0] = w[1];
+        b1[0, 0] = w[2];
+        b2[0, 0] = w[3];
+        let sp: bool = fdm_set_point(i, r, bv, ref res, ref ju);
+        let ca: bool = fdm_set_channel(i, fdm_channel_a, fs_slid, b1, b2,
+                                       ref jdu, ref jd2u, ref sides);
+    ::
+    let report_narrow: fdm_report = fdm_step(order, grid, table, ref narrow,
+                                             ctl);
+    let report_wide: fdm_report = fdm_step_system(order, grid, res, ju, jdu,
+                                                  jd2u, sides, ref wide, ctl);
+    if report_narrow.step_norm != report_wide.step_norm:
+        norms_identical = false;
+    ::
+    for i in range(count):
+        if narrow[i] != wide[i,0]:
+            identical = false;
+        ::
+    ::
+::
+
+var worst: float = 0.;
+for i in range(count):
+    worst = max(worst, abs(narrow[i] - (0.5*grid[i] - 0.5*grid[i]*grid[i])));
+::
+
+print("the derivative passes agree bit for bit:", derivatives_identical);
+print("the step norms agree bit for bit:", norms_identical);
+print("the iterates agree bit for bit:", identical);
+print("and the answer is still right:", worst < 1.e-13);

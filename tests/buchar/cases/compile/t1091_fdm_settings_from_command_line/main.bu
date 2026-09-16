@@ -1,0 +1,13 @@
+# BUCHAR/7-10: `fdm_settings_path` is what lets one compiled solver serve a
+# directory of computations - the run-time settings file is named on the command
+# line, and the caller's default is used only when no name is given. This case
+# supplies a name; t1092 supplies an empty one.
+import pde.fdm;
+import math.sparse;
+
+print("the argument is taken:",
+      fdm_settings_path("fdm_run.txt") == "chosen_case.txt");
+print("the fallback is ignored when a name is given:",
+      fdm_settings_path("something_else.txt") == "chosen_case.txt");
+print("only the first argument is consulted:",
+      argc() == 2, argv(2) == "ignored");

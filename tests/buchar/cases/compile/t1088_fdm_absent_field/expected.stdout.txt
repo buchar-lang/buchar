@@ -1,0 +1,5 @@
+the step solved: true
+the present field is exact: true
+the active layer is exact: true
+the absent field is exactly zero: true
+the system stayed square: true

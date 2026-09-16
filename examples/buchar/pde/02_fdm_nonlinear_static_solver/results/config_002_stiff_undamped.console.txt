@@ -1,0 +1,30 @@
+finite-difference nonlinear solver
+  settings read from configs/config_002_stiff_undamped.txt
+  scheme order    2
+  grid points     41
+  parameters     a = 1  b = 200
+  damping         1
+
+  iteration     mean relative step
+       1           0.95122
+       2           0.176784
+       3           0.0629916
+       4           0.0168649
+       5           0.00157404
+       6           1.42003e-05
+       7           1.1574e-09
+       8           7.41318e-17
+
+  converged in 8 Newton iterations
+
+        x         computed          exact
+    0      0      0
+    0.25      0.09375      0.09375
+    0.5      0.125      0.125
+    0.75      0.09375      0.09375
+    1      0      0
+
+  largest error over the grid: 9.4369e-16
+
+  solution written to results/config_002_stiff_undamped.solution.txt
+    columns: x  computed  exact  error

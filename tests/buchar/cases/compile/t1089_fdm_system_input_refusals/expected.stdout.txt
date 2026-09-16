@@ -1,0 +1,16 @@
+a well-formed system is accepted: true
+an unsupported order is refused: true
+a residual of the wrong length is refused: true
+a value block of the wrong width is refused: true
+too few derivative channels are refused: true
+a second-derivative block of the wrong width is refused: true
+a side table of the wrong width is refused: true
+an unknown of the wrong width is refused: true
+a grid smaller than the window is refused: true
+a derivative pass refuses an unsupported order: true
+a derivative pass accepts a supported one: true
+a row writer refuses a point off the grid: true true
+a row writer refuses a block of the wrong shape: true
+a channel writer refuses a channel that does not exist: true true
+a boundary writer refuses a field that does not exist: true true
+the well-formed spellings are accepted: true true true

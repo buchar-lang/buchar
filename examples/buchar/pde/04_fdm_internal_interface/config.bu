@@ -1,0 +1,76 @@
+# The model, read while the program is compiled.
+#
+# THE PROBLEM. A two-layer stack on [0, 1] joined at x = xm, carrying two
+# unknowns that do not live on the same part of it:
+#
+#     u   the potential, on all of [0, 1]
+#     w   a state quantity, on the active layer [0, xm] only
+#
+# Inside either layer the conductivity is constant, so both fields obey
+#
+#     u'' = 0        w'' = 0
+#
+# and everything interesting happens at the three special points.
+#
+#   x = 0    a prescribed flux, written in the FORWARD expansion:
+#                kl u'(x+) - j0 = 0                and w = 0
+#
+#   x = xm   the general internal matching condition, written in the backward
+#            and forward expansions at the same node:
+#                kl u'(x-) - kr u'(x+) - c1 u - c2 w = 0     and w = wm
+#
+#   x = 1    u = 1, and w does not exist here at all
+#
+# THE MIDDLE ONE IS THE POINT OF THIS EXAMPLE. A flux match needs both
+# one-sided derivatives at one node, and until BUCHAR/7-10 the module offered
+# one derivative per point from that point's own window. It now offers a window
+# per CHANNEL, so a node can carry
+#
+#     F(kl, u'(x-), kr, u'(x+), u(x-), u(x+)) = 0
+#
+# in full generality - the c1 u and c2 w terms above are there to show that the
+# condition is not restricted to a pure flux match. Conditions of this shape are
+# what an interface in a ferroelectric or a flexoelectric model needs.
+#
+# NOTHING BELOW IS DIFFERENTIATED BY HAND. `fdm_model_interface` returns six
+# results: the residual, the value block, and a first- and second-derivative
+# block for each of the two windows.
+#
+# THE EXACT SOLUTION is piecewise linear, which both the three-point and the
+# five-point stencil reproduce exactly, so the printed error is rounding alone.
+# That makes this a sharp test rather than a demonstration: a one-sided weight
+# or a Jacobian entry that is merely close would show up immediately.
+
+module config;
+
+# 2 is the three-point window, 4 the five-point one.
+expr scheme_order = 4;
+
+# The unknowns and the derivative slots, as listings. With two fields the caller
+# names its own slots; `@d[wrt = ...]` computes the variable rather than
+# spelling it, so this surface reserves no placeholder names of its own.
+expr fields(u0, u1)     = {u0, u1};
+expr first(q0, q1)      = {q0, q1};
+expr second(s0, s1)     = {s0, s1};
+expr first_back(m0, m1) = {m0, m1};
+expr second_back(cm0, cm1) = {cm0, cm1};
+expr first_fwd(p0, p1)  = {p0, p1};
+expr second_fwd(cp0, cp1) = {cp0, cp1};
+
+# Inside a layer. Both fields are harmonic, so the same two lines serve both
+# layers; the conductivities enter only where the layers meet.
+expr bulk(u0, u1, q0, q1, s0, s1) = {s0, s1};
+
+# x = 0. Field 0 carries the prescribed flux in the forward expansion, field 1
+# the condition w = 0 - a Dirichlet row written as the equation it is.
+expr left_end(u0, u1, q0, q1, s0, s1, kl, j0) = {kl*q0 - j0, u1};
+
+# x = 1. Field 0 is held at 1; field 1 does not exist here, and the trivial
+# equation w = 0 is what keeps the system square.
+expr right_end(u0, u1, q0, q1, s0, s1) = {u0 - 1., u1};
+
+# x = xm. The general matching condition, in both one-sided expansions at once,
+# and the value the state quantity takes where its layer ends.
+expr interface(u0, u1, m0, m1, cm0, cm1, p0, p1, cp0, cp1,
+               kl, kr, c1, c2, wm) =
+    {kl*m0 - kr*p0 - c1*u0 - c2*u1, u1 - wm};

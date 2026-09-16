@@ -1,0 +1,19 @@
+finite-difference linear solver
+  settings read from configs/config_002_refined.txt
+  scheme order    4
+  grid points     81
+  parameter a     1
+
+  solved: true
+
+        x         computed          exact
+    0      0      0
+    0.25      0.09375      0.09375
+    0.5      0.125      0.125
+    0.75      0.09375      0.09375
+    1      -3.36112e-14      0
+
+  largest error over the grid: 3.36112e-14
+
+  solution written to results/config_002_refined.solution.txt
+    columns: x  computed  exact  error

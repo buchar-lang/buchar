@@ -7,7 +7,8 @@
 # a model written once and differentiated by the compiler, stencil weights
 # derived rather than tabulated, a Dirichlet and a Neumann boundary condition
 # built by the same mechanism as the equation, and a two-file configuration -
-# `config.bu` read while compiling, `fdm_run.txt` read when running.
+# `config.bu` read while compiling, a settings file named on the command line
+# read when running.
 #
 # THE TWO ENDS ARE DIFFERENT KINDS OF CONDITION on purpose. The left fixes the
 # value, the right fixes the slope. A Neumann condition is the one a
@@ -25,10 +26,30 @@
 # in the program changes, including the one-sided windows next to the
 # boundaries - and nothing in this file is touched.
 #
-# THE SETTINGS FILE. `fdm_run.txt` appears beside the executable on the first
-# run, holding the defaults below with a row per line. Edit it and run again:
-# the numbers are read, not compiled, so no recompilation is needed. The file is
-# a column of numbers because BUCHAR writes numbers to text files, not strings.
+# THE SETTINGS FILE, AND WHY ONE BUILD SERVES MANY RUNS. The run-time numbers
+# come from a text file named on the command line, or from `fdm_run.txt` when no
+# name is given:
+#
+#     solver.exe               reads fdm_run.txt
+#     solver.exe coarse.txt    reads coarse.txt
+#
+# A file that is not there yet is written with the defaults below, one number
+# per row, so starting a new case is choosing a new name and editing what the
+# run leaves behind. None of it is compiled, so a directory of settings files is
+# a directory of computations from a single build. (The rows are bare numbers
+# because BUCHAR writes numbers to text files, not strings.)
+#
+# THE CONFIG SET. `configs/` holds one settings file per thing this example is
+# meant to show, each carrying its own explanation in `#` lines that `loadtxt`
+# skips. `tests/examples/check_examples.py` runs the built executable once per
+# config, from this directory, as
+#
+#     main.exe configs/<name>.txt results/<name>.solution.txt
+#
+# and keeps both what the program wrote and what it printed under `results/`,
+# which is part of the example and is tracked. So every answer below is there to
+# read without building anything, and a re-run has to reproduce it byte for
+# byte.
 #
 #     row 0   grid points
 #     row 1   the parameter a
@@ -61,15 +82,17 @@ def interior(uu: float, du: float, d2u: float, x: float,
 
 # The run-time settings, seeded on a first run and read on every later one.
 var settings: vector[float, 2] = [21., 1.0];
-let loaded: bool = fdm_settings("fdm_run.txt", ref settings);
+let run_file: string = fdm_settings_path("fdm_run.txt");
+let loaded: bool = fdm_settings(run_file, ref settings);
 let n: int = int(settings[0]);
 var params: vector[float, 1] = [settings[1]];
 
 print("finite-difference linear solver");
 if loaded:
-    print("  settings read from fdm_run.txt");
+    print("  settings read from " + run_file);
 else:
-    print("  no settings file - wrote fdm_run.txt with the defaults");
+    print("  no settings file - wrote " + run_file
+          + " with the defaults");
 ::
 # A compile-time constant folds into an ordinary run-time value here.
 let order: int = scheme_order;
@@ -132,6 +155,30 @@ for k in range(5):
 print("");
 print("  largest error over the grid:", worst);
 
+# THE SOLUTION FILE. A second command-line argument names a file to write the
+# solution into, one row per grid point. BUCHAR text files carry numbers only -
+# there is no door from a `string` to a file - so the program cannot put a
+# header line in it. The columns are named on standard output instead, which is
+# what the checker captures beside the file.
+if argc() >= 2:
+    var solution: matrix[float, n, 4];
+    for i in range(n):
+        let want: float = 0.5*grid[i] - 0.5*grid[i]*grid[i];
+        solution[i, 0] = grid[i];
+        solution[i, 1] = u[i];
+        solution[i, 2] = want;
+        solution[i, 3] = u[i] - want;
+    ::
+    let written := savetxt(argv(2), solution, "whitespace", 12);
+    print("");
+    if written == io_success:
+        print("  solution written to " + argv(2));
+        print("    columns: x  computed  exact  error");
+    else:
+        print("  could not write the solution to " + argv(2));
+    ::
+::
+
 # Output:
 #
 #   finite-difference linear solver
@@ -152,7 +199,9 @@ print("  largest error over the grid:", worst);
 #     largest error over the grid: 4.85822e-15
 #
 # A second run prints "settings read from fdm_run.txt" instead of the seeding
-# line, and whatever is in the file by then.
+# line, and whatever is in the file by then. Run it as `solver.exe fine.txt` and
+# the same build seeds and then reads `fine.txt` instead, which is how one
+# executable covers a family of cases.
 #
 # THE LAST POINT IS NOT PINNED. u(1) prints as -4.9e-15 rather than an exact 0
 # because nothing fixes it: the right end carries a slope, so the value there is

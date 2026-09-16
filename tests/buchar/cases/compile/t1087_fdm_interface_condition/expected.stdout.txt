@@ -1,0 +1,5 @@
+the interface windows fit: true true
+the step solved: true
+the solution is exact: true
+the matching condition holds: true
+the interface value is not the plain average: true

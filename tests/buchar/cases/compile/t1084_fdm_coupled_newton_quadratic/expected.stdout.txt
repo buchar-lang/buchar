@@ -1,0 +1,5 @@
+full jacobian converges in few steps: true
+full jacobian convergence is quadratic: true
+diagonal-only jacobian needs many more: true
+both reach the same solution: true
+discretisation error is second order: true true

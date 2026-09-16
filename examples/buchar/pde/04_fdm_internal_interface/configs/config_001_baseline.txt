@@ -1,0 +1,17 @@
+# The example's own defaults, so this run reproduces the trailing
+# `# Output:` block in main.bu exactly: a three-to-one conductivity step
+# with both interface terms active.
+# grid points, odd so that a node lands on the interface
+41
+# kl, the left conductivity
+1.0
+# kr, the right conductivity
+3.0
+# j0, the flux prescribed at x = 0
+2.0
+# c1, the interface term in u
+0.5
+# c2, the interface term in w
+0.25
+# wm, the value w takes where its layer ends
+1.2

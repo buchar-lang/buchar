@@ -1766,6 +1766,93 @@ rather than a literal therefore yields a plausible wrong stencil rather than an
 error. Every recipe taking an order, a window or a centre index is replayed
 with literals for that reason.
 
+### Coupled fields and internal interfaces - DG-7-10-A through DG-7-10-D
+
+Four gates were resolved on 2026-09-15, after a spike confirmed that
+`@d[wrt = V](R)` with a listing on both sides gives `shape(operand)` by
+`shape(wrt)`, that a `k` by `k` nested listing materialises into run-time
+storage, and that a six-output `derive` crosses a module boundary under a group
+binding. 7-9 never exercised any of those, and the whole stage rested on them.
+
+**DG-7-10-A - how the per-point model reaches the assembler: channel-indexed
+collections.** One wide matrix would need `k + 4k^2` columns - eighteen for two
+fields - laid out by a documented formula, and every index would be a place to
+be wrong. Separate collections make an extent catch a shape error that
+arithmetic would otherwise absorb: `matrix[float, n, k]` for the residuals,
+`dynarray[float, n, k, k]` for the value block, and `dynarray[float, n, 2, k, k]`
+for each derivative block, the `2` being the derivative channels DG-7-10-C
+needs. A record per point was rejected for the ARC traffic `n` records of
+collections would put in the inner loop.
+
+**DG-7-10-B - a field that does not exist in a region: the trivial equation.**
+The node still has a row for it, and that row is `u_absent = 0` - an identity
+row and a zero right-hand side. The matrix stays square, the cost is one
+diagonal entry per absent field per node, and the fill loop says what it means.
+Renumbering the unknowns so absent fields take no space saves memory,
+complicates every index, and moves a mapping table into the caller.
+
+**DG-7-10-C - a two-sided interface condition lands here after all, against the
+phase's own recommendation.** The specification proposed deferring it as an
+unrelated mechanism. The maintainer's requirement reversed that: modelling
+ferroelectricity and flexoelectricity needs an internal condition in the general
+form `F(k_L, u'(x-), k_R, u'(x+), u(x-), u(x+)) = 0`, with the one-sided
+expansions implemented rather than approximated, and a node carrying that
+condition in place of the bulk discretisation.
+
+The reversal turned out to cost almost nothing, because the module already
+derived the one-sided stencils: row 0 of the weight table is the fully forward
+window and the last row the fully backward one, and `fdm_window_start` was
+simply always choosing the centred one. What was missing was not a stencil but a
+**choice**. So the mechanism is one datum per point per channel - which window
+that channel's sensitivities refer to - and `u'(x-)` and `u'(x+)` at one node
+become two channels pointing at two windows.
+
+Two channels, not more: a node in one space dimension has two sides. The side is
+per point and per channel rather than per field, which is enough for two fields
+needing different windows at one node, since they can take one channel each.
+
+The framing this resolution buys is worth more than the feature. The slid window
+at point 0 *is* the fully forward one and at point `n-1` *is* the fully backward
+one, so the general one-sided boundary form was always available at an outer
+boundary; 7-10 makes the same form available at an interior node. Boundary
+conditions and interface conditions stop being two mechanisms.
+
+It also answers a limitation the module documented as physics advice rather than
+as a defect. A bulk window straddling a material join fits a polynomial across a
+kink and loses the order of accuracy the scheme promises. With the window a
+per-point choice, a node next to the join takes the one-sided window on its own
+side. Measured in `examples/buchar/pde/04_fdm_internal_interface` at order 4:
+error `1.4e-12` with that rule, `0.18` without it, and no amount of refinement
+repairs the second.
+
+**DG-7-10-D - the solver became a caller choice, on evidence.** `fdm_step`
+hardcoded `linsolve_bicgstab` and a GMRES restart of 30. An interface row mixes
+a one-sided row into an otherwise near-symmetric discretisation, and the
+resulting matrix breaks BiCGStab down at every tolerance rather than converging
+slowly - measured, not predicted, on a two-material bar whose matrix was dumped
+and confirmed correct. GMRES starved at restart 30; at restart `n*k` it solves
+the system exactly.
+
+So `fdm_control` gained `method` and `restart`, defaulting to `fm_bicgstab` and
+30 - which is what the module always did, so the one-field path stays bit
+identical. `restart = 0` asks for a subspace the size of the whole system, which
+makes GMRES a direct method up to rounding.
+
+The second half of that measurement is worth recording separately: `tolerance`
+is a *relative* residual, and a `1/h^2` discretisation has a matrix norm that
+grows as the grid refines, so a tolerance below `||A|| * eps` can never be
+reached and every Krylov method reports `ns_iteration_limit` forever. The
+module's own default of `1.e-14` is one such value on a fine grid. That is a
+property of the problem, not a solver defect, and naming it in the reference is
+the only thing that stops it reading as one.
+
+**One assembler, not two.** `fdm_step` builds the `k = 1` collections and
+forwards to `fdm_step_system`, so the module holds one chain rule rather than
+two that could drift. That is only defensible if the forwarding is exact, so the
+value block is folded into the first active channel's own column exactly where
+the one-field assembler always put it, and `tests/buchar/cases/compile/t1090`
+demands the two surfaces agree bit for bit rather than to a tolerance.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

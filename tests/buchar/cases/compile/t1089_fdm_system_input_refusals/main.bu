@@ -1,0 +1,110 @@
+# BUCHAR/7-10: the k-field surface has five collections whose extents must agree
+# with each other and with the grid, and every one of them is a place to be
+# wrong. The extents are the check - a mismatch is reported rather than indexed
+# through - so this case pins each refusal.
+import pde.fdm;
+import math.sparse;
+
+let count: int = 11;
+let span: int = 2;
+let grid: vector[float, 1] = fdm_grid(0., 1., count);
+let ctl: fdm_control = fdm_control();
+
+var state: matrix[float, count, span];
+var res: matrix[float, count, span];
+var ju: dynarray[float, count, span, span];
+var jdu: dynarray[float, count, fdm_channels, span, span];
+var jd2u: dynarray[float, count, fdm_channels, span, span];
+var sides: matrix[fdm_side, count, fdm_channels];
+
+# A well-formed call, so the refusals below are about one thing each.
+let good: fdm_report = fdm_step_system(2, grid, res, ju, jdu, jd2u, sides,
+                                       ref state, ctl);
+print("a well-formed system is accepted:", good.status == ns_success);
+
+let bad_order: fdm_report = fdm_step_system(3, grid, res, ju, jdu, jd2u,
+                                            sides, ref state, ctl);
+print("an unsupported order is refused:",
+      bad_order.status == ns_invalid_input);
+
+var short_res: matrix[float, count - 1, span];
+let bad_res: fdm_report = fdm_step_system(2, grid, short_res, ju, jdu, jd2u,
+                                          sides, ref state, ctl);
+print("a residual of the wrong length is refused:",
+      bad_res.status == ns_invalid_input);
+
+var narrow_ju: dynarray[float, count, span, span - 1];
+let bad_ju: fdm_report = fdm_step_system(2, grid, res, narrow_ju, jdu, jd2u,
+                                         sides, ref state, ctl);
+print("a value block of the wrong width is refused:",
+      bad_ju.status == ns_invalid_input);
+
+var one_channel: dynarray[float, count, 1, span, span];
+let bad_jdu: fdm_report = fdm_step_system(2, grid, res, ju, one_channel, jd2u,
+                                          sides, ref state, ctl);
+print("too few derivative channels are refused:",
+      bad_jdu.status == ns_invalid_input);
+
+var bad_second: dynarray[float, count, fdm_channels, span, span + 1];
+let bad_jd2u: fdm_report = fdm_step_system(2, grid, res, ju, jdu, bad_second,
+                                           sides, ref state, ctl);
+print("a second-derivative block of the wrong width is refused:",
+      bad_jd2u.status == ns_invalid_input);
+
+var short_sides: matrix[fdm_side, count, 1];
+let bad_sides: fdm_report = fdm_step_system(2, grid, res, ju, jdu, jd2u,
+                                            short_sides, ref state, ctl);
+print("a side table of the wrong width is refused:",
+      bad_sides.status == ns_invalid_input);
+
+var wrong_state: matrix[float, count, span + 1];
+let bad_state: fdm_report = fdm_step_system(2, grid, res, ju, jdu, jd2u,
+                                            sides, ref wrong_state, ctl);
+print("an unknown of the wrong width is refused:",
+      bad_state.status == ns_invalid_input);
+
+let tiny: vector[float, 1] = fdm_grid(0., 1., 3);
+var tiny_res: matrix[float, 3, span];
+var tiny_ju: dynarray[float, 3, span, span];
+var tiny_jdu: dynarray[float, 3, fdm_channels, span, span];
+var tiny_jd2u: dynarray[float, 3, fdm_channels, span, span];
+var tiny_sides: matrix[fdm_side, 3, fdm_channels];
+var tiny_state: matrix[float, 3, span];
+let too_small: fdm_report = fdm_step_system(4, tiny, tiny_res, tiny_ju,
+                                            tiny_jdu, tiny_jd2u, tiny_sides,
+                                            ref tiny_state, ctl);
+print("a grid smaller than the window is refused:",
+      too_small.status == ns_invalid_input);
+
+# The derivative pass and the row writers refuse the same way, by returning
+# false rather than by writing something plausible.
+var slope: matrix[float, 1, 1];
+var curve: matrix[float, 1, 1];
+print("a derivative pass refuses an unsupported order:",
+      fdm_derivatives_system(3, fs_slid, grid, state, ref slope, ref curve)
+          == false);
+print("a derivative pass accepts a supported one:",
+      fdm_derivatives_system(4, fs_minus, grid, state, ref slope, ref curve));
+
+var row: vector[float, span] = [0., 0.];
+var block: matrix[float, span, span];
+var narrow: matrix[float, span, span - 1];
+print("a row writer refuses a point off the grid:",
+      fdm_set_point(count, row, block, ref res, ref ju) == false,
+      fdm_set_point(-1, row, block, ref res, ref ju) == false);
+print("a row writer refuses a block of the wrong shape:",
+      fdm_set_channel(0, fdm_channel_a, fs_slid, narrow, block, ref jdu,
+                      ref jd2u, ref sides) == false);
+print("a channel writer refuses a channel that does not exist:",
+      fdm_set_channel(0, fdm_channels, fs_slid, block, block, ref jdu,
+                      ref jd2u, ref sides) == false,
+      fdm_clear_channel(0, -1, ref jdu, ref jd2u, ref sides) == false);
+print("a boundary writer refuses a field that does not exist:",
+      fdm_dirichlet_at(0, span, 0., 0., ref res, ref ju, ref jdu, ref jd2u)
+          == false,
+      fdm_absent(0, -1, 0., ref res, ref ju, ref jdu, ref jd2u) == false);
+print("the well-formed spellings are accepted:",
+      fdm_set_point(0, row, block, ref res, ref ju),
+      fdm_set_channel(0, fdm_channel_b, fs_plus, block, block, ref jdu,
+                      ref jd2u, ref sides),
+      fdm_absent(0, 1, 0., ref res, ref ju, ref jdu, ref jd2u));
