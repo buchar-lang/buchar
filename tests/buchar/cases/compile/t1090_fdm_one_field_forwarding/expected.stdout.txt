@@ -1,0 +1,4 @@
+the derivative passes agree bit for bit: true
+the step norms agree bit for bit: true
+the iterates agree bit for bit: true
+and the answer is still right: true

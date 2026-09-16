@@ -1,0 +1,54 @@
+# The model, read while the program is compiled.
+#
+# THE PROBLEM. Two unknown fields on [0, 1], each with its own equation, and
+# each equation depending on both fields:
+#
+#     u'' + a u v - 1 + fu(x) = 0
+#     v'' + b (u^2 + v^2) - 1 + fv(x) = 0
+#     u(0) = u(1) = v(0) = v(1) = 0
+#
+# fu and fv are manufactured from an exact pair that already satisfies the
+# boundary conditions,
+#
+#     u = sin(pi x)        v = x (1 - x)
+#
+# so the printed error is the discretisation error and nothing else. Putting
+# that pair back into the equations, with u'' = -pi^2 sin(pi x) and v'' = -2,
+# gives the two sources below.
+#
+# NOTHING BELOW IS DIFFERENTIATED BY HAND. `fdm_model_system` takes the pair of
+# residuals and produces three k by k blocks of partial derivatives, the
+# OFF-DIAGONAL entries included - dR_u/dv is the `a u` that couples the two
+# equations, and dR_v/du is the `2 b u`. Those are the entire content of
+# "linearise the system", and they are what makes Newton converge quadratically
+# rather than merely converge.
+#
+# TO TRY ANOTHER MODEL, replace `pair` below and nothing else. The number of
+# fields is set by the length of the listings, so a third equation is a third
+# entry in each of them.
+
+module config;
+
+# 2 is the three-point window, 4 the five-point one. The stencil derived from
+# this is compile-time work, so this value is too.
+expr scheme_order = 2;
+
+expr exact_u(x) = sin(pi*x);
+expr exact_v(x) = x*(1. - x);
+
+expr src_u(x, pa) = 1. + pi*pi*sin(pi*x) - pa*exact_u(x)*exact_v(x);
+expr src_v(x, pb) = 3. - pb*(exact_u(x)*exact_u(x) + exact_v(x)*exact_v(x));
+
+# The unknowns, their first derivatives and their second derivatives, each as a
+# listing of k entries. These take the place of the `uu`, `du` and `d2u`
+# placeholder names the one-field surface uses: with several fields the caller
+# names its own slots, and `@d[wrt = ...]` computes the variable rather than
+# spelling it.
+expr fields(u0, u1)      = {u0, u1};
+expr first(q0, q1)       = {q0, q1};
+expr second(s0, s1)      = {s0, s1};
+
+# The two equations, as residuals that must vanish. Equation a is entry a.
+expr pair(u0, u1, q0, q1, s0, s1, x, pa, pb) =
+    {s0 + pa*u0*u1 - 1. + src_u(x, pa),
+     s1 + pb*(u0*u0 + u1*u1) - 1. + src_v(x, pb)};

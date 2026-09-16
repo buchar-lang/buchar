@@ -1,0 +1,31 @@
+finite-difference coupled-field solver
+  settings read from configs/config_004_strong_coupling.txt
+  scheme order    2
+  grid points     81
+  fields          2
+  parameters     a = 20  b = 0.75
+  damping         1
+
+  iteration     mean relative step
+       1           0.975309
+       2           0.269245
+       3           0.0796488
+       4           0.0100363
+       5           0.000170547
+       6           4.91813e-08
+       7           1.3284e-16
+
+  converged in 7 Newton iterations
+
+        x          u          u exact        v          v exact
+    0     0     0     0     0
+    0.25     0.707381     0.707107     0.187536     0.1875
+    0.5     1.0004     1     0.250054     0.25
+    0.75     0.707381     0.707107     0.187536     0.1875
+    1     0     1.22465e-16     0     0
+
+  largest error in u: 0.000398646
+  largest error in v: 5.38093e-05
+
+  solution written to results/config_004_strong_coupling.solution.txt
+    columns: x  u  u exact  v  v exact

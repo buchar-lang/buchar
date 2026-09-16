@@ -1,0 +1,114 @@
+# BUCHAR/7-10, DG-7-10-B: a field that does not exist in a region still carries
+# a row there, and that row is the trivial equation u_f = 0. The matrix stays
+# square, the absent field comes out exactly zero, and the field that does live
+# everywhere must be unaffected - which is what makes `fdm_absent` a bookkeeping
+# device rather than a perturbation of the problem.
+import pde.fdm;
+import math.sparse;
+
+expr fields(u0, u1) = {u0, u1};
+expr first(q0, q1)  = {q0, q1};
+expr second(s0, s1) = {s0, s1};
+
+# u'' + 1 = 0 everywhere; w'' = 0 on the active layer.
+expr pair(u0, u1, q0, q1, s0, s1) = {s0 + 1., s1};
+
+expr {p_res(u0, u1, q0, q1, s0, s1), p_ju(u0, u1, q0, q1, s0, s1),
+      p_jdu(u0, u1, q0, q1, s0, s1), p_jd2u(u0, u1, q0, q1, s0, s1)} =
+    fdm_model_system(pair(u0, u1, q0, q1, s0, s1),
+                     fields(u0, u1), first(q0, q1), second(s0, s1));
+
+let count: int = 41;
+let span: int = 2;
+let order: int = 2;
+let stencil: int = order + 1;
+let join: int = 20;
+let grid: vector[float, 1] = fdm_grid(0., 1., count);
+let join_x: float = grid[join];
+let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-12,
+                                   damping=1.0, tolerance=1.e-12,
+                                   solver_iterations=20000);
+
+var state: matrix[float, count, span];
+var slope: matrix[float, 1, 1];
+var curve: matrix[float, 1, 1];
+var slope_back: matrix[float, 1, 1];
+var curve_back: matrix[float, 1, 1];
+var res: matrix[float, count, span];
+var ju: dynarray[float, count, span, span];
+var jdu: dynarray[float, count, fdm_channels, span, span];
+var jd2u: dynarray[float, count, fdm_channels, span, span];
+var sides: matrix[fdm_side, count, fdm_channels];
+
+let ok1: bool = fdm_derivatives_system(order, fs_slid, grid, state,
+                                       ref slope, ref curve);
+let ok2: bool = fdm_derivatives_system(order, fs_minus, grid, state,
+                                       ref slope_back, ref curve_back);
+let cleared: bool = fdm_clear_system(ref res, ref ju, ref jdu, ref jd2u,
+                                     ref sides);
+for i in range(count):
+    # A bulk window on the left must not reach past the join, where w stops
+    # existing; at order 2 only the node next to the join is affected.
+    var side: fdm_side = fs_slid;
+    var f0: float = slope[i,0];
+    var f1: float = slope[i,1];
+    var g0: float = curve[i,0];
+    var g1: float = curve[i,1];
+    let start: int = fdm_window_start(i, count, stencil);
+    if (i < join) and (i + start + stencil - 1 > join):
+        side = fs_minus;
+        f0 = slope_back[i,0]; f1 = slope_back[i,1];
+        g0 = curve_back[i,0]; g1 = curve_back[i,1];
+    ::
+    var r: vector[float, span] = p_res(state[i,0], state[i,1], f0, f1, g0, g1);
+    var bv: matrix[float, span, span] =
+        p_ju(state[i,0], state[i,1], f0, f1, g0, g1);
+    var b1: matrix[float, span, span] =
+        p_jdu(state[i,0], state[i,1], f0, f1, g0, g1);
+    var b2: matrix[float, span, span] =
+        p_jd2u(state[i,0], state[i,1], f0, f1, g0, g1);
+    let sp: bool = fdm_set_point(i, r, bv, ref res, ref ju);
+    let ca: bool = fdm_set_channel(i, fdm_channel_a, side, b1, b2,
+                                   ref jdu, ref jd2u, ref sides);
+    # u is held at zero at both ends.
+    if (i == 0) or (i == count - 1):
+        let fix0: bool = fdm_dirichlet_at(i, 0, state[i,0], 0., ref res,
+                                          ref ju, ref jdu, ref jd2u);
+    ::
+    # w rises from 0 to 1 across the active layer and does not exist past it.
+    if i == 0:
+        let fix1: bool = fdm_dirichlet_at(i, 1, state[i,1], 0., ref res,
+                                          ref ju, ref jdu, ref jd2u);
+    ::
+    if i == join:
+        let fix1: bool = fdm_dirichlet_at(i, 1, state[i,1], 1., ref res,
+                                          ref ju, ref jdu, ref jd2u);
+    ::
+    if i > join:
+        let gone: bool = fdm_absent(i, 1, state[i,1], ref res, ref ju,
+                                    ref jdu, ref jd2u);
+    ::
+::
+let report: fdm_report = fdm_step_system(order, grid, res, ju, jdu, jd2u,
+                                         sides, ref state, ctl);
+
+var worst_u: float = 0.;
+var worst_w: float = 0.;
+var absent_exactly_zero: bool = true;
+for i in range(count):
+    worst_u = max(worst_u, abs(state[i,0] - 0.5*grid[i]*(1. - grid[i])));
+    if i <= join:
+        worst_w = max(worst_w, abs(state[i,1] - grid[i] / join_x));
+    else:
+        if state[i,1] != 0.:
+            absent_exactly_zero = false;
+        ::
+    ::
+::
+
+print("the step solved:", report.status == ns_success);
+print("the present field is exact:", worst_u < 1.e-13);
+print("the active layer is exact:", worst_w < 1.e-12);
+print("the absent field is exactly zero:", absent_exactly_zero);
+print("the system stayed square:",
+      res.dimensions(0) * res.dimensions(1) == count * span);

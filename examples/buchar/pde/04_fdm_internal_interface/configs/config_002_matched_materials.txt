@@ -1,0 +1,18 @@
+# The same conductivity on both sides and no interface source, so the
+# matching condition degenerates to u'(x-) = u'(x+) and the solution is
+# a single straight line. The kink in the baseline is the physics, not
+# the discretisation - this run is the control that shows it.
+# grid points, odd so that a node lands on the interface
+41
+# kl, the left conductivity
+2.0
+# kr, the right conductivity
+2.0
+# j0, the flux prescribed at x = 0
+2.0
+# c1, the interface term in u
+0.0
+# c2, the interface term in w
+0.0
+# wm, the value w takes where its layer ends
+1.0

@@ -1,0 +1,15 @@
+# The example's own defaults, so this run reproduces the trailing
+# `# Output:` block in main.bu exactly. Newton converges in four steps,
+# each norm roughly the square of the one before.
+# grid points
+41
+# the parameter a
+1.0
+# the parameter b
+2.1
+# damping, 0 < d <= 1
+1.0
+# the Newton iteration cap
+40
+# the convergence threshold on the mean relative step
+1.e-12

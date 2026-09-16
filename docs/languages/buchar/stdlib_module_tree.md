@@ -43,9 +43,12 @@ languages/buchar/stdlib/
     materials/
       ag.bu au.bu kdp.bu rdp.bu    # PhysicalProperties/Datasheets
   pde/
-    fdm.bu                    # SHIPPED (BUCHAR/7-9): FDM/LinearParametric,
+    fdm.bu                    # SHIPPED (BUCHAR/7-9, 7-10):
+                              #   FDM/LinearParametric,
                               #   FDM/NonlinearParametric - 1D boundary
-                              #   problems, derived stencils, damped Newton
+                              #   problems, derived stencils, damped Newton,
+                              #   k coupled fields, per-point window choice
+                              #   and internal interface conditions
     grid.bu                   # FDM/Grid
     scheme.bu                 # FDM/Schemes, BDF
   optics/

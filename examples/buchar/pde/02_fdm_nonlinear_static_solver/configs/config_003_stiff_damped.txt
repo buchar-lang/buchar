@@ -1,0 +1,17 @@
+# Five times stiffer again, with every step cut to three tenths. It
+# converges in eighty iterations instead of a handful, which is the
+# damping trade in one file. Set damping back to 1 here and the
+# iteration wanders instead of converging - the norms rise above 3 and
+# never settle - which is what the damping is buying.
+# grid points
+41
+# the parameter a
+1.0
+# the parameter b
+1000.0
+# damping, 0 < d <= 1
+0.3
+# the Newton iteration cap
+120
+# the convergence threshold on the mean relative step
+1.e-12

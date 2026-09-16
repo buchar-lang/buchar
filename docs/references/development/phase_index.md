@@ -160,7 +160,7 @@ Codes in use:
 `5-19`, `5-20`, `5-22/A`, `5-22/B`, `5-22/C`, `5-22/D`, `5-22/E`, `5-22/F`,
 `5-23`, `5-24`, `5-25`, `5-26`, `5-27`, `5-28`, `5-29`, `7-1`, `7-2`, `7-2A`,
 `7-2B`, `7-2B2`, `7-2C`, `7-2C2`, `7-2D`, `7-2E`, `7-2E2`, `7-2E3`, `7-2F`,
-`7-3`, `7-4`, `7-5`, `7-6`, `7-7`, `7-8`, `7-9`, `8-1`, `9-1`,
+`7-3`, `7-4`, `7-5`, `7-6`, `7-7`, `7-8`, `7-9`, `7-10`, `8-1`, `9-1`,
 `BENCHMARK-LINSOLVE1`, `BENCHMARK-LINSOLVE2`, `DIM1 + DIM2`, `DIM4`,
 `DIM5-7`, `DYNARRAYVALUEINIT-B2`, `DYNARRAYVALUEINIT-B3`,
 `DYNARRAYVALUEINIT-B3b-(2)`, `DYNARRAYVALUEINIT-B3b-A1+2`,
@@ -177,6 +177,7 @@ Codes in use:
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `7-10` | 2026-09-16 | pending | coupled fields and internal interface conditions in the finite-difference module |
 | `3-5` | 2026-09-05 | pending | compile-time strings in the Symbolic VM |
 | `DIM1 + DIM2` | 2026-06-09 | pending | Rational dimension exponent algebra |
 | `7-9` | 2026-09-15 | `1cbf4052` | add the finite-difference stdlib module and first PDE examples - Added `stdlib/pde/fdm.… |
@@ -548,7 +549,7 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
-| `—` | 2026-09-15 | `69bd7d5d` | record BUCLE/CMDLN-ARGS-1 commit hash, regenerate index |
+| `—` | 2026-09-15 | `9000f838` | record BUCHAR/7-9 commit hash, regenerate index |
 | `UPDATE-16` | 2026-09-12 | `7c89ff4f` | retire obsolete build and test commands - Updated the live Windows/documentation surfac… |
 | `UPDATE-21` | 2026-09-08 | `67606d2e` | close the 1-18 campaign and recode the open queue - Removed the closed `buchar-1-18.md`… |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |

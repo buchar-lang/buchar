@@ -1,0 +1,15 @@
+# Twice the grid on the baseline problem. The exact solution is a
+# quadratic, which the three-point scheme reproduces exactly, so the error
+# stays at rounding rather than falling by four.
+# grid points
+81
+# the parameter a
+1.0
+# the parameter b
+2.1
+# damping, 0 < d <= 1
+1.0
+# the Newton iteration cap
+40
+# the convergence threshold on the mean relative step
+1.e-12

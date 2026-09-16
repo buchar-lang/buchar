@@ -1,0 +1,16 @@
+backward window ends at the point: true
+forward window starts at the point: true
+slid window is centred inside: true
+an unnamed side takes the slid window: true
+backward fits from point four on: true true
+forward fits up to point n-5: true true
+the slid window always fits: true true
+an unsupported order fits nowhere: true
+slid window is exact for a cubic: true true true
+backward window is exact for a cubic: true true true
+forward window is exact for a cubic: true true true
+backward derivative ignores the far side: true
+forward derivative sees the far side: true
+the two sides disagree at the join: true
+slid equals backward at the last point: true
+slid equals forward at the first point: true

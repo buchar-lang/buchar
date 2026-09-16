@@ -1,0 +1,18 @@
+# The u equation pulled thirteen times harder by v. Newton still
+# converges in seven steps, and the last three norms still fall by
+# roughly their own square - which is the observable evidence that the
+# OFF-DIAGONAL Jacobian blocks are exact. An approximate coupling term
+# would degrade here first, and nothing else in the printed output
+# would say so.
+# grid points
+81
+# the parameter a - couples v into the u equation
+20.0
+# the parameter b - couples u into the v equation
+0.75
+# damping, 0 < d <= 1
+1.0
+# the Newton iteration cap
+40
+# the convergence threshold on the mean relative step
+1.e-12

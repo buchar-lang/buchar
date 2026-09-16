@@ -1,0 +1,30 @@
+finite-difference internal-interface solver
+  settings read from configs/config_004_interface_source.txt
+  scheme order    4
+  grid points     41
+  interface at    0.5  node  20
+  kl, kr          1 3
+  flux at x = 0   2
+  interface c1, c2, wm  0 2 1.2
+
+  one-sided windows fit at the interface:  true true
+
+  solved in one step, mean relative step  0.743902
+
+        x          u          u exact        w          w exact
+    0     0.0666667     0.0666667     0     0
+    0.25     0.566667     0.566667     0.6     0.6
+    0.5     1.06667     1.06667     1.2     1.2
+    0.75     1.03333     1.03333     0     0
+    1     1     1     0     0
+
+  u at the interface  1.06667  exact  1.06667
+  flux from the left  2
+  flux to the right   -0.4
+  interface source    2.4
+
+  largest error in u: 1.00209e-12
+  largest error in w: 5.56888e-13
+
+  solution written to results/config_004_interface_source.solution.txt
+    columns: x  u  u exact  w  w exact

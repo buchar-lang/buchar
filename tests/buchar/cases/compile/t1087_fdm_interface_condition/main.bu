@@ -1,0 +1,166 @@
+# BUCHAR/7-10: a node carrying the general internal condition
+#
+#     F(kl, u'(x-), kr, u'(x+), u(x-)) = kl u'(x-) - kr u'(x+) - c u = 0
+#
+# with the bulk equation u'' = 0 on either side. The exact solution is piecewise
+# linear, which both stencils reproduce exactly, so any error in a one-sided
+# weight or in either channel's Jacobian block shows up at once rather than
+# hiding inside a discretisation error.
+import pde.fdm;
+import math.sparse;
+
+expr uvec(u0)   = {u0};
+expr d1vec(q0)  = {q0};
+expr d2vec(s0)  = {s0};
+expr mvec1(m0)  = {m0};
+expr mvec2(cm0) = {cm0};
+expr pvec1(p0)  = {p0};
+expr pvec2(cp0) = {cp0};
+
+expr bulk(u0, q0, s0) = {s0};
+expr ends(u0, q0, s0, target) = {u0 - target};
+expr matching(u0, m0, cm0, p0, cp0, kl, kr, c1) = {kl*m0 - kr*p0 - c1*u0};
+
+expr {b_res(u0, q0, s0), b_ju(u0, q0, s0),
+      b_jdu(u0, q0, s0), b_jd2u(u0, q0, s0)} =
+    fdm_model_system(bulk(u0, q0, s0), uvec(u0), d1vec(q0), d2vec(s0));
+
+expr {e_res(u0, q0, s0, target), e_ju(u0, q0, s0, target),
+      e_jdu(u0, q0, s0, target), e_jd2u(u0, q0, s0, target)} =
+    fdm_model_system(ends(u0, q0, s0, target), uvec(u0), d1vec(q0),
+                     d2vec(s0));
+
+expr {m_res(u0, m0, cm0, p0, cp0, kl, kr, c1),
+      m_ju(u0, m0, cm0, p0, cp0, kl, kr, c1),
+      m_jdm(u0, m0, cm0, p0, cp0, kl, kr, c1),
+      m_jd2m(u0, m0, cm0, p0, cp0, kl, kr, c1),
+      m_jdp(u0, m0, cm0, p0, cp0, kl, kr, c1),
+      m_jd2p(u0, m0, cm0, p0, cp0, kl, kr, c1)} =
+    fdm_model_interface(matching(u0, m0, cm0, p0, cp0, kl, kr, c1),
+                        uvec(u0), mvec1(m0), mvec2(cm0), pvec1(p0),
+                        pvec2(cp0));
+
+let count: int = 41;
+let order: int = 2;
+let join: int = 20;
+let left_k: float = 1.;
+let right_k: float = 3.;
+let source: float = 0.5;
+let grid: vector[float, 1] = fdm_grid(0., 1., count);
+let join_x: float = grid[join];
+let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-12,
+                                   damping=1.0, tolerance=1.e-10,
+                                   solver_iterations=20000, restart=0,
+                                   method=fm_gmres);
+
+var state: matrix[float, count, 1];
+var slope: matrix[float, 1, 1];
+var curve: matrix[float, 1, 1];
+var slope_back: matrix[float, 1, 1];
+var curve_back: matrix[float, 1, 1];
+var slope_fwd: matrix[float, 1, 1];
+var curve_fwd: matrix[float, 1, 1];
+var res: matrix[float, count, 1];
+var ju: dynarray[float, count, 1, 1];
+var jdu: dynarray[float, count, fdm_channels, 1, 1];
+var jd2u: dynarray[float, count, fdm_channels, 1, 1];
+var sides: matrix[fdm_side, count, fdm_channels];
+
+let ok1: bool = fdm_derivatives_system(order, fs_slid, grid, state,
+                                       ref slope, ref curve);
+let ok2: bool = fdm_derivatives_system(order, fs_minus, grid, state,
+                                       ref slope_back, ref curve_back);
+let ok3: bool = fdm_derivatives_system(order, fs_plus, grid, state,
+                                       ref slope_fwd, ref curve_fwd);
+let cleared: bool = fdm_clear_system(ref res, ref ju, ref jdu, ref jd2u,
+                                     ref sides);
+for i in range(count):
+    if i == join:
+        var r: vector[float, 1] = m_res(state[i,0], slope_back[i,0],
+                                        curve_back[i,0], slope_fwd[i,0],
+                                        curve_fwd[i,0], left_k, right_k,
+                                        source);
+        var bv: matrix[float, 1, 1] = m_ju(state[i,0], slope_back[i,0],
+                                           curve_back[i,0], slope_fwd[i,0],
+                                           curve_fwd[i,0], left_k, right_k,
+                                           source);
+        var bm1: matrix[float, 1, 1] = m_jdm(state[i,0], slope_back[i,0],
+                                             curve_back[i,0], slope_fwd[i,0],
+                                             curve_fwd[i,0], left_k, right_k,
+                                             source);
+        var bm2: matrix[float, 1, 1] = m_jd2m(state[i,0], slope_back[i,0],
+                                              curve_back[i,0], slope_fwd[i,0],
+                                              curve_fwd[i,0], left_k, right_k,
+                                              source);
+        var bp1: matrix[float, 1, 1] = m_jdp(state[i,0], slope_back[i,0],
+                                             curve_back[i,0], slope_fwd[i,0],
+                                             curve_fwd[i,0], left_k, right_k,
+                                             source);
+        var bp2: matrix[float, 1, 1] = m_jd2p(state[i,0], slope_back[i,0],
+                                              curve_back[i,0], slope_fwd[i,0],
+                                              curve_fwd[i,0], left_k, right_k,
+                                              source);
+        let sp: bool = fdm_set_point(i, r, bv, ref res, ref ju);
+        let ca: bool = fdm_set_channel(i, fdm_channel_a, fs_minus, bm1, bm2,
+                                       ref jdu, ref jd2u, ref sides);
+        let cb: bool = fdm_set_channel(i, fdm_channel_b, fs_plus, bp1, bp2,
+                                       ref jdu, ref jd2u, ref sides);
+    ::
+    if (i == 0) or (i == count - 1):
+        var target: float = 0.;
+        if i == count - 1:
+            target = 1.;
+        ::
+        var r: vector[float, 1] = e_res(state[i,0], slope[i,0], curve[i,0],
+                                        target);
+        var bv: matrix[float, 1, 1] = e_ju(state[i,0], slope[i,0], curve[i,0],
+                                           target);
+        var b1: matrix[float, 1, 1] = e_jdu(state[i,0], slope[i,0],
+                                            curve[i,0], target);
+        var b2: matrix[float, 1, 1] = e_jd2u(state[i,0], slope[i,0],
+                                             curve[i,0], target);
+        let sp: bool = fdm_set_point(i, r, bv, ref res, ref ju);
+        let ca: bool = fdm_set_channel(i, fdm_channel_a, fs_slid, b1, b2,
+                                       ref jdu, ref jd2u, ref sides);
+    ::
+    if (i > 0) and (i < count - 1) and (i != join):
+        var r: vector[float, 1] = b_res(state[i,0], slope[i,0], curve[i,0]);
+        var bv: matrix[float, 1, 1] = b_ju(state[i,0], slope[i,0], curve[i,0]);
+        var b1: matrix[float, 1, 1] = b_jdu(state[i,0], slope[i,0],
+                                            curve[i,0]);
+        var b2: matrix[float, 1, 1] = b_jd2u(state[i,0], slope[i,0],
+                                             curve[i,0]);
+        let sp: bool = fdm_set_point(i, r, bv, ref res, ref ju);
+        let ca: bool = fdm_set_channel(i, fdm_channel_a, fs_slid, b1, b2,
+                                       ref jdu, ref jd2u, ref sides);
+    ::
+::
+let report: fdm_report = fdm_step_system(order, grid, res, ju, jdu, jd2u,
+                                         sides, ref state, ctl);
+
+# Exact: u is linear in each layer, u(0) = 0, u(1) = 1, and the matching
+# condition fixes the value at the join.
+#     kl pL - kr pR - c u(xm) = 0,  pL = u(xm)/xm,  pR = (1 - u(xm))/(1 - xm)
+let alpha: float = left_k / join_x;
+let beta: float = right_k / (1. - join_x);
+let join_u: float = beta / (alpha + beta - source);
+var worst: float = 0.;
+for i in range(count):
+    var want: float = join_u * grid[i] / join_x;
+    if i > join:
+        want = join_u + (1. - join_u) * (grid[i] - join_x) / (1. - join_x);
+    ::
+    worst = max(worst, abs(state[i,0] - want));
+::
+let flux_left: float = left_k * join_u / join_x;
+let flux_right: float = right_k * (1. - join_u) / (1. - join_x);
+
+print("the interface windows fit:",
+      fdm_sided_fits(join, count, order, fs_minus),
+      fdm_sided_fits(join, count, order, fs_plus));
+print("the step solved:", report.status == ns_success);
+print("the solution is exact:", worst < 1.e-11);
+print("the matching condition holds:",
+      abs(flux_left - flux_right - source*join_u) < 1.e-12);
+print("the interface value is not the plain average:",
+      abs(join_u - 0.5) > 0.1);

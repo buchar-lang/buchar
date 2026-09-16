@@ -1,0 +1,8 @@
+residual: true true
+value block rows are equations: true true
+value block columns are fields: true true
+first-derivative block: true true true true
+second-derivative block: true true true true
+blocks materialise square: true true
+rank 3 storage: true true
+rank 4 storage: true true
