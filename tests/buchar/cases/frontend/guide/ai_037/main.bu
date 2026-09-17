@@ -1,0 +1,11 @@
+type Sample = record:
+    value: complex = 2.;
+::
+
+let sample: Sample = Sample();
+let pair: tuple[complex, int] = (3, 4);
+let (pair_value, pair_tag) := pair;
+var roots: array[complex, 2] = [1., complex(0., 1.)];
+print(sample.value);             # 2+0i
+print(pair_value);               # 3+0i
+print(roots[1]);                 # 0+1i

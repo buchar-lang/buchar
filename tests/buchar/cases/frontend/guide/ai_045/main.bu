@@ -1,0 +1,2 @@
+type Count = int;
+let n: Count = 4;

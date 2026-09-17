@@ -1,0 +1,4 @@
+prefix kilo = 1e3;
+prefix milli = 1e-3;
+unit kilometer = kilo * meter;
+unit gram = milli * kilogram;

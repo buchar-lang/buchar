@@ -1,0 +1,3 @@
+# snippet-doc:begin rejected_1
+print(now(1));   # error: 'now' expects no arguments, got 1
+# snippet-doc:end rejected_1

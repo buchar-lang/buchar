@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\guide_ai_029\main.bu:3:25: error: 'complex' expects 2 arguments (real, imaginary), got 1
+let d: complex = complex(1.);      # error: 'complex' expects 2 arguments (real, imaginary), got 1
+------------------------^

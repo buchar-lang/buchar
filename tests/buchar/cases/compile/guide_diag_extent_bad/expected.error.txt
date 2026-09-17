@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\guide_diag_extent_bad\main.bu:3:17: error: cannot add/subtract: axis 0 has extent 3 on the left and 2 on the right
+let bad := left + right;
+----------------^

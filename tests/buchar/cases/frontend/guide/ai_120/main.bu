@@ -1,0 +1,4 @@
+using SI:
+    var distance: meter = 5.0 in kilometer;
+    print(distance);
+::

@@ -1,0 +1,6 @@
+@log("starting");                       # starting
+@log[tag="trace"]("differentiate");    # [trace] differentiate
+@log[date, time]("stamped");            # [YYYY-MM-DD] [HH:MM:SS] stamped
+@log(@text(@simplify(x + x)));           # 2 * x
+@log[file="build.log", rewrite]("one"); # writes "one" to a new build.log
+@log[file="build.log"]("two");          # appends "two" to build.log

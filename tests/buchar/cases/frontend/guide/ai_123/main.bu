@@ -1,0 +1,5 @@
+rules SI -> CGS:
+    rule centimeter = 1/100 * SI.meter;
+    rule gram = 1/1000 * SI.kilogram;
+    rule second = SI.second;
+::

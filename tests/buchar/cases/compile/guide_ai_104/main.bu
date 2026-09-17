@@ -1,0 +1,8 @@
+var source: vector[float, 3] = [1., 2., 3.];
+var target: vector[float, 3];
+# snippet-doc:begin rejected_1
+fill_into(source, ref target);   # error: 'fill_into' broadcasts one scalar value
+# snippet-doc:end rejected_1
+# snippet-doc:begin rejected_2
+copy_into(2.5, ref target);      # error: 'copy_into' copies a vector
+# snippet-doc:end rejected_2

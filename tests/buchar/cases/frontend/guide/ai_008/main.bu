@@ -1,0 +1,7 @@
+var build: sparsearray[float, 2, 3];
+build.add(0, 2, 4.5);
+build.add(1, 0, -2.);
+let a: sparsematrix[float, 2, 3] = sparsematrix[float, 2, 3](build);
+for value at row, col in a:
+    print(row, col, value);  # 0 2 4.5 / 1 0 -2
+::

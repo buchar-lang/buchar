@@ -1,0 +1,5 @@
+print(z == complex(1., 2.));   # true
+print(z != w);                 # true
+# snippet-doc:begin rejected_1
+let bad := z < w;              # error: no operator '<' between 'complex' and 'complex'
+# snippet-doc:end rejected_1

@@ -1,0 +1,17 @@
+expr r(x, y, z) = {x, y, z};
+expr f(x, y, z) = x^2. + y^2. + z^2.;
+
+@text(@d[wrt = r(x, y, z)[1]](f));   # 2 * y
+@text(@d[wrt = r(x, y, z)](f));      # {2 * x, 2 * y, 2 * z}
+@text(@d[wrt = r(p, q, s)](f));      # {0, 0, 0} — formals free under declared names
+@text(@d[wrt = r(p, q, s)](f(p, q, s)));   # {2 * p, 2 * q, 2 * s}
+
+expr grad3(v) = @d[wrt = v](f);
+@text(grad3({x, y, z}));             # {2 * x, 2 * y, 2 * z}
+
+expr F(x, y) = {x^2., x*y};
+expr V(x, y) = {x, y};
+
+@text(@d[wrt = V(x, y)](F(x, y)));            # {{2 * x, 0}, {y, x}}
+@text(@length(@d[wrt = V(x, y)](F(x, y))));   # 2
+@text(@d[x](F(x, y)));                        # {2 * x, y}

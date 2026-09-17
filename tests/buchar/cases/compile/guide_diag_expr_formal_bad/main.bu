@@ -1,0 +1,2 @@
+expr twice(value) = value * 2.;
+let result := twice;

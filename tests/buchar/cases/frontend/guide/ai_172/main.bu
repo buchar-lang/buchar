@@ -1,0 +1,8 @@
+var ages: assoc[string, int];
+ages.insert("ada", 36);
+ages.insert("grace", 45);
+print(ord(savebin("ages.bud", ages)));        # 0
+
+var back: assoc[string, int];
+print(ord(loadbin("ages.bud", ref back)));    # 0
+print(back.len, back["ada"], back["grace"]);  # 2 36 45

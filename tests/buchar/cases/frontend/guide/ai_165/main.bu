@@ -1,0 +1,12 @@
+var g: file = open("run.bin", "read");
+print(g.size);                          # 4 - a property, no parentheses
+print(g.position);                      # 0
+print(g.eof);                           # false
+
+var buf: dynarray[uint8, 16];
+let n := g.readbytes(ref buf);          # 4 - the count, not a status
+print(buf.dimensions(0));               # 16 - the buffer keeps its own size
+
+let s := g.seek(0);                     # io_success
+print(g.position);                      # 0
+let c := g.close();

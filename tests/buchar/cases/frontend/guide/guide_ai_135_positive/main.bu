@@ -1,0 +1,27 @@
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+dim joule  = newton * meter;
+
+using SI:
+    let k: newton / meter = 10.;
+    let x: meter = 4.;
+
+    expr energy(xx) = k * xx * xx;               # 10*4*4 = 160
+    expr force(xx)  = @simplify(@d[xx](energy)); # 2*k*xx =  80
+
+    let e1: joule  = energy(x);
+    let f1: newton = force(x);
+    print(e1);                                   # 160 [joule]
+    print(f1);                                   # 80 [newton]
+::
+
+expr g(x, y) = x^2. * y;
+@text(@d[x:2](g));         # 2 * y
+@text(@d[x, y](g));        # 2 * x
+@text(@d[x:2, y:1](g));    # 2
+@text(@d[x](sin(x)));      # cos(x)
+@text(@d[x](exp(2.*x)));   # 2 * exp(2 * x)
+
+expr a(x, y) = x + y;
+@text(@d[x](a));           # 1     — reference: the whole operand
+@text(a(p, q));            # p + q — application

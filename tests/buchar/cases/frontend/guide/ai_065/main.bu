@@ -1,0 +1,4 @@
+var ids: set[int] = set[int]();
+var names: set[string] = set[string]();
+var seen: set[int] = [1, 2, 2, 3];
+print(seen.len);            # 3 — a set literal deduplicates

@@ -1,0 +1,2 @@
+var source: vector[float, 3] = [1., 2., 3.];
+var target: vector[float, 3];

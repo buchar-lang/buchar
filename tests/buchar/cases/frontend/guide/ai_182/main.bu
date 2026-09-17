@@ -1,0 +1,5 @@
+var a: array[float, 3] = [1.5, -2.5, 3.75];
+let w := savetxt("a.txt", a);
+var back: array[float, 3];
+let r := loadtxt("a.txt", ref back);
+print(back[1] == -2.5);                  # true

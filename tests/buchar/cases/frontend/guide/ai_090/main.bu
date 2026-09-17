@@ -1,0 +1,6 @@
+let i: int = int(3.7);
+let truth: int = int(true);       # 1
+let f: float = float(3);
+let s: string = str(42);
+let word: string = str(false);    # false
+let b: bool = bool(1);

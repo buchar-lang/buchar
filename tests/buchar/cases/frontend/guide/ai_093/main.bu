@@ -1,0 +1,10 @@
+var t0: float = now();
+var c0: int = cycles();
+var total: float = 0.;
+for i in range(100000):
+    total = total + float(i);
+::
+print(now() - t0 >= 0.);            # true
+print(cycles() > c0);               # true
+print(unix_ms() > 1700000000000);   # true
+print(total > 0.);                  # true — see the note below

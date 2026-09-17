@@ -1,0 +1,14 @@
+var k: sparsearray[float, 4, 4];
+k.add(0, 0, 1.5);
+
+var w2: binwriter = binwriter("assembly.bud", k);
+let s1 := w2.append(k);                 # one entry
+k.add(1, 1, 5.0);
+let s2 := w2.append(k);                 # two - records may differ in size
+let c2 := w2.close();
+
+var r2: binreader = binreader("assembly.bud");
+var back: sparsearray[float, 4, 4];
+let g := r2.read(0, ref back);
+print(back.nnz);                        # 1
+let c3 := r2.close();

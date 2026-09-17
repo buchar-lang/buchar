@@ -1,0 +1,4 @@
+let c: complex = complex(1, 2.);   # 1+2i
+# snippet-doc:begin rejected_1
+let d: complex = complex(1.);      # error: 'complex' expects 2 arguments (real, imaginary), got 1
+# snippet-doc:end rejected_1

@@ -1,0 +1,9 @@
+type Name = string[32];
+var name: Name = "alpha";
+var buf: string[256 * 2];             # constant integer arithmetic
+# snippet-doc:begin rejected_1
+var short: string[3] = "123456789";   # error: exceeds capacity 3
+# snippet-doc:end rejected_1
+# snippet-doc:begin rejected_2
+var bad: string[0];                   # error: capacity must be positive
+# snippet-doc:end rejected_2

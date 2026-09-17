@@ -1,0 +1,13 @@
+expr F(x) = {x, 2 * x, 3 * x};
+var n: int = 5;
+
+var a: array[float, 3]   = @table[i = 0..2](i);   # 0. 1. 2.
+var b: array[int, 2, 2]  = {{1, 2}, {3, 4}};
+var c: list[int]         = F(n);                  # 5, 10, 15
+var d: tuple[int, int]   = {7, 8};
+
+expr ragged(a) = {{a}, {a + 1, a + 2}, {a + 3, a + 4, a + 5}};
+var rag := ragged(0);                # list[list[int]], lengths 1, 2, 3
+
+
+var g: list[int] = F(bump());        # bump() is called once, not three times

@@ -1,0 +1,20 @@
+var u: vector[float, 3] = [1., 2., 3.];
+
+var out: binwriter = binwriter("run.bud", u);   # u fixes the record type
+for step in range(1000):
+    u[0] = u[0] + 1.;
+    let ignored := out.append(u);
+::
+if out.status != io_success:
+    print("output is incomplete");
+::
+let c := out.close();
+
+var r: binreader = binreader("run.bud");
+print(r.count);                                 # 1000
+
+var frame: vector[float, 3];
+while r.next(ref frame):
+    print(frame[0]);
+::
+let c2 := r.close();

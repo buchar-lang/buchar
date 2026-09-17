@@ -1,0 +1,4 @@
+let s: string = "hello world";
+# snippet-doc:begin rejected_1
+print(string[5..100](s));   # stops: runtime error: string slice [5..100] out of range for a string of length 11
+# snippet-doc:end rejected_1

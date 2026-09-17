@@ -1,0 +1,8 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\guide_ai_187\main.bu:3:28: error: 'savetxt' cannot transfer this value: a text file has no agreed spelling for 'complex' - use 'savebin', or write the real and imaginary parts as two columns
+let e1 := savetxt("c.txt", c);           # error: no text spelling for complex
+---------------------------^
+<repo>\tests\buchar\cases\compile\guide_ai_187\main.bu:7:28: error: 'savetxt' cannot transfer this value: text transfer carries numbers only; a character or string element needs a quoting rule this format does not define
+let e2 := savetxt("s.txt", s);           # error: text carries numbers only
+---------------------------^

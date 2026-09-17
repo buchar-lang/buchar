@@ -1,0 +1,5 @@
+let tab: array[int, 3, 2] = [[11, 12], [12, 22], [13, 23]];
+let lst: list[int]        = list[int](tab);       # flattens row-major
+let st: set[int]          = set[int](lst);
+let back: array[int, 3, 2] = array[int, 3, 2](lst);
+let dyn: dynarray[int, 4]  = dynarray[int, 4](list[int](1, 2, 3, 4));

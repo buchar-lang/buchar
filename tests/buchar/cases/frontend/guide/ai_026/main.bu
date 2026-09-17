@@ -1,0 +1,7 @@
+var zero: float = 0.;
+let nan: float = zero / zero;
+
+print(nan != nan);              # true  — this is the `nan` test
+print(nan == nan);              # false
+print(nan < 1.);                # false
+print(nan >= 1.);               # false

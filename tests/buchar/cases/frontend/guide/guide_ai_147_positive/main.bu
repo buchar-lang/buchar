@@ -1,0 +1,11 @@
+@expand((x + y) * (a + b));       # a * x + a * y + b * x + b * y
+@expand((2. * x)^0.5);            # (2 * x)^0.5
+
+@collect[x](a*x + b*x + c);       # (a + b) * x + c
+@collect[x](a*x^2. + b*x + c);    # b * x + a * x^2
+@collect[x, y](a*x*y + b*x*y + a*x + c);   # a * x + (a + b) * x * y + c
+
+@coefficient[x:2](a*x^2. + b*x + c);   # a
+@coefficient[x](a*x^2. + b*x + c);     # b
+@coefficient[x:0](a*x^2. + b*x + c);   # c
+@coefficient[x:3](a*x^2. + b*x + c);   # 0

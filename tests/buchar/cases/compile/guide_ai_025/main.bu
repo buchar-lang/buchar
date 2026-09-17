@@ -1,0 +1,5 @@
+var value: int = 10;
+let zero: int = 0;
+# snippet-doc:begin rejected_1
+let bad := value // zero;       # error: division by zero: the divisor of '//' is zero
+# snippet-doc:end rejected_1

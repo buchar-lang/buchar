@@ -1,0 +1,4 @@
+var q: vector[int, 3] = [7, 8, 9];
+var r: vector[int, 3];
+divide_into(q, 2, ref r);                    # 3 4 4 — truncating, like 7 / 2
+print(r[0]);                                 # 3

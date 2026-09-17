@@ -1,0 +1,6 @@
+let w := savebin("u.bud", u);           # bind it, then check it
+if w != io_success:
+    print("output is incomplete");
+::
+
+let ignored := savebin("u.bud", u);     # or discard it deliberately

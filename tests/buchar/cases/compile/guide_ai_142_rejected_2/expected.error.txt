@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\guide_ai_142_rejected_2\main.bu:2:18: error: '@log' produces no value, so it cannot stand here: write it as a statement of its own, '@log(...);', on its own line
+let s: string = @log("x");            # error: @log has no result
+-----------------^

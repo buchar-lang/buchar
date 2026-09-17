@@ -1,0 +1,10 @@
+import physics.units.si_units;   # physics/units/si_units.bu: beside this file, else under each -I root, else in the standard library
+import math.sparse as sp;        # math/sparse.bu, qualified through sp
+# snippet-doc:begin rejected_1
+import math.nosuch;              # error: module not found: math.nosuch
+# snippet-doc:end rejected_1
+
+import alpha.shapes;             # alpha/shapes.bu
+# snippet-doc:begin rejected_2
+import beta.shapes;              # error: same file name as module 'alpha.shapes'
+# snippet-doc:end rejected_2

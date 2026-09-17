@@ -1,0 +1,10 @@
+derive Legendre(U, x, y) -> (dual, primal, potential):
+    expr dual      = @d[wrt = x](U);
+    expr primal    = x;
+    expr potential = y * x - U;
+::
+
+expr {pm(m, v), vv(v), ham(m, v, p)} = Legendre(0.5 * m * v^2., v, p);
+print(pm(2., 3.));              # 6
+print(vv(3.));                  # 3
+print(ham(2., 3., 6.));         # 9

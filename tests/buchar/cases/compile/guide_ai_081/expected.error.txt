@@ -1,0 +1,32 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\guide_ai_081\main.bu:8:32: error: '><' is the outer product of two vectors - error and error are not vectors
+var o: matrix[float, 3, 3] = v >< a;   # error: '><' is the outer product of two vectors
+-------------------------------^
+<repo>\tests\buchar\cases\compile\guide_ai_081\main.bu:2:30: error: unknown identifier 'a'
+var q: matrix[float, 2, 2] = a / b;    # error: '/' between two collections is not defined
+-----------------------------^
+<repo>\tests\buchar\cases\compile\guide_ai_081\main.bu:2:34: error: unknown identifier 'b'
+var q: matrix[float, 2, 2] = a / b;    # error: '/' between two collections is not defined
+---------------------------------^
+<repo>\tests\buchar\cases\compile\guide_ai_081\main.bu:5:30: error: unknown identifier 'a'
+var p: matrix[float, 2, 2] = a ^ 2;    # error: matrix power 'matrix ^ n' is not implemented yet
+-----------------------------^
+<repo>\tests\buchar\cases\compile\guide_ai_081\main.bu:8:30: error: unknown identifier 'v'
+var o: matrix[float, 3, 3] = v >< a;   # error: '><' is the outer product of two vectors
+-----------------------------^
+<repo>\tests\buchar\cases\compile\guide_ai_081\main.bu:8:35: error: unknown identifier 'a'
+var o: matrix[float, 3, 3] = v >< a;   # error: '><' is the outer product of two vectors
+----------------------------------^
+<repo>\tests\buchar\cases\compile\guide_ai_081\main.bu:11:27: error: unknown identifier 'b'
+var c: vector[float, 3] = b * v;       # error: cannot multiply: the contracted axis is 2 on the left but 3 on the right
+--------------------------^
+<repo>\tests\buchar\cases\compile\guide_ai_081\main.bu:11:31: error: unknown identifier 'v'
+var c: vector[float, 3] = b * v;       # error: cannot multiply: the contracted axis is 2 on the left but 3 on the right
+------------------------------^
+<repo>\tests\buchar\cases\compile\guide_ai_081\main.bu:14:27: error: unknown identifier 'v'
+var s: vector[float, 3] = v + mv;      # error: cannot add/subtract: axis 0 has extent 3 on the left and 2 on the right
+--------------------------^
+<repo>\tests\buchar\cases\compile\guide_ai_081\main.bu:14:31: error: unknown identifier 'mv'
+var s: vector[float, 3] = v + mv;      # error: cannot add/subtract: axis 0 has extent 3 on the left and 2 on the right
+------------------------------^

@@ -1,0 +1,8 @@
+var observation: variant;
+print(observation, observation.typename);       # 0 int
+
+observation = 2.5;
+print(observation is float);                    # true
+if observation is float:
+    print((observation as float) / 2.);          # 1.25
+::

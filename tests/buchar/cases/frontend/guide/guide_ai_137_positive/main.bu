@@ -1,0 +1,12 @@
+@simplify[goal = speed]((x + 1.) * (x - 1.));      # x * x - 1
+@simplify[goal = accuracy]((x + 1.) * (x - 1.));   # (x - 1) * (x + 1)
+@simplify[goal = structure]((x + 1.) * (x - 1.));  # x^2 - 1
+
+@simplify(a*x^3. + b*x^2. + c*x + d);   # ((a * x + b) * x + c) * x + d
+@simplify(1. / x^3.);                   # 1 / (x * x * x)
+@simplify(x^0.5);                       # sqrt(x)
+
+@simplify[goal = accuracy](1. - cos(x));             # 2 * sin(0.5*x) * sin(0.5*x)
+@simplify[goal = accuracy](sqrt(x + 1.) - sqrt(x));  # 1 / (sqrt(x + 1) + sqrt(x))
+@simplify(exp(x) - 1.);                              # expm1(x)
+@simplify(ln(1. + x));                               # log1p(x)

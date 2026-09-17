@@ -1,0 +1,13 @@
+var work: vector[float, 3];
+
+fill_into(0., ref work);                     # a NUMBER, written to every element
+print(work[1]);                              # 0
+fill_into(1.5, ref work);                    # every element becomes 1.5
+print(work[0]);                              # 1.5
+
+copy_into(v, ref work);                      # a VECTOR, copied element by element
+print(work[2]);                              # 3
+
+var counts: vector[int, 4];
+fill_into(7, ref counts);                    # the element type decides the value
+print(counts[3]);                            # 7

@@ -1,0 +1,11 @@
+var m: array[int, 2, 3] = [[1, 2, 3], [4, 5, 6]];
+let w := savetxt("m.txt", m);
+
+var same: array[int, 2, 3];
+let r1 := loadtxt("m.txt", ref same);    # io_success
+var wrong: array[int, 3, 2];
+let r2 := loadtxt("m.txt", ref wrong);   # io_format - not this shape
+
+var grown: dynarray[int, 1, 1];
+let r3 := loadtxt("m.txt", ref grown);   # io_success - resized to 2 by 3
+print(grown.dimensions(1));              # 3

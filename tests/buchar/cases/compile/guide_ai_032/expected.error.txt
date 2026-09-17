@@ -1,0 +1,17 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\guide_ai_032\main.bu:1:7: error: unknown identifier 'z'
+print(z == complex(1., 2.));   # true
+------^
+<repo>\tests\buchar\cases\compile\guide_ai_032\main.bu:2:7: error: unknown identifier 'z'
+print(z != w);                 # true
+------^
+<repo>\tests\buchar\cases\compile\guide_ai_032\main.bu:2:12: error: unknown identifier 'w'
+print(z != w);                 # true
+-----------^
+<repo>\tests\buchar\cases\compile\guide_ai_032\main.bu:4:12: error: unknown identifier 'z'
+let bad := z < w;              # error: no operator '<' between 'complex' and 'complex'
+-----------^
+<repo>\tests\buchar\cases\compile\guide_ai_032\main.bu:4:16: error: unknown identifier 'w'
+let bad := z < w;              # error: no operator '<' between 'complex' and 'complex'
+---------------^

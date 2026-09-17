@@ -1,0 +1,8 @@
+var log: textwriter = textwriter("energy.dat");
+var step: int = 0;
+while step < 1000:
+    let ignored := log.append(step, energy_at(step));
+    step = step + 1;
+::
+print(log.count);                        # 1000
+let c := log.close();

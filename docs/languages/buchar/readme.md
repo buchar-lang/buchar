@@ -1,62 +1,64 @@
-# BUCHAR Documentation
+# BUCHAR documentation
 
-BUCHAR is BUCLE's statically typed scientific-computing language. Its current
-implementation covers the generated frontend, semantic package, language
-provider, Tier C lowering layer, runtime helpers, physical-dimension semantics,
-tuples, grouped declarations, and a compile parity harness.
+BUCHAR is BUCLE's statically typed scientific-computing language. Start with
+the user pages; the design and compiler sections are for contributors.
 
-## Navigation
+## Use the language
 
-* [AI Guide](overview/language_ai_guide.md)
-* [Linear Algebra Reference](reference/linear_algebra.md)
-* [Finite-Difference Reference](reference/finite_differences.md)
-* [Standard-Library Module Tree](stdlib_module_tree.md)
-* [Language Contract](language_contract.md)
-* [BUCHAR Style Contract](buchar_style_contract.md)
-* [Design Rationale](design_visions_and_plans.md)
-* [Language Overview](overview/language_overview.md)
-* [Implementation Status](overview/implementation_status.md)
-* [Pipeline Overview](overview/pipeline_overview.md)
-* [Source Map](overview/source_map.md)
-* [Generated and Handmade Files](overview/generated_and_handmade_files.md)
-* [Grammar Overview](grammar/grammar_overview.md)
-* [Grammar Reference](grammar/grammar_reference.md)
-* [Grammar Rules Reference](grammar/grammar_rules_reference.md)
-* [Includes and Modules](grammar/includes_and_modules.md)
-* [Lexical Conventions](grammar/lexical_conventions.md)
-* [Syntax to AST Mapping](grammar/syntax_to_ast_mapping.md)
-* [AST Overview](ast/ast_overview.md)
-* [AST Node Reference](ast/ast_node_reference.md)
-* [AST Construction Patterns](ast/ast_construction_patterns.md)
-* [Semantic Overview](semantics/semantic_overview.md)
-* [Semantic Passes Reference](semantics/semantic_passes_reference.md)
-* [Semantic Context Usage](semantics/semantic_context_usage.md)
-* [Semantic Rules Reference](semantics/semantic_rules_reference.md)
-* [Semantic Hooks Reference](semantics/semantic_hooks_reference.md)
-* [Dynamic vs Hardcoded Semantics](semantics/dynamic_vs_hardcoded_semantics.md)
-* [Lowering Overview](lowering/lowering_overview.md)
-* [AST to BIR Rules Reference](lowering/ast_to_bir_rules_reference.md)
-* [Lowering Opcode Reference](lowering/lowering_opcode_reference.md)
-* [Lowering Hooks Reference](lowering/lowering_hooks_reference.md)
-* [Hardcoded Lowering Reference](lowering/hardcoded_lowering_reference.md)
-* [Dynamic Lowering Reference](lowering/dynamic_lowering_reference.md)
-* [Dynamic vs Hardcoded Lowering](lowering/dynamic_vs_hardcoded_lowering.md)
-* [Runtime Helpers](runtime/runtime_helpers.md)
-* [Builtin Procedures and Functions](runtime/builtin_procedures_and_functions.md)
-* [Units and Linkage](runtime/units_and_linkage.md)
-* [SuperLU Provider Packaging](runtime/superlu_provider_packaging.md)
-* [Intel oneMKL PARDISO Provider Pack](runtime/onemkl_provider_pack.md)
-* [Validation Reference](tests/validation_reference.md)
-* [Golden Harness Reference](tests/golden_harness_reference.md)
-* [Known Limitations](tests/known_limitations.md)
+- [Getting started](user/getting_started.md)
+- [Language guide](overview/language_ai_guide.md)
+- [Diagnostics and pitfalls](user/diagnostics_and_pitfalls.md)
+- [Current limits](user/current_limits.md)
+- [Examples](../../../examples/buchar/README.md)
+- [BUCHAR command line](../../cli/buchar.md)
+- [Units and dimensions](reference/units_and_dimensions.md)
+- [Builtin lookup](reference/builtins.md)
+- [Linear algebra](reference/linear_algebra.md)
+- [Finite differences](reference/finite_differences.md)
+- [Symbolic workflows](user/symbolic_workflows.md)
+- [Performance](user/performance.md)
+- [Coming from Python, MATLAB, or Fortran](user/coming_from_python_matlab_fortran.md)
+- [BUCHAR style](buchar_style_contract.md)
 
-## Status Inputs
+## Understand the design
 
-Implementation status must be derived from:
+- [Language contract](language_contract.md)
+- [Design rationale](design_visions_and_plans.md)
+- [Language overview](overview/language_overview.md)
+- [Implementation status](overview/implementation_status.md)
+- [Standard-library module tree](stdlib_module_tree.md)
+- [Known limitations for compiler development](tests/known_limitations.md)
 
-* `docs/references/development/logs/`
-* `docs/todo.md`
-* `languages/buchar/manifest.json`
-* `languages/buchar/`
-* `tests/buchar/`
-* `tests/harness/python/`
+## Work on the compiler
+
+- Frontend: [pipeline overview](overview/pipeline_overview.md),
+  [source map](overview/source_map.md), and
+  [generated and handmade files](overview/generated_and_handmade_files.md)
+- Grammar: [overview](grammar/grammar_overview.md),
+  [reference](grammar/grammar_reference.md),
+  [rule reference](grammar/grammar_rules_reference.md),
+  [includes and modules](grammar/includes_and_modules.md),
+  [lexical conventions](grammar/lexical_conventions.md), and
+  [syntax-to-AST mapping](grammar/syntax_to_ast_mapping.md)
+- AST: [overview](ast/ast_overview.md), [node reference](ast/ast_node_reference.md),
+  and [construction patterns](ast/ast_construction_patterns.md)
+- Semantics: [overview](semantics/semantic_overview.md),
+  [passes](semantics/semantic_passes_reference.md),
+  [context](semantics/semantic_context_usage.md),
+  [rules](semantics/semantic_rules_reference.md),
+  [hooks](semantics/semantic_hooks_reference.md), and
+  [dynamic/hardcoded parity](semantics/dynamic_vs_hardcoded_semantics.md)
+- Lowering: [overview](lowering/lowering_overview.md),
+  [AST-to-BIR rules](lowering/ast_to_bir_rules_reference.md),
+  [opcodes](lowering/lowering_opcode_reference.md),
+  [hooks](lowering/lowering_hooks_reference.md),
+  [hardcoded lowering](lowering/hardcoded_lowering_reference.md),
+  [dynamic lowering](lowering/dynamic_lowering_reference.md), and
+  [parity](lowering/dynamic_vs_hardcoded_lowering.md)
+- Runtime: [helpers](runtime/runtime_helpers.md),
+  [builtins](runtime/builtin_procedures_and_functions.md),
+  [units and linkage](runtime/units_and_linkage.md),
+  [SuperLU packaging](runtime/superlu_provider_packaging.md), and
+  [oneMKL PARDISO packaging](runtime/onemkl_provider_pack.md)
+- Testing: [validation reference](tests/validation_reference.md) and
+  [golden harness](tests/golden_harness_reference.md)

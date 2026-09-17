@@ -1,0 +1,19 @@
+expr F(x) = {x^2., sin(x), 13.};
+
+@text(F);                          # {x^2, sin(x), 13}
+@text(@length(F));                 # 3
+@text(@part(F, 1));                # sin(x)
+@text(@sum(F));                    # sin(x) + x^2 + 13
+@text(@table[i = 0..2](i * i));    # {0, 1, 4}
+@text(@sum[i = 1..3](i * x));      # 6 * x
+@text(@product[i = 1..4](i));      # 24
+@text(@sum({}));                   # 0
+@text(@product({}));               # 1
+
+@text(@table[i = 0..1, j = 0..1](i * 10. + j));  # {{0, 1}, {10, 11}}
+@text(@part(@table[i = 0..1, j = 0..1](i * 10. + j), 1, 0));  # 10
+
+var n: int = 3;
+# snippet-doc:begin rejected_3
+let bad: float = @table[i = 0..2](i);   # error: a scalar slot takes no listing
+# snippet-doc:end rejected_3

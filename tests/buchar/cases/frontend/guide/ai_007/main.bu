@@ -1,0 +1,14 @@
+var xs: array[int, 4] = [10, 20, 30, 40];
+for v at i in xs:
+    print(i, v);            # 0 10 / 1 20 / 2 30 / 3 40
+::
+
+var m: array[int, 2, 3] = [1, 2, 3, 4, 5, 6];
+for v at i, j in m:         # one index name per rank
+    print(i, j, v);
+::
+
+var s: string = "AZ";
+for c at i in s:
+    print(i, c);
+::

@@ -1,0 +1,7 @@
+import physics.units.si_units;
+
+using SI:
+    var distance: meter = 10.;
+    var duration: second = 2.;
+    let bad := distance + duration;
+::

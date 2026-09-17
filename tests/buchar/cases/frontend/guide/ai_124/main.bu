@@ -1,0 +1,8 @@
+using SI:
+    rebase CGS:
+        print(distance);
+    ::
+    show CGS:
+        print(distance);
+    ::
+::

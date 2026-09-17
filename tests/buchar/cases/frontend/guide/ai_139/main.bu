@@ -1,0 +1,9 @@
+expr quotient(a, b, c) = -a / (b * c);
+expr identity(x)       = x;
+
+@latex(quotient(a, b, c));           # -\frac{a}{b \cdot c}
+@latex((a + b)^2);                    # \left(a + b\right)^{2}
+@latex(sin(x) + sqrt(x));             # \sin\left(x\right) + \sqrt{x}
+@latex(identity(long_name));          # \mathit{long\_name}
+@latex(x + x);                        # x + x
+@latex(@simplify(x + x));             # 2 \cdot x

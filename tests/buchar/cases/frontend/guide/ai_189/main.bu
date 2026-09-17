@@ -1,0 +1,7 @@
+var w: textwriter = textwriter("run.csv", "csv");
+let a1 := w.append(1, 2);                # io_success
+let a2 := w.append(1, 2, 3);             # io_invalid - the file has two columns
+print(w.status == io_invalid);           # true
+w.clearstatus();
+let a3 := w.append(3, 4);                # io_success
+let c := w.close();

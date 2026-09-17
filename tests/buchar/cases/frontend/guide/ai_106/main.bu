@@ -1,0 +1,11 @@
+var a: vector[float, 3] = [1., 2., 3.];
+var b: vector[float, 3] = [10., 20., 30.];
+swap(ref a, ref b);
+print(a[0]);                                 # 10
+print(b[2]);                                 # 3
+
+var first: list[string] = ["ada", "grace"];
+var second: list[string] = ["alan"];
+swap(ref first, ref second);
+print(first[0]);                             # alan
+print(second.len);                           # 2

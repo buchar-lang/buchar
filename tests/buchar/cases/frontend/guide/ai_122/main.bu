@@ -1,0 +1,6 @@
+print(distance.dim);
+print(distance.unit);
+print(distance.baseunit);
+print(distance.basemag);
+print(distance.mag[kilometer]);
+print(distance.view[meter]);

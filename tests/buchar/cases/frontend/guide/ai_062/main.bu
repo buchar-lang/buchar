@@ -1,0 +1,9 @@
+var value: int = 5;
+var hook: ref[int] = ref value;   # `ref <lvalue>` takes the alias
+hook *= 2;
+print(value);                     # 10 — the write goes through
+
+var xs: array[int, 3] = [1, 2, 3];
+var slot: ref[int] = ref xs[1];   # an element
+var fld: ref[int] = ref p.a;      # a record field
+print(slot + 0);                  # reads are transparent

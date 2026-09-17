@@ -1,0 +1,3 @@
+print(exists("run.bin"));               # true
+let gone := remove("run.bin");          # io_success
+print(exists("run.bin"));               # false

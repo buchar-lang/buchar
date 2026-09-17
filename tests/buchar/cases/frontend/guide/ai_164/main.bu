@@ -1,0 +1,7 @@
+var m: file = open("missing.dat", "read");
+print(m.status == io_not_found);        # true
+
+var buf: dynarray[uint8, 16];
+let n := m.readbytes(ref buf);          # 0 - the handle is closed
+m.clearstatus();
+print(m.status == io_success);          # true

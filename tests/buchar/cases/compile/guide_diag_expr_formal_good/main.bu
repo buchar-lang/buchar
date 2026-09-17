@@ -1,0 +1,4 @@
+expr twice(value) = value * 2.;
+var sample: float = 3.;
+let result: float = twice(sample);
+print(result);

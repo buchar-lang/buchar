@@ -1,0 +1,8 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\guide_ai_147\main.bu:14:2: error: '@collect' names 'x' twice; each symbol may appear once
+@collect[x, x](a*x + c);          # error: duplicate name
+-^
+<repo>\tests\buchar\cases\compile\guide_ai_147\main.bu:17:2: error: '@collect' cannot use 'sin': it occurs in this expression only as the function 'sin(...)', and this operator works on symbols, not calls
+@collect[sin](sin(x) + 1.);       # error: `sin` occurs only as a callee
+-^

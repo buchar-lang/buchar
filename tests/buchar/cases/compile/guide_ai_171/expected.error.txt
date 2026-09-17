@@ -1,0 +1,8 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\guide_ai_171\main.bu:4:31: error: 'savebin' cannot transfer this value: a view borrows strided storage; save its source, or copy it first
+let bad := savebin("row.bud", row);
+------------------------------^
+<repo>\tests\buchar\cases\compile\guide_ai_171\main.bu:9:35: error: 'savebin' cannot transfer this value: a resource handle names something outside the program
+let bad2 := savebin("handle.bud", handle);
+----------------------------------^

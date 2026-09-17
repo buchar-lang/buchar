@@ -1,0 +1,7 @@
+var z: vector[float, 5] = [3., 1., 4., 1., 5.];
+print(sum(z));                               # 14
+print(minimum(z));                           # 1
+print(maximum(z));                           # 5
+
+var counts: vector[int, 3] = [7, -2, 5];
+print(sum(counts));                          # 10 - an int, and it wraps as + does

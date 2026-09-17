@@ -1,0 +1,5 @@
+let i: int = 42;
+let f: float = 3.5;
+let ok: bool = true;
+let text: string = "hello";
+let inferred := 7;

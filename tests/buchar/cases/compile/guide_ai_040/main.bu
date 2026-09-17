@@ -1,0 +1,5 @@
+var wide: int64 = 5;
+# snippet-doc:begin rejected_1
+var narrow: int8 = wide;         # error: cannot initialize 'int8' from 'int64'
+# snippet-doc:end rejected_1
+var fine: int8 = int8(wide);     # 5

@@ -1,0 +1,7 @@
+def double(ref value: float) -> void:
+    value = value * 2.;
+::
+
+var sample: float = 3.;
+double(ref sample);
+print(sample); # 6

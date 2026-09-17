@@ -1,0 +1,14 @@
+expr energy(k, x) = (1/2)*k*x^2;
+expr force(k, x)  = -@d[x](energy(k,x));
+
+let force_text: string = @text[mode=plain](force(k, x));
+print(force_text);                    # -k * x
+
+@text(x + x);                         # x + x
+@text(@simplify(x + x));              # 2 * x
+
+using SI:
+    expr force(xx) = @simplify(@d[xx](energy));
+    @text[mode=plain](force(x));      # 2 * k * x
+    @text[mode=units](force(x));      # 2 * k * x [newton]
+::

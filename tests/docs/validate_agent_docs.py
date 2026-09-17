@@ -2,6 +2,8 @@ from pathlib import Path
 import re
 import sys
 
+import render_snippet_docs
+
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -78,6 +80,9 @@ GUIDE_BANNED_PHRASES = (
 )
 
 GUIDE_PROSE_CEILING = 0.23
+
+if render_snippet_docs.run(check=True) != 0:
+    fail("generated snippet documentation is stale or invalid")
 
 
 # --- Work tracking contract (DT1-DT7) -------------------------------------

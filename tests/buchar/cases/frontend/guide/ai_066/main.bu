@@ -1,0 +1,5 @@
+var empty: assoc[int, string];
+var literal: assoc[int, string] = [(1, "one"), (2, "two")];
+var made: assoc[string, int] =
+    assoc[string, int](("left", 10), ("right", 20));
+print(empty.len, literal[1], made["right"]);  # 0 one 20

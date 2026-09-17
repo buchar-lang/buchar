@@ -1,0 +1,5 @@
+print(linsolve(a, b, ref solution, options) == ns_success);         # true
+print(linsolve_jacobi(a, b, ref solution, options) == ns_success);  # true
+
+var inverse_diagonal: vector[float, 3];
+print(jacobi_precondition(a, ref inverse_diagonal) == ns_success);  # true

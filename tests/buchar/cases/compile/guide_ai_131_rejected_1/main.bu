@@ -1,0 +1,16 @@
+derive Grad(U, x) -> (slope):
+    expr slope = @d[wrt = x](U);
+    @log("slope = " + @text(slope)); # slope = m * v
+::
+
+expr dEdv(m, v) = Grad(0.5 * m * v^2., v);
+print(dEdv(2., 3.));            # 6
+
+expr w(U, x) = Grad(U, x);      # accepted: the result is 0
+# snippet-doc:begin rejected_1
+expr z(m, v) = Grad(m * v);     # error: 'Grad' expects 2 argument(s), got 1
+# snippet-doc:end rejected_1
+
+derive Bad(U, x) -> (s):
+    expr s = U;
+::

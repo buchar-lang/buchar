@@ -1,0 +1,9 @@
+var z: vector[complex, 2] = [complex(1., 1.), 2];
+var w: vector[complex, 2] = [3, complex(4., -1.)];
+print(dot(z, w));                 # 11-5i
+print(z * w);                     # 11-5i
+
+var integers: matrix[int, 2, 2] = [1, 2, 3, 4];
+var mixed: vector[complex, 2] = integers * z;
+print(mixed[0]);                  # 5+1i
+print(mixed[1]);                  # 11+3i

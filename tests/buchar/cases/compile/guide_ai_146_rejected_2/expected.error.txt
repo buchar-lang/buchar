@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\guide_ai_146_rejected_2\main.bu:11:27: error: the pattern 'A' is a bare pattern variable, so it matches the whole expression; use '@substitute[A = ...]' to bind a symbol
+@replace[A](pair(x, y), A == 1.);                  # error: bare pattern variable
+--------------------------^

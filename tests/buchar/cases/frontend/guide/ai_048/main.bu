@@ -1,0 +1,10 @@
+match observation:
+    case type int n:
+        print(n + 1);
+    case type float f:
+        print(f / 2.);
+    case type complex z:
+        print(abs(z));
+    case type string s:
+        print(s);
+::

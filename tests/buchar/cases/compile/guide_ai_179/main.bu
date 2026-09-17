@@ -1,0 +1,11 @@
+var u: vector[float, 3] = [1., 2., 3.];
+var w: binwriter = binwriter("run.bud", u);
+
+var wrong: vector[int, 3] = [1, 2, 3];
+let a := w.append(wrong);               # io_invalid - not this file's record
+
+var handle: file = open("notes.txt", "write");
+# snippet-doc:begin rejected_1
+var bad := binwriter("run.bud", handle);
+                    # error: a resource handle names something outside the program
+# snippet-doc:end rejected_1

@@ -1,0 +1,11 @@
+import math.sparse;
+
+var factor: sparsematrix[float, 3, 3] = a;
+print(ord(sparse_status_from_native(ic0_into(a, ref factor)).status));  # 0
+let converged: numerical_status =
+    linsolve_iccg(a, factor, b, ref solution, options);
+print(converged == ns_success);              # true
+
+# linsolve_fgmres preconditions with a short inner solve rather than one
+# application of the factor, so its preconditioner varies from step to step.
+print(linsolve_fgmres(a, factor, b, ref solution, options) == ns_success);

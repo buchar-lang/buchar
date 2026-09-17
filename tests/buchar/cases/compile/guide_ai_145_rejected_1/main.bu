@@ -1,0 +1,14 @@
+expr energy(k, x)            = 1/2*k*x^2;
+expr energy_polar(k, R, phi) = @substitute[x = R*phi](energy);
+expr torque(k, R, phi)       = -@d[phi](energy_polar);
+
+@text(energy_polar(k, R, phi));              # 0.5 * k * (R * phi)^2
+@text(@substitute[a = b, b = a](a - b));     # b - a
+@text(@substitute[x = x + 1.](x^2.));        # (x + 1)^2
+@text(@simplify(@substitute[x = 2.](x^2. + x)));   # 6
+@text(@substitute[zz = 1.](x + 1.));         # x + 1  — a key binding nothing
+
+expr other(t) = t;
+# snippet-doc:begin rejected_1
+@substitute[x = other](energy);              # error: write other(t) in value position
+# snippet-doc:end rejected_1

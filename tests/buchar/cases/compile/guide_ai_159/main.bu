@@ -1,0 +1,16 @@
+@text(@integrate[x](2.*x + 3.));            # 3 * x + x^2
+@text(@integrate[x](1./(3.*x + 1.)));       # ln(3 * x + 1) / 3
+@text(@integrate[x](x*exp(x)));             # exp(x) * x - exp(x)
+@text(@integrate[x](sin(2.*x)));            # -cos(2 * x) / 2
+@text(@integrate[x = 0. .. 2.](2.*x + 3.)); # 10
+@text(@integrate[y = 0. .. x, x = 0. .. 1.](x + y));   # 0.5
+
+# snippet-doc:begin rejected_1
+@integrate[x](sin(x)*cos(x));               # error: declines, naming the scope
+# snippet-doc:end rejected_1
+# snippet-doc:begin rejected_2
+@integrate[x](exp(x^2.));                   # error: not a linear argument
+# snippet-doc:end rejected_2
+# snippet-doc:begin rejected_3
+@integrate[x = 0. .. y, y = 0. .. x](x);    # error: bound names a variable already out
+# snippet-doc:end rejected_3

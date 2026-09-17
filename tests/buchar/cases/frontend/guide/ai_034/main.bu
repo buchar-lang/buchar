@@ -1,0 +1,5 @@
+var acc: complex = complex(1., 2.);
+acc += complex(3., -4.);
+print(acc);                # 4-2i
+acc *= 2;
+print(acc);                # 8-4i

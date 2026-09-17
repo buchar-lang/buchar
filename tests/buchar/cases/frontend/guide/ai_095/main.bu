@@ -1,0 +1,6 @@
+# started as:  program.exe alpha "two words"
+print(argc());              # 2
+print(argv(1));             # alpha
+print(argv(2));             # two words
+print(len(argv(0)) > 0);    # true
+print(argv(3) == "");       # true

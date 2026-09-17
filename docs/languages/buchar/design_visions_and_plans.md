@@ -1866,3 +1866,50 @@ demands the two surfaces agree bit for bit rather than to a tolerance.
 
 Open decisions are intentionally absent. They stay with their owning phase in
 `docs/todo.md` until resolved.
+
+### User documentation - DG-UPDATE-22-A through DG-UPDATE-22-D
+
+Four gates were resolved on 2026-09-17 for the first documentation set written
+for a programmer-physicist rather than a compiler developer.
+
+**DG-UPDATE-22-A - a dedicated user subtree without moving established
+references (A1).** New narrative pages live under `user/`; the established
+linear-algebra and finite-difference references stay under `reference/`, which
+also owns the new lookup references. This gives the installer a coherent set
+without breaking inbound links merely to redraw the tree.
+
+**DG-UPDATE-22-B - one syntax authority (B1).** The language AI guide remains
+the single syntax reference. Task-shaped pages link to it instead of teaching a
+second spelling of the same construct. Lookup tables may state signatures and
+rules because that is the information they own, but they do not become syntax
+tutorials.
+
+**DG-UPDATE-22-C - a short first page (C1).** The getting-started page takes an
+experienced programmer from installation to one running program and then
+routes by task. It is not a chaptered tutorial: the intended reader already
+knows loops and functions and needs BUCHAR's differences and references.
+
+**DG-UPDATE-22-D - generated executable documentation (G2, replacing the
+original D1).** Handwritten masters own prose and snippet placement, active
+harness cases own BUCHAR source and expected outcomes, and a deterministic
+renderer produces the user-facing Markdown. The rendered AI guide remains
+cosmetically identical through migration except where a block mixing accepted
+and deliberately rejected statements must be split. Positive, compile-error,
+and runtime-error snippets are separate testable cases; no pre-existing guide
+block is exempt from the generated-source rule. The same renderer governs new
+user pages that contain BUCHAR fences, so the phase does not establish a weaker
+rule beside the one it introduces.
+
+Executable migration is also a truth audit. A source block that cannot satisfy
+its declared outcome is corrected to current language behavior rather than
+preserved for textual identity. UPDATE-22 found five such defects: a reserved
+keyword used as an identifier, an obsolete claim that association values cannot
+be BUD records, a quoted `@text` mode described as invalid although it is
+accepted, a symbolic equation declaration described as invalid although it is
+accepted, and a callee substitution described as a no-op although it is
+rejected. Apart from those corrections, the guide changes only by the generated
+notice and the approved fence separation.
+
+The AI-guide master is authoring material rather than shipped documentation.
+The generated guide retains its established `overview/language_ai_guide.md`
+address so the stronger ownership model does not manufacture a link migration.

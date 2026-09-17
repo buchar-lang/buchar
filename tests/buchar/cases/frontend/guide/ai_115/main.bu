@@ -1,0 +1,13 @@
+var items: list[int] = list[int](10, 20, 30);
+var other: list[int] = list[int](40, 50);
+
+items.append(value);
+items.insert(index, value);
+items.remove(value);
+let last := items.pop();
+let picked := items.pop(index);
+items.extend(other);
+items.reverse();
+items.clear();
+print(items.len);
+print(items.capacity);

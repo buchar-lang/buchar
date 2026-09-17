@@ -1,0 +1,18 @@
+let a := abs(-5);
+let exact: int = min(2, 3);       # 2
+let mixed: float = max(2, 3.5);   # 3.5
+let rounded := round(3.7);
+let down := floor(3.7);
+let up := ceil(3.2);
+let root := sqrt(9);              # integer arguments widen to float
+let trig := sin(pi) + cos(0.0) + tan(0.0);
+let inverse: float = asin(0.5) + acos(0.5) + atan(1.0);
+let logs := exp(1.0) + ln(e) + log2(8.0) + log10(100.0);   # 3. and 2. of those
+let safe := expm1(1.e-13) + log1p(1.e-13);
+
+# atan2(y, x) answers over the full circle, -pi to pi, and takes exactly two
+# arguments. atan(y / x) cannot: the division discards the signs that choose
+# the quadrant, so these two differ while atan of their ratio does not.
+let second := atan2(1.0, -1.0);   # 2.35619
+let fourth := atan2(-1.0, 1.0);   # -0.785398
+let ratio  := atan(1.0 / -1.0);   # -0.785398, for both

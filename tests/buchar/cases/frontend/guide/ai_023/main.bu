@@ -1,0 +1,3 @@
+type VoidFn = def() -> void;
+var action: VoidFn = show_status;
+action();

@@ -1,0 +1,9 @@
+var k: sparsearray[float, 4, 4];
+k.add(0, 0, 1.5);
+k.add(2, 3, 2.5);
+k.add(0, 0, 4.0);           # duplicate: allowed
+print(k.rank);              # 2
+print(k.dimensions(0));     # 4
+print(k.nnz);               # 3
+k.clear();
+print(k.nnz);               # 0

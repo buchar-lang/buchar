@@ -1,0 +1,4 @@
+var p: dynarray[float, 1, 1];
+let r := loadtxt("from_elsewhere.txt", ref p);
+print(p.dimensions(0));                  # 2
+print(p[1, 1] == 2.25);                  # true

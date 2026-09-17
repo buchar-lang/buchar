@@ -1,0 +1,8 @@
+import math.sparse;
+
+var solution: vector[float, 3];
+let options: solver_options = solver_options(
+    max_iterations=100, tolerance=1.e-10, restart=20);
+let status: numerical_status =
+    linsolve_cg(a, b, ref solution, options);
+print(status == ns_success);                 # true

@@ -1,0 +1,11 @@
+basedim SI = meter kilogram second;
+dim force = kilogram * meter / second^2;
+dim work = kilogram * meter^2 / second^2;
+
+using SI:
+    var d: vector[meter, 2] = [3., 4.];
+    var f: vector[force, 2] = [10., 20.];
+    let effort: work = d * f;                # 110 [work]
+    var couple: matrix[work, 2, 2] = d >< f;
+    print(couple[0, 1]);                     # 60 [work]
+::

@@ -1,0 +1,8 @@
+var c: array[complex, 2];
+# snippet-doc:begin rejected_1
+let e1 := savetxt("c.txt", c);           # error: no text spelling for complex
+# snippet-doc:end rejected_1
+var s: dynarray[string, 2];
+# snippet-doc:begin rejected_2
+let e2 := savetxt("s.txt", s);           # error: text carries numbers only
+# snippet-doc:end rejected_2
