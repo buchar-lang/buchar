@@ -1,6 +1,6 @@
 # DOCS/UPDATE-23 - one file per completed phase
 
-**Commit:** pending (2026-09-17)
+**Commit:** `ef796eef` (2026-09-17)
 
 `docs/done.md` had reached 34,369 lines across 474 entries, and every new entry
 was prepended at line 3. Two phases finishing in parallel therefore always
