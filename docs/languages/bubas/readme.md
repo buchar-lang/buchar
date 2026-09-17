@@ -47,7 +47,7 @@ substantial but still has remaining work tracked in `docs/todo.md`.
 
 Implementation status must be derived from:
 
-* `docs/done.md`
+* `docs/references/development/logs/`
 * `docs/todo.md`
 * `languages/bubas/`
 * `tests/bubas/`

@@ -1,7 +1,7 @@
 # BUCHAR Implementation Status
 
 This page summarizes the current state from the language tree and tests. Treat
-`docs/done.md`, `docs/todo.md`, and source files as the detailed history.
+`docs/references/development/logs/`, `docs/todo.md`, and source files as the detailed history.
 
 ## Complete or Actively Validated
 

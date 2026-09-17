@@ -12,7 +12,7 @@ not yet backed by a rich declarative semantic package like Pascalli.
   aliases and default plan.
 * `languages/bubas/lowering/` - current practical semantic enforcement during
   AST to BIR lowering.
-* `docs/done.md` and `docs/todo.md` - implementation status and known gaps.
+* `docs/references/development/logs/` and `docs/todo.md` - implementation status and known gaps.
 
 ## Current Contract
 

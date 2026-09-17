@@ -7,7 +7,7 @@ active harness and `docs/todo.md` determine remaining work.
 
 ## Status Sources
 
-* `docs/done.md`
+* `docs/references/development/logs/`
 * `docs/todo.md`
 * `languages/bubas/`
 * `tests/bubas/`
@@ -20,19 +20,19 @@ active harness and `docs/todo.md` determine remaining work.
 
 | Area | Status | Evidence |
 | --- | --- | --- |
-| grammar and AST | implemented | BUBAS-1/2/3 in `docs/done.md`, `languages/bubas/grammar/`, `languages/bubas/ast/bubas_ast.json` |
-| generated frontend and tool wiring | implemented | BUBAS-4 in `docs/done.md`, `languages/bubas/tools/bubas/` |
-| parser harness | implemented | BUBAS-5 in `docs/done.md`, unified BUBAS frontend suite |
-| dynamic lowering bootstrap | implemented | BUBAS-6 BIR-infra in `docs/done.md` |
-| simple statements | implemented | BUBAS-6 BIR-1 in `docs/done.md` |
-| `IF THEN` | implemented | BUBAS-6 BIR-2 in `docs/done.md` |
-| state-machine `GOTO` / `GOSUB` / `RETURN` | implemented | BUBAS-6 BIR-3 in `docs/done.md`, `docs/languages/bubas/bubas_state_machine.md` |
-| `FOR` / `NEXT` | implemented | BUBAS-6 BIR-4 in `docs/done.md` |
-| numeric arrays | implemented | BUBAS BIR-5 in `docs/done.md` |
-| ARC-managed string variables/functions | implemented for covered cases | BUBAS BIR-6 in `docs/done.md` |
-| `DEF FN` / user-defined functions | implemented | BUBAS BIR-7 in `docs/done.md` |
-| `INPUT`, math library, `RND`, error guards | implemented | BUBAS BIR-8 in `docs/done.md` |
-| source formatter | implemented | FMT-1/FMT-3/FMT-4 in `docs/done.md`, `languages/bubas/fmt/`, `tests/bubas/fmt/` |
+| grammar and AST | implemented | BUBAS-1/2/3 in the phase logs, `languages/bubas/grammar/`, `languages/bubas/ast/bubas_ast.json` |
+| generated frontend and tool wiring | implemented | BUBAS-4 in the phase logs, `languages/bubas/tools/bubas/` |
+| parser harness | implemented | BUBAS-5 in the phase logs, unified BUBAS frontend suite |
+| dynamic lowering bootstrap | implemented | BUBAS-6 BIR-infra in the phase logs |
+| simple statements | implemented | BUBAS-6 BIR-1 in the phase logs |
+| `IF THEN` | implemented | BUBAS-6 BIR-2 in the phase logs |
+| state-machine `GOTO` / `GOSUB` / `RETURN` | implemented | BUBAS-6 BIR-3 in the phase logs, `docs/languages/bubas/bubas_state_machine.md` |
+| `FOR` / `NEXT` | implemented | BUBAS-6 BIR-4 in the phase logs |
+| numeric arrays | implemented | BUBAS BIR-5 in the phase logs |
+| ARC-managed string variables/functions | implemented for covered cases | BUBAS BIR-6 in the phase logs |
+| `DEF FN` / user-defined functions | implemented | BUBAS BIR-7 in the phase logs |
+| `INPUT`, math library, `RND`, error guards | implemented | BUBAS BIR-8 in the phase logs |
+| source formatter | implemented | FMT-1/FMT-3/FMT-4 in the phase logs, `languages/bubas/fmt/`, `tests/bubas/fmt/` |
 
 ## Live Test Coverage
 

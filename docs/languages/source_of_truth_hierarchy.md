@@ -7,7 +7,7 @@ mistaking generated artifacts or convenience wrappers for canonical inputs.
 
 Determine current support from active harness cases and harness marker/discovery
 logic, then confirm it in canonical grammar/JSON and handwritten source.
-`implementation_status.md`, `todo.md`, and `done.md` are prose snapshots or
+`implementation_status.md`, `todo.md`, and the phase logs are prose snapshots or
 history; none outranks executable evidence. Do not infer support from file
 presence alone.
 

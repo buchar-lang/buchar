@@ -13,7 +13,7 @@ programs, BASIC-style control flow, and state-machine native-code lowering.
 * `languages/bubas/sem/bubas_sem.json`
 * `languages/bubas/lowering/`
 * `languages/bubas/runtime/`
-* `docs/done.md`
+* `docs/references/development/logs/`
 * `docs/todo.md`
 * `tests/bubas/`
 
@@ -35,7 +35,7 @@ main design reference for this model.
 
 ## Implemented Feature Families
 
-Completed work recorded in `docs/done.md` includes:
+Completed work recorded in the phase logs includes:
 
 * BUBAS grammar, AST, and assembler snippets
 * generated lexer, parser, AST, init wiring, and tool scaffold
@@ -80,7 +80,7 @@ drift silently breaks dynamic == hardcoded parity (P6). See the
 "Case Sensitivity — name-policy parity risk" section in
 [Lexical Conventions](../grammar/lexical_conventions.md) and the comment block
 in `json_hooks.cpp` for the full rationale, and the "Pascalli L10" follow-up
-entry in `docs/done.md` for how the same gap was closed properly for
+entry in the phase logs for how the same gap was closed properly for
 BUCHAR/PASCALLI. The durable fix is enabling BUBAS sem generation
 (`sem.enabled: true`) so the registration can be sourced from a real
 compiled-in package.

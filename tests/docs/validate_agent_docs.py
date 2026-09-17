@@ -99,22 +99,48 @@ TODO_COMPLETION_MARKERS = (
 TODO_ENTRY_CAP = 20
 PHASE_SPEC_DIR = "docs/references/phases/"
 
-# DT6 — most of done.md predates the heading convention, and DT5 forbids
-# rewriting log history, so only the newest entries are checked. done.md is
-# prepend-only, so a fixed depth walks forward over time: legacy headings fall
-# out of range permanently as conforming entries accumulate above them.
-DONE_HEADING_CHECK_DEPTH = 10
-DONE_HEADING_RE = re.compile(
+# DT6 — most of the log predates the heading convention, and DT5 forbids
+# rewriting history, so only the newest phases are checked. The window is the
+# newest phases by commit date, which walks forward on its own: a legacy title
+# leaves it permanently as conforming phases land above it. A log whose phase
+# is not committed yet is outside the window, because Git cannot date it.
+LOG_HEADING_CHECK_DEPTH = 10
+LOG_DIR = ROOT / "docs" / "references" / "development" / "logs"
+LOG_HEADING_RE = re.compile(
     r"^(?:BUCLE|BUCHAR|PASCALLI|BUBAS|DOCS|MSVSC|CLI|OTHER)"
     r"(?:/[^\s]+)?\s+[-—]\s+\S"
 )
 
 
+def recent_logs(generate_phase_index) -> list:
+    """The newest committed phases' log files, where the phase owns one.
+
+    The file is found by the phase's identity, never by reading it: a title
+    that stopped parsing is exactly what this checks for, so it must not be
+    able to remove its own file from the window.
+    """
+    parts, _ = generate_phase_index.collect_committed()
+    rows = sorted(
+        ((row["date"], part, row["code"])
+         for part, part_rows in parts.items() for row in part_rows),
+        reverse=True,
+    )
+    recent = []
+    for _, part, code in rows:
+        path = LOG_DIR / generate_phase_index.log_name(part, code)
+        if path.is_file():
+            recent.append(path)
+        if len(recent) == LOG_HEADING_CHECK_DEPTH:
+            break
+    return recent
+
+
 def check_work_tracking() -> None:
     todo = ROOT / "docs" / "todo.md"
-    done = ROOT / "docs" / "done.md"
-    if not todo.is_file() or not done.is_file():
-        fail("missing docs/todo.md or docs/done.md")
+    if not todo.is_file():
+        fail("missing docs/todo.md")
+    if not LOG_DIR.is_dir():
+        fail("missing docs/references/development/logs/ (DT5)")
 
     todo_text = todo.read_text(encoding="utf-8")
     for pattern, label in TODO_COMPLETION_MARKERS:
@@ -161,53 +187,58 @@ def check_work_tracking() -> None:
                 f"{len(body)} lines with no {PHASE_SPEC_DIR} link (DT2)"
             )
 
-    done_text = done.read_text(encoding="utf-8")
-    entries = re.findall(r"^## (.+)$", done_text, flags=re.MULTILINE)
-    if not entries:
-        fail("docs/done.md has no phase entries (DT5)")
-    commits = len(re.findall(r"^\*\*Commit:\*\*", done_text, flags=re.MULTILINE))
-    if commits == 0:
-        fail("docs/done.md entries carry no Commit field (DT5)")
-    for heading in entries[:DONE_HEADING_CHECK_DEPTH]:
-        if not DONE_HEADING_RE.match(heading):
+    # DT5 — every log is one file carrying one phase, titled with `# `.
+    log_files = sorted(
+        path for path in LOG_DIR.glob("*.md")
+        if not path.name.endswith(".spec.md")
+    )
+    if not log_files:
+        fail("docs/references/development/logs/ holds no phase log (DT5)")
+    for path in log_files:
+        text = path.read_text(encoding="utf-8")
+        titles = re.findall(r"^# (.+)$", text, flags=re.MULTILINE)
+        if len(titles) != 1:
             fail(
-                f"docs/done.md heading does not parse as "
-                f"'<PART>/<CODE> - <summary>': {heading!r} (DT6)"
+                f"{path.relative_to(ROOT)} carries {len(titles)} `# ` titles; "
+                "a log is one file for one phase (DT5)"
             )
 
-    # DT7 — the index is generated, so drift means someone edited it or skipped
-    # a regeneration.
+    # DT7 — the index is generated from Git and is not tracked, so the check is
+    # that it still builds, not that a stored copy matches.
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     try:
         import generate_phase_index
     except ImportError:
         fail("missing tests/docs/generate_phase_index.py (DT7)")
-    index = ROOT / "docs" / "references" / "development" / "phase_index.md"
-    if not index.is_file():
-        fail("missing docs/references/development/phase_index.md (DT7)")
     try:
-        generated = generate_phase_index.build()
+        generate_phase_index.build()
     except RuntimeError as error:
-        # No Git available (archive export); the index cannot be verified, but
-        # its absence is already caught above.
-        print(f"NOTE: skipping phase-index freshness check ({error})")
+        # No Git available (archive export); nothing below can be verified.
+        print(f"NOTE: skipping phase-index and log freshness checks ({error})")
         return
-    if index.read_text(encoding="utf-8") != generated:
-        fail(
-            "docs/references/development/phase_index.md is stale; regenerate "
-            "with python tests/docs/generate_phase_index.py (DT7)"
-        )
 
-    # DT5 — the same freshness obligation for done.md's phase-identity fields.
-    # A `pending` entry no commit carries is not a repair, so this stays quiet
+    # DT6 — the newest committed phases must carry a conforming log.
+    for path in recent_logs(generate_phase_index):
+        text = path.read_text(encoding="utf-8")
+        title = re.search(r"^# (.+)$", text, flags=re.MULTILINE)
+        if not LOG_HEADING_RE.match(title.group(1)):
+            fail(
+                f"{path.relative_to(ROOT)} title does not parse as "
+                f"'<PART>/<CODE> - <summary>': {title.group(1)!r} (DT6)"
+            )
+        if not re.search(r"^\*\*Commit:\*\*", text, flags=re.MULTILINE):
+            fail(f"{path.relative_to(ROOT)} carries no Commit field (DT5)")
+
+    # DT5 — the same freshness obligation for the logs' phase-identity fields.
+    # A `pending` log no commit carries is not a repair, so this stays quiet
     # until the maintainer commits and nobody re-syncs.
-    import sync_done_metadata
-    stale = sync_done_metadata.pending_repairs()
+    import sync_log_metadata
+    stale = sync_log_metadata.pending_repairs()
     if stale:
         fail(
-            f"docs/done.md phase metadata is stale for {stale} "
-            "entr" + ("y" if stale == 1 else "ies") +
-            "; run python tests/docs/sync_done_metadata.py (DT5)"
+            f"phase log metadata is stale in {stale} "
+            "place" + ("" if stale == 1 else "s") +
+            "; run python tests/docs/sync_log_metadata.py (DT5)"
         )
 
 
@@ -369,7 +400,9 @@ volatile_snapshot_patterns = (
     re.compile(r"\b\d+ active (?:[A-Za-z-]+ )?cases\b", re.IGNORECASE),
 )
 for document in (ROOT / "docs").rglob("*.md"):
-    if document.name == "done.md":
+    # A phase log states what was true when it was written and is immutable
+    # (DT5), so a count inside one is a record, not a stale snapshot.
+    if LOG_DIR in document.parents:
         continue
     text = document.read_text(encoding="utf-8")
     for pattern in volatile_snapshot_patterns:

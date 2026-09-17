@@ -3,7 +3,7 @@
 ## Sources of Truth
 
 * `docs/todo.md`
-* `docs/done.md`
+* `docs/references/development/logs/`
 * `tests/pascalli/cases/compile/*/harness.skip`
 * `tests/harness/test.py`
 

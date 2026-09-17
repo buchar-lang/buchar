@@ -107,7 +107,7 @@ git -C <agent-worktree> switch -c <agent>/<part>/<phase> integration
 
 Stage 2 — seal the agent's work. The agent leaves the worktree uncommitted;
 the maintainer reviews, stages, and commits. The commit subject begins with
-`<part>/<phase>:`, matching `docs/todo.md` and `docs/done.md`.
+`<part>/<phase>:`, matching `docs/todo.md` and the phase log name.
 
 ```powershell
 git -C <agent-worktree> diff
