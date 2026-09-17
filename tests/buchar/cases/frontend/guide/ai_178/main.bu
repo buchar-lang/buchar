@@ -1,0 +1,10 @@
+var r: binreader = binreader("killed.bud");
+if r.status == io_format:
+    print(r.count);                     # the records that are complete
+    r.clearstatus();                    # accept the recovered prefix
+::
+
+var frame: vector[float, 3];
+while r.next(ref frame):
+    print(frame[0]);
+::

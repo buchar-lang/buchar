@@ -1,0 +1,8 @@
+def sum_to(limit: int) -> int:
+    var total: int = 0;
+    for i in range(limit + 1):
+        total += i;
+    ::
+    return total;
+::
+print(sum_to(4));

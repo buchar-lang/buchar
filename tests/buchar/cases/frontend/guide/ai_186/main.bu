@@ -1,0 +1,2 @@
+var small: dynarray[uint8, 1];
+let r := loadtxt("three_hundred.txt", ref small);   # io_format - 300 is not a uint8

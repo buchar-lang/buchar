@@ -1,0 +1,5 @@
+let positive := +x;
+let negative := -x;
+let inverse := not flag;
+let both := left and right;
+let either := left or right;

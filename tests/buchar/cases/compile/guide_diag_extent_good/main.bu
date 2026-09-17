@@ -1,0 +1,4 @@
+var left: vector[float, 3] = [1., 2., 3.];
+var right: vector[float, 3] = [4., 5., 6.];
+let total := left + right;
+print(total[2]);

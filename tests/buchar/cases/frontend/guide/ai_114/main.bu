@@ -1,0 +1,8 @@
+var data: dynarray[int, 2, 3] = [1, 2, 3, 4, 5, 6];
+var fixed: array[int, 4] = [10, 20, 30, 40];
+
+print(data.rank);              # 2
+print(data.dimensions(0));     # 2
+data.resize(3, 4);
+print(fixed.rank);             # 1 — the same members read a static array
+print(fixed.dimensions(0));    # 4

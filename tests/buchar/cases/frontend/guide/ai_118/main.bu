@@ -1,0 +1,3 @@
+basedim SI = meter kilogram second;
+dim velocity = meter / second;
+dim force = kilogram * meter / second^2;

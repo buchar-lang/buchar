@@ -1,0 +1,4 @@
+col[0] = 77;        # t[0, 2] is now 77
+for x in col:
+    print(x);
+::

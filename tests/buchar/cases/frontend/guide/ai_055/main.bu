@@ -1,0 +1,6 @@
+var n: int = 3;
+var data: dynarray[int, n];
+data.resize(5);
+var grid: dynarray[int, 2, 4];
+grid.resize(3, 2);
+var wide: dynarray[int, n + 1];    # extent read at run time

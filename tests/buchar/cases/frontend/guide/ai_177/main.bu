@@ -1,0 +1,10 @@
+var r: binreader = binreader("run.bud");
+var frame: vector[float, 3];
+
+let a := r.read(40, ref frame);         # io_success
+print(r.index);                         # 41 - the next sequential record
+
+let s := r.seek(0);                     # back to the start
+print(r.next(ref frame));               # true
+
+let b := r.read(r.count, ref frame);    # io_invalid - past the end

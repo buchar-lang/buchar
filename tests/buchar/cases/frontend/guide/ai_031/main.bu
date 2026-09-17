@@ -1,0 +1,9 @@
+let z: complex = complex(1., 2.);
+let w: complex = complex(3., -4.);
+print(z + w);              # 4-2i
+print(z - w);              # -2+6i
+print(z * w);              # 11+2i
+print(z / w);              # -0.2+0.4i
+print(-z);                 # -1-2i
+print(z + 1);              # 2+2i
+print(2 * z);              # 2+4i

@@ -1,0 +1,6 @@
+var values: set[int] = set[int]();
+
+values.add(item);
+values.remove(item);
+print(values.contains(item));
+print(values.len);

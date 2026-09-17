@@ -1,0 +1,7 @@
+print(z ^ 2);              # -3+4i
+print(z ^ 0);              # 1+0i
+print(z ^ -1);             # 0.2-0.4i
+print(I ^ 2);              # -1+0i
+# snippet-doc:begin rejected_1
+let bad := z ^ 2.5;        # error: '^' with a 'complex' base needs an integer exponent, got 'float'
+# snippet-doc:end rejected_1

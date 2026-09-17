@@ -1,0 +1,12 @@
+@text(@substitute[x = 5](x + 1));            # 5 + 1
+@text(@substitute[x = 5]("x" + 1));          # "x1"
+
+# snippet-doc:begin rejected_1
+@text(@symbol("x"));               # error: there is no @symbol
+# snippet-doc:end rejected_1
+# snippet-doc:begin rejected_2
+@text(@name("x"));                 # error: there is no @name
+# snippet-doc:end rejected_2
+# snippet-doc:begin rejected_3
+@text(@eval("x + 1"));             # error: there is no @eval
+# snippet-doc:end rejected_3

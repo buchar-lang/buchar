@@ -1,0 +1,9 @@
+expr two_way(a, b)   = @select(1. < 2., a, b);
+expr n_way(a, b, c)  = @select(1. > 2., a, 2. == 2., b, c);
+expr defaulted(a, b) = @select(1. == 2., a, b);
+expr lazy(a)         = @select(1. == 1., a, {1., 2.});
+
+print(two_way(10., 20.));       # 10
+print(n_way(10., 20., 30.));    # 20
+print(defaulted(10., 20.));     # 20
+print(lazy(42.));               # 42

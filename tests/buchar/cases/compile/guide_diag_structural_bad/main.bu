@@ -1,0 +1,2 @@
+var count: int = 3;
+let bad := @table[i = 0..count](i);

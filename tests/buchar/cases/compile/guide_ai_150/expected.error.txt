@@ -1,0 +1,14 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\guide_ai_150\main.bu:13:2: error: '@limit[x = 0]' is not determined: it diverges: the denominator vanishes at that point and the numerator does not
+@limit[x = 0.](1./x);             # error: pole
+-^
+<repo>\tests\buchar\cases\compile\guide_ai_150\main.bu:16:2: error: '@limit[x = 0]' is not determined: 'ln' is evaluated outside its domain there
+@limit[x = 0.](ln(x));            # error: domain
+-^
+<repo>\tests\buchar\cases\compile\guide_ai_150\main.bu:19:2: error: '@limit[x = 0]' is not determined: the argument of 'sin' has no finite value there, so the call has no limit
+@limit[x = 0.](sin(1./x));        # error: the argument diverges
+-^
+<repo>\tests\buchar\cases\compile\guide_ai_150\main.bu:22:2: error: '@limit[x = x]' is not determined: the point mentions 'x' itself
+@limit[x = x](sinc);              # error: the point names the limit variable
+-^

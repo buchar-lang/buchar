@@ -1,0 +1,9 @@
+derive Trace(U) -> (out):
+    @log[when=declaration]("Trace declared"); # Trace declared
+    @log[when=both]("U = " + @text(U));       # U = U; later U = x
+
+    expr out = @simplify(U + U);
+    @log("out = " + @text(out));              # out = 2 * x
+::
+
+expr doubled(x) = Trace(x);

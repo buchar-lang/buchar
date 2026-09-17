@@ -1,0 +1,5 @@
+var values: array[int, 4] = [10, 20, 30, 40];
+var cube: array[float, 2, 3, 4];
+values[1] = 99;
+let n: int = 3;
+var wide: array[int, n + 1];       # extent folds to 4

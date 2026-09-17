@@ -1,0 +1,6 @@
+# snippet-doc:begin rejected_1
+print(argc(1));    # error: 'argc' expects no arguments, got 1
+# snippet-doc:end rejected_1
+# snippet-doc:begin rejected_2
+print(argv(1.));   # error: 'argv' requires an 'int' index, got 'float'
+# snippet-doc:end rejected_2

@@ -1,0 +1,10 @@
+let factor: int = 3;
+var calls: int = 0;
+
+def scale(n: int) -> int:
+    calls = calls + 1;      # write is visible to the program afterwards
+    return n * factor;      # read sees the top-level value
+::
+
+print(scale(7));            # 21
+print(calls);               # 1

@@ -1,0 +1,7 @@
+var names: assoc[int, string] = [(1, "one"), (2, "two")];
+for name at id in names:
+    print(id, name);
+::
+# Visits every association once; order is unspecified.
+# The key and value are immutable borrows.
+# `for ref`, an omitted key binding, and structural mutation are rejected.

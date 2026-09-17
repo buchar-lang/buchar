@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\guide_ai_154\main.bu:9:25: error: '@part' has more indices than the listing has levels: 'r' is a single expression, not a listing
+expr broken(r) = 10. * @part(r, 2);   # error: @part runs while `r` is still free
+------------------------^

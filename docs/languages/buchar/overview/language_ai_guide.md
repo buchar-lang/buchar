@@ -1,5 +1,7 @@
 # BUCHAR AI Guide
 
+<!-- Generated file. Do not edit directly. -->
+
 Self-contained syntax guide for BUCHAR. Unless marked **syntax/AST only**,
 snippets are derived from semantic/lowering coverage; executable forms are
 derived from compile/runtime cases.
@@ -351,11 +353,9 @@ Integer type names are `int`, `int8`, `int16`, `int32`, `int64`, `uint8`,
 ### Dividing by zero
 
 ```buchar
-var value: int = 10;
-let zero: int = 0;
 let bad := value // zero;       # error: division by zero: the divisor of '//' is zero
-
-var divisor: int = 0;
+```
+```buchar
 print(value // divisor);        # runtime error: '//' divisor is zero
 ```
 
@@ -403,7 +403,8 @@ def scale(z: complex) -> complex:
 let a: complex = 5;        # 5+0i
 let b: complex = 2.5;      # 2.5+0i
 print(scale(7));           # 7+0i
-
+```
+```buchar
 let bad: float = a;        # error: cannot initialize 'float' from 'complex'
 ```
 
@@ -411,6 +412,8 @@ Each constructor argument widens independently, and both are required.
 
 ```buchar
 let c: complex = complex(1, 2.);   # 1+2i
+```
+```buchar
 let d: complex = complex(1.);      # error: 'complex' expects 2 arguments (real, imaginary), got 1
 ```
 
@@ -449,6 +452,8 @@ complex values, because the complex numbers are not ordered.
 ```buchar
 print(z == complex(1., 2.));   # true
 print(z != w);                 # true
+```
+```buchar
 let bad := z < w;              # error: no operator '<' between 'complex' and 'complex'
 ```
 
@@ -460,6 +465,8 @@ print(z ^ 2);              # -3+4i
 print(z ^ 0);              # 1+0i
 print(z ^ -1);             # 0.2-0.4i
 print(I ^ 2);              # -1+0i
+```
+```buchar
 let bad := z ^ 2.5;        # error: '^' with a 'complex' base needs an integer exponent, got 'float'
 ```
 
@@ -534,6 +541,8 @@ A literal must fit the type it is declared with.
 
 ```buchar
 var ok: int8 = 127;
+```
+```buchar
 var bad: int8 = 200;       # error: value 200 is out of range for 'int8' (-128 to 127)
 ```
 
@@ -542,8 +551,10 @@ asserts that the value fits and reports it if not.
 
 ```buchar
 var wide: int64 = 5;
-var narrow: int8 = wide;         # error: cannot initialize 'int8' from 'int64'
 var fine: int8 = int8(wide);     # 5
+```
+```buchar
+var narrow: int8 = wide;         # error: cannot initialize 'int8' from 'int64'
 ```
 
 `int8(x)` … `uint64(x)` check the value rather than discarding bits. A constant
@@ -653,7 +664,11 @@ print(North < West);                 # true
 type Name = string[32];
 var name: Name = "alpha";
 var buf: string[256 * 2];             # constant integer arithmetic
+```
+```buchar
 var short: string[3] = "123456789";   # error: exceeds capacity 3
+```
+```buchar
 var bad: string[0];                   # error: capacity must be positive
 ```
 
@@ -696,10 +711,10 @@ The constructor parses and has an AST/lowering placeholder; use declared
 ### Dynamic array
 
 ```buchar
-var matrix: dynarray[int, 2, 3];
-matrix[1, 2] = 12;
-print(matrix.rank);
-print(matrix.dimensions(1));
+var grid: dynarray[int, 2, 3];
+grid[1, 2] = 12;
+print(grid.rank);
+print(grid.dimensions(1));
 ```
 
 ### Runtime-sized dynamic array and resize
@@ -1159,9 +1174,17 @@ print(chain[2]);                          # 96
 
 ```buchar
 var q: matrix[float, 2, 2] = a / b;    # error: '/' between two collections is not defined
+```
+```buchar
 var p: matrix[float, 2, 2] = a ^ 2;    # error: matrix power 'matrix ^ n' is not implemented yet
+```
+```buchar
 var o: matrix[float, 3, 3] = v >< a;   # error: '><' is the outer product of two vectors
+```
+```buchar
 var c: vector[float, 3] = b * v;       # error: cannot multiply: the contracted axis is 2 on the left but 3 on the right
+```
+```buchar
 var s: vector[float, 3] = v + mv;      # error: cannot add/subtract: axis 0 has extent 3 on the left and 2 on the right
 ```
 
@@ -1201,6 +1224,8 @@ let bigger: sparsematrix[float, 3, 3] = 2. * s;
 print(bigger[2, 2]);                      # 8
 var y: vector[float, 3] = s * u;
 print(y[1]);                              # 3
+```
+```buchar
 var mixed: matrix[float, 3, 3] = s + m;   # error: cannot combine a sparse matrix and a matrix directly
 ```
 
@@ -1391,6 +1416,8 @@ while i <= argc():
 
 ```buchar
 print(argc(1));    # error: 'argc' expects no arguments, got 1
+```
+```buchar
 print(argv(1.));   # error: 'argv' requires an 'int' index, got 'float'
 ```
 
@@ -1492,7 +1519,11 @@ print(counts[3]);                            # 7
 ```buchar
 var source: vector[float, 3] = [1., 2., 3.];
 var target: vector[float, 3];
+```
+```buchar
 fill_into(source, ref target);   # error: 'fill_into' broadcasts one scalar value
+```
+```buchar
 copy_into(2.5, ref target);      # error: 'copy_into' copies a vector
 ```
 
@@ -1691,7 +1722,11 @@ A bound outside the string stops the program: `from` must be between 0 and
 
 ```buchar
 print(string[5..100](s));   # stops: runtime error: string slice [5..100] out of range for a string of length 11
+```
+```buchar
 print(s[11]);               # stops: runtime error: string index 11 out of range for a string of length 11
+```
+```buchar
 let bad := string[3](s);    # error: a string slice needs a range 'a..b', 'a..', '..b' or '..'
 ```
 
@@ -1798,18 +1833,22 @@ using SI:
     # must be dimensionless. A ratio of like quantities already is - it stays a
     # quantity, carrying an empty dimension - so it needs no cast.
     print(exp(t / tau));           # 1.64872
-    print(exp(t));                 # error: argument to 'exp' must be dimensionless
 
     # atan2 instead requires its two arguments to AGREE, because only y / x has
     # to cancel; the angle it returns carries no dimension either way. min and
     # max agree the same way, but hand back the dimension they were given.
     print(atan2(dy, dx));          # 2.49809
-    print(atan2(dy, t));           # error: arguments to 'atan2' must have the same dimension
     print(min(dy, dx));            # -4 [meter]
 
     # sqrt takes a dimensioned argument and halves its exponents.
     print(sqrt(area));             # 4 [meter]
 ::
+```
+```buchar
+    print(exp(t));                 # error: argument to 'exp' must be dimensionless
+```
+```buchar
+    print(atan2(dy, t));           # error: arguments to 'atan2' must have the same dimension
 ```
 
 ### Quantity metadata and views
@@ -1863,9 +1902,13 @@ print(c.answer);             # 42
 ```buchar
 import physics.units.si_units;   # physics/units/si_units.bu: beside this file, else under each -I root, else in the standard library
 import math.sparse as sp;        # math/sparse.bu, qualified through sp
-import math.nosuch;              # error: module not found: math.nosuch
 
 import alpha.shapes;             # alpha/shapes.bu
+```
+```buchar
+import math.nosuch;              # error: module not found: math.nosuch
+```
+```buchar
 import beta.shapes;              # error: same file name as module 'alpha.shapes'
 ```
 
@@ -1913,9 +1956,14 @@ let L0: meter  = 5.;
 let L: meter   = 5.2;
 var dln: meter = dl(L);         # 0.2 [meter]
 print(f(0.5));                  # 1.5
-
+```
+```buchar
 expr bad(l): meter = l - L0;    # error: no result annotation
+```
+```buchar
 expr bad(l: meter) = l - L0;    # error: no formal annotation
+```
+```buchar
 let typed: expr = dl;           # error: `expr` is not a type
 ```
 
@@ -1936,15 +1984,19 @@ expr dEdv(m, v) = Grad(0.5 * m * v^2., v);
 print(dEdv(2., 3.));            # 6
 
 expr w(U, x) = Grad(U, x);      # accepted: the result is 0
-expr z(m, v) = Grad(m * v);     # error: 'Grad' expects 2 argument(s), got 1
 
 derive Bad(U, x) -> (s):
-    let t := 1.;                # error: a derive body does not admit `let`
     expr s = U;
 ::
-derive Loop(U, x) -> (a):
+```
+```buchar
+expr z(m, v) = Grad(m * v);     # error: 'Grad' expects 2 argument(s), got 1
+```
+```buchar
+    let t := 1.;                # error: a derive body does not admit `let`
+```
+```buchar
     expr a = Loop(U, x);        # error: defined in terms of itself
-::
 ```
 
 - `def` runs at run time; `derive` is replayed at compile time.
@@ -1967,7 +2019,8 @@ expr {pm(m, v), vv(v), ham(m, v, p)} = Legendre(0.5 * m * v^2., v, p);
 print(pm(2., 3.));              # 6
 print(vv(3.));                  # 3
 print(ham(2., 3., 6.));         # 9
-
+```
+```buchar
 expr {one(m, v)} = Legendre(m * v, v, p);   # error: names 1 target, produces 3
 ```
 
@@ -1986,9 +2039,12 @@ print(two_way(10., 20.));       # 10
 print(n_way(10., 20., 30.));    # 20
 print(defaulted(10., 20.));     # 20
 print(lazy(42.));               # 42
-
+```
+```buchar
 expr no_d(a, b) = @select(1. == 2., a, 2. == 3., b);
                                 # error: no condition held and there is no default
+```
+```buchar
 expr bare(a, b) = @select(1., a, b);   # error: needs a comparison as its condition
 ```
 
@@ -2054,6 +2110,8 @@ expr g(x, y) = x^2. * y;
 expr a(x, y) = x + y;
 @text(@d[x](a));           # 1     — reference: the whole operand
 @text(a(p, q));            # p + q — application
+```
+```buchar
 @text(a * 3.);             # error: a reference cannot stand as a plain symbol
 ```
 
@@ -2103,7 +2161,8 @@ expr a(x, y) = x + y;
 @simplify[goal = accuracy](sqrt(x + 1.) - sqrt(x));  # 1 / (sqrt(x + 1) + sqrt(x))
 @simplify(exp(x) - 1.);                              # expm1(x)
 @simplify(ln(1. + x));                               # log1p(x)
-
+```
+```buchar
 @simplify[goal = fastest](x + x);       # error: goal is speed, accuracy or structure
 ```
 
@@ -2128,8 +2187,11 @@ using SI:
     @text[mode=plain](force(x));      # 2 * k * x
     @text[mode=units](force(x));      # 2 * k * x [newton]
 ::
-
-@text[mode="plain"](x + x);           # error: mode takes an enum, not a string
+```
+```buchar
+@text[mode="plain"](x + x);           # x + x
+```
+```buchar
 @text[mode=units](x + x);             # error: units needs a concrete quantity
 ```
 
@@ -2183,8 +2245,14 @@ expr doubled(x) = Trace(x);
 
 ```buchar
 @log[when=replay]("never");           # error: replay is only for a derive body
+```
+```buchar
 let s: string = @log("x");            # error: @log has no result
+```
+```buchar
 @log[type="trace"]("m");              # error: use tag="trace"
+```
+```buchar
 @log(counter);                        # error: counter is not readable while compiling
 ```
 
@@ -2207,8 +2275,11 @@ expr again(k, x)   = @load[file="force.buex"](k, x);   # same formals
 expr renamed(a, b) = @load[file="force.buex"](a, b);   # renamed
 expr applied(t)    = @load[file="force.buex"](2, t + 1);
 @text(applied(t));                                     # -2 * (t + 1)
-
+```
+```buchar
 @save[file="force.bu"](energy);       # error: the extension must be .buex
+```
+```buchar
 @load[file="force.buex"](k);          # error: saved with two formals
 ```
 
@@ -2242,9 +2313,12 @@ expr torque(k, R, phi)       = -@d[phi](energy_polar);
 @text(@substitute[a = b, b = a](a - b));     # b - a
 @text(@substitute[x = x + 1.](x^2.));        # (x + 1)^2
 @text(@simplify(@substitute[x = 2.](x^2. + x)));   # 6
-@text(@substitute[sin = cos](sin(x)));       # sin(x) — a callee is not a symbol
 @text(@substitute[zz = 1.](x + 1.));         # x + 1  — a key binding nothing
-
+```
+```buchar
+@text(@substitute[sin = cos](sin(x)));       # error: a callee is not a symbol
+```
+```buchar
 @substitute[x = other](energy);              # error: write other(t) in value position
 ```
 
@@ -2264,9 +2338,14 @@ expr pair(x, y) = sin(x) + cos(y);
 @text(@replace[A](sin(x) + sin(x), A + A == A));   # sin(x)
 @text(@replace[A](sin(x) + cos(y), A + A == A));   # sin(x) + cos(y)
 @text(@replace[A](x + sin(y) + z, sin(A) + z == A));  # x + sin(y) + z
-
+```
+```buchar
 @replace[sin(A) = A](pair(x, y));                  # error: a key is one identifier
+```
+```buchar
 @replace[A](pair(x, y), A == 1.);                  # error: bare pattern variable
+```
+```buchar
 @replace[A](pair(x, y), sin(A) == B);              # error: B is never bound
 ```
 
@@ -2291,8 +2370,11 @@ expr pair(x, y) = sin(x) + cos(y);
 @coefficient[x](a*x^2. + b*x + c);     # b
 @coefficient[x:0](a*x^2. + b*x + c);   # c
 @coefficient[x:3](a*x^2. + b*x + c);   # 0
-
+```
+```buchar
 @collect[x, x](a*x + c);          # error: duplicate name
+```
+```buchar
 @collect[sin](sin(x) + 1.);       # error: `sin` occurs only as a callee
 ```
 
@@ -2333,7 +2415,8 @@ expr f(x) = I * x;
 let z1: complex = f(2.);                  # 0+2i
 expr h(w) = 1. / (1. + I * w);
 let z2: complex = h(1.);                  # 0.5-0.5i
-
+```
+```buchar
 @d[x](conj(x));   # error: conj is not holomorphic, so it has no derivative
 ```
 
@@ -2360,7 +2443,8 @@ let z2: complex = h(1.);                  # 0.5-0.5i
 @text(@polar(3. * cos(t) + 3. * I * sin(t)));      # 3 * exp(I * t)
 @text(@polar(complex(0., 2.)));                    # 2 * exp(I * 1.5707963267948966)
 @text(@polar(7.));                                 # 7
-
+```
+```buchar
 @polar(x + y);   # error: @polar recognises a numeric constant and cos(u) + I * sin(u)
 ```
 
@@ -2382,10 +2466,17 @@ expr sinc(x) = sin(x)/x;
 
 @text(@simplify[goal = speed](@series[x = 0., order = 4](sinc)));
 # (0.008333333333333333 * x * x - 0.16666666666666666) * x * x + 1
-
+```
+```buchar
 @limit[x = 0.](1./x);             # error: pole
+```
+```buchar
 @limit[x = 0.](ln(x));            # error: domain
+```
+```buchar
 @limit[x = 0.](sin(1./x));        # error: the argument diverges
+```
+```buchar
 @limit[x = x](sinc);              # error: the point names the limit variable
 ```
 
@@ -2438,8 +2529,14 @@ expr F(x) = {x^2., sin(x), 13.};
 @text(@part(@table[i = 0..1, j = 0..1](i * 10. + j), 1, 0));  # 10
 
 var n: int = 3;
+```
+```buchar
 @table[i = 0..n](i);               # error: a bound must be compile-time constant
+```
+```buchar
 @part[1](F);                       # error: the index is an operand, @part(F, 1)
+```
+```buchar
 let bad: float = @table[i = 0..2](i);   # error: a scalar slot takes no listing
 ```
 
@@ -2466,7 +2563,8 @@ expr V(x, y) = {x, y};
 @text(@d[wrt = V(x, y)](F(x, y)));            # {{2 * x, 0}, {y, x}}
 @text(@length(@d[wrt = V(x, y)](F(x, y))));   # 2
 @text(@d[x](F(x, y)));                        # {2 * x, y}
-
+```
+```buchar
 @d[x, wrt = v](f);                   # error: @d[x] and @d[wrt] are alternatives
 ```
 
@@ -2486,7 +2584,8 @@ expr norm2(r)    = r[0]*r[0] + r[1]*r[1] + r[2]*r[2];
 
 @text(pe(rv(a, b, c)));                     # 10 * c
 @text(@simplify(@d[a](norm2(rv(a,b,c)))));  # 2 * a
-
+```
+```buchar
 expr broken(r) = 10. * @part(r, 2);   # error: @part runs while `r` is still free
 ```
 
@@ -2516,8 +2615,15 @@ let names: list[string] = @table[i = 0..2]("row_" + i);
 print(names[2]);                             # row_2
 
 expr s = "ab";
+expr f(x) = "v" + x;
+```
+```buchar
 @length(s * 2);                    # error: '*' has no meaning on a string
+```
+```buchar
 @length(s - "a");                  # error: a string has no arithmetic
+```
+```buchar
 expr f(x) = "v" + x;
 @text(@simplify(f));               # error: x has no value here to join
 ```
@@ -2536,9 +2642,14 @@ expr f(x) = "v" + x;
 ```buchar
 @text(@substitute[x = 5](x + 1));            # 5 + 1
 @text(@substitute[x = 5]("x" + 1));          # "x1"
-
+```
+```buchar
 @text(@symbol("x"));               # error: there is no @symbol
+```
+```buchar
 @text(@name("x"));                 # error: there is no @name
+```
+```buchar
 @text(@eval("x + 1"));             # error: there is no @eval
 ```
 
@@ -2560,10 +2671,15 @@ var d: tuple[int, int]   = {7, 8};
 expr ragged(a) = {{a}, {a + 1, a + 2}, {a + 3, a + 4, a + 5}};
 var rag := ragged(0);                # list[list[int]], lengths 1, 2, 3
 
-var flat: array[int, 3] = ragged(0);  # error: ragged into a fixed extent
-expr mixed(a) = {a, {a, a}};         # error: mixed depth has no element type
 
 var g: list[int] = F(bump());        # bump() is called once, not three times
+```
+```buchar
+var flat: array[int, 3] = ragged(0);  # error: ragged into a fixed extent
+```
+```buchar
+expr mixed(a) = {a, {a, a}};         # error: mixed depth has no element type
+let mixed_value := mixed(1.);
 ```
 
 - The declared type chooses the shape.
@@ -2589,9 +2705,14 @@ var g: list[int] = F(bump());        # bump() is called once, not three times
 @simplify(a*x + b*x);      # x * (a + b)
 @simplify(6.*x + 9.*y);    # 6 * x + 9 * y
 @simplify(x^2. - 1.);      # (x - 1) * (x + 1)
-
+```
+```buchar
 @factor(x^2. + 1.);        # error: declines
+```
+```buchar
 @factor(x^2. - 2.);        # error: declines — irrational factors
+```
+```buchar
 @factor(0.3*x + 0.6*y);    # error: declines — 0.3 is not exact
 ```
 
@@ -2613,9 +2734,14 @@ var g: list[int] = F(bump());        # bump() is called once, not three times
 @text(@integrate[x](sin(2.*x)));            # -cos(2 * x) / 2
 @text(@integrate[x = 0. .. 2.](2.*x + 3.)); # 10
 @text(@integrate[y = 0. .. x, x = 0. .. 1.](x + y));   # 0.5
-
+```
+```buchar
 @integrate[x](sin(x)*cos(x));               # error: declines, naming the scope
+```
+```buchar
 @integrate[x](exp(x^2.));                   # error: not a linear argument
+```
+```buchar
 @integrate[x = 0. .. y, y = 0. .. x](x);    # error: bound names a variable already out
 ```
 
@@ -2643,10 +2769,17 @@ expr solve_for(vars, eqs) = @solve[wrt = vars](eqs);
 @text(@solve[t](exp(-t/tau) == 0.5));   # 0.6931471805599453 * tau
 @text(@solve[x](sin(2.*x + 1.) - c));   # -0.5 * (-asin(c) + 1)
 @text(@solve[x](x^3. - 8.));            # 2
-
-expr eq(x) = x == 1.;                   # error: a term holds no equation
+```
+```buchar
+expr eq(x) = x == 1.;                   # an equation is a symbolic value
+```
+```buchar
 @solve[x](x^3. + x - 1.);               # error: degree 3 declines
+```
+```buchar
 @solve[x](abs(x) - 2.);                 # error: abs is not invertible
+```
+```buchar
 @solve[x, x](x - 1.);                   # error: the unknown slot is a set
 ```
 
@@ -2800,7 +2933,8 @@ if w != io_success:
 ::
 
 let ignored := savebin("u.bud", u);     # or discard it deliberately
-
+```
+```buchar
 savebin("u.bud", u);                    # error: the io_status must be used
 ```
 
@@ -2840,9 +2974,13 @@ print(ord(savebin("pair.bud", pair)));        # 0
 ```buchar
 var grid: array[int, 3, 4] = [[1,2,3,4],[5,6,7,8],[9,10,11,12]];
 var row: view[int, 4] = view[int, 1, ..](grid);
+var handle: file = open("notes.txt", "write");
+```
+```buchar
 let bad := savebin("row.bud", row);
                     # error: a view borrows strided storage; save its source
-var handle: file = open("notes.txt", "write");
+```
+```buchar
 let bad2 := savebin("handle.bud", handle);
                     # error: a resource handle names something outside the program
 ```
@@ -2995,9 +3133,11 @@ var w: binwriter = binwriter("run.bud", u);
 var wrong: vector[int, 3] = [1, 2, 3];
 let a := w.append(wrong);               # io_invalid - not this file's record
 
-var table: assoc[string, int];
-var bad := binwriter("run.bud", table);
-                    # error: 'binwriter' cannot carry this record type
+var handle: file = open("notes.txt", "write");
+```
+```buchar
+var bad := binwriter("run.bud", handle);
+                    # error: a resource handle names something outside the program
 ```
 
 ```buchar
@@ -3118,8 +3258,12 @@ let r := loadtxt("three_hundred.txt", ref small);   # io_format - 300 is not a u
 
 ```buchar
 var c: array[complex, 2];
-let e1 := savetxt("c.txt", c);           # error: no text spelling for complex
 var s: dynarray[string, 2];
+```
+```buchar
+let e1 := savetxt("c.txt", c);           # error: no text spelling for complex
+```
+```buchar
 let e2 := savetxt("s.txt", s);           # error: text carries numbers only
 ```
 

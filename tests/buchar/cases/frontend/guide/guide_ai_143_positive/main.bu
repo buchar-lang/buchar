@@ -1,0 +1,9 @@
+expr energy(k, x) = (1/2)*k*x^2;
+
+expr force(k, x) = @snapshot[file="force.buex"](-@d[x](energy(k, x)));
+@save[file="energy.buex"](energy);
+
+expr again(k, x)   = @load[file="force.buex"](k, x);   # same formals
+expr renamed(a, b) = @load[file="force.buex"](a, b);   # renamed
+expr applied(t)    = @load[file="force.buex"](2, t + 1);
+@text(applied(t));                                     # -2 * (t + 1)

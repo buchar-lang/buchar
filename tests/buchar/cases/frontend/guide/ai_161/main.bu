@@ -1,0 +1,3 @@
+expr expression(x, y) = x^2 + 2*y;
+let evaluated := @init[x=2, y=3](expression);
+print(evaluated);                              # 10

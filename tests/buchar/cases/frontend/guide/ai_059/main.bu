@@ -1,0 +1,14 @@
+var x: float = 5;                      # widening is implicit
+var z: complex = 2.5;                  # float widens to complex
+var m: matrix[float, 2, 3] = [1, 2, 3, 4, 5, 6];
+var lst: list[float] = [];
+lst.append(3);
+print(x);                   # 5
+
+var samples: dynarray[complex, 3] = [1, 2., complex(3., 4.)];
+var roots: list[complex] = [5, complex(0., 1.)];
+print(samples[0]);          # 1+0i
+print(roots[1]);            # 0+1i
+
+var y: int = int(5.7);      # narrowing is written
+print(y);                   # 5

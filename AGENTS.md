@@ -373,6 +373,14 @@ accept. Describe behavior in the present tense, carry it in a snippet, and put
 expected output in a trailing comment. Rationale belongs in
 `design_visions_and_plans.md`, status in `implementation_status.md`.
 
+When an `authoring/language_ai_guide_master.md` exists, edit that master and
+its referenced active harness cases, never the generated guide. Positive,
+compile-error, and runtime-error snippets live in separate cases. Regenerate
+with `python tests/docs/render_snippet_docs.py`; the documentation validator
+rejects stale output or a directive whose declared outcome disagrees with its
+case markers. A named compile-error region must own a source-located diagnostic
+in that case's golden; an earlier failure elsewhere in the case is not evidence.
+
 **SG1 — Semantics owns semantic errors.** Type, kind, dimension, and other
 semantic mismatches require source-located diagnostics before LLVM emission.
 Lowering and LLVM verification are not diagnostic fallbacks. Raw LLVM in a

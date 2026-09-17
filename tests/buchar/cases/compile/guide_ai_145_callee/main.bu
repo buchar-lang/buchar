@@ -1,0 +1,3 @@
+# snippet-doc:begin rejected_1
+@text(@substitute[sin = cos](sin(x)));       # error: a callee is not a symbol
+# snippet-doc:end rejected_1

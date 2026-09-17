@@ -1,9 +1,8 @@
 # BUCHAR Linear Algebra Reference
 
-This page is the lookup reference for BUCHAR's dense and sparse linear-algebra
-surface. It expands the core semantics defined by the
-[BUCHAR Language Contract](../language_contract.md#linear-algebra) into exact
-entries and describes the language as implemented.
+This page is the lookup reference for BUCHAR's implemented dense and sparse
+linear-algebra surface. It gives exact signatures, shape rules, dimension
+rules, and failure channels.
 
 ## Conventions
 

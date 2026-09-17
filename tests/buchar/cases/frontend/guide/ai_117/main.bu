@@ -1,0 +1,10 @@
+var values: assoc[int, string];
+
+values.insert(key, value);
+let inserted: bool = values.put(key, value);
+values[key] = value;
+values.remove(key);
+print(values[key]);
+print(values.contains(key));
+print(values.len);
+values.clear();

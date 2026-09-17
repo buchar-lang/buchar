@@ -1,0 +1,4 @@
+var pair: tuple[float, int] = (3.14, 42);
+let (left, right) := (7, 8);
+var a, b: int = 0, 0;
+a, b = (1, 2);

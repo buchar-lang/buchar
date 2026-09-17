@@ -1,0 +1,12 @@
+@text(@expand[form = complex](exp(I * t)));        # cos(t) + I * sin(t)
+@text(@expand[form = complex](exp(a + I * t)));    # cos(t) * exp(a) + I * exp(a) * sin(t)
+@text(@expand[form = complex](1. / (2. + I)));     # 0.4 - 0.2 * I
+
+@text(@polar(cos(t) + I * sin(t)));                # exp(I * t)
+@text(@polar(3. * cos(t) + 3. * I * sin(t)));      # 3 * exp(I * t)
+@text(@polar(complex(0., 2.)));                    # 2 * exp(I * 1.5707963267948966)
+@text(@polar(7.));                                 # 7
+
+# snippet-doc:begin rejected_1
+@polar(x + y);   # error: @polar recognises a numeric constant and cos(u) + I * sin(u)
+# snippet-doc:end rejected_1

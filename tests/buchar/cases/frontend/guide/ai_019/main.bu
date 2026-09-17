@@ -1,0 +1,2 @@
+expr product(x, y) = x * y;
+let result: float = product(3.0, 4.0);

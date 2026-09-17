@@ -1,0 +1,8 @@
+type Direction = enum[North, East, South, West];
+type Heading = Direction;
+
+var heading: Heading = East;
+print(ord(heading));                 # 1
+print(pred(heading) == North);       # true
+print(succ(heading) == South);       # true
+print(North < West);                 # true

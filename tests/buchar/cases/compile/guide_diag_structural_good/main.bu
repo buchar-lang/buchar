@@ -1,0 +1,2 @@
+var values: vector[int, 4] = @table[i = 0..3](i);
+print(values[3]);

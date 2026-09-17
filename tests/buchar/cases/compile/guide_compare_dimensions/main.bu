@@ -1,0 +1,9 @@
+basedim SI = meter second;
+dim speed = meter / second;
+
+using SI:
+    let distance: meter = 12.;
+    let duration: second = 3.;
+    let result: speed = distance / duration;
+    print(result); # 4 [speed]
+::

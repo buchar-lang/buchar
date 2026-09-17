@@ -1,0 +1,1 @@
+expr eq(x) = x == 1.;                   # an equation is a symbolic value

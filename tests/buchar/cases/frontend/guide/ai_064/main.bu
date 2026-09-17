@@ -1,0 +1,3 @@
+var empty: list[int];
+var made: list[int] = list[int](10, 20, 30);
+var literal: list[int] = [10, 20, 30];

@@ -1,0 +1,3 @@
+# snippet-doc:begin rejected_2
+let s: string = @log("x");            # error: @log has no result
+# snippet-doc:end rejected_2

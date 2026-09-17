@@ -1,0 +1,34 @@
+@text(@simplify(I * I));                  # -1
+@text(@simplify(1. / I));                 # -I
+@text(@simplify(1. / (1. + I)));          # 0.5 - 0.5 * I
+@text(@simplify(I * x + I * x));          # 2 * I * x
+@text(@expand((1. + I) * (1. - I)));      # 2
+
+@text(@simplify(real(3. + I * 4.)));      # 3
+@text(@simplify(imag(3. + I * 4.)));      # 4
+@text(@simplify(abs(I)));                 # 1
+@text(@simplify(abs(z)^2.));              # abs2(z)
+@text(@simplify(sqrt(abs2(z))));          # abs(z)
+@text(@simplify(norm(z)));                # abs(z)
+
+@text(@simplify(conj(conj(z))));          # z
+@text(@simplify(conj(z + w)));            # conj(w) + conj(z)
+@text(@simplify(conj(I)));                # -I
+@text(@simplify(conj(exp(z))));           # exp(conj(z))
+@text(@simplify(conj(ln(z))));            # conj(ln(z))
+@text(@simplify(real(x)));                # real(x)
+@text(@simplify(arg(z * w)));             # arg(w * z)
+
+@text(@simplify(sqrt(0. - 1.)));          # undefined
+@text(@simplify(sqrt(I)));                # 0.7071067811865476 + 0.7071067811865476 * I
+@text(@simplify(@d[x](I * x * x)));       # 2 * I * x
+@text(@integrate[x](exp(I * x)));         # -I * exp(I * x)
+
+expr f(x) = I * x;
+let z1: complex = f(2.);                  # 0+2i
+expr h(w) = 1. / (1. + I * w);
+let z2: complex = h(1.);                  # 0.5-0.5i
+
+# snippet-doc:begin rejected_1
+@d[x](conj(x));   # error: conj is not holomorphic, so it has no derivative
+# snippet-doc:end rejected_1

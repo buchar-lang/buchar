@@ -1,0 +1,2 @@
+@text(@substitute[x = 5](x + 1));            # 5 + 1
+@text(@substitute[x = 5]("x" + 1));          # "x1"

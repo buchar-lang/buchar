@@ -1,0 +1,2 @@
+var c: array[complex, 2];
+var s: dynarray[string, 2];

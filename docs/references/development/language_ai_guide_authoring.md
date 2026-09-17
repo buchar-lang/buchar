@@ -21,6 +21,12 @@ of self-explanatory snippets, plus a terse repository of keywords, built-ins,
 operators, and types. It is not a tutorial, not a design record, not a status
 page, and not a changelog.
 
+For a generated guide, `docs/languages/<language>/authoring/` holds the
+handwritten `language_ai_guide_master.md`. The master owns prose, headings, and
+snippet placement. Active frontend and compile harness cases own source text
+and expected outcomes. `tests/docs/render_snippet_docs.py` combines the two;
+the generated guide is never edited directly.
+
 Three sibling documents own what the guide does not:
 
 | Content | Owner |
@@ -104,6 +110,22 @@ compiler reports, not why the rule exists; the reason is AG5's territory.
 AG9 and AG2 pull the same way: a demonstrated error is a snippet line, so
 replacing restriction prose with it lowers the prose ratio.
 
+**AG10 — Generated snippets have one executable outcome.** A master imports a
+snippet with a JSON directive naming an active `main.bu` and one of
+`frontend-pass`, `compile-pass`, `compile-error`, or `runtime-error`. The
+declared outcome must agree with the harness directory and marker files. A
+positive example and its likely mistake therefore occupy separate cases and
+separate generated fences; setup that should not be rendered stays outside an
+optional named source region.
+
+The renderer validates ownership and case markers without requiring a build.
+For a named compile-error region it also requires an expected source-located
+diagnostic on a line inside that region; a parser or semantic error elsewhere
+in the file cannot make the displayed rejection pass accidentally.
+The frontend or compile harness proves the declared behavior in both modes.
+This separation keeps ordinary documentation validation fast while making a
+snippet change participate in the language suites that own its meaning.
+
 ## What the validator enforces
 
 `tests/docs/validate_agent_docs.py` checks the mechanical subset. AG5 and AG6
@@ -117,6 +139,7 @@ need human judgement and are not machine-checked.
 | AG4 | banned phrases: roadmap and scheduling language |
 | AG7 | required section headings, heading depth |
 | AG9 | banned phrases: harness and test-suite framing |
+| AG10 | every generated snippet points to an active case whose markers agree with its declared outcome; each named compile-error region owns a diagnostic |
 | — | every lexer keyword spelling appears somewhere in the guide |
 
 Banned-phrase checks run against **prose only**: fenced blocks and inline code
@@ -133,6 +156,19 @@ sentence is unusable by a reader with no repository and normally marks a place
 where the behaviour should have been shown in a snippet instead.
 
 ## Editing an existing guide
+
+When the guide has a master, edit the master and referenced case, then run:
+
+```powershell
+python tests/docs/render_snippet_docs.py
+python tests/docs/render_snippet_docs.py --check
+```
+
+The renderer supports a `region` field. Mark its boundaries in `main.bu` with
+`# snippet-doc:begin <name>` and `# snippet-doc:end <name>`; those marker lines
+and any setup outside them remain in the test case and are absent from the
+guide. Do not use line numbers, which silently select different text after an
+unrelated edit.
 
 Run the validator after any edit:
 

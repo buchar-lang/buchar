@@ -1,0 +1,6 @@
+var points: array[int, 5] = [1, 2, 3, 4, 5];
+var sum: int = 0;
+for x in points where x > 2:
+    sum = sum + x;
+::
+print(sum);                 # 12

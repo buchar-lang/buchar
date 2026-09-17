@@ -1,0 +1,4 @@
+let s: string = "hello world";
+# snippet-doc:begin rejected_1
+let bad := string[3](s);    # error: a string slice needs a range 'a..b', 'a..', '..b' or '..'
+# snippet-doc:end rejected_1

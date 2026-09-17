@@ -1,0 +1,2 @@
+var wide: int64 = 5;
+var fine: int8 = int8(wide);     # 5

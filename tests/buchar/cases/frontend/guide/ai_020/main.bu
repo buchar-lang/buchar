@@ -1,0 +1,14 @@
+def multiplier(ref x: int, factor: int) -> void:
+    x *= factor;
+::
+var value: int = 5;
+multiplier(ref value, 2);       # `ref` is written at the call too
+print(value);                   # 10
+
+def clobber(own s: string[15]) -> string[15]:
+    s = "clobbered";
+    return s;
+::
+var who: string[15] = "alice";
+print(clobber(who));            # clobbered
+print(who);                     # alice — the callee mutated its own copy

@@ -1,0 +1,4 @@
+var w: textwriter = textwriter("out.txt");
+let a := w.append(1, 2);
+let c := w.close();
+print(w.close() == io_closed);           # true - closing twice is safe

@@ -1,0 +1,7 @@
+var probe: direct_analysis;
+var wide_build: sparsearray[float, 2, 3];
+wide_build.add(0, 0, 1.); wide_build.add(1, 1, 1.);
+var wide: sparsematrix[float, 2, 3] = sparsematrix[float, 2, 3](wide_build);
+print(ord(sparse_status_from_native(
+    direct_analyze_into(wide, dfc_qr, dfp_dense_reference, ref probe)).status));
+                                              # 3 — ns_invalid_input

@@ -1,0 +1,8 @@
+var k: sparsearray[float, 2, 2];
+k.add(0, 0, 1.5);
+k.add(0, 0, 4.0);                       # a duplicate coordinate, on purpose
+let w := savebin("k.bud", k);
+
+var back: sparsearray[float, 2, 2];
+let r := loadbin("k.bud", ref back);
+print(back.nnz);                        # 2 - both entries survive

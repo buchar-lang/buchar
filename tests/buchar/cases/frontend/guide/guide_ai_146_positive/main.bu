@@ -1,0 +1,8 @@
+expr pair(x, y) = sin(x) + cos(y);
+
+@text(@replace[A](pair(x, y), sin(A) == A));       # x + cos(y)
+@text(@replace(pair(x, y), sin(x) == 0.));         # 0 + cos(y)
+@text(@replace[A](pair(x, y), sin(A) == 1., sin(A) == 2.));  # 1 + cos(y)
+@text(@replace[A](sin(x) + sin(x), A + A == A));   # sin(x)
+@text(@replace[A](sin(x) + cos(y), A + A == A));   # sin(x) + cos(y)
+@text(@replace[A](x + sin(y) + z, sin(A) + z == A));  # x + sin(y) + z

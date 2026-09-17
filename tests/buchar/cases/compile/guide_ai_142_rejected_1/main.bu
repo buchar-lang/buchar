@@ -1,0 +1,3 @@
+# snippet-doc:begin rejected_1
+@log[when=replay]("never");           # error: replay is only for a derive body
+# snippet-doc:end rejected_1

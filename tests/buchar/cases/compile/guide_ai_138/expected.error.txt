@@ -1,0 +1,11 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\guide_ai_138\main.bu:10:7: error: using: unknown dimensional system 'SI'
+using SI:
+------^
+<repo>\tests\buchar\cases\compile\guide_ai_138\main.bu:13:6: error: '@text[mode=units]' needs an operand whose physical quantity type is known here; 'int' is not a physical quantity
+    @text[mode=units](force(x));      # 2 * k * x [newton]
+-----^
+<repo>\tests\buchar\cases\compile\guide_ai_138\main.bu:20:2: error: '@text[mode=units]' needs an operand whose physical quantity type is known here; this operand is still symbolic, so it has no single dimension yet; apply it to typed quantities first
+@text[mode=units](x + x);             # error: units needs a concrete quantity
+-^

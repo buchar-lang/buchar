@@ -1,0 +1,4 @@
+def show_value(value: int) -> void:
+    print(value);
+    return;
+::

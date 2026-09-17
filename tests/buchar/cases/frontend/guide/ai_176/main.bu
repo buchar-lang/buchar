@@ -1,0 +1,6 @@
+var u: vector[float, 2] = [1., 2.];
+
+var w: binwriter = binwriter("run.bud", u, "append");
+print(w.count);                         # what is already there
+let a := w.append(u);
+let c := w.close();

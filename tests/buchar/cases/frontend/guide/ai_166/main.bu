@@ -1,0 +1,5 @@
+var v: array[float, 3] = [1., 2., 3.];
+var h: file = open("v.raw", "write");
+let w := h.writeraw(v);                 # io_success - the machine's own bytes
+let c := h.close();                     # savebin reloads it here, savetxt
+                                        # hands it to another tool

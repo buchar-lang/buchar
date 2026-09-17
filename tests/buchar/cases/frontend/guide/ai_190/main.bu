@@ -1,0 +1,8 @@
+var r: textreader = textreader("run.csv", "csv");
+var row: dynarray[float, 2];
+while r.next(ref row):
+    print(row[0]);
+::
+print(r.index);                          # how many rows were read
+print(r.eof);                            # true
+let c := r.close();

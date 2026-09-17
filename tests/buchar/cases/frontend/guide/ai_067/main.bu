@@ -1,0 +1,10 @@
+var values: assoc[int, string];
+values.insert(1, "one");
+print(values.put(1, "uno"));       # false — replaced the existing value
+print(values.put(2, "two"));       # true — inserted a new association
+values[2] = "dos";                 # replaces an existing value
+values.remove(99);                 # a missing key is ignored
+print(values[1], values[2]);       # uno dos
+print(values.contains(2));         # true
+values.clear();
+print(values.len);                 # 0

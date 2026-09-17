@@ -1,0 +1,3 @@
+expr square(x) = x * x;
+expr slope(x) = @d[x](square);
+print(slope(3.)); # 6

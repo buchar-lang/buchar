@@ -1,0 +1,30 @@
+expr banner = "model_" + 3 + ".buex";
+let b: string = banner;
+print(b);                                    # model_3.buex
+
+expr labelled(n) = "case_" + n;
+let first: string = labelled(2 + 5);
+print(first);                                # case_7
+
+@text(@length("model_017.buex"));            # 14
+@text(@part("abc", 1));                      # "b"
+@text(@slice[chars = 0..2]("model_017"));    # "mod"
+@text(@slice[chars = 6..8]("model_017"));    # "017"
+
+expr rows = @table[i = 0..2]("row_" + i);
+@text(@length(rows));                        # 3
+@text(@part(rows, 2));                       # "row_2"
+let names: list[string] = @table[i = 0..2]("row_" + i);
+print(names[2]);                             # row_2
+
+expr s = "ab";
+# snippet-doc:begin rejected_1
+@length(s * 2);                    # error: '*' has no meaning on a string
+# snippet-doc:end rejected_1
+# snippet-doc:begin rejected_2
+@length(s - "a");                  # error: a string has no arithmetic
+# snippet-doc:end rejected_2
+expr f(x) = "v" + x;
+# snippet-doc:begin rejected_3
+@text(@simplify(f));               # error: x has no value here to join
+# snippet-doc:end rejected_3

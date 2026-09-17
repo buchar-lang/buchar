@@ -1,0 +1,6 @@
+def bump(ref value: int) -> void:
+    value = value + 1;
+::
+
+var count: int = 1;
+bump(count);

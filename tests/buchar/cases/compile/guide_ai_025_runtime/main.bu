@@ -1,0 +1,5 @@
+var value: int = 10;
+var divisor: int = 0;
+# snippet-doc:begin rejected_1
+print(value // divisor);        # runtime error: '//' divisor is zero
+# snippet-doc:end rejected_1

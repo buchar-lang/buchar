@@ -1,0 +1,7 @@
+module greeter;
+initialization:
+    print(100);
+::
+finalization:
+    print(200);
+::

@@ -1,0 +1,6 @@
+expr rv(x, y, z) = {x, y, z};
+expr pe(r)       = 10. * r[2];      # subscript resolves at the call
+expr norm2(r)    = r[0]*r[0] + r[1]*r[1] + r[2]*r[2];
+
+@text(pe(rv(a, b, c)));                     # 10 * c
+@text(@simplify(@d[a](norm2(rv(a,b,c)))));  # 2 * a

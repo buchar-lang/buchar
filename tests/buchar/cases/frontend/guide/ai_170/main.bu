@@ -1,0 +1,12 @@
+var a: array[float, 3] = [1., 2., 3.];        # fixed extents
+var v: vector[float, 4] = [1., 2., 3., 4.];   # extents from the file
+var g: matrix[float, 2, 3] = [[1., 2., 3.], [4., 5., 6.]];
+var k: sparsearray[float, 4, 4];
+var m: sparsematrix[float, 4, 4] = sparsematrix[float, 4, 4](k);
+
+var count: int = 42;                          # a scalar is the simplest record
+var label: string = "text";
+var items: list[int] = [1, 2, 3];
+var pair: tuple[int, float] = {1, 2.};
+print(ord(savebin("count.bud", count)));      # 0
+print(ord(savebin("pair.bud", pair)));        # 0

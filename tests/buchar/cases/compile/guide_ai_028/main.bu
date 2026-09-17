@@ -1,0 +1,11 @@
+def scale(z: complex) -> complex:
+  return z;
+::
+
+let a: complex = 5;        # 5+0i
+let b: complex = 2.5;      # 2.5+0i
+print(scale(7));           # 7+0i
+
+# snippet-doc:begin rejected_1
+let bad: float = a;        # error: cannot initialize 'float' from 'complex'
+# snippet-doc:end rejected_1

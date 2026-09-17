@@ -1,0 +1,6 @@
+print(sqrt(complex(3., 4.)));    # 2+1i
+print(exp(complex(0., 0.)));     # 1+0i
+print(ln(complex(1., 0.)));      # 0+0i
+print(sin(complex(0., 1.)));     # 0+1.1752i
+print(cos(complex(0., 1.)));     # 1.54308-0i
+print(tan(complex(0., 1.)));     # 0+0.761594i

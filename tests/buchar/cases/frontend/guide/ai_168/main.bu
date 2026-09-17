@@ -1,0 +1,10 @@
+var u: vector[float, 3] = [1., 2., 3.];
+
+let w := savebin("u.bud", u);           # io_success
+if w != io_success:
+    print("could not write u.bud");
+::
+
+var back: vector[float, 3];
+let r := loadbin("u.bud", ref back);
+print(back[1]);                         # 2

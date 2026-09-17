@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\guide_ai_153\main.bu:20:2: error: '@d' takes either named variables ('@d[x, y]') or 'wrt = ...', not both
+@d[x, wrt = v](f);                   # error: @d[x] and @d[wrt] are alternatives
+-^

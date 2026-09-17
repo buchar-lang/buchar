@@ -1,0 +1,6 @@
+var a: array[float, 3];
+let fixed := loadbin("four.bud", ref a);  # io_format: 3 is part of a's type
+
+var v: vector[float, 1];
+let r := loadbin("four.bud", ref v);    # io_success
+print(v.dimensions(0));                 # 4

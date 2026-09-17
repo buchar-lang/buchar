@@ -1,0 +1,3 @@
+# snippet-doc:begin rejected_4
+@log(counter);                        # error: counter is not readable while compiling
+# snippet-doc:end rejected_4

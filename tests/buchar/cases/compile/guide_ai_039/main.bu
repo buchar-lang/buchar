@@ -1,0 +1,4 @@
+var ok: int8 = 127;
+# snippet-doc:begin rejected_1
+var bad: int8 = 200;       # error: value 200 is out of range for 'int8' (-128 to 127)
+# snippet-doc:end rejected_1

@@ -1,0 +1,4 @@
+let value := function_name(arg1, arg2);
+record_value.field = value;
+array_value[i] = value;
+matrix[i, j] = value;

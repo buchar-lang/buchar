@@ -1,0 +1,4 @@
+type Whole = int;
+var value: variant = 7;
+print(value is Whole);                          # true
+print((value as Whole) + 1);                    # 8

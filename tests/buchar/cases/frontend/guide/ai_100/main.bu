@@ -1,0 +1,8 @@
+var r: vector[float, 3] = [10., 10., 10.];
+var p: vector[float, 3] = [1., 2., 3.];
+var out: vector[float, 3];
+axpby_into(r, -1., p, ref out);              # out = r - p, so [9, 8, 7]
+print(out[2]);                               # 7
+
+axpby_into(p, 2., out, ref out);             # the destination may be an operand
+print(out[0]);                               # 19

@@ -1,0 +1,4 @@
+var grid: dynarray[int, 2, 3];
+grid[1, 2] = 12;
+print(grid.rank);
+print(grid.dimensions(1));
