@@ -552,6 +552,7 @@ Codes in use:
 | --- | --- | --- | --- |
 | `AI-ROUTER-LIVE-INVENTORY` | 2026-07-29 | pending | Live bootstrap and inventory guidance |
 | `—` | 2026-09-16 | `91c1d8ff` | record BUCHAR/7-10 commit hash, regenerate index |
+| `—` | 2026-09-15 | `9000f838` | record BUCHAR/7-9 commit hash, regenerate index |
 | `UPDATE-16` | 2026-09-12 | `7c89ff4f` | retire obsolete build and test commands - Updated the live Windows/documentation surfac… |
 | `UPDATE-21` | 2026-09-08 | `67606d2e` | close the 1-18 campaign and recode the open queue - Removed the closed `buchar-1-18.md`… |
 | `UPDATE-20` | 2026-09-05 | `c102efd8` | specify the post-7-2 open queue - Added five schedulable phase specifications: BUCHAR/1… |
@@ -593,6 +594,16 @@ Codes in use:
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
 | `RUN-COMMAND` | 2026-08-05 | `3644a059` | in-memory whole-program execution through LLVM ORC/LLJIT - Added `run` to fused BUCLE a… |
+
+## OTHER
+
+Codes in use:
+
+`EDITORS-1`
+
+| Code | Date | Commit | Summary |
+| --- | --- | --- | --- |
+| `EDITORS-1` | 2026-09-17 | pending | design open-source BUCHAR syntax-highlighting support |
 
 ## Unclassified history
 
