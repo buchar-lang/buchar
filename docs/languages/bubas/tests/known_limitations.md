@@ -3,7 +3,7 @@
 ## Sources of Truth
 
 * `docs/todo.md`
-* `docs/done.md`
+* `docs/references/development/logs/`
 * `tests/bubas/cases/compile/*/harness.skip`
 * `tests/bubas/cases/compile/*/compile_only`
 

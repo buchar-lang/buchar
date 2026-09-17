@@ -16,7 +16,9 @@ agent sessions.
 * [`validation_commands.md`](./validation_commands.md)
 * [`language_ai_guide_authoring.md`](./language_ai_guide_authoring.md)
 * [`work_tracking_contract.md`](./work_tracking_contract.md)
-* [`phase_index.md`](./phase_index.md) — generated
+* [`logs/`](./logs/) — one file per completed phase, `<part>-<code>.md`
+* `out/docs/phase_index.md` — generated and untracked; build it with
+  `python tests/docs/generate_phase_index.py`
 * [`git_pipeline.md`](./git_pipeline.md)
 * [`llvm_mingw_toolchain_setup.md`](./llvm_mingw_toolchain_setup.md)
 * [`reading_of_small_floats_from_strings.md`](./reading_of_small_floats_from_strings.md)

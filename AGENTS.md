@@ -18,7 +18,7 @@ At task start and after context compaction, read only:
 `docs/references/development/agent_session_bootstrap_router.md`
 
 Select one route and run its discovery commands. Do not preload documentation
-bundles, `docs/done.md`, or language `implementation_status.md` pages. Current
+bundles, the phase logs, or language `implementation_status.md` pages. Current
 language support is established from active harnesses, canonical grammar/JSON,
 and handwritten source. For language syntax or an ad-hoc program, start at:
 
@@ -52,11 +52,14 @@ context without expanding routine details.
 ## Work tracking and completion
 
 Before multi-step implementation, add a named phase to `docs/todo.md`. Choose
-its code from `Codes in use` in
-`docs/references/development/phase_index.md`. When a phase is complete and
-validated, prepend it to `docs/done.md` with commit hash (or `pending`), date,
-and concise summary, then remove it from `docs/todo.md` and regenerate the
-index with `python tests/docs/generate_phase_index.py`.
+its code from `Codes in use` in `out/docs/phase_index.md`, which is generated
+and untracked - regenerate it with
+`python tests/docs/generate_phase_index.py` before reading it. When a phase is
+complete and validated, write its log to
+`docs/references/development/logs/<part>-<code>.md` with commit hash (or
+`pending`), date, and concise summary, then remove it from `docs/todo.md` and
+regenerate the index. One file per phase: never append to another phase's log,
+and never rename one - the name is the phase identity every link uses.
 
 `docs/todo.md` holds open work only, one capped queue entry per phase; a
 specification longer than that goes to
@@ -150,9 +153,9 @@ assume a filesystem path.
    `<agent>/<codebasepart>/<phasecode>`, where `<agent>` is `codex` or
    `claude`, `<codebasepart>` is `BUCLE`, `BUCHAR`, `PASCALLI`, `BUBAS`,
    `DOCS`, `MSVSC`, `CLI`, or `OTHER`, and `<phasecode>` is the short
-   alphanumeric code used in `docs/todo.md`, `docs/done.md`, the commit subject
+   alphanumeric code used in `docs/todo.md`, the phase log, the commit subject
    `<part>/<code>: <summary>`, and
-   `docs/references/development/phase_index.md`. The maintainer creates the
+   `out/docs/phase_index.md`. The maintainer creates the
    branch before the phase begins.
 6. Never work directly on `main` or `integration`.
 7. Never reuse a completed phase branch for another phase.

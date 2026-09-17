@@ -1,0 +1,8 @@
+# DOCS/UPDATE-19 - update of the `how_to_build_buchar.md` instructions and direct solver instructions
+
+**Commit:** `a1aa8909` (2026-09-02)
+
+`how_to_build_buchar.md` Updated instructions for installing the LLVM-MinGW 
+infrastructure.
+`buchar_direc_in-house_and_and_external_solver_concept.md` Gathered recent 
+research on the GNU and proprietary implementations of the direct solvers.

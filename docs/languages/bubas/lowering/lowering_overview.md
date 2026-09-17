@@ -16,7 +16,7 @@ flow statements update a program counter before branching back to dispatch.
 * `languages/bubas/lowering/src/context.cpp`
 * `include/bucle/compiler/lowering/context.hpp`
 * `docs/languages/bubas/bubas_state_machine.md`
-* `docs/done.md`
+* `docs/references/development/logs/`
 * `docs/todo.md`
 
 Query live node-hook and Tier-C entry counts with

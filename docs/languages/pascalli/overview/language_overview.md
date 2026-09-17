@@ -15,7 +15,7 @@ executable linking, and dynamic/hardcoded parity validation.
 * `languages/pascalli/sem/pascalli_sem.json`
 * `languages/pascalli/lowering/pascalli_lower.json`
 * `languages/pascalli/interface/src/pascalli_control_panel.cpp`
-* `docs/done.md`
+* `docs/references/development/logs/`
 * `docs/todo.md`
 * `tests/pascalli/`
 * `tests/harness/python/`
@@ -45,7 +45,7 @@ semantic, lowering, BIR, or runtime infrastructure belongs under BUCLE core
 
 ## Implemented Feature Families
 
-Current completed feature families, based on `docs/done.md` and test coverage,
+Current completed feature families, based on `docs/references/development/logs/` and test coverage,
 include:
 
 * variable, constant, type, procedure, and function declarations

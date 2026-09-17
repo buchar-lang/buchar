@@ -2,7 +2,7 @@
 
 This document is the authoritative specification of the BUCHAR language design.
 It records settled decisions only. Rationale lives in
-`design_visions_and_plans.md`; implementation history lives in `docs/done.md`
+`design_visions_and_plans.md`; implementation history lives in the phase logs
 and Git. Open work is derived from this contract rather than stored here.
 
 Source spelling and mutation-signalling conventions are governed by the

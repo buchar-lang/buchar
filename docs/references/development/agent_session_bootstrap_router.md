@@ -16,10 +16,13 @@ rg -n -F -- '<prompt term>' docs/todo.md docs/visions.md
 - Read `docs/todo.md` only for multi-step work. It carries capped queue entries;
   open the linked `docs/references/phases/<part>-<code>.md` only for the phase
   you are working.
-- Search `docs/done.md` only for a named historical phase.
-- Read `docs/references/development/phase_index.md` to choose a phase code or to
-  find which commit carried one. It is generated — never edit it.
-- Writing to `docs/todo.md` or `docs/done.md` is governed by
+- Search `docs/references/development/logs/` only for a named historical phase.
+  One file per phase, named `<part>-<code>.md`.
+- Regenerate `out/docs/phase_index.md` with
+  `python tests/docs/generate_phase_index.py`, then read it to choose a phase
+  code or to find which commit carried one. It is generated and untracked —
+  never edit it, and never expect it to be present unbuilt.
+- Writing to `docs/todo.md` or a phase log is governed by
   [Work Tracking Contract](work_tracking_contract.md). Read it before adding a
   phase, closing one, or moving material between the two.
 - Read `docs/visions.md` only for design intent.

@@ -7,7 +7,7 @@ follow-up work.
 
 ## Status Sources
 
-* `docs/done.md`
+* `docs/references/development/logs/`
 * `docs/todo.md`
 * `languages/pascalli/`
 * `tests/pascalli/`
@@ -20,18 +20,18 @@ follow-up work.
 | Grammar and generated parser/lexer | implemented | `languages/pascalli/grammar/`, `languages/pascalli/parser/`, `languages/pascalli/lexer/` |
 | AST contract and registration | implemented | `languages/pascalli/ast/pascalli_ast.json`, `languages/pascalli/ast/src/registry.cpp` |
 | Semantic package and generated passes | implemented | `languages/pascalli/sem/pascalli_sem.json`, `languages/pascalli/sem/src/passes.cpp` |
-| Semantic bridge/unit pass | implemented | `languages/pascalli/sem/src/module_resolution_pass.cpp`, L9/L9b entries in `docs/done.md` |
-| Dynamic semantic parity | implemented for covered cases | unified `--strategy parity --deep`, L9b entry in `docs/done.md` |
+| Semantic bridge/unit pass | implemented | `languages/pascalli/sem/src/module_resolution_pass.cpp`, L9/L9b entries in the phase logs |
+| Dynamic semantic parity | implemented for covered cases | unified `--strategy parity --deep`, L9b entry in the phase logs |
 | AST-to-BIR lowering package | implemented | `languages/pascalli/lowering/pascalli_lower.json`, `languages/pascalli/lowering/src/package.cpp` |
 | Hardcoded lowerer | implemented | `languages/pascalli/lowering/src/lowering_engine.cpp`, `languages/pascalli/interface/src/lowering_entrypoint.cpp` |
 | Runtime helper use | implemented for current features | `src/compiler/backend/runtime/llvm_runtime.cpp`, `languages/pascalli/lowering/` |
 | Fixed-capacity strings | implemented | `string[N]` grammar/semantics, shared fixed-string runtime, and `tests/pascalli/cases/compile/fixed_string_*` |
-| Units and linkage | implemented | L9b entry in `docs/done.md`, `tests/pascalli/cases/compile/uses_*` |
-| Source formatter | implemented | FMT-1/FMT-2/FMT-4 in `docs/done.md`, `languages/pascalli/fmt/`, `tests/pascalli/fmt/` |
+| Units and linkage | implemented | L9b entry in the phase logs, `tests/pascalli/cases/compile/uses_*` |
+| Source formatter | implemented | FMT-1/FMT-2/FMT-4 in the phase logs, `languages/pascalli/fmt/`, `tests/pascalli/fmt/` |
 
 ## Feature Completion Highlights
 
-`docs/done.md` records Pascalli completion phases through:
+the phase logs record Pascalli completion phases through:
 
 * L2 record types
 * L3 pointer types

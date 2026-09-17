@@ -21,4 +21,4 @@ evidence.
 
 Startup documents contain no copied volatile counts or test-number ranges.
 Live inventory commands query harness trees and canonical JSON. No route reads
-`docs/done.md` wholesale or treats `implementation_status.md` as authority.
+the phase logs wholesale or treats `implementation_status.md` as authority.

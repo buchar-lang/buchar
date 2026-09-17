@@ -1,16 +1,22 @@
-"""Generate docs/references/development/phase_index.md from commit subjects.
+"""Generate out/docs/phase_index.md from commit subjects.
 
 The index is a lookup table, not a record: it answers "which phase codes are
-already taken for this part" and "which commit carried a given code". The
-authority is Git, because a phase *is* its commit and a commit subject cannot
-drift away from the work it names. `docs/done.md` supplies only the phase that
-is written but not yet committed.
+already taken for this part", "which commit carried a given code", and "where
+is that phase's log". The authority is Git, because a phase *is* its commit and
+a commit subject cannot drift away from the work it names. The log directory
+`docs/references/development/logs/` supplies only the phase that is written but
+not yet committed.
+
+The index is generated and *not tracked*: it is derived from Git in full, and a
+tracked copy conflicted on every merge of two branches that had both
+regenerated it. It is written under `out/`, which is already ignored, so a
+session that needs `Codes in use` regenerates it first.
 
 Run:
 
     python tests/docs/generate_phase_index.py
 
-`--check` regenerates in memory and reports drift without writing; this is what
+`--check` builds in memory and reports what it would write; this is what
 `tests/docs/validate_agent_docs.py` calls.
 """
 
@@ -22,8 +28,10 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-INDEX = ROOT / "docs" / "references" / "development" / "phase_index.md"
-DONE = ROOT / "docs" / "done.md"
+INDEX = ROOT / "out" / "docs" / "phase_index.md"
+LOGS = ROOT / "docs" / "references" / "development" / "logs"
+# Written into the index, which sits two levels down in `out/docs/`.
+LOGS_FROM_INDEX = "../../docs/references/development/logs"
 
 # Codebase parts, as enumerated by the branch-naming rule in AGENTS.md. A
 # subject whose prefix is not one of these is left unclassified rather than
@@ -144,33 +152,73 @@ def collect_committed() -> tuple[dict[str, list[dict]], int]:
     return parts, unclassified
 
 
-def collect_pending() -> list[tuple[str, str, str, str]]:
-    """Phases written into done.md whose commit is still `pending`."""
-    if not DONE.is_file():
+def log_name(part: str, code: str) -> str:
+    """The log file a phase owns: its identity, lowercased and slugged.
+
+    This is the one place the mapping lives. A log is addressed by identity
+    rather than by anything Git can restate, so the name is what every link
+    uses and what the freshness checks look the file up by - a title that
+    stops parsing must not be able to remove its own file from a check.
+    """
+    text = f"{part}-{code}".lower().replace("+", "-plus-")
+    text = re.sub(r"[^a-z0-9]+", "-", text)
+    return re.sub(r"-{2,}", "-", text).strip("-") + ".md"
+
+
+LOG_TITLE_RE = re.compile(r"^# (?P<title>.+?)\s*$", flags=re.MULTILINE)
+LOG_COMMIT_RE = re.compile(
+    r"^\*\*Commit:\*\*\s*(?P<commit>[^\n(]+)(?:\((?P<date>[0-9-]+)\))?",
+    flags=re.MULTILINE,
+)
+
+
+def read_logs() -> list[dict]:
+    """Every phase log, with the identity its own title claims."""
+    if not LOGS.is_dir():
         return []
-    text = DONE.read_text(encoding="utf-8")
-    pending = []
-    entries = re.findall(
-        r"^## (?P<title>.+?)$\n+\*\*Commit:\*\*\s*(?P<commit>[^\n(]+)"
-        r"(?:\((?P<date>[0-9-]+)\))?",
-        text,
-        flags=re.MULTILINE,
-    )
-    for title, commit, date in entries:
-        if commit.strip().lower() != "pending":
+    logs = []
+    for path in sorted(LOGS.glob("*.md")):
+        if path.name.endswith(".spec.md"):
+            continue            # a closed specification, not a log
+        text = path.read_text(encoding="utf-8")
+        title = LOG_TITLE_RE.search(text)
+        if not title:
             continue
-        match = SUBJECT_RE.match(title)
-        if not match:
-            continue
-        pending.append(
-            (
-                match.group("part"),
-                (match.group("code") or "—").strip(),
-                (date or "").strip(),
-                shorten(match.group("summary")),
-            )
+        match = SUBJECT_RE.match(title.group("title"))
+        commit = LOG_COMMIT_RE.search(text)
+        logs.append(
+            {
+                "name": path.name,
+                "part": match.group("part") if match else None,
+                "code": (match.group("code") or "—").strip() if match else None,
+                "summary": shorten(match.group("summary")) if match else "",
+                "commit": (commit.group("commit").strip() if commit else ""),
+                "date": ((commit.group("date") or "").strip()
+                         if commit else ""),
+            }
         )
-    return pending
+    return logs
+
+
+def log_link(part: str, code: str) -> str | None:
+    """The log file for a phase, when the phase owns one under its identity.
+
+    Twelve legacy codes carry two unrelated entries each, inherited from
+    headings that were repaired onto one commit before the record was split.
+    Neither file is named for the code alone, so those rows carry no link and
+    the two files are found by name.
+    """
+    name = log_name(part, code)
+    return name if (LOGS / name).is_file() else None
+
+
+def collect_pending(logs: list[dict]) -> list[tuple[str, str, str, str]]:
+    """Phase logs whose commit field is still `pending`."""
+    return [
+        (log["part"], log["code"], log["date"], log["summary"])
+        for log in logs
+        if log["part"] and log["commit"].lower().strip("`") == "pending"
+    ]
 
 
 def render(parts: dict[str, list[dict]], unclassified: int,
@@ -178,7 +226,7 @@ def render(parts: dict[str, list[dict]], unclassified: int,
     lines = [
         "# Phase Index",
         "",
-        "Generated file - do not edit by hand. Regenerate with:",
+        "Generated and untracked - do not edit by hand. Regenerate with:",
         "",
         "```powershell",
         "python tests/docs/generate_phase_index.py",
@@ -190,15 +238,16 @@ def render(parts: dict[str, list[dict]], unclassified: int,
         "retired after promotion, so the code, not the branch, is the durable",
         "identifier.",
         "",
-        "Use `Codes in use` to choose the next code for a part. Full narrative",
-        "for any phase is in `docs/done.md` under the same code; open work is in",
+        "Use `Codes in use` to choose the next code for a part. Each summary",
+        "links to that phase's log in `docs/references/development/logs/`,",
+        "which holds one file per completed phase; open work is in",
         "`docs/todo.md`.",
         "",
     ]
 
     pending_by_part: dict[str, list[tuple[str, str, str]]] = {}
     for part, code, date, summary in pending:
-        # A phase whose commit landed is no longer pending, whatever done.md
+        # A phase whose commit landed is no longer pending, whatever its log
         # still says; 44 entries carry a stale `pending` marker today. Git
         # wins, and this is what makes the index self-healing.
         if any(row["code"] == code for row in parts.get(part, [])):
@@ -224,11 +273,13 @@ def render(parts: dict[str, list[dict]], unclassified: int,
         lines.append("| Code | Date | Commit | Summary |")
         lines.append("| --- | --- | --- | --- |")
         for code, date, summary in waiting:
-            lines.append(f"| `{code}` | {date} | pending | {summary} |")
+            cell = link_cell(part, code, summary)
+            lines.append(f"| `{code}` | {date} | pending | {cell} |")
         for row in rows:
+            cell = link_cell(part, row["code"], row["summary"])
             lines.append(
                 f"| `{row['code']}` | {row['date']} | `{row['commit']}` "
-                f"| {row['summary']} |"
+                f"| {cell} |"
             )
         lines.append("")
 
@@ -243,9 +294,17 @@ def render(parts: dict[str, list[dict]], unclassified: int,
     return "\n".join(lines)
 
 
+def link_cell(part: str, code: str, summary: str) -> str:
+    """The summary, linked to the log the phase owns under its identity."""
+    name = log_link(part, code)
+    if not name:
+        return summary or "—"
+    return f"[{summary or 'log'}]({LOGS_FROM_INDEX}/{name})"
+
+
 def build() -> str:
     parts, unclassified = collect_committed()
-    return render(parts, unclassified, collect_pending())
+    return render(parts, unclassified, collect_pending(read_logs()))
 
 
 def main() -> int:
@@ -253,27 +312,20 @@ def main() -> int:
     parser.add_argument(
         "--check",
         action="store_true",
-        help="report drift instead of writing the index",
+        help="build in memory and report, writing nothing",
     )
     args = parser.parse_args()
 
     generated = build()
-    if not args.check:
-        INDEX.write_text(generated, encoding="utf-8", newline="\n")
-        print(f"wrote {INDEX.relative_to(ROOT)}")
+    rows = sum(1 for line in generated.splitlines()
+               if line.startswith("| `"))
+    if args.check:
+        print(f"OK: index builds from the commit history ({rows} phases)")
         return 0
 
-    if not INDEX.is_file():
-        print(f"ERROR: missing {INDEX.relative_to(ROOT)}")
-        return 1
-    current = INDEX.read_text(encoding="utf-8")
-    if current != generated:
-        print(
-            f"ERROR: {INDEX.relative_to(ROOT)} is stale; regenerate with "
-            "python tests/docs/generate_phase_index.py"
-        )
-        return 1
-    print(f"OK: {INDEX.relative_to(ROOT)} matches the commit history")
+    INDEX.parent.mkdir(parents=True, exist_ok=True)
+    INDEX.write_text(generated, encoding="utf-8", newline="\n")
+    print(f"wrote {INDEX.relative_to(ROOT)} ({rows} phases)")
     return 0
 
 

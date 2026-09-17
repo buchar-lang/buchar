@@ -51,7 +51,7 @@ For docs-only edits:
 python tests/docs/validate_agent_docs.py
 git diff --check
 rg -n "currently t[0-9]+|current (tree|inventory).*[0-9]+|[0-9]+ active.*cases" `
-  docs --glob '*.md' --glob '!done.md'
+  docs --glob '*.md' --glob '!references/development/logs/*'
 ```
 
 A compiler rebuild is not required unless the documentation claims new behavior

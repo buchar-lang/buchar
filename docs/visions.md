@@ -2,7 +2,8 @@
 
 This document captures the long-term architectural vision for the project.
 It records the *why* behind design decisions, not implementation roadmaps.
-Roadmaps belong in `todo.md`; completed phases belong in `done.md`.
+Roadmaps belong in `todo.md`; a completed phase belongs in its own log under
+`docs/references/development/logs/`.
 
 ---
 
@@ -528,7 +529,7 @@ itself. The compiler is built by a self-hosted LLVM-MinGW toolchain today and
 was built by MSVC clang-cl before it; either way, `--emit exe` must produce the
 same program. See `docs/languages/buchar/deployment_and_runtime_ownership_concept.md`
 for the full deployment rationale; the phase has landed in full and
-`docs/done.md` carries its staging, T1 through T5.
+the phase logs carry its staging, T1 through T5.
 
 ### DG-TC-A — what a BUCHAR program targets
 

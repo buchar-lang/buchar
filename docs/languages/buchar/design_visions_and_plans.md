@@ -3,7 +3,7 @@
 This document owns the reasons behind settled BUCHAR design decisions. The
 normative language surface is in `language_contract.md`; open engineering work
 and unresolved gates are in `docs/todo.md`; completed implementation history is
-in `docs/done.md`.
+in the phase logs.
 
 Resolved gates remain here because their alternatives explain constraints that
 are not visible from syntax alone. This page intentionally contains no roadmap,

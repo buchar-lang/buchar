@@ -2,7 +2,7 @@
 
 Do not publish copied test counts, highest test numbers, AST-node counts, pass
 counts, hook counts, or opcode counts. Query the harness tree or canonical JSON.
-Historical `docs/done.md` validation records may retain dated run totals; they
+Historical phase-log validation records may retain dated run totals; they
 are evidence for that phase, not the live inventory.
 
 ## Harness cases

@@ -41,7 +41,7 @@ JSON contract. If `bubas_sem.json`'s `namePolicy.caseSensitive` is ever
 changed without updating that literal to match, the hardcoded and dynamic
 pipelines will silently disagree on identifier case-folding, breaking
 dynamic == hardcoded parity. See the comment block in `json_hooks.cpp` and
-the "Pascalli L10" follow-up entry in `docs/done.md` for full context. The
+the "Pascalli L10" follow-up entry in the phase logs for full context. The
 durable fix is to enable BUBAS sem generation (`sem.enabled: true`) and source
 the registration from `get_bubas_semantic_package().namePolicy`, mirroring
 BUCHAR/PASCALLI.
