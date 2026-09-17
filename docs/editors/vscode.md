@@ -1,0 +1,163 @@
+# VS Code editor extensions
+
+Two VS Code extensions live in this repository. Both are declarative - a
+TextMate grammar, a language configuration, and snippets - with no compiled
+code and no runtime dependency.
+
+| Extension | Source | Highlights | Who needs it |
+| --- | --- | --- | --- |
+| `buchar-language-bu` | `editors/vscode/buchar-language-bu/extension/` | `.bu` source and `.buex` symbolic modules | anyone writing BUCHAR |
+| `bucle-grammar-bgsyn` | `editors/vscode/bucle-grammar-bgsyn/extension/` | `.bgsyn` grammar description files | anyone editing a language grammar |
+
+Two scripts operate on them, both under
+`src/scripts/windows/editors/vscode/`:
+
+| Script | What it does |
+| --- | --- |
+| `build_vsix.ps1` | packages an extension source tree into `out/vsix/<name>-<version>.vsix` |
+| `install_to_vsc.ps1` | installs a packaged `.vsix` into the VS Code on this machine |
+
+No `.vsix` is committed. `out/` and `*.vsix` are both ignored by Git, so a
+package is a build product you make when you need one.
+
+## Prerequisites
+
+**Node.js**, for packaging only. `build_vsix.ps1` runs Microsoft's packager
+`@vscode/vsce` through `npx`, which needs Node. Install the current LTS from
+[nodejs.org](https://nodejs.org) (or `winget install OpenJS.NodeJS.LTS`) and
+reopen the shell so `PATH` picks it up. Check it with:
+
+```powershell
+node --version
+npx --version
+```
+
+`vsce` itself is **not** installed. `npx` fetches the pinned version into its
+own cache and runs it from there, so nothing is added to this repository or to
+your global npm packages. The first run needs network access; later runs use
+the cache.
+
+**VS Code**, for installing only, with its `code` command on `PATH`. That is
+the default on Windows; if `code --version` fails, reinstall VS Code with the
+"Add to PATH" option, or run the *Shell Command: Install 'code' command in
+PATH* command from inside VS Code.
+
+**PowerShell** is the shell both scripts are written for. If script execution
+is restricted on your machine, invoke them as shown below with
+`-ExecutionPolicy Bypass`, which applies to that one invocation only.
+
+## Building a `.vsix`
+
+From the repository root:
+
+```powershell
+powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1
+```
+
+That packages both extensions into `out/vsix/`. For one of them:
+
+```powershell
+powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension buchar
+powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension bgsyn
+```
+
+Each file is named from the extension's own `package.json`, so a version bump
+in the manifest is the only thing that renames a package:
+
+```text
+out/vsix/buchar-language-bu-0.6.0.vsix
+out/vsix/bucle-grammar-bgsyn-0.3.0.vsix
+```
+
+**The extension icons are generated.** Each extension's `icon.png` is produced
+by `src/scripts/windows/graphics/build_icons.ps1` from the logo masters (see
+[`../graphics.md`](../graphics.md)). Changing a logo therefore takes two steps:
+regenerate the icons, then re-package here. A `.vsix` built before the
+regeneration still carries the old icon.
+
+Options:
+
+| Option | Meaning |
+| --- | --- |
+| `-Extension all\|buchar\|bgsyn` | which extension to package; `all` is the default |
+| `-OutDir <path>` | where packages land; `out/vsix` by default |
+| `-VsceVersion <version>` | the packager release; pinned to `4.0.0` so a release is reproducible |
+| `-Install` | install each package into VS Code straight after building it |
+
+The script reports what it built:
+
+```text
+Extension           Version File                           Bytes
+---------           ------- ----                           -----
+buchar-language-bu  0.6.0   buchar-language-bu-0.6.0.vsix   9472
+bucle-grammar-bgsyn 0.3.0   bucle-grammar-bgsyn-0.3.0.vsix  6338
+```
+
+## Installing into VS Code
+
+```powershell
+powershell -File src/scripts/windows/editors/vscode/install_to_vsc.ps1
+```
+
+From a fresh clone, where nothing has been packaged yet, add `-Build`:
+
+```powershell
+powershell -File src/scripts/windows/editors/vscode/install_to_vsc.ps1 -Build
+```
+
+Options:
+
+| Option | Meaning |
+| --- | --- |
+| `-Extension all\|buchar\|bgsyn` | which extension to install; `all` is the default |
+| `-VsixDir <path>` | where to look for packages; `out/vsix` by default |
+| `-Build` | package a missing `.vsix` instead of falling back |
+| `-NoSourceCopy` | never copy the source tree into VS Code's extensions folder; fail instead |
+
+The script looks for a package in `out/vsix/`, then in the extension's own
+directory, and installs what it finds with `code --install-extension --force`.
+Restart VS Code, or run *Developer: Reload Window*, for a newly installed
+extension to take effect.
+
+**The source-copy fallback.** With no package and no `-Build`, the script
+copies the extension folder into `%USERPROFILE%\.vscode\extensions\`, which is
+what the removed `install_to_vsc.bat` files did. It works, but it bypasses VS
+Code's extension registry: the editor may ignore the folder, a marketplace copy
+of the same extension collides with it, and only you can remove it. The script
+warns each time. Prefer `-Build`.
+
+To remove an extension installed properly:
+
+```powershell
+code --uninstall-extension nbcf.buchar-language-bu
+code --uninstall-extension nbcf.bucle-grammar-bgsyn
+```
+
+## Troubleshooting
+
+**`npx was not found on PATH`** - Node.js is missing, or the shell predates the
+install. Install it and open a new shell.
+
+**The first build hangs or fails with a network error** - `npx` is fetching
+`@vscode/vsce`. It needs network access once; afterwards it runs from the npm
+cache.
+
+**`Couldn't detect the repository where this extension is published`** - the
+packager is rewriting relative README links. `build_vsix.ps1` already passes
+`--no-rewrite-relative-links` for this, because BUCHAR operator syntax such as
+`@d[x](f)` reads to a Markdown parser as a relative link. If you package by
+hand, pass it yourself, along with `--allow-missing-repository`.
+
+**`code was not found on PATH`** - see the prerequisites above. The build still
+succeeds; only installing needs `code`.
+
+**Highlighting did not change** - reload the window, and check the language
+shown in the status bar for an open `.bu` file. It should read *BUCHAR*.
+
+## Where this is going
+
+`BUCHAR/INSTALL-1` plans the first BUCHAR installer, which carries
+`buchar-language-bu` for the programmer-physicist it serves;
+`bucle-grammar-bgsyn` is for grammar authors and does not ship. Which delivery
+mechanism the installer uses is decision gate DG-INSTALL-1-J in
+[`references/phases/buchar-install-1.md`](../references/phases/buchar-install-1.md).

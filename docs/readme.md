@@ -67,6 +67,14 @@ structured Pascal-like control flow. [`languages/bubas/readme.md`](./languages/b
 * [`references/bir/bir_overview.md`](./references/bir/bir_overview.md)
 * [`references/lowering/lowering_instruction_vocabulary.md`](./references/lowering/lowering_instruction_vocabulary.md)
 
+### Editors
+
+* [`editors/vscode.md`](./editors/vscode.md)
+
+### Graphics
+
+* [`graphics.md`](./graphics.md)
+
 ### How-to guides
 
 * [`howto/build_buchar.md`](./howto/build_buchar.md)
