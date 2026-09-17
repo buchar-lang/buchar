@@ -24,20 +24,22 @@ Codes in use:
 `B2-4`, `B2-5`, `B2-6`, `B3-1`, `B3-2`, `B3-3`, `B3-4`, `B3-5`, `B3-6/DOCS`,
 `CALLBIND-1`, `CMDLN-ARGS-1`, `DYNLOAD-1`, `FS-1`, `FS-2`, `FS-3`, `FS-4`,
 `FS-6`, `FS-7`, `FS-9`, `GR-0`, `GR-1`, `GR-2`, `GR-3`, `GR-6`, `GR-7`,
-`GR-8`, `GR-9`, `GR-10`, `HARN-3`, `HARN-4`, `HARN-5`, `HARN-6`, `HARN-7`,
-`HARN-8`, `HARN-9`, `HARN-10`, `HARN-11`, `HARN-11B`, `HARN-12`, `HARN-12B`,
-`MODPATH-1`, `OPT-1`, `RUNTIME-0`, `RUNTIME-1`, `RUNTIME-2`, `RUNTIME-3A`,
-`RUNTIME-3B`, `RUNTIME-4`, `RUNTIME-5`, `RUNTIME-6`, `RUNTIME-7A`,
-`RUNTIME-7B`, `RUNTIME-7C`, `RUNTIME-7D`, `RUNTIME-7E`, `RUNTIME-7F`,
-`RUNTIME-7G`, `RUNTIME-7H`, `RUNTIME-7I`, `RUNTIME-7J`, `RUNTIME-7K`,
-`RUNTIME-8`, `RUNTIME-9`, `RUNTIME-10`, `RUNTIME-11`, `RUNTIME-13`,
-`RUNTIME-14`, `RUNTIME-14B`, `SYNERR-0`, `SYNERR-1`, `SYNERR-1b`, `SYNERR-2`,
-`SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`, `SYNERR-5+4`, `CORE`, `DEEP-GOLDENS`,
-`DOCS`, `GEN`, `HEAPTRC-A`, `HEAPTRC-B`, `INFRA`, `JIT-HEAP-PARALLEL`,
-`PASCALLI`, `SYNERR-T`, `TOOLCHAIN`, `TOOLCHAIN+`
+`GR-8`, `GR-9`, `GR-10`, `GRAPHICS-1`, `HARN-3`, `HARN-4`, `HARN-5`,
+`HARN-6`, `HARN-7`, `HARN-8`, `HARN-9`, `HARN-10`, `HARN-11`, `HARN-11B`,
+`HARN-12`, `HARN-12B`, `MODPATH-1`, `OPT-1`, `RUNTIME-0`, `RUNTIME-1`,
+`RUNTIME-2`, `RUNTIME-3A`, `RUNTIME-3B`, `RUNTIME-4`, `RUNTIME-5`,
+`RUNTIME-6`, `RUNTIME-7A`, `RUNTIME-7B`, `RUNTIME-7C`, `RUNTIME-7D`,
+`RUNTIME-7E`, `RUNTIME-7F`, `RUNTIME-7G`, `RUNTIME-7H`, `RUNTIME-7I`,
+`RUNTIME-7J`, `RUNTIME-7K`, `RUNTIME-8`, `RUNTIME-9`, `RUNTIME-10`,
+`RUNTIME-11`, `RUNTIME-13`, `RUNTIME-14`, `RUNTIME-14B`, `SYNERR-0`,
+`SYNERR-1`, `SYNERR-1b`, `SYNERR-2`, `SYNERR-3`, `SYNERR-4b`, `SYNERR-4c`,
+`SYNERR-5+4`, `CORE`, `DEEP-GOLDENS`, `DOCS`, `GEN`, `HEAPTRC-A`,
+`HEAPTRC-B`, `INFRA`, `JIT-HEAP-PARALLEL`, `PASCALLI`, `SYNERR-T`,
+`TOOLCHAIN`, `TOOLCHAIN+`
 
 | Code | Date | Commit | Summary |
 | --- | --- | --- | --- |
+| `GRAPHICS-1` | 2026-09-17 | pending | brand artefacts, the icon pipeline, and VS Code packaging |
 | `CMDLN-ARGS-1` | 2026-09-15 | `8ab9d657` | expose program command-line arguments - Added the shared `bucle_args_rt` runtime fragme… |
 | `RUNTIME-14B` | 2026-09-15 | `7ceb653b` | expose LTO on the language-specific CLIs - Added `--lto[=thin\|full]` to `buchar`, `pas… |
 | `RUNTIME-14` | 2026-09-15 | `473118f7` | inline runtime bodies by default and add optional LTO - Restored optimizer visibility i… |

@@ -747,3 +747,30 @@ Rejected for BUCHAR: `args() -> list[string]`, which is better written later as
 BUCHAR library code over the two primitives. Rejected for BUBAS: QuickBASIC's
 argument-less `COMMAND$` returning the whole tail, which cannot express an
 argument that contains a space.
+
+## The first distribution serves the physicist who writes BUCHAR
+
+`BUCHAR/INSTALL-1` plans the first install suite. Its audience decides its
+contents: a programmer-physicist writes, compiles, and runs BUCHAR programs,
+and never generates language products, writes grammars, or selects a
+compilation pipeline. The phase's open gates are in its specification,
+`docs/references/phases/buchar-install-1.md`.
+
+### DG-INSTALL-1-A - which executables ship
+
+Resolved (2026-09-15): **`buchar.exe` alone.** The hardcoded cut CLI carries
+everything the audience uses - `compile`, `run`, `fmt`, and the inspection
+commands `lex` and `parse` - with the target sysroot and the standard library
+beside it.
+
+Rejected: **`buchar.exe` with `bucle.exe` as an optional component**, the
+option first recommended. `bucle`'s own surface is `gen`, `submit`, and
+`--mode dynamic`, which exist to author and verify a language, and a
+programmer-physicist can make no use of any of them. An optional component
+still costs a second 93 MB executable to build, sign, audit, and explain.
+Rejected: **all four CLIs** (~360 MB), which ships PASCALLI and BUBAS, proving
+grounds rather than shipped languages, to readers who did not ask for them.
+Rejected: **every CLI over one shared LLVM DLL**, which recovers the size by
+reversing T4's static self-containment and reintroducing DLL search as a
+failure mode. Rejected: **one installer per language**, which answers a
+multi-language audience this release does not have.
