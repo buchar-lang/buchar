@@ -1,6 +1,6 @@
 # DOCS/UPDATE-22 - the BUCHAR user documentation
 
-**Commit:** pending (2026-09-17)
+**Commit:** `681a3de5` (2026-09-17)
 
 BUCHAR now has a user-first documentation set for a programmer-physicist: a
 short getting-started route, an exact cut-CLI page, lookup references for units
