@@ -2,7 +2,7 @@
 
 ;; Copyright (C) 2026 North Bohemian Computing Factory
 ;; Author: North Bohemian Computing Factory
-;; Version: 0.1.0
+;; Version: 0.2.0
 ;; Package-Requires: ((emacs "27.1"))
 ;; Keywords: languages
 ;; URL: https://github.com/pavelm75/buchar
@@ -55,7 +55,7 @@
 
 (defconst buchar--types
   '("bool" "void" "int" "int8" "int16" "int32" "int64" "uint8"
-    "uint16" "uint32" "uint64" "float" "complex" "variant" "string"
+    "uint16" "uint32" "uint64" "float" "complex" "char" "variant" "string"
     "str" "tuple" "array" "dynarray" "vector" "matrix" "sparsearray"
     "sparsematrix" "view" "list" "set" "assoc" "quantity" "file"
     "binwriter" "binreader" "textwriter" "textreader" "direct_analysis"
@@ -65,7 +65,7 @@
   '("print" "input" "real" "imag" "conj" "arg" "abs2" "len" "concat"
     "copy" "pos" "insert" "delete" "sqrt" "sin" "cos" "tan" "asin"
     "acos" "atan" "atan2" "exp" "ln" "log2" "log10" "expm1" "log1p"
-    "abs" "min" "max" "round" "floor" "ceil" "trunc" "ord" "pred"
+    "abs" "min" "max" "round" "floor" "ceil" "trunc" "ord" "chr" "pred"
     "succ" "dot" "outer" "norm" "transpose" "adjoint" "axpy"
     "hadamard" "scale_into" "divide_into" "fill_into" "copy_into"
     "hadamard_into" "spmv_into" "spmv_transpose_into"
@@ -95,6 +95,7 @@
     (,(regexp-opt buchar--types 'symbols) . font-lock-type-face)
     (,(regexp-opt buchar--builtins 'symbols) . font-lock-builtin-face)
     (,(regexp-opt buchar--constants 'symbols) . font-lock-constant-face)
+    ("'\\(?:\\\\.\\|[^']\\)'" . font-lock-constant-face)
     ("@[A-Za-z_][A-Za-z0-9_]*" . font-lock-preprocessor-face)
     ("\\_<def\\_>\\s-+\\([A-Za-z_][A-Za-z0-9_]*\\)"
      1 font-lock-function-name-face)
@@ -117,7 +118,7 @@
     (modify-syntax-entry ?/ ". 14bn" table)
     (modify-syntax-entry ?* ". 23bn" table)
     (modify-syntax-entry ?\" "\"" table)
-    (modify-syntax-entry ?' "\"" table)
+    (modify-syntax-entry ?' "." table)
     (modify-syntax-entry ?\\ "\\" table)
     table)
   "Syntax table used by `buchar-mode'.")

@@ -4,6 +4,8 @@ This package gives Pulsar BUCHAR highlighting and automatic `.bu` / `.buex`
 file detection. Its grammar is the existing BUCHAR TextMate JSON used by the
 VS Code and VSCodium package; the build script copies that grammar into the
 native Pulsar `grammars/` directory so the two consumers cannot diverge.
+It highlights the `char` type and `chr` builtin, and assigns character literals
+a dedicated TextMate scope.
 
 Build and link the assembled package from the repository root:
 

@@ -60,8 +60,9 @@ add this optional palette to user settings:
 ## Supported syntax
 
 - Nested `/* ... */` block comments and `#` line comments
-- Strings, numeric literals, booleans, and builtin constants, including `pi`,
-  `e`, `I`, I/O statuses, and direct-solver policies
+- Double-quoted strings, single-quoted character literals, numeric literals,
+  booleans, and builtin constants, including `pi`, `e`, `I`, I/O statuses, and
+  direct-solver policies
 - Runtime declarations, function names, type names, dotted module/import paths,
   dimensions, and units
 - Named `enum[...]` declarations, enum members, and `ord`/`pred`/`succ` calls
@@ -69,8 +70,8 @@ add this optional palette to user settings:
 - Generic Symbolic VM `@name` operators, including future operator names
 - Symbolic `{...}` listings, visibly distinct from runtime `[...]` array literals
 - Primitive, collection, quantity, reference, function, and resource types,
-  including `complex`, `variant`, `assoc`, `file`, `binwriter`, `binreader`,
-  `textwriter`, and `textreader`
+  including `complex`, `char`, `variant`, `assoc`, `file`, `binwriter`,
+  `binreader`, `textwriter`, and `textreader`
 - Variant inspection through `is`, checked projection through `as`, and
   `case type T name:` match arms
 - Runtime builtins, user calls, member calls, and properties, including
@@ -86,7 +87,7 @@ add this optional palette to user settings:
 Install the prepared package from this directory:
 
 ```powershell
-codium --install-extension buchar-language-bu-0.7.0.vsix --force
+codium --install-extension buchar-language-bu-0.8.0.vsix --force
 ```
 
 The repository-level
@@ -104,5 +105,5 @@ extension directories.
 Create the installation package with:
 
 ```powershell
-vsce package --allow-missing-repository --no-rewrite-relative-links --out buchar-language-bu-0.7.0.vsix
+vsce package --allow-missing-repository --no-rewrite-relative-links --out buchar-language-bu-0.8.0.vsix
 ```

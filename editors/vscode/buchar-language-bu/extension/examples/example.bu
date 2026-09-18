@@ -29,6 +29,8 @@ expr gradient(x, y) = {gx(x), gy(y)};
 var heading: Direction = East;
 var byte: uint8 = uint8(42);
 let impedance: complex = 3. + 4. * I;
+let grade: char = 'A';
+let next_grade: char = chr(ord(grade) + 1);
 var observation: variant = impedance;
 var labels: assoc[int, string] = [(1, "one"), (2, "two")];
 var displacement: vector[float, 2] = [3.0, 4.0];
@@ -37,7 +39,7 @@ var dyad: matrix[float, 2, 2] = displacement >< displacement;
 var entries: sparsearray[float, 2, 2];
 entries.add(0, 0, 1.0);
 let sparse: sparsematrix[float, 2, 2] = sparsematrix[float, 2, 2](entries);
-print(byte, abs(impedance), observation.typename, labels[2]);
+print(byte, grade, next_grade, abs(impedance), observation.typename, labels[2]);
 match observation:
     case type complex z:
         print(real(z), imag(z));

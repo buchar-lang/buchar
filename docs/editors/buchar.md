@@ -10,6 +10,12 @@ TextMate grammar used by VS Code and VSCodium is the lexical-scope reference;
 the other integrations are native, hand-authored adapters checked against the
 shared fixtures in `editors/buchar/fixtures/`.
 
+The VS Code/VSCodium package format declares a Marketplace icon, so the BUCHAR
+and BUCLE extensions carry the generated 128 px icons derived from the matching
+marks under `graphics/web/`. The other adapters are syntax definitions or
+source packages whose native metadata has no package-image field; they do not
+ship decorative duplicate artwork.
+
 ## Free/open-source eligibility
 
 All eight targets have a non-expiring open-source edition and accept local
@@ -113,8 +119,9 @@ For a portable Notepad++ using local configuration mode, replace
 `$notepadUdl` with `<directory-containing-notepad++.exe>\userDefineLangs`.
 
 The UDL exposes colour controls for four useful groups: declarations/control,
-types, runtime builtins, and constants. Strings, comments, numbers, operators,
-and block folding have their own UDL styles.
+types, runtime builtins, and constants. Strings and character literals use
+separate delimiter styles; comments, numbers, operators, and block folding
+have their own UDL styles.
 
 UDL is intentionally reduced-fidelity. It cannot express TextMate-style
 contextual declaration names, arbitrary `@name` tokens, member calls versus
@@ -335,7 +342,8 @@ profile and verify:
 
 - `.bu` and `.buex` select BUCHAR without manual override;
 - line and nested block comments do not colour their contents as code;
-- single- and double-quoted strings retain string colour across escapes;
+- double-quoted strings and single-quoted character literals retain their
+  respective colours across escapes;
 - declarations, types, constants, runtime builtins, member access, operators,
   `expr` / `derive`, symbolic listings, and generic `@name` are distinguishable
   to the degree documented for that editor;

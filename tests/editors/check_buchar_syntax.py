@@ -43,7 +43,9 @@ FAMILY_REPRESENTATIVES = {
     "runtime declaration": "def",
     "symbolic declaration": "expr",
     "type": "vector",
+    "character type": "char",
     "builtin": "print",
+    "character builtin": "chr",
     "recent builtin": "atan2",
     "extended builtin": "scale_into",
     "constant": "io_success",
@@ -54,7 +56,9 @@ FIXTURE_MARKERS = (
     "/* Nested block comment. */",
     "import physics.units.si_units as si;",
     '"line\\nquote\\\""',
-    "'single\\'quote'",
+    "let letter: char = 'B';",
+    "let quote: char = '\\'';",
+    "chr(ord(letter) + 1)",
     "def length_squared",
     "derive gradient",
     "expr symbolic_listing",
@@ -84,12 +88,33 @@ def validate_json_and_xml() -> None:
         fail("TextMate scopeName is not source.buchar")
     if set(grammar.get("fileTypes", [])) != {"bu", "buex"}:
         fail("TextMate grammar must register both bu and buex")
+    literal_scopes = {
+        pattern.get("begin"): pattern.get("name")
+        for pattern in grammar["repository"]["strings"]["patterns"]
+    }
+    if literal_scopes.get("\"") != "string.quoted.double.buchar":
+        fail("TextMate grammar must classify double quotes as strings")
+    if literal_scopes.get("'") != "constant.character.buchar":
+        fail("TextMate grammar must classify single quotes as characters")
 
     vscode_manifest = ROOT / "editors" / "vscode" / "buchar-language-bu" / "extension" / "package.json"
     manifest = json.loads(read(vscode_manifest))
     extensions = manifest["contributes"]["languages"][0]["extensions"]
     if set(extensions) != {".bu", ".buex"}:
         fail("VS Code/VSCodium manifest must register .bu and .buex")
+
+    package_icons = {
+        "buchar": ROOT / "editors" / "vscode" / "buchar-language-bu" / "extension",
+        "bucle": ROOT / "editors" / "vscode" / "bucle-grammar-bgsyn" / "extension",
+    }
+    for name, extension_dir in package_icons.items():
+        package_manifest = json.loads(read(extension_dir / "package.json"))
+        icon = extension_dir / package_manifest.get("icon", "")
+        canonical = ROOT / "graphics" / "web" / f"extension_icon_{name}_128.png"
+        if not icon.is_file():
+            fail(f"{name} VS Code package icon is missing")
+        if icon.read_bytes() != canonical.read_bytes():
+            fail(f"{name} VS Code package icon differs from the generated artwork")
 
     pulsar_manifest_path = ROOT / "editors" / "pulsar" / "language-buchar" / "package.json"
     pulsar_manifest = json.loads(read(pulsar_manifest_path))
@@ -106,12 +131,19 @@ def validate_json_and_xml() -> None:
     expected_string_delimiters = ['00"', "01\\", '02"', "03'", "04\\", "05'"]
     if delimiters is None or (delimiters.text or "").split()[:6] != expected_string_delimiters:
         fail("Notepad++ string delimiters must use one backslash as their escape character")
+    string_style = user_lang.find("./Styles/WordsStyle[@name='DELIMITERS1']")
+    character_style = user_lang.find("./Styles/WordsStyle[@name='DELIMITERS2']")
+    if (string_style is None or character_style is None or
+            string_style.get("fgColor") == character_style.get("fgColor")):
+        fail("Notepad++ must distinguish character literals from strings")
 
     ksyntax = ET.parse(ADAPTERS["KSyntaxHighlighting (Kate/Qt Creator)"]).getroot()
     if set(ksyntax.get("extensions", "").replace("*.", "").split(";")) != {"bu", "buex"}:
         fail("KSyntaxHighlighting definition must register *.bu and *.buex")
     if ksyntax.get("license") != "MIT":
         fail("new KSyntaxHighlighting definitions must declare the MIT license")
+    if ksyntax.find(".//context[@name='Character']") is None:
+        fail("KSyntaxHighlighting must define a character-literal context")
 
 
 def validate_adapter_families() -> None:

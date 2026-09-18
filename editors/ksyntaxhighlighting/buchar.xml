@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE language>
-<language name="BUCHAR" version="1" kateversion="5.0" section="Sources"
+<language name="BUCHAR" version="2" kateversion="5.0" section="Sources"
           extensions="*.bu;*.buex" mimetype="text/x-buchar"
           author="North Bohemian Computing Factory" license="MIT">
   <highlighting>
@@ -23,7 +23,7 @@
       <item>bool</item><item>void</item><item>int</item><item>int8</item>
       <item>int16</item><item>int32</item><item>int64</item><item>uint8</item>
       <item>uint16</item><item>uint32</item><item>uint64</item><item>float</item>
-      <item>complex</item><item>variant</item><item>string</item><item>str</item>
+      <item>complex</item><item>char</item><item>variant</item><item>string</item><item>str</item>
       <item>tuple</item><item>array</item><item>dynarray</item><item>vector</item>
       <item>matrix</item><item>sparsearray</item><item>sparsematrix</item>
       <item>view</item><item>list</item><item>set</item><item>assoc</item>
@@ -40,7 +40,7 @@
       <item>atan2</item><item>exp</item><item>ln</item><item>log2</item>
       <item>log10</item><item>expm1</item><item>log1p</item><item>abs</item>
       <item>min</item><item>max</item><item>round</item><item>floor</item>
-      <item>ceil</item><item>trunc</item><item>ord</item><item>pred</item>
+      <item>ceil</item><item>trunc</item><item>ord</item><item>chr</item><item>pred</item>
       <item>succ</item><item>dot</item><item>outer</item><item>norm</item>
       <item>transpose</item><item>adjoint</item><item>axpy</item>
       <item>hadamard</item><item>scale_into</item><item>divide_into</item>
@@ -85,7 +85,7 @@
         <DetectChar char="#" attribute="Comment" context="Line Comment"/>
         <StringDetect String="/*" attribute="Comment" context="Block Comment" beginRegion="comment"/>
         <DetectChar char="&quot;" attribute="String" context="Double String"/>
-        <DetectChar char="'" attribute="String" context="Single String"/>
+        <DetectChar char="'" attribute="Character" context="Character"/>
         <RegExpr String="@[A-Za-z_][A-Za-z0-9_]*" attribute="Symbolic Operator"/>
         <RegExpr String="(?&lt;!\w)(?:(?:\d+\.\d*|\.\d+)(?:[eE][+-]?\d+)?|\d+[eE][+-]?\d+|\d+)(?!\w)" attribute="Number"/>
         <RegExpr String="(?&lt;=\.)[A-Za-z_][A-Za-z0-9_]*(?=\s*\()" attribute="Member Function"/>
@@ -109,15 +109,16 @@
         <HlCStringChar attribute="Escape"/>
         <DetectChar char="&quot;" attribute="String" context="#pop"/>
       </context>
-      <context name="Single String" attribute="String" lineEndContext="#stay">
+      <context name="Character" attribute="Character" lineEndContext="#stay">
         <HlCStringChar attribute="Escape"/>
-        <DetectChar char="'" attribute="String" context="#pop"/>
+        <DetectChar char="'" attribute="Character" context="#pop"/>
       </context>
     </contexts>
     <itemDatas>
       <itemData name="Normal Text" defStyleNum="dsNormal"/>
       <itemData name="Comment" defStyleNum="dsComment"/>
       <itemData name="String" defStyleNum="dsString"/>
+      <itemData name="Character" defStyleNum="dsChar"/>
       <itemData name="Escape" defStyleNum="dsSpecialChar"/>
       <itemData name="Number" defStyleNum="dsDecVal"/>
       <itemData name="Declaration" defStyleNum="dsKeyword"/>
