@@ -24,6 +24,9 @@ print(sum);
 
 sum = 0;
 for x in s:
-    sum = sum + x;
+    # BUCHAR/1-38: a string yields `char`, and a char is an ordinal rather than
+    # an arithmetic type, so its code point is asked for by name. The total is
+    # unchanged: 'A' is 65 and 'Z' is 90.
+    sum = sum + ord(x);
 ::
 print(sum);

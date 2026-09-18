@@ -658,6 +658,71 @@ print(North < West);                 # true
 - Enumerators are unqualified constants; separately declared enums never mix.
 - Use `ord` before arithmetic. `pred`/`succ` do not check the enum bounds.
 
+### Character
+
+```buchar
+let c: char = 'A';
+print(c);                       # A
+print(ord(c));                  # 65
+print(chr(66));                 # B
+print(str(c), str(c).len);      # A 1
+
+let d: char = "b";              # a one-character string literal also fills a char
+print(d);                       # b
+
+print('a' < 'z', 'a' == 'a');   # true true
+print(succ('a'), pred('b'));    # b a
+print("x" + c, c + "y");        # xA Ay
+
+var s: string = "AZ";
+for ch at i in s:
+    print(i, ch);               # 0 A then 1 Z
+::
+print(s[0], s[1]);              # A Z
+
+var letters: array[char, 3] = ['a', 'b', 'c'];
+var joined: string = "";
+for ch in letters:
+    joined = joined + ch;
+::
+print(joined);                  # abc
+
+def is_digit(ch: char) -> bool:
+    return (ch >= '0') and (ch <= '9');
+::
+print(is_digit('4'), is_digit('x'));   # true false
+```
+
+- `char` is one byte. It is what `for c in s` and `s[i]` yield.
+- A character literal uses single quotes and holds exactly one character. A
+  one-character string literal fills a `char` too.
+- A backslash protects the next character, as it does in a string: `'\''` is the
+  quote and `'\\'` the backslash. No escape is decoded anywhere in BUCHAR, so
+  `chr(10)` is how a newline is named.
+- It is an ordinal, not an arithmetic type. `ord`, `chr` and `str` are the only
+  conversions; `pred` and `succ` step by one and do not check 0 and 255.
+- The operators are `==`, `!=`, `<`, `<=`, `>`, `>=`, and concatenation with a
+  string. `char + char` and `string == char` are refused.
+- It goes wherever a scalar goes: a record field, an `array`/`dynarray`/`list`
+  element, a `tuple` element, a `set` element, an `assoc` key, a parameter, a
+  return value, a `match` selector, a `.bud` container.
+
+```buchar
+let two: char = 'ab';       # error: a character literal holds one character
+```
+```buchar
+let sum: int = c + 1;       # error: no operator '+' between 'char' and 'int'
+```
+```buchar
+let big: char = chr(300);   # error: 'chr' takes a byte value in 0..255
+```
+
+A string is not writable through a byte; build a new one from slices.
+
+```buchar
+s[0] = c;                   # error: a string byte cannot be assigned
+```
+
 ### Fixed-capacity string
 
 ```buchar
@@ -1696,7 +1761,7 @@ String/numeric concatenation is accepted with dynamic and fixed strings.
 
 A string is a sequence of bytes. `string[a..b](s)` copies the bytes from index
 `a` to index `b`, both included, into a new `string`; `s[i]` reads one byte as
-an `int`. Indices start at 0 and the bounds may be computed at run time.
+a `char`. Indices start at 0 and the bounds may be computed at run time.
 
 ```buchar
 let s: string = "hello world";
@@ -1706,7 +1771,7 @@ print(string[..4](s));          # hello — an omitted lower bound is 0
 print(string[..](s));           # hello world
 print(string[3..2](s).len);     # 0 — an inverted range is empty
 print(string[s.len..](s).len);  # 0 — so is the suffix after the last byte
-print(s[0], s[s.len - 1]);      # 104 100
+print(s[0], s[s.len - 1]);      # h d — one byte each, as a char
 
 var fixed: string[16] = "abcdef";
 let tail: string = string[2..](fixed);   # a fixed-capacity source gives a string

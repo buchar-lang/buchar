@@ -174,6 +174,8 @@ std::string SyntaxParser::prettyExpectedToken(bucle::lex::TokenId id) const
         id == lex::TK_NUMBER)                       return "<number>";
     if (id == lex::TK_STRING ||
         id == syntax::TK_STRING_PLACEHOLDER)        return "<string>";
+    if (id == lex::TK_CHARLIT ||
+        id == syntax::TK_CHAR_PLACEHOLDER)          return "<char>";
     if (id == syntax::TK_NEWLINE_KW ||
         id == lex::TK_NEWLINE)                      return "<newline>";
     if (id == syntax::TK_NONTERM)                   return "<NonTerminal>";  // e.g., "<name>"
@@ -281,6 +283,7 @@ bool SyntaxParser::isFactorStart(TokenId id) {
         case TK_NUM_PLACEHOLDER:
         case TK_IDENT_PLACEHOLDER:
         case TK_STRING_PLACEHOLDER:
+        case TK_CHAR_PLACEHOLDER:
         case TK_LBRACK:
         case TK_EMPTY_KW:
         case TK_NEWLINE_KW:
@@ -353,6 +356,7 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
 
     if (t.id == TK_NONTERM || t.id == TK_TERMINAL ||
         t.id == TK_NUM_PLACEHOLDER || t.id == TK_IDENT_PLACEHOLDER || t.id == TK_STRING_PLACEHOLDER ||
+        t.id == TK_CHAR_PLACEHOLDER ||
         t.id == TK_EMPTY_KW || t.id == TK_NEWLINE_KW || t.id == TK_CUT_KW || t.id == TK_RECOVER_KW ||
         t.id == TK_PREDICT_KW)
     {
@@ -576,7 +580,7 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
     }
 
 
-    const auto expected = joinExpected({ TK_NONTERM, TK_TERMINAL, TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER, TK_STRING_PLACEHOLDER, TK_NEWLINE_KW, TK_LBRACK });
+    const auto expected = joinExpected({ TK_NONTERM, TK_TERMINAL, TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER, TK_STRING_PLACEHOLDER, TK_CHAR_PLACEHOLDER, TK_NEWLINE_KW, TK_LBRACK });
     Error("Expected factor (" + expected + "), got " + formatGotToken(t) + ".", 4);
 }
 
@@ -588,7 +592,7 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
 // -----------------------------------------------------------------------------
 void SyntaxParser::TermNode(PNode& startNode, PNode& endNode, PNode& last) {
     if (!isFactorStart(peek().id)) {
-        const auto expected = joinExpected({ TK_NONTERM, TK_TERMINAL, TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER, TK_STRING_PLACEHOLDER, TK_NEWLINE_KW, TK_LBRACK });
+        const auto expected = joinExpected({ TK_NONTERM, TK_TERMINAL, TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER, TK_STRING_PLACEHOLDER, TK_CHAR_PLACEHOLDER, TK_NEWLINE_KW, TK_LBRACK });
         Error("Expected factor at start of term (" + expected + "), got " + formatGotToken(peek()) + ".", 43);
         return;
     }

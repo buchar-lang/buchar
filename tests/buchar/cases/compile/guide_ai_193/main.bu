@@ -1,0 +1,14 @@
+let c: char = 'a';
+# snippet-doc:begin rejected_1
+let two: char = 'ab';       # error: a character literal holds one character
+# snippet-doc:end rejected_1
+# snippet-doc:begin rejected_2
+let sum: int = c + 1;       # error: no operator '+' between 'char' and 'int'
+# snippet-doc:end rejected_2
+# snippet-doc:begin rejected_3
+let big: char = chr(300);   # error: 'chr' takes a byte value in 0..255
+# snippet-doc:end rejected_3
+var s: string = "abc";
+# snippet-doc:begin rejected_4
+s[0] = c;                   # error: a string byte cannot be assigned
+# snippet-doc:end rejected_4

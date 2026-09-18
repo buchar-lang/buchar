@@ -312,6 +312,32 @@ them.
 - Enumerators are unqualified constants; separately declared enums never mix.
 - Use `ord` before arithmetic. `pred`/`succ` do not check the enum bounds.
 
+### Character
+
+<!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai_193/main.bu","outcome":"frontend-pass"} -->
+
+- `char` is one byte. It is what `for c in s` and `s[i]` yield.
+- A character literal uses single quotes and holds exactly one character. A
+  one-character string literal fills a `char` too.
+- A backslash protects the next character, as it does in a string: `'\''` is the
+  quote and `'\\'` the backslash. No escape is decoded anywhere in BUCHAR, so
+  `chr(10)` is how a newline is named.
+- It is an ordinal, not an arithmetic type. `ord`, `chr` and `str` are the only
+  conversions; `pred` and `succ` step by one and do not check 0 and 255.
+- The operators are `==`, `!=`, `<`, `<=`, `>`, `>=`, and concatenation with a
+  string. `char + char` and `string == char` are refused.
+- It goes wherever a scalar goes: a record field, an `array`/`dynarray`/`list`
+  element, a `tuple` element, a `set` element, an `assoc` key, a parameter, a
+  return value, a `match` selector, a `.bud` container.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/guide_ai_193/main.bu","outcome":"compile-error","region":"rejected_1"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/guide_ai_193/main.bu","outcome":"compile-error","region":"rejected_2"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/guide_ai_193/main.bu","outcome":"compile-error","region":"rejected_3"} -->
+
+A string is not writable through a byte; build a new one from slices.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/guide_ai_193/main.bu","outcome":"compile-error","region":"rejected_4"} -->
+
 ### Fixed-capacity string
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/guide_ai_050_positive/main.bu","outcome":"frontend-pass"} -->
@@ -806,7 +832,7 @@ String/numeric concatenation is accepted with dynamic and fixed strings.
 
 A string is a sequence of bytes. `string[a..b](s)` copies the bytes from index
 `a` to index `b`, both included, into a new `string`; `s[i]` reads one byte as
-an `int`. Indices start at 0 and the bounds may be computed at run time.
+a `char`. Indices start at 0 and the bounds may be computed at run time.
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai_112/main.bu","outcome":"frontend-pass"} -->
 

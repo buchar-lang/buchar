@@ -35,6 +35,7 @@ std::string_view token_id_name(const TokenNameIndex& names,
     case TokenKind::Identifier: return "TK_IDENTIFIER";
     case TokenKind::Number:     return "TK_NUMBER";
     case TokenKind::String:     return "TK_STRING";
+    case TokenKind::CharLiteral: return "TK_CHARLIT";
     case TokenKind::BlockText:  return "TK_BLOCKTEXT";
     case TokenKind::Directive:  return "TK_DIRECTIVE";
     case TokenKind::NewLine:    return "TK_NEWLINE";

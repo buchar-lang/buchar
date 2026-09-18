@@ -21,6 +21,7 @@ namespace {
 static const std::unordered_set<std::string> kExprOpcodes = {
   "emit_const_cstr",
   "emit_const_i1",
+  "emit_const_char",
   "emit_number_const",
   "load_symbol_value",
   "emit_unary_op",

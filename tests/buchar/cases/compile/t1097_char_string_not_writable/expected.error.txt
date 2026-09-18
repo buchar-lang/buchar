@@ -1,0 +1,14 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\t1097_char_string_not_writable\main.bu:14:4: error: a string byte cannot be assigned - 's[i]' only reads; build a new string from slices, e.g. 'string[..i - 1](s) + t + string[i + 1..](s)'
+s[0] = c;
+---^
+<repo>\tests\buchar\cases\compile\t1097_char_string_not_writable\main.bu:17:4: error: a string byte cannot be assigned - 's[i]' only reads; build a new string from slices, e.g. 'string[..i - 1](s) + t + string[i + 1..](s)'
+f[0] = c;
+---^
+<repo>\tests\buchar\cases\compile\t1097_char_string_not_writable\main.bu:20:4: error: a string byte cannot be assigned - 's[i]' only reads; build a new string from slices, e.g. 'string[..i - 1](s) + t + string[i + 1..](s)'
+s[1] = 'Y';
+---^
+<repo>\tests\buchar\cases\compile\t1097_char_string_not_writable\main.bu:23:1: error: cannot take a mutable 'ref' alias over a string: foreach over a string yields byte values, not writable character slots
+for ref c2 in s:
+^

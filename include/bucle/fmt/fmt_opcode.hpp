@@ -31,6 +31,7 @@ enum class FmtOpcode {
     EmitIdentifier,        // emit_identifier          arg0=field_name     emit identifier per package case policy
     EmitScalar,            // emit_scalar              arg0=field_name     emit numeric/bool scalar verbatim
     EmitString,            // emit_string              arg0=field_name     emit string literal with delimiters
+    EmitChar,              // emit_char                arg0=field_name     emit character literal with charDelimiter
     // Conditional opcodes (emit only when named child is non-null):
     VisitChildGuarded,     // visit_child_guarded      arg0=field  arg1=keyword  emit newline+keyword+newline+indent+child+unindent
     VisitNodeSequenceGuarded, // visit_node_sequence_guarded arg0=field arg1=keyword direct-node chain under guarded block

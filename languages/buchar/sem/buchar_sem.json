@@ -63,7 +63,8 @@
     "uint64",
     "float",
     "complex",
-    "string"
+    "string",
+    "char"
   ],
   "tables": {
     "builtins": {
@@ -115,6 +116,7 @@
       "ceil": "Ceil",
       "trunc": "Trunc",
       "ord": "Ord",
+      "chr": "Chr",
       "pred": "Pred",
       "succ": "Succ",
       "dot": "Dot",
@@ -235,6 +237,7 @@
       "Ceil": "float",
       "Trunc": "int",
       "Ord": "int",
+      "Chr": "char",
       "Pred": "arg0",
       "Succ": "arg0",
       "Pi": "float",
@@ -402,6 +405,54 @@
         "operator": "!=",
         "rhsType": "string",
         "resultType": "bool"
+      },
+      {
+        "lhsType": "char",
+        "operator": "==",
+        "rhsType": "char",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "char",
+        "operator": "!=",
+        "rhsType": "char",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "char",
+        "operator": "<",
+        "rhsType": "char",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "char",
+        "operator": ">",
+        "rhsType": "char",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "char",
+        "operator": "<=",
+        "rhsType": "char",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "char",
+        "operator": ">=",
+        "rhsType": "char",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "string",
+        "operator": "+",
+        "rhsType": "char",
+        "resultType": "string"
+      },
+      {
+        "lhsType": "char",
+        "operator": "+",
+        "rhsType": "string",
+        "resultType": "string"
       }
     ],
     "unaryOperatorTyping": [
@@ -2431,6 +2482,28 @@
           ]
         },
         {
+          "name": "char_literal_resolve",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "CharLiteralASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_char_literal"
+              }
+            }
+          ]
+        },
+        {
           "name": "string_slice_resolve",
           "control": "continue",
           "match": {
@@ -3379,6 +3452,12 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_validate_enum_builtin"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_validate_chr_builtin"
               }
             },
             {

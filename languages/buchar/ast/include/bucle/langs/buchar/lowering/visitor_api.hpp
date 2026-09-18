@@ -18,6 +18,7 @@ class FinalizationBlockASTNode;
 class SequenceItemASTNode;
 class NumberLiteralASTNode;
 class StringLiteralASTNode;
+class CharLiteralASTNode;
 class BoolLiteralASTNode;
 class IdentifierASTNode;
 class UnaryOpASTNode;
@@ -114,6 +115,7 @@ struct IBucharVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::buchar::ast::SequenceItemASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::NumberLiteralASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::StringLiteralASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::CharLiteralASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::BoolLiteralASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::IdentifierASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::UnaryOpASTNode&) = 0;

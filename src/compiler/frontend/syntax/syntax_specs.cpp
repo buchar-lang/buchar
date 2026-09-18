@@ -73,6 +73,7 @@ bucle::lex::LexerSpec makeSyntaxSpec() {
     op("#", "TK_NUM_PLACEHOLDER", TK_NUM_PLACEHOLDER);          // legacy: emit <number>
     op("$", "TK_IDENT_PLACEHOLDER", TK_IDENT_PLACEHOLDER);      // legacy: emit <identifier>
     op("@", "TK_STRING_PLACEHOLDER", TK_STRING_PLACEHOLDER);    // legacy: emit <string>
+    op("&", "TK_CHAR_PLACEHOLDER", TK_CHAR_PLACEHOLDER);        // emit <char>
     op("*", "TK_STAR", TK_STAR);
     op("+", "TK_PLUS", TK_PLUS);
     op("?", "TK_QMARK", TK_QMARK);

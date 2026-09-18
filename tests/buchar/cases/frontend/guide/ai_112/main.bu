@@ -5,7 +5,7 @@ print(string[..4](s));          # hello — an omitted lower bound is 0
 print(string[..](s));           # hello world
 print(string[3..2](s).len);     # 0 — an inverted range is empty
 print(string[s.len..](s).len);  # 0 — so is the suffix after the last byte
-print(s[0], s[s.len - 1]);      # 104 100
+print(s[0], s[s.len - 1]);      # h d — one byte each, as a char
 
 var fixed: string[16] = "abcdef";
 let tail: string = string[2..](fixed);   # a fixed-capacity source gives a string

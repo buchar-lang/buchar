@@ -552,6 +552,10 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "ViewConstructorASTNode")) {
       hook_buchar_resolve_view_ctor(_s);
   }
+  // rule: char_literal_resolve
+  if (nmatch(node, "CharLiteralASTNode")) {
+      hook_buchar_resolve_char_literal(_s);
+  }
   // rule: string_slice_resolve
   if (nmatch(node, "StringSliceASTNode")) {
       hook_buchar_resolve_string_slice(_s);
@@ -706,6 +710,7 @@ static bool buchar_resolve_types_process(
       hook_buchar_math_fn_dimensionless_check(_s);
       hook_buchar_validate_value_builtin(_s);
       hook_buchar_validate_enum_builtin(_s);
+      hook_buchar_validate_chr_builtin(_s);
       hook_buchar_validate_clock_builtin(_s);
       hook_buchar_validate_argument_builtin(_s);
       hook_buchar_validate_complex_builtin(_s);

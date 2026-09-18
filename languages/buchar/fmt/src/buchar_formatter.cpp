@@ -443,6 +443,25 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
         return true;
     }
 
+    if (_local == "CharLiteralASTNode") {
+        {
+            std::string _s;
+            get_scalar(node, "text", _s);
+            const std::string _delimiter = "'";
+            ctx.emit_token(_delimiter);
+            bool _escaped = false;
+            for (const char ch : _s) {
+                if (_delimiter.find(ch) != std::string::npos && !_escaped)
+                    ctx.emit_token("\\");
+                ctx.emit_token(std::string(1, ch));
+                if (ch == '\\') _escaped = !_escaped;
+                else _escaped = false;
+            }
+            ctx.emit_token(_delimiter);
+        }
+        return true;
+    }
+
     if (_local == "ConversionRuleASTNode") {
         ctx.emit_keyword("rule");
         ctx.emit_space();
@@ -1734,10 +1753,6 @@ format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx
             std::string _s;
             get_scalar(node, "text", _s);
             std::string _delimiter = "\"";
-            const std::string _alternate = "'";
-            if (_s.find(_delimiter) != std::string::npos &&
-                _s.find(_alternate) == std::string::npos)
-                _delimiter = _alternate;
             ctx.emit_token(_delimiter);
             bool _escaped = false;
             for (const char ch : _s) {

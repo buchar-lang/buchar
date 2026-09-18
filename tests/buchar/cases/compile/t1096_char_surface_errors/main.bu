@@ -1,0 +1,35 @@
+# BUCHAR/1-38: what a `char` refuses.
+#
+# DG-1-38-B resolved that `char` converts to `int` and `string` only through
+# `ord`, `chr` and `str` — the rule `enum` has had since BUCHAR/1-11. So every
+# arithmetic and cross-type comparison below is a source-located semantic error
+# (SG1), not something lowering or IR verification discovers.
+
+let long_literal: char = 'ab';
+                    # error: a character literal holds one character
+
+let empty_literal: char = '';
+                    # error: a character literal is empty
+
+let long_string: char = "abc";
+                    # error: a 'char' takes one character
+
+let c: char = 'a';
+
+let arith: int = c + 1;
+                    # error: no operator '+' between 'char' and 'int'
+
+let two_chars: char = c + c;
+                    # error: char + char is ambiguous; str(a) + str(b) says which
+
+let mixed_eq: bool = c == "a";
+                    # error: a length-1 string and a char are different types
+
+let big: char = chr(300);
+                    # error: 'chr' takes a byte value in 0..255
+
+let not_int: char = chr("x");
+                    # error: 'chr' requires an integer argument
+
+let bad_ord: int = ord(1.5);
+                    # error: 'ord' requires an enum or 'char' argument

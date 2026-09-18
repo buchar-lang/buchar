@@ -233,11 +233,11 @@ struct _Node_using_decl {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_using_decl g_nodes_using_decl[] = {
-  { 1, 2095, 1, -1, nullptr, 0, -1, "'using'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2096, 1, -1, nullptr, 0, -1, "'using'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 1004, 2, -1, g_code_using_decl_1, (int)(sizeof(g_code_using_decl_1)/sizeof(g_code_using_decl_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2064, 3, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2065, 3, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 4, -1, nullptr, 0, 118, "<stmt_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2069, -1, -1, g_code_using_decl_4, (int)(sizeof(g_code_using_decl_4)/sizeof(g_code_using_decl_4[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2070, -1, -1, g_code_using_decl_4, (int)(sizeof(g_code_using_decl_4)/sizeof(g_code_using_decl_4[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_using_decl() {
@@ -355,7 +355,7 @@ struct _Node_var_decl {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_var_decl g_nodes_var_decl[] = {
-  { 1, 2102, 1, -1, nullptr, 0, -1, "'var'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2103, 1, -1, nullptr, 0, -1, "'var'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 142, "<var_decl_tuple_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -474,7 +474,7 @@ struct _Node_let_decl {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_let_decl g_nodes_let_decl[] = {
-  { 1, 2101, 1, -1, nullptr, 0, -1, "'let'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2102, 1, -1, nullptr, 0, -1, "'let'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 82, "<let_decl_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -593,7 +593,7 @@ struct _Node_expr_decl {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_expr_decl g_nodes_expr_decl[] = {
-  { 1, 2099, 1, -1, nullptr, 0, -1, "'expr'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2100, 1, -1, nullptr, 0, -1, "'expr'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 49, "<expr_decl_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -1618,7 +1618,7 @@ struct _Node_module_path_segment {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_module_path_segment g_nodes_module_path_segment[] = {
-  { 1, 2046, 1, -1, nullptr, 0, -1, "'.'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2047, 1, -1, nullptr, 0, -1, "'.'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_module_path_segment_1, (int)(sizeof(g_code_module_path_segment_1)/sizeof(g_code_module_path_segment_1[0])), 75, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -1879,14 +1879,14 @@ struct _Node_uses_decl {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_uses_decl g_nodes_uses_decl[] = {
-  { 1, 2090, 1, -1, nullptr, 0, -1, "'import'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2091, 1, -1, nullptr, 0, -1, "'import'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 1004, 2, -1, g_code_uses_decl_1, (int)(sizeof(g_code_uses_decl_1)/sizeof(g_code_uses_decl_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 2, 3, nullptr, 0, 88, "<module_path_segment>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, 4, -1, g_code_uses_decl_3, (int)(sizeof(g_code_uses_decl_3)/sizeof(g_code_uses_decl_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2052, 5, 6, nullptr, 0, -1, "'as'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2053, 5, 6, nullptr, 0, -1, "'as'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 1004, 4, -1, g_code_uses_decl_5, (int)(sizeof(g_code_uses_decl_5)/sizeof(g_code_uses_decl_5[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, 7, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2075, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2076, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_uses_decl() {
@@ -2120,11 +2120,11 @@ struct _Node_module_decl {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_module_decl g_nodes_module_decl[] = {
-  { 1, 2091, 1, -1, nullptr, 0, -1, "'module'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2092, 1, -1, nullptr, 0, -1, "'module'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 1004, 2, -1, g_code_module_decl_1, (int)(sizeof(g_code_module_decl_1)/sizeof(g_code_module_decl_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 2, 3, nullptr, 0, 88, "<module_path_segment>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, 4, -1, g_code_module_decl_3, (int)(sizeof(g_code_module_decl_3)/sizeof(g_code_module_decl_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2075, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2076, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_module_decl() {
@@ -2294,10 +2294,10 @@ struct _Node_initialization_block {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_initialization_block g_nodes_initialization_block[] = {
-  { 1, 2092, 1, -1, g_code_initialization_block_0, (int)(sizeof(g_code_initialization_block_0)/sizeof(g_code_initialization_block_0[0])), -1, "'initialization'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2064, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2093, 1, -1, g_code_initialization_block_0, (int)(sizeof(g_code_initialization_block_0)/sizeof(g_code_initialization_block_0[0])), -1, "'initialization'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2065, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 3, -1, nullptr, 0, 118, "<stmt_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2069, -1, -1, g_code_initialization_block_3, (int)(sizeof(g_code_initialization_block_3)/sizeof(g_code_initialization_block_3[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2070, -1, -1, g_code_initialization_block_3, (int)(sizeof(g_code_initialization_block_3)/sizeof(g_code_initialization_block_3[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_initialization_block() {
@@ -2467,10 +2467,10 @@ struct _Node_finalization_block {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_finalization_block g_nodes_finalization_block[] = {
-  { 1, 2093, 1, -1, g_code_finalization_block_0, (int)(sizeof(g_code_finalization_block_0)/sizeof(g_code_finalization_block_0[0])), -1, "'finalization'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2064, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2094, 1, -1, g_code_finalization_block_0, (int)(sizeof(g_code_finalization_block_0)/sizeof(g_code_finalization_block_0[0])), -1, "'finalization'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2065, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 3, -1, nullptr, 0, 118, "<stmt_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2069, -1, -1, g_code_finalization_block_3, (int)(sizeof(g_code_finalization_block_3)/sizeof(g_code_finalization_block_3[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2070, -1, -1, g_code_finalization_block_3, (int)(sizeof(g_code_finalization_block_3)/sizeof(g_code_finalization_block_3[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_finalization_block() {
@@ -2640,11 +2640,11 @@ struct _Node_prefix_decl {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_prefix_decl g_nodes_prefix_decl[] = {
-  { 1, 2094, 1, -1, nullptr, 0, -1, "'prefix'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2095, 1, -1, nullptr, 0, -1, "'prefix'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 1004, 2, -1, g_code_prefix_decl_1, (int)(sizeof(g_code_prefix_decl_1)/sizeof(g_code_prefix_decl_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2041, 3, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2042, 3, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 1003, 4, -1, g_code_prefix_decl_3, (int)(sizeof(g_code_prefix_decl_3)/sizeof(g_code_prefix_decl_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2075, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2076, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_prefix_decl() {
@@ -2821,11 +2821,11 @@ struct _Node_rule_item {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_rule_item g_nodes_rule_item[] = {
-  { 1, 2096, 1, -1, nullptr, 0, -1, "'rule'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2097, 1, -1, nullptr, 0, -1, "'rule'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 1004, 2, -1, g_code_rule_item_1, (int)(sizeof(g_code_rule_item_1)/sizeof(g_code_rule_item_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2041, 3, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2042, 3, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 4, -1, nullptr, 0, 47, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2075, -1, -1, g_code_rule_item_4, (int)(sizeof(g_code_rule_item_4)/sizeof(g_code_rule_item_4[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2076, -1, -1, g_code_rule_item_4, (int)(sizeof(g_code_rule_item_4)/sizeof(g_code_rule_item_4[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_rule_item() {
@@ -3145,15 +3145,15 @@ struct _Node_rules_decl {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_rules_decl g_nodes_rules_decl[] = {
-  { 1, 2097, 1, -1, nullptr, 0, -1, "'rules'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2098, 1, -1, nullptr, 0, -1, "'rules'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 1004, 2, -1, g_code_rules_decl_1, (int)(sizeof(g_code_rules_decl_1)/sizeof(g_code_rules_decl_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2040, 3, -1, nullptr, 0, -1, "'->'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2041, 3, -1, nullptr, 0, -1, "'->'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 1004, 4, -1, g_code_rules_decl_3, (int)(sizeof(g_code_rules_decl_3)/sizeof(g_code_rules_decl_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2064, 5, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2065, 5, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 6, -1, g_code_rules_decl_5, (int)(sizeof(g_code_rules_decl_5)/sizeof(g_code_rules_decl_5[0])), 105, "<rule_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 6, 7, g_code_rules_decl_6, (int)(sizeof(g_code_rules_decl_6)/sizeof(g_code_rules_decl_6[0])), 105, "<rule_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, 8, -1, g_code_rules_decl_7, (int)(sizeof(g_code_rules_decl_7)/sizeof(g_code_rules_decl_7[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2069, -1, -1, nullptr, 0, -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2070, -1, -1, nullptr, 0, -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_rules_decl() {
@@ -3568,11 +3568,11 @@ struct _Node_basedim_decl {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_basedim_decl g_nodes_basedim_decl[] = {
-  { 1, 2098, 1, -1, nullptr, 0, -1, "'basedim'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2099, 1, -1, nullptr, 0, -1, "'basedim'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 1004, 2, -1, g_code_basedim_decl_1, (int)(sizeof(g_code_basedim_decl_1)/sizeof(g_code_basedim_decl_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2041, 3, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2042, 3, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 4, -1, nullptr, 0, 9, "<base_name_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2075, -1, -1, g_code_basedim_decl_4, (int)(sizeof(g_code_basedim_decl_4)/sizeof(g_code_basedim_decl_4[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2076, -1, -1, g_code_basedim_decl_4, (int)(sizeof(g_code_basedim_decl_4)/sizeof(g_code_basedim_decl_4[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_basedim_decl() {
@@ -3750,11 +3750,11 @@ struct _Node_dim_decl {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_dim_decl g_nodes_dim_decl[] = {
-  { 1, 2042, 1, -1, nullptr, 0, -1, "'dim'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2043, 1, -1, nullptr, 0, -1, "'dim'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 1004, 2, -1, g_code_dim_decl_1, (int)(sizeof(g_code_dim_decl_1)/sizeof(g_code_dim_decl_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2041, 3, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2042, 3, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 4, -1, nullptr, 0, 33, "<dim_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2075, -1, -1, g_code_dim_decl_4, (int)(sizeof(g_code_dim_decl_4)/sizeof(g_code_dim_decl_4[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2076, -1, -1, g_code_dim_decl_4, (int)(sizeof(g_code_dim_decl_4)/sizeof(g_code_dim_decl_4[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_dim_decl() {
@@ -3932,11 +3932,11 @@ struct _Node_unit_decl {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_unit_decl g_nodes_unit_decl[] = {
-  { 1, 2043, 1, -1, nullptr, 0, -1, "'unit'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2044, 1, -1, nullptr, 0, -1, "'unit'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 1004, 2, -1, g_code_unit_decl_1, (int)(sizeof(g_code_unit_decl_1)/sizeof(g_code_unit_decl_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2041, 3, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2042, 3, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 4, -1, nullptr, 0, 33, "<dim_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2075, -1, -1, g_code_unit_decl_4, (int)(sizeof(g_code_unit_decl_4)/sizeof(g_code_unit_decl_4[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2076, -1, -1, g_code_unit_decl_4, (int)(sizeof(g_code_unit_decl_4)/sizeof(g_code_unit_decl_4[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_unit_decl() {
@@ -4607,17 +4607,17 @@ struct _Node_let_decl_fork {
 };
 static const _Node_let_decl_fork g_nodes_let_decl_fork[] = {
   { 2, 0, 1, 5, nullptr, 0, 73, "<grouped_names_after_first_comma>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2064, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2065, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 3, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2041, 4, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2042, 4, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_let_decl_fork_4, (int)(sizeof(g_code_let_decl_fork_4)/sizeof(g_code_let_decl_fork_4[0])), 74, "<grouped_values>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2087, 6, 8, g_code_let_decl_fork_5, (int)(sizeof(g_code_let_decl_fork_5)/sizeof(g_code_let_decl_fork_5[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2088, 6, 8, g_code_let_decl_fork_5, (int)(sizeof(g_code_let_decl_fork_5)/sizeof(g_code_let_decl_fork_5[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 3, 0, 7, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_let_decl_fork_7, (int)(sizeof(g_code_let_decl_fork_7)/sizeof(g_code_let_decl_fork_7[0])), 47, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2064, 9, -1, g_code_let_decl_fork_8, (int)(sizeof(g_code_let_decl_fork_8)/sizeof(g_code_let_decl_fork_8[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2065, 9, -1, g_code_let_decl_fork_8, (int)(sizeof(g_code_let_decl_fork_8)/sizeof(g_code_let_decl_fork_8[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 3, 0, 10, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 11, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2041, 12, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2042, 12, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 13, -1, nullptr, 0, 47, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 113, "<source_unit_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -4857,7 +4857,7 @@ struct _Node_source_unit_opt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_source_unit_opt g_nodes_source_unit_opt[] = {
-  { 1, 2072, 1, 2, nullptr, 0, -1, "'in'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2073, 1, 2, nullptr, 0, -1, "'in'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_source_unit_opt_1, (int)(sizeof(g_code_source_unit_opt_1)/sizeof(g_code_source_unit_opt_1[0])), 33, "<dim_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, g_code_source_unit_opt_2, (int)(sizeof(g_code_source_unit_opt_2)/sizeof(g_code_source_unit_opt_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -5113,16 +5113,16 @@ struct _Node_expr_decl_tail {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_expr_decl_tail g_nodes_expr_decl_tail[] = {
-  { 1, 2049, 1, 6, nullptr, 0, -1, "'{'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2050, 1, 6, nullptr, 0, -1, "'{'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 3, 0, 2, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 3, -1, nullptr, 0, 54, "<expr_target_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2045, 4, -1, g_code_expr_decl_tail_3, (int)(sizeof(g_code_expr_decl_tail_3)/sizeof(g_code_expr_decl_tail_3[0])), -1, "'}'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2041, 5, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2046, 4, -1, g_code_expr_decl_tail_3, (int)(sizeof(g_code_expr_decl_tail_3)/sizeof(g_code_expr_decl_tail_3[0])), -1, "'}'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2042, 5, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_expr_decl_tail_5, (int)(sizeof(g_code_expr_decl_tail_5)/sizeof(g_code_expr_decl_tail_5[0])), 47, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 7, -1, g_code_expr_decl_tail_6, (int)(sizeof(g_code_expr_decl_tail_6)/sizeof(g_code_expr_decl_tail_6[0])), 75, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 3, 0, 8, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 9, -1, nullptr, 0, 50, "<expr_formals_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2041, 10, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2042, 10, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_expr_decl_tail_10, (int)(sizeof(g_code_expr_decl_tail_10)/sizeof(g_code_expr_decl_tail_10[0])), 47, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -6355,9 +6355,9 @@ struct _Node_derive_body {
 };
 static const _Node_derive_body g_nodes_derive_body[] = {
   { 2, 0, 1, -1, nullptr, 0, 28, "<derive_body_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2075, 2, -1, g_code_derive_body_1, (int)(sizeof(g_code_derive_body_1)/sizeof(g_code_derive_body_1[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2076, 2, -1, g_code_derive_body_1, (int)(sizeof(g_code_derive_body_1)/sizeof(g_code_derive_body_1[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 3, 4, nullptr, 0, 28, "<derive_body_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2075, 2, -1, g_code_derive_body_3, (int)(sizeof(g_code_derive_body_3)/sizeof(g_code_derive_body_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2076, 2, -1, g_code_derive_body_3, (int)(sizeof(g_code_derive_body_3)/sizeof(g_code_derive_body_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, g_code_derive_body_4, (int)(sizeof(g_code_derive_body_4)/sizeof(g_code_derive_body_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -6612,19 +6612,19 @@ struct _Node_derive_decl {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_derive_decl g_nodes_derive_decl[] = {
-  { 1, 2100, 1, -1, nullptr, 0, -1, "'derive'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2101, 1, -1, nullptr, 0, -1, "'derive'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 3, 0, 2, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 3, -1, g_code_derive_decl_2, (int)(sizeof(g_code_derive_decl_2)/sizeof(g_code_derive_decl_2[0])), 75, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2000, 4, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 5, -1, nullptr, 0, 71, "<formal_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2001, 6, -1, g_code_derive_decl_5, (int)(sizeof(g_code_derive_decl_5)/sizeof(g_code_derive_decl_5[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2040, 7, -1, nullptr, 0, -1, "'->'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2041, 7, -1, nullptr, 0, -1, "'->'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2000, 8, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 9, -1, nullptr, 0, 30, "<derive_output_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2001, 10, -1, g_code_derive_decl_9, (int)(sizeof(g_code_derive_decl_9)/sizeof(g_code_derive_decl_9[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2064, 11, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2065, 11, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 12, -1, nullptr, 0, 27, "<derive_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2069, -1, -1, g_code_derive_decl_12, (int)(sizeof(g_code_derive_decl_12)/sizeof(g_code_derive_decl_12[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2070, -1, -1, g_code_derive_decl_12, (int)(sizeof(g_code_derive_decl_12)/sizeof(g_code_derive_decl_12[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_derive_decl() {
@@ -7006,11 +7006,11 @@ struct _Node_tuple_decl_value_tail {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_tuple_decl_value_tail g_nodes_tuple_decl_value_tail[] = {
-  { 1, 2087, 1, 2, nullptr, 0, -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2088, 1, 2, nullptr, 0, -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_tuple_decl_value_tail_1, (int)(sizeof(g_code_tuple_decl_value_tail_1)/sizeof(g_code_tuple_decl_value_tail_1[0])), 47, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2064, 3, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2065, 3, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 4, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2041, 5, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2042, 5, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_tuple_decl_value_tail_5, (int)(sizeof(g_code_tuple_decl_value_tail_5)/sizeof(g_code_tuple_decl_value_tail_5[0])), 47, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -7307,14 +7307,14 @@ struct _Node_var_decl_fork {
 };
 static const _Node_var_decl_fork g_nodes_var_decl_fork[] = {
   { 2, 0, 1, 5, nullptr, 0, 73, "<grouped_names_after_first_comma>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2064, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2065, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 3, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2041, 4, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2042, 4, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_var_decl_fork_4, (int)(sizeof(g_code_var_decl_fork_4)/sizeof(g_code_var_decl_fork_4[0])), 74, "<grouped_values>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2087, 6, 8, g_code_var_decl_fork_5, (int)(sizeof(g_code_var_decl_fork_5)/sizeof(g_code_var_decl_fork_5[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2088, 6, 8, g_code_var_decl_fork_5, (int)(sizeof(g_code_var_decl_fork_5)/sizeof(g_code_var_decl_fork_5[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 3, 0, 7, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_var_decl_fork_7, (int)(sizeof(g_code_var_decl_fork_7)/sizeof(g_code_var_decl_fork_7[0])), 47, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2064, 9, -1, g_code_var_decl_fork_8, (int)(sizeof(g_code_var_decl_fork_8)/sizeof(g_code_var_decl_fork_8[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2065, 9, -1, g_code_var_decl_fork_8, (int)(sizeof(g_code_var_decl_fork_8)/sizeof(g_code_var_decl_fork_8[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 3, 0, 10, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 11, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 143, "<var_type_init_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
@@ -7473,7 +7473,7 @@ struct _Node_var_type_init_opt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_var_type_init_opt g_nodes_var_type_init_opt[] = {
-  { 1, 2041, 1, 3, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2042, 1, 3, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 2, -1, nullptr, 0, 47, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 113, "<source_unit_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, g_code_var_type_init_opt_3, (int)(sizeof(g_code_var_type_init_opt_3)/sizeof(g_code_var_type_init_opt_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
@@ -7897,9 +7897,9 @@ struct _Node_def_param_head {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_def_param_head g_nodes_def_param_head[] = {
-  { 1, 2034, 1, 2, nullptr, 0, -1, "'ref'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2035, 1, 2, nullptr, 0, -1, "'ref'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_def_param_head_1, (int)(sizeof(g_code_def_param_head_1)/sizeof(g_code_def_param_head_1[0])), 75, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2103, 3, 4, nullptr, 0, -1, "'own'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2104, 3, 4, nullptr, 0, -1, "'own'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_def_param_head_3, (int)(sizeof(g_code_def_param_head_3)/sizeof(g_code_def_param_head_3[0])), 75, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_def_param_head_4, (int)(sizeof(g_code_def_param_head_4)/sizeof(g_code_def_param_head_4[0])), 75, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -8172,11 +8172,11 @@ struct _Node_def_param_list {
 };
 static const _Node_def_param_list g_nodes_def_param_list[] = {
   { 2, 0, 1, -1, g_code_def_param_list_0, (int)(sizeof(g_code_def_param_list_0)/sizeof(g_code_def_param_list_0[0])), 22, "<def_param_head>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2064, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2065, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 3, -1, g_code_def_param_list_2, (int)(sizeof(g_code_def_param_list_2)/sizeof(g_code_def_param_list_2[0])), 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2010, 4, 7, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 5, -1, nullptr, 0, 22, "<def_param_head>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2064, 6, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2065, 6, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 3, -1, g_code_def_param_list_6, (int)(sizeof(g_code_def_param_list_6)/sizeof(g_code_def_param_list_6[0])), 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, g_code_def_param_list_7, (int)(sizeof(g_code_def_param_list_7)/sizeof(g_code_def_param_list_7[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -8451,7 +8451,7 @@ struct _Node_block_body {
 };
 static const _Node_block_body g_nodes_block_body[] = {
   { 2, 0, 1, -1, nullptr, 0, 118, "<stmt_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2069, -1, -1, nullptr, 0, -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2070, -1, -1, nullptr, 0, -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_block_body() {
@@ -8603,7 +8603,7 @@ struct _Node_def_return_type_opt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_def_return_type_opt g_nodes_def_return_type_opt[] = {
-  { 1, 2040, 1, 2, nullptr, 0, -1, "'->'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2041, 1, 2, nullptr, 0, -1, "'->'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_def_return_type_opt_1, (int)(sizeof(g_code_def_return_type_opt_1)/sizeof(g_code_def_return_type_opt_1[0])), 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -8791,13 +8791,13 @@ struct _Node_def_decl {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_def_decl g_nodes_def_decl[] = {
-  { 1, 2039, 1, -1, nullptr, 0, -1, "'def'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2040, 1, -1, nullptr, 0, -1, "'def'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 2, -1, g_code_def_decl_1, (int)(sizeof(g_code_def_decl_1)/sizeof(g_code_def_decl_1[0])), 75, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2000, 3, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 4, -1, nullptr, 0, 24, "<def_param_list_or_empty>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2001, 5, -1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 6, -1, nullptr, 0, 25, "<def_return_type_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2064, 7, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2065, 7, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_def_decl_7, (int)(sizeof(g_code_def_decl_7)/sizeof(g_code_def_decl_7[0])), 11, "<block_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -8953,7 +8953,7 @@ struct _Node_field_default_opt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_field_default_opt g_nodes_field_default_opt[] = {
-  { 1, 2041, 1, 2, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2042, 1, 2, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_field_default_opt_1, (int)(sizeof(g_code_field_default_opt_1)/sizeof(g_code_field_default_opt_1[0])), 47, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -9150,10 +9150,10 @@ struct _Node_field_decl {
 };
 static const _Node_field_decl g_nodes_field_decl[] = {
   { 2, 0, 1, -1, g_code_field_decl_0, (int)(sizeof(g_code_field_decl_0)/sizeof(g_code_field_decl_0[0])), 75, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2064, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2065, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 3, -1, g_code_field_decl_2, (int)(sizeof(g_code_field_decl_2)/sizeof(g_code_field_decl_2[0])), 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 4, -1, nullptr, 0, 57, "<field_default_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2075, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2076, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_field_decl() {
@@ -9932,17 +9932,17 @@ struct _Node_type_decl_body {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_type_decl_body g_nodes_type_decl_body[] = {
-  { 1, 2104, 1, 4, nullptr, 0, -1, "'record'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2064, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2105, 1, 4, nullptr, 0, -1, "'record'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2065, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 3, -1, nullptr, 0, 56, "<field_decl_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2069, -1, -1, g_code_type_decl_body_3, (int)(sizeof(g_code_type_decl_body_3)/sizeof(g_code_type_decl_body_3[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2105, 5, 9, nullptr, 0, -1, "'enum'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2070, -1, -1, g_code_type_decl_body_3, (int)(sizeof(g_code_type_decl_body_3)/sizeof(g_code_type_decl_body_3[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2106, 5, 9, nullptr, 0, -1, "'enum'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2008, 6, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 7, -1, nullptr, 0, 46, "<enum_value_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2009, 8, -1, nullptr, 0, -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2075, -1, -1, g_code_type_decl_body_8, (int)(sizeof(g_code_type_decl_body_8)/sizeof(g_code_type_decl_body_8[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2076, -1, -1, g_code_type_decl_body_8, (int)(sizeof(g_code_type_decl_body_8)/sizeof(g_code_type_decl_body_8[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 10, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2075, -1, -1, g_code_type_decl_body_10, (int)(sizeof(g_code_type_decl_body_10)/sizeof(g_code_type_decl_body_10[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2076, -1, -1, g_code_type_decl_body_10, (int)(sizeof(g_code_type_decl_body_10)/sizeof(g_code_type_decl_body_10[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_type_decl_body() {
@@ -10096,9 +10096,9 @@ struct _Node_type_decl {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_type_decl g_nodes_type_decl[] = {
-  { 1, 2084, 1, -1, nullptr, 0, -1, "'type'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2085, 1, -1, nullptr, 0, -1, "'type'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 2, -1, g_code_type_decl_1, (int)(sizeof(g_code_type_decl_1)/sizeof(g_code_type_decl_1[0])), 75, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2041, 3, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2042, 3, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 134, "<type_decl_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -10230,11 +10230,11 @@ static const _Node_top_decl g_nodes_top_decl[] = {
   { 2, 0, -1, 10, nullptr, 0, 58, "<finalization_block>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, 11, nullptr, 0, 133, "<type_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 12, 13, nullptr, 0, 80, "<let_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2075, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2076, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 14, 15, nullptr, 0, 140, "<var_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2075, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2076, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 16, 17, nullptr, 0, 48, "<expr_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2075, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2076, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, 18, nullptr, 0, 21, "<def_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, 19, nullptr, 0, 29, "<derive_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 117, "<stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },

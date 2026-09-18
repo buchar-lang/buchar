@@ -51,6 +51,14 @@ semantic analysis rejects bare ambiguous dynamic-storage forms. List and set
 constructors use `list[T](...)` and `set[T](...)`; dynamic arrays are created by
 their typed declaration/initializer path rather than a call constructor.
 
+A character literal is written `'x'` and lexes to its own terminal, `TK_CHARLIT`,
+which the grammar matches with the `&` placeholder exactly as `@` matches
+`TK_STRING` (BUCHAR/1-38). Before that phase `'...'` was a second delimiter
+producing `TK_STRING`, so `'abc'` was a string; it is now a character literal
+whose payload semantics requires to be one character. The grammar does not
+constrain the length - a length error is a source-located semantic diagnostic
+(SG1), which is what lets it name the literal and point at it.
+
 `string[a..b](s)` is an expression, not a type: the `string` keyword followed by
 the same `<slice_spec_list>` that `view[T, ...](src)` uses and a mandatory
 parenthesized source. Semantics accepts exactly one range spec (`a..b`, `a..`,

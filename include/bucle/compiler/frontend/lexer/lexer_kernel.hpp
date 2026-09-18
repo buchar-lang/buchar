@@ -26,6 +26,13 @@ enum BuiltinTokenId : TokenId {
     TK_STRING     = 12,
     TK_BLOCKTEXT  = 13,
     TK_DIRECTIVE  = 14,
+    // A single-character literal, delimited like a string but carrying exactly
+    // one character. It is its own class rather than a flavour of TK_STRING
+    // because a language that spells both needs the two to be distinguishable
+    // at the token, which is the whole reason the class exists. How many bytes
+    // "one character" is, and what an empty or over-long payload means, are the
+    // owning language's semantics, not the lexer's.
+    TK_CHARLIT    = 15,
 };
 
 enum class TokenKind : uint8_t {
@@ -34,6 +41,7 @@ enum class TokenKind : uint8_t {
     Keyword,
     Number,
     String,
+    CharLiteral,
     BlockText,
     Directive,
     NewLine,

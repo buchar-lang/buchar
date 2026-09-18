@@ -1,0 +1,30 @@
+let c: char = 'A';
+print(c);                       # A
+print(ord(c));                  # 65
+print(chr(66));                 # B
+print(str(c), str(c).len);      # A 1
+
+let d: char = "b";              # a one-character string literal also fills a char
+print(d);                       # b
+
+print('a' < 'z', 'a' == 'a');   # true true
+print(succ('a'), pred('b'));    # b a
+print("x" + c, c + "y");        # xA Ay
+
+var s: string = "AZ";
+for ch at i in s:
+    print(i, ch);               # 0 A then 1 Z
+::
+print(s[0], s[1]);              # A Z
+
+var letters: array[char, 3] = ['a', 'b', 'c'];
+var joined: string = "";
+for ch in letters:
+    joined = joined + ch;
+::
+print(joined);                  # abc
+
+def is_digit(ch: char) -> bool:
+    return (ch >= '0') and (ch <= '9');
+::
+print(is_digit('4'), is_digit('x'));   # true false

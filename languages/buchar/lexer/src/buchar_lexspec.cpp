@@ -185,6 +185,10 @@ namespace bucle::langs::buchar::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_CHAR; d.name="TOK_CHAR"; d.spelling="char";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_VIEW; d.name="TOK_VIEW"; d.spelling="view";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
@@ -449,7 +453,7 @@ namespace bucle::langs::buchar::lexer {
 		d.isComment=false; d.allowNesting=false; d.includeDelims=false; d.allowEscapes=true; spec.delimiters.push_back(d);
 	}
 	{
-		::bucle::lex::DelimiterDef d; d.id=::bucle::lex::TK_STRING; d.name="TK_STRING"; d.open="'"; d.close="'";
+		::bucle::lex::DelimiterDef d; d.id=::bucle::lex::TK_CHARLIT; d.name="TK_CHARLIT"; d.open="'"; d.close="'";
 		d.isComment=false; d.allowNesting=false; d.includeDelims=false; d.allowEscapes=true; spec.delimiters.push_back(d);
 	}
 	{

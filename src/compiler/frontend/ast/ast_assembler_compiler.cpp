@@ -177,6 +177,9 @@ static Value make_value_from_token(const std::string& tok) {
     if (tok == "@") {
         Value v; v.kind = ValueKind::PlaceholderAt; return v;
     }
+    if (tok == "&") {
+        Value v; v.kind = ValueKind::PlaceholderAmp; return v;
+    }
     Value v; v.kind = ValueKind::Literal; v.text = strip_quotes(tok); return v;
 }
 

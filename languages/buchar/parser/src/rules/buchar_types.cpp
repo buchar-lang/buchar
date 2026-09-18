@@ -3517,6 +3517,32 @@ static const ::bucle::ast::assembler::Instr g_code_type_expr_14[] = {
   ::bucle::ast::assembler::Reg::RA,
   "",
   "name",
+  { ::bucle::ast::assembler::ValueKind::Literal, "char", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_type_expr_15[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "PrimitiveTypeASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "name",
   { ::bucle::ast::assembler::ValueKind::Literal, "variant", true }
 },
 {
@@ -3528,7 +3554,7 @@ static const ::bucle::ast::assembler::Instr g_code_type_expr_14[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_type_expr_19[] = {
+static const ::bucle::ast::assembler::Instr g_code_type_expr_20[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -3570,7 +3596,7 @@ static const ::bucle::ast::assembler::Instr g_code_type_expr_19[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_type_expr_21[] = {
+static const ::bucle::ast::assembler::Instr g_code_type_expr_22[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -3636,7 +3662,7 @@ static const ::bucle::ast::assembler::Instr g_code_type_expr_21[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_type_expr_22[] = {
+static const ::bucle::ast::assembler::Instr g_code_type_expr_23[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RB,
@@ -3678,7 +3704,7 @@ static const ::bucle::ast::assembler::Instr g_code_type_expr_22[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_type_expr_39[] = {
+static const ::bucle::ast::assembler::Instr g_code_type_expr_40[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -3704,7 +3730,7 @@ static const ::bucle::ast::assembler::Instr g_code_type_expr_39[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_type_expr_43[] = {
+static const ::bucle::ast::assembler::Instr g_code_type_expr_44[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -3730,7 +3756,7 @@ static const ::bucle::ast::assembler::Instr g_code_type_expr_43[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_type_expr_55[] = {
+static const ::bucle::ast::assembler::Instr g_code_type_expr_56[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -3764,7 +3790,7 @@ static const ::bucle::ast::assembler::Instr g_code_type_expr_55[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_type_expr_59[] = {
+static const ::bucle::ast::assembler::Instr g_code_type_expr_60[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -3798,7 +3824,7 @@ static const ::bucle::ast::assembler::Instr g_code_type_expr_59[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_type_expr_63[] = {
+static const ::bucle::ast::assembler::Instr g_code_type_expr_64[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -3832,7 +3858,7 @@ static const ::bucle::ast::assembler::Instr g_code_type_expr_63[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_type_expr_69[] = {
+static const ::bucle::ast::assembler::Instr g_code_type_expr_70[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -3882,7 +3908,7 @@ static const ::bucle::ast::assembler::Instr g_code_type_expr_69[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const int g_pred_type_expr_0[] = {2011, 1, 2012, 2, 2013, 3, 2014, 4, 2015, 5, 2016, 6, 2017, 7, 2018, 8, 2019, 9, 2020, 10, 2021, 11, 2022, 12, 2023, 13, 2024, 14, 2025, 15, 2026, 17, 2027, 24, 2028, 28, 2029, 32, 2030, 36, 2031, 40, 2032, 44, 2033, 48, 2034, 52, 2035, 56, 2036, 60, 2037, 64, 2038, 70, 2039, 74, 10, 77, 11, 77, 2000, 77};
+static const int g_pred_type_expr_0[] = {2011, 1, 2012, 2, 2013, 3, 2014, 4, 2015, 5, 2016, 6, 2017, 7, 2018, 8, 2019, 9, 2020, 10, 2021, 11, 2022, 12, 2023, 13, 2024, 14, 2025, 15, 2026, 16, 2027, 18, 2028, 25, 2029, 29, 2030, 33, 2031, 37, 2032, 41, 2033, 45, 2034, 49, 2035, 53, 2036, 57, 2037, 61, 2038, 65, 2039, 71, 2040, 75, 10, 78, 11, 78, 2000, 78};
 struct _Node_type_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -3901,7 +3927,7 @@ struct _Node_type_expr {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_type_expr g_nodes_type_expr[] = {
-  { 5, 0, 1, 2, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_type_expr_0, 32, -1, "<identifier>, <number>, '(', 'bool', 'void', 'int', 'int8', 'int16', 'int32', 'int64', 'uint8', 'uint16', 'uint32', 'uint64', 'float', 'complex', 'variant', 'string', 'tuple', 'array', 'dynarray', 'view', 'vector', 'matrix', 'sparsearray', 'sparsematrix', 'ref', 'list', 'set', 'assoc', 'quantity', 'def'", 1 },
+  { 5, 0, 1, 2, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_type_expr_0, 33, -1, "<identifier>, <number>, '(', 'bool', 'void', 'int', 'int8', 'int16', 'int32', 'int64', 'uint8', 'uint16', 'uint32', 'uint64', 'float', 'complex', 'char', 'variant', 'string', 'tuple', 'array', 'dynarray', 'view', 'vector', 'matrix', 'sparsearray', 'sparsematrix', 'ref', 'list', 'set', 'assoc', 'quantity', 'def'", 1 },
   { 1, 2011, -1, -1, g_code_type_expr_1, (int)(sizeof(g_code_type_expr_1)/sizeof(g_code_type_expr_1[0])), -1, "'bool'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2012, -1, 3, g_code_type_expr_2, (int)(sizeof(g_code_type_expr_2)/sizeof(g_code_type_expr_2[0])), -1, "'void'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2013, -1, 4, g_code_type_expr_3, (int)(sizeof(g_code_type_expr_3)/sizeof(g_code_type_expr_3[0])), -1, "'int'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
@@ -3915,68 +3941,69 @@ static const _Node_type_expr g_nodes_type_expr[] = {
   { 1, 2021, -1, 12, g_code_type_expr_11, (int)(sizeof(g_code_type_expr_11)/sizeof(g_code_type_expr_11[0])), -1, "'uint64'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2022, -1, 13, g_code_type_expr_12, (int)(sizeof(g_code_type_expr_12)/sizeof(g_code_type_expr_12[0])), -1, "'float'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2023, -1, 14, g_code_type_expr_13, (int)(sizeof(g_code_type_expr_13)/sizeof(g_code_type_expr_13[0])), -1, "'complex'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2024, -1, 15, g_code_type_expr_14, (int)(sizeof(g_code_type_expr_14)/sizeof(g_code_type_expr_14[0])), -1, "'variant'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2025, 16, 17, nullptr, 0, -1, "'string'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2024, -1, 15, g_code_type_expr_14, (int)(sizeof(g_code_type_expr_14)/sizeof(g_code_type_expr_14[0])), -1, "'char'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2025, -1, 16, g_code_type_expr_15, (int)(sizeof(g_code_type_expr_15)/sizeof(g_code_type_expr_15[0])), -1, "'variant'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2026, 17, 18, nullptr, 0, -1, "'string'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 121, "<string_capacity_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2026, 18, 24, nullptr, 0, -1, "'tuple'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2008, 19, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 20, -1, g_code_type_expr_19, (int)(sizeof(g_code_type_expr_19)/sizeof(g_code_type_expr_19[0])), 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2010, 21, 22, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 20, -1, g_code_type_expr_21, (int)(sizeof(g_code_type_expr_21)/sizeof(g_code_type_expr_21[0])), 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 0, 0, 23, -1, g_code_type_expr_22, (int)(sizeof(g_code_type_expr_22)/sizeof(g_code_type_expr_22[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2027, 19, 25, nullptr, 0, -1, "'tuple'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2008, 20, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 21, -1, g_code_type_expr_20, (int)(sizeof(g_code_type_expr_20)/sizeof(g_code_type_expr_20[0])), 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2010, 22, 23, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 21, -1, g_code_type_expr_22, (int)(sizeof(g_code_type_expr_22)/sizeof(g_code_type_expr_22[0])), 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 0, 0, 24, -1, g_code_type_expr_23, (int)(sizeof(g_code_type_expr_23)/sizeof(g_code_type_expr_23[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2009, -1, -1, nullptr, 0, -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2027, 25, 28, nullptr, 0, -1, "'array'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2008, 26, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 27, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2028, 26, 29, nullptr, 0, -1, "'array'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2008, 27, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 28, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 8, "<array_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2028, 29, 32, nullptr, 0, -1, "'dynarray'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2008, 30, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 31, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2029, 30, 33, nullptr, 0, -1, "'dynarray'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2008, 31, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 32, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 43, "<dynarray_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2029, 33, 36, nullptr, 0, -1, "'view'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2008, 34, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 35, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2030, 34, 37, nullptr, 0, -1, "'view'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2008, 35, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 36, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 146, "<view_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2030, 37, 40, nullptr, 0, -1, "'vector'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2008, 38, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 39, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_type_expr_39, (int)(sizeof(g_code_type_expr_39)/sizeof(g_code_type_expr_39[0])), 43, "<dynarray_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2031, 41, 44, nullptr, 0, -1, "'matrix'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2008, 42, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 43, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_type_expr_43, (int)(sizeof(g_code_type_expr_43)/sizeof(g_code_type_expr_43[0])), 43, "<dynarray_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2032, 45, 48, nullptr, 0, -1, "'sparsearray'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2008, 46, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 47, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2031, 38, 41, nullptr, 0, -1, "'vector'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2008, 39, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 40, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_type_expr_40, (int)(sizeof(g_code_type_expr_40)/sizeof(g_code_type_expr_40[0])), 43, "<dynarray_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2032, 42, 45, nullptr, 0, -1, "'matrix'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2008, 43, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 44, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_type_expr_44, (int)(sizeof(g_code_type_expr_44)/sizeof(g_code_type_expr_44[0])), 43, "<dynarray_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2033, 46, 49, nullptr, 0, -1, "'sparsearray'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2008, 47, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 48, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 114, "<sparsearray_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2033, 49, 52, nullptr, 0, -1, "'sparsematrix'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2008, 50, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 51, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2034, 50, 53, nullptr, 0, -1, "'sparsematrix'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2008, 51, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 52, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 115, "<sparsematrix_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2034, 53, 56, nullptr, 0, -1, "'ref'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2008, 54, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 55, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2009, -1, -1, g_code_type_expr_55, (int)(sizeof(g_code_type_expr_55)/sizeof(g_code_type_expr_55[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2035, 57, 60, nullptr, 0, -1, "'list'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2008, 58, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 59, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2009, -1, -1, g_code_type_expr_59, (int)(sizeof(g_code_type_expr_59)/sizeof(g_code_type_expr_59[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2036, 61, 64, nullptr, 0, -1, "'set'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2008, 62, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 63, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2009, -1, -1, g_code_type_expr_63, (int)(sizeof(g_code_type_expr_63)/sizeof(g_code_type_expr_63[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2037, 65, 70, nullptr, 0, -1, "'assoc'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2008, 66, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 67, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2010, 68, -1, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 69, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2009, -1, -1, g_code_type_expr_69, (int)(sizeof(g_code_type_expr_69)/sizeof(g_code_type_expr_69[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2038, 71, 74, nullptr, 0, -1, "'quantity'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2008, 72, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 73, -1, nullptr, 0, 33, "<dim_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2035, 54, 57, nullptr, 0, -1, "'ref'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2008, 55, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 56, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2009, -1, -1, g_code_type_expr_56, (int)(sizeof(g_code_type_expr_56)/sizeof(g_code_type_expr_56[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2036, 58, 61, nullptr, 0, -1, "'list'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2008, 59, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 60, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2009, -1, -1, g_code_type_expr_60, (int)(sizeof(g_code_type_expr_60)/sizeof(g_code_type_expr_60[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2037, 62, 65, nullptr, 0, -1, "'set'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2008, 63, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 64, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2009, -1, -1, g_code_type_expr_64, (int)(sizeof(g_code_type_expr_64)/sizeof(g_code_type_expr_64[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2038, 66, 71, nullptr, 0, -1, "'assoc'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2008, 67, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 68, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2010, 69, -1, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 70, -1, nullptr, 0, 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2009, -1, -1, g_code_type_expr_70, (int)(sizeof(g_code_type_expr_70)/sizeof(g_code_type_expr_70[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2039, 72, 75, nullptr, 0, -1, "'quantity'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2008, 73, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 74, -1, nullptr, 0, 33, "<dim_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 99, "<quantity_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2039, 75, 77, nullptr, 0, -1, "'def'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2000, 76, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2040, 76, 78, nullptr, 0, -1, "'def'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2000, 77, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 26, "<def_type_spec_rhs>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 33, "<dim_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -4308,14 +4335,14 @@ struct _Node_def_type_spec_rhs {
 };
 static const _Node_def_type_spec_rhs g_nodes_def_type_spec_rhs[] = {
   { 1, 2001, 1, 3, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2040, 2, -1, nullptr, 0, -1, "'->'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2041, 2, -1, nullptr, 0, -1, "'->'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_def_type_spec_rhs_2, (int)(sizeof(g_code_def_type_spec_rhs_2)/sizeof(g_code_def_type_spec_rhs_2[0])), 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 4, -1, g_code_def_type_spec_rhs_3, (int)(sizeof(g_code_def_type_spec_rhs_3)/sizeof(g_code_def_type_spec_rhs_3[0])), 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2010, 5, 6, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 4, -1, g_code_def_type_spec_rhs_5, (int)(sizeof(g_code_def_type_spec_rhs_5)/sizeof(g_code_def_type_spec_rhs_5[0])), 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, 7, -1, g_code_def_type_spec_rhs_6, (int)(sizeof(g_code_def_type_spec_rhs_6)/sizeof(g_code_def_type_spec_rhs_6[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2001, 8, -1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 1, 2040, 9, -1, nullptr, 0, -1, "'->'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2041, 9, -1, nullptr, 0, -1, "'->'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_def_type_spec_rhs_9, (int)(sizeof(g_code_def_type_spec_rhs_9)/sizeof(g_code_def_type_spec_rhs_9[0])), 135, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 

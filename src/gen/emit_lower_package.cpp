@@ -757,6 +757,15 @@ void emit_lower_step_body(std::ostringstream& os,
     return;
   }
 
+  if (op == "emit_const_char") {
+    const auto& val_op = A.contains("value") ? A["value"] : Json::object();
+    os << I << NS << "impl_emit_const_char(C_, node, "
+       << ::bucle::gen::cxx_string_literal(val_op.value("name", "text")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("escapes", std::string("none")))
+       << ");\n";
+    return;
+  }
+
   if (op == "emit_number_const") {
     os << I << NS << "impl_emit_number_const(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("valueField", "value")) << ");\n";

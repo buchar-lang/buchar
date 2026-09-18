@@ -28,6 +28,7 @@ const char* fmt_opcode_name(FmtOpcode op) {
         case FmtOpcode::EmitIdentifier:     return "emit_identifier";
         case FmtOpcode::EmitScalar:         return "emit_scalar";
         case FmtOpcode::EmitString:          return "emit_string";
+        case FmtOpcode::EmitChar:            return "emit_char";
         case FmtOpcode::VisitChildGuarded:   return "visit_child_guarded";
         case FmtOpcode::VisitNodeSequenceGuarded: return "visit_node_sequence_guarded";
         case FmtOpcode::EmitTokenIfChild:    return "emit_token_if_child";
@@ -61,6 +62,7 @@ bool parse_fmt_opcode(const std::string& name, FmtOpcode& out) {
     if (name == "emit_identifier")      { out = FmtOpcode::EmitIdentifier;     return true; }
     if (name == "emit_scalar")          { out = FmtOpcode::EmitScalar;         return true; }
     if (name == "emit_string")          { out = FmtOpcode::EmitString;          return true; }
+    if (name == "emit_char")            { out = FmtOpcode::EmitChar;            return true; }
     if (name == "visit_child_guarded")  { out = FmtOpcode::VisitChildGuarded;   return true; }
     if (name == "visit_node_sequence_guarded") { out = FmtOpcode::VisitNodeSequenceGuarded; return true; }
     if (name == "emit_token_if_child")  { out = FmtOpcode::EmitTokenIfChild;    return true; }

@@ -1,2 +1,2 @@
-99
+c
 runtime error: string index 3 out of range for a string of length 3

@@ -1,0 +1,36 @@
+# BUCHAR/1-38, DG-1-38-C: a `char` occupies one byte of storage, and the `.bud`
+# container already described it that way — `kBudChar` has been a one-byte
+# element code since the format was written, while `impl_scalar_storage_bytes`
+# answered eight for the same kind. Nothing could reach the disagreement before
+# this phase, because BUCHAR had no `char` and PASCALLI has no `.bud`. This case
+# is what keeps the two answers together: a round trip through the container is
+# byte-for-byte only if both sides agree on the width.
+
+var a: array[char, 4] = ['b', 'u', 'd', '!'];
+let saved := savebin("char_array.bud", a);
+print(saved == io_success);             # true
+
+var b: array[char, 4];
+let loaded := loadbin("char_array.bud", ref b);
+print(loaded == io_success);            # true
+
+var out: string = "";
+for c in b:
+    out = out + c;
+::
+print(out);                             # bud!
+
+# Element-wise, so a failure names the position rather than the whole word.
+print(b[0] == 'b', b[3] == '!');        # true true
+
+# A char inside a record crosses the same way.
+type Tagged = record:
+    ch: char = 'a';
+    n: int = 0;
+::
+var recs: array[Tagged, 2] = [Tagged(ch='p', n=1), Tagged(ch='q', n=2)];
+let rsaved := savebin("char_record.bud", recs);
+var back: array[Tagged, 2];
+let rloaded := loadbin("char_record.bud", ref back);
+print(rsaved == io_success, rloaded == io_success);   # true true
+print(back[0].ch, back[0].n, back[1].ch, back[1].n);  # p 1 q 2

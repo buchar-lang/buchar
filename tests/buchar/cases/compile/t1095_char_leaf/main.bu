@@ -1,0 +1,66 @@
+# BUCHAR/1-38: a `char` is an ordinary scalar leaf. It goes wherever an `int`
+# goes — a record field, an array or dynarray or list element, a tuple element,
+# a hash key, a parameter, a return value, a module-level global, a `match`
+# selector — and it occupies one byte of storage in each of them.
+
+type Cell = record:
+    ch: char = 'a';
+    n: int = 0;
+::
+
+let r: Cell = Cell(ch='Q', n=7);
+print(r.ch, r.n);                       # Q 7
+
+var grid: array[Cell, 2] = [Cell(ch='x', n=1), Cell(ch='y', n=2)];
+print(grid[0].ch, grid[1].ch);          # x y
+
+var a: array[char, 3] = ['a', 'b', 'c'];
+for x at i in a:
+    print(i, x);                        # 0 a / 1 b / 2 c
+::
+
+var d: dynarray[char, 2] = ['p', 'q'];
+print(d[0], d[1]);                      # p q
+d.resize(3);
+d[2] = 'r';
+print(d[2], d.dimensions(0));           # r 3
+
+var l: list[char] = ['x', 'y'];
+l.append('z');
+print(l.len, l[2]);                     # 3 z
+
+var t: tuple[char, int] = ('k', 3);
+let (tc, tn) := t;
+print(tc, tn);                          # k 3
+
+# Hash keys: the byte hashes and compares as the value it travels as.
+var st: set[char] = ['a', 'b'];
+print(st.contains('a'), st.contains('c'));   # true false
+
+var m: assoc[char, int] = [('a', 1), ('b', 2)];
+print(m['a'], m['b'], m.len);           # 1 2 2
+
+# Parameter and return.
+def next_of(c: char) -> char:
+    return succ(c);
+::
+print(next_of('a'));                    # b
+
+def is_digit(c: char) -> bool:
+    return (c >= '0') and (c <= '9');
+::
+print(is_digit('4'), is_digit('x'));    # true false
+
+# A match selector.
+match r.ch:
+    case 'Q': print("queen");
+    else: print("other");
+::
+
+# One byte of storage, not eight: a three-character array is three bytes.
+var packed: array[char, 3] = ['1', '2', '3'];
+var joined: string = "";
+for c in packed:
+    joined = joined + c;
+::
+print(joined);                          # 123

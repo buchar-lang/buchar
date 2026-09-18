@@ -1,0 +1,14 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\cases\compile\guide_ai_193\main.bu:3:17: error: a character literal holds one character, but 'ab' holds 2
+let two: char = 'ab';       # error: a character literal holds one character
+----------------^
+<repo>\tests\buchar\cases\compile\guide_ai_193\main.bu:6:18: error: no operator '+' between 'char' and 'int'
+let sum: int = c + 1;       # error: no operator '+' between 'char' and 'int'
+-----------------^
+<repo>\tests\buchar\cases\compile\guide_ai_193\main.bu:9:21: error: 'chr' takes a byte value in 0..255, got 300
+let big: char = chr(300);   # error: 'chr' takes a byte value in 0..255
+--------------------^
+<repo>\tests\buchar\cases\compile\guide_ai_193\main.bu:13:4: error: a string byte cannot be assigned - 's[i]' only reads; build a new string from slices, e.g. 'string[..i - 1](s) + t + string[i + 1..](s)'
+s[0] = c;                   # error: a string byte cannot be assigned
+---^
