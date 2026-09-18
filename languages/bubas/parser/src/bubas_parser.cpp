@@ -18,6 +18,7 @@ static std::string describeExpected(::bucle::lex::TokenId id, const char* pretty
   if (id == syntax::TK_IDENT_PLACEHOLDER || id == lex::TK_IDENTIFIER) return std::string("<identifier>");
   if (id == syntax::TK_NUM_PLACEHOLDER   || id == lex::TK_NUMBER)     return std::string("<number>");
   if (id == syntax::TK_STRING_PLACEHOLDER || id == lex::TK_STRING)    return std::string("<string>");
+  if (id == syntax::TK_CHAR_PLACEHOLDER   || id == lex::TK_CHARLIT)   return std::string("<char>");
   return std::string("token#") + std::to_string(id);
 }
 
@@ -37,6 +38,7 @@ static inline bool idsEquivalent(::bucle::lex::TokenId grammarId,
   if (grammarId == syntax::TK_IDENT_PLACEHOLDER && codeId == lex::TK_IDENTIFIER) return true;
   if (grammarId == syntax::TK_NUM_PLACEHOLDER   && codeId == lex::TK_NUMBER)     return true;
   if (grammarId == syntax::TK_STRING_PLACEHOLDER && codeId == lex::TK_STRING)    return true;
+  if (grammarId == syntax::TK_CHAR_PLACEHOLDER   && codeId == lex::TK_CHARLIT)   return true;
   return false;
 }
 
@@ -146,6 +148,8 @@ bool BubasParser::termMatches(int grammarTermId) const {
       t.id == lex::TK_NUMBER) return true;
   if (grammarTermId == syntax::TK_STRING_PLACEHOLDER &&
       (t.id == lex::TK_STRING || t.kind == lex::TokenKind::String)) return true;
+  if (grammarTermId == syntax::TK_CHAR_PLACEHOLDER &&
+      (t.id == lex::TK_CHARLIT || t.kind == lex::TokenKind::CharLiteral)) return true;
   // Treat generated EOF token (if any) as equivalent to lex::TK_EOF.
   // If your generator emits an explicit EOF token id, add its value here:
   //   if (grammarTermId == <your_generated_TOK_EOF> && t.id == lex::TK_EOF) return true;
@@ -172,6 +176,7 @@ bool BubasParser::executeProgram(const ::bucle::ast::assembler::Instr* code, int
   // # stays as the plain lexeme
   opt.hashResolver   = [this]() { return this->currentLexeme(); };
   opt.atResolver     = [this]() { return this->currentLexeme(); };
+  opt.ampResolver    = [this]() { return this->currentLexeme(); };
   ::bucle::ast::assembler::ExecError er;
   if (!::bucle::ast::assembler::executeIR(P, vm_, opt, &er)) {
     const auto t = this->peek();
