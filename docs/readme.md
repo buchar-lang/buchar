@@ -69,7 +69,8 @@ structured Pascal-like control flow. [`languages/bubas/readme.md`](./languages/b
 
 ### Editors
 
-* [`editors/vscode.md`](./editors/vscode.md)
+* [`editors/buchar.md`](./editors/buchar.md) — BUCHAR support for eight open-source editors
+* [`editors/vscode.md`](./editors/vscode.md) — VS Code/VSCodium packaging details
 
 ### Graphics
 

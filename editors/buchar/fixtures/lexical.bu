@@ -1,0 +1,74 @@
+# BUCHAR editor conformance fixture: runtime and declaration syntax.
+
+/* Outer block comment.
+   /* Nested block comment. */
+   The string-like text "inside a comment" stays a comment.
+*/
+
+import physics.units.si_units as si;
+
+type direction = enum[north, east, south, west];
+type sample = record:
+    label: string = "origin";
+    value: complex = 0.;
+::
+
+basedim editor_si = editor_meter editor_second;
+dim editor_speed = editor_meter / editor_second;
+prefix editor_kilo = 1e3;
+unit editor_kilometer = editor_kilo * editor_meter;
+
+def length_squared(x: float, y: float) -> float:
+    let result := x * x + y * y;
+    return result;
+::
+
+derive gradient(u, x, y) -> (dx, dy):
+    expr dx = @d[wrt = x](u);
+    expr dy = @d[wrt = y](u);
+::
+
+expr energy(x, y) = x^2. + y^2.;
+expr {gx(x), gy(y)} = gradient(energy(x, y), x, y);
+expr symbolic_listing(x, y) = {gx(x), gy(y)};
+
+let escaped: string = "line\nquote\"";
+let single_quoted: string = 'single\'quote';
+let whole: int = 42;
+let real_value: float = .5e+2;
+let imaginary: complex = 3. + 4. * I;
+let enabled: bool = true;
+var disabled: bool = false;
+var values: vector[float, 2] = [3., 4.];
+var table: matrix[float, 2, 2] = [[1., 0.], [0., 1.]];
+var aliases: assoc[int, string] = [(1, "one"), (2, "two")];
+
+values[0] += 1.;
+values[1] -= 1.;
+values[0] *= 2.;
+values[1] /= 2.;
+let whole_value := whole // 2 % 3;
+let dyad := values >< values;
+let compared := (whole == 42) and (real_value != 0.) or (not disabled);
+let ordered := (whole <= 42) and (whole >= 0) and (whole < 100) and (whole > -1);
+let projected := aliases[1];
+let first_dimension := table.dimensions(0);
+scale_into(values, 2., values);
+print(length_squared(values[0], values[1]), values.len, projected);
+
+if enabled:
+    print("enabled");
+else:
+    print("disabled");
+::
+
+for item at index in values where item > 0.:
+    print(index, item);
+::
+
+match imaginary:
+    case type complex value:
+        print(real(value), imag(value));
+    else:
+        print(0);
+::

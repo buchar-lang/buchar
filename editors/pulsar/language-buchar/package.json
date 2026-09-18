@@ -1,0 +1,16 @@
+{
+  "name": "language-buchar",
+  "version": "0.1.0",
+  "description": "BUCHAR .bu and .buex syntax highlighting for Pulsar",
+  "keywords": [
+    "buchar",
+    "grammar",
+    "language"
+  ],
+  "repository": "https://github.com/pavelm75/buchar",
+  "license": "MIT",
+  "engines": {
+    "atom": ">=1.0.0"
+  },
+  "bucharGrammarSource": "../../vscode/buchar-language-bu/extension/syntaxes/buchar.tmLanguage.json"
+}

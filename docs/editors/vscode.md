@@ -1,6 +1,6 @@
-# VS Code editor extensions
+# VS Code and VSCodium editor extensions
 
-Two VS Code extensions live in this repository. Both are declarative - a
+Two compatible VS Code/VSCodium extensions live in this repository. Both are declarative - a
 TextMate grammar, a language configuration, and snippets - with no compiled
 code and no runtime dependency.
 
@@ -37,7 +37,8 @@ own cache and runs it from there, so nothing is added to this repository or to
 your global npm packages. The first run needs network access; later runs use
 the cache.
 
-**VS Code**, for installing only, with its `code` command on `PATH`. That is
+**VS Code or VSCodium**, for installing only, with its `code` or `codium`
+command on `PATH`. That is
 the default on Windows; if `code --version` fails, reinstall VS Code with the
 "Add to PATH" option, or run the *Shell Command: Install 'code' command in
 PATH* command from inside VS Code.
@@ -65,7 +66,7 @@ Each file is named from the extension's own `package.json`, so a version bump
 in the manifest is the only thing that renames a package:
 
 ```text
-out/vsix/buchar-language-bu-0.6.0.vsix
+out/vsix/buchar-language-bu-0.7.0.vsix
 out/vsix/bucle-grammar-bgsyn-0.3.0.vsix
 ```
 
@@ -83,13 +84,14 @@ Options:
 | `-OutDir <path>` | where packages land; `out/vsix` by default |
 | `-VsceVersion <version>` | the packager release; pinned to `4.0.0` so a release is reproducible |
 | `-Install` | install each package into VS Code straight after building it |
+| `-InstallCommand code\|codium` | editor command used with `-Install`; `code` by default |
 
 The script reports what it built:
 
 ```text
 Extension           Version File                           Bytes
 ---------           ------- ----                           -----
-buchar-language-bu  0.6.0   buchar-language-bu-0.6.0.vsix   9472
+buchar-language-bu  0.7.0   buchar-language-bu-0.7.0.vsix  18376
 bucle-grammar-bgsyn 0.3.0   bucle-grammar-bgsyn-0.3.0.vsix  6338
 ```
 
@@ -113,6 +115,20 @@ Options:
 | `-VsixDir <path>` | where to look for packages; `out/vsix` by default |
 | `-Build` | package a missing `.vsix` instead of falling back |
 | `-NoSourceCopy` | never copy the source tree into VS Code's extensions folder; fail instead |
+| `-Editor vscode\|vscodium` | choose `code`/`.vscode` or `codium`/`.vscode-oss` |
+| `-ExtensionsDir <path>` | install into an isolated extension directory |
+| `-UserDataDir <path>` | use an isolated editor state directory during installation |
+
+For VSCodium, use the same VSIX with its own command and registry:
+
+```powershell
+powershell -File src/scripts/windows/editors/vscode/install_to_vsc.ps1 `
+  -Extension buchar -Editor vscodium -Build -NoSourceCopy
+```
+
+VSCodium's default gallery is Open VSX rather than Microsoft's marketplace,
+but a locally built VSIX needs neither service. See [`buchar.md`](buchar.md)
+for the other editor packages and clean-profile checks.
 
 The script looks for a package in `out/vsix/`, then in the extension's own
 directory, and installs what it finds with `code --install-extension --force`.

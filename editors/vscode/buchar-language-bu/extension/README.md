@@ -86,11 +86,13 @@ add this optional palette to user settings:
 Install the prepared package from this directory:
 
 ```powershell
-code --install-extension buchar-language-bu-0.6.0.vsix --force
+codium --install-extension buchar-language-bu-0.7.0.vsix --force
 ```
 
-The repository-level `install_to_vsc.bat` performs that command when the VSIX is
-present and otherwise falls back to copying the unpacked extension.
+The repository-level
+`src/scripts/windows/editors/vscode/install_to_vsc.ps1` performs that command
+for VS Code or VSCodium and can keep validation in isolated profile and
+extension directories.
 
 ## Develop and package
 
@@ -102,5 +104,5 @@ present and otherwise falls back to copying the unpacked extension.
 Create the installation package with:
 
 ```powershell
-vsce package --allow-missing-repository --no-rewrite-relative-links --out buchar-language-bu-0.6.0.vsix
+vsce package --allow-missing-repository --no-rewrite-relative-links --out buchar-language-bu-0.7.0.vsix
 ```

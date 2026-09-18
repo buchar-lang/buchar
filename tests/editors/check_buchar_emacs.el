@@ -1,0 +1,74 @@
+;;; check_buchar_emacs.el --- Batch checks for buchar-mode -*- lexical-binding: t; -*-
+
+;; This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+;; BUCLE tests
+
+(require 'ert)
+
+(let* ((test-dir (file-name-directory (or load-file-name buffer-file-name)))
+       (root (expand-file-name "../.." test-dir)))
+  (add-to-list 'load-path (expand-file-name "editors/emacs" root))
+  (load "buchar-mode")
+
+  (defun buchar-test--fixture (name)
+    "Return the absolute path of editor fixture NAME."
+    (expand-file-name (concat "editors/buchar/fixtures/" name) root)))
+
+(defun buchar-test--face-at (text)
+  "Return the Font Lock face at the start of TEXT."
+  (goto-char (point-min))
+  (search-forward text)
+  (get-text-property (- (point) (length text)) 'face))
+
+(ert-deftest buchar-mode-runtime-fixture ()
+  (with-current-buffer (find-file-noselect (buchar-test--fixture "lexical.bu"))
+    (unwind-protect
+        (progn
+          (should (eq major-mode 'buchar-mode))
+          (should (equal comment-start "# "))
+          (should (eq indent-line-function 'buchar-indent-line))
+          (font-lock-ensure)
+          (should (eq (buchar-test--face-at "let escaped")
+                      'font-lock-keyword-face))
+          (should (eq (buchar-test--face-at "\"line")
+                      'font-lock-string-face))
+          (should (eq (buchar-test--face-at "print(length_squared")
+                      'font-lock-builtin-face))
+          (should (eq (buchar-test--face-at "scale_into(values")
+                      'font-lock-builtin-face))
+          (should (eq (buchar-test--face-at "@d[wrt")
+                      'font-lock-preprocessor-face))
+          (goto-char (point-min))
+          (search-forward "Nested block comment")
+          (should (nth 4 (syntax-ppss)))
+          (search-forward "import physics")
+          (should-not (nth 4 (syntax-ppss))))
+      (kill-buffer (current-buffer)))))
+
+(ert-deftest buchar-mode-symbolic-fixture ()
+  (with-current-buffer (find-file-noselect (buchar-test--fixture "symbolic.buex"))
+    (unwind-protect
+        (progn
+          (should (eq major-mode 'buchar-mode))
+          (font-lock-ensure)
+          (should (eq (buchar-test--face-at "expr derivative")
+                      'font-lock-keyword-face))
+          (should (eq (buchar-test--face-at "@generic_editor_operator")
+                      'font-lock-preprocessor-face)))
+      (kill-buffer (current-buffer)))))
+
+(ert-deftest buchar-mode-indentation ()
+  (with-temp-buffer
+    (insert "if true:\nprint(\"yes\");\n::\n")
+    (buchar-mode)
+    (indent-region (point-min) (point-max))
+    (goto-char (point-min))
+    (should (= (current-indentation) 0))
+    (forward-line 1)
+    (should (= (current-indentation) buchar-indent-offset))
+    (forward-line 1)
+    (should (= (current-indentation) 0))))
+
+(ert-run-tests-batch-and-exit)
+
+;;; check_buchar_emacs.el ends here

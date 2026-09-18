@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Validate the shared BUCHAR editor fixtures and every native adapter.
+
+The adapters are intentionally hand-authored. This checker is their drift
+control: it proves that both extensions are registered, source formats parse,
+the shared fixtures remain valid BUCHAR, and every adapter carries the lexical
+families promised by OTHER/EDITORS-2.
+
+Usage:
+    python tests/editors/check_buchar_syntax.py --build dev
+"""
+
+import argparse
+import json
+import pathlib
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests" / "harness"))
+import bucle_locator  # noqa: E402
+
+
+FIXTURES = ROOT / "editors" / "buchar" / "fixtures"
+TEXTMATE = (ROOT / "editors" / "vscode" / "buchar-language-bu" /
+            "extension" / "syntaxes" / "buchar.tmLanguage.json")
+
+ADAPTERS = {
+    "TextMate (VS Code/VSCodium/Pulsar)": TEXTMATE,
+    "Notepad++": ROOT / "editors" / "notepadpp" / "buchar-notepadpp-udl.xml",
+    "KSyntaxHighlighting (Kate/Qt Creator)": (
+        ROOT / "editors" / "ksyntaxhighlighting" / "buchar.xml"),
+    "Vim/Neovim": ROOT / "editors" / "vim" / "buchar" / "syntax" / "buchar.vim",
+    "GNU Emacs": ROOT / "editors" / "emacs" / "buchar-mode.el",
+}
+
+# Representative spellings, not a generated language inventory. Their purpose
+# is to catch an adapter that silently drops an entire promised lexical family.
+FAMILY_REPRESENTATIVES = {
+    "declaration": "let",
+    "runtime declaration": "def",
+    "symbolic declaration": "expr",
+    "type": "vector",
+    "builtin": "print",
+    "recent builtin": "atan2",
+    "extended builtin": "scale_into",
+    "constant": "io_success",
+}
+
+FIXTURE_MARKERS = (
+    "# BUCHAR editor conformance fixture",
+    "/* Nested block comment. */",
+    "import physics.units.si_units as si;",
+    '"line\\nquote\\\""',
+    "'single\\'quote'",
+    "def length_squared",
+    "derive gradient",
+    "expr symbolic_listing",
+    "table.dimensions(0)",
+    "@d[wrt = x]",
+    "@generic_editor_operator",
+    "{gx(x), gy(y)}",
+    "><",
+    "::",
+)
+
+
+def fail(message: str) -> None:
+    print(f"ERROR: {message}", file=sys.stderr)
+    raise SystemExit(1)
+
+
+def read(path: pathlib.Path) -> str:
+    if not path.is_file():
+        fail(f"required file is missing: {path.relative_to(ROOT)}")
+    return path.read_text(encoding="utf-8")
+
+
+def validate_json_and_xml() -> None:
+    grammar = json.loads(read(TEXTMATE))
+    if grammar.get("scopeName") != "source.buchar":
+        fail("TextMate scopeName is not source.buchar")
+    if set(grammar.get("fileTypes", [])) != {"bu", "buex"}:
+        fail("TextMate grammar must register both bu and buex")
+
+    vscode_manifest = ROOT / "editors" / "vscode" / "buchar-language-bu" / "extension" / "package.json"
+    manifest = json.loads(read(vscode_manifest))
+    extensions = manifest["contributes"]["languages"][0]["extensions"]
+    if set(extensions) != {".bu", ".buex"}:
+        fail("VS Code/VSCodium manifest must register .bu and .buex")
+
+    pulsar_manifest_path = ROOT / "editors" / "pulsar" / "language-buchar" / "package.json"
+    pulsar_manifest = json.loads(read(pulsar_manifest_path))
+    source = (pulsar_manifest_path.parent /
+              pulsar_manifest["bucharGrammarSource"]).resolve()
+    if source != TEXTMATE.resolve():
+        fail("Pulsar manifest no longer names the shared TextMate grammar")
+
+    notepad = ET.parse(ADAPTERS["Notepad++"]).getroot()
+    user_lang = notepad.find("UserLang")
+    if user_lang is None or set(user_lang.get("ext", "").split()) != {"bu", "buex"}:
+        fail("Notepad++ UDL must register bu and buex")
+    delimiters = user_lang.find("./KeywordLists/Keywords[@name='Delimiters']")
+    expected_string_delimiters = ['00"', "01\\", '02"', "03'", "04\\", "05'"]
+    if delimiters is None or (delimiters.text or "").split()[:6] != expected_string_delimiters:
+        fail("Notepad++ string delimiters must use one backslash as their escape character")
+
+    ksyntax = ET.parse(ADAPTERS["KSyntaxHighlighting (Kate/Qt Creator)"]).getroot()
+    if set(ksyntax.get("extensions", "").replace("*.", "").split(";")) != {"bu", "buex"}:
+        fail("KSyntaxHighlighting definition must register *.bu and *.buex")
+    if ksyntax.get("license") != "MIT":
+        fail("new KSyntaxHighlighting definitions must declare the MIT license")
+
+
+def validate_adapter_families() -> None:
+    for adapter, path in ADAPTERS.items():
+        source = read(path)
+        for family, spelling in FAMILY_REPRESENTATIVES.items():
+            if spelling not in source:
+                fail(f"{adapter} omits the {family} representative {spelling!r}")
+        if "@" not in source:
+            fail(f"{adapter} omits the generic symbolic-operator sigil")
+
+    ftdetect = read(ROOT / "editors" / "vim" / "buchar" / "ftdetect" / "buchar.vim")
+    if "*.bu,*.buex" not in ftdetect:
+        fail("Vim/Neovim file detection must register .bu and .buex")
+
+    emacs = read(ADAPTERS["GNU Emacs"])
+    for extension in (r"\\.bu\\'", r"\\.buex\\'"):
+        if extension not in emacs:
+            fail(f"GNU Emacs auto-mode-alist omits {extension}")
+
+
+def validate_fixtures(bucle: str) -> None:
+    fixture_text = "\n".join(read(path) for path in sorted(FIXTURES.glob("*")))
+    for marker in FIXTURE_MARKERS:
+        if marker not in fixture_text:
+            fail(f"shared fixture corpus omits {marker!r}")
+
+    fixtures = sorted(FIXTURES.glob("*.bu")) + sorted(FIXTURES.glob("*.buex"))
+    if {path.suffix for path in fixtures} != {".bu", ".buex"}:
+        fail("shared fixture corpus must contain both .bu and .buex")
+
+    for fixture in fixtures:
+        result = subprocess.run(
+            [bucle, "parse", "--language", "buchar", "--mode", "hardcoded",
+             "--print-ast=false", str(fixture)],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        if result.returncode:
+            fail(f"BUCHAR parser rejected {fixture.relative_to(ROOT)}:\n"
+                 f"{result.stdout}{result.stderr}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--build", choices=bucle_locator.PRESETS, required=True)
+    args = parser.parse_args()
+
+    bucle = bucle_locator.resolve_or_exit(args.build, ROOT, announce=True)
+    validate_json_and_xml()
+    validate_adapter_families()
+    validate_fixtures(bucle)
+    print("OK: BUCHAR editor adapters and shared fixtures")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

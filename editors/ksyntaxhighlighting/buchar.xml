@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE language>
+<language name="BUCHAR" version="1" kateversion="5.0" section="Sources"
+          extensions="*.bu;*.buex" mimetype="text/x-buchar"
+          author="North Bohemian Computing Factory" license="MIT">
+  <highlighting>
+    <list name="declarations">
+      <item>let</item><item>var</item><item>def</item><item>type</item>
+      <item>record</item><item>enum</item><item>module</item><item>import</item>
+      <item>basedim</item><item>dim</item><item>unit</item><item>prefix</item>
+      <item>using</item><item>rules</item><item>rule</item>
+      <item>initialization</item><item>finalization</item>
+      <item>expr</item><item>derive</item><item>ref</item><item>own</item>
+    </list>
+    <list name="control">
+      <item>if</item><item>else</item><item>while</item><item>for</item>
+      <item>in</item><item>where</item><item>at</item><item>return</item>
+      <item>match</item><item>case</item><item>break</item><item>continue</item>
+      <item>with</item><item>rebase</item><item>show</item>
+      <item>and</item><item>or</item><item>not</item><item>is</item><item>as</item>
+    </list>
+    <list name="types">
+      <item>bool</item><item>void</item><item>int</item><item>int8</item>
+      <item>int16</item><item>int32</item><item>int64</item><item>uint8</item>
+      <item>uint16</item><item>uint32</item><item>uint64</item><item>float</item>
+      <item>complex</item><item>variant</item><item>string</item><item>str</item>
+      <item>tuple</item><item>array</item><item>dynarray</item><item>vector</item>
+      <item>matrix</item><item>sparsearray</item><item>sparsematrix</item>
+      <item>view</item><item>list</item><item>set</item><item>assoc</item>
+      <item>quantity</item><item>file</item><item>binwriter</item>
+      <item>binreader</item><item>textwriter</item><item>textreader</item>
+      <item>direct_analysis</item><item>direct_factor</item>
+    </list>
+    <list name="builtins">
+      <item>print</item><item>input</item><item>real</item><item>imag</item>
+      <item>conj</item><item>arg</item><item>abs2</item><item>len</item>
+      <item>concat</item><item>copy</item><item>pos</item><item>insert</item>
+      <item>delete</item><item>sqrt</item><item>sin</item><item>cos</item>
+      <item>tan</item><item>asin</item><item>acos</item><item>atan</item>
+      <item>atan2</item><item>exp</item><item>ln</item><item>log2</item>
+      <item>log10</item><item>expm1</item><item>log1p</item><item>abs</item>
+      <item>min</item><item>max</item><item>round</item><item>floor</item>
+      <item>ceil</item><item>trunc</item><item>ord</item><item>pred</item>
+      <item>succ</item><item>dot</item><item>outer</item><item>norm</item>
+      <item>transpose</item><item>adjoint</item><item>axpy</item>
+      <item>hadamard</item><item>scale_into</item><item>divide_into</item>
+      <item>fill_into</item><item>copy_into</item><item>hadamard_into</item>
+      <item>spmv_into</item><item>spmv_transpose_into</item>
+      <item>sptrsv_lower_into</item><item>sptrsv_unit_lower_into</item>
+      <item>sptrsv_diagonal_into</item><item>sptrsv_upper_into</item>
+      <item>sptrsv_lower_transpose_into</item>
+      <item>sptrsv_unit_lower_transpose_into</item>
+      <item>sptrsv_diagonal_transpose_into</item>
+      <item>sptrsv_upper_transpose_into</item><item>ilu0_into</item>
+      <item>ic0_into</item><item>ilu0_apply_into</item><item>ic0_apply_into</item>
+      <item>permute_rows</item><item>permute_columns</item>
+      <item>inverse_permutation</item><item>scale_rows</item>
+      <item>scale_columns</item><item>direct_analyze_into</item>
+      <item>direct_factor_into</item><item>direct_solve_into</item>
+      <item>direct_release</item><item>axpby_into</item><item>sum</item>
+      <item>minimum</item><item>maximum</item>
+      <item>swap</item><item>open</item><item>exists</item><item>remove</item>
+      <item>sqrt_into</item><item>abs_into</item><item>floor_into</item>
+      <item>ceil_into</item><item>sin_into</item><item>cos_into</item>
+      <item>tan_into</item><item>asin_into</item><item>acos_into</item>
+      <item>atan_into</item><item>exp_into</item><item>ln_into</item>
+      <item>log10_into</item><item>expm1_into</item><item>log1p_into</item>
+      <item>savebin</item><item>loadbin</item><item>savetxt</item>
+      <item>loadtxt</item><item>range</item><item>now</item><item>cycles</item>
+      <item>unix_ms</item><item>argc</item><item>argv</item>
+    </list>
+    <list name="constants">
+      <item>true</item><item>false</item><item>pi</item><item>e</item><item>I</item>
+      <item>csr</item><item>io_success</item><item>io_not_found</item>
+      <item>io_permission</item><item>io_exists</item><item>io_closed</item>
+      <item>io_invalid</item><item>io_full</item><item>io_device</item>
+      <item>io_format</item><item>dfc_llt</item><item>dfc_ldlt</item>
+      <item>dfc_lu</item><item>dfc_qr</item><item>dfp_native</item>
+      <item>dfp_dense_reference</item><item>dfp_auto</item>
+      <item>dfp_external_required</item>
+    </list>
+    <contexts>
+      <context name="Normal" attribute="Normal Text" lineEndContext="#stay">
+        <DetectSpaces/>
+        <DetectChar char="#" attribute="Comment" context="Line Comment"/>
+        <StringDetect String="/*" attribute="Comment" context="Block Comment" beginRegion="comment"/>
+        <DetectChar char="&quot;" attribute="String" context="Double String"/>
+        <DetectChar char="'" attribute="String" context="Single String"/>
+        <RegExpr String="@[A-Za-z_][A-Za-z0-9_]*" attribute="Symbolic Operator"/>
+        <RegExpr String="(?&lt;!\w)(?:(?:\d+\.\d*|\.\d+)(?:[eE][+-]?\d+)?|\d+[eE][+-]?\d+|\d+)(?!\w)" attribute="Number"/>
+        <RegExpr String="(?&lt;=\.)[A-Za-z_][A-Za-z0-9_]*(?=\s*\()" attribute="Member Function"/>
+        <RegExpr String="(?&lt;=\.)[A-Za-z_][A-Za-z0-9_]*" attribute="Property"/>
+        <keyword String="declarations" attribute="Declaration"/>
+        <keyword String="control" attribute="Keyword"/>
+        <keyword String="types" attribute="Data Type"/>
+        <keyword String="builtins" attribute="Built-in"/>
+        <keyword String="constants" attribute="Constant"/>
+        <RegExpr String="[A-Za-z_][A-Za-z0-9_]*(?=\s*\()" attribute="Function"/>
+        <StringDetect String="::" attribute="Block Terminator" endRegion="block"/>
+        <RegExpr String=":(?=\s*(?:#.*)?$)" attribute="Block Punctuation" beginRegion="block"/>
+        <RegExpr String="&gt;&lt;|==|!=|&lt;=|&gt;=|:=|\+=|-=|\*=|/=|%=|\.\.|-&gt;|//|[+\-*/%^=&lt;&gt;]" attribute="Operator"/>
+      </context>
+      <context name="Line Comment" attribute="Comment" lineEndContext="#pop"/>
+      <context name="Block Comment" attribute="Comment" lineEndContext="#stay">
+        <StringDetect String="/*" attribute="Comment" context="Block Comment" beginRegion="comment"/>
+        <StringDetect String="*/" attribute="Comment" context="#pop" endRegion="comment"/>
+      </context>
+      <context name="Double String" attribute="String" lineEndContext="#stay">
+        <HlCStringChar attribute="Escape"/>
+        <DetectChar char="&quot;" attribute="String" context="#pop"/>
+      </context>
+      <context name="Single String" attribute="String" lineEndContext="#stay">
+        <HlCStringChar attribute="Escape"/>
+        <DetectChar char="'" attribute="String" context="#pop"/>
+      </context>
+    </contexts>
+    <itemDatas>
+      <itemData name="Normal Text" defStyleNum="dsNormal"/>
+      <itemData name="Comment" defStyleNum="dsComment"/>
+      <itemData name="String" defStyleNum="dsString"/>
+      <itemData name="Escape" defStyleNum="dsSpecialChar"/>
+      <itemData name="Number" defStyleNum="dsDecVal"/>
+      <itemData name="Declaration" defStyleNum="dsKeyword"/>
+      <itemData name="Keyword" defStyleNum="dsControlFlow"/>
+      <itemData name="Data Type" defStyleNum="dsDataType"/>
+      <itemData name="Built-in" defStyleNum="dsBuiltIn"/>
+      <itemData name="Constant" defStyleNum="dsConstant"/>
+      <itemData name="Function" defStyleNum="dsFunction"/>
+      <itemData name="Member Function" defStyleNum="dsFunction"/>
+      <itemData name="Property" defStyleNum="dsAttribute"/>
+      <itemData name="Symbolic Operator" defStyleNum="dsPreprocessor" bold="1"/>
+      <itemData name="Block Terminator" defStyleNum="dsControlFlow" bold="1"/>
+      <itemData name="Block Punctuation" defStyleNum="dsOperator"/>
+      <itemData name="Operator" defStyleNum="dsOperator"/>
+    </itemDatas>
+  </highlighting>
+  <general>
+    <comments>
+      <comment name="singleLine" start="#"/>
+      <comment name="multiLine" start="/*" end="*/" region="comment"/>
+    </comments>
+    <keywords casesensitive="1" weakDeliminator="@"/>
+  </general>
+</language>

@@ -775,3 +775,23 @@ Rejected: **every CLI over one shared LLVM DLL**, which recovers the size by
 reversing T4's static self-containment and reintroducing DLL search as a
 failure mode. Rejected: **one installer per language**, which answers a
 multi-language audience this release does not have.
+
+## Editor syntax adapters share tests, not another language authority
+
+### DG-EDITORS-A - authority and drift control
+
+Resolved (2026-09-17): **hand-author each editor-native adapter and check all
+of them against one shared BUCHAR fixture corpus.** The canonical grammar stays
+the authority on accepted syntax, and the existing VS Code TextMate grammar is
+the reference for lexical token classes. Five native formats are a small enough
+surface that direct adapters remain easier to inspect than a generator, while
+shared fixtures make omissions and accidental language inventions visible.
+
+Rejected: **an editor-neutral generated inventory.** It would create a new
+canonical format, emitter ownership, and regeneration workflow before the
+adapters reveal which distinctions their engines can actually share. Rejected:
+**Tree-sitter first.** It would improve editors that consume Tree-sitter but
+would not generate Notepad++ UDL, KSyntaxHighlighting XML, Vim syntax, or Emacs
+Font Lock definitions, so most adapters and their drift problem would remain.
+Generation can be reconsidered after real adapter maintenance demonstrates a
+stable common subset.

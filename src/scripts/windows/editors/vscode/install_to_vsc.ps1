@@ -40,6 +40,18 @@ param(
     # unless absolute. This is build_vsix.ps1's output directory.
     [string] $VsixDir = 'out/vsix',
 
+    # VSCodium uses the same package format but its own command and source-copy
+    # directory.
+    [ValidateSet('vscode', 'vscodium')]
+    [string] $Editor = 'vscode',
+
+    # Optional isolated extension directory, useful for clean-profile checks.
+    [string] $ExtensionsDir,
+
+    # Optional isolated editor state directory. Pair it with -ExtensionsDir to
+    # keep validation out of the normal VS Code or VSCodium profile.
+    [string] $UserDataDir,
+
     # Package a missing .vsix with build_vsix.ps1 instead of falling back.
     [switch] $Build,
 
@@ -72,11 +84,12 @@ if ([System.IO.Path]::IsPathRooted($VsixDir)) {
 # `code` is how an extension is installed properly. Its absence is only fatal
 # when there is no fallback left, so it is looked up once and judged per
 # extension below.
-$code = Get-Command code -ErrorAction SilentlyContinue
+$editorCommand = if ($Editor -eq 'vscodium') { 'codium' } else { 'code' }
+$code = Get-Command $editorCommand -ErrorAction SilentlyContinue
 
 Write-Host "Repository : $repoRoot"
 Write-Host "Packages   : $vsixRoot"
-Write-Host "VS Code    : $(if ($code) { $code.Source } else { 'not found on PATH' })"
+Write-Host "Editor     : $Editor ($(if ($code) { $code.Source } else { "$editorCommand not found on PATH" }))"
 Write-Host ""
 
 $results = @()
@@ -119,9 +132,16 @@ foreach ($key in $selected) {
     }
 
     if ($vsixPath -and $code) {
-        & code --install-extension $vsixPath --force
+        $installArgs = @('--install-extension', $vsixPath, '--force')
+        if ($ExtensionsDir) {
+            $installArgs += @('--extensions-dir', $ExtensionsDir)
+        }
+        if ($UserDataDir) {
+            $installArgs += @('--user-data-dir', $UserDataDir)
+        }
+        & $code.Source @installArgs
         if ($LASTEXITCODE -ne 0) {
-            throw "code --install-extension failed for $vsixName with exit code $LASTEXITCODE."
+            throw "$editorCommand --install-extension failed for $vsixName with exit code $LASTEXITCODE."
         }
         $results += [pscustomobject]@{
             Extension = $manifest.name
@@ -138,12 +158,17 @@ foreach ($key in $selected) {
         throw "No $vsixName in $vsixRoot and -NoSourceCopy was given. Build it first: powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension $key"
     }
     if (-not $code) {
-        Write-Warning "code was not found on PATH, so VS Code cannot install a package itself."
+        Write-Warning "$editorCommand was not found on PATH, so $Editor cannot install a package itself."
     } else {
         Write-Warning "No $vsixName in $vsixRoot. Run build_vsix.ps1 (or pass -Build) for a proper install."
     }
 
-    $target = Join-Path $env:USERPROFILE ".vscode\extensions\$($manifest.name)-$($manifest.version)"
+    $extensionHome = if ($Editor -eq 'vscodium') { '.vscode-oss' } else { '.vscode' }
+    if ($ExtensionsDir) {
+        $target = Join-Path $ExtensionsDir "$($manifest.name)-$($manifest.version)"
+    } else {
+        $target = Join-Path $env:USERPROFILE "$extensionHome\extensions\$($manifest.name)-$($manifest.version)"
+    }
     Write-Warning "Falling back to a source copy: $target"
     Write-Warning "VS Code's extension registry does not know about a folder copied this way; remove it by hand when you no longer want it."
 
@@ -161,4 +186,4 @@ foreach ($key in $selected) {
 
 Write-Host "Installed:"
 $results | Format-Table -AutoSize | Out-String | Write-Host
-Write-Host "Restart VS Code, or run the 'Developer: Reload Window' command, for a newly installed extension to take effect."
+Write-Host "Restart $Editor, or run the 'Developer: Reload Window' command, for a newly installed extension to take effect."

@@ -51,6 +51,10 @@ param(
     # reproducible; override only to test a newer packager deliberately.
     [string] $VsceVersion = '4.0.0',
 
+    # Editor command used only with -Install. VSCodium consumes the same VSIX.
+    [ValidateSet('code', 'codium')]
+    [string] $InstallCommand = 'code',
+
     # After packaging, install into VS Code with `code --install-extension`.
     # Off by default: packaging a file and changing the editor's state are
     # different acts, and only one of them is what a release build wants.
@@ -74,7 +78,10 @@ $selected = if ($Extension -eq 'all') { @('buchar', 'bgsyn') } else { @($Extensi
 
 # npx is the only host tool this needs. Report it by name rather than letting
 # the first package call fail with a command-not-found nobody can act on.
-$npx = Get-Command npx -ErrorAction SilentlyContinue
+$npx = Get-Command npx.cmd -ErrorAction SilentlyContinue
+if (-not $npx) {
+    $npx = Get-Command npx -ErrorAction SilentlyContinue
+}
 if (-not $npx) {
     throw "npx was not found on PATH. Node.js is required to package a .vsix; install it from https://nodejs.org and reopen the shell. See docs/editors/vscode.md."
 }
@@ -130,7 +137,7 @@ foreach ($key in $selected) {
         #   link. Without this the packager stops on a link that is not one,
         #   and with it no README text is rewritten at all - which is what a
         #   README shipped beside the compiler wants anyway.
-        & npx --yes "@vscode/vsce@$VsceVersion" package `
+        & $npx.Source --yes "@vscode/vsce@$VsceVersion" package `
             --out $vsixPath `
             --allow-missing-repository `
             --no-dependencies `
@@ -155,13 +162,13 @@ foreach ($key in $selected) {
     }
 
     if ($Install) {
-        $code = Get-Command code -ErrorAction SilentlyContinue
+        $code = Get-Command $InstallCommand -ErrorAction SilentlyContinue
         if (-not $code) {
-            Write-Warning "code was not found on PATH; $vsixName was built but not installed."
+            Write-Warning "$InstallCommand was not found on PATH; $vsixName was built but not installed."
         } else {
-            & code --install-extension $vsixPath --force
+            & $code.Source --install-extension $vsixPath --force
             if ($LASTEXITCODE -ne 0) {
-                throw "code --install-extension failed for $vsixName with exit code $LASTEXITCODE."
+                throw "$InstallCommand --install-extension failed for $vsixName with exit code $LASTEXITCODE."
             }
         }
     }
