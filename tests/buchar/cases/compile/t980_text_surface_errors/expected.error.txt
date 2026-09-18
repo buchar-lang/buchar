@@ -6,9 +6,6 @@ let e1 := savetxt("out/test/t980.txt", c);
 <repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:11:40: error: 'savetxt' cannot transfer this value: a text file has no agreed spelling for 'bool' - use 'savebin'
 let e2 := savetxt("out/test/t980.txt", b);
 ---------------------------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:14:40: error: 'savetxt' cannot transfer this value: text transfer carries numbers only; a character or string element needs a quoting rule this format does not define
-let e3 := savetxt("out/test/t980.txt", st);
----------------------------------------^
 <repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:17:40: error: 'savetxt' cannot transfer this value: a flat text file states no shape a reader can infer past rank 2, and this has rank 3 - self-describing rank-N text is a successor to 1-18D; use 'savebin' today
 let e4 := savetxt("out/test/t980.txt", deep);
 ---------------------------------------^
@@ -45,9 +42,6 @@ var bad2: textreader = textreader("out/test/t980.txt", "csv", 3);
 <repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:48:14: error: 'append' expects at least 1 argument - one per column
 let e13 := w.append();
 -------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:50:24: error: 'append' cannot write column 2: text transfer carries numbers only; a character or string element needs a quoting rule this format does not define
-let e14 := w.append(1, s);
------------------------^
 <repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:51:9: error: 'textwriter' has no member 'eof'
 print(w.eof);
 --------^
@@ -66,6 +60,15 @@ print(rd.next(ref m));
 <repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:59:15: error: 'next' writes argument 1 and requires 'ref'
 print(rd.next(m));
 --------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:63:8: error: the io_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:72:41: error: 'savetxt' cannot transfer this value: a record is one streamed text ROW, not a whole-value transfer - use a 'textwriter' and a 'textreader', or 'savebin'
+let e16 := savetxt("out/test/t980.txt", one);
+----------------------------------------^
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:80:19: error: 'next' cannot fill this row: column 'bad' cannot travel as text: a text file has no agreed spelling for 'complex' - use 'savebin', or write the real and imaginary parts as two columns
+print(rr.next(ref mb));
+------------------^
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:83:19: error: 'next' cannot fill this row: a tuple has no column names, so a text row made of one could not say what its columns mean - use a 'record'
+print(rr.next(ref tup));
+------------------^
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:87:8: error: the io_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
 savetxt("out/test/t980.txt", a);
 -------^

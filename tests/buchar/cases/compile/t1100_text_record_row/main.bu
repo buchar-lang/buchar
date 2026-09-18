@@ -1,0 +1,96 @@
+# BUCHAR/1-18G: a row of `3.5, "copper", 7`, which is the case the corpus
+# actually wanted and the reason the phase exists.
+#
+# DG-1-18G-B decided what such a row lands in on the way back, and the answer is
+# a RECORD: its fields are the columns left to right, their types are the
+# per-column contract, and they name what each column means - which is the one
+# thing a pair of parallel destinations with an index map could not do.
+# DG-1-18G-C is the same decision seen from the writer: `append`'s variadic goes
+# exactly as far as the element predicate does, so a mixed row writes as
+# naturally as it reads.
+
+type Sample = record:
+    x: float = 0.0;
+    name: string = "";
+    k: int = 0;
+::
+
+var w: textwriter = textwriter("out/test/t1100_rows.csv", "csv");
+print(w.append(3.5, "copper", 7) == io_success);
+print(w.append(4.25, "zinc,alloy", 8) == io_success);
+print(w.append(0.5, "", 9) == io_success);
+print(w.count);
+print(w.close() == io_success);
+
+var r: textreader = textreader("out/test/t1100_rows.csv", "csv");
+var row: Sample;
+var rows: int = 0;
+while r.next(ref row):
+    print(row.x);
+    print(row.name);
+    print(row.k);
+    rows = rows + 1;
+::
+print(rows);
+print(r.index);
+print(r.eof);
+print(r.status == io_success);
+print(r.close() == io_success);
+
+# THE COLUMN COUNT IS THE CONTRACT, exactly as a fixed array's extent is on the
+# rank-1 path. A line with more or fewer fields is io_format, and the record is
+# left holding the row before it rather than half of this one - which matters
+# here more than on the rank-1 path, because a string column releases the
+# reference it overwrites and a half-filled record could not be put back.
+var ragged: textwriter = textwriter("out/test/t1100_ragged.csv", "csv");
+print(ragged.append(1.5, "alpha", 1) == io_success);
+print(ragged.close() == io_success);
+
+# A four-column row, manufactured through a writer of its own and appended as
+# bytes - a writer latches its own width at its first row, so a ragged FILE
+# cannot be produced by one writer and this is the honest way to build the case.
+var wide: textwriter = textwriter("out/test/t1100_wide.csv", "csv");
+print(wide.append(2.5, "beta", 2, 99) == io_success);
+print(wide.close() == io_success);
+
+var src: file = open("out/test/t1100_wide.csv", "read");
+let n: int = src.size;
+var bytes: dynarray[uint8, 1];
+bytes.resize(n);
+let took := src.readbytes(ref bytes);
+print(src.close() == io_success);
+
+var dst: file = open("out/test/t1100_ragged.csv", "append");
+let put := dst.writebytes(bytes);
+print(dst.close() == io_success);
+
+var rr: textreader = textreader("out/test/t1100_ragged.csv", "csv");
+var keep: Sample;
+print(rr.next(ref keep));
+print(keep.name);
+print(rr.next(ref keep));
+print(rr.status == io_format);
+print(keep.x);
+print(keep.name);
+print(keep.k);
+print(rr.close() == io_format);
+
+# A record row under `whitespace`, where the string column simply must not need
+# quoting. The refusal is the writer's, at run time, and the row is dropped.
+var ws: textwriter = textwriter("out/test/t1100_ws.txt");
+print(ws.append(1.5, "alpha", 1) == io_success);
+print(ws.append(2.5, "two words", 2) == io_invalid);
+ws.clearstatus();
+print(ws.append(3.5, "beta", 3) == io_success);
+print(ws.close() == io_success);
+
+var wr: textreader = textreader("out/test/t1100_ws.txt");
+var wrow: Sample;
+var seen: int = 0;
+while wr.next(ref wrow):
+    print(wrow.name);
+    print(wrow.k);
+    seen = seen + 1;
+::
+print(seen);
+print(wr.close() == io_success);

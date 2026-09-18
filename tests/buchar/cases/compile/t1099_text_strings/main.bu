@@ -1,0 +1,123 @@
+# BUCHAR/1-18G: strings, characters and fixed strings through the text
+# substrate, and the quoting rule that let them in.
+#
+# DG-1-18G-A settled what a field holding the delimiter, a quote or a newline
+# looks like on disk: RFC 4180 under `csv` and `tsv` - quoted with `"`, an
+# embedded quote doubled - and a REFUSAL under `whitespace`, where a run of
+# blanks is one separator and a field holding a blank could not be recovered
+# whatever the writer did with it. The two compose: quote where the format
+# defines quoting, refuse where it does not.
+#
+# The row below is the one that decides whether the rule was implemented or
+# merely chosen. Every hard case is in it at once.
+
+let utf8: string = "café";
+var w: textwriter = textwriter("out/test/t1099_quoting.csv", "csv");
+let r1 := w.append("plain", "has,comma", "two words", utf8);
+print(r1 == io_success);
+print(w.close() == io_success);
+
+var back: textreader = textreader("out/test/t1099_quoting.csv", "csv");
+var row: dynarray[string, 4];
+print(back.next(ref row));
+print(row[0]);
+print(row[1]);
+print(row[2]);
+# The non-ASCII field is compared rather than printed: its bytes are the point,
+# and an equality proves they survived exactly, where a printed glyph would only
+# prove what the console made of them.
+print(len(row[3]));
+print(row[3] == utf8);
+print(back.close() == io_success);
+
+# An EMPTY field is written as `""` and not as nothing, and a one-column row is
+# why: an empty line is one the reader skips, so a row written as nothing would
+# be a row that could not be read back.
+var ew: textwriter = textwriter("out/test/t1099_empty.csv", "csv");
+print(ew.append("") == io_success);
+print(ew.append("x") == io_success);
+print(ew.close() == io_success);
+
+var eb: textreader = textreader("out/test/t1099_empty.csv", "csv");
+var one: dynarray[string, 1];
+print(eb.next(ref one));
+print(len(one[0]));
+print(eb.next(ref one));
+print(one[0]);
+print(eb.next(ref one));
+print(eb.close() == io_success);
+
+# Padding at either end survives only because the writer quotes it: this reader
+# has always trimmed blanks around a `csv` separator, which is what makes
+# `1, 2` two fields rather than one with a leading space.
+var p: textwriter = textwriter("out/test/t1099_pad.csv", "csv");
+print(p.append(" pad ", "tight") == io_success);
+print(p.close() == io_success);
+var pb: textreader = textreader("out/test/t1099_pad.csv", "csv");
+var prow: dynarray[string, 2];
+print(pb.next(ref prow));
+print(len(prow[0]));
+print(prow[1]);
+print(pb.close() == io_success);
+
+# Under `whitespace` there is no quoting to apply, so a field the delimiter
+# cannot spell is io_invalid and the ROW IS DROPPED WHOLE - the ragged row's own
+# path, and for the same reason: the fault is in the call, so the file is left
+# holding exactly the rows that were accepted.
+var ws: textwriter = textwriter("out/test/t1099_ws.txt");
+print(ws.append("ok", 7) == io_success);
+print(ws.append("two words", 8) == io_invalid);
+print(ws.status == io_invalid);
+ws.clearstatus();
+print(ws.append("fine", 9) == io_success);
+print(ws.count);
+print(ws.close() == io_success);
+
+var wb: textreader = textreader("out/test/t1099_ws.txt");
+var wrow: dynarray[string, 2];
+var seen: int = 0;
+while wb.next(ref wrow):
+    print(wrow[0]);
+    seen = seen + 1;
+::
+print(seen);
+print(wb.close() == io_success);
+
+# `char` travels as a CHARACTER and not as its ordinal, which is what
+# DG-1-18G-D decided: 1-38 made `char` first class and `s[i]` yields one, so a
+# `char` column printed as a number would be the surprise. A character holding
+# the delimiter is quoted exactly as a string holding it is.
+var cw: textwriter = textwriter("out/test/t1099_chars.csv", "csv");
+print(cw.append('A', ',', 'z') == io_success);
+print(cw.close() == io_success);
+var cr: textreader = textreader("out/test/t1099_chars.csv", "csv");
+var crow: array[char, 3];
+print(cr.next(ref crow));
+print(crow[0]);
+print(crow[1] == ',');
+print(ord(crow[2]));
+print(cr.close() == io_success);
+
+# A `string[N]` reads back under its DECLARED capacity, which is the same
+# contract a fixed `array` extent carries: an overlong field is io_format and is
+# never cut to fit.
+var fr: textreader = textreader("out/test/t1099_chars.csv", "csv");
+var fits: array[string[4], 3];
+print(fr.next(ref fits));
+print(fits[0]);
+print(fr.close() == io_success);
+
+# DG-1-18G-E: the same quoting rule serves the dense pair, because both go
+# through one element predicate - admitting a type there admits it in both.
+var labels: dynarray[string, 3] = ["alpha", "has,comma", "plain"];
+print(savetxt("out/test/t1099_labels.csv", labels, "csv") == io_success);
+var relabels: dynarray[string, 1];
+print(loadtxt("out/test/t1099_labels.csv", ref relabels, "csv") == io_success);
+print(relabels.dimensions(0));
+print(relabels[1]);
+
+# A field that is not a number is still io_format when the destination is
+# numeric - admitting text changed what a text destination accepts and nothing
+# about what a numeric one does.
+var nums: dynarray[float, 1];
+print(loadtxt("out/test/t1099_labels.csv", ref nums, "csv") == io_format);

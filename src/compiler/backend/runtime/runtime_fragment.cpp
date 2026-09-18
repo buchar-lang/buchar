@@ -371,13 +371,15 @@ void registerCoreRuntimeFragments() {
         {"bucle_text_save",                "bucle_text_load",
          "bucle_text_writer_init",         "bucle_text_writer_arc_destructor",
          "bucle_text_writer_open",         "bucle_text_writer_cell_f64",
-         "bucle_text_writer_cell_i64",     "bucle_text_writer_endrow",
+         "bucle_text_writer_cell_i64",     "bucle_text_writer_cell_str",
+         "bucle_text_writer_cell_char",    "bucle_text_writer_endrow",
          "bucle_text_writer_count",        "bucle_text_writer_status",
          "bucle_text_writer_clear_status", "bucle_text_writer_flush",
          "bucle_text_writer_close",
          "bucle_text_reader_init",         "bucle_text_reader_arc_destructor",
          "bucle_text_reader_open",         "bucle_text_reader_next",
-         "bucle_text_reader_index",        "bucle_text_reader_eof",
+         "bucle_text_reader_row",          "bucle_text_reader_index",
+         "bucle_text_reader_eof",
          "bucle_text_reader_status",       "bucle_text_reader_clear_status",
          "bucle_text_reader_close"}});
 

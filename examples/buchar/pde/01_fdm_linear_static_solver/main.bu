@@ -156,10 +156,12 @@ print("");
 print("  largest error over the grid:", worst);
 
 # THE SOLUTION FILE. A second command-line argument names a file to write the
-# solution into, one row per grid point. BUCHAR text files carry numbers only -
-# there is no door from a `string` to a file - so the program cannot put a
-# header line in it. The columns are named on standard output instead, which is
-# what the checker captures beside the file.
+# solution into, one row per grid point. `savetxt` writes one value type for
+# the whole array, so the numeric block stays numeric and carries no header of
+# its own; the columns are named on standard output instead, which is what the
+# checker captures beside the file. A header row is available through a
+# `textwriter`, whose columns may be text, at the cost of writing the block a
+# row at a time.
 if argc() >= 2:
     var solution: matrix[float, n, 4];
     for i in range(n):

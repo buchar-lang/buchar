@@ -3984,6 +3984,51 @@ static const ::bucle::sem::Type* buchar_bud_value_type(
     return nullptr;
 }
 
+// The element code for one scalar, and the ONE authority for that table.
+//
+// Extracted by BUCHAR/1-18G because the text row shape needs the same answer
+// per COLUMN that the whole-value paths need per ELEMENT, and a second copy of
+// this switch is exactly the drift the `.bud` node codes are pinned against.
+//
+// A narrow integer's WIDTH decides it, not its kind: BUCHAR spells uint8 as a
+// Longword of intWidth 8, so keying on the kind alone would write four bytes
+// per element and describe them as one. BUCHAR/1-31 extended that to `Integer`,
+// which is width-parameterised too - int8 is an Integer of intWidth 8 - after
+// keying on the kind alone described one stored byte as eight and refused the
+// value at its own save.
+static bool buchar_bud_scalar_code(const ::bucle::sem::Type* elemTy,
+                                   long long& code) {
+    if (!elemTy) return false;
+    switch (elemTy->kind) {
+      case ::bucle::sem::TypeKind::Real:        code = kBudF64; return true;
+      case ::bucle::sem::TypeKind::Complex:     code = kBudC128; return true;
+      case ::bucle::sem::TypeKind::Boolean:     code = kBudBool; return true;
+      case ::bucle::sem::TypeKind::Char:        code = kBudChar; return true;
+      // BUCHAR/1-18G: the two string spellings, which the `.bud` container has
+      // always carried through its walked path and which the text substrate now
+      // carries too. Their codes are that table's own, not new ones.
+      case ::bucle::sem::TypeKind::String:      code = kBudStr; return true;
+      case ::bucle::sem::TypeKind::FixedString: code = kBudFixStr; return true;
+      case ::bucle::sem::TypeKind::Integer:
+      case ::bucle::sem::TypeKind::Byte:
+      case ::bucle::sem::TypeKind::Shortint:
+      case ::bucle::sem::TypeKind::Word:
+      case ::bucle::sem::TypeKind::Longword: {
+        const long long bits = elemTy->intWidth > 0 ? elemTy->intWidth : 64;
+        const bool signedKind =
+            (elemTy->kind == ::bucle::sem::TypeKind::Integer
+             || elemTy->kind == ::bucle::sem::TypeKind::Shortint
+             || elemTy->kind == ::bucle::sem::TypeKind::Byte);
+        if (bits == 8)       code = signedKind ? kBudI8  : kBudU8;
+        else if (bits == 16) code = signedKind ? kBudI16 : kBudU16;
+        else if (bits == 32) code = signedKind ? kBudI32 : kBudU32;
+        else                 code = signedKind ? kBudI64 : kBudU64;
+        return true;
+      }
+      default: return false;
+    }
+}
+
 static bool buchar_bud_describe_value(Context& C,
                                       const ::bucle::ast::BaseASTNode* operand,
                                       bool needShape,
@@ -4019,37 +4064,8 @@ static bool buchar_bud_describe_value(Context& C,
     const ::bucle::sem::Type* elemTy =
         valueTy->params.empty() ? nullptr : valueTy->params[0];
     if (!elemTy) return false;
-
-    // The element code. A narrow integer's WIDTH decides it, not its kind:
-    // BUCHAR spells uint8 as a Longword of intWidth 8, so keying on the kind
-    // alone would write four bytes per element and describe them as one.
-    switch (elemTy->kind) {
-      case ::bucle::sem::TypeKind::Real:     out.elemCode = kBudF64; break;
-      case ::bucle::sem::TypeKind::Complex:  out.elemCode = kBudC128; break;
-      case ::bucle::sem::TypeKind::Boolean:  out.elemCode = kBudBool; break;
-      case ::bucle::sem::TypeKind::Char:     out.elemCode = kBudChar; break;
-      // BUCHAR/1-31: `Integer` is width-parameterised too - int8 is an Integer
-      // of intWidth 8 - so it takes the same width-derived answer the unsigned
-      // spellings already took. Keying on the kind alone described one stored
-      // byte as eight, which refused the value at its own save.
-      case ::bucle::sem::TypeKind::Integer:
-      case ::bucle::sem::TypeKind::Byte:
-      case ::bucle::sem::TypeKind::Shortint:
-      case ::bucle::sem::TypeKind::Word:
-      case ::bucle::sem::TypeKind::Longword: {
-        const long long bits = elemTy->intWidth > 0 ? elemTy->intWidth : 64;
-        const bool signedKind =
-            (elemTy->kind == ::bucle::sem::TypeKind::Integer
-             || elemTy->kind == ::bucle::sem::TypeKind::Shortint
-             || elemTy->kind == ::bucle::sem::TypeKind::Byte);
-        if (bits == 8)       out.elemCode = signedKind ? kBudI8  : kBudU8;
-        else if (bits == 16) out.elemCode = signedKind ? kBudI16 : kBudU16;
-        else if (bits == 32) out.elemCode = signedKind ? kBudI32 : kBudU32;
-        else                 out.elemCode = signedKind ? kBudI64 : kBudU64;
-        break;
-      }
-      default: return false;     // semantics refused it; emit nothing
-    }
+    if (!buchar_bud_scalar_code(elemTy, out.elemCode))
+        return false;           // semantics refused it; emit nothing
 
     out.isStatic = (valueTy->kind == ::bucle::sem::TypeKind::StaticArray);
     out.isCoo = (valueTy->kind == ::bucle::sem::TypeKind::SparseArray);
@@ -4223,6 +4239,61 @@ static bool buchar_bud_describe_value(Context& C,
     return true;
 }
 
+// BUCHAR/1-18G - one streamed text row whose columns each have their own type
+// (DG-1-18G-B). Emits the two run-time tables `bucle_text_reader_row` takes and
+// answers false when the destination is not a record this lowering can describe.
+//
+// TWO TABLES RATHER THAN ONE, and the split is where the layout authority sits.
+// The {class, width} pairs are compile-time constants, so they could have been
+// a private global; the ADDRESSES cannot be, because a field's offset is the
+// backend's answer and asking for it here would make this file a second
+// authority on the record's layout. `gep_struct` asks the backend instead, once
+// per column, and the runtime is handed pointers it never has to interpret.
+static bool buchar_text_row_columns(Context& C,
+                                    const ::bucle::ast::BaseASTNode* operand,
+                                    const ::bucle::sem::Type* recTy,
+                                    ValueId& columns, ValueId& slots,
+                                    long long& ncols) {
+    columns = kNoValue;
+    slots = kNoValue;
+    ncols = 0;
+    if (!operand || !recTy || !C.currentFn) return false;
+    if (recTy->kind != ::bucle::sem::TypeKind::Record) return false;
+    if (recTy->fieldTypes.empty()) return false;
+
+    ValueId base = buchar_aggregate_lvalue_address(C, operand);
+    if (base == kNoValue) return false;
+
+    auto* i64Ty = C.B.typeI64();
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    ::bucle::bir::Type* recBirTy = sem_to_bir_inline(C, recTy);
+
+    ncols = static_cast<long long>(recTy->fieldTypes.size());
+    columns = C.B.alloca_array_const(i64Ty, ncols * 2,
+                                     &C.currentFn->blocks.front(),
+                                     C.allocaInsertIdx);
+    slots = C.B.alloca_array_const(ptrTy, ncols,
+                                   &C.currentFn->blocks.front(),
+                                   C.allocaInsertIdx);
+
+    for (long long i = 0; i < ncols; ++i) {
+        const ::bucle::sem::Type* fieldTy =
+            recTy->fieldTypes[static_cast<std::size_t>(i)];
+        long long code = 0;
+        if (!buchar_bud_scalar_code(fieldTy, code)) return false;
+        // The field's STORAGE width, which is what the runtime strides and -
+        // for a `string[N]` - what it recovers the declared capacity from.
+        ValueId width = C.B.size_of_ty(sem_to_bir_inline(C, fieldTy));
+        C.B.store_ty(i64Ty, C.B.gep(i64Ty, columns, C.B.const_i64(i * 2)),
+                     C.B.const_i64(code));
+        C.B.store_ty(i64Ty, C.B.gep(i64Ty, columns, C.B.const_i64(i * 2 + 1)),
+                     width);
+        C.B.store_ty(ptrTy, C.B.gep(ptrTy, slots, C.B.const_i64(i)),
+                     C.B.gep_struct(recBirTy, base, static_cast<unsigned>(i)));
+    }
+    return true;
+}
+
 // The `ref`-unwrapped operand a transfer actually names.
 static const ::bucle::ast::BaseASTNode* buchar_bud_operand(
     const ::bucle::ast::BaseASTNode* arg) {
@@ -4265,6 +4336,15 @@ static ValueId buchar_text_digits(Context& C,
     return it->second;
 }
 
+// BUCHAR/1-37's (data, length) view, defined with the string kernels far below
+// and needed here by the text cell. Declared rather than moved: it belongs
+// beside the kernels that made it, and 1-18G is its second caller rather than
+// its owner.
+static bool buchar_string_byte_view(Context& C,
+                                    const ::bucle::ast::BaseASTNode* srcNode,
+                                    const ::bucle::sem::Type* srcTy,
+                                    ValueId& data, ValueId& length);
+
 // One `textwriter.append` cell, dispatched on the argument's own type.
 //
 // Two entry points rather than one taking a class code, because the caller
@@ -4294,6 +4374,34 @@ static void buchar_text_append_cell(Context& C,
     if (ty && ty->kind == K::Real) {
         dynarray_rt_call(C, "bucle_text_writer_cell_f64", voidTy,
                          {ptrTy, f64Ty}, {handle, value});
+        return;
+    }
+
+    // BUCHAR/1-18G - the three character spellings, which DG-1-18G-D admitted
+    // and DG-1-18G-A gave a quoting rule to.
+    //
+    // A `char` travels as a CHARACTER and not as its ordinal, which is the
+    // whole of what that gate decided: 1-38 made `char` first-class and `s[i]`
+    // yields one, so a `char` column printed as a number would be the surprise.
+    // It reaches the runtime as the low byte of an i64 because every BUCHAR
+    // scalar value is 64 bits in flight (invariant W), not because the field is
+    // numeric.
+    if (ty && ty->kind == K::Char) {
+        dynarray_rt_call(C, "bucle_text_writer_cell_char", voidTy,
+                         {ptrTy, i64Ty},
+                         {handle, C.B.widen_int(value, /*isUnsigned=*/true)});
+        return;
+    }
+
+    // A `string` and a `string[N]` differ in where they keep their bytes and in
+    // nothing else that this cell cares about, so both go through the view that
+    // already answers that question for the byte kernels - and the runtime
+    // takes a byte run, so it never learns which of the two it was handed.
+    if (ty && (ty->kind == K::String || ty->kind == K::FixedString)) {
+        ValueId data = kNoValue, length = kNoValue;
+        if (!buchar_string_byte_view(C, arg, ty, data, length)) return;
+        dynarray_rt_call(C, "bucle_text_writer_cell_str", voidTy,
+                         {ptrTy, ptrTy, i64Ty}, {handle, data, length});
         return;
     }
 
@@ -4974,6 +5082,25 @@ void impl_buchar_lower_member_expr(
       }
 
       if (memberName == "next" && isTextReader && args.size() == 1) {
+        // A RECORD row takes the per-column entry point, and it is the only
+        // destination shape that does. Everything else is a rank-1 run of one
+        // element type and keeps the path it had.
+        const ::bucle::ast::BaseASTNode* rowNode = buchar_bud_operand(args[0]);
+        const ::bucle::sem::Type* rowTy = buchar_bud_value_type(C, rowNode);
+        if (rowTy && rowTy->kind == ::bucle::sem::TypeKind::Record) {
+          ValueId columns = kNoValue, slots = kNoValue;
+          long long ncols = 0;
+          if (!buchar_text_row_columns(C, rowNode, rowTy, columns, slots,
+                                       ncols))
+            return;
+          ValueId r = dynarray_rt_call(
+              C, rt("row"), i64Ty, {ptrTy, ptrTy, i64Ty, ptrTy},
+              {h, columns, C.B.const_i64(ncols), slots});
+          C.val[&node] = C.B.icmp_i64(::bucle::bir::ICmpPred::NE, r,
+                                      C.B.const_i64(0));
+          return;
+        }
+
         BucharBudBlock block;
         if (!buchar_bud_describe_value(C, buchar_bud_operand(args[0]),
                                        /*needShape=*/false, block))

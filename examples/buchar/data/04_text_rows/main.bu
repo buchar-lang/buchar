@@ -26,12 +26,13 @@
 # file read as whitespace-separated does not half-work, it reports `io_format`,
 # which the last section shows on purpose.
 #
-# MANUFACTURING THE FOREIGN FILE. BUCHAR has no door from a `string` to a file:
-# `print` goes to the console, and `savetxt` and `textwriter` write numbers. So
-# the comment header below is spelled as the eight bytes it is and written
+# MANUFACTURING THE FOREIGN FILE. A `#` comment line is not a row, so no writer
+# emits one: `savetxt` and `textwriter` write rows, and a `textwriter` that
+# wrote `# t E` as a text field would quote it into a row rather than a comment.
+# So the comment header below is spelled as the eight bytes it is and written
 # through `writebytes`, and the numbers underneath come from `savetxt` by way of
-# `readbytes`. That is a fair picture of what the raw byte door is for, and it is
-# the only way this example can produce the file it needs to read.
+# `readbytes`. That is a fair picture of what the raw byte door is for: reaching
+# past the row model to the bytes themselves, for the one line that is not a row.
 #
 # THE NUMBERS TO CHECK. The large file holds the pairs (k, k^2) for k = 0..1999,
 # and both of the streamed statistics have closed forms:

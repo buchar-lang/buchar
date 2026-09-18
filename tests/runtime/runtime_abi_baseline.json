@@ -2258,6 +2258,11 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_text_reader_row",
+   "sig": "i64(ptr, ptr, i64, ptr)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_text_reader_status",
    "sig": "i64(ptr)"
   },
@@ -2273,6 +2278,11 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_text_writer_cell_char",
+   "sig": "void(ptr, i64)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_text_writer_cell_f64",
    "sig": "void(ptr, double)"
   },
@@ -2280,6 +2290,11 @@
    "owner": "bucle",
    "name": "bucle_text_writer_cell_i64",
    "sig": "void(ptr, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_text_writer_cell_str",
+   "sig": "void(ptr, ptr, i64)"
   },
   {
    "owner": "bucle",
