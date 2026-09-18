@@ -5,9 +5,9 @@ finite-difference nonlinear solver
   parameters     a = 1  b = 2.1
   damping         1
 
-  iteration     mean relative step
-       1           0.95122
-       2           0.00253962
+  iteration     mean relative step     residual
+       1           0.95122       0.890844
+       2           0.00253962       0.00234492
 
   stopped at the iteration cap after 2 iterations
 

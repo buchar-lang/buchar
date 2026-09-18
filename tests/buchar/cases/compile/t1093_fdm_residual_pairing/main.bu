@@ -1,0 +1,73 @@
+# BUCHAR/7-11: the residual is the SECOND convergence question, and on the
+# k-field surface it must be asked of every field. `fdm_residual_rms` reads
+# column 0 of a one-field terms table, so a caller who reached for it with a
+# k-field `res` matrix would get the first field's answer and no warning.
+# `fdm_step_system` fills `report.residual_rms` from the matrix it is already
+# assembling instead, which is what makes the coupled answer the cheap one.
+import pde.fdm;
+import math.sparse;
+
+let count: int = 5;
+let order: int = 2;
+let grid: vector[float, 1] = fdm_grid(0., 1., count);
+
+# TWO FIELDS WITH DELIBERATELY UNEQUAL RESIDUALS. Field 0 is satisfied
+# everywhere and field 1 is off by 3 everywhere, so column 0 alone says 0 while
+# the truth over both fields is 3/sqrt(2).
+var res: matrix[float, count, 2];
+var ju: dynarray[float, count, 2, 2];
+var jdu: dynarray[float, count, fdm_channels, 2, 2];
+var jd2u: dynarray[float, count, fdm_channels, 2, 2];
+var sides: matrix[fdm_side, count, fdm_channels];
+var state: matrix[float, count, 2];
+
+let cleared: bool = fdm_clear_system(ref res, ref ju, ref jdu, ref jd2u,
+                                     ref sides);
+for i in range(count):
+    res[i, 0] = 0.;
+    res[i, 1] = 3.;
+    for a in range(2):
+        ju[i, a, a] = 1.;
+    ::
+::
+
+let armed: fdm_control = fdm_control(min_step=1.e-12, max_residual=1.e-6);
+let coupled: fdm_report = fdm_step_system(order, grid, res, ju, jdu, jd2u,
+                                          sides, ref state, armed);
+print("the coupled step is solvable:", coupled.status == ns_success);
+print("the residual is over both fields:",
+      abs(coupled.residual_rms - 3. / sqrt(2.)) < 1.e-13);
+print("and so is not the first field's 0:", coupled.residual_rms > 1.);
+
+# THE ONE-FIELD PATH REPORTS THE SAME QUANTITY. A constant residual of 2 has a
+# root-mean-square of 2, whichever surface assembles it.
+var u: vector[float, count];
+var table: matrix[float, count, 4];
+for i in range(count):
+    table[i, 0] = 2.;
+    table[i, 1] = 1.;
+    table[i, 2] = 0.;
+    table[i, 3] = 0.;
+::
+let narrow: fdm_report = fdm_step(order, grid, table, ref u, armed);
+print("the one-field path agrees:",
+      abs(narrow.residual_rms - 2.) < 1.e-13);
+
+# THE PAIRING REFUSES WHAT THE STEP TEST ALONE ACCEPTS. Both controls below
+# have a step threshold so large that the step test passes, so the ONLY thing
+# that can refuse is the residual test - which is the point of arming it.
+let loose: fdm_control = fdm_control(min_step=1.e30);
+let residual_only: fdm_control = fdm_control(min_step=1.e30,
+                                             max_residual=1.e-6);
+print("the step test alone accepts it:", fdm_step_converged(coupled, loose));
+print("the residual test alone refuses it:",
+      not fdm_step_converged(coupled, residual_only));
+print("and a large step is refused either way:",
+      not fdm_step_converged(coupled, armed));
+
+# AND THE ADDITION IS OFF BY DEFAULT, so a caller written before it sees the
+# step test it always had.
+let plain: fdm_control = fdm_control(min_step=1.e30);
+print("max_residual defaults to off:", plain.max_residual == 0.);
+print("so an existing caller is unchanged:",
+      fdm_step_converged(coupled, plain));

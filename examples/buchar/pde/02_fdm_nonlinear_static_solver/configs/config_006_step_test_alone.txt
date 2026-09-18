@@ -1,0 +1,24 @@
+# THE STEP TEST ALONE, DECLARING VICTORY EARLY. Heavy damping shortens
+# every step to a tenth, and a loose step threshold then reports that the
+# iteration has stopped moving while it is still a long way from the answer.
+# The run says "converged in 37 Newton iterations" and its largest error is
+# 8.99e-3 - three digits of a solution the example's other configs get to
+# within rounding.
+#
+# Nothing here is wrong except the question being asked. A small step is not
+# a small residual: it is what damping produces on purpose. Read this run
+# beside config_007, which differs only in the last row.
+# grid points
+41
+# the parameter a
+1.0
+# the parameter b
+200.0
+# damping, 0 < d <= 1
+0.1
+# the Newton iteration cap
+400
+# the convergence threshold on the mean relative step
+0.06
+# the residual tolerance, 0 to disable the second test
+0.

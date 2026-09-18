@@ -1,0 +1,9 @@
+the coupled step is solvable: true
+the residual is over both fields: true
+and so is not the first field's 0: true
+the one-field path agrees: true
+the step test alone accepts it: true
+the residual test alone refuses it: true
+and a large step is refused either way: true
+max_residual defaults to off: true
+so an existing caller is unchanged: true

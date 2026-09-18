@@ -133,6 +133,14 @@ type fdm_method = enum[
 # so a point near zero is judged against `step_absolute` and a large one
 # against its own size. BOTH ARE IN SQUARED UNITS, as in the original: a step
 # of 1.e-6 is asked for with `step_absolute = 1.e-12`.
+#
+# `max_residual` is the OTHER question - not whether the iteration has stopped
+# moving but whether the equation is satisfied where it stopped - and it is the
+# test the steady demos 11-16 added to the ones 05-10 already ran. It is off at
+# zero, and above zero `fdm_step_converged` requires it AND a step test rather
+# than either. It reads `report.residual_rms`, which is in the units of the
+# residual itself and over every field, so unlike the step tests it is not
+# squared and not per-field.
 type fdm_control = record:
     max_iterations: int = 40;
     min_step: float = 1.e-10;
@@ -143,6 +151,7 @@ type fdm_control = record:
     method: fdm_method = fm_bicgstab;
     step_relative: float = 0.;
     step_absolute: float = 0.;
+    max_residual: float = 0.;
 ::
 
 type fdm_report = record:
@@ -150,6 +159,7 @@ type fdm_report = record:
     iterations: int = 0;
     step_norm: float = 0.;
     step_test: float = 0.;
+    residual_rms: float = 0.;
 ::
 
 # A point has two derivative channels. One is all a bulk equation or a one-sided
@@ -741,6 +751,13 @@ def fdm_advance(ref h: fdm_history, u: vector[float, 1],
 # the EQUATION is satisfied rather than whether the iteration has stopped
 # moving. A damped iteration creeping towards a wrong answer passes the step
 # test and fails this one.
+#
+# THE ARGUMENT IS A ONE-FIELD TERMS TABLE, the four-column `fdm_model` result
+# whose column 0 is the residual - not a `k`-field `res` matrix, whose columns
+# are each a different equation. Handed the latter this reads column 0 and so
+# answers for the first field alone. A `k`-field caller does not need it:
+# `fdm_step_system` fills `report.residual_rms` over every field from the
+# matrix it is already holding.
 def fdm_residual_rms(terms: matrix[float, 1, 1]) -> float:
     let n: int = terms.dimensions(0);
     if n < 1:
@@ -1081,6 +1098,12 @@ def fdm_step_system(order: int, grid: vector[float, 1],
     var build: sparsearray[float, m, m];
     var rhs: vector[float, m];
 
+    # The residual norm rides along with the assembly, over EVERY field rather
+    # than the first: the right-hand side is already -res, so the quantity the
+    # second convergence test needs costs one multiply-add per row and no
+    # second pass over anything.
+    var residual: float = 0.;
+
     for i in range(n):
         # The value block rides on the first active channel's own column, where
         # the one-field assembler has always put it. Every window of a point
@@ -1119,8 +1142,10 @@ def fdm_step_system(order: int, grid: vector[float, 1],
         ::
         for a in range(k):
             rhs[i * k + a] = -res[i, a];
+            residual = residual + res[i, a] * res[i, a];
         ::
     ::
+    report.residual_rms = sqrt(residual / float(m));
 
     let system: sparsematrix[float, m, m] = sparsematrix[float, m, m](build);
     var step: vector[float, m];
@@ -1163,16 +1188,35 @@ def fdm_step_system(order: int, grid: vector[float, 1],
     return report;
 ::
 
-# Whether this step converged, by whichever test the control asks for.
+# Whether this step converged, by whichever tests the control asks for.
 #
-# The blended test wins when either of its tolerances is set, because a caller
-# that set one meant it; otherwise this is the mean-relative test the steady
-# examples have always used, so an existing caller sees no change.
+# TWO QUESTIONS, NOT ONE. The step tests ask whether the iteration has stopped
+# moving; `max_residual` asks whether the equation is actually satisfied. They
+# are not the same question, and a Newton iteration can answer the first `yes`
+# at a point where the second is `no` - a damped step, a Jacobian that is
+# singular in some direction, a solve that returned early. The demo notebooks
+# this module is ported from require BOTH, and so does this, whenever a caller
+# arms the second by setting `max_residual` above zero.
+#
+# `report.residual_rms` is over every field, so this is the coupled answer and
+# not the first field's - see `fdm_step_system`.
+#
+# The blended step test wins over the mean-relative one when either of its
+# tolerances is set, because a caller that set one meant it. All three of these
+# tolerances default to zero, so a caller written before them sees the plain
+# mean-relative test it always had.
+#
+# A caller still checks `report.status` first: a step that never solved reports
+# a zero norm and a zero residual, which this would otherwise call converged.
 def fdm_step_converged(report: fdm_report, ctl: fdm_control) -> bool:
+    var moved_enough: bool = report.step_norm < ctl.min_step;
     if (ctl.step_relative > 0.) or (ctl.step_absolute > 0.):
-        return report.step_test < 0.;
+        moved_enough = report.step_test < 0.;
     ::
-    return report.step_norm < ctl.min_step;
+    if ctl.max_residual > 0.:
+        return moved_enough and (report.residual_rms < ctl.max_residual);
+    ::
+    return moved_enough;
 ::
 
 # One Newton step for one field, from the four-column table described at the top

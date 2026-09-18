@@ -121,7 +121,8 @@ let report: fdm_report = fdm_step(order, grid, table, ref u, ctl);
 
 A linear problem needs exactly one `fdm_step`: its residual is affine in `u`, so
 the step from any starting point lands on the solution. A nonlinear one needs
-the same three statements in a loop until `report.step_norm` is small.
+the same three statements in a loop until `fdm_step_converged` says so - see
+*Two convergence tests*.
 
 ## Boundary conditions are equations, not exceptions
 
@@ -358,6 +359,56 @@ caller. That is not the trade this module makes first.
 `fdm_dirichlet_at` is the same writer with a target, and is how a field's value
 is held at a point on the `k`-field surface.
 
+## Two convergence tests
+
+**A small step is not a small residual.** They are two questions, and a Newton
+iteration can answer the first `yes` where the second is `no`: damping shortens
+every step on purpose, and a singular direction or a solve that returned early
+does the same by accident. Every nonlinear demo this module is ported from asks
+both, steady and evolutionary alike.
+
+| Test | Asks |
+| --- | --- |
+| step: `ctl.min_step`, or `step_relative` / `step_absolute` | has the iteration stopped moving? |
+| residual: `ctl.max_residual` against `report.residual_rms` | is the equation actually satisfied? |
+
+`fdm_step_converged(report, ctl)` applies whichever are armed, and **requires
+both** when `max_residual` is above zero. All three tolerances default to zero,
+which leaves the plain `min_step` test an existing caller already had.
+
+    if fdm_step_converged(report, ctl):
+        converged = true;
+        break;
+    ::
+
+`report.residual_rms` costs nothing: the right-hand side of the Newton system is
+already `-res`, so `fdm_step_system` accumulates the norm while it fills the
+vector. It is **over every field**, so a coupled problem gets the pair's answer
+rather than the first field's, and it is in the units of the residual - not
+squared, unlike the step tolerances below.
+
+`fdm_residual_rms(terms)` is the same quantity for a caller holding a one-field
+**terms table**, whose column 0 is the residual. It is not for a `k`-field `res`
+matrix, whose columns are each a different equation: handed one it reads column
+0 and answers for the first field alone. A `k`-field caller reads
+`report.residual_rms` instead.
+
+The blended step test replaces the mean-relative one when `ctl.step_relative` or
+`ctl.step_absolute` is set. It is
+
+    mean_i [ du_i^2 - (step_relative u_i^2 + step_absolute) ]  <  0
+
+and **both tolerances are in squared units**, as in the original: ask for a step
+of `1.e-6` with `step_absolute = 1.e-12`. A purely relative test divides by the
+iterate and so says nothing where the solution passes through zero - which in a
+wave is every point, twice a period.
+
+**What it is worth.** `examples/buchar/pde/02_fdm_nonlinear_static_solver` ships
+the pair. `config_006` and `config_007` differ in one row - the residual
+tolerance - and nothing else. The step test alone reports convergence after 37
+iterations with a largest error of `8.99e-3`; both tests together run to 174 and
+reach `6.70e-9`.
+
 ## Evolution in time
 
 A time-dependent problem is stepped by Rektorys' method of discretisation in
@@ -516,27 +567,6 @@ same reason. A system carrying such a row is genuinely nonsymmetric, so name
 `fm_gmres` with a full restart or `fm_lsqr`, exactly as an internal interface
 requires.
 
-### Two convergence tests
-
-A nonlinear time step needs both, as the evolutionary demos this module is
-ported from run both:
-
-| Test | Asks |
-| --- | --- |
-| `fdm_step_converged(report, ctl)` | has the iteration stopped moving? |
-| `fdm_residual_rms(terms)` | is the equation actually satisfied? |
-
-`fdm_step_converged` uses the blended step test when `ctl.step_relative` or
-`ctl.step_absolute` is set, and the historical mean-relative test otherwise, so
-an existing caller sees no change. The blended test is
-
-    mean_i [ du_i^2 - (step_relative u_i^2 + step_absolute) ]  <  0
-
-and **both tolerances are in squared units**, as in the original: ask for a step
-of `1.e-6` with `step_absolute = 1.e-12`. A purely relative test divides by the
-iterate and so says nothing where the solution passes through zero - which in a
-wave is every point, twice a period.
-
 ### The loop
 
     for s in range(nsteps):
@@ -678,8 +708,8 @@ recipes take a group binding at the call site.
 | `fdm_settings_path(fallback)` | the settings file named on the command line, or `fallback` when none was given |
 | `fdm_step(order, grid, terms, ref u, ctl)` | one Newton step for one field, from the four-column table |
 | `fdm_step_system(order, grid, res, ju, jdu, jd2u, sides, ref u, ctl)` | one Newton step for `k` coupled fields |
-| `fdm_step_converged(report, ctl)` | whether the step met the control's test - blended when either step tolerance is set, mean-relative otherwise |
-| `fdm_residual_rms(terms)` | the root-mean-square of the assembled residual |
+| `fdm_step_converged(report, ctl)` | whether the step met every armed test - a step test, and the residual test too when `max_residual` is set |
+| `fdm_residual_rms(terms)` | the root-mean-square residual of a one-field terms table; a `k`-field caller reads `report.residual_rms` |
 | `fdm_history_make(n, dt, t0)` | a history of two levels and a clock, cleared |
 | `fdm_start_older(u0, v0, s0, m2, m1, dt, ref older)` | the level before the initial one, to second order |
 | `fdm_history_prime(ref h, u0, s0, older, s_older)` | load both levels before the first step |
@@ -689,10 +719,11 @@ recipes take a group binding at the call site.
 The five writers return `false` on a shape or range mismatch and write nothing.
 
 `fdm_control` carries `max_iterations`, `min_step`, `damping`, `tolerance`,
-`solver_iterations`, `restart`, `method`, `step_relative` and `step_absolute`.
-`fdm_report` carries `status`, `iterations`, `step_norm` and `step_test`. The
-two step tolerances are zero by default, which leaves `fdm_step_converged` on
-the mean-relative test an existing caller already had. `fdm_history` carries
+`solver_iterations`, `restart`, `method`, `step_relative`, `step_absolute` and
+`max_residual`. `fdm_report` carries `status`, `iterations`, `step_norm`,
+`step_test` and `residual_rms`. Those three tolerances are zero by default,
+which leaves `fdm_step_converged` on the plain mean-relative step test an
+existing caller already had. `fdm_history` carries
 `dt`, `t`, `step`, `uprev`, `uprev2`, `sold` and `solder`. `fdm_side` is `fs_none`, `fs_slid`, `fs_minus`,
 `fs_plus`; `fdm_method` is `fm_bicgstab`, `fm_gmres`, `fm_tfqmr`, `fm_cg`,
 `fm_minres`, `fm_lsqr`, `fm_lsmr`. `fdm_channels` is 2, and the two channels are
