@@ -3323,16 +3323,18 @@ let r := loadtxt("three_hundred.txt", ref small);   # io_format - 300 is not a u
 
 ```buchar
 var c: array[complex, 2];
-var s: dynarray[string, 2];
+var b: array[bool, 2];
 ```
 ```buchar
 let e1 := savetxt("c.txt", c);           # error: no text spelling for complex
 ```
 ```buchar
-let e2 := savetxt("s.txt", s);           # error: text carries numbers only
+let e2 := savetxt("b.txt", b);           # error: no text spelling for bool
 ```
 
-- Only numbers travel as text; `savebin` carries every other type exactly.
+- Numbers, `char`, `string` and `string[N]` travel as text.
+- `complex` and `bool` do not, because a text file has no agreed spelling for
+  either; `savebin` carries every type exactly.
 
 ## Writing a row at a time
 
@@ -3350,7 +3352,8 @@ let c := log.close();
 ```
 
 - `textwriter(path)` creates or truncates a file and returns a handle.
-- `w.append(...)` writes one row, taking one integer or `float` per column.
+- `w.append(...)` writes one row, taking one value per column.
+- A column may be an integer, a `float`, a `char`, a `string` or a `string[N]`.
 - The first row fixes how many columns the file has.
 - `w.count` is how many rows have been written.
 
@@ -3382,6 +3385,7 @@ let c := r.close();
 - `r.next(ref row)` fills one row and answers `true` while there was one.
 - The row is a rank-1 value, resized if it is a `dynarray` and matched exactly
   if it is an `array`.
+- A row whose columns have different types is a `record` instead; see below.
 - `r.status` reports a failure the loop cannot; check it after the loop ends.
 - A `textreader` has no row count; use `loadtxt` to read a file at once.
 - `loadtxt` holds the whole file in memory - about twenty bytes per value
@@ -3396,6 +3400,76 @@ print(w.close() == io_closed);           # true - closing twice is safe
 
 - A handle closes itself when its last reference goes away, but only `close()`
   says whether the data arrived.
+
+### A row of mixed columns
+
+A row such as `3.5, "copper", 7` has a column of each type, so the value that
+holds it is a `record`: its fields are the columns, left to right.
+
+```buchar
+var w: textwriter = textwriter("runs.csv", "csv");
+let a1 := w.append(3.5, "copper", 7);
+let a2 := w.append(4.25, "zinc,alloy", 8);
+let c := w.close();
+```
+
+```buchar
+type Sample = record:
+    x: float = 0.0;
+    name: string = "";
+    k: int = 0;
+::
+var r: textreader = textreader("runs.csv", "csv");
+var row: Sample;
+while r.next(ref row):
+    print(row.name);                     # copper, then zinc,alloy
+::
+let c := r.close();
+```
+
+- The record's fields are matched to the file's columns in declaration order.
+- The number of fields is the number of columns the line must have; a line with
+  more or fewer is `io_format`.
+- A refused line leaves the record holding the row before it.
+- A record is a row of a `textwriter` and a `textreader` only. `savetxt` and
+  `loadtxt` take an array of one element type.
+
+### Text fields and the delimiter
+
+Under `"csv"` and `"tsv"`, a field is quoted with `"` when it contains the
+delimiter, a quote, a newline, or a space at either end, and a quote inside a
+field is doubled. This is what a spreadsheet writes and reads, so such a file
+opens elsewhere and reads back here unchanged.
+
+```
+plain,"has,comma","says ""hi""",café
+```
+
+- An empty field is written as `""`.
+- A quoted field may contain newlines; the row continues to the closing quote.
+- A field that is not closed by a quote is `io_format`.
+
+Under `"whitespace"` there is no quoting, because a run of spaces or tabs is one
+separator. A field that contains a space, a tab or a newline, or that is empty,
+cannot be written there.
+
+```buchar
+var plain: textwriter = textwriter("notes.txt");
+let ok := plain.append("copper", 7);     # io_success
+let bad := plain.append("two words", 8); # io_invalid - the row is not written
+let c := plain.close();
+```
+
+- The whole row is dropped, so the file keeps only the rows that were accepted.
+- `w.status` latches `io_invalid`; `w.clearstatus()` unlatches it.
+- Use `"csv"` or `"tsv"` for text that may contain spaces.
+
+### Characters and fixed strings
+
+- A `char` travels as one character, not as its number: `'A'` is written `A`.
+- A field of any other length read into a `char` is `io_format`.
+- A `string[N]` reads back only if the field fits in `N` bytes; a longer field
+  is `io_format` and is never cut short.
 
 ## Complete executable program
 

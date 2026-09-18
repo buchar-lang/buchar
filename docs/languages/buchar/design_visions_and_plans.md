@@ -1480,6 +1480,84 @@ third member would have been the worse half of both options. Predeclared value
 builtins named `csv`/`tsv`/`whitespace` were rejected on DG-1-18-H1's argument:
 each would be a core `BuiltinKind` entry and a global identifier.
 
+### DG-1-18G-A through DG-1-18G-E — strings through the text substrate
+
+`1-18D` shipped the text substrate for numbers and refused `char`, `string` and
+`FixedString` in one arm whose reason named its own condition: such an element
+"needs a quoting rule this format does not define". Five gates follow from
+supplying that rule, and `1-18G` resolved all five.
+
+**DG-1-18G-A — the quoting rule: RFC 4180 under `csv` and `tsv`, a refusal
+under `whitespace`.** The two compose, and the reason the second half is not a
+failure of nerve is in the reader rather than in taste: under `whitespace` a RUN
+of blanks is one separator, so a field holding a space cannot be recovered
+whatever the writer does with it. A quoting rule that cannot be read back is not
+a quoting rule. Under `csv` and `tsv` the rule is the universally understood
+one — quote on the delimiter, a quote, a newline or padding at either end;
+double an embedded quote — so a file BUCHAR writes opens in a spreadsheet and
+reads back here byte for byte.
+
+Rejected: backslash escaping, which is simpler to scan and understood by nothing
+else, so a file written with it stops being interchange, which is the whole
+reason the text substrate exists beside `.bud`. Rejected: quoting under
+`whitespace` too, which would need a convention over runs of spaces that no
+external tool shares and that this reader's own separator rule contradicts.
+Rejected: refusing everywhere, which would make a program writing a free-form
+string into a `.csv` fail at run time for a format question that format answers.
+
+Two additions to RFC 4180's own list, each forced by this reader rather than
+chosen. **Padding at either end is quoted**, because this reader has always
+trimmed blanks around a `csv` separator — that is what makes `1, 2` two fields
+and not one with a leading space — so a field that is deliberately `" ab "`
+survives only if the quotes say so. **An empty field is written `""` and never
+as nothing**, because a one-column row of the empty string would otherwise be an
+empty LINE, which this reader skips: the row would be written, read back, and
+silently not be there. **A first field beginning with `#` is quoted** for the
+same reason, a `#` line being a comment the reader passes over; under
+`whitespace`, which cannot quote, that field is refused instead.
+
+**DG-1-18G-B and DG-1-18G-C — a record is the row, and `append` goes exactly as
+far as the element predicate.** They are one decision seen from each end, and
+resolving them apart is what would have let a writer produce a file its own
+reader could not read. A row of `3.5, "copper", 7` lands in a `record`: its
+fields are the columns left to right, their types are the per-column contract,
+and they NAME what each column means. `append` then admits any cell the element
+predicate admits, and needs no per-column latch beyond the width latch it
+already had.
+
+Rejected: two destinations with a column map, which needs no new type rule but
+adds an index to get wrong, and which cannot say what a column means. Rejected:
+per-column accessors (`r.number(i)`, `r.text(i)`), the only option that admits a
+column whose type varies by row, at the cost of a much larger surface for a case
+no corpus program has. Rejected: homogeneous strings only, the smallest phase,
+which leaves unserved the case the corpus actually wants — a label beside its
+numbers, which is what three `pde` examples and `data/04` were working around.
+
+**A record is one STREAMED row and not a whole-value transfer.** `savetxt` takes
+an array of one element type; an array OF records would be a row schema repeated
+down the file, which is a format design and stays with `1-32`. The rank
+parameter that already separates the two callers separates this too, rather than
+acquiring a second parameter that could disagree with it. A tuple is refused in
+both directions: it has no column names, so a row made of one could not say what
+its columns mean.
+
+**DG-1-18G-D — all three character types travel.** They were never one question.
+A `char` travels as a CHARACTER and not as its ordinal, which `1-38` settled by
+making `char` first-class and `s[i]` yield one — a `char` column printed as a
+number would now be the surprise. A `string` is the case that was asked for. A
+`FixedString` reads back under its DECLARED capacity, which dissolves the
+objection that "the file does not record the capacity": the destination records
+it, exactly as a fixed `array`'s extent is the contract under DG-1-18-K2, and an
+overlong field is `io_format` rather than a value cut to fit.
+
+**DG-1-18G-E — the dense pair follows, by construction.** `savetxt`, `loadtxt`,
+`textwriter.append` and `textreader.next` all reach one predicate,
+`buchar_text_elem_ok`, so admitting a type there admits it in both pairs at
+once. Declining for the dense pair would have meant writing a NEW refusal arm
+specifically to exclude what the predicate now admits — more code, and a
+diagnostic that would have had to explain why the same type crosses one door and
+not its neighbour.
+
 ### DG-1-28-A through DG-1-28-D — keeping the untouched-destination promise
 
 `1-18` promised, in the format reference and in the language guide alike, that a

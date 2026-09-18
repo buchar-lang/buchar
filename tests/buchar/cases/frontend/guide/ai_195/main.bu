@@ -1,0 +1,11 @@
+type Sample = record:
+    x: float = 0.0;
+    name: string = "";
+    k: int = 0;
+::
+var r: textreader = textreader("runs.csv", "csv");
+var row: Sample;
+while r.next(ref row):
+    print(row.name);                     # copper, then zinc,alloy
+::
+let c := r.close();

@@ -1,0 +1,4 @@
+var plain: textwriter = textwriter("notes.txt");
+let ok := plain.append("copper", 7);     # io_success
+let bad := plain.append("two words", 8); # io_invalid - the row is not written
+let c := plain.close();

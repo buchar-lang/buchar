@@ -13261,10 +13261,9 @@ static bool buchar_io_raw_transferable(const ::bucle::sem::Type* ty,
 //     an imaginary column, and the choice changes what a column count means.
 //   - `bool` would have to choose between `true` and `1`, and reading the file
 //     back is the half that makes it a decision.
-//   - `char` and every string would have to choose a quoting and an escaping
-//     rule, which is a CSV dialect and not a spelling.
-//   - a record, tuple, list or set has no row shape at all until someone
-//     designs one.
+//   - a tuple, list or set has no row shape at all until someone designs one.
+//     A RECORD now has one, but only as one STREAMED ROW - see
+//     buchar_text_transferable below.
 //   - rank 3 and above, and both sparse storage classes, need a self-describing
 //     header - a format of the same size as `.bud`'s - because a flat text file
 //     cannot state a shape a reader cannot infer from its line structure.
@@ -13285,12 +13284,16 @@ static bool buchar_text_elem_ok(const ::bucle::sem::Type* elem,
     case K::Boolean:
       why = "a text file has no agreed spelling for 'bool' - use 'savebin'";
       return false;
+    // BUCHAR/1-18G. DG-1-18G-A supplied the quoting rule this arm used to name
+    // as missing, and DG-1-18G-D decided all three travel. A `char` is a
+    // character and not its ordinal, a `string` is the case the corpus asked
+    // for, and a `string[N]` reads back under its declared capacity exactly as
+    // an `array` reads back under its declared extent (DG-1-18-K2).
     case K::Char: case K::String: case K::FixedString:
-      why = "text transfer carries numbers only; a character or string element "
-            "needs a quoting rule this format does not define";
-      return false;
+      return true;
     default:
-      why = "text transfer carries numbers only";
+      why = "a text file has no agreed spelling for this element - use "
+            "'savebin'";
       return false;
   }
 }
@@ -13347,20 +13350,55 @@ static bool buchar_text_transferable(const ::bucle::sem::Type* ty, int maxRank,
             "transfer a 'dynarray'";
       return false;
 
-    case K::Record: case K::Tuple:
-      why = "a composite has no text row shape - use 'savebin'";
+    // BUCHAR/1-18G, and the asymmetry between the two questions is the whole of
+    // DG-1-18G-B. ONE STREAMED ROW may be a record: its fields are the columns,
+    // left to right, and their types are the per-column contract - which is the
+    // only shape in the language that can hold `3.5, "copper", 7` and say what
+    // each column means. A WHOLE-VALUE transfer may not: `savetxt` takes an
+    // array of one element type, and an array OF records would need a row shape
+    // repeated down the file, which is a schema and therefore 1-32's.
+    //
+    // `maxRank` already distinguishes the two callers, so it distinguishes this
+    // too rather than acquiring a second parameter that could disagree with it.
+    case K::Record: {
+      if (maxRank != 1) {
+        why = "a record is one streamed text ROW, not a whole-value transfer - "
+              "use a 'textwriter' and a 'textreader', or 'savebin'";
+        return false;
+      }
+      if (ty->fieldTypes.empty()) {
+        why = "a record with no fields has no columns";
+        return false;
+      }
+      for (std::size_t i = 0; i < ty->fieldTypes.size(); ++i) {
+        if (!buchar_text_elem_ok(ty->fieldTypes[i], why)) {
+          const std::string named =
+              i < ty->fieldNames.size() ? ty->fieldNames[i]
+                                        : std::to_string(i + 1);
+          why = "column '" + named + "' cannot travel as text: " + why;
+          return false;
+        }
+      }
+      return true;
+    }
+
+    case K::Tuple:
+      why = "a tuple has no column names, so a text row made of one could not "
+            "say what its columns mean - use a 'record'";
       return false;
 
     default:
-      why = "text transfer carries a rank-1 or rank-2 numeric array";
+      why = "a text file carries a rank-1 or rank-2 array, or one record as a "
+            "streamed row";
       return false;
   }
 }
 
-// One cell of a `textwriter.append` row. Narrower than the element test above
-// because a cell is a scalar the program hands over directly rather than an
-// element the compiler reads out of a buffer, so `char` and `string` are
-// refused here by the same rule and with the same words.
+// One cell of a `textwriter.append` row, and the same test as an element of a
+// buffer - which is DG-1-18G-C's answer, arrived at rather than assumed. The
+// variadic goes exactly as far as the element predicate does, and no further:
+// admitting a `string` cell but not a `string` element would have made a file
+// this writer produces one its own reader could not read back.
 static bool buchar_text_cell_type(const ::bucle::sem::Type* ty,
                                   std::string& why) {
   return buchar_text_elem_ok(ty, why);

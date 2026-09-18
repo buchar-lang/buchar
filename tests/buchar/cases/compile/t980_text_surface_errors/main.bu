@@ -58,6 +58,30 @@ var m: array[int, 2, 2];
 print(rd.next(ref m));
 print(rd.next(m));
 
+# BUCHAR/1-18G - the row shape. One STREAMED row may be a record, because its
+# fields name the columns and their types are the per-column contract. A
+# whole-value transfer may not: an array OF records is a schema repeated down
+# the file, which is 1-32's. A tuple is refused in both directions - it has no
+# column names, so a row made of one could not say what its columns mean - and a
+# record is only as transferable as its worst column.
+type Reading = record:
+    t: float = 0.0;
+    label: string = "";
+::
+var one: Reading;
+let e16 := savetxt("out/test/t980.txt", one);
+
+type Mixedbad = record:
+    ok: int = 0;
+    bad: complex = complex(0., 0.);
+::
+var mb: Mixedbad;
+var rr: textreader = textreader("out/test/t980.txt");
+print(rr.next(ref mb));
+
+var tup: tuple[int, string] = (1, "x");
+print(rr.next(ref tup));
+
 # The unused-result rule reaches both one-shot conveniences with no extra site,
 # because each resolves to the interned io_status type.
 savetxt("out/test/t980.txt", a);

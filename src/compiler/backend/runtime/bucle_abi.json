@@ -2557,6 +2557,52 @@
       "doc": "Append one integer cell to the row being built, preceded by the delimiter when it is not the row's first. The integer half of the pair above."
     },
     {
+      "name": "text_writer_cell_str",
+      "legacyName": "bucle_text_writer_cell_str",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleTextWriter"
+        },
+        {
+          "name": "bytes",
+          "type": "cstr"
+        },
+        {
+          "name": "length",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Append one TEXT cell to the row being built, applying DG-1-18G-A's quoting rule. A byte run rather than a string object, because `char`, `string[N]` and `string` are three layouts at the call site and one field here - which is what keeps this fragment free of all three. Under `csv` and `tsv` the field is wrapped in `\"` when it holds the delimiter, a quote, a newline or padding at either end, an embedded quote doubles, and an empty field is written as `\"\"` so that a one-column row of it is not an empty line the reader would skip; a first field beginning with `#` is quoted for the same reason. Under `whitespace` there is no quoting to apply, so a field the delimiter cannot spell - one holding a blank or a newline, an empty one, or a first one beginning with `#` - latches BUCLE_IO_INVALID and marks the row, which endrow then drops whole exactly as it drops a ragged one."
+    },
+    {
+      "name": "text_writer_cell_char",
+      "legacyName": "bucle_text_writer_cell_char",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleTextWriter"
+        },
+        {
+          "name": "value",
+          "type": "i64"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Append one `char` cell, as the low byte of `value`. The same quoting rule over one byte, so a character holding the delimiter is quoted exactly as a string holding it is - DG-1-18G-D admitted `char` as a character and not as its ordinal, and this is where that is true rather than merely intended."
+    },
+    {
       "name": "text_writer_endrow",
       "legacyName": "bucle_text_writer_endrow",
       "domain": "text",
@@ -2752,6 +2798,35 @@
       "provenance": "source",
       "implementation": "bucle",
       "doc": "Read the next row into a rank-1 destination and advance, answering 1 when a row was delivered and 0 at end of file or on a latched failure. The bool rather than a status is deliberate: \"there was another row\" is not a failure, so a loop ends by itself and the failure - if any - is on `status`, which is what the program checks after the loop. Blank lines and `#` comment lines are passed over without being counted. DG-1-18-K2's shape contract decides the destination: `reshape` null is a FIXED destination whose declared extents are the contract and a file that disagrees is BUCLE_IO_FORMAT; non-null is a heap collection resized to what the file holds through the language's own thunk, so this learns no collection layout. It is the same pair of pointers bucle_bud_load reads, so a language describes a destination once for both formats."
+    },
+    {
+      "name": "text_reader_row",
+      "legacyName": "bucle_text_reader_row",
+      "domain": "text",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "handle",
+          "type": "handle:BucleTextReader"
+        },
+        {
+          "name": "columns",
+          "type": "ptr"
+        },
+        {
+          "name": "ncols",
+          "type": "i64"
+        },
+        {
+          "name": "slots",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "One row into a destination whose columns each have their own type (DG-1-18G-B). `columns` is an array of `ncols` {class, width} int64 pairs and `slots` the address of each column in order, both built by the compiler from the destination's own layout - so what arrives is the same neutral element vocabulary the rank-1 path takes, one entry per column instead of one for all of them, and nothing in the fragment knows what a record is. Addresses rather than offsets because a record layout has exactly one author and it is the backend: an offset table would make the fragment, or the compiler filling it, a second authority on it. The COLUMN COUNT IS THE CONTRACT, as a fixed array's extent is on the rank-1 path: a line with more or fewer fields is BUCLE_IO_FORMAT and the destination is left exactly as it was. Two passes for that reason - every field is proved convertible into its own column's class before a byte moves - which matters more here than on the rank-1 path because a string column releases the reference it overwrites and a half-filled record could not be put back. Returns 1 when a row was delivered and 0 when there was not another one, the bool-not-status shape bucle_text_reader_next carries and for the same reason."
     },
     {
       "name": "text_reader_index",

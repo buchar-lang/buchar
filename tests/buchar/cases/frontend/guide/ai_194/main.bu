@@ -1,0 +1,4 @@
+var w: textwriter = textwriter("runs.csv", "csv");
+let a1 := w.append(3.5, "copper", 7);
+let a2 := w.append(4.25, "zinc,alloy", 8);
+let c := w.close();
