@@ -1,0 +1,14 @@
+# Crank-Nicolson at a quarter of that step - the error does not improve, because
+# the grid, not the step, is now the limit.
+# grid points
+321
+# a, the diffusivity
+1.0
+# dt
+0.0125
+# steps
+16
+# theta
+0.5
+# solver tolerance
+1.e-10

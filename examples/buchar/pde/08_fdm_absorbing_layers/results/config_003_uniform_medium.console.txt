@@ -1,0 +1,43 @@
+finite-difference layered pulse with outgoing ends
+  settings read from configs/config_003_uniform_medium.txt
+  scheme order    2
+  grid points     401
+  domain         0 to 4
+  kappa           1 to 1 at x = 1.5
+  wave speed      1 to 1
+  time step dt    0.0025
+  steps           2000
+  CFL at the right 0.25
+  right boundary  outgoing (u_t + c u' = 0)
+  left boundary   outgoing (u_t - c u' = 0)
+
+     step        t            energy
+        0       0      0
+    200     0.5     0.000909869
+    400     1     0.0019587
+    600     1.5     0.0018545
+    800     2     0.00185078
+    1000     2.5     0.00185064
+    1200     3     0.00185051
+    1400     3.5     0.00184685
+    1600     4     0.00174419
+    1800     4.5     0.000148171
+    2000     5     5.76269e-10
+
+  reached t = 5 in 2000 steps
+
+  peak energy               0.00248583 at t = 0.6825
+  energy at the end         5.76269e-10
+  fraction still inside     2.31822e-07
+  uniform offset left       0.0398621
+  wave left on top of it    6.40943e-06
+
+        x         kappa         u at the end
+    0      1      0.039862
+    1      1      0.039862
+    2      1      0.0398619
+    3      1      0.0398604
+    4      1      0.0398636
+
+  solution written to results/config_003_uniform_medium.solution.txt
+    columns: x  kappa  u

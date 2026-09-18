@@ -1,0 +1,42 @@
+finite-difference nonlinear wave solver
+  settings read from configs/config_002_weakly_nonlinear.txt
+  scheme order    2
+  grid points     161
+  c2              1
+  time step dt    0.0025
+  steps           800
+  beta            0.25
+  cubic g         20
+  amplitude A     0.125
+  Newton cap      20
+
+     step        t          energy       rel drift    Newton
+        0       0      0.0390056      0          -
+    100     0.25     0.0390073     4.50428e-05     3
+    200     0.5     0.0390091     9.04483e-05     2
+    300     0.75     0.0390072     4.31657e-05     3
+    400     1     0.0390055     -8.9871e-07     2
+    500     1.25     0.0390074     4.76281e-05     3
+    600     1.5     0.0390091     9.03152e-05     2
+    700     1.75     0.0390071     4.05448e-05     3
+    800     2     0.0390055     -6.98836e-07     2
+
+  reached t = 2 in 800 steps
+
+  energy at the start       0.0390056
+  energy at the end         0.0390055
+  relative energy drift     -6.98836e-07
+  Newton iterations, total  2096
+  steps that hit the cap    0
+  measured period           1.9831
+    the linear period, g = 0, would be 2
+
+        x          u at the end
+    0      0
+    0.25      0.0882671
+    0.5      0.12478
+    0.75      0.0882671
+    1      1.48377e-17
+
+  solution written to results/config_002_weakly_nonlinear.solution.txt
+    columns: x  u

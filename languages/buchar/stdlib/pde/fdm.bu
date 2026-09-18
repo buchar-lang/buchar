@@ -119,6 +119,20 @@ type fdm_method = enum[
 # assembled matrix times the machine epsilon, which a 1/h^2 discretisation
 # pushes up as the grid refines - reports ns_iteration_limit forever rather
 # than converging. 1.e-10 is a working choice where 1.e-14 is not.
+#
+# `step_relative` and `step_absolute` are the second convergence test, the one
+# the evolutionary demos this module is ported from use, and they are OFF at
+# zero so nothing above them changes. `min_step` tests the MEAN RELATIVE step,
+# which divides by the iterate and so says nothing at a point where the
+# solution passes through zero - tolerable in a steady problem whose answer is
+# nowhere near zero, and not tolerable in a wave, where every point is zero
+# twice a period. The blended test asks instead whether
+#
+#     mean_i [ du_i^2 - (step_relative * u_i^2 + step_absolute) ]  <  0
+#
+# so a point near zero is judged against `step_absolute` and a large one
+# against its own size. BOTH ARE IN SQUARED UNITS, as in the original: a step
+# of 1.e-6 is asked for with `step_absolute = 1.e-12`.
 type fdm_control = record:
     max_iterations: int = 40;
     min_step: float = 1.e-10;
@@ -127,12 +141,15 @@ type fdm_control = record:
     solver_iterations: int = 5000;
     restart: int = 30;
     method: fdm_method = fm_bicgstab;
+    step_relative: float = 0.;
+    step_absolute: float = 0.;
 ::
 
 type fdm_report = record:
     status: numerical_status = ns_success;
     iterations: int = 0;
     step_norm: float = 0.;
+    step_test: float = 0.;
 ::
 
 # A point has two derivative channels. One is all a bulk equation or a one-sided
@@ -503,6 +520,305 @@ def fdm_robin(value: float, slope: float, a: float, b: float,
 ::
 
 # ---------------------------------------------------------------------------
+# Evolution in time
+#
+# ONE IDEA, AND IT COSTS THE REST OF THIS MODULE NOTHING. Rektorys' method of
+# discretisation in time - Rothe's method - replaces the time derivative by a
+# difference quotient and leaves A BOUNDARY-VALUE PROBLEM AT EACH TIME LEVEL.
+# That problem is the one everything above already solves. So nothing above is
+# changed by what follows: the stencils, the chain rule, the assembler and the
+# Newton step are the steady ones, and this section is the bookkeeping that
+# turns them into a time-stepping solver.
+#
+# WHY THE JACOBIAN DOES NOT CHANGE. The unknown of a step is u at the NEW
+# level. The levels behind it are data - as fixed as x, or a material parameter
+# - so the derivatives the assembler wants are still dR/du, dR/du' and dR/du''
+# at the new level, and `fdm_model` still produces them. A caller writes the
+# history into ordinary formals of its own naming and passes the result to the
+# same recipe a steady problem uses.
+#
+# THE SPACE SIDE IS WRITTEN ONCE. Both schemes below take S - the space side of
+# the equation - already evaluated at each level the scheme reads. A caller
+# writes one `expr` for S and calls it with the new-level slots and with the
+# stored ones. Nothing is differentiated twice, and no difference formula is
+# written out by hand.
+#
+# TWO LEVELS OF HISTORY ARE STORED, AS RESIDUALS RATHER THAN AS DERIVATIVES.
+# `fdm_history` keeps u and S at the two levels behind the step, so the space
+# side of an old level is evaluated once, when that level was new, instead of
+# once per step that reads it. That is why no old-level derivative arrays
+# appear anywhere: they were consumed when S was formed and are not needed
+# again.
+
+# The space side at the levels behind the step, and the clock.
+#
+# `sold` is S at the level one step back and `solder` S at two steps back; a
+# theta step reads neither `uprev2` nor `solder` and a Newmark step reads all
+# four. Fields are read as `hist.dt` and written through `ref`, but the record
+# is built by `fdm_history_make` rather than by a constructor call, because a
+# constructor KEYWORD collides with an `expr` formal of the same name in the
+# caller's file (BUCHAR/3-14) and `dt` is exactly the name a caller wants for
+# both.
+type fdm_history = record:
+    dt: float = 0.;
+    t: float = 0.;
+    step: int = 0;
+    uprev: vector[float, 1];
+    uprev2: vector[float, 1];
+    sold: vector[float, 1];
+    solder: vector[float, 1];
+::
+
+# PARABOLIC: mass * u_t = S(u, u', u''). The theta-family weights the space
+# side between the new level and the old one.
+#
+#     TH = 0.5   Crank-Nicolson: second order, non-dissipative
+#     TH = 1.    implicit Euler: first order, strongly damping
+#
+# TH = 0 is the explicit scheme. This module will assemble it and the assembly
+# is not wrong, but the result is a forward map carrying the parabolic step
+# limit dt <= h^2 / (2 a), and nothing here enforces that.
+derive fdm_theta_residual(MASS, UU, UP, DT, SNEW, SOLD, TH) -> (r):
+    expr r = MASS*(UU - UP)/DT - (TH*SNEW + (1. - TH)*SOLD);
+::
+
+derive fdm_theta_terms(MASS, UU, UP, DT, SNEW, SOLD, TH) -> (terms):
+    expr terms = fdm_model(fdm_theta_residual(MASS, UU, UP, DT, SNEW, SOLD,
+                                              TH));
+::
+
+# HYPERBOLIC: m2 * u_tt + m1 * u_t = S(u, u', u''). The Newmark family weights
+# the space side (BETA, 1 - 2 BETA, BETA) across the three levels, and centres
+# the damping term so that it is second order too.
+#
+#     BETA = 0.25  average acceleration: second order, UNCONDITIONALLY stable,
+#                  and exactly non-dissipative. The default, and what an
+#                  undamped wave equation has to be integrated with.
+#     BETA = 0.    explicit central differences: second order, and stable only
+#                  while c dt / h <= 1.
+#
+# THE WEIGHTS MUST BE SYMMETRIC, AND CONSISTENCY DOES NOT GIVE YOU THAT. Three
+# weights summing to 1 make a consistent scheme, which is the check usually
+# performed. It is not enough. Unless they are also symmetric about the middle
+# level, the amplification factor of the resulting recurrence has modulus below
+# one, and an undamped equation then loses amplitude at a rate nobody chose and
+# nothing reports. Measured on u_tt = -w^2 u, a consistent but unsymmetric
+# (0.5, 1, -0.5) weighting converges at FIRST order and retains 0.674 of the
+# amplitude after four periods at dt = T/200, where BETA = 0.25 retains
+# 0.999998. A mode of frequency w decays by exp(-w^2 dt T / 2) over a run of
+# length T, so refining the grid in space - which is what raises w - makes the
+# loss worse rather than better. The whole of the difference is the symmetry,
+# and this family has it by construction.
+derive fdm_newmark_residual(M2, M1, UU, UP, UPP, DT, SNEW, SOLD, SOLDER,
+                            BETA) -> (r):
+    expr r = M2*(UU - 2.*UP + UPP)/(DT*DT)
+           + M1*(UU - UPP)/(2.*DT)
+           - (BETA*SNEW + (1. - 2.*BETA)*SOLD + BETA*SOLDER);
+::
+
+derive fdm_newmark_terms(M2, M1, UU, UP, UPP, DT, SNEW, SOLD, SOLDER,
+                         BETA) -> (terms):
+    expr terms = fdm_model(fdm_newmark_residual(M2, M1, UU, UP, UPP, DT, SNEW,
+                                                SOLD, SOLDER, BETA));
+::
+
+# AN OUTGOING BOUNDARY, as an equation like any other: u_t + c u' = 0 lets a
+# wave leave the grid instead of reflecting off the end of it. In one space
+# dimension this condition is EXACT for the constant-coefficient wave equation,
+# which is worth saying plainly - the absorbing layer a two-dimensional model
+# needs is a device for a problem that does not arise here.
+#
+# SPEED CARRIES THE SIGN OF THE OUTWARD DIRECTION: pass +c at the right end,
+# where leaving means increasing x, and -c at the left. Passing the wrong sign
+# does not fail; it doubles the reflection.
+#
+# The time derivative is the second-order one-sided difference over the two
+# stored levels, so the boundary does not quietly become the first-order part
+# of an otherwise second-order scheme. u' at the endpoint is the one-sided
+# stencil `fdm_derivatives` already produces there, to the scheme's own order.
+derive fdm_outgoing_residual(SPEED, UU, UP, UPP, DT, DUU) -> (r):
+    expr r = (3.*UU - 4.*UP + UPP)/(2.*DT) + SPEED*DUU;
+::
+
+derive fdm_outgoing_terms(SPEED, UU, UP, UPP, DT, DUU) -> (terms):
+    expr terms = fdm_model(fdm_outgoing_residual(SPEED, UU, UP, UPP, DT, DUU));
+::
+
+# n points of history for a step of `dt`, starting the clock at `t0`.
+def fdm_history_make(n: int, dt: float, t0: float) -> fdm_history:
+    var h: fdm_history;
+    h.dt = dt;
+    h.t = t0;
+    h.step = 0;
+    h.uprev.resize(n);
+    h.uprev2.resize(n);
+    h.sold.resize(n);
+    h.solder.resize(n);
+    for i in range(n):
+        h.uprev[i] = 0.;
+        h.uprev2[i] = 0.;
+        h.sold[i] = 0.;
+        h.solder[i] = 0.;
+    ::
+    return h;
+::
+
+# The level BEFORE the initial one, for a second-order-in-time start.
+#
+# A second-order scheme needs two starting levels and only one is given. The
+# Taylor expansion that supplies the other is
+#
+#     u(-dt) = u0 - dt v0 + (dt^2 / 2) u_tt(0),
+#
+# and u_tt(0) comes from the equation itself, m2 u_tt = S(u0) - m1 v0, not from
+# a second initial condition. DROPPING THE QUADRATIC TERM IS THE USUAL
+# SHORTCUT AND IT COSTS A GLOBAL ORDER: the scheme stays second order, the
+# start does not, and the run converges at first order while every formula in
+# it looks right. That is the same class of defect as an unsymmetric weight
+# set, and the demos test the observed order rather than trusting either.
+def fdm_start_older(u0: vector[float, 1], v0: vector[float, 1],
+                    s0: vector[float, 1], m2: float, m1: float, dt: float,
+                    ref older: vector[float, 1]) -> bool:
+    let n: int = u0.dimensions(0);
+    if (n < 1) or (m2 == 0.):
+        return false;
+    ::
+    if (v0.dimensions(0) != n) or (s0.dimensions(0) != n):
+        return false;
+    ::
+    older.resize(n);
+    for i in range(n):
+        let acc: float = (s0[i] - m1 * v0[i]) / m2;
+        older[i] = u0[i] - dt * v0[i] + 0.5 * dt * dt * acc;
+    ::
+    return true;
+::
+
+# Load both levels of history before the first step. A parabolic problem has
+# only one level to give and passes the same pair twice; the theta recipe never
+# reads the older one.
+def fdm_history_prime(ref h: fdm_history, u0: vector[float, 1],
+                      s0: vector[float, 1], older: vector[float, 1],
+                      s_older: vector[float, 1]) -> bool:
+    let n: int = h.uprev.dimensions(0);
+    if (u0.dimensions(0) != n) or (s0.dimensions(0) != n):
+        return false;
+    ::
+    if (older.dimensions(0) != n) or (s_older.dimensions(0) != n):
+        return false;
+    ::
+    for i in range(n):
+        h.uprev[i] = u0[i];
+        h.sold[i] = s0[i];
+        h.uprev2[i] = older[i];
+        h.solder[i] = s_older[i];
+    ::
+    return true;
+::
+
+# Rotate the history and move the clock. Call it once a step has converged,
+# with the accepted u and the space side evaluated at it - which the fill loop
+# has already computed, so nothing is evaluated twice.
+def fdm_advance(ref h: fdm_history, u: vector[float, 1],
+                snew: vector[float, 1]) -> bool:
+    let n: int = h.uprev.dimensions(0);
+    if (u.dimensions(0) != n) or (snew.dimensions(0) != n):
+        return false;
+    ::
+    for i in range(n):
+        h.uprev2[i] = h.uprev[i];
+        h.solder[i] = h.sold[i];
+        h.uprev[i] = u[i];
+        h.sold[i] = snew[i];
+    ::
+    h.t = h.t + h.dt;
+    h.step = h.step + 1;
+    return true;
+::
+
+# The root-mean-square of the assembled residual - the second of the two
+# convergence measures the nonlinear demos use, and the one that asks whether
+# the EQUATION is satisfied rather than whether the iteration has stopped
+# moving. A damped iteration creeping towards a wrong answer passes the step
+# test and fails this one.
+def fdm_residual_rms(terms: matrix[float, 1, 1]) -> float:
+    let n: int = terms.dimensions(0);
+    if n < 1:
+        return 0.;
+    ::
+    var acc: float = 0.;
+    for i in range(n):
+        acc = acc + terms[i, 0] * terms[i, 0];
+    ::
+    return sqrt(acc / float(n));
+::
+
+# The discrete energy of the wave equation m2 u_tt = (c2 u')' , as
+#
+#     E = integral [ (m2/2) v^2 + (c2/2) (u_mid')^2 ] dx
+#         + (beta - 1/4) dt^2 integral (c2/2) (v')^2 dx
+#
+# with v = (u - uold)/dt the mid-step velocity and u_mid the mid-step position.
+# The trailing term is what makes the quantity flat across the whole Newmark
+# family rather than only at beta = 1/4, and it vanishes at that value.
+#
+# WHAT IT IS FOR. An undamped run must hold this constant, and a run that does
+# not is losing energy to its own time scheme. That is the check the reference
+# simulations this module is ported from did not carry, and the one that makes
+# a dissipative scheme visible in a single printed column rather than in a
+# convergence study nobody runs. `c2` is per point, so a layered material is
+# the same call as a uniform one.
+#
+# It is conserved to the accuracy of the SPATIAL discretisation, not
+# algebraically: the gradients come from the same stencils as the solution, so
+# a coarse grid shows a small constant offset from the continuum energy. It is
+# the FLATNESS that carries the information, not the value.
+def fdm_wave_energy(order: int, grid: vector[float, 1],
+                    c2: vector[float, 1], m2: float,
+                    unew: vector[float, 1], uold: vector[float, 1],
+                    dt: float, beta: float) -> float:
+    let n: int = grid.dimensions(0);
+    if (n < 3) or (dt == 0.):
+        return 0.;
+    ::
+    if (unew.dimensions(0) != n) or (uold.dimensions(0) != n):
+        return 0.;
+    ::
+    if c2.dimensions(0) != n:
+        return 0.;
+    ::
+    let h: float = grid[1] - grid[0];
+    var mid: vector[float, n];
+    var vel: vector[float, n];
+    for i in range(n):
+        mid[i] = 0.5 * (unew[i] + uold[i]);
+        vel[i] = (unew[i] - uold[i]) / dt;
+    ::
+    var dmid: vector[float, n];
+    var d2mid: vector[float, n];
+    var dvel: vector[float, n];
+    var d2vel: vector[float, n];
+    let ok1: bool = fdm_derivatives(order, grid, mid, ref dmid, ref d2mid);
+    let ok2: bool = fdm_derivatives(order, grid, vel, ref dvel, ref d2vel);
+    if (not ok1) or (not ok2):
+        return 0.;
+    ::
+    let extra: float = (beta - 0.25) * dt * dt;
+    var total: float = 0.;
+    for i in range(n):
+        var w: float = h;
+        if (i == 0) or (i == n - 1):
+            w = 0.5 * h;
+        ::
+        let kinetic: float = 0.5 * m2 * vel[i] * vel[i];
+        let strain: float = 0.5 * c2[i] * dmid[i] * dmid[i];
+        let correction: float = extra * 0.5 * c2[i] * dvel[i] * dvel[i];
+        total = total + w * (kinetic + strain + correction);
+    ::
+    return total;
+::
+
+# ---------------------------------------------------------------------------
 # Filling the k-field collections
 #
 # Five small writers, so a caller's fill loop states what it means rather than
@@ -822,17 +1138,41 @@ def fdm_step_system(order: int, grid: vector[float, 1],
         return report;
     ::
 
+    # Both convergence measures, from the same pass. `moved` is the historical
+    # mean relative step; `blend` is the mean of du^2 - (rel u^2 + abs), which
+    # is negative exactly when every point is inside one of the two tolerances.
+    # Both read the RAW step rather than the damped one, as the demo notebooks
+    # do, so a damped run reports the size of the step Newton asked for rather
+    # than the fraction of it that was taken.
     var moved: float = 0.;
+    var blend: float = 0.;
     for i in range(n):
         for f in range(k):
-            u[i, f] = u[i, f] + ctl.damping * step[i * k + f];
+            let raw: float = step[i * k + f];
+            u[i, f] = u[i, f] + ctl.damping * raw;
             if abs(u[i, f]) > 0.:
-                moved = moved + abs(step[i * k + f] / u[i, f]);
+                moved = moved + abs(raw / u[i, f]);
             ::
+            blend = blend + raw * raw
+                  - (ctl.step_relative * u[i, f] * u[i, f]
+                     + ctl.step_absolute);
         ::
     ::
     report.step_norm = moved / float(m);
+    report.step_test = blend / float(m);
     return report;
+::
+
+# Whether this step converged, by whichever test the control asks for.
+#
+# The blended test wins when either of its tolerances is set, because a caller
+# that set one meant it; otherwise this is the mean-relative test the steady
+# examples have always used, so an existing caller sees no change.
+def fdm_step_converged(report: fdm_report, ctl: fdm_control) -> bool:
+    if (ctl.step_relative > 0.) or (ctl.step_absolute > 0.):
+        return report.step_test < 0.;
+    ::
+    return report.step_norm < ctl.min_step;
 ::
 
 # One Newton step for one field, from the four-column table described at the top

@@ -1,0 +1,62 @@
+# The model, read while the program is compiled.
+#
+# THE PROBLEM. A nonlinear wave equation on [0, 1], with both ends held:
+#
+#     u_tt = c2 u_xx - g u^3,     u(0, t) = u(1, t) = 0
+#     u(x, 0) = A sin(pi x),      u_t(x, 0) = 0
+#
+# This is the phi-to-the-fourth wave equation. The cubic term is a restoring
+# force that grows faster than linearly, so the medium is STIFFER where the
+# amplitude is large and the oscillation runs faster there. That is the whole
+# physical content, and it is why the example varies the amplitude: a linear
+# equation's period does not depend on how hard you hit it, and this one's
+# does.
+#
+# THERE IS NO EXACT SOLUTION, AND THAT IS THE NORMAL CASE. A manufactured
+# source could give one, but it would also inject energy, and the check this
+# example needs is the same conserved quantity example 06 built. For this
+# equation the conserved energy is
+#
+#     E = integral [ (1/2) u_t^2 + (c2/2) u_x^2 + (g/4) u^4 ] dx
+#
+# The first two terms are `fdm_wave_energy`'s; the quartic one belongs to this
+# model and `main.bu` adds it. That split is deliberate - the module owns the
+# part every wave equation has, and a model's own potential stays with the
+# model.
+#
+# WHAT NEWTON IS FOR. `space` is nonlinear in `uu`, so the residual of a time
+# step is nonlinear in the new level and one solve no longer lands on the
+# answer. The step becomes exactly example 02's Newton iteration, wrapped in
+# example 05's time loop. NOTHING IS LINEARISED BY HAND: `fdm_model` reads
+# `space` and produces
+#
+#     dS/du = -3 g u^2,    dS/du' = 0,    dS/du'' = c2
+#
+# and `fdm_newmark_terms` combines them with the scheme's own weights. The
+# quadratic convergence the run prints is the observable proof that the
+# Jacobian is exact rather than approximate.
+#
+# A QUASILINEAR ALTERNATIVE, which is the shape of the nonlinear demo this
+# corpus is ported from - an amplitude-dependent wave speed:
+#
+#     expr space(uu, du, d2u, c2, gg) =
+#         (c2 + gg*uu*uu)*d2u + 2.*gg*uu*du*du;
+#
+# It is one line and the Jacobian follows as before, including the dS/du' term
+# that the first form does not have. It is not the shipped model because
+# `u_tt = (phi(u) u_x)_x` has no energy of the simple form above, so the
+# printed energy would stop being the quantity that must stay flat - and an
+# example whose own instrument does not apply teaches the wrong lesson.
+
+module config;
+
+# 2 is the three-point window, 4 the five-point one. The stencil derived from
+# this is compile-time work, so this value is too.
+expr scheme_order = 2;
+
+# S, the space side. `uu`, `du` and `d2u` are the placeholder names `pde.fdm`
+# recognises; `c2` is the squared wave speed and `gg` the cubic stiffness.
+expr space(uu, du, d2u, c2, gg) = c2*d2u - gg*uu*uu*uu;
+
+# The mass in front of u_tt.
+expr mass2 = 1.;

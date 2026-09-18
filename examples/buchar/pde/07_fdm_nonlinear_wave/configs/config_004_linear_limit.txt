@@ -1,0 +1,22 @@
+# g = 0, so the equation is linear and the answer is known exactly.
+# Period 2.00004 against an exact 2, and Newton settles in two iterations.
+# grid points
+161
+# c2, the squared wave speed
+1.0
+# dt
+0.0025
+# steps
+800
+# beta
+0.25
+# g, the cubic stiffness
+0.
+# A, the initial amplitude
+1.0
+# Newton step tolerance, absolute, squared units
+1.e-24
+# Newton iteration cap
+20.
+# solver tolerance
+1.e-10

@@ -1,0 +1,16 @@
+# A coarse step, stopped at t = 0.5 - a zero crossing of the exact solution.
+# Error there is pure PHASE error, which is what second order in time is about.
+# grid points
+641
+# c2, the squared wave speed
+1.0
+# dt
+0.02
+# steps
+25
+# beta
+0.25
+# damping m1
+0.
+# solver tolerance
+1.e-10

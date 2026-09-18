@@ -1,0 +1,416 @@
+# A driven pulse crossing a layer boundary and leaving through the ends.
+#
+#     u_tt = (kappa(x) u_x)_x + f(x, t) on [0, 4]
+#
+# Demonstrates: `fdm_outgoing_terms` - an absorbing boundary written as an
+# ordinary residual - a layered coefficient in conservative form, and the
+# energy budget that shows how much of the pulse actually left.
+#
+# WHY A BOUNDARY CONDITION CAN MENTION u_t AT ALL. Nothing in `pde.fdm` treats
+# a boundary as a special kind of object. A boundary row is an equation at one
+# point, and `fdm_outgoing_terms` builds the residual
+#
+#     (3u^i - 4u^(i-1) + u^(i-2))/(2 dt) + c u' = 0
+#
+# from the same history the bulk rows read and the same one-sided stencil
+# `fdm_derivatives` already produces AT the endpoint. That second fact is what
+# makes the condition worth anything: u' at x = 0 comes from the fully forward
+# window and is accurate to the scheme's order, not to first order, so the
+# boundary is not the weak link in an otherwise second-order run. The time
+# derivative is the two-level one-sided difference, second order for the same
+# reason.
+#
+# THE SIGN OF `speed` IS THE OUTWARD DIRECTION: +c at the right, where leaving
+# means increasing x, and -c at the left. Getting it wrong does not fail - it
+# doubles the reflection, which is why the reflecting config is shipped beside
+# the absorbing one, so the two look different on the same run.
+#
+# WHAT THE ENERGY MEANS HERE, AND IT IS NOT WHAT IT MEANT IN EXAMPLES 06 AND 07.
+# There the energy had to stay flat. Here it MUST NOT: the drive puts energy in
+# and the open ends take it out, so the curve rises while the pulse is being
+# made and falls as it leaves. Flat would mean the boundary was reflecting. The
+# number to read is the energy left at the end against the peak - a few percent
+# with the outgoing condition, and essentially all of it with a reflecting one.
+#
+# A UNIFORM OFFSET IS LEFT BEHIND, AND IT IS NOT A LEAK. When the pulse has
+# gone the field does not return to zero: it settles onto a constant, about
+# 0.026 in the default run. That constant is a genuine solution of everything
+# being solved here - u_t and u_x both vanish for it, so it satisfies the
+# equation and BOTH outgoing conditions exactly, and it carries no energy,
+# which is why the energy still falls to 1e-6 of its peak. Physically it is the
+# net displacement the drive deposited: integrating the equation across the
+# domain shows that an unbalanced source moves the mean, and open ends do not
+# hold it in place. The run therefore reports the offset and the departure from
+# it separately - the second is the wave that is genuinely still inside, and it
+# is the one that has to be small.
+#
+# THE RESIDUE IS NOT ALL ERROR. Some of the pulse genuinely comes back: the
+# step in kappa is an impedance change, and an impedance change reflects. With
+# sqrt(kappa) going from 1 to 2 the amplitude reflection coefficient is
+# (2-1)/(2+1) = 1/3, so about a ninth of the incident energy turns around at
+# the layer - physics, not the boundary condition. That reflected part then
+# runs back and leaves through the left end, which is why the run is given
+# enough time for it to do so.
+#
+# BICGSTAB IS NOT AN OPTION HERE, and `pde.fdm` says why in its own comments: a
+# one-sided boundary row mixed into an otherwise symmetric discretisation makes
+# the system genuinely nonsymmetric, and unpreconditioned BiCGStab breaks down
+# on it at every tolerance. This example names `fm_gmres` with a full restart.
+# It is the same reason example 04 does.
+#
+#     row 0   grid points
+#     row 1   kappa on the left
+#     row 2   kappa on the right
+#     row 3   the interface position
+#     row 4   the transition wid
+#     row 5   dt
+#     row 6   number of steps
+#     row 7   beta
+#     row 8   the drive amplitude
+#     row 9   the drive's decay depth into the material
+#     row 10  the drive's centre time
+#     row 11  the drive's duration
+#     row 12  right boundary: 0 outgoing, 1 reflecting
+#     row 13  the linear solver's relative tolerance
+#
+# THE NUMBERS TO CHECK, measured by the shipped configs:
+#
+#     config                   energy left / peak    residual wave
+#     001 outgoing, kappa 1-4   1.3e-6                2.8e-5
+#     002 reflecting right      7.1e-1                2.6e-2
+#     003 uniform, kappa 1      2.3e-7                6.4e-6
+#     004 outgoing, kappa 1-16  3.6e-8                5.8e-6
+#
+# CONFIG 002 IS THE CONTROL, and without it the others prove nothing. A run
+# where the energy has fallen to a millionth could be a working absorbing
+# boundary, or it could be a run too short for anything to have reached the
+# end. Closing one end and changing nothing else answers that: the same pulse,
+# the same duration, and 71% of the energy still inside. The factor between the
+# two columns is what the outgoing condition is worth.
+#
+# CONFIG 003 IS THE FLOOR. With kappa uniform there is nothing inside to
+# reflect, so what is left - 2.3e-7 - is what the condition itself fails to
+# absorb on this grid. Config 001 leaves about six times more than that, and
+# the difference is the ninth of the energy that the impedance step genuinely
+# turns around, not a defect in the boundary.
+
+import pde.fdm;
+import math.sparse;
+import config;
+
+# A bulk row: the Newmark residual, with S at the new level passed symbolically
+# so the Jacobian carries kappa and kappa'.
+expr row_terms(uu, du, d2u, uold, uolder, sold, solder, dtv, bt,
+               kap, dkap, fsrc) =
+    fdm_newmark_terms(mass2, 0., uu, uold, uolder, dtv,
+                      space(uu, du, d2u, kap, dkap, fsrc), sold, solder, bt);
+
+# An outgoing boundary row. It reads the same two stored levels.
+expr out_terms(uu, du, uold, uolder, dtv, speedv) =
+    fdm_outgoing_terms(speedv, uu, uold, uolder, dtv, du);
+
+# S at one point as a NUMBER, out of column 0 of the same recipe.
+expr space_terms(uu, du, d2u, kap, dkap, fsrc) =
+    fdm_model(space(uu, du, d2u, kap, dkap, fsrc));
+
+def row_at(uu: float, du: float, d2u: float, uold: float, uolder: float,
+           sold: float, solder: float, dtv: float, bt: float, kap: float,
+           dkap: float, fsrc: float) -> vector[float, 1]:
+    var r: vector[float, 4] = row_terms(uu, du, d2u, uold, uolder, sold,
+                                        solder, dtv, bt, kap, dkap, fsrc);
+    return r;
+::
+
+def out_at(uu: float, du: float, uold: float, uolder: float, dtv: float,
+           speedv: float) -> vector[float, 1]:
+    var r: vector[float, 4] = out_terms(uu, du, uold, uolder, dtv, speedv);
+    return r;
+::
+
+def space_at(uu: float, du: float, d2u: float, kap: float, dkap: float,
+             fsrc: float) -> vector[float, 1]:
+    var r: vector[float, 4] = space_terms(uu, du, d2u, kap, dkap, fsrc);
+    return r;
+::
+
+var settings: vector[float, 14] =
+    [401., 1.0, 4.0, 1.5, 0.1, 0.0025, 2000., 0.25,
+     1.0, 0.3, 0.5, 0.15, 0., 1.e-10];
+let run_file: string = fdm_settings_path("fdm_run.txt");
+let loaded: bool = fdm_settings(run_file, ref settings);
+let n: int = int(settings[0]);
+let kappa_left: float = settings[1];
+let kappa_right: float = settings[2];
+let interface_x: float = settings[3];
+let ramp: float = settings[4];
+let dt: float = settings[5];
+let nsteps: int = int(settings[6]);
+let beta: float = settings[7];
+let amplitude: float = settings[8];
+let depth: float = settings[9];
+let pulse_time: float = settings[10];
+let pulse_width: float = settings[11];
+let reflecting: bool = settings[12] > 0.5;
+let solver_tolerance: float = settings[13];
+let order: int = scheme_order;
+
+let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-12,
+                                   damping=1.0, tolerance=solver_tolerance,
+                                   solver_iterations=5000, restart=0,
+                                   method=fm_gmres);
+
+let grid: vector[float, 1] = fdm_grid(0., domain_length, n);
+let h: float = grid[1] - grid[0];
+
+# kappa and kappa' at every point. The ramp is an arctangent, so the profile is
+# smooth and its derivative is in closed form:
+#
+#     kappa  = kl + (kr - kl) (1/2 + atan(z)/pi),        z = (x - x0)/w
+#     kappa' = (kr - kl) / (pi w (1 + z^2))
+var kappa: vector[float, n];
+var dkappa: vector[float, n];
+for i in range(n):
+    let z: float = (grid[i] - interface_x) / ramp;
+    kappa[i] = kappa_left
+             + (kappa_right - kappa_left) * (0.5 + atan(z)/pi);
+    dkappa[i] = (kappa_right - kappa_left) / (pi * ramp * (1. + z*z));
+::
+let speed_left: float = sqrt(kappa[0]);
+let speed_right: float = sqrt(kappa[n - 1]);
+
+print("finite-difference layered pulse with outgoing ends");
+if loaded:
+    print("  settings read from " + run_file);
+else:
+    print("  no settings file - wrote " + run_file + " with the defaults");
+::
+print("  scheme order   ", order);
+print("  grid points    ", n);
+print("  domain         0 to", domain_length);
+print("  kappa          ", kappa_left, "to", kappa_right,
+      "at x =", interface_x);
+print("  wave speed     ", speed_left, "to", speed_right);
+print("  time step dt   ", dt);
+print("  steps          ", nsteps);
+print("  CFL at the right", speed_right * dt / h);
+if reflecting:
+    print("  right boundary  REFLECTING (u' = 0)");
+else:
+    print("  right boundary  outgoing (u_t + c u' = 0)");
+::
+print("  left boundary   outgoing (u_t - c u' = 0)");
+print("");
+
+var u: vector[float, n];
+var slope: vector[float, n];
+var curv: vector[float, n];
+var snew: vector[float, n];
+var v0: vector[float, n];
+var older: vector[float, n];
+var space_older: vector[float, n];
+var terms: matrix[float, n, 4];
+
+# The medium starts at rest, so S on the first level is the drive alone.
+for i in range(n):
+    u[i] = 0.;
+    v0[i] = 0.;
+::
+let d0: bool = fdm_derivatives(order, grid, u, ref slope, ref curv);
+for i in range(n):
+    let f0: float = drive_at(grid[i], 0., amplitude, depth, pulse_time,
+                             pulse_width);
+    var s0: vector[float, 4] =
+        space_at(u[i], slope[i], curv[i], kappa[i], dkappa[i], f0);
+    snew[i] = s0[0];
+::
+let started: bool = fdm_start_older(u, v0, snew, mass2, 0., dt, ref older);
+let d1: bool = fdm_derivatives(order, grid, older, ref slope, ref curv);
+for i in range(n):
+    let fm: float = drive_at(grid[i], -dt, amplitude, depth, pulse_time,
+                             pulse_width);
+    var sm: vector[float, 4] =
+        space_at(older[i], slope[i], curv[i], kappa[i], dkappa[i], fm);
+    space_older[i] = sm[0];
+::
+
+var hist: fdm_history = fdm_history_make(n, dt, 0.);
+let primed: bool = fdm_history_prime(ref hist, u, snew, older, space_older);
+
+var energy_peak: float = 0.;
+var t_peak: float = 0.;
+let report_every: int = max(1, nsteps // 10);
+var failed: bool = false;
+
+print("     step        t            energy");
+print("        0       0      0");
+
+for s in range(nsteps):
+    let tnew: float = hist.t + hist.dt;
+    let d2: bool = fdm_derivatives(order, grid, u, ref slope, ref curv);
+    for i in range(n):
+        var t4: vector[float, 4];
+        if i == 0:
+            # Leaving to the left is the -x direction, so the speed is -c.
+            t4 = out_at(u[i], slope[i], hist.uprev[i], hist.uprev2[i],
+                        hist.dt, -speed_left);
+        else:
+            if i == n - 1:
+                if reflecting:
+                    t4 = fdm_neumann(slope[i], 0.);
+                else:
+                    t4 = out_at(u[i], slope[i], hist.uprev[i],
+                                hist.uprev2[i], hist.dt, speed_right);
+                ::
+            else:
+                let fsrc: float = drive_at(grid[i], tnew, amplitude, depth,
+                                           pulse_time, pulse_width);
+                t4 = row_at(u[i], slope[i], curv[i], hist.uprev[i],
+                            hist.uprev2[i], hist.sold[i], hist.solder[i],
+                            hist.dt, beta, kappa[i], dkappa[i], fsrc);
+            ::
+        ::
+        terms[i, 0] = t4[0];
+        terms[i, 1] = t4[1];
+        terms[i, 2] = t4[2];
+        terms[i, 3] = t4[3];
+    ::
+    let rep: fdm_report = fdm_step(order, grid, terms, ref u, ctl);
+    if rep.status != ns_success:
+        print("  the linear solve failed at step", s + 1);
+        print("    with a one-sided boundary row the system is nonsymmetric;");
+        print("    fm_gmres with a full restart or fm_lsqr is required, and");
+        print("    row 13 must stay above norm(A) * eps.");
+        failed = true;
+        break;
+    ::
+    let d3: bool = fdm_derivatives(order, grid, u, ref slope, ref curv);
+    for i in range(n):
+        let fsrc: float = drive_at(grid[i], tnew, amplitude, depth,
+                                   pulse_time, pulse_width);
+        var sn: vector[float, 4] =
+            space_at(u[i], slope[i], curv[i], kappa[i], dkappa[i], fsrc);
+        snew[i] = sn[0];
+    ::
+    let advanced: bool = fdm_advance(ref hist, u, snew);
+
+    let energy_now: float = fdm_wave_energy(order, grid, kappa, mass2,
+                              hist.uprev, hist.uprev2, dt, beta);
+    if energy_now > energy_peak:
+        energy_peak = energy_now;
+        t_peak = hist.t;
+    ::
+    if ((s + 1) % report_every) == 0:
+        print("   ", s + 1, "   ", hist.t, "   ", energy_now);
+    ::
+::
+
+print("");
+if failed:
+    print("  the run stopped after", hist.step, "of", nsteps, "steps");
+else:
+    let energy_end: float = fdm_wave_energy(order, grid, kappa, mass2,
+                              hist.uprev, hist.uprev2, dt, beta);
+    var mean_u: float = 0.;
+    for i in range(n):
+        mean_u = mean_u + u[i];
+    ::
+    mean_u = mean_u / float(n);
+    var ripple: float = 0.;
+    for i in range(n):
+        ripple = max(ripple, abs(u[i] - mean_u));
+    ::
+    print("  reached t =", hist.t, "in", hist.step, "steps");
+    print("");
+    print("  peak energy              ", energy_peak, "at t =", t_peak);
+    print("  energy at the end        ", energy_end);
+    print("  fraction still inside    ", energy_end / energy_peak);
+    print("  uniform offset left      ", mean_u);
+    print("  wave left on top of it   ", ripple);
+    print("");
+    print("        x         kappa         u at the end");
+    for k in range(5):
+        let i: int = k * ((n - 1) // 4);
+        print("   ", grid[i], "    ", kappa[i], "    ", u[i]);
+    ::
+
+    if argc() >= 2:
+        var solution: matrix[float, n, 3];
+        for i in range(n):
+            solution[i, 0] = grid[i];
+            solution[i, 1] = kappa[i];
+            solution[i, 2] = u[i];
+        ::
+        let written := savetxt(argv(2), solution, "whitespace", 12);
+        print("");
+        if written == io_success:
+            print("  solution written to " + argv(2));
+            print("    columns: x  kappa  u");
+        else:
+            print("  could not write the solution to " + argv(2));
+        ::
+    ::
+::
+
+# Output:
+#
+#   finite-difference layered pulse with outgoing ends
+#     no settings file - wrote fdm_run.txt with the defaults
+#     scheme order    2
+#     grid points     401
+#     domain         0 to 4
+#     kappa           1 to 4 at x = 1.5
+#     wave speed      1.03129 to 1.99043
+#     time step dt    0.0025
+#     steps           2000
+#     CFL at the right 0.497608
+#     right boundary  outgoing (u_t + c u' = 0)
+#     left boundary   outgoing (u_t - c u' = 0)
+#
+#        step        t            energy
+#           0       0      0
+#       200     0.5     0.000900453
+#       400     1     0.00193276
+#       600     1.5     0.00184411
+#       800     2     0.00184178
+#      1000     2.5     0.00180257
+#      1200     3     0.000811346
+#      1400     3.5     4.424e-07
+#      1600     4     4.82761e-08
+#      1800     4.5     1.28021e-08
+#      2000     5     3.21099e-09
+#
+#     reached t = 5 in 2000 steps
+#
+#     peak energy               0.00244263 at t = 0.68
+#     energy at the end         3.21099e-09
+#     fraction still inside     1.31457e-06
+#     uniform offset left       0.0263879
+#     wave left on top of it    2.78576e-05
+#
+#           x         kappa         u at the end
+#       0      1.06357      0.02639
+#       1      1.1885      0.0263815
+#       2      3.8115      0.0263825
+#       3      3.93643      0.0263905
+#       4      3.96182      0.0264158
+#
+# FOLLOW THE ENERGY COLUMN AS A STORY. It rises to 2.4e-3 while the drive is on,
+# peaking at t = 0.68 just after the pulse centre at t = 0.5; sits nearly flat
+# from t = 1 to t = 2.5 while the pulse crosses the domain; then falls off a
+# cliff between t = 3 and t = 3.5 as the front reaches the right end and leaves.
+# The last three rows are the small reflection from the layer coming back and
+# going out through the left. Nothing tuned that timing: the pulse travels at
+# sqrt(kappa), which is 1 and then 2, and the arithmetic is the reader's to
+# check against the table.
+#
+# THE LAST COLUMN IS ALMOST CONSTANT, AND THAT IS NOT A LEAK. u settles onto
+# 0.0264 everywhere, and a constant has no u_t and no u_x, so it satisfies the
+# equation and both outgoing conditions exactly while carrying no energy - which
+# is why the energy reads 3e-9 while u reads 2.6e-2. It is the net displacement
+# the drive deposited, and open ends do not hold it in place. The two reported
+# numbers separate it from the wave genuinely still inside, which is 2.8e-5.
+#
+# RUN CONFIG 002 NEXT. It closes the right end and changes nothing else, and 71%
+# of the energy is still inside at t = 5. That factor of half a million is what
+# the outgoing condition is worth. Without that control the run above would be
+# equally consistent with a pulse that never reached the boundary at all.

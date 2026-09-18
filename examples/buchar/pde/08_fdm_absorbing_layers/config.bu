@@ -1,0 +1,82 @@
+# The model, read while the program is compiled.
+#
+# THE PROBLEM. A pulse driven into a layered medium, leaving through the ends
+# rather than bouncing off them:
+#
+#     u_tt = (kappa(x) u_x)_x + f(x, t)      on [0, 4]
+#
+# with kappa stepping from `kappa_left` to `kappa_right` across a smooth
+# transition, so the wave speed sqrt(kappa) changes partway along. This is the
+# one-dimensional form of the layered pulse-propagation model this corpus's
+# reference simulations are built around.
+#
+# THE CONSERVATIVE FORM MATTERS. Written out,
+#
+#     (kappa u_x)_x = kappa u_xx + kappa' u_x
+#
+# and the second term is not optional. Dropping it - writing `kappa(x) u_xx`,
+# which looks like the same equation - gets the reflection at the layer
+# boundary wrong, because it is exactly the term that carries the impedance
+# change. Both kappa and kappa' are supplied per point, so the model below is
+# the conservative one.
+#
+# THE TRANSITION IS SMOOTH, DELIBERATELY. kappa' has to exist for the form
+# above to mean anything, so the layers are joined by an arctangent ramp of
+# finite width rather than by a jump. A genuinely DISCONTINUOUS interface is a
+# different mechanism - it is a matching condition in u'(x-) and u'(x+), which
+# is what example 04 assembles with `fs_minus` and `fs_plus`. Combining the two
+# is the natural next step and is not done here.
+#
+# THE DRIVE is a pulse: a Gaussian in time, decaying exponentially into the
+# material from the driven face,
+#
+#     f = amp exp(-x/depth) exp(-((t - t0)/width)^2)
+#
+# which is the shape of a short absorbed-energy deposit. It is smooth in t, so
+# no cutoff and no conditional is needed - a `derive` recipe cannot branch on a
+# run-time value anyway.
+#
+# BOTH ENDS LET THE WAVE OUT, and that is the point of the example. In one
+# space dimension the outgoing condition
+#
+#     u_t + c u' = 0   at the right,     u_t - c u' = 0   at the left
+#
+# is EXACT for the constant-coefficient wave equation - not an approximation,
+# not an absorbing layer. The two-dimensional models this is ported from need a
+# PML because no such exact local condition exists there; in one dimension the
+# device is unnecessary and the honest thing is to say so.
+
+module config;
+
+# 2 is the three-point window, 4 the five-point one. The stencil derived from
+# this is compile-time work, so this value is too.
+expr scheme_order = 2;
+
+# The domain, [0, domain_length].
+expr domain_length = 4.;
+
+# S, the space side, in conservative form. `uu`, `du` and `d2u` are the
+# placeholder names `pde.fdm` recognises; `kap` and `dkap` are kappa and its
+# derivative at the point, and `fsrc` the drive there and then. All three are
+# functions of x and t alone, so they enter as numbers and the Jacobian is
+#
+#     dS/du = 0,    dS/du' = kap',    dS/du'' = kap
+#
+# which `fdm_model` works out rather than anyone writing it.
+expr space(uu, du, d2u, kap, dkap, fsrc) = kap*d2u + dkap*du + fsrc;
+
+# The mass in front of u_tt: density, one here.
+expr mass2 = 1.;
+
+# The drive, as ORDINARY VALUE CODE rather than an `expr`.
+#
+# It belongs here with the rest of the model, but it is not part of what gets
+# differentiated: it depends on x and t alone, so dS/du, dS/du' and dS/du'' do
+# not see it and it reaches `space` as a number. An `expr` would put it through
+# the symbolic layer for no purpose - the Jacobian would gain nothing, and the
+# recipe would have to carry six more formals.
+def drive_at(x: float, t: float, amp: float, depth: float, t0: float,
+             wid: float) -> float:
+    let z: float = (t - t0) / wid;
+    return amp * exp(-x/depth) * exp(-z*z);
+::

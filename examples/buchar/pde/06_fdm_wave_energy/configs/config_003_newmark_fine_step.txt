@@ -1,0 +1,16 @@
+# A quarter of config 002's step, same end time.
+# The error falls by about sixteen: two halvings of a second-order scheme.
+# grid points
+641
+# c2, the squared wave speed
+1.0
+# dt
+0.005
+# steps
+100
+# beta
+0.25
+# damping m1
+0.
+# solver tolerance
+1.e-10

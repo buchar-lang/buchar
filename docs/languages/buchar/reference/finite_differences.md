@@ -358,6 +358,202 @@ caller. That is not the trade this module makes first.
 `fdm_dirichlet_at` is the same writer with a target, and is how a field's value
 is held at a point on the `k`-field surface.
 
+## Evolution in time
+
+A time-dependent problem is stepped by Rektorys' method of discretisation in
+time - Rothe's method. Replace the time derivative by a difference quotient and
+what is left at each level is an equation in `x` alone: **a boundary-value
+problem, which is what everything above already solves.**
+
+Nothing in the module changed to support this. The unknown of a step is `u` at
+the new level; the levels behind it are data, as fixed within the step as `x` or
+a material parameter. So the derivatives the assembler wants are still `dR/du`,
+`dR/du'` and `dR/du''` at the new level, `fdm_model` still produces them, and
+the same `fdm_step` solves the step. A nonlinear problem gets the same Newton
+loop a steady nonlinear problem gets, run once per time level.
+
+### The two schemes
+
+Write the equation with its space side separated:
+
+    parabolic    mass u_t            = S(u, u', u'')
+    hyperbolic   m2 u_tt + m1 u_t    = S(u, u', u'')
+
+`S` is what the caller writes, once. Each recipe takes it already evaluated at
+the levels that scheme reads, and returns the four-column table `fdm_step`
+consumes.
+
+| Recipe | Scheme |
+| --- | --- |
+| `fdm_theta_terms(MASS, UU, UP, DT, SNEW, SOLD, TH)` | `mass (u^i - u^(i-1))/dt = TH S^i + (1-TH) S^(i-1)` |
+| `fdm_newmark_terms(M2, M1, UU, UP, UPP, DT, SNEW, SOLD, SOLDER, BETA)` | `m2 (u^i - 2u^(i-1) + u^(i-2))/dt^2 + m1 (u^i - u^(i-2))/2dt = BETA S^i + (1-2 BETA) S^(i-1) + BETA S^(i-2)` |
+
+`TH` is `0.5` for Crank-Nicolson, second order, and `1.` for implicit Euler,
+first order and heavily damping. `BETA` is `0.25` for average acceleration -
+second order, unconditionally stable - and `0.` for explicit central
+differences, second order and stable only while `c dt / h <= 1`.
+
+**`SNEW` must be passed symbolically and the stored levels as numbers.** That
+asymmetry is the whole mechanism: `fdm_model` differentiates through `SNEW`, so
+the Jacobian carries `dS/du''` and the step is implicit, while an old level
+contributes nothing to a derivative because it is not a function of the unknown.
+
+    expr row_terms(uu, du, d2u, uold, uolder, sold, solder, dtv, bt, c2) =
+        fdm_newmark_terms(1., 0., uu, uold, uolder, dtv,
+                          space(uu, du, d2u, c2), sold, solder, bt);
+
+### The weights must be symmetric, and consistency does not give you that
+
+Three weights summing to 1 make a hyperbolic scheme consistent, and that is the
+check usually performed. It is not enough. Unless they are also symmetric about
+the middle level, the amplification factor has modulus below one and every mode
+decays at a rate nobody chose and nothing reports - an undamped equation
+integrated with a quietly dissipative scheme produces a smooth, plausible answer
+all the way down to zero.
+
+Measured on `u_tt = -w^2 u`: a consistent but unsymmetric `(0.5, 1, -0.5)`
+weighting converges at **first** order and retains 0.674 of its amplitude after
+four periods at `dt = T/200`, where Newmark's `(0.25, 0.5, 0.25)` retains
+0.999998. The decay over a run of length `T` goes like `exp(-w^2 dt T / 2)`, so
+refining the grid in space - which raises the highest `w` the grid carries -
+makes it worse. The Newmark family is symmetric by construction.
+
+### History
+
+`fdm_history` holds the two levels behind the step and the clock. The space side
+is stored **as a residual rather than as derivative arrays**, so an old level's
+`S` is evaluated once, when that level was new, instead of once per step that
+reads it.
+
+| Function | Result |
+| --- | --- |
+| `fdm_history_make(n, dt, t0)` | a history of `n` points, cleared |
+| `fdm_start_older(u0, v0, s0, m2, m1, dt, ref older)` | the level before the initial one, to second order |
+| `fdm_history_prime(ref h, u0, s0, older, s_older)` | load both levels before the first step |
+| `fdm_advance(ref h, u, snew)` | rotate the levels, move the clock |
+
+Fields are read as `h.dt`, `h.t`, `h.step`, `h.uprev`, `h.uprev2`, `h.sold`,
+`h.solder`. Build one with `fdm_history_make` rather than a constructor call: a
+record constructor **keyword** collides with an `expr` formal of the same name in
+the caller's file (BUCHAR/3-14), and `dt` is exactly the name a caller wants for
+both. Member access is unaffected.
+
+A parabolic problem has one level to give and passes the same pair twice; the
+theta recipe never reads the older one.
+
+### The start-up value is not a detail
+
+A three-level scheme needs two starting levels and the problem supplies one.
+`fdm_start_older` takes the second derivative from the equation itself:
+
+    u(-dt) = u0 - dt v0 + (dt^2/2) (S(u0) - m1 v0)/m2
+
+Dropping the quadratic term is the usual shortcut and it **costs a global
+order**: the scheme stays second order, the run converges at first, and every
+formula in it still looks right. Example 06 measures the observed order rather
+than trusting it - configs 002 and 003 differ by four in `dt` and by sixteen in
+error, at an end time where the exact solution crosses zero so the phase error
+shows directly.
+
+### The space side as a number, without writing the model twice
+
+`fdm_advance` needs `S` at the accepted level as a value, and the row recipe
+needs it as an expression. Both come from one definition, because **column 0 of
+`fdm_model` is the residual itself**:
+
+    expr space_terms(uu, du, d2u, c2) = fdm_model(space(uu, du, d2u, c2));
+
+    def space_at(uu: float, du: float, d2u: float,
+                 c2: float) -> vector[float, 1]:
+        var r: vector[float, 4] = space_terms(uu, du, d2u, c2);
+        return r;
+    ::
+
+`r[0]` is `S` and `r[1..3]` are the partial derivatives. There is no value-level
+copy of the model to drift out of step with the symbolic one.
+
+### Energy
+
+`fdm_wave_energy(order, grid, c2, m2, unew, uold, dt, beta)` is the discrete
+energy of `m2 u_tt = (c2 u')'`,
+
+    E = integral [ (m2/2) v^2 + (c2/2) (u_mid')^2 ] dx
+        + (beta - 1/4) dt^2 integral (c2/2) (v')^2 dx
+
+with `v` the mid-step velocity. The trailing term keeps it flat across the whole
+Newmark family and vanishes at `beta = 1/4`. `c2` is per point, so a layered
+material is the same call as a uniform one.
+
+**Print it.** An undamped run must hold it constant, and a run that does not is
+losing energy to its own time scheme - the failure that is otherwise invisible.
+A model with its own potential adds that term itself: example 07 adds
+`g u^4 / 4` to the module's linear part, which is the division the module keeps.
+
+It is conserved to the accuracy of the **spatial** discretisation, not
+algebraically, because the gradients come from the same stencils as the
+solution. Within a period it rises and falls by about `4e-5` on a 161-point grid
+and comes back. It is the absence of a trend that carries the information.
+
+### An outgoing boundary
+
+`fdm_outgoing_terms(SPEED, UU, UP, UPP, DT, DUU)` is the residual
+
+    (3u^i - 4u^(i-1) + u^(i-2))/(2 dt) + SPEED u' = 0
+
+so a wave leaves instead of reflecting. In one space dimension this condition is
+**exact** for the constant-coefficient wave equation, not an approximation and
+not an absorbing layer - the PML a two-dimensional model needs exists because no
+such local condition is available there.
+
+`SPEED` carries the sign of the outward direction: `+c` at the right end, `-c` at
+the left. The wrong sign does not fail, it doubles the reflection.
+
+It is a boundary row like any other, and it works for the same reason a Neumann
+condition does: `u'` at an endpoint comes from the one-sided window
+`fdm_derivatives` already produces there, accurate to the scheme's order. The
+time derivative is one-sided over the two stored levels, second order for the
+same reason. A system carrying such a row is genuinely nonsymmetric, so name
+`fm_gmres` with a full restart or `fm_lsqr`, exactly as an internal interface
+requires.
+
+### Two convergence tests
+
+A nonlinear time step needs both, as the evolutionary demos this module is
+ported from run both:
+
+| Test | Asks |
+| --- | --- |
+| `fdm_step_converged(report, ctl)` | has the iteration stopped moving? |
+| `fdm_residual_rms(terms)` | is the equation actually satisfied? |
+
+`fdm_step_converged` uses the blended step test when `ctl.step_relative` or
+`ctl.step_absolute` is set, and the historical mean-relative test otherwise, so
+an existing caller sees no change. The blended test is
+
+    mean_i [ du_i^2 - (step_relative u_i^2 + step_absolute) ]  <  0
+
+and **both tolerances are in squared units**, as in the original: ask for a step
+of `1.e-6` with `step_absolute = 1.e-12`. A purely relative test divides by the
+iterate and so says nothing where the solution passes through zero - which in a
+wave is every point, twice a period.
+
+### The loop
+
+    for s in range(nsteps):
+        for iteration in range(newton_cap):
+            fdm_derivatives(...)                 # u', u'' at the iterate
+            fill terms: row_at(...) in the bulk,
+                        fdm_dirichlet / fdm_outgoing_terms at the ends
+            fdm_step(order, grid, terms, ref u, ctl)
+            break when fdm_step_converged and fdm_residual_rms are both met
+        ::
+        evaluate S at the accepted level
+        fdm_advance(ref hist, u, snew)
+    ::
+
+A linear problem sets the cap to 1: the residual is affine in the new level, so
+one step lands on the answer and there is no inner loop at all.
+
 ## Choosing the linear solver
 
 `fdm_control` carries `method` and `restart`, and the defaults - `fm_bicgstab`
@@ -450,6 +646,12 @@ a rebuild. Only the numbers move at run time.
 | `fdm_model(R)` | `{R, dR/du, dR/du', dR/du''}` from a residual written in `uu`, `du`, `d2u` |
 | `fdm_model_system(R, U, D1, D2)` | four results: the `k` residuals and three `k` by `k` blocks |
 | `fdm_model_interface(R, U, D1M, D2M, D1P, D2P)` | six results: the same, with a first- and second-derivative block for each of the two windows |
+| `fdm_theta_residual(MASS, UU, UP, DT, SNEW, SOLD, TH)` | the theta-scheme residual of a first-order-in-time equation |
+| `fdm_theta_terms(...)` | the same, through `fdm_model`: the four-column table |
+| `fdm_newmark_residual(M2, M1, UU, UP, UPP, DT, SNEW, SOLD, SOLDER, BETA)` | the Newmark residual of a second-order-in-time equation |
+| `fdm_newmark_terms(...)` | the same, through `fdm_model`: the four-column table |
+| `fdm_outgoing_residual(SPEED, UU, UP, UPP, DT, DUU)` | `u_t + SPEED u' = 0`, an outgoing boundary |
+| `fdm_outgoing_terms(...)` | the same, through `fdm_model` |
 
 The offsets `o` must be a literal listing at the replay site. The two multi-result
 recipes take a group binding at the call site.
@@ -476,12 +678,22 @@ recipes take a group binding at the call site.
 | `fdm_settings_path(fallback)` | the settings file named on the command line, or `fallback` when none was given |
 | `fdm_step(order, grid, terms, ref u, ctl)` | one Newton step for one field, from the four-column table |
 | `fdm_step_system(order, grid, res, ju, jdu, jd2u, sides, ref u, ctl)` | one Newton step for `k` coupled fields |
+| `fdm_step_converged(report, ctl)` | whether the step met the control's test - blended when either step tolerance is set, mean-relative otherwise |
+| `fdm_residual_rms(terms)` | the root-mean-square of the assembled residual |
+| `fdm_history_make(n, dt, t0)` | a history of two levels and a clock, cleared |
+| `fdm_start_older(u0, v0, s0, m2, m1, dt, ref older)` | the level before the initial one, to second order |
+| `fdm_history_prime(ref h, u0, s0, older, s_older)` | load both levels before the first step |
+| `fdm_advance(ref h, u, snew)` | rotate the levels and move the clock |
+| `fdm_wave_energy(order, grid, c2, m2, unew, uold, dt, beta)` | the discrete energy of `m2 u_tt = (c2 u')'` |
 
 The five writers return `false` on a shape or range mismatch and write nothing.
 
 `fdm_control` carries `max_iterations`, `min_step`, `damping`, `tolerance`,
-`solver_iterations`, `restart` and `method`. `fdm_report` carries `status`,
-`iterations` and `step_norm`. `fdm_side` is `fs_none`, `fs_slid`, `fs_minus`,
+`solver_iterations`, `restart`, `method`, `step_relative` and `step_absolute`.
+`fdm_report` carries `status`, `iterations`, `step_norm` and `step_test`. The
+two step tolerances are zero by default, which leaves `fdm_step_converged` on
+the mean-relative test an existing caller already had. `fdm_history` carries
+`dt`, `t`, `step`, `uprev`, `uprev2`, `sold` and `solder`. `fdm_side` is `fs_none`, `fs_slid`, `fs_minus`,
 `fs_plus`; `fdm_method` is `fm_bicgstab`, `fm_gmres`, `fm_tfqmr`, `fm_cg`,
 `fm_minres`, `fm_lsqr`, `fm_lsmr`. `fdm_channels` is 2, and the two channels are
 `fdm_channel_a` and `fdm_channel_b`.
@@ -500,7 +712,12 @@ than a parameter, because `@d[s:k]` needs a literal derivative order and
   stencils assume it is constant. A non-uniform grid needs weights computed
   from actual node positions, which cannot be a compile-time derivation because
   the positions are not known then.
-* Steady problems. There is no time stepping.
+* Time stepping is by Rothe's method: one theta scheme for a first-order-in-time
+  equation and the Newmark family for a second-order one, both with a uniform
+  step. There is no step-size control and no error estimator, so a run's step is
+  chosen by the caller and checked by refining it.
+* Two levels of history, which is what those schemes read. A multistep method
+  wanting more would need the record widened.
 * Derivatives up to second order, since `@d[s:k]` needs a literal `k` and the
   module provides `k` of 1 and 2.
 * Two derivative channels per point, which is every side a node has in one

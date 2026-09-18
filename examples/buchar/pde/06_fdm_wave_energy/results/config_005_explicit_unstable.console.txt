@@ -1,0 +1,18 @@
+finite-difference wave solver
+  settings read from configs/config_005_explicit_unstable.txt
+  scheme order    2
+  grid points     161
+  c2              1
+  time step dt    0.008
+  steps           400
+  beta            0
+  damping m1      0
+  CFL c dt / h    1.28
+    beta = 0 is explicit and this CFL is above 1: expect growth
+
+     step        t            energy        rel drift
+        0       0      2.46673      0
+  the peak reached 17.7541 against a limit of 10 at step 28
+  the run is unstable and was stopped
+
+  the run diverged after 28 of 400 steps

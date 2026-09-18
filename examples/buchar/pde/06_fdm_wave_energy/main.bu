@@ -1,0 +1,426 @@
+# The wave equation stepped with Newmark, and its energy watched.
+#
+#     u_tt = c2 u_xx on [0, 1],   u(0) = u(1) = 0,   u(x,0) = sin(pi x)
+#
+# Demonstrates: `fdm_newmark_terms`, the second-order start-up value
+# `fdm_start_older`, and `fdm_wave_energy` - the one printed column that tells
+# a reader whether the integration is honest.
+#
+# WHY THIS EXAMPLE EXISTS. A hyperbolic problem is not a parabolic one with a
+# second derivative. A parabolic scheme that loses a little accuracy loses a
+# little accuracy; a hyperbolic scheme that loses a little AMPLITUDE PER STEP
+# loses all of it over a long run, and it does so silently, because the answer
+# stays smooth and plausible the whole way down. An undamped wave equation has
+# a conserved energy, and printing it is the cheapest possible guard against
+# the failure that is otherwise invisible.
+#
+# WHAT GOES WRONG, CONCRETELY. Write the scheme as
+#
+#     (u^i - 2u^(i-1) + u^(i-2))/dt^2 = c2 (w0 u^i + w1 u^(i-1) + w2 u^(i-2))''
+#
+# Three weights summing to 1 make it consistent, and consistency is the check
+# usually performed. It is not enough. Unless the weights are also SYMMETRIC,
+# w0 = w2, the recurrence has an amplification factor below one and every mode
+# decays at a rate nobody chose. Measured on a single mode u_tt = -w^2 u, a
+# consistent but unsymmetric (0.5, 1, -0.5) weighting converges at FIRST order
+# and keeps 0.674 of its amplitude after four periods at dt = T/200, where
+# Newmark's (0.25, 0.5, 0.25) keeps 0.999998. The decay goes like
+# exp(-w^2 dt T / 2), so refining the GRID - which raises the highest w the
+# grid carries - makes it worse, not better.
+#
+# `fdm_newmark_terms` is symmetric by construction, so this example cannot
+# demonstrate that failure by choosing a bad beta: every member of the family
+# is lossless. What it demonstrates instead is the guard itself - the energy
+# column is flat here, it is flat at beta = 0 until the step crosses the CFL
+# limit, and it falls for a real reason as soon as damping is switched on. A
+# reader who then ports a scheme from somewhere else has the instrument to
+# check it with.
+#
+# BETA, AND WHAT IT BUYS.
+#
+#     0.25   average acceleration: unconditionally stable. The default.
+#     0.     explicit central differences: stable only while c dt / h <= 1.
+#
+# Both are second order and both conserve energy. The difference is entirely
+# the step you are allowed to take, which is why the printed CFL number sits
+# beside the energy.
+#
+# THE START-UP VALUE IS NOT A DETAIL. A three-level scheme needs two starting
+# levels and the problem gives one. `fdm_start_older` supplies u(-dt) from the
+# Taylor expansion, TAKING THE SECOND DERIVATIVE FROM THE EQUATION:
+#
+#     u(-dt) = u0 - dt v0 + (dt^2/2) S(u0)/m2
+#
+# Dropping the quadratic term is the usual shortcut and it silently costs a
+# global order - the scheme stays second order and the run converges at first.
+# That is the same class of defect as an unsymmetric weight set, and this
+# example measures the observed order rather than trusting either.
+#
+#     row 0   grid points
+#     row 1   c2, the squared wave speed
+#     row 2   dt, the time step
+#     row 3   number of steps
+#     row 4   beta
+#     row 5   damping m1, zero for the undamped equation
+#     row 6   the linear solver's relative tolerance
+#
+# THE NUMBERS TO CHECK, all measured by the shipped configs:
+#
+#     config                       energy drift      error
+#     001 newmark, one period      -9.7e-7           1.5e-8
+#     002 newmark, dt = 0.02       -9.5e-6           5.5e-4
+#     003 newmark, dt = 0.005      +5.0e-6           3.4e-5
+#     004 explicit, CFL = 0.8      -3.9e-6           6.6e-10
+#     005 explicit, CFL = 1.28     stopped at step 28, unstable
+#     006 damped, m1 = 0.5         -0.633            not applicable
+#
+# THE ENERGY COLUMN IS THE POINT. It is flat for every undamped config, at the
+# 1e-6 level and with no trend - within a period it rises and falls by about
+# 4e-5 and comes back, because the energy is computed from the same stencils as
+# the solution and so is exact only to the order of the SPATIAL discretisation.
+# It is the absence of a trend that carries the information, not the value.
+# Config 006 is the control: there the drift is -0.63 because the equation is
+# genuinely damped, and a reader can see the difference between the two kinds
+# of loss in one column.
+#
+# THE ORDER IS MEASURED, NOT ASSERTED. Configs 002 and 003 differ by a factor
+# of four in dt and by a factor of sixteen in error, at an end time where the
+# exact solution crosses zero so that the phase error shows up directly. That
+# factor is the observable proof that the START-UP VALUE is right: a first-
+# order start would give a factor of four here and would look perfectly
+# reasonable on its own.
+
+import pde.fdm;
+import math.sparse;
+import config;
+
+# The row: the Newmark residual and its three partial derivatives. S at the new
+# level is passed SYMBOLICALLY so `fdm_model` differentiates through it; the
+# two stored levels are numbers, because history is data.
+expr row_terms(uu, du, d2u, uold, uolder, sold, solder, dtv, bt, m1v, c2) =
+    fdm_newmark_terms(mass2, m1v, uu, uold, uolder, dtv,
+                      space(uu, du, d2u, c2), sold, solder, bt);
+
+# S at one point as a NUMBER, out of column 0 of the same recipe that produces
+# its derivatives - so the model is written once and the history stores exactly
+# what the Jacobian differentiated.
+expr space_terms(uu, du, d2u, c2) = fdm_model(space(uu, du, d2u, c2));
+
+def row_at(uu: float, du: float, d2u: float, uold: float, uolder: float,
+           sold: float, solder: float, dtv: float, bt: float, m1v: float,
+           c2: float) -> vector[float, 1]:
+    var r: vector[float, 4] = row_terms(uu, du, d2u, uold, uolder, sold,
+                                        solder, dtv, bt, m1v, c2);
+    return r;
+::
+
+def space_at(uu: float, du: float, d2u: float, c2: float) -> vector[float, 1]:
+    var r: vector[float, 4] = space_terms(uu, du, d2u, c2);
+    return r;
+::
+
+# grid points, c2, dt, steps, beta, damping, solver tolerance
+var settings: vector[float, 7] = [161., 1.0, 0.0025, 800., 0.25, 0., 1.e-10];
+let run_file: string = fdm_settings_path("fdm_run.txt");
+let loaded: bool = fdm_settings(run_file, ref settings);
+let n: int = int(settings[0]);
+let csq: float = settings[1];
+let dt: float = settings[2];
+let nsteps: int = int(settings[3]);
+let beta: float = settings[4];
+let m1: float = settings[5];
+let solver_tolerance: float = settings[6];
+let order: int = scheme_order;
+
+# THE EXACT SOLUTION IS ONLY EXACT FOR THE UNDAMPED EQUATION. sin(pi x)
+# cos(pi c t) solves u_tt = c2 u_xx and nothing else, so a run with damping has
+# no closed form here and this program must not print an error against one.
+# Reporting it anyway would put a large, meaningless number in the column a
+# reader trusts, which is worse than reporting nothing.
+let has_exact: bool = (m1 == 0.);
+
+let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-12,
+                                   damping=1.0, tolerance=solver_tolerance,
+                                   solver_iterations=5000, restart=0,
+                                   method=fm_gmres);
+
+let grid: vector[float, 1] = fdm_grid(0., 1., n);
+let h: float = grid[1] - grid[0];
+let speed: float = sqrt(csq);
+let cfl: float = speed * dt / h;
+
+print("finite-difference wave solver");
+if loaded:
+    print("  settings read from " + run_file);
+else:
+    print("  no settings file - wrote " + run_file + " with the defaults");
+::
+print("  scheme order   ", order);
+print("  grid points    ", n);
+print("  c2             ", csq);
+print("  time step dt   ", dt);
+print("  steps          ", nsteps);
+print("  beta           ", beta);
+print("  damping m1     ", m1);
+print("  CFL c dt / h   ", cfl);
+if (beta == 0.) and (cfl > 1.):
+    print("    beta = 0 is explicit and this CFL is above 1: expect growth");
+::
+print("");
+
+var u: vector[float, n];
+var slope: vector[float, n];
+var curv: vector[float, n];
+var snew: vector[float, n];
+var v0: vector[float, n];
+var older: vector[float, n];
+var space_older: vector[float, n];
+var c2vec: vector[float, n];
+var terms: matrix[float, n, 4];
+
+# The initial level: the first standing mode, at rest.
+for i in range(n):
+    u[i] = sin(pi*grid[i]);
+    v0[i] = 0.;
+    c2vec[i] = csq;
+::
+
+# S on the initial level, then the level before it, then S on that one. Both
+# are needed before the first step, because Newmark reads three levels and the
+# problem supplies one.
+let d0: bool = fdm_derivatives(order, grid, u, ref slope, ref curv);
+for i in range(n):
+    var s0: vector[float, 4] = space_at(u[i], slope[i], curv[i], c2vec[i]);
+    snew[i] = s0[0];
+::
+let started: bool = fdm_start_older(u, v0, snew, mass2, m1, dt, ref older);
+let d1: bool = fdm_derivatives(order, grid, older, ref slope, ref curv);
+for i in range(n):
+    var sm: vector[float, 4] = space_at(older[i], slope[i], curv[i], c2vec[i]);
+    space_older[i] = sm[0];
+::
+
+var hist: fdm_history = fdm_history_make(n, dt, 0.);
+let primed: bool = fdm_history_prime(ref hist, u, snew, older, space_older);
+
+let energy0: float = fdm_wave_energy(order, grid, c2vec, mass2, u, older,
+                                     dt, beta);
+
+# THE DIVERGENCE GUARD'S REFERENCE, and why it is relative. An unstable run
+# does not fail, it grows - and it grows out of ROUNDING NOISE in the modes the
+# initial condition never excited, so nothing is visibly wrong until the last
+# few steps, when it goes up by a factor of four per step. Measured on the
+# CFL = 1.28 config: the peak is still 0.84 at step 24 and 17.8 at step 28.
+# Judging that against the amplitude the problem started with catches it; an
+# absolute threshold either fires on a large-amplitude problem that is fine, or
+# is never reached before the linear solve gives up on a right-hand side whose
+# dynamic range has become hopeless.
+var peak0: float = 0.;
+for i in range(n):
+    peak0 = max(peak0, abs(u[i]));
+::
+var peak_limit: float = 10. * peak0;
+if peak0 <= 0.:
+    peak_limit = 1.e3;
+::
+var peak: float = peak0;
+
+print("     step        t            energy        rel drift");
+print("        0       0     ", energy0, "     0");
+
+let report_every: int = max(1, nsteps // 8);
+var failed: bool = false;
+var diverged: bool = false;
+
+for s in range(nsteps):
+    let d2: bool = fdm_derivatives(order, grid, u, ref slope, ref curv);
+    for i in range(n):
+        var t4: vector[float, 4];
+        if (i == 0) or (i == n - 1):
+            t4 = fdm_dirichlet(u[i], 0.);
+        else:
+            t4 = row_at(u[i], slope[i], curv[i], hist.uprev[i],
+                        hist.uprev2[i], hist.sold[i], hist.solder[i],
+                        hist.dt, beta, m1, c2vec[i]);
+        ::
+        terms[i, 0] = t4[0];
+        terms[i, 1] = t4[1];
+        terms[i, 2] = t4[2];
+        terms[i, 3] = t4[3];
+    ::
+    let rep: fdm_report = fdm_step(order, grid, terms, ref u, ctl);
+    if rep.status != ns_success:
+        print("  the linear solve failed at step", s + 1);
+        if peak > 2. * peak0:
+            print("    the solution had already grown to", peak,
+                  "from", peak0);
+            print("    so this is instability reaching the solver, not a");
+            print("    tolerance problem - check beta and the CFL number.");
+        else:
+            print("    the usual cause is row 6: a relative tolerance below");
+            print("    norm(A) * eps is unreachable. Try 1.e-10.");
+        ::
+        failed = true;
+        break;
+    ::
+    let d3: bool = fdm_derivatives(order, grid, u, ref slope, ref curv);
+    for i in range(n):
+        var sn: vector[float, 4] = space_at(u[i], slope[i], curv[i], c2vec[i]);
+        snew[i] = sn[0];
+    ::
+    let advanced: bool = fdm_advance(ref hist, u, snew);
+
+    # The guard itself, taken from the reference simulations this example is
+    # ported from, where the same test is written as an L2 norm against a fixed
+    # ceiling.
+    peak = 0.;
+    for i in range(n):
+        peak = max(peak, abs(u[i]));
+    ::
+    if peak > peak_limit:
+        print("  the peak reached", peak, "against a limit of", peak_limit,
+              "at step", s + 1);
+        print("  the run is unstable and was stopped");
+        diverged = true;
+        break;
+    ::
+
+    if ((s + 1) % report_every) == 0:
+        let energy_now: float = fdm_wave_energy(order, grid, c2vec,
+                                  mass2, hist.uprev, hist.uprev2,
+                                  dt, beta);
+        print("   ", s + 1, "   ", hist.t, "   ", energy_now, "   ",
+              (energy_now - energy0) / energy0);
+    ::
+::
+
+print("");
+if failed:
+    print("  the run stopped after", hist.step, "of", nsteps, "steps");
+else:
+    if diverged:
+        print("  the run diverged after", hist.step, "of", nsteps, "steps");
+    else:
+        print("  reached t =", hist.t, "in", hist.step, "steps");
+    ::
+::
+
+if (not failed) and (not diverged):
+    let energy1: float = fdm_wave_energy(order, grid, c2vec, mass2,
+                                         hist.uprev, hist.uprev2, dt, beta);
+    var worst: float = 0.;
+    for i in range(n):
+        worst = max(worst, abs(u[i] - sin(pi*grid[i])
+                                      * cos(pi*speed*hist.t)));
+    ::
+    print("");
+    print("  energy at the start      ", energy0);
+    print("  energy at the end        ", energy1);
+    print("  relative energy drift    ", (energy1 - energy0) / energy0);
+    if has_exact:
+        print("  largest error over the grid:", worst);
+    else:
+        print("  no error is reported: with damping the standing wave");
+        print("  sin(pi x) cos(pi c t) is not a solution of this equation");
+    ::
+    print("");
+    if has_exact:
+        print("        x         computed          exact");
+        for k in range(5):
+            let i: int = k * ((n - 1) // 4);
+            print("   ", grid[i], "    ", u[i], "    ",
+                  sin(pi*grid[i]) * cos(pi*speed*hist.t));
+        ::
+    else:
+        print("        x         computed");
+        for k in range(5):
+            let i: int = k * ((n - 1) // 4);
+            print("   ", grid[i], "    ", u[i]);
+        ::
+    ::
+
+    if argc() >= 2:
+        if has_exact:
+            var solution: matrix[float, n, 4];
+            for i in range(n):
+                let want: float = sin(pi*grid[i]) * cos(pi*speed*hist.t);
+                solution[i, 0] = grid[i];
+                solution[i, 1] = u[i];
+                solution[i, 2] = want;
+                solution[i, 3] = u[i] - want;
+            ::
+            let written := savetxt(argv(2), solution, "whitespace", 12);
+            print("");
+            if written == io_success:
+                print("  solution written to " + argv(2));
+                print("    columns: x  computed  exact  error");
+            else:
+                print("  could not write the solution to " + argv(2));
+            ::
+        else:
+            var damped: matrix[float, n, 2];
+            for i in range(n):
+                damped[i, 0] = grid[i];
+                damped[i, 1] = u[i];
+            ::
+            let written := savetxt(argv(2), damped, "whitespace", 12);
+            print("");
+            if written == io_success:
+                print("  solution written to " + argv(2));
+                print("    columns: x  computed");
+            else:
+                print("  could not write the solution to " + argv(2));
+            ::
+        ::
+    ::
+::
+
+# Output:
+#
+#   finite-difference wave solver
+#     no settings file - wrote fdm_run.txt with the defaults
+#     scheme order    2
+#     grid points     161
+#     c2              1
+#     time step dt    0.0025
+#     steps           800
+#     beta            0.25
+#     damping m1      0
+#     CFL c dt / h    0.4
+#
+#        step        t            energy        rel drift
+#           0       0      2.46706      0
+#       100     0.25     2.46717     4.44586e-05
+#       200     0.5     2.46728     9.06023e-05
+#       300     0.75     2.46717     4.51833e-05
+#       400     1     2.46706     -9.63536e-07
+#       500     1.25     2.46717     4.4456e-05
+#       600     1.5     2.46728     9.06023e-05
+#       700     1.75     2.46717     4.51847e-05
+#       800     2     2.46706     -9.67487e-07
+#
+#     reached t = 2 in 800 steps
+#
+#     energy at the start       2.46706
+#     energy at the end         2.46706
+#     relative energy drift     -9.67487e-07
+#     largest error over the grid: 1.48225e-08
+#
+#           x         computed          exact
+#       0      0      0
+#       0.25      0.707107      0.707107
+#       0.5      1      1
+#       0.75      0.707107      0.707107
+#       1      1.19093e-16      1.22465e-16
+#
+# READ THE DRIFT COLUMN AS A SHAPE, NOT AS A VALUE. It rises to 9e-5 and returns
+# to -1e-6, twice, and t = 2 is exactly one period of this mode. The wobble is
+# not loss: the energy is computed from the same stencils as the solution, so it
+# is exact only to the order of the SPATIAL discretisation and breathes over a
+# period. What matters is the value at the end of each period, and it does not
+# walk. Halve the grid spacing and the wobble falls by four while that value
+# stays where it is.
+#
+# WHAT A DISSIPATIVE SCHEME WOULD LOOK LIKE HERE: the same column falling
+# monotonically by a fixed fraction per step, with the solution staying smooth
+# and entirely plausible the whole way down. That is why the column is printed.

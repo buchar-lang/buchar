@@ -1,0 +1,30 @@
+# No layer at all: kappa is 1 everywhere, so nothing reflects internally.
+# 2.3e-7 left - the cleanest the outgoing condition gets on this grid.
+# grid points
+401
+# kappa on the left
+1.0
+# kappa on the right
+1.0
+# interface position
+1.5
+# transition width
+0.1
+# dt
+0.0025
+# steps
+2000
+# beta
+0.25
+# drive amplitude
+1.0
+# drive decay depth
+0.3
+# drive centre time
+0.5
+# drive duration
+0.15
+# right boundary: 0 outgoing, 1 reflecting
+0.
+# solver tolerance
+1.e-10

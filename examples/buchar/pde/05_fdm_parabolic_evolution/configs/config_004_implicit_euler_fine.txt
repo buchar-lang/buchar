@@ -1,0 +1,14 @@
+# Implicit Euler at a quarter of that step.
+# The error falls by about four - two halvings of a first-order scheme.
+# grid points
+321
+# a, the diffusivity
+1.0
+# dt
+0.0125
+# steps
+16
+# theta
+1.0
+# solver tolerance
+1.e-10

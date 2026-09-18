@@ -1,0 +1,32 @@
+# The same pulse with the right end held closed (u' = 0) instead.
+# 71% of the energy is still inside and the residual wave is a thousand times
+# larger. This is the control that says the outgoing condition is doing the
+# work, not the run simply being too short for anything to reach the end.
+# grid points
+401
+# kappa on the left
+1.0
+# kappa on the right
+4.0
+# interface position
+1.5
+# transition width
+0.1
+# dt
+0.0025
+# steps
+2000
+# beta
+0.25
+# drive amplitude
+1.0
+# drive decay depth
+0.3
+# drive centre time
+0.5
+# drive duration
+0.15
+# right boundary: 0 outgoing, 1 reflecting
+1.
+# solver tolerance
+1.e-10

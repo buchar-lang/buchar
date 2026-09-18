@@ -58,6 +58,14 @@ output.
 - `02_fdm_nonlinear_static_solver` - Newton iteration with a generated Jacobian.
 - `03_fdm_coupled_fields` - two coupled fields.
 - `04_fdm_internal_interface` - one-sided internal conditions and regional fields.
+- `05_fdm_parabolic_evolution` - time stepping: the heat equation by Rothe's method.
+- `06_fdm_wave_energy` - the wave equation by Newmark, watched by its own energy.
+- `07_fdm_nonlinear_wave` - a nonlinear wave: Newton inside the time loop.
+- `08_fdm_absorbing_layers` - a driven pulse crossing a layer and leaving through open ends.
+
+The first four are steady problems and the last four step through time. Each of
+the second group is the one before it with one thing added, so they are best
+read in order.
 
 The PDE examples include configuration and result files beside the program.
 Run them from their own directory so relative paths name those files.

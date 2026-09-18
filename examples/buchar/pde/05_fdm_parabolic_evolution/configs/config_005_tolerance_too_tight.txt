@@ -1,0 +1,14 @@
+# A tolerance the solver cannot reach on this grid.
+# Expected to stop at step 1 and say so: see row 5 and the printed hint.
+# grid points
+321
+# a, the diffusivity
+1.0
+# dt
+0.05
+# steps
+4
+# theta
+0.5
+# solver tolerance
+1.e-12
