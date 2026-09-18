@@ -1,0 +1,5 @@
+pure checkerboard is exactly 1: true
+  and the step really alternates: true true true
+a straight ramp is exactly 0: true
+a zero step is 0, not a division: true
+the worst field answers, not the mean: true

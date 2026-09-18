@@ -1,0 +1,21 @@
+# STRATEGY ONE ARMED WHERE IT IS NOT NEEDED, and it costs. Identical to
+# config_001 except for the stabilization row. config_001 converges in eleven
+# steps to an error of 1.0e-10; this one raises mu on a step whose residual did
+# not fall, never earns it back, and stops at the iteration cap three orders of
+# magnitude worse.
+#
+# THAT IS THE RESULT, and it belongs in the corpus as much as a success would.
+# The stabilizing term biases the equation on purpose, `fdm_stabilized_converged`
+# will not call a run converged until mu is back to zero, and a schedule armed
+# against an iteration that was already working can fail to get it there.
+161
+0.001
+0.05
+1.0
+200
+1.e-12
+0
+2
+0
+1.e-8
+0.

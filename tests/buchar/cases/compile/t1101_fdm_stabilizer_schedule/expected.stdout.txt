@@ -1,0 +1,10 @@
+a bare var is zeroed: true true true
+the constructor defaults it: true true true
+first raise is mu_start: true
+second raise multiplies: true
+a fall lowers even at oscillation 0.9: true
+a smooth stall holds mu: true
+mu reaches exactly zero: true true
+the plain test accepts it: true
+the stabilized test refuses at mu > 0: true
+and agrees once mu is zero: true

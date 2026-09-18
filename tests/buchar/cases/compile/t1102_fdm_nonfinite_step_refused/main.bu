@@ -1,0 +1,72 @@
+# BUCHAR/7-12: a non-finite step is not a converged one.
+#
+# THE DEFECT THIS CLOSES, found while measuring the globalization strategies
+# rather than reasoned about. `step_norm` is the MEAN RELATIVE step, so it
+# divides by the iterate and skips a point whose magnitude is not above zero -
+# a guard against dividing by an exact zero. A NaN fails `> 0.` too. So a
+# wholly non-finite iterate skipped every point, `moved` stayed at zero, and
+# `step_norm` came back as EXACTLY ZERO, which every step test calls converged.
+#
+# Measured on a model whose second Newton step overflowed: `residual_rms` came
+# back `inf`, `step_norm` came back `0`, and the run reported "converged" on an
+# answer in which every point was NaN.
+#
+# The other two tests already refused it - the blended test becomes NaN and
+# `NaN < 0.` is false, and the residual test compares `inf` against a tolerance
+# - so only the DEFAULT test was blind, which is the worst one to be blind.
+# `fdm_step_system` now reports `ns_breakdown` instead, which the status check
+# every caller already performs is what catches.
+import pde.fdm;
+import math.sparse;
+
+let count: int = 7;
+let order: int = 2;
+let grid: vector[float, 1] = fdm_grid(0., 1., count);
+
+# An infinity built at run time rather than written down, since there is no
+# literal for one.
+var huge: float = 1.e300;
+huge = huge * huge;
+print("the residual really is non-finite:", (huge < 1.e308) == false,
+      huge > 1.e300);
+
+# Identity rows and an infinite residual. `fm_steepest` is a fixed four-line
+# formula rather than an iteration, so it reaches the end and reports success
+# where a Krylov method would have given up first - which is exactly the
+# situation the guard exists for: a solve that says `ns_success` and hands back
+# something that is not a number.
+var terms: matrix[float, count, 4];
+for i in range(count):
+    terms[i, 0] = huge;
+    terms[i, 1] = 1.;
+::
+var u: vector[float, count];
+let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-6,
+                                   damping=1.0, tolerance=1.e-12,
+                                   solver_iterations=5000,
+                                   method=fm_steepest);
+let report: fdm_report = fdm_step(order, grid, terms, ref u, ctl);
+
+print("the step is refused as a breakdown:", report.status == ns_breakdown);
+print("  rather than reported as success:",
+      (report.status == ns_success) == false);
+
+# THE ONE-FIELD PATH LEAVES THE CALLER'S VECTOR ALONE. `fdm_step` copies the
+# solved state back only on success, so a refused step does not poison the
+# iterate the caller still holds.
+var untouched: bool = true;
+for i in range(count):
+    if u[i] != 0.:
+        untouched = false;
+    ::
+::
+print("the caller's iterate is untouched:", untouched);
+
+# A FINITE STEP IS COMPLETELY UNAFFECTED, which is what makes this additive.
+for i in range(count):
+    terms[i, 0] = -grid[i];
+::
+var v: vector[float, count];
+let good: fdm_report = fdm_step(order, grid, terms, ref v, ctl);
+print("an ordinary step still succeeds:", good.status == ns_success,
+      v[3] == grid[3]);

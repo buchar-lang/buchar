@@ -75,3 +75,63 @@ benchmark is touched by BUCHAR/7-4. And the depth stays at two levels except
 for `physics/units/conv/` and `physics/materials/`, which mirrors the Wolfram
 two-level convention the sources already use - and which becomes the dotted
 path each module answers to under BUCHAR/3-12.
+
+## Constraints on extending the library
+
+These are carried-forward findings from the phases that wrote
+`languages/buchar/stdlib/`, and they constrain any phase that writes more of it.
+They lived in `docs/todo.md` under BUCHAR-7 until that domain's last open phase
+closed, at which point a queue entry was the wrong place for a standing rule.
+
+- Representation is builtin and algorithms are BUCHAR. Extend
+  `stdlib/math/linalg.bu` and `stdlib/math/sparse.bu`; do not start parallel
+  libraries or move algorithms into compiler/runtime helpers.
+- Solvers take the scalar `solver_options` record and distinct checked method
+  names; DG-5-D owns any future keyword-argument facility.
+- The dense kernels - `dot`, `norm`, `axpy`, `hadamard`, `outer` - decline a
+  sparse argument by name; sparse operands have their own named surface. Mixed
+  operands are declined rather than densified or compressed.
+- A signature spells a rank marker (`vector[float, 1]`): compatibility is
+  rank-only and the real length is `.dimensions(0)`.
+- `a == 0 or b == 0` does not parse - `or`/`and` bind *tighter* than comparison,
+  so parenthesise. A compound extent (`matrix[float, m + 1, n]`) does parse.
+- A structural argument reaches a `derive` recipe as a compile-time **literal**
+  or not at all: `@select` comparing a still-free symbol matches nothing and
+  silently takes its default. A compile-time configuration is therefore a module
+  of `expr` constants, never `let` globals.
+- A function type cannot cross a module boundary, though a record can. A library
+  module cannot take a callback and own a loop; it owns what is common and the
+  caller passes data and drives.
+- An `expr` formal reserves its name for the rest of its file (BUCHAR/3-14), so
+  a module's placeholder names are taken from its callers. A recipe whose
+  arguments are *listings* escapes this: `@d[wrt = V]` computes the variable
+  instead of naming it, so a multi-slot surface needs no placeholder convention
+  at all.
+- A settings file decides its own vector's length: `loadtxt` into a
+  `vector[float, 7]` from a six-row file returns `io_success` and leaves six
+  elements, so reading row 6 traps. A phase adding a settings row guards it and
+  updates every tracked config (BUCHAR/7-11).
+- `tolerance` in the `math.sparse` solvers is a *relative* residual, so a value
+  below `norm(A) * eps` can never be reached and reports `ns_iteration_limit`
+  forever; a `1/h^2` discretisation raises that floor as the grid refines. And
+  unpreconditioned BiCGStab breaks down outright on a system mixing symmetric
+  rows with one-sided ones - name `fm_gmres` with a full restart, or `fm_lsqr`.
+- A `math.sparse` solver can return `ns_success` with an answer that is not a
+  number, and nothing in that module checks. `fdm_step_system` refuses a
+  non-finite step since BUCHAR/7-12; every other caller still believes one.
+  Whether the thirteen `linsolve_*` functions should validate what they hand
+  back is open and belongs to whoever next touches them.
+- A record's field defaults are applied by its CONSTRUCTOR. `var s: rec;` zeroes
+  the storage, `rec()` defaults it, and for a policy record the difference is
+  silent: a zeroed factor or threshold makes the mechanism run and do nothing.
+  A library record whose zero state is not its intended state says so in its own
+  comment (BUCHAR/7-12).
+- A run-time weight does not switch a term off. `w*exp(b*du)` with `w = 0` still
+  evaluates the exponential, which overflows to infinity, and `0 * inf` is NaN.
+  A structural alternative is `@select` on a compile-time `expr` constant, which
+  resolves to one arm and emits only that one.
+- A checkerboard STEP is not a stalled ITERATION. Measured in BUCHAR/7-12:
+  `report.oscillation` reaches exactly 1 on a model nonlinear in `u'` and Newton
+  converges through it to `1.e-10` in eleven steps. The corpus does not yet hold
+  a problem the globalization strategies rescue, so a phase claiming one must
+  build it and measure it rather than assume the mode is the failure.

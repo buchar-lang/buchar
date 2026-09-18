@@ -1,0 +1,8 @@
+both steps succeeded: true true
+on A = I the descent step is the answer, bit for bit: true
+  where GMRES is right only to rounding: false true
+the descent step succeeded too: true
+and it is strictly shorter than the solve: true
+the answer is non-zero in the middle: true
+the descent step is exactly zero there: true true true
+and antisymmetric at the ends: true true

@@ -1875,6 +1875,101 @@ That pairing is BUCHAR/7-11's subject, and it is a *steady*-problem technique -
 notebooks 11-16 are boundary-value problems - although this module met it first
 in the evolutionary work.
 
+### Globalization - DG-7-12-A and DG-7-12-B
+
+Two gates were resolved on 2026-09-18, for the two strategies a Newton iteration
+that will not start needs. The phase named both mechanisms; what it left open
+was where each one lives.
+
+**DG-7-12-A - the continuation policy is a module-owned record and one advance
+function.** The alternative was a detector alone, with every caller writing its
+own `mu` schedule in the file where its Newton loop already is - which is this
+module's usual line, since it owns what is common and the caller drives.
+
+What decided it against that line is that `fdm_history` and `fdm_advance` are
+already exactly this shape: a module-owned state record and a function that
+advances it by one step, with the loop still in the caller's file. A `mu`
+controller is not a loop, it is a state advance, and `fdm_control` is already a
+pure iteration-policy record with no assembly content at all. So the boundary
+this gate was accused of crossing had already been drawn on the other side.
+
+The failure modes settled it. A schedule that raises `mu` and never earns it
+back, or that oscillates against its own detector, is easy to write and hard to
+see, and the snap to exactly zero - without which a converged run has answered a
+different equation - is the kind of thing that is obvious only once. Writing it
+once, testing it once and documenting it once is worth a nine-field record.
+
+**DG-7-12-B - the detector is a normalised ratio, not the bare alternating
+sum.** The phase wrote it as `sum (-1)^i (du_{i+1} - du_i)`, which is what the
+notebook computes. That number carries the units of `u`, grows with the point
+count, and changes sign with the mode's phase, so a threshold on it is a
+per-problem, per-grid tuning constant that every refinement invalidates - and
+every caller would take its absolute value anyway.
+
+Dividing by the total variation of the same differences gives a pure ratio that
+is exactly 1 on a pure checkerboard and 0 on a step with no alternation, so
+`0.5` means the same thing on every problem. A detector whose threshold is a
+tuning constant is not a detector, and this module's whole line is that a caller
+supplies physics rather than tuning.
+
+It is computed in the pass that already applies the update and reported as
+`fdm_report.oscillation`, which needed no gate: it is exactly the precedent 7-11
+set for `residual_rms` - no second pass, and correct for `k` fields rather than
+for the first one.
+
+**What the schedule's ordering cost to get right, and why it is recorded here.**
+The first implementation raised `mu` on the detector and lowered it on the
+residual, each arm reading its own observation, on the reasoning that a single
+quantity driving both directions would ring. Measurement reversed it. A step
+near convergence is at rounding level, so its *shape* is noise: a converging run
+reported `oscillation` of 0.92 on steps whose residual was falling by an order
+of magnitude each time, and a schedule reading the detector first would have
+armed a stabilizing term against a run that was landing. The residual now
+decides first and the detector only qualifies a raise. Both orderings look
+reasonable on paper and only one survives contact with a real trace.
+
+**The measured result, which is not the expected one, and is the more useful
+half of this phase.** The strategies work as specified and the model family the
+phase named does not need them.
+
+The detector is real and it fires: on a model nonlinear in `u'` in a
+convection-dominated regime, started from a sawtooth, `oscillation` reaches
+exactly 1 - a pure grid-frequency mode, the thing it was built to see. Newton
+then converges through it anyway, to `1.0e-10` in eleven steps, from a zero
+start and a sawtooth start alike. **A checkerboard step and a stalled iteration
+are two different things**, and on these problems the first never becomes the
+second.
+
+Where Newton did fail on that family it failed *arithmetically*: an exponential
+nonlinearity overflows once a step overshoots, and the next Jacobian is not a
+matrix of numbers. No strategy that still evaluates the model can rescue that -
+damping is what controls it, which 7-4's example already taught. So the corpus
+does not yet contain a problem that stalls in the way these strategies are for,
+and `examples/buchar/pde/09_fdm_globalization` says so in its own header rather
+than implying a rescue it does not demonstrate.
+
+What the example does demonstrate is that the term is not free in either
+direction, which is worth as much. Armed against a run that was already working
+it stalled that run three orders of magnitude short; armed where the steps
+really were checkerboards it left an answer three orders better for two extra
+iterations. One settings row separates those two runs, and nothing in the module
+can decide which side a problem falls on.
+
+**A defect the phase uncovered rather than introduced.** `step_norm` is the mean
+relative step, so it divides by the iterate and skips a point whose magnitude is
+not above zero - a guard against dividing by an exact zero, which a NaN fails
+too. A wholly non-finite iterate therefore skipped every point and reported a
+mean relative step of exactly zero, which every step test calls converged: the
+measured run had `residual_rms` of `inf`, `step_norm` of `0`, and reported
+success on an answer in which every point was NaN. The blended and residual
+tests already refused it, so only the default one was blind.
+
+`fdm_step_system` now reports `ns_breakdown` on a non-finite step. The fix is
+deliberately narrow: it does **not** police `math.sparse`, where a `linsolve_*`
+can still return `ns_success` with an answer that is not a number. Whether every
+Krylov solver must validate what it hands back is a `math.sparse` question over
+thirteen functions and is left open rather than answered in passing here.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

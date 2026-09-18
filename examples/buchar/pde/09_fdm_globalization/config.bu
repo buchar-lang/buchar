@@ -1,0 +1,87 @@
+# The model, read while the program is compiled.
+#
+# THREE HARD MODELS, one of which is hard in a way the others are not:
+#
+#     C   a u'' + fGen(u,  b) - 1 + f(x) = 0
+#     D   a u'' + fGen(u', b) - 1 + f(x) = 0
+#     E   the same two with the rational fGen below
+#
+# with fGen either `exp(b t) - 1` or `t^3/(b^2 + t^2) + b/4`. Every one of them
+# has the same exact solution u = x/2 - x^2/2, because f is manufactured from
+# it, so the printed error is the discretisation error and nothing else.
+#
+# WHAT MAKES D DIFFERENT. Its nonlinearity is in u', and a first-derivative
+# term is not diffusive: it couples a point to its neighbours antisymmetrically,
+# so the grid's highest mode - the sawtooth that alternates sign from node to
+# node - is nearly invisible to it. Newton's step then comes back carrying that
+# mode, the iterate turns into a checkerboard, and no amount of damping removes
+# it, because shortening a checkerboard leaves a checkerboard. C and E are
+# merely stiff; D fails in a shape.
+#
+# WHICH MODEL IS COMPILE-TIME, AND WHY IT HAS TO BE. `model_kind` picks one, and
+# it is an `expr` constant rather than a settings row because the choice is
+# STRUCTURAL: the compiler differentiates the residual it is given, so the model
+# must be known before there is a Jacobian at all. @select resolves against a
+# literal here and only the chosen arm survives into the program.
+#
+# That is also why the three are not blended with run-time weights. Writing
+# `w1*exp(b*du) + w2*rational(uu)` and zeroing one weight would evaluate BOTH,
+# and `exp(b*du)` overflows to infinity for a large b - whereupon 0 * inf is
+# NaN, not zero. A weight does not switch a term off. @select does.
+
+module config;
+
+expr scheme_order = 2;
+
+# THE FOUR MODELS, as two fGen families crossed with two placements:
+#
+#     1 = C   exp(b t) - 1            in u
+#     2 = D   exp(b t) - 1            in u'
+#     3 = E   t^3/(b^2 + t^2) + b/4   in u
+#     4 = E'  t^3/(b^2 + t^2) + b/4   in u'
+#
+# THE FAMILIES DIFFER IN ONE PROPERTY THAT DECIDES HOW THEY FAIL, and it is
+# worth knowing before choosing one. The exponential is UNBOUNDED: a Newton step
+# that overshoots lands on an iterate whose u' is large, `exp(b u')` overflows,
+# and the next Jacobian is not a matrix of numbers at all. The rational one
+# SATURATES - t^3/(b^2 + t^2) grows like t - so the same overshoot produces a
+# bad iterate rather than an arithmetic one, and the iteration survives to fail
+# in the interesting way instead.
+expr model_kind = 4;
+
+expr fgen_exp(t, b) = exp(b*t) - 1.;
+expr fgen_rat(t, b) = t*t*t/(b*b + t*t) + b/4.;
+
+expr nonlinearity(uu, du, b) =
+    @select(model_kind == 1, fgen_exp(uu, b),
+    @select(model_kind == 2, fgen_exp(du, b),
+    @select(model_kind == 3, fgen_rat(uu, b),
+                             fgen_rat(du, b))));
+
+expr exact(x)    = 0.5*x - 0.5*x*x;
+expr exact_d1(x) = 0.5 - x;
+
+# u'' of the exact solution is -1, so the manufactured source is what is left
+# when the exact solution is substituted into the residual below.
+expr source(x, a, b) = a + 1. - nonlinearity(exact(x), exact_d1(x), b);
+
+# THE STABILIZED RESIDUAL. `mv` and `mc` are the continuation coefficient mu,
+# routed to one term or the other by the settings file, and both are zero in an
+# unstabilized run - so this is the plain model then, not a special case of
+# something else.
+#
+# THE SIGNS ARE NOT A CONVENTION, they are what makes the terms stabilizing.
+# A stabilizing term must STRENGTHEN the matrix diagonal, and this residual is
+# written as `a u'' + ...` with a > 0, whose diagonal contribution is -2a/h^2 -
+# negative. So the viscous term adds to it as `+mc*d2u` and the zeroth-order
+# term as `-mv*uu`. Written in the other common convention, `-a u'' - ... = 0`,
+# both signs flip and the same two terms read `+mu u` and `-mu u''`. Either
+# spelling is right for its own residual and neither is right for the other's,
+# and taking the wrong one does not fail: it weakens the diagonal, the
+# checkerboard gets worse, and the schedule raises mu against itself.
+expr equation(uu, du, d2u, x, a, b, mv, mc) =
+    a*d2u + nonlinearity(uu, du, b) - 1. + source(x, a, b)
+    - mv*uu + mc*d2u;
+
+expr left_value  = 0.;
+expr right_value = 0.;

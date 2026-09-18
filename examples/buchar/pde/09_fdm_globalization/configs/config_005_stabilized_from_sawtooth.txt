@@ -1,0 +1,21 @@
+# STRATEGY ONE ARMED WHERE THERE IS SOMETHING TO DO. Identical to config_002 -
+# the sawtooth start, where the steps really are checkerboards - except for the
+# stabilization row.
+#
+# It costs two extra iterations, thirteen against eleven, and it buys three
+# orders of magnitude in the final error: 2.0e-13 against 1.0e-10. So the term
+# is not merely harmless here, it leaves a measurably better answer, and the
+# schedule walks mu all the way back to zero on the way, which is what makes
+# that answer an answer to the original equation rather than to the stabilized
+# one.
+161
+0.001
+0.05
+1.0
+200
+1.e-12
+0
+2
+0
+1.e-8
+2.0
