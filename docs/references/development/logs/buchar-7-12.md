@@ -1,6 +1,6 @@
 # BUCHAR/7-12 - globalization for the hard nonlinear models
 
-**Commit:** pending (2026-09-18)
+**Commit:** `aae9ed81` (2026-09-18)
 
 Two strategies for a Newton iteration that will not start. Both are implemented,
 tested and documented; the more useful result of the phase is that the model
