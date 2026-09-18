@@ -11,14 +11,14 @@ syntax keyword bucharDeclaration initialization finalization expr derive ref own
 syntax keyword bucharKeyword if else while for in where at return match case
 syntax keyword bucharKeyword break continue with rebase show and or not is as
 syntax keyword bucharType bool void int int8 int16 int32 int64 uint8 uint16
-syntax keyword bucharType uint32 uint64 float complex variant string str tuple
+syntax keyword bucharType uint32 uint64 float complex char variant string str tuple
 syntax keyword bucharType array dynarray vector matrix sparsearray sparsematrix
 syntax keyword bucharType view list set assoc quantity file binwriter binreader
 syntax keyword bucharType textwriter textreader direct_analysis direct_factor
 syntax keyword bucharBuiltin print input real imag conj arg abs2 len concat copy
 syntax keyword bucharBuiltin pos insert delete sqrt sin cos tan asin acos atan
 syntax keyword bucharBuiltin atan2 exp ln log2 log10 expm1 log1p abs min max
-syntax keyword bucharBuiltin round floor ceil trunc ord pred succ dot outer norm
+syntax keyword bucharBuiltin round floor ceil trunc ord chr pred succ dot outer norm
 syntax keyword bucharBuiltin transpose adjoint axpy hadamard scale_into divide_into
 syntax keyword bucharBuiltin fill_into copy_into hadamard_into spmv_into
 syntax keyword bucharBuiltin spmv_transpose_into sptrsv_lower_into
@@ -51,7 +51,7 @@ syntax match bucharOperator /><\|==\|!=\|<=\|>=\|:=\|+=\|-=\|\*=\|\/=\|%=\|\.\.\
 syntax match bucharBlockTerminator /::/
 
 syntax region bucharDoubleString start=/"/ skip=/\\./ end=/"/
-syntax region bucharSingleString start=/'/ skip=/\\./ end=/'/
+syntax region bucharCharacter start=/'/ skip=/\\./ end=/'/
 syntax match bucharLineComment /#.*/ contains=@Spell
 syntax region bucharBlockComment start=/\/\*/ end=/\*\// contains=bucharBlockComment,@Spell
 
@@ -68,7 +68,7 @@ highlight default link bucharNumber Number
 highlight default link bucharOperator Operator
 highlight default link bucharBlockTerminator Keyword
 highlight default link bucharDoubleString String
-highlight default link bucharSingleString String
+highlight default link bucharCharacter Character
 highlight default link bucharLineComment Comment
 highlight default link bucharBlockComment Comment
 

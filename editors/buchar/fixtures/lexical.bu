@@ -33,7 +33,9 @@ expr {gx(x), gy(y)} = gradient(energy(x, y), x, y);
 expr symbolic_listing(x, y) = {gx(x), gy(y)};
 
 let escaped: string = "line\nquote\"";
-let single_quoted: string = 'single\'quote';
+let letter: char = 'B';
+let quote: char = '\'';
+let next_letter: char = chr(ord(letter) + 1);
 let whole: int = 42;
 let real_value: float = .5e+2;
 let imaginary: complex = 3. + 4. * I;
@@ -54,7 +56,8 @@ let ordered := (whole <= 42) and (whole >= 0) and (whole < 100) and (whole > -1)
 let projected := aliases[1];
 let first_dimension := table.dimensions(0);
 scale_into(values, 2., values);
-print(length_squared(values[0], values[1]), values.len, projected);
+print(length_squared(values[0], values[1]), values.len, projected,
+      letter, quote, next_letter);
 
 if enabled:
     print("enabled");
