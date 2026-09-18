@@ -1,0 +1,43 @@
+finite-difference layered pulse with outgoing ends
+  settings read from configs/config_002_reflecting_right_end.txt
+  scheme order    2
+  grid points     401
+  domain         0 to 4
+  kappa           1 to 4 at x = 1.5
+  wave speed      1.03129 to 1.99043
+  time step dt    0.0025
+  steps           2000
+  CFL at the right 0.497608
+  right boundary  REFLECTING (u' = 0)
+  left boundary   outgoing (u_t - c u' = 0)
+
+     step        t            energy
+        0       0      0
+    200     0.5     0.000900453
+    400     1     0.00193276
+    600     1.5     0.00184412
+    800     2     0.0018428
+    1000     2.5     0.00183642
+    1200     3     0.00178414
+    1400     3.5     0.00173881
+    1600     4     0.00173862
+    1800     4.5     0.00173826
+    2000     5     0.00172678
+
+  reached t = 5 in 2000 steps
+
+  peak energy               0.00244263 at t = 0.68
+  energy at the end         0.00172678
+  fraction still inside     0.706934
+  uniform offset left       0.0545996
+  wave left on top of it    0.0257296
+
+        x         kappa         u at the end
+    0      1.06357      0.02887
+    1      1.1885      0.0617987
+    2      3.8115      0.0604114
+    3      3.93643      0.0569349
+    4      3.96182      0.0547079
+
+  solution written to results/config_002_reflecting_right_end.solution.txt
+    columns: x  kappa  u

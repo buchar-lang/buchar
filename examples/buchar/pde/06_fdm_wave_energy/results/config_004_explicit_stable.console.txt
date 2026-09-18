@@ -1,0 +1,38 @@
+finite-difference wave solver
+  settings read from configs/config_004_explicit_stable.txt
+  scheme order    2
+  grid points     161
+  c2              1
+  time step dt    0.005
+  steps           400
+  beta            0
+  damping m1      0
+  CFL c dt / h    0.8
+
+     step        t            energy        rel drift
+        0       0      2.46695      0
+    50     0.25     2.46705     4.12061e-05
+    100     0.5     2.46717     8.77073e-05
+    150     0.75     2.46706     4.26462e-05
+    200     1     2.46694     -3.85581e-06
+    250     1.25     2.46705     4.12045e-05
+    300     1.5     2.46717     8.77073e-05
+    350     1.75     2.46706     4.26478e-05
+    400     2     2.46694     -3.85579e-06
+
+  reached t = 2 in 400 steps
+
+  energy at the start       2.46695
+  energy at the end         2.46694
+  relative energy drift     -3.85579e-06
+  largest error over the grid: 6.60194e-10
+
+        x         computed          exact
+    0      0      0
+    0.25      0.707107      0.707107
+    0.5      1      1
+    0.75      0.707107      0.707107
+    1      1.21246e-16      1.22465e-16
+
+  solution written to results/config_004_explicit_stable.solution.txt
+    columns: x  computed  exact  error

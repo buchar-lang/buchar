@@ -1,0 +1,50 @@
+# The model, read while the program is compiled.
+#
+# THE PROBLEM. The heat equation on [0, 1], driven so that its answer is known:
+#
+#     u_t = a u_xx + f(x, t),     u(0, t) = u(1, t) = 0,   u(x, 0) = sin(pi x)
+#
+# f is manufactured from the exact solution
+#
+#     u = exp(-t) sin(pi x)
+#
+# which already satisfies both boundary conditions and the initial condition.
+# Putting it into the equation, with u_t = -u and u_xx = -pi^2 u, gives
+#
+#     f = u_t - a u_xx = exp(-t) sin(pi x) (-1 + a pi^2)
+#
+# so the printed error is the discretisation error and nothing else - in SPACE
+# from the three- or five-point stencil, and in TIME from the theta scheme.
+# This example exists to separate those two, which is why the step and the grid
+# are independent settings.
+#
+# THE SPACE SIDE IS ONE LINE, AND IT IS WRITTEN ONCE. `space` below is S in
+#
+#     mass u_t = S(u, u', u''),
+#
+# and everything else - the difference quotient in time, the weighting between
+# levels, the Jacobian - is `pde.fdm`'s. Nothing here says the word "theta" and
+# nothing here is differentiated by hand.
+#
+# TO SOLVE A DIFFERENT PARABOLIC PROBLEM, replace `space` and `exact`. A
+# reaction term is `+ r*uu`, a nonlinear one is `+ r*uu*uu*uu`, and neither
+# changes a line of `main.bu`: the first stays a one-step solve, the second
+# starts needing the Newton loop that example 07 shows.
+
+module config;
+
+# 2 is the three-point window, 4 the five-point one. The stencil derived from
+# this is compile-time work, so this value is too.
+expr scheme_order = 2;
+
+# The manufactured exact solution and the source it implies.
+expr exact(x, t)      = exp(-t) * sin(pi*x);
+expr source(x, t, a)  = exp(-t) * sin(pi*x) * (-1. + a*pi*pi);
+
+# S, the space side. `uu`, `du` and `d2u` are the placeholder names
+# `pde.fdm` recognises; the rest are ordinary parameters.
+expr space(uu, du, d2u, x, t, a) = a*d2u + source(x, t, a);
+
+# The mass in front of u_t. One here; a material problem puts rho c_p here and
+# nothing else changes.
+expr mass = 1.;

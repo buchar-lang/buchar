@@ -1,0 +1,23 @@
+finite-difference parabolic solver
+  settings read from configs/config_001_crank_nicolson.txt
+  scheme order    2
+  grid points     321
+  diffusivity a   1
+  time step dt    0.05
+  steps           4
+  theta           0.5
+  solver tolerance 1e-10
+
+  reached t = 0.2 in 4 steps
+
+        x         computed          exact
+    0      0      0
+    0.25      0.578923      0.57893
+    0.5      0.818721      0.818731
+    0.75      0.578923      0.57893
+    1      1.02091e-16      1.00266e-16
+
+  largest error over the grid: 9.97021e-06
+
+  solution written to results/config_001_crank_nicolson.solution.txt
+    columns: x  computed  exact  error

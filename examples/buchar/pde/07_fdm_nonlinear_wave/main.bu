@@ -1,0 +1,450 @@
+# A nonlinear wave equation: Newton inside the time loop.
+#
+#     u_tt = c2 u_xx - g u^3 on [0, 1],   u(0) = u(1) = 0
+#
+# Demonstrates: `fdm_newmark_terms` on a nonlinear model, the two-part Newton
+# test (`fdm_step_converged` and `fdm_residual_rms`), a conserved energy that
+# the model contributes a term to, and the amplitude-dependent period that is
+# the physics a linear equation cannot show.
+#
+# THIS IS THE WHOLE CORPUS IN ONE PROGRAM, and the point is how little is new:
+#
+#     01  fill, solve                                 steady, linear
+#     02  + a Newton loop                             steady, nonlinear
+#     05  + a time loop instead                       evolutionary, linear
+#     06  + two history levels, Newmark, energy       hyperbolic, linear
+#     07  = 06 with 02's Newton loop back inside it   hyperbolic, NONLINEAR
+#
+# Every line below appears in one of those four. There is no nonlinear
+# time-stepping machinery, because a time step is a steady problem and a
+# nonlinear steady problem is what example 02 already solved.
+#
+# THE TWO CONVERGENCE TESTS, and why one is not enough. This is taken from the
+# nonlinear evolutionary demos this corpus is ported from, which run both:
+#
+#   the STEP test    has the iteration stopped moving?
+#                    mean[ du^2 - (rel u^2 + abs) ] < 0, so a point near zero
+#                    is judged against an absolute tolerance and a large one
+#                    against its own size. A wave passes through zero twice a
+#                    period at every point, which is exactly where a purely
+#                    relative test says nothing.
+#
+#   the EQUATION test is the equation actually satisfied?
+#                    the root-mean-square of the assembled residual.
+#
+# A damped iteration creeping toward the wrong answer passes the first and
+# fails the second; a well-scaled problem far from convergence can pass the
+# second early in a step. Requiring both is cheap and the demos require both.
+#
+# WHAT TO WATCH IN THE NEWTON COLUMN. The residual should fall by roughly its
+# own square each iteration - 1e-2, 1e-5, 1e-11 - which is quadratic
+# convergence, and is the observable signature of an EXACT Jacobian. Nobody
+# wrote that Jacobian; `@d` did, from `space` in `config.bu`, while compiling.
+# A Jacobian that is close but not exact converges linearly instead, and this
+# example would show it immediately.
+#
+#     row 0   grid points
+#     row 1   c2, the squared wave speed
+#     row 2   dt, the time step
+#     row 3   number of steps
+#     row 4   beta
+#     row 5   g, the cubic stiffness
+#     row 6   A, the initial amplitude
+#     row 7   Newton step tolerance, ABSOLUTE and in SQUARED units
+#     row 8   the Newton iteration cap
+#     row 9   the linear solver's relative tolerance
+#
+# THE NUMBERS TO CHECK, all measured by the shipped configs at c2 = 1, where
+# the LINEAR period of the first mode is exactly 2 whatever the amplitude:
+#
+#     config              A       measured period    energy drift   Newton
+#     004 linear limit    1.0     2.00004            -9.7e-7        2
+#     002 weakly nonlin   0.125   1.9831             -7.0e-7        3
+#     001 baseline        1.0     1.41013            +9.0e-6        3
+#     003 strongly nonlin 2.0     0.95154            +3.1e-4        3
+#
+# READ THE PERIOD COLUMN. It is the physics: a linear medium's period does not
+# depend on how hard you hit it, and every row here but the first is a period
+# that does. The cubic term stiffens the medium where the amplitude is large,
+# so a bigger wave runs faster - a factor of two across these four runs. The
+# period is measured from two interpolated zero crossings of the centre point,
+# not read off a plot.
+#
+# READ THE ENERGY COLUMN BESIDE IT. It stays at the 1e-5 level while the period
+# changes by a factor of two, which is what says the shortening is the equation
+# and not the integrator losing hold of it. The strongly nonlinear row is the
+# largest drift at 3e-4, and it is the row where the step resolves the shortest
+# period least well.
+#
+# AND THE NEWTON COLUMN. Three iterations a step, whatever the amplitude, with
+# the residual falling by roughly its own square each time. The linear config
+# takes two: one to land on the answer and one to confirm it.
+
+import pde.fdm;
+import math.sparse;
+import config;
+
+# The row: the Newmark residual and its three partial derivatives. S at the new
+# level is passed SYMBOLICALLY so `fdm_model` differentiates through it, which
+# is where the Newton Jacobian comes from; the two stored levels are numbers.
+expr row_terms(uu, du, d2u, uold, uolder, sold, solder, dtv, bt, c2, gg) =
+    fdm_newmark_terms(mass2, 0., uu, uold, uolder, dtv,
+                      space(uu, du, d2u, c2, gg), sold, solder, bt);
+
+# S at one point as a NUMBER, out of column 0 of the same recipe.
+expr space_terms(uu, du, d2u, c2, gg) = fdm_model(space(uu, du, d2u, c2, gg));
+
+def row_at(uu: float, du: float, d2u: float, uold: float, uolder: float,
+           sold: float, solder: float, dtv: float, bt: float, c2: float,
+           gg: float) -> vector[float, 1]:
+    var r: vector[float, 4] = row_terms(uu, du, d2u, uold, uolder, sold,
+                                        solder, dtv, bt, c2, gg);
+    return r;
+::
+
+def space_at(uu: float, du: float, d2u: float, c2: float,
+             gg: float) -> vector[float, 1]:
+    var r: vector[float, 4] = space_terms(uu, du, d2u, c2, gg);
+    return r;
+::
+
+# grid points, c2, dt, steps, beta, g, A, step tol, Newton cap, solver tol
+var settings: vector[float, 10] =
+    [161., 1.0, 0.0025, 800., 0.25, 20., 1.0, 1.e-24, 20., 1.e-10];
+let run_file: string = fdm_settings_path("fdm_run.txt");
+let loaded: bool = fdm_settings(run_file, ref settings);
+let n: int = int(settings[0]);
+let csq: float = settings[1];
+let dt: float = settings[2];
+let nsteps: int = int(settings[3]);
+let beta: float = settings[4];
+let cubic: float = settings[5];
+let amplitude: float = settings[6];
+let step_tol: float = settings[7];
+let newton_cap: int = int(settings[8]);
+let solver_tolerance: float = settings[9];
+let order: int = scheme_order;
+
+# `step_absolute` switches `fdm_step_converged` from the mean-relative test to
+# the blended one. `step_relative` stays at zero here because the amplitude is
+# order one and a purely absolute step test is the honest one for a field that
+# crosses zero everywhere twice a period.
+let ctl: fdm_control = fdm_control(max_iterations=newton_cap,
+                                   min_step=1.e-12, damping=1.0,
+                                   tolerance=solver_tolerance,
+                                   solver_iterations=5000, restart=0,
+                                   method=fm_gmres,
+                                   step_relative=0., step_absolute=step_tol);
+
+let grid: vector[float, 1] = fdm_grid(0., 1., n);
+let h: float = grid[1] - grid[0];
+
+print("finite-difference nonlinear wave solver");
+if loaded:
+    print("  settings read from " + run_file);
+else:
+    print("  no settings file - wrote " + run_file + " with the defaults");
+::
+print("  scheme order   ", order);
+print("  grid points    ", n);
+print("  c2             ", csq);
+print("  time step dt   ", dt);
+print("  steps          ", nsteps);
+print("  beta           ", beta);
+print("  cubic g        ", cubic);
+print("  amplitude A    ", amplitude);
+print("  Newton cap     ", newton_cap);
+print("");
+
+var u: vector[float, n];
+var slope: vector[float, n];
+var curv: vector[float, n];
+var snew: vector[float, n];
+var v0: vector[float, n];
+var older: vector[float, n];
+var space_older: vector[float, n];
+var c2vec: vector[float, n];
+var terms: matrix[float, n, 4];
+
+for i in range(n):
+    u[i] = amplitude * sin(pi*grid[i]);
+    v0[i] = 0.;
+    c2vec[i] = csq;
+::
+
+let d0: bool = fdm_derivatives(order, grid, u, ref slope, ref curv);
+for i in range(n):
+    var s0: vector[float, 4] =
+        space_at(u[i], slope[i], curv[i], c2vec[i], cubic);
+    snew[i] = s0[0];
+::
+let started: bool = fdm_start_older(u, v0, snew, mass2, 0., dt, ref older);
+let d1: bool = fdm_derivatives(order, grid, older, ref slope, ref curv);
+for i in range(n):
+    var sm: vector[float, 4] =
+        space_at(older[i], slope[i], curv[i], c2vec[i], cubic);
+    space_older[i] = sm[0];
+::
+
+var hist: fdm_history = fdm_history_make(n, dt, 0.);
+let primed: bool = fdm_history_prime(ref hist, u, snew, older, space_older);
+
+# The energy: the module's linear part, plus this model's quartic potential.
+# `fdm_wave_energy` knows about u_t and u_x because every wave equation has
+# them; g u^4/4 belongs to this equation and is added here.
+def quartic_energy(gg: float, spacing: float, count: int,
+                   unew: vector[float, 1],
+                   uold: vector[float, 1]) -> float:
+    var total: float = 0.;
+    for i in range(count):
+        var w: float = spacing;
+        if (i == 0) or (i == count - 1):
+            w = 0.5 * spacing;
+        ::
+        let mid: float = 0.5 * (unew[i] + uold[i]);
+        total = total + w * 0.25 * gg * mid * mid * mid * mid;
+    ::
+    return total;
+::
+
+let energy0: float = fdm_wave_energy(order, grid, c2vec, mass2, u, older,
+                                     dt, beta)
+                   + quartic_energy(cubic, h, n, u, older);
+
+var peak0: float = 0.;
+for i in range(n):
+    peak0 = max(peak0, abs(u[i]));
+::
+var peak_limit: float = 10. * peak0;
+if peak0 <= 0.:
+    peak_limit = 1.e3;
+::
+var peak: float = peak0;
+
+# THE PERIOD, MEASURED. The centre point oscillates; the time between two
+# successive upward-and-downward zero crossings of it is half a period. A
+# linear equation gives the same answer whatever A is - the period of
+# u_tt = c2 u_xx for the first mode is 2/c, independent of amplitude. This one
+# does not, and printing the number is how the example shows it rather than
+# claims it. The crossing time is interpolated between the two levels that
+# straddle it, so the answer is not quantised to the step.
+let centre: int = (n - 1) // 2;
+var crossings: int = 0;
+var t_first: float = 0.;
+var t_second: float = 0.;
+var previous_centre: float = u[centre];
+
+print("     step        t          energy       rel drift    Newton");
+print("        0       0     ", energy0, "     0          -");
+
+let report_every: int = max(1, nsteps // 8);
+var failed: bool = false;
+var diverged: bool = false;
+var capped: int = 0;
+var total_iterations: int = 0;
+
+for s in range(nsteps):
+    var taken: int = 0;
+    var settled: bool = false;
+    # THE NEWTON LOOP. Identical to example 02's, inside the time loop.
+    for iteration in range(newton_cap):
+        let d2: bool = fdm_derivatives(order, grid, u, ref slope, ref curv);
+        for i in range(n):
+            var t4: vector[float, 4];
+            if (i == 0) or (i == n - 1):
+                t4 = fdm_dirichlet(u[i], 0.);
+            else:
+                t4 = row_at(u[i], slope[i], curv[i], hist.uprev[i],
+                            hist.uprev2[i], hist.sold[i], hist.solder[i],
+                            hist.dt, beta, c2vec[i], cubic);
+            ::
+            terms[i, 0] = t4[0];
+            terms[i, 1] = t4[1];
+            terms[i, 2] = t4[2];
+            terms[i, 3] = t4[3];
+        ::
+        let equation_rms: float = fdm_residual_rms(terms);
+        let rep: fdm_report = fdm_step(order, grid, terms, ref u, ctl);
+        taken = iteration + 1;
+        if rep.status != ns_success:
+            print("  the linear solve failed at step", s + 1);
+            if peak > 2. * peak0:
+                print("    the solution had already grown to", peak,
+                      "- this is instability, not a tolerance problem");
+            else:
+                print("    try a looser row 9: a relative tolerance below");
+                print("    norm(A) * eps is unreachable, and 1/h^2 raises");
+                print("    norm(A) as the grid refines.");
+            ::
+            failed = true;
+            break;
+        ::
+        # BOTH tests, as described at the top of this file.
+        if fdm_step_converged(rep, ctl) and (equation_rms < 1.e-6):
+            settled = true;
+            break;
+        ::
+    ::
+    if failed:
+        break;
+    ::
+    total_iterations = total_iterations + taken;
+    if not settled:
+        capped = capped + 1;
+    ::
+
+    let d3: bool = fdm_derivatives(order, grid, u, ref slope, ref curv);
+    for i in range(n):
+        var sn: vector[float, 4] =
+            space_at(u[i], slope[i], curv[i], c2vec[i], cubic);
+        snew[i] = sn[0];
+    ::
+    let advanced: bool = fdm_advance(ref hist, u, snew);
+
+    # A zero crossing of the centre point, located between the two levels.
+    let now_centre: float = u[centre];
+    if (previous_centre * now_centre) < 0.:
+        let fraction: float = abs(previous_centre)
+                            / (abs(previous_centre) + abs(now_centre));
+        let t_cross: float = hist.t - dt + fraction * dt;
+        crossings = crossings + 1;
+        if crossings == 1:
+            t_first = t_cross;
+        ::
+        if crossings == 2:
+            t_second = t_cross;
+        ::
+    ::
+    previous_centre = now_centre;
+
+    peak = 0.;
+    for i in range(n):
+        peak = max(peak, abs(u[i]));
+    ::
+    if peak > peak_limit:
+        print("  the peak reached", peak, "against a limit of", peak_limit,
+              "at step", s + 1);
+        print("  the run is unstable and was stopped");
+        diverged = true;
+        break;
+    ::
+
+    if ((s + 1) % report_every) == 0:
+        let energy_now: float = fdm_wave_energy(order, grid, c2vec, mass2,
+                                  hist.uprev, hist.uprev2, dt, beta)
+                              + quartic_energy(cubic, h, n, hist.uprev,
+                                               hist.uprev2);
+        print("   ", s + 1, "   ", hist.t, "   ", energy_now, "   ",
+              (energy_now - energy0) / energy0, "   ", taken);
+    ::
+::
+
+print("");
+if failed:
+    print("  the run stopped after", hist.step, "of", nsteps, "steps");
+else:
+    if diverged:
+        print("  the run diverged after", hist.step, "of", nsteps, "steps");
+    else:
+        print("  reached t =", hist.t, "in", hist.step, "steps");
+    ::
+::
+
+if (not failed) and (not diverged):
+    let energy1: float = fdm_wave_energy(order, grid, c2vec, mass2,
+                           hist.uprev, hist.uprev2, dt, beta)
+                       + quartic_energy(cubic, h, n, hist.uprev,
+                                        hist.uprev2);
+    print("");
+    print("  energy at the start      ", energy0);
+    print("  energy at the end        ", energy1);
+    print("  relative energy drift    ", (energy1 - energy0) / energy0);
+    print("  Newton iterations, total ", total_iterations);
+    print("  steps that hit the cap   ", capped);
+    if crossings >= 2:
+        print("  measured period          ", 2. * (t_second - t_first));
+        print("    the linear period, g = 0, would be", 2. / sqrt(csq));
+    else:
+        print("  period not measured: the run covered", crossings,
+              "zero crossings of the centre, and two are needed");
+    ::
+    print("");
+    print("        x          u at the end");
+    for k in range(5):
+        let i: int = k * ((n - 1) // 4);
+        print("   ", grid[i], "    ", u[i]);
+    ::
+
+    if argc() >= 2:
+        var solution: matrix[float, n, 2];
+        for i in range(n):
+            solution[i, 0] = grid[i];
+            solution[i, 1] = u[i];
+        ::
+        let written := savetxt(argv(2), solution, "whitespace", 12);
+        print("");
+        if written == io_success:
+            print("  solution written to " + argv(2));
+            print("    columns: x  u");
+        else:
+            print("  could not write the solution to " + argv(2));
+        ::
+    ::
+::
+
+# Output:
+#
+#   finite-difference nonlinear wave solver
+#     no settings file - wrote fdm_run.txt with the defaults
+#     scheme order    2
+#     grid points     161
+#     c2              1
+#     time step dt    0.0025
+#     steps           800
+#     beta            0.25
+#     cubic g         20
+#     amplitude A     1
+#     Newton cap      20
+#
+#        step        t          energy       rel drift    Newton
+#           0       0      4.34185      0          -
+#       100     0.25     4.34222     8.4836e-05     3
+#       200     0.5     4.34211     6.07956e-05     3
+#       300     0.75     4.34188     8.07171e-06     3
+#       400     1     4.34235     0.00011588     3
+#       500     1.25     4.34199     3.34281e-05     3
+#       600     1.5     4.3419     1.2937e-05     3
+#       700     1.75     4.34235     0.000115666     3
+#       800     2     4.34189     8.95084e-06     3
+#
+#     reached t = 2 in 800 steps
+#
+#     energy at the start       4.34185
+#     energy at the end         4.34189
+#     relative energy drift     8.95084e-06
+#     Newton iterations, total  2399
+#     steps that hit the cap    0
+#     measured period           1.41013
+#       the linear period, g = 0, would be 2
+#
+#           x          u at the end
+#       0      0
+#       0.25      -0.677889
+#       0.5      -0.887356
+#       0.75      -0.677889
+#       1      1.17851e-16
+#
+# THE PERIOD IS THE RESULT. 1.41 against a linear 2, produced by a cubic term
+# and nothing else. Run config 002 at an eighth of the amplitude and it returns
+# to 1.983; run config 003 at twice the amplitude and it falls to 0.95. A linear
+# medium cannot do this - its period is 2 whatever you put in - so that number
+# IS the nonlinearity, measured rather than asserted.
+#
+# THE NEWTON COLUMN IS THREE, EVERY STEP, at every amplitude, because the
+# previous level is already a good guess and the Jacobian is exact. Nobody wrote
+# that Jacobian: the compiler produced -3 g u^2 from `space` in config.bu. An
+# approximate one would show as five, then eight, then the cap, as A rose.
+#
+# AND THE ENERGY HOLDS at 9e-6 while the period changes by a third. That is what
+# says the shortening is the equation rather than the integrator losing hold of
+# it. The two columns have to be read together, which is why both are printed.

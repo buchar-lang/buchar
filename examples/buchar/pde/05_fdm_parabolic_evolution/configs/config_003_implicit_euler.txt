@@ -1,0 +1,14 @@
+# Implicit Euler at the same coarse step.
+# First order in time: compare with config 004, which halves the step twice.
+# grid points
+321
+# a, the diffusivity
+1.0
+# dt
+0.05
+# steps
+4
+# theta
+1.0
+# solver tolerance
+1.e-10

@@ -1,0 +1,46 @@
+# The model, read while the program is compiled.
+#
+# THE PROBLEM. The undamped wave equation on [0, 1], with both ends held:
+#
+#     u_tt = c2 u_xx,     u(0, t) = u(1, t) = 0
+#     u(x, 0) = sin(pi x),   u_t(x, 0) = 0
+#
+# That initial state is the first standing mode at rest, so the exact solution
+# is known for all time:
+#
+#     u = sin(pi x) cos(pi c t)
+#
+# It oscillates forever. Nothing in the equation removes energy, and that is
+# what makes this the right problem for the diagnostic this example is built
+# around: any amplitude the computed answer loses was lost by the SCHEME.
+#
+# THE SPACE SIDE IS ONE TERM. `space` is S in
+#
+#     m2 u_tt + m1 u_t = S(u, u', u''),
+#
+# so a damped run is `m1` above zero and nothing else, and a layered medium is
+# `c2` varying with x - which is what example 08 does. The Newmark weighting,
+# the three levels, the start-up value and the Jacobian are all `pde.fdm`'s.
+#
+# NO SOURCE TERM APPEARS. A manufactured source would let the exact solution be
+# anything, but it would also inject energy, and an energy check against a
+# driven problem tests bookkeeping rather than the scheme. Driving belongs in
+# example 08, where the pulse is the subject.
+
+module config;
+
+# 2 is the three-point window, 4 the five-point one. The stencil derived from
+# this is compile-time work, so this value is too.
+expr scheme_order = 2;
+
+# The exact standing wave.
+expr exact(x, t, c) = sin(pi*x) * cos(pi*c*t);
+
+# S, the space side. `uu`, `du` and `d2u` are the placeholder names `pde.fdm`
+# recognises; `c2` is the squared wave speed.
+expr space(uu, du, d2u, c2) = c2*d2u;
+
+# The mass in front of u_tt, and the damping in front of u_t. A run with
+# `damping` above zero loses energy for a PHYSICAL reason, which is the control
+# this example needs beside the numerical one.
+expr mass2 = 1.;

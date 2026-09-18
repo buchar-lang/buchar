@@ -1,0 +1,284 @@
+# A parabolic problem stepped through time, where each step is the steady
+# problem examples 01 and 02 already solve.
+#
+#     u_t = a u_xx + f(x, t) on [0, 1],   u(0) = u(1) = 0
+#
+# Demonstrates: Rektorys' method of discretisation in time, `fdm_theta_terms`,
+# `fdm_history` and `fdm_advance`, and the manufactured-solution check that
+# separates the error in time from the error in space.
+#
+# THE ONLY DIFFERENCE FROM EXAMPLE 01 is a loop, exactly as example 02's only
+# difference from example 01 was a loop. Example 01 assembles once and solves
+# once. Example 02 wraps that in a Newton iteration. This one wraps it in a
+# time loop instead - same assembly, same stencil, same Jacobian, one extra
+# statement at the bottom to roll the history forward.
+#
+#     01  fill, solve                                     steady, linear
+#     02  fill, solve, repeat until the step stops moving  steady, nonlinear
+#     05  fill, solve, advance, repeat per time level      evolutionary, linear
+#
+# WHY A TIME STEP IS A BOUNDARY-VALUE PROBLEM. Rektorys' method - Rothe's
+# method - replaces u_t by (u^i - u^(i-1))/dt and leaves an equation in x alone
+# at each level. That equation is a two-point boundary-value problem, which is
+# what `fdm_step` solves. Nothing in `pde.fdm` needed a new assembler, a new
+# stencil or a new Jacobian to get here; the history is data, as fixed within a
+# step as `a` or `x`, so `fdm_model` differentiates exactly what it always did.
+#
+# WHY ONE SOLVE PER STEP IS ENOUGH HERE. The residual is affine in the new
+# level, so one Newton step lands on the answer and there is no inner loop at
+# all. Example 07 adds a nonlinearity and the inner loop comes back.
+#
+# THETA, AND WHAT IT COSTS. `theta` weights the space side between the new
+# level and the old one:
+#
+#     0.5   Crank-Nicolson    second order in dt
+#     1.0   implicit Euler    first order in dt, and heavily damping
+#
+# Both are unconditionally stable, so neither will explode at a large step;
+# they differ in what the answer is worth. The shipped configs run the same
+# problem at both, and at two step sizes each, so the orders are readable
+# straight off the four error numbers without anyone deriving anything.
+#
+#     row 0   grid points
+#     row 1   a, the diffusivity
+#     row 2   dt, the time step
+#     row 3   number of steps
+#     row 4   theta
+#     row 5   the linear solver's relative tolerance
+#
+# ROW 5 IS NOT DECORATION. `tolerance` is a RELATIVE residual, and the smallest
+# one a Krylov solver can reach is about norm(A) times the machine epsilon. A
+# 1/h^2 discretisation pushes norm(A) up as the grid refines, so a tolerance
+# that works on a coarse grid reports `ns_iteration_limit` forever on a fine
+# one - the solve does not become inaccurate, it stops claiming success. 1.e-10
+# carries every config here; 1.e-12 fails at 321 points.
+#
+# THE NUMBERS TO CHECK, measured on 321 points over t = 0 to 0.2:
+#
+#     dt        theta = 1.0 (Euler)     theta = 0.5 (Crank-Nicolson)
+#     0.05        1.78e-3                 9.97e-6
+#     0.025       9.27e-4                 2.09e-6
+#     0.0125      4.76e-4                 5.08e-6
+#     0.00625     2.43e-4                 5.83e-6
+#
+# READ THE EULER COLUMN FIRST: it halves every time dt halves, which is what
+# first order in time means, and it is measured rather than asserted.
+#
+# THE CRANK-NICOLSON COLUMN DOES NOT FALL, AND THAT IS THE POINT. It starts 180
+# times smaller and then stops improving, because its time error has already
+# dropped below the error the GRID makes - about 6e-6 at 321 points - and
+# refining the step cannot fix a discretisation in x. The dip at dt = 0.025 is
+# the two errors having opposite signs and partly cancelling; a reader who
+# tunes a step to land on such a dip has tuned a coincidence. Refine the grid
+# and the whole column drops with h^2, which is the other half of the same
+# statement.
+
+import pde.fdm;
+import math.sparse;
+import config;
+
+# The row: the theta-scheme residual and its three partial derivatives. S at
+# the NEW level is passed symbolically, so `fdm_model` differentiates through
+# it and the Jacobian carries the -theta dS/du'' that makes the step implicit.
+# S at the old level is a number, because the old level is data.
+expr row_terms(uu, du, d2u, uold, sold, dtv, th, x, t, a) =
+    fdm_theta_terms(mass, uu, uold, dtv,
+                    space(uu, du, d2u, x, t, a), sold, th);
+
+# S at one point as a NUMBER, out of column 0 of the same recipe that produces
+# its derivatives. This is why the model is written once: the value the history
+# stores and the expression the Jacobian differentiates are the same `space`.
+expr space_terms(uu, du, d2u, x, t, a) = fdm_model(space(uu, du, d2u, x, t, a));
+
+def row_at(uu: float, du: float, d2u: float, uold: float, sold: float,
+           dtv: float, th: float, x: float, t: float,
+           a: float) -> vector[float, 1]:
+    var r: vector[float, 4] =
+        row_terms(uu, du, d2u, uold, sold, dtv, th, x, t, a);
+    return r;
+::
+
+def space_at(uu: float, du: float, d2u: float, x: float, t: float,
+             a: float) -> vector[float, 1]:
+    var r: vector[float, 4] = space_terms(uu, du, d2u, x, t, a);
+    return r;
+::
+
+# grid points, a, dt, steps, theta, solver tolerance
+var settings: vector[float, 6] = [41., 1.0, 0.002, 100., 0.5, 1.e-10];
+let run_file: string = fdm_settings_path("fdm_run.txt");
+let loaded: bool = fdm_settings(run_file, ref settings);
+let n: int = int(settings[0]);
+let diffusivity: float = settings[1];
+let dt: float = settings[2];
+let nsteps: int = int(settings[3]);
+let theta: float = settings[4];
+let solver_tolerance: float = settings[5];
+let order: int = scheme_order;
+
+# One exact solve per step: the cap is 1 and the mean-relative test never fires.
+let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-12,
+                                   damping=1.0, tolerance=solver_tolerance,
+                                   solver_iterations=5000, restart=0,
+                                   method=fm_gmres);
+
+print("finite-difference parabolic solver");
+if loaded:
+    print("  settings read from " + run_file);
+else:
+    print("  no settings file - wrote " + run_file + " with the defaults");
+::
+print("  scheme order   ", order);
+print("  grid points    ", n);
+print("  diffusivity a  ", diffusivity);
+print("  time step dt   ", dt);
+print("  steps          ", nsteps);
+print("  theta          ", theta);
+print("  solver tolerance", solver_tolerance);
+print("");
+
+let grid: vector[float, 1] = fdm_grid(0., 1., n);
+var u: vector[float, n];
+var slope: vector[float, n];
+var curv: vector[float, n];
+var snew: vector[float, n];
+var terms: matrix[float, n, 4];
+
+# The initial level, and the space side evaluated on it. A parabolic scheme
+# reads one level back, so the older pair is primed with the same values and
+# the theta recipe never looks at it.
+for i in range(n):
+    u[i] = exp(-0.) * sin(pi*grid[i]);
+::
+let d0: bool = fdm_derivatives(order, grid, u, ref slope, ref curv);
+for i in range(n):
+    var s0: vector[float, 4] =
+        space_at(u[i], slope[i], curv[i], grid[i], 0., diffusivity);
+    snew[i] = s0[0];
+::
+var hist: fdm_history = fdm_history_make(n, dt, 0.);
+let primed: bool = fdm_history_prime(ref hist, u, snew, u, snew);
+
+var failed: bool = false;
+for s in range(nsteps):
+    let tnew: float = hist.t + hist.dt;
+    let d1: bool = fdm_derivatives(order, grid, u, ref slope, ref curv);
+    for i in range(n):
+        var t4: vector[float, 4];
+        if (i == 0) or (i == n - 1):
+            t4 = fdm_dirichlet(u[i], 0.);
+        else:
+            t4 = row_at(u[i], slope[i], curv[i], hist.uprev[i],
+                        hist.sold[i], hist.dt, theta, grid[i], tnew,
+                        diffusivity);
+        ::
+        terms[i, 0] = t4[0];
+        terms[i, 1] = t4[1];
+        terms[i, 2] = t4[2];
+        terms[i, 3] = t4[3];
+    ::
+    let report: fdm_report = fdm_step(order, grid, terms, ref u, ctl);
+    if report.status != ns_success:
+        print("  the linear solve failed at step", s + 1);
+        print("    the usual cause is row 5: a relative tolerance below");
+        print("    norm(A) * eps is unreachable, and 1/h^2 raises norm(A)");
+        print("    as the grid refines. Try 1.e-10.");
+        failed = true;
+        break;
+    ::
+    # The space side at the level just accepted, cached for the next step. It
+    # is evaluated once here rather than once per step that reads it.
+    let d2: bool = fdm_derivatives(order, grid, u, ref slope, ref curv);
+    for i in range(n):
+        var sn: vector[float, 4] =
+            space_at(u[i], slope[i], curv[i], grid[i], tnew, diffusivity);
+        snew[i] = sn[0];
+    ::
+    let advanced: bool = fdm_advance(ref hist, u, snew);
+::
+
+var worst: float = 0.;
+for i in range(n):
+    worst = max(worst, abs(u[i] - exp(-hist.t) * sin(pi*grid[i])));
+::
+
+# A RUN THAT STOPPED EARLY HAS NO ERROR WORTH PRINTING. u is still whatever the
+# last successful step left, and at step 1 that is the initial condition - whose
+# error against the exact solution AT t = 0 is zero. Printing it would report a
+# perfect run for a solve that never happened, which is the one failure mode a
+# manufactured-solution example must not have.
+if failed:
+    print("  the run stopped after", hist.step, "of", nsteps, "steps");
+    print("  no error is reported: the solution below is the last good level");
+else:
+    print("  reached t =", hist.t, "in", hist.step, "steps");
+::
+print("");
+print("        x         computed          exact");
+for k in range(5):
+    let i: int = k * ((n - 1) // 4);
+    print("   ", grid[i], "    ", u[i], "    ",
+          exp(-hist.t) * sin(pi*grid[i]));
+::
+print("");
+if failed:
+    print("  largest error over the grid: not reported, the run failed");
+else:
+    print("  largest error over the grid:", worst);
+::
+
+if argc() >= 2:
+    var solution: matrix[float, n, 4];
+    for i in range(n):
+        let want: float = exp(-hist.t) * sin(pi*grid[i]);
+        solution[i, 0] = grid[i];
+        solution[i, 1] = u[i];
+        solution[i, 2] = want;
+        solution[i, 3] = u[i] - want;
+    ::
+    let written := savetxt(argv(2), solution, "whitespace", 12);
+    print("");
+    if written == io_success:
+        print("  solution written to " + argv(2));
+        print("    columns: x  computed  exact  error");
+    else:
+        print("  could not write the solution to " + argv(2));
+    ::
+::
+
+# Output:
+#
+#   finite-difference parabolic solver
+#     no settings file - wrote fdm_run.txt with the defaults
+#     scheme order    2
+#     grid points     41
+#     diffusivity a   1
+#     time step dt    0.002
+#     steps           100
+#     theta           0.5
+#     solver tolerance 1e-10
+#
+#     reached t = 0.2 in 100 steps
+#
+#           x         computed          exact
+#       0      0      0
+#       0.25      0.579205      0.57893
+#       0.5      0.81912      0.818731
+#       0.75      0.579205      0.57893
+#       1      9.53352e-17      1.00266e-16
+#
+#     largest error over the grid: 0.000388896
+#
+# THE DEFAULT RUN IS SPACE-LIMITED, deliberately, because that is the state a
+# reader will most often be in without knowing it. 41 points is a coarse grid,
+# and 3.9e-4 is what its h^2 costs; refining dt from 0.004 to 0.001 moves that
+# number only in the fifth digit. The shipped configs put the grid at 321 points
+# so that the time error is the one being measured, and only then does theta
+# make a visible difference.
+#
+# THINGS WORTH CHANGING. Set theta to 1 and the error grows by a factor of four
+# hundred at the same step - implicit Euler is first order, and a decaying
+# solution is the case it handles worst. Set it to 0 for the explicit scheme and
+# the run survives at dt = 0.002 on 41 points but not on 321, where the
+# parabolic limit dt <= h^2/(2a) is about 5e-6. Nothing here enforces that
+# limit, because the scheme is assembled from the same weights either way.

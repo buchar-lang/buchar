@@ -1,0 +1,22 @@
+# Twice the amplitude: the cubic term dominates the Laplacian.
+# Period 0.95, less than half the weak-field value, and the energy still holds.
+# grid points
+161
+# c2, the squared wave speed
+1.0
+# dt
+0.0025
+# steps
+800
+# beta
+0.25
+# g, the cubic stiffness
+20.
+# A, the initial amplitude
+2.0
+# Newton step tolerance, absolute, squared units
+1.e-24
+# Newton iteration cap
+20.
+# solver tolerance
+1.e-10

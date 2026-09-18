@@ -1,0 +1,43 @@
+finite-difference layered pulse with outgoing ends
+  settings read from configs/config_004_strong_contrast.txt
+  scheme order    2
+  grid points     401
+  domain         0 to 4
+  kappa           1 to 16 at x = 1.5
+  wave speed      1.14797 to 3.97607
+  time step dt    0.0025
+  steps           2000
+  CFL at the right 0.994017
+  right boundary  outgoing (u_t + c u' = 0)
+  left boundary   outgoing (u_t - c u' = 0)
+
+     step        t            energy
+        0       0      0
+    200     0.5     0.000866622
+    400     1     0.00184647
+    600     1.5     0.00179281
+    800     2     0.00137012
+    1000     2.5     0.000117506
+    1200     3     6.84852e-07
+    1400     3.5     1.70852e-07
+    1600     4     2.60705e-08
+    1800     4.5     1.28022e-09
+    2000     5     8.3384e-11
+
+  reached t = 5 in 2000 steps
+
+  peak energy               0.00229281 at t = 0.6775
+  energy at the end         8.3384e-11
+  fraction still inside     3.63676e-08
+  uniform offset left       0.0155549
+  wave left on top of it    5.84475e-06
+
+        x         kappa         u at the end
+    0      1.31784      0.0155608
+    1      1.94249      0.0155556
+    2      15.0575      0.0155545
+    3      15.6822      0.0155537
+    4      15.8091      0.0155525
+
+  solution written to results/config_004_strong_contrast.solution.txt
+    columns: x  kappa  u

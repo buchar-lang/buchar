@@ -1,0 +1,16 @@
+# Newmark beta = 1/4 with m1 = 0.5, so the equation itself is damped.
+# The energy falls for a PHYSICAL reason - the control for the numerical one.
+# grid points
+161
+# c2, the squared wave speed
+1.0
+# dt
+0.0025
+# steps
+800
+# beta
+0.25
+# damping m1
+0.5
+# solver tolerance
+1.e-10

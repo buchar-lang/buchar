@@ -1,0 +1,38 @@
+finite-difference wave solver
+  settings read from configs/config_002_newmark_coarse_step.txt
+  scheme order    2
+  grid points     641
+  c2              1
+  time step dt    0.02
+  steps           25
+  beta            0.25
+  damping m1      0
+  CFL c dt / h    12.8
+
+     step        t            energy        rel drift
+        0       0      2.46499      0
+    3     0.06     2.46494     -1.76205e-05
+    6     0.12     2.46495     -1.41433e-05
+    9     0.18     2.46495     -1.3094e-05
+    12     0.24     2.46495     -1.41773e-05
+    15     0.3     2.46496     -1.05587e-05
+    18     0.36     2.46496     -1.13452e-05
+    21     0.42     2.46496     -9.77729e-06
+    24     0.48     2.46496     -9.51685e-06
+
+  reached t = 0.5 in 25 steps
+
+  energy at the start       2.46499
+  energy at the end         2.46496
+  relative energy drift     -9.5018e-06
+  largest error over the grid: 0.000548115
+
+        x         computed          exact
+    0      0      -0
+    0.25      0.000387747      -2.70721e-16
+    0.5      0.000548115      -3.82857e-16
+    0.75      0.000387747      -2.70721e-16
+    1      1.10716e-16      -4.68864e-32
+
+  solution written to results/config_002_newmark_coarse_step.solution.txt
+    columns: x  computed  exact  error

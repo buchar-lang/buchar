@@ -1,0 +1,28 @@
+finite-difference parabolic solver
+  settings read from configs/config_005_tolerance_too_tight.txt
+  scheme order    2
+  grid points     321
+  diffusivity a   1
+  time step dt    0.05
+  steps           4
+  theta           0.5
+  solver tolerance 1e-12
+
+  the linear solve failed at step 1
+    the usual cause is row 5: a relative tolerance below
+    norm(A) * eps is unreachable, and 1/h^2 raises norm(A)
+    as the grid refines. Try 1.e-10.
+  the run stopped after 0 of 4 steps
+  no error is reported: the solution below is the last good level
+
+        x         computed          exact
+    0      0      0
+    0.25      0.707107      0.707107
+    0.5      1      1
+    0.75      0.707107      0.707107
+    1      1.22465e-16      1.22465e-16
+
+  largest error over the grid: not reported, the run failed
+
+  solution written to results/config_005_tolerance_too_tight.solution.txt
+    columns: x  computed  exact  error
