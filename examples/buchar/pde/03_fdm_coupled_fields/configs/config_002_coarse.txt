@@ -12,3 +12,5 @@
 20
 # the convergence threshold on the mean relative step
 1.e-12
+# the residual tolerance, 0 to disable the second test
+1.e-10

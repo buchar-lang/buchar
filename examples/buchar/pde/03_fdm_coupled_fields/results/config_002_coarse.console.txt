@@ -6,12 +6,12 @@ finite-difference coupled-field solver
   parameters     a = 1.5  b = 0.75
   damping         1
 
-  iteration     mean relative step
-       1           0.95122
-       2           0.133952
-       3           0.000919282
-       4           5.4202e-08
-       5           1.05247e-16
+  iteration     mean relative step     residual
+       1           0.95122       4.84296
+       2           0.133952       0.331827
+       3           0.000919282       0.00237204
+       4           5.4202e-08       1.46059e-07
+       5           1.05247e-16       1.42824e-13
 
   converged in 5 Newton iterations
 

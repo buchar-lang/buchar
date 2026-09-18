@@ -1853,6 +1853,28 @@ value block is folded into the first active channel's own column exactly where
 the one-field assembler always put it, and `tests/buchar/cases/compile/t1090`
 demands the two surfaces agree bit for bit rather than to a tolerance.
 
+**DG-FDM-H - the residual is a number already, not a second unknown (resolved
+2026-09-18).** Demo notebooks 11-16 obtain the residual by adding `res` to the
+unknown list - `{du}` becomes `{du, res}`, a row `res[x] - DiffEqn[...]` is
+appended - and then read its norm out of the solution vector. That is not a
+technique, it is the only door the notebook had: its numeric residual existed
+nowhere except inside the generated `bvecFunc` and `AmatFunc`, so solving for it
+was the cheapest way to see it.
+
+BUCHAR has the door already. The residual *is* the `res` input to
+`fdm_step_system`, and column 0 of `fdm_model` is that same expression as a
+number, which is what BUCHAR/7-13 established so that no caller writes its model
+twice. Reproducing the original would double the unknown count - `{du, dv}`
+becomes `{du, dv, resu, resv}` and the system grows from `2n` to `4n` - to
+recover a value already in hand.
+
+What those notebooks actually demonstrate survives the substitution intact:
+convergence is declared only when the step test and the residual test both pass,
+because an iteration can stop moving at a point the equation does not satisfy.
+That pairing is BUCHAR/7-11's subject, and it is a *steady*-problem technique -
+notebooks 11-16 are boundary-value problems - although this module met it first
+in the evolutionary work.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

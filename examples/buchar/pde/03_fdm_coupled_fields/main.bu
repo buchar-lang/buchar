@@ -58,6 +58,7 @@
 #     row 3   damping, 0 < d <= 1      - below 1 shortens every step
 #     row 4   the Newton iteration cap
 #     row 5   the convergence threshold on the mean relative step
+#     row 6   the residual tolerance, 0 to disable the second test
 
 import pde.fdm;
 import math.sparse;
@@ -72,10 +73,18 @@ expr {model_res(u0, u1, q0, q1, s0, s1, x, pa, pb),
     fdm_model_system(pair(u0, u1, q0, q1, s0, s1, x, pa, pb),
                      fields(u0, u1), first(q0, q1), second(s0, s1));
 
-# grid points, a, b, damping, iteration cap, convergence threshold
-var settings: vector[float, 6] = [81., 1.5, 0.75, 1.0, 20., 1.e-12];
+# grid points, a, b, damping, iteration cap, step threshold, residual tolerance
+var settings: vector[float, 7] = [81., 1.5, 0.75, 1.0, 20., 1.e-12, 1.e-10];
 let run_file: string = fdm_settings_path("fdm_run.txt");
 let loaded: bool = fdm_settings(run_file, ref settings);
+
+# A settings file decides the vector's own length - `loadtxt` reports success
+# and shrinks it - so a file written before row 6 existed leaves the default
+# standing instead of trapping on an index that is not there.
+var residual_tolerance: float = 1.e-10;
+if settings.dimensions(0) >= 7:
+    residual_tolerance = settings[6];
+::
 let count: int = int(settings[0]);
 let width: int = 2;
 var params: vector[float, 2] = [settings[1], settings[2]];
@@ -84,7 +93,8 @@ let order: int = scheme_order;
 
 let ctl: fdm_control = fdm_control(max_iterations=1, min_step=settings[5],
                                    damping=settings[3], tolerance=1.e-12,
-                                   solver_iterations=20000);
+                                   solver_iterations=20000,
+                                   max_residual=residual_tolerance);
 
 print("finite-difference coupled-field solver");
 if loaded:
@@ -118,7 +128,7 @@ var sides: matrix[fdm_side, count, fdm_channels];
 var taken: int = 0;
 var converged: bool = false;
 var failed: bool = false;
-print("  iteration     mean relative step");
+print("  iteration     mean relative step     residual");
 for iteration in range(max_steps):
     let ok: bool = fdm_derivatives_system(order, fs_slid, grid, state,
                                           ref slope, ref curvature);
@@ -163,8 +173,12 @@ for iteration in range(max_steps):
         failed = true;
         break;
     ::
-    print("      ", taken, "         ", report.step_norm);
-    if report.step_norm < ctl.min_step:
+    print("      ", taken, "         ", report.step_norm, "     ",
+          report.residual_rms);
+    # Both questions, as the coupled demos ask them: has the iteration stopped
+    # moving, AND is the equation satisfied where it stopped. `residual_rms` is
+    # over both fields, so this is the pair's answer and not u's alone.
+    if fdm_step_converged(report, ctl):
         converged = true;
         break;
     ::
@@ -233,12 +247,12 @@ if argc() >= 2:
 #     parameters     a = 1.5  b = 0.75
 #     damping         1
 #
-#     iteration     mean relative step
-#          1           0.975309
-#          2           0.136914
-#          3           0.000938155
-#          4           5.51332e-08
-#          5           7.7105e-17
+#     iteration     mean relative step     residual
+#          1           0.975309       4.87529
+#          2           0.136914       0.333645
+#          3           0.000938155       0.00238123
+#          4           5.51332e-08       1.46135e-07
+#          5           7.7105e-17       3.45658e-13
 #
 #     converged in 5 Newton iterations
 #

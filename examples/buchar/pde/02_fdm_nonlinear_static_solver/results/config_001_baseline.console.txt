@@ -5,11 +5,11 @@ finite-difference nonlinear solver
   parameters     a = 1  b = 2.1
   damping         1
 
-  iteration     mean relative step
-       1           0.95122
-       2           0.00253962
-       3           6.47657e-08
-       4           3.83487e-17
+  iteration     mean relative step     residual
+       1           0.95122       0.890844
+       2           0.00253962       0.00234492
+       3           6.47657e-08       6.12996e-08
+       4           3.83487e-17       1.44126e-14
 
   converged in 4 Newton iterations
 

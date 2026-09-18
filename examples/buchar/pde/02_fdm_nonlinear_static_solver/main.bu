@@ -10,9 +10,17 @@
 # THE ONLY DIFFERENCE FROM EXAMPLE 01 is the loop. Example 01 assembles once and
 # solves once, because a linear residual is affine in u and one Newton step
 # lands on the answer. Add `b u^3` and the same three statements have to run
-# until the step stops moving - so the program below is example 01 with a `for`
-# around it and a convergence test at the bottom. The assembly, the stencil and
-# the Jacobian are identical, and neither file mentions a derivative.
+# until the step stops moving AND the equation is satisfied - so the program
+# below is example 01 with a `for` around it and a convergence test at the
+# bottom. The assembly, the stencil and the Jacobian are identical, and neither
+# file mentions a derivative.
+#
+# TWO TESTS, NOT ONE. A small step is not a small residual. Damping shortens
+# every step on purpose, so a damped run can stop moving a long way from the
+# answer, and `config_006` does exactly that: it reports convergence with an
+# error of 8.99e-3 where `config_007`, differing only in arming the residual
+# tolerance, reaches 6.70e-9. `fdm_step_converged` asks both questions and
+# `fdm_step` reports the residual it assembled, so neither costs a second pass.
 #
 # WHAT NEWTON NEEDS, AND WHERE IT COMES FROM. The step solves J dx = -R, where
 # J is the derivative of the residual with respect to every neighbouring value.
@@ -55,6 +63,7 @@
 #     row 3   damping, 0 < d <= 1      - below 1 shortens every step
 #     row 4   the Newton iteration cap
 #     row 5   the convergence threshold on the mean relative step
+#     row 6   the residual tolerance, 0 to disable the second test
 #
 # THE NUMBERS TO CHECK. The final error against the manufactured solution, and
 # the step norms on the way: Newton converges quadratically near the answer, so
@@ -79,10 +88,18 @@ def interior(uu: float, du: float, d2u: float, x: float, a: float,
     return t;
 ::
 
-# grid points, a, b, damping, iteration cap, convergence threshold
-var settings: vector[float, 6] = [41., 1.0, 2.1, 1.0, 40., 1.e-12];
+# grid points, a, b, damping, iteration cap, step threshold, residual tolerance
+var settings: vector[float, 7] = [41., 1.0, 2.1, 1.0, 40., 1.e-12, 1.e-10];
 let run_file: string = fdm_settings_path("fdm_run.txt");
 let loaded: bool = fdm_settings(run_file, ref settings);
+
+# A settings file decides the vector's own length - `loadtxt` reports success
+# and shrinks it - so a file written before row 6 existed leaves the default
+# standing instead of trapping on an index that is not there.
+var residual_tolerance: float = 1.e-10;
+if settings.dimensions(0) >= 7:
+    residual_tolerance = settings[6];
+::
 let n: int = int(settings[0]);
 var params: vector[float, 2] = [settings[1], settings[2]];
 let max_steps: int = int(settings[4]);
@@ -90,7 +107,8 @@ let order: int = scheme_order;
 
 let ctl: fdm_control = fdm_control(max_iterations=1, min_step=settings[5],
                                    damping=settings[3], tolerance=1.e-14,
-                                   solver_iterations=5000);
+                                   solver_iterations=5000,
+                                   max_residual=residual_tolerance);
 
 print("finite-difference nonlinear solver");
 if loaded:
@@ -116,7 +134,7 @@ var terms: matrix[float, n, 4];
 var taken: int = 0;
 var converged: bool = false;
 var failed: bool = false;
-print("  iteration     mean relative step");
+print("  iteration     mean relative step     residual");
 for iteration in range(max_steps):
     let ok: bool = fdm_derivatives(order, grid, u, ref slope, ref curvature);
     for i in range(n):
@@ -142,8 +160,12 @@ for iteration in range(max_steps):
         failed = true;
         break;
     ::
-    print("      ", taken, "         ", report.step_norm);
-    if report.step_norm < ctl.min_step:
+    print("      ", taken, "         ", report.step_norm, "     ",
+          report.residual_rms);
+    # Both questions at once: has the iteration stopped moving, AND is the
+    # equation satisfied where it stopped. A damped run can answer the first
+    # long before the second.
+    if fdm_step_converged(report, ctl):
         converged = true;
         break;
     ::
@@ -208,11 +230,11 @@ if argc() >= 2:
 #     parameters     a = 1  b = 2.1
 #     damping         1
 #
-#     iteration     mean relative step
-#          1           0.95122
-#          2           0.00253962
-#          3           6.47657e-08
-#          4           3.83487e-17
+#     iteration     mean relative step     residual
+#          1           0.95122       0.890844
+#          2           0.00253962       0.00234492
+#          3           6.47657e-08       6.12996e-08
+#          4           3.83487e-17       1.44126e-14
 #
 #     converged in 4 Newton iterations
 #

@@ -1,0 +1,24 @@
+# THE SAME RUN WITH THE RESIDUAL TEST ARMED. Every row above the last is
+# config_006's, so the damping, the threshold and the model are identical.
+# Asking the second question as well - is the EQUATION satisfied where the
+# iteration stopped - carries the run to 174 iterations and an error of
+# 6.70e-9, six orders of magnitude better than the step test alone accepted.
+#
+# This is what demo notebooks 11-16 added to 05-10. Their residual came out
+# of the linear system as a second solved field; here it is `res` itself,
+# which the assembler already holds, so `fdm_step_system` reports it in
+# `residual_rms` and `fdm_step_converged` requires both tests at once.
+# grid points
+41
+# the parameter a
+1.0
+# the parameter b
+200.0
+# damping, 0 < d <= 1
+0.1
+# the Newton iteration cap
+400
+# the convergence threshold on the mean relative step
+0.06
+# the residual tolerance, 0 to disable the second test
+1.e-8
