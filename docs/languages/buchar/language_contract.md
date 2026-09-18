@@ -220,6 +220,7 @@ Using `=` with an undeclared name is a compile error.
 | `uint32` | unresolved | intended 32-bit unsigned | Accepted spelling; storage/access contract is open in BUCHAR/1-13 |
 | `uint64` | `i64` | 64-bit unsigned | |
 | `float` | `f64` | 64-bit IEEE 754 | Default floating point |
+| `char` | `i8` stored, `i64` in flight | 8-bit | One byte of a byte string; an ordinal, not an arithmetic type (BUCHAR/1-38) |
 | `string` | `i8*` (ARC) | — | First-class, ARC-managed (same model as PASCALLI) |
 | `string[N]` | inline aggregate | `N` payload bytes | Implemented fixed-capacity value string |
 | physical quantity | `f64` | — | Dimension-checked scalar; see Section 6 |
@@ -254,6 +255,61 @@ Direct arithmetic on enums is invalid. `ord(value)` returns the `int` ordinal;
 The stepping operations are deliberately unchecked at the first and last value,
 matching the low-level PASCALLI primitive. Enums otherwise participate as POD
 scalars in storage, records, collections, `match`, and module interfaces.
+
+### Characters
+
+`char` is one byte of a byte string. It is the element type of string
+iteration and of the byte read `s[i]`, on the ARC and the fixed-capacity
+representation alike:
+
+```buchar
+var s: string = "AZ";
+for c at i in s:
+    print(i, c);                        # 0 A then 1 Z
+::
+print(s[0]);                            # A
+```
+
+A character literal is written with single quotes and holds exactly one
+character; a longer or empty payload is a compile error. A backslash protects
+the next character, exactly as it does inside a string literal - BUCHAR decodes
+no escapes anywhere, so `'\n'` is the letter `n` and `chr(10)` is how a newline
+is named. A one-character string literal is accepted wherever a `char` is
+expected, so `let c: char = "a";` is legal beside `let c: char = 'a';`.
+
+`char` is an **ordinal, not an arithmetic type**, exactly as an enumeration is.
+Arithmetic on it is invalid, and the only conversions are by name:
+
+| Call | Result |
+|---|---|
+| `ord(c)` | the `int` code point, 0 to 255 |
+| `chr(n)` | the `char` for a code point in `0..255`; outside that it traps, and a constant outside it is a compile error |
+| `str(c)` | the one-character `string` |
+| `pred(c)`, `succ(c)` | the adjacent `char`, unchecked at 0 and 255 |
+
+The operators a `char` admits are equality, the four orderings by byte value,
+and concatenation with a string:
+
+```buchar
+print('a' < 'z', 'a' == 'a');           # true true
+print("x" + 'A', 'A' + "y");            # xA Ay
+```
+
+`char + char` is refused, because it is ambiguous between concatenation and
+arithmetic; write `str(a) + str(b)`. `string == char` is refused, because a
+length-1 string and a character are different types; write `s[0] == c`.
+
+A `char` is an ordinary scalar leaf: it goes in a record field, an `array`,
+`dynarray` or `list` element, a `tuple` element, a `set` element or `assoc`
+key, a parameter, a return value, a module-level global, a `match` selector,
+and a `.bud` container, occupying one byte of storage in each.
+
+A string is **not writable through a byte**: `s[i]` is an rvalue on both string
+kinds, `s[i] = c` is refused, and `for ref c in s` is refused. Build a new
+string from slices instead.
+
+`char` does not travel through `textwriter` or `textreader`; that is
+BUCHAR/1-18G's quoting rule, not this contract's.
 
 ### Fixed-capacity strings
 

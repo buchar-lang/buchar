@@ -61,6 +61,13 @@ bool validateFmtPackage(const FmtPackage& pkg, std::string* err) {
                         return ctx("arg0 (field) must not be empty");
                     break;
 
+                case FmtOpcode::EmitChar:
+                    if (instr.arg0.empty())
+                        return ctx("arg0 (field) must not be empty");
+                    if (pkg.charDelimiter.empty())
+                        return ctx("emit_char needs a package charDelimiter");
+                    break;
+
                 case FmtOpcode::VisitSequence:
                 case FmtOpcode::VisitNodeSequence:
                     if (instr.arg0.empty())

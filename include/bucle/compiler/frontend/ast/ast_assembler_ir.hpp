@@ -20,6 +20,7 @@ enum class ValueKind {
     PlaceholderDollar, // '$' identifier
     PlaceholderHash,   // '#' nmumber
     PlaceholderAt,     // '@' string
+    PlaceholderAmp,    // '&' character literal
     Literal          // explicit text (already dequoted if it came from quotes)
 };
 

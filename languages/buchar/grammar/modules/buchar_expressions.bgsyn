@@ -404,6 +404,18 @@
             PUSH RA
         }
     ,
+    // Character literal (& matches TK_CHARLIT — BUCHAR's `'…'` delimiter).
+    // BUCHAR/1-38, DG-1-38-A. The payload arrives unquoted and unescaped, and
+    // the grammar does NOT constrain its length: `'ab'` parses and semantics
+    // refuses it with a source-located diagnostic naming the length (SG1).
+    // Before this phase `'…'` was a second spelling of a string literal with
+    // no user in the tree; reclaiming it is what makes `c == 'z'` writable.
+    & : {
+            CREATE RA CharLiteralASTNode;
+            SETA text &;
+            PUSH RA
+        }
+    ,
     // Boolean literals
     'true' : {
             CREATE RA BoolLiteralASTNode;

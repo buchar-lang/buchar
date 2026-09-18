@@ -4,7 +4,7 @@
   "outRoot": "out/generated/languages/buchar/fmt",
   "operatorField": "op",
   "stringDelimiter": "\"",
-  "alternateStringDelimiter": "'",
+  "charDelimiter": "'",
   "stringEscape": "backslash",
   "preserveIdentifierCase": true,
   "parenthesizeEqualPrecedence": true,
@@ -118,6 +118,9 @@
     },
     "StringLiteralASTNode": {
       "print": [ { "op": "emit_string", "field": "text" } ]
+    },
+    "CharLiteralASTNode": {
+      "print": [ { "op": "emit_char", "field": "text" } ]
     },
     "BoolLiteralASTNode": {
       "print": [ { "op": "emit_scalar", "field": "text" } ]

@@ -172,6 +172,21 @@
         }
       ]
     },
+    "CharLiteralASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "emit_const_char",
+          "args": {
+            "value": {
+              "kind": "scalar_field",
+              "name": "text"
+            },
+            "escapes": "protect"
+          }
+        }
+      ]
+    },
     "StringLiteralASTNode": {
       "mode": "expr",
       "steps": [
@@ -270,6 +285,7 @@
               "PrintF64NoEol": "buchar_print_f64_noeol",
               "PrintBoolNoEol": "buchar_print_bool_noeol",
               "PrintStringNoEol": "buchar_print_string_noeol",
+              "PrintCharNoEol": "write_char_i64",
               "PrintTaggedUnionNoEol": "buchar_variant_print_noeol",
               "PrintSep": "buchar_print_sep",
               "PrintNewline": "write_newline",

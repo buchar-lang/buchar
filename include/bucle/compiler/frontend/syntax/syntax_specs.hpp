@@ -19,7 +19,7 @@ enum : bucle::lex::TokenId {
     TK_TERMINAL,                // 'terminal'
     TK_NUM_PLACEHOLDER,         // #
     TK_IDENT_PLACEHOLDER,       // $
-    TK_STRING_PLACEHOLDER,      // &
+    TK_STRING_PLACEHOLDER,      // @
     TK_CODEBLOCK,               // { ... }
     TK_ALTERNATIVE,             // ,
     TK_SEMI,                    // ;
@@ -41,7 +41,15 @@ enum : bucle::lex::TokenId {
     TK_RPAREN,                  // ) — closes a recover(...) sync-set list (SYNERR-3)
     TK_PREDICT_KW,              // keyword: predict — FIRST-set dispatch marker (SYNERR-4)
     TK_PREDICT,                 // sentinel: predict node (epsilon-like; marks a predictive fork)
-    TK_BANG                     // ! — `predict!` suffix marking a mandatory fork (SYNERR-4b)
+    TK_BANG,                    // ! — `predict!` suffix marking a mandatory fork (SYNERR-4b)
+    // & — one character literal, mapping onto bucle::lex::TK_CHARLIT.
+    //
+    // APPENDED, not filed beside the other placeholders, and that placement is
+    // the point: a generated parser table stores these ids as raw numbers
+    // (1003 for `#`, 1005 for `@`), so inserting a value mid-enum silently
+    // renumbers every id after it in three languages' committed parser
+    // products. Appending costs only the loss of adjacency in this listing.
+    TK_CHAR_PLACEHOLDER
 };
 
 // --- Buchar Syntax Specification ------------------------------------------------------

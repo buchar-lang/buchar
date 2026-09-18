@@ -246,6 +246,34 @@ static void emit_instruction(std::ostream& os,
             os << indent << "}\n";
             break;
 
+        // A character literal. Its payload is one character, so there is no
+        // alternate-delimiter choice to make: the only escaping question is the
+        // delimiter itself and the backslash that escapes it, which the
+        // package's stringEscape policy already answers for a string.
+        case Op::EmitChar:
+            os << indent << "{\n";
+            os << indent << "    std::string _s;\n";
+            os << indent << "    get_scalar(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ", _s);\n";
+            os << indent << "    const std::string _delimiter = "
+               << ::bucle::gen::cxx_string_literal(pkg.charDelimiter) << ";\n";
+            os << indent << "    ctx.emit_token(_delimiter);\n";
+            if (pkg.stringEscape == "backslash") {
+                os << indent << "    bool _escaped = false;\n";
+                os << indent << "    for (const char ch : _s) {\n";
+                os << indent << "        if (_delimiter.find(ch) != std::string::npos && !_escaped)\n";
+                os << indent << "            ctx.emit_token(\"\\\\\");\n";
+                os << indent << "        ctx.emit_token(std::string(1, ch));\n";
+                os << indent << "        if (ch == '\\\\') _escaped = !_escaped;\n";
+                os << indent << "        else _escaped = false;\n";
+                os << indent << "    }\n";
+            } else {
+                os << indent << "    ctx.emit_token(_s);\n";
+            }
+            os << indent << "    ctx.emit_token(_delimiter);\n";
+            os << indent << "}\n";
+            break;
+
         case Op::VisitChildGuarded:
             // If child non-null: newline (at outer depth), keyword, push_indent, newline (at inner depth), visit, pop_indent.
             os << indent << "{\n";

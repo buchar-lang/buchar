@@ -34,11 +34,13 @@ struct ExecOptions {
     std::function<std::optional<std::string>()> dollarResolver; // identifier
     std::function<std::optional<std::string>()> hashResolver;   // number
     std::function<std::optional<std::string>()> atResolver;     // string
+    std::function<std::optional<std::string>()> ampResolver;    // character literal
 
     // Optional static fallbacks if resolvers are absent/nullopt
     std::optional<std::string> staticDollar;
     std::optional<std::string> staticHash;
     std::optional<std::string> staticAt;
+    std::optional<std::string> staticAmp;
 };
 
 // Execute a contiguous IR table (best for generated code).

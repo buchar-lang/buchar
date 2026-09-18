@@ -87,6 +87,31 @@ void StringLiteralASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldD
 
 }
 
+CharLiteralASTNode::CharLiteralASTNode(const std::string& text)
+    : text(text) {}
+
+void CharLiteralASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "text",
+        [](void* obj, const std::string& txt) {
+            static_cast<CharLiteralASTNode*>(obj)->text = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<CharLiteralASTNode*>(obj)->text;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<CharLiteralASTNode*>(obj)->text = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<CharLiteralASTNode*>(obj)->text;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+}
+
 BoolLiteralASTNode::BoolLiteralASTNode(const std::string& text)
     : text(text) {}
 
@@ -160,6 +185,7 @@ void registerLiteralNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<NumberLiteralASTNode>("NumberLiteralASTNode");
     reg->add<StringLiteralASTNode>("StringLiteralASTNode");
+    reg->add<CharLiteralASTNode>("CharLiteralASTNode");
     reg->add<BoolLiteralASTNode>("BoolLiteralASTNode");
     reg->add<IdentifierASTNode>("IdentifierASTNode");
 }

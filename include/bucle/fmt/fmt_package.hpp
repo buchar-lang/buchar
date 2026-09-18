@@ -31,6 +31,10 @@ struct FmtPackage {
     std::string operatorField = "oper";
     std::string stringDelimiter = "'";
     std::string alternateStringDelimiter;
+    // Delimiter for a character literal, when the language spells one. Empty
+    // means the language has no character literal, and `emit_char` is then a
+    // package defect rather than a silent no-op (the validator says so).
+    std::string charDelimiter;
     std::string stringEscape = "none";
     bool        preserveIdentifierCase = false;
     bool        parenthesizeEqualPrecedence = false;

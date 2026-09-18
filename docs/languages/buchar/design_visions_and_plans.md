@@ -1630,6 +1630,94 @@ allowlist question again, and disproportionate to a four-entry table. The sixth
 plus the payload width, which is DG-1-36-A's fit check in the only form that can
 catch what it is for.
 
+### DG-1-38-A through DG-1-38-G — the `char` type
+
+BUCHAR/1-37 typed `s[i]` as `int` and said so in as many words: "it now reads
+one byte as `int`, the value `for c in s` yields". That was a placeholder for a
+type that did not exist. This phase gives the byte a type and carries it through
+every position a scalar occupies. It does **not** introduce a codepoint layer;
+1-37's note stands, and a `char` is a byte of a byte string.
+
+**DG-1-38-A — the literal. Resolved: `'x'`, reclaimed.** Both `'…'` and `"…"`
+lexed to `TK_STRING`, so `'single'` was a working string literal with a second
+spelling and no users: every apostrophe in the tree — 25 across `tests/buchar`,
+`examples/buchar` and the stdlib — sat inside a double-quoted string. `'…'` now
+lexes to its own `TK_CHARLIT`. A one-character string literal is accepted
+wherever a `char` is expected as well, so `let c: char = "a";` stays legal; that
+rule is folded into `buchar_check_narrow_int_literal` rather than added beside
+it, because that function is the one every expected-type position already
+consults and a parallel helper would have had to be wired into 21 sites.
+
+**The escape rule follows from one BUCHAR already had.** BUCHAR decodes no
+escapes anywhere — `print("a\nb")` prints `a\nb`, and always has. A backslash
+exists only so the closing delimiter can be written. A character literal
+therefore reads the same way: `'\''` is the quote, `'\\'` the backslash, and
+`chr(10)` is how a newline is named. Giving character literals a richer escape
+rule than strings would have given the language two escape languages.
+
+**DG-1-38-B — conversion. Resolved: none implicit.** `ord`, `chr` and `str` are
+the only doors, which is exactly the rule `enum` has had since BUCHAR/1-11:
+"direct arithmetic on enums is invalid; `ord(value)` returns the `int` ordinal".
+A second ordinal with the opposite rule would have been one rule too many. The
+one convenience kept is `string + char`, and it is kept as a **row in
+`binaryOperatorTyping`** rather than as a widening — visible in the typing
+table, not hidden in a conversion. `chr` out of `0..255` traps, and a constant
+out of range is a compile error, matching DG-1-37-C's bounds policy.
+
+**DG-1-38-C — storage width. Resolved: one byte stored, 64 bits in flight.**
+The BUCHAR/1-13 narrow-integer machinery already does exactly this for `int8`
+and `uint8`, so `char` joins `impl_is_narrow_int` rather than acquiring a
+mechanism. The width is stated on BUCHAR's own char type, not in core's
+`builtin_int_width` name table, so PASCALLI's `char` — the same TypeKind, a
+different Context — keeps its 64-bit default and every one of its goldens.
+
+*This settled a disagreement that was already in the tree.*
+`impl_scalar_storage_bytes` answered **8** for `K::Char` while
+`impl_bud_scalar_bytes` answered **1** for `kBudChar`: the same value described
+as eight bytes by one site and one byte by another. Nothing could reach it —
+BUCHAR had no `char`, PASCALLI has no `.bud` — and a `char` would have walked
+straight into it. `t1098_char_bud_roundtrip` is what keeps the two together.
+
+**DG-1-38-D — the operators. Resolved: equality, the four orderings, and
+concatenation with a string.** `char + char` is refused because it is ambiguous
+between concatenation and arithmetic (`str(a) + str(b)` says which), and
+`string == char` because a length-1 string and a character are different types
+(`s[0] == c` is the spelling). Because `char` is in neither the `scalar` nor the
+`numeric` category, every row it takes is written out — which is precisely what
+keeps `c + 1` and `c * 2` refused without any rejection code.
+
+**DG-1-38-E — mutation. Resolved: unchanged.** `s[i]` stays an rvalue,
+`s[0] = c` and `for ref c in s` stay refused. The obvious reading of this phase
+is that BUCHAR/1-37's refusal was a type mismatch waiting to be fixed; it was
+not. A string's payload may be shared, and what a write through one binding
+means for the others is a phase of its own whose hard part is ARC, not `char`.
+`t1097_char_string_not_writable` states the refusal now that the types match.
+
+**DG-1-38-F — what a string yields. Resolved: `char`, and it changes output.**
+This is the only gate that changes what a shipped program prints:
+`t354_foreach_indexed` went from `0 65` / `1 90` to `0 A` / `1 Z`. Two cases
+needed their SOURCE changed rather than their golden, and both kept their
+assertion: `t349_foreach_collections` sums a string's bytes and now writes
+`ord(x)`, still totalling 155; `t1064_string_slice_runtime_bounds` was written
+to be console-code-page independent (its own log says so) and keeps that by
+reading its multi-byte bytes through `ord`.
+
+**DG-1-38-G — the keyword. Resolved: yes, renumbering accepted.** Token ids are
+assigned by first appearance in the flattened grammar, so `'char'` in
+`<type_expr>` shifted every terminal after it by one: `TK_CHAR = 2024` and
+`TK_STRING` moved 2025 → 2026. DG-1-37-A declined a new terminal for exactly
+this reason. The measured cost was eleven `id=NNNN` golden lines, each moving by
+one, and three `Expected one of { … }` lines, each gaining `'char'` and nothing
+else — audited line by line rather than reflowed in bulk. The alternative was a
+primitive type that the "expected one of" diagnostic never mentions, which is a
+permanent discoverability hole traded for a one-time mechanical update.
+
+**`variant` does not accept a `char`.** The closed alternative list is chosen in
+C++ (BUCHAR/1-36) with a stated payload width, so adding to it is its own
+decision with its own questions — whether `is char` and `as char` work, how a
+boxed char prints. It was left out of this phase deliberately rather than
+half-answered.
+
 ### DG-1-37-A through DG-1-37-E — runtime string slicing
 
 The request was `s[from...to]`: a substring whose bounds are computed at run

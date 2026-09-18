@@ -527,6 +527,25 @@ static StringView make_string_view(
   return view;
 }
 
+// A one-character view, for a `char` operand of an operation whose vocabulary is
+// `(data, length)` — concatenation, and `str(c)`. The byte lands in a two-byte
+// stack buffer with its terminator, so the view is a genuine C string and the
+// existing helpers need no char-shaped overload. Nothing here is ARC-owned: the
+// buffer is the frame's, and only the value the helper's caller builds from it
+// is a fresh +1.
+static StringView make_char_view(LoweringContext& C, ValueId value) {
+  if (value == kNoValue) return StringView{};
+  Type* byteTy = C.B.typeInt(8);
+  ValueId buf = C.B.alloca_ty(C.B.typeArray(byteTy, 2));
+  C.B.store_ty(byteTy, buf, C.B.trunc_int(value, 8));
+  C.B.store_ty(byteTy, C.B.gep(byteTy, buf, C.B.const_i64(1)),
+               C.B.trunc_int(C.B.const_i64(0), 8));
+  StringView view;
+  view.data = buf;
+  view.length = C.B.const_i64(1);
+  return view;
+}
+
 static MutableStringRef make_mutable_string_ref(
     LoweringContext& C, ValueId value, const ::bucle::sem::Type* type) {
   MutableStringRef ref;
@@ -1310,8 +1329,35 @@ void impl_emit_nonnull_guard(LoweringContext& C, const char* site,
 
 // ---- Narrow integer storage (BUCHAR/1-13) ----
 
+// The kinds whose storage width is carried in `Type::intWidth` rather than
+// fixed at 64 bits. The integer family is BUCHAR/1-13's original set; Char
+// joined it in BUCHAR/1-38, because a character is one byte of a byte string
+// and storing it as eight contradicts where it comes from.
+//
+// Nothing changes for a language that does not state a width: `intWidth`
+// defaults to 64 and `ensureBuiltinType` consults the name-to-width table only
+// for the integer family, so PASCALLI's `char` keeps the single 64-bit
+// representation it has always had and every one of its goldens with it. The
+// width is stated by the language that wants it, on its own type.
+static bool impl_is_width_carrying_kind(::bucle::sem::TypeKind kind) {
+  return ::bucle::sem::helpers::isIntegerFamilyKind(kind)
+      || kind == ::bucle::sem::TypeKind::Char;
+}
+
+// True when a narrow value must ZERO-extend on the way into a 64-bit register.
+// `isUnsignedIntKind` answers this for the integer family. A Char is not in
+// that family and is not "unsigned" in any language's type system, but its
+// stored byte is a value in 0..255: sign-extending 0xE9 would make a perfectly
+// ordinary byte of a UTF-8 sequence compare as negative, and `ord(c)` answer
+// -23. So the question this asks is about the representation, not the kind's
+// signedness, and Char answers yes.
+static bool impl_narrow_zero_extends(::bucle::sem::TypeKind kind) {
+  return ::bucle::sem::helpers::isUnsignedIntKind(kind)
+      || kind == ::bucle::sem::TypeKind::Char;
+}
+
 bool impl_is_narrow_int(const ::bucle::sem::Type* semTy) {
-  return semTy && ::bucle::sem::helpers::isIntegerFamilyKind(semTy->kind)
+  return semTy && impl_is_width_carrying_kind(semTy->kind)
       && semTy->intWidth < 64;
 }
 
@@ -1353,7 +1399,7 @@ ValueId impl_load_scalar(LoweringContext& C,
   // like every other integer in flight. Signedness comes from the kind: an
   // unsigned narrow type zero-extends, a signed one sign-extends.
   return C.B.widen_int(C.B.load_ty(narrowTy, address),
-                       ::bucle::sem::helpers::isUnsignedIntKind(semTy->kind));
+                       impl_narrow_zero_extends(semTy->kind));
 }
 
 ValueId impl_widen_to_complex(LoweringContext& C,
@@ -1588,6 +1634,19 @@ void impl_emit_const_cstr(LoweringContext& C,
     node.getFieldStr(fieldName, text);
   else
     text = literalValue;
+  // BUCHAR/1-38: semantics may have retyped a one-character string literal as
+  // the `char` the slot it fills declares. The node is still a string literal
+  // — this op is still the one bound to it — but what it denotes is a byte, and
+  // materialising a heap string here would hand the slot a pointer. Reading the
+  // resolved type is what keeps the two answers from diverging: sem decides,
+  // lowering obeys.
+  if (const auto* ty = resolved_type(C, &node)) {
+    if (ty->kind == ::bucle::sem::TypeKind::Char) {
+      C.val[&node] = C.B.const_i64(
+          text.empty() ? 0 : static_cast<unsigned char>(text[0]));
+      return;
+    }
+  }
   if (stringFromLiteralFn.empty()) {
     C.val[&node] = C.B.const_cstr(text);
     return;
@@ -1616,6 +1675,35 @@ void impl_emit_const_i1(LoweringContext& C,
     val = (text == "true" || text == "1");
   }
   C.val[&node] = C.B.const_i1(val);
+}
+
+// A character literal's byte. The payload arrives as the lexer left it —
+// undelimited and undecoded — and `escapePolicy` says how to read it:
+//
+//   "none"    the payload is exactly one byte, and anything else is 0.
+//   "protect" a leading backslash protects the next byte, so a two-byte
+//             payload `\X` denotes X. This is the rule for a language whose
+//             STRING literals are not escape-decoded either: the backslash
+//             exists only so the closing delimiter can be written, and giving
+//             character literals a richer rule than strings would give one
+//             language two escape languages.
+//
+// Semantics owns the diagnostic for a payload this cannot read (SG1); by the
+// time lowering runs, an unreadable payload has already been refused, so the
+// zero below is unreachable rather than a silent answer.
+void impl_emit_const_char(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode& node,
+                          const std::string& fieldName,
+                          const std::string& escapePolicy) {
+  std::string text;
+  if (!fieldName.empty()) node.getFieldStr(fieldName, text);
+  long long byte = 0;
+  if (text.size() == 1) {
+    byte = static_cast<unsigned char>(text[0]);
+  } else if (escapePolicy == "protect" && text.size() == 2 && text[0] == '\\') {
+    byte = static_cast<unsigned char>(text[1]);
+  }
+  C.val[&node] = C.B.const_i64(byte);
 }
 
 void impl_emit_number_const(LoweringContext& C,
@@ -1983,6 +2071,36 @@ void impl_emit_binary_op(LoweringContext& C,
   const bool rhsIsStr = ::bucle::sem::helpers::isStringLike(rTy);
   const bool resIsStr = ::bucle::sem::helpers::isStringLike(nTy);
   const std::string viewConcatFn = rt::kViewConcat;
+
+  // BUCHAR/1-38: `string + char` and `char + string`. Placed before the mixed
+  // string+numeric arm because a char IS an integer by `domainOf`, so that arm
+  // would claim it and stringify the code point — "x65" where the program
+  // wrote "x" + 'A'.
+  {
+    auto is_char = [](const ::bucle::sem::Type* t) {
+      return t && t->kind == ::bucle::sem::TypeKind::Char;
+    };
+    const bool charIsRhs = lhsIsStr && is_char(rTy);
+    const bool charIsLhs = rhsIsStr && is_char(lTy);
+    if (oper == "+" && !viewConcatFn.empty() && resIsStr
+        && (charIsRhs || charIsLhs)) {
+      const StringView charView = make_char_view(C, charIsRhs ? R : L);
+      const ::bucle::sem::Type* strTy = charIsRhs ? lTy : rTy;
+      const ValueId strVal = charIsRhs ? L : R;
+      const StringView strView = make_string_view(C, strVal, strTy);
+      if (charView.data != kNoValue && strView.data != kNoValue) {
+        Type* ptrTy = C.B.typePtr(C.B.typeI8());
+        Function* concatFn = ensure_fn(C, viewConcatFn, ptrTy,
+            {ptrTy, C.B.typeI64(), ptrTy, C.B.typeI64()});
+        const StringView lhsView = charIsRhs ? strView : charView;
+        const StringView rhsView = charIsRhs ? charView : strView;
+        C.val[&node] = C.B.call_v(*concatFn,
+            {lhsView.data, lhsView.length, rhsView.data, rhsView.length}, ptrTy);
+        if (arcOwnedStrings) C.noteArcTemp(C.val[&node]);
+        return;
+      }
+    }
+  }
 
   // Mixed string + numeric concatenation (5-16): exactly one operand is
   // string-like and the other numeric, with a string result. Stringify the
@@ -2810,6 +2928,10 @@ static void emit_std_function(LoweringContext& C,
           const bool isFixed_i = ty_i && ty_i->kind == ::bucle::sem::TypeKind::FixedString;
           const bool isQty_i  = ty_i && ty_i->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
           const bool isComplex_i = ty_i && ty_i->kind == ::bucle::sem::TypeKind::Complex;
+          // BUCHAR/1-38: a character prints as the character. Without this arm
+          // it takes the integer writer below and prints its code point, which
+          // is exactly what `for c in s` used to do before `char` existed.
+          const bool isChar_i = ty_i && ty_i->kind == ::bucle::sem::TypeKind::Char;
           const bool isTaggedUnion_i =
               ty_i && ty_i->kind == ::bucle::sem::TypeKind::TaggedUnion;
           if (isTaggedUnion_i) {
@@ -2892,10 +3014,18 @@ static void emit_std_function(LoweringContext& C,
           // the layout it reads (BUCLE/RUNTIME-4); the scalar writers below stay
           // language-supplied, because how a language spells a number is its own
           // business.
+          const std::string charFn = isChar_i ? getFn("PrintCharNoEol")
+                                              : std::string();
           const std::string fn_noeol = isReal_i  ? getFn("PrintF64NoEol")
                                       : isBool_i  ? getFn("PrintBoolNoEol")
                                       : isStr_i   ? getFn("PrintStringNoEol")
                                       : isFixed_i ? std::string(rt::kFixedPrint)
+                                      // A language that spells `char` but names
+                                      // no writer for it falls back to the
+                                      // integer one rather than printing
+                                      // nothing — the same Tier-B courtesy the
+                                      // other rows get from an empty name.
+                                      : isChar_i && !charFn.empty() ? charFn
                                       : getFn("PrintNoEol");
           if (!fn_noeol.empty() && v_i != kNoValue) {
             ::bucle::bir::Type* birTy_i =
@@ -3032,6 +3162,25 @@ static void emit_std_function(LoweringContext& C,
       // Dispatch to language-supplied keyed variants; fall back to "CastStr"
       // only when the selected variant is not configured separately.
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+      // BUCHAR/1-38: `str(c)` is the one-character string, not the decimal of
+      // its code point — `ord(c)` is how a program asks for that number. A char
+      // is Integer by `domainOf`, so without this arm it would take the
+      // integer cast below and `str('A')` would answer "65". It concatenates
+      // the one-byte view onto an empty one rather than calling a kernel of its
+      // own, because the view concat already returns exactly the owned +1 this
+      // case has to produce.
+      if (argTy && argTy->kind == ::bucle::sem::TypeKind::Char) {
+        const StringView charView = make_char_view(C, argV);
+        if (charView.data != kNoValue) {
+          Function* concatFn = ensure_fn(C, rt::kViewConcat, strPtrTy,
+              {strPtrTy, C.B.typeI64(), strPtrTy, C.B.typeI64()});
+          C.val[&node] = C.B.call_v(*concatFn,
+              {charView.data, charView.length,
+               C.B.const_cstr(""), C.B.const_i64(0)}, strPtrTy);
+          note_owned_result();
+        }
+        break;
+      }
       const std::string dispatchKey = isBool ? "CastStrBool"
           : isReal ? "CastStrF64" : "CastStrI64";
       const std::string fn = [&]() {
@@ -3609,6 +3758,13 @@ static bool set_key_type_supported(const ::bucle::sem::Type* t) {
   switch (t->kind) {
     case K::Integer:
     case K::Enum:
+    // BUCHAR/1-38: a character is an ordinal that hashes and compares as the
+    // value it travels as. This list is the mirror of the owning language's
+    // SG1 key-type gate — BUCHAR's buchar_hash_key_unsupported_reason — and the
+    // two are enforced by nothing but this comment: admitting a kind there and
+    // not here emits no witness, and the set is then built around a null
+    // function pointer.
+    case K::Char:
     case K::String:
       return true;
     case K::Complex:
@@ -3643,6 +3799,7 @@ static void collect_key_leaves(
   switch (semTy->kind) {
     case K::Integer:
     case K::Enum:
+    case K::Char:
     case K::String:
     // Collection leaves (S-2b) are leaves here: the slot holds the ARC pointer;
     // their *contents* are hashed/compared by the runtime `*_with` helpers.
@@ -3730,8 +3887,11 @@ std::string impl_ensure_set_key_witness(LoweringContext& C,
       Function* f = ensure_fn(C, hf ? hf : "", i64Ty, {ptrTy, ptrTy});
       return C.B.call(*f, {cp, ew}, i64Ty);
     }
-    // Integer: the raw i64 value; the FNV combine supplies the mixing.
-    return C.B.load_ty(i64Ty, laddr);
+    // Integer/Enum/Char: the value, read at its DECLARED width and widened —
+    // `impl_load_scalar` is the one helper that knows both. Reading a narrow
+    // leaf as a full i64 is the bug that made `set[int8]` answer `contains`
+    // with `false` for an element it held.
+    return impl_load_scalar(C, lt, i64Ty, laddr);
   };
 
   // i1 "leaf a == leaf b".
@@ -3752,8 +3912,10 @@ std::string impl_ensure_set_key_witness(LoweringContext& C,
       ValueId e = C.B.call(*f, {pa, pb, ew}, i64Ty);
       return C.B.icmp_i64(::bucle::bir::ICmpPred::NE, e, C.B.const_i64(0));
     }
-    ValueId va = C.B.load_ty(i64Ty, aAddr);
-    ValueId vb = C.B.load_ty(i64Ty, bAddr);
+    // Read both operands the way leafHash reads them, so equality and the hash
+    // cannot disagree about what the leaf's bytes mean.
+    ValueId va = impl_load_scalar(C, lt, i64Ty, aAddr);
+    ValueId vb = impl_load_scalar(C, lt, i64Ty, bAddr);
     return C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, va, vb);
   };
 

@@ -1,0 +1,26 @@
+# BUCHAR/1-38, DG-1-38-E: a string is still not writable through a byte.
+#
+# BUCHAR/1-37 refused `s[0] = 65` when the byte was an `int`, and the obvious
+# reading of this phase is that the refusal was only a type mismatch waiting to
+# be fixed. It was not. `s[i]` is an rvalue on both string kinds because a
+# string's payload may be shared, and deciding what a write through one binding
+# means for the others is a phase of its own. Now that the types DO match, the
+# refusal has to be stated rather than fallen into.
+
+var s: string = "abc";
+var f: string[8] = "abc";
+let c: char = 'X';
+
+s[0] = c;
+                    # error: a string byte is not writable
+
+f[0] = c;
+                    # error: a fixed string byte is not writable either
+
+s[1] = 'Y';
+                    # error: the same for a literal
+
+for ref c2 in s:
+    c2 = 'z';
+::
+                    # error: and no mutable alias over the bytes

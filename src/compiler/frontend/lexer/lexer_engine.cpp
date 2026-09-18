@@ -647,8 +647,9 @@ bool LexerEngine::tryDelimited() {
         std::string lexeme = d.includeDelims ? (d.open + payload + d.close)
                                              : std::move(payload);
 
-        TokenKind kind = (d.id == TK_STRING) ? TokenKind::String
-                                             : TokenKind::BlockText;
+        TokenKind kind = (d.id == TK_STRING)  ? TokenKind::String
+                       : (d.id == TK_CHARLIT) ? TokenKind::CharLiteral
+                                              : TokenKind::BlockText;
         emit(d.id, kind, std::move(lexeme));
         return true;
     }

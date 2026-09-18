@@ -1,5 +1,5 @@
 # BUCHAR/1-37: string[a..b](s) - a closed byte range copied into a new string,
-# and s[i] - one byte as an int. Indices are 0-based; an omitted lower bound is
+# and s[i] - one byte as a char. Indices are 0-based; an omitted lower bound is
 # 0 and an omitted upper bound is s.len - 1. Heap balance covers a bound slice,
 # an unbound slice inside print, a slice returned from a function, and a slice
 # in a branch that is not taken.
@@ -55,12 +55,15 @@ print(s[0], s[4], s[s.len - 1]);
 # Multi-byte input: the slice counts bytes, not characters. U+00E9 is the two
 # UTF-8 bytes 195 169, and a one-byte slice splits it without complaint. Only
 # lengths, byte values and equalities are printed, so the golden does not
-# depend on how a console decodes the bytes.
+# depend on how a console decodes the bytes. BUCHAR/1-38 made s[i] a `char`,
+# which PRINTS as the byte rather than as its number, so the multi-byte reads
+# go through ord() to keep that property. The ASCII reads above print the
+# character, which is code-page-independent for a byte below 128.
 let accent: string = "café!";
 let e_acute: string = "é";
 print(accent.len, e_acute.len);
-print(accent[3], accent[4]);
+print(ord(accent[3]), ord(accent[4]));
 print(string[3..4](accent) == e_acute);
 let half: string = string[3..3](accent);
-print(half.len, half[0]);
+print(half.len, ord(half[0]));
 print(string[..2](accent));

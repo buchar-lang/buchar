@@ -292,6 +292,13 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     return true;
   }
 
+  if (op == "emit_const_char") {
+    const auto& val_op = args.value("value", nlohmann::json::object());
+    ops::impl_emit_const_char(C_, node, val_op.value("name", "text"),
+                              args.value("escapes", std::string("none")));
+    return true;
+  }
+
   if (op == "emit_number_const") {
     ops::impl_emit_number_const(C_, node, args.value("valueField", "value"));
     return true;

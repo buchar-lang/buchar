@@ -156,7 +156,7 @@ static bool is_identish(const std::string& s) {
 
 static bool is_builtin_token(const std::string& s) {
     // Extend if you expose more built-ins from lexer_kernel.hpp
-    return s == "TK_STRING" || s == "TK_BLOCKTEXT" ||
+    return s == "TK_STRING" || s == "TK_CHARLIT" || s == "TK_BLOCKTEXT" ||
            s == "TK_IDENTIFIER" || s == "TK_NUMBER" ||
            s == "TK_EOF" || s == "TK_INVALID";
 }

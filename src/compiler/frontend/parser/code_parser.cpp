@@ -19,6 +19,7 @@ static std::string describeExpected(bucle::lex::TokenId id, const bucle::syntax:
     if (id == syntax::TK_IDENT_PLACEHOLDER || id == lex::TK_IDENTIFIER) return "<identifier>";
     if (id == syntax::TK_NUM_PLACEHOLDER   || id == lex::TK_NUMBER)     return "<number>";
     if (id == syntax::TK_STRING_PLACEHOLDER || id == lex::TK_STRING)    return "<string>";
+    if (id == syntax::TK_CHAR_PLACEHOLDER   || id == lex::TK_CHARLIT)   return "<char>";
     if (id == lex::TK_NEWLINE)                                           return "<newline>";
 
     // If the grammar node carried a spelling, use it
@@ -293,6 +294,7 @@ static inline bool idsEquivalent(bucle::lex::TokenId grammarId, bucle::lex::Toke
     if (grammarId == syntax::TK_IDENT_PLACEHOLDER && codeId == lex::TK_IDENTIFIER) return true;
     if (grammarId == syntax::TK_NUM_PLACEHOLDER   && codeId == lex::TK_NUMBER)     return true;
     if (grammarId == syntax::TK_STRING_PLACEHOLDER && codeId == lex::TK_STRING)    return true;
+    if (grammarId == syntax::TK_CHAR_PLACEHOLDER   && codeId == lex::TK_CHARLIT)   return true;
     return false;
 }
 
@@ -321,6 +323,9 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
         return this->currentLexeme();
     };
     execOpt.atResolver     = [this]() -> std::optional<std::string> {
+        return this->currentLexeme();
+    };
+    execOpt.ampResolver    = [this]() -> std::optional<std::string> {
         return this->currentLexeme();
     };
 

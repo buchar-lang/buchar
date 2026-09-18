@@ -52,6 +52,7 @@ static bool load_instruction(const nlohmann::json& j,
         case FmtOpcode::EmitIdentifier:
         case FmtOpcode::EmitScalar:
         case FmtOpcode::EmitString:
+        case FmtOpcode::EmitChar:
             S("field", instr.arg0);
             break;
         case FmtOpcode::VisitSequence:
@@ -141,6 +142,7 @@ bool loadFmtPackageFromFile(const std::string& path,
     out.operatorField      = S("operatorField", "oper");
     out.stringDelimiter    = S("stringDelimiter", "'");
     out.alternateStringDelimiter = S("alternateStringDelimiter");
+    out.charDelimiter      = S("charDelimiter");
     out.stringEscape       = S("stringEscape", "none");
     out.preserveIdentifierCase =
         j.contains("preserveIdentifierCase") &&

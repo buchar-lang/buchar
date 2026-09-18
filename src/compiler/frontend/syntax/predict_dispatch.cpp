@@ -45,6 +45,7 @@ TokenId map_placeholder_to_builtin(TokenId id) noexcept {
     if (id == TK_IDENT_PLACEHOLDER)  return bucle::lex::TK_IDENTIFIER;
     if (id == TK_NUM_PLACEHOLDER)    return bucle::lex::TK_NUMBER;
     if (id == TK_STRING_PLACEHOLDER) return bucle::lex::TK_STRING;
+    if (id == TK_CHAR_PLACEHOLDER)   return bucle::lex::TK_CHARLIT;
     return id;
 }
 
@@ -208,6 +209,7 @@ build_terminal_spellings(const TRule* startRule) {
     out.emplace(bucle::lex::TK_IDENTIFIER, "<identifier>");
     out.emplace(bucle::lex::TK_NUMBER,     "<number>");
     out.emplace(bucle::lex::TK_STRING,     "<string>");
+    out.emplace(bucle::lex::TK_CHARLIT,    "<char>");
     out.emplace(bucle::lex::TK_NEWLINE,    "<newline>");
 
     WorkGraph G = collect_from_start(startRule);

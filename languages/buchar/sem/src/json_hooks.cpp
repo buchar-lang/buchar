@@ -202,6 +202,12 @@ static bool buchar_check_narrow_int_literal(
     ::bucle::sem::SemOpState& s,
     const ::bucle::sem::Type* declaredType,
     const ::bucle::ast::BaseASTNode* valueNode);
+// BUCHAR/1-38: the byte a one-character literal denotes. Defined with the rest
+// of the char semantics; declared here because the narrow-literal check above
+// is where a one-byte string literal becomes a `char`.
+static bool buchar_char_literal_byte(const std::string& text,
+                                     unsigned char& out,
+                                     std::string& why);
 static bool buchar_is_integer_type(const ::bucle::sem::Type* t);
 // BUCHAR/1-6: true when this CallASTNode calls a `let name(...) = ...` symbolic
 // declaration. Such a call's dimension check belongs to
@@ -2496,6 +2502,37 @@ static bool buchar_check_narrow_int_literal(
     const ::bucle::sem::Type* declaredType,
     const ::bucle::ast::BaseASTNode* valueNode) {
     if (!declaredType || !valueNode) return false;
+
+    // BUCHAR/1-38, DG-1-38-A: a one-character string literal fills a `char`
+    // slot. The retyping happens here, and not in a helper of its own, because
+    // this is the function every expected-type position already consults — a
+    // declaration's initializer, an assignment, a call argument, a return
+    // value, a record field default, a collection element. A second helper
+    // would have to be wired into every one of those sites, and the first one
+    // it was forgotten at would be a rule that works in some positions and not
+    // in others.
+    //
+    // The literal is retyped rather than converted: downstream sees an exact
+    // `char`, and lowering reads the same resolved type and emits the byte.
+    // A longer literal falls through to the ordinary type mismatch, whose
+    // message already names `char` against `string`.
+    if (declaredType->kind == ::bucle::sem::TypeKind::Char
+        && fwd_nmatch(*valueNode, "StringLiteralASTNode")) {
+        std::string text;
+        valueNode->getFieldStr("text", text);
+        unsigned char byte = 0;
+        std::string why;
+        if (buchar_char_literal_byte(text, byte, why)) {
+            s.sem.resolvedType[valueNode] = declaredType;
+            return true;
+        }
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, valueNode,
+            "a 'char' takes one character, but this string literal holds "
+                + std::to_string(text.size()));
+        return true;
+    }
+
     if (!::bucle::sem::helpers::isIntegerFamilyKind(declaredType->kind)) return false;
     if (declaredType->intWidth >= 64) return false;
 
@@ -4480,6 +4517,71 @@ void hook_buchar_resolve_view_ctor(::bucle::sem::SemOpState& s) {
 // fixed-index spec is refused rather than read as one byte: `string[3](s)`
 // beside the `string[3]` capacity type would say two things with one spelling,
 // and `s[i]` already reads a byte (DG-1-37-E). Range checking is the runtime's.
+// ── BUCHAR/1-38: the `char` type ─────────────────────────────────────────────
+
+// BUCHAR's `char` is one byte, so it carries a storage width the way `int8`
+// does (BUCHAR/1-13). The width is stated HERE, on the language's own type,
+// rather than in core's `builtin_int_width` name table: that table is core's,
+// and PASCALLI's `char` — the same TypeKind, in a different Context — keeps the
+// 64-bit default it has always had. `ensureBuiltinType` interns by (kind, name),
+// so every later ask for "char" in this Context finds this same widened object,
+// including the one the generic primitive-type resolver makes.
+static const ::bucle::sem::Type* buchar_char_type(::bucle::sem::Context& sem) {
+    auto* t = ::bucle::sem::helpers::ensureBuiltinType(sem, "char");
+    if (t) t->intWidth = 8;
+    return t;
+}
+
+static bool buchar_is_char(const ::bucle::sem::Type* t) {
+    return t && t->kind == ::bucle::sem::TypeKind::Char;
+}
+
+// The byte a character literal denotes, or false when the payload is not one
+// character. BUCHAR decodes NO escapes — `"a\n"` is a two-character string
+// holding a backslash and an `n`, and always has been — so a char literal
+// cannot decode any either without giving the language two different escape
+// rules. A backslash therefore does here exactly what it does in a string: it
+// protects the next character, which is the whole reason `'\''` and `'\\'` can
+// be written at all. `chr(10)` is how a newline is spelled.
+static bool buchar_char_literal_byte(const std::string& text,
+                                     unsigned char& out,
+                                     std::string& why) {
+    if (text.size() == 1) { out = static_cast<unsigned char>(text[0]); return true; }
+    if (text.size() == 2 && text[0] == '\\') {
+        out = static_cast<unsigned char>(text[1]);
+        return true;
+    }
+    why = text.empty()
+        ? std::string("a character literal is empty; write \"\" for the empty string")
+        : ("a character literal holds one character, but '" + text + "' holds "
+           + std::to_string(text.size()));
+    return false;
+}
+
+// hook_buchar_resolve_char_literal  (BUCHAR/1-38, DG-1-38-A)
+// Type a CharLiteralASTNode as `char` and reject a payload that is not one
+// character. The grammar deliberately does not constrain the length — SG1 puts
+// the length rule here, where the diagnostic can name the literal and point at
+// it.
+void hook_buchar_resolve_char_literal(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    std::string text;
+    s.currentNode->getFieldStr("text", text);
+    unsigned char byte = 0;
+    std::string why;
+    if (!buchar_char_literal_byte(text, byte, why)) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode, why);
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        ::bucle::sem::helpers::setValueCategory(
+            s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+        return;
+    }
+    s.sem.resolvedType[s.currentNode] = buchar_char_type(s.sem);
+    ::bucle::sem::helpers::setValueCategory(
+        s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+}
+
 void hook_buchar_resolve_string_slice(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::sem::Type* errTy =
@@ -6889,6 +6991,12 @@ static const char* buchar_hash_key_unsupported_reason(const ::bucle::sem::Type* 
         case K::Error:                         // already diagnosed elsewhere
         case K::Integer:
         case K::Enum:
+        // BUCHAR/1-38: a `char` hashes and compares exactly as the `int` it
+        // travels as, which is what `set[char]` and `assoc[char, T]` need. The
+        // lowering witness's set_key_type_supported mirrors this list and must
+        // name Char too — they are documented as mirrors and enforced by
+        // nothing, so a change to one without the other is the defect.
+        case K::Char:
         case K::String:
             return nullptr;
         case K::Real:
@@ -8571,9 +8679,11 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
         rank = 2;
     } else if (objTy && (objTy->kind == ::bucle::sem::TypeKind::String
                          || objTy->kind == ::bucle::sem::TypeKind::FixedString)) {
-        // BUCHAR/1-37 (DG-1-37-E): s[i] reads one byte as `int`, the value
-        // `for c in s` yields. Read-only: a string is not mutated through a byte.
-        elemTy = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
+        // BUCHAR/1-38 (DG-1-38-F): s[i] reads one byte as `char`, the value
+        // `for c in s` yields — `int` until this phase. Read-only, unchanged:
+        // DG-1-38-E kept BUCHAR/1-37's refusal, so a string is still not
+        // mutated through a byte.
+        elemTy = buchar_char_type(s.sem);
         rank = 1;
     } else if (buchar_report_unindexable_kind(s, objTy)) {
         return;
@@ -8695,9 +8805,12 @@ static const ::bucle::sem::Type* buchar_iterable_element_type(
     ::bucle::sem::Context& sem,
     const ::bucle::sem::Type* t) {
     if (!t) return nullptr;
+    // BUCHAR/1-38, DG-1-38-F: a string iterates as `char`. Until this phase it
+    // iterated as `int`, so `for c in s: print(c)` printed byte numbers; that
+    // was DG-1-37-E's placeholder and this is what replaced it.
     if (t->kind == ::bucle::sem::TypeKind::String
         || t->kind == ::bucle::sem::TypeKind::FixedString)
-        return ::bucle::sem::helpers::ensureBuiltinType(sem, "int");
+        return buchar_char_type(sem);
     if (t->kind == ::bucle::sem::TypeKind::StaticArray
         || t->kind == ::bucle::sem::TypeKind::DynArray
         || t->kind == ::bucle::sem::TypeKind::View
@@ -11280,12 +11393,80 @@ void hook_buchar_validate_enum_builtin(::bucle::sem::SemOpState& s) {
         return;
     }
     if (argumentType->kind == ::bucle::sem::TypeKind::Enum) return;
+    // BUCHAR/1-38: `char` is BUCHAR's second ordinal and takes the same three
+    // operations on the same terms — `ord` to the `int` code point, `pred` and
+    // `succ` stepping by one and staying a `char`, unchecked at 0 and 255 as
+    // they are unchecked at an enum's first and last value. The enum rule is
+    // not loosened: every other kind still lands on the diagnostic below.
+    if (argumentType->kind == ::bucle::sem::TypeKind::Char) return;
 
     ::bucle::sem::helpers::addDiagnostic(
         s.sem, values.front(),
-        std::string("'") + name + "' requires an enum argument, got '"
+        std::string("'") + name + "' requires an enum or 'char' argument, got '"
             + argumentType->name + "'");
     s.sem.resolvedType[s.currentNode] = errorType;
+}
+
+// hook_buchar_validate_chr_builtin  (BUCHAR/1-38, DG-1-38-B)
+// `chr(n)` is the only door from an `int` to a `char`. The argument must be an
+// integer, and a compile-time-constant argument outside 0..255 is a compile
+// error rather than a value nobody can represent — the runtime trap below is
+// for the arguments only the program knows.
+void hook_buchar_validate_chr_builtin(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const auto callIt = s.sem.resolvedCall.find(s.currentNode);
+    if (callIt == s.sem.resolvedCall.end()) return;
+    if (callIt->second.builtin != ::bucle::sem::BuiltinKind::Chr) return;
+
+    std::vector<const ::bucle::ast::BaseASTNode*> values;
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    const ::bucle::ast::BaseASTNode* argument = nullptr;
+    s.currentNode->getField("ARGS", argument);
+    while (argument && seen.insert(argument).second) {
+        const ::bucle::ast::BaseASTNode* value = nullptr;
+        argument->getField("VALUE", value);
+        if (value) values.push_back(value);
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        argument->getField("NEXT", next);
+        argument = next;
+    }
+
+    const auto* errorType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+    if (values.size() != 1) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            "'chr' expects 1 argument, got " + std::to_string(values.size()));
+        s.sem.resolvedType[s.currentNode] = errorType;
+        return;
+    }
+
+    const auto typeIt = s.sem.resolvedType.find(values.front());
+    const ::bucle::sem::Type* argumentType =
+        typeIt != s.sem.resolvedType.end() ? typeIt->second : nullptr;
+    if (!argumentType || argumentType->kind == ::bucle::sem::TypeKind::Error) {
+        s.sem.resolvedType[s.currentNode] = errorType;
+        return;
+    }
+    if (!::bucle::sem::helpers::isIntegerFamilyKind(argumentType->kind)) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, values.front(),
+            "'chr' requires an integer argument, got '" + argumentType->name + "'");
+        s.sem.resolvedType[s.currentNode] = errorType;
+        return;
+    }
+    std::int64_t constant = 0;
+    if (::bucle::sem::helpers::evaluateIntegerConstant(values.front(), s.sem, constant)
+        && (constant < 0 || constant > 255)) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, values.front(),
+            "'chr' takes a byte value in 0..255, got "
+                + std::to_string(constant));
+        s.sem.resolvedType[s.currentNode] = errorType;
+        return;
+    }
+    s.sem.resolvedType[s.currentNode] = buchar_char_type(s.sem);
+    ::bucle::sem::helpers::setValueCategory(
+        s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
 }
 
 // BUCHAR/1-3B/1-3D: complex construction and scalar builtins. The generic
@@ -13636,6 +13817,9 @@ void registerBucharSemExtensions() {
         "buchar", "hook_buchar_validate_enum_builtin",
         &hook_buchar_validate_enum_builtin);
     ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_chr_builtin",
+        &hook_buchar_validate_chr_builtin);
+    ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_complex_builtin",
         &hook_buchar_validate_complex_builtin);
     // BUCLE/RUNTIME-10. P1: the dynamic pipeline resolves a hook by name
@@ -13779,6 +13963,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_string_slice",
         &hook_buchar_resolve_string_slice);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_char_literal",
+        &hook_buchar_resolve_char_literal);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_ref_type",
         &hook_buchar_resolve_ref_type);

@@ -1,0 +1,43 @@
+# BUCHAR/1-38, DG-1-38-F: a string yields `char`. `for c in s` and `s[i]` both
+# answer one byte of the byte string, on the ARC and the fixed-capacity
+# representation alike. Until this phase both answered `int`.
+
+var s: string = "AZ";
+for c in s:
+    print(c);                           # A then Z
+::
+
+for c at i in s:
+    print(i, c);                        # 0 A then 1 Z
+::
+
+print(s[0], s[1]);                      # A Z
+print(s[s.len - 1]);                    # Z
+
+# A fixed-capacity string reads the same way.
+var f: string[16] = "hi";
+for c at i in f:
+    print(i, c);                        # 0 h then 1 i
+::
+print(f[0], f[1]);                      # h i
+
+# The index is a number whatever it indexes: `at` still binds an int.
+var total: int = 0;
+for c at i in s:
+    total = total + i + ord(c);
+::
+print(total);                           # 0+65 + 1+90 = 156
+
+# A slice still answers a string, and indexing it answers a char.
+print(string[0..0](s), string[0..0](s).len);   # A 1
+print(string[0..0](s)[0]);                     # A
+
+# Building a string out of characters.
+var out: string = "";
+for c in s:
+    out = out + c + "-";
+::
+print(out);                             # A-Z-
+
+# Comparing a character read out of a string.
+print(s[0] == 'A', s[1] == 'A');        # true false

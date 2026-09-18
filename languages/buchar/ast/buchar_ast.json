@@ -68,6 +68,12 @@
           ]
         },
         {
+          "name": "CharLiteralASTNode",
+          "fields": [
+            { "name": "text", "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
           "name": "BoolLiteralASTNode",
           "fields": [
             { "name": "text", "kind": "scalar", "type": "string" }

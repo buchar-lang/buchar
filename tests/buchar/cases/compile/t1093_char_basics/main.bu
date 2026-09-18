@@ -1,0 +1,34 @@
+# BUCHAR/1-38: `char` is one byte of a byte string. It is an ordinal, not an
+# arithmetic type, so `ord`, `chr` and `str` are the only doors to `int` and
+# `string`. A char literal is written with single quotes.
+
+let c: char = 'A';
+print(c);                               # A
+print(ord(c));                          # 65
+print(chr(66));                         # B
+print(str(c), str(c).len);              # A 1
+
+# A one-byte string literal initialises a char, so the spelling a reader knows
+# from every other declaration keeps working.
+let d: char = "b";
+print(d);                               # b
+
+# A backslash protects the next character, exactly as it does inside a string.
+# BUCHAR decodes no escapes anywhere, so `chr` is how a newline is named.
+print(ord('\''), ord('\\'));            # 39 92
+
+# Ordering is byte order.
+print(c == 'A', c != 'B');              # true true
+print('a' < 'z', 'z' > 'a');            # true true
+print('a' <= 'a', 'a' >= 'b');          # true false
+
+# `pred` and `succ` step by one and stay a char, unchecked at the ends, exactly
+# as they are for an enum.
+print(succ('a'), pred('b'));            # b a
+
+# Concatenation is the one place a char reaches a string without str().
+print("x" + c, c + "y");                # xA Ay
+
+var mutable: char = 'm';
+mutable = 'n';
+print(mutable);                         # n

@@ -178,6 +178,11 @@ void impl_emit_const_i1(LoweringContext& C,
                         const std::string& fieldName,
                         bool literalValue);
 
+void impl_emit_const_char(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode& node,
+                          const std::string& fieldName,
+                          const std::string& escapePolicy);
+
 void impl_emit_number_const(LoweringContext& C,
                             const ::bucle::ast::BaseASTNode& node,
                             const std::string& valueField);

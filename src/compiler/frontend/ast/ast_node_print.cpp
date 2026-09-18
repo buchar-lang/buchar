@@ -81,6 +81,7 @@ static std::string builtinTokenIdName(bucle::lex::TokenId id) {
         case TK_IDENTIFIER: return "TK_IDENTIFIER";
         case TK_NUMBER:     return "TK_NUMBER";
         case TK_STRING:     return "TK_STRING";
+        case TK_CHARLIT:    return "TK_CHARLIT";
         case TK_BLOCKTEXT:  return "TK_BLOCKTEXT";
         case TK_DIRECTIVE:  return "TK_DIRECTIVE";
         default:            return {}; // unknown to built-ins

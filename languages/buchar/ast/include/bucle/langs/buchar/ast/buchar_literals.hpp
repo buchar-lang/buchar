@@ -44,6 +44,18 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class CharLiteralASTNode : public ::bucle::ast::ReflectableASTNode<CharLiteralASTNode> {
+    std::string text;
+public:
+    CharLiteralASTNode() : text("") {}
+    explicit CharLiteralASTNode(const std::string& text);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_text() const noexcept { return text; }
+
+    BUCHAR_ACCEPT()
+};
+
 class BoolLiteralASTNode : public ::bucle::ast::ReflectableASTNode<BoolLiteralASTNode> {
     std::string text;
 public:

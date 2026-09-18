@@ -47,6 +47,7 @@ static void emit_value(std::ostream& os, const bucle::ast::assembler::Value& v) 
         case ValueKind::PlaceholderDollar: os << "PlaceholderDollar"; break;
         case ValueKind::PlaceholderHash:   os << "PlaceholderHash"; break;
         case ValueKind::PlaceholderAt:     os << "PlaceholderAt"; break;
+        case ValueKind::PlaceholderAmp:    os << "PlaceholderAmp"; break;
     }
     os << ", ";
     os << "\"" << v.text << "\", ";
