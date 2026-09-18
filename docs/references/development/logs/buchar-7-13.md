@@ -1,6 +1,6 @@
 # BUCHAR/7-13 - evolutionary problems by discretisation in time
 
-**Commit:** pending (2026-09-18)
+**Commit:** `b1f36564` (2026-09-18)
 
 `pde.fdm` steps through time. Rektorys' method of discretisation in time -
 Rothe's method - replaces the time derivative by a difference quotient and
