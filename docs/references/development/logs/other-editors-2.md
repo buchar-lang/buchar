@@ -1,6 +1,6 @@
 # OTHER/EDITORS-2 - BUCHAR syntax highlighting for open-source editors
 
-**Commit:** pending (2026-09-18)
+**Commit:** `ee09f651` (2026-09-18)
 
 BUCHAR `.bu` and `.buex` files now have native syntax support for VSCodium,
 Pulsar, Notepad++, Kate, Qt Creator, Vim, Neovim, and GNU Emacs. The canonical
