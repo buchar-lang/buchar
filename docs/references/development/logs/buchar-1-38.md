@@ -1,6 +1,6 @@
 # BUCHAR/1-38 - the `char` type
 
-**Commit:** pending (2026-09-18)
+**Commit:** `fb2143ee` (2026-09-18)
 
 BUCHAR/1-37 typed `s[i]` as `int` and said so in as many words: "it now reads
 one byte as `int`, the value `for c in s` yields". That was a placeholder for a
