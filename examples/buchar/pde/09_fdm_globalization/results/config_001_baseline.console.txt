@@ -1,0 +1,41 @@
+finite-difference globalization
+  settings read from configs/config_001_baseline.txt
+  model kind      4  (1 = C, 2 = D, 3 = E)
+  scheme order    2
+  grid points     161
+  parameters     a = 0.001  b = 0.05
+  damping         1
+  stabilization   0
+  descent phase   0
+  linear tol      1e-08
+  start amplitude 0
+
+  iter   mean rel step        residual       oscillation      mu
+    1   0.987578    0.277909    0.000101479    0
+    2   79.8339    35.1194    2.11592e-05    0
+    3   0.066617    0.0128184    0.484014    0
+    4   0.0638468    0.0154024    0.703736    0
+    5   0.0105967    0.00165128    0.690788    0
+    6   0.00604239    0.000458917    0.681253    0
+    7   0.00419942    0.000299967    0.794329    0
+    8   0.000378461    0.000344373    0.794064    0
+    9   0.000117708    3.68112e-05    0.929181    0
+    10   2.17105e-06    7.22595e-07    0.709641    0
+    11   0    4.27134e-10    0    0
+
+  converged in 11 Newton iterations
+  descent steps taken: 0
+  largest mu reached:  0
+  worst oscillation:   0.929181
+
+        x         computed          exact
+    0      0      0
+    0.25      0.09375      0.09375
+    0.5      0.125      0.125
+    0.75      0.09375      0.09375
+    1      0      0
+
+  largest error over the grid: 1.0072e-10
+
+  solution written to results/config_001_baseline.solution.txt
+    columns: x  computed  exact  error

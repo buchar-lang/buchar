@@ -409,6 +409,166 @@ tolerance - and nothing else. The step test alone reports convergence after 37
 iterations with a largest error of `8.99e-3`; both tests together run to 174 and
 reach `6.70e-9`.
 
+## When the iteration will not start
+
+The two tests above ask whether a Newton iteration has finished. This section is
+about the other end of a run: a step that is the wrong *shape*, and the two
+things `pde.fdm` offers for it.
+
+### A checkerboard step, and why no norm sees it
+
+An equation nonlinear in `u'` has a Jacobian whose first-derivative part is
+antisymmetric, and an antisymmetric difference operator is nearly blind to the
+grid's highest mode - the sawtooth that alternates sign from node to node. So a
+Newton step can come back carrying that mode, with a perfectly ordinary norm.
+Damping does not help: a shorter checkerboard is still a checkerboard.
+
+`report.oscillation` measures the step's shape rather than its size:
+
+    osc_a  =  | sum_i (-1)^i (du_{i+1,a} - du_{i,a}) |
+              ----------------------------------------
+                sum_i | du_{i+1,a} - du_{i,a} |
+
+taken over the worst field, because a checkerboard in one field is a
+checkerboard. It is **exactly 1** on a pure checkerboard and **exactly 0** on a
+step with no alternation, which `tests/buchar/cases/compile/t1099` pins with
+`==` rather than to a tolerance.
+
+**The normalisation is what makes a threshold possible.** The bare alternating
+sum carries the units of `u` and grows with the point count, so a constant
+compared against it is a per-problem, per-grid tuning number that every
+refinement invalidates. Against the ratio, `0.5` means the same thing
+everywhere. A step with no variation at all reports `0` rather than dividing a
+zero by a zero.
+
+It costs one subtraction per unknown, inside the pass that was already applying
+the update - the same trade `residual_rms` makes.
+
+### Strategy one: continuation
+
+Add a stabilizing term to the residual and drive its coefficient to zero. `@d`
+differentiates the extra term like any other, so **the module needs nothing for
+the term itself** - the caller writes it into its own residual, where it stays
+visible. What the module owns is the schedule.
+
+**Which sign stabilizes depends on how the residual is written**, and taking the
+wrong one does not fail - it weakens the matrix diagonal, the checkerboard gets
+worse, and the schedule raises `mu` against itself. A stabilizing term must
+*strengthen* the diagonal. Written as `a u'' + ... = 0` with `a > 0`, whose
+diagonal contribution is `-2a/h^2`, the two terms are `-mu u` and `+mu u''`;
+written as `-a u'' - ... = 0`, both signs flip.
+
+`fdm_stabilizer` carries the schedule and `fdm_stabilize(ref s, report)`
+advances it by one step, returning the coefficient the next residual should
+carry. **The residual decides first:**
+
+| Observation | Action |
+| --- | --- |
+| the residual fell | lower `mu` towards zero |
+| it did not, and the step was a checkerboard | raise `mu` |
+| it did not, and the step was not | leave `mu` alone |
+
+That ordering was measured, not reasoned. `oscillation` is the shape of a step,
+and a step near convergence is at rounding level where its shape is noise - a
+run reports `0.92` on steps whose residual is falling by an order of magnitude
+each time. A schedule raising `mu` on the detector alone would start stabilizing
+a run that is landing. The third row matters too: a run that has stalled
+*without* a checkerboard is not one this term can help, so the schedule declines
+to touch it rather than biasing the answer for nothing.
+
+**`mu` must reach exactly zero, and that is the trap the mechanism exists to
+close.** At `mu > 0` the program has solved `R + mu u = 0`, a different equation
+from the one its author wrote, and every test in `fdm_step_converged` passes on
+a perfect answer to it - `residual_rms` included, because the residual being
+measured is the stabilized one. So `mu` **snaps** to `0` below `mu_min` rather
+than decaying towards it, and `fdm_stabilized_converged(report, ctl, s)` refuses
+to call any step converged while `mu` is non-zero. **A caller holding a
+stabilizer calls that instead of `fdm_step_converged`.** The two agree exactly
+once `mu` is zero, which is every step of an unstabilized run.
+
+**Build a stabilizer with `fdm_stabilizer()`, never with a bare `var`.** A
+record's field defaults are applied by its constructor; a bare declaration
+zeroes the storage, and here that is not a milder version of the same thing - a
+zeroed `raise_factor` multiplies `mu` by nothing, a zeroed `mu_start` makes the
+first raise set it to zero, and a zeroed `oscillation_limit` calls every step a
+checkerboard. The schedule then runs, reports nothing wrong, and does nothing at
+all. Override one knob by naming it: `fdm_stabilizer(raise_factor = 8.)`.
+
+### Strategy two: a steepest-descent step
+
+`fm_steepest` is a member of `fdm_method` like the Krylov names, but it is **not
+a solver**. It replaces the Newton step with a single steepest-descent step on
+`||A x - b||^2` taken from zero:
+
+    av = A'f                 f = -b, the linear residual at x = 0
+    bv = A av
+    mu = (f.bv)/(bv.bv)      the exact minimiser along -av
+    x  = -mu av
+
+Its direction is downhill unconditionally and its length is the exact minimiser
+along that direction, so it cannot overshoot and it cannot break down the way an
+unpreconditioned Krylov method handed an indefinite Jacobian can. A zero
+`bv.bv` is reported as `ns_breakdown` rather than divided by.
+
+**It also barely moves.** One descent step on a system with the condition number
+of a `1/h^2` discretisation shifts the iterate by about a part in ten thousand.
+It is a safeguard, not a method: name it while the iterate is far away, and name
+a real solver once it is close. Its steps are short by construction, so a step
+test alone will declare convergence long before the equation is satisfied -
+**arm `max_residual` whenever it is named.**
+
+`tests/buchar/cases/compile/t1100` pins both halves: on `A = I`, where one
+descent step is the answer, it produces the answer bit for bit - where GMRES,
+having done arithmetic in its Givens rotations, is right only to rounding; and
+on a Laplacian it produces something strictly shorter than the solve, whose
+interior is exactly zero because `A'f` is non-zero only where the boundary rows
+meet the bulk.
+
+### A non-finite step is not a converged one
+
+`fdm_step_system` reports `ns_breakdown` when the step it was handed is not
+finite, and until BUCHAR/7-12 it did not. `step_norm` is the *mean relative*
+step, so it divides by the iterate and skips a point whose magnitude is not
+above zero - a guard against dividing by an exact zero, which a NaN fails too.
+A wholly non-finite iterate therefore skipped every point and reported a mean
+relative step of **exactly zero**, which every step test calls converged.
+
+Measured on a model whose second Newton step overflowed: `residual_rms` came
+back `inf`, `step_norm` came back `0`, and the run reported success on an answer
+in which every point was NaN. The other two tests already refused it - the
+blended test becomes NaN and `NaN < 0.` is false, and the residual test compares
+`inf` against a tolerance - so only the **default** test was blind, which is the
+worst one to be blind. The status check every caller already performs is what
+catches it now, and on the one-field surface `fdm_step` leaves the caller's
+vector untouched rather than poisoning it.
+
+**This does not police the linear solvers.** A `linsolve_*` in `math.sparse` can
+still report `ns_success` with a non-finite answer; what changed is that
+`fdm_step_system` no longer calls such an answer converged.
+
+### What it was worth, measured
+
+`examples/buchar/pde/09_fdm_globalization` ships five runs of a model nonlinear
+in `u'` in a convection-dominated regime, and the honest result is not the
+expected one. The detector fires: started from a sawtooth, `oscillation` reaches
+exactly `1`. **Newton converges through it anyway**, to `1.0e-10` in eleven
+steps, from a zero start and a sawtooth start alike.
+
+Both directions of the trade are in that corpus, because the term is not free.
+Armed against a run that was already working, stabilization made it worse -
+`config_004` stalls at the iteration cap three orders of magnitude off where
+`config_001` lands. Armed where the steps really were checkerboards, it left a
+measurably better answer - `config_005` reaches `2.0e-13` against `config_002`'s
+`1.0e-10`, for two extra iterations. One settings row separates those runs. The
+descent phase costs what it says it costs: `config_003` spends fifty descent
+steps and leaves Newton the same ten it would have done from zero.
+
+Where Newton did fail on that family it failed *arithmetically* - an exponential
+nonlinearity overflows once a step overshoots, and the next Jacobian is not a
+matrix of numbers. No strategy that still evaluates the model can rescue that;
+damping is what controls it. **A problem that stalls in the way these strategies
+are for is not yet in this corpus.**
+
 ## Evolution in time
 
 A time-dependent problem is stepped by Rektorys' method of discretisation in
@@ -607,6 +767,10 @@ The available methods are `fm_bicgstab`, `fm_gmres`, `fm_tfqmr`, `fm_cg`,
 offers, named rather than chosen, because no one of them serves every row shape
 this module can assemble.
 
+`fm_steepest` is in the same enumeration and is not one of them: it solves
+nothing, it takes one steepest-descent step. See *When the iteration will not
+start*.
+
 ## What varies at compile time and what at run time
 
 This split is not a convention; it is forced by where the symbolic engine runs.
@@ -709,6 +873,8 @@ recipes take a group binding at the call site.
 | `fdm_step(order, grid, terms, ref u, ctl)` | one Newton step for one field, from the four-column table |
 | `fdm_step_system(order, grid, res, ju, jdu, jd2u, sides, ref u, ctl)` | one Newton step for `k` coupled fields |
 | `fdm_step_converged(report, ctl)` | whether the step met every armed test - a step test, and the residual test too when `max_residual` is set |
+| `fdm_stabilize(ref s, report)` | advance the continuation schedule and return the `mu` the next residual should carry |
+| `fdm_stabilized_converged(report, ctl, s)` | `fdm_step_converged`, and `mu` back at zero; what a caller holding a stabilizer calls instead |
 | `fdm_residual_rms(terms)` | the root-mean-square residual of a one-field terms table; a `k`-field caller reads `report.residual_rms` |
 | `fdm_history_make(n, dt, t0)` | a history of two levels and a clock, cleared |
 | `fdm_start_older(u0, v0, s0, m2, m1, dt, ref older)` | the level before the initial one, to second order |
@@ -721,12 +887,15 @@ The five writers return `false` on a shape or range mismatch and write nothing.
 `fdm_control` carries `max_iterations`, `min_step`, `damping`, `tolerance`,
 `solver_iterations`, `restart`, `method`, `step_relative`, `step_absolute` and
 `max_residual`. `fdm_report` carries `status`, `iterations`, `step_norm`,
-`step_test` and `residual_rms`. Those three tolerances are zero by default,
+`step_test`, `residual_rms` and `oscillation`. `fdm_stabilizer` carries `mu`,
+`mu_start`, `mu_min`, `mu_max`, `raise_factor`, `lower_factor`,
+`oscillation_limit`, `residual_drop` and `last_residual`, and must be built with
+`fdm_stabilizer()` rather than a bare `var`. Those three tolerances are zero by default,
 which leaves `fdm_step_converged` on the plain mean-relative step test an
 existing caller already had. `fdm_history` carries
 `dt`, `t`, `step`, `uprev`, `uprev2`, `sold` and `solder`. `fdm_side` is `fs_none`, `fs_slid`, `fs_minus`,
 `fs_plus`; `fdm_method` is `fm_bicgstab`, `fm_gmres`, `fm_tfqmr`, `fm_cg`,
-`fm_minres`, `fm_lsqr`, `fm_lsmr`. `fdm_channels` is 2, and the two channels are
+`fm_minres`, `fm_lsqr`, `fm_lsmr`, `fm_steepest`. `fdm_channels` is 2, and the two channels are
 `fdm_channel_a` and `fdm_channel_b`.
 
 **Orders 2 and 4 are the supported set, and any other order is refused** -

@@ -1,0 +1,5 @@
+the residual really is non-finite: true true
+the step is refused as a breakdown: true
+  rather than reported as success: true
+the caller's iterate is untouched: true
+an ordinary step still succeeds: true true

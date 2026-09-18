@@ -1,0 +1,75 @@
+# BUCHAR/7-12: the continuation schedule, and the two things about it that are
+# decisions rather than arithmetic.
+#
+# THE RESIDUAL DECIDES FIRST. `oscillation` is the shape of a step, and a step
+# near convergence is at rounding level, where its shape is noise - model D
+# reports 0.92 on steps whose residual is falling by an order of magnitude each
+# time. A schedule raising mu on the detector alone would stabilize a run that
+# is landing and push it back off the answer. So a fall lowers mu whatever the
+# step looked like, and only a step that failed to move the residual can raise
+# it.
+#
+# MU MUST REACH EXACTLY ZERO. At mu > 0 the program has solved `R + mu*uu = 0`,
+# a different equation from the one its author wrote, and every test in
+# `fdm_step_converged` passes on a perfect answer to it. The snap below `mu_min`
+# and `fdm_stabilized_converged` are the two halves of closing that.
+import pde.fdm;
+import math.sparse;
+
+# A BARE `var` IS NOT A DEFAULTED RECORD. Field defaults are applied by the
+# constructor; a bare declaration zeroes the storage, which for this record is
+# not a milder version of the same thing - a zeroed schedule runs, reports
+# nothing wrong, and does nothing at all.
+var bare: fdm_stabilizer;
+let made: fdm_stabilizer = fdm_stabilizer();
+print("a bare var is zeroed:", bare.mu_start == 0., bare.raise_factor == 0.,
+      bare.oscillation_limit == 0.);
+print("the constructor defaults it:", made.mu_start == 1.e-2,
+      made.raise_factor == 4., made.oscillation_limit == 0.5);
+
+var s: fdm_stabilizer = fdm_stabilizer();
+var r: fdm_report = fdm_report(residual_rms=10., oscillation=0.9);
+
+# A checkerboard step whose residual did not fall. The first raise sets mu to
+# `mu_start`, because multiplying zero by a factor leaves zero.
+print("first raise is mu_start:", fdm_stabilize(ref s, r) == 1.e-2);
+print("second raise multiplies:", fdm_stabilize(ref s, r) == 4.e-2);
+
+# THE DECISION. The same checkerboard step, but the residual fell. This must
+# LOWER rather than raise: the run is working, whatever the step looked like.
+r.residual_rms = 5.;
+print("a fall lowers even at oscillation 0.9:",
+      fdm_stabilize(ref s, r) == 1.e-2);
+
+# A step that moved nothing and was NOT a checkerboard leaves mu alone. This
+# term is for the grid mode and for nothing else, so a plain stall is not its
+# business.
+r.residual_rms = 5.;
+r.oscillation = 0.1;
+print("a smooth stall holds mu:", fdm_stabilize(ref s, r) == 1.e-2);
+
+# Repeated falls drive mu down, and below `mu_min` it SNAPS to zero rather than
+# decaying towards it.
+var reached_zero: bool = false;
+for q in range(40):
+    r.residual_rms = r.residual_rms * 0.1;
+    let mu: float = fdm_stabilize(ref s, r);
+    if mu == 0.:
+        reached_zero = true;
+    ::
+::
+print("mu reaches exactly zero:", reached_zero, s.mu == 0.);
+
+# The convergence tests. At mu > 0 the stabilized test must refuse a report the
+# plain test accepts; at mu = 0 the two must agree.
+let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-6,
+                                   damping=1.0, tolerance=1.e-14,
+                                   solver_iterations=5000);
+let landed: fdm_report = fdm_report(step_norm=1.e-30, residual_rms=1.e-30);
+var held: fdm_stabilizer = fdm_stabilizer(mu=1.e-3);
+print("the plain test accepts it:", fdm_step_converged(landed, ctl));
+print("the stabilized test refuses at mu > 0:",
+      fdm_stabilized_converged(landed, ctl, held) == false);
+print("and agrees once mu is zero:",
+      fdm_stabilized_converged(landed, ctl, s)
+      == fdm_step_converged(landed, ctl));

@@ -1,0 +1,25 @@
+# MODEL E' - the rational nonlinearity in u', bounded so an overshoot produces a
+# bad iterate rather than an arithmetic one. Plain Newton, no strategy armed.
+# This is the reference every other config below is read against.
+# grid points
+161
+# the parameter a - small, so convection dominates
+0.001
+# the parameter b
+0.05
+# damping
+1.0
+# the Newton iteration cap
+200
+# the convergence threshold on the mean relative step
+1.e-12
+# the residual tolerance, 0 to disable that test
+0
+# stabilization: 0 none, 1 the -mu u term, 2 the +mu u'' term, 3 both
+0
+# the leading steepest-descent phase, in steps
+0
+# the linear solver's tolerance
+1.e-8
+# the starting iterate's sawtooth amplitude
+0.

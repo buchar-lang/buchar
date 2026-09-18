@@ -1,0 +1,79 @@
+# BUCHAR/7-12: the checkerboard detector is a CALIBRATED ratio, not a magnitude.
+# A Newton step for a model nonlinear in u' can come back as the grid's highest
+# mode, which no norm distinguishes from a legitimate step of the same length.
+# `report.oscillation` measures the step's SHAPE:
+#
+#     | sum_i (-1)^i (du_{i+1} - du_i) |  /  sum_i | du_{i+1} - du_i |
+#
+# and the two numbers this case pins are the two ends of it - exactly 1 on a
+# pure checkerboard and exactly 0 on a step with no alternation at all. Those
+# are what make a fixed threshold mean the same thing on every problem, which a
+# bare alternating sum could not offer: it carries the units of u and grows with
+# the point count.
+import pde.fdm;
+import math.sparse;
+
+let count: int = 9;
+let order: int = 2;
+let grid: vector[float, 1] = fdm_grid(0., 1., count);
+let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-30,
+                                   damping=1.0, tolerance=1.e-14,
+                                   solver_iterations=5000);
+
+# IDENTITY ROWS MAKE THE STEP A THING THIS CASE CHOOSES. With dR/du = 1 at every
+# point and no derivative sensitivity at all, the assembled matrix is the
+# identity, so the Newton step is exactly -res and the detector is being fed a
+# vector written here rather than one a solver happened to produce.
+var terms: matrix[float, count, 4];
+var u: vector[float, count];
+var sign: float = 1.;
+for i in range(count):
+    terms[i, 0] = -sign;
+    terms[i, 1] = 1.;
+    sign = -sign;
+::
+let pure: fdm_report = fdm_step(order, grid, terms, ref u, ctl);
+print("pure checkerboard is exactly 1:", pure.oscillation == 1.);
+print("  and the step really alternates:", u[0] == 1., u[1] == -1.,
+      u[2] == 1.);
+
+# A straight ramp: every difference is the same, so the signed sum cancels to
+# nothing while the total variation does not.
+var ramp: vector[float, count];
+for i in range(count):
+    terms[i, 0] = -grid[i];
+::
+let smooth: fdm_report = fdm_step(order, grid, terms, ref ramp, ctl);
+print("a straight ramp is exactly 0:", smooth.oscillation == 0.);
+
+# A step that does not move at all has no variation to divide by, and reports 0
+# rather than a zero over a zero.
+var still: vector[float, count];
+for i in range(count):
+    terms[i, 0] = 0.;
+::
+let flat: fdm_report = fdm_step(order, grid, terms, ref still, ctl);
+print("a zero step is 0, not a division:", flat.oscillation == 0.);
+
+# TWO FIELDS, AND THE WORST ONE ANSWERS. Field 0 takes the ramp and field 1 the
+# checkerboard, so a measure that averaged the fields would report about a half
+# and hide the mode entirely.
+var res: matrix[float, count, 2];
+var ju: dynarray[float, count, 2, 2];
+var jdu: dynarray[float, count, fdm_channels, 2, 2];
+var jd2u: dynarray[float, count, fdm_channels, 2, 2];
+var sides: matrix[fdm_side, count, fdm_channels];
+var state: matrix[float, count, 2];
+let cleared: bool = fdm_clear_system(ref res, ref ju, ref jdu, ref jd2u,
+                                     ref sides);
+var flip: float = 1.;
+for i in range(count):
+    ju[i, 0, 0] = 1.;
+    ju[i, 1, 1] = 1.;
+    res[i, 0] = -grid[i];
+    res[i, 1] = -flip;
+    flip = -flip;
+::
+let coupled: fdm_report = fdm_step_system(order, grid, res, ju, jdu, jd2u,
+                                          sides, ref state, ctl);
+print("the worst field answers, not the mean:", coupled.oscillation == 1.);

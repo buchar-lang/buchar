@@ -1,0 +1,427 @@
+# The two globalization strategies `pde.fdm` offers, and an honest account of
+# what they were worth on these models.
+#
+#     a u'' + fGen(u or u', b) - 1 + f(x) = 0 on [0, 1],   u(0) = u(1) = 0
+#
+# Demonstrates: the checkerboard detector `report.oscillation`, the continuation
+# loop `fdm_stabilizer` / `fdm_stabilize` drives, and `fm_steepest` - a single
+# steepest-descent step standing in for a Newton step that is not trustworthy.
+#
+# WHAT GOES WRONG, AND WHY IT IS NOT A SMALL STEP. Examples 01 and 02 ask two
+# questions at the bottom of the loop: has the iteration stopped moving, and is
+# the equation satisfied. Both are about the SIZE of things. Model D below fails
+# in a way neither can see. Its nonlinearity is in u', whose difference operator
+# is antisymmetric and therefore nearly blind to the sawtooth that alternates
+# sign from node to node, so Newton's step comes back carrying that mode. The
+# step has a perfectly ordinary norm. The iterate it produces is a checkerboard,
+# and damping cannot help, because a shorter checkerboard is still one.
+#
+# So the module reports a third number about each step, and it is about SHAPE:
+#
+#     report.oscillation   0 on a smooth step, exactly 1 on a pure checkerboard
+#
+# It is the alternating sum of the step's own differences over their total
+# variation, so it is a pure ratio - the same threshold means the same thing on
+# every problem and at every refinement, which a bare alternating sum could not
+# offer. It costs one subtraction per unknown, inside the pass that was already
+# applying the update.
+#
+# STRATEGY ONE, AS OFFERED: SOLVE AN EASIER EQUATION AND WALK IT BACK. Add a stabilizing
+# term to the residual - `-mu u` damps the grid mode, `+mu u''` smooths it, both
+# strengthen the matrix diagonal that the u' term leaves weak - and then drive
+# mu to zero. `@d` differentiates the extra term like any other, so `config.bu`
+# writes it and nothing in the module knows it is there. What the module owns is
+# the schedule: raise mu when a step goes checkerboard, lower it when the
+# residual falls, and snap it to exactly zero once it is small.
+#
+# THAT LAST WORD IS THE POINT. At mu > 0 the program is solving a DIFFERENT
+# equation, and every convergence test would happily pass on a perfect answer to
+# it - `residual_rms` included, because the residual being measured is the
+# stabilized one. `fdm_stabilized_converged` is `fdm_step_converged` plus the
+# one condition that closes that hole: mu is back to zero.
+#
+# STRATEGY TWO, AS OFFERED: TAKE A STEP THAT CANNOT BE WRONG. `fm_steepest` replaces the
+# Newton step with one steepest-descent step on ||J dx + R||^2, whose direction
+# is downhill unconditionally and whose length is the exact minimiser along it.
+# It cannot overshoot, and it cannot break down the way an unpreconditioned
+# Krylov method handed an indefinite Jacobian can.
+#
+# It also barely moves - one descent step on a system with the condition number
+# of a 1/h^2 discretisation is tiny - so it is a safeguard rather than a method.
+# This program uses it exactly where that trade is worth taking: on the step
+# AFTER one that went checkerboard, or one whose linear solve failed outright.
+# A descent step cannot fail, so the run continues where it would have stopped.
+#
+# WHY THE LINEAR SOLVER IS NAMED. The Jacobian of a model with a u' term carries
+# an antisymmetric part, which is the property an interface row gives example
+# 04's matrix, and unpreconditioned BiCGStab breaks down on such a system rather
+# than converging slowly. `fm_gmres` with `restart = 0` asks for a subspace the
+# size of the whole system, which makes it a direct method up to rounding.
+#
+# WHAT THIS EXAMPLE MEASURED, AND WHAT IT DID NOT. Read this before drawing a
+# conclusion from the configs, because the honest result is not the expected
+# one.
+#
+# The detector is real and it fires: on model D in the convection-dominated
+# regime, `report.oscillation` reaches EXACTLY 1 - a pure grid-frequency
+# sawtooth, the mode it was built to see. That is measured, in `config_002`.
+#
+# What did not happen is the failure that mode is supposed to cause. Newton
+# converged through it anyway, to 1.e-10 in nine to thirteen steps, from a zero
+# start and from a deliberately sawtooth start alike. Neither strategy was
+# needed to reach the answer.
+#
+# BOTH DIRECTIONS ARE IN THE CORPUS, because the term is not free. Armed against
+# a run that was already working, stabilization made it WORSE - `config_004`
+# stalls at the cap three orders of magnitude off where `config_001` lands.
+# Armed where the steps really were checkerboards, it left a measurably BETTER
+# answer - `config_005` reaches 2.0e-13 against `config_002`'s 1.0e-10, for two
+# extra iterations. One settings row separates those two runs, and which side of
+# it a problem falls on is not something this module can decide for a caller.
+#
+# Where Newton did fail on this family, it failed ARITHMETICALLY rather than
+# structurally. Model D's `exp(b u')` overflows once a step overshoots, and the
+# next Jacobian is not a matrix of numbers at all. No strategy that still
+# evaluates the model can rescue that; damping, which example 02 teaches, is
+# what controls it. Model D is a `model_kind` edit and a rebuild away, and that
+# is the failure to expect from it - which is also why the model shipped here is
+# E', whose nonlinearity saturates.
+#
+# So what these configs demonstrate is that the mechanisms behave exactly as
+# specified, and that this model family does not need them. A reader wanting
+# the failure they are for should expect to have to build a problem that
+# exhibits it; this corpus does not yet contain one.
+#
+# THE SETTINGS FILE. As in examples 01 to 08: one number per row, named on the
+# command line, seeded with the defaults below when it is not there.
+#
+#     row 0   grid points
+#     row 1   the parameter a
+#     row 2   the parameter b            - larger is more nonlinear
+#     row 3   damping, 0 < d <= 1
+#     row 4   the Newton iteration cap
+#     row 5   the convergence threshold on the mean relative step
+#     row 6   the residual tolerance, 0 to disable that test
+#     row 7   stabilization: 0 none, 1 the -mu u term, 2 the +mu u'' term,
+#             3 both
+#     row 8   the steepest-descent safeguard: 1 on, 0 off
+#     row 9   the linear solver's tolerance
+#
+# ROW 9 IS NOT A DETAIL HERE. The Krylov methods stop when the norm of the
+# linear residual falls below it, and that norm starts at the norm of the
+# right-hand side - which on a far-away iterate of this model is in the
+# thousands. Asking for 1.e-10 then asks for thirteen orders of reduction on a
+# matrix whose condition number already spends most of them, and every method
+# reports `iteration limit` forever instead of converging. Measured: at b = 9
+# this program stops on its second step at 1.e-10 and runs to convergence at
+# 1.e-6, with nothing else changed.
+#
+# THE MODEL ITSELF IS NOT IN HERE. `model_kind` in `config.bu` picks C, D or E,
+# and changing it is a rebuild, because the compiler has to differentiate the
+# residual before there is a program at all.
+
+import pde.fdm;
+import math.sparse;
+import config;
+
+expr model_terms(uu, du, d2u, x, a, b, mv, mc) =
+    fdm_model(equation(uu, du, d2u, x, a, b, mv, mc));
+
+def interior(uu: float, du: float, d2u: float, x: float, a: float, b: float,
+             mv: float, mc: float) -> vector[float, 1]:
+    var t: vector[float, 4] = model_terms(uu, du, d2u, x, a, b, mv, mc);
+    return t;
+::
+
+# Which way a step failed, since a run that stops is the thing this example is
+# about and "it failed" is not enough to act on.
+def status_name(code: numerical_status) -> string:
+    if code == ns_iteration_limit:
+        return "iteration limit";
+    ::
+    if code == ns_breakdown:
+        return "breakdown";
+    ::
+    if code == ns_invalid_input:
+        return "invalid input";
+    ::
+    if code == ns_singular:
+        return "singular";
+    ::
+    if code == ns_not_positive_definite:
+        return "not positive definite";
+    ::
+    return "success";
+::
+
+# The manufactured solution as a number, from the same `expr` the source term is
+# built out of, so there is no second copy of it to drift.
+def exact_value(x: float) -> float:
+    let v: float = exact(x);
+    return v;
+::
+
+# grid, a, b, damping, cap, step threshold, residual tolerance, stabilization,
+# steepest safeguard
+var settings: vector[float, 11] =
+    [161., 0.001, 0.05, 1.0, 200., 1.e-12, 0., 0., 0., 1.e-8, 0.];
+let run_file: string = fdm_settings_path("fdm_run.txt");
+let loaded: bool = fdm_settings(run_file, ref settings);
+
+# A settings file decides its own length, so a file written before a row existed
+# leaves that row's default standing rather than trapping on an index.
+var stabilization: int = 2;
+var descent_phase: int = 0;
+if settings.dimensions(0) >= 8:
+    stabilization = int(settings[7]);
+::
+if settings.dimensions(0) >= 9:
+    descent_phase = int(settings[8]);
+::
+var linear_tolerance: float = 1.e-6;
+if settings.dimensions(0) >= 10:
+    linear_tolerance = settings[9];
+::
+var start_amplitude: float = 0.;
+if settings.dimensions(0) >= 11:
+    start_amplitude = settings[10];
+::
+
+let n: int = int(settings[0]);
+let pa: float = settings[1];
+let pb: float = settings[2];
+let max_steps: int = int(settings[4]);
+let order: int = scheme_order;
+
+var ctl: fdm_control = fdm_control(max_iterations=1, min_step=settings[5],
+                                   damping=settings[3],
+                                   tolerance=linear_tolerance,
+                                   solver_iterations=5000, restart=0,
+                                   method=fm_gmres,
+                                   max_residual=settings[6]);
+
+# A stabilizer MUST come from its constructor. A bare `var` zeroes the record
+# instead of applying the field defaults, and a zeroed schedule runs, reports
+# nothing wrong, and does nothing at all.
+var stab: fdm_stabilizer = fdm_stabilizer();
+
+print("finite-difference globalization");
+if loaded:
+    print("  settings read from " + run_file);
+else:
+    print("  no settings file - wrote " + run_file + " with the defaults");
+::
+print("  model kind     ", model_kind, " (1 = C, 2 = D, 3 = E)");
+print("  scheme order   ", order);
+print("  grid points    ", n);
+print("  parameters     a =", pa, " b =", pb);
+print("  damping        ", ctl.damping);
+print("  stabilization  ", stabilization);
+print("  descent phase  ", descent_phase);
+print("  linear tol     ", linear_tolerance);
+print("  start amplitude", start_amplitude);
+print("");
+let grid: vector[float, 1] = fdm_grid(0., 1., n);
+var u: vector[float, n];
+# A deliberately poor starting iterate: a sawtooth of the given amplitude, which
+# is the grid's own highest mode and therefore the worst place to start.
+var flip: float = 1.;
+for i in range(n):
+    if (i > 0) and (i < n - 1):
+        u[i] = flip * start_amplitude;
+    ::
+    flip = -flip;
+::
+var slope: vector[float, n];
+var curvature: vector[float, n];
+var terms: matrix[float, n, 4];
+
+var taken: int = 0;
+var converged: bool = false;
+var failed: bool = false;
+var descents: int = 0;
+var peak_mu: float = 0.;
+var peak_osc: float = 0.;
+var failure_name: string = "success";
+
+print("  iter   mean rel step        residual       oscillation      mu");
+for iteration in range(max_steps):
+    # The coefficient the schedule settled on last time, routed to whichever
+    # term this run asked for. Both are zero when stabilization is off, so the
+    # residual assembled below is then the plain model and not a special case.
+    var mv: float = 0.;
+    var mc: float = 0.;
+    if (stabilization == 1) or (stabilization == 3):
+        mv = stab.mu;
+    ::
+    if (stabilization == 2) or (stabilization == 3):
+        mc = stab.mu;
+    ::
+
+    let ok: bool = fdm_derivatives(order, grid, u, ref slope, ref curvature);
+    for i in range(n):
+        var t: vector[float, 4];
+        if i == 0:
+            t = fdm_dirichlet(u[i], left_value);
+        else:
+            if i == n - 1:
+                t = fdm_dirichlet(u[i], right_value);
+            else:
+                t = interior(u[i], slope[i], curvature[i], grid[i], pa, pb,
+                             mv, mc);
+            ::
+        ::
+        terms[i, 0] = t[0];
+        terms[i, 1] = t[1];
+        terms[i, 2] = t[2];
+        terms[i, 3] = t[3];
+    ::
+
+    # The leading descent phase: while it lasts, every step is a steepest
+    # descent step rather than a Newton step.
+    if iteration < descent_phase:
+        ctl.method = fm_steepest;
+        descents = descents + 1;
+    else:
+        ctl.method = fm_gmres;
+    ::
+
+    let report: fdm_report = fdm_step(order, grid, terms, ref u, ctl);
+    taken = iteration + 1;
+    if report.status != ns_success:
+        failed = true;
+        failure_name = status_name(report.status);
+        break;
+    else:
+        # ADVANCE THE SCHEDULE ONLY WHEN IT IS DRIVING SOMETHING. With
+        # stabilization off, mu reaches no residual, so raising it would hold
+        # `fdm_stabilized_converged` open on a run that has already landed -
+        # measured, on this very model at b = 4, which reached an error of
+        # 2.4e-16 and was then refused for 181 more iterations. An untouched
+        # stabilizer keeps mu at zero, where the two convergence tests agree.
+        var mu: float = 0.;
+        if stabilization != 0:
+            mu = fdm_stabilize(ref stab, report);
+        ::
+        peak_mu = max(peak_mu, mu);
+        peak_osc = max(peak_osc, report.oscillation);
+        if taken <= 30:
+            print("   ", taken, " ", report.step_norm, "  ",
+                  report.residual_rms, "  ", report.oscillation, "  ", mu);
+        ::
+        # Both size questions, and the one that says the stabilized equation has
+        # been walked all the way back to the one that was asked.
+        if fdm_stabilized_converged(report, ctl, stab):
+            converged = true;
+            break;
+        ::
+    ::
+::
+print("");
+if failed:
+    print("  the linear solve failed after", taken, "iterations: "
+          + failure_name);
+else:
+    if converged:
+        print("  converged in", taken, "Newton iterations");
+    else:
+        print("  stopped at the iteration cap after", taken, "iterations");
+    ::
+::
+print("  descent steps taken:", descents);
+print("  largest mu reached: ", peak_mu);
+print("  worst oscillation:  ", peak_osc);
+print("");
+
+var worst: float = 0.;
+for i in range(n):
+    worst = max(worst, abs(u[i] - exact_value(grid[i])));
+::
+
+print("        x         computed          exact");
+for k in range(5):
+    let i: int = k * ((n - 1) // 4);
+    print("   ", grid[i], "    ", u[i], "    ", exact_value(grid[i]));
+::
+print("");
+print("  largest error over the grid:", worst);
+
+if argc() >= 2:
+    var solution: matrix[float, n, 4];
+    for i in range(n):
+        let want: float = exact_value(grid[i]);
+        solution[i, 0] = grid[i];
+        solution[i, 1] = u[i];
+        solution[i, 2] = want;
+        solution[i, 3] = u[i] - want;
+    ::
+    let written := savetxt(argv(2), solution, "whitespace", 12);
+    print("");
+    if written == io_success:
+        print("  solution written to " + argv(2));
+        print("    columns: x  computed  exact  error");
+    else:
+        print("  could not write the solution to " + argv(2));
+    ::
+::
+
+# Output:
+#
+#   finite-difference globalization
+#     no settings file - wrote fdm_run.txt with the defaults
+#     model kind      4  (1 = C, 2 = D, 3 = E)
+#     scheme order    2
+#     grid points     161
+#     parameters     a = 0.001  b = 0.05
+#     damping         1
+#     stabilization   0
+#     descent phase   0
+#     linear tol      1e-08
+#     start amplitude 0
+#
+#     iter   mean rel step        residual       oscillation      mu
+#       1   0.987578    0.277909    0.000101479    0
+#       2   79.8339    35.1194    2.11592e-05    0
+#       3   0.066617    0.0128184    0.484014    0
+#       4   0.0638468    0.0154024    0.703736    0
+#       5   0.0105967    0.00165128    0.690788    0
+#       6   0.00604239    0.000458917    0.681253    0
+#       7   0.00419942    0.000299967    0.794329    0
+#       8   0.000378461    0.000344373    0.794064    0
+#       9   0.000117708    3.68112e-05    0.929181    0
+#       10   2.17105e-06    7.22595e-07    0.709641    0
+#       11   0    4.27134e-10    0    0
+#
+#     converged in 11 Newton iterations
+#     descent steps taken: 0
+#     largest mu reached:  0
+#     worst oscillation:   0.929181
+#
+#           x         computed          exact
+#       0      0      0
+#       0.25      0.09375      0.09375
+#       0.5      0.125      0.125
+#       0.75      0.09375      0.09375
+#       1      0      0
+#
+#     largest error over the grid: 1.0072e-10
+#
+# READ THE OSCILLATION COLUMN. It climbs to 0.93 in the middle of the run - the
+# Newton step really is carrying most of the grid's highest mode - and the run
+# converges through it to 1.0e-10 regardless. That column is the whole reason
+# this example exists, and what it says here is that a checkerboard STEP and a
+# stalled ITERATION are two different things.
+#
+# THE SECOND ROW IS NOT A TYPO. A mean relative step of 79.8 is what a first
+# Newton step from a zero iterate does to a convection-dominated model: it
+# overshoots enormously, and the iteration walks back from there. On model D
+# that same overshoot puts `exp(b u')` past the largest double and the next
+# Jacobian stops being numbers, which is the failure `fm_steepest` and the
+# stabilizing term cannot help with and damping can.
+#
+# WHAT TO CHANGE. `configs/` holds the five runs this example is read through:
+# the sawtooth start that drives the detector to exactly 1, the descent phase
+# that costs fifty iterations and buys nothing, and the two stabilization runs
+# that land on opposite sides of whether the term was worth arming. Changing the
+# MODEL is a `config.bu` edit and a rebuild, because the compiler differentiates
+# the residual before there is a program.

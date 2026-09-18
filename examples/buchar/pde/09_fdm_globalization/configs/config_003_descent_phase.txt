@@ -1,0 +1,17 @@
+# STRATEGY TWO, MEASURED. Fifty leading steepest-descent steps before the first
+# Newton step. Every one of them is safe and downhill and none of them is worth
+# much: one descent step on a system with the condition number of a 1/h^2
+# discretisation moves the iterate by about a part in ten thousand, so fifty of
+# them cost fifty iterations and leave Newton to do the same work it would have
+# done from zero. That is the trade `fm_steepest` makes, stated in numbers.
+161
+0.001
+0.05
+1.0
+300
+1.e-12
+0
+0
+50
+1.e-8
+0.

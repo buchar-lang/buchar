@@ -1,0 +1,20 @@
+# THE DETECTOR FIRING. The same model started from a sawtooth of amplitude 2 -
+# the grid's own highest mode, and so the worst place a Newton iteration can be
+# asked to start. `worst oscillation` comes back as exactly 1: the step really
+# is a pure checkerboard, which is what `report.oscillation` was built to see.
+#
+# AND NEWTON CONVERGES THROUGH IT ANYWAY, to the same 1.e-10 as config_001 and
+# in the same eleven steps. That is the finding, not a disappointment: a
+# checkerboard STEP is not by itself a stalled iteration, and this family never
+# turns one into the other.
+161
+0.001
+0.05
+1.0
+200
+1.e-12
+0
+0
+0
+1.e-8
+2.0

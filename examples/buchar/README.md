@@ -62,10 +62,12 @@ output.
 - `06_fdm_wave_energy` - the wave equation by Newmark, watched by its own energy.
 - `07_fdm_nonlinear_wave` - a nonlinear wave: Newton inside the time loop.
 - `08_fdm_absorbing_layers` - a driven pulse crossing a layer and leaving through open ends.
+- `09_fdm_globalization` - the checkerboard detector, the continuation loop and a steepest-descent step.
 
-The first four are steady problems and the last four step through time. Each of
-the second group is the one before it with one thing added, so they are best
-read in order.
+The first four are steady problems, the next four step through time, and the
+last one is about how a Newton iteration behaves rather than about a new
+equation. Each of the second group is the one before it with one thing added, so
+they are best read in order.
 
 The PDE examples include configuration and result files beside the program.
 Run them from their own directory so relative paths name those files.
