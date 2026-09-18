@@ -1,0 +1,12 @@
+# BUCHAR editor conformance fixture: compile-time Symbolic VM syntax.
+
+module editor.fixtures.symbolic;
+
+expr polynomial(x) = x^3. - 2. * x + 1.;
+expr derivative(x) = @simplify(@d[x](polynomial));
+expr samples(x) = @table[i = 0..3](polynomial(x + i));
+expr selected(a, b) = @select(a > b, a, b);
+
+@log[tag="editor"](@text(derivative(x)));
+@text(@generic_editor_operator[key = 1, order: 2](samples(x)));
+
