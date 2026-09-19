@@ -1,6 +1,6 @@
 # BUCLE/GRAPHICS-2 - regenerate the BUCLE artefacts from the revised mark
 
-**Commit:** pending (2026-09-19)
+**Commit:** `043c5e7b` (2026-09-19)
 
 The maintainer redrew the three BUCLE SVG masters. This phase ran the
 `BUCLE/GRAPHICS-1` pipeline over them and re-recorded the six derived BUCLE
