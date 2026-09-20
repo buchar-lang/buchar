@@ -795,3 +795,119 @@ would not generate Notepad++ UDL, KSyntaxHighlighting XML, Vim syntax, or Emacs
 Font Lock definitions, so most adapters and their drift problem would remain.
 Generation can be reconsidered after real adapter maintenance demonstrates a
 stable common subset.
+
+## A public release needs one licensor and one act of publication
+
+Open-source licensing is a grant, and a grant needs a grantor who can hold
+rights. The notice files, the SPDX headers, the trademark carve-out and the
+contribution regime are all downstream of naming that person and of deciding
+what reaches the public in the single irreversible act that publishes it.
+
+### DG-LICENCE-A - the copyright holder
+
+Resolved (2026-09-20): **Pavel Mokry, the natural person, is the sole copyright
+holder of every component**, and the project names travel separately as marks
+rather than as holders.
+
+A copyright notice is declaratory, and getting one wrong forfeits nothing. A
+licence grant is not. `Copyright ... North Bohemian Computing Factory` states
+that the licensor is an entity that does not exist, and a review that cannot
+identify the licensor treats the component as unlicensed. The tree said exactly
+that in 1,068 banners and in four MIT `LICENSE` files. Trading as a sole trader
+supplies no second person either, because a sole trader's business name is the
+natural person's own name.
+
+The record supports the person and nothing else: all 980 commits carry one
+author at a personal address, the history begins 2025-08-05, and the Wolfram
+sources the standard library is being ported from already read
+`:Copyright: by Pavel Mokry`. One holder also makes L4 a single mechanical pass
+over roughly 1,500 files rather than two, and it leaves a clean path to a future
+company - a sole holder assigns or exclusively licenses economic rights in one
+contract, and every Apache-2.0 grant already published stays valid, because an
+open-source grant survives a change of owner.
+
+Four riders travel with the decision and bind later stages:
+
+- Source banners spell the holder without diacritics (`Pavel Mokry`); the prose
+  files - `LICENSE`, `COPYRIGHT`, `README.md` - use the accented spelling. L4
+  rewrites about 1,500 files by script, and non-ASCII bytes have repeatedly
+  broken tooling here that opens a file in the platform's default encoding.
+- The year is the years of the work in the file, so 2025-2026 for code. The
+  1995 origin belongs in `README.md` as history, not in a licence line: a span
+  reaching back to a student project and across 2000-2026 work that overlaps
+  employment invites questions in the one place where they are most expensive.
+  Narrowing the span also settles the 624/440/4 banner inconsistency.
+- `North Bohemian Computing Factory`, and any successor name, are project
+  identity. They belong to `DG-LICENCE-E`'s trademark policy and never to a
+  copyright line.
+- Publication waits on a written statement from the maintainer's employer that
+  it asserts no rights in the named works. Czech law places the exercise of
+  economic rights in an employee work with the employer and extends that regime
+  to computer programs, so an acquirer or an enterprise review will ask whether
+  any part of the compiler, or any Wolfram package feeding the standard
+  library, arose in the fulfilment of duties. The evidence here is good, but a
+  one-page statement is cheap before a dispute and unobtainable after one.
+  Nothing recorded here is a legal opinion and the instrument needs a qualified
+  reviewer.
+
+Rejected: **North Bohemian Computing Factory as the holder now.** Making it
+true means incorporating first and then assigning from the person anyway, so it
+is the same decision behind a delay, with a window in which published files name
+a licensor who does not exist. Rejected: **a split by component**, an entity for
+the compiler and the person for the Wolfram-derived standard library. A split
+earns its cost when owners or their licences genuinely differ; here one person
+holds everything, and the split would double the banner rule, the SPDX map and
+L4's mechanical pass while inviting the one question a provenance record exists
+to prevent.
+
+### DG-LICENCE-B - publication scope
+
+Resolved (2026-09-20): **a filtered history.** One `filter-repo` pass over the
+history at publication keeps the real single-author commit record for the
+published paths and removes the withheld paths and the junk blobs from every
+commit. The public repository then becomes the development repository, and a
+small private one holds the withheld documents.
+
+Two facts fixed this. The first is that the choice was never between rewriting
+and not rewriting: the history carries six `.git.zip` blobs - complete nested
+copies of the repository's own object store - and the largest is 102.0 MiB,
+above the 100 MiB per-file limit a public host enforces. A full-history push is
+refused before any policy question arises, so a rewrite is mandatory under every
+option. The second is that L1's premise was too broad. `docs/visions.md` carries
+no commercial content and `docs/todo.md` carries one sentence of it; the
+monetization strategy lives in `docs/languages/buchar/licencing_concept.md`
+alone. The withhold list is therefore small.
+
+Withheld to the private repository: the licensing concept; the campaign
+specification `docs/references/phases/other-licence.md`, which states an
+unresolved provenance risk in the maintainer's own words and must not precede
+its own closure; and the working queue `docs/todo.md`, whose open gates and
+deferred sections read to a prospective user as instability rather than as
+discipline, replaced publicly by a derived `ROADMAP.md` stating what exists and
+what is known missing. Purged from every commit: the six `.git.zip` blobs, every
+`.claude/settings.local.json` version - they carry a host user name and local
+paths - `session_claude.txt`, and a stray harness archive. Published: the phase
+logs, which are the provenance record `PROVENANCE.md` will cite; this document;
+the agent policy files, which are an asset rather than a liability, because a
+repository whose root carries a review discipline and hundreds of logged
+agent-assisted phases demonstrates the very thing the language is documented
+for; and the language guides, tests and examples.
+
+Two constraints follow. Commit messages survive a path filter, so the pass
+includes a message scan: 980 subjects carry internal phase codes and one quotes
+the Cholesky finding verbatim. And the push is the last act of the campaign,
+after L3 closes the provenance question and L4 and L5 have written `LICENSE`,
+`COPYRIGHT` and `NOTICE`, so that the first public commit already carries its
+licence. The filter writes refs and is the maintainer's to run.
+
+Rejected: **a curated public repository with a fresh initial commit.** It is the
+safest to prepare and the most expensive to keep: a 150,000-line initial commit
+is the shape that makes a reviewer ask where the code came from, it discards the
+dated record that answers the AI-assistance question best, and it buys a
+permanent two-repository synchronisation for a single maintainer, after which
+the public tree slowly stops being the one that is built and tested. Rejected:
+**publishing this repository with its history unchanged**, which the 102.0 MiB
+blob makes impossible, and which would publish host paths, the monetization
+document and an open provenance finding. Rejected: **deferring the scope
+decision**, which leaves L3 through L7 blocked on the gate with the shortest
+window.
