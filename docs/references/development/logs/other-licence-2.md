@@ -1,6 +1,6 @@
 # OTHER/LICENCE-2 - the copyright holder and the publication scope
 
-**Commit:** pending (2026-09-20)
+**Commit:** `9e070b1b` (2026-09-20)
 
 Stage L2 of the `OTHER/LICENCE` campaign. It resolves the two gates that block
 every later stage and changes no artefact: the outcomes and their reasoning are
