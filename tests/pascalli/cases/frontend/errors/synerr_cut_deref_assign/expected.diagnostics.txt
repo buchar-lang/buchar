@@ -1,4 +1,4 @@
-tests/pascalli/cases/frontend/errors/synerr_cut_deref_assign/main.pas:6:9: error: Unexpected token. Expected <rvalue>, got ';'. While matching rule: after_ident_statement_forking.
+tests/pascalli/cases/frontend/errors/synerr_cut_deref_assign/main.pas:14:9: error: Unexpected token. Expected <rvalue>, got ';'. While matching rule: after_ident_statement_forking.
   p^ := ;
 --------^
   got token: id=<id>, lexeme=';'

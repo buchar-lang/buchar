@@ -1,4 +1,4 @@
-tests/pascalli/cases/frontend/errors/trailing_semicolon_before_dot/main.pas:3:4: error: Unexpected token. Expected '.', got ';'. While matching rule: start.
+tests/pascalli/cases/frontend/errors/trailing_semicolon_before_dot/main.pas:11:4: error: Unexpected token. Expected '.', got ';'. While matching rule: start.
 end;
 ---^
   got token: id=<id>, lexeme=';'

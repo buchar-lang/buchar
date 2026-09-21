@@ -1,4 +1,4 @@
-tests/pascalli/cases/frontend/errors/for_uses_downto_keyword/main.pas:4:14: error: Unexpected token. Expected <step_value_controler>, got 'downto'. While matching rule: for_statement.
+tests/pascalli/cases/frontend/errors/for_uses_downto_keyword/main.pas:12:14: error: Unexpected token. Expected <step_value_controler>, got 'downto'. While matching rule: for_statement.
   for i := 3 downto 1 do i := i - 1;  // grammar expects 'down to'
 -------------^~~~~~
   got token: id=<id>, lexeme='downto'

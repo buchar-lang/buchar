@@ -1,4 +1,4 @@
-tests/pascalli/cases/frontend/errors/unterminated_string/main.pas:4:8: error: Unexpected token. Expected <rvalue>, got 'Unterminated delimited block: '...''. While matching rule: after_ident_statement_forking.
+tests/pascalli/cases/frontend/errors/unterminated_string/main.pas:12:8: error: Unexpected token. Expected <rvalue>, got 'Unterminated delimited block: '...''. While matching rule: after_ident_statement_forking.
   s := 'oops
 -------^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
   got token: id=<id>, lexeme='Unterminated delimited block: '...''
