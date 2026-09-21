@@ -43,6 +43,7 @@ structured Pascal-like control flow. [`languages/bubas/readme.md`](./languages/b
 * [`cli/compile.md`](./cli/compile.md)
 * [`cli/gen.md`](./cli/gen.md)
 * [`cli/submit.md`](./cli/submit.md)
+* [`cli/licence.md`](./cli/licence.md)
 
 ### Concepts
 
@@ -74,6 +75,10 @@ structured Pascal-like control flow. [`languages/bubas/readme.md`](./languages/b
 
 * [`editors/buchar.md`](./editors/buchar.md) — BUCHAR support for eight open-source editors
 * [`editors/vscode.md`](./editors/vscode.md) — VS Code/VSCodium packaging details
+
+### Legal
+
+* [`legal/compiler-output.md`](./legal/compiler-output.md) — what a compiled program contains, and the one obligation it carries
 
 ### Graphics
 

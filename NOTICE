@@ -1,0 +1,126 @@
+                    The Buchar and Bucle Project
+              Notice for a redistributed compiler binary
+
+Copyright (c) 2025-2026 Pavel Mokrý.
+
+This product includes software developed by the Buchar and Bucle Project.
+
+The source in this repository is licensed as COPYRIGHT describes: the code,
+the tests, the examples and the documentation under Apache-2.0 WITH
+LLVM-exception (LICENSE), the editor integrations under MIT
+(editors/LICENSE), the marks under LicenseRef-BUCHAR-marks (graphics/LICENSE
+and TRADEMARKS.md).
+
+This file is about something narrower and easier to get wrong: what is inside
+a *built* `bucle.exe`, `buchar.exe`, `pascalli.exe` or `bubas.exe`, and what
+ships with one.
+
+A separate file, NOTICE-COMPILED-PROGRAM.txt, covers what is inside a program
+that this compiler builds. The two are not the same list and not the same
+obligation, and the reason is the first thing below.
+
+
+The exception does not apply to the compiler itself
+---------------------------------------------------
+
+The LLVM Exception waives the attribution conditions of Apache-2.0 sections
+4(a), 4(b) and 4(d) only for portions embedded into object form "as a result
+of your compiling your source code". That is the compiler's output, and there
+the waiver does all the work: a program built with BUCHAR carries no
+attribution obligation from this project, and none from the LLVM Project
+either.
+
+Linking LLVM into a compiler is not compiling. So for the compiler executable
+itself, Apache-2.0 section 4 applies in full, to this project's code and to
+the LLVM Project's alike. A redistributed compiler binary ships the licence
+texts and this notice.
+
+
+What is inside a built compiler executable
+------------------------------------------
+
+Every executable this repository builds is statically linked
+(`-static`, CMakeLists.txt, BUCLE/TOOLCHAIN T4), because the compiler plus the
+target sysroot beside it is meant to be the whole product. A built
+`bucle.exe` imports nothing but Windows system DLLs. Everything else named
+here is in the file.
+
+  This project's own code                     Apache-2.0 WITH LLVM-exception
+      the BUCLE infrastructure, the generator, the CLI, the three language
+      frontends, the lowering and backend, the C runtime fragments
+      Text: LICENSE
+
+  The LLVM Project                            Apache-2.0 WITH LLVM-exception
+      LLVM and LLD libraries, libc++, libunwind, the compiler-rt builtins
+      Copyright the LLVM Project contributors; the legacy University of
+      Illinois/NCSA text applies to the parts the file names.
+      Text: lib/targets/x86_64-windows-ucrt/LICENSE.TXT
+
+  The mingw-w64 project                       ZPL-2.1, and the further terms
+      the C runtime startup objects, libmingw32, libmingwex, libmoldname,
+      and the Win32 import stubs                  the notice itself names
+      Text: lib/targets/x86_64-windows-ucrt/COPYING.MinGW-w64-runtime.txt
+
+  nlohmann/json 3.12.0                                                   MIT
+      Copyright (c) 2013-2025 Niels Lohmann.
+      One MIT file carrying four further attributions, which a notice that
+      said only "nlohmann/json, MIT" would understate:
+        Björn Hoehrmann (the UTF-8 decoding DFA),
+        Florian Loitsch (the Grisu2 float-to-decimal algorithm),
+        Evan Nemerson (Hedley),
+        "2018 The Abseil Authors" - carried in the vendored file under an
+        SPDX MIT tag, over a comment stating the Abseil original is
+        Apache-2.0. That relabelling is upstream's; it is recorded here
+        rather than repeated as a claim of this project's own.
+      Text: licenses/nlohmann-json.licence.mit
+
+  cxxopts 3.3.1                                                          MIT
+      Copyright (c) 2014-2022 Jarryd Beck.
+      Text: licenses/cxxopts.licence.mit
+
+The Microsoft Universal CRT and the Win32 API are resolved through import
+stubs against `api-ms-win-crt-*`, KERNEL32, ADVAPI32, SHELL32, ole32 and
+ntdll. No Microsoft code is inside the executable and none is redistributed.
+
+
+What a redistributor ships beside the executable
+------------------------------------------------
+
+The build stages every file this notice names, so a distribution is the
+executable plus these two directories:
+
+  licenses/
+      NOTICE                        this file
+      NOTICE-COMPILED-PROGRAM.txt   the compiled-program notice, which a user
+                                    of the compiler needs in turn
+      LICENSE                       Apache-2.0 with the LLVM Exception
+      COPYRIGHT                     the copyright and licence map
+      TRADEMARKS.md                 what may be done with the marks
+      Apache-2.0.txt, LLVM-exception.txt, MIT.txt,
+      LicenseRef-BUCHAR-marks.txt   the SPDX texts the tags refer to
+      nlohmann-json.licence.mit, cxxopts.licence.mit
+
+  lib/targets/x86_64-windows-ucrt/
+      LICENSE.TXT                       the LLVM Project licence
+      COPYING.MinGW-w64-runtime.txt     the mingw-w64 runtime notice
+
+The two files in the second directory sit with the target sysroot because
+they cover its contents as well as the compiler's, and the sysroot travels
+with the compiler either way.
+
+`bucle licence` prints this summary from a running compiler and reports
+whether each of those files is actually present beside it. The build refuses
+to stage a target sysroot whose licence texts are missing, and
+`tests/runtime/check_license_notices.py` verifies the staged tree against
+this notice rather than against the intention behind it.
+
+
+Where the reasoning is
+----------------------
+
+  COPYRIGHT                        who holds what, and which licence governs
+                                   which directory
+  docs/legal/compiler-output.md    what a compiled program contains, what its
+                                   author owes, and why that list is short
+  LICENSE                          the grant and the exception, with the two
+                                   sentences that say what the exception is for

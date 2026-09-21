@@ -6,6 +6,10 @@
 {{FMT_INCLUDE}}
 #include "../commands/run_command.hpp"
 
+// Language-independent, so the cut CLIs and the fused `bucle` share one
+// implementation rather than each generating its own (OTHER/LICENCE-5).
+#include <bucle/cli/cmd/licence_command.hpp>
+
 #include <cstdio>
 #include <iostream>
 #include <vector>
@@ -19,6 +23,7 @@ static void register_all(Registry& reg) {
   reg.add("compile", &make_compile_command);
 {{FMT_REGISTER}}
   reg.add("run",     &make_run_command);
+  reg.add("licence", &make_licence_command);
 }
 
 static void print_usage(const Registry& reg) {

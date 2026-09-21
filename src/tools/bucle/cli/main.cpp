@@ -19,6 +19,9 @@
 #include "../commands/run_command.hpp"
 #include "../commands/fmt_command.hpp"
 
+// Language-independent and shared with every cut CLI (OTHER/LICENCE-5).
+#include <bucle/cli/cmd/licence_command.hpp>
+
 #include <iostream>
 #include <cstdio>
 #include <vector>
@@ -35,6 +38,7 @@ static void register_all(Registry& reg) {
   reg.add("compile", &make_compile_command);
   reg.add("run",     &make_run_command);
   reg.add("fmt",     &make_fmt_command);
+  reg.add("licence", &make_licence_command);
 }
 
 static void print_usage(const Registry& reg) {
