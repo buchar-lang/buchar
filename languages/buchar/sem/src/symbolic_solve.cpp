@@ -116,12 +116,28 @@ bool satisfies(const TermPtr& equation, const std::vector<std::string>& unknowns
     const TermPtr residual = canonicalForm(numeratorOf(togetherForm(substituted)));
 
     // A residual that reduced to a NUMBER is judged by the scaled tolerance
-    // above; anything still symbolic must be structurally zero, exactly as
-    // before. Keeping the two apart is what confines floating-point slack to the
-    // one place it is unavoidable.
-    if (isNum(residual))
-        return negligible(residual->number, numericScale(substituted));
-    return isNumValue(residual, 0.0);
+    // above. Keeping the tolerance on numbers alone is what confines
+    // floating-point slack to the one place it is unavoidable.
+    const double scale = numericScale(substituted);
+    if (isNum(residual)) return negligible(residual->number, scale);
+    if (isNumValue(residual, 0.0)) return true;
+
+    // A residual still SYMBOLIC is judged coefficient by coefficient
+    // (BUCHAR/3-13, DG-3-13-A option A), and that is the same rule rather than a
+    // looser one. A coefficient of the canonical polynomial is a number, and
+    // rounding reaches it exactly as it reaches a bare residual: Cramer's rule
+    // answers `-0.3333333333333333 / h` because simplify folds `-1/3`, and a row
+    // carrying `h^3` substitutes that back as `1.1102230246251565e-16 * h` - one
+    // ULP on a coefficient that still multiplies a free symbol. Whether a system
+    // hits this depends on how its equations are spelled, not on their size;
+    // 3x3 systems do. A wrong solution leaves a coefficient of order one and is
+    // refused as before. Exact rational constants (BUCHAR/3-15) would remove the
+    // rounding at its source and retire this loop.
+    for (const auto& [monomial, coefficient] : toPoly(residual).terms) {
+        (void)monomial;
+        if (!negligible(coefficient, scale)) return false;
+    }
+    return true;
 }
 
 // ── The univariate case ──────────────────────────────────────────────────────

@@ -1,0 +1,26 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1104_solve_unverified_refused\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# Symbolic VM (BUCHAR/3-13): a candidate that does NOT satisfy its equation is
+# still refused.
+#
+# t1103 lets `@solve` accept a residual whose coefficients are rounding. These
+# are the other side of that line: each candidate leaves a coefficient of order
+# one, and each is refused as before. Isolation peels `sqrt` by squaring and
+# `asin` by `sin`; neither inverse is the whole truth, and verification against
+# the written equation is what says so.
+
+# 1. A numeric residual: `x = 1` gives `sqrt(1) + 1 = 2`.
+print(@text(@solve[x](sqrt(x) + 1.)));
+
+# 2. A symbolic residual: `x = a^2` leaves `sqrt(a^2) + a`, which is not zero
+# for every `a`, so the answer would be wrong for a positive one.
+print(@text(@solve[x](sqrt(x) + a)));
+
+# 3. Also symbolic: `asin(sin(a))` is `a` only on the principal branch.
+print(@text(@solve[x](asin(x) - a)));
