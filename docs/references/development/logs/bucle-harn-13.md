@@ -1,6 +1,6 @@
 # BUCLE/HARN-13 - a case-scoped working directory for the compiler
 
-**Commit:** pending (2026-09-21)
+**Commit:** `851da452` (2026-09-21)
 
 Running the BUCHAR compile suite left `force.buex` and `energy.buex` in the
 worktree root, every time. `tests/buchar/cases/compile/guide_ai_143` names them
