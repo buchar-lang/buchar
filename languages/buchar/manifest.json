@@ -5,35 +5,35 @@
   "acronym": "BUCHAR's Universal Computational Hammer for Analysis and Research",
 
   "inputs": {
-    "grammar": "languages/buchar/grammar/buchar.bgsyn",
-    "ast": "languages/buchar/ast/buchar_ast.json",
-    "sem": "languages/buchar/sem/buchar_sem.json",
-    "lower": "languages/buchar/lowering/buchar_lower.json",
-    "fmt": "languages/buchar/fmt/buchar_fmt.json"
+    "grammar": "grammar/buchar.bgsyn",
+    "ast": "ast/buchar_ast.json",
+    "sem": "sem/buchar_sem.json",
+    "lower": "lowering/buchar_lower.json",
+    "fmt": "fmt/buchar_fmt.json"
   },
 
   "grammar": {
-    "main": "languages/buchar/grammar/buchar.bgsyn",
+    "main": "grammar/buchar.bgsyn",
     "includePaths": [
-      "languages/buchar/grammar/modules"
+      "grammar/modules"
     ]
   },
 
   "ast": {
     "enabled": true,
-    "main": "languages/buchar/ast/buchar_ast.json",
+    "main": "ast/buchar_ast.json",
     "outRoot": "out/generated/languages/buchar/ast"
   },
 
   "sem": {
     "enabled": true,
-    "main": "languages/buchar/sem/buchar_sem.json",
+    "main": "sem/buchar_sem.json",
     "outRoot": "out/generated/languages/buchar/sem"
   },
 
   "lower": {
     "enabled": true,
-    "main": "languages/buchar/lowering/buchar_lower.json",
+    "main": "lowering/buchar_lower.json",
     "outRoot": "out/generated/languages/buchar/lowering"
   },
 
@@ -125,7 +125,7 @@
 
   "fmt": {
     "enabled": true,
-    "main": "languages/buchar/fmt/buchar_fmt.json",
+    "main": "fmt/buchar_fmt.json",
     "outRoot": "out/generated/languages/buchar/fmt",
     "defaults": {
       "indentWidth": 4,

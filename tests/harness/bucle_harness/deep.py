@@ -5,7 +5,8 @@ import pathlib
 import re
 import time
 
-from .process import LANGUAGES_DIR, find_bucle, norm_text, run_process
+from .process import (LANGUAGES_DIR, ROOT, find_bucle, norm_text,
+                      run_process)
 
 
 @dataclass
@@ -28,7 +29,14 @@ def _sections(stdout: str) -> tuple[str, str]:
 
 
 def collect(language: str, grammar: pathlib.Path, source: pathlib.Path,
-            output_dir: pathlib.Path, mode: str) -> DeepResult:
+            output_dir: pathlib.Path, mode: str,
+            cwd: pathlib.Path | None = None) -> DeepResult:
+    """Re-compile for the deep artifacts; `cwd` is the compiler's own directory.
+
+    BUCLE/HARN-13: this is a second compile of the same source, so a case whose
+    compile WRITES files needs it to run where the ordinary compile ran. The
+    default is ROOT, which is where every unmarked case has always compiled.
+    """
     output_dir.mkdir(parents=True, exist_ok=True)
     command = [
         find_bucle(), "compile", "--mode", mode, "--language", language,
@@ -39,7 +47,7 @@ def collect(language: str, grammar: pathlib.Path, source: pathlib.Path,
         command += ["--syntax", str(grammar)]
     command.append(str(source))
     started = time.perf_counter()
-    result = run_process(command)
+    result = run_process(command, cwd=cwd or ROOT)
     seconds = time.perf_counter() - started
     sem, bir = _sections(result.stdout)
     llvm_path = output_dir / f"{source.stem}.ll"

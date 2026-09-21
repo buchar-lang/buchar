@@ -626,12 +626,18 @@ static bool resolve_manifest_link(const fs::path& manifestPath,
     err = std::string("Manifest missing string '") + section + "." + key + "'.";
     return false;
   }
+  // BUCLE/HARN-13: a relative link names a file INSIDE the language tree, so it
+  // is relative to the manifest that names it and to nothing else. It used to be
+  // probed against the current directory first, which worked only because every
+  // caller happened to run from the repository root - the manifests spelled the
+  // same files root-relative - and produced `.../languages/buchar/languages/
+  // buchar/sem/...` from anywhere else, since the fallback below joined a
+  // root-relative link onto the manifest's own directory. `ownership.resources`
+  // already listed these files manifest-relative, so the two halves of one file
+  // disagreed; they now agree, and resolution no longer depends on where the
+  // compiler was started.
   fs::path link = fs::path(val.get<std::string>());
   if (link.is_absolute()) {
-    out = link;
-    return true;
-  }
-  if (fs::exists(link)) {
     out = link;
     return true;
   }

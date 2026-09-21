@@ -7,11 +7,11 @@
 # byte-for-byte only if both sides agree on the width.
 
 var a: array[char, 4] = ['b', 'u', 'd', '!'];
-let saved := savebin("char_array.bud", a);
+let saved := savebin("out/test/char_array.bud", a);
 print(saved == io_success);             # true
 
 var b: array[char, 4];
-let loaded := loadbin("char_array.bud", ref b);
+let loaded := loadbin("out/test/char_array.bud", ref b);
 print(loaded == io_success);            # true
 
 var out: string = "";
@@ -29,8 +29,8 @@ type Tagged = record:
     n: int = 0;
 ::
 var recs: array[Tagged, 2] = [Tagged(ch='p', n=1), Tagged(ch='q', n=2)];
-let rsaved := savebin("char_record.bud", recs);
+let rsaved := savebin("out/test/char_record.bud", recs);
 var back: array[Tagged, 2];
-let rloaded := loadbin("char_record.bud", ref back);
+let rloaded := loadbin("out/test/char_record.bud", ref back);
 print(rsaved == io_success, rloaded == io_success);   # true true
 print(back[0].ch, back[0].n, back[1].ch, back[1].n);  # p 1 q 2
