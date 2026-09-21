@@ -3,7 +3,7 @@
 
 # BUCHAR/3-13 - `@solve` verifies a residual that is only rounding
 
-**Commit:** `pending` (2026-09-21)
+**Commit:** `04fb333c` (2026-09-21)
 
 `@solve` now accepts a correct answer whose substitution leaves only
 floating-point rounding behind a free symbol. `satisfies()` in
