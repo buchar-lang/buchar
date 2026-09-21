@@ -3,6 +3,10 @@
 # Import with: import physics.units.conv.gaussian_cgs_si_conv;
 # Transitively imports: si_units, gaussian_cgs_units.
 #
+# Derivation: original. The unit definitions and conversion constants are
+# published facts that carry no authorship of their own; the module text
+# expressing them is written for this library.
+#
 # Mechanical base-unit conversions are the same as CGS:
 #   1 centimeter = 0.01 m, 1 gram = 0.001 kg, 1 second = 1 s.
 #

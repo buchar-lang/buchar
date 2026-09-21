@@ -3,6 +3,10 @@
 # Import with: import physics.units.conv.grav_fps_si_conv;
 # Transitively imports: si_units, grav_fps_units.
 #
+# Derivation: original. The unit definitions and conversion constants are
+# published facts that carry no authorship of their own; the module text
+# expressing them is written for this library.
+#
 # Exact base-unit conversions:
 #   1 foot (international)  = 0.3048 m  (exact)
 #   1 slug                  = 14.5939029372 kg

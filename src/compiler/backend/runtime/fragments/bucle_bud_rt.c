@@ -208,6 +208,14 @@ static const unsigned char kBudMagic[8] = {
  * initialized data, because a fragment's constant data travels into every
  * program that links the cluster whether or not it ever checksums anything.
  *
+ * The lazy table build and the byte-at-a-time loop below are the form printed
+ * in RFC 1952 section 8 and in the PNG specification's Annex D, both of which
+ * place their sample code in the PUBLIC DOMAIN and state so in the document.
+ * Naming them is the point of this paragraph: this is the only sensible
+ * expression of the algorithm, so an unattributed copy of it resembles every
+ * other copy, and a reader auditing where this file's code came from should
+ * find the derivation written down rather than have to guess at it.
+ *
  * The lazy build is NOT a runtime-global in DG-1-18-D's sense, which forbids
  * shared mutable STATE a handle's behaviour depends on. This is a pure
  * function's memo: every writer of it writes the identical bytes, no observable

@@ -3,6 +3,10 @@
 # Import with: import physics.units.conv.abs_fps_si_conv;
 # Transitively imports: si_units, abs_fps_units.
 #
+# Derivation: original. The unit definitions and conversion constants are
+# published facts that carry no authorship of their own; the module text
+# expressing them is written for this library.
+#
 # Exact conversion constants (NIST, IAU 1959 agreement):
 #   1 foot (international) = 0.3048 m  (exact)
 #   1 pound (avoirdupois)  = 0.45359237 kg  (exact)

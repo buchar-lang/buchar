@@ -4,6 +4,10 @@
 # Transitively imports: cgs_units, abs_fps_units.
 # SI is NOT required; this bridge provides a direct CGS↔AbsFPS path.
 #
+# Derivation: original. The unit definitions and conversion constants are
+# published facts that carry no authorship of their own; the module text
+# expressing them is written for this library.
+#
 # Derivation (from NIST exact values, no SI intermediate):
 #   1 foot   = 30.48 centimeters  (exact: 0.3048 m × 100 cm/m)
 #   1 pound  = 453.59237 grams    (exact)

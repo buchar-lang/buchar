@@ -1,3 +1,7 @@
+# Derivation: original. The 24 SI prefixes are values fixed by the BIPM and
+# carry no authorship of their own; the module text expressing them is written
+# for this library.
+
 module physics.units.si_prefixes;
 
 # ─── SI prefix declarations (BIPM 2022, 24 prefixes) ───────────────────────

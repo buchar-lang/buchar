@@ -1,11 +1,18 @@
 # fdm.bu - finite-difference solvers for one-dimensional boundary problems.
 # Part of the BUCHAR standard library. Import with: import pde.fdm;
 #
-# A port of the Wolfram packages FDM/LinearParametric.wl and
-# FDM/NonlinearParametric.wl. Those compile a boundary problem into sparse-array
-# generator functions when the notebook is evaluated; here the same compilation
-# happens while the program is compiled, so the finished executable holds
-# straight-line arithmetic and carries no symbolic machinery at all.
+# Derivation: independent of the author's own unpublished Wolfram Language
+# packages on the same subject. Those settle what this module must be able to
+# express - which problems it accepts, not how it solves them - and they
+# contributed no code. They are not published, here or anywhere, so nothing in
+# this file can be read against them, which is why the relation is written down
+# rather than left to be inferred from a shared purpose.
+#
+# The one difference worth stating, because it is the reason this module exists
+# at all: a Wolfram package of this kind compiles a boundary problem into
+# generator functions when a notebook is evaluated, and here the same
+# compilation happens while the PROGRAM is compiled, so the finished executable
+# holds straight-line arithmetic and carries no symbolic machinery at all.
 #
 # THREE IDEAS CARRY THE WHOLE MODULE.
 #

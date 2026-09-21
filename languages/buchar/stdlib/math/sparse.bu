@@ -1,5 +1,10 @@
 # sparse.bu — allocation-aware iterative solvers for sparse linear systems
 # Part of the BUCHAR standard library. Import with: import math.sparse;
+#
+# Derivation: original. The Krylov methods below - CG, PCG, BiCGSTAB, GMRES,
+# MINRES, TFQMR - are published algorithms, and the code realizing them over
+# this library's sparse substrate is written for it; no other implementation was
+# a source.
 
 module math.sparse;
 

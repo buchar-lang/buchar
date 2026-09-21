@@ -3,6 +3,10 @@
 # Import with: import physics.units.abs_fps_units;
 # For SI↔AbsFPS conversion rules: import physics.units.conv.abs_fps_si_conv;
 #
+# Derivation: original. The unit definitions and conversion constants are
+# published facts that carry no authorship of their own; the module text
+# expressing them is written for this library.
+#
 # Absolute FPS: base units are foot (length), pound (mass, avoirdupois),
 # second (time). The coherent force unit is the poundal (pdl = lb·ft/s²).
 # F = m·a holds without a gravitational conversion factor, making this system

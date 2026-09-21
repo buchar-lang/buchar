@@ -911,3 +911,84 @@ blob makes impossible, and which would publish host paths, the monetization
 document and an open provenance finding. Rejected: **deferring the scope
 decision**, which leaves L3 through L7 blocked on the gate with the shortest
 window.
+
+### DG-LICENCE-C - the provenance of the native sparse Cholesky
+
+Resolved (2026-09-21): **the two implicated routines are rewritten from the
+published descriptions, and the citation names the publications rather than two
+source packages.**
+
+The finding was one comment line. `buchar_direct_chol_rt.c` opened by saying its
+two algorithms were up-looking, *"Davis's `cs_chol` and `LDL`"*, which names two
+LGPL-2.1+ packages and reads as an acknowledgement of them. The code below it
+corresponds structurally in two places - the row pattern computed as a reach in
+the elimination tree, and the tree itself built by path-compressed union-find -
+and diverges in every other respect an independent implementation would: epoch
+marking rather than sign-flipping, this project's workspace-and-status
+allocation model, a structural-symmetry test with no counterpart, and column
+counts obtained by running the row-pattern walk twice instead of by the
+near-linear skeleton-matrix algorithm.
+
+Neither set of observations settles it, and that is the point: the algorithms
+are published mathematics, mathematics is not protected, but Davis's book prints
+CSparse's source, so "implemented from the book" and "adapted from LGPL source"
+look identical from outside. The question is therefore not about the code, it is
+about how the file was written - and **no record of that survived.** The
+maintainer's answer was that he could not say with confidence, two years and
+several hundred phases later.
+
+So the file was not left resting on a claim nobody could check. The row-pattern
+routine now walks each tree path twice, once to measure it and once to fill the
+block it reserved, and needs no buffer of its own - which removes the
+double-ended single buffer and the "they cannot collide" argument that was the
+clearest shared expression. The elimination tree is now a union-find with its
+search and link steps written out separately over a dedicated `ancestor` array,
+which is the form the published description states rather than the fused walk
+that reused the marking array. The output of both is bit-identical to what they
+replaced, so the change is expression and not behaviour: 1,175 BUCHAR compile
+parity cases, the direct-solver provider lanes and the runtime-fragment audits
+all pass unchanged.
+
+Rejected: **rewriting the citation alone.** It is the cheaper half and it is
+what the CRC-32 in `bucle_bud_rt.c` correctly gets - there the reference is a
+public-domain one and naming it converts a resemblance into a documented
+derivation. Here naming a publication could not do that work, because the
+uncertainty was never about which algorithm it is. Rejected: **licensing the
+component compatibly**, which pays a permanent architectural price in the one
+file it is cheapest to rewrite, and concedes a derivation nobody established.
+Rejected: **leaving it and recording the risk**, which puts an open provenance
+finding under an Apache-2.0 grant and hands it to the first reviewer who opens
+the file.
+
+**The rule this leaves behind is the one worth keeping.** A file states its
+derivation while it is being written, because the author's account is evidence
+only while it is contemporaneous; reconstructed years later it is a guess, and a
+guess costs a rewrite. `tests/docs/check_stdlib_provenance.py` enforces that for
+the standard library - the part of the tree most likely to restate work that
+exists elsewhere, and the part whose inputs are private to the author and so
+unavailable to a reader who wants to check. Every module carries a
+`# Derivation:` line opening with one of three relations - `original.`,
+`derived from ...`, `independent of ...` - and an allowlist rather than a
+heuristic, so an unforeseen relation fails and gets added by someone who had to
+think about it.
+
+Its first application corrected a claim already in the published tree.
+`stdlib/pde/fdm.bu` opened *"A port of the Wolfram packages
+FDM/LinearParametric.wl and FDM/NonlinearParametric.wl"*, and that is not what
+happened: those packages are the maintainer's own, unpublished and not destined
+for publication, and they settle what the module must accept rather than how it
+solves anything. `BUCHAR/7-9`'s own log says as much in detail - the
+Lagrange-basis stencils replaced the original's Taylor-expand-and-solve, and the
+chain-rule factorisation is a departure from the specification - so the module's
+header was contradicting the best independence evidence the repository holds
+about it. The record now states the relation instead.
+
+The audit's separate concern, that one file in 116 of those Wolfram sources
+carries `:Author: Roman E. Maeder` over a `:Copyright:` naming the maintainer,
+closes with it. The name is a 2001 copy-paste artefact from learning to write
+Wolfram packages; the file is an autoloader with no BUCHAR counterpart, it is
+not in this repository, and it is not published. It is deliberately **not**
+relabelled: if that skeleton did come from a third party, rewriting the author
+line to the maintainer's own name is the one edit that would create an exposure
+where none exists. A file that is never a source for anything published needs no
+repair.

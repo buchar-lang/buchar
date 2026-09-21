@@ -4,6 +4,10 @@
 # Transitively imports: cgs_units, grav_fps_units.
 # SI is NOT required; this bridge provides a direct CGS↔GravFPS path.
 #
+# Derivation: original. The unit definitions and conversion constants are
+# published facts that carry no authorship of their own; the module text
+# expressing them is written for this library.
+#
 # Derivation (no SI intermediate):
 #   1 foot   = 30.48 centimeters  (exact)
 #   1 slug   = 14593.9029372 grams
