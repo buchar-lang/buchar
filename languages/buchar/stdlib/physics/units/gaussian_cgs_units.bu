@@ -3,6 +3,10 @@
 # Import with: import physics.units.gaussian_cgs_units;
 # For SI↔Gaussian CGS conversion rules: import physics.units.conv.gaussian_cgs_si_conv;
 #
+# Derivation: original. The unit definitions and conversion constants are
+# published facts that carry no authorship of their own; the module text
+# expressing them is written for this library.
+#
 # Gaussian CGS has three mechanical base dimensions (centimeter, gram, second).
 # Electromagnetic quantities are derived from these via Coulomb's law without
 # an independent charge base: statcoulomb = gram^(1/2) * centimeter^(3/2) / second.

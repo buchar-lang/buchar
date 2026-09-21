@@ -2,6 +2,9 @@
 # Part of the BUCHAR standard library.
 # Import with: import math.linalg;
 #
+# Derivation: original. Textbook dense linear-algebra formulae, expressed over
+# this library's own types; no other implementation was a source.
+#
 # Monomorphic in float. BUCHAR has no overloading, so one written function is
 # one element type; float is the only sensible default, and the type-directed
 # kernels (dot, norm, axpy, hadamard, outer, transpose, adjoint) serve other

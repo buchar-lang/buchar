@@ -28,19 +28,46 @@
  * symmetric - and the elimination tree and column counts are exactly what a
  * supernodal Generation 2 needs. This is on the path rather than beside it.
  *
- * -- the two algorithms -------------------------------------------------------
+ * -- the two algorithms, and where they come from ------------------------------
  *
- * Both are up-looking (Davis's `cs_chol` and `LDL`): row k of L is computed as a
- * sparse triangular solve against the columns of L already built, and the
- * pattern of that row is the reach of row k of A in the ELIMINATION TREE, which
- * is a walk up parent pointers rather than a graph search. That is what makes
- * the up-looking form the cheap one for the simplicial case: no depth-first
- * search, no stack of visited edges, one path per input entry.
+ * Both are UP-LOOKING: row k of L is computed as a sparse triangular solve
+ * against the columns of L already built, and the pattern of that row is the
+ * reach of row k of A in the ELIMINATION TREE, which is a walk up parent
+ * pointers rather than a graph search. That is what makes the up-looking form
+ * the cheap one for the simplicial case: no depth-first search, no stack of
+ * visited edges, one path per input entry.
  *
  * The two differ in three lines. LLT divides by L(i,i) and subtracts
  * L(k,i)^2 from the pivot; LDLT keeps L unit and divides by D(i), subtracting
  * L(k,i) * y(i). LLT rejects a non-positive pivot as NOT_POSITIVE_DEFINITE;
  * LDLT rejects only an exactly zero one, as SINGULAR.
+ *
+ * The method and the two structures it rests on are published results, and what
+ * this file follows is their published DESCRIPTIONS:
+ *
+ *   - the up-looking simplicial factorization, and the argument that the row
+ *     pattern is a reach in the elimination tree: T. A. Davis, *Direct Methods
+ *     for Sparse Linear Systems*, SIAM, 2006, chapter 4;
+ *   - the LDL' form of the same loop: T. A. Davis, "Algorithm 849: A concise
+ *     sparse Cholesky factorization package", ACM TOMS 31(4), 2005;
+ *   - the elimination tree and its path-compressed construction: J. W. H. Liu,
+ *     "The role of elimination trees in sparse factorization", SIAM J. Matrix
+ *     Anal. Appl. 11(1), 1990.
+ *
+ * Mathematics is not the protected part - expression is - so the shape of the
+ * code carries more of this than the citation does. `chol_row_pattern` walks
+ * each tree path twice rather than buffering it and reversing it, and needs no
+ * buffer of its own; `chol_etree_root` is a plain union-find whose search and
+ * link steps are written out separately; the visited test is an epoch
+ * comparison against the row number; and the allocation and failure model is
+ * this project's workspace-and-status discipline throughout.
+ *
+ * That shape is deliberate and the reason is worth recording rather than
+ * hiding. An earlier revision of this header named two LGPL-2.1+ source
+ * packages as though acknowledging them, no record survived of how that
+ * revision had been written, and a licence grant cannot rest on a claim nobody
+ * can check. The two routines the naming implicated were therefore rewritten
+ * from the descriptions above. OTHER/LICENCE-3 carries the decision.
  *
  * -- what pivot-free means, stated rather than implied -------------------------
  *
@@ -63,51 +90,79 @@
 
 #include <stdint.h>
 
-/* The pattern of row k of L, in topological order, in `stack[top..n-1]`.
+/* The pattern of row k of L, in topological order, in `row[top..n-1]`.
  *
  * For each nonzero B(i,k) with i < k, walk up the elimination tree from i until
- * a node already marked in this row is met. Every node on that path is a
- * nonzero of row k, and pushing the path in reverse leaves the whole row in an
- * order where each column is finished before any column that depends on it.
+ * a node already reached in this row is met. Every node on that path is a
+ * nonzero of row k, and the path read downwards from i is already an order in
+ * which each column is finished before any column that depends on it, because
+ * a node's parent is always the later of the two.
  *
- * `stack` carries both the path being walked (from index 0 up) and the finished
- * output (from index n down). They cannot collide: every entry either way is a
- * distinct node index below k, so the two together never exceed n.
+ * So each path is walked TWICE and never buffered: once to measure it, which
+ * reserves the block it will occupy, and once to fill that block front to back
+ * while marking as it goes. The second walk needs no stopping test of its own -
+ * it takes exactly the number of steps the first one counted - and nothing
+ * marks between the two, so both see the same path. The cost is one extra
+ * traversal of parent pointers that are already in cache; what it buys is that
+ * the output is the only array this function touches.
  *
  * `mark[i] == k` is the epoch test - comparing against the row number instead of
  * clearing a boolean array per row is what keeps a row proportional to its own
  * length rather than to n.
  *
- * The `i >= 0` guard is insurance rather than logic. A root's parent is -1, and
- * the walk cannot reach one: k is an ancestor of every i with B(i,k) nonzero,
- * and k is marked first. The guard costs one predictable branch and means a
- * pattern that somehow disagreed with its own tree would terminate rather than
- * read off the front of the array. */
-static int64_t chol_ereach(int64_t k, const int64_t* bptr, const int64_t* bidx,
-                           const int64_t* parent, int64_t* mark,
-                           int64_t* stack, int64_t n) {
+ * The `>= 0` guard in the measuring walk is insurance rather than logic. A
+ * root's parent is -1, and the walk cannot reach one: k is an ancestor of every
+ * i with B(i,k) nonzero, and k is marked first. The guard costs one predictable
+ * branch and means a pattern that somehow disagreed with its own tree would
+ * terminate rather than read off the front of the array. */
+static int64_t chol_row_pattern(int64_t k, const int64_t* bptr,
+                                const int64_t* bidx, const int64_t* parent,
+                                int64_t* mark, int64_t* row, int64_t n) {
   int64_t top = n;
   mark[k] = k;
   for (int64_t p = bptr[k]; p < bptr[k + 1]; ++p) {
-    int64_t i = bidx[p];
-    if (i > k) continue;
-    int64_t len = 0;
-    while (i >= 0 && mark[i] != k) {
-      stack[len++] = i;
+    const int64_t start = bidx[p];
+    if (start >= k) continue;
+
+    int64_t length = 0;
+    for (int64_t i = start; i >= 0 && mark[i] != k; i = parent[i]) ++length;
+
+    top -= length;
+    int64_t at = top;
+    for (int64_t i = start; length > 0; --length) {
+      row[at++] = i;
       mark[i] = k;
       i = parent[i];
     }
-    while (len > 0) stack[--top] = stack[--len];
   }
   return top;
+}
+
+/* The representative of the set node `i` belongs to: the highest node above it
+ * whose parent in the elimination tree is not yet known.
+ *
+ * Two passes and no recursion. The first follows `ancestor` links to the end of
+ * the chain; the second repoints every link on that chain straight at it, which
+ * is full path compression and is what keeps the tree construction near-linear.
+ * A node with `ancestor[i] < 0` is its own representative and both passes
+ * degenerate to nothing, which is the common case. */
+static int64_t chol_etree_root(int64_t i, int64_t* ancestor) {
+  int64_t root = i;
+  while (ancestor[root] >= 0) root = ancestor[root];
+  for (int64_t node = i; ancestor[node] >= 0;) {
+    const int64_t next = ancestor[node];
+    ancestor[node] = root;
+    node = next;
+  }
+  return root;
 }
 
 /* Structural analysis.
  *
  * Five steps, and the workspace budget is what shapes them: ten result blocks
  * and two scratch blocks out of the sixteen a workspace tracks, which is why the
- * three O(n) integer arrays this pass needs are one block sliced in three rather
- * than three blocks.
+ * four O(n) integer arrays this pass needs are one block sliced in four rather
+ * than four blocks.
  *
  * 1. the shared pattern pass - private CSC, position map, ordering;
  * 2. the structural symmetry test;
@@ -159,7 +214,7 @@ static bucle_rt_status chol_analyze(bucle_rt_workspace* ws,
   int64_t* lptr = (int64_t*)bucle_rt_ws_result(ws, n + 1, sizeof(int64_t));
 
   int64_t block_count = 0;
-  if (!buchar_checked_product(3, n, &block_count))
+  if (!buchar_checked_product(4, n, &block_count))
     return bucle_rt_status_at(BUCLE_RT_STATUS_INVALID_INPUT, 0);
   int64_t* block =
       (int64_t*)bucle_rt_ws_scratch(ws, block_count, sizeof(int64_t));
@@ -167,8 +222,9 @@ static bucle_rt_status chol_analyze(bucle_rt_workspace* ws,
     return bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, -1);
 
   int64_t* mark = block;
-  int64_t* stack = block + n;
+  int64_t* row = block + n;
   int64_t* next = block + 2 * n;
+  int64_t* ancestor = block + 3 * n;
 
   /* B(i,j) = A(Q[i],Q[j]). Only the upper triangle is stored, and each column
    * reserves its diagonal slot LAST whether or not A holds that entry - so a
@@ -207,37 +263,45 @@ static bucle_rt_status chol_analyze(bucle_rt_workspace* ws,
   for (int64_t j = 0; j < n; ++j) bidx[bptr[j + 1] - 1] = j;
 
   /* The elimination tree of B. `parent[i]` is the smallest k > i with L(k,i)
-   * nonzero, found by path compression through `mark` used as an ancestor array:
-   * each node's ancestor is advanced to k as the walk passes it, so the total
-   * work over the whole loop is near-linear rather than a path per entry. */
+   * nonzero, and the loop is the union-find the published description states it
+   * as: each already-processed node belongs to a set whose representative is
+   * the highest node above it whose parent is not yet known, `chol_etree_root`
+   * finds that representative, and an entry B(i,k) links the representative of
+   * i under k. Path compression in the search is what makes the total work over
+   * the whole loop near-linear rather than a path per entry.
+   *
+   * `ancestor` is a fourth slice of the same block rather than a reuse of
+   * `mark`, so that the set structure and the epoch marking below are separate
+   * things with separate names. One extra O(n) slice of a block already
+   * allocated is the whole cost. */
   for (int64_t k = 0; k < n; ++k) {
     parent[k] = -1;
-    mark[k] = -1;
+    ancestor[k] = -1;
     for (int64_t p = bptr[k]; p < bptr[k + 1]; ++p) {
-      int64_t i = bidx[p];
-      while (i >= 0 && i < k) {
-        const int64_t ancestor = mark[i];
-        mark[i] = k;
-        if (ancestor < 0) parent[i] = k;
-        i = ancestor;
-      }
+      const int64_t i = bidx[p];
+      if (i >= k) continue;
+      const int64_t root = chol_etree_root(i, ancestor);
+      if (root == k) continue;          /* already linked under k this column */
+      parent[root] = k;
+      ancestor[root] = k;
     }
   }
 
   /* The column counts of L, by running the same reach the numeric pass will run
-   * and tallying where each entry lands. Not the near-linear `cs_counts` with
-   * its skeleton matrix and leaf detection: this is O(|L|) rather than
-   * O(|A| log n), and it is the identical code path the numeric pass takes, so
-   * the count and the fill cannot disagree. A pattern of this size is analysed
-   * once and factored many times, which is what makes that trade the right one
-   * here and would make it the wrong one in a package analysed per solve. */
+   * and tallying where each entry lands. Not the near-linear column-count
+   * algorithm with its skeleton matrix and leaf detection: this is O(|L|)
+   * rather than O(|A| log n), and it is the identical code path the numeric
+   * pass takes, so the count and the fill cannot disagree. A pattern of this
+   * size is analysed once and factored many times, which is what makes that
+   * trade the right one here and would make it the wrong one in a package
+   * analysed per solve. */
   for (int64_t j = 0; j < n; ++j) {
     mark[j] = -1;
     next[j] = 1;                         /* L's own diagonal, always stored */
   }
   for (int64_t k = 0; k < n; ++k) {
-    const int64_t top = chol_ereach(k, bptr, bidx, parent, mark, stack, n);
-    for (int64_t p = top; p < n; ++p) ++next[stack[p]];
+    const int64_t top = chol_row_pattern(k, bptr, bidx, parent, mark, row, n);
+    for (int64_t p = top; p < n; ++p) ++next[row[p]];
   }
   lptr[0] = 0;
   for (int64_t j = 0; j < n; ++j) {
@@ -290,7 +354,7 @@ static bucle_rt_status chol_factor(bucle_rt_workspace* ws,
     return bucle_rt_status_at(BUCLE_RT_STATUS_ALLOCATION_FAILED, -1);
 
   int64_t* mark = block;
-  int64_t* stack = block + n;
+  int64_t* row = block + n;
   int64_t* fill = block + 2 * n;         /* next free slot per column of L */
 
   /* Numeric symmetry, against the same two sorted lists structural analysis
@@ -338,7 +402,7 @@ static bucle_rt_status chol_factor(bucle_rt_workspace* ws,
   }
 
   for (int64_t k = 0; k < n; ++k) {
-    const int64_t top = chol_ereach(k, bptr, bidx, parent, mark, stack, n);
+    const int64_t top = chol_row_pattern(k, bptr, bidx, parent, mark, row, n);
 
     /* x is zero on entry and is left zero on exit: every position this row
      * touches is in the reach, and the loop below clears each as it consumes
@@ -349,7 +413,7 @@ static bucle_rt_status chol_factor(bucle_rt_workspace* ws,
     x[k] = 0.0;
 
     for (int64_t p = top; p < n; ++p) {
-      const int64_t i = stack[p];
+      const int64_t i = row[p];
       const double y = x[i];
       x[i] = 0.0;
       double lki;

@@ -3,6 +3,10 @@
 # Import with: import physics.units.grav_fps_units;
 # For SI↔GravFPS conversion rules: import physics.units.conv.grav_fps_si_conv;
 #
+# Derivation: original. The unit definitions and conversion constants are
+# published facts that carry no authorship of their own; the module text
+# expressing them is written for this library.
+#
 # Gravitational FPS: base units are foot (length), slug (mass), second (time).
 # The coherent force unit is the pound-force (lbf = slug·ft/s²).
 # This is the system used in US aerospace and structural engineering:

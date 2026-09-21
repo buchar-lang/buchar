@@ -4,6 +4,10 @@
 # Transitively imports: abs_fps_units, grav_fps_units.
 # SI and CGS are NOT required; this bridge provides a direct AbsFPS↔GravFPS path.
 #
+# Derivation: original. The unit definitions and conversion constants are
+# published facts that carry no authorship of their own; the module text
+# expressing them is written for this library.
+#
 # Both systems share foot and second as base units; only the mass base differs:
 #   AbsFPS: pound (avoirdupois, 0.45359237 kg)
 #   GravFPS: slug (1 lbf·s²/ft = g_n/ft × 1 lb = 9.80665/0.3048 × 0.45359237 kg

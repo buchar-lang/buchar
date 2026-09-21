@@ -2,6 +2,10 @@
 # Part of the BUCHAR standard library.
 # Import with: import physics.units.cgs_units;
 # For SI↔CGS conversion rules: import physics.units.conv.cgs_si_conv;
+#
+# Derivation: original. The unit definitions and conversion constants are
+# published facts that carry no authorship of their own; the module text
+# expressing them is written for this library.
 
 module physics.units.cgs_units;
 
