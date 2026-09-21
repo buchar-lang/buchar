@@ -36,6 +36,19 @@ EXE_TIMEOUT = 5
 JIT_TIMEOUT = 30
 FIXTURES_DIR = "fixtures"
 EXE_ONLY_MARKER = "exe_only"
+# BUCLE/HARN-13: the compile-time analogue of 1-18A's run-time write container.
+#
+# `@snapshot`, `@save` and `@load` resolve a relative `file=` against the
+# COMPILER's working directory - the diagnostic says so - and the harness
+# compiles every case from ROOT, so a case naming a bare `force.buex` writes it
+# into the worktree root. `local/tmp/buchar_save_sink` already contains that for
+# every case that can name it, but `guide_ai_143` cannot: its `@load` line is
+# rendered into `language_ai_guide.md`, and LA7 gives that reader no repository
+# to resolve a `local/tmp/...` path against. So the containment moves from the
+# path to the directory the path is resolved from, and the case keeps the bare
+# name the guide needs.
+COMPILE_CWD_MARKER = "compile_cwd"
+COMPILE_CWD_ROOT = TMP_ROOT / "cwd"
 
 EXPECTED_ERROR = "expected.error.txt"
 EXPECTED_STDOUT = "expected.stdout.txt"
@@ -104,6 +117,32 @@ def _snapshot_saved() -> dict[str, str]:
         path.relative_to(SAVE_SINK).as_posix(): _read(path)
         for path in sorted(SAVE_SINK.rglob("*")) if path.is_file()
     }
+
+
+def _compile_cwd(case: CaseSpec, mode: str,
+                 relative: pathlib.Path) -> pathlib.Path | None:
+    """Make and return a marked case's compiler directory, else None for ROOT.
+
+    Per mode, because parity compiles the same source twice and a case that
+    writes would otherwise have the two runs racing over one set of names.
+    """
+    if not (case.path / COMPILE_CWD_MARKER).exists():
+        return None
+    directory = COMPILE_CWD_ROOT / mode / relative
+    if directory.exists():
+        shutil.rmtree(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    return directory
+
+
+def _compile_cwd_conflict(case: CaseSpec) -> str | None:
+    """The marker a `compile_cwd` case may not also carry, if it carries one."""
+    if not (case.path / COMPILE_CWD_MARKER).exists():
+        return None
+    for marker in (heap.MARKER, fault.MARKER):
+        if (case.path / marker).exists():
+            return marker
+    return None
 
 
 def _compile_command(mode: str, source: pathlib.Path,
@@ -242,8 +281,10 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
     output_dir.mkdir(parents=True, exist_ok=True)
     if case.exclusive and SAVE_SINK.exists():
         shutil.rmtree(SAVE_SINK)
+    compile_cwd = _compile_cwd(case, mode, relative)
     compile_result = run_process(_compile_command(mode, source, output_dir,
-                                                  lto=lto))
+                                                  lto=lto),
+                                 cwd=compile_cwd or ROOT)
     compile_log = _normalize_compile_log(compile_result.stdout + compile_result.stderr)
     timings[compile_phase] = time.perf_counter() - started
     # --lto rejects --heaptrc and --fault-alloc (DG-RT14-C), so under an LTO lane
@@ -264,6 +305,7 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
         deep_phase = f"{mode} deep artifacts"
         deep_result = collect_deep(
             LANGUAGE, GRAMMAR, source, output_dir / "deep", mode,
+            cwd=compile_cwd,
         )
         result.timings[deep_phase] = deep_result.seconds
         result.operations[deep_phase] = 1
@@ -298,7 +340,10 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
     #
     # fopen does not create directories, so this has to exist before the program
     # starts; the language deliberately offers no mkdir.
-    run_cwd = ROOT if execution == "jit" else output_dir
+    # BUCLE/HARN-13: under the JIT one process compiles AND runs, so a marked
+    # case moves both - which is the containment the marker asked for, and the
+    # `out/test` container below is created wherever that lands.
+    run_cwd = ((compile_cwd or ROOT) if execution == "jit" else output_dir)
     (run_cwd / "out" / "test").mkdir(parents=True, exist_ok=True)
 
     try:
@@ -306,7 +351,7 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
             before = {path.relative_to(output_dir).as_posix()
                       for path in output_dir.rglob("*") if path.is_file()}
             run_result = run_process(_jit_command(mode, source, lto=lto, args=args),
-                                     stdin_text=stdin_text,
+                                     cwd=run_cwd, stdin_text=stdin_text,
                                      timeout=JIT_TIMEOUT)
             after = {path.relative_to(output_dir).as_posix()
                      for path in output_dir.rglob("*") if path.is_file()}
@@ -531,6 +576,24 @@ def _validate_parity(case: CaseSpec, results: dict[str, ModeResult],
 
 
 def run_case(case_run: CaseRun) -> CaseResult:
+    # BUCLE/HARN-13. The heap and allocation-fault lanes compile again through
+    # heap.probe and fault.sweep, which are language-neutral and compile from
+    # ROOT; fault.sweep reaches its directories through a fixed four-tuple that
+    # every language adapter builds, so giving those two lanes a compiler
+    # directory is not a change to this file. A marker that held in three lanes
+    # of four would be discovered by exactly the symptom it exists to prevent,
+    # so the combination is refused instead - and the refusal names what to
+    # implement on the day a case needs both.
+    conflict = _compile_cwd_conflict(case_run.case)
+    if conflict:
+        return CaseResult(
+            case_run.case, False,
+            f" ({COMPILE_CWD_MARKER}; {conflict})",
+            [f"'{COMPILE_CWD_MARKER}' cannot be combined with '{conflict}': "
+             f"that lane compiles from the repository root, so the case's "
+             f"compile-time writes would escape the marker's directory"],
+        )
+
     if case_run.execution == "jit" and case_run.case.exe_only:
         return CaseResult(
             case_run.case,

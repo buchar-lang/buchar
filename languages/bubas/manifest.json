@@ -5,23 +5,23 @@
   "acronym": "BUBAS’s Ultrasimple BUCLE Applied Syntax",
 
   "inputs": {
-    "grammar": "languages/bubas/grammar/bubas.bgsyn",
-    "ast": "languages/bubas/ast/bubas_ast.json",
-    "sem": "languages/bubas/sem/bubas_sem.json",
-    "lower": "languages/bubas/lowering/bubas_lower.json",
-    "fmt": "languages/bubas/fmt/bubas_fmt.json"
+    "grammar": "grammar/bubas.bgsyn",
+    "ast": "ast/bubas_ast.json",
+    "sem": "sem/bubas_sem.json",
+    "lower": "lowering/bubas_lower.json",
+    "fmt": "fmt/bubas_fmt.json"
   },
 
   "grammar": {
-    "main": "languages/bubas/grammar/bubas.bgsyn",
+    "main": "grammar/bubas.bgsyn",
     "includePaths": [
-      "languages/bubas/grammar/modules"
+      "grammar/modules"
     ]
   },
 
   "ast": {
     "enabled": true,
-    "main": "languages/bubas/ast/bubas_ast.json",
+    "main": "ast/bubas_ast.json",
     "outRoot": "out/generated/languages/bubas/ast"
   },
 
@@ -97,13 +97,13 @@
 
   "sem": {
     "enabled": false,
-    "main": "languages/bubas/sem/bubas_sem.json",
+    "main": "sem/bubas_sem.json",
     "outRoot": "out/generated/languages/bubas/sem"
   },
 
   "lower": {
     "enabled": true,
-    "main": "languages/bubas/lowering/bubas_lower.json",
+    "main": "lowering/bubas_lower.json",
     "outRoot": "out/generated/languages/bubas/lowering"
   },
 
@@ -143,7 +143,7 @@
 
   "fmt": {
     "enabled": true,
-    "main": "languages/bubas/fmt/bubas_fmt.json",
+    "main": "fmt/bubas_fmt.json",
     "outRoot": "out/generated/languages/bubas/fmt",
     "defaults": { "indentWidth": 2, "useTabs": false, "keywordCase": "upper", "maxLineWidth": 100, "trailingNewline": false }
   },

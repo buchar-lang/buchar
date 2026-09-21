@@ -5,35 +5,35 @@
   "acronym": "PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation",
 
   "inputs": {
-    "grammar": "languages/pascalli/grammar/pascalli.bgsyn",
-    "ast": "languages/pascalli/ast/pascalli_ast.json",
-    "sem": "languages/pascalli/sem/pascalli_sem.json",
-    "lower": "languages/pascalli/lowering/pascalli_lower.json",
-    "fmt": "languages/pascalli/fmt/pascalli_fmt.json"
+    "grammar": "grammar/pascalli.bgsyn",
+    "ast": "ast/pascalli_ast.json",
+    "sem": "sem/pascalli_sem.json",
+    "lower": "lowering/pascalli_lower.json",
+    "fmt": "fmt/pascalli_fmt.json"
   },
 
   "grammar": {
-    "main": "languages/pascalli/grammar/pascalli.bgsyn",
+    "main": "grammar/pascalli.bgsyn",
     "includePaths": [
-      "languages/pascalli/grammar/modules"
+      "grammar/modules"
     ]
   },
 
   "ast": {
     "enabled": true,
-    "main": "languages/pascalli/ast/pascalli_ast.json",
+    "main": "ast/pascalli_ast.json",
     "outRoot": "out/generated/languages/pascalli/ast"
   },
 
   "sem": {
     "enabled": true,
-    "main": "languages/pascalli/sem/pascalli_sem.json",
+    "main": "sem/pascalli_sem.json",
     "outRoot": "out/generated/languages/pascalli/sem"
   },
 
   "lower": {
     "enabled": true,
-    "main": "languages/pascalli/lowering/pascalli_lower.json",
+    "main": "lowering/pascalli_lower.json",
     "outRoot": "out/generated/languages/pascalli/lowering"
   },
 
@@ -127,7 +127,7 @@
 
   "fmt": {
     "enabled": true,
-    "main": "languages/pascalli/fmt/pascalli_fmt.json",
+    "main": "fmt/pascalli_fmt.json",
     "outRoot": "out/generated/languages/pascalli/fmt",
     "defaults": {
       "indentWidth": 2,

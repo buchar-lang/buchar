@@ -75,6 +75,41 @@ static std::optional<nlohmann::json> load_manifest(const std::string& lang, std:
   }
 }
 
+// BUCLE/HARN-13: an input link is relative to the manifest that names it, so it
+// must be joined to the manifest's own directory before anything opens it. These
+// were opened as bare strings, which resolved against the current directory and
+// so required `bucle gen` to be run from the repository root - unannounced, and
+// silent when it failed: emit_init_wiring degrades to a stub when its
+// `load_json_file` returns false, so a mis-resolved lowering link produced a
+// registry with no wiring in it rather than an error.
+//
+// Rewriting the links in the loaded manifest, once, is what keeps that from
+// being a per-consumer obligation: three emitters read `lower.main` and
+// `sem.main` straight out of this object, and only to load them - no manifest
+// link reaches generated output, so making them absolute changes nothing a
+// generated file can see.
+static void normalize_manifest_links(nlohmann::json& manifest,
+                                     const fs::path& manifestDir) {
+  if (manifestDir.empty()) return;
+  const auto absolutize = [&](nlohmann::json& slot) {
+    if (!slot.is_string()) return;
+    const std::string link = slot.get<std::string>();
+    if (link.empty()) return;
+    const fs::path p(link);
+    if (p.is_absolute()) return;
+    slot = (manifestDir / p).lexically_normal().string();
+  };
+  for (const char* section : {"grammar", "ast", "sem", "lower", "fmt"}) {
+    if (!manifest.contains(section) || !manifest.at(section).is_object()) continue;
+    auto& sec = manifest.at(section);
+    if (sec.contains("main")) absolutize(sec.at("main"));
+    if (sec.contains("includePaths") && sec.at("includePaths").is_array())
+      for (auto& dir : sec.at("includePaths")) absolutize(dir);
+  }
+  if (manifest.contains("inputs") && manifest.at("inputs").is_object())
+    for (auto& entry : manifest.at("inputs")) absolutize(entry);
+}
+
 static bool to_bool_onoff(const std::string& s, bool& out) {
   std::string v; v.reserve(s.size());
   for (char c : s) v.push_back((char)std::tolower((unsigned char)c));
@@ -388,6 +423,11 @@ public:
     auto j = bucle::cli::paths::load_manifest_resolved(lang /* or languageArg */,
                                                         langRootOpt, merr);
     if (!j) { std::cerr << merr << "\n"; return 2; }
+
+    // BUCLE/HARN-13: resolve every input link against the manifest's own
+    // directory before any emitter or loader below sees this object.
+    if (auto mp = bucle::cli::paths::resolve_manifest_path(lang, langRootOpt))
+      normalize_manifest_links(*j, mp->parent_path());
 
     // Read manifest pieces (with defaults)
     const auto& M = *j;
