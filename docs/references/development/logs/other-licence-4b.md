@@ -3,7 +3,7 @@
 
 # OTHER/LICENCE-4B - the PASCALLI frontend goldens LICENCE-4 missed
 
-**Commit:** pending (2026-09-21)
+**Commit:** `ded9af70` (2026-09-21)
 
 A follow-up to `OTHER/LICENCE-4`, which banners every language source and
 regenerated the goldens whose positions that moved - except one suite's. This
