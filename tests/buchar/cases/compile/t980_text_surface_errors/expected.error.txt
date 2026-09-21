@@ -1,74 +1,74 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:8:40: error: 'savetxt' cannot transfer this value: a text file has no agreed spelling for 'complex' - use 'savebin', or write the real and imaginary parts as two columns
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:16:40: error: 'savetxt' cannot transfer this value: a text file has no agreed spelling for 'complex' - use 'savebin', or write the real and imaginary parts as two columns
 let e1 := savetxt("out/test/t980.txt", c);
 ---------------------------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:11:40: error: 'savetxt' cannot transfer this value: a text file has no agreed spelling for 'bool' - use 'savebin'
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:19:40: error: 'savetxt' cannot transfer this value: a text file has no agreed spelling for 'bool' - use 'savebin'
 let e2 := savetxt("out/test/t980.txt", b);
 ---------------------------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:17:40: error: 'savetxt' cannot transfer this value: a flat text file states no shape a reader can infer past rank 2, and this has rank 3 - self-describing rank-N text is a successor to 1-18D; use 'savebin' today
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:25:40: error: 'savetxt' cannot transfer this value: a flat text file states no shape a reader can infer past rank 2, and this has rank 3 - self-describing rank-N text is a successor to 1-18D; use 'savebin' today
 let e4 := savetxt("out/test/t980.txt", deep);
 ---------------------------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:20:40: error: 'savetxt' cannot transfer this value: a sparse value needs a coordinate text format - COO text is a successor to 1-18D; use 'savebin' today
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:28:40: error: 'savetxt' cannot transfer this value: a sparse value needs a coordinate text format - COO text is a successor to 1-18D; use 'savebin' today
 let e5 := savetxt("out/test/t980.txt", sp);
 ---------------------------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:23:40: error: 'savetxt' cannot transfer this value: a growable collection has no fixed row shape - use 'savebin', or transfer a 'dynarray'
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:31:40: error: 'savetxt' cannot transfer this value: a growable collection has no fixed row shape - use 'savebin', or transfer a 'dynarray'
 let e6 := savetxt("out/test/t980.txt", lst);
 ---------------------------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:27:43: error: unknown delimiter 'pipe' - expected "whitespace", "csv" or "tsv"
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:35:43: error: unknown delimiter 'pipe' - expected "whitespace", "csv" or "tsv"
 let e7 := savetxt("out/test/t980.txt", a, "pipe");
 ------------------------------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:30:43: error: a 'savetxt' delimiter must be a literal string - "whitespace", "csv" or "tsv"
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:38:43: error: a 'savetxt' delimiter must be a literal string - "whitespace", "csv" or "tsv"
 let e8 := savetxt("out/test/t980.txt", a, word);
 ------------------------------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:34:40: error: 'loadtxt' writes its destination and requires 'ref'
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:42:40: error: 'loadtxt' writes its destination and requires 'ref'
 let e9 := loadtxt("out/test/t980.txt", a);
 ---------------------------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:35:41: error: 'savetxt' does not write its argument; drop the 'ref'
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:43:41: error: 'savetxt' does not write its argument; drop the 'ref'
 let e10 := savetxt("out/test/t980.txt", ref a);
 ----------------------------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:38:19: error: 'savetxt' expects 2 to 4 arguments - savetxt(path, value [, "csv" [, digits]]), got 1
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:46:19: error: 'savetxt' expects 2 to 4 arguments - savetxt(path, value [, "csv" [, digits]]), got 1
 let e11 := savetxt("out/test/t980.txt");
 ------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:39:19: error: 'loadtxt' expects 2 to 3 arguments - loadtxt(path, ref destination [, "csv"]), got 4
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:47:19: error: 'loadtxt' expects 2 to 3 arguments - loadtxt(path, ref destination [, "csv"]), got 4
 let e12 := loadtxt("out/test/t980.txt", ref a, "csv", 4);
 ------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:42:33: error: 'textwriter' expects 1 to 3 arguments - textwriter(path [, "csv" [, digits]]), got 0
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:50:33: error: 'textwriter' expects 1 to 3 arguments - textwriter(path [, "csv" [, digits]]), got 0
 var bad: textwriter = textwriter();
 --------------------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:43:34: error: 'textreader' expects 1 to 2 arguments - textreader(path [, "csv"]), got 3
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:51:34: error: 'textreader' expects 1 to 2 arguments - textreader(path [, "csv"]), got 3
 var bad2: textreader = textreader("out/test/t980.txt", "csv", 3);
 ---------------------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:48:14: error: 'append' expects at least 1 argument - one per column
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:56:14: error: 'append' expects at least 1 argument - one per column
 let e13 := w.append();
 -------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:51:9: error: 'textwriter' has no member 'eof'
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:59:9: error: 'textwriter' has no member 'eof'
 print(w.eof);
 --------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:52:14: error: 'close' is a method - write 'close(...)'
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:60:14: error: 'close' is a method - write 'close(...)'
 let e15 := w.close;
 -------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:53:9: error: 'count' is a property - write it without parentheses
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:61:9: error: 'count' is a property - write it without parentheses
 print(w.count());
 --------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:56:10: error: 'textreader' has no member 'count'
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:64:10: error: 'textreader' has no member 'count'
 print(rd.count);
 ---------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:58:19: error: 'next' cannot fill this row: one text row is a rank-1 value, and this has rank 2
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:66:19: error: 'next' cannot fill this row: one text row is a rank-1 value, and this has rank 2
 print(rd.next(ref m));
 ------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:59:15: error: 'next' writes argument 1 and requires 'ref'
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:67:15: error: 'next' writes argument 1 and requires 'ref'
 print(rd.next(m));
 --------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:72:41: error: 'savetxt' cannot transfer this value: a record is one streamed text ROW, not a whole-value transfer - use a 'textwriter' and a 'textreader', or 'savebin'
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:80:41: error: 'savetxt' cannot transfer this value: a record is one streamed text ROW, not a whole-value transfer - use a 'textwriter' and a 'textreader', or 'savebin'
 let e16 := savetxt("out/test/t980.txt", one);
 ----------------------------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:80:19: error: 'next' cannot fill this row: column 'bad' cannot travel as text: a text file has no agreed spelling for 'complex' - use 'savebin', or write the real and imaginary parts as two columns
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:88:19: error: 'next' cannot fill this row: column 'bad' cannot travel as text: a text file has no agreed spelling for 'complex' - use 'savebin', or write the real and imaginary parts as two columns
 print(rr.next(ref mb));
 ------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:83:19: error: 'next' cannot fill this row: a tuple has no column names, so a text row made of one could not say what its columns mean - use a 'record'
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:91:19: error: 'next' cannot fill this row: a tuple has no column names, so a text row made of one could not say what its columns mean - use a 'record'
 print(rr.next(ref tup));
 ------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:87:8: error: the io_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:95:8: error: the io_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
 savetxt("out/test/t980.txt", a);
 -------^

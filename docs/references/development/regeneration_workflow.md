@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Regeneration Workflow
 
 This page describes the safe workflow for generated language artifacts.

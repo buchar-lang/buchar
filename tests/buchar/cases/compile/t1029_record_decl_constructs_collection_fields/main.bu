@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1029_record_decl_constructs_collection_fields\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-30: A DECLARATION CONSTRUCTS A RECORD'S COLLECTION FIELDS.
 #
 # 5-26 built a collection field from the record CONSTRUCTOR, so `var b: bag =

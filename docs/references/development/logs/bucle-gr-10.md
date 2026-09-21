@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/GR-10 - deterministic generator output regardless of host toolchain
 
 **Commit:** `1c997739` (2026-08-24)

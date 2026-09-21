@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """Audit the derivation record every BUCHAR standard-library module carries.
 
 OTHER/LICENCE-3 added this. It exists because the campaign's provenance audit

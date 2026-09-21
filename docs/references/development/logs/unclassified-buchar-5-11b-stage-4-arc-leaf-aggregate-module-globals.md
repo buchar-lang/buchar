@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/5-11b Stage 4 — ARC-leaf aggregate module globals + closeout
 
 **Commit:** (pending, 2026-07-12)

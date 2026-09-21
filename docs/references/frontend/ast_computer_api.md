@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # AST Computer — API Reference (v0.4)
 
 The **AST Computer** is a tiny, register+stack VM used by the AST Assembler to create nodes, wire fields, and manage tokens. It uses an **arena** for ownership and treats registers/stack as **non-owning handles**.

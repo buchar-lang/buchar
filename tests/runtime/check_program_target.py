@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """Audit the target of the program the compiler emits.
 
 BUCLE/TOOLCHAIN T4. Two release gates, and both are properties of what

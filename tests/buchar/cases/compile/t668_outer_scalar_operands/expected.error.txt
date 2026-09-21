@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t668_outer_scalar_operands\main.bu:3:9: error: '><' is the outer product of two vectors - int and int are not vectors
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t668_outer_scalar_operands\main.bu:11:9: error: '><' is the outer product of two vectors - int and int are not vectors
 print(a >< b);
 --------^

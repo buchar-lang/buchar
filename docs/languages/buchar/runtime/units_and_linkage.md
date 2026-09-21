@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR Units and Linkage
 
 BUCHAR source-level imports use `import a.b.name;`. The parser builds

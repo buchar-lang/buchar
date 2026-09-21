@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t528_def_reads_toplevel_view\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-7: the boundary of top-level promotion.
 #
 # A program's top-level values become program-lifetime storage (t523-t525), but a

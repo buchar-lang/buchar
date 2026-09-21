@@ -1,8 +1,8 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t930_complex_collection_kernel_errors\main.bu:1:33: error: set element type is not a valid key: 'complex' elements are not hashable (component IEEE-754 equality is not reflexive: NaN != NaN)
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t930_complex_collection_kernel_errors\main.bu:9:33: error: set element type is not a valid key: 'complex' elements are not hashable (component IEEE-754 equality is not reflexive: NaN != NaN)
 var unsupported_set: set[complex];
 --------------------------------^
-<repo>\tests\buchar\cases\compile\t930_complex_collection_kernel_errors\main.bu:7:10: error: 'sum' does not support complex operands yet
+<repo>\tests\buchar\cases\compile\t930_complex_collection_kernel_errors\main.bu:15:10: error: 'sum' does not support complex operands yet
 print(sum(vector_value));
 ---------^

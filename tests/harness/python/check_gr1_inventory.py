@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """GR-1 exact generated-output inventory regression check.
 
 Runs two full manifest-enabled generations for each language and verifies:

@@ -1,3 +1,10 @@
+REM =============================================
+REM File: tests\bubas\legacy\flat\programs\t11_numeric_array_2d.bas
+REM =============================================
+REM This file is part of the Buchar and Bucle Project.
+REM SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+REM SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+REM BUBAS's Ultrasimple BUCLE Applied Syntax
 10 dim a(5)
 20 dim b(3, 4)
 30 let a(1) = 10

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t461_symbolic_self_reference\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # A symbolic expression defined in terms of itself cannot be expanded at
 # compile time; the VM must report it rather than recurse forever.
 basedim SI = meter kilogram second;

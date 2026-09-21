@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """Embed an LLVM bitcode file as a C++ byte array header.
 
 BUCLE/RUNTIME-2. A runtime fragment is authored in C and compiled to bitcode by

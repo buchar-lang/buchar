@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t132_fn_as_value_error\main.bu:5:13: error: 'answer' is a function and cannot be used as a plain value; use an explicit function-type annotation
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t132_fn_as_value_error\main.bu:13:13: error: 'answer' is a function and cannot be used as a plain value; use an explicit function-type annotation
 let answ := answer;
 ------------^

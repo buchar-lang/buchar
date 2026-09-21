@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L7 partial: E7-2 (semantic passes for set types)
 
 `include/bucle/compiler/sem/ops/sem_ops.hpp` — `impl_sem_resolve_set_type_spec` declared

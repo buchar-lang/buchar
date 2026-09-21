@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai_030\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 print(I);                  # 0+1i
 let a: complex = 1. + 2. * I;
 let b := 3. - 4. * I;

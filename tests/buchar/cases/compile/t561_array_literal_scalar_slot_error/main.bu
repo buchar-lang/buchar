@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t561_array_literal_scalar_slot_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-10 / SG1: a bracket literal in a slot no propagate helper claims.
 # `buchar_types_compatible` treats a null `actual` as compatible — load-bearing,
 # since many node kinds legitimately carry no resolvedType — so this used to

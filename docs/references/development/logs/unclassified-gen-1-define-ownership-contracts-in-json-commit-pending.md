@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # GEN-1 — Define ownership contracts in JSON (commit pending)
 
 **Scope:** Added `"integration"` blocks to the three canonical `manifest.json` files,

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1084_fdm_coupled_newton_quadratic\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/7-10: Newton on a COUPLED pair converges quadratically, and it does so
 # only because the off-diagonal blocks of `ju` are exact. Dropping them leaves a
 # Jacobian that is still close enough to converge - linearly - to the same

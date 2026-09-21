@@ -1,0 +1,45 @@
+BUCHAR and BUCLE marks licence
+
+SPDX-License-Identifier: LicenseRef-BUCHAR-marks
+
+Copyright (c) 2025-2026 Pavel Mokrý. All rights reserved.
+
+This licence covers the artwork in graphics/ - the BUCHAR and BUCLE marks,
+every icon and web image derived from them, and the social card. That artwork
+is not under the source licence of this repository, because a licence that
+permits modification and redistribution of a mark grants exactly the
+permission a trademark policy exists to withhold.
+
+Permission is granted, without charge and without further request, to:
+
+1. reproduce and redistribute the artwork unmodified, as part of an
+   unmodified distribution of the BUCHAR or BUCLE software, including a
+   package built from this repository and an editor extension packaged from
+   editors/;
+2. reproduce the artwork unmodified in documentation, articles, course
+   material, slides, and other writing that refers to the BUCHAR or BUCLE
+   project, provided the use does not state or imply that the project endorses
+   the author or their work;
+3. scale the artwork proportionally, and place it on a background permitted by
+   the usage rules in the readme beside each master, which are part of this
+   permission.
+
+Not granted, and reserved to the copyright holder:
+
+4. modifying the artwork, including recolouring outside the documented
+   palette, redrawing, cropping, combining it with another mark, or deriving a
+   new mark from it;
+5. using the artwork as the identity of a modified build, a fork, a product,
+   a service, or an organisation;
+6. using the artwork in a way that states or implies that a modified build is
+   the official BUCHAR or BUCLE implementation.
+
+The names BUCHAR, BUCLE, PASCALLI and BUBAS are project identity rather than
+copyright, and no licence in this repository grants a right to use them as a
+mark. TRADEMARKS.md states what use of those names is permitted, and explains
+North Bohemian Computing Factory - the name of the development initiative this
+work was carried out under - in which no trademark is claimed.
+
+Permission beyond this licence may be requested from the copyright holder.
+
+THE ARTWORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.

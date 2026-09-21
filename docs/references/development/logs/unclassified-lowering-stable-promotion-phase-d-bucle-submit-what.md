@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Lowering stable promotion — Phase D (`bucle submit --what lowering`)
 
 * Ran `bucle submit --language pascalli --what lowering --clean=false` — promoted

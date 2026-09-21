@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR syntax highlighting in open-source editors
 
 BUCHAR syntax support is available for VSCodium, Pulsar, Notepad++, Kate,

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # `bucle gen` - Generate language artifacts from manifest-driven contracts
 
 `bucle gen` reads `languages/<lang>/manifest.json` and generates the selected artifacts for that language.

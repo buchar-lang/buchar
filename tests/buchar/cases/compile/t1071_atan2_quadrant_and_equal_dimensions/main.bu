@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1071_atan2_quadrant_and_equal_dimensions\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # atan2 is bound as of this phase, and it is the one checked math builtin whose
 # arguments may carry a dimension.
 #

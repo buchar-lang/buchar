@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t464_symbolic_text_plain\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Symbolic VM (3-2A): `@text` renders a symbolic expression at compile time and
 # is replaced by an ordinary string literal, so nothing symbolic reaches BIR.
 # This is the dimension-free case: the expressions are never applied to typed

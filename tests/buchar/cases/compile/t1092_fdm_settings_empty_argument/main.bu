@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1092_fdm_settings_empty_argument\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/7-10: an EMPTY first argument falls back to the caller's default rather
 # than trying to open "". A shell that expands a variable to nothing should not
 # silently change which file a run reads, and `loadtxt("")` would fail in a way

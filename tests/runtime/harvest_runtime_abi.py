@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """Harvest the runtime ABI that programs actually emit.
 
 BUCLE/RUNTIME-0. Compiles every compile-suite case to LLVM IR and reads the

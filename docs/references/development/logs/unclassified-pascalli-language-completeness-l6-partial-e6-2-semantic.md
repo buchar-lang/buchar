@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L6 partial: E6-2 (semantic passes)
 
 `languages/pascalli/sem/pascalli_sem.json`: two new rules added to the `resolve_types`

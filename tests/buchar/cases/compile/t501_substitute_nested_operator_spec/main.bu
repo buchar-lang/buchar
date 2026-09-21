@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t501_substitute_nested_operator_spec\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Symbolic VM (3-2E): a spec value may itself be a symbolic operator. This needs
 # no case of its own in the evaluator — the rewrite walk descends into the
 # parameter chain and rewrites a nested `@` before it evaluates the operator that

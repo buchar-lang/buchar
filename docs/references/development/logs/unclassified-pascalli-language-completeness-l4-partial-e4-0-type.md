@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L4 partial: E4-0 (type system + BIR infrastructure)
 
 Six new `TypeKind` values added to `include/bucle/compiler/sem/type.hpp`:

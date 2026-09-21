@@ -1,7 +1,9 @@
 # =============================================
 # File: src\scripts\windows\graphics\build_icons.py
 # =============================================
-# This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 # BUCLE infrastructure
 #
 # Build every derived graphical artefact from the SVG masters in graphics/logos/.

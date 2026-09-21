@@ -1,6 +1,6 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t517_symbolic_formal_annotation_error\main.bu:10:18: error: Unexpected token. Expected ')', got ':'. While matching rule: expr_formals_opt.
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t517_symbolic_formal_annotation_error\main.bu:18:18: error: Unexpected token. Expected ')', got ':'. While matching rule: expr_formals_opt.
     expr scaled(x: mass) = x * 2.;
 -----------------^
 Failed to parse: <repo>\tests\buchar\cases\compile\t517_symbolic_formal_annotation_error\main.bu

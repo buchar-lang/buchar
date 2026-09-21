@@ -1,7 +1,9 @@
 /* =============================================
  * File: languages\buchar\runtime\buchar_variant_rt.c
  * =============================================
- * This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+ * This file is part of the Buchar and Bucle Project.
+ * SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+ * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCHAR's Universal Computational Hammer for Analysis and Research
  *
  * BUCHAR/1-16 - algorithms over the closed inline variant ABI.

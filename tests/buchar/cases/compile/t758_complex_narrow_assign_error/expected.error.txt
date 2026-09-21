@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t758_complex_narrow_assign_error\main.bu:3:5: error: type mismatch: cannot initialize 'int' from 'complex'
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t758_complex_narrow_assign_error\main.bu:11:5: error: type mismatch: cannot initialize 'int' from 'complex'
 n = z;
 ----^

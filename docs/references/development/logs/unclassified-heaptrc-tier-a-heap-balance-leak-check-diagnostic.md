@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # HEAPTRC Tier A — heap-balance leak check (diagnostic regime, `-gh` analogue)
 
 **Commit:** (pending, 2026-07-27)

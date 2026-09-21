@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t788_module_alloc_dynarray_release_main\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCLE/RUNTIME-1: a dynarray is allocated in the module and released in the
 # main program.
 import store;

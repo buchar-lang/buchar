@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUBAS/LOWER — isStrVar fix and parse golden refresh (commit pending)
 
 **Goal:** Fix two pre-existing BUBAS compile failures introduced during the BUBAS/5b

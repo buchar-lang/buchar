@@ -1,0 +1,13 @@
+The example programs are under the repository licence.
+
+SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+Copyright (c) 2025-2026 Pavel Mokrý
+
+The full text is in LICENSE at the repository root.
+
+These files carry no header of their own, because an example is meant to be
+read as the program a user would write. Copy from them freely: the LLVM
+exception means that whatever you build from them carries no obligation to
+this project, and this statement is here so that the licence of the source
+you copied is nonetheless recorded.

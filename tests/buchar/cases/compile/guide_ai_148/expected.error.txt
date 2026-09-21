@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\guide_ai_148\main.bu:33:2: error: '@d' cannot differentiate by 'x': 'conj' has no symbolic derivative: it is not a holomorphic function of a complex variable, so it has no derivative to take rather than one this engine is missing
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\guide_ai_148\main.bu:41:2: error: '@d' cannot differentiate by 'x': 'conj' has no symbolic derivative: it is not a holomorphic function of a complex variable, so it has no derivative to take rather than one this engine is missing
 @d[x](conj(x));   # error: conj is not holomorphic, so it has no derivative
 -^

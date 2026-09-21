@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-2A - `@text[mode=plain|units]`: the Symbolic VM becomes observable
 
 **Commit:** `06ed3b3b` (2026-07-29)

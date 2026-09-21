@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 
 -- lexing reference output: tests/pascalli/cases/frontend/smoke/procedure_decl_and_call/main.pas --
    1:   1:  1  Keyword     id=<id> (TOK_PROGRAM)  lexeme="program"

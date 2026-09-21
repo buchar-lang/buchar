@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/TUPLEFIX - inline aggregate tuple elements
 
 **Commit:** `9b249821` (2026-07-08)

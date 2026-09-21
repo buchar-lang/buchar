@@ -1,0 +1,14 @@
+The generator templates are under the repository licence.
+
+SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+Copyright (c) 2025-2026 Pavel Mokrý
+
+The full text is in LICENSE at the repository root.
+
+These files carry no SPDX tag of their own, and this statement covers them
+instead. A .tpl file is literal output text: a comment added at its top would
+not describe the template, it would be emitted into the middle of whatever
+generated file the fragment lands in. The two templates that do carry tags -
+file_banner.tpl and file_banner_generated.tpl - are the banner itself, and
+their tags are the ones every generated file receives.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # OTHER/EDITORS-3 - add `char` highlighting and package artwork
 
 **Commit:** `4b4faaf3` (2026-09-18)

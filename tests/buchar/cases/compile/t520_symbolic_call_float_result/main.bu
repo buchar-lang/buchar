@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t520_symbolic_call_float_result\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-6: a symbolic expression need not be dimensioned. With no annotation
 # to read, the dimensionless body is inferred as float — the type its f64
 # expansion actually produces — so it binds, prints, and takes part in

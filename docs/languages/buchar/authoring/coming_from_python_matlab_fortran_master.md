@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 <!-- snippet-doc {"output":"../user/coming_from_python_matlab_fortran.md"} -->
 # Coming from Python, MATLAB, or Fortran
 

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1018_cxsym_calculus_regression\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Symbolic VM (3-11): the calculus that ALREADY WORKED, and had to keep working.
 #
 # `@d[x](I * x * x)` was `2 * I * x` and `@limit[x = 0.](sin(I * x) / x)` was `I`

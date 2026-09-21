@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """Audit the RUNTIME-1 ownership invariant: one runtime state per program.
 
 BUCLE/RUNTIME-1. Builds a representative program per language and reads the

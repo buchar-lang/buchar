@@ -1,7 +1,9 @@
 // =============================================
 // File: include\bucle\cppgen\emit_parser_rules.hpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // BUCLE's Unified Chassis for Language Engineering
 
 #ifndef BUCLE_CPPGEN_EMIT_PARSER_RULES_HPP

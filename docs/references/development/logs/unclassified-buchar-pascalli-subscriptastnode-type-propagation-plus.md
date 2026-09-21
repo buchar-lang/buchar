@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/PASCALLI: SubscriptASTNode type propagation + PASCALLI scope-kind golden fix
 
 **Commit:** pending

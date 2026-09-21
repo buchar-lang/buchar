@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Array type — Phase E-2b: Pascalli array semantics
 
 Two new semantic opcodes in `src/sem/interpreter.cpp` and transpiled in `src/core/cppgen/emit_sem_passes.cpp`:

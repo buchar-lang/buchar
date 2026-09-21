@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1088_fdm_absent_field\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/7-10, DG-7-10-B: a field that does not exist in a region still carries
 # a row there, and that row is the trivial equation u_f = 0. The matrix stays
 # square, the absent field comes out exactly zero, and the field that does live

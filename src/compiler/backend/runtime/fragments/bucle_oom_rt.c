@@ -1,7 +1,9 @@
 /* =============================================
  * File: src\compiler\backend\runtime\fragments\bucle_oom_rt.c
  * =============================================
- * This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+ * This file is part of the Buchar and Bucle Project.
+ * SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+ * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCLE's Unified Chassis for Language Engineering
  *
  * BUCLE/RUNTIME-8 - the two terminating reports an allocation can end in.

@@ -1,6 +1,6 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\guide_ai_131\main.bu:16:5: error: Unexpected token. Expected <derive_body>, got 'let'. While matching rule: derive_decl.
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\guide_ai_131\main.bu:24:5: error: Unexpected token. Expected <derive_body>, got 'let'. While matching rule: derive_decl.
     let t := 1.;                # error: a derive body does not admit `let`
 ----^~~
   got token: id=2102, lexeme='let'

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Generated semantic workflow — Phases 1–7 (commits 6166dc3, 02211ba, 7560c13)
 
 * Defined the shared typed semantic package model (`bucle::sem::SemanticPackage`).

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t565_nested_list_literal_ragged_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-10, DG-1-10-B / SG1: ragged LENGTHS are legal and are exactly why the
 # inferred target is a nested list (see t564). Mixed DEPTH is a different thing
 # and has no type at all — one list cannot hold both a scalar and a list — so it

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/5-22/C - block-granular ARC release for `with` scopes
 
 **Commit:** `0ddedc51` (2026-07-27)

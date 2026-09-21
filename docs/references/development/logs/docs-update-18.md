@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # DOCS/UPDATE-18 - state what BIR is for after the ABI and runtime migrations
 
 **Commit:** `420304e1` (2026-08-29)

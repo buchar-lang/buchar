@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-34 - a field reached through a `ref` record is the caller's field
 
 **Commit:** `3f9c013a` (2026-09-09)

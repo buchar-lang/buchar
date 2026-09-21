@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t426_with_in_loop_arc\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # 5-22 Phase C: a `with` scope nested in a loop frees its ARC `string` binding
 # on every iteration's `::` (block-granular), independently of the loop body's
 # own per-iteration release. Exercises a cleanup frame nested inside a loop frame.

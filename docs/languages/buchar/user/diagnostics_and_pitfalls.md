@@ -1,6 +1,8 @@
-# Diagnostics and pitfalls
-
 <!-- Generated file. Do not edit directly. -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
+# Diagnostics and pitfalls
 
 BUCHAR reports syntax, type, shape, mutability, and dimension failures at their
 source before LLVM emission. Each rejected program below is followed by a

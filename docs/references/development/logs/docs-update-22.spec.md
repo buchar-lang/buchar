@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # DOCS/UPDATE-22 - the BUCHAR user documentation
 
 Specification for one open phase. Queue entry: `docs/todo.md`.

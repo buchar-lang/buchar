@@ -1,9 +1,9 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t212_recover_multi_let_expr\main.bu:2:14: error: Unexpected token. Expected <expr>, got ';'. While matching rule: let_decl_fork.
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t212_recover_multi_let_expr\main.bu:10:14: error: Unexpected token. Expected <expr>, got ';'. While matching rule: let_decl_fork.
     let a := ;
 -------------^
-<repo>\tests\buchar\sem\t212_recover_multi_let_expr\main.bu:4:14: error: Unexpected token. Expected <expr>, got ';'. While matching rule: let_decl_fork.
+<repo>\tests\buchar\cases\compile\t212_recover_multi_let_expr\main.bu:12:14: error: Unexpected token. Expected <expr>, got ';'. While matching rule: let_decl_fork.
     let c := ;
 -------------^
-Failed to parse: <repo>\tests\buchar\sem\t212_recover_multi_let_expr\main.bu
+Failed to parse: <repo>\tests\buchar\cases\compile\t212_recover_multi_let_expr\main.bu

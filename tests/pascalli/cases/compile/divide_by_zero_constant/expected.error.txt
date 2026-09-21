@@ -1,11 +1,11 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\pascalli\cases\compile\divide_by_zero_constant\main.pas:8:21: error: division by zero: the divisor of 'div' is zero
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\pascalli\cases\compile\divide_by_zero_constant\main.pas:16:21: error: division by zero: the divisor of 'div' is zero
   writeln(value div 0);
 --------------------^
-<repo>\tests\pascalli\cases\compile\divide_by_zero_constant\main.pas:9:21: error: division by zero: the divisor of 'mod' is zero
+<repo>\tests\pascalli\cases\compile\divide_by_zero_constant\main.pas:17:21: error: division by zero: the divisor of 'mod' is zero
   writeln(value mod 0);
 --------------------^
-<repo>\tests\pascalli\cases\compile\divide_by_zero_constant\main.pas:10:21: error: division by zero: the divisor of 'div' is zero
+<repo>\tests\pascalli\cases\compile\divide_by_zero_constant\main.pas:18:21: error: division by zero: the divisor of 'div' is zero
   writeln(value div Nothing)
 --------------------^

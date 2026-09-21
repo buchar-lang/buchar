@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t595_expr_bare_reference_arity_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/3-4 (SG1) + DG-3-W(A): a bare reference to an `expr` that HAS formals
 # cannot stand in ordinary value position. A reference leaves the formals free
 # under their declared names, so the use site would depend on the callee's

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t726_array_collection_element_copy\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/5-26: each element of a static array of collections is constructed and
 # owned independently, and a whole-array value copy deep-clones every element.
 def use() -> int:

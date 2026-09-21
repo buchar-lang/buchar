@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L5 complete: E5-4 (golden tests)
 
 Six test cases under `tests/pascalli/sem/`:

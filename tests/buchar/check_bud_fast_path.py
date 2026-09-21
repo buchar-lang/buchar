@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """Audit which `.bud` transfer strategy the compiler selects for a value.
 
 BUCHAR/1-18F. `1-18E`'s roadmap asked for a performance case protecting the

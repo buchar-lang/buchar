@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L6 partial: E6-5c (type-directed argument evaluation)
 
 `src/compiler/lowering/ops/lower_ops.cpp` — two additions (canonical; no JSON/submit needed):

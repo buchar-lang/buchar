@@ -1,3 +1,10 @@
+REM =============================================
+REM File: tests\bubas\legacy\flat\programs\t14_string_slice.bas
+REM =============================================
+REM This file is part of the Buchar and Bucle Project.
+REM SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+REM SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+REM BUBAS's Ultrasimple BUCLE Applied Syntax
 10 let s$ = "abcdefgh"
 20 print s$(1 to 3)
 30 print s$(4 to 6)

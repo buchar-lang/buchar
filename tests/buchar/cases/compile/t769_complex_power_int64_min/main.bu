@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t769_complex_power_int64_min\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # The INT64_MIN exponent needs no special arm: the magnitude is computed as
 # 0 - n, which wraps to INT64_MIN and is read as the unsigned 2^63 the loop
 # wants. A signed negation here would have been undefined behaviour.

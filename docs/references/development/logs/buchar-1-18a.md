@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-18A - files, and an I/O model that does not kill the program
 
 **Commit:** `f63c0f54` (2026-08-26)

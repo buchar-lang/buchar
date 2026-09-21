@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """Single source of truth for choosing which bucle executable a test runs.
 
 Both release presets install into their own tree, and building one says nothing

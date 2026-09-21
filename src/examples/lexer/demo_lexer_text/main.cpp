@@ -1,7 +1,9 @@
 // =============================================
 // File: src\examples\lexer\demo_lexer_text\main.cpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // BUCLE's Unified Chassis for Language Engineering
 
 #include <iostream>
@@ -110,7 +112,7 @@ static LexerSpec makeDemoSpec(bool identCaseSensitive=true) {
 // --- Main --------------------------------------------------------------------
 int main(int argc, char** argv) {
     std::ios::sync_with_stdio(false);
-    std::cout << "Buchar Demo - Lexer Engine (c) 1995-2025 North Bohemian Computing Factory\n";
+    std::cout << "Buchar Demo - Lexer Engine (c) 2025-2026 Pavel Mokry\n";
     std::cout << "Bucle's Unified Chassis for Language Engineering\n";
 
     std::vector<std::string> includeDirs;

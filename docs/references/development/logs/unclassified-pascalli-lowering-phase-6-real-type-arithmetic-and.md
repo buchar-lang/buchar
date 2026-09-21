@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli lowering — Phase 6: real-type arithmetic and boolean semantics (commit c0b9aac)
 
 * `BinaryOperatorASTNode::visit`: reads `resolved_type` of the node (`fp`) and of the LHS (`fpCmp`).

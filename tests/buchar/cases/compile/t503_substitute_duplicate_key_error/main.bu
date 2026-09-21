@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t503_substitute_duplicate_key_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Symbolic VM (3-2E): one symbol, one replacement. The signature table marks
 # `@substitute`'s slot repeatable — that is what admits several keys at all — so
 # generic shape validation cannot catch a repeated key and the operator must.

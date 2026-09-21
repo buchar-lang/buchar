@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/5-17C - Foreach `where <bool-expr>` filtering + `.select` retirement
 
 **Commit:** `bbc017ad` (2026-07-17)

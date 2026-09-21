@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t896_file_open_failure\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-18A, DG-1-18-C3/C4: no I/O failure terminates a program.
 #
 # The maintainer's reason, and the case that proves it: a long computation whose

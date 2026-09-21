@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t447_view_rank_mismatch_error\main.bu:3:31: error: a view needs exactly one specifier per source axis: 'dynarray<int>[3,4]' has rank 2 but got 1 specifier(s)
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t447_view_rank_mismatch_error\main.bu:11:31: error: a view needs exactly one specifier per source axis: 'dynarray<int>[3,4]' has rank 2 but got 1 specifier(s)
 var v: view[int, 4] = view[int, 1](t);
 ------------------------------^

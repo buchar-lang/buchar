@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # B4 — Newline-significant lexer mode and BGSYN `nl` keyword — complete
 
 **What was built:**

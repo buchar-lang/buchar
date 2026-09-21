@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-6B - cross-module `derive` (Stage B of two, part 3 of 3)
 
 **Commit:** `42ae3e01` (2026-08-11)

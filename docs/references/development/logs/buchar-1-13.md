@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-13 - narrow integer types: storage width, access width, conversion rule
 
 **Commit:** `2186102c` (2026-08-16)

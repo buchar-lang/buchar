@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L5 partial: E5-0 (type system infrastructure)
 
 `TypeKind::Subrange` added to `include/bucle/compiler/sem/type.hpp` after `Longword`.

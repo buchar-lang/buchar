@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-2E - `@substitute[<specs>](<expr>)`: explicit symbolic substitution
 
 **Commit:** `d2d22bd1` (2026-07-30)

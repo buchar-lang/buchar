@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUBAS/4 - Code generation, wiring, and build system — complete
 
 **Commit:** `240e86a2` (2026-05-20)

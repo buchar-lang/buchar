@@ -1,7 +1,9 @@
 // =============================================
 // File: languages\bubas\interface\include\bucle\langs\bubas\interface\lowering_entrypoint.hpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // BUBAS’s Ultrasimple BUCLE Applied Syntax
 
 #ifndef BUCLE_LANGS_BUBAS_INTERFACE_LOWERING_ENTRYPOINT_HPP

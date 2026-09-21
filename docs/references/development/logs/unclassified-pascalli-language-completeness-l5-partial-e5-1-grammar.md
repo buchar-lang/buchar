@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L5 partial: E5-1 (grammar + AST node)
 
 `languages/pascalli/grammar/modules/pascalli_types.bgsyn`: new `<subrange_type_spec>`

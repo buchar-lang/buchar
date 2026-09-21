@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/HARN-12B - cache compiler unit objects without stale results
 
 **Commit:** `a4cdb4e0` (2026-09-06)

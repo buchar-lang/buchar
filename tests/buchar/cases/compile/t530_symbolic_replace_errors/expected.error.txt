@@ -1,17 +1,17 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t530_symbolic_replace_errors\main.bu:12:40: error: each operand of '@replace' after the first must be a rewrite rule written 'pattern == replacement'
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t530_symbolic_replace_errors\main.bu:20:40: error: each operand of '@replace' after the first must be a rewrite rule written 'pattern == replacement'
 print(@text(@replace[A](pair(x, y), sin(A))));
 ---------------------------------------^
-<repo>\tests\buchar\cases\compile\t530_symbolic_replace_errors\main.bu:15:14: error: '@replace' needs at least one rewrite rule: write '@replace[A](expr, pattern == replacement)'
+<repo>\tests\buchar\cases\compile\t530_symbolic_replace_errors\main.bu:23:14: error: '@replace' needs at least one rewrite rule: write '@replace[A](expr, pattern == replacement)'
 print(@text(@replace[A](pair(x, y))));
 -------------^
-<repo>\tests\buchar\cases\compile\t530_symbolic_replace_errors\main.bu:19:39: error: the pattern 'A' is a bare pattern variable, so it matches the whole expression; use '@substitute[A = ...]' to bind a symbol
+<repo>\tests\buchar\cases\compile\t530_symbolic_replace_errors\main.bu:27:39: error: the pattern 'A' is a bare pattern variable, so it matches the whole expression; use '@substitute[A = ...]' to bind a symbol
 print(@text(@replace[A](pair(x, y), A == 1.)));
 --------------------------------------^
-<repo>\tests\buchar\cases\compile\t530_symbolic_replace_errors\main.bu:24:47: error: the pattern variable 'B' occurs in the replacement but not in the pattern, so nothing would bind it
+<repo>\tests\buchar\cases\compile\t530_symbolic_replace_errors\main.bu:32:47: error: the pattern variable 'B' occurs in the replacement but not in the pattern, so nothing would bind it
 print(@text(@replace[A, B](pair(x, y), sin(A) == B)));
 ----------------------------------------------^
-<repo>\tests\buchar\cases\compile\t530_symbolic_replace_errors\main.bu:28:14: error: '@replace' names the pattern variable 'A' twice; each variable may appear once
+<repo>\tests\buchar\cases\compile\t530_symbolic_replace_errors\main.bu:36:14: error: '@replace' names the pattern variable 'A' twice; each variable may appear once
 print(@text(@replace[A, A](pair(x, y), sin(A) == A)));
 -------------^

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai_092\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 let started: float = now();      # seconds, never runs backwards
 let spun: int = cycles();        # processor cycles, uncalibrated
 let stamp: int = unix_ms();      # milliseconds since 1970-01-01 UTC

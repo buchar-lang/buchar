@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/RUNTIME-0 - runtime ABI inventory, descriptions, generator, and audit
 
 **Commit:** `161a144f` (2026-08-19)

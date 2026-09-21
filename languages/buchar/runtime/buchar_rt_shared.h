@@ -1,7 +1,9 @@
 /* =============================================
  * File: languages\buchar\runtime\buchar_rt_shared.h
  * =============================================
- * This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+ * This file is part of the Buchar and Bucle Project.
+ * SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+ * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCHAR language implementation
  *
  * DG-LA4-A - the one header BUCHAR's own runtime fragments may share.

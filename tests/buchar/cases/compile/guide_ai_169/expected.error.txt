@@ -1,23 +1,23 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\guide_ai_169\main.bu:1:27: error: 'savebin' cannot transfer this value: it is not a value a file can hold
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\guide_ai_169\main.bu:9:27: error: 'savebin' cannot transfer this value: it is not a value a file can hold
 let w := savebin("u.bud", u);           # bind it, then check it
 --------------------------^
-<repo>\tests\buchar\cases\compile\guide_ai_169\main.bu:6:33: error: 'savebin' cannot transfer this value: it is not a value a file can hold
+<repo>\tests\buchar\cases\compile\guide_ai_169\main.bu:14:33: error: 'savebin' cannot transfer this value: it is not a value a file can hold
 let ignored := savebin("u.bud", u);     # or discard it deliberately
 --------------------------------^
-<repo>\tests\buchar\cases\compile\guide_ai_169\main.bu:9:18: error: 'savebin' cannot transfer this value: it is not a value a file can hold
+<repo>\tests\buchar\cases\compile\guide_ai_169\main.bu:17:18: error: 'savebin' cannot transfer this value: it is not a value a file can hold
 savebin("u.bud", u);                    # error: the io_status must be used
 -----------------^
-<repo>\tests\buchar\cases\compile\guide_ai_169\main.bu:9:8: error: the io_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
+<repo>\tests\buchar\cases\compile\guide_ai_169\main.bu:17:8: error: the io_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
 savebin("u.bud", u);                    # error: the io_status must be used
 -------^
-<repo>\tests\buchar\cases\compile\guide_ai_169\main.bu:1:27: error: unknown identifier 'u'
+<repo>\tests\buchar\cases\compile\guide_ai_169\main.bu:9:27: error: unknown identifier 'u'
 let w := savebin("u.bud", u);           # bind it, then check it
 --------------------------^
-<repo>\tests\buchar\cases\compile\guide_ai_169\main.bu:6:33: error: unknown identifier 'u'
+<repo>\tests\buchar\cases\compile\guide_ai_169\main.bu:14:33: error: unknown identifier 'u'
 let ignored := savebin("u.bud", u);     # or discard it deliberately
 --------------------------------^
-<repo>\tests\buchar\cases\compile\guide_ai_169\main.bu:9:18: error: unknown identifier 'u'
+<repo>\tests\buchar\cases\compile\guide_ai_169\main.bu:17:18: error: unknown identifier 'u'
 savebin("u.bud", u);                    # error: the io_status must be used
 -----------------^

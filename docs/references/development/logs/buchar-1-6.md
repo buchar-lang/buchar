@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-6 - The symbolic expression is untyped: one inference site, one check site
 
 **Commit:** `dd49834f` (2026-07-31)

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Generated AST workflow with Dev/Stable AST source support (commit 5a26088)
 
 * Added manifest-driven `bucle gen ast --language <lang>`.

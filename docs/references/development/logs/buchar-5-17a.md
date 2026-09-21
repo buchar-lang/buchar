@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/5-17A - Lazy foreach iterable descriptor + selected views
 
 **Commit:** `6660f8cd` (2026-07-16)

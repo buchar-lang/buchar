@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t678_init_shape_mismatch_error\main.bu:3:63: error: initializer has 3 element(s) in dimension 0 but 'dynarray<float>[2,3]' declares 2
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t678_init_shape_mismatch_error\main.bu:10:63: error: initializer has 3 element(s) in dimension 0 but 'dynarray<float>[2,3]' declares 2
 var wrong: matrix[float, 2, 3] = [[1., 2.], [3., 4.], [5., 6.]];
 --------------------------------------------------------------^

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-20 - a linear-algebra operator result is a statement temporary
 
 **Commit:** `c41e8537` (2026-08-25)

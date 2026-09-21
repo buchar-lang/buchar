@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/GRAPHICS-2 - regenerate the BUCLE artefacts from the revised mark
 
 **Commit:** `043c5e7b` (2026-09-19)

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # PASCALLI/MDA-1 - Nested array declaration: flat alloca
 
 **Commit:** `198a87bc` (2026-05-11)

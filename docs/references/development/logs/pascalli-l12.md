@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # PASCALLI/L12 - add fixed strings on the shared BUCHAR substrate
 
 **Commit:** `dd80e5b0` (2026-08-11)

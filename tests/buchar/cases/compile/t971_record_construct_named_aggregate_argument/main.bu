@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t971_record_construct_named_aggregate_argument\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-24: a record-typed constructor field is bulk-copied from the argument's
 # address, and the record constructor resolved that address from the argument's
 # exposed lvalue address alone. A fresh constructor at the same position exposes

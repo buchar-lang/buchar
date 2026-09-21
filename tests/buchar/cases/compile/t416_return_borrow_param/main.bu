@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t416_return_borrow_param\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # 5-12B/ARC-RESIDUALS Part B: returning a borrow (default-mode) parameter by
 # identity hands the caller an independently-owned copy, so the caller's argument
 # is not aliased and is not double-freed at scope exit. Covers a direct-ARC

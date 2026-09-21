@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t446_view_of_view_source_error\main.bu:4:39: error: a view can only slice an 'array' or a 'dynarray' (got 'list<int>') â€” a list, set or sparse collection has no dense strided layout
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t446_view_of_view_source_error\main.bu:12:39: error: a view can only slice an 'array' or a 'dynarray' (got 'list<int>') â€” a list, set or sparse collection has no dense strided layout
 var v: view[int, 2] = view[int, 0..1](l);
 --------------------------------------^

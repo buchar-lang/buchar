@@ -1,14 +1,14 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t680_init_narrowing_error\main.bu:3:14: error: type mismatch: cannot initialize 'int' from 'float'
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t680_init_narrowing_error\main.bu:10:14: error: type mismatch: cannot initialize 'int' from 'float'
 var y: int = 5.7;
 -------------^
-<repo>\tests\buchar\cases\compile\t680_init_narrowing_error\main.bu:4:28: error: type mismatch: cannot initialize 'int' from 'float'
+<repo>\tests\buchar\cases\compile\t680_init_narrowing_error\main.bu:11:28: error: type mismatch: cannot initialize 'int' from 'float'
 var d: dynarray[int, 3] = [1.5, 2.5, 3.5];
 ---------------------------^
-<repo>\tests\buchar\cases\compile\t680_init_narrowing_error\main.bu:4:33: error: type mismatch: cannot initialize 'int' from 'float'
+<repo>\tests\buchar\cases\compile\t680_init_narrowing_error\main.bu:11:33: error: type mismatch: cannot initialize 'int' from 'float'
 var d: dynarray[int, 3] = [1.5, 2.5, 3.5];
 --------------------------------^
-<repo>\tests\buchar\cases\compile\t680_init_narrowing_error\main.bu:4:38: error: type mismatch: cannot initialize 'int' from 'float'
+<repo>\tests\buchar\cases\compile\t680_init_narrowing_error\main.bu:11:38: error: type mismatch: cannot initialize 'int' from 'float'
 var d: dynarray[int, 3] = [1.5, 2.5, 3.5];
 -------------------------------------^

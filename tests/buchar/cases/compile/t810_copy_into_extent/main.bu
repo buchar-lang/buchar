@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t810_copy_into_extent\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCLE/RUNTIME-7 (7-D): the new destination builtin joins 7-B's extent
 # contract. `copy_into` takes its length from the source and writes that many
 # elements into the destination, so a short destination is trapped rather than

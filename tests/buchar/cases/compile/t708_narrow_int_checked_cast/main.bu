@@ -1,3 +1,10 @@
+# =============================================
+# File: tests\buchar\cases\compile\t708_narrow_int_checked_cast\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
 
 # BUCHAR/1-13 (DG-1-13-B): the checked casts. `int8(x)` asserts that x is an
 # int8 and converts; widening in the other direction stays implicit.

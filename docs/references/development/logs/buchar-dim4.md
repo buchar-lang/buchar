@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/DIM4 - Rational exponent grammar and AST
 
 **Commit:** `8b3c4899` (2026-06-09)

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t811_fill_into_argument_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCLE/RUNTIME-7 (7-D): `fill_into` and `copy_into` are a pair and are easy to
 # reach into the wrong half of, so each diagnostic names the mistake and points
 # at the other one rather than only restating what it requires.

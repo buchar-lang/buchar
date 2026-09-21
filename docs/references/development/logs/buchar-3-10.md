@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-10 - explicit module aliases and collision-free qualified imports
 
 **Commit:** `7da35368` (2026-08-25)

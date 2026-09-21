@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/RUNTIME-5 - BUCHAR scalar, string, and ARC knot
 
 **Commit:** `ffef4b24` (2026-08-20)

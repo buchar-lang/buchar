@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # DOCS/UPDATE-17 - revise the BUCHAR/7-2C roadmap for direct solvers provider
 
 **Commit:** `118b9a4f` (2026-08-28)

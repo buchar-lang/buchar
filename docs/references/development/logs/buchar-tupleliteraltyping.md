@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/TUPLELITERALTYPING - expected-type propagation into tuple literals
 
 **Commit:** `ada70782` (2026-07-08)

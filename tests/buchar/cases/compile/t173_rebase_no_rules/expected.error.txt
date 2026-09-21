@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t173_rebase_no_rules\main.bu:8:12: error: rebase: no conversion rules defined for 'SI' â†’ 'CGS'
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t173_rebase_no_rules\main.bu:16:12: error: rebase: no conversion rules defined for 'SI' â†’ 'CGS'
     rebase CGS:
 -----------^

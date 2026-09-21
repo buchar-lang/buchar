@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t482_snapshot_intermediate\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Symbolic VM (3-2D): `@snapshot` writes the expression to a `.buex` file and
 # *keeps* it, so it can stand inside a declaration. The declaration is unchanged
 # by the save -- that is the whole difference from `@save`.

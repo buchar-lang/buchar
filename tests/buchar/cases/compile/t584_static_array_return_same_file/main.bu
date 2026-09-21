@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t584_static_array_return_same_file\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCLE/OPT-1: a static-array return inside one file.
 #
 # t331 covers the cross-module shape, where the caller sees an imported stub;

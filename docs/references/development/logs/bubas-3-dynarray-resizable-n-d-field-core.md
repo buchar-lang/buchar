@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUBAS/3 - `dynarray` resizable N-D field (core)
 
 **Commit:** `f7535011` (2026-05-20)

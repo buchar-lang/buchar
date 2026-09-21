@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-2B - Symbolic name-use discipline: reference position and lexical scope
 
 **Commit:** `fcfacd46` (2026-07-29)

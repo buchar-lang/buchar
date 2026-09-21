@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t379_ref_param_literal_error\main.bu:4:3: error: cannot create a 'ref' to a non-addressable expression; only a variable, field, or array element is addressable
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t379_ref_param_literal_error\main.bu:12:3: error: cannot create a 'ref' to a non-addressable expression; only a variable, field, or array element is addressable
 f(ref 5);
 --^~~

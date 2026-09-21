@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t438_view_slice_open\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/5-23: the open-ended and whole-axis specifier forms.
 var d: dynarray[int, 5] = [10, 20, 30, 40, 50];
 var from: view[int, 2] = view[int, 3..](d);

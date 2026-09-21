@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t778_complex_modulo_error\main.bu:2:12: error: no operator '%' between 'complex' and 'complex'
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t778_complex_modulo_error\main.bu:10:12: error: no operator '%' between 'complex' and 'complex'
 let b := z % z;
 -----------^

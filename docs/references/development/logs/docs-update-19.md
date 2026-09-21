@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # DOCS/UPDATE-19 - update of the `how_to_build_buchar.md` instructions and direct solver instructions
 
 **Commit:** `a1aa8909` (2026-09-02)

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t971_narrow_sparse_finalize\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-31: the two decisions finalisation makes about element width.
 #
 # The duplicate merge sums, and it wraps at the DECLARED width, not at 64 bits:

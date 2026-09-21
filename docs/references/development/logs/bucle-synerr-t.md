@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/SYNERR-T - Validation test suite (cut / recover / predict / predict!) ✓ DONE (2026-06-21)
 
 **Commit:** `b2b1f66a` (2026-06-21)

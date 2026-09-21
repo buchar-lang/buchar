@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t688_dimcheck_select_listing_shape_error\main.bu:2:15: error: a branch choice in '@select' must have the same dimension shape, but the listings contain 1 and 2 element(s)
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t688_dimcheck_select_listing_shape_error\main.bu:10:15: error: a branch choice in '@select' must have the same dimension shape, but the listings contain 1 and 2 element(s)
     expr r = @select(k == 0, {x, x}, {x});
 --------------^

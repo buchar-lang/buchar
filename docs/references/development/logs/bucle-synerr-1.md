@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/SYNERR-1 - Optional `;` separator + block-closer changed to `::` (branch `synerr-1`)
 
 **Commit:** `6b47ca9a` (2026-06-18)

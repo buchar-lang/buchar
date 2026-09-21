@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: MIT -->
+
 # BUCHAR Language
 
 Grammar-aware syntax highlighting for BUCHAR **`.bu`** source files and

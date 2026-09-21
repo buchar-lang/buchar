@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t271_list_array_element_independent_copy\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # LISTCONSISTENCYFIX: a list stores each element inline BY VALUE, so appending a
 # static array copies its bytes into the list's own slot. Mutating the source
 # array after the append must NOT change the stored element (no dangling alias).

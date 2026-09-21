@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # How to enable the SuperLU and oneMKL direct solvers
 
 BUCHAR ships one sparse direct solver of its own, compiled into every program.

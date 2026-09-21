@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1c - Variadic `print` and `input()` — Python model (commit `d89b48a`)
 
 **Commit:** `0c819f08` (2026-06-02)

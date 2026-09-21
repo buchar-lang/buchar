@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUBAS/5 - Tests; symbolic-expression phase complete
 
 **Commit:** `140542a0` (2026-05-20)

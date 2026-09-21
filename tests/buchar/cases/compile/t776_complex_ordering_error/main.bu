@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t776_complex_ordering_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Ordering is spelled 'numeric', which is deliberately integer-or-real, so a
 # complex operand rejects by failing to match a row rather than by new code.
 let z: complex = complex(1., 2.);

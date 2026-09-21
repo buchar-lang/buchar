@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Gen emitter refactor — T-series (T-1 through T-4)
 
 Eliminated dual-maintenance risk between the dynamic lowering interpreter and the

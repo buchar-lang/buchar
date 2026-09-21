@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t385_ref_aggregate_field_error\main.bu:2:15: error: a reference ('ref[T]') cannot be stored in a record field; a reference is a non-owning alias and may not outlive its referent
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t385_ref_aggregate_field_error\main.bu:10:15: error: a reference ('ref[T]') cannot be stored in a record field; a reference is a non-owning alias and may not outlive its referent
     r: ref[int];
 --------------^

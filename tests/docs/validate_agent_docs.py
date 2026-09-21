@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 from pathlib import Path
 import re
 import sys
@@ -27,17 +30,38 @@ def guide_prose(text: str) -> str:
 
 
 def guide_prose_ratio(text: str) -> float:
-    """Share of lines that are non-blank prose outside fenced blocks (AG2)."""
+    """Share of lines that are non-blank prose outside fenced blocks (AG2).
+
+    An HTML comment is not prose: it renders as nothing, so a reader never
+    sees it and it cannot be the explanation AG2 asks a guide to replace with
+    a snippet. It is excluded because OTHER/LICENCE-4 put a two-line SPDX
+    header at the top of every document, and counting those two lines took the
+    BUBAS guide from two lines of headroom under the ceiling to none - so the
+    next sentence anyone writes there would have failed this check for a
+    reason that has nothing to do with how the guide is written.
+    """
     lines = text.splitlines()
     if not lines:
         return 0.0
     inside = False
+    commented = False
     prose = 0
     for line in lines:
         if line.startswith("```"):
             inside = not inside
             continue
-        if not inside and line.strip():
+        if inside:
+            continue
+        stripped = line.strip()
+        if commented:
+            if "-->" in stripped:
+                commented = False
+            continue
+        if stripped.startswith("<!--"):
+            if "-->" not in stripped:
+                commented = True
+            continue
+        if stripped:
             prose += 1
     return prose / len(lines)
 

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t740_empty_literal_assignment\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/5-26 (DG-INIT-B at the assignment position): `x = []` means zero-filled.
 # The assignment path stored nothing for it, so a POD target silently kept its
 # previous contents and an ARC target had its elements released and then read

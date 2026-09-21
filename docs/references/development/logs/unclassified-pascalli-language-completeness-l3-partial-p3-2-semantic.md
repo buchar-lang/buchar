@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L3 partial: P3-2 (semantic passes)
 
 Six new sem ops implemented in `src/compiler/sem/ops/sem_ops.cpp`, declared in

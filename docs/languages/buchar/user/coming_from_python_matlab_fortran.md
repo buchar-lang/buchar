@@ -1,6 +1,8 @@
-# Coming from Python, MATLAB, or Fortran
-
 <!-- Generated file. Do not edit directly. -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
+# Coming from Python, MATLAB, or Fortran
 
 BUCHAR keeps familiar numerical expressions and loops, but makes five facts
 part of the program: a value's type, whether a binding may change, physical

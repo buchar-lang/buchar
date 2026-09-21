@@ -1,3 +1,10 @@
+REM =============================================
+REM File: examples\bubas\05_compute_pi_with_accuracy\main.bas
+REM =============================================
+REM This file is part of the Buchar and Bucle Project.
+REM SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+REM SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+REM BUBAS's Ultrasimple BUCLE Applied Syntax
 10 let e = 0.000001
 20 let ax = 1
 30 let ae = e / 4

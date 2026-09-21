@@ -1,7 +1,9 @@
 ;;; buchar-mode.el --- Major mode for BUCHAR source files -*- lexical-binding: t; -*-
+;; SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+;; SPDX-License-Identifier: MIT
 
-;; Copyright (C) 2026 North Bohemian Computing Factory
-;; Author: North Bohemian Computing Factory
+;; Copyright (C) 2025-2026 Pavel Mokry
+;; Author: Pavel Mokry
 ;; Version: 0.2.0
 ;; Package-Requires: ((emacs "27.1"))
 ;; Keywords: languages

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t262_list_static_array_element_assign\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # LISTCONSISTENCYFIX intent note: `rows` stores each array element inline BY
 # VALUE, so `append(a)`/`append(b)` copy the array bytes into the list's own
 # slots. The list elements are independent copies, NOT aliases of `a`/`b` (the

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t814_spadd_workspace_result\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCLE/RUNTIME-7 (7-E): the sparse sum allocates its three CSR result buffers
 # through a bucle_rt_workspace and releases them at commit. Every stored value
 # below is produced by the kernel and read back through the ARC object the

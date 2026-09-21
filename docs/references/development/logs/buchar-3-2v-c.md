@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-2V(c) - DG-3-I stage (ii): materialising a whole listing
 
 **Commit:** `d8f9070d` (2026-08-04)

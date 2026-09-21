@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # `bucle parse` — Parse program code using a dynamic or hardcoded parser
 
 Parse one or more source files either with a **dynamic (grammar-driven)** parser or with a **hardcoded (generated C++)** parser. You can also pretty-print the effective lexer spec and (in dynamic mode) the compiled grammar.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Dynamic semantic JSON interpretation (commit 02211ba)
 
 * Implemented semantic JSON loader and interpreter in `bucle.exe`.

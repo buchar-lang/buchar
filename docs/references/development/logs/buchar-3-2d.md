@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-2D - `@snapshot` / `@save` / `@load`: an expression that outlives its compile
 
 **Commit:** `ee619379` (2026-07-30)

@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\guide_ai_142_rejected_4\main.bu:2:6: error: '@log' needs text it can read while compiling: a string, a number, or those joined with '+' (a nested '@text(...)' has already become a string by then). 'IdentifierASTNode' is not available at compile time
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\guide_ai_142_rejected_4\main.bu:10:6: error: '@log' needs text it can read while compiling: a string, a number, or those joined with '+' (a nested '@text(...)' has already become a string by then). 'IdentifierASTNode' is not available at compile time
 @log(counter);                        # error: counter is not readable while compiling
 -----^

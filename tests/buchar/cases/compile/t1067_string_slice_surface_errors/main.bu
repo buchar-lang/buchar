@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1067_string_slice_surface_errors\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-37: located refusals for the string slice surface - a non-string
 # source, a fixed index where a range belongs, more than one spec, and a
 # non-integer bound.

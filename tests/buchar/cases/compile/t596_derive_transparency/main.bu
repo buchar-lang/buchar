@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t596_derive_transparency\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/3-7 C1: a `derive` is TRANSPARENT to symbols it does not name. `k2` is a
 # hidden model parameter -- the recipe never mentions it, `@d` differentiates past
 # it, and it arrives unchanged in the target's formals, where the caller supplies

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/HARN-4 - test infrastructure and JIT execution after the LLVM-MinGW ABI migration
 
 **Commit:** `db277b05` (2026-08-25)

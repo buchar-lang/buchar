@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t493_load_checksum_drift_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # The recorded key is what the file says it holds; the expression is what it
 # holds. A hand edit that changes one without the other is caught here rather
 # than silently changing what the program means.

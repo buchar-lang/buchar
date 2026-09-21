@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1097_char_string_not_writable\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-38, DG-1-38-E: a string is still not writable through a byte.
 #
 # BUCHAR/1-37 refused `s[0] = 65` when the byte was an `int`, and the obvious

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # MSVSC/PACKAGES-UPDATE3 - BUCHAR collection and outer-product editor support
 
 **Commit:** `8a1a400a` (2026-08-14)

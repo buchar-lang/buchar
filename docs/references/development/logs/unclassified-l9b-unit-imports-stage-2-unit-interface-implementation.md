@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # L9b — Unit imports, Stage 2: `unit`/`interface`/`implementation`/`initialization`/`finalization` — complete
 
 Nine sub-phases delivered end-to-end (L9b-1 through L9b-9).

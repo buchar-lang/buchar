@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-2N - `@latex`: idiomatic, identity-safe symbolic rendering
 
 **Commit:** `1b2f5f4c` (2026-08-11)

@@ -1,7 +1,9 @@
 # =============================================
 # File: src\scripts\windows\editors\emacs\build_package.ps1
 # =============================================
-# This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 # BUCLE infrastructure
 #
 # Copy and byte-compile buchar-mode.el under out/editors/.

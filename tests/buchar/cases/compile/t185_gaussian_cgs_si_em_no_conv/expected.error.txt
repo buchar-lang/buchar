@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t185_gaussian_cgs_si_em_no_conv\main.bu:8:10: error: cannot fully convert 't' to 'GaussCGS': no rule maps dimension 'kelvin'
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t185_gaussian_cgs_si_em_no_conv\main.bu:16:10: error: cannot fully convert 't' to 'GaussCGS': no rule maps dimension 'kelvin'
     show GaussCGS:
 ---------^

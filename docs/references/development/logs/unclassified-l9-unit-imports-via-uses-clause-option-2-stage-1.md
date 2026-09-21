@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # L9 — Unit imports via `uses` clause (Option 2 / Stage 1) — complete
 
 Five sub-phases delivered end-to-end: grammar + AST (L9-1), BUCLE semantic model

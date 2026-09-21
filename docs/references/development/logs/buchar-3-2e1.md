@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-2E1 - Follow-up: `@substitute` accepts a vacuous key (DG-3-E3 reversed)
 
 **Commit:** `3210b4b4` (2026-07-30)

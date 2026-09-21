@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L1b complete: L1b-5 golden tests + L1 sign-off
 
 **`tests/pascalli/sem/string_aliasing/main.pas`** — new test: assigns `s := 'hello'`,

@@ -1,3 +1,10 @@
+# =============================================
+# File: tests\buchar\cases\compile\t709_narrow_int_cast_const_range\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
 
 # BUCHAR/1-13 (DG-1-13-B): a checked cast whose operand is a compile-time
 # constant is decided at compile time, so this never becomes a program that

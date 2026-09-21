@@ -1,0 +1,14 @@
+The test suite is under the repository licence.
+
+SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+Copyright (c) 2025-2026 Pavel Mokrý
+
+The full text is in LICENSE at the repository root.
+
+The harness, the checkers and the scripts here carry SPDX tags of their own.
+The case corpus does not, and this statement covers it: a case source is
+read by the compiler and its expected-output goldens pin the line and column
+of every diagnostic, so a licence header prepended to a case would move every
+one of them. Goldens, fixtures and byte-exact binary contracts are covered
+here for the same reason.

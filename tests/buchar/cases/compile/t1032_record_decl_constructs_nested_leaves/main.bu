@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1032_record_decl_constructs_nested_leaves\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-30: THE DECLARATION'S CONSTRUCTION RECURSES, AND REACHES A GLOBAL.
 #
 # The walk that builds a record's ARC leaves is the same one 5-26 wrote, so a

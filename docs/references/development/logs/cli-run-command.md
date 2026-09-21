@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # CLI/RUN-COMMAND - In-memory whole-program execution with LLVM ORC/LLJIT
 
 **Commit:** `3644a059` (2026-08-05)

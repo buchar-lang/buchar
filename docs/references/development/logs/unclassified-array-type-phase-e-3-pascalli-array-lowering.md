@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Array type — Phase E-3: Pascalli array lowering
 
 New lowering opcode `lower_array_access` added to `src/lower/interpreter.cpp` and

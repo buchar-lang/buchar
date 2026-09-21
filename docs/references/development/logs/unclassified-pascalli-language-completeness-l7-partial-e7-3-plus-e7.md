@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L7 partial: E7-3 + E7-4 (lowering and runtime for set types)
 
 Seven files changed (all canonical; no sem submitted):

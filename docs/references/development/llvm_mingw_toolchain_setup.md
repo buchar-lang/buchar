@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # LLVM-MinGW Toolchain Setup
 
 How to put the LLVM-MinGW UCRT toolchain on a development machine, and how to

@@ -1,6 +1,8 @@
-# Getting started with BUCHAR
-
 <!-- Generated file. Do not edit directly. -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
+# Getting started with BUCHAR
 
 BUCHAR is a statically typed numerical language with compile-time dimensional
 analysis and symbolic source generation. The installed `buchar` executable is

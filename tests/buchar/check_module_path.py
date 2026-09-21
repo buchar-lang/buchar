@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """Audit BUCLE/MODPATH-1: where an imported module is looked for.
 
 WHY THIS IS ITS OWN ENTRY POINT rather than tNNN cases. Root discovery is a

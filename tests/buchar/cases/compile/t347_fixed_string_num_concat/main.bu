@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t347_fixed_string_num_concat\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # 5-16: mixed concatenation with fixed strings (string[N]).
 # isStringLike covers both ARC `string` and fixed `string[N]`, so a fixed
 # operand concatenates with a numeric the same way an ARC operand does.

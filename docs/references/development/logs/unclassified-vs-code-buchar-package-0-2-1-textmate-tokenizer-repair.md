@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # VS Code BUCHAR package 0.2.1 — TextMate tokenizer repair
 
 **Commit:** pending (2026-08-01)

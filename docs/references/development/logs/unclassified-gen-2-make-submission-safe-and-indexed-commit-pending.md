@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # GEN-2 — Make submission safe and indexed (commit pending)
 
 **Scope:** Replaced the recursive directory-tree-copy approach in `bucle submit` with

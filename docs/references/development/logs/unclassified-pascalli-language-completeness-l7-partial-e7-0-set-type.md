@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L7 partial: E7-0 (set type infrastructure)
 
 `include/bucle/compiler/sem/type.hpp` — `TypeKind::Set` added between `Subrange` and

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L1 (partial, continued)
 
 **L1-e — Standard scalar builtins: abs, sqr, trunc, round, sqrt, pred, succ, ord**

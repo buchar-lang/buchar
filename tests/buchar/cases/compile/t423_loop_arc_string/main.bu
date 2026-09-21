@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t423_loop_arc_string\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # 5-22: a fresh ARC `string` local is declared inside the loop body on every
 # iteration. Block-granular release frees it on each back-edge (per-iteration);
 # the whole-function release then reloads the nulled slot and no-ops, so there

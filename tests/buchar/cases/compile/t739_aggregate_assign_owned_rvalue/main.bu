@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t739_aggregate_assign_owned_rvalue\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/5-26 (DG-5-26-C): a whole-aggregate ASSIGNMENT from an owned rvalue is a
 # move, not a clone. `r = R();` used to release the target's old fields, memcpy
 # the constructor temp in, and then deep-clone every ARC leaf - allocating a

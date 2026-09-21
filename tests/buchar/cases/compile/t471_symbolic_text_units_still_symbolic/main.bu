@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t471_symbolic_text_units_still_symbolic\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # `mode=units` on an operand that is still symbolic. `f` is never applied to
 # typed quantities here, so it has no single dimension and the unit suffix is a
 # positioned error rather than a guess.

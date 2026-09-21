@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t487_load_apply\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # `@load`'s operands bind the saved formals, so a bare name renames and an
 # expression substitutes. This is deliberately the same reading an ordinary
 # symbolic call has: `@load[...](a, b)` is the call you would have written had

@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t576_enum_nominal_assignment_error\main.bu:4:22: error: type mismatch: cannot initialize 'Colour' from 'Direction'
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t576_enum_nominal_assignment_error\main.bu:12:22: error: type mismatch: cannot initialize 'Colour' from 'Direction'
 var colour: Colour = North;
 ---------------------^

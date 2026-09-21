@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/HARN-8 - the `test diagnose` does not see Stable-built `bucle.exe`
 
 **Commit:** `04c0b2f6` (2026-08-27)

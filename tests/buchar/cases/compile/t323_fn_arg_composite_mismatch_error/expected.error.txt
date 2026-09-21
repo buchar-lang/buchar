@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t323_fn_arg_composite_mismatch_error\main.bu:6:13: error: argument 1 to 'takes': cannot pass 'list<float>' where 'list<int>' is expected
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t323_fn_arg_composite_mismatch_error\main.bu:14:13: error: argument 1 to 'takes': cannot pass 'list<float>' where 'list<int>' is expected
 print(takes(f));
 ------------^

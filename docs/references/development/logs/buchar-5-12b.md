@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/5-12B - `own` parameters: Model B copy-in + scalar/record/tuple support
 
 **Commit:** `e0a9317b` (2026-07-23)

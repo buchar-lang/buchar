@@ -1,7 +1,9 @@
 // =============================================
 // File: languages\bubas\lowering\include\bucle\langs\bubas\lowering\lowering_engine.hpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // BUBAS’s Ultrasimple BUCLE Applied Syntax
 
 #ifndef LANGUAGES_BUBAS_LOWERING_INCLUDE_BUCLE_LANGS_BUBAS_LOWERING_LOWERING_ENGINE_HPP

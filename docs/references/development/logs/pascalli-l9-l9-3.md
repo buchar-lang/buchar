@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # PASCALLI/L9/L9-3 - `ModuleResolutionPass`: DFS resolution, parse, symbol injection
 
 **Commit:** `4235023e` (2026-05-18)

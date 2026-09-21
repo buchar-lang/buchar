@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t384_ref_return_error\main.bu:1:21: error: a function may not return a reference ('ref[T]'); the referent's storage does not outlive the call
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t384_ref_return_error\main.bu:9:21: error: a function may not return a reference ('ref[T]'); the referent's storage does not outlive the call
 def bad() -> ref[int]:
 --------------------^

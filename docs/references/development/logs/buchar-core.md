@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR-CORE — Python-like procedural feature completion and array/object grammar
 
 **CORE-1:** Added `%` modulo operator support in `impl_emit_binary_op` (`src/compiler/lowering/ops/lower_ops.cpp`) — one-line fix beside `"mod"`.

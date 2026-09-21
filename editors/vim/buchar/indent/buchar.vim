@@ -1,3 +1,6 @@
+" SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+" SPDX-License-Identifier: MIT
+
 if exists('b:did_indent')
   finish
 endif

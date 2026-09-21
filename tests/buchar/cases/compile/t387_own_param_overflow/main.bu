@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t387_own_param_overflow\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # 5-12: initialising an `own` parameter's callee-local storage is a checked copy;
 # a source longer than the parameter's capacity terminates through the shared
 # fixed-string capacity-error path (same as assignment / return).

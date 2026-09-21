@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1044_dynarray_growth_constructs_collection_elements\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-33 (DG-1-33-A): GROWTH CONSTRUCTS A COLLECTION ELEMENT, HANDLE AND ALL.
 #
 # The element kinds whose null slot is a null *collection handle* rather than a

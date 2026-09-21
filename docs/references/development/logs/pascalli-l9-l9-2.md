@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # PASCALLI/L9/L9-2 - BUCLE semantic model: `ScopeKind::Unit`, `Context.unitScopes`, `bindIdentifier`
 
 **Commit:** `e847926d` (2026-05-18)

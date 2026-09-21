@@ -1,53 +1,53 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:15:30: error: 'binwriter' expects 2 or 3 arguments - binwriter(path, prototype) or binwriter(path, prototype, "append"), got 1
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:23:30: error: 'binwriter' expects 2 or 3 arguments - binwriter(path, prototype) or binwriter(path, prototype, "append"), got 1
 var e1: binwriter = binwriter("out/test/t949.bud");
 -----------------------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:16:30: error: 'binreader' expects 1 argument - binreader(path), got 2
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:24:30: error: 'binreader' expects 1 argument - binreader(path), got 2
 var e2: binreader = binreader("out/test/t949.bud", u);
 -----------------------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:17:31: error: 'binwriter' expects a string path as argument 1
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:25:31: error: 'binwriter' expects a string path as argument 1
 var e3: binwriter = binwriter(1, u);
 ------------------------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:22:52: error: a 'binwriter' prototype is read for its type only; drop the 'ref'
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:30:52: error: a 'binwriter' prototype is read for its type only; drop the 'ref'
 var e4: binwriter = binwriter("out/test/t949.bud", ref u);
 ---------------------------------------------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:26:55: error: unknown 'binwriter' mode 'wipe' - expected "write" to create, or "append" to reopen
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:34:55: error: unknown 'binwriter' mode 'wipe' - expected "write" to create, or "append" to reopen
 var e7: binwriter = binwriter("out/test/t949.bud", u, "wipe");
 ------------------------------------------------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:27:55: error: a 'binwriter' mode must be a literal string - "write" or "append"
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:35:55: error: a 'binwriter' mode must be a literal string - "write" or "append"
 var e8: binwriter = binwriter("out/test/t949.bud", u, s);
 ------------------------------------------------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:30:13: error: 'binwriter' has no member 'rewind'
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:38:13: error: 'binwriter' has no member 'rewind'
 let m1 := w.rewind();
 ------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:31:13: error: 'binreader' has no member 'tell'
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:39:13: error: 'binreader' has no member 'tell'
 let m2 := r.tell();
 ------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:36:13: error: 'close' is a method - write 'close(...)'
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:44:13: error: 'close' is a method - write 'close(...)'
 let m3 := w.close;
 ------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:37:9: error: 'count' is a property - write it without parentheses
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:45:9: error: 'count' is a property - write it without parentheses
 print(w.count());
 --------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:40:20: error: 'append' does not write argument 1; drop the 'ref'
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:48:20: error: 'append' does not write argument 1; drop the 'ref'
 let m4 := w.append(ref u);
 -------------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:41:14: error: 'next' writes argument 1 and requires 'ref'
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:49:14: error: 'next' writes argument 1 and requires 'ref'
 print(r.next(u));
 -------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:42:21: error: 'read' writes argument 2 and requires 'ref'
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:50:21: error: 'read' writes argument 2 and requires 'ref'
 let m5 := r.read(0, u);
 --------------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:43:18: error: 'read' does not write argument 1; drop the 'ref'
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:51:18: error: 'read' does not write argument 1; drop the 'ref'
 let m6 := r.read(ref n, ref u);
 -----------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:44:18: error: 'read' expects an integer record index
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:52:18: error: 'read' expects an integer record index
 let m7 := r.read(s, ref u);
 -----------------^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:49:3: error: the io_status result of 'seek' must be used - check it, or write 'let ignored := ...;' to discard it deliberately
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:57:3: error: the io_status result of 'seek' must be used - check it, or write 'let ignored := ...;' to discard it deliberately
 r.seek(0);
 --^
-<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:48:3: error: the io_status result of 'append' must be used - check it, or write 'let ignored := ...;' to discard it deliberately
+<repo>\tests\buchar\cases\compile\t949_binstream_surface_errors\main.bu:56:3: error: the io_status result of 'append' must be used - check it, or write 'let ignored := ...;' to discard it deliberately
 w.append(u);
 --^

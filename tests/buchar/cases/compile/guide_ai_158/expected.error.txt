@@ -1,8 +1,8 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\guide_ai_158\main.bu:15:2: error: '@factor' found no factorisation of 'x^2 + 1' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope (BUCHAR-3-2K)
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\guide_ai_158\main.bu:23:2: error: '@factor' found no factorisation of 'x^2 + 1' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope (BUCHAR-3-2K)
 @factor(x^2. + 1.);        # error: declines
 -^
-<repo>\tests\buchar\cases\compile\guide_ai_158\main.bu:18:2: error: '@factor' found no factorisation of 'x^2 - 2' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope (BUCHAR-3-2K)
+<repo>\tests\buchar\cases\compile\guide_ai_158\main.bu:26:2: error: '@factor' found no factorisation of 'x^2 - 2' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope (BUCHAR-3-2K)
 @factor(x^2. - 2.);        # error: declines â€” irrational factors
 -^

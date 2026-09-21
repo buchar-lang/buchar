@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t466_symbolic_text_units\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Symbolic VM (3-2A): `@text[mode=units]` appends one result-unit suffix, chosen
 # by the same policy as ordinary quantity printing — a named dim first, then the
 # first dim declared for the same dimension vector, then the coherent base-unit

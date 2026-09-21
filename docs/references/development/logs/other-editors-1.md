@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # OTHER/EDITORS-1 - design open-source BUCHAR syntax-highlighting support
 
 **Commit:** `5f583892` (2026-09-17)

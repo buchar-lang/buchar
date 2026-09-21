@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t812_sparse_operator_loop\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCLE/RUNTIME-7 (7-C): a sparse operator inside a loop must not grow the
 # stack. The four out-parameter slots the allocating sparse kernels need - five
 # once 7-C added the status slot - were allocated in the expression's own block,

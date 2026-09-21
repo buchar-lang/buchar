@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # B2 — Generator scaffold: `bucle gen init` full language skeleton — complete
 
 Six sub-phases (B2-1 through B2-6) delivered end-to-end.

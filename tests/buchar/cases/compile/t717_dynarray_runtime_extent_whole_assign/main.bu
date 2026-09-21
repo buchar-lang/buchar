@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t717_dynarray_runtime_extent_whole_assign\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-14: a whole-array assignment to a runtime-extent target clones the
 # source and so takes the source's shape. That was true before this phase and is
 # consistent with the literal form now preserving the target's shape; pinned here

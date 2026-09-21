@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # DOCS/AI-ROUTER-LIVE-INVENTORY — Live bootstrap and inventory guidance
 
 **Commit:** pending (2026-07-29)

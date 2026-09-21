@@ -1,3 +1,10 @@
+REM =============================================
+REM File: tests\bubas\legacy\flat\programs\t10_expressions.bas
+REM =============================================
+REM This file is part of the Buchar and Bucle Project.
+REM SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+REM SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+REM BUBAS's Ultrasimple BUCLE Applied Syntax
 10 let a = 2 + 3 * 4
 20 let b = (2 + 3) * 4
 30 let c = 2 ^ 3

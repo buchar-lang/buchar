@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t897_file_mode_not_literal\main.bu:5:41: error: a file mode must be a literal string - one of "read", "write", "append", "readwrite"
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t897_file_mode_not_literal\main.bu:13:41: error: a file mode must be a literal string - one of "read", "write", "append", "readwrite"
 var f: file = open("out/test/t897.bin", m);
 ----------------------------------------^

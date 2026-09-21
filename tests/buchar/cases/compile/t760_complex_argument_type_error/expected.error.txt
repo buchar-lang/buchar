@@ -1,8 +1,8 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t760_complex_argument_type_error\main.bu:1:26: error: 'complex' real argument must be a value that widens to 'float', got 'string'
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t760_complex_argument_type_error\main.bu:9:26: error: 'complex' real argument must be a value that widens to 'float', got 'string'
 let a: complex = complex("one", 2.);
 -------------------------^
-<repo>\tests\buchar\cases\compile\t760_complex_argument_type_error\main.bu:2:30: error: 'complex' imaginary argument must be a value that widens to 'float', got 'bool'
+<repo>\tests\buchar\cases\compile\t760_complex_argument_type_error\main.bu:10:30: error: 'complex' imaginary argument must be a value that widens to 'float', got 'bool'
 let b: complex = complex(1., true);
 -----------------------------^

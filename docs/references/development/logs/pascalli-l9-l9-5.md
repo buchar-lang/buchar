@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # PASCALLI/L9/L9-5 - Integration tests and golden harness
 
 **Commit:** `b03af2ee` (2026-05-18)

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Array type — Phase E-1: Grammar + AST
 
 Added `array[low..high] of T` type syntax and `a[i]` subscript access to the

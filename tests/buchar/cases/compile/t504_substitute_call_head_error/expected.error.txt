@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t504_substitute_call_head_error\main.bu:11:14: error: '@substitute' cannot bind 'sin': it occurs in this expression only as the function 'sin(...)', and substitution replaces symbols, not calls
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t504_substitute_call_head_error\main.bu:19:14: error: '@substitute' cannot bind 'sin': it occurs in this expression only as the function 'sin(...)', and substitution replaces symbols, not calls
 print(@text(@substitute[sin = 1.](wave)));
 -------------^

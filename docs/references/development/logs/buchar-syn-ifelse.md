@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/SYN-IFELSE - compact `if … else … ::` (implicit then-block close)
 
 **Commit:** `145af86f` (2026-07-27)

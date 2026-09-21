@@ -1,26 +1,26 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:1:11: error: 'real' expects 1 argument, got 0
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:9:11: error: 'real' expects 1 argument, got 0
 print(real());
 ----------^
-<repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:2:12: error: 'imag' requires a complex argument, got 'float'
+<repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:10:12: error: 'imag' requires a complex argument, got 'float'
 print(imag(1.));
 -----------^
-<repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:3:12: error: 'conj' requires a complex argument, got 'string'
+<repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:11:12: error: 'conj' requires a complex argument, got 'string'
 print(conj("x"));
 -----------^
-<repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:4:12: error: 'abs2' requires a complex argument, got 'bool'
+<repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:12:12: error: 'abs2' requires a complex argument, got 'bool'
 print(abs2(true));
 -----------^
-<repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:5:10: error: 'arg' expects 1 argument, got 2
+<repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:13:10: error: 'arg' expects 1 argument, got 2
 print(arg(complex(1., 2.), complex(3., 4.)));
 ---------^
-<repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:6:10: error: 'abs' expects 1 argument, got 2
+<repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:14:10: error: 'abs' expects 1 argument, got 2
 print(abs(complex(1., 2.), 3.));
 ---------^
-<repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:7:11: error: 'sqrt' expects 1 argument, got 2
+<repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:15:11: error: 'sqrt' expects 1 argument, got 2
 print(sqrt(complex(1., 2.), 3.));
 ----------^
-<repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:8:11: error: 'norm' expects 1 argument, got 2
+<repo>\tests\buchar\cases\compile\t920_complex_builtin_errors\main.bu:16:11: error: 'norm' expects 1 argument, got 2
 print(norm(complex(1., 2.), 3.));
 ----------^

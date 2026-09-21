@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/RUNTIME-7G - fused and reducing kernels, and an O(1) handle swap
 
 **Commit:** `409e9a65` (2026-08-23)

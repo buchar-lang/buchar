@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L3 partial: P3-0 (type + BIR infrastructure)
 
 `sem::TypeKind::Pointer` added to the enum (after `Record`, before `Procedure`);

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Transpile `gen sem` to compiled-in pass bodies — Phase F-4.A
 
 Redesigned `emit_passes_source` in `src/core/cppgen/emit_sem_passes.cpp` to

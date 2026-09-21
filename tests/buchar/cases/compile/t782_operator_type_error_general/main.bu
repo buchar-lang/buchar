@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t782_operator_type_error_general\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # The table-miss backstop is not complex-specific: any operand pair that
 # matches no row is reported here rather than reaching LLVM as raw IR.
 let a := 1. < "x";

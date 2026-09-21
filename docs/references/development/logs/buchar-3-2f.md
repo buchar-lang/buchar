@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-2F - The algebraic decision layer: `@simplify` cancellation and `@canonical`
 
 **Commit:** `51a7adc0` (2026-07-30)

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/5-11D - Mutable foreach element aliases (`for ref x`)
 
 **Commit:** `b0a83ef8` (2026-07-17)

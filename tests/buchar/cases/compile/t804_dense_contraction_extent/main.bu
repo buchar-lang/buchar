@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t804_dense_contraction_extent\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # The operators are covered too, not only the named builtins: a dense product
 # contracts the left operand's last axis against the right operand's first.
 def product(a: matrix[float, 1, 1], b: matrix[float, 1, 1])

@@ -1,3 +1,11 @@
+# =============================================
+# File: examples\buchar\symbolic\03_legendre_recurrence\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Bonnet's recurrence, written once as a compile-time recipe and replayed four
 # times to produce the Legendre polynomials P_2 through P_5 as straight-line
 # code.

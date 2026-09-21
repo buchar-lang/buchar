@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L4 complete: E4-4 (tests)
 
 Six golden test cases bootstrapped under `tests/pascalli/sem/`:

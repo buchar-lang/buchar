@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # DOCS/UPDATE-21 - close the `1-18` campaign in the documents and recode the queue
 
 **Commit:** `67606d2e` (2026-09-08)

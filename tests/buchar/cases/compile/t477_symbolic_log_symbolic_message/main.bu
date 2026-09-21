@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t477_symbolic_log_symbolic_message\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # The reason `@log` exists: watching cumbersome symbolic manipulation.
 #
 # `@log(@text(@simplify(e)))` needs no special support. The rewrite walk

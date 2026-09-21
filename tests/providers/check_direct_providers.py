@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """Audit the BUCHAR/7-2D external direct-solver provider registry.
 
 WHY THIS IS ITS OWN ENTRY POINT rather than a set of tNNN cases. Everything

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # How to Embed `LexerEngine` in a C++ Program
 
 This guide shows a minimal integration of the Buchar lexer into a C++17 application and highlights common options and pitfalls.

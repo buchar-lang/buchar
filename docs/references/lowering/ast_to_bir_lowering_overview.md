@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # AST to BIR Lowering Overview
 
 AST -> BIR lowering consumes the source-shaped AST plus semantic facts and

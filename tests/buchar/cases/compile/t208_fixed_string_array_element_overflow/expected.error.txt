@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t208_fixed_string_array_element_overflow\main.bu:1:35: error: fixed-string capacity overflow: literal requires 4 bytes but destination capacity is 3 bytes
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t208_fixed_string_array_element_overflow\main.bu:9:35: error: fixed-string capacity overflow: literal requires 4 bytes but destination capacity is 3 bytes
 let names: array[string[3], 2] = ["four", "ok"];
 ----------------------------------^

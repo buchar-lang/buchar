@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Semantic Package and Instruction Vocabulary
 
 This document describes the current semantic contract as it is loaded, validated, interpreted, and generated into native C++.

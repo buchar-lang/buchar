@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUBAS AST Overview
 
 BUBAS AST nodes are generated from `languages/bubas/ast/bubas_ast.json`. The

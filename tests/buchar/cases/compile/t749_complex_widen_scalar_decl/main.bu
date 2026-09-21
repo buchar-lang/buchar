@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t749_complex_widen_scalar_decl\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # int -> float -> complex at a declaration; the imaginary part is zero.
 let a: complex = 5;
 let b: complex = 5.;

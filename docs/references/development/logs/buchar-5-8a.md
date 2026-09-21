@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/5-8a - `sparsearray` and `sparsematrix`: types, assembly, finalisation, access
 
 **Commit:** `68854cf6` (2026-08-13)

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t551_listing_escapes_vm_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Symbolic VM (3-2P/3-2V(c)): a listing may not leave the VM UNSHAPED.
 #
 # A listing is a compile-time value with no runtime type of its own. Stage (ii)

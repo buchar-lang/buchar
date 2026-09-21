@@ -1,17 +1,17 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 
 -- lexing reference output: tests/buchar/cases/frontend/smoke/minimal/main.bu --
-   1:   1:  1  Keyword     id=<id> (TOK_LET)  lexeme="let"
-   1:   1:  5  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="answer"
-   1:   1: 11  Terminal    id=<id> (TOK_COLON)  lexeme=":"
-   1:   1: 13  Keyword     id=<id> (TOK_INT)  lexeme="int"
-   1:   1: 17  Terminal    id=<id> (TOK_ASSIGN)  lexeme="="
-   1:   1: 19  Number      id=<id> (TK_NUMBER)  lexeme="42"
-   1:   1: 21  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
-   1:   2:  1  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="print"
-   1:   2:  6  Terminal    id=<id> (TOK_LPAREN)  lexeme="("
-   1:   2:  7  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="answer"
-   1:   2: 13  Terminal    id=<id> (TOK_RPAREN)  lexeme=")"
-   1:   2: 14  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
-   1:   2: 14  EOF         id=<id> (TK_EOF)
+   1:   9:  1  Keyword     id=<id> (TOK_LET)  lexeme="let"
+   1:   9:  5  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="answer"
+   1:   9: 11  Terminal    id=<id> (TOK_COLON)  lexeme=":"
+   1:   9: 13  Keyword     id=<id> (TOK_INT)  lexeme="int"
+   1:   9: 17  Terminal    id=<id> (TOK_ASSIGN)  lexeme="="
+   1:   9: 19  Number      id=<id> (TK_NUMBER)  lexeme="42"
+   1:   9: 21  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  10:  1  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="print"
+   1:  10:  6  Terminal    id=<id> (TOK_LPAREN)  lexeme="("
+   1:  10:  7  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="answer"
+   1:  10: 13  Terminal    id=<id> (TOK_RPAREN)  lexeme=")"
+   1:  10: 14  Terminal    id=<id> (TOK_SEMI)  lexeme=";"
+   1:  10: 14  EOF         id=<id> (TK_EOF)

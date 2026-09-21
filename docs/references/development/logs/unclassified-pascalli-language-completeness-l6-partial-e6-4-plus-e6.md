@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L6 partial: E6-4 + E6-5b (forward declaration enforcement and golden tests)
 
 `include/bucle/compiler/sem/symbol.hpp` — `bool isForward = false` added to `Symbol`.

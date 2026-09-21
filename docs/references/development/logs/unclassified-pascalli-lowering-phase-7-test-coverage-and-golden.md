@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli lowering — Phase 7: test coverage and golden updates (commit c0b9aac)
 
 * Golden updates for `comparison_assignment_boolean` and `integer_relations_boolean_output` performed in Phase 1.

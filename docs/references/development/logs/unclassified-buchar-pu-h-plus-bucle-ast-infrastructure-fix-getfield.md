@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/PU-H + BUCLE/AST - Infrastructure fix: getField<double> precision via getterAny
 
 **Commit:** `de38bf63` (2026-06-15)

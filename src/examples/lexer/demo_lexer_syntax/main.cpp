@@ -1,7 +1,9 @@
 // =============================================
 // File: src\examples\lexer\demo_lexer_syntax\main.cpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // BUCLE's Unified Chassis for Language Engineering
 
 // Demo: configure Buchar's LexerEngine to mimic the legacy SyntaxParser::GetSyntaxSym()
@@ -23,7 +25,7 @@
 int main(int argc, char** argv) {
   using namespace bucle::lex;
 
-  std::cout << "Buchar Demo - Lexer Engine for Buchar Syntax (c) 1995-2025 North Bohemian Computing Factory\n";
+  std::cout << "Buchar Demo - Lexer Engine for Buchar Syntax (c) 2025-2026 Pavel Mokry\n";
   std::cout << "Bucle's Unified Chassis for Language Engineering\n";
 
   std::vector<std::string> includeDirs;

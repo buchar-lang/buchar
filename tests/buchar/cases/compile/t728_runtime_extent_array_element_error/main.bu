@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t728_runtime_extent_array_element_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/5-26 (SG1): the same rule for a static-array element type — every element
 # is constructed with the array, where a runtime extent has no value.
 var n: int = 4;

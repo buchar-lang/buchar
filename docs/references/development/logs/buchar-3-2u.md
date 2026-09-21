@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-2U - `TermKind::Undefined`, the absorbing symbolic result
 
 **Commit:** `cb9ca1a7` (2026-08-13)

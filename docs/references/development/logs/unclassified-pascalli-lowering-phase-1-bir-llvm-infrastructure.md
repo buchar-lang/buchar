@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli lowering — Phase 1: BIR / LLVM infrastructure (commit 2fd4c80)
 
 * Added `Op::Arg` instruction opcode for function-parameter access inside a callee body.

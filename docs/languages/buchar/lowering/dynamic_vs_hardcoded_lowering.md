@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR Dynamic vs Hardcoded Lowering
 
 BUCHAR dynamic and hardcoded lowering paths must produce identical BIR, LLVM IR,

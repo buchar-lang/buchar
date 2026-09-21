@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # SYNERR-5 — cut rollout to PASCALLI and BUBAS (cut-only) ✓ DONE (2026-06-20)
 
 **Commit:** (pending)

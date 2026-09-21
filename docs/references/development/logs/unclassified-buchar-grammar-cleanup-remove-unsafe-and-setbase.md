@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR grammar cleanup: remove `unsafe` and `setbase`
 
 **Commit:** `a51f839` (`BUCHAR/GRAMMAR: Remove unsafe and setbase.`)

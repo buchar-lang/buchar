@@ -1,14 +1,14 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t954_variant_immutable_assignment_error\main.bu:9:1: error: assignment to immutable binding 'direct'
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t954_variant_immutable_assignment_error\main.bu:17:1: error: assignment to immutable binding 'direct'
 direct = 1;
 ^
-<repo>\tests\buchar\cases\compile\t954_variant_immutable_assignment_error\main.bu:13:5: error: assignment to immutable binding 'scoped'
+<repo>\tests\buchar\cases\compile\t954_variant_immutable_assignment_error\main.bu:21:5: error: assignment to immutable binding 'scoped'
     scoped = 2.;
 ----^
-<repo>\tests\buchar\cases\compile\t954_variant_immutable_assignment_error\main.bu:17:14: error: assignment to field of immutable binding 'record_value'
+<repo>\tests\buchar\cases\compile\t954_variant_immutable_assignment_error\main.bu:25:14: error: assignment to field of immutable binding 'record_value'
 record_value.payload = complex(3., 4.);
 -------------^
-<repo>\tests\buchar\cases\compile\t954_variant_immutable_assignment_error\main.bu:20:9: error: assignment to element of immutable array 'values'
+<repo>\tests\buchar\cases\compile\t954_variant_immutable_assignment_error\main.bu:28:9: error: assignment to element of immutable array 'values'
 values[0] = "replacement";
 --------^

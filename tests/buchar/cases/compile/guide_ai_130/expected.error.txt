@@ -1,6 +1,6 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\guide_ai_130\main.bu:12:12: error: Unexpected token. Expected '=', got ':'. While matching rule: expr_decl_tail.
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\guide_ai_130\main.bu:20:12: error: Unexpected token. Expected '=', got ':'. While matching rule: expr_decl_tail.
 expr bad(l): meter = l - L0;    # error: no result annotation
 -----------^
   got token: id=2065, lexeme=':'

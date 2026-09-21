@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """Audit the BUCLE/RUNTIME-2 fragment mechanism.
 
 Six numbered checks, all about the boundary between a runtime fragment and

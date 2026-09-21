@@ -1,4 +1,7 @@
 @echo off
+REM SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+REM SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 rem ============================================================================
 rem Buchar build configuration setter
 rem Location: src\scripts\windows\config\config_buchar_build.bat

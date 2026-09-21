@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t470_symbolic_text_units_not_quantity\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # `mode=units` requires a concrete *physical quantity*. An ordinary numeric
 # operand is not silently promoted to a dimensionless quantity: that would
 # invent a dimension the program never declared. (Contrast t471, where the

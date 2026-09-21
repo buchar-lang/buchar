@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t391_convert_array_to_set\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/5-18: array -> set conversion flattens row-major and deduplicates.
 let tab: array[int, 2, 2] = [[5, 7], [7, 9]];
 let s: set[int] = set[int](tab);

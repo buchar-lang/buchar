@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-2O - `@dimcheck`: dimensional checking of a `derive` body
 
 **Commit:** `2affc05d` (2026-08-11)

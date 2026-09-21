@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai_062\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 var value: int = 5;
 var hook: ref[int] = ref value;   # `ref <lvalue>` takes the alias
 hook *= 2;

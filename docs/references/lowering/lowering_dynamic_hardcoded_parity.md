@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Lowering Dynamic Hardcoded Parity
 
 This document describes how dynamic and hardcoded AST -> BIR lowering remain

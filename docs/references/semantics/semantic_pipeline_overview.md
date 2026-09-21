@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Semantic Pipeline Overview
 
 Semantic analysis consumes the AST and produces `bucle::sem::Context`.

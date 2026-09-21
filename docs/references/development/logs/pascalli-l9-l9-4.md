@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # PASCALLI/L9/L9-4 - Lowering: external symbol declaration
 
 **Commit:** `fc74c117` (2026-05-18)

@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t357_foreach_index_set_error\main.bu:3:1: error: indexed foreach ('at') is not supported over a set
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t357_foreach_index_set_error\main.bu:11:1: error: indexed foreach ('at') is not supported over a set
 for x at i in s:
 ^

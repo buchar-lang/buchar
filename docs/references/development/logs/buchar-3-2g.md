@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-2G - Reading the expansion: `@expand`, `@collect`, `@coefficient`
 
 **Commit:** `db4150f4` (2026-07-30)
