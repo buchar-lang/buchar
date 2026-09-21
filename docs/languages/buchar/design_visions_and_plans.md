@@ -891,6 +891,30 @@ and the symbolic expansion needed only to state its domain join and delegate to
 it. Shipping the algebra alone was rejected outright: it would have left a
 `complex` value unable to cross an `expr` in a phase named for complex numbers.
 
+### DG-3-13-A — verifying a solution whose residual is rounding
+
+`@solve` verifies each candidate by substituting it into the written equation.
+A residual still carrying a free symbol is accepted when every coefficient of
+its canonical polynomial passes the same scaled tolerance a bare numeric
+residual already had. A wrong solution leaves a coefficient of order one and is
+refused as before.
+
+The defect was rounding, not size. `simplify` folds `-1/3` to a `double`, so a
+correct Cramer answer substitutes back as `1.1102230246251565e-16 * h`: one ULP
+on a coefficient that still multiplies `h`. The old rule tolerated rounding only
+once the residual was a bare number, so this failed the exact structural test.
+3x3 systems fail too, and the same system passes or fails depending on how its
+equations are spelled.
+
+Three alternatives were rejected. Lowering the declared limit to three unknowns
+would not have fixed a 3x3 that fails. Fraction-free elimination keeps the
+residual polynomial but still folds `1/3`, so it fixes nothing. Numerical
+verification at fixed points swaps a structural proof for sampling and has to
+choose points inside every `sqrt`, `ln`, and denominator domain. Exact rational
+constants would remove the rounding at its source, but they are a new number
+representation across the whole VM, so they are their own phase, BUCHAR/3-15.
+When that lands, the per-coefficient tolerance can go.
+
 ## Collections, ownership, and numerical types
 
 ### Core collection decisions

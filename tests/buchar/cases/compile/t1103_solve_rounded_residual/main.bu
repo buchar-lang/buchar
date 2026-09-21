@@ -1,0 +1,41 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1103_solve_rounded_residual\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# Symbolic VM (BUCHAR/3-13): `@solve` verifies a correct answer whose
+# substitution leaves only rounding behind a free symbol.
+#
+# Cramer's rule divides one determinant by another, and simplify folds a
+# quotient such as `-1/3` to the nearest double. Substituted back, a row that
+# carries `h^3` then reads `1.1102230246251565e-16 * h` rather than `0`: one ULP
+# on a coefficient that still multiplies `h`. Every case below was refused
+# before this phase, although its answer was right.
+
+# 1. The finite-difference system this was found through: the weights of the
+# four-point first derivative on the offsets -1, 0, 1, 2 at spacing `h`. Row k
+# is the k-th Taylor moment, scaled by k! so every coefficient is an integer -
+# the rounding comes from the answer, not from the input.
+print(@text(@solve[w0, w1, w2, w3](
+    w0 + w1 + w2 + w3,
+    -1.*h*w0 + h*w2 + 2.*h*w3 - 1.,
+    h^2.*w0 + h^2.*w2 + 4.*h^2.*w3,
+    -1.*h^3.*w0 + h^3.*w2 + 8.*h^3.*w3)));
+
+# 2. The same family written with its Taylor denominators in place. Whether a
+# system meets the rounding depends on how it is spelled, so both spellings are
+# asserted.
+print(@text(@solve[w0, w1, w2, w3](
+    w0 + w1 + w2 + w3,
+    (-1.*h)*w0 + (1.*h)*w2 + (2.*h)*w3 - 1.,
+    (-1.*h)^2./2.*w0 + (1.*h)^2./2.*w2 + (2.*h)^2./2.*w3,
+    (-1.*h)^3./6.*w0 + (1.*h)^3./6.*w2 + (2.*h)^3./6.*w3)));
+
+# 3. Three unknowns are enough. The size of the system was never the cause.
+print(@text(@solve[x, y, z](
+    4.*x + 2.*y + 4.*z,
+    2.*h*x - 4.*h*y - 4.*h*z - 1.,
+    -1.*h^2.*x + 2.*h^2.*y + 5.*h^2.*z)));
