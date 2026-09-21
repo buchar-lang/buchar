@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # AST Assembler — Instruction Set (v0.4)
 
 A tiny, assembler-like scripting language for constructing and wiring AST nodes inside a 4-register, stack-based **AST Computer**.

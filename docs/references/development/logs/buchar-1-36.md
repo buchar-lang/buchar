@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-36 - `variant` and `assoc` as carried types
 
 **Commit:** `8a34e0ac` (2026-09-09)

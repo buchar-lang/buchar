@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # GEN-4 — Harden emitters: errors instead of silent stubs (commit pending)
 
 **Scope:** Replace `// Unhandled` silent no-ops with fatal generator errors; add

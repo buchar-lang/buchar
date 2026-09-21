@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE language>
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: MIT -->
+
 <language name="BUCHAR" version="2" kateversion="5.0" section="Sources"
           extensions="*.bu;*.buex" mimetype="text/x-buchar"
           author="Pavel Mokry" license="MIT">

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Session 2026-06-04/05 — Bugfixes, BUCHAR-5 roadmap, BUCHAR-5/2a partial work
 
 **Commit:** pending (includes examples 05/06, all fixes below).

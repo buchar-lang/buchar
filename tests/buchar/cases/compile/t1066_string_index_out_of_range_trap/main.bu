@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1066_string_index_out_of_range_trap\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-37: s[i] outside the string traps, for a fixed-capacity string too:
 # the bound is the stored length, not the capacity.
 var fixed: string[8] = "abc";

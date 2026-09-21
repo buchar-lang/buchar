@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-8 - `expr` is a declaration keyword
 
 **Commit:** `96cec19e` (2026-08-01)

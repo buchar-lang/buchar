@@ -1,3 +1,10 @@
+# =============================================
+# File: tests\buchar\cases\compile\t704_narrow_int_array_elements\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
 
 # BUCHAR/1-13: narrow static-array elements. Like a record field, the element
 # buffer was packed at the declared width but read at 64 bits, so this failed

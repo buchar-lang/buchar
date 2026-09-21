@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # LexerEngine API Reference
 
 This page documents the **public surface** of the Buchar lexer. It focuses on stable types and methods you should consume from other modules (syntax, parser, tools).

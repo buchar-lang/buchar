@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t607_derive_module_import_not_transitive\main.bu:19:21: error: 'Grad' is not callable
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t607_derive_module_import_not_transitive\main.bu:27:21: error: 'Grad' is not callable
 expr direct(m, v) = Grad(0.5 * m * v^2., v);
 --------------------^

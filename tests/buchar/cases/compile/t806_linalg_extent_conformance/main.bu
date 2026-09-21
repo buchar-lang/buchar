@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t806_linalg_extent_conformance\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # The positive control for t800-t805: the extent contract is a conformance
 # check, not a restriction on dynamic extents. Every call here crosses a
 # rank-marker boundary or a resize and every one of them conforms, so nothing

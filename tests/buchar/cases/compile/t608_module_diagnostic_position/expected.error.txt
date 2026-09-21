@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t608_module_diagnostic_position\broken.bu:10:1: error: module 'broken': statements are not allowed at the top level of a module outside 'initialization:'/'finalization:' blocks
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t608_module_diagnostic_position\broken.bu:18:1: error: module 'broken': statements are not allowed at the top level of a module outside 'initialization:'/'finalization:' blocks
 print("this is not allowed at module top level");
 ^

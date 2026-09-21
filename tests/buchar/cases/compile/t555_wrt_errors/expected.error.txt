@@ -1,14 +1,14 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t555_wrt_errors\main.bu:12:14: error: '@d[wrt = ...]' needs a variable or a listing of variables, but 'x + 1' is not a variable
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t555_wrt_errors\main.bu:20:14: error: '@d[wrt = ...]' needs a variable or a listing of variables, but 'x + 1' is not a variable
 print(@text(@d[wrt = x + 1.](f)));
 -------------^
-<repo>\tests\buchar\cases\compile\t555_wrt_errors\main.bu:16:14: error: '@d[wrt = ...]' needs a variable or a listing of variables, but 'y^2' is not a variable
+<repo>\tests\buchar\cases\compile\t555_wrt_errors\main.bu:24:14: error: '@d[wrt = ...]' needs a variable or a listing of variables, but 'y^2' is not a variable
 print(@text(@d[wrt = {x, y^2.}](f)));
 -------------^
-<repo>\tests\buchar\cases\compile\t555_wrt_errors\main.bu:21:14: error: '@d' takes either named variables ('@d[x, y]') or 'wrt = ...', not both
+<repo>\tests\buchar\cases\compile\t555_wrt_errors\main.bu:29:14: error: '@d' takes either named variables ('@d[x, y]') or 'wrt = ...', not both
 print(@text(@d[x, wrt = {y}](f)));
 -------------^
-<repo>\tests\buchar\cases\compile\t555_wrt_errors\main.bu:24:14: error: '@d' needs a variable: write '@d[x](e)' for a named one, or '@d[wrt = v](e)' to take it from an expression
+<repo>\tests\buchar\cases\compile\t555_wrt_errors\main.bu:32:14: error: '@d' needs a variable: write '@d[x](e)' for a named one, or '@d[wrt = v](e)' to take it from an expression
 print(@text(@d(f)));
 -------------^

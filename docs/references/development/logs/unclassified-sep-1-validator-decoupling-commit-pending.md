@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # SEP-1 — Validator Decoupling (commit pending)
 
 **Goal:** Remove 29 BUBAS/BASIC opcodes from the core validator allowlists and

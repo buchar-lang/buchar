@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t615_dimcheck_nested_derive\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # A recipe written on a recipe. The inner one's relations are inlined at the
 # outer one's argument dimensions, so a requirement inside `Legendre` surfaces
 # as a requirement on `Twice`'s axioms -- which is what makes a layered library

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Source Formatter System Reference
 
 The BUCLE source formatter is a language-agnostic infrastructure that produces formatted

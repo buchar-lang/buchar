@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/OPT-1 - middle-end pass pipeline and a purity channel
 
 **Commit:** `0eece1f8` (2026-08-07)

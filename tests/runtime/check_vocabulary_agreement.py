@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """Audit the runtime facts that two authorities agree by hand.
 
 BUCLE/RUNTIME-13, extended by BUCHAR/1-36. Six agreements, none of them derived

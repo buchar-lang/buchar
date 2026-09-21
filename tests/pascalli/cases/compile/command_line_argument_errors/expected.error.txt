@@ -1,11 +1,11 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\pascalli\cases\compile\command_line_argument_errors\main.pas:7:17: error: ParamStr requires an integer argument
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\pascalli\cases\compile\command_line_argument_errors\main.pas:15:17: error: ParamStr requires an integer argument
   s := ParamStr(1.5);
 ----------------^
-<repo>\tests\pascalli\cases\compile\command_line_argument_errors\main.pas:8:17: error: ParamStr requires an integer argument
+<repo>\tests\pascalli\cases\compile\command_line_argument_errors\main.pas:16:17: error: ParamStr requires an integer argument
   s := ParamStr('x');
 ----------------^
-<repo>\tests\pascalli\cases\compile\command_line_argument_errors\main.pas:9:16: error: ParamStr expects 1 argument(s)
+<repo>\tests\pascalli\cases\compile\command_line_argument_errors\main.pas:17:16: error: ParamStr expects 1 argument(s)
   s := ParamStr(1, 2)
 ---------------^

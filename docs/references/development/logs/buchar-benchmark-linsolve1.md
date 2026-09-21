@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/BENCHMARK-LINSOLVE1 - linear solve speed benchmark
 
 **Commit:** `961bc8f3` (2026-09-04)

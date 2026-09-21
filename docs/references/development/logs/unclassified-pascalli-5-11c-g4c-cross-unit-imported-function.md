@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # PASCALLI/5-11c G4c — cross-unit imported function/procedure signatures
 
 **Commit:** (pending, 2026-07-13)

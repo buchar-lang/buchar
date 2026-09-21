@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: MIT -->
+
 # BUCHAR language package for Pulsar
 
 This package gives Pulsar BUCHAR highlighting and automatic `.bu` / `.buex`

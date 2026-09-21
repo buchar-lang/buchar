@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # AST Computer - Concepts & Design
 
 **Purpose.** The AST Computer is a tiny VM with **four registers** (`RA`, `RB`, `RC`, `RD`) and a stack of non-owning AST-node handles. An internal arena owns newly created nodes. The VM provides the primitive operations dispatched by the assembler executor.

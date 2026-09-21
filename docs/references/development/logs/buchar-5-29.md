@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/5-29 - a `sparsematrix` record field cannot be indexed
 
 **Commit:** `021b5381` (2026-09-08)

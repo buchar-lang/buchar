@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/7-8 - `symbolic/` and `data/`, and the corpus closes
 
 **Commit:** `fda1a532` (2026-09-13)

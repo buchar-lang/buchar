@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t314_set_set_key_error\main.bu:1:20: error: set element type is not a valid key: a 'set' cannot be an element of a 'set' (nested set keys are not supported)
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t314_set_set_key_error\main.bu:9:20: error: set element type is not a valid key: a 'set' cannot be an element of a 'set' (nested set keys are not supported)
 var s: set[set[int]];
 -------------------^

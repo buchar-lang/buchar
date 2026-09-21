@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE lower context migration — Phase F-1
 
 * Created `include/bucle/lower/context.hpp` — `bucle::lower::LoweringContext` with all

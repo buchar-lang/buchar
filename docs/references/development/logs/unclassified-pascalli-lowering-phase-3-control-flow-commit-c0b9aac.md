@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli lowering — Phase 3: control flow (commit c0b9aac)
 
 * Implemented `if`/`else`, `while`, `repeat`/`until`, `for`/`to`/`downto`, `break`/`continue`, `case`/`otherwise`.

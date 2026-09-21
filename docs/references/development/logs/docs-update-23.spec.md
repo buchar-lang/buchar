@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # DOCS/UPDATE-23 - one file per completed phase
 
 The specification this phase was built from, kept beside its log (DT5 step 6).

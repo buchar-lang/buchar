@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L2 partial: R2-0 + R2-1
 
 **R2-0 — BIR struct body + `Op::GEPStruct`**

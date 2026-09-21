@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t828_axpby_into_extent_trap\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCLE/RUNTIME-7 (7-G): 7-B's extent contract reaches the fused kernel, and it
 # has to, because `axpby_into` derives one length from its first operand and
 # then walks THREE buffers with it - one more than any kernel 7-B was written

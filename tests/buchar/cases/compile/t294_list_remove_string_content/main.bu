@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t294_list_remove_string_content\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/DYNARRAYVALUEINIT-B5-3 (B4.1): `list.remove(x)` on a `string` element must
 # match by CONTENT, not object identity. A string element slot holds an ARC `i8*`,
 # so the generic byte-compare remove only matched a pointer-identical object; the

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t473_symbolic_result_contract_roots\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Symbolic VM (3-2A): the signature table declares a result *contract* (domain +
 # rule), not one exact AST class, and the bridge materialiser checks the root it
 # built against that contract. An algebraic result is deliberately a family —

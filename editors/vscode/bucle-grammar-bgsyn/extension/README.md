@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: MIT -->
+
 # BUCLE Grammar (BGSYN)
 
 Syntax highlighting and snippets for BUCLE grammar description files with the

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # GEN-RESET - Safe language factory reset and JSON-owned integration wiring
 
 **Status:** GR-0 through GR-9 implemented and validated on June 2, 2026. **Commit:** pending.

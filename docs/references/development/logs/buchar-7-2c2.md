@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/7-2C2 - sparse Cholesky, and the fragment split DG-LA4-A unblocked
 
 **Commit:** `b578ba6b` (2026-09-03)

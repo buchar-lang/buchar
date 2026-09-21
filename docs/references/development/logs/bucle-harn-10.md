@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/HARN-10 - an `expect_heap_balance` marker can pass vacuously
 
 **Commit:** `a3c56c8e` (2026-09-03)

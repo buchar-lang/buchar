@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR AST Overview
 
 BUCHAR AST nodes are generated from `languages/buchar/ast/buchar_ast.json`.

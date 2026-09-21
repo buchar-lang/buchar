@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1005_ctstring_algebra_errors\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/3-5: a compile-time string is not an algebraic operand. `Sort::String`
 # says so once, and every arithmetic site inherits the refusal instead of each
 # writing its own -- the same discipline `Listing` established.

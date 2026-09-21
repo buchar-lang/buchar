@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # How-To: Use the AST Assembler during Parsing
 
 This walkthrough shows the current AST assembler flow during parsing:

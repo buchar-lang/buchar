@@ -1,0 +1,30 @@
+The editor integrations in this directory are under the MIT licence.
+
+SPDX-License-Identifier: MIT
+
+Copyright (c) 2025-2026 Pavel Mokrý
+
+The full text is in LICENSES/MIT.txt at the repository root, and each
+published extension carries its own copy beside its manifest.
+
+MIT rather than the repository's Apache-2.0 WITH LLVM-exception because
+syntax highlighting is adoption infrastructure: a short, universally
+understood licence removes every reason for a distribution, a marketplace or
+a user to hesitate over it. Four of these integrations already declared MIT
+before this policy existed, and the two VS Code extensions are packaged for a
+marketplace under it.
+
+The configuration files here that cannot carry a comment - the extension
+manifests, the TextMate grammars, the snippet and language-configuration
+files - are covered by this statement.
+
+Two exceptions in this tree:
+
+  icon.png in each VS Code extension is a copy of a mark from graphics/ and
+  stays under LicenseRef-BUCHAR-marks. TRADEMARKS.md permits redistributing
+  it unmodified as part of an unmodified distribution, which is what
+  publishing these extensions does.
+
+  The fixtures under buchar/fixtures/ are BUCHAR and BUCLE source used to
+  check the highlighters, and they are under the repository licence in
+  LICENSE, not MIT.

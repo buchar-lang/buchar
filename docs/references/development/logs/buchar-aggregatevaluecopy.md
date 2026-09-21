@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/AGGREGATEVALUECOPY - static-array copy-by-value + fixed-string list elements
 
 **Commit:** `3632ed50` (2026-07-09)

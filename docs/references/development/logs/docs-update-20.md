@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # DOCS/UPDATE-20 - specify the open queue after the 7-2 campaign
 
 **Commit:** `c102efd8` (2026-09-05)

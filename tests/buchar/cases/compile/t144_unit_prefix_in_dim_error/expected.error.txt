@@ -1,8 +1,8 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t144_unit_prefix_in_dim_error\main.bu:4:5: error: 'km': 'dim' declarations must be scale-free (no numeric factors or prefixes). Use 'unit km = ...' for a scaled unit alias.
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t144_unit_prefix_in_dim_error\main.bu:12:5: error: 'km': 'dim' declarations must be scale-free (no numeric factors or prefixes). Use 'unit km = ...' for a scaled unit alias.
 dim km   = kilo * meter;
 ----^
-<repo>\tests\buchar\sem\t144_unit_prefix_in_dim_error\main.bu:5:5: error: 'gram': 'dim' declarations must be scale-free (no numeric factors or prefixes). Use 'unit gram = ...' for a scaled unit alias.
+<repo>\tests\buchar\cases\compile\t144_unit_prefix_in_dim_error\main.bu:13:5: error: 'gram': 'dim' declarations must be scale-free (no numeric factors or prefixes). Use 'unit gram = ...' for a scaled unit alias.
 dim gram = milli * kilogram;
 ----^

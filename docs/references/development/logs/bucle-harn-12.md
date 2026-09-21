@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/HARN-12 - make allocation-fault sweeps compile once
 
 **Commit:** `8cc63222` (2026-09-05)

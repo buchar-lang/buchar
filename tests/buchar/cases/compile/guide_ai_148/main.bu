@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\guide_ai_148\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 @text(@simplify(I * I));                  # -1
 @text(@simplify(1. / I));                 # -I
 @text(@simplify(1. / (1. + I)));          # 0.5 - 0.5 * I

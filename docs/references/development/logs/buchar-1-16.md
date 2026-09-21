@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-16 - closed heterogeneous `variant` scalar
 
 **Commit:** `7d66645c` (2026-08-31)

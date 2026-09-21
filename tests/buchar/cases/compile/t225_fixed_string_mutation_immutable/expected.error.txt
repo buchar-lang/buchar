@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t225_fixed_string_mutation_immutable\main.bu:2:13: error: string mutation requires a mutable target
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t225_fixed_string_mutation_immutable\main.bu:10:13: error: string mutation requires a mutable target
 insert("x", target, 2);
 ------------^

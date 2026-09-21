@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-18B - native binary snapshots, and a format decided before it was built
 
 **Commit:** `a669aa2d` (2026-08-29)

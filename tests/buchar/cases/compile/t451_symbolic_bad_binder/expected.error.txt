@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t451_symbolic_bad_binder\main.bu:4:17: error: parameter 'x = ...' of '@d' must be a bare name or ': count'
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t451_symbolic_bad_binder\main.bu:12:17: error: parameter 'x = ...' of '@d' must be a bare name or ': count'
 let r: int = @d[x = a](f);
 ----------------^

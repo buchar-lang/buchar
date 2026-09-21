@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t909_tuple_literal_owned_rvalue\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCLE/RUNTIME-9: a tuple literal is an OWNED aggregate rvalue and owns every ARC
 # leaf it holds, exactly as a record constructor temp does.
 #

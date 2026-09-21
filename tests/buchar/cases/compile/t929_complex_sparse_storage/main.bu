@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t929_complex_sparse_storage\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Sparse assembly stores complex-width values, and finalization converts from
 # the source domain before sorting, duplicate merging, and zero elimination.
 var build: sparsearray[complex, 3, 3];

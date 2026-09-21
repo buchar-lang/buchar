@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE / BUCHAR Visions
 
 This document captures the long-term architectural vision for the project.
@@ -992,3 +995,134 @@ relabelled: if that skeleton did come from a third party, rewriting the author
 line to the maintainer's own name is the one edit that would create an exposure
 where none exists. A file that is never a source for anything published needs no
 repair.
+
+### DG-LICENCE-D - the component licence map
+
+Resolved (2026-09-21): **one licence for the code and one for the editors.**
+`Apache-2.0 WITH LLVM-exception` governs the compiler infrastructure, the three
+language implementations, the runtime, the standard library, the canonical
+inputs, the generated products, the tests, the examples, the build system and
+the documentation; `MIT` stays on `editors/`; `graphics/` is carved out by
+`DG-LICENCE-E`; `third_party/` is untouched.
+
+**The exception is the decision, not the licence.** Apache-2.0 alone fails the
+one requirement the concept document states plainly - that the runtime create
+no uncertainty for someone compiling proprietary, academic, closed *or GPL*
+software. It fails twice. This compiler embeds runtime code in every program it
+builds, so Apache-2.0's attribution conditions would travel into that program;
+and Apache-2.0 is incompatible with the GPLv2, so a GPLv2 program could not be
+built with it at all. The SPDX-registered `LLVM-exception` answers both in
+fifteen lines whose operative text names no project: it waives sections 4(a),
+4(b) and 4(d) for portions embedded into object form *as a result of compiling*,
+which is exactly this case, and it waives the conflicting sections for a
+combined work with GPLv2 software. The LLVM and compiler-rt code already inside
+every emitted binary carries the same words.
+
+Choosing a *registered* exception is also what let L4 run once. An exception
+drafted here would have had to be drafted before L4 stamped it into 1,492 files,
+which would have pulled `DG-LICENCE-F` forward into this stage; adopting a
+registered one leaves F its actual subject, which is the policy statement over
+the component list finding B fixed, not the licence text.
+
+**The exception is carried by the whole repository rather than by the runtime
+alone**, and that is a deliberate departure from the concept's four-way split.
+The boundary between code that reaches a user's binary and code that does not is
+not where the directory tree is: `llvm_runtime.cpp` constructs runtime function
+bodies in the backend with IRBuilder, a header included by a fragment is runtime
+as much as the fragment is, and `finalize_program_runtime` materialises one
+module out of contributions from both sides. A boundary that must be redrawn
+every time a definition moves is a boundary that will eventually be wrong in a
+file nobody thought to check, and the exception costs nothing where it does not
+apply, because it waives only this project's own claim in a case that never
+arises. This is the shape LLVM itself uses, for the same reason.
+
+**`docs/` takes the code licence rather than CC-BY-4.0**, which is the concept's
+other correction. Four documents under `docs/languages/buchar/` are *generated*
+by `render_snippet_docs.py` from harness cases, so a CC-BY-4.0 stamp on them
+would relicense content derived from Apache-2.0 sources - not a theoretical
+mismatch but a false statement about four shipped files. The rest of `docs/` is
+inseparable from the code it documents: guides carry snippets a reader copies,
+and the phase logs quote source. One identifier over the pair removes the
+question of which licence a copied snippet carries.
+
+Three secondary rules follow, and each is a measurement rather than a
+preference. **The holder is spelled `Pavel Mokry` in every SPDX tag**, prose
+files excepted - not because a Markdown file cannot hold `ý`, but because the
+tag is a machine field compared for equality across 1,492 files, and splitting
+its spelling by file type would make one holder look like two to a scanner.
+**The year is `2025-2026` everywhere**: deriving a range per file from the
+history was implemented and measured, and it yields `2026` for 5,924 of 6,110
+tracked files, which buys a header that goes stale on the next edit in exchange
+for nothing. **Three categories carry no tag** and are covered by a directory
+statement: JSON, which has no comment syntax; test case sources, whose goldens
+pin the line and column of every diagnostic, so a header would move every one of
+them; and `.tpl` templates, whose text *is* generated output, so a comment at the
+top of one lands in the middle of a generated file rather than describing the
+template.
+
+Rejected: **the concept's four-way split** - plain Apache-2.0 for the compiler,
+the exception for the runtime alone, CC-BY-4.0 for documentation - for the
+boundary and the generated-guide reasons above. Rejected: **`MIT-0` for
+`examples/`**, so that a user could paste an example with no attribution
+obligation at all. The LLVM exception already removes every obligation from what
+a user *builds*, the remaining case is source-level copying of files that exist
+to be read, and a third identifier over 199 files is a permanent cost for it.
+Rejected: **dropping MIT from `editors/`** in favour of one repository-wide
+identifier. Four integrations already declare MIT, the two VS Code extensions
+are packaged for a marketplace under it, and a syntax highlighter is the one
+artefact whose licence should cost a distributor no thought at all.
+
+### DG-LICENCE-E - the marks
+
+Resolved (2026-09-21): **`graphics/` is carved out of the source licence and
+governed by `TRADEMARKS.md`**, under `LicenseRef-BUCHAR-marks`, which grants
+named permissions and reserves the rest.
+
+Apache-2.0 section 6 already withholds trademark rights, so the source licence
+never let anyone *call* their build BUCHAR. It says nothing about the artwork,
+which is copyrightable material like any other file: under a blanket source
+licence a fork could lawfully recolour the mark and ship it, and only trademark
+law - unregistered here - would answer. A licence that permits modification and
+redistribution of a mark grants precisely the permission a trademark policy
+exists to withhold, so the two cannot both be true of the same directory.
+
+What the carve-out must *not* break is what fixed its shape. Two VS Code
+extensions carry `icon.png`, a hand copy of a mark, inside an MIT package built
+for a marketplace - `OTHER/EDITORS-2` packaged and validated them locally and
+left publishing open; `graphics/web/` exists to be embedded in pages that are
+not this project's. A carve-out that reserved everything would have made those
+two packages unredistributable before they were ever published. So the permission is
+an explicit list rather than a reservation with exceptions: redistribute
+unmodified with an unmodified distribution, reproduce unmodified when writing
+about the project, scale proportionally within the documented palette and
+clear-space rules - and, reserved, modification, use as another party's
+identity, and any claim to be the official implementation.
+
+`North Bohemian Computing Factory` lands here too, because `DG-LICENCE-A` sent
+it to the trademark policy - but **the policy's answer is to explain the name,
+not to claim it.** It is the development initiative this work was carried out
+under: an effort to build a universal compiler front-end infrastructure and the
+languages that stand on it, with one member, Pavel Mokry, who wrote the code
+and holds its copyright. A one-member initiative and its member are the same
+rights-holder, so moving the copyright line to the person changes who is named
+and nothing about who has held anything, which is the honest description and
+also the one that best supports the grant. `TRADEMARKS.md` records it as
+provenance and claims no trademark in it: a reader who meets the name in the
+history, in an old file header or in the `nbcf` package identifier is owed an
+explanation, not a restriction.
+
+That is a correction to how this was first drafted. The first text called the
+name's presence in the copyright line a mistake, which is a characterisation
+rather than a fact and not one a licence file should make about its own
+project's history. The licensing defect `DG-LICENCE-A` fixed was that a
+*reviewer* cannot tell from outside whether a name denotes a rights-holding
+entity, and the repair for that is to say what the name is - which costs
+nothing and answers the question - rather than to disown it.
+
+Rejected: **`CC-BY-ND-4.0`**, which is a registered identifier and would have
+been machine-readable. ND blocks a downstream packager from resizing a mark for
+a distribution's menu entry or a registry's thumbnail - a use this project would
+grant on request - so it converts a rule into an email, and it still needs a
+separate policy for the names. Rejected: **leaving `graphics/` under the source
+licence** and relying on Apache §6, which is one identifier fewer and grants
+exactly the copyright permission the policy exists to withhold.

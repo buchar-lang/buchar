@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/RUNTIME-7I - the elementary functions, as one shared fragment
 
 **Commit:** `1153f5a0` (2026-08-23)

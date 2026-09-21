@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-18G - strings through the text writer and reader
 
 Specification for one open phase. Queue entry: `docs/todo.md`.

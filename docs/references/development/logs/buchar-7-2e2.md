@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/7-2E2 - SuperLU as a shared vendor DLL
 
 **Commit:** `ca295dad` (2026-09-03)

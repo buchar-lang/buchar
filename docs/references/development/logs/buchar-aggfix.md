@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/AGGFIX - inline static-array elements in dynarray and record fields
 
 **Commit:** `32d1e2b2` (2026-07-08)

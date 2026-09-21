@@ -1,4 +1,7 @@
 @echo off
+REM SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+REM SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 setlocal EnableDelayedExpansion
 
 rem Promote exact indexed BUBAS artifacts using `bucle submit`.

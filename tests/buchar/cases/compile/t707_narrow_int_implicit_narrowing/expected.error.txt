@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t707_narrow_int_implicit_narrowing\main.bu:6:20: error: type mismatch: cannot initialize 'int8' from 'int64'
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t707_narrow_int_implicit_narrowing\main.bu:13:20: error: type mismatch: cannot initialize 'int8' from 'int64'
 var narrow: int8 = wide;
 -------------------^

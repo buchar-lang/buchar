@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/CMDLN-ARGS-1 - compiled programs read their command-line arguments
 
 **Commit:** `8ab9d657` (2026-09-15)

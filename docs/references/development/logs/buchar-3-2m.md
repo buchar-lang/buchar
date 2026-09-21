@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-2M - `@init` compile-time symbolic initialization
 
 **Commit:** `c5f26fb4` (2026-08-13)

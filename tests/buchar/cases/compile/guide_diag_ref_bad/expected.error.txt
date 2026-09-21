@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\guide_diag_ref_bad\main.bu:6:6: error: argument 1 type mismatch: 'int' cannot be passed as 'ref<int>'
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\guide_diag_ref_bad\main.bu:14:6: error: argument 1 type mismatch: 'int' cannot be passed as 'ref<int>'
 bump(count);
 -----^

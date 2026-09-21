@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/HARN-6 - a golden may not name the directory it was recorded in
 
 **Commit:** `88a6d05d` (2026-08-24)

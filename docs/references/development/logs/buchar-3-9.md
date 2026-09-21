@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-9 - a module using another module's `derive`, and honest file identity in diagnostics
 
 **Commit:** `f185ad7a` (2026-08-11)

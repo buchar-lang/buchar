@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # `bucle gen init` — wiring + CMakeLists fragment — Phase F-4.C
 
 Added `bucle gen init --language <lang>` as the final piece of the Path A

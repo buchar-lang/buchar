@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-18E - any value of any type, and a container that learned no types
 
 **Commit:** `8f43e2ce` (2026-09-01)

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-2Z1 - make dimension selection deterministic and add stress runs
 
 **Commit:** `b55870a0` (2026-08-16)

@@ -1,7 +1,9 @@
 // =============================================
 // File: src\tools\bucle\cli\main.cpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project.
+// SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // Bucle's Unified Chassis for Language Engineering
 
 #include "registry.hpp"
@@ -45,7 +47,7 @@ int main(int argc, char** argv) {
   printf("Bucle - BUCLE's Unified Chassis for Language Engineering\n");
   //printf("Buchar - BUCHAR's Universal Computational Hammer for Analysis and Research\n");
   //printf("Pascalli - PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation\n");
-  printf("Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory\n");
+  printf("Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry\n");
   std::fflush(stdout);
   Registry reg; register_all(reg);
   if (argc < 2) { print_usage(reg); return 0; }

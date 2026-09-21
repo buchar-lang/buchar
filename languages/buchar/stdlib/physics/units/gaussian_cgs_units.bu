@@ -1,3 +1,11 @@
+# =============================================
+# File: languages\buchar\stdlib\physics\units\gaussian_cgs_units.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # gaussian_cgs_units.bu — Gaussian CGS electromagnetic unit system for BUCHAR
 # Part of the BUCHAR standard library.
 # Import with: import physics.units.gaussian_cgs_units;

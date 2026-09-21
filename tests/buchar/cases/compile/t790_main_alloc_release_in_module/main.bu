@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t790_main_alloc_release_in_module\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCLE/RUNTIME-1, the reverse direction: the main program allocates the ARC
 # values and the module's `own` parameters take ownership and release them. With
 # one runtime module the releasing code is the same code that allocated, rather

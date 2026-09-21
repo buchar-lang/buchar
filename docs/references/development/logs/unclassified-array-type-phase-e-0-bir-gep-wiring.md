@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Array type — Phase E-0: BIR GEP wiring
 
 Added `Builder::typeArray`, `Builder::alloca_array`, and `Builder::gep` to the

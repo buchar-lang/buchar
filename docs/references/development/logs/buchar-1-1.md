@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-1 - `ref[T]` first-class reference type (Stages 1–3)
 
 **Commit:** `d7c344f8` (2026-07-18)

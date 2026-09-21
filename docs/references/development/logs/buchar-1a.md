@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1a - Strings: ARC-managed, Python model (commit pending)
 
 **Commit:** `ef016d5f` (2026-06-02)

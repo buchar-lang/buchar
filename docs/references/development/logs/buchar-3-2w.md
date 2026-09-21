@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-2W - symbolic expressions as arguments: closed by measurement, not by implementation
 
 **Commit:** `937d6bac` (2026-08-06)

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t474_symbolic_bare_reference_misuse\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Symbolic VM (3-1B): a bare identifier naming a symbolic declaration is a
 # *reference* to the whole expression, with its formals left free. That is only
 # meaningful as the entire operand of a symbolic operator, where the operator is

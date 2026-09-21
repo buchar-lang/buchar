@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t486_snapshot_render_roundtrip\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # The round trip is only as good as the renderer's parentheses. These are the
 # shapes that lose meaning if precedence is emitted wrong: a divisor that is a
 # product, a power of a power, a sum raised to a power, and a negative leading

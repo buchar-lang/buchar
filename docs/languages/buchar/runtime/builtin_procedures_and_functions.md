@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR Builtin Procedures and Functions
 
 BUCHAR builtin names are declared in `languages/buchar/sem/buchar_sem.json` and

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\guide_ai_137_positive\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 @simplify[goal = speed]((x + 1.) * (x - 1.));      # x * x - 1
 @simplify[goal = accuracy]((x + 1.) * (x - 1.));   # (x - 1) * (x + 1)
 @simplify[goal = structure]((x + 1.) * (x - 1.));  # x^2 - 1

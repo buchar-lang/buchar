@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/RUNTIME-9 - the aggregate ARC ownership holes, found by sweeping rather than by a case
 
 **Commit:** `48347d14` (2026-08-28)

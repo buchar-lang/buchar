@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUBAS/CLOCKS - the BASIC surface for the BUCLE clocks
 
 **Commit:** `5dd3bb88` (2026-09-05)

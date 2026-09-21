@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # SEP-3a — Lower Ops: BUBAS Tier C Separation (commit pending)
 
 **Goal:** Move all 29 BUBAS/BASIC Tier C op implementations out of core `lower_ops`

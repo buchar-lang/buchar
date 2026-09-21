@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1064_string_slice_runtime_bounds\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-37: string[a..b](s) - a closed byte range copied into a new string,
 # and s[i] - one byte as a char. Indices are 0-based; an omitted lower bound is
 # 0 and an omitted upper bound is s.len - 1. Heap balance covers a bound slice,

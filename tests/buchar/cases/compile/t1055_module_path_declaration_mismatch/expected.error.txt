@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t1055_module_path_declaration_mismatch\geometry\shapes.bu:1:8: error: module 'geometry.shapes' declares itself as 'shapes' - expected 'module geometry.shapes;' to match the imported module path
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t1055_module_path_declaration_mismatch\geometry\shapes.bu:9:8: error: module 'geometry.shapes' declares itself as 'shapes' - expected 'module geometry.shapes;' to match the imported module path
 module shapes;
 -------^

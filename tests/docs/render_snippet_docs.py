@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """Render Markdown documents whose code fences are owned by harness cases.
 
 Masters live below ``docs/languages/<language>/authoring`` and use one header
@@ -100,10 +103,39 @@ def _case_outcome(source: pathlib.Path) -> str:
     return "compile-pass"
 
 
+def _strip_banner(lines: list[str]) -> list[str]:
+    """Drop the repository file banner from the top of a case source.
+
+    A guide serves a reader with no access to this repository (LA7), and the
+    banner is addressed to someone who has one: a path into this tree, a
+    copyright line and two SPDX tags. Rendering it would put eight lines of
+    repository bookkeeping at the top of every region-less snippet.
+
+    The match is the whole seven-line shape rather than a leading-comment
+    heuristic, so a case that opens with a comment of its own - which is
+    often the lesson - is left exactly as written.
+    """
+    if len(lines) < 7:
+        return lines
+    rule = "# " + "=" * 45
+    if not (lines[0] == rule
+            and lines[1].startswith("# File: ")
+            and lines[2] == rule
+            and lines[3] == "# This file is part of the Buchar and Bucle Project."
+            and lines[4].startswith("# SPDX-FileCopyrightText:")
+            and lines[5].startswith("# SPDX-License-Identifier:")
+            and lines[6].startswith("# ")):
+        return lines
+    rest = lines[7:]
+    while rest and not rest[0].strip():
+        rest.pop(0)
+    return rest
+
+
 def _source_text(source: pathlib.Path, region: str | None) -> str:
     text = source.read_text(encoding="utf-8")
     if region is None:
-        return text.rstrip("\n")
+        return "\n".join(_strip_banner(text.splitlines())).rstrip("\n")
     begin = BEGIN_TEMPLATE.format(region)
     end = END_TEMPLATE.format(region)
     lines = text.splitlines()

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L7 complete: E7-5 (golden tests for set types)
 
 Six files changed; no generated files regenerated (sem not submitted — passes.cpp is hand-written).

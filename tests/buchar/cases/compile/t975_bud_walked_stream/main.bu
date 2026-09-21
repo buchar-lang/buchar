@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t975_bud_walked_stream\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-18E: a record STREAM whose record type is walked rather than dense.
 #
 # 1-18C's streams carried one value of the snapshot pair's dense vocabulary. The

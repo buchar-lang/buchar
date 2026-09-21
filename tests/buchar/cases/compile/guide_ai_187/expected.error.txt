@@ -1,8 +1,8 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\guide_ai_187\main.bu:3:28: error: 'savetxt' cannot transfer this value: a text file has no agreed spelling for 'complex' - use 'savebin', or write the real and imaginary parts as two columns
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\guide_ai_187\main.bu:11:28: error: 'savetxt' cannot transfer this value: a text file has no agreed spelling for 'complex' - use 'savebin', or write the real and imaginary parts as two columns
 let e1 := savetxt("c.txt", c);           # error: no text spelling for complex
 ---------------------------^
-<repo>\tests\buchar\cases\compile\guide_ai_187\main.bu:7:28: error: 'savetxt' cannot transfer this value: a text file has no agreed spelling for 'bool' - use 'savebin'
+<repo>\tests\buchar\cases\compile\guide_ai_187\main.bu:15:28: error: 'savetxt' cannot transfer this value: a text file has no agreed spelling for 'bool' - use 'savebin'
 let e2 := savetxt("b.txt", b);           # error: no text spelling for bool
 ---------------------------^

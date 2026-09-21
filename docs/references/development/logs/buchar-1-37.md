@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-37 - runtime string slicing, `string[a..b](s)` and `s[i]`
 
 **Commit:** `178d8d14` (2026-09-13)

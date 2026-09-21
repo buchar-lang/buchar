@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1075_fdm_stencil_weights\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/7-9: the finite-difference weights `pde.fdm` derives from the Lagrange
 # basis of a window. Nothing else in the corpus pins these numbers, and a wrong
 # one degrades accuracy silently rather than failing - a solver with a bad

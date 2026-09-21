@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """Audit the runtime ABI descriptions against what programs actually emit.
 
 BUCLE/RUNTIME-0. Reads every `*_abi.json` description and the inventory written

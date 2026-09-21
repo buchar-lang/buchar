@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # B3 — CLI tool scaffold: `bucle gen tools` — complete
 
 Six sub-phases (B3-1 through B3-6) delivered end-to-end.

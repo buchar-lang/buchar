@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t612_dimcheck_additive_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # `p / x` where the transform needs `p * x`. The residual is dim(x)^-2 -- it
 # names the discrepancy rather than merely announcing one, which is what points
 # a reader at the operator that is wrong.

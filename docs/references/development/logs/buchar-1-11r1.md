@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-11R1 - releasing an ARC rvalue that no symbol names
 
 **Commit:** `31ad49cc` (2026-08-15)

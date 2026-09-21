@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/5-27 - inline layout for a nested value aggregate element
 
 **Commit:** `7a80721c` (2026-08-18)

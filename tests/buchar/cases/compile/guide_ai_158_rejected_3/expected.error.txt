@@ -1,29 +1,29 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\guide_ai_158_rejected_3\main.bu:10:2: error: unknown identifier 'x'
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\guide_ai_158_rejected_3\main.bu:18:2: error: unknown identifier 'x'
 @simplify(a*x + b*x);      # x * (a + b)
 -^
-<repo>\tests\buchar\cases\compile\guide_ai_158_rejected_3\main.bu:10:2: error: unknown identifier 'a'
+<repo>\tests\buchar\cases\compile\guide_ai_158_rejected_3\main.bu:18:2: error: unknown identifier 'a'
 @simplify(a*x + b*x);      # x * (a + b)
 -^
-<repo>\tests\buchar\cases\compile\guide_ai_158_rejected_3\main.bu:10:2: error: unknown identifier 'b'
+<repo>\tests\buchar\cases\compile\guide_ai_158_rejected_3\main.bu:18:2: error: unknown identifier 'b'
 @simplify(a*x + b*x);      # x * (a + b)
 -^
-<repo>\tests\buchar\cases\compile\guide_ai_158_rejected_3\main.bu:11:2: error: unknown identifier 'x'
+<repo>\tests\buchar\cases\compile\guide_ai_158_rejected_3\main.bu:19:2: error: unknown identifier 'x'
 @simplify(6.*x + 9.*y);    # 6 * x + 9 * y
 -^
-<repo>\tests\buchar\cases\compile\guide_ai_158_rejected_3\main.bu:11:2: error: unknown identifier 'y'
+<repo>\tests\buchar\cases\compile\guide_ai_158_rejected_3\main.bu:19:2: error: unknown identifier 'y'
 @simplify(6.*x + 9.*y);    # 6 * x + 9 * y
 -^
-<repo>\tests\buchar\cases\compile\guide_ai_158_rejected_3\main.bu:12:2: error: unknown identifier 'x'
+<repo>\tests\buchar\cases\compile\guide_ai_158_rejected_3\main.bu:20:2: error: unknown identifier 'x'
 @simplify(x^2. - 1.);      # (x - 1) * (x + 1)
 -^
-<repo>\tests\buchar\cases\compile\guide_ai_158_rejected_3\main.bu:12:2: error: unknown identifier 'x'
+<repo>\tests\buchar\cases\compile\guide_ai_158_rejected_3\main.bu:20:2: error: unknown identifier 'x'
 @simplify(x^2. - 1.);      # (x - 1) * (x + 1)
 -^
-<repo>\tests\buchar\cases\compile\guide_ai_158_rejected_3\main.bu:15:2: error: unknown identifier 'x'
+<repo>\tests\buchar\cases\compile\guide_ai_158_rejected_3\main.bu:23:2: error: unknown identifier 'x'
 @factor(0.3*x + 0.6*y);    # error: declines â€” 0.3 is not exact
 -^
-<repo>\tests\buchar\cases\compile\guide_ai_158_rejected_3\main.bu:15:2: error: unknown identifier 'y'
+<repo>\tests\buchar\cases\compile\guide_ai_158_rejected_3\main.bu:23:2: error: unknown identifier 'y'
 @factor(0.3*x + 0.6*y);    # error: declines â€” 0.3 is not exact
 -^

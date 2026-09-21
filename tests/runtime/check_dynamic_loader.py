@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """Audit BUCLE/DYNLOAD-1: the target-platform library loader, behaviourally.
 
 The loader is runtime C with no language surface. No program compiles to a call

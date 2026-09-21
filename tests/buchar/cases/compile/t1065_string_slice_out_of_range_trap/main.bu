@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1065_string_slice_out_of_range_trap\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-37: a slice bound outside the string traps and names the operation.
 # `from` may equal the length (the empty suffix); one past it may not.
 let s: string = "hello world";

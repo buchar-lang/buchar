@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Sem parametric opcode vocabulary — Phase F-2
 
 Replaced all 10 Pascalli C++ semantic escape hooks with 7 shared parametric opcodes

@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t898_file_mode_unknown\main.bu:3:41: error: unknown file mode 'wrote' - expected "read", "write", "append" or "readwrite"
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t898_file_mode_unknown\main.bu:11:41: error: unknown file mode 'wrote' - expected "read", "write", "append" or "readwrite"
 var f: file = open("out/test/t898.bin", "wrote");
 ----------------------------------------^

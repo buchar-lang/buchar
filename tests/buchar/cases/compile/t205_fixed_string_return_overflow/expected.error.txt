@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t205_fixed_string_return_overflow\main.bu:2:12: error: fixed-string capacity overflow: literal requires 4 bytes but destination capacity is 3 bytes
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t205_fixed_string_return_overflow\main.bu:10:12: error: fixed-string capacity overflow: literal requires 4 bytes but destination capacity is 3 bytes
     return "four";
 -----------^

@@ -1,0 +1,147 @@
+Copyright and licence map
+=========================
+
+Copyright (c) 2025-2026 Pavel Mokrý.
+
+Pavel Mokrý, the natural person, is the sole copyright holder of every part of
+this repository that is not the work of another author. BUCHAR, BUCLE,
+PASCALLI and BUBAS are names the project is known by, not holders of rights;
+TRADEMARKS.md says what may be done with them.
+
+North Bohemian Computing Factory, which stands in the copyright line of the
+source files for most of this repository's history, is the name of the
+development initiative this work was carried out under. It had one member,
+Pavel Mokrý, so naming the person in that line changes who is named and
+nothing about who has held the copyright. TRADEMARKS.md records what the name
+is; no trademark is claimed in it.
+
+
+Which licence governs which directory
+-------------------------------------
+
+  Apache-2.0 WITH LLVM-exception        LICENSE, LICENSES/Apache-2.0.txt
+                                        LICENSES/LLVM-exception.txt
+
+    src/            the BUCLE compiler infrastructure, the generator, the
+                    fused CLI, the C runtime fragments, the build scripts
+    include/        its public headers
+    languages/      the BUCHAR, PASCALLI and BUBAS implementations: canonical
+                    grammar and JSON, hand-written frontend and lowering C++,
+                    the language runtimes, the BUCHAR standard library, and
+                    the generated products submitted from those inputs
+    providers/      the adapter sources that bind an external direct solver
+    tests/          the harness, the checkers, and every test case and golden
+    examples/       the example programs
+    benchmarks/     the benchmark programs
+    docs/           the documentation, the language guides, and the
+                    development record
+    the repository root: the build system and the agent policy files
+
+  MIT                                   editors/LICENSE, LICENSES/MIT.txt
+
+    editors/        the editor integrations - VS Code, Vim, Emacs, Pulsar,
+                    Notepad++, KSyntaxHighlighting - and their fixtures
+
+  LicenseRef-BUCHAR-marks               graphics/LICENSE
+                                        LICENSES/LicenseRef-BUCHAR-marks.txt
+
+    graphics/       the BUCHAR and BUCLE marks and every artefact derived
+                    from them
+
+  other authors                         the licence file beside each item
+
+    third_party/    nlohmann/json (MIT) and cxxopts (MIT), vendored verbatim
+    providers/superlu/licenses/
+                    the terms of the external solver a provider pack builds
+                    against, which is not in this repository
+
+
+Why one licence and one exception
+---------------------------------
+
+A compiler that is safe to use is one whose licence cannot reach the programs
+it builds. Apache-2.0 alone does not have that property: this compiler embeds
+runtime code in every program it produces, which would carry Apache-2.0's
+attribution conditions into that program, and Apache-2.0 conflicts with the
+GPLv2, which would make a GPLv2 program unbuildable with it.
+
+The SPDX-registered LLVM-exception answers both, and its text names no
+project. It waives sections 4(a), 4(b) and 4(d) for portions embedded into
+object form as a result of compiling, and it waives the sections that conflict
+with the GPLv2 for a combined work. So a program compiled by BUCHAR carries no
+obligation from this project, whatever licence its author chooses, and the
+same words already govern the LLVM and compiler-rt code that is in that
+program anyway.
+
+The exception is carried by the whole repository rather than by the runtime
+alone. The boundary between "code that reaches a user's binary" and "code that
+does not" is not drawn where the directory tree is: the compiler constructs
+runtime function bodies in its own backend sources, and a header included by a
+runtime fragment is runtime as much as the fragment is. A boundary that has to
+be redrawn every time a definition moves is a boundary that will be wrong, and
+the exception costs nothing where it does not apply, because it waives only
+this project's own claim in a case that does not arise.
+
+
+How a file states its licence
+-----------------------------
+
+Every file that can carry a comment carries two SPDX tags, in the comment
+syntax of its own format:
+
+    SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+    SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+A source file that already carries the project banner keeps it, and the tags
+replace the copyright line inside it.
+
+Three conventions are deliberate:
+
+  The holder is spelled without diacritics inside a source file and with them
+  in a prose file such as this one, LICENSE or README.md. The tags are written
+  by script across more than a thousand files, and a non-ASCII byte in a
+  source tree has repeatedly broken tooling that opens a file in the
+  platform's default encoding.
+
+  The year is 2025-2026 everywhere, which is the span of the work. Deriving a
+  range per file from the history was measured and rejected: it yields 2026
+  for 97% of the tree, and it makes every header go stale the next time the
+  file is edited.
+
+  Some files carry no tag, and a directory statement covers them instead. JSON
+  has no comment syntax, so the canonical language inputs, the manifests and
+  the editor configuration are covered by this document. A test case source
+  carries no tag either: the expected-output goldens pin the line and column
+  of every diagnostic, so a header prepended to a case would move every one of
+  them, and tests/LICENSE covers the case corpus. Binary artefacts - icons,
+  images, fixtures that are a byte-exact contract - are covered by the
+  statement in their directory. So is the agent safety configuration under
+  .claude/, which this repository's own policy forbids editing for any reason
+  but an explicit request.
+
+
+What is not open
+----------------
+
+Nothing in this repository is withheld. Every file here is under one of the
+licences above.
+
+The project reserves separately licensed commercial components that are not
+part of this repository and are not built from it: professional tooling, a
+hosted compilation service, private registry and workspace services, and
+premium numerical libraries. Reserving them changes nothing about the licence
+of anything here: the grants above are irrevocable for the versions they are
+published with.
+
+
+What a distribution additionally contains
+-----------------------------------------
+
+This document covers the source in this repository. Two other things travel
+with a release and are recorded with it rather than here.
+
+A built compiler is statically linked and contains LLVM, LLD, libc++,
+libunwind, the compiler-rt builtins and the mingw-w64 runtime. A program
+compiled by BUCHAR contains this project's own runtime, the compiler-rt
+builtins and parts of the mingw-w64 runtime. Each of those carries its own
+terms, and a distribution states them.

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t491_load_not_buex_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Ordinary BUCHAR source is not a saved expression. Because the metadata is
 # carried as declarations rather than as a comment header, this is a question
 # about the parsed file rather than a guess about its name.

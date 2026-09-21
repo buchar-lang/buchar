@@ -1,20 +1,20 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:10:10: error: 'sum' takes 1 argument(s), got 2
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:18:10: error: 'sum' takes 1 argument(s), got 2
 print(sum(v, v));
 ---------^
-<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:11:14: error: 'minimum' takes 1 argument(s), got 0
+<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:19:14: error: 'minimum' takes 1 argument(s), got 0
 print(minimum());
 -------------^
-<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:15:14: error: 'maximum' takes vector argument(s)
+<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:23:14: error: 'maximum' takes vector argument(s)
 print(maximum(m));
 -------------^
-<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:18:10: error: 'sum' does not accept a sparse matrix yet - the operators '*', '+' and '-' carry the sparse kernels
+<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:26:10: error: 'sum' does not accept a sparse matrix yet - the operators '*', '+' and '-' carry the sparse kernels
 print(sum(s));
 ---------^
-<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:21:14: error: 'minimum' takes vector argument(s)
+<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:29:14: error: 'minimum' takes vector argument(s)
 print(minimum(2.5));
 -------------^
-<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:23:14: error: 'maximum' takes vector argument(s)
+<repo>\tests\buchar\cases\compile\t833_reduction_errors\main.bu:31:14: error: 'maximum' takes vector argument(s)
 print(maximum(text));
 -------------^

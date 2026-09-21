@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L3 partial: P3-3 (lowering)
 
 Five new lowering ops implemented in `src/compiler/lowering/ops/lower_ops.cpp`,

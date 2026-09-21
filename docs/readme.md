@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR / BUCLE Documentation
 
 This `docs/` tree collects the working documentation for the BUCLE compiler-building infrastructure and the languages built on it, especially BUCHAR and PASCALLI.

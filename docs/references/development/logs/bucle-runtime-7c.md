@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/RUNTIME-7C - the kernel status channel and the reporting policy
 
 **Commit:** `fac16e17` (2026-08-21)

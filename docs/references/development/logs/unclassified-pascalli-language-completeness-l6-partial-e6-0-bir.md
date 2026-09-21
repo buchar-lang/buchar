@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L6 partial: E6-0 (BIR infrastructure)
 
 New `Op` variants and builder helpers for procedure-variable / indirect-call support.

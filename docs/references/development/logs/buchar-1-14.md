@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-14 - literal assignment to a runtime-extent dynarray
 
 **Commit:** `e2e0df37` (2026-08-16)

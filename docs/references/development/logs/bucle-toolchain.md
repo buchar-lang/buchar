@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/TOOLCHAIN - link-path hygiene, the explicit target descriptor, and the private MinGW-UCRT sysroot (T1-T3)
 
 **Commit:** `94eec847` (2026-08-24)

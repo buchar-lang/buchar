@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/2 - Physical dimension type system and symbolic expression grammar contract (commit `cf07088`)
 
 **Commit:** `9b3805c1` (2026-06-02)

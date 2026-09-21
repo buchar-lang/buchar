@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t540_symbolic_nonfinite_folds\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Symbolic VM (3-2T): simplify may not fabricate a value that is not a number.
 #
 # The rule is not new here — `foldBuiltinCall` has always refused to fold

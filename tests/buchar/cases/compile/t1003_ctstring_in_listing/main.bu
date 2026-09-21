@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1003_ctstring_in_listing\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/3-5: a compile-time string is a listing element. `Listing` and `Str`
 # are two sorts of the same algebra, so the sequence operators that already read
 # a listing read one holding strings with no second rule.

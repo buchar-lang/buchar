@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUBAS State-Machine Dispatch
 
 How the BUBAS compiler turns a line-numbered BASIC program into native machine code

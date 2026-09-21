@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # SEP-3c — LoweringContext Cleanup (commit pending)
 
 **Goal:** Remove the 12 BUBAS-specific fields promoted into `LoweringContext` and

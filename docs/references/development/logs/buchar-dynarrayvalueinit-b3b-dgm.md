@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/DYNARRAYVALUEINIT-B3b-DGM - record ARC fields, array-of-ARC & aggregate locals
 
 **Commit:** `fdb68377` (2026-07-10)

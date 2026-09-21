@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t853_sparse_unbound_result\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-20, the sparse half. A sparsematrix result costs four blocks where a
 # dense one costs three, so the unregistered-result defect showed here first and
 # largest (t817/t818 held 1624 and 2412 blocks at exit). The sparse arms reach

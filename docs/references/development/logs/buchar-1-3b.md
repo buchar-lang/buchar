@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-3B - the `complex` type, its construction, and scalar storage
 
 **Commit:** `6f51f1b0` (2026-08-18)

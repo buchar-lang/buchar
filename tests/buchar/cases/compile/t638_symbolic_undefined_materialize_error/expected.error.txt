@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t638_symbolic_undefined_materialize_error\main.bu:3:19: error: '@simplify' evaluates to 'undefined', a proved non-finite symbolic result that cannot be compiled; inspect it with '@text(...)' or change the expression
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t638_symbolic_undefined_materialize_error\main.bu:11:19: error: '@simplify' evaluates to 'undefined', a proved non-finite symbolic result that cannot be compiled; inspect it with '@text(...)' or change the expression
 let bad: float = @simplify(1./0.);
 ------------------^

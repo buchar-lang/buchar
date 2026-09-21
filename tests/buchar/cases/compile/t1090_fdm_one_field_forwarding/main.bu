@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1090_fdm_one_field_forwarding\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/7-10: `fdm_step` is now the k = 1, one-channel case of
 # `fdm_step_system` and forwards to it, so the module holds one assembler and
 # one chain rule rather than two that could drift. That is only safe if the

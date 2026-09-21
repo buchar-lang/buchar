@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Importing changes from `buchar-codex-mirror` to `buchar-main`
 
 This note summarizes the recommended workflow for transferring selected changes from the disposable Codex mirror repository into the protected main repository.

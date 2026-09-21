@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t901_array_literal_collection_variables\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/DYNARRAYVALUEINIT-B3b-(2): a static-array literal whose elements are
 # borrowed COLLECTION variables deep-clones each one, so the array owns its copy.
 #

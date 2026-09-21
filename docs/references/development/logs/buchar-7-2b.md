@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/7-2B - sparse representation and native-kernel substrate
 
 **Commit:** `f9c56ab6` (2026-08-26)

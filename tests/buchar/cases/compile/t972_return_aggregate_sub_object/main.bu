@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t972_return_aggregate_sub_object\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-24: a record or tuple LVALUE publishes its ADDRESS as its value as
 # well as in the lowering context's address map - the address-only convention
 # every bulk-copy consumer relies on. The return path read that value and handed

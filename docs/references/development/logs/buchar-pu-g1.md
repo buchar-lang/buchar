@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/PU-G1 - Abstract dimension names + dim-only type annotation enforcement
 
 **Commit:** `94da7a74` (2026-06-15)

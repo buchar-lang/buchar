@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t371_ref_requires_init\main.bu:1:5: error: reference 'invalid' requires an initializer; 'ref[T]' is non-null and has no default value
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t371_ref_requires_init\main.bu:9:5: error: reference 'invalid' requires an initializer; 'ref[T]' is non-null and has no default value
 var invalid: ref[int];
 ----^

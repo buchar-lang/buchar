@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t735_nested_literal_extent_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/5-26: a dimension level is still checked against its declared extent,
 # even though the levels below it belong to the element type.
 def use() -> int:

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # GEN-7 — Migrate BUCHAR to the new contract and fix language bugs (commit pending)
 
 **Scope:** Closed BUCHAR audit defects BU3, BU4, BU6; applied contract migration

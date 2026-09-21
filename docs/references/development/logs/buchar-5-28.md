@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/5-28 - pass address-only aggregate rvalues as call arguments
 
 **Commit:** `0cd3312a` (2026-08-18)

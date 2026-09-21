@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/HARN-5 - a heap-balance golden channel
 
 **Commit:** `f66f6a37` (2026-08-25)

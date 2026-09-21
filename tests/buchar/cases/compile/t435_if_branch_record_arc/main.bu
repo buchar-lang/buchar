@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t435_if_branch_record_arc\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # 5-22 residual: an inline record with an ARC `string` field, declared in a
 # branch. The untaken branch's slot is hoisted zero-init'd, so the scope-exit
 # witness-destroy walks null leaves instead of stack garbage (no crash).

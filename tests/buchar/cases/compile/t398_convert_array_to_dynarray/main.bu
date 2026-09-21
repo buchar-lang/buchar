@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t398_convert_array_to_dynarray\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/5-18: static array -> dynarray conversion flattens row-major.
 let src: array[int, 2, 2] = [[5, 6], [7, 8]];
 let d: dynarray[int, 4] = dynarray[int, 4](src);

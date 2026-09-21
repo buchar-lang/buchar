@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """HEAPTRC heap-hygiene observation for behavioral compile cases.
 
 A case is stdout-or-error otherwise, so what a program does to its heap is

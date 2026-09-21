@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Building BUCHAR on Windows
 
 This repository supports one native Windows toolchain: the LLVM-MinGW UCRT x64

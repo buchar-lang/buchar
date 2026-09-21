@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t527_def_frame_supported_reads\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-7: the shapes that were verified working before the repair and must
 # stay working after it. The 1-7 rule rejects exactly one thing — a value read
 # from a frame that does not own it — so each of these has to remain legal.

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Walk Through AST Nodes
 
 This guide explains how to traverse and inspect your AST using the generic traversal API, and how to pretty‑print trees using the reusable `ast_node_print` helper.

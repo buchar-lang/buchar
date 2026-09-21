@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t613_dimcheck_signature_report\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # The discovery form: no bracket, so nothing has been declared independent and
 # no requirement can fail -- a homogeneous system always admits the zero
 # solution. What it can do is report what the body requires, in the spelling the

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1089_fdm_system_input_refusals\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/7-10: the k-field surface has five collections whose extents must agree
 # with each other and with the grid, and every one of them is a place to be
 # wrong. The extents are the check - a mismatch is reported rather than indexed

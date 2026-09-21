@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1052_module_path_stdlib_import\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # A dotted path resolves against the standard-library tree: the bridge sits at
 # physics/units/conv/, and its own imports are dotted paths into physics/units/.
 import physics.units.conv.cgs_si_conv;

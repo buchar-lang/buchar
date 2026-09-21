@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Lowering JSON interpreter — Phase B (dynamic lowering parity)
 
 * Added `bucle_lower` BUCLE-level library (`src/lower/`):

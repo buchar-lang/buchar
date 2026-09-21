@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Parameter passing modes — P-series (P-0 through P-6)
 
 Added full Pascal-style parameter modes (`var`, `const`, `out`, value) across all compiler layers.

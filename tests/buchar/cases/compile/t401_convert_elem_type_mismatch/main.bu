@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t401_convert_elem_type_mismatch\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/5-18: a source element type that cannot be stored as the target element
 # type is a compile-time SG1 error (int elements into an array of string).
 var lst: list[int] = list[int](1, 2, 3, 4);

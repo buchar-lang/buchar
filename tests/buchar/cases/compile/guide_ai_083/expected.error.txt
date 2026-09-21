@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\guide_ai_083\main.bu:17:36: error: cannot combine a sparse matrix and a matrix directly - convert one to the other's storage first
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\guide_ai_083\main.bu:25:36: error: cannot combine a sparse matrix and a matrix directly - convert one to the other's storage first
 var mixed: matrix[float, 3, 3] = s + m;   # error: cannot combine a sparse matrix and a matrix directly
 -----------------------------------^

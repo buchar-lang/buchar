@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE infrastructure — B0-2: ARC BIR ops
 
 Four files changed; verifier untouched (current stub always returns true).

@@ -1,20 +1,20 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t762_memberless_type_error\main.bu:8:9: error: string has no member 'nonsense'
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t762_memberless_type_error\main.bu:16:9: error: string has no member 'nonsense'
 print(s.nonsense);
 --------^
-<repo>\tests\buchar\cases\compile\t762_memberless_type_error\main.bu:9:13: error: string[8] has no member 'trim'
+<repo>\tests\buchar\cases\compile\t762_memberless_type_error\main.bu:17:13: error: string[8] has no member 'trim'
 print(fixed.trim);
 ------------^
-<repo>\tests\buchar\cases\compile\t762_memberless_type_error\main.bu:10:9: error: int has no member 'foo'
+<repo>\tests\buchar\cases\compile\t762_memberless_type_error\main.bu:18:9: error: int has no member 'foo'
 print(i.foo);
 --------^
-<repo>\tests\buchar\cases\compile\t762_memberless_type_error\main.bu:11:9: error: float has no member 'bar'
+<repo>\tests\buchar\cases\compile\t762_memberless_type_error\main.bu:19:9: error: float has no member 'bar'
 print(f.bar);
 --------^
-<repo>\tests\buchar\cases\compile\t762_memberless_type_error\main.bu:12:9: error: bool has no member 'baz'
+<repo>\tests\buchar\cases\compile\t762_memberless_type_error\main.bu:20:9: error: bool has no member 'baz'
 print(b.baz);
 --------^
-<repo>\tests\buchar\cases\compile\t762_memberless_type_error\main.bu:13:9: error: array<int>[2] has no member 'nope'
+<repo>\tests\buchar\cases\compile\t762_memberless_type_error\main.bu:21:9: error: array<int>[2] has no member 'nope'
 print(a.nope);
 --------^

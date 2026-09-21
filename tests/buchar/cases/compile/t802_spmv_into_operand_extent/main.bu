@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t802_spmv_into_operand_extent\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # A check no kernel could make: buchar_linalg_spmv gathers x[colidx[p]] and is
 # never given the matrix's column count, so it cannot know the vector is short.
 # DG-RT-H puts the comparison in lowering, which does know the matrix.

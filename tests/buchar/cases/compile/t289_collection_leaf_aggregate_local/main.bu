@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t289_collection_leaf_aggregate_local\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/DYNARRAYVALUEINIT B3b Stage C2 (via DG-5-M): a collection-leaf aggregate
 # LOCAL (`var t: tuple[list[int], int]`) now has value semantics — `var u = t`
 # deep-clones the inner list (the per-type element witness is the single ARC

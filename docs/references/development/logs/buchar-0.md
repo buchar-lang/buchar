@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR-0 — Grammar, AST contract, and project wiring (commit pending)
 
 **Goal:** Replace the arithmetic-expression prototype in `languages/buchar/` with the

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Buchar INI Utility & Lexer Specs INI – API & Format
 
 **Status:** draft • **Audience:** contributors • **Stability:** stable surface, internals may evolve

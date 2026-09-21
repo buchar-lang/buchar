@@ -29,7 +29,7 @@ static void print_usage(const Registry& reg) {
 
 int main(int argc, char** argv) {
   printf("{{LANG_CLASS}} - {{ACRONYM}}\n");
-  printf("Created as part of the Buchar and Bucle project (c) 1995-2026 North Bohemian Computing Factory\n");
+  printf("Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry\n");
   std::fflush(stdout);
   Registry reg; register_all(reg);
   if (argc < 2) { print_usage(reg); return 0; }

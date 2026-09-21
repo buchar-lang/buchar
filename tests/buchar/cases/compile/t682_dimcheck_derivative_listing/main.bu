@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t682_dimcheck_derivative_listing\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # `@d` applies at every operand leaf and a listing `wrt` adds the gradient
 # shape. Exact `@part` and subscript indices then select heterogeneous leaves.
 derive Shapes(F, G, x, y) -> (a, b, c):

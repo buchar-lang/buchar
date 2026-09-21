@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t785_record_constructor_call_argument\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/5-28: an address-only record constructor is a valid call argument.
 # The call boundary passes its exposed storage address instead of requiring a
 # whole-record SSA value. Named records and SSA-valued call results keep working.

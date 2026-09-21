@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/CALLBIND-1 - a call to a later-declared subprogram is silently dropped
 
 **Commit:** `3cce09e4` (2026-09-12)

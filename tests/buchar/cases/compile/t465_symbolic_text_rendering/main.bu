@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t465_symbolic_text_rendering\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Symbolic VM (3-2A): the production renderer recovers source shape from the
 # normalised term algebra — subtraction from `+ (-1)*`, division from `^-1`,
 # unary minus from a -1 coefficient — and emits only the parentheses that are

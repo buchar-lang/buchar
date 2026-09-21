@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t775_complex_algebra_in_function\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Complex algebra across a call boundary: parameters, results, and a widened
 # argument all carry the pair.
 def poly(z: complex, c: complex) -> complex:

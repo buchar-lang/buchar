@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Transpile `gen lower` to compiled-in lowering visitor — Phase F-4.B
 
 Extended `src/core/cppgen/emit_lower_package.cpp` with `emit_lower_engine_header`

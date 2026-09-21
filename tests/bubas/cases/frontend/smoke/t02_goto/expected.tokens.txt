@@ -1,18 +1,18 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 
-   1:   1:  1  Number      id=<id> (TK_NUMBER)  lexeme="10"
-   1:   1:  4  Keyword     id=<id> (TOK_LET)  lexeme="let"
-   1:   1:  8  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="n"
-   1:   1: 10  Terminal    id=<id> (TOK_ASSIGN)  lexeme="="
-   1:   1: 12  Number      id=<id> (TK_NUMBER)  lexeme="1"
-   1:   1: 13  NewLine     id=<id> (TK_NEWLINE)
-   1:   2:  1  Number      id=<id> (TK_NUMBER)  lexeme="20"
-   1:   2:  4  Keyword     id=<id> (TOK_PRINT)  lexeme="print"
-   1:   2: 10  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="n"
-   1:   2: 11  NewLine     id=<id> (TK_NEWLINE)
-   1:   3:  1  Number      id=<id> (TK_NUMBER)  lexeme="30"
-   1:   3:  4  Keyword     id=<id> (TOK_GOTO)  lexeme="goto"
-   1:   3:  9  Number      id=<id> (TK_NUMBER)  lexeme="20"
-   1:   3: 11  NewLine     id=<id> (TK_NEWLINE)
-   1:   3: 11  EOF         id=<id> (TK_EOF)
+   1:   8:  1  Number      id=<id> (TK_NUMBER)  lexeme="10"
+   1:   8:  4  Keyword     id=<id> (TOK_LET)  lexeme="let"
+   1:   8:  8  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="n"
+   1:   8: 10  Terminal    id=<id> (TOK_ASSIGN)  lexeme="="
+   1:   8: 12  Number      id=<id> (TK_NUMBER)  lexeme="1"
+   1:   8: 13  NewLine     id=<id> (TK_NEWLINE)
+   1:   9:  1  Number      id=<id> (TK_NUMBER)  lexeme="20"
+   1:   9:  4  Keyword     id=<id> (TOK_PRINT)  lexeme="print"
+   1:   9: 10  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="n"
+   1:   9: 11  NewLine     id=<id> (TK_NEWLINE)
+   1:  10:  1  Number      id=<id> (TK_NUMBER)  lexeme="30"
+   1:  10:  4  Keyword     id=<id> (TOK_GOTO)  lexeme="goto"
+   1:  10:  9  Number      id=<id> (TK_NUMBER)  lexeme="20"
+   1:  10: 11  NewLine     id=<id> (TK_NEWLINE)
+   1:  10: 11  EOF         id=<id> (TK_EOF)

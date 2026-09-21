@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t79_return_missing_value\main.bu:2:11: error: function declared to return 'int' must return a value
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t79_return_missing_value\main.bu:10:11: error: function declared to return 'int' must return a value
     return;
 ----------^

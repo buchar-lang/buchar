@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/5-8b - linear-algebra operators, kernel builtins, and dimension propagation
 
 **Commit:** `f7cba2d9` (2026-08-13)

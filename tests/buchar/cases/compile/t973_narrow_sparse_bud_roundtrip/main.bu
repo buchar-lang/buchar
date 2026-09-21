@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t973_narrow_sparse_bud_roundtrip\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-31: a narrow sparse element round-trips through `.bud` at its
 # declared width, and so does a narrow dense one.
 #

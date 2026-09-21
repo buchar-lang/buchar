@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t468_symbolic_text_bad_mode\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # `mode` is a compile-time enum declared by the signature table. An unrecognised
 # spelling is rejected at the parameter, listing the accepted values.
 expr f(x) = x * x;

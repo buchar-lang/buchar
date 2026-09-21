@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """
 embed_templates.py — compile .tpl files into a C++ header of constexpr string constants.
 

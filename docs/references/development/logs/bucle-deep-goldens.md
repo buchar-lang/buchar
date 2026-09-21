@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/DEEP-GOLDENS - re-record deep goldens for LLVM-MinGW
 
 **Commit:** `4f468d21` (2026-09-02)

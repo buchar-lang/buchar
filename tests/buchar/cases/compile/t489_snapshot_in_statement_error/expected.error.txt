@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t489_snapshot_in_statement_error\main.bu:4:2: error: '@snapshot' keeps the expression it saves, so as a statement of its own its result would be discarded; or write '@save' here, which saves without keeping
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t489_snapshot_in_statement_error\main.bu:12:2: error: '@snapshot' keeps the expression it saves, so as a statement of its own its result would be discarded; or write '@save' here, which saves without keeping
 @snapshot[file="local/tmp/buchar_save_sink/z.buex"](energy);
 -^

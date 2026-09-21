@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1d - `int(string)→int` and `float(string)→float` type cast builtins (commit `f167c9d`)
 
 **Commit:** `e5b2a8b7` (2026-06-03)

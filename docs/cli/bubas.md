@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # `bubas` — BUBAS language CLI
 
 The `bubas` binary is the language-specific cut CLI for BUBAS. It wraps the

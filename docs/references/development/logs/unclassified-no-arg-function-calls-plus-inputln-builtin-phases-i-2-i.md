@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # No-arg function calls + `inputln` builtin — Phases I-2, I-3, I-4
 
 **I-2 (semantic):** `set_type_and_category_from_symbol` now extracts

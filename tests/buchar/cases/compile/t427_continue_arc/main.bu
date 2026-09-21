@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t427_continue_arc\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # 5-22 Phase D: `continue` bypasses the loop's fall-through back-edge release,
 # so before this fix the continuing iteration's ARC string leaked (the next
 # iteration overwrote its slot without freeing). Now `continue` releases the

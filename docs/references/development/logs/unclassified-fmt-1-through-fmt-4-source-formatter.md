@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # FMT-1 through FMT-4 — Source formatter
 
 Four phases delivered the end-to-end source formatter for BUCLE. Architecture and opcode

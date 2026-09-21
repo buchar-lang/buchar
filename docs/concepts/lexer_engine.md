@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Buchar LexerEngine – Concepts & Design Notes
 
 This document explains the core concepts behind the **LexerEngine**, why it’s structured the way it is, and the principles you should rely on when extending or embedding it.

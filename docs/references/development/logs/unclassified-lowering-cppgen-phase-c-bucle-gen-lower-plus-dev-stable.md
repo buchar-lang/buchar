@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Lowering cppgen — Phase C (`bucle gen lower` + Dev/Stable source selection)
 
 * Added `LowerEmitOptions` / `LowerEmitResult` / `emit_lower_from_package` emitter

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/DYNARRAYVALUEINIT — dynarray value semantics + element-ARC (core, A, B1, B2)
 
 **Commit:** (pending, 2026-07-09)

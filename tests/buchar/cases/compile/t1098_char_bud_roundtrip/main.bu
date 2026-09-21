@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1098_char_bud_roundtrip\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-38, DG-1-38-C: a `char` occupies one byte of storage, and the `.bud`
 # container already described it that way — `kBudChar` has been a one-byte
 # element code since the format was written, while `impl_scalar_storage_bytes`

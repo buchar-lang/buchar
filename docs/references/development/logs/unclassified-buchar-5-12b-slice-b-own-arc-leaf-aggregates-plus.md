@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/5-12B Slice B — `own` ARC-leaf aggregates + general scope-exit ARC release
 
 **Commit:** d28a9691 (2026-07-23)

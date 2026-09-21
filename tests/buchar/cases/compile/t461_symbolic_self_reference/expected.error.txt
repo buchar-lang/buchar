@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t461_symbolic_self_reference\main.bu:7:31: error: symbolic expression 'loop' is defined in terms of itself; the Symbolic VM cannot expand it at compile time
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t461_symbolic_self_reference\main.bu:15:31: error: symbolic expression 'loop' is defined in terms of itself; the Symbolic VM cannot expand it at compile time
     expr loop(xx) = @simplify(loop);
 ------------------------------^

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: MIT -->
+
 # BUCHAR mode for GNU Emacs
 
 `buchar-mode.el` provides `.bu` / `.buex` detection, Font Lock highlighting,

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """Generate out/docs/phase_index.md from commit subjects.
 
 The index is a lookup table, not a record: it answers "which phase codes are

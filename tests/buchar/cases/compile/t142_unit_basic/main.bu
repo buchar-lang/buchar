@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t142_unit_basic\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 basedim SI = meter kilogram second;
 prefix kilo  = 1e3;
 prefix milli = 1e-3;

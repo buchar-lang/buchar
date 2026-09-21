@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t431_match_arm_arc\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # 5-22 Phase E: each match arm body (and the else arm) owns its own sem scope,
 # so an ARC `string` local in the taken arm is freed on that arm's exit edge and
 # is invisible to sibling arms.

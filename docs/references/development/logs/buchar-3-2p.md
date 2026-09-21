@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-2P - compile-time listings: `{...}`, `@table`, `@sum`, `@product`, `@part`, `@length`
 
 **Commit:** `f59af16f` (2026-08-04)

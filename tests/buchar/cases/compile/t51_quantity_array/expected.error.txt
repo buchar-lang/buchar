@@ -1,8 +1,8 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t51_quantity_array\main.bu:5:38: error: 'quantity[newton, 3]' is retired - write 'vector[newton, 3]', a rank-1 dynamic array of the same dimension, which also has .rank, .dimensions(i) and .resize
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t51_quantity_array\main.bu:13:38: error: 'quantity[newton, 3]' is retired - write 'vector[newton, 3]', a rank-1 dynamic array of the same dimension, which also has .rank, .dimensions(i) and .resize
     var force_vec: quantity[newton, 3];
 -------------------------------------^
-<repo>\tests\buchar\cases\compile\t51_quantity_array\main.bu:6:48: error: 'quantity[D, n]' is retired - write 'vector[D, n]' with the same dimension expression, a rank-1 dynamic array of the same dimension, which also has .rank, .dimensions(i) and .resize
+<repo>\tests\buchar\cases\compile\t51_quantity_array\main.bu:14:48: error: 'quantity[D, n]' is retired - write 'vector[D, n]' with the same dimension expression, a rank-1 dynamic array of the same dimension, which also has .rank, .dimensions(i) and .resize
     var stiffness_mat: quantity[newton/meter, 4];
 -----------------------------------------------^

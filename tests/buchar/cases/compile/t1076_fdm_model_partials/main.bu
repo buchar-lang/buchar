@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1076_fdm_model_partials\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/7-9: `fdm_model` turns a residual into itself plus its three partial
 # derivatives. This pins the chain-rule contract the assembler depends on - in
 # particular that a nonlinear term contributes its own derivative.

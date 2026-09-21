@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t973_arc_aggregate_call_result_ownership\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-24: an ARC-owning record returned BY VALUE from a call is an owned
 # rvalue - the callee's `return` copied one owning reference into each of its ARC
 # leaves - but nothing registered it as a statement temporary. Core registers the

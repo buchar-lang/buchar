@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/5-11b Stage 1b-1 — ARC-collection module globals (export variables)
 
 **Commit:** (pending, 2026-07-12)

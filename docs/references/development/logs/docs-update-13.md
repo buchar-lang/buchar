@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # DOCS/UPDATE-13 - retire implemented plans and consolidate BUCHAR contracts
 
 **Commit:** `44621ef6` (2026-08-16)

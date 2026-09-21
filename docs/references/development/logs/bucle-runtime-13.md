@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/RUNTIME-13 - prove the hand-agreed runtime facts agree
 
 **Commit:** `3bf0cca6` (2026-09-08)

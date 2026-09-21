@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t498_substitute_expression_specs\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Symbolic VM (3-2E): a substitution value is an arbitrary expression, not just a
 # symbol or a number, and one operator may bind several keys. Every occurrence of
 # a bound symbol is replaced, so `a` is substituted twice here.

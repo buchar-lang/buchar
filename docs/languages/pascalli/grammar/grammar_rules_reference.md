@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli Grammar Rules Reference
 
 This page collects the Pascalli grammar rules from the canonical `.bgsyn` files in BUCLE Grammar Language (BGL), with AST Assembler snippets removed. It also provides a BNF-style EBNF rendering for comparison.

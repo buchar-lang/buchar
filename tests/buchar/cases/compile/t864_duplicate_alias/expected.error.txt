@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t864_duplicate_alias\main.bu:2:8: error: duplicate module alias 'selected'
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t864_duplicate_alias\main.bu:10:8: error: duplicate module alias 'selected'
 import second_values as selected;
 -------^

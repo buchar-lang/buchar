@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-5 - direct-compile `unitInitSet`: the risk was already closed
 
 **Commit:** `d5e46f5e` (2026-08-01)

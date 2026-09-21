@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t300_list_literal_assign\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/LISTLITERALINIT: whole-list assignment from a bracket literal
 # `l = [ … ]` releases the old list (no leak) and installs a fresh independent
 # value; a later mutation of the source literal target grows only itself.

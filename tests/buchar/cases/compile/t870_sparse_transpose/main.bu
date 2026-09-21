@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t870_sparse_transpose\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/7-2B: CSR remains the public sparse representation. transpose(A)
 # materializes another canonical CSR matrix, while spmv_transpose_into traverses
 # the original CSR directly. A rectangular shape makes swapped extents visible.

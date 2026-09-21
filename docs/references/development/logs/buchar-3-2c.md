@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-2C - `@log`: the Symbolic VM's first effect operator
 
 **Commit:** `1a67a5bb` (2026-07-29)

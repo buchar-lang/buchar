@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t855_unbound_user_call_result\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-21: a user `def` with an ARC-managed return, consumed unbound.
 #
 # The caller receives exactly one owning reference whichever way the callee

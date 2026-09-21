@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-10 - the aggregate-literal helpers do not recurse
 
 **Commit:** `0133cb4d` (2026-08-04)

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # DOCS/UPDATE-12 - documentation contracts: AI-guide authoring, work tracking, and the BUCHAR guide rewrite
 
 **Commit:** `5130ad2c` (2026-08-06)

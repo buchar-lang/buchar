@@ -1,6 +1,8 @@
-# BUCHAR AI Guide
-
 <!-- Generated file. Do not edit directly. -->
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
+# BUCHAR AI Guide
 
 Self-contained syntax guide for BUCHAR. Unless marked **syntax/AST only**,
 snippets are derived from semantic/lowering coverage; executable forms are

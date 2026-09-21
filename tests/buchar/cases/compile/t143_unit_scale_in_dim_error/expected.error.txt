@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t143_unit_scale_in_dim_error\main.bu:4:5: error: 'hour': 'dim' declarations must be scale-free (no numeric factors or prefixes). Use 'unit hour = ...' for a scaled unit alias.
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t143_unit_scale_in_dim_error\main.bu:12:5: error: 'hour': 'dim' declarations must be scale-free (no numeric factors or prefixes). Use 'unit hour = ...' for a scaled unit alias.
 dim hour   = 3600 * second;
 ----^

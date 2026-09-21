@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """Repair phase-identity metadata in the phase logs from the Git history.
 
 One log file per completed phase lives in

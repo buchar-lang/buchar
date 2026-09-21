@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t729_nested_literal_array_of_collection\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/5-26 (DG-5-26-D): a nested bracket literal fills a static array whose
 # element type is itself a collection. The levels are partitioned between the
 # array's own dimensions and the element type's - before this the literal was

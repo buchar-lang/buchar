@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-4 - a directly compiled `module` file is structure-validated (SIGSEGV fix)
 
 **Commit:** `0c80eef2` (2026-07-30)

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # How to build BUCHAR with LLVM-MinGW
 
 This checklist builds a native Windows, MinGW-ABI BUCLE/BUCHAR compiler with a

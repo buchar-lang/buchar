@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR-RET — `void` return type, `return` strictness, and caller assignment type checking
 
 **Commits:** multiple (2026-06-08 – 2026-06-09)

@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t405_static_array_borrow_immutable_error\main.bu:5:8: error: assignment to element of immutable array 'a'
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t405_static_array_borrow_immutable_error\main.bu:13:8: error: assignment to element of immutable array 'a'
     a[0] = 99;
 -------^

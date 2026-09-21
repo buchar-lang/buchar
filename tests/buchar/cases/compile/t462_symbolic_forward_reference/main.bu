@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t462_symbolic_forward_reference\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Declaration order must not matter. `slope` is declared BEFORE `curve` yet
 # differentiates it, so inlining meets an un-eliminated @simplify inside curve's
 # body — the VM has to evaluate that on demand rather than assume the rewrite

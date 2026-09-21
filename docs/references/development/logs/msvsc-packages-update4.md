@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # MSVSC/PACKAGES-UPDATE4 - synchronize the BUCHAR VS Code extension
 
 **Commit:** `bea9d026` (2026-09-03)

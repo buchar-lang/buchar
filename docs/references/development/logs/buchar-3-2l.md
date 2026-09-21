@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-2L - `@integrate`, and the definite integral over a variable region
 
 **Commit:** `b25bd88a` (2026-08-03)

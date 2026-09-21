@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t566_array_ctor_zero_arg_zero_init\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-10 Slice C: the no-argument `array[T, n]()` form.
 # Semantics has always treated it as a default-zero target
 # (buchar_check_collection_ctor_conversion returns early on argCount == 0), but

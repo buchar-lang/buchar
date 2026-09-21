@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # B2 analysis + D4=B: `hook_call` sem opcode infrastructure — complete
 
 **Context:** Pre-work for B2 (generator scaffold). Investigation mapped which language

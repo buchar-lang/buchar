@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t967_narrow_element_reads\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-23: a narrow element is STORED at its declared width and its VALUE
 # travels 64-bit wide, so reading one has to load the declared width and widen.
 # Reading through the 64-bit value type loaded eight bytes from a one-byte slot:

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1093_char_basics\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-38: `char` is one byte of a byte string. It is an ordinal, not an
 # arithmetic type, so `ord`, `chr` and `str` are the only doors to `int` and
 # `string`. A char literal is written with single quotes.

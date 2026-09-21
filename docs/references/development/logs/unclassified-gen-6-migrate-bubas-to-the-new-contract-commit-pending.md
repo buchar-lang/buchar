@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # GEN-6 — Migrate BUBAS to the new contract (commit pending)
 
 **Scope:** Moved BUBAS lowering wiring calls from `dynamic_lowerer.cpp` into a

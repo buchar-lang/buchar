@@ -1,26 +1,26 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:7:11: error: 'scale_into' destination element domain must match the product
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:15:11: error: 'scale_into' destination element domain must match the product
 scale_into(I, complex_vector, ref real_destination);
 ----------^
-<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:10:10: error: 'sum' does not support complex operands yet
+<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:18:10: error: 'sum' does not support complex operands yet
 print(sum(complex_vector));
 ---------^
-<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:13:14: error: 'adjoint' takes a matrix
+<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:21:14: error: 'adjoint' takes a matrix
 print(adjoint(complex_vector));
 -------------^
-<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:19:26: error: complex-valued physical quantities are not supported yet
+<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:27:26: error: complex-valued physical quantities are not supported yet
     print(complex_vector * distance);
 -------------------------^
-<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:28:16: error: argument 1 to 'to_dense': cannot pass 'sparsematrix<complex>[2,2,csr]' where 'sparsematrix<float>[1,1,csr]' is expected
+<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:36:16: error: argument 1 to 'to_dense': cannot pass 'sparsematrix<complex>[2,2,csr]' where 'sparsematrix<float>[1,1,csr]' is expected
 print(to_dense(sparse_value));
 ---------------^
-<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:29:16: error: argument 1 to 'residual': cannot pass 'sparsematrix<complex>[2,2,csr]' where 'sparsematrix<float>[1,1,csr]' is expected
+<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:37:16: error: argument 1 to 'residual': cannot pass 'sparsematrix<complex>[2,2,csr]' where 'sparsematrix<float>[1,1,csr]' is expected
 print(residual(sparse_value, complex_vector, complex_vector));
 ---------------^
-<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:29:30: error: argument 2 to 'residual': cannot pass 'dynarray<complex>[2]' where 'dynarray<float>[1]' is expected
+<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:37:30: error: argument 2 to 'residual': cannot pass 'dynarray<complex>[2]' where 'dynarray<float>[1]' is expected
 print(residual(sparse_value, complex_vector, complex_vector));
 -----------------------------^
-<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:29:46: error: argument 3 to 'residual': cannot pass 'dynarray<complex>[2]' where 'dynarray<float>[1]' is expected
+<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:37:46: error: argument 3 to 'residual': cannot pass 'dynarray<complex>[2]' where 'dynarray<float>[1]' is expected
 print(residual(sparse_value, complex_vector, complex_vector));
 ---------------------------------------------^

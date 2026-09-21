@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/5-8 - the sparse and linear-algebra type model, resolved; split into 5-8a and 5-8b
 
 **Commit:** `5bd947bc` (2026-08-11)

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # OTHER/LICENCE-2 - the copyright holder and the publication scope
 
 **Commit:** `9e070b1b` (2026-09-20)

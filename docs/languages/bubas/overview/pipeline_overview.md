@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUBAS Pipeline Overview
 
 BUBAS uses BUCLE's frontend and backend infrastructure, but its control-flow

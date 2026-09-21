@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t295_value_decl_string_retain\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/DYNARRAYVALUEINIT-B5-4 (regression lock, B4.2 already implemented in B3b-DGM):
 # `var s = l[i]` reads a BORROWED string element into an owning variable and must
 # RETAIN it, so overwriting the source slot (which releases the old element) leaves

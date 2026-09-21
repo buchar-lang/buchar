@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/SYNERR-4c - predictive dispatch rollout to PASCALLI and BUBAS ✓ DONE (2026-06-20)
 
 **Commit:** `970c527d` (2026-06-20)

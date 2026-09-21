@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t979_text_stream_pair\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-18D: the appendable text stream, which is the slice's real purpose -
 # a simulation writing one row per step, and something reading it back.
 

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # PASCALLI/L9/L9-1 - Grammar + AST JSON: `uses` clause and `UsesClauseASTNode`
 
 **Commit:** `f7f38c57` (2026-05-18)

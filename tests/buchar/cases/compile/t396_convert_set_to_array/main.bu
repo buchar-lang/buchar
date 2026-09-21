@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t396_convert_set_to_array\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/5-18: set -> static array conversion (order-independent sum check).
 var s: set[int] = set[int](7, 8, 9);
 let arr: array[int, 3] = array[int, 3](s);

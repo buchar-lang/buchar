@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/DYNARRAYVALUEINIT-B3b-(1) — collection-leaf aggregate elements + closeout
 
 **Commit:** (pending, 2026-07-10)

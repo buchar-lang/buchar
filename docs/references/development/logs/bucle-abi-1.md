@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/ABI-1 - ten runtime descriptions use a `state` the audit rejects
 
 **Commit:** `99341bd4` (2026-09-03)

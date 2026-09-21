@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t301_list_literal_string_element\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/LISTLITERALINIT: string-element list literal — each element is an ARC
 # string retained into the list (element-ARC discipline, same as list[string]()).
 var s: list[string] = ["hi", "yo", "there"];

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t685_dimcheck_select_listing\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Every branch is checked, including its complete listing shape and leaf
 # dimensions. Exact indices may then select different component dimensions.
 derive Choose(x, y, z, k) -> (a, b):

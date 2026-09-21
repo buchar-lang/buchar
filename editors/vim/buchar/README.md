@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: MIT -->
+
 # BUCHAR runtime package for Vim and Neovim
 
 This runtime package detects `.bu` and `.buex`, highlights BUCHAR's lexical

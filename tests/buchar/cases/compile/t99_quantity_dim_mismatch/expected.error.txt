@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t99_quantity_dim_mismatch\main.bu:7:21: error: type mismatch: cannot initialize 'mass' from 'length'
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t99_quantity_dim_mismatch\main.bu:15:21: error: type mismatch: cannot initialize 'mass' from 'length'
     let kg: mass  = m;
 --------------------^

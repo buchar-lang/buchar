@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Array type — Phase E-2a: Shared BUCLE sem infrastructure: TypeKind::Array
 
 Added `TypeKind::Array` to the semantic type enum and array-specific fields to `sem::Type`.

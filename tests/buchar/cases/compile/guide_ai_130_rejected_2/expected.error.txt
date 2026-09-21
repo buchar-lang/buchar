@@ -1,6 +1,6 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\guide_ai_130_rejected_2\main.bu:12:11: error: Unexpected token. Expected ')', got ':'. While matching rule: expr_formals_opt.
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\guide_ai_130_rejected_2\main.bu:20:11: error: Unexpected token. Expected ')', got ':'. While matching rule: expr_formals_opt.
 expr bad(l: meter) = l - L0;    # error: no formal annotation
 ----------^
   got token: id=2065, lexeme=':'

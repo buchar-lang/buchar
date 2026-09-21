@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # SEP-3b — Lower Ops: PASCALLI Tier B Parameterisation (commit pending)
 
 **Goal:** Remove all `pascal_*` hardcoded function names from core `lower_ops.cpp` by

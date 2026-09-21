@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/LOWER - Fix segfault on void-returning `def` functions
 
 **Commit:** `126d91b4` (2026-06-08)

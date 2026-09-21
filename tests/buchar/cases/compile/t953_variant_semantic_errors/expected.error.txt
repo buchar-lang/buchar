@@ -1,38 +1,38 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:4:32: error: type mismatch: cannot initialize 'variant' from 'bool'
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:12:32: error: type mismatch: cannot initialize 'variant' from 'bool'
 var invalid_payload: variant = true;
 -------------------------------^
-<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:6:32: error: type mismatch: cannot initialize 'int' from 'variant'
+<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:14:32: error: type mismatch: cannot initialize 'int' from 'variant'
 var implicit_projection: int = value;
 -------------------------------^
-<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:7:16: error: 'int8' is not a variant alternative; expected int, float, complex, or string
+<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:15:16: error: 'int8' is not a variant alternative; expected int, float, complex, or string
 print(value as int8);
 ---------------^
-<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:8:7: error: variant inspection requires a 'variant' value, got 'int'
+<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:16:7: error: variant inspection requires a 'variant' value, got 'int'
 print(1 is int);
 ------^
-<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:9:13: error: operator '+' is not defined for 'variant'
+<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:17:13: error: operator '+' is not defined for 'variant'
 print(value + value);
 ------------^
-<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:14:15: error: duplicate variant match arm for 'int'
+<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:22:15: error: duplicate variant match arm for 'int'
     case type int second:
 --------------^
-<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:11:12: error: non-exhaustive variant match; missing float, complex, string (or add else)
+<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:19:12: error: non-exhaustive variant match; missing float, complex, string (or add else)
 match value:
 -----------^
-<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:18:12: error: a match cannot mix 'case type' arms with value-selector arms
+<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:26:12: error: a match cannot mix 'case type' arms with value-selector arms
 match value:
 -----------^
-<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:27:22: error: set element type is not a valid key: 'variant' has no hash contract and cannot be a set key
+<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:35:22: error: set element type is not a valid key: 'variant' has no hash contract and cannot be a set key
 var keys: set[variant];
 ---------------------^
-<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:28:31: error: 'vector' requires a numerical element type; 'variant' is not supported
+<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:36:31: error: 'vector' requires a numerical element type; 'variant' is not supported
 var numbers: vector[variant, 2];
 ------------------------------^
-<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:29:42: error: a 'sparsearray' element must be numeric - 'variant' has no zero to leave unstored
+<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:37:42: error: a 'sparsearray' element must be numeric - 'variant' has no zero to leave unstored
 var sparse_values: sparsearray[variant, 2];
 -----------------------------------------^
-<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:30:46: error: a 'sparsematrix' element must be numeric - 'variant' has no zero to leave unstored
+<repo>\tests\buchar\cases\compile\t953_variant_semantic_errors\main.bu:38:46: error: a 'sparsematrix' element must be numeric - 'variant' has no zero to leave unstored
 var sparse_matrix: sparsematrix[variant, 2, 2];
 ---------------------------------------------^

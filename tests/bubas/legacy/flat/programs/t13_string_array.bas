@@ -1,3 +1,10 @@
+REM =============================================
+REM File: tests\bubas\legacy\flat\programs\t13_string_array.bas
+REM =============================================
+REM This file is part of the Buchar and Bucle Project.
+REM SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+REM SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+REM BUBAS's Ultrasimple BUCLE Applied Syntax
 10 dim words$(3)
 20 dim grid$(2, 2)
 30 let words$(1) = "alpha"

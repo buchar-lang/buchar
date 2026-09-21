@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t805_sparse_product_extent\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Gustavson's inner pass indexes B's row-offset array with A's column indices,
 # so B must have exactly as many rows as A has columns.
 def product(a: sparsematrix[float, 1, 1], b: sparsematrix[float, 1, 1])

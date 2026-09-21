@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Repository AI Agent Policy
 
 `AGENTS.md` is the canonical copy of this policy. `CLAUDE.md` is an identical

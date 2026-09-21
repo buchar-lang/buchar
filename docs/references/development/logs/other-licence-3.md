@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # OTHER/LICENCE-3 - provenance closure
 
 **Commit:** `7f5b4a8f` (2026-09-21)

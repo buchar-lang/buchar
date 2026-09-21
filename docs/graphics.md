@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Logos, icons, and web artefacts
 
 The artwork lives in `graphics/`. A few SVGs are drawn by hand; everything else

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t662_view_expr_dim\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 let n: int = 2;
 var d: dynarray[int, 5] = [10, 20, 30, 40, 50];
 var v: view[int, n + 1] = view[int, 1..3](d);

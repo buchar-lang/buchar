@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR AST to BIR Rules Reference
 
 Node-to-op mapping is controlled by `languages/buchar/lowering/buchar_lower.json`.

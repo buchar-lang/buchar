@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1e - var in function bodies, := type inference, callee resolution (commit `12e9ee9`)
 
 **Commit:** `259211d1` (2026-06-03)

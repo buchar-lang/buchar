@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t582_listing_call_argument_hoisted_in_def\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Symbolic VM (3-2R): the same hoist, in the other kind of statement list.
 #
 # A statement list has two spellings — `SequenceItemASTNode { ITEM, NEXT }` for

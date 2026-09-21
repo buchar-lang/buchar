@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t873_sparse_replace_values_type_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Structural replacement accepts only a rank-1 vector/view whose element type
 # matches the matrix. Both errors belong to semantics, before lowering.
 var k: sparsearray[float, 2, 2];

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1050_ref_record_binding_and_forward\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-34: THE DEFECT IS THE `ref` BINDING, NOT THE PARAMETER.
 #
 # A `ref r: T` parameter is only the shape that made it visible. The unwrap is

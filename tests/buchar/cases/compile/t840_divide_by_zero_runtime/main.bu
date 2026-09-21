@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t840_divide_by_zero_runtime\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCLE/RUNTIME-7 (7-J), DG-RT-J: an integer divisor that is zero only at run
 # time reports and terminates, where it used to be undefined behaviour that
 # killed the process with no diagnostic at all.

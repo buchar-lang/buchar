@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\guide_ai_149\main.bu:11:2: error: '@polar' cannot put this in polar form: it recognises a numeric constant and the rectangular form 'cos(u) + I * sin(u)', and this is neither
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\guide_ai_149\main.bu:19:2: error: '@polar' cannot put this in polar form: it recognises a numeric constant and the rectangular form 'cos(u) + I * sin(u)', and this is neither
 @polar(x + y);   # error: @polar recognises a numeric constant and cos(u) + I * sin(u)
 -^

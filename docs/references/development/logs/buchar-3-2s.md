@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/3-2S - `@numerator`, `@denominator`, `@together`
 
 **Commit:** `44572a4d` (2026-08-03)

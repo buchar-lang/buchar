@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t926_complex_dynamic_collections\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Complex values use sixteen-byte elements in dynamic arrays, vectors, and
 # matrices. Every typed insertion widens integer and float values first.
 var values: dynarray[complex, 3] = [1, 2., complex(3., 4.)];

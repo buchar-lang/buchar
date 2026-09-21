@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR Standard-Library Module Tree
 
 This page records the subject-folder layout of `languages/buchar/stdlib/` and the

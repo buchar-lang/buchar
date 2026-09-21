@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/undeclared-identifiers — Report use of undeclared identifiers
 
 **Commit:** (pending, 2026-07-18)

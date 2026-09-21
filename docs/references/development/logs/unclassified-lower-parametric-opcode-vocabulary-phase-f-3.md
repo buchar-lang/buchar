@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Lower parametric opcode vocabulary — Phase F-3
 
 Replaced all 21 Pascalli C++ lowering escape hooks with 19 shared parametric

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/GRAPHICS-1 - brand artefacts, the icon pipeline, and VS Code packaging
 
 **Commit:** `c5fe7880` (2026-09-17)

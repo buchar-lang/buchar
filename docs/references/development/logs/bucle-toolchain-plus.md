@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/TOOLCHAIN+ - the release gates, and the two defects they found (T4)
 
 **Commit:** `c2ef940a` (2026-09-13)

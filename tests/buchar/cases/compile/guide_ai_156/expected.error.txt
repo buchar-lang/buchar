@@ -1,11 +1,11 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\guide_ai_156\main.bu:5:8: error: unknown symbolic operator '@symbol'
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\guide_ai_156\main.bu:13:8: error: unknown symbolic operator '@symbol'
 @text(@symbol("x"));               # error: there is no @symbol
 -------^
-<repo>\tests\buchar\cases\compile\guide_ai_156\main.bu:8:8: error: unknown symbolic operator '@name'
+<repo>\tests\buchar\cases\compile\guide_ai_156\main.bu:16:8: error: unknown symbolic operator '@name'
 @text(@name("x"));                 # error: there is no @name
 -------^
-<repo>\tests\buchar\cases\compile\guide_ai_156\main.bu:11:8: error: unknown symbolic operator '@eval'
+<repo>\tests\buchar\cases\compile\guide_ai_156\main.bu:19:8: error: unknown symbolic operator '@eval'
 @text(@eval("x + 1"));             # error: there is no @eval
 -------^

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t236_fixed_string_capacity_boundary\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # FS-9: positive capacity boundaries. The error-side boundaries (zero, negative,
 # > 2^32-2, non-constant) are covered by t199-t202. This case proves the
 # *inclusive* upper boundary at runtime: a string whose length exactly equals the

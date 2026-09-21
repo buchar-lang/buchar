@@ -1,3 +1,11 @@
+# =============================================
+# File: examples\buchar\data\04_text_rows\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Reading a text file one row at a time: first a small one with a comment header
 # and a blank line in it, the way another tool would have written it, then a
 # large one streamed without ever holding it in memory.

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1085_fdm_coupled_convergence_order\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/7-10: the coupled assembler must keep the order of accuracy the scheme
 # promises, on both fields at once. Halving the spacing must divide the error by
 # four at order 2 and by sixteen at order 4. A wrong one-sided weight or a

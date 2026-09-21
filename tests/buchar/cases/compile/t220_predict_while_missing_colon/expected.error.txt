@@ -1,9 +1,9 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t220_predict_while_missing_colon\main.bu:3:9: error: Unexpected token. Expected ':', got 'print'. While matching rule: while_stmt.
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t220_predict_while_missing_colon\main.bu:11:9: error: Unexpected token. Expected ':', got 'print'. While matching rule: while_stmt.
         print(1);
 --------^~~~~
-<repo>\tests\buchar\cases\compile\t220_predict_while_missing_colon\main.bu:4:5: error: Unexpected token. Expected <program_body>, got '::'. While matching rule: start.
+<repo>\tests\buchar\cases\compile\t220_predict_while_missing_colon\main.bu:12:5: error: Unexpected token. Expected <program_body>, got '::'. While matching rule: start.
     ::
 ----^~
   got token: id=2070, lexeme='::'

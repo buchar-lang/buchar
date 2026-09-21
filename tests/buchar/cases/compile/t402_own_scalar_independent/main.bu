@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t402_own_scalar_independent\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # 5-12B Slice A: `own` on a scalar value type is accepted. The callee's copy is
 # independent and mutable; the caller's variable is unaffected. (Scalars pass by
 # value regardless, so here `own` matches the default parameter behaviour — the

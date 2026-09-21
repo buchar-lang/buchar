@@ -1,0 +1,18 @@
+The artwork in this directory is not under the repository's source licence.
+
+SPDX-License-Identifier: LicenseRef-BUCHAR-marks
+
+Copyright (c) 2025-2026 Pavel Mokrý. All rights reserved.
+
+The full text is in LICENSES/LicenseRef-BUCHAR-marks.txt at the repository
+root, and TRADEMARKS.md states the policy it implements. In short: you may
+redistribute these files unmodified with an unmodified distribution of the
+software, and use them unmodified when writing about the project; you may not
+modify them, build a new mark on them, or use them as the identity of a
+modified build.
+
+This covers every file here - the SVG masters in logos/, and the icons and
+images in icons/ and web/ that build_icons.ps1 derives from them.
+
+The readme beside each master in logos/ carries the palette, the clear-space
+rule and the usage rules, and those rules are part of the permission.

@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t706_narrow_int_literal_range\main.bu:5:17: error: value 200 is out of range for 'int8' (-128 to 127)
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t706_narrow_int_literal_range\main.bu:12:17: error: value 200 is out of range for 'int8' (-128 to 127)
 var bad: int8 = 200;
 ----------------^

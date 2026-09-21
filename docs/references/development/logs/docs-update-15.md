@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # DOCS/UPDATE-15 - revise the BUCHAR/1-18 roadmap for an implementing agent
 
 **Commit:** `493fb3b0` (2026-08-19)

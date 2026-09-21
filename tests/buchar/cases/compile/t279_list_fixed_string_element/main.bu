@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t279_list_fixed_string_element\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # AGGREGATEVALUECOPY Phase B: a list of fixed strings stores each element inline
 # via a checked fixed-string copy; elements are read by index, and pop()
 # materialises a whole fixed-string element into a fresh variable.

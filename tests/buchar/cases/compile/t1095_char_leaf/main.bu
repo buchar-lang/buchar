@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1095_char_leaf\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-38: a `char` is an ordinary scalar leaf. It goes wherever an `int`
 # goes — a record field, an array or dynarray or list element, a tuple element,
 # a hash key, a parameter, a return value, a module-level global, a `match`

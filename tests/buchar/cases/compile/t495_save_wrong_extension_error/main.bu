@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t495_save_wrong_extension_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # The extension guard. A save truncates, so refusing a path that is not a
 # `.buex` is what stands between a mistyped `file =` and destroyed source.
 expr energy(k, x) = (1/2)*k*x^2;

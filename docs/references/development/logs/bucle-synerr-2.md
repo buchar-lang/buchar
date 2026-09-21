@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/SYNERR-2 - Parser cut/commit engine (localized syntax errors)
 
 **Commit:** `eff61475` (2026-06-18)

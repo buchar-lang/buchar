@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t619_derive_log_nested_effect_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Rendering a replay-time message must not execute a nested effect in a value
 # position. Only the diagnostic is observable; "must not be emitted" is not.
 derive Bad(U) -> (out):

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """Generate and verify the committed `.bud` byte fixtures.
 
 BUCHAR/1-18B. `docs/references/architecture/bud_format_reference.md` is the

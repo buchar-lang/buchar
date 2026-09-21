@@ -1,3 +1,11 @@
+# =============================================
+# File: examples\buchar\physics\02_dimension_safety\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Force times velocity is a power. Nobody says so in this file; the compiler
 # works it out, and the program prints the answer it arrived at.
 #

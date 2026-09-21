@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t346_string_num_concat\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # 5-16: mixed string + numeric concatenation.
 # `string + <numeric>` and `<numeric> + string` auto-stringify the numeric
 # operand and type as `string` (DG-5-O option (a)).

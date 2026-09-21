@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/SYNERR-3 - Panic-mode recovery with sync sets (multiple errors per compile)
 
 **Commit:** `412205cf` (2026-06-20)

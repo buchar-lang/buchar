@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t716_dynarray_runtime_extent_assign_length_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/1-14: a genuine count mismatch against a runtime-extent target still
 # traps (DG-INIT-B). Before 1-14 every such assignment trapped, always reporting
 # a target count of 0; the guard now compares against the target's real length,

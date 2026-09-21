@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/RUNTIME-8 - an allocation failure is a diagnostic, not an access violation
 
 **Commit:** `8d12a0d4` (2026-08-27)

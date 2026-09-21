@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/1-11 - rvalue ownership: the sparse move, the operand evaluated once, and a BIR arity check
 
 **Commit:** `0d7a9735` (2026-08-14)

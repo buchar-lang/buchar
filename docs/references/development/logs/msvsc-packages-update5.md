@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # MSVSC/PACKAGES-UPDATE5 - dotted modules and member-safe BUCHAR highlighting
 
 **Commit:** `b7add07a` (2026-09-13)

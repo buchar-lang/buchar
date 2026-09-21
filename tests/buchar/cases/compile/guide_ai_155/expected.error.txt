@@ -1,11 +1,11 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\guide_ai_155\main.bu:22:11: error: '*' has no meaning on a compile-time string; '+' joins text, and '@length', '@part' and '@slice' read it, but a string is not a number and has no arithmetic
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\guide_ai_155\main.bu:30:11: error: '*' has no meaning on a compile-time string; '+' joins text, and '@length', '@part' and '@slice' read it, but a string is not a number and has no arithmetic
 @length(s * 2);                    # error: '*' has no meaning on a string
 ----------^
-<repo>\tests\buchar\cases\compile\guide_ai_155\main.bu:25:11: error: '-' has no meaning on a compile-time string; '+' joins text, and '@length', '@part' and '@slice' read it, but a string is not a number and has no arithmetic
+<repo>\tests\buchar\cases\compile\guide_ai_155\main.bu:33:11: error: '-' has no meaning on a compile-time string; '+' joins text, and '@length', '@part' and '@slice' read it, but a string is not a number and has no arithmetic
 @length(s - "a");                  # error: a string has no arithmetic
 ----------^
-<repo>\tests\buchar\cases\compile\guide_ai_155\main.bu:27:19: error: 'x' cannot be joined to a compile-time string: beside a string, '+' joins text, and only a string or a value already known while compiling has any. A formal is bound to a value only where the expression is applied to one, so join the string where the value is known rather than where it is still free
+<repo>\tests\buchar\cases\compile\guide_ai_155\main.bu:35:19: error: 'x' cannot be joined to a compile-time string: beside a string, '+' joins text, and only a string or a value already known while compiling has any. A formal is bound to a value only where the expression is applied to one, so join the string where the value is known rather than where it is still free
 expr f(x) = "v" + x;
 ------------------^

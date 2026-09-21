@@ -1,3 +1,11 @@
+# =============================================
+# File: examples\buchar\pde\03_fdm_coupled_fields\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # Two coupled fields solved together by damped Newton iteration, where the
 # compiler supplies the whole Jacobian - the coupling blocks included.
 #

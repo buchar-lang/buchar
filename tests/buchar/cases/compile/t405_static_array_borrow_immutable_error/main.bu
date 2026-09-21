@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t405_static_array_borrow_immutable_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # 5-12B: mutating a default (borrow) static-array parameter is rejected — it
 # aliases the caller's storage, so a write would silently clobber the caller.
 # Use `ref` for a mutable reference or `own` for an independent copy.

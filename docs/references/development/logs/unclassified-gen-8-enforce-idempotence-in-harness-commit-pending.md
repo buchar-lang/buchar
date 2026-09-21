@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # GEN-8 — Enforce idempotence in harness (commit pending)
 
 **Scope:** Replaced the GEN-4 lowering-only idempotence script with a full

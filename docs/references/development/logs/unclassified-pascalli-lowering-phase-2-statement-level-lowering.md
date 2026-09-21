@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli lowering — Phase 2: statement-level lowering architecture (commit 2fd4c80)
 
 * Added `Context::currentFn` to track the BIR function currently being built.

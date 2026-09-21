@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR/5-12B Slice C — `own` top-level ARC collections (completes the `own` feature)
 
 **Commit:** (pending, 2026-07-24)

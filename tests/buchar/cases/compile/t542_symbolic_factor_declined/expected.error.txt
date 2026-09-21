@@ -1,20 +1,20 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\cases\compile\t542_symbolic_factor_declined\main.bu:14:14: error: '@factor' found no factorisation of 'x^2 + 1' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope (BUCHAR-3-2K)
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t542_symbolic_factor_declined\main.bu:22:14: error: '@factor' found no factorisation of 'x^2 + 1' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope (BUCHAR-3-2K)
 print(@text(@factor(x^2. + 1.)));
 -------------^
-<repo>\tests\buchar\cases\compile\t542_symbolic_factor_declined\main.bu:20:14: error: '@factor' found no factorisation of 'x^2 - 2' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope (BUCHAR-3-2K)
+<repo>\tests\buchar\cases\compile\t542_symbolic_factor_declined\main.bu:28:14: error: '@factor' found no factorisation of 'x^2 - 2' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope (BUCHAR-3-2K)
 print(@text(@factor(x^2. - 2.)));
 -------------^
-<repo>\tests\buchar\cases\compile\t542_symbolic_factor_declined\main.bu:26:14: error: '@factor' found no factorisation of 'x^4 + 1' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope (BUCHAR-3-2K)
+<repo>\tests\buchar\cases\compile\t542_symbolic_factor_declined\main.bu:34:14: error: '@factor' found no factorisation of 'x^4 + 1' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope (BUCHAR-3-2K)
 print(@text(@factor(x^4. + 1.)));
 -------------^
-<repo>\tests\buchar\cases\compile\t542_symbolic_factor_declined\main.bu:30:14: error: '@factor' found no factorisation of 'x^2 + y^2' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope (BUCHAR-3-2K)
+<repo>\tests\buchar\cases\compile\t542_symbolic_factor_declined\main.bu:38:14: error: '@factor' found no factorisation of 'x^2 + y^2' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope (BUCHAR-3-2K)
 print(@text(@factor(x^2. + y^2.)));
 -------------^
-<repo>\tests\buchar\cases\compile\t542_symbolic_factor_declined\main.bu:35:14: error: '@factor' found no factorisation of 'a * x + b * y' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope (BUCHAR-3-2K)
+<repo>\tests\buchar\cases\compile\t542_symbolic_factor_declined\main.bu:43:14: error: '@factor' found no factorisation of 'a * x + b * y' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope (BUCHAR-3-2K)
 print(@text(@factor(a*x + b*y)));
 -------------^
-<repo>\tests\buchar\cases\compile\t542_symbolic_factor_declined\main.bu:39:14: error: '@factor' found no factorisation of 'x^2 + x + 1' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope (BUCHAR-3-2K)
+<repo>\tests\buchar\cases\compile\t542_symbolic_factor_declined\main.bu:47:14: error: '@factor' found no factorisation of 'x^2 + x + 1' within the supported scope: numeric content, a common monomial factor, univariate square-free and rational-root factorisation, and the two-term difference of squares and sum or difference of cubes. Full multivariate factorisation is permanently out of scope (BUCHAR-3-2K)
 print(@text(@factor(x^2. + x + 1.)));
 -------------^

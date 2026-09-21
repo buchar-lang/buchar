@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUBAS Lowering Overview
 
 BUBAS lowering turns a line-numbered BASIC-style AST into BIR. The central design

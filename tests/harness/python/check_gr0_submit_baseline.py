@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """GR-0/GR-2 regression checks for the indexed submit command.
 
 This harness proves that schema-v2 full submission preserves handwritten files,

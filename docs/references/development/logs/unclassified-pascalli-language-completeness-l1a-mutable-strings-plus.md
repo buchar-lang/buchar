@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L1a: mutable strings + Insert/Delete
 
 String representation changed from bare `i8*` to heap-allocated `PascalString { i64 len, i64 cap, i8* data }`.

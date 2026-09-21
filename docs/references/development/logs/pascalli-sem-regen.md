@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # PASCALLI/SEM-REGEN - resync generated sem `passes.cpp`
 
 **Commit:** `1d191928` (2026-07-25)

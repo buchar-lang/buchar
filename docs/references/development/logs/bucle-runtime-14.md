@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/RUNTIME-14 - inlinable runtime copies by default, link-time optimization behind --lto
 
 **Commit:** `473118f7` (2026-09-15)

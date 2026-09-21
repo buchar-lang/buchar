@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t291_nested_record_arc\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # B3b Stage D3: nested aggregates owning ARC compose via the recursive per-type
 # witness. An Outer record embeds an Inner record that owns a `list` — a whole
 # Outer copy deep-clones recursively (Outer witness → Inner leaf → list clone), so

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCLE/SYNERR-4b - commit-after-predict + surfaced "expected one of" ✓ DONE (2026-06-20)
 
 **Commit:** `ce78a2b0` (2026-06-20)

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t275_list_tuple_element_unpack\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # A tuple element of a list is stored inline and consumed by value: both a
 # subscript read (`x, y = lst[i]`) and a pop (`px, py = lst.pop()`) destructure
 # the inline tuple element correctly.

@@ -1,3 +1,11 @@
+# =============================================
+# File: tests\buchar\cases\compile\t286_aggregate_local_arc_field\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
 # BUCHAR/DYNARRAYVALUEINIT follow-up B/B3b Stage C: aggregate LOCAL slots that
 # transitively own `string` ARC references. A Record/Tuple value is retained on
 # copy (impl_copy_aggregate field-walk) and released at scope exit

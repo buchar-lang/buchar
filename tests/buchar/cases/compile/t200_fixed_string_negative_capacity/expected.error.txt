@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t200_fixed_string_negative_capacity\main.bu:1:27: error: fixed-string capacity must be at least 1 byte
+Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
+<repo>\tests\buchar\cases\compile\t200_fixed_string_negative_capacity\main.bu:9:27: error: fixed-string capacity must be at least 1 byte
 type InvalidName = string[-1];
 --------------------------^

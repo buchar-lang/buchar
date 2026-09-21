@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # BUCHAR declarations: grouped typed declarations and tuple let unpack
 
 **Commit:** `31bc52b` (`BUCHAR/DECL: Grouped typed declarations and tuple let unpack.`)

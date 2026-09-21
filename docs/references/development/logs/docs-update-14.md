@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # DOCS/UPDATE-14 - define BUCHAR type and I/O implementation roadmaps
 
 **Commit:** `26ec175b` (2026-08-18)

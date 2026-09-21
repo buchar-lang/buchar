@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # SYNERR-4 — predictive (FIRST-set) alternative dispatch (pure dispatch) ✓ DONE (2026-06-20)
 
 **Commit:** (pending)

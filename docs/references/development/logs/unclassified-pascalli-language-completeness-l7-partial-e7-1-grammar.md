@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
 # Pascalli language completeness — L7 partial: E7-1 (grammar, AST, and decl_is_forward fix)
 
 Three grammar modules edited (canonical sources):
