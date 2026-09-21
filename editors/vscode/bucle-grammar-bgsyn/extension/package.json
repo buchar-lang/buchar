@@ -3,7 +3,8 @@
   "displayName": "BUCLE Grammar (BGSYN)",
   "description": "Lexer-aligned syntax highlighting and snippets for BUCLE grammar description files (.bgsyn).",
   "version": "0.3.0",
-  "publisher": "nbcf",
+  "author": "Pavel Mokry",
+  "publisher": "pavel-mokry",
   "engines": {
     "vscode": "^1.85.0"
   },

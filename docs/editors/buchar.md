@@ -66,7 +66,7 @@ local/editor-validation/vscodium/user-data`, then launch VSCodium with the
 matching `--extensions-dir` and `--user-data-dir`. Remove the extension with:
 
 ```powershell
-codium --uninstall-extension nbcf.buchar-language-bu
+codium --uninstall-extension pavel-mokry.buchar-language-bu
 ```
 
 VSCodium uses Open VSX rather than Microsoft's marketplace. This package needs

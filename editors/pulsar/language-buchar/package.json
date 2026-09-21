@@ -1,6 +1,7 @@
 {
   "name": "language-buchar",
   "version": "0.2.0",
+  "author": "Pavel Mokry",
   "description": "BUCHAR .bu and .buex syntax highlighting for Pulsar",
   "keywords": [
     "buchar",
