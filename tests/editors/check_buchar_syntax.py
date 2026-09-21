@@ -26,6 +26,8 @@ import bucle_locator  # noqa: E402
 FIXTURES = ROOT / "editors" / "buchar" / "fixtures"
 TEXTMATE = (ROOT / "editors" / "vscode" / "buchar-language-bu" /
             "extension" / "syntaxes" / "buchar.tmLanguage.json")
+PACKAGE_AUTHOR = "Pavel Mokry"
+VSCODE_PUBLISHER = "pavel-mokry"
 
 ADAPTERS = {
     "TextMate (VS Code/VSCodium/Pulsar)": TEXTMATE,
@@ -109,6 +111,10 @@ def validate_json_and_xml() -> None:
     }
     for name, extension_dir in package_icons.items():
         package_manifest = json.loads(read(extension_dir / "package.json"))
+        if package_manifest.get("author") != PACKAGE_AUTHOR:
+            fail(f"{name} VS Code package must name {PACKAGE_AUTHOR} as author")
+        if package_manifest.get("publisher") != VSCODE_PUBLISHER:
+            fail(f"{name} VS Code package must use the {VSCODE_PUBLISHER} publisher")
         icon = extension_dir / package_manifest.get("icon", "")
         canonical = ROOT / "graphics" / "web" / f"extension_icon_{name}_128.png"
         if not icon.is_file():
@@ -118,6 +124,8 @@ def validate_json_and_xml() -> None:
 
     pulsar_manifest_path = ROOT / "editors" / "pulsar" / "language-buchar" / "package.json"
     pulsar_manifest = json.loads(read(pulsar_manifest_path))
+    if pulsar_manifest.get("author") != PACKAGE_AUTHOR:
+        fail(f"Pulsar package must name {PACKAGE_AUTHOR} as author")
     source = (pulsar_manifest_path.parent /
               pulsar_manifest["bucharGrammarSource"]).resolve()
     if source != TEXTMATE.resolve():
@@ -142,6 +150,8 @@ def validate_json_and_xml() -> None:
         fail("KSyntaxHighlighting definition must register *.bu and *.buex")
     if ksyntax.get("license") != "MIT":
         fail("new KSyntaxHighlighting definitions must declare the MIT license")
+    if ksyntax.get("author") != PACKAGE_AUTHOR:
+        fail(f"KSyntaxHighlighting definition must name {PACKAGE_AUTHOR} as author")
     if ksyntax.find(".//context[@name='Character']") is None:
         fail("KSyntaxHighlighting must define a character-literal context")
 
@@ -160,6 +170,8 @@ def validate_adapter_families() -> None:
         fail("Vim/Neovim file detection must register .bu and .buex")
 
     emacs = read(ADAPTERS["GNU Emacs"])
+    if f";; Author: {PACKAGE_AUTHOR}" not in emacs:
+        fail(f"GNU Emacs package must name {PACKAGE_AUTHOR} as author")
     for extension in (r"\\.bu\\'", r"\\.buex\\'"):
         if extension not in emacs:
             fail(f"GNU Emacs auto-mode-alist omits {extension}")

@@ -1,7 +1,7 @@
 ;;; buchar-mode.el --- Major mode for BUCHAR source files -*- lexical-binding: t; -*-
 
 ;; Copyright (C) 2026 North Bohemian Computing Factory
-;; Author: North Bohemian Computing Factory
+;; Author: Pavel Mokry
 ;; Version: 0.2.0
 ;; Package-Requires: ((emacs "27.1"))
 ;; Keywords: languages

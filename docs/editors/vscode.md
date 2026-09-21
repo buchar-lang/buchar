@@ -145,8 +145,8 @@ warns each time. Prefer `-Build`.
 To remove an extension installed properly:
 
 ```powershell
-code --uninstall-extension nbcf.buchar-language-bu
-code --uninstall-extension nbcf.bucle-grammar-bgsyn
+code --uninstall-extension pavel-mokry.buchar-language-bu
+code --uninstall-extension pavel-mokry.bucle-grammar-bgsyn
 ```
 
 ## Troubleshooting
