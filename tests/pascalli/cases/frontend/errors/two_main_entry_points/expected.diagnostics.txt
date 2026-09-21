@@ -1,4 +1,4 @@
-tests/pascalli/cases/frontend/errors/two_main_entry_points/main.pas:3:4: error: Unexpected token. Expected '.', got ';'. While matching rule: start.
+tests/pascalli/cases/frontend/errors/two_main_entry_points/main.pas:11:4: error: Unexpected token. Expected '.', got ';'. While matching rule: start.
 end;
 ---^
   got token: id=<id>, lexeme=';'
