@@ -18,6 +18,7 @@ pascalli <command> --help
 * `compile` — compile `.pas` files through the full BUCLE pipeline
 * `run` — compile one `.pas` program and execute it in memory through ORC/LLJIT
 * `fmt` — format `.pas` files using the built-in Pascalli formatter
+* `licence` — state what this compiler and the programs it builds contain
 
 ---
 

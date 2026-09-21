@@ -403,6 +403,10 @@ add_library(bucle_cli_cmd_engines
   src/cli/cmd/compile_engine.cpp
   src/cli/cmd/run_engine.cpp
   src/cli/cmd/fmt_engine.cpp
+  # Not an engine, but the one subcommand with no language dimension:
+  # the fused CLI and every cut CLI register this same factory so the
+  # licensing statement cannot differ between them (OTHER/LICENCE-5).
+  src/cli/cmd/licence_command.cpp
 )
 target_include_directories(bucle_cli_cmd_engines PUBLIC ${BUCLE_INCLUDE_DIR})
 target_link_libraries(bucle_cli_cmd_engines
@@ -1159,11 +1163,27 @@ if(DEFINED BUCLE_TARGET_SYSROOT_SOURCE AND NOT BUCLE_TARGET_SYSROOT_SOURCE STREQ
     endif()
   endforeach()
 
+  # OTHER/LICENCE-5, DG-LICENCE-G: the two notice texts are members of this
+  # set, not an optional extra. Everything below is linked into the user's
+  # program, and the mingw-w64 half carries a binary-redistribution condition
+  # that the program's author can only discharge if the file that states it
+  # actually shipped. A sysroot without its notices is therefore as unusable
+  # as one without crt2.o, and gets the same treatment.
+  #
+  # `COPYING.MinGW-w64-runtime.txt` is the file mingw-w64 wrote for this case;
+  # its own text says a binary package may simply copy it to satisfy the
+  # runtime's licence requirements. Its siblings under the same directory -
+  # COPYING.MinGW-w64.txt, winpthreads, winstorecompat - cover code that is
+  # not in this list, so staging them would overstate what is shipped.
+  set(_MG_NOTICE_LLVM   "${_MG_ROOT}/LICENSE.TXT")
+  set(_MG_NOTICE_MINGW  "${_MG_ROOT}/x86_64-w64-mingw32/share/mingw32/COPYING.MinGW-w64-runtime.txt")
+
   set(_MG_SYSROOT_FILES
     "${_MG_LIB}/crt2.o" "${_MG_LIB}/crtbegin.o" "${_MG_LIB}/crtend.o"
     "${_MG_LIB}/libmingw32.a" "${_MG_LIB}/libmingwex.a" "${_MG_LIB}/libmoldname.a"
     "${_MG_LIB}/libunwind.a" "${_MG_LIB}/libmsvcrt.a" "${_MG_LIB}/libkernel32.a"
     "${_MG_LIB}/libadvapi32.a" "${_MG_LIB}/libshell32.a" "${_MG_LIB}/libuser32.a"
+    "${_MG_NOTICE_LLVM}" "${_MG_NOTICE_MINGW}"
   )
   set(_MG_MISSING FALSE)
   foreach(_f IN LISTS _MG_SYSROOT_FILES)
@@ -1193,9 +1213,9 @@ if(DEFINED BUCLE_TARGET_SYSROOT_SOURCE AND NOT BUCLE_TARGET_SYSROOT_SOURCE STREQ
          "${_MG_LIB}/libadvapi32.a" "${_MG_LIB}/libshell32.a" "${_MG_LIB}/libuser32.a"
          DESTINATION "${_MG_STAGE}/lib")
     file(COPY "${_MG_BUILTINS}" DESTINATION "${_MG_STAGE}/builtins")
-    if(EXISTS "${_MG_ROOT}/LICENSE.TXT")
-      file(COPY "${_MG_ROOT}/LICENSE.TXT" DESTINATION "${_MG_STAGE}")
-    endif()
+    # Unconditional: _MG_SYSROOT_FILES already refused a toolchain missing
+    # either of these, so an `if(EXISTS)` here could only hide a bug.
+    file(COPY "${_MG_NOTICE_LLVM}" "${_MG_NOTICE_MINGW}" DESTINATION "${_MG_STAGE}")
 
     # Manifest (concept 4.3). The library group is repeated because that is
     # what the reference `clang --target=x86_64-w64-windows-gnu -### ...`
@@ -1239,6 +1259,61 @@ else()
                   "run time (no target sysroot packaged). Set it to an LLVM-MinGW "
                   "UCRT installation root to enable EXE emission.")
 endif()
+
+# ---- Licence and notice set beside the executables (OTHER/LICENCE-5) ----
+# DG-LICENCE-G: the notices are authored files in the tree, staged verbatim,
+# and verified against the staged artefacts by
+# tests/runtime/check_license_notices.py. They are not assembled here, because
+# a generator would only move the place where a hand-written component list
+# can disagree with reality - it would not remove it.
+#
+# The destination is `licenses/` beside the executables, which is the layout
+# BUCHAR/INSTALL-1's S2 install image already names. The two third-party MIT
+# texts are renamed on the way in so one flat directory can hold both.
+#
+# The LLVM and mingw-w64 texts are NOT copied here: they sit with the target
+# sysroot above, because they cover its contents as well as the compiler's and
+# the sysroot travels with the compiler either way. NOTICE names both places.
+set(_BUCLE_LICENCE_STAGE "${CMAKE_BINARY_DIR}/gen/licenses")
+set(_BUCLE_LICENCE_FILES
+  "NOTICE"                              "NOTICE"
+  "NOTICE-COMPILED-PROGRAM.txt"         "NOTICE-COMPILED-PROGRAM.txt"
+  "LICENSE"                             "LICENSE"
+  "COPYRIGHT"                           "COPYRIGHT"
+  "TRADEMARKS.md"                       "TRADEMARKS.md"
+  "LICENSES/Apache-2.0.txt"             "Apache-2.0.txt"
+  "LICENSES/LLVM-exception.txt"         "LLVM-exception.txt"
+  "LICENSES/MIT.txt"                    "MIT.txt"
+  "LICENSES/LicenseRef-BUCHAR-marks.txt" "LicenseRef-BUCHAR-marks.txt"
+  "third_party/nlohmann/licence.mit"    "nlohmann-json.licence.mit"
+  "third_party/cxxopts/licence.mit"     "cxxopts.licence.mit"
+)
+list(LENGTH _BUCLE_LICENCE_FILES _BUCLE_LICENCE_COUNT)
+math(EXPR _BUCLE_LICENCE_LAST "${_BUCLE_LICENCE_COUNT} / 2 - 1")
+foreach(_i RANGE ${_BUCLE_LICENCE_LAST})
+  math(EXPR _srcIdx "${_i} * 2")
+  math(EXPR _dstIdx "${_i} * 2 + 1")
+  list(GET _BUCLE_LICENCE_FILES ${_srcIdx} _src)
+  list(GET _BUCLE_LICENCE_FILES ${_dstIdx} _dst)
+  if(NOT EXISTS "${BUCLE_ROOT}/${_src}")
+    message(FATAL_ERROR
+      "Licence staging: '${_src}' is missing from the repository. Every file "
+      "NOTICE promises a distribution carries is authored and tracked here, so "
+      "an absent one is a defect in this tree rather than in a toolchain.")
+  endif()
+  # COPYONLY, so re-running CMake after editing a notice restages it.
+  configure_file("${BUCLE_ROOT}/${_src}" "${_BUCLE_LICENCE_STAGE}/${_dst}" COPYONLY)
+endforeach()
+
+add_custom_target(bucle_licence_set ALL
+  COMMAND ${CMAKE_COMMAND} -E make_directory
+          "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/licenses"
+  COMMAND ${CMAKE_COMMAND} -E copy_directory
+          "${_BUCLE_LICENCE_STAGE}"
+          "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/licenses"
+  COMMENT "Packaging the licence and notice set beside the compiler executables"
+  VERBATIM
+)
 
 # ---- LLVM ORC in-memory execution ----
 add_library(bucle_jit STATIC

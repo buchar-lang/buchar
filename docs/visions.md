@@ -1126,3 +1126,124 @@ grant on request - so it converts a rule into an email, and it still needs a
 separate policy for the names. Rejected: **leaving `graphics/` under the source
 licence** and relying on Apache §6, which is one identifier fewer and grants
 exactly the copyright permission the policy exists to withhold.
+
+### DG-LICENCE-F - the compiler-output policy
+
+Resolved (2026-09-21): **the statement is operative in a notice and explained
+in a document**, and the notice is the one that ships. `NOTICE-COMPILED-PROGRAM.txt`
+sits beside the compiler, is written to be copied into a user's own package,
+and states the component list and the obligation; `docs/legal/compiler-output.md`
+carries the reasoning, the table and the correction below; `bucle licence`
+prints the summary from a running compiler.
+
+`DG-LICENCE-D` had already settled the exception text, so what was left was
+the statement over the component list finding B fixed. Fixing that list is
+what decided the shape.
+
+**The list has exactly one obligation in it.** An `--emit exe` program
+contains the user's code, this project's runtime, the LLVM Project's
+compiler-rt builtins and libunwind, the mingw-w64 C runtime, and mingw-w64's
+Win32 and UCRT import stubs. The LLVM Exception waives attribution for the
+second and third, because embedding them *is* compiling and that is the case
+the exception names. It does not reach mingw-w64, whose runtime carries a
+binary-redistribution condition. So the whole policy is one sentence plus one
+file name - and mingw-w64 supplies the file, `COPYING.MinGW-w64-runtime.txt`,
+whose own text says a binary package may simply copy it to satisfy the
+requirement.
+
+**The asymmetry is the part worth writing down, and neither the concept
+document nor L1 reaches it.** The exception covers compiling, not linking. So
+the compiler's output is unencumbered while the compiler *executable* - which
+links LLVM, LLD, libc++, libunwind and compiler-rt as ordinary libraries -
+is subject to Apache-2.0 section 4 in full, for the LLVM Project's code and
+for this project's alike. That is why there is a notice *pair* rather than one
+notice, and why the stricter of the two is the one about this project's own
+binary. A single document would have had to hedge every sentence about which
+case it meant.
+
+**One audit statement did not survive.** Finding B recorded that mingw-w64's
+own terms are absent from the configured toolchain root and live only in the
+mingw-w64 source tree llvm-mingw builds from. They are present, under
+`x86_64-w64-mingw32/share/mingw32/`; the audit looked at the root only.
+Staging the right one is therefore a copy from a path the build already knows,
+which is what let `DG-LICENCE-G` make it mandatory rather than aspirational.
+The correction is recorded in `docs/legal/compiler-output.md` rather than left
+in a phase log, because the claim it replaces is the reason the gate existed.
+
+Rejected: **the notice pair alone**, with the reasoning inline as
+`providers/superlu/licenses/NOTICE-buchar-superlu-pack.txt` carries its own.
+That file is the right shape for a packager, who is already reading a build
+recipe. Here the second audience is someone deciding whether to adopt the
+compiler at all, and "your output is unencumbered" is the answer to their
+question, not a legal artefact to go looking for. Rejected: **the document
+alone**, which leaves an install image carrying no statement, and
+`DG-INSTALL-1-H` is explicitly a decision to ship only part of `docs/`.
+Rejected: **writing a notice beside every emitted executable**, which would
+make `--emit exe` produce a file the user did not ask for and perturb every
+output directory in the case corpus, to say something the user only needs
+once.
+
+### DG-LICENCE-G - the notice mechanism
+
+Resolved (2026-09-21): **authored notices, verified against the artefacts**,
+and the sysroot's licence texts are ordinary members of the presence check
+that already governs its twelve libraries.
+
+**Authored rather than assembled**, because assembling moves the drift rather
+than removing it. A build step that concatenated verbatim texts under an
+authored preamble would guarantee the shipped notice matches a manifest - and
+the manifest is hand-written too, so it can disagree with what is actually
+linked exactly as prose can. The failure mode is identical and the machinery
+is real. What closes the gap is reading the artefacts, which is what
+`tests/runtime/check_license_notices.py` does: it walks the staged sysroot and
+the staged `licenses/` directory and fails if a staged file is named by no
+notice, if a notice names a file that is not staged, if `toolchain.json`
+links a library no component group accounts for, or if a verbatim text is
+present but is not the text it claims to be.
+
+That is the discipline `tests/providers/check_direct_providers.py` already
+applies to the SuperLU pack, where MC64's absence is checked against the DLL's
+own symbol table rather than trusted to the packaging script - which L1 named
+as the standard the rest of this campaign should be held to. The checker's
+own negative controls were run: hiding a staged notice, adding an unclassified
+file to the sysroot and truncating a verbatim text each fail it.
+
+**The staging is as strict as the libraries and no stricter.** `LICENSE.TXT`
+and `COPYING.MinGW-w64-runtime.txt` joined `_MG_SYSROOT_FILES`, so a toolchain
+missing either sets `_MG_MISSING`, stages no sysroot, and leaves `--emit exe`
+failing at run time with a diagnostic. The former `if(EXISTS ...)` copy was a
+silent no-op, which is the defect; a `FATAL_ERROR` would have been the
+opposite one, because a configure that dies over a text file while merely
+warning about a missing `libmingwex.a` is a rule whose reason nobody will
+remember. A sysroot without its notices is unusable in the same way and for
+the same reason as one without `crt2.o`, and it is now treated the same way.
+
+**The in-product surface is one shared implementation**, not three generated
+ones. `licence` is the only subcommand with no language dimension, so it lives
+in `bucle_cli_cmd_engines` and the fused CLI and every cut CLI register the
+same factory. The alternative - emitting a per-language copy through
+`emit_tools.cpp` like the other five commands - would have put three identical
+licensing statements in the submitted tree with nothing to keep them equal,
+which is the defect this gate exists to prevent, one level in. The template
+change is fixed scaffold text and therefore belongs in `main.tpl`, which is
+why no emitter variable was added.
+
+The command is spelled `licence`, matching `third_party/*/licence.mit` and the
+campaign's own name. No `license` alias is registered: change discipline rule
+15 forbids a compatibility layer the phase contract does not require, and one
+spelling is the choice a reader can rely on. `LICENSE` and `LICENSES/` keep
+the other spelling because REUSE and SPDX fix those file names.
+
+Rejected: **assembling the notices from a component manifest**, above.
+Rejected: **authored with no checker**, which is what the SuperLU notice is
+and is defensible for a file one person maintains beside one DLL; over a
+thirteen-file set staged from three trees it is the shape that goes stale the
+first time `defaultLibs` gains an entry, with nothing to say so.
+
+`DG-INSTALL-1-E` is **not** closed here, which is a change from this
+specification's plan. Whether provider packs are redistributed is a packaging
+decision with a licence input, and the input is now delivered: the notice
+obligations are written, `providers/superlu/licenses/` already reasons about
+MC64, and an external provider is a DLL loaded at run time rather than a part
+of any program this compiler emits. `BUCHAR/INSTALL-1` makes the call with
+that in hand.

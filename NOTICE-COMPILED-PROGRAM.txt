@@ -1,0 +1,105 @@
+                    The Buchar and Bucle Project
+             Notice for a program compiled with this compiler
+
+This file is for the author of a program built with `--emit exe`, and it is
+written to be copied into that program's own distribution.
+
+It answers one question: your program is a single statically linked
+executable, so what is inside it besides your code, and what does that oblige
+you to do?
+
+The short answer is that there is exactly one obligation, it is the
+mingw-w64 project's, and the file that discharges it is named below.
+
+
+What the Buchar and Bucle Project asks of you
+---------------------------------------------
+
+Nothing.
+
+This compiler embeds its own runtime in every program it builds. That runtime
+is licensed Apache-2.0 WITH LLVM-exception, and the exception exists for
+precisely this case: it waives the attribution conditions of sections 4(a),
+4(b) and 4(d) for portions embedded into object form "as a result of your
+compiling your source code".
+
+So your program carries no attribution obligation from this project, whatever
+licence you choose for it, including a proprietary one. The second half of
+the same exception waives the sections that conflict with the GPLv2 for a
+combined work, so your program may be licensed under the GPLv2 as well.
+
+You do not have to mention this project. You may, and this file is here to be
+reused if you do.
+
+
+What is actually inside your program
+------------------------------------
+
+  Your own compiled code                                            yours
+
+  The BUCHAR/BUCLE runtime                Apache-2.0 WITH LLVM-exception
+      one runtime module per program, carrying only the parts your program
+      calls                                        waived by the exception
+
+  compiler-rt builtins, libunwind         Apache-2.0 WITH LLVM-exception
+      libclang_rt.builtins-x86_64.a, libunwind.a, from the LLVM Project
+                                                   waived by the exception
+
+  The mingw-w64 C runtime                 ZPL-2.1 and the further terms the
+      crt2.o, crtbegin.o, crtend.o,       notice below names, among them
+      libmingw32.a, libmingwex.a,         public-domain, BSD and MIT parts
+      libmoldname.a                          ---> THIS ONE HAS A CONDITION
+
+  Win32 and UCRT import stubs             mingw-w64, same notice
+      libmsvcrt.a, libkernel32.a, libadvapi32.a, libshell32.a, libuser32.a
+      These bind your program to Microsoft's Universal CRT and Win32 API at
+      load time. No Microsoft code is inside your executable.
+
+That is the whole list. It is fixed by the compiler's own packaged target
+sysroot, not by anything on the machine that built your program, so it does
+not vary between builds or between machines.
+
+An external direct-solver provider, if you enable one, is a separate DLL
+loaded at run time. It is not inside your program and its terms are its own;
+`docs/howto/enable_external_direct_solvers.md` and the notices in
+`providers/superlu/licenses/` cover that case.
+
+
+The one obligation, and how to discharge it
+-------------------------------------------
+
+Parts of the mingw-w64 runtime are under terms that require the copyright and
+licence notices to be reproduced when the code is distributed in binary form.
+Your executable contains those parts.
+
+mingw-w64 supplies a single file for exactly this purpose and says so in its
+own words:
+
+    "if you create binary packages of your software with MinGW-w64, you can
+    simply copy COPYING.MinGW-w64-runtime.txt into your package to fulfill
+    the license requirements of the MinGW runtime."
+
+That file ships with this compiler at
+
+    lib/targets/x86_64-windows-ucrt/COPYING.MinGW-w64-runtime.txt
+
+Copy it next to your executable, or into your installer, or into your source
+distribution. That is the whole requirement.
+
+If you would rather state the LLVM Project's and this project's parts too -
+you are not obliged to, but a complete notice is cheaper to defend than a
+minimal one - copy this file as well, and add
+
+    lib/targets/x86_64-windows-ucrt/LICENSE.TXT
+
+which is the LLVM Project licence covering the compiler-rt builtins and
+libunwind in your program.
+
+
+Where this came from
+--------------------
+
+`bucle licence` prints this summary from a running compiler.
+`docs/legal/compiler-output.md` explains it and says how the list was
+established. `NOTICE` covers the compiler executable itself, which is a
+different list and a stricter one.

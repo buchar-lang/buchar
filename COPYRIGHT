@@ -138,10 +138,18 @@ What a distribution additionally contains
 -----------------------------------------
 
 This document covers the source in this repository. Two other things travel
-with a release and are recorded with it rather than here.
+with a release, and each has a notice of its own.
 
 A built compiler is statically linked and contains LLVM, LLD, libc++,
-libunwind, the compiler-rt builtins and the mingw-w64 runtime. A program
-compiled by BUCHAR contains this project's own runtime, the compiler-rt
-builtins and parts of the mingw-w64 runtime. Each of those carries its own
-terms, and a distribution states them.
+libunwind, the compiler-rt builtins, the mingw-w64 runtime, nlohmann/json and
+cxxopts. NOTICE states that list and the files a redistributor ships with it.
+Linking is not compiling, so the LLVM Exception does not reach this case and
+Apache-2.0 section 4 applies to a redistributed compiler in full.
+
+A program compiled by BUCHAR contains this project's own runtime, the
+compiler-rt builtins, libunwind and the mingw-w64 runtime.
+NOTICE-COMPILED-PROGRAM.txt states that list, and it carries exactly one
+obligation: the mingw-w64 runtime's, discharged by copying the one file
+mingw-w64 supplies for the purpose. Everything else is waived by the
+exception. docs/legal/compiler-output.md explains it, and `bucle licence`
+prints it from a running compiler.

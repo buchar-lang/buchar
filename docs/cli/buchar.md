@@ -19,6 +19,7 @@ buchar <command> --help
 - `compile` checks and emits a program artifact.
 - `fmt` formats source or checks formatting.
 - `run` compiles one program and executes it in memory.
+- `licence` states what this compiler and the programs it builds contain.
 
 ## `buchar lex`
 

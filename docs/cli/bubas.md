@@ -18,6 +18,7 @@ bubas <command> --help
 * `compile` — compile `.bas` files through the full BUCLE pipeline
 * `run` — compile one `.bas` program and execute it in memory through ORC/LLJIT
 * `fmt` — format `.bas` files using the built-in BUBAS formatter
+* `licence` — state what this compiler and the programs it builds contain
 
 ---
 
