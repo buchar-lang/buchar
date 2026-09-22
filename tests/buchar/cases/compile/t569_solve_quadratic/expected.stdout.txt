@@ -3,9 +3,9 @@
 -2
 2
 1
-{0.5 * (-sqrt(-4 * a * c + b^2) - b) / a, 0.5 * (sqrt(-4 * a * c + b^2) - b) / a}
+{(-sqrt(-4 * a * c + b^2) - b) / (2 * a), (sqrt(-4 * a * c + b^2) - b) / (2 * a)}
 2
 3
 3
-{-0.5 * sqrt(4 * k * m) / k, 0.5 * sqrt(4 * k * m) / k}
+{-sqrt(4 * k * m) / (2 * k), sqrt(4 * k * m) / (2 * k)}
 z / y

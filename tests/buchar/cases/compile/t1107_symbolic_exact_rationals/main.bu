@@ -1,0 +1,54 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1107_symbolic_exact_rationals\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# Symbolic VM (BUCHAR/3-15): a quotient of integers is an exact rational.
+#
+# `1/3` used to enter the algebra already rounded, so every answer built from
+# it carried the rounding and printed it. It now stays the fraction 1/3 through
+# every fold, and only the executable sees its correctly rounded double.
+
+# 1. Exact arithmetic on fractions. The last line is exactly 1, not a double
+# that happens to round to it.
+print(@text(@simplify(1./3.)));
+print(@text(@simplify(x/3. + x/6.)));
+print(@text(@simplify(1./3. + 1./6. + 1./2.)));
+print(@text(@simplify((2./3.)^-2.)));
+print(@text(@simplify(-x/3.)));
+
+# 2. The fraction survives materialisation. A nested operator, an `expr` body
+# and a `let` each read the result back from the AST, and each gets the same
+# fraction rather than its rounded value.
+expr cubic(x) = @integrate[x](x^2.);
+print(@text(@canonical(@integrate[x](x^2.))));
+print(@text(@canonical(cubic(x) + x^3./6.)));
+
+# 3. The run-time value is the correctly rounded double, bit for bit.
+let third := @simplify(1./3.);
+print(third == 1./3.);
+
+# 4. Inexact is contagious. A non-integral literal is a double, and so is
+# anything computed from one; an integer is exact whatever produced it.
+print(@text(@simplify(0.1 + 1./3.)));
+print(@text(@simplify(sqrt(4.)/3.)));
+
+# 5. An exponent stays a double, so the polynomial view and simplify agree
+# about which powers are alike.
+print(@text(@simplify(x^(1./3.))));
+
+# 6. A fraction outside the exact range falls back to floating point.
+print(@text(@simplify(1./2.^60.)));
+
+# 7. A quotient of two literals reads as its value; a zero divisor does not.
+print(@text(2./4.));
+print(@text(@simplify(1./0.)));
+
+# 8. Every renderer spells a fraction as one.
+print(@latex(@simplify(-x/3. + 2.*y/5.)));
+
+# 9. An exact solution is verified exactly.
+print(@text(@solve[x, y](x + y - 1., x - 2.*y)));

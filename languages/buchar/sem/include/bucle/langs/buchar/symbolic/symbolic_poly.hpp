@@ -68,8 +68,14 @@ using Monomial = std::map<Atom, double>;
 // A sum of monomials: monomial → coefficient. A coefficient that reaches zero is
 // erased, and that single line is where cancellation actually happens. The empty
 // polynomial is the value 0.
+//
+// A coefficient is a Real since BUCHAR/3-15, so it carries its exactness: the
+// canonical form of `x/3 + x/6` is the exact `x/2`, and a residual built from an
+// exact solution cancels to an empty map rather than to a coefficient one ULP
+// off zero. Exponents stay `double` (DG-3-15-B); simplify never hands this view
+// an exact fractional exponent, so both paths add the same doubles.
 struct Poly {
-    std::map<Monomial, double> terms;
+    std::map<Monomial, Real> terms;
 };
 
 // Every term has a polynomial view, so this is total: whatever cannot be looked
@@ -207,8 +213,9 @@ TermPtr coefficientOf(const TermPtr& t, const std::map<std::string, double>& pow
 // Hensel lifting and a combinatorial recombination that is exponential in the
 // number of modular factors — a computer-algebra subsystem in its own right,
 // permanently out of scope. There is a second reason it could not be built here
-// even if it were wanted: a Poly's coefficients and exponents are `double`, so
-// there is no exact integer domain to lift in. What is implemented is exactly
+// even if it were wanted: a Poly's exponents are `double` and its coefficients
+// are exact only as rationals bounded by 2^53 (BUCHAR/3-15), so there is no
+// unbounded integer domain to lift in. What is implemented is exactly
 // what survives floating-point coefficients, each step either guarded on exact
 // integers or a pure structural pattern:
 //

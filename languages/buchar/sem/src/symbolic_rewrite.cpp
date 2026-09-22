@@ -420,15 +420,15 @@ TermPtr strengthReduce(const TermPtr& t) {
 
 // The cancellation rule of symbolic_poly's addInto, which is private to that
 // unit: a coefficient reaching zero is erased rather than stored.
-void accumulate(Poly& p, const Monomial& m, double c) {
-    if (c == 0.0) return;
+void accumulate(Poly& p, const Monomial& m, const Real& c) {
+    if (c.value == 0.0) return;
     const auto it = p.terms.find(m);
     if (it == p.terms.end()) {
         p.terms.emplace(m, c);
         return;
     }
-    it->second += c;
-    if (it->second == 0.0) p.terms.erase(it);
+    it->second = addReal(it->second, c);
+    if (it->second.value == 0.0) p.terms.erase(it);
 }
 
 double exponentOf(const Monomial& m, const Atom& atom) {

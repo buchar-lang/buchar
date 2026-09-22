@@ -12,7 +12,7 @@ finite-difference internal-interface solver
   solved in one step, mean relative step  0.743902
 
         x          u          u exact        w          w exact
-    0     3.65205e-14     0     0     0
+    0     2.4048e-14     0     0     0
     0.25     0.25     0.25     0.5     0.5
     0.5     0.5     0.5     1     1
     0.75     0.75     0.75     0     0
@@ -23,8 +23,8 @@ finite-difference internal-interface solver
   flux to the right   2
   interface source    0
 
-  largest error in u: 2.95985e-13
-  largest error in w: 2.95985e-13
+  largest error in u: 3.66596e-13
+  largest error in w: 3.66596e-13
 
   solution written to results/config_002_matched_materials.solution.txt
     columns: x  u  u exact  w  w exact

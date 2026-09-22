@@ -37,24 +37,24 @@ Poly toPolyImpl(const TermPtr& t);
 
 // ── Poly primitives ──────────────────────────────────────────────────────────
 
-Poly numberPoly(double v) {
+Poly numberPoly(const Real& v) {
     Poly p;
-    if (v != 0.0) p.terms.emplace(Monomial{}, v);
+    if (v.value != 0.0) p.terms.emplace(Monomial{}, v);
     return p;
 }
 
 // The one place cancellation happens: a coefficient that reaches zero is erased
 // rather than stored, so a monomial that cancels leaves the sum entirely instead
 // of surviving as a `0 * x` a later pass would have to recognise.
-void addInto(Poly& p, const Monomial& m, double c) {
-    if (c == 0.0) return;
+void addInto(Poly& p, const Monomial& m, const Real& c) {
+    if (c.value == 0.0) return;
     const auto it = p.terms.find(m);
     if (it == p.terms.end()) {
         p.terms.emplace(m, c);
         return;
     }
-    it->second += c;
-    if (it->second == 0.0) p.terms.erase(it);
+    it->second = addReal(it->second, c);
+    if (it->second.value == 0.0) p.terms.erase(it);
 }
 
 // Exponents of a shared atom add, and a total of zero erases the atom — the same
@@ -79,8 +79,9 @@ bool multiplyPolys(const Poly& a, const Poly& b, Poly& out) {
     Poly acc;
     for (const auto& [ma, ca] : a.terms)
         for (const auto& [mb, cb] : b.terms) {
-            if (!std::isfinite(ca * cb)) return false;   // 3-2T, as above
-            addInto(acc, multiplyMonomials(ma, mb), ca * cb);
+            const Real product = mulReal(ca, cb);
+            if (!std::isfinite(product.value)) return false;   // 3-2T, as above
+            addInto(acc, multiplyMonomials(ma, mb), product);
         }
     out = std::move(acc);
     return true;
@@ -144,16 +145,16 @@ Poly atomPoly(const TermPtr& raw) {
 //   - a fractional exponent applies only to a lone atom with unit coefficient,
 //     which is exactly simplifyPow's `(b^p)^q → b^(p*q)`.
 // `(2*x)^0.5` satisfies neither and stays an atom.
-bool raiseMonomial(const Monomial& m, double coeff, double n, Poly& out) {
+bool raiseMonomial(const Monomial& m, const Real& coeff, double n, Poly& out) {
     const bool licensed = isIntegerValue(n)
-                       || (m.size() <= 1 && coeff == 1.0);
+                       || (m.size() <= 1 && coeff.value == 1.0);
     if (!licensed) return false;
 
     // A coefficient that leaves the reals declines through the same channel an
     // unlicensed exponent uses, so the caller falls back to an atom (3-2T):
     // `(1e200*x)^2` stays a power instead of becoming `inf * x^2`.
-    const double raised = std::pow(coeff, n);
-    if (!std::isfinite(raised)) return false;
+    const Real raised = powReal(coeff, n);
+    if (!std::isfinite(raised.value)) return false;
 
     Monomial scaled;
     for (const auto& [atom, exponent] : m) {
@@ -210,7 +211,11 @@ Poly powerPoly(const TermPtr& t) {
 Poly toPolyImpl(const TermPtr& t) {
     if (!t) return {};
     struct V {
-        Poly onNum(const TermPtr& t)  const { return numberPoly(t->number); }
+        Poly onNum(const TermPtr& t)  const {
+            Real value;
+            realValue(t, value);
+            return numberPoly(value);
+        }
 
         // A complex constant enters the polynomial view as `re + im * I`, with
         // the imaginary unit as ONE shared atom (BUCHAR/3-11).
@@ -335,7 +340,7 @@ bool reduceOnce(Poly& p) {
             // Copies, taken before anything is erased: `monomial` and `atom` are
             // references into the nodes about to be destroyed.
             const Monomial victim = monomial;
-            const double   coeff  = coefficient;
+            const Real     coeff  = coefficient;
 
             Monomial rest = victim;
             rest.erase(atom);
@@ -351,7 +356,7 @@ bool reduceOnce(Poly& p) {
             partner.emplace(cosAtom, 2.0);
 
             const auto it = p.terms.find(partner);
-            if (it == p.terms.end() || it->second != coeff) continue;
+            if (it == p.terms.end() || it->second.value != coeff.value) continue;
 
             p.terms.erase(victim);
             p.terms.erase(partner);
@@ -421,10 +426,10 @@ TermPtr fromPoly(const Poly& p) {
                                   : makePow(atom.term, makeNum(exponent)));
 
         if (factors.empty()) {
-            summands.push_back(makeNum(coeff));      // the constant summand
+            summands.push_back(makeReal(coeff));     // the constant summand
             continue;
         }
-        if (coeff != 1.0) factors.insert(factors.begin(), makeNum(coeff));
+        if (coeff.value != 1.0) factors.insert(factors.begin(), makeReal(coeff));
         summands.push_back(factors.size() == 1 ? factors.front()
                                                : makeMul(std::move(factors)));
     }
@@ -602,7 +607,7 @@ bool asVarPoly(const TermPtr& t, const std::string& var, VarPoly& out) {
 
     for (const auto& [monomial, coefficient] : p.terms) {
         double degree = 0.0;
-        std::vector<TermPtr> factors{ makeNum(coefficient) };
+        std::vector<TermPtr> factors{ makeReal(coefficient) };
 
         for (const auto& [atom, exponent] : monomial) {
             if (atom.key == varKey) {
@@ -693,8 +698,8 @@ double numericContent(const Poly& p) {
     for (const auto& [monomial, coefficient] : p.terms) {
         (void)monomial;
         long long v = 0;
-        if (!asExactInteger(coefficient, v)) return 1.0;
-        if (coefficient > 0.0) allNegative = false;
+        if (!asExactInteger(coefficient.value, v)) return 1.0;
+        if (coefficient.value > 0.0) allNegative = false;
         g = gcdOf(g, absOf(v));
     }
     if (g <= 1) return 1.0;
@@ -704,7 +709,7 @@ double numericContent(const Poly& p) {
 Poly scaleCoefficients(const Poly& p, double divisor) {
     Poly out;
     for (const auto& [monomial, coefficient] : p.terms)
-        out.terms.emplace(monomial, coefficient / divisor);
+        out.terms.emplace(monomial, divReal(coefficient, Real(divisor)));
     return out;
 }
 
@@ -1053,7 +1058,7 @@ bool univariateCoefficients(const Poly& p, Atom& variable,
     int degree = 0;
     for (const auto& [monomial, coefficient] : p.terms) {
         long long value = 0;
-        if (monomial.size() > 1 || !asExactInteger(coefficient, value)) return false;
+        if (monomial.size() > 1 || !asExactInteger(coefficient.value, value)) return false;
         if (monomial.empty()) continue;
 
         const Atom& atom = monomial.begin()->first;
@@ -1076,7 +1081,7 @@ bool univariateCoefficients(const Poly& p, Atom& variable,
         const std::size_t power =
             monomial.empty() ? 0u
                              : static_cast<std::size_t>(monomial.begin()->second);
-        out[power] = static_cast<long long>(coefficient);
+        out[power] = static_cast<long long>(coefficient.value);
     }
     return true;
 }
@@ -1179,8 +1184,8 @@ bool splitTwoTermForm(const Poly& p, Poly& left, Poly& right) {
 
     const auto first = p.terms.begin();
     const auto second = std::next(first);
-    const bool firstNegative = first->second < 0.0;
-    const bool secondNegative = second->second < 0.0;
+    const bool firstNegative = first->second.value < 0.0;
+    const bool secondNegative = second->second.value < 0.0;
     if (firstNegative && secondNegative) return false;
 
     // The positive term leads; a difference puts the negated one second.
@@ -1194,8 +1199,8 @@ bool splitTwoTermForm(const Poly& p, Poly& left, Poly& right) {
     double coefficientB = 0.0;
 
     if (difference &&
-        nthRootOfMonomial(hi.first, hi.second, 2, rootA, coefficientA) &&
-        nthRootOfMonomial(lo.first, lo.second, 2, rootB, coefficientB)) {
+        nthRootOfMonomial(hi.first, hi.second.value, 2, rootA, coefficientA) &&
+        nthRootOfMonomial(lo.first, lo.second.value, 2, rootB, coefficientB)) {
         const Poly a = monomialPoly(rootA, coefficientA);
         const Poly b = monomialPoly(rootB, coefficientB);
         left  = addPolys(a, monomialPoly(rootB, -coefficientB));
@@ -1203,8 +1208,8 @@ bool splitTwoTermForm(const Poly& p, Poly& left, Poly& right) {
         return true;
     }
 
-    if (!nthRootOfMonomial(hi.first, hi.second, 3, rootA, coefficientA) ||
-        !nthRootOfMonomial(lo.first, lo.second, 3, rootB, coefficientB))
+    if (!nthRootOfMonomial(hi.first, hi.second.value, 3, rootA, coefficientA) ||
+        !nthRootOfMonomial(lo.first, lo.second.value, 3, rootB, coefficientB))
         return false;
 
     const Poly a = monomialPoly(rootA, coefficientA);
@@ -1251,7 +1256,7 @@ bool collectFactors(const Poly& p, int depth, std::vector<TermPtr>& out) {
     // What is left after a full extraction is the constant 1, which is a factor
     // of everything and belongs in no product.
     if (work.terms.size() == 1 && work.terms.begin()->first.empty() &&
-        work.terms.begin()->second == 1.0)
+        work.terms.begin()->second.value == 1.0)
         return found;
 
     if (work.terms.size() > 1 && depth < kMaxFactorDepth) {

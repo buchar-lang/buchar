@@ -15,4 +15,4 @@ expr sinc(x) = sin(x)/x;
 # sin(p) + cos(p) * (x - p) - sin(p) * (x - p)^2 / 2
 
 @text(@simplify[goal = speed](@series[x = 0., order = 4](sinc)));
-# (0.008333333333333333 * x * x - 0.16666666666666666) * x * x + 1
+# (x * x / 120 - 1 / 6) * x * x + 1

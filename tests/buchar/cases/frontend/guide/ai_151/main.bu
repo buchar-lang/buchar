@@ -15,7 +15,7 @@ expr rate(x, y) = 1./x + 1./y;
 
 @denominator(sin(x));                  # 1
 @denominator(1./x + 1./y);             # 1
-@denominator(x / 2.);                  # 1
-@numerator(x / 2.);                    # 0.5 * x
+@denominator(x / 2.);                  # 2
+@numerator(x / 2.);                    # x
 @text(@together(x/y + x^2./y));        # (x^2 + x) / y
 @text(@together(1./(x*y) + 1./(y*z))); # (x + z) / (x * y * z)
