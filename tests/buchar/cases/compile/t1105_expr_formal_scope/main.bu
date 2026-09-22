@@ -1,0 +1,41 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1105_expr_formal_scope\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# Symbolic VM (BUCHAR/3-14): an `expr` formal is visible only in its own body.
+#
+# The formals used to be declared in the file scope, so a `var` of the same name
+# silently shared the formal's immutable symbol, and `ref` to it was refused with
+# a diagnostic naming a `let` the source does not contain.
+
+def bump(ref value: int) -> void:
+    value = value + 1;
+::
+
+# 1. The reported shape: a `var` named like a formal declared EARLIER.
+expr f(zz) = zz + 1.;
+var zz: int = 5;
+bump(ref zz);
+print(zz);                          # 6
+zz = zz * 2;
+print(zz);                          # 12
+print(f(2.));                       # 3
+
+# 2. The value declared BEFORE the `expr`: inside the body the formal wins, so
+# the body does not read the variable.
+var w: int = 100;
+expr g(w) = w * 2.;
+bump(ref w);
+print(w);                           # 101
+print(g(4.));                       # 8
+
+# 3. Two declarations sharing a formal name each own their formal.
+expr h(w) = w + 10.;
+print(h(1.) + g(1.));               # 13
+
+# 4. A formal still works as a free symbol of its own body.
+print(@text(f(q)));                 # q + 1

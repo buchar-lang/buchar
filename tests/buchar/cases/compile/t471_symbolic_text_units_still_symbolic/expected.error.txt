@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
-<repo>\tests\buchar\cases\compile\t471_symbolic_text_units_still_symbolic\main.bu:13:18: error: '@text[mode=units]' needs an operand whose physical quantity type is known here; this operand is still symbolic, so it has no single dimension yet; apply it to typed quantities first
-let s: string = @text[mode=units](f(x));
------------------^
+<repo>\tests\buchar\cases\compile\t471_symbolic_text_units_still_symbolic\main.bu:15:14: error: '@text[mode=units]' needs an operand whose physical quantity type is known here; this operand is still symbolic, so it has no single dimension yet; apply it to typed quantities first
+expr s(x) = @text[mode=units](f(x));
+-------------^

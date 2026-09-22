@@ -2259,7 +2259,7 @@ using SI:
 @text[mode="plain"](x + x);           # x + x
 ```
 ```buchar
-@text[mode=units](x + x);             # error: units needs a concrete quantity
+@text[mode=units](2. + 2.);           # error: units needs a physical quantity
 ```
 
 - Renders at compile time and compiles to a string literal.
@@ -2413,7 +2413,7 @@ expr pair(x, y) = sin(x) + cos(y);
 @replace[A](pair(x, y), A == 1.);                  # error: bare pattern variable
 ```
 ```buchar
-@replace[A](pair(x, y), sin(A) == B);              # error: B is never bound
+@replace[A](pair(1., 2.), sin(A) == B);            # error: B is never bound
 ```
 
 - Rules are tried in written order; the first match wins.

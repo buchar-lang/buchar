@@ -62,8 +62,8 @@ print(@text(@solve[wrt = {x, y}]({{x + y - 3.}, {x - y - 1.}})));
 # is a diagnostic — so the operator DEFERS instead, and the declaration stands
 # until a reference supplies the listing. Without the guard this file would not
 # compile at all, which is what makes section 2 above possible.
-expr later(v) = @solve[wrt = v](x + y - 3., x - y - 1.);
-print(@text(later({x, y})));
+expr later(v, x, y) = @solve[wrt = v](x + y - 3., x - y - 1.);
+print(@text(later({x, y}, x, y)));
 
 # 6. A one-element listing keeps its level, on both sides. `@solve[wrt = {x}]`
 # asks a listing-shaped question and gets a listing-shaped answer, while
