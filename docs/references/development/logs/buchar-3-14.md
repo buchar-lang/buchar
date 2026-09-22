@@ -3,7 +3,7 @@
 
 # BUCHAR/3-14 - an `expr` formal is visible only in its own body
 
-**Commit:** pending (2026-09-21)
+**Commit:** `37e06c73` (2026-09-22)
 
 An `expr` declaration now owns a block scope holding its formals and enclosing
 its body. `buchar_sem.json` gains the `build_scopes` rule `expr_decl_scope`,
