@@ -5050,6 +5050,10 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
     // product, and a polynomial of total degree at most one has no non-trivial
     // factorisation over any ring. So `@factor(x + y)` succeeds and returns its
     // operand, while `@factor(x^2. + 1.)` is an error.
+    //
+    // The message states the boundary and names no phase code. A published
+    // compiler's user cannot resolve `BUCHAR-3-2K`, and the sentence is worth
+    // more without it; the code stays here, where a reader can.
     if (opName == "factor") {
         TermPtr factored;
         if (factorForm(operand, factored) == FactorOutcome::Declined) {
@@ -5059,7 +5063,7 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
                     "monomial factor, univariate square-free and rational-root "
                     "factorisation, and the two-term difference of squares and "
                     "sum or difference of cubes. Full multivariate factorisation "
-                    "is permanently out of scope (BUCHAR-3-2K)");
+                    "is permanently out of scope");
             return Eval::Failed;
         }
         out = AlgebraicResult{ factored };

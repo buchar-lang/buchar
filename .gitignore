@@ -15,6 +15,7 @@ CMakeUserPresets.json
 
 # Local files
 filelist.txt
+dirlist.txt
 /.git.zip
 .claude/settings.local.json
 .claude/worktrees/

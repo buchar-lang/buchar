@@ -7,4 +7,9 @@
 
 > A Pascal-inspired fully functional demo that teaches language implementation on BUCLE.
 
-Pascalli is an **instructional reference implementation**: fully functional real  procedural language, showing how to go from grammar files through AST assembly to generated, hard-coded parsers on the BUCLE chassis.
+Pascalli is an **instructional reference implementation**: a fully functional
+real procedural language, showing how to go from grammar files through AST
+assembly to generated, hard-coded parsers on the BUCLE chassis.
+
+This directory is the implementation. The reader's documentation is
+[`docs/languages/pascalli/readme.md`](../../docs/languages/pascalli/readme.md).

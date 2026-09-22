@@ -34,6 +34,10 @@ otherwise.
 Neither is needed for an ordinary compiler build. They are needed only to
 regenerate artwork, which is why the generated files are committed.
 
+Nothing else on the host is read. Every stroke, the `@` badge included, is
+drawn from the masters and the script's own geometry, so a rebuild on the same
+Inkscape and Pillow reproduces the committed bytes.
+
 ## Building
 
 ```powershell

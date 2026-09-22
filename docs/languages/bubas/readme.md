@@ -3,8 +3,20 @@
 
 # BUBAS Documentation
 
-BUBAS is a ZX Spectrum-flavoured Tiny BASIC language implemented on BUCLE. It
-has grammar, AST, provider, semantic stub, lowering, runtime, parser harness,
+**BUBAS** - *BUBAS's Ultrasimple BUCLE Applied Syntax* - is a ZX
+Spectrum-flavoured Tiny BASIC language implemented on BUCLE.
+
+**What it is for.** Proving that the chassis is not shaped around one model of
+control flow. Line numbers and `GOTO` do not fit structured, Pascal-like blocks,
+so BUBAS is dispatched by a state machine instead - see
+[State-Machine Dispatch](bubas_state_machine.md).
+
+**Why it helps.** A second language that agrees with the first proves nothing.
+BUBAS disagrees where it matters and still reaches native code through the same
+frontend, semantic and lowering infrastructure, which is the evidence that the
+infrastructure is general.
+
+It has grammar, AST, provider, semantic stub, lowering, runtime, parser harness,
 and compile parity harness infrastructure. The current implementation is
 substantial but still has remaining work tracked in `docs/todo.md`.
 

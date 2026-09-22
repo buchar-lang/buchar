@@ -47,7 +47,7 @@ import os
 import subprocess
 import sys
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 # --- palette ----------------------------------------------------------------
 BLUE = (0, 127, 255)
@@ -59,6 +59,7 @@ PAPER = (255, 255, 255)
 ICO_SIZES = (256, 128, 64, 48, 32, 24, 16)
 RENDER_PX = 1024           # masters are rasterised once at this size
 BADGE_AT_OR_ABOVE = 24
+SIGIL_SS = 16              # supersample factor for the drawn `@` (see sigil_layer)
 
 MARKS = {
     "buchar": {"dir": "buchar",
@@ -123,6 +124,74 @@ def recolour(src, letter, tool):
     return out
 
 
+def sigil_layer(bs):
+    """The `@` badge as an RGBA layer, drawn rather than set in a font.
+
+    It was previously rasterised from C:/Windows/Fonts/arialbd.ttf. That made
+    it the one artefact in this pipeline a rebuild could not reproduce - the
+    path need not exist on the machine running the script - and it put a glyph
+    this project does not ship and may not redistribute into a committed file.
+
+    IT IS DRAWN, NOT TRACED. The geometry below is the letterform's own
+    anatomy, described in fractions of the badge side: a ring left open on the
+    right flank, the bowl of an `a` inside it with its counter punched out, and
+    the straight stem on the bowl's right that ends in a foot. Copying a font's
+    outlines would have reintroduced, as coordinates, exactly the provenance
+    question the change exists to remove.
+
+    IT IS SUPERSAMPLED, BECAUSE ImageDraw DOES NOT ANTIALIAS. The font path did
+    - FreeType antialiases - so drawing the same shape with `arc` and `line` at
+    the final size produced a visibly ragged mark where the old one was smooth.
+    The whole sigil is therefore drawn into an 8-bit coverage mask at SIGIL_SS
+    times the badge side and area-averaged down: every output pixel is the mean
+    of SIGIL_SS^2 samples, which is the antialiasing the glyph renderer was
+    doing. `Image.BOX` is the right filter here rather than LANCZOS, whose
+    overshoot puts a halo around a hard white-on-dark edge.
+
+    The mask also buys the counter. Punching a hole with `fill=0` after the
+    bowl is drawn lets the bowl carry the weight the letterform gives it, which
+    a stroked ellipse alone cannot do.
+    """
+    n = int(bs * SIGIL_SS)
+    mask = Image.new("L", (n, n), 0)
+    d = ImageDraw.Draw(mask)
+    u = float(n)                       # one badge side, in mask units
+    c = n / 2.0
+
+    def stroke_ring(cx, cy, r, w, start=None, end=None):
+        # Pillow strokes inward from the bounding box, so a centre-line radius
+        # r is a box of r + w/2. Angles run clockwise from 3 o'clock.
+        h = w / 2.0
+        box = [cx - r - h, cy - r - h, cx + r + h, cy + r + h]
+        if start is None:
+            d.ellipse(box, outline=255, width=max(1, round(w)))
+        else:
+            d.arc(box, start=start, end=end, fill=255, width=max(1, round(w)))
+
+    # The ring. Drawn from 32 degrees the long way round, so the opening
+    # straddles 3 o'clock, which is where the letterform's single stroke ends.
+    stroke_ring(c, c, 0.355 * u, 0.070 * u, 32, 312)
+
+    # The bowl, set slightly left of centre as the letterform sets it.
+    bowl_x = c - 0.035 * u
+    stroke_ring(bowl_x, c, 0.135 * u, 0.085 * u)
+
+    # The stem: a straight bar down the bowl's right side, ending in a foot
+    # that turns towards the opening without reaching it.
+    stem_x = c + 0.165 * u
+    d.line([(stem_x, c - 0.170 * u), (stem_x, c + 0.135 * u),
+            (c + 0.240 * u, c + 0.175 * u)],
+           fill=255, width=max(1, round(0.078 * u)), joint="curve")
+
+    # The counter, punched out last so the bowl reads as a bowl.
+    cr = 0.085 * u
+    d.ellipse([bowl_x - cr, c - cr, bowl_x + cr, c + cr], fill=0)
+
+    layer = Image.new("RGBA", (bs, bs), PAPER + (0,))
+    layer.putalpha(mask.resize((bs, bs), Image.BOX))
+    return layer
+
+
 def draw_badge(icon, size, kind):
     """The kind marker. Suppressed below 24 px, where it would be mush."""
     if kind is None or size < BADGE_AT_OR_ABOVE:
@@ -133,15 +202,7 @@ def draw_badge(icon, size, kind):
     d.rounded_rectangle([x0, y0, size - 1, size - 1],
                         radius=max(1, bs // 4), fill=INK + (255,))
     if kind == "sigil":
-        try:
-            font = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf",
-                                      max(6, int(bs * 0.8)))
-            d.text((x0 + bs * 0.5, y0 + bs * 0.46), "@", font=font,
-                   fill=PAPER + (255,), anchor="mm")
-        except OSError:
-            d.ellipse([x0 + bs * .28, y0 + bs * .28,
-                       size - 1 - bs * .28, size - 1 - bs * .28],
-                      outline=PAPER + (255,), width=max(1, bs // 8))
+        icon.alpha_composite(sigil_layer(bs), (x0, y0))
     else:
         for i in range(3):
             y = y0 + bs * (0.27 + 0.21 * i)
