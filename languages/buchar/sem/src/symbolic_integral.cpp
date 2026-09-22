@@ -367,11 +367,13 @@ TermPtr integrateTerm(const TermPtr& t, const std::string& var, std::string& err
         // The scope sentence is attached HERE rather than at the call site, so
         // that `@integrate`'s indefinite and definite arms — and any later
         // caller — cannot describe the same boundary in two different ways.
+        // It names no phase code: `BUCHAR-3-2L/DG-3-H` is resolvable from this
+        // tree and from nowhere a user of a published compiler stands.
         error = "no antiderivative within the supported scope (linearity, the "
                 "power rule, '1/u', and 'exp', 'sin' and 'cos' at a linear "
                 "argument, with integration by parts for a polynomial times one "
                 "of those; numeric quadrature is deliberately not a silent "
-                "fallback, BUCHAR-3-2L/DG-3-H) - " + error;
+                "fallback) - " + error;
         return nullptr;
     }
 

@@ -1,10 +1,31 @@
 <!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../../graphics/web/buchar_mark_on_dark_400.png">
+  <img src="../../../graphics/web/buchar_mark_on_light_400.png" alt="The BUCHAR mark: a bold B with a claw hammer inlaid" width="84">
+</picture>
+
 # BUCHAR documentation
 
-BUCHAR is BUCLE's statically typed scientific-computing language. Start with
-the user pages; the design and compiler sections are for contributors.
+**BUCHAR** - *BUCHAR's Universal Computational Hammer for Analysis and
+Research* - is BUCLE's statically typed scientific-computing language. It
+compiles to native executables through LLVM.
+
+**What it is for.** Modelling, simulation, numerical work, and the mathematics
+you would otherwise do by hand before you started typing.
+
+**Why it helps.** Physical dimensions are part of the type system, and the
+dimension of an expression is inferred rather than declared - so a formula is
+written once, is correct for every unit it is handed, and a joule where a watt
+belongs is a compile error with a source location. A symbolic engine runs while
+the compiler runs: it differentiates, simplifies, solves and integrates, and
+folds the answer into the binary as an ordinary value, so none of it costs the
+finished program anything. Dense and sparse linear algebra, iterative and direct
+solvers, and reference-counted collections come with the language.
+
+Start with the user pages; the design and compiler sections are for
+contributors.
 
 ## Use the language
 

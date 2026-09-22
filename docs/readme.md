@@ -1,19 +1,39 @@
 <!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../graphics/web/buchar_mark_on_dark_400.png">
+  <img src="../graphics/web/buchar_mark_on_light_400.png" alt="The BUCHAR mark: a bold B with a claw hammer inlaid" width="84">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../graphics/web/bucle_mark_on_dark_400.png">
+  <img src="../graphics/web/bucle_mark_on_light_400.png" alt="The BUCLE mark: the same B with a mallet" width="84">
+</picture>
+
 # BUCHAR / BUCLE Documentation
 
-This `docs/` tree collects the working documentation for the BUCLE compiler-building infrastructure and the languages built on it, especially BUCHAR and PASCALLI.
+This `docs/` tree collects the working documentation for the BUCLE
+compiler-building infrastructure and the languages built on it. If you have
+arrived here first, the shortest statement of what each name is and what it is
+for is [`README.md`](../README.md) at the repository root.
 
 ## What BUCLE is
 
-BUCLE is the shared compiler chassis:
+**BUCLE** - *BUCLE's Unified Chassis for Language Engineering* - is the shared
+compiler chassis every language here stands on:
 
 * grammar-driven frontend construction
 * AST Engine based AST building
 * shared semantic-pass infrastructure
 * BIR - BUCLE's Internal Representation
 * LLVM-based backend and executable emission
+
+**It exists so that a language is described rather than implemented.** A
+grammar and a few JSON files say what the language is, and the frontend,
+semantic passes and lowering are generated from that description - so the work
+of adding a language is proportional to what is new about it. Each machine in
+the pipeline hands the next one an artefact you can read and diff, which is what
+makes a defect answerable by "which machine is responsible?".
 
 The current intended conceptual pipeline is:
 
@@ -28,10 +48,27 @@ source text
 
 ## What BUCHAR, PASCALLI, and BUBAS are
 
-* `BUCHAR` is the long-term target language for scientific, modeling, symbolic, and physics-oriented programming. [`languages/buchar/readme.md`](./languages/buchar/readme.md)
-* `PASCALLI` is the simpler proving ground used to develop and stabilize reusable BUCLE infrastructure without losing sight of future BUCHAR needs. [`languages/pascalli/readme.md`](./languages/pascalli/readme.md)
-* `BUBAS` is a ZX Spectrum-flavoured Tiny BASIC language, which demonstrates BUCLE support for a language that does not fit neatly into
-structured Pascal-like control flow. [`languages/bubas/readme.md`](./languages/bubas/readme.md)
+Three languages on one chassis. The first is the point of the exercise; the
+other two are how the chassis is kept general.
+
+* **BUCHAR** - *BUCHAR's Universal Computational Hammer for Analysis and
+  Research* - is the long-term target language: statically typed and compiled,
+  for scientific, modelling, symbolic and physics-oriented programming. Its two
+  distinguishing features are physical dimensions in the type system, which turn
+  a joule/watt confusion into a located compile error, and a symbolic engine
+  that runs at compile time and folds its results into the binary at no run-time
+  cost. [`languages/buchar/readme.md`](./languages/buchar/readme.md)
+* **PASCALLI** - *PASCALLI's Academic Study Chassis for an Applied
+  Learning-oriented Language Implementation* - is the simpler proving ground
+  used to develop and stabilize reusable BUCLE infrastructure without losing
+  sight of future BUCHAR needs. It is also the worked reference for adding a
+  language: complete, and small enough to read end to end.
+  [`languages/pascalli/readme.md`](./languages/pascalli/readme.md)
+* **BUBAS** - *BUBAS's Ultrasimple BUCLE Applied Syntax* - is a ZX
+  Spectrum-flavoured Tiny BASIC language, which demonstrates BUCLE support for a
+  language that does not fit neatly into structured Pascal-like control flow:
+  line numbers and `GOTO` are dispatched by a state machine rather than by
+  nested blocks. [`languages/bubas/readme.md`](./languages/bubas/readme.md)
 
 ## Documentation map
 
@@ -96,3 +133,7 @@ structured Pascal-like control flow. [`languages/bubas/readme.md`](./languages/b
 For current planned, ongoing, and completed work, see:
 
 * [`todo.md`](./todo.md)
+
+`todo.md` is the working queue and is not part of a published release. The
+public statement of what works and what is missing is
+[`ROADMAP.md`](../ROADMAP.md) at the repository root.

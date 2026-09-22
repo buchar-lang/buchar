@@ -14,9 +14,19 @@ The goal is the same as the core BUCLE references:
 
 ## Languages
 
-* [Pascalli](pascalli/readme.md)
-* [BUBAS](bubas/readme.md)
-* [BUCHAR](buchar/readme.md)
+Each name is a recursive acronym, and each says what the language is for.
+
+* [**BUCHAR**](buchar/readme.md) - *BUCHAR's Universal Computational Hammer for
+  Analysis and Research*. The target language: statically typed and compiled,
+  for scientific and engineering work. Physical dimensions are part of its type
+  system and its symbolic engine runs at compile time.
+* [**PASCALLI**](pascalli/readme.md) - *PASCALLI's Academic Study Chassis for an
+  Applied Learning-oriented Language Implementation*. A Pascal-shaped language,
+  complete and small enough to read end to end. The worked reference for adding
+  a language to BUCLE.
+* [**BUBAS**](bubas/readme.md) - *BUBAS's Ultrasimple BUCLE Applied Syntax*. A
+  ZX Spectrum-flavoured Tiny BASIC, dispatched by a state machine. It exists to
+  prove the chassis is not shaped around one model of control flow.
 
 ## Agent Quickstart
 

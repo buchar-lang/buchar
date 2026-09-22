@@ -1,11 +1,20 @@
 <!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 
-# Pascalli Documentation
+# PASCALLI Documentation
 
-Pascalli is the most complete BUCLE proving-ground language. It exercises the
-full frontend-to-backend pipeline: grammar, AST, semantic passes, AST-to-BIR
-lowering, BIR-to-LLVM, runtime helpers, units, and parity validation.
+**PASCALLI** - *PASCALLI's Academic Study Chassis for an Applied
+Learning-oriented Language Implementation* - is a Pascal-shaped language that
+compiles and runs, and the most complete BUCLE proving-ground language.
+
+**What it is for.** Learning how a language is built on BUCLE, and keeping the
+shared infrastructure general: a facility that only ever served BUCHAR would not
+be infrastructure.
+
+**Why it helps.** It exercises the full frontend-to-backend pipeline - grammar,
+AST, semantic passes, AST-to-BIR lowering, BIR-to-LLVM, runtime helpers, units,
+and parity validation - while staying small enough to read end to end. If you
+are adding a language, this is the worked reference to read first.
 
 ## Navigation
 
