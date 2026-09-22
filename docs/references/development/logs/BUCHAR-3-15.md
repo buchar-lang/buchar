@@ -3,7 +3,7 @@
 
 # BUCHAR/3-15 - exact rational constants in the Symbolic VM
 
-**Commit:** pending (2026-09-22)
+**Commit:** `899f536b` (2026-09-22)
 
 A quotient of integers is now an exact rational in the Symbolic VM. `1/3`
 used to enter the algebra already rounded, so answers printed
