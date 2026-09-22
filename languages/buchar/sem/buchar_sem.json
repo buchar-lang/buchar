@@ -589,6 +589,48 @@
           ]
         },
         {
+          "name": "expr_decl_scope",
+          "control": "break_node_rules",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ExpressionDeclASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "create_scope",
+              "args": {
+                "ownerNode": {
+                  "kind": "currentNode"
+                },
+                "parentScope": {
+                  "kind": "enclosingScope"
+                },
+                "scopeKind": {
+                  "kind": "literal",
+                  "value": "Block"
+                }
+              }
+            },
+            {
+              "op": "set_owning_scope",
+              "args": {
+                "scopeFromOwner": {
+                  "kind": "currentNode"
+                },
+                "target": {
+                  "kind": "currentNode"
+                }
+              }
+            }
+          ]
+        },
+        {
           "name": "if_block_scope",
           "control": "break_node_rules",
           "match": {

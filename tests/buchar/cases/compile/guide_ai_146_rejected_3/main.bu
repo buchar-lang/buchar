@@ -16,5 +16,5 @@ expr pair(x, y) = sin(x) + cos(y);
 @text(@replace[A](x + sin(y) + z, sin(A) + z == A));  # x + sin(y) + z
 
 # snippet-doc:begin rejected_3
-@replace[A](pair(x, y), sin(A) == B);              # error: B is never bound
+@replace[A](pair(1., 2.), sin(A) == B);            # error: B is never bound
 # snippet-doc:end rejected_3

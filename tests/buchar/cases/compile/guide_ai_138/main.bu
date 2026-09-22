@@ -25,5 +25,5 @@ using SI:
 @text[mode="plain"](x + x);           # error: mode takes an enum, not a string
 # snippet-doc:end rejected_1
 # snippet-doc:begin rejected_2
-@text[mode=units](x + x);             # error: units needs a concrete quantity
+@text[mode=units](2. + 2.);           # error: units needs a physical quantity
 # snippet-doc:end rejected_2

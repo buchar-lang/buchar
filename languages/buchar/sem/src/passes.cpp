@@ -115,6 +115,12 @@ static bool buchar_build_scopes_process(
       ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
       return true;
   }
+  // rule: expr_decl_scope
+  if (nmatch(node, "ExpressionDeclASTNode")) {
+      ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Block, encl);
+      ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
+      return true;
+  }
   // rule: if_block_scope
   if (nmatch(node, "IfASTNode")) {
       ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Block, encl);

@@ -21,7 +21,7 @@
 # nobody wrote down is rediscovered as a bug report.
 expr sum3(x, y, z) = x + sin(y) + z;
 expr pair(x, y)    = x + y;
-expr prod(x, y)    = x * y * z;
+expr prod(x, y, z) = x * y * z;
 
 # THE AC LIMIT. Both `sin(y)` and `z` are summands of this expression, and the
 # rule still does not fire: as written the term is `(x + sin(y)) + z`, so the
@@ -48,5 +48,5 @@ print(@text(@replace[A](sin(y) + sin(x), sin(A) + sin(x) == A)));
 print(@text(@replace[A](pair(x, y), A + A == 2.*A)));
 
 # Products behave the same way, for the same reason.
-print(@text(@replace[A, B](prod(x, y), A * B == A^B)));
-print(@text(@replace[A](prod(x, y), A * A == A^2.)));
+print(@text(@replace[A, B](prod(x, y, z), A * B == A^B)));
+print(@text(@replace[A](prod(x, y, z), A * A == A^2.)));

@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 2025-2026 Pavel Mokry
 <repo>\tests\buchar\cases\compile\guide_ai_146_rejected_3\main.bu:19:2: error: unknown identifier 'B'
-@replace[A](pair(x, y), sin(A) == B);              # error: B is never bound
+@replace[A](pair(1., 2.), sin(A) == B);            # error: B is never bound
 -^

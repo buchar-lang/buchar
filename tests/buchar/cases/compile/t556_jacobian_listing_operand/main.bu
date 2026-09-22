@@ -73,10 +73,10 @@ print(@text(@d[wrt = {x}]({{x^2., x}, {x^3.}})));
 # not the same value, and only the row-is-a-function reading makes `@length(J)`
 # agree with `@length(G)`.
 expr G(x, y, z) = {x*y, y*z, z*x};
-expr jacG(v)    = @d[wrt = v](G(x, y, z));
-print(@text(jacG({x, y, z})));
-print(@text(jacG({x, z})));
-print(@text(@length(jacG({x, z}))));
+expr jacG(v, x, y, z) = @d[wrt = v](G(x, y, z));
+print(@text(jacG({x, y, z}, x, y, z)));
+print(@text(jacG({x, z}, x, y, z)));
+print(@text(@length(jacG({x, z}, x, y, z))));
 
 # 7. The system may be BUILT rather than written, which is the case that matters
 # for a generated model: nothing below states the number 3.

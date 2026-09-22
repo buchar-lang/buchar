@@ -1,0 +1,14 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1106_expr_formal_not_visible\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# Symbolic VM (BUCHAR/3-14): a formal of one `expr` is not a name in another.
+#
+# `z` is a formal of `sum3` only. `prod` must declare what its body uses, so the
+# answer does not depend on which unrelated declarations share a spelling.
+expr sum3(x, y, z) = x + y + z;
+expr prod(x, y)    = x * y * z;

@@ -915,6 +915,30 @@ constants would remove the rounding at its source, but they are a new number
 representation across the whole VM, so they are their own phase, BUCHAR/3-15.
 When that lands, the per-coefficient tolerance can go.
 
+### DG-3-14-A — the scope of an `expr` formal
+
+A formal is visible only in its own declaration. Each `expr` owns a block scope
+that holds its formals and encloses its body, the way a `def` owns its parameter
+scope, while the declared name stays in the enclosing scope. A name in a body is
+therefore a formal of that declaration or a declared value. It is never a formal
+of some other declaration that happens to share the spelling.
+
+The formals used to be declared in the file scope. A later `var` of the same
+name then shared the formal's immutable symbol, so `ref` to it was refused with
+a diagnostic naming a `let` the source did not contain. The same leak let a body
+use a free name only when an unrelated declaration had a formal spelled that
+way: `expr prod(x, y) = x * y * z;` compiled next to `expr sum3(x, y, z)` and
+failed without it. The rule then depended on unrelated declarations. Six cases
+relied on the leak and were rewritten to declare the names they use.
+
+Two alternatives were rejected. Resolving any undeclared name in a symbolic
+context to an implicit free symbol would keep those cases compiling, but it is a
+language extension under which a misspelling in a body becomes a silent new
+symbol. Keeping a file-wide formal namespace that value declarations merely
+shadow would fix the `ref` refusal and keep the leak the phase set out to remove.
+A block scope rather than a routine scope, because a body is instantiated at its
+references and is not a call frame.
+
 ## Collections, ownership, and numerical types
 
 ### Core collection decisions

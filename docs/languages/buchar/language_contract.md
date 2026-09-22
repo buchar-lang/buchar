@@ -160,6 +160,17 @@ A body whose dimension cannot be determined — one built from an operator that
 carries no dimension, such as a comparison — is a positioned error at the call
 site, not a value that reaches lowering untyped.
 
+A formal is **visible only in its own declaration** (DG-3-14-A). A name in the
+body is either one of that declaration's formals or a declared value; a formal of
+another `expr` is not a name here, and a formal is not a name outside its body.
+A value may therefore share a formal's spelling:
+
+```buchar
+expr f(zz) = zz + 1.;   # `zz` here is the formal
+var zz: int = 5;        # an ordinary variable, unrelated to it
+bump(ref zz);
+```
+
 ### Mutable value
 
 ```buchar
