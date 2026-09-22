@@ -1336,6 +1336,42 @@ reach ordinary AST is a non-finite number the VM itself invented; that is a
 positioned error, because it is a value the programmer cannot see in their own
 source.
 
+#### A quotient of integers is exact (BUCHAR-3-15)
+
+The Symbolic VM keeps a quotient of integers as an exact rational, so an
+answer built from `1/3` carries no rounding:
+
+```buchar
+@text(@simplify(x/3. + x/6.))           # x / 2
+@text(@simplify(1./3. + 1./6. + 1./2.)) # 1
+@text(@integrate[x](x^2.))              # x^3 / 3
+@text(@solve[x, y](x + y - 1., x - 2.*y))   # {2 / 3, 1 / 3}
+@latex(@simplify(-x/3.))                # -\frac{x}{3}
+```
+
+Which numbers are exact (DG-3-15-B):
+
+- an integer whose magnitude is at most 2^53 is exact, whatever produced it;
+- a fraction is exact when exact arithmetic produced it: a sum, a product, an
+  integer power of exact numbers, or a quotient of two integers;
+- a non-integral literal (`0.1`), a builtin fold (`sqrt(2.)`), and a
+  non-integer power are doubles, and anything computed from a double is a
+  double: `@simplify(0.1 + 1./3.)` is `0.43333333333333335`;
+- an exponent is always a double: `x^(1./3.)` is `x^0.3333333333333333`;
+- a numerator or denominator beyond 2^53 falls back to the double.
+
+A fraction materialises as the quotient of two real literals, `p. / q.`. The
+compiler folds that division to its correctly rounded constant, so `let t :=
+@simplify(1./3.)` holds exactly the value of `1./3.`. A nested operator, an
+`expr` body and a `let` read the quotient back as the same fraction. A quotient
+of two integer literals is therefore read as its value wherever the VM reads
+it, so `@text(2./4.)` is `1 / 2`. A zero divisor is not folded, and `1./0.`
+keeps the rule above.
+
+A `.buex` key records a fraction exactly (`N0.5!1/2`). A snapshot that was saved
+before exact rationals and contains a fraction reports drift on `@load`. Saving
+it again repairs it.
+
 #### `goal`: which criterion ranks the candidates (BUCHAR-3-2H)
 
 Two correct spellings of one expression can disagree about which is better, and
@@ -1531,12 +1567,13 @@ That satisfies the law and tells the reader nothing, which is exactly why
 The second line is the useful composition: **the roots of the denominator are
 the singularities**, so this is how "where does my model blow up" is asked.
 
-Second, **a numeric divisor is invisible**. `simplify` folds `2.^-1` to `0.5`
-and absorbs it into the coefficient before either operator sees the term, so
-`@numerator(x / 2.)` is `0.5 * x` and `@denominator(x / 2.)` is `1`. Recovering
-`2` from `0.5` is rational reconstruction, which is out of scope and would not
-round-trip for `1/3.` in any case. The same applies to `@together`:
-`x/2. + y/3.` has no denominators left to combine.
+Second, **a numeric divisor is a coefficient**. `simplify` folds `2.^-1` into
+the coefficient before either operator sees the term. Since that coefficient is
+the exact fraction `1/2` (BUCHAR-3-15), the two operators partition it too:
+`@numerator(x / 2.)` is `x` and `@denominator(x / 2.)` is `2`. `@together` does
+not: it combines symbolic denominators, so `x/2. + y/3.` stays `y / 3 + x / 2`.
+A divisor that was a double, such as `x / 0.3`, has no fraction to partition and
+remains a coefficient.
 
 Third, `@together` produces a **common** denominator, not a **reduced** rational
 form. Cancelling a factor shared by the numerator sum and the denominator needs
@@ -1972,7 +2009,10 @@ A residual that reduces to a pure **number** is judged against a scaled
 tolerance rather than exact zero — `@solve[x](tan(x) - 1.)` answers `atan(1.)`,
 which folds to a double, and `tan(0.7853981633974483) - 1` is `-1.1e-16`; a
 bit-exact round trip through libm is not a property floating point has. A
-residual that is still symbolic must be structurally zero, as before. The stated price is false **negatives** where the
+residual that is still symbolic is judged coefficient by coefficient under the
+same rule (DG-3-13-A). An exact fraction left in a residual, whether it stands
+alone or is a coefficient, is non-zero and refuses the solution outright, with
+no tolerance (DG-3-15-B). The stated price is false **negatives** where the
 decision layer cannot prove a correct solution equal to zero — the safe
 direction.
 
@@ -1999,8 +2039,9 @@ over the reals. Full multivariate factorisation is square-free decomposition
 followed by Hensel lifting and a recombination that is exponential in the number
 of modular factors — a computer-algebra subsystem in its own right, and
 **permanently out of scope**. There is a second reason it could not be built
-here in any case: the monomial map's coefficients and exponents are `double`, so
-there is no exact integer domain to lift in.
+here in any case: the monomial map's exponents are `double`, and its
+coefficients are exact only as rationals bounded by 2^53, so there is no
+unbounded integer domain to lift in.
 
 **Four rules, and they are the whole list** — precisely what survives
 floating-point coefficients, each either guarded on exact integers or a pure

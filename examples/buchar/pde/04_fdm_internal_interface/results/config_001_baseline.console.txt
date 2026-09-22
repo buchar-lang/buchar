@@ -23,8 +23,8 @@ finite-difference internal-interface solver
   flux to the right   1.30909
   interface source    0.690909
 
-  largest error in u: 1.39344e-12
-  largest error in w: 6.1684e-13
+  largest error in u: 1.71901e-12
+  largest error in w: 3.25517e-13
 
   solution written to results/config_001_baseline.solution.txt
     columns: x  u  u exact  w  w exact

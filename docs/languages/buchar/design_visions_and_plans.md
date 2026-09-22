@@ -939,6 +939,61 @@ shadow would fix the `ref` refusal and keep the leak the phase set out to remove
 A block scope rather than a routine scope, because a body is instantiated at its
 references and is not a call frame.
 
+### DG-3-15-A — the representation of an exact rational
+
+A `Num` term carries an exact numerator and denominator beside its `double`,
+and the `double` is always the correctly rounded value of the fraction. Folded
+coefficients and `Poly` coefficients use the same shape, a `Real` value with an
+exactness flag. The fraction is an `int64` pair in lowest terms, bounded by
+2^53 so that one IEEE division of the two parts gives the rounded value.
+Arithmetic that would leave the bound falls back to the floating-point result
+the VM computed before.
+
+Two alternatives were rejected. A separate `Rat` term kind follows the Cpx
+precedent, but it would get that precedent backwards. Cpx needed its own kind
+because a complex number is *not* a real, so every real-only reader had to be
+forced to decline it. A rational *is* a real. As its own kind, every
+exponent-integrality, index, range, and cost site would stop recognising `1/2`
+as a number, and each of those losses would be silent. A bignum rational never
+overflows, but it would add the VM's first external dependency and a whole
+arithmetic layer for coefficients that almost never pass 2^63.
+
+### DG-3-15-B — which numbers are exact, and where they become floating point
+
+An integer within 2^53 is exact by its value, whatever produced it, so integer
+keys, rendering, and arithmetic stay byte-identical. A non-integral value is
+exact only when exact arithmetic produced it: a sum, a product, or an integer
+power of exact operands. A non-integral literal, a builtin fold, and a
+non-integer power are doubles, and inexactness is contagious. An exponent is
+never an exact fraction. `Poly` monomial exponents are doubles, and an exponent
+kept exact on one path would round differently from the same exponent summed on
+the other, so the two paths would stop agreeing about which powers are alike.
+
+`@text` and `@latex` spell a fraction as one: `x^3 / 3`, `-1 / (3 * h)`,
+`\frac{x}{3}`. `@numerator` and `@denominator` partition it the same way, so
+`x / 2.` has the denominator `2`. That lifts the old "a numeric divisor is
+invisible" limitation, and the partition law still holds. `@together` and the
+AST bridge keep the fraction as a coefficient. For `@together`, a numeric
+common denominator is a different operation. For the bridge, moving `q` under
+the bar would turn a multiplication by a folded constant into a run-time
+division. `@solve` decides an exact fraction left in a residual exactly and
+keeps DG-3-13-A's scaled tolerance only for inexact coefficients and for
+integers. Below a scale of 1e12 that tolerance refuses a non-zero integer just
+as an exact test would.
+
+Materialisation was first approved as one rounded literal and then refined.
+The rewrite walk is child-first, so a nested operator, an `expr` body, and a
+`let` all read a result back from the AST. A rounded literal therefore turned
+every fraction inexact at the first hand-off. A fraction now materialises as
+the quotient of two real literals, `p. / q.`, and the VM reads a quotient of two
+integers with a non-zero divisor back as the same fraction. That costs nothing
+at run time: IRBuilder's constant folder turns a division of two constants into
+the one correctly rounded constant at every optimisation level, so the
+executable is bit-identical, and only BIR shows the division. As a consequence,
+an inspected literal quotient reads as its value, so `@text(2./4.)` is `1 / 2`.
+A new `NumberLiteralASTNode` field was rejected: it would change the canonical
+AST contract for a fact that only the VM uses.
+
 ## Collections, ownership, and numerical types
 
 ### Core collection decisions

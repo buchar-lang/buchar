@@ -11,4 +11,4 @@
 @text(@integrate[x](x*exp(x)));             # exp(x) * x - exp(x)
 @text(@integrate[x](sin(2.*x)));            # -cos(2 * x) / 2
 @text(@integrate[x = 0. .. 2.](2.*x + 3.)); # 10
-@text(@integrate[y = 0. .. x, x = 0. .. 1.](x + y));   # 0.5
+@text(@integrate[y = 0. .. x, x = 0. .. 1.](x + y));   # 1 / 2

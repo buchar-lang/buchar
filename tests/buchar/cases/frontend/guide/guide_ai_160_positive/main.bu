@@ -18,5 +18,5 @@ expr solve_for(vars, eqs) = @solve[wrt = vars](eqs);
 @text(solve_for({x, y}, {x + y - 3., x - y - 1.}));   # {2, 1}
 
 @text(@solve[t](exp(-t/tau) == 0.5));   # 0.6931471805599453 * tau
-@text(@solve[x](sin(2.*x + 1.) - c));   # -0.5 * (-asin(c) + 1)
+@text(@solve[x](sin(2.*x + 1.) - c));   # -(-asin(c) + 1) / 2
 @text(@solve[x](x^3. - 8.));            # 2

@@ -1094,7 +1094,21 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
         if (op == "+") return makeAdd({ l, r });
         if (op == "-") return makeSub(l, r);
         if (op == "*") return makeMul({ l, r });
-        if (op == "/") return makeDiv(l, r);
+        if (op == "/") {
+            // A quotient of two integers is read as the exact fraction it
+            // denotes (BUCHAR/3-15). This is how a materialised fraction comes
+            // back (see astFromTerm), and the same reading for one the author
+            // wrote: `@text(2./4.)` is `1 / 2`. A zero divisor is excluded, so
+            // `1./0.` stays the quotient 3-2T and 3-2U decide about.
+            Real num;
+            Real den;
+            if (realValue(l, num) && realValue(r, den) && num.exact && den.exact &&
+                den.value != 0.0) {
+                const Real quotient = divReal(num, den);
+                if (quotient.exact) return makeReal(quotient);
+            }
+            return makeDiv(l, r);
+        }
         if (op == "^") return makePow(l, r);
         // `==` earns its own message since BUCHAR/3-2X, because it now has a
         // meaning SOMEWHERE — it is how an equation is spelled — and a reader
@@ -1614,8 +1628,24 @@ std::unique_ptr<BaseASTNode> astFromTerm(const TermPtr& t, const Synth& S) {
     struct V {
         const Synth& S;
 
+        // An exact fraction materialises as the quotient of two REAL literals,
+        // `p. / q.` (BUCHAR/3-15, DG-3-15-B refined). Not as its rounded value:
+        // the rewrite walk is child-first, so a nested operator, an `expr` body
+        // and a `let` all read this node back through termFromAst, and a rounded
+        // literal would hand the next reader an inexact number. termFromAst reads
+        // the quotient back as the same fraction. Nothing is paid for it at run
+        // time: IRBuilder's constant folder turns a division of two constants
+        // into the one correctly rounded constant, at every optimisation level,
+        // so the executable is bit-identical to the rounded literal. Real lexemes
+        // regardless of `S.realLiterals`, because `1 / 3` would be integer
+        // division.
         std::unique_ptr<BaseASTNode> onNum(const TermPtr& t) const {
-            return makeNumberNode(t->number, S);
+            if (!t->hasRatio) return makeNumberNode(t->number, S);
+            Synth R = S;
+            R.realLiterals = true;
+            return makeBinaryNode(
+                "/", makeNumberNode(static_cast<double>(t->ratio.num), R),
+                makeNumberNode(static_cast<double>(t->ratio.den), R), R);
         }
 
         // A complex constant materialises as `complex(re, im)` (BUCHAR/3-11).

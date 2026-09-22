@@ -2376,7 +2376,7 @@ expr energy(k, x)            = 1/2*k*x^2;
 expr energy_polar(k, R, phi) = @substitute[x = R*phi](energy);
 expr torque(k, R, phi)       = -@d[phi](energy_polar);
 
-@text(energy_polar(k, R, phi));              # 0.5 * k * (R * phi)^2
+@text(energy_polar(k, R, phi));              # k * (R * phi)^2 / 2
 @text(@substitute[a = b, b = a](a - b));     # b - a
 @text(@substitute[x = x + 1.](x^2.));        # (x + 1)^2
 @text(@simplify(@substitute[x = 2.](x^2. + x)));   # 6
@@ -2532,7 +2532,7 @@ expr sinc(x) = sin(x)/x;
 # sin(p) + cos(p) * (x - p) - sin(p) * (x - p)^2 / 2
 
 @text(@simplify[goal = speed](@series[x = 0., order = 4](sinc)));
-# (0.008333333333333333 * x * x - 0.16666666666666666) * x * x + 1
+# (x * x / 120 - 1 / 6) * x * x + 1
 ```
 ```buchar
 @limit[x = 0.](1./x);             # error: pole
@@ -2566,8 +2566,8 @@ expr rate(x, y) = 1./x + 1./y;
 
 @denominator(sin(x));                  # 1
 @denominator(1./x + 1./y);             # 1
-@denominator(x / 2.);                  # 1
-@numerator(x / 2.);                    # 0.5 * x
+@denominator(x / 2.);                  # 2
+@numerator(x / 2.);                    # x
 @text(@together(x/y + x^2./y));        # (x^2 + x) / y
 @text(@together(1./(x*y) + 1./(y*z))); # (x + z) / (x * y * z)
 ```
@@ -2800,7 +2800,7 @@ let mixed_value := mixed(1.);
 @text(@integrate[x](x*exp(x)));             # exp(x) * x - exp(x)
 @text(@integrate[x](sin(2.*x)));            # -cos(2 * x) / 2
 @text(@integrate[x = 0. .. 2.](2.*x + 3.)); # 10
-@text(@integrate[y = 0. .. x, x = 0. .. 1.](x + y));   # 0.5
+@text(@integrate[y = 0. .. x, x = 0. .. 1.](x + y));   # 1 / 2
 ```
 ```buchar
 @integrate[x](sin(x)*cos(x));               # error: declines, naming the scope
@@ -2834,7 +2834,7 @@ expr solve_for(vars, eqs) = @solve[wrt = vars](eqs);
 @text(solve_for({x, y}, {x + y - 3., x - y - 1.}));   # {2, 1}
 
 @text(@solve[t](exp(-t/tau) == 0.5));   # 0.6931471805599453 * tau
-@text(@solve[x](sin(2.*x + 1.) - c));   # -0.5 * (-asin(c) + 1)
+@text(@solve[x](sin(2.*x + 1.) - c));   # -(-asin(c) + 1) / 2
 @text(@solve[x](x^3. - 8.));            # 2
 ```
 ```buchar

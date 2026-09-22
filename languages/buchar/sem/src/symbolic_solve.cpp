@@ -78,6 +78,25 @@ bool negligible(double value, double scale) {
     return std::isfinite(value) && std::fabs(value) <= 1e-12 * std::max(1.0, scale);
 }
 
+// Does one numeric part of a residual let the solution stand (BUCHAR/3-15)?
+//
+// An exact fraction is decided EXACTLY: it is non-zero by construction (zero is
+// an integer), and exact arithmetic put no rounding into it, so no tolerance can
+// be owed to it. That is the case the tolerance was introduced for - Cramer's
+// rule dividing one determinant by another - and it now cancels to an empty
+// residual instead of to a coefficient one ULP off zero.
+//
+// An integer takes the tolerance, and that is not a loophole. Below a scale of
+// 1e12 the tolerance is under one, so a non-zero integer is refused exactly as
+// an exact test would refuse it; above it, an integer may be exact only by
+// value - rounding at that magnitude lands on integers - and the tolerance is
+// then the honest judgement. An inexact coefficient takes the tolerance for the
+// reason given above: a round trip through libm is not bit-exact.
+bool vanishes(const Real& part, double scale) {
+    if (isFraction(part)) return false;
+    return negligible(part.value, scale);
+}
+
 // Substitute a whole solution into a residual and ask whether it vanishes. This
 // is the verification `@integrate` and `@factor` both perform in their own
 // currency, and the reason a cleared denominator cannot smuggle in a spurious
@@ -115,11 +134,12 @@ bool satisfies(const TermPtr& equation, const std::vector<std::string>& unknowns
     // decision layer settles outright.
     const TermPtr residual = canonicalForm(numeratorOf(togetherForm(substituted)));
 
-    // A residual that reduced to a NUMBER is judged by the scaled tolerance
-    // above. Keeping the tolerance on numbers alone is what confines
+    // A residual that reduced to a NUMBER is judged by vanishes() above.
+    // Keeping the tolerance on inexact numbers alone is what confines
     // floating-point slack to the one place it is unavoidable.
     const double scale = numericScale(substituted);
-    if (isNum(residual)) return negligible(residual->number, scale);
+    Real value;
+    if (realValue(residual, value)) return vanishes(value, scale);
     if (isNumValue(residual, 0.0)) return true;
 
     // A residual still SYMBOLIC is judged coefficient by coefficient
@@ -131,11 +151,13 @@ bool satisfies(const TermPtr& equation, const std::vector<std::string>& unknowns
     // ULP on a coefficient that still multiplies a free symbol. Whether a system
     // hits this depends on how its equations are spelled, not on their size;
     // 3x3 systems do. A wrong solution leaves a coefficient of order one and is
-    // refused as before. Exact rational constants (BUCHAR/3-15) would remove the
-    // rounding at its source and retire this loop.
+    // refused as before. Since BUCHAR/3-15 the quotient stays the exact `-1/3`,
+    // the residual of an exact system cancels to nothing, and a fraction left
+    // standing is refused outright; the tolerance survives for the inexact
+    // coefficients that a builtin fold or a decimal literal still produce.
     for (const auto& [monomial, coefficient] : toPoly(residual).terms) {
         (void)monomial;
-        if (!negligible(coefficient, scale)) return false;
+        if (!vanishes(coefficient, scale)) return false;
     }
     return true;
 }
@@ -473,7 +495,7 @@ bool linearRow(const TermPtr& equation, const std::vector<std::string>& unknowns
 
     const TermPtr cleared = numeratorOf(togetherForm(simplify(equation)));
     for (const auto& [monomial, coefficient] : toPoly(cleared).terms) {
-        std::vector<TermPtr> factors{ makeNum(coefficient) };
+        std::vector<TermPtr> factors{ makeReal(coefficient) };
         const std::string* column = nullptr;
 
         for (const auto& [atom, exponent] : monomial) {

@@ -10,6 +10,7 @@
 #define LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SYMBOLIC_SYMBOLIC_TERM_HPP
 
 #include <complex>
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <set>
@@ -147,12 +148,77 @@ enum class TermKind {
     Count_
 };
 
+// An exact rational constant (BUCHAR/3-15, DG-3-15-A option A): `num / den` in
+// lowest terms with `den > 0`, both no larger in magnitude than 2^53.
+//
+// WHY THE BOUND IS 2^53 AND NOT THE RANGE OF int64. Every integer up to 2^53 is
+// a double exactly, so `double(num) / double(den)` is ONE IEEE division of two
+// exact operands and therefore the correctly rounded value of the rational. A
+// wider numerator would round before the division and the value carried beside
+// the rational would stop being the value it stands for. Arithmetic that would
+// leave the bound does not fail: it falls back to floating point, which is what
+// the same arithmetic did before this phase.
+struct Rational {
+    std::int64_t num = 0;
+    std::int64_t den = 1;
+};
+
+// A real constant as the algebra folds it (BUCHAR/3-15).
+//
+// `value` is ALWAYS the correctly rounded value, whether or not `exact` is set,
+// so every reader that wants a double reads `value` and is right. `exact` says
+// that `ratio` is the value without rounding.
+//
+// WHICH VALUES ARE EXACT (DG-3-15-B). Every integer within 2^53 is exact BY
+// VALUE, whatever produced it: the constructor from a double sets `exact` on an
+// integral argument, and so does every operation below on an integral result.
+// That keeps an integer's canonical key, rendering and arithmetic byte-identical
+// to what they were, and makes exactness a function of the value rather than of
+// the path that reached it. A non-integral value is exact only when exact
+// arithmetic produced it — `1/3` from `1` and `3` — and never when a double was
+// all there was: a non-integral literal, a builtin fold, a non-integer power.
+// Inexact is contagious; it never becomes exact again except by landing on an
+// integer.
+//
+// No operators, deliberately. Every site that combines two coefficients names
+// the exact operation it performs, so a coefficient cannot pass through a
+// `double` expression and lose its exactness without the line saying so.
+struct Real {
+    double value = 0.0;
+    bool exact = true;
+    Rational ratio;
+
+    Real() = default;
+    // Implicit, because a literal coefficient is the common case and the rule
+    // above decides its exactness from its value alone.
+    Real(double v);   // NOLINT(google-explicit-constructor)
+};
+
+Real addReal(const Real& a, const Real& b);
+Real mulReal(const Real& a, const Real& b);
+Real negReal(const Real& a);
+// `a / b`. The caller guarantees `b` is not zero.
+Real divReal(const Real& a, const Real& b);
+// `a ^ n` for an integer n. Exact when `a` is and the result stays in bounds;
+// otherwise `std::pow(a.value, n)`, exactly what the fold computed before.
+Real powReal(const Real& a, double n);
+// A non-integral exact value, which is the one kind of Real that needs its own
+// term field and its own spelling.
+bool isFraction(const Real& r);
+
 struct Term;
 using TermPtr = std::shared_ptr<const Term>;
 
 struct Term {
     TermKind kind = TermKind::Num;
     double number = 0.0;            // Num; Cpx (the real part)
+    // Num only (BUCHAR/3-15): the exact value when it is a non-integral rational,
+    // in which case `number` is that rational correctly rounded. Absent for an
+    // integer, which is exact by its value, and for an inexact number. Beside
+    // `number` rather than replacing it for the reason Cpx's `imag` is: every
+    // `->number` read in the VM keeps meaning "the real value" and stays right.
+    bool hasRatio = false;
+    Rational ratio;
     // Cpx only, and never zero there — see the kind's declaration above. Kept
     // beside `number` rather than replacing it so that a Cpx IS a Num with one
     // more field, which is what lets the numeric folder read both through one
@@ -193,6 +259,10 @@ using VMResult = std::variant<AlgebraicResult, TextResult,
 // every step.
 
 TermPtr makeNum(double v);
+// A real constant carrying its exactness: a fraction becomes a Num with its
+// ratio, anything else a plain Num. The one constructor a folded coefficient
+// goes through, so exactness is not dropped by building the term.
+TermPtr makeReal(const Real& r);
 // A complex constant. Returns a Num whenever the imaginary part is zero, which
 // is the invariant the whole design rests on — see TermKind::Cpx. The
 // std::complex overload is the one the numeric folder uses; the pair form is for
@@ -234,6 +304,11 @@ bool isNumeric(const TermPtr& t);
 // anything that is not one, so a caller reads
 // `if (!numericValue(t, z)) return ...;`.
 bool numericValue(const TermPtr& t, std::complex<double>& out);
+// The value of a REAL constant with its exactness (BUCHAR/3-15). False for
+// anything that is not a Num.
+bool realValue(const TermPtr& t, Real& out);
+// True when t is a Num holding an exact non-integral rational.
+bool isFraction(const TermPtr& t);
 // Is this the imaginary unit exactly? The shape test the Euler rules share.
 bool isImaginaryUnit(const TermPtr& t);
 // True when t is a listing. The one predicate the operator evaluators share,

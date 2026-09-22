@@ -13,6 +13,8 @@
 #include <charconv>
 #include <cmath>
 #include <complex>
+#include <cstdint>
+#include <limits>
 #include <map>
 #include <set>
 #include <string>
@@ -81,6 +83,132 @@ std::complex<double> cpxIntPow(std::complex<double> base, long long n) {
     return negative ? std::complex<double>(1.0, 0.0) / acc : acc;
 }
 
+// ── Exact rational arithmetic (BUCHAR/3-15) ──────────────────────────────────
+//
+// Every operand is bounded by 2^53, so an intermediate product is bounded by
+// 2^106 and does not fit int64. Each step is therefore checked, and a step that
+// would overflow reports failure: the caller then computes the same operation in
+// floating point, which is what it computed before exact rationals existed.
+
+constexpr std::int64_t kExactLimit = std::int64_t{ 1 } << 53;
+
+std::int64_t magnitude(std::int64_t v) { return v < 0 ? -v : v; }
+
+std::int64_t gcd64(std::int64_t a, std::int64_t b) {
+    a = magnitude(a);
+    b = magnitude(b);
+    while (b) {
+        const std::int64_t r = a % b;
+        a = b;
+        b = r;
+    }
+    return a;
+}
+
+bool checkedMul(std::int64_t a, std::int64_t b, std::int64_t& out) {
+    if (a == 0 || b == 0) { out = 0; return true; }
+    if (magnitude(a) > std::numeric_limits<std::int64_t>::max() / magnitude(b))
+        return false;
+    out = a * b;
+    return true;
+}
+
+bool checkedAdd(std::int64_t a, std::int64_t b, std::int64_t& out) {
+    if ((b > 0 && a > std::numeric_limits<std::int64_t>::max() - b) ||
+        (b < 0 && a < std::numeric_limits<std::int64_t>::min() - b))
+        return false;
+    out = a + b;
+    return true;
+}
+
+// Lowest terms, positive denominator, and inside the bound — or false.
+bool normalizedRatio(std::int64_t num, std::int64_t den, Rational& out) {
+    if (den == 0) return false;
+    if (den < 0) { num = -num; den = -den; }
+    const std::int64_t g = gcd64(num, den);
+    if (g > 1) { num /= g; den /= g; }
+    if (magnitude(num) > kExactLimit || den > kExactLimit) return false;
+    out = Rational{ num, den };
+    return true;
+}
+
+Real exactReal(const Rational& q) {
+    Real r;
+    r.exact = true;
+    r.ratio = q;
+    // One division of two exactly representable operands: correctly rounded.
+    r.value = static_cast<double>(q.num) / static_cast<double>(q.den);
+    return r;
+}
+
+bool ratioSum(const Rational& a, const Rational& b, Rational& out) {
+    const std::int64_t g = gcd64(a.den, b.den);
+    std::int64_t left = 0;
+    std::int64_t right = 0;
+    std::int64_t num = 0;
+    std::int64_t den = 0;
+    return checkedMul(a.num, b.den / g, left) && checkedMul(b.num, a.den / g, right) &&
+           checkedAdd(left, right, num) && checkedMul(a.den, b.den / g, den) &&
+           normalizedRatio(num, den, out);
+}
+
+bool ratioProduct(const Rational& a, const Rational& b, Rational& out) {
+    // Cross-cancelled first, so the product stays small whenever its lowest
+    // terms are.
+    const std::int64_t g1 = std::max<std::int64_t>(gcd64(a.num, b.den), 1);
+    const std::int64_t g2 = std::max<std::int64_t>(gcd64(b.num, a.den), 1);
+    std::int64_t num = 0;
+    std::int64_t den = 0;
+    return checkedMul(a.num / g1, b.num / g2, num) &&
+           checkedMul(a.den / g2, b.den / g1, den) && normalizedRatio(num, den, out);
+}
+
+// A folded numeric coefficient: an exact-aware real part and an imaginary part.
+// Two reals combine through Real's exact operations; anything complex combines
+// through std::complex<double>, exactly as every coefficient did before, and its
+// real part then carries only what Real's constructor grants a double.
+struct Coefficient {
+    Real re{ 1.0 };
+    double im = 0.0;
+
+    std::complex<double> value() const { return { re.value, im }; }
+    bool isZero() const { return re.value == 0.0 && im == 0.0; }
+    bool isOne() const { return re.value == 1.0 && im == 0.0; }
+};
+
+Coefficient fromComplex(const std::complex<double>& z) {
+    return Coefficient{ Real(z.real()), z.imag() };
+}
+
+bool numericCoefficient(const TermPtr& t, Coefficient& out) {
+    if (!t) return false;
+    if (t->kind == TermKind::Num) {
+        realValue(t, out.re);
+        out.im = 0.0;
+        return true;
+    }
+    if (t->kind == TermKind::Cpx) {
+        out = Coefficient{ Real(t->number), t->imag };
+        return true;
+    }
+    return false;
+}
+
+Coefficient addCoefficients(const Coefficient& a, const Coefficient& b) {
+    if (a.im == 0.0 && b.im == 0.0) return Coefficient{ addReal(a.re, b.re), 0.0 };
+    return fromComplex(a.value() + b.value());
+}
+
+Coefficient mulCoefficients(const Coefficient& a, const Coefficient& b) {
+    if (a.im == 0.0 && b.im == 0.0) return Coefficient{ mulReal(a.re, b.re), 0.0 };
+    return fromComplex(a.value() * b.value());
+}
+
+TermPtr makeCoefficient(const Coefficient& c) {
+    if (c.im == 0.0) return makeReal(c.re);
+    return makeCpx(c.re.value, c.im);
+}
+
 // Split a product into its numeric coefficient and its remaining factors.
 // `x` → (1, x); `2*x*y` → (2, x*y); `7` → (7, nullptr).
 // This is what lets Add collect `x + x` into `2*x`.
@@ -90,16 +218,19 @@ std::complex<double> cpxIntPow(std::complex<double> base, long long n) {
 // complex coefficient is a coefficient. Callers reading it back into a term go
 // through makeCpx, so a real result reverts to a Num and nothing downstream sees
 // a complex constant it did not earn.
-std::pair<std::complex<double>, TermPtr> splitCoefficient(const TermPtr& t) {
-    std::complex<double> z;
-    if (numericValue(t, z)) return { z, nullptr };
-    if (t->kind != TermKind::Mul) return { { 1.0, 0.0 }, t };
+//
+// The coefficient carries its exactness since BUCHAR/3-15, so `x/3 + x/3`
+// collects to `2/3 * x` rather than to a rounded `0.6666666666666666 * x`.
+std::pair<Coefficient, TermPtr> splitCoefficient(const TermPtr& t) {
+    Coefficient z;
+    if (numericCoefficient(t, z)) return { z, nullptr };
+    if (t->kind != TermKind::Mul) return { Coefficient{}, t };
 
-    std::complex<double> coeff(1.0, 0.0);
+    Coefficient coeff;
     std::vector<TermPtr> rest;
     for (const auto& a : t->args) {
-        std::complex<double> f;
-        if (numericValue(a, f)) coeff *= f;
+        Coefficient f;
+        if (numericCoefficient(a, f)) coeff = mulCoefficients(coeff, f);
         else rest.push_back(a);
     }
     if (rest.empty()) return { coeff, nullptr };
@@ -122,12 +253,84 @@ TermPtr undefinedArgument(const std::vector<TermPtr>& args) {
 
 } // namespace
 
+// ── Exact reals (BUCHAR/3-15) ────────────────────────────────────────────────
+
+Real::Real(double v) : value(v), exact(false) {
+    if (isInteger(v) && std::fabs(v) <= static_cast<double>(kExactLimit)) {
+        exact = true;
+        ratio = Rational{ static_cast<std::int64_t>(v), 1 };
+    }
+}
+
+Real addReal(const Real& a, const Real& b) {
+    Rational q;
+    if (a.exact && b.exact && ratioSum(a.ratio, b.ratio, q)) return exactReal(q);
+    return Real(a.value + b.value);
+}
+
+Real mulReal(const Real& a, const Real& b) {
+    Rational q;
+    if (a.exact && b.exact && ratioProduct(a.ratio, b.ratio, q)) return exactReal(q);
+    return Real(a.value * b.value);
+}
+
+Real negReal(const Real& a) {
+    if (a.exact) return exactReal(Rational{ -a.ratio.num, a.ratio.den });
+    return Real(-a.value);
+}
+
+Real divReal(const Real& a, const Real& b) {
+    Rational inverse;
+    Rational q;
+    if (a.exact && b.exact && b.ratio.num != 0 &&
+        normalizedRatio(b.ratio.den, b.ratio.num, inverse) &&
+        ratioProduct(a.ratio, inverse, q))
+        return exactReal(q);
+    return Real(a.value / b.value);
+}
+
+Real powReal(const Real& a, double n) {
+    // The cap is cpxIntPow's, for the same reason: past it the result has left
+    // every representable range anyway, and the loop should not be what says so.
+    const bool candidate = a.exact && isInteger(n) && std::fabs(n) <= 1024.0 &&
+                           !(n < 0.0 && a.ratio.num == 0);
+    if (candidate) {
+        Rational base = a.ratio;
+        if (n < 0.0 && !normalizedRatio(base.den, base.num, base))
+            return Real(std::pow(a.value, n));
+        auto e = static_cast<unsigned long long>(std::fabs(n));
+        Rational acc{ 1, 1 };
+        bool ok = true;
+        while (ok && e) {
+            if (e & 1u) ok = ratioProduct(acc, base, acc);
+            e >>= 1;
+            if (ok && e) ok = ratioProduct(base, base, base);
+        }
+        if (ok) return exactReal(acc);
+    }
+    return Real(std::pow(a.value, n));
+}
+
+bool isFraction(const Real& r) {
+    return r.exact && r.ratio.den != 1;
+}
+
 // ── Construction ─────────────────────────────────────────────────────────────
 
 TermPtr makeNum(double v) {
     auto t = std::make_shared<Term>();
     t->kind = TermKind::Num;
     t->number = v;
+    return t;
+}
+
+TermPtr makeReal(const Real& r) {
+    if (!isFraction(r)) return makeNum(r.value);
+    auto t = std::make_shared<Term>();
+    t->kind = TermKind::Num;
+    t->number = r.value;
+    t->hasRatio = true;
+    t->ratio = r.ratio;
     return t;
 }
 
@@ -247,6 +450,16 @@ bool numericValue(const TermPtr& t, std::complex<double>& out) {
     return false;
 }
 
+bool realValue(const TermPtr& t, Real& out) {
+    if (!isNum(t)) return false;
+    out = t->hasRatio ? exactReal(t->ratio) : Real(t->number);
+    return true;
+}
+
+bool isFraction(const TermPtr& t) {
+    return isNum(t) && t->hasRatio;
+}
+
 bool isImaginaryUnit(const TermPtr& t) {
     return isCpx(t) && t->number == 0.0 && t->imag == 1.0;
 }
@@ -364,7 +577,18 @@ std::string canonicalKey(const TermPtr& t) {
             }
             return open + ")";
         }
-        std::string onNum(const TermPtr& t)  const { return "N" + numText(t->number); }
+        // A fraction keys by its rounded value AND its ratio (BUCHAR/3-15). The
+        // ratio keeps the exact `1/3` apart from the inexact `0.3333333333333333`,
+        // which is a different number; the rounded prefix, followed by the lowest
+        // printable character, keeps its order against every OTHER value exactly
+        // where the double alone put it, so fractions reorder no sum.
+        std::string onNum(const TermPtr& t)  const {
+            std::string key = "N" + numText(t->number);
+            if (t->hasRatio)
+                key += "!" + std::to_string(t->ratio.num) + "/" +
+                       std::to_string(t->ratio.den);
+            return key;
+        }
         // Its own prefix and both components, for the reason Str has one: a Cpx
         // and a Num that happened to share a real part must never key alike, or
         // simplifyAdd would collect `3` and `3 + 4I` as one summand.
@@ -429,7 +653,11 @@ std::string toText(const TermPtr& t) {
             }
             return out + close;
         }
-        std::string onNum(const TermPtr& t) const { return numText(t->number); }
+        std::string onNum(const TermPtr& t) const {
+            if (!t->hasRatio) return numText(t->number);
+            return "(" + std::to_string(t->ratio.num) + "/" +
+                   std::to_string(t->ratio.den) + ")";
+        }
         // Through the shared surface form, so the diagnostic renderer and @text
         // agree about what a complex constant looks like. This one still fully
         // parenthesises, because the surface term is rendered by toText's own
@@ -504,8 +732,9 @@ TermPtr complexSurfaceForm(const TermPtr& t) {
 }
 
 bool negativeSummand(const TermPtr& t, TermPtr& positive) {
-    if (isNum(t) && t->number < 0.0) {
-        positive = makeNum(-t->number);
+    Real value;
+    if (realValue(t, value) && value.value < 0.0) {
+        positive = makeReal(negReal(value));   // a fraction stays one (3-15)
         return true;
     }
     // Asked of the surface shape, so `0 - 2I` renders as `- 2 * I` for the same
@@ -519,8 +748,9 @@ bool negativeSummand(const TermPtr& t, TermPtr& positive) {
 
     const TermPtr& lead = t->args.front();
     TermPtr negated;
-    if (isNum(lead) && lead->number < 0.0) {
-        negated = makeNum(-lead->number);
+    Real leadValue;
+    if (realValue(lead, leadValue) && leadValue.value < 0.0) {
+        negated = makeReal(negReal(leadValue));
     } else if (isCpx(lead) && lead->number == 0.0 && lead->imag < 0.0) {
         // A PURELY imaginary coefficient with a negative part, and only that.
         // `-I * w` is a negated summand and renders as `- I * w`; `(3 - 4*I) * w`
@@ -561,6 +791,67 @@ TermPtr quotientSide(std::vector<TermPtr> factors) {
     if (factors.empty())      return makeNum(1.0);
     if (factors.size() == 1)  return simplify(factors.front());
     return simplify(makeMul(std::move(factors)));
+}
+
+// splitQuotient, with an exact fraction coefficient partitioned as one
+// (BUCHAR/3-15): `p/q * rest` splits into `p * rest` over `q`, and a lone
+// fraction into `p` over `q`. The denominator's integer goes first under the
+// bar, so `-1/3 * h^-1` reads `-1 / (3 * h)`.
+//
+// The renderers and @numerator/@denominator use it; the AST bridge and
+// @together do not. The bridge keeps a fraction coefficient a factor, so it
+// materialises as the one constant `p. / q.` folds to, and moving `q` under the
+// bar there would turn a multiplication by that constant into a run-time
+// division. @together keeps it a coefficient for the same reason and because a
+// numeric common denominator is a different operation from a symbolic one.
+
+// Does this product lead, at any depth of its leading factor, with a fraction?
+bool leadsWithFraction(const TermPtr& t) {
+    if (t->kind != TermKind::Mul || t->args.empty()) return false;
+    return isFraction(t->args.front()) || leadsWithFraction(t->args.front());
+}
+
+// Append `f` to `numerator`, opening it first when it is a product that leads
+// with a fraction; its own denominator joins `denominator`. Recursive, because a
+// built term nests one product per step that built it.
+void openFractionProduct(const TermPtr& f, std::vector<TermPtr>& numerator,
+                         std::vector<TermPtr>& denominator) {
+    if (!leadsWithFraction(f)) {
+        numerator.push_back(f);
+        return;
+    }
+    std::vector<TermPtr> inner;
+    splitQuotient(f, inner, denominator);
+    for (const auto& g : inner) openFractionProduct(g, numerator, denominator);
+}
+
+void splitExactQuotient(const TermPtr& t, std::vector<TermPtr>& numerator,
+                        std::vector<TermPtr>& denominator) {
+    splitQuotient(t, numerator, denominator);
+
+    // A nested product led by a fraction is opened into this one first. A term
+    // an operator built rather than simplified can hold `(1/2 * k) * x^2`, and
+    // splitting only the inner product would put its bar mid-way — `k / 2 *
+    // x^2` — which is the right value read left to right and the wrong thing
+    // to make a reader do. Only a product that carries a fraction is opened, so
+    // every split without one is exactly what splitQuotient gives.
+    std::vector<TermPtr> opened;
+    for (const auto& f : numerator) openFractionProduct(f, opened, denominator);
+    numerator = std::move(opened);
+
+    for (auto it = numerator.begin(); it != numerator.end(); ++it) {
+        if (!isFraction(*it)) continue;
+        const Rational q = (*it)->ratio;
+        denominator.insert(denominator.begin(), makeNum(static_cast<double>(q.den)));
+        if (q.num == 1 && numerator.size() > 1) numerator.erase(it);
+        else *it = makeNum(static_cast<double>(q.num));
+        // One product under the bar. The renderers group a denominator by the
+        // precedence of each factor, and a lone `Pow(b*c, -1)` has always
+        // arrived as ONE product factor; `3` beside `h` would otherwise render
+        // `1 / 3 * h`, which is `h/3`.
+        if (denominator.size() > 1) denominator = { makeMul(std::move(denominator)) };
+        return;
+    }
 }
 
 // Decompose a denominator factor into base and positive exponent. Every factor
@@ -703,7 +994,7 @@ TermPtr numeratorOf(const TermPtr& t) {
     if (isUndefined(t)) return t;
     std::vector<TermPtr> numerator;
     std::vector<TermPtr> denominator;
-    splitQuotient(simplify(t), numerator, denominator);
+    splitExactQuotient(simplify(t), numerator, denominator);
     return quotientSide(std::move(numerator));
 }
 
@@ -711,7 +1002,7 @@ TermPtr denominatorOf(const TermPtr& t) {
     if (isUndefined(t)) return t;
     std::vector<TermPtr> numerator;
     std::vector<TermPtr> denominator;
-    splitQuotient(simplify(t), numerator, denominator);
+    splitExactQuotient(simplify(t), numerator, denominator);
     return quotientSide(std::move(denominator));
 }
 
@@ -742,10 +1033,12 @@ int precedenceOf(const TermPtr& t);
 // A negative numeric coefficient in leading position. `-1` is dropped and
 // becomes a unary minus (`-k * x`); any other negative coefficient stays a
 // factor and renders itself (`-2 * k * x`).
+// A fraction whose numerator is -1 counts: `-1/3 * x` reads `-x / 3`.
 bool leadingNegativeOne(const TermPtr& t) {
-    return t->kind == TermKind::Mul && t->args.size() > 1
-        && t->args.front()->kind == TermKind::Num
-        && t->args.front()->number == -1.0;
+    if (t->kind != TermKind::Mul || t->args.size() <= 1) return false;
+    const TermPtr& lead = t->args.front();
+    if (isFraction(lead)) return lead->ratio.num == -1;
+    return lead->kind == TermKind::Num && lead->number == -1.0;
 }
 
 std::string renderFactors(const std::vector<TermPtr>& factors, int context) {
@@ -761,7 +1054,7 @@ std::string renderFactors(const std::vector<TermPtr>& factors, int context) {
 std::string renderProduct(const TermPtr& t, bool dropLeadingNegativeOne) {
     std::vector<TermPtr> numerator;
     std::vector<TermPtr> denominator;
-    splitQuotient(t, numerator, denominator);
+    splitExactQuotient(t, numerator, denominator);
     if (dropLeadingNegativeOne && !numerator.empty()
         && numerator.front()->kind == TermKind::Num
         && numerator.front()->number == -1.0)
@@ -777,7 +1070,7 @@ std::string renderProduct(const TermPtr& t, bool dropLeadingNegativeOne) {
 bool rendersAsQuotient(const TermPtr& t) {
     std::vector<TermPtr> numerator;
     std::vector<TermPtr> denominator;
-    splitQuotient(t, numerator, denominator);
+    splitExactQuotient(t, numerator, denominator);
     return !denominator.empty();
 }
 
@@ -787,7 +1080,9 @@ int precedenceOf(const TermPtr& t) {
         // A negative literal is a prefix minus as far as `2 * -3` is
         // concerned, so it must parenthesise like one.
         int onNum(const TermPtr& t) const {
-            return (t->number < 0.0) ? kPrecUnary : kPrecAtom;
+            if (t->number < 0.0) return kPrecUnary;
+            // A fraction renders as the quotient it is (BUCHAR/3-15).
+            return t->hasRatio ? kPrecMul : kPrecAtom;
         }
         // The precedence of what it RENDERS as, which for a complex constant
         // is whatever its surface form renders as: `I` is an atom, `-I` binds
@@ -826,7 +1121,10 @@ std::string renderBare(const TermPtr& t) {
             }
             return out + close;
         }
-        std::string onNum(const TermPtr& t) const { return numText(t->number); }
+        std::string onNum(const TermPtr& t) const {
+            if (t->hasRatio) return renderProduct(t, false);
+            return numText(t->number);
+        }
         std::string onCpx(const TermPtr& t) const {
             return renderBare(complexSurfaceForm(t));
         }
@@ -1004,7 +1302,7 @@ std::string latexFactors(const std::vector<TermPtr>& factors) {
 std::string latexProduct(const TermPtr& t) {
     std::vector<TermPtr> numerator;
     std::vector<TermPtr> denominator;
-    splitQuotient(t, numerator, denominator);
+    splitExactQuotient(t, numerator, denominator);
 
     const std::string top = latexFactors(numerator);
     if (denominator.empty()) return top;
@@ -1014,7 +1312,7 @@ std::string latexProduct(const TermPtr& t) {
 bool latexRendersAsQuotient(const TermPtr& t) {
     std::vector<TermPtr> numerator;
     std::vector<TermPtr> denominator;
-    splitQuotient(t, numerator, denominator);
+    splitExactQuotient(t, numerator, denominator);
     return !denominator.empty();
 }
 
@@ -1050,7 +1348,10 @@ std::string renderLatexBare(const TermPtr& t) {
         return "-" + renderLatexImpl(positive, kLatexPrecUnary);
 
     struct V {
-        std::string onNum(const TermPtr& t) const { return latexNumber(t->number); }
+        std::string onNum(const TermPtr& t) const {
+            if (t->hasRatio) return latexProduct(t);   // `\frac{1}{3}` (3-15)
+            return latexNumber(t->number);
+        }
         // `I` is set as an ordinary mathematical identifier rather than as
         // \mathrm{i}: the term carries the spelling BUCHAR uses, and @latex
         // renders the expression as written rather than translating its names.
@@ -1328,15 +1629,18 @@ TermPtr simplifyAdd(const std::vector<TermPtr>& rawArgs) {
     // Complex since BUCHAR/3-11. `I + I` collects to `2 * I` and `1 + I` folds
     // to a single Cpx constant through the same path a pair of reals takes; the
     // coefficient's domain is the only thing that changed.
-    std::complex<double> constant(0.0, 0.0);
+    // Exact since BUCHAR/3-15: two exact coefficients add as rationals, so
+    // `x/3 + x/6` collects to `x/2` with no rounding on the way.
+    Coefficient constant{ Real(0.0), 0.0 };
     std::vector<std::string> order;                 // first-seen order, then sorted
-    std::map<std::string, std::pair<std::complex<double>, TermPtr>> groups;
+    std::map<std::string, std::pair<Coefficient, TermPtr>> groups;
     for (const auto& a : flat) {
         auto [coeff, rest] = splitCoefficient(a);
-        if (!cpxFinite(coeff)) return makeUndefined();
+        if (!cpxFinite(coeff.value())) return makeUndefined();
         if (!rest) {
-            if (!cpxFinite(constant + coeff)) return makeUndefined();
-            constant += coeff;
+            const Coefficient sum = addCoefficients(constant, coeff);
+            if (!cpxFinite(sum.value())) return makeUndefined();
+            constant = sum;
             continue;
         }
         const std::string key = canonicalKey(rest);
@@ -1344,28 +1648,28 @@ TermPtr simplifyAdd(const std::vector<TermPtr>& rawArgs) {
         if (it == groups.end()) {
             groups.emplace(key, std::make_pair(coeff, rest));
             order.push_back(key);
-        } else if (!cpxFinite(it->second.first + coeff)) {
-            return makeUndefined();
-        } else {
-            it->second.first += coeff;
+            continue;
         }
+        const Coefficient sum = addCoefficients(it->second.first, coeff);
+        if (!cpxFinite(sum.value())) return makeUndefined();
+        it->second.first = sum;
     }
 
     std::vector<TermPtr> out;
     for (const auto& key : order) {
         const auto& [coeff, rest] = groups.at(key);
-        if (coeff == std::complex<double>(0.0, 0.0)) {
+        if (coeff.isZero()) {
             if (provablyNonFinite(rest)) return makeUndefined();
             continue;                               // x - x vanishes
         }
-        if (coeff == std::complex<double>(1.0, 0.0)) out.push_back(rest);
-        else out.push_back(simplifyMul({ makeCpx(coeff), rest }));
+        if (coeff.isOne()) out.push_back(rest);
+        else out.push_back(simplifyMul({ makeCoefficient(coeff), rest }));
     }
     sortCanonically(out);
-    // makeCpx normalises a real result back to a Num, so a purely real sum is
-    // byte-identical to what it was before this phase.
-    if (constant != std::complex<double>(0.0, 0.0))
-        out.push_back(makeCpx(constant));           // constant reads last
+    // makeCoefficient normalises a real result back to a Num, so a purely real
+    // sum is byte-identical to what it was before BUCHAR/3-11.
+    if (!constant.isZero())
+        out.push_back(makeCoefficient(constant));   // constant reads last
 
     if (out.empty()) return makeNum(0.0);
     if (out.size() == 1) return out.front();
@@ -1384,24 +1688,25 @@ TermPtr simplifyMul(const std::vector<TermPtr>& rawArgs) {
         }
     }
 
-    std::complex<double> coeff(1.0, 0.0);
+    Coefficient coeff;
     std::vector<std::string> order;
     std::map<std::string, std::pair<TermPtr, std::vector<TermPtr>>> powers;
     for (const auto& a : flat) {
-        std::complex<double> factor;
-        if (numericValue(a, factor)) {
+        Coefficient factor;
+        if (numericCoefficient(a, factor)) {
             // Where `I * I` becomes -1, with no arithmetic special case and no
             // rounding: complex multiplication of two exact Gaussian integers is
-            // exact, and makeCpx then hands back the Num -1.
-            const std::complex<double> next = coeff * factor;
-            if (!cpxFinite(next)) return makeUndefined();
+            // exact, and makeCoefficient then hands back the Num -1. Where
+            // `2 * 3^-1` becomes the exact 2/3 (BUCHAR/3-15).
+            const Coefficient next = mulCoefficients(coeff, factor);
+            if (!cpxFinite(next.value())) return makeUndefined();
             coeff = next;
             // Zero annihilates a product — but only a product of NUMBERS.
             // `0 * (1/0)` is not zero, and returning zero for it is how the
             // evidence that anything was indeterminate used to disappear
             // (3-2T). The scan runs only on this branch, which is terminal and
             // rare, so the ordinary path costs exactly what it did before.
-            if (coeff == std::complex<double>(0.0, 0.0)) {
+            if (coeff.isZero()) {
                 return zeroTimesNonFinite(flat) ? makeUndefined() : makeNum(0.0);
             }
             continue;
@@ -1432,11 +1737,11 @@ TermPtr simplifyMul(const std::vector<TermPtr>& rawArgs) {
     }
     sortCanonically(out);
 
-    if (out.empty()) return makeCpx(coeff);
-    const bool unitCoefficient = (coeff == std::complex<double>(1.0, 0.0));
+    if (out.empty()) return makeCoefficient(coeff);
+    const bool unitCoefficient = coeff.isOne();
     if (unitCoefficient && out.size() == 1) return out.front();
     if (!unitCoefficient)
-        out.insert(out.begin(), makeCpx(coeff));    // coefficient reads first
+        out.insert(out.begin(), makeCoefficient(coeff));   // coefficient reads first
     if (out.size() == 1) return out.front();
     return makeMul(std::move(out));
 }
@@ -1659,16 +1964,34 @@ bool inverseComposition(const std::string& outer, const std::string& inner) {
 
 TermPtr simplifyPow(const TermPtr& rawBase, const TermPtr& rawExponent) {
     const TermPtr base = simplify(rawBase);
-    const TermPtr exponent = simplify(rawExponent);
+    TermPtr exponent = simplify(rawExponent);
 
     if (isUndefined(base)) return base;
     if (isUndefined(exponent)) return exponent;
+
+    // An exponent is never an exact fraction (BUCHAR/3-15, DG-3-15-B). A Poly
+    // monomial's exponents are doubles and add as doubles; an exponent that
+    // simplify kept exact would round differently from the same exponent summed
+    // in the polynomial view, and the two would stop agreeing about which powers
+    // are alike. Rounded here, both paths add the same doubles they added
+    // before exact rationals existed. Only coefficients and constants are exact.
+    if (isFraction(exponent)) exponent = makeNum(exponent->number);
 
     if (isNumValue(exponent, 0.0)) return makeNum(1.0);
     if (isNumValue(exponent, 1.0)) return base;
     if (isNumValue(base, 1.0)) return makeNum(1.0);
     if (isNumValue(base, 0.0) && isNum(exponent) && exponent->number > 0.0)
         return makeNum(0.0);
+    // An exact base under an integer exponent folds exactly (BUCHAR/3-15): `3^-1`
+    // is the fraction 1/3, which is where every exact quotient in this algebra
+    // comes from, since `a / b` is `a * b^-1`. Anything else, including an
+    // exact power that would leave the 2^53 bound, takes the fold below.
+    Real exactBase;
+    if (realValue(base, exactBase) && exactBase.exact && isNum(exponent) &&
+        isInteger(exponent->number)) {
+        const Real raised = powReal(exactBase, exponent->number);
+        if (raised.exact) return makeReal(raised);
+    }
     if (isNumeric(base) && isNumeric(exponent)) {
         std::complex<double> b;
         std::complex<double> e;
