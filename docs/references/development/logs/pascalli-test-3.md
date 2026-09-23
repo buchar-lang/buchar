@@ -1,6 +1,6 @@
 # PASCALLI/TEST-3 - translate applicable BUCHAR harness coverage
 
-**Commit:** pending (2026-09-22)
+**Commit:** `e15a9c5e` (2026-09-23)
 
 Every active BUCHAR frontend and compile case was audited against PASCALLI's
 canonical lexer specification and grammar. Faithful overlap became 40 new
