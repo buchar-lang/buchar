@@ -3,7 +3,7 @@
 
 # OTHER/LICENCE-7 - the contribution regime, and a check that keeps the licence map true
 
-**Commit:** pending (2026-09-23)
+**Commit:** `6d8f8f23` (2026-09-23)
 
 Stage L7, the last stage of the `OTHER/LICENCE` campaign. It resolves
 `DG-LICENCE-H`, writes the three documents a public repository is asked for
